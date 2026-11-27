@@ -87,7 +87,12 @@ function sortModels(models: AdapterModel[]): AdapterModel[] {
 // CLI errors reach the UI: drop terminal codes, keep the lines that explain the
 // failure and hide credentials the CLI may echo back.
 function discoveryErrorDetail(output: string, env: Record<string, string>): string {
-  let text = redactDiagnosticText(stripVTControlCharacters(output));
+  // OpenCode 1.x quotes an unparsable config file, which can hold credentials under
+  // any name: drop the file dump and the quoted lines, keep the parse errors.
+  const withoutQuotedFile = stripVTControlCharacters(output)
+    .replace(/--- JSONC Input ---[\s\S]*?(?=--- Errors ---|$)/, "")
+    .replace(/^[ \t]*(?:Line \d+:.*|\^+)[ \t]*\r?$/gm, "");
+  let text = redactDiagnosticText(withoutQuotedFile);
   for (const value of collectDiagnosticEnvironmentSecrets(env)) {
     if (value.length < MIN_REDACTED_ENV_VALUE_CHARS) continue;
     text = text.split(value).join(REDACTED_COMMAND_TEXT_VALUE);

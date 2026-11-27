@@ -477,6 +477,33 @@ describe("openCode models", () => {
       );
     });
 
+    // OpenCode 1.18 prints the whole broken file; a credential can sit under any name.
+    it("never quotes the config file back in the error", async () => {
+      vi.useFakeTimers();
+      vi.spyOn(serverUtils, "runChildProcess").mockResolvedValue({
+        ...ok(""),
+        exitCode: 1,
+        stderr: [
+          "Error: Config file at /home/op/opencode.json is not valid JSON(C):",
+          "--- JSONC Input ---",
+          "{",
+          '  "provider": { "x-gateway": "opaque-value-in-file" ',
+          "--- Errors ---",
+          "CloseBraceExpected at line 2, column 52",
+          '   Line 2:   "provider": { "x-gateway": "opaque-value-in-file" ',
+          "                                                      ^",
+          "--- End ---",
+        ].join("\r\n"),
+      });
+
+      const promise = listOpenCodeModels({ config: { command: "opencode" } }).catch((error: Error) => error.message);
+      await vi.runAllTimersAsync();
+
+      await expect(promise).resolves.toBe(
+        "`opencode models` failed: Error: Config file at /home/op/opencode.json is not valid JSON(C): --- Errors --- CloseBraceExpected at line 2, column 52 --- End ---",
+      );
+    });
+
     it("does not let a listing that started before a refresh replace the refreshed cache", async () => {
       let releaseSlow = () => {};
       let listings = 0;
