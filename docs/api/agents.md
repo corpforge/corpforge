@@ -155,8 +155,10 @@ Returns selectable models for an adapter type.
 
 - For `codex_local`, models are merged with OpenAI discovery when available.
 - For `opencode_local`, models are discovered from `opencode models` and returned in `provider/model` format.
-- For `opencode_local` without `agentId`, discovery uses the server's OpenCode command and environment. If discovery fails, the response is the adapter's static default model.
-- For `opencode_local` with `agentId`, discovery uses that agent's `command`, `cwd` and `env`, including company secrets. The caller needs permission to update the agent (`403` otherwise), and an agent outside the company returns `404`. A discovery failure returns `422` with the reason. User secrets (`user_secret_ref`) are not resolved.
+- For `opencode_local` without `agentId`, discovery uses the server's OpenCode command and environment. If discovery fails or finds nothing, the response is the adapter's static model list.
+- For `opencode_local` with the `agentId` of an `opencode_local` agent, discovery uses that agent's saved `command`, `cwd` and `env`, including company secrets. The caller needs permission to update the agent (`403` otherwise). A discovery failure returns `422` with the reason, with credentials redacted; a successful discovery that finds nothing returns the static list. User secrets (`user_secret_ref`) are not resolved. A `cwd` that does not exist yet is ignored unless `command` is a relative path.
+- The agent's configuration only runs on the Paperclip host when the agent does. The response is the static list when `environmentId` is not local, or when the agent's default environment, the instance default, the managed-sandbox-only policy or Kubernetes execution places its runs elsewhere. Project environment overrides are not considered. An unavailable or archived environment returns `422`.
+- An `agentId` outside the company returns `404`. For agents of another adapter type, such as `paperclip_runner`, it does not change the OpenCode list.
 - Add `refresh=1` to query OpenCode again instead of using the 60 s cache.
 
 ## Config Revisions

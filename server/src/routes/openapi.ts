@@ -4226,9 +4226,10 @@ registry.registerPath({
         .optional(),
       environmentId: z.string().optional(),
       refresh: z.string().optional(),
+      agentId: z.string().optional().describe("Saved agent whose configuration discovery uses. An opencode_local agent requires permission to update it."),
     }),
   },
-  responses: { 200: r.ok(), 401: r.unauthorized },
+  responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound, 422: r.unprocessable },
 });
 
 registry.registerPath({
