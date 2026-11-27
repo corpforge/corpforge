@@ -14,7 +14,7 @@ import { connectionManagementGuard, connectionRequestContext, connectionRequestU
 import { cancellationRequestId } from "../services/native-runtime/native-cancellation-request.js";
 import { NATIVE_CLEANUP_SETTLING_MESSAGE } from "../services/native-runtime/completed-turn-cleanup.js";
 import { agentHarnessType, isEnvironmentDriverSupportedForAdapter, normalizeClaudeRunnerOptions, type AgentConfigurationWarning, type AgentRunnerChoice } from "@paperclipai/shared";
-import { resolveNewAgentRunnerForCompany } from "../services/agent-runner-selection.js";
+import { resolveAgentRunnerEnvironmentForCompany, resolveNewAgentRunnerForCompany } from "../services/agent-runner-selection.js";
 import { PLUGIN_RUNNER_AI_CONNECTION_REQUIRED, pluginEnvironmentRunnerTaskDriver, pluginRunnerAiConnectionRequiredMessage, pluginRunnerAiConnectionRequiredTestResult } from "../services/plugin-runner-ai-connection.js";
 import { agentEnvironmentTestService } from "../services/agent-environment-test.js";
 import { qualifyAgentRunner } from "../services/agent-runner-qualification.js";
@@ -3190,8 +3190,15 @@ export function agentRoutes(
     if (discoveryAgentId) {
       const discoveryAgent = await svc.getById(discoveryAgentId);
       if (!discoveryAgent || discoveryAgent.companyId !== companyId) throw notFound("Agent not found");
-      await assertCanUpdateAgent(req, discoveryAgent);
       if (discoveryAgent.adapterType === "opencode_local") {
+        await assertCanUpdateAgent(req, discoveryAgent);
+        // The saved command and env may only run on this host when the agent does:
+        // same default-environment and execution-policy resolution as a run.
+        const target = await resolveAgentRunnerEnvironmentForCompany(db, companyId, discoveryAgent.defaultEnvironmentId);
+        if (target.driver !== "local") {
+          res.json(requireServerAdapter(modelAdapterType).models ?? []);
+          return;
+        }
         const { config } = await secretsSvc.resolveAdapterConfigForRuntime(
           companyId,
           discoveryAgent.adapterConfig,
