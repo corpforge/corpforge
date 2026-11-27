@@ -65,3 +65,12 @@ it("retries lifecycle work through the company-scoped agent route", async () => 
   await expect(agentsApi.retryLifecycle("agent-1", "company-1")).resolves.toEqual(result);
   expect(post).toHaveBeenCalledWith("/agents/agent-1/lifecycle/retry?companyId=company-1", {});
 });
+
+describe("agentsApi.adapterModels", () => {
+  it("never joins an agent's list to a request that is already in flight", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue([]);
+    await agentsApi.adapterModels("company-1", "opencode_local", { agentId: "agent-1" });
+    await agentsApi.adapterModels("company-1", "opencode_local");
+    expect(get.mock.calls.map((call) => call[1])).toEqual([{ fresh: true }, undefined]);
+  });
+});

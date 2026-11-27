@@ -585,6 +585,9 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
     });
   }, [isCreate, !isCreate ? props.agent : undefined]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Tagged with the model query it belongs to, so it cannot outlive that catalog.
+  const [refreshFailure, setRefreshFailure] = useState<{ scope: string; message: string } | null>(null);
+
   /** Build accumulated patch and send to parent */
   const handleCancel = useCallback(() => {
     setOverlay({ ...emptyOverlay });
@@ -605,6 +608,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
         }
       : overlay;
     if (!isOverlayDirty(nextOverlay)) return;
+    setRefreshFailure(null);
     await props.onSave(buildAgentUpdatePatch(props.agent, nextOverlay));
   }, [isCreate, isDirty, overlay, props]);
 
@@ -1073,7 +1077,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   useEffect(() => {
     if (accountModelScope && selectedCompanyId && !isExternalRunner && !connectionModels) void refreshConnectionModels();
   }, [accountModelScope, selectedCompanyId, isExternalRunner, connectionModels, refreshConnectionModels]);
-  const [refreshModelsError, setRefreshModelsError] = useState<string | null>(null);
+  const modelScope = JSON.stringify(modelQueryKey);
+  const refreshModelsError = refreshFailure?.scope === modelScope ? refreshFailure.message : null;
   const [refreshingModels, setRefreshingModels] = useState(false);
   // The page's list is fetched without the agent, so it cannot stand in for this one.
   const models = connectionModels?.models ?? fetchedModels ?? (agentScopedCatalog ? undefined : externalModels) ?? [];
@@ -1439,12 +1444,14 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   async function handleRefreshModels() {
     if (!selectedCompanyId) return;
     setRefreshingModels(true);
-    setRefreshModelsError(null);
+    setRefreshFailure(null);
     try {
       const refreshed = await agentsApi.adapterModels(selectedCompanyId, modelAdapterType, { refresh: true, environmentId: currentDefaultEnvironmentId || null, provider: modelProvider, ...(runnerAcpxAgent ? { acpxAgent: runnerAcpxAgent } : {}), ...(accountBoundCatalog ? { aiConnection: modelAiBinding } : {}), agentId: isCreate ? undefined : props.agent.id });
+      // A list requested before the refresh must not overwrite its answer.
+      await queryClient.cancelQueries({ queryKey: modelQueryKey, exact: true });
       queryClient.setQueryData(modelQueryKey, refreshed);
     } catch (error) {
-      setRefreshModelsError(describeError(error).body);
+      setRefreshFailure({ scope: modelScope, message: describeError(error).body });
     } finally {
       setRefreshingModels(false);
     }
