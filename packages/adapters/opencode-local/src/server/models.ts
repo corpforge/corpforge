@@ -1,6 +1,14 @@
 import { createHash } from "node:crypto";
+import { stat } from "node:fs/promises";
 import os from "node:os";
+import path from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import type { AdapterModel, AdapterModelDiscoveryContext } from "@paperclipai/adapter-utils";
+import {
+  collectDiagnosticEnvironmentSecrets,
+  redactDiagnosticText,
+  REDACTED_COMMAND_TEXT_VALUE,
+} from "@paperclipai/adapter-utils/command-redaction";
 import {
   asString,
   ensurePathInEnv,
@@ -16,6 +24,9 @@ const MODELS_DISCOVERY_TIMEOUT_MS = 20_000;
 // same host and either time out or fail with an opaque error. Retry a few
 // times with backoff before surfacing a hard failure (SAG-6326/SAG-6336).
 const MODELS_DISCOVERY_RETRY_DELAYS_MS = [2_000, 4_000];
+const MODELS_ERROR_DETAIL_MAX_CHARS = 500;
+// Shorter configured values ("1", "eu") would erase ordinary words from the message.
+const MIN_REDACTED_ENV_VALUE_CHARS = 8;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -32,8 +43,9 @@ function resolveOpenCodeCommand(input: unknown): string {
 
 const discoveryCache = new Map<
   string,
-  { expiresAt: number; models: AdapterModel[] }
+  { sequence: number; expiresAt: number; models: AdapterModel[] }
 >();
+let discoverySequence = 0;
 const VOLATILE_ENV_KEY_PREFIXES = ["PAPERCLIP_", "npm_", "NPM_"] as const;
 const VOLATILE_ENV_KEY_EXACT = new Set([
   "PWD",
@@ -72,13 +84,18 @@ function sortModels(models: AdapterModel[]): AdapterModel[] {
   );
 }
 
-function firstNonEmptyLine(text: string): string {
-  return (
-    text
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .find(Boolean) ?? ""
-  );
+// CLI errors reach the UI: drop terminal codes, keep the lines that explain the
+// failure and hide credentials the CLI may echo back.
+function discoveryErrorDetail(output: string, env: Record<string, string>): string {
+  let text = redactDiagnosticText(stripVTControlCharacters(output));
+  for (const value of collectDiagnosticEnvironmentSecrets(env)) {
+    if (value.length < MIN_REDACTED_ENV_VALUE_CHARS) continue;
+    text = text.split(value).join(REDACTED_COMMAND_TEXT_VALUE);
+  }
+  const detail = text.replace(/\s+/g, " ").trim();
+  return detail.length > MODELS_ERROR_DETAIL_MAX_CHARS
+    ? `${detail.slice(0, MODELS_ERROR_DETAIL_MAX_CHARS - 3)}...`
+    : detail;
 }
 
 export function parseOpenCodeModelsOutput(stdout: string): AdapterModel[] {
@@ -195,7 +212,7 @@ export async function discoverOpenCodeModels(
       );
     } else if ((result.exitCode ?? 1) !== 0) {
       const detail =
-        firstNonEmptyLine(result.stderr) || firstNonEmptyLine(result.stdout);
+        discoveryErrorDetail(result.stderr, env) || discoveryErrorDetail(result.stdout, env);
       lastError = new Error(
         detail
           ? `\`opencode models\` failed: ${detail}`
@@ -231,9 +248,17 @@ export async function discoverOpenCodeModelsCached(
   const cached = discoveryCache.get(key);
   if (cached && cached.expiresAt > now) return cached.models;
 
+  const sequence = ++discoverySequence;
   const models = await discoverOpenCodeModels({ command, cwd, env, standalone });
-  discoveryCache.set(key, { expiresAt: now + MODELS_CACHE_TTL_MS, models });
+  cacheModels(key, sequence, models);
   return models;
+}
+
+// A listing that started earlier must not replace the result of a newer one,
+// such as a slow list that finishes after a refresh.
+function cacheModels(key: string, sequence: number, models: AdapterModel[]) {
+  if ((discoveryCache.get(key)?.sequence ?? 0) > sequence) return;
+  discoveryCache.set(key, { sequence, expiresAt: Date.now() + MODELS_CACHE_TTL_MS, models });
 }
 
 async function refreshOpenCodeModelsCached(input: {
@@ -252,16 +277,12 @@ async function refreshOpenCodeModelsCached(input: {
   // command/cwd/env before deciding whether the configured model exists.
   // OpenCode 2.x (2.3.0) rejects `--refresh` as an unrecognized flag. There,
   // refreshing means listing again with a private server, past our own cache.
+  const sequence = ++discoverySequence;
   if (!standalone) {
     await discoverOpenCodeModels({ command, cwd, env, refresh: true });
   }
   const models = await discoverOpenCodeModels({ command, cwd, env, standalone });
-  if (models.length > 0) {
-    discoveryCache.set(discoveryCacheKey(command, cwd, env, standalone), {
-      expiresAt: Date.now() + MODELS_CACHE_TTL_MS,
-      models,
-    });
-  }
+  cacheModels(discoveryCacheKey(command, cwd, env, standalone), sequence, models);
   return models;
 }
 
@@ -370,12 +391,28 @@ function conciseDiscoveryError(err: unknown): Error {
   return new Error(message.replace(/\s*Verify adapter command[\s\S]*$/, "").trim() || "`opencode models` failed.");
 }
 
+// A run creates a missing working directory, but listing models must not write to
+// disk. Project config is disabled, so the directory only matters to resolve a
+// relative command; otherwise list from the server's directory.
+async function selectorCwd(command: string, configured: unknown): Promise<string | undefined> {
+  const cwd = asString(configured, "");
+  if (!cwd) return undefined;
+  const relativeCommand = /[\\/]/.test(command) && !path.isAbsolute(command);
+  if (relativeCommand || !path.isAbsolute(cwd)) return cwd;
+  const missing = await stat(cwd).then(
+    () => false,
+    (err: NodeJS.ErrnoException) => err.code === "ENOENT",
+  );
+  return missing ? undefined : cwd;
+}
+
 // The selector follows the same CLI flavor rules as execute(): OpenCode 2.x
 // only honors the run's config when it lists with --standalone.
 async function selectorDiscoveryInput(config: Record<string, unknown>) {
-  const input = { command: config.command, cwd: config.cwd, env: config.env };
+  const command = resolveOpenCodeCommand(config.command);
+  const input = { command: config.command, cwd: await selectorCwd(command, config.cwd), env: config.env };
   const version = await detectOpenCodeCliVersion({
-    command: resolveOpenCodeCommand(input.command),
+    command,
     cwd: asString(input.cwd, process.cwd()),
     env: normalizeEnv(ensurePathInEnv({ ...process.env, ...normalizeEnv(input.env) })),
   });

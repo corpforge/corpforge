@@ -1,3 +1,4 @@
+import os from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as serverUtils from "@paperclipai/adapter-utils/server-utils";
 import {
@@ -352,7 +353,7 @@ describe("openCode models", () => {
         listOpenCodeModels({
           config: {
             command: "agent-opencode",
-            cwd: "/agent/cwd",
+            cwd: os.tmpdir(),
             env: { OPENAI_API_KEY: "agent-key" },
           },
         }),
@@ -362,7 +363,7 @@ describe("openCode models", () => {
       expect(spy).toHaveBeenCalledTimes(2);
       for (const call of spy.mock.calls) {
         expect(call[1]).toBe("agent-opencode");
-        expect(call[3].cwd).toBe("/agent/cwd");
+        expect(call[3].cwd).toBe(os.tmpdir());
         expect(call[3].env.OPENAI_API_KEY).toBe("agent-key");
       }
     });
@@ -445,6 +446,65 @@ describe("openCode models", () => {
       await expect(listOpenCodeModels({ config: { command: "nope" } })).rejects.toThrow(
         new Error('Failed to start command "nope" in "/w".'),
       );
+    });
+
+    it("lists from the server cwd when the agent cwd does not exist yet", async () => {
+      const spy = mockCli("1.18.32", "openai/gpt-5\n");
+      await listOpenCodeModels({ config: { command: "opencode", cwd: "/not/created/yet" } });
+      expect(spy.mock.calls.map((call) => call[3].cwd)).toEqual([process.cwd(), process.cwd()]);
+    });
+
+    it("keeps a missing cwd for a relative command, so the error names it", async () => {
+      const spy = mockCli("1.18.32", "openai/gpt-5\n");
+      await listOpenCodeModels({ config: { command: "./bin/opencode", cwd: "/not/created/yet" } });
+      expect(modelCalls(spy).map((call) => call[3].cwd)).toEqual(["/not/created/yet"]);
+    });
+
+    it("shows the CLI error without terminal codes, with its detail and without tokens", async () => {
+      vi.useFakeTimers();
+      vi.spyOn(serverUtils, "runChildProcess").mockResolvedValue({
+        ...ok(""),
+        exitCode: 1,
+        stderr: "\u001b[91m\u001b[1mError: \u001b[0mConfig file is not valid JSON(C):\n--- Errors ---\nInvalidSymbol at line 1\nAuthorization: Bearer abc.def-secret\n",
+      });
+
+      const promise = listOpenCodeModels({ config: { command: "opencode" } }).catch((error: Error) => error.message);
+      await vi.runAllTimersAsync();
+      const message = await promise;
+
+      expect(message).toBe(
+        "`opencode models` failed: Error: Config file is not valid JSON(C): --- Errors --- InvalidSymbol at line 1 Authorization: Bearer ***REDACTED***",
+      );
+    });
+
+    it("does not let a listing that started before a refresh replace the refreshed cache", async () => {
+      let releaseSlow = () => {};
+      let listings = 0;
+      vi.spyOn(serverUtils, "runChildProcess").mockImplementation(async (_runId, _command, args) => {
+        if (args[0] === "--version") return ok("2.3.0");
+        listings += 1;
+        if (listings > 1) return ok("openai/new\n");
+        await new Promise<void>((resolve) => { releaseSlow = resolve; });
+        return ok("openai/old\n");
+      });
+      const context = { config: { command: "opencode" } };
+
+      const slow = listOpenCodeModels(context);
+      await vi.waitFor(() => expect(listings).toBe(1));
+      await refreshOpenCodeModels(context);
+      releaseSlow();
+      await slow;
+
+      await expect(listOpenCodeModels(context)).resolves.toEqual([{ id: "openai/new", label: "openai/new" }]);
+    });
+
+    it("does not serve the old catalog after a refresh returns no models", async () => {
+      mockCli("2.3.0", "openai/old\n", "");
+      const context = { config: { command: "opencode" } };
+
+      await listOpenCodeModels(context);
+      await expect(refreshOpenCodeModels(context)).resolves.toEqual([]);
+      await expect(listOpenCodeModels(context)).resolves.toEqual([]);
     });
 
     it("refresh runs `opencode models --refresh` and bypasses the 60s cache", async () => {
