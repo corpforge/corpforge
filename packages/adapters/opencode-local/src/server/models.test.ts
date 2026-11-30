@@ -433,7 +433,7 @@ describe("openCode models", () => {
 
       const promise = listOpenCodeModels({ config: { command: "opencode" } });
       const assertion = expect(promise).rejects.toThrow(
-        "`opencode models` failed: provider auth missing",
+        "`opencode models` failed with exit code 1.",
       );
       await vi.runAllTimersAsync();
       await assertion;
@@ -479,41 +479,80 @@ describe("openCode models", () => {
       ["crOnly", "\u001b[91m\u001b[1mError: \u001b[0mConfig file at /h\\config\\opencode\\opencode.json is not valid JSON(C): \n--- JSONC Input ---\n{\r  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\",\r  \"other\": \"SENTINEL9f3aVALUE\" \r\n--- Errors ---\nCloseBraceExpected at line 1, column 85\n   Line 1: {\r  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\",\r  \"other\": \"SENTINEL9f3aVALUE\" \r\n                                                                                              ^\nCloseBraceExpected at line 1, column 85\n   Line 1: {\r  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\",\r  \"other\": \"SENTINEL9f3aVALUE\" \r\n                                                                                              ^\n--- End ---\r\n", "`opencode models` failed: Error: Config file at /h\\config\\opencode\\opencode.json is not valid JSON(C): CloseBraceExpected at line 1, column 85"],
       ["commentMarker", "\u001b[91m\u001b[1mError: \u001b[0mConfig file at /h\\config\\opencode\\opencode.json is not valid JSON(C): \n--- JSONC Input ---\n{\n  // --- Errors ---\n  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\" \n\n--- Errors ---\nCloseBraceExpected at line 4, column 1\nCloseBraceExpected at line 4, column 1\n--- End ---\r\n", "`opencode models` failed: Error: Config file at /h\\config\\opencode\\opencode.json is not valid JSON(C): CloseBraceExpected at line 4, column 1"],
       ["multiline", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected string | undefined, got [\"SENTINEL9f3aVALUE\\nSENTINEL9f3aVALUE\",{\"deep\":\"SENTINEL9f3aVALUE\"}] provider.p.options.apiKey\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value at provider.p.options.apiKey"],
+      ["cmdDesc", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\command\\deploy.md: SchemaError: Expected string | undefined, got [\"use password SENTINEL7c1dVALUE\"]\n  at [\"description\"]\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\command\\deploy.md ↳ Invalid value at description"],
+      ["cmdModel", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\command\\deploy.md: SchemaError: Expected string | undefined, got {\"key\":\"SENTINEL7c1dVALUE\"}\n  at [\"model\"]\nExpected boolean | undefined, got \"also SENTINEL7c1dVALUE\"\n  at [\"subtask\"]\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\command\\deploy.md ↳ Invalid value at model ↳ Invalid value at subtask"],
+      ["cmdInHome", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\.opencode\\command\\deploy.md: SchemaError: Expected string | undefined, got [\"SENTINEL7c1dVALUE\"]\n  at [\"agent\"]\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\.opencode\\command\\deploy.md ↳ Invalid value at agent"],
+      ["commandSchema", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\command\\c.md: SchemaError: Expected boolean | undefined, got \"word SENTINEL7c1dVALUE\"\n  at [\"subtask\"]\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\command\\c.md ↳ Invalid value at subtask"],
+      ["rootString", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected Config, got \"word SENTINEL7c1dVALUE\" \r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value"],
+      ["oddKey", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected number | false | undefined, got \"zz\" provider.my SENTINEL7c1dVALUE.options.timeout\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value"],
+      ["permKey", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected PermissionActionConfig, got \"nope\" permission.bash.curl -H x SENTINEL7c1dVALUE\n↳ Expected PermissionActionConfig, got \"nope\" permission.bash.curl -H x SENTINEL7c1dVALUE\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value"],
+      ["newlineKey", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected { readonly \"type\": \"local\", ... } | { readonly \"type\": \"remote\", ... }, got {\"type\":\"zzz\"} mcp.a\nerror SENTINEL7c1dVALUE\n↳ Missing key mcp.a\nerror SENTINEL7c1dVALUE.enabled\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value at mcp.a ↳ Missing key mcp.a"],
+      ["fileRefMissing", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json: bad file reference: \"{file:./nope-SENTINEL7c1dVALUE}\" /h\\config\\opencode\\nope-SENTINEL7c1dVALUE does not exist\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json (bad file reference)"],
+      ["fileRefNested", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json: bad file reference: \"{file:SENTINEL7c1dVALUE}\" /h\\config\\opencode\\SENTINEL7c1dVALUE does not exist\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json (bad file reference)"],
+      ["contentEnvSchema", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at OPENCODE_CONFIG_CONTENT\n↳ Expected string | undefined, got [\"word SENTINEL7c1dVALUE\"] username\r\n", "`opencode models` failed: Error: Configuration is invalid at OPENCODE_CONFIG_CONTENT ↳ Invalid value at username"],
+      ["contentEnvBad", "\u001b[91m\u001b[1mError: \u001b[0mConfig file at OPENCODE_CONFIG_CONTENT is not valid JSON(C): \n--- JSONC Input ---\n{ \"x\": \"SENTINEL7c1dVALUE\" \n--- Errors ---\nCloseBraceExpected at line 1, column 28\n   Line 1: { \"x\": \"SENTINEL7c1dVALUE\" \n                                     ^\n--- End ---\r\n", "`opencode models` failed: Error: Config file at OPENCODE_CONFIG_CONTENT is not valid JSON(C): CloseBraceExpected at line 1, column 28"],
     ])("explains a broken config (%s) without quoting its values", async (_name, stderr, expected) => {
       const message = await failedListing(stderr);
-      expect(message).not.toContain("SENTINEL9f3aVALUE");
+      expect(message).not.toContain("SENTINEL");
       expect(message).toBe(expected);
     });
 
-    it("redacts configured and host secrets from the headline but keeps paths", async () => {
-      process.env.SOME_HOST_SETTING = "hostsecretvalue123456";
-      process.env.SOME_HOST_DIRECTORY = path.join(os.tmpdir(), "host-config-dir");
-      const config = path.join(os.tmpdir(), "agent-opencode.json");
+    const generic = "`opencode models` failed with exit code 1. Test the agent's environment for details.";
+
+    it.each([
+      ["an unrecognized error", "Error: provider rejected SENTINEL9f3aVALUE\n"],
+      ["an unrecognized first line", "SENTINEL9f3aVALUE\n"],
+      [
+        "output cut at the capture limit",
+        `Error: Configuration is invalid at /h/SENTINEL9f3aVALUE.json\n`.padEnd(serverUtils.MAX_CAPTURE_BYTES, "x"),
+      ],
+    ])("shows a generic message for %s", async (_name, stderr) => {
+      await expect(failedListing(stderr)).resolves.toBe(generic);
+    });
+
+    it("recognizes a config error after CLI progress output", async () => {
+      await expect(failedListing("Performing one time database migration...\nError: Configuration is invalid at /h/opencode.json\n"))
+        .resolves.toBe("`opencode models` failed: Error: Configuration is invalid at /h/opencode.json");
+    });
+
+    it("redacts configured and host secrets from a config path but keeps ordinary paths", async () => {
+      process.env.SOME_HOST_SECRET = "hostsecretvalue123456";
+      const kept = path.join(os.tmpdir(), "agent-config-home");
       const env = {
-        PROVIDER_KEY: "sk-proj-AAAAAAAAAAAAAAAA.TAILSECRET999",
-        DB_PASSWORD: "correct horse battery staple",
         MY_TOKEN: "s3cr3t!",
-        OPENCODE_CONFIG: config,
+        TRAILING_SECRET: "trailing-value-1234\n",
+        QUOTED_SETTING: 'say "quoted" setting',
+        XDG_CONFIG_HOME: kept,
       };
       try {
-        const message = await failedListing(
-          `Error: ${env.PROVIDER_KEY} DB_PASSWORD=${env.DB_PASSWORD} ${env.MY_TOKEN} hostsecretvalue123456 at ${config} and ${process.env.SOME_HOST_DIRECTORY}`,
-          env,
-        );
-        for (const secret of ["TAILSECRET999", "horse", "staple", "s3cr3t", "hostsecretvalue"]) {
+        const file = [kept, env.MY_TOKEN, "trailing-value-1234", 'say \\"quoted\\" setting', "hostsecretvalue123456", "opencode.json"].join("/");
+        const message = await failedListing(`Error: Configuration is invalid at ${file}\n`, env);
+        for (const secret of ["s3cr3t", "trailing-value", "quoted", "hostsecretvalue"]) {
           expect(message).not.toContain(secret);
         }
-        expect(message).toContain(config);
-        expect(message).toContain(process.env.SOME_HOST_DIRECTORY);
+        expect(message).toContain(`Configuration is invalid at ${kept}/`);
       } finally {
-        delete process.env.SOME_HOST_SETTING;
-        delete process.env.SOME_HOST_DIRECTORY;
+        delete process.env.SOME_HOST_SECRET;
       }
     });
 
-    it("picks the error line over earlier CLI progress output", async () => {
-      await expect(failedListing("Performing one time database migration...\nError: provider auth missing\n"))
-        .resolves.toBe("`opencode models` failed: Error: provider auth missing");
+    it("redacts a secret used as a config key", async () => {
+      const message = await failedListing(
+        'Error: Configuration is invalid at /h/opencode.json\n↳ Expected string, got ["x"] mcp.gw.headers.zzsecretkey99\n',
+        { MY_TOKEN: "zzsecretkey99" },
+      );
+      expect(message).not.toContain("zzsecretkey99");
+      expect(message).toContain("Invalid value at mcp.gw.headers.");
+    });
+
+    it("does not show an unexpected spawn error", async () => {
+      vi.useFakeTimers();
+      vi.spyOn(serverUtils, "runChildProcess").mockRejectedValue(
+        new TypeError("The argument 'options.env' must be a string without null bytes. Received 'SENTINEL9f3aVALUE\\x00'"),
+      );
+      const promise = listOpenCodeModels({ config: { command: "opencode" } }).catch((error: Error) => error.message);
+      await vi.runAllTimersAsync();
+      await expect(promise).resolves.toBe("`opencode models` failed.");
     });
 
     // Runs and the environment test keep the message they had before.

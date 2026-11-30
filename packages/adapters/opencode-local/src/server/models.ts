@@ -12,6 +12,7 @@ import {
 import {
   asString,
   ensurePathInEnv,
+  MAX_CAPTURE_BYTES,
   runChildProcess,
 } from "@paperclipai/adapter-utils/server-utils";
 import { isValidOpenCodeModelId } from "../index.js";
@@ -29,11 +30,23 @@ const CREDENTIAL_ENV_NAME = /key|token|secret|passw|passphrase|credential|auth|c
 // Shorter values ("1", "eu") would erase ordinary words from the message.
 const MIN_REDACTED_CREDENTIAL_CHARS = 3;
 const MIN_REDACTED_SETTING_CHARS = 8;
-// CLI output can quote the user's configuration, so besides its headline an error
-// shown in the UI keeps only line shapes that cannot carry a configured value.
-const PARSE_ERROR_LINE = /^[A-Za-z]+ at line \d+, column \d+$/;
-const INVALID_VALUE_LINE = /^↳ Expected .*, got .* ([A-Za-z_$][\w$.\-[\]]*)$/;
-const MISSING_KEY_LINE = /^↳ (?:Missing|Unexpected) key [A-Za-z_$][\w$.\-[\]]*$/;
+// CLI output can quote the user's configuration anywhere, even in its first line,
+// so an error shown in the UI is rebuilt from the shapes below (OpenCode 1.18) and
+// anything else gets a generic message. Config paths end where the CLI adds detail.
+const CONFIG_SOURCE = String.raw`(?:OPENCODE_CONFIG_CONTENT|.+?\.(?:jsonc?|md))`;
+const JSONC_HEADLINE = new RegExp(`^Error: Config file at ${CONFIG_SOURCE} is not valid JSON\\(C\\):$`);
+const INVALID_CONFIG_HEADLINE = new RegExp(`^(Error: Configuration is invalid at ${CONFIG_SOURCE})(?::\\s(.*))?$`);
+const PARSE_ERROR_LINE =
+  /^(?:InvalidSymbol|InvalidNumberFormat|PropertyNameExpected|ValueExpected|ColonExpected|CommaExpected|CloseBraceExpected|CloseBracketExpected|EndOfFileExpected|InvalidCommentToken|UnexpectedEndOfComment|UnexpectedEndOfString|UnexpectedEndOfNumber|InvalidUnicode|InvalidEscapeCharacter|InvalidCharacter) at line \d+, column \d+$/;
+const KEY_PATH = String.raw`([A-Za-z_$][\w$.\-[\]]*)`;
+// The path counts only right after the end of the rejected value; a key with
+// spaces would otherwise be cut into something that looks like a path.
+const INVALID_VALUE_PATH = new RegExp(
+  String.raw`^↳ Expected .*, got (?:.*["\]}]|true|false|null|undefined|-?\d[\d.eE+-]*) ${KEY_PATH}$`,
+);
+// Markdown frontmatter errors name the key on a line of its own.
+const FRONTMATTER_KEY_LINE = /^at \["([A-Za-z_$][\w$.-]*)"\]$/;
+const MISSING_KEY_LINE = new RegExp(String.raw`^↳ (Missing|Unexpected) key ${KEY_PATH}$`);
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -102,7 +115,12 @@ function firstNonEmptyLine(text: string): string {
 }
 
 class OpenCodeModelsError extends Error {
-  constructor(message: string, readonly stderr: string, readonly stdout: string) {
+  constructor(
+    message: string,
+    readonly exitCode: number | null,
+    readonly stderr: string,
+    readonly stdout: string,
+  ) {
     super(message);
   }
 }
@@ -226,6 +244,7 @@ export async function discoverOpenCodeModels(
         detail
           ? `\`opencode models\` failed: ${detail}`
           : "`opencode models` failed.",
+        result.exitCode,
         result.stderr,
         result.stdout,
       );
@@ -409,45 +428,73 @@ function errorSecretValues(agentEnv: Record<string, string>): string[] {
   const hostSecrets = new Set(collectDiagnosticEnvironmentSecrets({ ...process.env }, [], { hostProcess: true }));
   const host = Object.entries(normalizeEnv(process.env)).filter(([, value]) => hostSecrets.has(value));
   const values = [...configured, ...host]
-    .filter(([name, value]) => isPrivateEnvValue(name, value))
-    .map(([, value]) => value);
+    .filter(([name, value]) => isPrivateEnvValue(name, value.trim()))
+    // The CLI can print a value as it is, trimmed, or escaped as JSON.
+    .flatMap(([, value]) => [value, value.trim(), JSON.stringify(value).slice(1, -1)]);
   // Longest first, so a value containing another is replaced whole.
   return [...new Set(values)].sort((a, b) => b.length - a.length);
 }
 
-function discoveryErrorDetail(output: string, secrets: string[]): string {
+function redactErrorText(text: string, agentEnv: Record<string, string>): string {
+  // Exact values first: a pattern that masks part of one would hide the rest from this.
+  let redacted = text;
+  for (const secret of errorSecretValues(agentEnv)) {
+    redacted = redacted.split(secret).join(REDACTED_COMMAND_TEXT_VALUE);
+  }
+  return redactDiagnosticText(redacted);
+}
+
+// The recognized part of a CLI error, or null.
+function configErrorDetail(output: string): string | null {
+  // Cut output lost its start, so any line may be a piece of a quoted file.
+  if (output.length >= MAX_CAPTURE_BYTES) return null;
   const lines = stripVTControlCharacters(output)
     .split(/\r\n|\r|\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  // CLI progress output can precede the error itself.
-  let headline = lines.find((line) => /^(?:[A-Za-z]*Error|error)\b/.test(line)) ?? lines[0];
-  if (!headline) return "";
-  // Exact values first: a pattern that masks part of one would hide the rest from this.
-  for (const secret of secrets) headline = headline.split(secret).join(REDACTED_COMMAND_TEXT_VALUE);
-  const explanations = new Set<string>();
-  for (const line of lines) {
-    const invalidPath = INVALID_VALUE_LINE.exec(line)?.[1];
-    if (invalidPath) explanations.add(`↳ Invalid value at ${invalidPath}`);
-    else if (PARSE_ERROR_LINE.test(line) || MISSING_KEY_LINE.test(line)) explanations.add(line);
+    .map((line) => line.trim());
+  for (const [index, line] of lines.entries()) {
+    const rest = lines.slice(index + 1);
+    if (JSONC_HEADLINE.test(line)) {
+      return [line, ...new Set(rest.filter((next) => PARSE_ERROR_LINE.test(next)))].join(" ");
+    }
+    const invalid = INVALID_CONFIG_HEADLINE.exec(line);
+    if (!invalid) continue;
+    const [, headline, reason = ""] = invalid;
+    const explanations = new Set<string>();
+    for (const next of rest) {
+      const missing = MISSING_KEY_LINE.exec(next);
+      const key = FRONTMATTER_KEY_LINE.exec(next)?.[1] ?? INVALID_VALUE_PATH.exec(next)?.[1];
+      if (missing) explanations.add(`↳ ${missing[1]} key ${missing[2]}`);
+      else if (key) explanations.add(`↳ Invalid value at ${key}`);
+      else if (next.startsWith("↳ Expected ")) explanations.add("↳ Invalid value");
+    }
+    const note = reason.startsWith("bad file reference:") ? ["(bad file reference)"] : [];
+    return [headline, ...note, ...explanations].join(" ");
   }
-  const detail = [redactDiagnosticText(headline), ...explanations].join(" ").replace(/\s+/g, " ");
-  return detail.length > MODELS_ERROR_DETAIL_MAX_CHARS
-    ? `${detail.slice(0, MODELS_ERROR_DETAIL_MAX_CHARS - 3)}...`
-    : detail;
+  return null;
 }
+
+// Spawn and timeout messages that come from Paperclip itself.
+const KNOWN_LAUNCH_ERROR =
+  /^(?:`opencode models` timed out |Failed to start command |Command not found in PATH: |Command is not executable: )/;
 
 // The message of a failed listing that is safe and useful to show in the UI.
 function selectorDiscoveryError(err: unknown, agentEnv: Record<string, string>): Error {
+  let message = "`opencode models` failed.";
   if (err instanceof OpenCodeModelsError) {
-    const secrets = errorSecretValues(agentEnv);
-    const detail = discoveryErrorDetail(err.stderr, secrets) || discoveryErrorDetail(err.stdout, secrets);
-    return new Error(detail ? `\`opencode models\` failed: ${detail}` : "`opencode models` failed.");
+    const detail = configErrorDetail(err.stderr) ?? configErrorDetail(err.stdout);
+    message = detail
+      ? `\`opencode models\` failed: ${detail}`
+      : `\`opencode models\` failed with exit code ${err.exitCode ?? "unknown"}. Test the agent's environment for details.`;
+  } else if (err instanceof Error && KNOWN_LAUNCH_ERROR.test(err.message)) {
+    // A spawn failure from runChildProcess appends the whole PATH, noise in the UI.
+    message = err.message.replace(/\s*Verify adapter command[\s\S]*$/, "").trim();
   }
-  const message = err instanceof Error ? err.message : String(err);
-  // A spawn failure from runChildProcess appends the whole PATH, noise in the UI.
-  const concise = message.replace(/\s*Verify adapter command[\s\S]*$/, "").trim();
-  return new Error(redactDiagnosticText(concise) || "`opencode models` failed.");
+  const redacted = redactErrorText(message, agentEnv);
+  return new Error(
+    redacted.length > MODELS_ERROR_DETAIL_MAX_CHARS
+      ? `${redacted.slice(0, MODELS_ERROR_DETAIL_MAX_CHARS - 3)}...`
+      : redacted,
+  );
 }
 
 // A run creates a missing working directory, but listing models must not write to
