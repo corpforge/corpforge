@@ -2117,8 +2117,63 @@ describe("AgentConfigForm environment selector", () => {
     };
     await show("opencode");
     await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
-    return { container, show };
+    return { container, show, queryClient };
   }
+
+  it("drops a refresh error once the models load again", async () => {
+    mockAgentsApi.adapterModels
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error("refresh exploded"))
+      .mockResolvedValue([]);
+    const { container, queryClient } = await renderSavedOpenCodeForm();
+
+    await clickByText(container, "opencode/big-pickle");
+    await clickByText(document.body, "Refresh models");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("refresh exploded"));
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 5));
+      await queryClient.invalidateQueries();
+    });
+    await flushReact();
+
+    expect(document.body.textContent).not.toContain("refresh exploded");
+  });
+
+  it("ignores a refresh that answers after the configuration was saved", async () => {
+    let answerRefresh = (_models: Array<{ id: string; label: string }>) => {};
+    mockAgentsApi.adapterModels
+      .mockResolvedValueOnce([{ id: "listed/model", label: "listed/model" }])
+      .mockImplementation(() => new Promise((resolve) => { answerRefresh = resolve; }));
+    mockEnvironmentsApi.list.mockResolvedValue([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    const onSave = vi.fn();
+    let save: (() => void) | null = null;
+    await act(async () => {
+      renderFormView(root, createFormQueryClient(),
+        <AgentConfigForm mode="edit" onSave={onSave} onSaveActionChange={(action) => { save = action; }}
+          hidePromptTemplate showAdapterTypeField={false}
+          agent={makeAgent({ adapterType: "opencode_local", adapterConfig: {
+            model: "opencode/big-pickle", env: { PROVIDER_KEY: { type: "plain", value: "***REDACTED***" } },
+          } })} />);
+    });
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
+    await flushReact();
+
+    await clickByText(container, "opencode/big-pickle");
+    await clickByText(document.body, "Refresh models");
+    const value = container.querySelector<HTMLInputElement>('input[aria-label="Variable value"]')!;
+    await act(async () => setInputValue(value, "a-new-provider-key"));
+    await flushReact();
+    await act(async () => save?.());
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalled());
+    await act(async () => answerRefresh([{ id: "stale/refresh-model", label: "stale/refresh-model" }]));
+    await flushReact();
+
+    expect(document.body.textContent).not.toContain("refresh-model");
+  });
 
   it("keeps the refreshed OpenCode models when the first list answers afterwards", async () => {
     let answerFirstList = (_models: Array<{ id: string; label: string }>) => {};

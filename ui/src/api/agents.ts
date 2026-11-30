@@ -255,7 +255,7 @@ export const agentsApi = {
     const path = `/companies/${encodeURIComponent(companyId)}/adapters/${encodeURIComponent(type)}/models${query}`;
     // An agent's list depends on its saved configuration, which the URL does not
     // show: never join a request that started before the configuration changed.
-    return options?.agentId
+    return options?.agentId && type === "opencode_local"
       ? api.get<AdapterModel[]>(path, { fresh: true })
       : api.get<AdapterModel[]>(path);
   },

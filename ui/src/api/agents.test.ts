@@ -71,6 +71,8 @@ describe("agentsApi.adapterModels", () => {
     const get = vi.spyOn(api, "get").mockResolvedValue([]);
     await agentsApi.adapterModels("company-1", "opencode_local", { agentId: "agent-1" });
     await agentsApi.adapterModels("company-1", "opencode_local");
-    expect(get.mock.calls.map((call) => call[1])).toEqual([{ fresh: true }, undefined]);
+    // Other adapters keep sharing identical requests.
+    await agentsApi.adapterModels("company-1", "paperclip_runner", { agentId: "agent-1" });
+    expect(get.mock.calls.map((call) => call[1])).toEqual([{ fresh: true }, undefined, undefined]);
   });
 });
