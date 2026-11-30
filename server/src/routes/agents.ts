@@ -3188,7 +3188,7 @@ export function agentRoutes(
     let discoveryContext: AdapterModelDiscoveryContext | undefined;
     const discoveryAgentId = modelAdapterType === "opencode_local" ? asNonEmptyString(req.query.agentId) : null;
     if (discoveryAgentId) {
-      const discoveryAgent = await svc.getById(discoveryAgentId);
+      const discoveryAgent = isUuidLike(discoveryAgentId) ? await svc.getById(discoveryAgentId) : null;
       if (!discoveryAgent || discoveryAgent.companyId !== companyId) throw notFound("Agent not found");
       if (discoveryAgent.adapterType === "opencode_local") {
         await assertCanUpdateAgent(req, discoveryAgent);

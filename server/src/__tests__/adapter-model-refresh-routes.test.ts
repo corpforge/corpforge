@@ -299,8 +299,18 @@ describe("adapter model refresh route", () => {
   });
 
   describe("opencode_local with agentId", () => {
+    it("answers 404 for an agentId that is not a UUID without querying it", async () => {
+      const app = await createApp();
+      const res = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=not-a-uuid"),
+      );
+
+      expect(res.status).toBe(404);
+      expect(mockAgentService.getById).not.toHaveBeenCalled();
+    });
+
     const agent = {
-      id: "agent-1",
+      id: "11111111-1111-4111-8111-111111111111",
       companyId: "company-1",
       adapterType: "opencode_local",
       adapterConfig: { command: "/agent/opencode", cwd: "/agent/cwd", env: { OPENAI_API_KEY: { type: "secret_ref" } } },
@@ -315,7 +325,7 @@ describe("adapter model refresh route", () => {
     it("discovers models with the agent's resolved config", async () => {
       const app = await createApp();
       const res = await requestApp(app, (baseUrl) =>
-        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=agent-1"),
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111"),
       );
 
       expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -333,7 +343,7 @@ describe("adapter model refresh route", () => {
 
       const app = await createApp();
       const res = await requestApp(app, (baseUrl) =>
-        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=agent-1"),
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111"),
       );
 
       expect(res.status, JSON.stringify(res.body)).toBe(422);
@@ -343,7 +353,7 @@ describe("adapter model refresh route", () => {
     it("refresh=1 calls the adapter refresh with the agent's resolved config", async () => {
       const app = await createApp();
       const res = await requestApp(app, (baseUrl) =>
-        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=agent-1&refresh=1"),
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111&refresh=1"),
       );
 
       expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -357,7 +367,7 @@ describe("adapter model refresh route", () => {
 
       const app = await createApp();
       const res = await requestApp(app, (baseUrl) =>
-        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=agent-1"),
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111"),
       );
 
       expect(res.status, JSON.stringify(res.body)).toBe(403);
@@ -371,7 +381,7 @@ describe("adapter model refresh route", () => {
       "env-sandbox": { id: "env-sandbox", driver: "sandbox", status: "active", config: { provider: "daytona" } },
     };
     const listForAgent = async (query = "") => requestApp(await createApp(), (baseUrl) =>
-      request(baseUrl).get(`/api/companies/company-1/adapters/opencode_local/models?agentId=agent-1${query}`),
+      request(baseUrl).get(`/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111${query}`),
     );
 
     it.each([
@@ -423,7 +433,7 @@ describe("adapter model refresh route", () => {
       mockAccessService.decide.mockResolvedValue({ allowed: false, explanation: "no permission" });
 
       const res = await requestApp(await createApp(), (baseUrl) =>
-        request(baseUrl).get("/api/companies/company-1/adapters/paperclip_runner/models?provider=opencode&agentId=agent-1"),
+        request(baseUrl).get("/api/companies/company-1/adapters/paperclip_runner/models?provider=opencode&agentId=11111111-1111-4111-8111-111111111111"),
       );
 
       expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -437,7 +447,7 @@ describe("adapter model refresh route", () => {
 
       const app = await createApp();
       const res = await requestApp(app, (baseUrl) =>
-        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=agent-1"),
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111"),
       );
 
       expect(res.status, JSON.stringify(res.body)).toBe(404);
