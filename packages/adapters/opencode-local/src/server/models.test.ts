@@ -431,7 +431,7 @@ describe("openCode models", () => {
         stderr: "provider auth missing",
       });
 
-      const promise = listOpenCodeModels({ config: { command: "opencode" } });
+      const promise = listOpenCodeModels({ config: { command: process.execPath } });
       const assertion = expect(promise).rejects.toThrow(
         "`opencode models` failed with exit code 1.",
       );
@@ -464,7 +464,7 @@ describe("openCode models", () => {
     async function failedListing(stderr: string, env: Record<string, string> = {}) {
       vi.useFakeTimers();
       vi.spyOn(serverUtils, "runChildProcess").mockResolvedValue({ ...ok(""), exitCode: 1, stderr });
-      const promise = listOpenCodeModels({ config: { command: "opencode", env } }).catch((error: Error) => error.message);
+      const promise = listOpenCodeModels({ config: { command: process.execPath, env } }).catch((error: Error) => error.message);
       await vi.runAllTimersAsync();
       return (await promise) as string;
     }
@@ -543,6 +543,18 @@ describe("openCode models", () => {
       );
       expect(message).not.toContain("zzsecretkey99");
       expect(message).toContain("Invalid value at mcp.gw.headers.");
+    });
+
+    it("names a command that does not exist when the shell only reports an exit code", async () => {
+      vi.useFakeTimers();
+      vi.spyOn(serverUtils, "runChildProcess").mockResolvedValue({ ...ok(""), exitCode: 1, stderr: "shell says no\n" });
+      const command = path.join(os.tmpdir(), "no-such-dir", "opencode.cmd");
+      const promise = listOpenCodeModels({ config: { command } }).catch((error: Error) => error.message);
+      await vi.waitFor(async () => {
+        await vi.runAllTimersAsync();
+        await expect(Promise.race([promise, Promise.resolve("pending")])).resolves.not.toBe("pending");
+      });
+      await expect(promise).resolves.toBe(`Command is not executable: "${command}" (resolved: "${command}")`);
     });
 
     it("does not show an unexpected spawn error", async () => {

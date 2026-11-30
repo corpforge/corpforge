@@ -11,6 +11,7 @@ import {
 } from "@paperclipai/adapter-utils/command-redaction";
 import {
   asString,
+  ensureCommandResolvable,
   ensurePathInEnv,
   MAX_CAPTURE_BYTES,
   runChildProcess,
@@ -477,18 +478,33 @@ function configErrorDetail(output: string): string | null {
 const KNOWN_LAUNCH_ERROR =
   /^(?:`opencode models` timed out |Failed to start command |Command not found in PATH: |Command is not executable: )/;
 
+// Windows starts a `.cmd` through the shell, so a missing command only shows up as
+// an exit code there. Returns Paperclip's own message for it.
+async function unresolvedCommandMessage(input: { command?: unknown; cwd?: unknown; env?: unknown }) {
+  const env = normalizeEnv(ensurePathInEnv({ ...process.env, ...normalizeEnv(input.env) }));
+  return ensureCommandResolvable(resolveOpenCodeCommand(input.command), asString(input.cwd, process.cwd()), env).then(
+    () => null,
+    (err: Error) => err.message,
+  );
+}
+
 // The message of a failed listing that is safe and useful to show in the UI.
-function selectorDiscoveryError(err: unknown, agentEnv: Record<string, string>): Error {
+async function selectorDiscoveryError(
+  err: unknown,
+  input: { command?: unknown; cwd?: unknown; env?: unknown },
+): Promise<Error> {
   let message = "`opencode models` failed.";
   if (err instanceof OpenCodeModelsError) {
     const detail = configErrorDetail(err.stderr) ?? configErrorDetail(err.stdout);
     message = detail
       ? `\`opencode models\` failed: ${detail}`
-      : `\`opencode models\` failed with exit code ${err.exitCode ?? "unknown"}. Test the agent's environment for details.`;
+      : (await unresolvedCommandMessage(input)) ??
+        `\`opencode models\` failed with exit code ${err.exitCode ?? "unknown"}. Test the agent's environment for details.`;
   } else if (err instanceof Error && KNOWN_LAUNCH_ERROR.test(err.message)) {
     // A spawn failure from runChildProcess appends the whole PATH, noise in the UI.
     message = err.message.replace(/\s*Verify adapter command[\s\S]*$/, "").trim();
   }
+  const agentEnv = normalizeEnv(input.env);
   const redacted = redactErrorText(message, agentEnv);
   return new Error(
     redacted.length > MODELS_ERROR_DETAIL_MAX_CHARS
@@ -536,8 +552,8 @@ export async function listOpenCodeModels(
 ): Promise<AdapterModel[]> {
   if (context) {
     const input = await selectorDiscoveryInput(context.config);
-    return discoverOpenCodeModelsCached(input).catch((err) => {
-      throw selectorDiscoveryError(err, normalizeEnv(input.env));
+    return discoverOpenCodeModelsCached(input).catch(async (err) => {
+      throw await selectorDiscoveryError(err, input);
     });
   }
   try {
@@ -552,8 +568,8 @@ export async function refreshOpenCodeModels(
 ): Promise<AdapterModel[]> {
   if (context) {
     const input = await selectorDiscoveryInput(context.config);
-    return refreshOpenCodeModelsCached(input).catch((err) => {
-      throw selectorDiscoveryError(err, normalizeEnv(input.env));
+    return refreshOpenCodeModelsCached(input).catch(async (err) => {
+      throw await selectorDiscoveryError(err, input);
     });
   }
   try {
