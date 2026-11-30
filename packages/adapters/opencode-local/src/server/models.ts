@@ -25,8 +25,15 @@ const MODELS_DISCOVERY_TIMEOUT_MS = 20_000;
 // times with backoff before surfacing a hard failure (SAG-6326/SAG-6336).
 const MODELS_DISCOVERY_RETRY_DELAYS_MS = [2_000, 4_000];
 const MODELS_ERROR_DETAIL_MAX_CHARS = 500;
-// Shorter configured values ("1", "eu") would erase ordinary words from the message.
-const MIN_REDACTED_ENV_VALUE_CHARS = 8;
+const CREDENTIAL_ENV_NAME = /key|token|secret|passw|passphrase|credential|auth|cookie/i;
+// Shorter values ("1", "eu") would erase ordinary words from the message.
+const MIN_REDACTED_CREDENTIAL_CHARS = 3;
+const MIN_REDACTED_SETTING_CHARS = 8;
+// CLI output can quote the user's configuration, so besides its headline an error
+// shown in the UI keeps only line shapes that cannot carry a configured value.
+const PARSE_ERROR_LINE = /^[A-Za-z]+ at line \d+, column \d+$/;
+const INVALID_VALUE_LINE = /^↳ Expected .*, got .* ([A-Za-z_$][\w$.\-[\]]*)$/;
+const MISSING_KEY_LINE = /^↳ (?:Missing|Unexpected) key [A-Za-z_$][\w$.\-[\]]*$/;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -41,9 +48,10 @@ function resolveOpenCodeCommand(input: unknown): string {
   return asString(input, envOverride);
 }
 
+// `models: null` marks a refresh that found nothing: not served, but newer.
 const discoveryCache = new Map<
   string,
-  { sequence: number; expiresAt: number; models: AdapterModel[] }
+  { sequence: number; expiresAt: number; models: AdapterModel[] | null }
 >();
 let discoverySequence = 0;
 const VOLATILE_ENV_KEY_PREFIXES = ["PAPERCLIP_", "npm_", "NPM_"] as const;
@@ -84,23 +92,19 @@ function sortModels(models: AdapterModel[]): AdapterModel[] {
   );
 }
 
-// CLI errors reach the UI: drop terminal codes, keep the lines that explain the
-// failure and hide credentials the CLI may echo back.
-function discoveryErrorDetail(output: string, env: Record<string, string>): string {
-  // OpenCode 1.x quotes an unparsable config file, which can hold credentials under
-  // any name: drop the file dump and the quoted lines, keep the parse errors.
-  const withoutQuotedFile = stripVTControlCharacters(output)
-    .replace(/--- JSONC Input ---[\s\S]*?(?=--- Errors ---|$)/, "")
-    .replace(/^[ \t]*(?:Line \d+:.*|\^+)[ \t]*\r?$/gm, "");
-  let text = redactDiagnosticText(withoutQuotedFile);
-  for (const value of collectDiagnosticEnvironmentSecrets(env)) {
-    if (value.length < MIN_REDACTED_ENV_VALUE_CHARS) continue;
-    text = text.split(value).join(REDACTED_COMMAND_TEXT_VALUE);
+function firstNonEmptyLine(text: string): string {
+  return (
+    text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find(Boolean) ?? ""
+  );
+}
+
+class OpenCodeModelsError extends Error {
+  constructor(message: string, readonly stderr: string, readonly stdout: string) {
+    super(message);
   }
-  const detail = text.replace(/\s+/g, " ").trim();
-  return detail.length > MODELS_ERROR_DETAIL_MAX_CHARS
-    ? `${detail.slice(0, MODELS_ERROR_DETAIL_MAX_CHARS - 3)}...`
-    : detail;
 }
 
 export function parseOpenCodeModelsOutput(stdout: string): AdapterModel[] {
@@ -217,11 +221,13 @@ export async function discoverOpenCodeModels(
       );
     } else if ((result.exitCode ?? 1) !== 0) {
       const detail =
-        discoveryErrorDetail(result.stderr, env) || discoveryErrorDetail(result.stdout, env);
-      lastError = new Error(
+        firstNonEmptyLine(result.stderr) || firstNonEmptyLine(result.stdout);
+      lastError = new OpenCodeModelsError(
         detail
           ? `\`opencode models\` failed: ${detail}`
           : "`opencode models` failed.",
+        result.stderr,
+        result.stdout,
       );
     } else {
       return sortModels(parseOpenCodeModelsOutput(result.stdout));
@@ -251,7 +257,7 @@ export async function discoverOpenCodeModelsCached(
   const now = Date.now();
   pruneExpiredDiscoveryCache(now);
   const cached = discoveryCache.get(key);
-  if (cached && cached.expiresAt > now) return cached.models;
+  if (cached?.models && cached.expiresAt > now) return cached.models;
 
   const sequence = ++discoverySequence;
   const models = await discoverOpenCodeModels({ command, cwd, env, standalone });
@@ -261,7 +267,7 @@ export async function discoverOpenCodeModelsCached(
 
 // A listing that started earlier must not replace the result of a newer one,
 // such as a slow list that finishes after a refresh.
-function cacheModels(key: string, sequence: number, models: AdapterModel[]) {
+function cacheModels(key: string, sequence: number, models: AdapterModel[] | null) {
   if ((discoveryCache.get(key)?.sequence ?? 0) > sequence) return;
   discoveryCache.set(key, { sequence, expiresAt: Date.now() + MODELS_CACHE_TTL_MS, models });
 }
@@ -282,12 +288,15 @@ async function refreshOpenCodeModelsCached(input: {
   // command/cwd/env before deciding whether the configured model exists.
   // OpenCode 2.x (2.3.0) rejects `--refresh` as an unrecognized flag. There,
   // refreshing means listing again with a private server, past our own cache.
-  const sequence = ++discoverySequence;
   if (!standalone) {
     await discoverOpenCodeModels({ command, cwd, env, refresh: true });
   }
+  // Taken after `--refresh`: a list that started during it may hold the old catalog.
+  const sequence = ++discoverySequence;
   const models = await discoverOpenCodeModels({ command, cwd, env, standalone });
-  cacheModels(discoveryCacheKey(command, cwd, env, standalone), sequence, models);
+  // An empty answer drops the old catalog without being served in its place, so a
+  // run still checks a missing model against a new listing.
+  cacheModels(discoveryCacheKey(command, cwd, env, standalone), sequence, models.length > 0 ? models : null);
   return models;
 }
 
@@ -389,11 +398,56 @@ export async function ensureOpenCodeModelConfiguredAndAvailable(input: {
   return models;
 }
 
-// A spawn failure from runChildProcess appends the whole PATH to its message.
-// Keep the part that tells the user what failed; the PATH is noise in the UI.
-function conciseDiscoveryError(err: unknown): Error {
+function isPrivateEnvValue(name: string, value: string): boolean {
+  if (CREDENTIAL_ENV_NAME.test(name)) return value.length >= MIN_REDACTED_CREDENTIAL_CHARS;
+  // Paths say which file failed.
+  return value.length >= MIN_REDACTED_SETTING_CHARS && !path.isAbsolute(value);
+}
+
+function errorSecretValues(agentEnv: Record<string, string>): string[] {
+  const configured = Object.entries(agentEnv).filter(([name, value]) => process.env[name] !== value);
+  const hostSecrets = new Set(collectDiagnosticEnvironmentSecrets({ ...process.env }, [], { hostProcess: true }));
+  const host = Object.entries(normalizeEnv(process.env)).filter(([, value]) => hostSecrets.has(value));
+  const values = [...configured, ...host]
+    .filter(([name, value]) => isPrivateEnvValue(name, value))
+    .map(([, value]) => value);
+  // Longest first, so a value containing another is replaced whole.
+  return [...new Set(values)].sort((a, b) => b.length - a.length);
+}
+
+function discoveryErrorDetail(output: string, secrets: string[]): string {
+  const lines = stripVTControlCharacters(output)
+    .split(/\r\n|\r|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  // CLI progress output can precede the error itself.
+  let headline = lines.find((line) => /^(?:[A-Za-z]*Error|error)\b/.test(line)) ?? lines[0];
+  if (!headline) return "";
+  // Exact values first: a pattern that masks part of one would hide the rest from this.
+  for (const secret of secrets) headline = headline.split(secret).join(REDACTED_COMMAND_TEXT_VALUE);
+  const explanations = new Set<string>();
+  for (const line of lines) {
+    const invalidPath = INVALID_VALUE_LINE.exec(line)?.[1];
+    if (invalidPath) explanations.add(`↳ Invalid value at ${invalidPath}`);
+    else if (PARSE_ERROR_LINE.test(line) || MISSING_KEY_LINE.test(line)) explanations.add(line);
+  }
+  const detail = [redactDiagnosticText(headline), ...explanations].join(" ").replace(/\s+/g, " ");
+  return detail.length > MODELS_ERROR_DETAIL_MAX_CHARS
+    ? `${detail.slice(0, MODELS_ERROR_DETAIL_MAX_CHARS - 3)}...`
+    : detail;
+}
+
+// The message of a failed listing that is safe and useful to show in the UI.
+function selectorDiscoveryError(err: unknown, agentEnv: Record<string, string>): Error {
+  if (err instanceof OpenCodeModelsError) {
+    const secrets = errorSecretValues(agentEnv);
+    const detail = discoveryErrorDetail(err.stderr, secrets) || discoveryErrorDetail(err.stdout, secrets);
+    return new Error(detail ? `\`opencode models\` failed: ${detail}` : "`opencode models` failed.");
+  }
   const message = err instanceof Error ? err.message : String(err);
-  return new Error(message.replace(/\s*Verify adapter command[\s\S]*$/, "").trim() || "`opencode models` failed.");
+  // A spawn failure from runChildProcess appends the whole PATH, noise in the UI.
+  const concise = message.replace(/\s*Verify adapter command[\s\S]*$/, "").trim();
+  return new Error(redactDiagnosticText(concise) || "`opencode models` failed.");
 }
 
 // A run creates a missing working directory, but listing models must not write to
@@ -436,7 +490,7 @@ export async function listOpenCodeModels(
   if (context) {
     const input = await selectorDiscoveryInput(context.config);
     return discoverOpenCodeModelsCached(input).catch((err) => {
-      throw conciseDiscoveryError(err);
+      throw selectorDiscoveryError(err, normalizeEnv(input.env));
     });
   }
   try {
@@ -452,7 +506,7 @@ export async function refreshOpenCodeModels(
   if (context) {
     const input = await selectorDiscoveryInput(context.config);
     return refreshOpenCodeModelsCached(input).catch((err) => {
-      throw conciseDiscoveryError(err);
+      throw selectorDiscoveryError(err, normalizeEnv(input.env));
     });
   }
   try {

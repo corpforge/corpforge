@@ -1,3 +1,4 @@
+import path from "node:path";
 import os from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as serverUtils from "@paperclipai/adapter-utils/server-utils";
@@ -460,48 +461,103 @@ describe("openCode models", () => {
       expect(modelCalls(spy).map((call) => call[3].cwd)).toEqual(["/not/created/yet"]);
     });
 
-    it("shows the CLI error without terminal codes, with its detail and without tokens", async () => {
+    async function failedListing(stderr: string, env: Record<string, string> = {}) {
       vi.useFakeTimers();
-      vi.spyOn(serverUtils, "runChildProcess").mockResolvedValue({
-        ...ok(""),
-        exitCode: 1,
-        stderr: "\u001b[91m\u001b[1mError: \u001b[0mConfig file is not valid JSON(C):\n--- Errors ---\nInvalidSymbol at line 1\nAuthorization: Bearer abc.def-secret\n",
-      });
-
-      const promise = listOpenCodeModels({ config: { command: "opencode" } }).catch((error: Error) => error.message);
+      vi.spyOn(serverUtils, "runChildProcess").mockResolvedValue({ ...ok(""), exitCode: 1, stderr });
+      const promise = listOpenCodeModels({ config: { command: "opencode", env } }).catch((error: Error) => error.message);
       await vi.runAllTimersAsync();
-      const message = await promise;
+      return (await promise) as string;
+    }
 
-      expect(message).toBe(
-        "`opencode models` failed: Error: Config file is not valid JSON(C): --- Errors --- InvalidSymbol at line 1 Authorization: Bearer ***REDACTED***",
-      );
+    // stderr captured from OpenCode 1.18.32 with a placeholder value in the broken file.
+    it.each([
+      ["jsonc", "\u001b[91m\u001b[1mError: \u001b[0mConfig file at /h\\config\\opencode\\opencode.json is not valid JSON(C): \n--- JSONC Input ---\n{\n  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\" \n\n--- Errors ---\nCloseBraceExpected at line 3, column 1\nCloseBraceExpected at line 3, column 1\n--- End ---\r\n", "`opencode models` failed: Error: Config file at /h\\config\\opencode\\opencode.json is not valid JSON(C): CloseBraceExpected at line 3, column 1"],
+      ["schemaArray", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected string | undefined, got [\"SENTINEL9f3aVALUE\"] provider.p.options.apiKey\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value at provider.p.options.apiKey"],
+      ["schemaProvider", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected ProviderConfig, got \"SENTINEL9f3aVALUE\" provider.p\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value at provider.p"],
+      ["schemaHeaders", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected object | undefined, got [\"SENTINEL9f3aVALUE\"] mcp.gw.headers\n↳ Missing key mcp.gw.enabled\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value at mcp.gw.headers ↳ Missing key mcp.gw.enabled"],
+      ["mcpTypo", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected { readonly \"type\": \"local\", ... } | { readonly \"type\": \"remote\", ... }, got {\"type\":\"remtoe\",\"url\":\"http://127.0.0.1:9\",\"headers\":{\"x-thing\":\"SENTINEL9f3aVALUE\"}} mcp.gw\n↳ Missing key mcp.gw.enabled\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value at mcp.gw ↳ Missing key mcp.gw.enabled"],
+      ["crOnly", "\u001b[91m\u001b[1mError: \u001b[0mConfig file at /h\\config\\opencode\\opencode.json is not valid JSON(C): \n--- JSONC Input ---\n{\r  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\",\r  \"other\": \"SENTINEL9f3aVALUE\" \r\n--- Errors ---\nCloseBraceExpected at line 1, column 85\n   Line 1: {\r  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\",\r  \"other\": \"SENTINEL9f3aVALUE\" \r\n                                                                                              ^\nCloseBraceExpected at line 1, column 85\n   Line 1: {\r  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\",\r  \"other\": \"SENTINEL9f3aVALUE\" \r\n                                                                                              ^\n--- End ---\r\n", "`opencode models` failed: Error: Config file at /h\\config\\opencode\\opencode.json is not valid JSON(C): CloseBraceExpected at line 1, column 85"],
+      ["commentMarker", "\u001b[91m\u001b[1mError: \u001b[0mConfig file at /h\\config\\opencode\\opencode.json is not valid JSON(C): \n--- JSONC Input ---\n{\n  // --- Errors ---\n  \"provider\": { \"x-gateway\": \"SENTINEL9f3aVALUE\" \n\n--- Errors ---\nCloseBraceExpected at line 4, column 1\nCloseBraceExpected at line 4, column 1\n--- End ---\r\n", "`opencode models` failed: Error: Config file at /h\\config\\opencode\\opencode.json is not valid JSON(C): CloseBraceExpected at line 4, column 1"],
+      ["multiline", "\u001b[91m\u001b[1mError: \u001b[0mConfiguration is invalid at /h\\config\\opencode\\opencode.json\n↳ Expected string | undefined, got [\"SENTINEL9f3aVALUE\\nSENTINEL9f3aVALUE\",{\"deep\":\"SENTINEL9f3aVALUE\"}] provider.p.options.apiKey\r\n", "`opencode models` failed: Error: Configuration is invalid at /h\\config\\opencode\\opencode.json ↳ Invalid value at provider.p.options.apiKey"],
+    ])("explains a broken config (%s) without quoting its values", async (_name, stderr, expected) => {
+      const message = await failedListing(stderr);
+      expect(message).not.toContain("SENTINEL9f3aVALUE");
+      expect(message).toBe(expected);
     });
 
-    // OpenCode 1.18 prints the whole broken file; a credential can sit under any name.
-    it("never quotes the config file back in the error", async () => {
+    it("redacts configured and host secrets from the headline but keeps paths", async () => {
+      process.env.SOME_HOST_SETTING = "hostsecretvalue123456";
+      process.env.SOME_HOST_DIRECTORY = path.join(os.tmpdir(), "host-config-dir");
+      const config = path.join(os.tmpdir(), "agent-opencode.json");
+      const env = {
+        PROVIDER_KEY: "sk-proj-AAAAAAAAAAAAAAAA.TAILSECRET999",
+        DB_PASSWORD: "correct horse battery staple",
+        MY_TOKEN: "s3cr3t!",
+        OPENCODE_CONFIG: config,
+      };
+      try {
+        const message = await failedListing(
+          `Error: ${env.PROVIDER_KEY} DB_PASSWORD=${env.DB_PASSWORD} ${env.MY_TOKEN} hostsecretvalue123456 at ${config} and ${process.env.SOME_HOST_DIRECTORY}`,
+          env,
+        );
+        for (const secret of ["TAILSECRET999", "horse", "staple", "s3cr3t", "hostsecretvalue"]) {
+          expect(message).not.toContain(secret);
+        }
+        expect(message).toContain(config);
+        expect(message).toContain(process.env.SOME_HOST_DIRECTORY);
+      } finally {
+        delete process.env.SOME_HOST_SETTING;
+        delete process.env.SOME_HOST_DIRECTORY;
+      }
+    });
+
+    it("picks the error line over earlier CLI progress output", async () => {
+      await expect(failedListing("Performing one time database migration...\nError: provider auth missing\n"))
+        .resolves.toBe("`opencode models` failed: Error: provider auth missing");
+    });
+
+    // Runs and the environment test keep the message they had before.
+    it("leaves the message outside the selector as the CLI's first line", async () => {
       vi.useFakeTimers();
       vi.spyOn(serverUtils, "runChildProcess").mockResolvedValue({
-        ...ok(""),
-        exitCode: 1,
-        stderr: [
-          "Error: Config file at /home/op/opencode.json is not valid JSON(C):",
-          "--- JSONC Input ---",
-          "{",
-          '  "provider": { "x-gateway": "opaque-value-in-file" ',
-          "--- Errors ---",
-          "CloseBraceExpected at line 2, column 52",
-          '   Line 2:   "provider": { "x-gateway": "opaque-value-in-file" ',
-          "                                                      ^",
-          "--- End ---",
-        ].join("\r\n"),
+        ...ok(""), exitCode: 1, stderr: "ProviderModelNotFoundError in /home/op/opencode\nsecond line\n",
       });
-
-      const promise = listOpenCodeModels({ config: { command: "opencode" } }).catch((error: Error) => error.message);
+      const promise = discoverOpenCodeModels({ env: { ...process.env } }).catch((error: Error) => error.message);
       await vi.runAllTimersAsync();
+      await expect(promise).resolves.toBe("`opencode models` failed: ProviderModelNotFoundError in /home/op/opencode");
+    });
 
-      await expect(promise).resolves.toBe(
-        "`opencode models` failed: Error: Config file at /home/op/opencode.json is not valid JSON(C): --- Errors --- CloseBraceExpected at line 2, column 52 --- End ---",
-      );
+    it("keeps the refreshed catalog when a list starts during a 1.x refresh", async () => {
+      let finishRefresh = () => {};
+      let listings = 0;
+      vi.spyOn(serverUtils, "runChildProcess").mockImplementation(async (_runId, _command, args) => {
+        if (args[0] === "--version") return ok("1.18.32");
+        if (args.includes("--refresh")) {
+          await new Promise<void>((resolve) => { finishRefresh = resolve; });
+          return ok("Models cache refreshed\n");
+        }
+        listings += 1;
+        return ok(listings === 1 ? "openai/old\n" : "openai/new\n");
+      });
+      const context = { config: { command: "opencode" } };
+
+      const refresh = refreshOpenCodeModels(context);
+      await vi.waitFor(() => expect(finishRefresh).not.toBe(undefined));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await listOpenCodeModels(context);
+      finishRefresh();
+      await refresh;
+
+      await expect(listOpenCodeModels(context)).resolves.toEqual([{ id: "openai/new", label: "openai/new" }]);
+    });
+
+    it("keeps rejecting a missing model after a refresh returns nothing", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      mockCli("2.3.0", "openai/old\n", "", "openai/old\n", "");
+      const run = () => ensureOpenCodeModelConfiguredAndAvailable({ model: "openai/typo", command: "opencode", standalone: true });
+
+      await expect(run()).rejects.toThrow("Configured OpenCode model is unavailable");
+      await expect(run()).rejects.toThrow("Configured OpenCode model is unavailable");
     });
 
     it("does not let a listing that started before a refresh replace the refreshed cache", async () => {
