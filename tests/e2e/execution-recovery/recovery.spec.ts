@@ -175,10 +175,13 @@ for (const journey of [
         bootstrapStatus: "ready",
         serverInfo: {
           git: {
-            branchName: execFileSync("git", ["branch", "--show-current"], {
-              cwd: root,
-              encoding: "utf8",
-            }).trim(),
+            // A detached checkout (CI checks out pull requests that way) has
+            // no branch: git prints "" and the server reports null.
+            branchName:
+              execFileSync("git", ["branch", "--show-current"], {
+                cwd: root,
+                encoding: "utf8",
+              }).trim() || null,
           },
         },
       });
