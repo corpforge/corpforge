@@ -175,7 +175,7 @@ This fork runs only four workflows, all on free GitHub-hosted runners:
 
 | Workflow | Runs on | What it checks |
 | --- | --- | --- |
-| `ci.yml` | pull requests to and pushes on `develop` | `pnpm typecheck`, `pnpm verify --base origin/develop` (full suite when it exits 2), `pnpm build` on Ubuntu |
+| `ci.yml` | pull requests to and pushes on `develop` | `pnpm typecheck`, `pnpm verify --base origin/develop` and `pnpm build` on Ubuntu; when `pnpm verify` exits 2, and on every push, the full Vitest suite runs split into 40 parallel jobs (`full_tests`) |
 | `desktop-release.yml` | pushes that change `desktop/`, `desktop-v*` tags, manual runs | builds and verifies the Windows desktop installer; publishes a GitHub release only from a `desktop-v*` tag |
 | `runner-windows.yml` | changes under `packages/paperclip-runner/` | `cargo test` for the Rust Runner on Windows x64 |
 | `e2e.yml` | pull requests to `develop`, manual runs | Playwright E2E for the web app; pull requests never call a provider, manual runs call one only with `skip_llm` cleared |
