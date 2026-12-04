@@ -5,6 +5,10 @@ import { resolve } from "node:path";
 import { writeFile } from "node:fs/promises";
 import { listenOnFetchAllowedPort } from "../fetch-allowed-port";
 
+// test-drive colours its output when CI is set, so the URL can follow an ANSI
+// colour code.
+const READY_LINE = /Paperclip is ready at (?:\x1b\[[0-9;]*m)*(http:\/\/127\.0\.0\.1:\d+)/;
+
 // Each attempt starts the source CLI's test-drive without --data-dir. The model
 // and MCP provider are deterministic fixtures; authorization/cards/wakes are real.
 for (const journey of [
@@ -144,13 +148,13 @@ for (const journey of [
         .poll(
           () =>
             logs.match(
-              /Paperclip is ready at (http:\/\/127\.0\.0\.1:\d+)/,
+              READY_LINE,
             )?.[1],
           { timeout: 100_000 },
         )
         .toBeTruthy();
       let base = logs.match(
-        /Paperclip is ready at (http:\/\/127\.0\.0\.1:\d+)/,
+        READY_LINE,
       )![1]!;
       const api = async (path: string, method = "GET", data?: unknown) => {
         const response = await page.request.fetch(`${base}/api${path}`, {
@@ -470,14 +474,14 @@ for (const journey of [
               logs
                 .slice(startOffset)
                 .match(
-                  /Paperclip is ready at (http:\/\/127\.0\.0\.1:\d+)/,
+                  READY_LINE,
                 )?.[1],
             { timeout: 100_000 },
           )
           .toBeTruthy();
         base = logs
           .slice(startOffset)
-          .match(/Paperclip is ready at (http:\/\/127\.0\.0\.1:\d+)/)![1]!;
+          .match(READY_LINE)![1]!;
         expect((await api("/health")).serverInfo.git.branchName).toBe(
           health.serverInfo.git.branchName,
         );
