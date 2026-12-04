@@ -22,16 +22,7 @@ concurrency:
 
 jobs:
   e2e:
-    name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    # La suite (unos 330 tests, un solo worker) tarda más de una hora seguida:
-    # se reparte en 4 shards paralelos. El repo es público, así que no cuesta
-    # minutos de Actions.
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
     env:
       # Solo una ejecución manual con skip_llm desmarcado llama a Claude.
       PAPERCLIP_E2E_SKIP_LLM: ${{ (github.event_name != 'workflow_dispatch' || inputs.skip_llm) && 'true' || 'false' }}
@@ -55,12 +46,12 @@ jobs:
         env:
           PAPERCLIP_PLAYWRIGHT_CHANNEL: "chrome"
           ANTHROPIC_API_KEY: ${{ github.event_name == 'workflow_dispatch' && !inputs.skip_llm && secrets.ANTHROPIC_API_KEY || '' }}
-        run: pnpm run test:e2e --shard=${{ matrix.shard }}/4
+        run: pnpm run test:e2e
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report
           path: |
             tests/e2e/playwright-report/
             tests/e2e/test-results/
