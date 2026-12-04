@@ -252,9 +252,12 @@ export const agentsApi = {
     if (options?.poolId) params.set("poolId", options.poolId);
     if (options?.environmentId) params.set("environmentId", options.environmentId);
     const query = params.size > 0 ? `?${params.toString()}` : "";
-    return api.get<AdapterModel[]>(
-      `/companies/${encodeURIComponent(companyId)}/adapters/${encodeURIComponent(type)}/models${query}`,
-    );
+    const path = `/companies/${encodeURIComponent(companyId)}/adapters/${encodeURIComponent(type)}/models${query}`;
+    // An agent's list depends on its saved configuration, which the URL does not
+    // show: never join a request that started before the configuration changed.
+    return options?.agentId && type === "opencode_local"
+      ? api.get<AdapterModel[]>(path, { fresh: true })
+      : api.get<AdapterModel[]>(path);
   },
   detectModel: (companyId: string, type: string) =>
     api.get<DetectedAdapterModel | null>(

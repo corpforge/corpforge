@@ -1677,7 +1677,12 @@ export function ConfigurationTab({
     onMutate: () => {
       setAwaitingRefreshAfterSave(true);
     },
-    onSuccess: (updated, { target }) => {
+    onSuccess: (updated, { target, patch }) => {
+      // Redacted env values hide a change from the model query key, and a failed
+      // reload would keep showing the list of the previous configuration.
+      if (target.adapterType === "opencode_local" && ("adapterConfig" in patch || "defaultEnvironmentId" in patch)) {
+        void queryClient.resetQueries({ queryKey: ["agents", target.companyId, "adapter-models", "opencode_local"] });
+      }
       queryClient.invalidateQueries({ queryKey: queryKeys.agents.detail(target.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.agents.configRevisions(target.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(target.companyId) });

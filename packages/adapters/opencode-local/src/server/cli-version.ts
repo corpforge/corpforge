@@ -50,7 +50,9 @@ export async function detectOpenCodeCliVersion(input: {
   } catch {
     version = null;
   }
-  versionCache.set(key, { expiresAt: now + VERSION_CACHE_TTL_MS, version });
+  // A failed probe (bad cwd, timeout, broken wrapper) says nothing about the CLI,
+  // and the cache is shared by every agent and run with the same command.
+  if (version) versionCache.set(key, { expiresAt: now + VERSION_CACHE_TTL_MS, version });
   return version;
 }
 

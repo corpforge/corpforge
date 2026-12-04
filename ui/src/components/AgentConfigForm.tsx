@@ -585,6 +585,11 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
     });
   }, [isCreate, !isCreate ? props.agent : undefined]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Tagged with the model query it belongs to, so it cannot outlive that catalog.
+  const [refreshFailure, setRefreshFailure] = useState<{ scope: string; message: string; at: number } | null>(null);
+  // A refresh requested before a save answers for the previous configuration.
+  const saveCount = useRef(0);
+
   /** Build accumulated patch and send to parent */
   const handleCancel = useCallback(() => {
     setOverlay({ ...emptyOverlay });
@@ -605,6 +610,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
         }
       : overlay;
     if (!isOverlayDirty(nextOverlay)) return;
+    saveCount.current += 1;
+    setRefreshFailure(null);
     await props.onSave(buildAgentUpdatePatch(props.agent, nextOverlay));
   }, [isCreate, isDirty, overlay, props]);
 
@@ -1044,8 +1051,16 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const connectionModels = useConnectionModels(isExternalRunner ? null : selectedCompanyId, isCreate ? undefined : modelAiBinding, aiRoutingHarness(adapterType, runnerProvider, runnerAcpxAgent));
   // Fetch adapter models for the effective provider, including unsaved changes.
   const modelAdapterType = accountBoundCatalog ? "paperclip_runner" : isRunnerHarness ? harnessType : adapterType;
+  // A saved OpenCode agent's catalog comes from its own command, cwd and env, so
+  // it cannot share a cache entry with another agent, with the agent-less list or
+  // with an earlier version of this configuration.
+  // Runner agents on the OpenCode harness get the agent-less list from the server.
+  const agentScopedCatalog = !isCreate && props.agent.adapterType === "opencode_local" && modelAdapterType === "opencode_local";
+  const modelCacheScope = agentScopedCatalog
+    ? `${modelCacheIdentity ?? ""}:${props.agent.id}:${JSON.stringify([config.command, config.cwd, config.env])}`
+    : modelCacheIdentity;
   const modelQueryKey = selectedCompanyId
-    ? queryKeys.agents.adapterModels(selectedCompanyId, modelAdapterType, currentDefaultEnvironmentId || null, modelCacheIdentity)
+    ? queryKeys.agents.adapterModels(selectedCompanyId, modelAdapterType, currentDefaultEnvironmentId || null, modelCacheScope)
     : ["agents", "none", "adapter-models", adapterType];
   const fetchedModelsQuery = useQuery({
     queryKey: modelQueryKey,
@@ -1065,9 +1080,15 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   useEffect(() => {
     if (accountModelScope && selectedCompanyId && !isExternalRunner && !connectionModels) void refreshConnectionModels();
   }, [accountModelScope, selectedCompanyId, isExternalRunner, connectionModels, refreshConnectionModels]);
-  const [refreshModelsError, setRefreshModelsError] = useState<string | null>(null);
+  const modelScope = JSON.stringify(modelQueryKey);
+  // A later load, successful or not, supersedes the refresh failure.
+  const refreshModelsError = refreshFailure?.scope === modelScope
+    && refreshFailure.at >= Math.max(fetchedModelsQuery.dataUpdatedAt, fetchedModelsQuery.errorUpdatedAt)
+    ? refreshFailure.message
+    : null;
   const [refreshingModels, setRefreshingModels] = useState(false);
-  const models = connectionModels?.models ?? fetchedModels ?? externalModels ?? [];
+  // The page's list is fetched without the agent, so it cannot stand in for this one.
+  const models = connectionModels?.models ?? fetchedModels ?? (agentScopedCatalog ? undefined : externalModels) ?? [];
   // `useConnectionModels` owns its own query and exposes only `error`; the
   // adapter-models read is gated on its view below, so a transient refetch
   // failure keeps the cached list without an error line.
@@ -1430,12 +1451,17 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   async function handleRefreshModels() {
     if (!selectedCompanyId) return;
     setRefreshingModels(true);
-    setRefreshModelsError(null);
+    setRefreshFailure(null);
+    const savesBefore = saveCount.current;
     try {
-      const refreshed = await agentsApi.adapterModels(selectedCompanyId, modelAdapterType, { refresh: true, environmentId: currentDefaultEnvironmentId || null, provider: modelProvider, ...(runnerAcpxAgent ? { acpxAgent: runnerAcpxAgent } : {}), ...(accountBoundCatalog ? { aiConnection: modelAiBinding, agentId: !isCreate ? props.agent.id : undefined } : {}) });
+      const refreshed = await agentsApi.adapterModels(selectedCompanyId, modelAdapterType, { refresh: true, environmentId: currentDefaultEnvironmentId || null, provider: modelProvider, ...(runnerAcpxAgent ? { acpxAgent: runnerAcpxAgent } : {}), ...(accountBoundCatalog ? { aiConnection: modelAiBinding } : {}), agentId: isCreate ? undefined : props.agent.id });
+      if (saveCount.current !== savesBefore) return;
+      // A list requested before the refresh must not overwrite its answer.
+      await queryClient.cancelQueries({ queryKey: modelQueryKey, exact: true });
       queryClient.setQueryData(modelQueryKey, refreshed);
     } catch (error) {
-      setRefreshModelsError(describeError(error).body);
+      if (saveCount.current !== savesBefore) return;
+      setRefreshFailure({ scope: modelScope, message: describeError(error).body, at: Date.now() });
     } finally {
       setRefreshingModels(false);
     }

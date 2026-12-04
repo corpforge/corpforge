@@ -26,6 +26,7 @@ import { ConfigurationTab as ClassicConfigurationTab } from "../pages/AgentDetai
 
 const mockAgentsApi = vi.hoisted(() => ({
   get: vi.fn(),
+  update: vi.fn(),
   adapterModels: vi.fn(),
   detectModel: vi.fn(),
   list: vi.fn(),
@@ -1982,6 +1983,266 @@ describe("AgentConfigForm environment selector", () => {
 
     expect(mockAgentsApi.testEnvironment).toHaveBeenCalledTimes(1);
     expect(result.container.textContent).toContain("Network unavailable");
+  });
+
+  it("refreshes a saved OpenCode agent's models with that agent's configuration", async () => {
+    mockAgentsApi.adapterModels.mockResolvedValue([{ id: "agentonly/agent-model", label: "agentonly/agent-model" }]);
+    const result = await renderForm([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })], {
+      adapterType: "opencode_local", adapterConfig: { model: "opencode/big-pickle" },
+    });
+    roots.push(result.root);
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
+    await clickByText(result.container, "opencode/big-pickle");
+    await clickByText(document.body, "Refresh models");
+
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(2));
+    expect(mockAgentsApi.adapterModels).toHaveBeenLastCalledWith(
+      "company-1",
+      "opencode_local",
+      expect.objectContaining({ refresh: true, agentId: makeAgent().id }),
+    );
+  });
+
+  it("does not show one OpenCode agent the models cached for another", async () => {
+    mockAgentsApi.adapterModels.mockImplementation((_companyId: string, _type: string, options?: { agentId?: string }) =>
+      options?.agentId === "agent-1"
+        ? Promise.resolve([{ id: "first/only-model", label: "first/only-model" }])
+        : new Promise(() => {}));
+    mockEnvironmentsApi.list.mockResolvedValue([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    const queryClient = createFormQueryClient();
+    const show = async (id: string) => {
+      await act(async () => {
+        renderFormView(root, queryClient,
+          <AgentConfigForm key={id} mode="edit" onSave={vi.fn()} hidePromptTemplate showAdapterTypeField={false}
+            agent={makeAgent({ id, adapterType: "opencode_local", adapterConfig: { model: "opencode/big-pickle" } })} />);
+      });
+      await flushReact();
+    };
+
+    await show("agent-1");
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
+    await flushReact();
+    await show("agent-2");
+    await clickByText(container, "opencode/big-pickle");
+
+    expect(document.body.textContent).not.toContain("only-model");
+  });
+
+  it("does not offer the agent-less OpenCode list when the agent's own discovery fails", async () => {
+    mockAgentsApi.adapterModels.mockRejectedValue(new Error("Failed to start command \"missing-opencode\""));
+    mockEnvironmentsApi.list.mockResolvedValue([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    await act(async () => {
+      renderFormView(root, createFormQueryClient(),
+        <AgentConfigForm mode="edit" onSave={vi.fn()} hidePromptTemplate showAdapterTypeField={false}
+          adapterModels={[{ id: "server/default-model", label: "server/default-model" }]}
+          agent={makeAgent({ adapterType: "opencode_local", adapterConfig: { model: "opencode/big-pickle" } })} />);
+    });
+    await vi.waitFor(() => expect(container.textContent).toContain("missing-opencode"));
+    await clickByText(container, "opencode/big-pickle");
+
+    expect(document.body.textContent).not.toContain("default-model");
+  });
+
+  it("keeps the page's list for a Paperclip runner agent on the OpenCode harness", async () => {
+    mockAgentsApi.adapterModels.mockImplementation(() => new Promise(() => {}));
+    mockEnvironmentsApi.list.mockResolvedValue([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    await act(async () => {
+      renderFormView(root, createFormQueryClient(),
+        <AgentConfigForm mode="edit" onSave={vi.fn()} hidePromptTemplate showAdapterTypeField={false}
+          adapterModels={[{ id: "runner/page-model", label: "runner/page-model" }]}
+          agent={makeAgent({ adapterType: "paperclip_runner", adapterConfig: { provider: "opencode", model: "opencode/big-pickle" } })} />);
+    });
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledWith(
+      "company-1", "opencode_local", expect.anything()));
+    await clickByText(container, "opencode/big-pickle");
+
+    expect(document.body.textContent).toContain("page-model");
+  });
+
+  it("drops the previous command's OpenCode models once the saved command changes", async () => {
+    mockAgentsApi.adapterModels
+      .mockResolvedValueOnce([{ id: "previous/command-model", label: "previous/command-model" }])
+      .mockRejectedValue(new Error("Failed to start command \"changed-command\""));
+    mockEnvironmentsApi.list.mockResolvedValue([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    const queryClient = createFormQueryClient();
+    const show = async (command: string) => {
+      await act(async () => {
+        renderFormView(root, queryClient,
+          <AgentConfigForm mode="edit" onSave={vi.fn()} hidePromptTemplate showAdapterTypeField={false}
+            agent={makeAgent({ adapterType: "opencode_local", adapterConfig: { command, model: "opencode/big-pickle" } })} />);
+      });
+      await flushReact();
+    };
+
+    await show("working-command");
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
+    await flushReact();
+    await show("changed-command");
+    await vi.waitFor(() => expect(container.textContent).toContain("changed-command\""));
+    await clickByText(container, "opencode/big-pickle");
+
+    expect(document.body.textContent).not.toContain("command-model");
+  });
+
+  async function renderSavedOpenCodeForm() {
+    mockEnvironmentsApi.list.mockResolvedValue([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    const queryClient = createFormQueryClient();
+    const show = async (command: string) => {
+      await act(async () => {
+        renderFormView(root, queryClient,
+          <AgentConfigForm mode="edit" onSave={vi.fn()} hidePromptTemplate showAdapterTypeField={false}
+            agent={makeAgent({ adapterType: "opencode_local", adapterConfig: { command, model: "opencode/big-pickle" } })} />);
+      });
+      await flushReact();
+    };
+    await show("opencode");
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
+    return { container, show, queryClient };
+  }
+
+  it("drops a refresh error once the models load again", async () => {
+    mockAgentsApi.adapterModels
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error("refresh exploded"))
+      .mockResolvedValue([]);
+    const { container, queryClient } = await renderSavedOpenCodeForm();
+
+    await clickByText(container, "opencode/big-pickle");
+    await clickByText(document.body, "Refresh models");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("refresh exploded"));
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 5));
+      await queryClient.invalidateQueries();
+    });
+    await flushReact();
+
+    expect(document.body.textContent).not.toContain("refresh exploded");
+  });
+
+  it("ignores a refresh that answers after the configuration was saved", async () => {
+    let answerRefresh = (_models: Array<{ id: string; label: string }>) => {};
+    mockAgentsApi.adapterModels
+      .mockResolvedValueOnce([{ id: "listed/model", label: "listed/model" }])
+      .mockImplementation(() => new Promise((resolve) => { answerRefresh = resolve; }));
+    mockEnvironmentsApi.list.mockResolvedValue([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    const onSave = vi.fn();
+    let save: (() => void) | null = null;
+    await act(async () => {
+      renderFormView(root, createFormQueryClient(),
+        <AgentConfigForm mode="edit" onSave={onSave} onSaveActionChange={(action) => { save = action; }}
+          hidePromptTemplate showAdapterTypeField={false}
+          agent={makeAgent({ adapterType: "opencode_local", adapterConfig: {
+            model: "opencode/big-pickle", env: { PROVIDER_KEY: { type: "plain", value: "***REDACTED***" } },
+          } })} />);
+    });
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
+    await flushReact();
+
+    await clickByText(container, "opencode/big-pickle");
+    await clickByText(document.body, "Refresh models");
+    const value = container.querySelector<HTMLInputElement>('input[aria-label="Variable value"]')!;
+    await act(async () => setInputValue(value, "a-new-provider-key"));
+    await flushReact();
+    await act(async () => save?.());
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalled());
+    await act(async () => answerRefresh([{ id: "stale/refresh-model", label: "stale/refresh-model" }]));
+    await flushReact();
+
+    expect(document.body.textContent).not.toContain("refresh-model");
+  });
+
+  it("keeps the refreshed OpenCode models when the first list answers afterwards", async () => {
+    let answerFirstList = (_models: Array<{ id: string; label: string }>) => {};
+    mockAgentsApi.adapterModels
+      .mockImplementationOnce(() => new Promise((resolve) => { answerFirstList = resolve; }))
+      .mockResolvedValue([{ id: "refreshed/new-model", label: "refreshed/new-model" }]);
+    const { container } = await renderSavedOpenCodeForm();
+
+    await clickByText(container, "opencode/big-pickle");
+    await clickByText(document.body, "Refresh models");
+    await act(async () => answerFirstList([{ id: "first/old-model", label: "first/old-model" }]));
+    await flushReact();
+
+    expect(document.body.textContent).toContain("new-model");
+    expect(document.body.textContent).not.toContain("old-model");
+  });
+
+  it("drops a refresh error once the saved OpenCode configuration changes", async () => {
+    mockAgentsApi.adapterModels
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error("refresh exploded"))
+      .mockResolvedValue([]);
+    const { container, show } = await renderSavedOpenCodeForm();
+
+    await clickByText(container, "opencode/big-pickle");
+    await clickByText(document.body, "Refresh models");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("refresh exploded"));
+    await show("fixed-command");
+
+    expect(document.body.textContent).not.toContain("refresh exploded");
+  });
+
+  it("discards a saved OpenCode agent's models once its configuration is saved", async () => {
+    // The reload never answers, so only a discarded list can disappear.
+    mockAgentsApi.adapterModels
+      .mockResolvedValueOnce([{ id: "before/save-model", label: "before/save-model" }])
+      .mockImplementation(() => new Promise(() => {}));
+    mockEnvironmentsApi.list.mockResolvedValue([]);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    // The API redacts plain env values, so a changed value looks identical here.
+    const agent = { ...makeAgent({ adapterType: "opencode_local", adapterConfig: {
+      model: "opencode/big-pickle",
+      env: { PROVIDER_KEY: { type: "plain", value: "***REDACTED***" } },
+    } }), chainOfCommand: [], access: { canAssignTasks: false, taskAssignSource: "none" as const, membership: null, grants: [] } };
+    mockAgentsApi.update.mockResolvedValue(agent);
+    let save: (() => void) | null = null;
+    const queryClient = createFormQueryClient();
+    const cachedModels = () => queryClient.getQueriesData({ queryKey: ["agents", "company-1", "adapter-models"] })
+      .map(([, data]) => data);
+    await act(async () => renderFormView(root, queryClient, <MemoryRouter>
+      <ConfigurationTab agent={agent} companyId="company-1" content="secrets"
+        onDirtyChange={vi.fn()} onSaveActionChange={(action) => { save = action; }} onCancelActionChange={vi.fn()} onSavingChange={vi.fn()}
+        updatePermissions={{ mutate: vi.fn(), isPending: false }} />
+    </MemoryRouter>));
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
+    await flushReact();
+
+    const value = container.querySelector<HTMLInputElement>('input[aria-label="Variable value"]')!;
+    await act(async () => setInputValue(value, "a-new-provider-key"));
+    await flushReact();
+    await act(async () => save?.());
+    await flushReact();
+
+    await vi.waitFor(() => expect(mockAgentsApi.update).toHaveBeenCalled());
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(2));
+    expect(cachedModels().filter(Boolean)).toEqual([]);
   });
 
   it("moves through model options with the same keyboard controls as the harness picker", async () => {

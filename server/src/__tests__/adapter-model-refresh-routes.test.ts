@@ -13,6 +13,7 @@ vi.mock("acpx/runtime", () => ({
 
 const mockAccessService = vi.hoisted(() => ({
   canUser: vi.fn(),
+  decide: vi.fn(),
   hasPermission: vi.fn(),
   ensureMembership: vi.fn(),
   setPrincipalPermission: vi.fn(),
@@ -29,8 +30,15 @@ const mockSecretService = vi.hoisted(() => ({
 }));
 const mockEnvironmentService = vi.hoisted(() => ({
   getById: vi.fn(),
+  listBoundCompanyIds: vi.fn(async () => [] as string[]),
+  findManagedSandboxEnvironment: vi.fn(),
+  findKubernetesEnvironment: vi.fn(),
 }));
 const mockListOpenCodeModels = vi.hoisted(() => vi.fn());
+const mockRefreshOpenCodeModels = vi.hoisted(() => vi.fn());
+const mockAgentService = vi.hoisted(() => ({
+  getById: vi.fn(),
+}));
 
 const mockAgentInstructionsService = vi.hoisted(() => ({
   materializeManagedBundle: vi.fn(),
@@ -62,6 +70,7 @@ const mockApprovalService = vi.hoisted(() => ({
 
 const mockInstanceSettingsService = vi.hoisted(() => ({
   getGeneral: vi.fn(async () => ({ censorUsernameInLogs: false })),
+  get: vi.fn(),
 }));
 
 const mockLogActivity = vi.hoisted(() => vi.fn());
@@ -72,11 +81,12 @@ function registerModuleMocks() {
     return {
       ...actual,
       listOpenCodeModels: mockListOpenCodeModels,
+      refreshOpenCodeModels: mockRefreshOpenCodeModels,
     };
   });
 
   vi.doMock("../services/index.js", () => ({
-    agentService: () => ({}),
+    agentService: () => mockAgentService,
     agentInstructionsService: () => mockAgentInstructionsService,
     accessService: () => mockAccessService,
     approvalService: () => mockApprovalService,
@@ -91,6 +101,11 @@ function registerModuleMocks() {
     syncInstructionsBundleConfigFromFilePath: vi.fn((_agent, config) => config),
     workspaceOperationService: () => ({}),
   }));
+
+  vi.doMock("../services/secrets.js", async () => {
+    const actual = await vi.importActual<typeof import("../services/secrets.js")>("../services/secrets.js");
+    return { ...actual, secretService: () => mockSecretService };
+  });
 
   vi.doMock("../services/instance-settings.js", () => ({
     instanceSettingsService: () => mockInstanceSettingsService,
@@ -165,6 +180,7 @@ describe("adapter model refresh route", () => {
     mockCompanySkillService.listRuntimeSkillEntries.mockResolvedValue([]);
     mockCompanySkillService.resolveRequestedSkillKeys.mockResolvedValue([]);
     mockAccessService.canUser.mockResolvedValue(true);
+    mockAccessService.decide.mockResolvedValue({ allowed: true });
     mockAccessService.hasPermission.mockResolvedValue(true);
     mockAccessService.ensureMembership.mockResolvedValue(undefined);
     mockAccessService.setPrincipalPermission.mockResolvedValue(undefined);
@@ -173,6 +189,14 @@ describe("adapter model refresh route", () => {
     mockEnvironmentService.getById.mockResolvedValue(null);
     mockListOpenCodeModels.mockReset();
     mockListOpenCodeModels.mockResolvedValue([{ id: "dynamic-opencode-model", label: "dynamic-opencode-model" }]);
+    mockRefreshOpenCodeModels.mockReset();
+    mockRefreshOpenCodeModels.mockResolvedValue([{ id: "refreshed-opencode-model", label: "refreshed-opencode-model" }]);
+    mockAgentService.getById.mockReset();
+    mockInstanceSettingsService.get.mockReset();
+    mockInstanceSettingsService.get.mockResolvedValue({ general: {}, experimental: {}, defaultEnvironmentId: null });
+    mockEnvironmentService.findManagedSandboxEnvironment.mockReset();
+    mockEnvironmentService.findKubernetesEnvironment.mockReset();
+    mockSecretService.resolveAdapterConfigForRuntime.mockClear();
     await unregisterTestAdapter(refreshableAdapterType);
   });
 
@@ -272,5 +296,163 @@ describe("adapter model refresh route", () => {
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).toEqual([{ id: "dynamic-opencode-model", label: "dynamic-opencode-model" }]);
     expect(mockListOpenCodeModels).toHaveBeenCalledTimes(1);
+  });
+
+  describe("opencode_local with agentId", () => {
+    it("answers 404 for an agentId that is not a UUID without querying it", async () => {
+      const app = await createApp();
+      const res = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=not-a-uuid"),
+      );
+
+      expect(res.status).toBe(404);
+      expect(mockAgentService.getById).not.toHaveBeenCalled();
+    });
+
+    const agent = {
+      id: "11111111-1111-4111-8111-111111111111",
+      companyId: "company-1",
+      adapterType: "opencode_local",
+      adapterConfig: { command: "/agent/opencode", cwd: "/agent/cwd", env: { OPENAI_API_KEY: { type: "secret_ref" } } },
+    };
+    const resolvedConfig = { command: "/agent/opencode", cwd: "/agent/cwd", env: { OPENAI_API_KEY: "resolved-key" } };
+
+    beforeEach(() => {
+      mockAgentService.getById.mockResolvedValue(agent);
+      mockSecretService.resolveAdapterConfigForRuntime.mockResolvedValue({ config: resolvedConfig });
+    });
+
+    it("discovers models with the agent's resolved config", async () => {
+      const app = await createApp();
+      const res = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111"),
+      );
+
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(mockSecretService.resolveAdapterConfigForRuntime).toHaveBeenCalledWith(
+        "company-1",
+        agent.adapterConfig,
+        expect.anything(),
+        expect.objectContaining({ adapterType: "opencode_local" }),
+      );
+      expect(mockListOpenCodeModels).toHaveBeenCalledWith({ config: resolvedConfig });
+    });
+
+    it("answers 422 with the discovery error instead of the static fallback model", async () => {
+      mockListOpenCodeModels.mockRejectedValue(new Error("`opencode models` failed: provider auth missing"));
+
+      const app = await createApp();
+      const res = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111"),
+      );
+
+      expect(res.status, JSON.stringify(res.body)).toBe(422);
+      expect(res.body.error).toContain("provider auth missing");
+    });
+
+    it("refresh=1 calls the adapter refresh with the agent's resolved config", async () => {
+      const app = await createApp();
+      const res = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111&refresh=1"),
+      );
+
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body).toEqual([{ id: "refreshed-opencode-model", label: "refreshed-opencode-model" }]);
+      expect(mockRefreshOpenCodeModels).toHaveBeenCalledWith({ config: resolvedConfig });
+      expect(mockListOpenCodeModels).not.toHaveBeenCalled();
+    });
+
+    it("does not resolve secrets when the actor may not update the agent", async () => {
+      mockAccessService.decide.mockResolvedValue({ allowed: false, explanation: "no permission" });
+
+      const app = await createApp();
+      const res = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111"),
+      );
+
+      expect(res.status, JSON.stringify(res.body)).toBe(403);
+      expect(mockSecretService.resolveAdapterConfigForRuntime).not.toHaveBeenCalled();
+      expect(mockListOpenCodeModels).not.toHaveBeenCalled();
+    });
+
+    const environments: Record<string, { id: string; driver: string; status: string; config: object }> = {
+      "env-local": { id: "env-local", driver: "local", status: "active", config: {} },
+      "env-ssh": { id: "env-ssh", driver: "ssh", status: "active", config: {} },
+      "env-sandbox": { id: "env-sandbox", driver: "sandbox", status: "active", config: { provider: "daytona" } },
+    };
+    const listForAgent = async (query = "") => requestApp(await createApp(), (baseUrl) =>
+      request(baseUrl).get(`/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111${query}`),
+    );
+
+    it.each([
+      { where: "the agent's default environment is remote", agentEnvironment: "env-ssh", settings: {}, query: "" },
+      { where: "the instance default environment is remote", agentEnvironment: null, settings: { defaultEnvironmentId: "env-ssh" }, query: "" },
+      { where: "only the managed sandbox may execute", agentEnvironment: null, settings: { experimental: { enableManagedSandboxOnly: true } }, query: "" },
+      { where: "a local environment is selected under the managed sandbox policy", agentEnvironment: null, settings: { experimental: { enableManagedSandboxOnly: true } }, query: "&environmentId=env-local" },
+      { where: "execution is forced to Kubernetes", agentEnvironment: "env-local", settings: { general: { executionMode: "kubernetes" } }, query: "" },
+      { where: "a local environment is selected for a remote agent", agentEnvironment: "env-ssh", settings: {}, query: "&environmentId=env-local" },
+    ])("does not run the agent's command on this host when $where", async ({ agentEnvironment, settings, query }) => {
+      mockAgentService.getById.mockResolvedValue({ ...agent, defaultEnvironmentId: agentEnvironment });
+      mockInstanceSettingsService.get.mockResolvedValue({ general: {}, experimental: {}, defaultEnvironmentId: null, ...settings });
+      mockEnvironmentService.getById.mockImplementation(async (id: string) => environments[id] ?? null);
+      mockEnvironmentService.findManagedSandboxEnvironment.mockResolvedValue(environments["env-sandbox"]);
+      mockEnvironmentService.findKubernetesEnvironment.mockResolvedValue(environments["env-sandbox"]);
+
+      const res = await listForAgent(query);
+
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body).toEqual(openCodeFallbackModels);
+      expect(mockSecretService.resolveAdapterConfigForRuntime).not.toHaveBeenCalled();
+      expect(mockListOpenCodeModels).not.toHaveBeenCalled();
+    });
+
+    it("fails closed when the managed sandbox is unavailable", async () => {
+      mockInstanceSettingsService.get.mockResolvedValue({ general: {}, experimental: { enableManagedSandboxOnly: true }, defaultEnvironmentId: null });
+      mockEnvironmentService.findManagedSandboxEnvironment.mockResolvedValue(null);
+
+      const res = await listForAgent();
+
+      expect(res.status, JSON.stringify(res.body)).toBe(422);
+      expect(res.body.error).toContain("managed sandbox is unavailable");
+      expect(mockSecretService.resolveAdapterConfigForRuntime).not.toHaveBeenCalled();
+      expect(mockListOpenCodeModels).not.toHaveBeenCalled();
+    });
+
+    it("discovers on this host when the agent's default environment is local", async () => {
+      mockAgentService.getById.mockResolvedValue({ ...agent, defaultEnvironmentId: "env-local" });
+      mockEnvironmentService.getById.mockImplementation(async (id: string) => environments[id] ?? null);
+
+      const res = await listForAgent();
+
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(mockListOpenCodeModels).toHaveBeenCalledWith({ config: resolvedConfig });
+    });
+
+    it("keeps the server list for an agent that is not opencode_local, without needing update access", async () => {
+      mockAgentService.getById.mockResolvedValue({ ...agent, adapterType: "paperclip_runner" });
+      mockAccessService.decide.mockResolvedValue({ allowed: false, explanation: "no permission" });
+
+      const res = await requestApp(await createApp(), (baseUrl) =>
+        request(baseUrl).get("/api/companies/company-1/adapters/paperclip_runner/models?provider=opencode&agentId=11111111-1111-4111-8111-111111111111"),
+      );
+
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(res.body).toEqual([{ id: "dynamic-opencode-model", label: "dynamic-opencode-model" }]);
+      expect(mockListOpenCodeModels).toHaveBeenCalledWith(undefined);
+      expect(mockSecretService.resolveAdapterConfigForRuntime).not.toHaveBeenCalled();
+    });
+
+    it("does not read another company's agent", async () => {
+      mockAgentService.getById.mockResolvedValue({ ...agent, companyId: "company-2" });
+
+      const app = await createApp();
+      const res = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/companies/company-1/adapters/opencode_local/models?agentId=11111111-1111-4111-8111-111111111111"),
+      );
+
+      expect(res.status, JSON.stringify(res.body)).toBe(404);
+      expect(mockSecretService.resolveAdapterConfigForRuntime).not.toHaveBeenCalled();
+      expect(mockListOpenCodeModels).not.toHaveBeenCalled();
+    });
   });
 });

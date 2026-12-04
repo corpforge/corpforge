@@ -155,7 +155,14 @@ Returns selectable models for an adapter type.
 
 - For `codex_local`, models are merged with OpenAI discovery when available.
 - For `opencode_local`, models are discovered from `opencode models` and returned in `provider/model` format.
-- `opencode_local` does not return static fallback models; if discovery is unavailable, this list can be empty.
+- For `opencode_local` without `agentId`, discovery uses the server's OpenCode command and environment. If discovery fails or finds nothing, the response is the adapter's static model list.
+- For `opencode_local` with the `agentId` of an `opencode_local` agent, discovery uses that agent's saved `command`, `cwd` and `env`, including company secrets. The caller needs permission to update the agent (`403` otherwise). A successful discovery that finds nothing returns the static list. User secrets (`user_secret_ref`) are not resolved.
+- A discovery failure returns `422`. For a config file that OpenCode 1.18 rejects, the reason names the file, parse error positions and invalid or missing keys, without the quoted lines or values. A command that cannot start or times out is reported as such. Any other CLI error returns the exit code only; the agent's environment test shows the CLI's own message. Agent and server secrets that would appear in the reason are redacted on a best-effort basis.
+- A `cwd` that does not exist yet is ignored, unless `command` or `cwd` is a relative path.
+- The agent's configuration only runs on the Paperclip host when the agent does. The response is the static list when the agent's default environment, the instance default, the managed-sandbox-only policy or Kubernetes execution places its runs elsewhere. Project and task environment overrides are not considered. An environment that is missing, unavailable or archived returns `422`, and one bound to another company returns `403`.
+- An unknown `environmentId` returns `404`. A non-local `environmentId` returns the static list, and `provider=openrouter` returns OpenRouter's catalog; neither reads the agent.
+- Otherwise an `agentId` outside the company returns `404`. For agents of another adapter type, such as `paperclip_runner`, it does not change the OpenCode list.
+- Add `refresh=1` to query OpenCode again instead of using the 60 s cache.
 
 ## Config Revisions
 
