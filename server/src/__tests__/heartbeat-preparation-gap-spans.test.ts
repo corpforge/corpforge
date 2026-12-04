@@ -122,7 +122,11 @@ describe.skipIf(!support.supported)("heartbeat preparation gap spans", () => {
       for (const name of [...preparation, ...controller]) expect(names, name).toContain(name);
       const attempts = spans.filter(span => span.name === "task.execution_attempt");
       expect(attempts).toHaveLength(1);
-      for (const span of spans.filter(span => preparation.includes(span.name))) {
+      // The native runner replays each preparation phase slower than 50 ms as a
+      // span under its own task.prepare. Check only the live spans.
+      const replayed = (span: (typeof spans)[number]) =>
+        span.attributes["paperclip.native.span.trace_schema_version"] !== undefined;
+      for (const span of spans.filter(span => preparation.includes(span.name) && !replayed(span))) {
         expect(span.parentSpanContext?.spanId, span.name).toBe(attempts[0]!.spanContext().spanId);
       }
     } finally {
