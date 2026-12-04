@@ -7,6 +7,7 @@ import { publicChatInteractionTaskUrl } from "./chat-interaction-publications.js
 
 vi.mock("../config-file.js", () => ({
   readConfigFile: vi.fn(() => null),
+  resolveDeploymentMode: vi.fn(() => "local_trusted"),
 }));
 
 vi.mock("./cloud-runtime-identity.js", () => ({
