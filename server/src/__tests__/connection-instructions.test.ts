@@ -159,7 +159,8 @@ async function createRemoteMcpToolFixture(db: ReturnType<typeof createDb>, compa
     expect(result.exitCode).toBe(0);
     const received = JSON.parse(captured.join("").trim());
     expect(received.snapshot).toEqual(snapshot);
-    expect(received.mode).toBe(0o600);
+    // Windows has no POSIX permission bits: every file reads back as 0o666.
+    if (process.platform !== "win32") expect(received.mode).toBe(0o600);
     await expect(access(received.file)).rejects.toThrow();
   });
 
@@ -218,7 +219,10 @@ async function createRemoteMcpToolFixture(db: ReturnType<typeof createDb>, compa
     const session = await gateway.createSession(f.binding);
     const tool = (await gateway.listToolsForSession(session.token)).find(tool => tool.connectionId === f.connection.id)!;
     expect(JSON.stringify(tool.parametersSchema)).not.toContain("workspace_id");
-    await expect(gateway.executeTool({ sessionToken: session.token, tool: tool.name, parameters: { query: "release", workspace_id: "forged" } })).rejects.toMatchObject({ reasonCode: "approval_required" });
+    // workspace_id is hidden from the agent, so a forged one is an unknown
+    // argument and never reaches approval.
+    await expect(gateway.executeTool({ sessionToken: session.token, tool: tool.name, parameters: { query: "release", workspace_id: "forged" } })).rejects.toMatchObject({ reasonCode: "invalid_tool_arguments" });
+    await expect(gateway.executeTool({ sessionToken: session.token, tool: tool.name, parameters: { query: "release" } })).rejects.toMatchObject({ reasonCode: "approval_required" });
     const [approval] = await db.select().from(toolActionRequests).where(eq(toolActionRequests.issueId, f.issue.id));
     await f.service.updateConnection(f.connection.id, { config: { ...config, methodConfig: { workspaceId: "after" } } });
     await expect(gateway.approveActionRequest({ companyId: f.company.id, actionRequestId: approval.id, actor: { userId: "reviewer" } })).rejects.toMatchObject({ reasonCode: "approved_tool_target_changed" });
