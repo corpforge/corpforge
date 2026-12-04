@@ -1,9 +1,11 @@
 name: E2E Tests
 
-# Playwright E2E de la app web. Se lanza a mano desde Actions sobre cualquier
-# rama. Con skip_llm (por defecto) no llama a Claude; sin él usa el secreto
-# ANTHROPIC_API_KEY.
+# Playwright E2E de la app web. Corre en cada PR a develop (siempre sin llamar a
+# Claude) y a mano desde Actions sobre cualquier rama. A mano, desmarcar
+# skip_llm usa el secreto ANTHROPIC_API_KEY.
 on:
+  pull_request:
+    branches: [develop]
   workflow_dispatch:
     inputs:
       skip_llm:
@@ -14,12 +16,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      PAPERCLIP_E2E_SKIP_LLM: ${{ inputs.skip_llm && 'true' || 'false' }}
+      # Solo una ejecución manual con skip_llm desmarcado llama a Claude.
+      PAPERCLIP_E2E_SKIP_LLM: ${{ (github.event_name != 'workflow_dispatch' || inputs.skip_llm) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -39,7 +46,7 @@ jobs:
       - name: Run e2e tests
         env:
           PAPERCLIP_PLAYWRIGHT_CHANNEL: "chrome"
-          ANTHROPIC_API_KEY: ${{ !inputs.skip_llm && secrets.ANTHROPIC_API_KEY || '' }}
+          ANTHROPIC_API_KEY: ${{ github.event_name == 'workflow_dispatch' && !inputs.skip_llm && secrets.ANTHROPIC_API_KEY || '' }}
         run: pnpm run test:e2e
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
