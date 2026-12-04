@@ -187,6 +187,17 @@ for (const journey of [
       });
       const [company] = await api("/companies");
       let [agent] = await api(`/companies/${company.id}/agents`);
+      if (agent.adapterType === "paperclip_runner") {
+        // A host that qualifies for the native runner (GNU/Linux with glibc
+        // 2.39 or later, like the CI runners) creates new Codex agents on it.
+        // This journey starts from a legacy Codex agent, so ask for one.
+        await api(`/agents/${agent.id}`, "PATCH", {
+          adapterType: agent.adapterType,
+          adapterConfig: agent.adapterConfig,
+          runner: "legacy",
+        });
+        agent = await api(`/agents/${agent.id}`);
+      }
       expect(agent.adapterType).toBe("codex_local");
       expect(await api(`/companies/${company.id}/issues`)).toEqual([]);
       expect(await api(`/companies/${company.id}/heartbeat-runs`)).toEqual([]);
