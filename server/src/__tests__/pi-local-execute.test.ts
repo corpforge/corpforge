@@ -1,12 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { discoverPiModels, execute, testEnvironment } from "@paperclipai/adapter-pi-local/server";
+import { HELLO_PROBE_PROMPT } from "@paperclipai/adapter-utils/server-utils";
+
+// The fake Pi is a Node script. Windows cannot run a shebang script, so there
+// the command is a .cmd wrapper that starts the script with this Node.
+function fakePiPath(root: string): string {
+  return path.join(root, process.platform === "win32" ? "pi.cmd" : "pi");
+}
+
+async function writeNodeCommand(commandPath: string, source: string): Promise<void> {
+  if (process.platform === "win32") {
+    const scriptPath = commandPath.replace(/\.cmd$/, ".cjs");
+    await fs.writeFile(scriptPath, source, "utf8");
+    await fs.writeFile(commandPath, `@"${process.execPath}" "%~dp0${path.basename(scriptPath)}" %*\r\n`, "utf8");
+    return;
+  }
+  await fs.writeFile(commandPath, `#!/usr/bin/env node\n${source}`, "utf8");
+  await fs.chmod(commandPath, 0o755);
+}
 
 async function writeFakePiCommand(commandPath: string): Promise<void> {
-  const script = `#!/usr/bin/env node
-if (process.argv.includes("--list-models")) {
+  const script = `if (process.argv.includes("--list-models")) {
   console.log("provider  model");
   console.log("google    gemini-3-flash-preview");
   process.exit(0);
@@ -23,13 +40,11 @@ console.log(JSON.stringify({
 }));
 process.exit(0);
 `;
-  await fs.writeFile(commandPath, script, "utf8");
-  await fs.chmod(commandPath, 0o755);
+  await writeNodeCommand(commandPath, script);
 }
 
 async function writeEnvDumpPiCommand(commandPath: string, envDumpPath: string): Promise<void> {
-  const script = `#!/usr/bin/env node
-const fs = require("node:fs");
+  const script = `const fs = require("node:fs");
 if (process.argv.includes("--list-models")) {
   console.log("provider  model");
   console.log("google    gemini-3-flash-preview");
@@ -42,20 +57,22 @@ console.log(JSON.stringify({ type: "turn_end", message: { role: "assistant", con
 console.log(JSON.stringify({ type: "agent_end", messages: [] }));
 process.exit(0);
 `;
-  await fs.writeFile(commandPath, script, "utf8");
-  await fs.chmod(commandPath, 0o755);
+  await writeNodeCommand(commandPath, script);
 }
 
 describe("pi_local execute", () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
   it("fails the run when Pi exhausts automatic retries despite exiting 0", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-pi-execute-"));
     const workspace = path.join(root, "workspace");
-    const commandPath = path.join(root, "pi");
+    const commandPath = fakePiPath(root);
     await fs.mkdir(workspace, { recursive: true });
     await writeFakePiCommand(commandPath);
 
     const previousHome = process.env.HOME;
     process.env.HOME = root;
+    // os.homedir() reads USERPROFILE on Windows; keep Pi sessions out of the real home.
+    vi.stubEnv("USERPROFILE", root);
 
     try {
       const result = await execute({
@@ -96,7 +113,7 @@ describe("pi_local execute", () => {
   it("prepends installed skill bin/ dirs to the spawned Pi child PATH", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-pi-path-"));
     const workspace = path.join(root, "workspace");
-    const commandPath = path.join(root, "pi");
+    const commandPath = fakePiPath(root);
     const skillDir = path.join(root, "skills", "demo-skill");
     const skillBinDir = path.join(skillDir, "bin");
     const envDumpPath = path.join(root, "captured-path.txt");
@@ -107,6 +124,8 @@ describe("pi_local execute", () => {
 
     const previousHome = process.env.HOME;
     process.env.HOME = root;
+    // os.homedir() reads USERPROFILE on Windows; keep Pi sessions out of the real home.
+    vi.stubEnv("USERPROFILE", root);
 
     try {
       await execute({
@@ -155,7 +174,7 @@ describe("pi_local execute", () => {
   it("does not expose bin/ dirs from skills that are not injected", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-pi-path-neg-"));
     const workspace = path.join(root, "workspace");
-    const commandPath = path.join(root, "pi");
+    const commandPath = fakePiPath(root);
     const nonInjectedSkillDir = path.join(root, "skills", "not-injected");
     const nonInjectedBinDir = path.join(nonInjectedSkillDir, "bin");
     const envDumpPath = path.join(root, "captured-path.txt");
@@ -166,6 +185,8 @@ describe("pi_local execute", () => {
 
     const previousHome = process.env.HOME;
     process.env.HOME = root;
+    // os.homedir() reads USERPROFILE on Windows; keep Pi sessions out of the real home.
+    vi.stubEnv("USERPROFILE", root);
 
     try {
       await execute({
@@ -211,11 +232,10 @@ describe("pi_local execute", () => {
   it("isolates server secrets during execution, model discovery, and environment probes", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-pi-env-"));
     const workspace = path.join(root, "workspace");
-    const commandPath = path.join(root, "pi");
+    const commandPath = fakePiPath(root);
     const envDumpPath = path.join(root, "captured-env.json");
     await fs.mkdir(workspace, { recursive: true });
-    await fs.writeFile(commandPath, `#!/usr/bin/env node
-require("node:fs").appendFileSync(${JSON.stringify(envDumpPath)}, JSON.stringify({ args: process.argv.slice(2), env: process.env }) + "\\n");
+    await writeNodeCommand(commandPath, `require("node:fs").appendFileSync(${JSON.stringify(envDumpPath)}, JSON.stringify({ args: process.argv.slice(2), env: process.env }) + "\\n");
 if (process.argv.includes("--list-models")) {
   console.log("provider  model");
   console.log("google    gemini-3-flash-preview");
@@ -224,8 +244,7 @@ if (process.argv.includes("--list-models")) {
 console.log(JSON.stringify({ type: "agent_start" }));
 console.log(JSON.stringify({ type: "turn_end", message: { role: "assistant", content: [{ type: "text", text: "hello" }] }, toolResults: [] }));
 console.log(JSON.stringify({ type: "agent_end", messages: [] }));
-`, "utf8");
-    await fs.chmod(commandPath, 0o755);
+`);
 
     const serverSecrets = {
       PAPERCLIP_AGENT_JWT_SECRET: "server-jwt-secret",
@@ -240,6 +259,8 @@ console.log(JSON.stringify({ type: "agent_end", messages: [] }));
     const inheritedEnv = { ...serverSecrets, ...permittedEnv };
     const previous = { HOME: process.env.HOME, ...Object.fromEntries(Object.keys(inheritedEnv).map((k) => [k, process.env[k]])) };
     process.env.HOME = root;
+    // os.homedir() reads USERPROFILE on Windows; keep Pi sessions out of the real home.
+    vi.stubEnv("USERPROFILE", root);
     Object.assign(process.env, inheritedEnv);
 
     try {
@@ -278,8 +299,7 @@ console.log(JSON.stringify({ type: "agent_end", messages: [] }));
       );
       const discovery = captures.find(({ args }) => args.includes("--list-models"));
       const execution = captures.find(({ env }) => env.PAPERCLIP_AGENT_ID === "agent-env");
-      const probe = captures.find(({ args }) => args.includes("Respond with hello."));
-      expect(discovery).toBeDefined();
+      const probe = captures.find(({ args }) => args.includes(HELLO_PROBE_PROMPT));      expect(discovery).toBeDefined();
       expect(execution).toBeDefined();
       expect(probe).toBeDefined();
       for (const capture of [discovery!, execution!, probe!]) {
