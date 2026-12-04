@@ -100,6 +100,8 @@ interface SpawnTarget {
   cwd?: string;
   env?: Record<string, string | undefined>;
   cleanup?: () => Promise<void>;
+  /** Pass args to the process unquoted; set when they are already a quoted cmd.exe line. */
+  windowsVerbatimArguments?: boolean;
 }
 
 type RemoteExecutionSpec = SshRemoteExecutionSpec;
@@ -3781,7 +3783,11 @@ async function resolveSpawnTarget(
     ].join(" ");
     return {
       command: shell,
-      args: ["/d", "/s", "/c", commandLine],
+      args: ["/d", "/s", "/c", `"${commandLine}"`],
+      // The line is already quoted for cmd.exe. Node would quote it again and
+      // escape its quotes as \", which cmd.exe does not understand, so an
+      // argument with spaces would reach the wrapper split into words.
+      windowsVerbatimArguments: true,
     };
   }
 
@@ -4922,6 +4928,7 @@ export async function runChildProcess(
           env: childEnv,
           detached: process.platform !== "win32",
           shell: false,
+          windowsVerbatimArguments: target.windowsVerbatimArguments,
           stdio: [opts.stdin != null ? "pipe" : "ignore", "pipe", "pipe"],
         }) as ChildProcessWithEvents;
         const startedAt = new Date().toISOString();
