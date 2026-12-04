@@ -10,8 +10,10 @@ const roots: string[] = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 const root = async () => { const directory = await mkdtemp(join(tmpdir(), "dot-bridge-")); roots.push(directory); return directory; };
 const authorize = async () => {};
+// Workspace uploads and pinned skill reads need confined file opens, which only Linux has.
+const confinedOpens = process.platform === "linux";
 describe("Runner workspace bridge", () => {
-  it("guards new writes, existing content, traversal and symlinks", async () => {
+  it.skipIf(!confinedOpens)("guards new writes, existing content, traversal and symlinks", async () => {
     const directory = await root(), outside = await root();
     const result = await executeWorkspaceTool(directory, "workspace_write", { path: "hello.txt", text: "hello 🌍", expectedSha256: null }, authorize) as any;
     expect(result.byteSize).toBe(Buffer.byteLength("hello 🌍"));
@@ -27,7 +29,7 @@ describe("Runner workspace bridge", () => {
     expect((await readWorkspaceUploadFile(directory, "hello.txt")).toString()).toBe("updated");
     await expect(executeWorkspaceTool(directory, "workspace_read", { path: "outside/private.txt" }, authorize)).rejects.toThrow("symlink");
   });
-  it.each(["workspace", "skill"])("preserves Unicode characters across %s text pages", async mode => {
+  it.skipIf(!confinedOpens).each(["workspace", "skill"])("preserves Unicode characters across %s text pages", async mode => {
     const text = "a".repeat(5999) + "🌍" + "z".repeat(6000) + "🚀";
     const directory = await root();
     await writeFile(join(directory, "unicode.txt"), text);
@@ -149,7 +151,7 @@ if sys.argv[1] != "completion":
       expect(await readFile(join(directory, "ticks.txt"), "utf8")).toBe(final);
     });
 
-  it("serializes overlapping writes so only one observed hash can commit", async () => {
+  it.skipIf(!confinedOpens)("serializes overlapping writes so only one observed hash can commit", async () => {
     const directory = await root();
     const initial = await executeWorkspaceTool(directory, "workspace_write", { path: "shared.txt", text: "initial", expectedSha256: null }, authorize) as any;
     let entered!: () => void, release!: () => void, authorizations = 0;
@@ -177,7 +179,8 @@ if sys.argv[1] != "completion":
     const read = await executeWorkspaceTool(directory, "workspace_run", { program: "/bin/cat", args: [secret] }, authorize);
     expect(read).toMatchObject({ exitCode: 1 }); expect(String((read as any).output)).not.toContain("PRIVATE");
     const write = await executeWorkspaceTool(directory, "workspace_run", { program: "/bin/sh", args: ["-c", 'printf stolen > "$1"', "sh", secret] }, authorize);
-    expect(write).toMatchObject({ exitCode: 1 }); expect(await readFile(secret, "utf8")).toBe("PRIVATE");
+    // The failed redirection exits 1 under bash and 2 under dash (Ubuntu's /bin/sh).
+    expect((write as { exitCode: number }).exitCode).toBeGreaterThan(0); expect(await readFile(secret, "utf8")).toBe("PRIVATE");
   });
   it.skipIf(!workspaceCommandSandboxAvailable())("stops its owned process on authority loss and bounds output", async () => {
     const directory = await root(); let calls = 0;
@@ -186,7 +189,7 @@ if sys.argv[1] != "completion":
     const large = await executeWorkspaceTool(directory, "workspace_run", { program: "/bin/sh", args: ["-c", "yes x | head -c 50000"] }, authorize) as any;
     expect(large.truncated).toBe(true); expect(Buffer.byteLength(large.output)).toBeLessThanOrEqual(24000);
   });
-  it("reads only a pinned skill file and detects tampering", async () => {
+  it.skipIf(!confinedOpens)("reads only a pinned skill file and detects tampering", async () => {
     const bundle = await materializeAsset([{ path: "SKILL.md", content: Buffer.from("# Assigned skill\nUse the pinned instructions."), mode: 0o444 }]);
     const context = { skills: [{ key: "assigned", runtimeName: "assigned", versionId: "version-1", bundle }] } as any;
     expect(await readAssignedSkill(context, { skill: "assigned" })).toMatchObject({ versionId: "version-1", text: "# Assigned skill\nUse the pinned instructions." });
