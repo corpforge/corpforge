@@ -169,6 +169,21 @@ The Pi and Kimi distribution lockfiles under `packages/paperclip-runner/scripts/
 are not on this list. They hold attested provider pins, so change them by hand
 (see `rules/acpx-profile-identity.mdc`).
 
+## Fork CI
+
+This fork runs only four workflows, all on free GitHub-hosted runners:
+
+| Workflow | Runs on | What it checks |
+| --- | --- | --- |
+| `ci.yml` | pull requests to and pushes on `develop` | `pnpm typecheck`, `pnpm verify --base origin/develop` (full suite when it exits 2), `pnpm build` on Ubuntu |
+| `desktop-release.yml` | pushes that change `desktop/`, `desktop-v*` tags, manual runs | builds and verifies the Windows desktop installer; publishes a GitHub release only from a `desktop-v*` tag |
+| `runner-windows.yml` | changes under `packages/paperclip-runner/` | `cargo test` for the Rust Runner on Windows x64 |
+| `e2e.yml` | manual runs only | Playwright E2E for the web app (`skip_llm` avoids provider calls) |
+
+The upstream CI described in the sections below (trusted PR workflow, AWS
+runners, CI routing, lockfile refresh, release, cloud readiness, Storybook
+deploy) was removed from this fork. Treat those sections as upstream background.
+
 ## Trusted PR Workflow
 
 The PR caller uses `paperclipai/paperclip/.github/workflows/pr-trusted.yml@master`.

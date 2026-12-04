@@ -10,11 +10,11 @@ function pathFilter(event) {
   return [...block.matchAll(/^\s+- (\S+)$/gm)].map(match => match[1]);
 }
 
-test("the Windows Runner lane runs on pull requests and master for every Runner input", () => {
+test("the Windows Runner lane runs on pull requests and develop for every Runner input", () => {
   const pullRequest = pathFilter("pull_request");
   const push = pathFilter("push");
   assert.deepEqual(push, pullRequest);
-  assert.match(workflow, /push:\s*\n\s*branches: \[master\]/);
+  assert.match(workflow, /push:\s*\n\s*branches: \[develop\]/);
   for (const path of [
     ".github/workflows/runner-windows.yml",
     "packages/paperclip-runner/rust-toolchain.toml",
@@ -37,7 +37,7 @@ test("the Windows Runner lane skips only exact named tests", () => {
   assert.match(workflow, /--exact --skip /);
 });
 
-test("the Windows Runner lane is read-only and keeps its own master-written cache", () => {
+test("the Windows Runner lane is read-only and keeps its own push-written cache", () => {
   assert.match(workflow, /^permissions: \{\}$/m);
   assert.match(workflow, /permissions:\n\s+contents: read\n/);
   assert.doesNotMatch(workflow, /: write\b|secrets\.|pull_request_target/);

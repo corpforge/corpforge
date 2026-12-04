@@ -1,8 +1,7 @@
 name: Runner Windows
 
-# Builds and tests the native Runner on Windows x64. This is a standalone
-# workflow because pr.yml runs pr-trusted.yml from master: a lane added there
-# would not run on the pull request that adds or changes it.
+# Builds and tests the native Runner (Rust) on Windows x64. It only runs when a
+# change touches the Runner, so it costs nothing otherwise.
 on:
   pull_request:
     paths:
@@ -16,7 +15,7 @@ on:
       - packages/paperclip-runner/test/fixtures/**
       - tests/runner-e2e/fixtures/**
   push:
-    branches: [master]
+    branches: [develop]
     paths:
       - .github/workflows/runner-windows.yml
       - packages/paperclip-runner/rust-toolchain.toml
@@ -64,7 +63,7 @@ jobs:
         with:
           workspaces: packages/paperclip-runner/runner -> target
           shared-key: runner-windows-v1
-          # Restore only on pull requests. Never let one evict master's entry.
+          # Restore only on pull requests. Never let one evict develop's entry.
           save-if: ${{ github.event_name == 'push' }}
       # Release mode matches the Linux lane (test:rust); some recovery tests
       # have deadlines that unoptimized builds miss on hosted runners.
