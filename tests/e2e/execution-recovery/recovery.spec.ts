@@ -293,12 +293,21 @@ for (const journey of [
         )
         .toBe(true);
       await page.goto(base + prefix + `/agents/${agent.id}/configuration`);
-      await page.getByRole("button", { name: "Codex", exact: true }).click();
-      await page.getByRole("button", { name: /Paperclip Runner/ }).click();
-      await page
-        .getByRole("button", { name: /^Save(?: changes)?$/ })
-        .first()
-        .click();
+      // A host that qualifies for the native runner offers a one-click upgrade
+      // card instead of the runner choice under the harness selector.
+      const upgradeRunner = page.getByRole("button", { name: "Upgrade runner", exact: true });
+      const harness = page.getByRole("button", { name: "Codex", exact: true });
+      await expect(upgradeRunner.or(harness).first()).toBeVisible();
+      if (await upgradeRunner.isVisible()) {
+        await upgradeRunner.click();
+      } else {
+        await harness.click();
+        await page.getByRole("button", { name: /Paperclip Runner/ }).click();
+        await page
+          .getByRole("button", { name: /^Save(?: changes)?$/ })
+          .first()
+          .click();
+      }
       await expect
         .poll(async () => (await api(`/agents/${agent.id}`)).adapterType)
         .toBe("paperclip_runner");
