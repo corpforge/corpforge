@@ -21,6 +21,8 @@ for (const journey of [
   test(`fresh execution recovery and current-request journey: ${journey}`, async ({
     page,
   }, info) => {
+    // The journey waits up to 100 s on single steps; the 60 s default cannot fit it.
+    test.setTimeout(10 * 60_000);
     const root = resolve(import.meta.dirname, "../../..");
     let processHandle: ChildProcess | undefined;
     let logs = "";
@@ -309,21 +311,11 @@ for (const journey of [
         )
         .toBe(true);
       await page.goto(base + prefix + `/agents/${agent.id}/configuration`);
-      // A host that qualifies for the native runner offers a one-click upgrade
-      // card instead of the runner choice under the harness selector.
+      // A legacy agent moves to Paperclip Runner through the one-click upgrade
+      // card. The card waits for the runner availability read, so allow it time.
       const upgradeRunner = page.getByRole("button", { name: "Upgrade runner", exact: true });
-      const harness = page.getByRole("button", { name: "Codex", exact: true });
-      await expect(upgradeRunner.or(harness).first()).toBeVisible();
-      if (await upgradeRunner.isVisible()) {
-        await upgradeRunner.click();
-      } else {
-        await harness.click();
-        await page.getByRole("button", { name: /Paperclip Runner/ }).click();
-        await page
-          .getByRole("button", { name: /^Save(?: changes)?$/ })
-          .first()
-          .click();
-      }
+      await expect(upgradeRunner).toBeVisible({ timeout: 30_000 });
+      await upgradeRunner.click();
       await expect
         .poll(async () => (await api(`/agents/${agent.id}`)).adapterType)
         .toBe("paperclip_runner");
