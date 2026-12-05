@@ -1,0 +1,7 @@
+﻿# Todo lo que se genere dentro del workspace queda fuera de git;
+# solo se versionan la estructura (.gitkeep) y este README.
+*
+!.gitignore
+!README.md
+!*/
+!**/.gitkeep
