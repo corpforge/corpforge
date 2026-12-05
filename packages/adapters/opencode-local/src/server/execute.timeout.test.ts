@@ -130,7 +130,8 @@ describe("OpenCode timeout reporting", () => {
     expect(mocks.process.mock.calls[0]![4]).not.toHaveProperty("useSession");
   });
 
-  it("retains real local deadline and termination behavior without claiming provider origin", async () => {
+  // A shebang fixture and POSIX signals; it starts a real Node process, slow on a loaded runner.
+  it.skipIf(process.platform === "win32")("retains real local deadline and termination behavior without claiming provider origin", async () => {
     const actual = await vi.importActual<typeof import("@paperclipai/adapter-utils/execution-target")>("@paperclipai/adapter-utils/execution-target");
     mocks.process.mockImplementation(actual.runAdapterExecutionTargetProcess);
     const command = path.join(dir, "fixture-opencode");
@@ -143,5 +144,5 @@ describe("OpenCode timeout reporting", () => {
       errorMessage: "OpenCode execution timed out",
       resultJson: { adapterExecutionTimeout: { timeoutSec: 0.1, source: "configured" } } });
     expect(mocks.process).toHaveBeenCalledTimes(1);
-  });
+  }, 30_000);
 });
