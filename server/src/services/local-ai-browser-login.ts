@@ -91,7 +91,7 @@ export function startLocalBrowserLogin(provider: "anthropic" | "openai" | "googl
       if (provider === "anthropic" && windows) {
         try {
           await ensureCommandResolvable("claude", home, process.env);
-          executable = path.resolve(home, await resolveCommandForLogs("claude", home, process.env));
+          executable = path.win32.resolve(home, await resolveCommandForLogs("claude", home, process.env));
         } catch {
           state.error = "Claude browser sign-in requires the Claude Code CLI on this host. Install Claude Code and ensure claude is on Paperclip's PATH, then start sign-in again.";
           throw new Error("Browser login runtime unavailable");
@@ -102,7 +102,7 @@ export function startLocalBrowserLogin(provider: "anthropic" | "openai" | "googl
           && (process.arch === "x64" || process.arch === "arm64"));
         const codexOnPath = async () => {
           await ensureCommandResolvable("codex", home, process.env);
-          return path.resolve(home, await resolveCommandForLogs("codex", home, process.env));
+          return (process.platform === "win32" ? path.win32 : path).resolve(home, await resolveCommandForLogs("codex", home, process.env));
         };
         try {
           if (windows) {

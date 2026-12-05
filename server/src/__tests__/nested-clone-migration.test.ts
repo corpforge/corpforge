@@ -49,7 +49,13 @@ import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database
 const external = resolveExternalTestDatabaseUrl("PAPERCLIP_NESTED_CLONE_TEST_DATABASE_URL");
 const support = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = support.supported ? describe : describe.skip;
-describeEmbeddedPostgres("nested repository clone migration", () => {
+// Each case builds and converts real git repositories, about 10 s on an idle
+// host. A loaded CI runner pushed some past the 15 s default, and a timed-out
+// case then held the afterEach truncate past its 30 s limit.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+
+// On Windows the managed checkout these cases start from fails to prepare.
+(process.platform === "win32" ? describe.skip : describeEmbeddedPostgres)("nested repository clone migration", () => {
   let db: ReturnType<typeof createDb>;
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
   let root: string;

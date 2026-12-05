@@ -6,7 +6,10 @@ import { readConfigFile } from "../config-file.js";
 vi.mock("../services/cloud-runtime-identity.js", () => ({
   runtimeCanonicalOrigin: vi.fn(() => null),
 }));
-vi.mock("../config-file.js", () => ({ readConfigFile: vi.fn(() => null) }));
+vi.mock("../config-file.js", () => ({
+  readConfigFile: vi.fn(() => null),
+  resolveDeploymentMode: vi.fn(() => "local_trusted"),
+}));
 
 afterEach(() => {
   vi.unstubAllEnvs();

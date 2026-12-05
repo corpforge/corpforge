@@ -119,7 +119,10 @@ describe("tool OAuth over local HTTP", () => {
         }
         return json({ jsonrpc: "2.0", id: rpc.id, result: rpc.method === "initialize"
           ? { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "fixture", version: "1" } }
-          : { tools: [{ name: "create_fixture", description: "Create fixture page", inputSchema: { type: "object", properties: {} }, annotations: { readOnlyHint: false } }] },
+          : { tools: [{ name: "create_fixture", description: "Create fixture page", inputSchema: { type: "object", properties: {
+            action: { type: "string" },
+            sharingPolicy: { type: "object", properties: { mode: { type: "string" }, domain: { type: "string" } } },
+          } }, annotations: { readOnlyHint: false } }] },
         });
       }
       json({}, 404);

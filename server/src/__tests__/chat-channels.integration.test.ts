@@ -65327,7 +65327,9 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
         if (current.status === "failed") break;
         const retryAt = Date.parse(String(current.result?.retryAt));
         expect(Number.isFinite(retryAt)).toBe(true);
-        await new Promise(resolve => setTimeout(resolve, Math.max(0, retryAt - Date.now()) + 1));
+        // Node may fire a timer up to 1 ms early. Wait until the retry is
+        // actually due, or this pass finds nothing and an attempt is lost.
+        while (Date.now() <= retryAt) await new Promise(resolve => setTimeout(resolve, retryAt - Date.now() + 1));
         await f.service.processFailedChatRunRetries();
       }
       const [failed] = await db.select().from(chatActions).where(eq(chatActions.id, response.body.chatActionId));

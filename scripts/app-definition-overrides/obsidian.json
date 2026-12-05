@@ -10,7 +10,9 @@
   "branding": {
     "logoUrl": "/brands/apps/obsidian.svg"
   },
-  "urlPatterns": [],
+  "urlPatterns": [
+    "obsidian://*"
+  ],
   "docsUrl": "https://github.com/bitbonsai/mcpvault",
   "methods": [
     {

@@ -210,6 +210,9 @@ async function runRecordedStep(
 }
 
 async function startSmokeLabServices(request: APIRequestContext, companyId: string) {
+  // The server reuses a running HTTP fixture, and its schema flip outlives the
+  // suite that made it. Restart it so each suite starts from the baseline schema.
+  await json(await request.post(`/api/companies/${companyId}/smoke-lab/services/stop`));
   await json(await request.post(`/api/companies/${companyId}/smoke-lab/services/start`));
 }
 

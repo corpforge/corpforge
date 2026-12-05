@@ -869,6 +869,28 @@ describe("runChildProcess", () => {
     expect(result.stdout).toBe("done");
   });
 
+  it.runIf(process.platform === "win32")("passes arguments with spaces whole through a Windows .cmd wrapper", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-cmd-args-"));
+    try {
+      const script = path.join(root, "print-args.cjs");
+      const wrapper = path.join(root, "print-args.cmd");
+      await fs.writeFile(script, "process.stdout.write(JSON.stringify(process.argv.slice(2)));", "utf8");
+      await fs.writeFile(wrapper, `@"${process.execPath}" "%~dp0print-args.cjs" %*\r\n`, "utf8");
+      const args = ["-p", "Respond with exactly one word: hello", "say \"hi\"", ""];
+      const result = await runChildProcess(randomUUID(), wrapper, args, {
+        cwd: root,
+        env: {},
+        timeoutSec: 30,
+        graceSec: 1,
+        onLog: async () => {},
+      });
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual(args);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("waits for onSpawn before sending stdin to the child", async () => {
     const spawnDelayMs = 150;
     const startedAt = Date.now();

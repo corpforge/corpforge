@@ -5,6 +5,10 @@ import { resolve } from "node:path";
 import { writeFile } from "node:fs/promises";
 import { listenOnFetchAllowedPort } from "../fetch-allowed-port";
 
+// test-drive colours its output when CI is set, so the URL can follow an ANSI
+// colour code.
+const READY_LINE = /Paperclip is ready at (?:\x1b\[[0-9;]*m)*(http:\/\/127\.0\.0\.1:\d+)/;
+
 // Each attempt starts the source CLI's test-drive without --data-dir. The model
 // and MCP provider are deterministic fixtures; authorization/cards/wakes are real.
 for (const journey of [
@@ -17,6 +21,8 @@ for (const journey of [
   test(`fresh execution recovery and current-request journey: ${journey}`, async ({
     page,
   }, info) => {
+    // The journey waits up to 100 s on single steps; the 60 s default cannot fit it.
+    test.setTimeout(10 * 60_000);
     const root = resolve(import.meta.dirname, "../../..");
     let processHandle: ChildProcess | undefined;
     let logs = "";
@@ -144,13 +150,13 @@ for (const journey of [
         .poll(
           () =>
             logs.match(
-              /Paperclip is ready at (http:\/\/127\.0\.0\.1:\d+)/,
+              READY_LINE,
             )?.[1],
           { timeout: 100_000 },
         )
         .toBeTruthy();
       let base = logs.match(
-        /Paperclip is ready at (http:\/\/127\.0\.0\.1:\d+)/,
+        READY_LINE,
       )![1]!;
       const api = async (path: string, method = "GET", data?: unknown) => {
         const response = await page.request.fetch(`${base}/api${path}`, {
@@ -171,15 +177,29 @@ for (const journey of [
         bootstrapStatus: "ready",
         serverInfo: {
           git: {
-            branchName: execFileSync("git", ["branch", "--show-current"], {
-              cwd: root,
-              encoding: "utf8",
-            }).trim(),
+            // A detached checkout (CI checks out pull requests that way) has
+            // no branch: git prints "" and the server reports null.
+            branchName:
+              execFileSync("git", ["branch", "--show-current"], {
+                cwd: root,
+                encoding: "utf8",
+              }).trim() || null,
           },
         },
       });
       const [company] = await api("/companies");
       let [agent] = await api(`/companies/${company.id}/agents`);
+      if (agent.adapterType === "paperclip_runner") {
+        // A host that qualifies for the native runner (GNU/Linux with glibc
+        // 2.39 or later, like the CI runners) creates new Codex agents on it.
+        // This journey starts from a legacy Codex agent, so ask for one.
+        await api(`/agents/${agent.id}`, "PATCH", {
+          adapterType: agent.adapterType,
+          adapterConfig: agent.adapterConfig,
+          runner: "legacy",
+        });
+        agent = await api(`/agents/${agent.id}`);
+      }
       expect(agent.adapterType).toBe("codex_local");
       expect(await api(`/companies/${company.id}/issues`)).toEqual([]);
       expect(await api(`/companies/${company.id}/heartbeat-runs`)).toEqual([]);
@@ -220,6 +240,27 @@ for (const journey of [
         ),
       );
       const prefix = `/${company.issuePrefix}`;
+      // The new-task composer takes the task as a description and derives its title.
+      const createTask = async (description: string, assignee: string) => {
+        await page.getByRole("link", { name: "Tasks", exact: true }).click();
+        await page.getByRole("button", { name: "New Task", exact: true }).last().click();
+        await page.getByRole("textbox", { name: "editable markdown" }).fill(description);
+        await page.getByRole("button", { name: "Select assignee", exact: true }).click();
+        await page
+          .getByRole("option")
+          .filter({ has: page.getByText(assignee, { exact: true }) })
+          .first()
+          .click();
+        // Let the closing popover unmount before the next click.
+        await expect(page.getByRole("searchbox", { name: "Search assignees", includeHidden: true })).toHaveCount(0);
+        const created = page.waitForResponse(response =>
+          response.request().method() === "POST"
+          && new URL(response.url()).pathname === `/api/companies/${company.id}/issues`,
+        );
+        await page.getByRole("button", { name: "Create task", exact: true }).click();
+        const response = await created;
+        expect(response.ok(), await response.text()).toBeTruthy();
+      };
       await page.goto(base + prefix + "/dashboard");
       await expect(page.getByText("No runs yet").first()).toBeVisible({ timeout: 30_000 });
       if (journey === "legacy_unknown") {
@@ -227,12 +268,7 @@ for (const journey of [
           name: "Legacy executor", role: "engineer", adapterType: "process",
           adapterConfig: { command: process.execPath, args: ["-e", "console.error('Deterministic provider failure; no recoverable session contract'); process.exit(1)"] },
         });
-        await page.getByRole("link", { name: "Tasks", exact: true }).click();
-        await page.getByRole("button", { name: "New Task", exact: true }).last().click();
-        await page.getByPlaceholder("Task title").fill("Read the legacy fixture report");
-        await page.getByRole("button", { name: "Assignee", exact: true }).click();
-        await page.getByRole("button", { name: agent.name, exact: true }).click();
-        await page.getByRole("button", { name: "Create Task", exact: true }).click();
+        await createTask("Read the legacy fixture report", agent.name);
         await page.getByRole("complementary").getByRole("link", { name: /Read the legacy fixture report/ }).click();
         await expect.poll(async () => {
           const tasks = await api(`/companies/${company.id}/issues`);
@@ -275,12 +311,11 @@ for (const journey of [
         )
         .toBe(true);
       await page.goto(base + prefix + `/agents/${agent.id}/configuration`);
-      await page.getByRole("button", { name: "Codex", exact: true }).click();
-      await page.getByRole("button", { name: /Paperclip Runner/ }).click();
-      await page
-        .getByRole("button", { name: /^Save(?: changes)?$/ })
-        .first()
-        .click();
+      // A legacy agent moves to Paperclip Runner through the one-click upgrade
+      // card. The card waits for the runner availability read, so allow it time.
+      const upgradeRunner = page.getByRole("button", { name: "Upgrade runner", exact: true });
+      await expect(upgradeRunner).toBeVisible({ timeout: 30_000 });
+      await upgradeRunner.click();
       await expect
         .poll(async () => (await api(`/agents/${agent.id}`)).adapterType)
         .toBe("paperclip_runner");
@@ -349,21 +384,10 @@ for (const journey of [
           expect.objectContaining({ targetId: holder.id }),
         ]);
       }
-      await page.getByRole("link", { name: "Tasks", exact: true }).click();
-      await page
-        .getByRole("button", { name: "New Task", exact: true })
-        .last()
-        .click();
-      await page
-        .getByPlaceholder("Task title")
-        .fill(
-          `${journey === "ceo_lineage" ? "CEO descendant fixture: " : ""}Find the heliotrope launch notes and summarize the decisions with a source link`,
-        );
-      await page.getByRole("button", { name: "Assignee", exact: true }).click();
-      await page.getByRole("button", { name: agent.name, exact: true }).click();
-      await page
-        .getByRole("button", { name: "Create Task", exact: true })
-        .click();
+      await createTask(
+        `${journey === "ceo_lineage" ? "CEO descendant fixture: " : ""}Find the heliotrope launch notes and summarize the decisions with a source link`,
+        agent.name,
+      );
       await page
         .getByRole("complementary")
         .getByRole("link", { name: /Find the heliotrope launch notes/ })
@@ -470,14 +494,14 @@ for (const journey of [
               logs
                 .slice(startOffset)
                 .match(
-                  /Paperclip is ready at (http:\/\/127\.0\.0\.1:\d+)/,
+                  READY_LINE,
                 )?.[1],
             { timeout: 100_000 },
           )
           .toBeTruthy();
         base = logs
           .slice(startOffset)
-          .match(/Paperclip is ready at (http:\/\/127\.0\.0\.1:\d+)/)![1]!;
+          .match(READY_LINE)![1]!;
         expect((await api("/health")).serverInfo.git.branchName).toBe(
           health.serverInfo.git.branchName,
         );

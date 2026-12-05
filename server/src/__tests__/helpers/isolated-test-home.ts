@@ -24,7 +24,9 @@ export function createIsolatedTestHome() {
         if (entry.isDirectory()) makeDirectoriesWritable(path.join(directory, entry.name));
       }
     };
-    makeDirectoriesWritable(home);
+    // Windows refuses fchmod on a directory handle (EPERM), and its directories
+    // have no POSIX mode bits that could block the removal anyway.
+    if (process.platform !== "win32") makeDirectoriesWritable(home);
     rmSync(home, { recursive: true, force: true, maxRetries: 8, retryDelay: 50 });
   };
   return { home, cleanup };

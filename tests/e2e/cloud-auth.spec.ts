@@ -56,6 +56,9 @@ for (const cloudOrigin of ["https://my.paperclip.app", "https://my-staging.paper
       await expect(page.getByRole("heading", { name: issue.title, exact: true })).toBeVisible();
       expect(handoffs).toBe(1);
       expect(formWasRendered).toBe(false);
+      // The app keeps polling /api/health. Drop the routes so a handler still
+      // reading a response when the page closes cannot fail the finished test.
+      await page.unrouteAll({ behavior: "ignoreErrors" });
     });
   }
 }
