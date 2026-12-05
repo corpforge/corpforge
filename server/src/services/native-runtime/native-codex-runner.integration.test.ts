@@ -74,9 +74,9 @@ function ensureRunnerTestBinaries(): void {
     cwd: runnerWorkspace,
     stdio: "inherit",
     // A clean release build includes every qualified managed-provider SDK.
-    // Keep this below the CI job deadline while allowing that cold compile to
-    // finish on GitHub-hosted runners.
-    timeout: 600_000,
+    // CI jobs have no deadline, and another test in the shard may hold cargo's
+    // build lock first; a cold compile there took over ten minutes.
+    timeout: 1_800_000,
   });
 }
 
@@ -105,7 +105,7 @@ describeEmbeddedPostgres("native Codex server vertical slice", () => {
     setupRunnerPrpWebSocketServer(server, {
       apiUrl: `http://127.0.0.1:${address.port}`,
     });
-  }, 660_000);
+  }, 1_860_000);
 
   afterAll(async () => {
     runnerPrpWebSocketInternals.resetForTests();
