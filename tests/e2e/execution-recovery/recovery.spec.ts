@@ -238,6 +238,27 @@ for (const journey of [
         ),
       );
       const prefix = `/${company.issuePrefix}`;
+      // The new-task composer takes the task as a description and derives its title.
+      const createTask = async (description: string, assignee: string) => {
+        await page.getByRole("link", { name: "Tasks", exact: true }).click();
+        await page.getByRole("button", { name: "New Task", exact: true }).last().click();
+        await page.getByRole("textbox", { name: "editable markdown" }).fill(description);
+        await page.getByRole("button", { name: "Select assignee", exact: true }).click();
+        await page
+          .getByRole("option")
+          .filter({ has: page.getByText(assignee, { exact: true }) })
+          .first()
+          .click();
+        // Let the closing popover unmount before the next click.
+        await expect(page.getByRole("searchbox", { name: "Search assignees", includeHidden: true })).toHaveCount(0);
+        const created = page.waitForResponse(response =>
+          response.request().method() === "POST"
+          && new URL(response.url()).pathname === `/api/companies/${company.id}/issues`,
+        );
+        await page.getByRole("button", { name: "Create task", exact: true }).click();
+        const response = await created;
+        expect(response.ok(), await response.text()).toBeTruthy();
+      };
       await page.goto(base + prefix + "/dashboard");
       await expect(page.getByText("No runs yet").first()).toBeVisible({ timeout: 30_000 });
       if (journey === "legacy_unknown") {
@@ -245,12 +266,7 @@ for (const journey of [
           name: "Legacy executor", role: "engineer", adapterType: "process",
           adapterConfig: { command: process.execPath, args: ["-e", "console.error('Deterministic provider failure; no recoverable session contract'); process.exit(1)"] },
         });
-        await page.getByRole("link", { name: "Tasks", exact: true }).click();
-        await page.getByRole("button", { name: "New Task", exact: true }).last().click();
-        await page.getByPlaceholder("Task title").fill("Read the legacy fixture report");
-        await page.getByRole("button", { name: "Assignee", exact: true }).click();
-        await page.getByRole("button", { name: agent.name, exact: true }).click();
-        await page.getByRole("button", { name: "Create Task", exact: true }).click();
+        await createTask("Read the legacy fixture report", agent.name);
         await page.getByRole("complementary").getByRole("link", { name: /Read the legacy fixture report/ }).click();
         await expect.poll(async () => {
           const tasks = await api(`/companies/${company.id}/issues`);
@@ -376,21 +392,10 @@ for (const journey of [
           expect.objectContaining({ targetId: holder.id }),
         ]);
       }
-      await page.getByRole("link", { name: "Tasks", exact: true }).click();
-      await page
-        .getByRole("button", { name: "New Task", exact: true })
-        .last()
-        .click();
-      await page
-        .getByPlaceholder("Task title")
-        .fill(
-          `${journey === "ceo_lineage" ? "CEO descendant fixture: " : ""}Find the heliotrope launch notes and summarize the decisions with a source link`,
-        );
-      await page.getByRole("button", { name: "Assignee", exact: true }).click();
-      await page.getByRole("button", { name: agent.name, exact: true }).click();
-      await page
-        .getByRole("button", { name: "Create Task", exact: true })
-        .click();
+      await createTask(
+        `${journey === "ceo_lineage" ? "CEO descendant fixture: " : ""}Find the heliotrope launch notes and summarize the decisions with a source link`,
+        agent.name,
+      );
       await page
         .getByRole("complementary")
         .getByRole("link", { name: /Find the heliotrope launch notes/ })
