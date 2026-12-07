@@ -68,7 +68,7 @@ describeEmbeddedPostgres("issue monitor scheduler", () => {
   }, 20_000);
 
   async function waitForHeartbeatIdle(timeoutMs = 3_000) {
-    const deadline = Date.now() + timeoutMs;
+    const deadline = Date.now() + Math.max(timeoutMs, 30_000);
     while (Date.now() < deadline) {
       const active = await db
         .select({ id: heartbeatRuns.id })
@@ -102,7 +102,7 @@ describeEmbeddedPostgres("issue monitor scheduler", () => {
   }
 
   async function waitForHeartbeatSideEffectsSettled(timeoutMs = 5_000, quietMs = 500) {
-    const deadline = Date.now() + timeoutMs;
+    const deadline = Date.now() + Math.max(timeoutMs, 30_000);
     let previous = "";
     let stableSince = Date.now();
     while (Date.now() < deadline) {

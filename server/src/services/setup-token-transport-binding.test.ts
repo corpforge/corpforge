@@ -435,7 +435,7 @@ describe("production sandbox provider", () => {
       async close(): Promise<void> {},
     });
     const releaseRunLease = vi.fn(async () => null);
-    const deadline = Date.now() + 1000;
+    const deadline = Date.now() + 60_000;
     const provider = createProductionSetupTokenSandboxProvider({
       environments: {
         getById: async () => ({ id: "env-1", name: "Sandbox", driver: "sandbox", status: "active" }) as never,

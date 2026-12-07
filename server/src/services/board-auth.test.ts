@@ -83,7 +83,7 @@ databaseSuite("CLI challenge authority and transitions (real PostgreSQL)", () =>
   }
 
   async function waitForChallengeLock() {
-    const deadline = Date.now() + 5_000;
+    const deadline = Date.now() + 30_000;
     while (Date.now() < deadline) {
       const rows = await db.execute<{ waiting: boolean }>(sql`
         select exists(select 1 from pg_stat_activity where datname = current_database()

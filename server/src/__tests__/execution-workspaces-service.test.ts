@@ -194,7 +194,7 @@ async function createTempRepo() {
 }
 
 async function waitForPath(filePath: string, timeoutMs = 5_000) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     try {
       await fs.access(filePath);

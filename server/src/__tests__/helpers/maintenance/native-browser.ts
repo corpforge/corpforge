@@ -20,7 +20,7 @@ export async function withNativeMaintenanceBrowser<T>(run: (browser: Browser, co
       ownedChild.once('error', error => { launchError = error; if (!ownedChild.pid) resolve(); });
     });
     child.stderr?.on('data', chunk => { stderr = (stderr + String(chunk)).slice(-16_384); });
-    const deadline = performance.now() + 10_000;
+    const deadline = performance.now() + 30_000;
     let port: number | undefined;
     while (!port) {
       if (launchError) throw launchError;

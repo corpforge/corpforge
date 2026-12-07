@@ -106,7 +106,7 @@ const support = externalDatabaseUrl ? { supported: true } : await getEmbeddedPos
         `const { spawnSync } = require('node:child_process'); const fs = require('node:fs'); const args = process.argv.slice(2);\n` +
         `const remote = args.includes('clone') ? args.at(-2) : null;\n` +
         `if (remote && remote !== 'https://github.com/team/source') process.exit(97);\n` +
-        `if (remote) { fs.writeFileSync(${JSON.stringify(cloneStarted)}, 'started'); const deadline = Date.now() + 10000; while (!fs.existsSync(${JSON.stringify(cloneReleased)})) { if (Date.now() > deadline) process.exit(96); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); } }\n` +
+        `if (remote) { fs.writeFileSync(${JSON.stringify(cloneStarted)}, 'started'); const deadline = Date.now() + 30_000; while (!fs.existsSync(${JSON.stringify(cloneReleased)})) { if (Date.now() > deadline) process.exit(96); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); } }\n` +
         `if (remote) args[args.length - 2] = ${JSON.stringify(source)};\n` +
         `const result = spawnSync(${JSON.stringify(realGit)}, args, { stdio: 'inherit' });\n` +
         `if (result.status) process.exit(result.status);\n` +

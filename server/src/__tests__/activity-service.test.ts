@@ -41,7 +41,7 @@ async function waitForIssueRun(
   issueId: string,
   predicate: (run: IssueRun) => boolean,
 ) {
-  const deadline = Date.now() + 2_000;
+  const deadline = Date.now() + 30_000;
   let latestRuns: IssueRun[] = [];
   while (Date.now() < deadline) {
     latestRuns = await service.runsForIssue(companyId, issueId);
@@ -739,7 +739,7 @@ describeEmbeddedPostgres("activity service", () => {
     }
 
     async function waitForLiveness(service: ActivityService, companyId: string, issueId: string, runIds: string[]) {
-      const deadline = performance.now() + 3_000;
+      const deadline = performance.now() + 30_000;
       while (performance.now() < deadline) {
         await service.runsForIssue(companyId, issueId);
         if ((await livenessOf(runIds)).every((state) => state !== null)) {

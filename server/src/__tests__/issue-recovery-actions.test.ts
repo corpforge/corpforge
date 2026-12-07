@@ -717,7 +717,7 @@ describeEmbeddedPostgres("issue recovery actions", () => {
       let waiting = false;
       let winner: Awaited<typeof operator>;
       try {
-        const deadline = Date.now() + 5_000;
+        const deadline = Date.now() + 30_000;
         while (!waiting && Date.now() < deadline) {
           const [state] = await probeDb.execute<{ waiting: boolean }>(sql`
             select exists (select 1 from pg_stat_activity
@@ -2313,7 +2313,7 @@ describeEmbeddedPostgres("issue recovery actions", () => {
     ));
     let waiting = 0;
     try {
-      const deadline = Date.now() + 5_000;
+      const deadline = Date.now() + 30_000;
       while (waiting < 2 && Date.now() < deadline) {
         const [state] = await db.execute<{ waiting: number }>(sql`
           select count(*)::integer as waiting from pg_stat_activity

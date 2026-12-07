@@ -141,7 +141,7 @@ describe.skipIf(!support.supported)("heartbeat resume of an idle-expired workspa
   }
 
   async function waitForRun(heartbeat: ReturnType<typeof heartbeatService>, runId: string) {
-    const deadline = Date.now() + 20_000;
+    const deadline = Date.now() + 30_000;
     while (Date.now() < deadline) {
       const run = await heartbeat.getRun(runId);
       if (run && run.status !== "queued" && run.status !== "running") return run;

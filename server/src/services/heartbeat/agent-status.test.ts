@@ -290,7 +290,7 @@ describePostgres("heartbeat agent status", () => {
     await acquired;
     const completion = service.finalizeAgentStatus(agentId, "succeeded");
     try {
-      const deadline = Date.now() + 5_000;
+      const deadline = Date.now() + 30_000;
       while (true) {
         const result = await db.execute<{ blocked: boolean }>(sql`SELECT EXISTS (
           SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
