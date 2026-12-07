@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { parse as parseEnvContents } from "dotenv";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   activityLog,
   agents,
@@ -6758,11 +6758,14 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
     const projectWorkspaceId = randomUUID();
     const issueId = randomUUID();
     const executionWorkspaceId = randomUUID();
-    const provisionMarkerPath = path.join(workspaceRoot, "runtime-provisioning.marker");
-    const markerPath = path.join(workspaceRoot, "runtime-spawned.marker");
+    // Forward slashes: these paths cross a shell, which eats Windows backslashes.
+    const provisionMarkerPath = path.join(workspaceRoot, "runtime-provisioning.marker").replaceAll("\\", "/");
+    const markerPath = path.join(workspaceRoot, "runtime-spawned.marker").replaceAll("\\", "/");
+    const provisionReleasePath = path.join(workspaceRoot, "runtime-provisioning.release").replaceAll("\\", "/");
     const provisionScript = [
       `require("node:fs").writeFileSync(${JSON.stringify(provisionMarkerPath)}, "provisioning");`,
-      "setTimeout(() => {}, 1200);",
+      // Provisioning lasts until the test releases it.
+      `setInterval(() => { if (require("node:fs").existsSync(${JSON.stringify(provisionReleasePath)})) process.exit(0); }, 25);`,
     ].join(" ");
     const runtimeProvisionCommand =
       `${JSON.stringify(process.execPath)} -e ${JSON.stringify(provisionScript)}`;
@@ -6824,16 +6827,16 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
     });
 
     const waitForMarker = async (filePath: string) => {
-      const deadline = Date.now() + 5_000;
-      while (Date.now() < deadline) {
+      const deadline = performance.now() + 30_000;
+      while (performance.now() < deadline) {
         if (existsSync(filePath)) return;
         await new Promise((resolve) => setTimeout(resolve, 25));
       }
       throw new Error("Timed out waiting for runtime service process marker");
     };
     const waitForPersistedStatus = async (status: string, requireProviderRef = false) => {
-      const deadline = Date.now() + 5_000;
-      while (Date.now() < deadline) {
+      const deadline = performance.now() + 30_000;
+      while (performance.now() < deadline) {
         const row = await db
           .select()
           .from(workspaceRuntimeServices)
@@ -6846,6 +6849,10 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
       }
       throw new Error(`Timed out waiting for persisted runtime service status ${status}`);
     };
+
+    // The readiness budget is measured with Date.now(). Only this test moves that
+    // clock, so how fast the machine starts processes cannot change the result.
+    vi.useFakeTimers({ toFake: ["Date"] });
 
     const startPromise = startRuntimeServicesForWorkspaceControl({
       db,
@@ -6909,7 +6916,12 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
       });
       expect(existsSync(markerPath)).toBe(false);
 
-      await waitForMarker(markerPath);
+      // Spend far more than the 1s readiness budget while still provisioning.
+      vi.setSystemTime(Date.now() + 60_000);
+      await fs.writeFile(provisionReleasePath, "");
+
+      // A failed start rejects here with its own error.
+      await Promise.race([waitForMarker(markerPath), startPromise]);
       // Readiness begins before the PID-bearing transaction commits. Keep the
       // listener independent of DB reads and verify the completed records.
       const services = await startPromise;
@@ -6955,6 +6967,8 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
         }),
       ]);
     } finally {
+      await fs.writeFile(provisionReleasePath, "");
+      vi.useRealTimers();
       await startPromise.catch(() => undefined);
       await stopRuntimeServicesForExecutionWorkspace({
         db,
@@ -6967,7 +6981,7 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
       if (previousPaperclipInstanceId === undefined) delete process.env.PAPERCLIP_INSTANCE_ID;
       else process.env.PAPERCLIP_INSTANCE_ID = previousPaperclipInstanceId;
     }
-  }, 15_000);
+  }, 60_000);
 
   async function createRuntimeFixture(input?: {
     companyId?: string;
