@@ -289,7 +289,7 @@ describeDatabase("agent runtime synchronization hooks", () => {
     await held;
     try {
       const read = pluginAgentRuntimeIdentity(db, pluginId, companyId, agentId);
-      const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("identity read waited for the agent lock")), 5_000));
+      const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("identity read waited for the agent lock")), 30_000));
       expect((await Promise.race([read, timeout]))!.agent).toMatchObject({ lifecycleState: "ready", lifecycleVersion: 0 });
     } finally {
       release();

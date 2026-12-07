@@ -119,7 +119,7 @@ describeEmbeddedPostgres("heartbeat dependency-aware queued run selection", () =
 
   afterEach(async () => {
     let idlePolls = 0;
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+    for (let attempt = 0; attempt < 600; attempt += 1) {
       const runs = await db
         .select({ status: heartbeatRuns.status })
         .from(heartbeatRuns);

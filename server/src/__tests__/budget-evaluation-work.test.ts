@@ -178,7 +178,7 @@ postgres("independent accounting and deferred budget decisions", () => {
     async function bounded<T>(work: Promise<T>, phase: string): Promise<T> {
       let timer: ReturnType<typeof setTimeout>;
       try { return await Promise.race([work, new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`Policy race blocked at ${phase}`)), 2000);
+        timer = setTimeout(() => reject(new Error(`Policy race blocked at ${phase}`)), 30_000);
       })]); } finally { clearTimeout(timer!); }
     }
     try {

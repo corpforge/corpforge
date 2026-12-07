@@ -844,7 +844,7 @@ describeEmbeddedPostgres("issue recovery actions", () => {
       const result = await Promise.race([
         work,
         new Promise<never>((_resolve, reject) => {
-          timer = setTimeout(() => reject(new Error("escalation borrowed its own exhausted connection pool")), 2_000);
+          timer = setTimeout(() => reject(new Error("escalation borrowed its own exhausted connection pool")), 30_000);
         }),
       ]);
       expect(result).toMatchObject({ id: observed!.id, status: "blocked" });

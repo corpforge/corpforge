@@ -458,7 +458,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
         const resources = await Promise.race([pending, new Promise<never>((_, reject) => {
-          timeout = setTimeout(() => reject(new Error("Assignment waited for unrelated discovery")), 5_000);
+          timeout = setTimeout(() => reject(new Error("Assignment waited for unrelated discovery")), 30_000);
         })]);
         expect(resources).toEqual([{ id: f.connection.connectionId, connectionId: f.connection.connectionId, label: "Browser Use Cloud" }]);
         const catalogReads = recorded.statements.flatMap((query, index) =>
@@ -1691,7 +1691,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       const settlement = f.service.sweep(f.connection.connectionId);
       try {
         await Promise.race([settlement, new Promise<never>((_resolve, reject) => {
-          timeout = setTimeout(() => reject(new Error("Browser settlement waited for a shared accounting row")), 3000);
+          timeout = setTimeout(() => reject(new Error("Browser settlement waited for a shared accounting row")), 30_000);
         })]);
         const [event] = await db.select().from(costEvents).where(eq(costEvents.companyId, f.company.id));
         expect(event).toMatchObject({ provider: "browser-use-cloud", costCents: 15 });

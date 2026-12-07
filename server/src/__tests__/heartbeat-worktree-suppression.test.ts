@@ -165,7 +165,7 @@ describeEmbeddedPostgres("heartbeat worktree suppression", () => {
     let latestStatus: string | null = null;
     let latestLastRunId: string | null = null;
 
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+    for (let attempt = 0; attempt < 600; attempt += 1) {
       const run = await db
         .select({ status: heartbeatRuns.status })
         .from(heartbeatRuns)

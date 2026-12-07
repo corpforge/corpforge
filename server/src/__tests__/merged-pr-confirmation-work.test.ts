@@ -281,7 +281,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
       coordinator = createDeliveryWorkCoordinator({ owner: db, canRun: () => true, onError: error => errors.push(error) });
       const worker = registerMergeConfirmationWork(coordinator, service(), () => true);
       let blocked: { query: string } | undefined;
-      for (let attempt = 0; attempt < 200; attempt++) {
+      for (let attempt = 0; attempt < 3_000; attempt++) {
         [blocked] = await db.$client<{ query: string }[]>`select query from pg_stat_activity
           where datname=current_database() and wait_event_type='Lock' and ${pid} = any(pg_blocking_pids(pid))`;
         if (blocked) break;

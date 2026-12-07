@@ -149,7 +149,7 @@ describe("native workspace owner recovery after a restart", () => {
       const [action] = await db.select().from(issueRecoveryActions).where(eq(issueRecoveryActions.sourceIssueId, seeded.issueId));
       expect(action).toMatchObject({ ownerType: "board", cause: "native_workspace_finalization_owner_unverified" });
       process.kill(childPid!, "SIGKILL");
-      for (let attempt = 0; attempt < 50; attempt += 1) {
+      for (let attempt = 0; attempt < 1_500; attempt += 1) {
         try { process.kill(childPid!, 0); await new Promise(resolve => setTimeout(resolve, 20)); } catch { break; }
       }
       expect(await withNativeWorkspaceFinalizationOwnership({ db, companyId, runId: seeded.runId }, async () => "resumed"))

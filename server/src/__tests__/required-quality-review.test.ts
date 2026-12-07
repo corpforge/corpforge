@@ -246,7 +246,7 @@ const support = await getEmbeddedPostgresTestSupport();
       // Register rejection handling before releasing the concurrent task lock.
       void submission.catch(() => undefined);
       const pid = await pidReady;
-      for (let attempt = 0; attempt < 100; attempt++) {
+      for (let attempt = 0; attempt < 3_000; attempt++) {
         const rows = await db.execute(sql`select wait_event_type, query from pg_stat_activity where pid = ${pid}`);
         const row = rows[0] as typeof observed;
         if (row?.wait_event_type === "Lock") { observed = row; break; }

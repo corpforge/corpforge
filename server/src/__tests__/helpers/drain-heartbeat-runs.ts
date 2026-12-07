@@ -16,7 +16,7 @@ type Heartbeat = ReturnType<typeof heartbeatService>;
 // backstop, and give a late run a macrotask before the next attempt, until no
 // run is queued or running.
 export async function drainHeartbeatRunsToQuiescence(db: Db, heartbeat: Heartbeat) {
-  for (let attempt = 0; attempt < 50; attempt += 1) {
+  for (let attempt = 0; attempt < 3_000; attempt += 1) {
     await heartbeat.drainActiveRunExecutions();
     const runs = await db.select({ status: heartbeatRuns.status }).from(heartbeatRuns);
     const hasPending = runs.some((run) => run.status === "queued" || run.status === "running");

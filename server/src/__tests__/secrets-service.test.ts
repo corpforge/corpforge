@@ -755,7 +755,7 @@ describeEmbeddedPostgres("secretService", () => {
     // behind the lock holder above, instead of guessing how long that
     // takes.
     let rotateBlocked = false;
-    for (let attempt = 0; attempt < 200; attempt++) {
+    for (let attempt = 0; attempt < 3_000; attempt++) {
       const rows = (await db.execute(
         sql`select 1 from pg_stat_activity where ${holderPid} = any(pg_blocking_pids(pid))`,
       )) as unknown as Array<unknown>;

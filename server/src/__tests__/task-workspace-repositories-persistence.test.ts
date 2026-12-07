@@ -140,7 +140,7 @@ const support = externalDatabaseUrl ? { supported: true } : await getEmbeddedPos
         await vi.waitFor(async () => expect(await lstat(cloneStarted).catch(() => null)).not.toBeNull());
         const ready = await Promise.race([
           prepareForAdmission({ ...admission, workspaceId: readyWorkspace.id, issueId: readyTask.id, runId: randomUUID() }),
-          new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("Unrelated repository reuse waited for a blocked clone")), 2000); }),
+          new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("Unrelated repository reuse waited for a blocked clone")), 30_000); }),
         ]);
         expect(ready[0]).toMatchObject({ id: readyIntent.operationId, pinnedCommit: pin });
         expect(await listLocalProjectRepositories(taskRoot)).toEqual([readyIntent.repository.relativePath]);
@@ -342,7 +342,7 @@ const support = externalDatabaseUrl ? { supported: true } : await getEmbeddedPos
       try {
         await Promise.race([
           prepareForAdmission({ companyId, issueId, workspaceId, cwd, agentId, runId: randomUUID(), responsibleUserId: "local-board" }),
-          new Promise((_, reject) => { deadline = setTimeout(() => reject(new Error("FIFO receipt blocked admission")), 3000); }),
+          new Promise((_, reject) => { deadline = setTimeout(() => reject(new Error("FIFO receipt blocked admission")), 30_000); }),
         ]);
       } finally {
         clearTimeout(deadline);

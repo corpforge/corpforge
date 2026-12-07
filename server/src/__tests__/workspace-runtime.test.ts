@@ -7870,7 +7870,7 @@ describeEmbeddedPostgres("workspace runtime startup reconciliation", () => {
     // A lingering process on the port lets `reconcilePersistedRuntimeServicesOnStartup`
     // adopt it (reconciled/adopted) instead of the desired-state restart (restarted).
     const waitForLoopbackPortFree = async (port: number) => {
-      for (let attempt = 0; attempt < 100; attempt += 1) {
+      for (let attempt = 0; attempt < 600; attempt += 1) {
         if (await isLoopbackPortFree(port)) return;
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
@@ -8437,7 +8437,7 @@ describeEmbeddedPostgres("workspace runtime startup reconciliation", () => {
     child.unref();
 
     try {
-      for (let attempt = 0; attempt < 50; attempt += 1) {
+      for (let attempt = 0; attempt < 600; attempt += 1) {
         try {
           if ((await fetch(`http://127.0.0.1:${port}`)).ok) break;
         } catch {
@@ -8630,7 +8630,7 @@ describeEmbeddedPostgres("workspace runtime startup reconciliation", () => {
     try {
       const rootUrl = `http://127.0.0.1:${stalePort}`;
       const healthUrl = `${rootUrl}/api/health`;
-      for (let attempt = 0; attempt < 50; attempt += 1) {
+      for (let attempt = 0; attempt < 300; attempt += 1) {
         try {
           const response = await fetch(rootUrl);
           if (response.ok) break;

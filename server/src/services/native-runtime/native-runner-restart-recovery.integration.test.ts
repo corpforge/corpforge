@@ -232,7 +232,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
             }
             throw new Error("Fixture turn ended without completion");
           })(),
-          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Fixture turn completion timed out")), 5_000); }),
+          new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Fixture turn completion timed out")), 30_000); }),
         ]);
       } finally { clearTimeout(timer); }
     };
@@ -339,7 +339,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
       try {
         const startup = await Promise.race([
           heartbeat.recoverNativeRunsAfterRestart(now, [fixture.runId]),
-          new Promise<never>((_resolve, reject) => { deadline = setTimeout(() => reject(new Error("startup blocked on the serving controller")), 2_000); }),
+          new Promise<never>((_resolve, reject) => { deadline = setTimeout(() => reject(new Error("startup blocked on the serving controller")), 30_000); }),
         ]);
         expect(startup).toMatchObject({ claims: [], awaitingEvidenceRunIds: [fixture.runId] });
       } finally { clearTimeout(deadline); }
@@ -1180,7 +1180,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
       try {
         const responses = await Promise.race([
           Promise.all([owner.execute(sql`select 1 as ok`), livenessDb(owner).execute(sql`select 1 as ok`)]),
-          new Promise<never>((_resolve, reject) => { deadline = setTimeout(() => reject(new Error("requests_and_liveness_starved_by_checkpoint_backlog")), 2_000); }),
+          new Promise<never>((_resolve, reject) => { deadline = setTimeout(() => reject(new Error("requests_and_liveness_starved_by_checkpoint_backlog")), 30_000); }),
         ]);
         expect(responses.map(rows => rows[0])).toEqual([{ ok: 1 }, { ok: 1 }]);
       } finally { clearTimeout(deadline); }

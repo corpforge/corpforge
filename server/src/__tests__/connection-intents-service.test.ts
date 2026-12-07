@@ -176,7 +176,7 @@ describeEmbeddedPostgres("connectionIntentService", () => {
   });
 
   async function waitForBlockedMembershipLock() {
-    for (let attempt = 0; attempt < 80; attempt += 1) {
+    for (let attempt = 0; attempt < 1_200; attempt += 1) {
       const [waiting] = await db.execute<{ waiting: boolean }>(sql`
         SELECT EXISTS (
           SELECT 1

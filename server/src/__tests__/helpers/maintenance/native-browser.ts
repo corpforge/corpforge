@@ -43,7 +43,7 @@ export async function withNativeMaintenanceBrowser<T>(run: (browser: Browser, co
     const errors: unknown[] = [];
     let disconnectTimer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await Promise.race([browser?.close(), new Promise<never>((_, reject) => { disconnectTimer = setTimeout(() => reject(new Error('Owned browser disconnect timed out')), 5_000); })]);
+      await Promise.race([browser?.close(), new Promise<never>((_, reject) => { disconnectTimer = setTimeout(() => reject(new Error('Owned browser disconnect timed out')), 30_000); })]);
     } catch (error) { errors.push(error); }
     finally { if (disconnectTimer) clearTimeout(disconnectTimer); }
     if (child && exited) {

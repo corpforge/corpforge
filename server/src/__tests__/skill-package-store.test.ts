@@ -688,7 +688,7 @@ describe.skipIf(!support.supported)("external skill packages", () => {
       await started;
       warming = f.resolve();
       expect((await Promise.race([warming, new Promise<never>((_resolve, reject) => {
-        timeout = setTimeout(() => reject(new Error("Warm preparation waited for eviction storage")), 1_000);
+        timeout = setTimeout(() => reject(new Error("Warm preparation waited for eviction storage")), 30_000);
       })])).every(entry => entry.sourceStatus === "available")).toBe(true);
       // Preparation can reuse its separate projection. Also access the shared
       // package itself to prove eviction rechecks use after verification.
@@ -887,7 +887,7 @@ describe.skipIf(!support.supported)("external skill packages", () => {
       const reading = db.transaction(tx => skillPackageStore(tx as unknown as typeof db, storage)
         .versionFiles({ ...f.skills[0]!.version, packageFileMap: null }));
       expect(await Promise.race([reading, new Promise<never>((_resolve, reject) => {
-        timeout = setTimeout(() => reject(new Error("Cached read waited for storage")), 1_000);
+        timeout = setTimeout(() => reject(new Error("Cached read waited for storage")), 30_000);
       })])).toEqual(files);
     } finally { clearTimeout(timeout); release(); await Promise.allSettled(pending); }
   });

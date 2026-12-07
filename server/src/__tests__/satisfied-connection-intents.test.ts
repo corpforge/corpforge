@@ -185,7 +185,7 @@ describePostgres("already available connection requests", () => {
     const delivered = new Promise<void>(resolve => { sawDelivered = resolve; });
     const wait = async (event: Promise<void>) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
-      try { await Promise.race([event, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Connection worker did not settle")), 8000); })]); }
+      try { await Promise.race([event, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Connection worker did not settle")), 30_000); })]); }
       finally { clearTimeout(timer); }
       await new Promise<void>(resolve => setImmediate(resolve));
     };

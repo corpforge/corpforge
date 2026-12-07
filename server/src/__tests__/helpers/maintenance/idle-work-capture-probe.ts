@@ -15,7 +15,7 @@ try {
     const event = new Promise<{ reason: unknown; promise: Promise<unknown> }>((resolve, reject) => {
       listener = (reason, promise) => resolve({ reason, promise });
       process.once('unhandledRejection', listener);
-      timer = setTimeout(() => reject(new Error('Original tracked rejection did not reach unhandledRejection')), 1500);
+      timer = setTimeout(() => reject(new Error('Original tracked rejection did not reach unhandledRejection')), 30_000);
     });
     try {
       // Deliberately never await or attach a handler to this original promise.

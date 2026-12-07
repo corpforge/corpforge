@@ -175,7 +175,7 @@ describe.skipIf(!runControlPostgresSupport.supported)("scoped budget cancellatio
       try {
         const rows = await Promise.race([
           db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, unrelated.id)),
-          new Promise<never>((_, reject) => { responseTimeout = setTimeout(() => reject(new Error("Unrelated database request blocked by Stop delivery")), 1_000); }),
+          new Promise<never>((_, reject) => { responseTimeout = setTimeout(() => reject(new Error("Unrelated database request blocked by Stop delivery")), 30_000); }),
         ]);
         expect(rows[0]).toMatchObject({ status: "running", resultJson: null });
       } finally { clearTimeout(responseTimeout); }

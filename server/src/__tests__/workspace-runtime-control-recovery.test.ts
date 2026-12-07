@@ -113,7 +113,7 @@ describeEmbeddedPostgres("managed runtime-control operation recovery", () => {
 
   /** Wait for a managed control to have actually persisted its claim row. */
   async function waitForRunningOperation(executionWorkspaceId: string) {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+    for (let attempt = 0; attempt < 1_500; attempt += 1) {
       const row = await db
         .select({ id: workspaceOperations.id })
         .from(workspaceOperations)

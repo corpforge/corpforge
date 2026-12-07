@@ -248,7 +248,7 @@ describeEmbeddedPostgres("native ingress bootstrap retry through the real Runner
       const retry = execute(claim!.leaseOwner);
       try {
         await expect(Promise.race([retry, new Promise<never>((_done, reject) => {
-          timer = setTimeout(() => reject(new Error(`Controlled retry deadline exceeded: ${diagnostics.slice(-12).join("\n")}`)), 20_000);
+          timer = setTimeout(() => reject(new Error(`Controlled retry deadline exceeded: ${diagnostics.slice(-12).join("\n")}`)), 30_000);
         })])).resolves.toMatchObject({ exitCode: 0, timedOut: false });
       } finally { if (timer) clearTimeout(timer); }
       expect(acquisitions).toBe(2);

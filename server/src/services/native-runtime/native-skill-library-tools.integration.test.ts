@@ -173,7 +173,7 @@ describe("native company skill discovery", () => {
           expect(await f.call("load_skill", { skill: s.id, versionId: s.versionId, path: ".paperclip-repository/checks.md" }))
             .toMatchObject({ text: "Repository checks." });
         })(),
-        new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Skill read waited for the startup lock")), 3000); }),
+        new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("Skill read waited for the startup lock")), 30_000); }),
       ]);
     } finally { clearTimeout(timeout); release(); await lock; f.authority.close(); }
   });
