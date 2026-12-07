@@ -4,9 +4,11 @@
 // OAuth token from the success screen, or null.
 //
 // Security (shape validation): the prompt parser accepts an authorization URL
-// only when it matches one of the two observed origin-and-path pairs, carries
-// each required query key one time with a valid decoded value, and pins the
-// `redirect_uri` value to the one observed callback. It rejects a look-alike
+// in one of two forms. The parameter form matches one of the two observed
+// origin-and-path pairs, carries each required query key one time with a valid
+// decoded value, and pins the `redirect_uri` value to the one observed callback.
+// The opaque form (Claude Code 2.1.336 and later) is the one `claude.ai` pair
+// with a query that is a single bounded base64url token. It rejects a look-alike
 // host, userinfo, an explicit port, a fragment, a duplicate key, an unexpected
 // added key, an invalid value, and an API-key-shaped value in the raw URL or in
 // any decoded query value. Different Claude CLI versions render the URL two ways:
@@ -108,6 +110,12 @@ const ADDED_VALUE_RE = /^[\x20-\x7E]{0,256}$/;
 // The parser rejects the raw URL candidate and any decoded query value that
 // holds this prefix, so a secret cannot ride inside the authorization URL.
 const API_KEY_RE = /sk-ant-/i;
+
+// The authorization URL of Claude Code 2.1.336 and later: the exact `claude.ai`
+// origin and path, then a query that is one opaque base64url token with no
+// `key=value` pair. The captured tokens hold 43 to 44 characters. The pattern
+// binds the raw candidate, so URL normalization cannot widen the accepted shape.
+const OPAQUE_AUTH_URL_RE = /^https:\/\/claude\.ai\/oauth\/authorize\?[A-Za-z0-9_-]{32,256}$/;
 
 // The maximum number of added query keys. The parser accepts at most four added
 // keys, so the URL holds at most twelve keys in total.
@@ -335,14 +343,16 @@ function hasValidQuery(parsed: URL): boolean {
  * Returns `candidate` when it is a valid authorization URL, or null. The final
  * validator applies to every candidate, from an OSC 8 URI or from a plain-text
  * reassembly. It requires the length cap {@link MAX_URL_LENGTH}, an exact
- * lowercase host prefix, no API-key prefix in the raw candidate, the `https:`
- * protocol, empty userinfo, empty port, no fragment, one of the two accepted
- * origin-and-path pairs, and a valid query.
+ * lowercase host prefix, and no API-key prefix in the raw candidate. It then
+ * accepts the opaque form ({@link OPAQUE_AUTH_URL_RE}) as is. Any other candidate
+ * needs the `https:` protocol, empty userinfo, empty port, no fragment, one of
+ * the two accepted origin-and-path pairs, and a valid query.
  */
 function validateAuthUrl(candidate: string): string | null {
   if (candidate.length > MAX_URL_LENGTH) return null;
   if (!SETUP_TOKEN_AUTH_URL_PREFIXES.some((prefix) => candidate.startsWith(prefix))) return null;
   if (API_KEY_RE.test(candidate)) return null;
+  if (OPAQUE_AUTH_URL_RE.test(candidate)) return candidate;
   let parsed: URL;
   try {
     parsed = new URL(candidate);

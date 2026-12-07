@@ -503,6 +503,62 @@ describe("parseSetupTokenPrompt", () => {
     expect(parseSetupTokenPrompt(text)).toBeNull();
   });
 
+  describe("opaque authorization URL (Claude Code 2.1.336 and later)", () => {
+    // The whole query is one base64url token with no `key=value` pair. The token
+    // is synthetic and has the length of the 2.1.337 capture.
+    const TOKEN = "Zk3_pQ9-aB7cD1eF5gH2iJ8kL4mN6oR0sT3uV7wX9yAb";
+    const OPAQUE_URL = `https://claude.ai/oauth/authorize?${TOKEN}`;
+
+    // The 2.1.337 terminal bytes around the URL: words spaced with cursor-forward
+    // sequences, an OSC 8 hyperlink with an `id` parameter, and rows painted at
+    // absolute cursor positions. See `__fixtures__/setup-token.md`.
+    const ESC = "\x1b";
+    const painted = [
+      `${ESC}[mBrowser didn't open?${ESC}[1CUse the URL${ESC}[1Cbelow${ESC}[1Cto${ESC}[1Csign${ESC}[1Cin`,
+      `${ESC}[38;2;153;153;153m${ESC}[1C(c to copy)`,
+      `${ESC}]8;id=u-x5r1lm;${OPAQUE_URL}${ESC}\\`,
+      `${ESC}[22;1H${OPAQUE_URL}${ESC}[m${ESC}]8;;${ESC}\\`,
+      `${ESC}[24;2HPaste${ESC}[1Ccode${ESC}[1Chere${ESC}[1Cif${ESC}[1Cprompted`,
+      `${ESC}[38;2;153;153;153m${ESC}[25;2H>${ESC}[m${ESC}[7m${ESC}[1C ${ESC}[27m`,
+    ].join("");
+
+    it("returns the URL and prompt from the painted terminal output", () => {
+      expect(parseSetupTokenPrompt(painted)).toEqual({ url: OPAQUE_URL, prompt: SETUP_TOKEN_PROMPT });
+    });
+
+    it("returns the URL and prompt from a plain-text output", () => {
+      expect(parseSetupTokenPrompt(completeOutput(OPAQUE_URL))?.url).toBe(OPAQUE_URL);
+    });
+
+    it.each([
+      ["the claude.com pair", `https://claude.com/cai/oauth/authorize?${TOKEN}`],
+      ["a look-alike host", `https://claude.ai.example.com/oauth/authorize?${TOKEN}`],
+      ["another path", `https://claude.ai/oauth/token?${TOKEN}`],
+      ["a dot segment in the path", `https://claude.ai/oauth/./authorize?${TOKEN}`],
+      ["an explicit port", `https://claude.ai:443/oauth/authorize?${TOKEN}`],
+      ["userinfo", `https://claude.ai@example.com/oauth/authorize?${TOKEN}`],
+      ["a fragment", `${OPAQUE_URL}#x`],
+      ["an added parameter", `${OPAQUE_URL}&redirect_uri=https%3A%2F%2Fexample.com`],
+      ["a key=value query", `https://claude.ai/oauth/authorize?token=${TOKEN}`],
+      ["a percent escape", `${OPAQUE_URL}%2F`],
+      ["trailing punctuation", `${OPAQUE_URL}.`],
+      ["a short token", `https://claude.ai/oauth/authorize?${"a".repeat(31)}`],
+      ["a long token", `https://claude.ai/oauth/authorize?${"a".repeat(257)}`],
+      ["an API key", `https://claude.ai/oauth/authorize?sk-ant-oat01-${"a".repeat(32)}`],
+      ["an empty query", "https://claude.ai/oauth/authorize?"],
+    ])("returns null for %s", (_label, url) => {
+      expect(parseSetupTokenPrompt(completeOutput(url))).toBeNull();
+    });
+
+    it("never returns a truncated token from a hard-wrapped URL", () => {
+      for (let width = 12; width < OPAQUE_URL.length; width += 1) {
+        const text = [PREAMBLE_LINE, hardWrap(OPAQUE_URL, width), PROMPT_LINE].join("\n");
+        const result = parseSetupTokenPrompt(text);
+        if (result) expect(result.url).toBe(OPAQUE_URL);
+      }
+    });
+  });
+
   it("keeps its contract in sync with the characterization fixture", () => {
     // The fixture documents the prompt text, the two authorization URLs, and the
     // query keys. This test fails if the parser contract drifts from the fixture.

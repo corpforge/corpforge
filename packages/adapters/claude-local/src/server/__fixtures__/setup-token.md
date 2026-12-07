@@ -153,3 +153,35 @@ EMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri=https%3A%2
 Fcallback&response_type=code&scope=user%3Ainference&state=Xy7Kd2Pq9Rn4Vb8Lf1Mw6Zc3Hj0Tg5Us
 Paste code here if prompted >
 ```
+
+## Re-characterization on Claude Code 2.1.337 (2026-12-07)
+
+- Re-characterized: 2026-12-07
+- Claude Code: `2.1.337` (the change was first reported on `2.1.336`)
+- Environment: Windows ConPTY through `@lydell/node-pty`, 200 columns, empty
+  `CLAUDE_CONFIG_DIR`, `BROWSER=true`. Prompt phase only; no login was completed
+  and no token was minted.
+- Safety: the token below is a same-length synthetic placeholder.
+
+The authorization URL changed shape. Its origin and path are
+`https://claude.ai/oauth/authorize`, and the whole query is one opaque base64url
+token (43 to 44 characters) with no `key=value` pair. The parser accepts this
+form only for that origin-and-path pair, and still accepts the parameter form of
+the earlier versions.
+
+Normalized rendered text:
+
+```text
+Welcome to Claude Code v2.1.337
+Opening browser to sign in…
+Browser didn't open? Use the URL below to sign in (c to copy)
+https://claude.ai/oauth/authorize?Zk3_pQ9-aB7cD1eF5gH2iJ8kL4mN6oR0sT3uV7wX9yAb
+Paste code here if prompted >
+```
+
+- The URL arrives as an OSC 8 hyperlink with an `id` parameter. Its display text
+  is the same URL, painted on its own row with a Cursor Position sequence.
+- The preamble now spells `URL` in capitals. The parser ignores the case.
+- Success screen: not captured live. The `2.1.337` executable still holds the
+  `Your OAuth token (valid for` and `Store this token securely. You won't be able
+  to see it again.` strings that the token parser anchors on.
