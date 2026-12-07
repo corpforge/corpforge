@@ -64,7 +64,7 @@ describe("shipped request body guidance", () => {
   });
 
   // Windows PowerShell 5.1 pipes text to native programs as ASCII: every accent
-  // becomes "?", which is valid UTF-8, so the server cannot reject it.
+  // becomes "?", which is valid UTF-8, so the server can only reject the shapes it recognizes.
   it.each([
     ["the adapter prompt rule", () => CREWFORGE_API_BODY_RULE],
     ["the crewforge skill", () => fs.readFileSync("skills/crewforge/SKILL.md", "utf8")],
