@@ -114,6 +114,40 @@ describe("UTF-8 request bodies", () => {
     expect(saved).toEqual([TEXT]);
   });
 
+  // A clean Windows PowerShell, as an agent gets it. The text is built from code
+  // points so that no script file encoding takes part.
+  function powershell(contentType: string) {
+    const codes = [...TEXT].flatMap((char) => [...Array(char.length)].map((_, i) => char.charCodeAt(i)));
+    const script = [
+      `$text = -join [char[]]@(${codes.join(",")})`,
+      `$body = @{ body = $text } | ConvertTo-Json -Compress`,
+      `try { $null = Invoke-RestMethod -Method Post -Uri '${baseUrl}/comments' -ContentType '${contentType}' -Body $body } catch {}`,
+    ].join("; ");
+    return new Promise<void>((resolve, reject) => {
+      const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
+      child.on("error", reject);
+      child.on("close", () => resolve());
+    });
+  }
+
+  it.runIf(process.platform === "win32")(
+    "stores text sent by PowerShell the way the guidance says",
+    async () => {
+      await powershell("application/json; charset=utf-8");
+
+      expect(saved).toEqual([TEXT]);
+    },
+  );
+
+  it.runIf(process.platform === "win32")(
+    "never stores damaged text sent by PowerShell without a charset",
+    async () => {
+      await powershell("application/json");
+
+      expect(saved.filter((body) => body !== TEXT)).toEqual([]);
+    },
+  );
+
   // Whether the argument survives depends on the machine's ANSI code page, so
   // the guarantee is only that a damaged comment is never stored.
   it.runIf(process.platform === "win32")(

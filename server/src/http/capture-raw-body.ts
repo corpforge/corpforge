@@ -19,7 +19,7 @@ export function captureRawBody(
 ) {
   if (encoding === "utf-8" && !isUtf8(buf)) {
     throw badRequest(
-      "Request body is not valid UTF-8. Nothing was saved. Send the body on stdin (curl --data-binary @- with a quoted heredoc) or from a UTF-8 file, not as a command-line argument: Git Bash on Windows corrupts accents and emoji in arguments.",
+      "Request body is not valid UTF-8. Nothing was saved. Send the body on stdin (curl --data-binary @- with a quoted heredoc) or from a UTF-8 file, not as a command-line argument: Git Bash on Windows corrupts accents and emoji in arguments. In PowerShell do not pipe the text to curl; use Invoke-RestMethod with -ContentType 'application/json; charset=utf-8'.",
       { code: "invalid_utf8_body" },
     );
   }

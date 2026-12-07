@@ -217,7 +217,7 @@ export function resolvePaperclipInstanceRootForAdapter(
  * page, so text passed to `curl -d` reaches the API corrupted and is rejected.
  */
 export const PAPERCLIP_API_BODY_RULE =
-  "Send request bodies on stdin (--data-binary @- with a quoted heredoc) or from a UTF-8 file (--data-binary @file), never as a curl argument: on Windows that corrupts accents and emoji.";
+  "Send request bodies on stdin (--data-binary @- with a quoted heredoc) or from a UTF-8 file (--data-binary @file), never as a curl argument: on Windows that corrupts accents and emoji. In PowerShell never pipe text to curl, which silently turns accents into '?': use Invoke-RestMethod with -ContentType 'application/json; charset=utf-8'.";
 
 export const DEFAULT_PAPERCLIP_AGENT_PROMPT_TEMPLATE = [
   "You are agent {{agent.id}} ({{agent.name}}).",
