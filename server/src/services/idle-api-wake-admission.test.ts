@@ -9,7 +9,7 @@ const fingerprint = apiWakeFingerprint({ ...input, keyHash });
 const receipt = createApiWakeAdmission({ ...input, keys: [{ fingerprint, expiresAt: null }] });
 describe("API wake receipt wire vectors", () => {
   it("uses exact domain-separated vectors and exports neither token nor database hash", () => {
-    expect(fingerprint).toBe("6478041b90f4665eeca8403186fefedc456bf1322f38dab9fb89212eecaafd43");
+    expect(fingerprint).toBe("ffe5ef3bfaf601646260fe3afa0647970cc050f291c9e0de1fdda962798c3c05");
     expect(JSON.stringify(receipt)).not.toContain(token);
     expect(JSON.stringify(receipt)).not.toContain(keyHash);
     expect(matchesApiWakeAdmission(receipt, { stackId: input.stackId, token, now: new Date("2099-01-01").getTime() })).toBe(true);

@@ -7,14 +7,14 @@ import {
 describe("GitHub commit details", () => {
   it("extracts commit references from URLs and metadata shorthand", () => {
     expect(extractGitHubCommitReference([
-      "https://github.com/enrik-0/crewforge/commit/9c12ae7b41e5",
+      "https://github.com/crewforge/crewforge/commit/9c12ae7b41e5",
     ])).toEqual({
       host: "github.com",
       owner: "crewforge",
       repo: "crewforge",
       sha: "9c12ae7b41e5",
     });
-    expect(extractGitHubCommitReference(["enrik-0/crewforge@9c12ae7b41e5"])?.sha)
+    expect(extractGitHubCommitReference(["crewforge/crewforge@9c12ae7b41e5"])?.sha)
       .toBe("9c12ae7b41e5");
   });
 

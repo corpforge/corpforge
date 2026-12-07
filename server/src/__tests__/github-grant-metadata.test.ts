@@ -44,16 +44,16 @@ describe("GitHub grant metadata", () => {
       installationIds: ["101", "102"],
       installationOwnerLogins: ["crewforge", "octocat"],
       repositories: [
-        { id: "3", fullName: "octocat/c", installationId: "102", ownerType: "personal" },
         { id: "1", fullName: "crewforge/a", installationId: "101", ownerType: "organization", private: false },
         { id: "2", fullName: "crewforge/b", installationId: "101", ownerType: "organization", private: true },
+        { id: "3", fullName: "octocat/c", installationId: "102", ownerType: "personal" },
       ],
       installationUrl: "https://github.com/apps/crewforge-development/installations/new",
       managementUrl: "https://github.com/settings/installations/101",
       appSlug: "crewforge-development",
       webhookHealth: "pending",
     });
-    expect(metadata.repositories[0]).not.toHaveProperty("private");
+    expect(metadata.repositories[2]).not.toHaveProperty("private");
     expect(JSON.stringify(metadata)).not.toContain("must-not-persist");
     expect(request).toHaveBeenCalledTimes(6);
     for (const [input, init] of request.mock.calls) {
