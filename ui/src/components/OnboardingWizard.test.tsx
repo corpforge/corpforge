@@ -271,6 +271,7 @@ import { ApiError } from "../api/client";
 import { queryKeys } from "../lib/queryKeys";
 import { ADAPTER_AUTH_MISSING_CHECK_CODE, getEnvironmentCapabilities } from "@paperclipai/shared";
 import { CLAUDE_OAUTH_TOKEN_ENV_KEY } from "./environment-variables-editor/model";
+import { claimOnboardingOffer, resetOnboardingOffers } from "../lib/onboarding-auto-open";
 import { ONBOARDING_STORAGE_KEY, OnboardingWizard } from "./OnboardingWizard";
 import { CONNECTED_HOLD_MS } from "./onboarding/onboarding-motion";
 import { TooltipProvider } from "./ui/tooltip";
@@ -2128,6 +2129,10 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       // without this the panel is absent for a reason that has nothing to do
       // with the auth signal these tests are about.
       mockAdapterRegistry.list = [{ type: "claude_local" }, { type: "codex_local" }];
+      resetOnboardingOffers();
+      mockAgentsApi.getClaudeOAuthTokenStatus.mockClear();
+      managedApi.startLocalLogin.mockClear();
+      managedApi.connectLocal.mockClear();
     });
 
     /** Drives the wizard to the Connect step with a company already created. */
@@ -4939,6 +4944,62 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       const hire = (mockAgentsApi.hire.mock.calls.at(-1) as unknown[])[1] as { runtimeConfig: { aiConnection: unknown } };
       expect(hire.runtimeConfig.aiConnection).toEqual({ provider: "anthropic", method: "subscription", mode: "responsible_user" });
       await act(async () => root.unmount());
+    });
+
+    async function pressButton(label: string) {
+      const button = [...document.body.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+      expect(button, `the step should offer "${label}"`).toBeTruthy();
+      await act(async () => button!.click());
+      for (let i = 0; i < 10; i++) await flushReact();
+    }
+
+    it.each([
+      { adapterType: "claude_local", name: "Claude Code" },
+      { adapterType: "codex_local", name: "Codex" },
+    ])("hires with this computer's $name login and no AI connection", async ({ adapterType, name }) => {
+      localHealth.get.mockResolvedValue({ deploymentMode: "local_trusted" });
+      mockEnvironmentsApi.list.mockResolvedValue([LOCAL_ENVIRONMENT]);
+      mockInstanceSettingsApi.get.mockResolvedValue({ defaultEnvironmentId: null });
+      mockAgentsApi.getClaudeOAuthTokenStatus.mockResolvedValue({ secretId: "stored-claude", latestVersion: 1 });
+      const { root } = await openStep4();
+      try {
+        await pressButton(`Use this computer's ${name} login`);
+        expect(document.body.textContent).toContain("already signed in on this computer");
+        expect(mockAgentsApi.hire).not.toHaveBeenCalled();
+        await pressArcPrimary();
+        expect(mockAgentsApi.testEnvironment).toHaveBeenCalled();
+        expect(managedApi.startLocalLogin).not.toHaveBeenCalled();
+        expect(managedApi.connectLocal).not.toHaveBeenCalled();
+        // A Claude login saved in Paperclip is not this computer's login.
+        expect(mockAgentsApi.hire).toHaveBeenCalledTimes(1);
+        const hire = (mockAgentsApi.hire.mock.calls[0] as unknown[])[1] as { adapterType: string; runtimeConfig: object };
+        expect(hire.adapterType).toBe(adapterType);
+        expect(hire.runtimeConfig).not.toHaveProperty("aiConnection");
+        expect(hire).not.toHaveProperty("applyStoredClaudeLogin");
+        expect(JSON.stringify(hire)).not.toContain("CLAUDE_CODE_OAUTH_TOKEN");
+      } finally { await act(async () => root.unmount()); }
+    });
+
+    it("does not offer this computer's login on a sandbox environment", async () => {
+      localHealth.get.mockResolvedValue({ deploymentMode: "local_trusted" });
+      const { root } = await openStep4();
+      try {
+        expect(document.body.textContent).not.toContain("Use this computer's");
+      } finally { await act(async () => root.unmount()); }
+    });
+
+    it("skips the model connection, leaving the agent in setup and the wizard closed", async () => {
+      const { root } = await openStep4();
+      try {
+        mockDialog.closeOnboarding.mockClear();
+        expect(mockAgentsApi.create).toHaveBeenCalledTimes(1);
+        await pressButton("Skip for now");
+        expect(mockDialog.closeOnboarding).toHaveBeenCalled();
+        expect(mockAgentsApi.hire).not.toHaveBeenCalled();
+        expect(window.localStorage.getItem(ONBOARDING_STORAGE_KEY) ?? "").not.toContain("company-new");
+        // Neither the agentless offer nor the draft may reopen it on the dashboard.
+        expect(claimOnboardingOffer("company-new")).toBe(false);
+      } finally { await act(async () => root.unmount()); }
     });
 
     it("hides the panel when the resolved login environment driver is not sandbox", async () => {

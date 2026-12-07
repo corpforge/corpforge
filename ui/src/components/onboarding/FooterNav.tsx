@@ -29,8 +29,11 @@ export function FooterNav({
   loadingLabel,
   primaryIcon,
   onPrimary,
+  secondaryAction,
 }: {
   onBack?: () => void;
+  /** A subdued way out of the step, on Back's side of the footer. */
+  secondaryAction?: { label: string; onClick: () => void };
   primaryLabel: string;
   primaryDisabled?: boolean;
   loading?: boolean;
@@ -50,6 +53,7 @@ export function FooterNav({
 
   return (
     <div className="flex items-center justify-between pt-9">
+      <div className="flex items-center gap-1">
       {onBack ? (
         // Same size as the primary, not a tier down. Back is ghost until you
         // point at it, and a shorter pill made the hover surface read as a
@@ -68,9 +72,19 @@ export function FooterNav({
           <ArrowLeft className="mr-1 size-3.5" />
           Back
         </Button>
-      ) : (
-        <span />
-      )}
+      ) : null}
+      {secondaryAction ? (
+        <Button
+          variant="ghost"
+          size="lg"
+          className="rounded-full text-muted-foreground"
+          onClick={secondaryAction.onClick}
+          disabled={loading}
+        >
+          {secondaryAction.label}
+        </Button>
+      ) : null}
+      </div>
       {/*
         `layout` on the button and `popLayout` on its contents are what make the
         width ease rather than jump: the outgoing label leaves the flow at once,
