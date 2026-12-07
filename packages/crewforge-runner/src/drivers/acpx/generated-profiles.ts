@@ -14,7 +14,7 @@ export const QUALIFIED_ACPX_PROFILE_DATA = {
     "agentServerVersion": "1.4.3",
     "agentRuntimePackage": "native:antigravity-localharness",
     "agentRuntimeVersion": "1.4.3",
-    "commandDigest": "sha256:10cfe38bba25a397231a856687caf1afc95d8eb02ab8bb9064de52955eb3e172",
+    "commandDigest": "sha256:d7cffd624c62c670509bf7e95628e86f1145631e87a34abbf11c85e5c474b5aa",
     "qualificationStatus": "pending",
     "permissionPolicy": "interactive"
   },
