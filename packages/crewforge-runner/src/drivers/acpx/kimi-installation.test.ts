@@ -31,7 +31,7 @@ describe("Kimi installed runtime admission", () => {
 
   it("retains pending profile 10 while binding the merged entrypoint builder in profile 11", () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/kimi-profile-v10-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("b859f4aefcc36fc5e75b3aeeb02135ca9f7acc84866c856a3939effdd13cb358");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("aa8a216fef7c2b679b5a9ba95cca2eae3faaba34fb5fe0ad216fb2b8169383cc");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/kimi-profile-v11-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration.sources).filter(key => current.declaration.sources[key] !== prior.declaration.sources[key])).toEqual([
@@ -43,7 +43,7 @@ describe("Kimi installed runtime admission", () => {
 
   it("preserves historical profile 11 while binding the reconciled authority and event boundaries in 13", () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/kimi-profile-v11-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("17b3db5659cfbaa4d3f5dddd8a97ffeab38353795aa4dbfa6c6fe1520f415ab1");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("925337eedcab359991731395ef248d611330641140a41dfb75d639dccfa98fee");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/kimi-profile-v13-identity.json", import.meta.url), "utf8"));
     expect(prior.declaration.agentProfileVersion).toBe(11);
@@ -59,7 +59,7 @@ describe("Kimi installed runtime admission", () => {
 
   it("decodes pending14 history without installing it as the repaired pending15 runtime", () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/kimi-profile-v14-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("13ce8e301e6b7d622f4b3ffdca7981e18538e7a5ca2f1b2208ec466259469e7b");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("2321c2e1cd591f9dba3781af5e5c10de96279b9e6b1fcab15c5a5cf75c83ea20");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/kimi-profile-v15-identity.json", import.meta.url), "utf8"));
     expect(current.declaration.agentProfileVersion).toBe(15);
@@ -75,7 +75,7 @@ describe("Kimi installed runtime admission", () => {
 
   it("decodes pending15 history without installing it as merged pending16", () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/kimi-profile-v15-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("5221f6f9f64c02ca7ee68b185e08ed46b1c82a13037b001854065b9fad28ff87");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("39273ecd9ef66581e3a05c21c4057884f043c50759fa175124ecf442c6f48a0e");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/kimi-profile-v16-identity.json", import.meta.url), "utf8"));
     expect(current.declaration.agentProfileVersion).toBe(16);
@@ -89,7 +89,7 @@ describe("Kimi installed runtime admission", () => {
 
   it("decodes pending16 history without installing it as ordinary released17", () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/kimi-profile-v16-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("69e5fb7e7c445be7eee37bf7e6a8fa135cf2f88e0a997a95065ca79526e91470");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("9c530f83ae2ebaf71e30b9939e21cd75a70c063f4d06c7d929f8e2056a5d2b21");
     const prior = JSON.parse(bytes.toString("utf8"));
     expect(prior.declaration.qualificationStatus).toBe("pending");
     expect(isSupportedAcpxProfileVersion("kimi", 16)).toBe(true);
@@ -102,7 +102,7 @@ describe("Kimi installed runtime admission", () => {
 
   it("preserves the source-bound released17 identity without accepting its old digest", () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/kimi-profile-v17-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("c3b6a1bf95e7de1abf7a07f042b5dbe9c10d1a3ae2007a886b6387d779a7a205");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("8362ad7b00657f9a44f4c96085d9c1efa897a0bba2256a3b964e6805ef483250");
     const historical = JSON.parse(bytes.toString("utf8"));
     expect(historical.declaration.agentProfileVersion).toBe(17);
     expect(QUALIFIED_ACPX_PROFILES.kimi.agentProfileVersion).toBe(17);

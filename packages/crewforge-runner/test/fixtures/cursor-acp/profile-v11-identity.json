@@ -52,7 +52,7 @@
     "sharedRuntimeContract": "crewforge.acpx-runtime-contract.v1",
     "nativePlanToolIdentity": "request-item-id-bound-lifecycle-v1",
     "nativePermissionToolIdentity": "opaque-native-tool-id-sha256-v1",
-    "toolIdentitySourceSha256": "770b47305e571a81f344883057d0e4a482a1cd59ac77d045836593a8e739deb1",
+    "toolIdentitySourceSha256": "9156b1f78d735ec3a6c4e33c5a8ae90d97f1085407b890442759eb629044b0c6",
     "permissionAdapterSourceSha256": "49421a779c76e286ce65d75052026eab9630b1995af9ccf045a2d43d284633ce",
     "toolEvidenceSourceSha256": "8310308ed9605415cb28b7c350d83defef68e90cd30bc2f0491d3d09825e8cd9"
   }

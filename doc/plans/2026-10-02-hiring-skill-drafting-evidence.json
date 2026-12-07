@@ -9,7 +9,7 @@
     },
     {
       "path": "skills/crewforge-create-agent/references/agent-instruction-templates.md",
-      "sha256": "9ce87fc420b41e951cab664655886d0ee50fa253cb5b8647b4a7afa4a6082d2d"
+      "sha256": "1a136fe62fc85563b5425b9ef227fe0d446f06e1b9d0dd75808380c97f0a5c90"
     },
     {
       "path": "skills/crewforge-create-agent/references/baseline-role-guide.md",
@@ -29,7 +29,7 @@
     },
     {
       "path": "skills/crewforge-create-agent/references/api-reference.md",
-      "sha256": "f43bd2f74d60a9f019af1c037584f2cb4bb2b1f66f503a60eca80278676bded1"
+      "sha256": "c845c662d1c3d18ee21382691915048e62467c31f69878e63e1a0d4f0a67e3b5"
     }
   ],
   "observed": [

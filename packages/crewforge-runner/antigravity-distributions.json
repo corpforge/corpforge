@@ -39,7 +39,7 @@
       ],
       "vendorClosureSha256": "023881d9f3b460adb22634c625725657358679e08c085156cc6de35e5f87b3c2",
       "patchVersion": "1.4.3-crewforge.5",
-      "admissionSourceSha256": "d660759a424ddc27ac382ce4512e85ca4eb87e5ca446ea111e093d3ab257f7da"
+      "admissionSourceSha256": "d7ea91d9f0287ec24322662273b3193a7ea58d62d214f9287f4c4398bc4d2650"
     },
     "darwin-x64": {
       "url": "https://dl.google.com/agy-extensions/releases/macos/agy-acp-server-1.4.3-darwin-x86_64.zip",

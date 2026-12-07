@@ -32,7 +32,7 @@ branches are not passes.
   counters are reported as stored and should not be combined into a billing estimate.
 - Catalog SHA-256: `8d5b87a4b671e21bccddbbf1b631b35966266cdccd22421e0d12840fb635d411`.
 - Guidance SHA-256: `cd06376fb1b7c03720081f2a2c0f680736837ba81aeb246bd9283c16fe2b3853`.
-- Tool definitions SHA-256: `ea8a21fd862ce8737d479332212a9f2eef2098742e258a6d5072272fb797e810`.
+- Tool definitions SHA-256: `681cce3a61fa0d395bffa70b6a78c6abe1cd7e57f70a1a0c6d91032785c5abb5`.
 
 ## Results
 

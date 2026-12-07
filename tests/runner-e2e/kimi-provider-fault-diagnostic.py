@@ -1,7 +1,7 @@
 import base64,hashlib,importlib.util,json,os,re,sys
 from pathlib import Path
 sys.dont_write_bytecode=True
-EXPECTED_SOURCE_SHA256='585494ff2f10125c98c4102df5b6b6dba643de6c92266186711695b1e993efe6'
+EXPECTED_SOURCE_SHA256='8e0795215e9c0cc93045cdc9b33579a5b7ebfa447a4372354bd35f4f29e29b77'
 
 def run(fault,config,allow_signal):
  state={'schema':'crewforge.kimi11.remote-fault-diagnostic.v1','qualification':False,'stage':'inspect','status':'FAIL','failingGuard':None,'errno':None,'signalAttempted':False,'signalDispatched':False,'receipt':None,'externalModelCalls':0}

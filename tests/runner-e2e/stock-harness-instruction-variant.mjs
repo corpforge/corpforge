@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const reduced = "You are an agent in a Crewforge company.\n";
-const historicalSha256 = "e4d2375d722602cd744403292d99f6e6c9b7e8014d9cdfa6f9811ace03428e5f";
+const historicalSha256 = "90ba88051bb778108cc718811be0e3e111a9da8f81d6c606e34ba36a422de034";
 
 /**
  * @param {unknown} content

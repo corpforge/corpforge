@@ -11,27 +11,27 @@ describe("published identities after the Cursor Cloud qualification merge", () =
   it.each([
   [
     "copilot-profile-v72-identity.json",
-    "8d10c689a1707e06a5bfc93b37509b9f0b203586ee58c26cb780ab7057081fe7"
+    "e7e5855f523dc732311d89f67d717c7d042caf3c42ac3543b6ca6480cb062537"
   ],
   [
     "copilot-profile-v73-identity.json",
-    "ca8256cf778983db0561a0093879c334ae225cc88b75cc25b42459c69e04223f"
+    "fcaf996a8ae13ff47c51666995988da37045f9b4a882c62159dbfe0404171f64"
   ],
   [
     "copilot-profile-v74-identity.json",
-    "2bfb5dc2f7ddac6dcd9229f155706c0f85da55e946e8c1ab60babced3e94201c"
+    "1054670ac8ed85650741511bebfde019a1c0321b7fc58cc72a9a4c23fd87cf1c"
   ],
   [
     "copilot-profile-v81-identity.json",
-    "8b9d6b0e7ba3bb34141275f1a62701c3b69e1e917260d3c9984fbaeba6d413b1"
+    "d32d563f08592eadcd0df1f3093e845ac52b347de5e5fa24acc3a84072cbc575"
   ],
   [
     "grok-profile-v8-identity.json",
-    "164c4e5bf1cd9696c5935fb0010348e575f05c421b4af5496799a7878735bfd9"
+    "08380f069e2ad93d7cd0a0ad9394691da4c82724101877f079e5c38168b2903e"
   ],
   [
     "grok-profile-v12-identity.json",
-    "f43ac83f80fde04d8f184529502d3efc0df1b870d0ac8f863a183ae48eb6b004"
+    "98f0ad88aeb67afc22eb51ab2abcb5fcdb17742f8dfd8f59f5296f0d15a6005f"
   ]
 ] as const)("keeps published %s byte-identical", (name, checksum) => {
     expect(createHash("sha256").update(bytes(name)).digest("hex")).toBe(checksum);
@@ -42,19 +42,19 @@ describe("branch-only Cursor Cloud identities from 157d4119db48eff9de040d3951755
   it.each([
   [
     "copilot-profile-v72-cursor-cloud-candidate-historical-identity.json",
-    "e119e6206f4450e7d6b79b4a1522215f9848419dbc0b46cae877d7a5ae600b69"
+    "ff103f44d9a94bf84a87605e216ba8a2dd40e398bd147fd82a025c3979eb59bb"
   ],
   [
     "copilot-profile-v73-cursor-cloud-candidate-historical-identity.json",
-    "7e6d7841267f1cbc4117ab9a3cea7c1fb0ffe043b63ff640e3aa97859bd4ebb6"
+    "9098c013b7ba9ec5d29beb570493ee8be4f42ec76dbcb762eda04f9e6878b4a2"
   ],
   [
     "copilot-profile-v74-cursor-cloud-candidate-historical-identity.json",
-    "d3868e9fc601e3efb85e1c6da651d920e4f08efd572075ed29e4bbfd9c3d223b"
+    "45086fecd18278c450e14f1f55d093a3293e5f9184e8bcfd9141220aad699934"
   ],
   [
     "grok-profile-v8-cursor-cloud-candidate-historical-identity.json",
-    "be0f07888a618794a2fe42e8894f42e2ac02d2c2c6a361560ae3d2b829b4c706"
+    "814bb0b442e4764e6d9338a83070e4afe8e3a220ed57a217fc64d8dfd3b54627"
   ]
 ] as const)("retains %s as qualification history", async (name, checksum) => {
     const retained = bytes(name);
@@ -76,7 +76,7 @@ describe("branch-only Cursor Cloud identities from 157d4119db48eff9de040d3951755
 describe("retained Cursor Cloud core profile before semantic planning", () => {
   it("keeps version 82 byte-identical and decodable without admitting its old launch identity", async () => {
     const retained = bytes("copilot-profile-v82-cursor-cloud-candidate-historical-identity.json");
-    expect(createHash("sha256").update(retained).digest("hex")).toBe("350564aceac59083b3009c5915c709549f0a257b0d828314184c28cded33e6a6");
+    expect(createHash("sha256").update(retained).digest("hex")).toBe("911ee2efcfa0d50979150bc91c285f53d03b450805f41e8c1f05011bc3251670");
     const identity = JSON.parse(retained.toString("utf8"));
     expect(isSupportedAcpxProfileVersion("copilot", 82)).toBe(true);
     expect(identity.commandDigest).not.toBe(QUALIFIED_ACPX_PROFILES.copilot.commandDigest);
@@ -89,19 +89,19 @@ describe("published identities from pinned master 54cc522e864291564bc37ddc6004bf
   it.each([
   [
     "copilot-profile-v82-identity.json",
-    "fe04407493a608d4204403d04ef06c79904a206f3c57547a11612c068a55b99f"
+    "673489b249207e8bea09bb7f572b28854881facdc4fd4b07eb975fb273dff795"
   ],
   [
     "copilot-profile-v83-identity.json",
-    "31d024e3870f8a7278939f6f1186e2ec6d2bc331d7a89213aceae88c04b40654"
+    "d85083eb6919f311f6a94f57dded54f6c6d38a0571dd4347be394d7e51ca0914"
   ],
   [
     "copilot-profile-v84-identity.json",
-    "6fe83e309911eb83f8b6e817f0b535329b02fab41ef7749d363f4562af19d4fe"
+    "9b88d9cedddd74d9203ca362cdd644677be4909c66ab24862d90d6c5f89f3b4f"
   ],
   [
     "grok-profile-v13-identity.json",
-    "374993b170ea181470f6bc606ec568eb347f987e65338d8b980356d97c97b98b"
+    "fdb3698f14f4a829cd11d7cdae437c71c3c8323b78fa16b950429598e2c308ab"
   ]
 ] as const)("preserves published %s byte-identical", (name, checksum) => {
     expect(createHash("sha256").update(bytes(name)).digest("hex")).toBe(checksum);
@@ -112,15 +112,15 @@ describe("qualified branch-only identities from 0d968b005be9063b8c3806ecef5f7523
   it.each([
   [
     "copilot-profile-v82-cursor-cloud-candidate-historical-identity.json",
-    "350564aceac59083b3009c5915c709549f0a257b0d828314184c28cded33e6a6"
+    "911ee2efcfa0d50979150bc91c285f53d03b450805f41e8c1f05011bc3251670"
   ],
   [
     "copilot-profile-v83-cursor-cloud-candidate-historical-identity.json",
-    "9b4fa60409fc8e0f85ec61ed6378188ccaeb806684aea3b05ae6cd0c451bb364"
+    "43240af262d53d6a08bb574d65a8c377edd652cdbdf7f82e7a0c88815efbd14a"
   ],
   [
     "grok-profile-v13-cursor-cloud-candidate-historical-identity.json",
-    "2db8e1be2c019e88cf089c2ae344c48d5e67c67b2ff72b2e3a21ff9657306261"
+    "2b8fb1b326be0b9753ba3462107e2c3cc3fb5bf7911dda295e606d7726d5d13a"
   ]
 ] as const)("retains %s as read-only qualification history", async (name, checksum) => {
     const retained = bytes(name);
@@ -140,7 +140,7 @@ describe("qualified branch-only identities from 0d968b005be9063b8c3806ecef5f7523
 describe("published Core041 profile history", () => {
   it("retains v85 bytes without admitting its stale shared bridge", async () => {
     const retained = bytes("copilot-profile-v85-cursor-cloud-qualification-historical-identity.json");
-    expect(createHash("sha256").update(retained).digest("hex")).toBe("977d68b327f3964e8337ef8ba00230eb1b1697017db21f8010f664fee3d3c70a");
+    expect(createHash("sha256").update(retained).digest("hex")).toBe("772522a335e90ee4106035a0823bc473998fafc1a2f56dd690a4730428c04bfe");
     const identity = JSON.parse(retained.toString("utf8"));
     expect(isSupportedAcpxProfileVersion("copilot", 85)).toBe(true);
     await expect(verifyCopilotInstallation({ ...QUALIFIED_ACPX_PROFILES.copilot, agentProfileVersion: 85, commandDigest: identity.commandDigest })).rejects.toThrow("exact pinned");

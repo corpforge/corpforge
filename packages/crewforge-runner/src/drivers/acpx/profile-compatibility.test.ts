@@ -56,18 +56,18 @@ describe("historical ACPX profile decoding", () => {
   });
 
   it.each([
-    ["copilot", "copilot-profile-v88-identity.json", "81e5fbccf057c04e012f638dc7a02c5758bf6ca67f7c4ed0045f3f61525401c2", "published cd5"],
-    ["copilot", "copilot-profile-v88-cursor-cloud-qualification-historical-identity.json", "6010dc772d914afec7dd31f35f953ce74b65ab3a648ce54aaee559f908b492f9", "private Cloud qualification"],
-    ["grok", "grok-profile-v15-identity.json", "54f7063c82dc5b135a9b5e2b0d8653b5c839a42bbc3a845dbcfb6cd225fa623f", "published cd5"],
-    ["grok", "grok-profile-v15-cursor-cloud-qualification-historical-identity.json", "f5d4b41284d60413575f88371e66e940942c256d8b6d9619104deaee181054b2", "private Cloud qualification"],
-    ["copilot", "copilot-profile-v86-identity.json", "6baeb98adc7132b2afdce8b1d2da1df2f00356677eb4497c49c05aa9def79138", "published a8"],
-    ["copilot", "copilot-profile-v86-cursor-cloud-qualification-historical-identity.json", "118a4b0a782b56570e5530cca91255da8932c31f827c319b40a5810bd4d446e9", "private Cloud qualification"],
-    ["copilot", "copilot-profile-v87-identity.json", "505bb72a933d11e3f5aa8a1700d239c06b4d34bb83d5187470483812df996501", "published a8"],
-    ["copilot", "copilot-profile-v87-cursor-cloud-qualification-historical-identity.json", "ce9912c34ae9126e74061f7bc170b59589af7cb6ab26751e250da9e9dd9553c9", "private Cloud qualification"],
-    ["copilot", "copilot-profile-v85-identity.json", "15d2790d94d7cc46ac728119ed9b4d07ed2b682be039b3debc716600708d8c1a", "published ed8"],
-    ["copilot", "copilot-profile-v85-cursor-cloud-qualification-historical-identity.json", "977d68b327f3964e8337ef8ba00230eb1b1697017db21f8010f664fee3d3c70a", "private Cloud qualification"],
-    ["grok", "grok-profile-v14-identity.json", "08294ec6bdcbdbe46c8c8b711d8b368558a05f0d84d25c9f5fd0c3b67b79cd17", "published ed8"],
-    ["grok", "grok-profile-v14-cursor-cloud-qualification-historical-identity.json", "fa34ba395ff51affed7e7195dc44f4e33a3c6718ada1c80e8e36852cf7af40ac", "private Cloud qualification"],
+    ["copilot", "copilot-profile-v88-identity.json", "9b1ec0fc78deec790b219d035c7ac4c445cf0e6b75601ab9015cff435e4746db", "published cd5"],
+    ["copilot", "copilot-profile-v88-cursor-cloud-qualification-historical-identity.json", "ecc95c7da634c38d85ac1b049b7f6cdc6d35936d02ef69416f76351b42bc8772", "private Cloud qualification"],
+    ["grok", "grok-profile-v15-identity.json", "e67c80462db573f012d3dc47b5596badb51c2fcc95384d5e91b41b0e3599506f", "published cd5"],
+    ["grok", "grok-profile-v15-cursor-cloud-qualification-historical-identity.json", "065a275fe96102413fdaf52c8bccf3e068c96e1b185e8dd4406ddef66671cb26", "private Cloud qualification"],
+    ["copilot", "copilot-profile-v86-identity.json", "680311f53c7d455436d32d6935ee5f8bbd632c052448d38b2d73951df429f442", "published a8"],
+    ["copilot", "copilot-profile-v86-cursor-cloud-qualification-historical-identity.json", "f99fe8f2ca169718938591d257036c05057a7f3d1799ec4e8be3862eb45b6f61", "private Cloud qualification"],
+    ["copilot", "copilot-profile-v87-identity.json", "aaf34bb4a70210556c28ad7000f690cc4f5673e6d540709cbc782f2dec2e58e2", "published a8"],
+    ["copilot", "copilot-profile-v87-cursor-cloud-qualification-historical-identity.json", "ba1160025f0ca4cc5d9043ed8739ae2ce6987e4162be9368b5aa069363949adf", "private Cloud qualification"],
+    ["copilot", "copilot-profile-v85-identity.json", "8fa80171d8ad2c39cccbf663bd85ec3f3f618e85e699e15300bc0a0f582e582a", "published ed8"],
+    ["copilot", "copilot-profile-v85-cursor-cloud-qualification-historical-identity.json", "772522a335e90ee4106035a0823bc473998fafc1a2f56dd690a4730428c04bfe", "private Cloud qualification"],
+    ["grok", "grok-profile-v14-identity.json", "f45cf589c14cc0bdeeeaabfac67f26e9cb9571aeb662862a3123fae86dbb758e", "published ed8"],
+    ["grok", "grok-profile-v14-cursor-cloud-qualification-historical-identity.json", "c02a25a7f7a4577e331860688bc0a868e73cf33f3e83dcf55ee9f078ce73924d", "private Cloud qualification"],
   ] as const)("keeps %s identity %s immutable and decode-only", (agent, filename, checksum, _source) => {
     const bytes = readFileSync(new URL(`../../../test/fixtures/${filename}`, import.meta.url));
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(checksum);

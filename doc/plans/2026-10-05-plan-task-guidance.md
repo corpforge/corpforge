@@ -46,7 +46,7 @@ and continuation qualification before a deletion recommendation can be shipped.
 - Product E2E TypeScript compilation: pass.
 - Product E2E support: 1,286 Vitest tests and 128 Node checks pass.
 - Catalog discovery: twelve explicit local Codex cells; excluded from `--all`.
-- Archived source hashes: conversion `08cb036df0e05b1d704dc0cd547c4e37b73078597c072a85ff982a2bb9b3a370`; planning `9c52a44a30ec8d306119da51bf298e9e3e6c382a9a9559ffd3054bf5e0c75f36`. Both match the named base Git blobs exactly.
+- Archived source hashes: conversion `0b4e71fe05071c55e8f868d425b3b6ea9d1d1506cb29e5d57311ead349952edc`; planning `e46d6fed2c93c890321728157418074f7d3cc1fbafed623be729ece4c1fb56a3`. Both match the named base Git blobs exactly.
 - Generated capability inventory and catalog are synchronized.
 - No provider call has started. Live outcomes remain unqualified.
 

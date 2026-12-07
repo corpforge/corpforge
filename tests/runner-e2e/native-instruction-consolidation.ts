@@ -9,7 +9,7 @@ import { inspectNativeCompletionSourceMetadata, inspectNativeCompletionRunnerd }
 
 export const NATIVE_INSTRUCTION_SUITE = "native-instruction-consolidation";
 export const NATIVE_INSTRUCTION_BASE_SHA = "2a8a99e4a5f69aa803b3f10b982f583e75a87042";
-export const NATIVE_INSTRUCTION_DEFAULT_SHA256 = "c6318bf7e425cc0dd7acd4ff2905dab5c46ffddedef979afdf06720c82f6e95a";
+export const NATIVE_INSTRUCTION_DEFAULT_SHA256 = "1aba17ee88c0b71b29553c2f78146c804b9aeebfe85d886ca11f77449c956229";
 export const NATIVE_INSTRUCTION_PREFLIGHT_ENV = "CREWFORGE_NATIVE_INSTRUCTION_PREFLIGHT";
 const root = resolve(import.meta.dirname, "../..");
 const hash = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
@@ -57,7 +57,7 @@ export const NATIVE_INSTRUCTION_VARIANTS = {
     "packages/crewforge-runner/src/backends/opencode-native-backend.ts": "d5dc4cc2c06b37d22be47c9f15f828c06b439d8241a8d34498ca4339273eed96",
     "server/src/services/native-runtime/crewforge-runner-tool-authority.ts": "d2360cdaa63902cbf0c6a6109da452ba7e0b2a5aaa76ee5cab9c63b4bf12e584",
     "server/src/services/native-runtime/native-completion-feedback.ts": "1f9da911ec5107c6b7543bc1b4134fc74597a29af6ed40101a895045a9e26ce0",
-    "ui/src/lib/issue-reference.ts": "ab578752acc7e185333cb2b701f6db71cedbb44675db042f78fa88417e7b2ddf",
+    "ui/src/lib/issue-reference.ts": "dd7c0b47375db05ea5f5a0b8814a43d57c2ef95c3ddeebffe6dd7f621b6d2c7c",
     "ui/src/components/MarkdownBody.tsx": "f3608614b143667f7dba087be81fd1449e4eac268a203e41256d1c99691c2541",
   },
   opencodeFeedback: {
@@ -66,7 +66,7 @@ export const NATIVE_INSTRUCTION_VARIANTS = {
     "packages/crewforge-runner/src/backends/opencode-native-backend.ts": "d5dc4cc2c06b37d22be47c9f15f828c06b439d8241a8d34498ca4339273eed96",
     "server/src/services/native-runtime/crewforge-runner-tool-authority.ts": "d2360cdaa63902cbf0c6a6109da452ba7e0b2a5aaa76ee5cab9c63b4bf12e584",
     "server/src/services/native-runtime/native-completion-feedback.ts": "1f9da911ec5107c6b7543bc1b4134fc74597a29af6ed40101a895045a9e26ce0",
-    "ui/src/lib/issue-reference.ts": "ab578752acc7e185333cb2b701f6db71cedbb44675db042f78fa88417e7b2ddf",
+    "ui/src/lib/issue-reference.ts": "dd7c0b47375db05ea5f5a0b8814a43d57c2ef95c3ddeebffe6dd7f621b6d2c7c",
     "ui/src/components/MarkdownBody.tsx": "f3608614b143667f7dba087be81fd1449e4eac268a203e41256d1c99691c2541",
     "packages/crewforge-runner/src/backends/native-backend-factory.ts": "63c8aee5548bc1b711a8b92bc348a00b6a7454d7815757380fb719988a90237f",
     "packages/crewforge-runner/src/drivers/opencode/opencode-server-driver.ts": "9eb9f0aa7336011dc9a28cfec10a7e3eac568923c0f69be9771d71a51b826ba6",
@@ -79,7 +79,7 @@ export const NATIVE_INSTRUCTION_VARIANTS = {
     "packages/crewforge-runner/src/backends/opencode-native-backend.ts": "d5dc4cc2c06b37d22be47c9f15f828c06b439d8241a8d34498ca4339273eed96",
     "server/src/services/native-runtime/crewforge-runner-tool-authority.ts": "d2360cdaa63902cbf0c6a6109da452ba7e0b2a5aaa76ee5cab9c63b4bf12e584",
     "server/src/services/native-runtime/native-completion-feedback.ts": "1f9da911ec5107c6b7543bc1b4134fc74597a29af6ed40101a895045a9e26ce0",
-    "ui/src/lib/issue-reference.ts": "ab578752acc7e185333cb2b701f6db71cedbb44675db042f78fa88417e7b2ddf",
+    "ui/src/lib/issue-reference.ts": "dd7c0b47375db05ea5f5a0b8814a43d57c2ef95c3ddeebffe6dd7f621b6d2c7c",
     "ui/src/components/MarkdownBody.tsx": "f3608614b143667f7dba087be81fd1449e4eac268a203e41256d1c99691c2541",
     "packages/crewforge-runner/src/backends/native-backend-factory.ts": "63c8aee5548bc1b711a8b92bc348a00b6a7454d7815757380fb719988a90237f",
     "packages/crewforge-runner/src/drivers/opencode/opencode-server-driver.ts": "e1b40e56cb05f3851f42ebf3d94be6aca8f0a2025820ddfd15ca01439d9eefb6",
@@ -92,7 +92,7 @@ export const NATIVE_INSTRUCTION_VARIANTS = {
     "packages/crewforge-runner/src/backends/opencode-native-backend.ts": "d5dc4cc2c06b37d22be47c9f15f828c06b439d8241a8d34498ca4339273eed96",
     "server/src/services/native-runtime/crewforge-runner-tool-authority.ts": "d2360cdaa63902cbf0c6a6109da452ba7e0b2a5aaa76ee5cab9c63b4bf12e584",
     "server/src/services/native-runtime/native-completion-feedback.ts": "1f9da911ec5107c6b7543bc1b4134fc74597a29af6ed40101a895045a9e26ce0",
-    "ui/src/lib/issue-reference.ts": "ab578752acc7e185333cb2b701f6db71cedbb44675db042f78fa88417e7b2ddf",
+    "ui/src/lib/issue-reference.ts": "dd7c0b47375db05ea5f5a0b8814a43d57c2ef95c3ddeebffe6dd7f621b6d2c7c",
     "ui/src/components/MarkdownBody.tsx": "f3608614b143667f7dba087be81fd1449e4eac268a203e41256d1c99691c2541",
     "packages/crewforge-runner/src/backends/native-backend-factory.ts": "63c8aee5548bc1b711a8b92bc348a00b6a7454d7815757380fb719988a90237f",
     "packages/crewforge-runner/src/drivers/opencode/opencode-server-driver.ts": "e1b40e56cb05f3851f42ebf3d94be6aca8f0a2025820ddfd15ca01439d9eefb6",

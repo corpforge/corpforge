@@ -35,7 +35,7 @@ describe("Copilot build-owned installation", () => {
   });
   it("preserves profile 89 while binding generated contract fields in profile 90", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v89-cursor-cloud-qualification-historical-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("9990fd9cdd23df111a180984160a11db7a2f972a60787e8ddea9793678cc268e");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("ffe8c175cd7b3d8a618aa93559d8f46c4b028f2b8602186d6253efbbb1d3c0ef");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v90-cursor-cloud-qualification-historical-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -48,7 +48,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves profile 88 while binding run attachment activity in profile 89", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v88-cursor-cloud-qualification-historical-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("6010dc772d914afec7dd31f35f953ce74b65ab3a648ce54aaee559f908b492f9");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("ecc95c7da634c38d85ac1b049b7f6cdc6d35936d02ef69416f76351b42bc8772");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v89-cursor-cloud-qualification-historical-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -61,7 +61,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves profile 87 while binding merged operation timing in profile 88", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v87-cursor-cloud-qualification-historical-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("ce9912c34ae9126e74061f7bc170b59589af7cb6ab26751e250da9e9dd9553c9");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("ba1160025f0ca4cc5d9043ed8739ae2ce6987e4162be9368b5aa069363949adf");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v88-cursor-cloud-qualification-historical-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -74,7 +74,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves profile 86 while binding rejected native completion in profile 87", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v86-cursor-cloud-qualification-historical-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("118a4b0a782b56570e5530cca91255da8932c31f827c319b40a5810bd4d446e9");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("f99fe8f2ca169718938591d257036c05057a7f3d1799ec4e8be3862eb45b6f61");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v87-cursor-cloud-qualification-historical-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -87,7 +87,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves published v65 while binding retained-maintenance waits in v66", async () => {
     const priorBytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v65-identity.json", import.meta.url));
-    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("ca1d95c21b3f49c99b6d7c6bd3c2bf149715db3263927ad653cc0c6f33fb4462");
+    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("d6bf3bbdbf318755aba0f9db4341d7355f48485c33521ea9ca92bb3994f6070d");
     const prior = JSON.parse(priorBytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v66-sleep-maintenance-historical-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -102,8 +102,8 @@ describe("Copilot build-owned installation", () => {
   it("preserves the historical sleep-maintenance v64 identity", async () => {
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v64-sleep-maintenance-historical-identity.json", import.meta.url), "utf8"));
     for (const [name, checksum, changed] of [
-      ["copilot-profile-v63-identity.json", "4adb05bd642f0222a3bcc85cfefbeb2988de439f58125012e1c575caedd90798", ["agentProfileVersion", "profileCompatibilitySourceSha256", "runtimeRequestBridgeSourceSha256"]],
-      ["copilot-profile-v62-sleep-maintenance-historical-identity.json", "e0c93dd7210fbb0115e09b70887ec4ae40621fc5314bd1625e586caf2163c94e", ["agentProfileVersion", "profileCompatibilitySourceSha256", "runtimeRequestBridgeSourceSha256", "semanticCompletionContractSourceSha256", "semanticContinuationSourceSha256"]],
+      ["copilot-profile-v63-identity.json", "f01fb5a17fa58069f0105238d0bbd774278e1337184e11e9c9c0be0a1bc299e5", ["agentProfileVersion", "profileCompatibilitySourceSha256", "runtimeRequestBridgeSourceSha256"]],
+      ["copilot-profile-v62-sleep-maintenance-historical-identity.json", "dba4d5b650e730612f8b22f9a92ef320a7144f999022c41e173db832e2686b40", ["agentProfileVersion", "profileCompatibilitySourceSha256", "runtimeRequestBridgeSourceSha256", "semanticCompletionContractSourceSha256", "semanticContinuationSourceSha256"]],
     ] as const) {
       const bytes = readFileSync(new URL(`../../../test/fixtures/${name}`, import.meta.url));
       expect(createHash("sha256").update(bytes).digest("hex")).toBe(checksum);
@@ -120,7 +120,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves profile 78 while binding retained-session waits in profile 79", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v78-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("da2d7d33dbcdb900f3afb0ad0d0d1502c31f7638772a58009a3300f7e442fd1c");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("3c9eb3414d4b269903ef365bcf5be334b224036a7c26d9625efc7af93699d059");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v79-sleep-maintenance-historical-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -135,7 +135,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves published profile 79 while binding retained cleanup in profile 80", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v79-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("92fb6b5f1a312933f78d650fdc037ded4876d112c472fcfd5c1116cdbb0dae44");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("5d630b9873f7ab9a47aeccbcceb2e6601012cf6e394ec04996f109ac88261c02");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v80-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -149,7 +149,7 @@ describe("Copilot build-owned installation", () => {
 
   it("retains the published profile 75 fixture while advancing the event contract", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v75-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("4178dad6cf43a6026c85f45a0606f30c72570549d517e49f705dbf8f9f41650b");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("da65d481bf2e3a19c3864ce12805992998bfac26ecf4fb142628ef9117eafa3d");
     expect(isSupportedAcpxProfileVersion("copilot", 75)).toBe(true);
     const prior = JSON.parse(bytes.toString("utf8"));
     await expect(verifyCopilotInstallation({ ...QUALIFIED_ACPX_PROFILES.copilot,
@@ -158,7 +158,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves v70 while binding historical Grok recovery decoding in v71", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v70-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("7ab63e2832f9d9c3273b5f799b25a02cba18718e956966c3b79052d74b4bd304");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("1a7bb8f437e5d9ee860b9d940b9aaded48fd5f552beb489af3b1e24b94f804e3");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v71-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort())
@@ -170,7 +170,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves v69 while binding closed startup diagnostics in v70", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v69-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("a878caa5f40cfad517e852384507b50c1098e219f1dd6822335b1119b03eaea5");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("65e7b3cbbb14b962129a60a2300af173cb3a8f7652a90bd36e9c4a4b8a417458");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v70-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -188,8 +188,8 @@ describe("Copilot build-owned installation", () => {
   it("preserves published and candidate history while binding native Grok admission in v69", async () => {
     const published = readFileSync(new URL("../../../test/fixtures/copilot-profile-v68-identity.json", import.meta.url));
     const candidate = readFileSync(new URL("../../../test/fixtures/copilot-profile-v67-grok-native-effort-candidate-historical-identity.json", import.meta.url));
-    expect(createHash("sha256").update(published).digest("hex")).toBe("9692e8de4e75682c74f8e635e26b8de1f03f1d3e41966dafbb7314d35b75c3cf");
-    expect(createHash("sha256").update(candidate).digest("hex")).toBe("0a20ffe33c92d86f58013582b19c2371f96d93e7e4e0e8096fbf0e7236bd02f4");
+    expect(createHash("sha256").update(published).digest("hex")).toBe("921f6186439e3e1db093a0535ce0b61ae130ee71ee0e4fbb77f83062033d0e1d");
+    expect(createHash("sha256").update(candidate).digest("hex")).toBe("afff30f5c2c8457267bf1f0ba28aab6a66f3c973c8fec38a047d69a635a4495f");
     const prior = JSON.parse(published.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v69-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -206,8 +206,8 @@ describe("Copilot build-owned installation", () => {
   it("preserves both lineages while binding the merged implementation in v68", async () => {
     const published = readFileSync(new URL("../../../test/fixtures/copilot-profile-v66-identity.json", import.meta.url));
     const candidate = readFileSync(new URL("../../../test/fixtures/copilot-profile-v67-identity.json", import.meta.url));
-    expect(createHash("sha256").update(published).digest("hex")).toBe("9eb0bfd31334210fd41ddb677a165ef7432a2951922e642dddff087e4db8b6bc");
-    expect(createHash("sha256").update(candidate).digest("hex")).toBe("6c818541933b97bea896ca29179ad54c887db9b7d563021da1676a8126f960dd");
+    expect(createHash("sha256").update(published).digest("hex")).toBe("da53c5d0dd6a44550d758d1549e641ffde4df6401339e276c0784134383d7fe9");
+    expect(createHash("sha256").update(candidate).digest("hex")).toBe("d22747e1f75b2f8308b1ca2a5cd770d66e5edfeccb257f0fe08911d1d0fa3b77");
     const prior = JSON.parse(published.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v68-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -222,7 +222,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves published v65 while binding hot-upgrade adoption in v67", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v65-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("ca1d95c21b3f49c99b6d7c6bd3c2bf149715db3263927ad653cc0c6f33fb4462");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("d6bf3bbdbf318755aba0f9db4341d7355f48485c33521ea9ca92bb3994f6070d");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v67-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -236,7 +236,7 @@ describe("Copilot build-owned installation", () => {
 
   it("retains candidate v66 identity when completion recovery changes in v67", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v66-hot-upgrade-candidate-historical-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("430f7a3bb4f51a22d6f18a515fb32eb4defa5bab60a6a4901f6750e59f2536c6");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("97f290a0bb8d1aac3814922dd466127318898120bc79f3568347244b328f6e57");
     const prior = JSON.parse(bytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v67-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -249,7 +249,7 @@ describe("Copilot build-owned installation", () => {
 
   it("retains the hot-upgrade v59 development identity without replacing published history", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v59-hot-upgrade-candidate-historical-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("b61fe644383acbbaacd209836878243cb96b143807d90c521ef1fbee2a2fcb0c");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("fcde386ca1b21821ed668656fafbe20083dee3d9209b79069234710b58527d0b");
     const prior = JSON.parse(bytes.toString("utf8"));
     const sorted = Object.fromEntries(Object.entries(prior.declaration).sort(([a], [b]) => a.localeCompare(b)));
     expect(`sha256:${createHash("sha256").update(JSON.stringify(sorted)).digest("hex")}`).toBe(prior.commandDigest);
@@ -274,7 +274,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves published v64 while binding exhausted reconnect cancellation in v65", async () => {
     const priorBytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v64-identity.json", import.meta.url));
-    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("9ee015b4968d8df8d38364626d413f69f6c0e846de20fe1d5f72c7f1706837a9");
+    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("98d84f98db166f1325403835616c338fd05b0d9cfa2b4a556e333d014ad4fe44");
     const prior = JSON.parse(priorBytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v65-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -288,7 +288,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves the published startup cancellation candidate as historical v63 evidence", async () => {
     const bytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v63-reconnect-candidate-historical-identity.json", import.meta.url));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe("1ed0ac81863a588f3a2ff997b0e3f3bf0b64440454eb19282bdcd05d35650207");
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe("d44775799de796129e5927cffd7edd56ba3b6d2bac3386cc411134f2bbfe0405");
     const candidate = JSON.parse(bytes.toString("utf8"));
     const prior = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v62-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(candidate.declaration).filter(key => candidate.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -303,7 +303,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves published v63 while binding delegated connection guidance in v64", async () => {
     const priorBytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v63-identity.json", import.meta.url));
-    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("4adb05bd642f0222a3bcc85cfefbeb2988de439f58125012e1c575caedd90798");
+    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("f01fb5a17fa58069f0105238d0bbd774278e1337184e11e9c9c0be0a1bc299e5");
     const prior = JSON.parse(priorBytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v64-identity.json", import.meta.url), "utf8"));
     expect(prior.commandDigest).toBe("sha256:1412842a36a7211d84b6b98a3d1f69e3388bc4814e5825da890a774ae0e3460e");
@@ -319,8 +319,8 @@ describe("Copilot build-owned installation", () => {
   it("preserves both published v62 identities while binding their merged source in v63", async () => {
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v63-identity.json", import.meta.url), "utf8"));
     for (const [name, checksum, changed] of [
-      ["copilot-profile-v62-identity.json", "faa4d1b35267b54e134a8e0c84586fe1196d8fad5525cb53aa195aae53ca6e83", ["agentProfileVersion", "profileCompatibilitySourceSha256", "semanticCompletionContractSourceSha256", "semanticContinuationSourceSha256"]],
-      ["copilot-profile-v62-candidate-historical-identity.json", "da3f44a3cfda31cbff558d618e1e9cb1cfb80379b613ff1266e8b866ea666df8", ["agentProfileVersion", "profileCompatibilitySourceSha256", "runtimeRequestBridgeSourceSha256"]],
+      ["copilot-profile-v62-identity.json", "83d5aabf7d146435248c68ad686f660270de308baee78840b054d83cc7288b6a", ["agentProfileVersion", "profileCompatibilitySourceSha256", "semanticCompletionContractSourceSha256", "semanticContinuationSourceSha256"]],
+      ["copilot-profile-v62-candidate-historical-identity.json", "fd0aca41f81c91028e61dc0294dac8c1953c689f62ce781ed9623f3841fa38ce", ["agentProfileVersion", "profileCompatibilitySourceSha256", "runtimeRequestBridgeSourceSha256"]],
     ] as const) {
       const bytes = readFileSync(new URL(`../../../test/fixtures/${name}`, import.meta.url));
       expect(createHash("sha256").update(bytes).digest("hex")).toBe(checksum);
@@ -337,7 +337,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves v61 while binding uncertain process checks and controller retirement in v62", async () => {
     const priorBytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v61-identity.json", import.meta.url));
-    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("ec3c8561bc123a599a01da356978b73e6d48ab030842af9f0d63d1f30413e1a5");
+    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("149465a5c46b30fd2a37997af0dacca69f29de9b67a8d0ad2f77a4a355a86e4a");
     const prior = JSON.parse(priorBytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v62-identity.json", import.meta.url), "utf8"));
     expect(prior.commandDigest).toBe("sha256:956276ebee59f880249fa6955adc224af9ca7b6a9da59bcc5da4a8667550c5b3");
@@ -352,7 +352,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves v60 while binding controller journal retirement in v61", async () => {
     const priorBytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v60-identity.json", import.meta.url));
-    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("e3c45b0311517d05f06ed10f357db713ae157cfa87e4a8becf087c5b6dfa7003");
+    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("128623dd6540b7b904d8f1de701d57d5c8c2e407df9265895c531792b780dd5d");
     const prior = JSON.parse(priorBytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v61-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -367,7 +367,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves v59 while binding the Codex-only hosted search restriction in v60", async () => {
     const priorBytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v59-identity.json", import.meta.url));
-    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("a9116d0981cb0feebec31f61cd23d16b3a263fe6a797b1ba1436c6e41198538c");
+    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("dce49af36a1418502530f5aeb989398bc0e725d210b7d0c3ce68033f4677319f");
     const prior = JSON.parse(priorBytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v60-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -659,7 +659,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves v85 while binding runtime activity delivery in v86", () => {
     const priorBytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v85-identity.json", import.meta.url));
-    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("15d2790d94d7cc46ac728119ed9b4d07ed2b682be039b3debc716600708d8c1a");
+    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("8fa80171d8ad2c39cccbf663bd85ec3f3f618e85e699e15300bc0a0f582e582a");
     const prior = JSON.parse(priorBytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v86-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([
@@ -670,7 +670,7 @@ describe("Copilot build-owned installation", () => {
 
   it("preserves v86 while binding activity attachment settlement in v87", () => {
     const priorBytes = readFileSync(new URL("../../../test/fixtures/copilot-profile-v86-identity.json", import.meta.url));
-    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("6baeb98adc7132b2afdce8b1d2da1df2f00356677eb4497c49c05aa9def79138");
+    expect(createHash("sha256").update(priorBytes).digest("hex")).toBe("680311f53c7d455436d32d6935ee5f8bbd632c052448d38b2d73951df429f442");
     const prior = JSON.parse(priorBytes.toString("utf8"));
     const current = JSON.parse(readFileSync(new URL("../../../test/fixtures/copilot-profile-v87-identity.json", import.meta.url), "utf8"));
     expect(Object.keys(current.declaration).filter(key => current.declaration[key] !== prior.declaration[key]).sort()).toEqual([

@@ -117,9 +117,9 @@
     "commit": "51dc1eb69f5c52d6ef0e29cd2e4061da6c88871f",
     "files": {
       "doc/plans/2026-10-12-test-audit-r7-ui.md": "896b9928af85a4c7d588dfca93484980aadb238bd79d8142e671c62f0b191fa8",
-      "doc/plans/2026-10-12-test-audit-r7-ui-controls.json": "0d445f6f066032f2d9cd724525a8d7d2290246cbfeee1f6ab4b44818467af2a7",
-      "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md": "715f23cd27502c92d0f5d1b83b91bcac03f254c73ab63b44181ae76939805229",
-      "doc/plans/2026-10-12-test-audit-r7-ui-appdetail-controls.json": "7906fde0d62e14a7511b5cf45f864c9386a4c377922333eefc7f7e703c832f6a"
+      "doc/plans/2026-10-12-test-audit-r7-ui-controls.json": "8caca0b06eba056f62071d6254516ab1de52b73b10818e30f5be05f55f26e9e8",
+      "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md": "57e97fb170df26d23e9c7968c2be3463cd10721287b30d5d80f77514546d13e0",
+      "doc/plans/2026-10-12-test-audit-r7-ui-appdetail-controls.json": "4282f8c0b3d988e44a428c854b8d4aebbe9bc494cb8183d04d2f8de871b59c5b"
     }
   },
   "discardedAttempt": "Initial candidate clipped the suite-closing statement and failed to parse; regenerated from baseline before accepted full-file run. No result from that attempt counts as proof.",

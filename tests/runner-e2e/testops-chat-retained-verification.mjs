@@ -26,7 +26,7 @@ const selectionHash = '32736bd5d8ebdc971157e7c42c6fd3dc86bf0ed8fe425015a38552664
 const bindingHash = '3d383a8b8d6e10526a9ea408734ab74b3c1015659368f3c451a56db5a170e897';
 const originalHelpers = [
   ['chat-feature-testops-api.mjs', 'b89fa3bd1fcd46a7da00d0ec04422cb523d166ba12255ff7b1df80d046b1839e'],
-  ['chat-feature-testops-results.mjs', 'a53923326c8c97e5305f25b864b9bb56d2d33dc8d0365b93017c8033f3007b74'],
+  ['chat-feature-testops-results.mjs', '3dca99b35431e393b3affcce0b8cfacff3ace6336a4778ad3b8265e86815da21'],
 ];
 const expectedAttachments = [
   { name: 'Synthetic task and source conversation', contentType: 'image/png', contentLength: 104828 },

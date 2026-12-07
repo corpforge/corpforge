@@ -3555,13 +3555,13 @@
     "patches": {
       "overlap": {
         "path": "doc/plans/2026-10-30-native-controller-overlap.patch",
-        "patchSha256": "e8e14ddbdbed289f47e57fa0fe8ae2be337e77f2919c755d7003afd73150faf4",
+        "patchSha256": "e745b589e3e8dad9ca01ce9ac7df59218fee53873821d694bfac413ee0f62d85",
         "reconstructedSourceSha256": "2cc52afee21c34efab7f65af88bbd911e6efdd424094f7020bfccd4a16b4d441",
         "verifiedPatchReconstruction": true
       },
       "claim": {
         "path": "doc/plans/2026-10-30-native-controller-claim.patch",
-        "patchSha256": "1fcbf028654499562c5f6b789f36e7c4681ec5d28c3dec6d13e2a51650496e2e",
+        "patchSha256": "949e83208ffdf33e6a36bdc9c384ac4eda7a84358db17fccd2032b88c1b6c0e4",
         "reconstructedSourceSha256": "b083e2e34eccf21a1921e3b32a434ac7d5b1dec24c903b0b3b5052f9f48adf2e",
         "verifiedPatchReconstruction": true
       }
