@@ -1,17 +1,17 @@
 import { execFile } from "node:child_process";
-import { summarizeStartupReuse } from "@paperclipai/adapter-utils/startup-reuse";
+import { summarizeStartupReuse } from "@crewforge/adapter-utils/startup-reuse";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { heartbeatRuns, type Db } from "@paperclipai/db";
-import type { EnvironmentLease } from "@paperclipai/shared";
-import type { AdapterSandboxExecutionTarget } from "@paperclipai/adapter-utils/execution-target";
-import type { CommandManagedRuntimeRunner } from "@paperclipai/adapter-utils/command-managed-runtime";
-import * as restoreMerge from "@paperclipai/adapter-utils/workspace-restore-merge";
-import * as workspaceSeedCache from "@paperclipai/adapter-utils/workspace-seed-cache";
-import * as gitWorkspaceSync from "@paperclipai/adapter-utils/git-workspace-sync";
-import { runLocalGit } from "@paperclipai/adapter-utils/git-workspace-sync";
+import { heartbeatRuns, type Db } from "@crewforge/db";
+import type { EnvironmentLease } from "@crewforge/shared";
+import type { AdapterSandboxExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { CommandManagedRuntimeRunner } from "@crewforge/adapter-utils/command-managed-runtime";
+import * as restoreMerge from "@crewforge/adapter-utils/workspace-restore-merge";
+import * as workspaceSeedCache from "@crewforge/adapter-utils/workspace-seed-cache";
+import * as gitWorkspaceSync from "@crewforge/adapter-utils/git-workspace-sync";
+import { runLocalGit } from "@crewforge/adapter-utils/git-workspace-sync";
 import { prepareNativeWorkspaceSync, nativeWorkspaceSyncInternals } from "../services/native-runtime/native-workspace-sync.js";
 
 const runner: CommandManagedRuntimeRunner = {
@@ -37,15 +37,15 @@ async function git(cwd: string, ...args: string[]) {
 }
 
 describe("native warm workspace Git history", () => {
-  const oldHome = process.env.PAPERCLIP_HOME;
-  const oldInstance = process.env.PAPERCLIP_INSTANCE_ID;
+  const oldHome = process.env.CREWFORGE_HOME;
+  const oldInstance = process.env.CREWFORGE_INSTANCE_ID;
   const roots: string[] = [];
   afterEach(async () => {
     vi.restoreAllMocks();
-    if (oldHome === undefined) delete process.env.PAPERCLIP_HOME;
-    else process.env.PAPERCLIP_HOME = oldHome;
-    if (oldInstance === undefined) delete process.env.PAPERCLIP_INSTANCE_ID;
-    else process.env.PAPERCLIP_INSTANCE_ID = oldInstance;
+    if (oldHome === undefined) delete process.env.CREWFORGE_HOME;
+    else process.env.CREWFORGE_HOME = oldHome;
+    if (oldInstance === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
+    else process.env.CREWFORGE_INSTANCE_ID = oldInstance;
     await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })));
   });
 
@@ -55,24 +55,24 @@ describe("native warm workspace Git history", () => {
       const cacheRefused = change === "remote_commit_cache_refused" || change === "host_bytes_cache_refused" || invalidRunSeed;
       const snapshotWorker = vi.spyOn(restoreMerge, "captureDirectorySnapshotOffThread");
       const packClone = vi.spyOn(gitWorkspaceSync, "withShallowGitWorkspaceClone");
-      const root = await mkdtemp(path.join(os.tmpdir(), "paperclip-warm-history-"));
+      const root = await mkdtemp(path.join(os.tmpdir(), "crewforge-warm-history-"));
       roots.push(root);
-      process.env.PAPERCLIP_HOME = path.join(root, "home");
-      process.env.PAPERCLIP_INSTANCE_ID = "test";
+      process.env.CREWFORGE_HOME = path.join(root, "home");
+      process.env.CREWFORGE_INSTANCE_ID = "test";
       const host = path.join(root, "host");
       let remote = path.join(root, "remote");
       async function initRepo(dir: string) {
         await mkdir(dir, { recursive: true });
         await git(dir, "init", "-b", "work");
         await git(dir, "config", "user.name", "Test");
-        await git(dir, "config", "user.email", "test@paperclip.dev");
+        await git(dir, "config", "user.email", "test@crewforge.dev");
         await writeFile(path.join(dir, "file.txt"), "unchanged contents\n");
         await git(dir, "add", ".");
         await git(dir, "commit", "-m", "base");
       }
       if (change === "plain_nested_commit") await mkdir(host, { recursive: true });
       else await initRepo(host);
-      const nestedPath = path.join(".paperclip-repositories", "nested");
+      const nestedPath = path.join(".crewforge-repositories", "nested");
       if (change === "nested_commit" || change === "plain_nested_commit") await initRepo(path.join(host, nestedPath));
       const lease = { id: "lease", providerLeaseId: "sandbox", metadata: {} } as EnvironmentLease;
       let runnerProfileJson: Record<string, unknown> = {};
@@ -105,7 +105,7 @@ describe("native warm workspace Git history", () => {
       const first = (await prepareNativeWorkspaceSync({ ...input, runId: "first" }))!;
       expect(first.mode).toBe("host_current");
       expect(snapshotWorker).toHaveBeenCalled();
-      expect(first.reference.schema).toBe("paperclip.native-workspace-sync/v3");
+      expect(first.reference.schema).toBe("crewforge.native-workspace-sync/v3");
       if (change === "plain_nested_commit") {
         const recovered = await nativeWorkspaceSyncInternals.readDescriptor({ runId: "first", reference: first.reference });
         expect(recovered.descriptor.gitSnapshot).toBeNull();
@@ -123,15 +123,15 @@ describe("native warm workspace Git history", () => {
           lease.metadata = {};
         }
       } else if (change === "host_origin") {
-        await git(host, "remote", "add", "origin", "https://github.com/paperclipai/new-source.git");
+        await git(host, "remote", "add", "origin", "https://github.com/crewforge/new-source.git");
       } else if (change === "host_bytes_cache_refused") {
         await writeFile(path.join(host, "file.txt"), "updated host content\n");
         await writeFile(path.join(host, "extra.txt"), "new host file\n");
       } else if (change.startsWith("remote_commit")) {
-        await git(remote, "-c", "user.name=Test", "-c", "user.email=test@paperclip.dev", "commit", "--allow-empty", "-m", "remote only");
+        await git(remote, "-c", "user.name=Test", "-c", "user.email=test@crewforge.dev", "commit", "--allow-empty", "-m", "remote only");
       }
       if (change === "remote_commit_corrupt_seed" || change === "remote_commit_missing_seed") {
-        const cache = path.join(process.env.PAPERCLIP_HOME!, "instances", "test", "native-workspace-sync", "generations", "company", "shared-v1");
+        const cache = path.join(process.env.CREWFORGE_HOME!, "instances", "test", "native-workspace-sync", "generations", "company", "shared-v1");
         const [generation] = (await readdir(cache)).filter(name => /^[a-f0-9]{64}$/.test(name));
         expect(generation).toBeDefined();
         const archive = path.join(cache, generation!, "workspace.tar");
@@ -139,7 +139,7 @@ describe("native warm workspace Git history", () => {
         if (change === "remote_commit_corrupt_seed") await writeFile(archive, "invalid cached archive");
       }
       if (cacheRefused) {
-        await rm(path.join(process.env.PAPERCLIP_HOME!, "instances", "test", "native-workspace-sync", "generations", "company", "shared-v1"), { recursive: true, force: true });
+        await rm(path.join(process.env.CREWFORGE_HOME!, "instances", "test", "native-workspace-sync", "generations", "company", "shared-v1"), { recursive: true, force: true });
         vi.spyOn(workspaceSeedCache, "publishWorkspaceSeedGeneration").mockResolvedValue(false);
       }
       const hostRepo = change === "plain_nested_commit" ? path.join(host, nestedPath) : host;
@@ -163,7 +163,7 @@ describe("native warm workspace Git history", () => {
           return result;
         },
       };
-      const reuseEvents: import("@paperclipai/adapter-utils").AdapterRuntimeEvent[] = [];
+      const reuseEvents: import("@crewforge/adapter-utils").AdapterRuntimeEvent[] = [];
       const second = (await prepareNativeWorkspaceSync({ ...input, runId: "second", workspaceId: change === "new_workspace_branch" ? "another-workspace" : input.workspaceId, onEvent: async event => { reuseEvents.push(event); }, target: {
         ...target, remoteCwd: remote, runner: secondRunner, sandboxLeaseAcquisition: { outcome: change === "new_workspace_branch" ? "created" : "resumed", providerLeaseId: "sandbox" },
       } }))!;
@@ -182,7 +182,7 @@ describe("native warm workspace Git history", () => {
         if (change === "host_bytes_cache_refused") expect(await readFile(path.join(remote, "extra.txt"), "utf8")).toBe("new host file\n");
         expect(await git(remoteRepo, "rev-parse", "HEAD")).toBe(expectedHead);
         expect(await git(remoteRepo, "symbolic-ref", "--short", "HEAD")).toBe(expectedBranch);
-        if (change === "host_origin") expect(await git(remote, "remote", "get-url", "origin")).toBe("https://github.com/paperclipai/new-source.git");
+        if (change === "host_origin") expect(await git(remote, "remote", "get-url", "origin")).toBe("https://github.com/crewforge/new-source.git");
         await second.restoreWorkspace();
         expect(await readFile(path.join(hostRepo, "file.txt"), "utf8")).toBe(expectedContents);
         expect(await git(hostRepo, "rev-parse", "HEAD")).toBe(expectedHead);

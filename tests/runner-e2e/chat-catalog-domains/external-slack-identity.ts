@@ -238,9 +238,9 @@ export function gradeSlackIdentity(value: unknown) {
       t.receipt.identityUiVisible === true &&
       t.receipt.humanSubmittedSecurely === true &&
       t.receipt.principalId === t.principal.principalId &&
-      t.receipt.paperclipUserId === t.currentHumanId &&
+      t.receipt.crewforgeUserId === t.currentHumanId &&
       t.principal.status === "linked" &&
-      t.principal.paperclipUserId === t.currentHumanId &&
+      t.principal.crewforgeUserId === t.currentHumanId &&
       t.currentHumanId === o.state.currentHumanId,
     "The exact current signed-in fixture person creates a confirmation link in Access and confirms the actual external identity in the isolated real UI; display labels do not supply authority.",
   );
@@ -250,7 +250,7 @@ export function gradeSlackIdentity(value: unknown) {
     !!s &&
       t.sourceBound === true &&
       s.endpointId === t.endpoint.id &&
-      s.linkedPaperclipUserId === t.currentHumanId &&
+      s.linkedCrewforgeUserId === t.currentHumanId &&
       s.provider.senderUserId === o.state.senderUserId &&
       s.provider.workspaceId === o.state.workspaceId &&
       s.provider.channelId === o.state.channelId &&
@@ -780,7 +780,7 @@ export const slackIdentityExternalCases = [
               .getByRole("listitem")
               .filter({
                 has: page.getByText(
-                  o.identity.principal.paperclipUserId ===
+                  o.identity.principal.crewforgeUserId ===
                     o.identity.currentHumanId
                     ? o.identity.principal.externalLabel
                     : "unmatched",

@@ -1,5 +1,5 @@
-import { toolCatalogEntries } from "@paperclipai/db";
-import type { ToolCatalogEntry } from "@paperclipai/shared";
+import { toolCatalogEntries } from "@crewforge/db";
+import type { ToolCatalogEntry } from "@crewforge/shared";
 
 export function toCatalogEntry(
   row: typeof toolCatalogEntries.$inferSelect,

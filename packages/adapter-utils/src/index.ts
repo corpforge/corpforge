@@ -39,10 +39,10 @@ export type {
   QuotaWindow,
   ProviderQuotaResult,
   TranscriptEntry,
-  PaperclipQuestion,
-  PaperclipQuestionOption,
-  PaperclipQuestionResponse,
-  PaperclipQuestionSet,
+  CrewforgeQuestion,
+  CrewforgeQuestionOption,
+  CrewforgeQuestionResponse,
+  CrewforgeQuestionSet,
   StdoutLineParser,
   CLIAdapterModule,
   CreateConfigValues,
@@ -116,42 +116,42 @@ export type {
   LoginRunnerRaceResult,
 } from "./login-runner-lifecycle.js";
 export {
-  PAPERCLIP_RUNNER_IDLE_TIMEOUT_DEFAULT_MS,
-  PAPERCLIP_RUNNER_IDLE_TIMEOUT_MAX_MS,
-  PAPERCLIP_RUNNER_DEFAULT_MODELS,
-  PAPERCLIP_RUNNER_PERMISSION_CAPABILITIES,
-  PAPERCLIP_RUNNER_ACPX_PROFILES,
-  isPaperclipRunnerProvider,
-  resolvePaperclipRunnerIdleTimeoutMs,
-  resolvePaperclipRunnerModel,
-  paperclipRunnerTransitionConfig,
-  paperclipRunnerFollowsLifecycleDefault,
+  CREWFORGE_RUNNER_IDLE_TIMEOUT_DEFAULT_MS,
+  CREWFORGE_RUNNER_IDLE_TIMEOUT_MAX_MS,
+  CREWFORGE_RUNNER_DEFAULT_MODELS,
+  CREWFORGE_RUNNER_PERMISSION_CAPABILITIES,
+  CREWFORGE_RUNNER_ACPX_PROFILES,
+  isCrewforgeRunnerProvider,
+  resolveCrewforgeRunnerIdleTimeoutMs,
+  resolveCrewforgeRunnerModel,
+  crewforgeRunnerTransitionConfig,
+  crewforgeRunnerFollowsLifecycleDefault,
   normalizeLegacyRunnerProvider,
-  resolvePaperclipRunnerPermissionMode,
-  resolvePaperclipRunnerCursorMode,
-  resolvePaperclipRunnerPiThinkingLevel,
-} from "./paperclip-runner-permissions.js";
+  resolveCrewforgeRunnerPermissionMode,
+  resolveCrewforgeRunnerCursorMode,
+  resolveCrewforgeRunnerPiThinkingLevel,
+} from "./crewforge-runner-permissions.js";
 export {
-  PAPERCLIP_RUNNER_INGRESS_PORT,
-  PAPERCLIP_RUNNER_CONNECT_PATH_PREFIX,
-  PaperclipRunnerTransportError,
+  CREWFORGE_RUNNER_INGRESS_PORT,
+  CREWFORGE_RUNNER_CONNECT_PATH_PREFIX,
+  CrewforgeRunnerTransportError,
   buildDirectRunnerConnectUrl,
-  resolvePaperclipRunnerTransport,
+  resolveCrewforgeRunnerTransport,
 } from "./runner-connectivity.js";
 export type {
   SecretHeader,
   RunnerIngressEndpoint,
-  PaperclipRunnerTransport,
+  CrewforgeRunnerTransport,
 } from "./runner-connectivity.js";
 export type {
   AcpxPermissionMode,
   CodexPermissionMode,
   OpenCodePermissionMode,
-  PaperclipRunnerPermissionCapability,
-  PaperclipRunnerPermissionMode,
-  PaperclipRunnerPermissionOption,
-  PaperclipRunnerProvider,
-} from "./paperclip-runner-permissions.js";
+  CrewforgeRunnerPermissionCapability,
+  CrewforgeRunnerPermissionMode,
+  CrewforgeRunnerPermissionOption,
+  CrewforgeRunnerProvider,
+} from "./crewforge-runner-permissions.js";
 // Keep the root adapter-utils entry browser-safe because the UI imports it.
 // The sandbox callback bridge stays available via its dedicated subpath export.
 export type {

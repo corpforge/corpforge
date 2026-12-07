@@ -34,7 +34,7 @@ describe("explicit read response artifacts", () => {
 describe("complete authorized read export", () => {
   it.each(["[]", "null", "{\n \"body\": \"é🧭\\n\\\"quoted\\\"\"\n}", ...[RUNNER_API_INLINE_BYTES - 1, RUNNER_API_INLINE_BYTES, RUNNER_API_INLINE_BYTES + 1, 100000].map(n => "x".repeat(n))])("preserves source bytes and integrity for response %#", async source => {
     const bytes = Buffer.from(source);
-    const fetcher = vi.fn(async () => new Response(bytes, { headers: { "content-type": "text/plain", "x-paperclip-has-more": "true", "x-paperclip-next-offset": "2" } }));
+    const fetcher = vi.fn(async () => new Response(bytes, { headers: { "content-type": "text/plain", "x-crewforge-has-more": "true", "x-crewforge-next-offset": "2" } }));
     const reserve = vi.fn(async () => vi.fn(async () => {}));
     const result = await executeRunnerApi({ operationId: projects, saveResponse: true }, context, { ...io(fetcher), reserveResponseCapture: reserve });
     expect(result).toMatchObject({ ok: true, artifact: { byteSize: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") }, pagination: { hasMore: true, nextOffset: 2 } });

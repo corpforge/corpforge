@@ -15,15 +15,15 @@ describe("instance experimental settings validators", () => {
     expect(patchInstanceExperimentalSettingsSchema.safeParse({ enableLegacyComposerSubmit: "true" }).success).toBe(false);
   });
   it("keeps Notebook disabled by default and accepts only explicit boolean rollout values", () => {
-    expect(instanceExperimentalSettingsSchema.parse({ enableApps: true, enableMemoryConnectors: true }).enablePaperclipNotebook).toBe(false);
+    expect(instanceExperimentalSettingsSchema.parse({ enableApps: true, enableMemoryConnectors: true }).enableCrewforgeNotebook).toBe(false);
     expect(patchInstanceExperimentalSettingsSchema.parse({})).toEqual({});
     for (const enabled of [true, false]) {
-      expect(patchInstanceExperimentalSettingsSchema.parse({ enablePaperclipNotebook: enabled })).toEqual({ enablePaperclipNotebook: enabled });
-      expect(instanceExperimentalSettingsWithManagedSchema.parse({ enablePaperclipNotebook: enabled,
-        managedKeys: { enablePaperclipNotebook: { managed: true, managedBy: "paperclip-cloud" } },
-      }).enablePaperclipNotebook).toBe(enabled);
+      expect(patchInstanceExperimentalSettingsSchema.parse({ enableCrewforgeNotebook: enabled })).toEqual({ enableCrewforgeNotebook: enabled });
+      expect(instanceExperimentalSettingsWithManagedSchema.parse({ enableCrewforgeNotebook: enabled,
+        managedKeys: { enableCrewforgeNotebook: { managed: true, managedBy: "crewforge-cloud" } },
+      }).enableCrewforgeNotebook).toBe(enabled);
     }
-    expect(patchInstanceExperimentalSettingsSchema.safeParse({ enablePaperclipNotebook: "true" }).success).toBe(false);
+    expect(patchInstanceExperimentalSettingsSchema.safeParse({ enableCrewforgeNotebook: "true" }).success).toBe(false);
   });
   it("defaults GitHub review bots off independently of chat and accepts explicit changes", () => {
     expect(instanceExperimentalSettingsSchema.parse({ enableChatConnectors: true }).enableGitHubReviewBots).toBe(false);
@@ -51,11 +51,11 @@ describe("instance experimental settings validators", () => {
     expect(settings.enableServerInfoDebugView).toBe(false);
   });
 
-  it("defaults Paperclip developer mode off and accepts explicit patches", () => {
-    expect(instanceExperimentalSettingsSchema.parse({}).enablePaperclipDeveloperMode).toBe(false);
+  it("defaults Crewforge developer mode off and accepts explicit patches", () => {
+    expect(instanceExperimentalSettingsSchema.parse({}).enableCrewforgeDeveloperMode).toBe(false);
     expect(
-      patchInstanceExperimentalSettingsSchema.parse({ enablePaperclipDeveloperMode: true }),
-    ).toEqual({ enablePaperclipDeveloperMode: true });
+      patchInstanceExperimentalSettingsSchema.parse({ enableCrewforgeDeveloperMode: true }),
+    ).toEqual({ enableCrewforgeDeveloperMode: true });
   });
 
   it("strips retired watchdog and liveness auto-recovery settings", () => {

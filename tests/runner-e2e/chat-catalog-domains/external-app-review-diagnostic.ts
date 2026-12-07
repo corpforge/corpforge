@@ -3,7 +3,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { createDb, type Db } from "../../../packages/db/src/index.js";
 import { agents, issues, heartbeatRuns, toolActionRequests, toolInvocations, toolActionDeliveries, agentWakeupRequests } from "../../../packages/db/src/index.js";
-import { paperclipConfigSchema } from "../../../packages/shared/src/config-schema.js";
+import { crewforgeConfigSchema } from "../../../packages/shared/src/config-schema.js";
 const { and, eq, or, inArray, sql }: typeof import("../../../packages/db/node_modules/drizzle-orm/index.js") =
   createRequire(new URL("../../../packages/db/package.json", import.meta.url))("drizzle-orm");
 
@@ -60,12 +60,12 @@ export async function readReviewAdmissionSnapshot(db: Db, b: ReviewAdmissionBind
 export async function observeReviewAdmission(b: ReviewAdmissionBinding, env: NodeJS.ProcessEnv = process.env) {
   let db: Db | undefined;
   try {
-    if (!env.PAPERCLIP_CONFIG || !env.PAPERCLIP_RUNNER_E2E_TEMP_ROOT) return { available: false as const, reason: "owned_config_unavailable" as const };
-    const [root, filename] = await Promise.all([realpath(env.PAPERCLIP_RUNNER_E2E_TEMP_ROOT), realpath(env.PAPERCLIP_CONFIG)]);
+    if (!env.CREWFORGE_CONFIG || !env.CREWFORGE_RUNNER_E2E_TEMP_ROOT) return { available: false as const, reason: "owned_config_unavailable" as const };
+    const [root, filename] = await Promise.all([realpath(env.CREWFORGE_RUNNER_E2E_TEMP_ROOT), realpath(env.CREWFORGE_CONFIG)]);
     if (!filename.startsWith(`${root}${path.sep}`)) return { available: false as const, reason: "owned_config_unavailable" as const };
-    const config = paperclipConfigSchema.parse(JSON.parse(await readFile(filename, "utf8")));
+    const config = crewforgeConfigSchema.parse(JSON.parse(await readFile(filename, "utf8")));
     const url = config.database.mode === "postgres" ? config.database.connectionString
-      : `postgres://paperclip:paperclip@127.0.0.1:${config.database.embeddedPostgresPort}/paperclip`;
+      : `postgres://crewforge:crewforge@127.0.0.1:${config.database.embeddedPostgresPort}/crewforge`;
     if (!url) return { available: false as const, reason: "owned_config_unavailable" as const };
     db = createDb(url, { maxConnections: 1, connectTimeoutSeconds: 3 });
     return await readReviewAdmissionSnapshot(db, b);

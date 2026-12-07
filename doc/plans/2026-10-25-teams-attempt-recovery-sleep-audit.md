@@ -86,14 +86,14 @@ Logs: /tmp/sleep27-teams-tests.log (initial failures),
 ## Stack gates
 
 Consent parent #17590 at 5ddb4543ed has Greptile 5/5 with no inline findings;
-CI is still running. Voice-report #17586 now has two new Paperclip findings:
+CI is still running. Voice-report #17586 now has two new Crewforge findings:
 explicit single-active-process writer support and indexed report reconstruction.
 They require owning-parent review/repair and propagation before stack acceptance.
 Older #17490 E2E and #17580 deletion-policy findings and final master reconciliation
 remain open. No stack PR is merged or the full objective complete.
 
 
-Publication: [#17592](https://github.com/paperclipai/paperclip/pull/17592), initial
+Publication: [#17592](https://github.com/enrik-0/crewforge/pull/17592), initial
 head 6f2f3951ca. Parent voice-report findings are repaired at 94c60683b8 and both
 review threads resolved. The partial index and precise pagination are propagated
 through consent parent e501d6c99d. Thirty report-worker/startup cases pass on each

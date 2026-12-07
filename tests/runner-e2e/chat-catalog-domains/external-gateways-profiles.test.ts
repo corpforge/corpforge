@@ -24,7 +24,7 @@ describe("create-gateway oracle", () => {
     const o = observation(); (o.state.gatewaysAfter as Array<{ tokens: Array<{ pendingReveal?: boolean }> }>)[0]!.tokens = [{ pendingReveal: true }];
     expect(gradeGatewayCreate(o).passed).toBe(true);
   });
-  it("ignores Paperclip's own runtime gateway when counting requested gateways", () => {
+  it("ignores Crewforge's own runtime gateway when counting requested gateways", () => {
     const native = { id: "native", metadata: { nativeRuntimeAssignmentDigest: "abc", agentId: "ceo" }, createdByAgentId: "ceo" };
     const requested = { id: "gateway", metadata: {}, createdByAgentId: "ceo" };
     expect(requestedGateways([native, requested]).map(row => row.id)).toEqual(["gateway"]);

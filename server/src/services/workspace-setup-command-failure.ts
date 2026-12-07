@@ -1,4 +1,4 @@
-import type { TaskInterruptionPresentation } from "@paperclipai/shared";
+import type { TaskInterruptionPresentation } from "@crewforge/shared";
 import { redactSensitiveText } from "../redaction.js";
 
 /**

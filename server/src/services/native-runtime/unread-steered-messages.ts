@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
-import { heartbeatRunEvents, issueComments, issueThreadInteractions, type Db } from "@paperclipai/db";
-import { unreadSteeredMessageIds } from "../../vendor/paperclip-runner/index.js";
+import { heartbeatRunEvents, issueComments, issueThreadInteractions, type Db } from "@crewforge/db";
+import { unreadSteeredMessageIds } from "../../vendor/crewforge-runner/index.js";
 import { queuedInteractionSteeringBody } from "../queued-interaction-response.js";
 import { filterRunMessageInteractionDelivery } from "../agent-interaction-delivery.js";
 

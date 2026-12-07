@@ -5,30 +5,30 @@ import { defineConfig } from "@playwright/test";
 
 // Use a dedicated port so e2e tests always start their own server in local_trusted mode,
 // even when the dev server is running on :3100 in authenticated mode.
-const PORT = Number(process.env.PAPERCLIP_E2E_PORT ?? 3199);
+const PORT = Number(process.env.CREWFORGE_E2E_PORT ?? 3199);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const PAPERCLIP_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "paperclip-e2e-home-"));
-const PAPERCLIP_INSTANCE_ID = "playwright-e2e";
-const PAPERCLIP_CONFIG = path.join(PAPERCLIP_HOME, "instances", PAPERCLIP_INSTANCE_ID, "config.json");
-const PAPERCLIP_AGENT_JWT_SECRET = process.env.PAPERCLIP_AGENT_JWT_SECRET ?? "playwright-e2e-agent-jwt-secret";
-const PAPERCLIP_DECISION_SIGNING_SECRET =
-  process.env.PAPERCLIP_DECISION_SIGNING_SECRET ?? "playwright-e2e-decision-signing-secret";
-const PAPERCLIP_TOOL_ACTION_SIGNING_SECRET =
-  process.env.PAPERCLIP_TOOL_ACTION_SIGNING_SECRET ?? "playwright-e2e-tool-action-signing-secret";
-const PLAYWRIGHT_CHANNEL = process.env.PAPERCLIP_PLAYWRIGHT_CHANNEL;
+const CREWFORGE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-e2e-home-"));
+const CREWFORGE_INSTANCE_ID = "playwright-e2e";
+const CREWFORGE_CONFIG = path.join(CREWFORGE_HOME, "instances", CREWFORGE_INSTANCE_ID, "config.json");
+const CREWFORGE_AGENT_JWT_SECRET = process.env.CREWFORGE_AGENT_JWT_SECRET ?? "playwright-e2e-agent-jwt-secret";
+const CREWFORGE_DECISION_SIGNING_SECRET =
+  process.env.CREWFORGE_DECISION_SIGNING_SECRET ?? "playwright-e2e-decision-signing-secret";
+const CREWFORGE_TOOL_ACTION_SIGNING_SECRET =
+  process.env.CREWFORGE_TOOL_ACTION_SIGNING_SECRET ?? "playwright-e2e-tool-action-signing-secret";
+const PLAYWRIGHT_CHANNEL = process.env.CREWFORGE_PLAYWRIGHT_CHANNEL;
 
-process.env.PAPERCLIP_HOME = PAPERCLIP_HOME;
-process.env.PAPERCLIP_CONFIG = PAPERCLIP_CONFIG;
+process.env.CREWFORGE_HOME = CREWFORGE_HOME;
+process.env.CREWFORGE_CONFIG = CREWFORGE_CONFIG;
 // Worker processes reload this config; retain the main process's server path
 // for specs that seed historical database state in the throwaway instance.
-process.env.PAPERCLIP_E2E_SERVER_CONFIG ??= PAPERCLIP_CONFIG;
+process.env.CREWFORGE_E2E_SERVER_CONFIG ??= CREWFORGE_CONFIG;
 // Specs that mint agent JWTs in-process (via createLocalAgentJwt) must derive
 // the same per-instance signing key as the webServer, or verification fails
 // with a 401 instead of authenticating as the agent.
-process.env.PAPERCLIP_INSTANCE_ID = PAPERCLIP_INSTANCE_ID;
-process.env.PAPERCLIP_AGENT_JWT_SECRET = PAPERCLIP_AGENT_JWT_SECRET;
-process.env.PAPERCLIP_DECISION_SIGNING_SECRET = PAPERCLIP_DECISION_SIGNING_SECRET;
-process.env.PAPERCLIP_TOOL_ACTION_SIGNING_SECRET = PAPERCLIP_TOOL_ACTION_SIGNING_SECRET;
+process.env.CREWFORGE_INSTANCE_ID = CREWFORGE_INSTANCE_ID;
+process.env.CREWFORGE_AGENT_JWT_SECRET = CREWFORGE_AGENT_JWT_SECRET;
+process.env.CREWFORGE_DECISION_SIGNING_SECRET = CREWFORGE_DECISION_SIGNING_SECRET;
+process.env.CREWFORGE_TOOL_ACTION_SIGNING_SECRET = CREWFORGE_TOOL_ACTION_SIGNING_SECRET;
 
 export default defineConfig({
   testDir: ".",
@@ -61,7 +61,7 @@ export default defineConfig({
     },
   ],
   // The webServer directive bootstraps a throwaway instance and then starts it.
-  // `onboard --yes --run` works in a non-interactive temp PAPERCLIP_HOME.
+  // `onboard --yes --run` works in a non-interactive temp CREWFORGE_HOME.
   webServer: {
     cwd: path.resolve(import.meta.dirname, "../.."),
     // Exercise the shipped UI. Source-checkout onboarding otherwise enables
@@ -69,10 +69,10 @@ export default defineConfig({
     // service-worker-intercepted requests, before React can even start.
     // Build the server's first-choice static directory so a prior package build
     // cannot shadow the UI under test with stale server/ui-dist assets.
-    command: "pnpm --filter @paperclipai/ui build --outDir ../server/ui-dist --emptyOutDir && node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts onboard --yes --run",
+    command: "pnpm --filter @crewforge/ui build --outDir ../server/ui-dist --emptyOutDir && node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts onboard --yes --run",
     url: `${BASE_URL}/api/health`,
     // Always boot a dedicated throwaway instance for e2e so browser tests
-    // never attach to the developer's active Paperclip home/server.
+    // never attach to the developer's active Crewforge home/server.
     reuseExistingServer: false,
     timeout: 120_000,
     stdout: "pipe",
@@ -80,20 +80,20 @@ export default defineConfig({
     env: {
       ...process.env,
       NODE_ENV: "test",
-      PAPERCLIP_UI_DEV_MIDDLEWARE: "false",
+      CREWFORGE_UI_DEV_MIDDLEWARE: "false",
       NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${path.resolve(import.meta.dirname, "fixtures/agent-chat-github.mjs")} --import=${path.resolve(import.meta.dirname, "fixtures/ai-connection-provider.mjs")}`,
       PORT: String(PORT),
-      PAPERCLIP_OPEN_ON_LISTEN: "false",
-      PAPERCLIP_API_URL: BASE_URL,
-      PAPERCLIP_HOME,
-      PAPERCLIP_INSTANCE_ID,
-      PAPERCLIP_CONFIG,
-      PAPERCLIP_AGENT_JWT_SECRET,
-      PAPERCLIP_DECISION_SIGNING_SECRET,
-      PAPERCLIP_TOOL_ACTION_SIGNING_SECRET,
-      PAPERCLIP_BIND: "loopback",
-      PAPERCLIP_DEPLOYMENT_MODE: "local_trusted",
-      PAPERCLIP_DEPLOYMENT_EXPOSURE: "private",
+      CREWFORGE_OPEN_ON_LISTEN: "false",
+      CREWFORGE_API_URL: BASE_URL,
+      CREWFORGE_HOME,
+      CREWFORGE_INSTANCE_ID,
+      CREWFORGE_CONFIG,
+      CREWFORGE_AGENT_JWT_SECRET,
+      CREWFORGE_DECISION_SIGNING_SECRET,
+      CREWFORGE_TOOL_ACTION_SIGNING_SECRET,
+      CREWFORGE_BIND: "loopback",
+      CREWFORGE_DEPLOYMENT_MODE: "local_trusted",
+      CREWFORGE_DEPLOYMENT_EXPOSURE: "private",
     },
   },
   outputDir: "./test-results",
@@ -102,7 +102,7 @@ export default defineConfig({
     ...(process.env.GITHUB_ACTIONS === "true"
       ? [[path.resolve(import.meta.dirname, "../../scripts/ci/oversized-test-files-playwright.mjs")] as [string]]
       : []),
-    ...(process.env.PAPERCLIP_CI_PROFILE === "true"
+    ...(process.env.CREWFORGE_CI_PROFILE === "true"
       ? [[path.resolve(import.meta.dirname, "../../scripts/ci-profile/playwright-reporter.mjs")] as [string]]
       : []),
   ],

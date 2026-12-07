@@ -81,7 +81,7 @@ export async function runIdentityWizardInPrivateBrowser(input: WizardInput & { r
   // Retain only booleans/identity fields from browser-local storage. Never emit
   // its raw JSON, which is exactly the privacy surface under test.
   const draft = async () => page.evaluate(secret => {
-    const raw = localStorage.getItem("paperclip-onboarding-state") ?? ""; let state: Record<string, unknown> = {};
+    const raw = localStorage.getItem("crewforge-onboarding-state") ?? ""; let state: Record<string, unknown> = {};
     try { state = JSON.parse(raw) as Record<string, unknown>; } catch { /* Readiness below stays false. */ }
     return { companyId: typeof state.createdCompanyId === "string" ? state.createdCompanyId : null,
       agentId: typeof state.setupAgentId === "string" ? state.setupAgentId : null, harness: typeof state.adapterType === "string" ? state.adapterType : null,
@@ -132,8 +132,8 @@ export async function runIdentityWizardInPrivateBrowser(input: WizardInput & { r
   const agent = await pollUntil({ label: "wizard first agent independently ready", deadlineAt: input.deadlineAt,
     load: () => get<Agent>(`/api/agents/${provisional.id}`), accept: row => row.lifecycleState === "ready" && ["idle", "active"].includes(row.status) });
   const actualHarness = agent.adapterType === "claude_local" || agent.adapterType === "codex_local" ? agent.adapterType
-    : agent.adapterType === "paperclip_runner" && agent.adapterConfig.provider === "acpx" && agent.adapterConfig.acpxAgent === "claude" ? "claude_local"
-      : agent.adapterType === "paperclip_runner" && agent.adapterConfig.provider === "codex" ? "codex_local" : undefined;
+    : agent.adapterType === "crewforge_runner" && agent.adapterConfig.provider === "acpx" && agent.adapterConfig.acpxAgent === "claude" ? "claude_local"
+      : agent.adapterType === "crewforge_runner" && agent.adapterConfig.provider === "codex" ? "codex_local" : undefined;
   if (actualHarness !== input.harness || agent.companyId !== company.id || JSON.stringify(agent).includes(input.credential)) throw new Error("Public ready agent differs from the requested harness/company or exposes its credential; contents withheld");
   const accounts = await get<AiConnectionList>(`/api/companies/${company.id}/ai-connections`);
   const responsibleCompany = await get<Company>(`/api/companies/${company.id}`);

@@ -19,7 +19,7 @@ export function validateEmailPrivateReceipt(value: unknown, expected: Pick<Email
 }
 export async function privateEmailOperation(input: EmailPrivateInput, privateSecrets: string[]): Promise<EmailPrivateReceipt> {
   if (!input.credential || input.credential.length < 12) throw new Error("Selected real AgentMail credential is required");
-  privateSecrets.push(input.credential, ...input.cookies.map(row => row.value), ...(input.reviewer ? [input.reviewer.credential] : [])); const directory = await mkdtemp(path.join(tmpdir(), "paperclip-email-private-")); await chmod(directory, 0o700);
+  privateSecrets.push(input.credential, ...input.cookies.map(row => row.value), ...(input.reviewer ? [input.reviewer.credential] : [])); const directory = await mkdtemp(path.join(tmpdir(), "crewforge-email-private-")); await chmod(directory, 0o700);
   try {
     const filename = path.join(directory, "request.json"); await writeFile(filename, JSON.stringify(input), { mode: 0o600, flag: "wx" });
     const loader = fileURLToPath(new URL("../../../server/node_modules/tsx/dist/loader.mjs", import.meta.url)), worker = fileURLToPath(new URL("./runtime-email-private-worker.ts", import.meta.url));

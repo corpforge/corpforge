@@ -15,7 +15,7 @@ it("rejects absent durable terminal events", () => { const o = valid(); o.events
 
 it("uses an explicit unavailable OpenRouter ID and requires actual OpenCode admission, never a Codex failure", () => {
   const model = unavailableNativeModel("opencode", "owned-nonce");
-  expect(model).toBe("openrouter/paperclip-eval/paperclip-eval-unavailable-owned-nonce");
+  expect(model).toBe("openrouter/crewforge-eval/crewforge-eval-unavailable-owned-nonce");
   const o = { ...valid(), provider: "opencode" as const, model };
   o.run.runnerProfileJson.nativeExecutionInput.provider = { kind: "opencode", model };
   expect(admittedModelFailure(o)).toBe(true);

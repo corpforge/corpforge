@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { createServer } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Agent, Company, InstanceExperimentalSettings } from "@paperclipai/shared";
+import type { Agent, Company, InstanceExperimentalSettings } from "@crewforge/shared";
 import {
   assertTestDriveDatabaseIsolation,
   bootstrapTestDrive,
@@ -19,8 +19,8 @@ import {
   type TestDriveHarness,
 } from "../commands/test-drive.js";
 import type { RunOptions, StartedServer } from "../commands/run.js";
-import type { PaperclipConfig } from "../config/schema.js";
-import { PaperclipApiClient } from "../client/http.js";
+import type { CrewforgeConfig } from "../config/schema.js";
+import { CrewforgeApiClient } from "../client/http.js";
 
 const ORIGINAL_ENV = { ...process.env };
 const cleanupDirectories: string[] = [];
@@ -90,7 +90,7 @@ afterEach(() => {
 
 describe("test-drive data isolation", () => {
   it.each([false, true])("reuses the saved port, with occupied=%s", async (occupied) => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "paperclip-test-drive-port-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-test-drive-port-"));
     cleanupDirectories.push(root);
     const listener = createServer();
     await new Promise<void>((resolve) => listener.listen(0, "127.0.0.1", resolve));
@@ -128,7 +128,7 @@ describe("test-drive data isolation", () => {
   });
 
   it("resolves an explicit reusable directory without resetting it", () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "paperclip-test-drive-explicit-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-test-drive-explicit-"));
     cleanupDirectories.push(root);
     const marker = path.join(root, "keep.txt");
     fs.writeFileSync(marker, "keep");
@@ -137,33 +137,33 @@ describe("test-drive data isolation", () => {
     expect(fs.readFileSync(marker, "utf8")).toBe("keep");
   });
 
-  it("discards inherited Paperclip routing while preserving a custom key source", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "paperclip-test-drive-env-"));
+  it("discards inherited Crewforge routing while preserving a custom key source", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-test-drive-env-"));
     cleanupDirectories.push(root);
-    process.env.PAPERCLIP_HOME = "/normal/home";
-    process.env.PAPERCLIP_CONFIG = "/normal/config.json";
-    process.env.PAPERCLIP_IN_WORKTREE = "true";
-    process.env.PAPERCLIP_TEST_PROVIDER_KEY = "secret-value";
+    process.env.CREWFORGE_HOME = "/normal/home";
+    process.env.CREWFORGE_CONFIG = "/normal/config.json";
+    process.env.CREWFORGE_IN_WORKTREE = "true";
+    process.env.CREWFORGE_TEST_PROVIDER_KEY = "secret-value";
     process.env.DATABASE_URL = "postgres://normal-instance";
 
     const prepared = await prepareTestDriveEnvironment(
-      { dataDir: root, apiKeyEnv: "PAPERCLIP_TEST_PROVIDER_KEY" },
+      { dataDir: root, apiKeyEnv: "CREWFORGE_TEST_PROVIDER_KEY" },
       os.tmpdir(),
     );
 
     expect(prepared.dataDir).toBe(path.resolve(root));
     expect(prepared.linkedWorktree).toBe(false);
-    expect(process.env.PAPERCLIP_HOME).toBe(path.resolve(root));
-    expect(process.env.PAPERCLIP_CONFIG).toBe(
+    expect(process.env.CREWFORGE_HOME).toBe(path.resolve(root));
+    expect(process.env.CREWFORGE_CONFIG).toBe(
       path.join(path.resolve(root), "instances", "default", "config.json"),
     );
-    expect(process.env.PAPERCLIP_IN_WORKTREE).toBe("false");
-    expect(process.env.PAPERCLIP_DISABLE_CWD_ENV_FILE).toBe("true");
-    expect(process.env.PAPERCLIP_DEPLOYMENT_MODE).toBe("local_trusted");
-    expect(process.env.PAPERCLIP_DEPLOYMENT_EXPOSURE).toBe("private");
-    expect(process.env.PAPERCLIP_BIND).toBe("loopback");
+    expect(process.env.CREWFORGE_IN_WORKTREE).toBe("false");
+    expect(process.env.CREWFORGE_DISABLE_CWD_ENV_FILE).toBe("true");
+    expect(process.env.CREWFORGE_DEPLOYMENT_MODE).toBe("local_trusted");
+    expect(process.env.CREWFORGE_DEPLOYMENT_EXPOSURE).toBe("private");
+    expect(process.env.CREWFORGE_BIND).toBe("loopback");
     expect(process.env.HOST).toBe("127.0.0.1");
-    expect(process.env.PAPERCLIP_TEST_PROVIDER_KEY).toBe("secret-value");
+    expect(process.env.CREWFORGE_TEST_PROVIDER_KEY).toBe("secret-value");
     expect(process.env.DATABASE_URL).toBeUndefined();
     expect(Number(process.env.PORT)).toBeGreaterThanOrEqual(3100);
   });
@@ -184,7 +184,7 @@ describe("test-drive data isolation", () => {
   it("rejects an explicitly reused PostgreSQL configuration", () => {
     const externalConfig = {
       database: { mode: "postgres" },
-    } as PaperclipConfig;
+    } as CrewforgeConfig;
     expect(() => assertTestDriveDatabaseIsolation(
       "/tmp/reused/config.json",
       {},
@@ -195,7 +195,7 @@ describe("test-drive data isolation", () => {
   it("accepts an embedded configuration", () => {
     const embeddedConfig = {
       database: { mode: "embedded-postgres" },
-    } as PaperclipConfig;
+    } as CrewforgeConfig;
     expect(() => assertTestDriveDatabaseIsolation(
       "/tmp/reused/config.json",
       {},
@@ -296,14 +296,14 @@ describe("test-drive bootstrap validation", () => {
   });
 
   it("removes literal keys from the JavaScript argv view", () => {
-    const splitArgv = ["node", "paperclipai", "test-drive", "--api-key", "literal-secret"];
-    const joinedArgv = ["node", "paperclipai", "test-drive", "--api-key=literal-secret"];
+    const splitArgv = ["node", "crewforge", "test-drive", "--api-key", "literal-secret"];
+    const joinedArgv = ["node", "crewforge", "test-drive", "--api-key=literal-secret"];
 
     redactTestDriveArgv("literal-secret", splitArgv);
     redactTestDriveArgv("literal-secret", joinedArgv);
 
-    expect(splitArgv).toEqual(["node", "paperclipai", "test-drive", "--api-key", "[REDACTED]"]);
-    expect(joinedArgv).toEqual(["node", "paperclipai", "test-drive", "--api-key=[REDACTED]"]);
+    expect(splitArgv).toEqual(["node", "crewforge", "test-drive", "--api-key", "[REDACTED]"]);
+    expect(joinedArgv).toEqual(["node", "crewforge", "test-drive", "--api-key=[REDACTED]"]);
   });
 });
 
@@ -488,9 +488,9 @@ describe("test-drive foreground lifecycle", () => {
     { host: "127.0.0.1", listenPort: 3107, origin: "http://127.0.0.1:3107" },
     { host: "::1", listenPort: 43210, origin: "http://[::1]:43210" },
   ])("bootstraps and opens the selected local listener when $host advertises a public callback URL", async ({ host, listenPort, origin }) => {
-    process.env.PAPERCLIP_HOME = "/tmp/test-drive-public-callback";
-    process.env.PAPERCLIP_INSTANCE_ID = "default";
-    process.env.PAPERCLIP_IN_WORKTREE = "false";
+    process.env.CREWFORGE_HOME = "/tmp/test-drive-public-callback";
+    process.env.CREWFORGE_INSTANCE_ID = "default";
+    process.env.CREWFORGE_IN_WORKTREE = "false";
     const publicServer = { ...server, host, listenPort, apiUrl: "https://callbacks.example.test" };
     const requests: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
@@ -504,7 +504,7 @@ describe("test-drive foreground lifecycle", () => {
 
     await testDriveCommand({ dataDir: "/tmp/test-drive-public-callback" }, {
       run: async options => options.afterStart?.(publicServer),
-      createApi: apiBase => new PaperclipApiClient({ apiBase }),
+      createApi: apiBase => new CrewforgeApiClient({ apiBase }),
       openBrowser,
     });
 
@@ -514,9 +514,9 @@ describe("test-drive foreground lifecycle", () => {
   });
 
   it("skips service-manager integration for an auto-created directory and opens after initialization", async () => {
-    process.env.PAPERCLIP_HOME = "/tmp/test-drive-lifecycle";
-    process.env.PAPERCLIP_INSTANCE_ID = "default";
-    process.env.PAPERCLIP_IN_WORKTREE = "false";
+    process.env.CREWFORGE_HOME = "/tmp/test-drive-lifecycle";
+    process.env.CREWFORGE_INSTANCE_ID = "default";
+    process.env.CREWFORGE_IN_WORKTREE = "false";
     process.env.ANTHROPIC_API_KEY = "secret";
     const events: string[] = [];
     let runOptions: RunOptions | undefined;
@@ -548,15 +548,15 @@ describe("test-drive foreground lifecycle", () => {
       bind: "loopback",
       installService: false,
       skipServiceManagerCheck: true,
-      introLabel: "paperclipai test-drive",
+      introLabel: "crewforge test-drive",
     });
     expect(events).toEqual(["listening", "initialized", "browser"]);
   });
 
   it("retains the managed-instance collision guard for an explicitly reused directory", async () => {
-    process.env.PAPERCLIP_HOME = "/tmp/test-drive-reused";
-    process.env.PAPERCLIP_INSTANCE_ID = "default";
-    process.env.PAPERCLIP_IN_WORKTREE = "false";
+    process.env.CREWFORGE_HOME = "/tmp/test-drive-reused";
+    process.env.CREWFORGE_INSTANCE_ID = "default";
+    process.env.CREWFORGE_IN_WORKTREE = "false";
     let runOptions: RunOptions | undefined;
     const api = {
       get: vi.fn(async <T>() => [company("existing", "Existing")] as T),
@@ -578,11 +578,11 @@ describe("test-drive foreground lifecycle", () => {
   });
 
   it("uses the credential snapshot captured before downstream server initialization", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "paperclip-test-drive-credential-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-test-drive-credential-"));
     cleanupDirectories.push(root);
-    process.env.PAPERCLIP_HOME = root;
-    process.env.PAPERCLIP_INSTANCE_ID = "default";
-    process.env.PAPERCLIP_IN_WORKTREE = "false";
+    process.env.CREWFORGE_HOME = root;
+    process.env.CREWFORGE_INSTANCE_ID = "default";
+    process.env.CREWFORGE_IN_WORKTREE = "false";
     process.env.ANTHROPIC_API_KEY = "upstream-secret";
     const { api, calls } = freshBootstrapApi();
 
@@ -603,9 +603,9 @@ describe("test-drive foreground lifecycle", () => {
   });
 
   it("redacts a literal key from downstream errors", async () => {
-    process.env.PAPERCLIP_HOME = "/tmp/test-drive-redaction";
-    process.env.PAPERCLIP_INSTANCE_ID = "default";
-    process.env.PAPERCLIP_IN_WORKTREE = "false";
+    process.env.CREWFORGE_HOME = "/tmp/test-drive-redaction";
+    process.env.CREWFORGE_INSTANCE_ID = "default";
+    process.env.CREWFORGE_IN_WORKTREE = "false";
 
     await expect(testDriveCommand({
       apiKey: "literal-secret",
@@ -620,9 +620,9 @@ describe("test-drive foreground lifecycle", () => {
   });
 
   it("redacts a custom environment key when its option name has whitespace", async () => {
-    process.env.PAPERCLIP_HOME = "/tmp/test-drive-custom-env-redaction";
-    process.env.PAPERCLIP_INSTANCE_ID = "default";
-    process.env.PAPERCLIP_IN_WORKTREE = "false";
+    process.env.CREWFORGE_HOME = "/tmp/test-drive-custom-env-redaction";
+    process.env.CREWFORGE_INSTANCE_ID = "default";
+    process.env.CREWFORGE_IN_WORKTREE = "false";
     process.env.CUSTOM_TEST_DRIVE_KEY = "custom-secret";
 
     await expect(testDriveCommand({
@@ -638,9 +638,9 @@ describe("test-drive foreground lifecycle", () => {
   });
 
   it("honors --no-browser after successful initialization", async () => {
-    process.env.PAPERCLIP_HOME = "/tmp/test-drive-no-browser";
-    process.env.PAPERCLIP_INSTANCE_ID = "default";
-    process.env.PAPERCLIP_IN_WORKTREE = "false";
+    process.env.CREWFORGE_HOME = "/tmp/test-drive-no-browser";
+    process.env.CREWFORGE_INSTANCE_ID = "default";
+    process.env.CREWFORGE_IN_WORKTREE = "false";
     const api = {
       get: vi.fn(async <T>() => [company("existing", "Existing")] as T),
       post: vi.fn(),

@@ -1,4 +1,4 @@
-import type { FolderListItem, FolderListResult } from "@paperclipai/shared";
+import type { FolderListItem, FolderListResult } from "@crewforge/shared";
 
 /**
  * Pure tree helpers for the skill folder browser (Idea A, PAP-14038).

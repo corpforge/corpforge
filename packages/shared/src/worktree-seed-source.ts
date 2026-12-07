@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync, type Stats } from "node:fs";
 import path from "node:path";
-import { resolvePaperclipInstanceId } from "./home-paths.js";
+import { resolveCrewforgeInstanceId } from "./home-paths.js";
 
 export type WorktreeSeedSourceDiagnostic = {
   configPath?: unknown;
@@ -29,19 +29,19 @@ function readInstanceId(configPath: string, label: "source" | "target"): string 
     // An instance-root config (`<home>/instances/<id>/config.json`) names its instance
     // by directory rather than by an adjacent .env; worktree configs always ship one.
     if (path.basename(path.dirname(configDir)) === "instances") {
-      return resolvePaperclipInstanceId(path.basename(configDir));
+      return resolveCrewforgeInstanceId(path.basename(configDir));
     }
-    throw new Error(`Registered ${label} Paperclip config is missing its adjacent .env instance pointer.`);
+    throw new Error(`Registered ${label} Crewforge config is missing its adjacent .env instance pointer.`);
   }
   const contents = readFileSync(envPath, "utf8");
   for (const rawLine of contents.split(/\r?\n/)) {
     const match = rawLine.match(
-      /^\s*(?:export\s+)?PAPERCLIP_INSTANCE_ID\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s#]+))/,
+      /^\s*(?:export\s+)?CREWFORGE_INSTANCE_ID\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s#]+))/,
     );
     const value = (match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
     if (value) return value;
   }
-  throw new Error(`Registered ${label} Paperclip config has no PAPERCLIP_INSTANCE_ID binding.`);
+  throw new Error(`Registered ${label} Crewforge config has no CREWFORGE_INSTANCE_ID binding.`);
 }
 
 function errorCode(error: unknown): string {
@@ -60,7 +60,7 @@ function inspectDeclaredEntry(entryPath: string, configPath: string, detail?: st
   } catch (error) {
     if (errorCode(error) === "ENOENT") return null;
     throw new Error(
-      `Registered base project workspace Paperclip config at ${configPath} cannot be inspected (${errorCode(error)}${detail ?? ""}).`,
+      `Registered base project workspace Crewforge config at ${configPath} cannot be inspected (${errorCode(error)}${detail ?? ""}).`,
     );
   }
 }
@@ -69,30 +69,30 @@ function inspectDeclaredEntry(entryPath: string, configPath: string, detail?: st
  * Whether a base project workspace declares an instance config of its own.
  *
  * This tests directory entries and does not follow them. A dangling or aliased symlink,
- * at the config itself or at the `.paperclip` directory holding it, still counts as a
+ * at the config itself or at the `.crewforge` directory holding it, still counts as a
  * declared config, so the resolver rejects the malformed source instead of falling back
  * to another one.
  */
 export function baseWorkspaceDeclaresInstanceConfig(baseWorkspaceCwd: string): boolean {
-  const configDir = path.join(baseWorkspaceCwd, ".paperclip");
+  const configDir = path.join(baseWorkspaceCwd, ".crewforge");
   const configPath = path.join(configDir, "config.json");
   if (inspectDeclaredEntry(configPath, configPath)) return true;
 
-  // The probe above resolves `.paperclip` before it reaches the config, so a broken link
-  // there also reports ENOENT. Only an absent or traversable `.paperclip` lets the caller
+  // The probe above resolves `.crewforge` before it reaches the config, so a broken link
+  // there also reports ENOENT. Only an absent or traversable `.crewforge` lets the caller
   // name another source; a link that hides whatever it points at is malformed, not empty.
-  const configDirEntry = inspectDeclaredEntry(configDir, configPath, " on its .paperclip entry");
-  // A `.paperclip` that is a plain file is malformed. POSIX reports ENOTDIR for the
+  const configDirEntry = inspectDeclaredEntry(configDir, configPath, " on its .crewforge entry");
+  // A `.crewforge` that is a plain file is malformed. POSIX reports ENOTDIR for the
   // config probe above, but Windows reports ENOENT, so check the entry type here.
   if (configDirEntry && !configDirEntry.isDirectory() && !configDirEntry.isSymbolicLink()) {
-    throw new Error(`Registered base project workspace Paperclip config at ${configPath} cannot be inspected (ENOTDIR).`);
+    throw new Error(`Registered base project workspace Crewforge config at ${configPath} cannot be inspected (ENOTDIR).`);
   }
   if (configDirEntry?.isSymbolicLink()) {
     try {
       statSync(configDir);
     } catch (error) {
       throw new Error(
-        `Registered base project workspace Paperclip config at ${configPath} cannot be inspected (${errorCode(error)} on its .paperclip symlink target).`,
+        `Registered base project workspace Crewforge config at ${configPath} cannot be inspected (${errorCode(error)} on its .crewforge symlink target).`,
       );
     }
   }
@@ -146,43 +146,43 @@ export function resolveRegisteredWorktreeSeedSource(
     // A base workspace that is a plain checkout carries no instance config of its own.
     // The caller's explicit source supplies it, and stays subject to every check below.
     registeredConfigPath = baseWorkspaceDeclaresInstanceConfig(canonicalBaseCwd)
-      ? path.join(canonicalBaseCwd, ".paperclip", "config.json")
+      ? path.join(canonicalBaseCwd, ".crewforge", "config.json")
       : null;
   }
 
   const selectedPath = registeredConfigPath ?? explicitSource;
   if (!selectedPath) {
     throw new Error(
-      "Registered base project workspace has no Paperclip config of its own and no explicit source was provided.",
+      "Registered base project workspace has no Crewforge config of its own and no explicit source was provided.",
     );
   }
-  const canonicalSourceConfigPath = canonicalRegularFile(selectedPath, "Registered source Paperclip config");
+  const canonicalSourceConfigPath = canonicalRegularFile(selectedPath, "Registered source Crewforge config");
   if (registeredConfigPath && canonicalSourceConfigPath !== registeredConfigPath) {
-    throw new Error("Registered source Paperclip config escapes the base project workspace or uses a symlink alias.");
+    throw new Error("Registered source Crewforge config escapes the base project workspace or uses a symlink alias.");
   }
 
   if (explicitSource) {
-    const canonicalExplicitSource = canonicalRegularFile(explicitSource, "Explicit source Paperclip config");
+    const canonicalExplicitSource = canonicalRegularFile(explicitSource, "Explicit source Crewforge config");
     if (canonicalExplicitSource !== canonicalSourceConfigPath) {
-      throw new Error("Explicit source Paperclip config does not match the registered base project workspace.");
+      throw new Error("Explicit source Crewforge config does not match the registered base project workspace.");
     }
   }
 
   const canonicalTargetConfigPath = canonicalRegularFile(
     input.targetConfigPath,
-    "Target worktree Paperclip config",
+    "Target worktree Crewforge config",
   );
   if (canonicalSourceConfigPath === canonicalTargetConfigPath) {
-    throw new Error("Source and target Paperclip configs are the same canonical file.");
+    throw new Error("Source and target Crewforge configs are the same canonical file.");
   }
 
   const sourceInstanceId = readInstanceId(canonicalSourceConfigPath, "source");
   const targetInstanceId = readInstanceId(canonicalTargetConfigPath, "target");
   if (targetInstanceId !== input.expectedTargetInstanceId) {
-    throw new Error("Target Paperclip instance does not match the registered worktree instance.");
+    throw new Error("Target Crewforge instance does not match the registered worktree instance.");
   }
   if (sourceInstanceId === targetInstanceId) {
-    throw new Error("Source and target Paperclip configs name the same instance.");
+    throw new Error("Source and target Crewforge configs name the same instance.");
   }
 
   return {
@@ -199,7 +199,7 @@ export function resolveRegisteredWorktreeSeedSource(
  *
  * A managed caller supplies the project-workspace cwd from its server-owned row.
  * An operator may instead supply an explicit source config. A base workspace that
- * carries its own `.paperclip/config.json` stays authoritative, so an explicit path
+ * carries its own `.crewforge/config.json` stays authoritative, so an explicit path
  * must equal it; a base workspace that is a plain checkout has none, and the explicit
  * path supplies the source. Manifest source fields are diagnostic assertions only and
  * never select the returned source.

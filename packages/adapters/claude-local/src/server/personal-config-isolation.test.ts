@@ -16,7 +16,7 @@ describe("buildPersonalConfigIsolationArgs", () => {
     ]);
   });
 
-  it("does not duplicate MCP flags when Paperclip already supplies a strict MCP config", () => {
+  it("does not duplicate MCP flags when Crewforge already supplies a strict MCP config", () => {
     expect(buildPersonalConfigIsolationArgs({ enabled: true, hasRuntimeMcpServers: true })).toEqual([
       "--setting-sources",
       "project,local",

@@ -28,7 +28,7 @@ CREATE INDEX IF NOT EXISTS "company_skill_versions_migration_idx" ON "company_sk
 CREATE INDEX IF NOT EXISTS "company_skill_versions_package_snapshot_idx" ON "company_skill_versions" USING btree ("package_snapshot_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "company_skill_versions_repository_snapshot_idx" ON "company_skill_versions" USING btree ("repository_snapshot_id");
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION paperclip_queue_skill_package_deletion() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION crewforge_queue_skill_package_deletion() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF OLD.storage IS NOT NULL AND (TG_OP = 'DELETE' OR OLD.storage->>'archiveKey' IS DISTINCT FROM NEW.storage->>'archiveKey') THEN
     INSERT INTO skill_package_deletions(company_id, provider, archive_key, manifest_key, delete_after)
@@ -49,10 +49,10 @@ $$;
 DROP TRIGGER IF EXISTS skill_package_deletion_receipts ON company_skill_repository_snapshots;
 --> statement-breakpoint
 CREATE TRIGGER skill_package_deletion_receipts AFTER UPDATE OF storage, upload OR DELETE
-ON company_skill_repository_snapshots FOR EACH ROW EXECUTE FUNCTION paperclip_queue_skill_package_deletion();
+ON company_skill_repository_snapshots FOR EACH ROW EXECUTE FUNCTION crewforge_queue_skill_package_deletion();
 
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION paperclip_schedule_skill_package_cleanup() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION crewforge_schedule_skill_package_cleanup() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE version_id uuid;
 BEGIN
   IF TG_TABLE_NAME = 'company_skills' THEN
@@ -73,9 +73,9 @@ $$;
 DROP TRIGGER IF EXISTS skill_package_current_cleanup ON company_skills;
 --> statement-breakpoint
 CREATE TRIGGER skill_package_current_cleanup AFTER UPDATE OF current_version_id OR DELETE ON company_skills
-FOR EACH ROW EXECUTE FUNCTION paperclip_schedule_skill_package_cleanup();
+FOR EACH ROW EXECUTE FUNCTION crewforge_schedule_skill_package_cleanup();
 --> statement-breakpoint
 DROP TRIGGER IF EXISTS skill_package_version_cleanup ON company_skill_versions;
 --> statement-breakpoint
 CREATE TRIGGER skill_package_version_cleanup AFTER DELETE ON company_skill_versions
-FOR EACH ROW EXECUTE FUNCTION paperclip_schedule_skill_package_cleanup();
+FOR EACH ROW EXECUTE FUNCTION crewforge_schedule_skill_package_cleanup();

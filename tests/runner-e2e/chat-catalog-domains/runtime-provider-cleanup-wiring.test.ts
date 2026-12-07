@@ -22,7 +22,7 @@ function fixture() {
     runnerProfileJson: { sessionCheckpoint: { process: { providerPid: pid, providerProcessStartedAt: start } }, nativeExecutionInput: { provider: { kind: "opencode" } } } };
   mocks.verify.mockResolvedValue({ run, identity: { pid: 987653, uid: 501 } });
   mocks.events.mockResolvedValue([{ payload: { prpEvent: { runId: "run", normalizedSessionId: "session", sourceKind: "runner", sourceInstanceId: "runner", eventType: "session.started", payload: { processId: pid, providerSessionId: "provider-session" } } } }]);
-  const script = new URL("../../../packages/paperclip-runner/dist/cli/opencode-app-server-proxy.cjs", import.meta.url).pathname;
+  const script = new URL("../../../packages/crewforge-runner/dist/cli/opencode-app-server-proxy.cjs", import.meta.url).pathname;
   mocks.command = `${process.execPath} ${script}`;
   const evidence = vi.fn(async () => {}), kill = vi.spyOn(process, "kill").mockReturnValue(true);
   const ctx = { scenario: { id: "recovery.post-stop-message" }, input: { evidence } } as unknown as ChatCatalogContext;

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { companies, createDb, sandboxCreationOperations } from "@paperclipai/db";
+import { companies, createDb, sandboxCreationOperations } from "@crewforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { currentControllerProcessStamp, currentProcessSpaceHash } from "../services/controller-process-identity.js";
 import { nextEnvironmentCleanupAt } from "../services/environment-cleanup-state.js";
@@ -26,10 +26,10 @@ suite("sandbox_creation_intent on the shared ownership path", () => {
   let companyId = "";
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("paperclip-sandbox-creation-intent-ownership-");
+    temporary = await startEmbeddedPostgresTestDatabase("crewforge-sandbox-creation-intent-ownership-");
     db = createDb(temporary.connectionString);
     companyId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Paperclip", issuePrefix: "SCI",
+    await db.insert(companies).values({ id: companyId, name: "Crewforge", issuePrefix: "SCI",
       requireBoardApprovalForNewAgents: false });
   }, 30_000);
 

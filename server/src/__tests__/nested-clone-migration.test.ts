@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { agents, applyPendingMigrations, companies, createDb, executionWorkspaceRestorePoints, executionWorkspaces, heartbeatRuns, issues, projects, projectWorkspaces } from "@paperclipai/db";
+import { agents, applyPendingMigrations, companies, createDb, executionWorkspaceRestorePoints, executionWorkspaces, heartbeatRuns, issues, projects, projectWorkspaces } from "@crewforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { materializeManagedProjectWorkspace } from "../services/managed-repository-checkout.js";
 import { materializeIsolatedRemoteWorkspaceSource } from "../services/isolated-remote-workspace-source.js";
@@ -46,7 +46,7 @@ describe("nested clone migration batches", () => {
 
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 
-const external = resolveExternalTestDatabaseUrl("PAPERCLIP_NESTED_CLONE_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CREWFORGE_NESTED_CLONE_TEST_DATABASE_URL");
 const support = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = support.supported ? describe : describe.skip;
 // Each case builds and converts real git repositories, about 10 s on an idle
@@ -59,16 +59,16 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
   let db: ReturnType<typeof createDb>;
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
   let root: string;
-  const previousHome = process.env.PAPERCLIP_HOME;
-  const previousInstance = process.env.PAPERCLIP_INSTANCE_ID;
+  const previousHome = process.env.CREWFORGE_HOME;
+  const previousInstance = process.env.CREWFORGE_INSTANCE_ID;
   beforeAll(async () => {
     if (external) await applyPendingMigrations(external);
     else database = await startEmbeddedPostgresTestDatabase("nested-clone-migration-");
     db = createDb(external ?? database!.connectionString);
-    root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-nested-migration-"));
-    process.env.PAPERCLIP_HOME = path.join(root, "home");
-    process.env.PAPERCLIP_INSTANCE_ID = "default";
-    vi.stubEnv("PAPERCLIP_SECRETS_MASTER_KEY", "51".repeat(32));
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-nested-migration-"));
+    process.env.CREWFORGE_HOME = path.join(root, "home");
+    process.env.CREWFORGE_INSTANCE_ID = "default";
+    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "51".repeat(32));
   });
   afterEach(async () => {
     await db.delete(executionWorkspaceRestorePoints);
@@ -76,8 +76,8 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
   });
   afterAll(async () => {
     vi.unstubAllEnvs();
-    if (previousHome === undefined) delete process.env.PAPERCLIP_HOME; else process.env.PAPERCLIP_HOME = previousHome;
-    if (previousInstance === undefined) delete process.env.PAPERCLIP_INSTANCE_ID; else process.env.PAPERCLIP_INSTANCE_ID = previousInstance;
+    if (previousHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = previousHome;
+    if (previousInstance === undefined) delete process.env.CREWFORGE_INSTANCE_ID; else process.env.CREWFORGE_INSTANCE_ID = previousInstance;
     await db.$client.end({ timeout: 1 }); await database?.cleanup(); await fs.rm(root, { recursive: true, force: true });
   });
 
@@ -111,12 +111,12 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
       const base = { baseCwd, source: "task_session" as const, projectId: null, workspaceId: null, repoUrl: main.url, repoRef: "origin/main" };
       const realized = await realizeExecutionWorkspace({ base, issue: { id: issueId, identifier: `NM-${label}`, title: "Fixture" },
         agent: { id: null, name: "Fixture", companyId }, skipHostProvision: true,
-        config: { workspaceStrategy: { type: "git_worktree", branchTemplate: `task-${label}`, worktreeParentDir: path.join(baseCwd, ".paperclip", "worktrees"), baseRef: "origin/main" } } });
+        config: { workspaceStrategy: { type: "git_worktree", branchTemplate: `task-${label}`, worktreeParentDir: path.join(baseCwd, ".crewforge", "worktrees"), baseRef: "origin/main" } } });
       await db.insert(executionWorkspaces).values({ id: workspaceId, companyId, projectId, sourceIssueId: issueId, mode: "isolated_workspace",
         strategyType: "git_worktree", name: `Task ${label}`, status: "active", providerType: "local_fs", cwd: realized.cwd, providerRef: realized.cwd,
         repoUrl: main.url, baseRef: "origin/main", branchName: realized.branchName,
         metadata: { createdByRuntime: realized.branchCreatedByRuntime, gitBranchOwnershipVersion: 1, baseRefSha: realized.baseRefSha,
-          isolatedRemoteSource: { schema: "paperclip.isolated-remote-source.v1", companyId, issueId, repoUrl: main.url } } });
+          isolatedRemoteSource: { schema: "crewforge.isolated-remote-source.v1", companyId, issueId, repoUrl: main.url } } });
       await db.update(issues).set({ executionWorkspaceId: workspaceId }).where(eq(issues.id, issueId));
       const [prepared] = await prepareProjectRepositoryWorkspaces({ cwd: realized.cwd, anchorRepoUrl: main.url, workspaces: [source!], resolveGitAuth: noAuth });
       const checkout = await fs.realpath(prepared!.cwd);

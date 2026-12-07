@@ -9,14 +9,14 @@ import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import {
   heartbeatRunEvents,
   heartbeatRuns,
   issues,
   nativeRunFinalizations,
   nativeRunResults,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   NativeSessionProtocolIntegrityError,
   type PrpEvent,
@@ -24,7 +24,7 @@ import {
   type PrpTerminalState,
   validatePrpEvent,
   validatePrpStructuredRunResult,
-} from "../../vendor/paperclip-runner/index.js";
+} from "../../vendor/crewforge-runner/index.js";
 
 export interface NativeRunStoreBinding {
   readonly companyId: string;
@@ -69,7 +69,7 @@ function assertTerminal(value: unknown): asserts value is PrpTerminalState {
     typeof value !== "object" ||
     terminal === null ||
     Array.isArray(value) ||
-    terminal.schema !== "paperclip.prp.terminal.v1" ||
+    terminal.schema !== "crewforge.prp.terminal.v1" ||
     typeof terminal.turnTerminalState !== "string" ||
     !["completed", "failed", "interrupted", "cancelled"].includes(
       terminal.turnTerminalState,

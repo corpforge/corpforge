@@ -1,5 +1,5 @@
-import { aiConnectionCatalogSlug, aiConnectionMetadataSchema, type AppDefinition, type ToolApplication, type ToolConnection } from "@paperclipai/shared";
-import { aiConnectionRouterSlug, aiConnectionRouterPluginKey } from "@paperclipai/shared";
+import { aiConnectionCatalogSlug, aiConnectionMetadataSchema, type AppDefinition, type ToolApplication, type ToolConnection } from "@crewforge/shared";
+import { aiConnectionRouterSlug, aiConnectionRouterPluginKey } from "@crewforge/shared";
 
 export type AppGalleryDisplayEntry = AppDefinition & {
   key?: string;

@@ -8,13 +8,13 @@ import { retainSlackFormOpeningProof } from "../services/chat-channels/slack/for
 import { readSlackFormRetainedConsumer } from "../services/chat-channels/slack/cloud-consumer.js";
 import { parseSlackFormAckWork, transferSlackFormAckReceipt } from "../services/chat-channels/slack/form-ack-work.js";
 import { parseSlackFormFinalizedReceipt, slackFormFinalizedReceiptDigest } from "../services/chat-channels/slack/ack-receipt.js";
-import { createPaperclipCloudConnector } from "../services/paperclip-cloud-connector.js";
+import { createCrewforgeCloudConnector } from "../services/crewforge-cloud-connector.js";
 import { githubConnectionEventService } from "../services/github-connection-events.js";
 import { createHash, createHmac, generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityLog, agents, applyPendingMigrations, authUsers, chatActions, chatEndpoints, companies, companyMemberships,
-  toolApplications, toolConnections, createDb, closeCheckpointDb, closeFileStorageDb, closeLivenessDb } from "@paperclipai/db";
+  toolApplications, toolConnections, createDb, closeCheckpointDb, closeFileStorageDb, closeLivenessDb } from "@crewforge/db";
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 import { stageSlackFormEnrollment, stageSlackFormOwnerConfiguration, reconcileSlackFormEnrollment, reconcilePendingSlackFormWork } from "../services/chat-channels/slack/form-owner.js";
 import { acceptSlackFormRetirementLocally, transferSlackFormRetirement } from "../services/chat-channels/slack/form-retirement-work.js";
@@ -23,7 +23,7 @@ import { parseSlackFormBinding } from "../services/chat-channels/slack/cloud-for
 import { retrySlackFormAcknowledgement } from "../services/chat-channels/slack/form-retry.js";
 import { connectionManagementService } from "../services/connection-management.js";
 
-const external = resolveExternalTestDatabaseUrl("PAPERCLIP_SLACK_RETIREMENT_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CREWFORGE_SLACK_RETIREMENT_TEST_DATABASE_URL");
 if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error("Guarded retirement SQL requires an explicit external database");
 (external ? describe : describe.skip)("Slack retirement original-custody SQL handoff", () => {
   let db: ReturnType<typeof createDb>, companyId: string, endpointId: string, connectionId: string, applicationId: string, agentId: string, actorId: string, actionId: string;
@@ -33,11 +33,11 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
   const trigger = "slack_retirement_controlled_update";
   function signCurrentReceipt(kid = "retirement-sql-key") {
     const pair = generateKeyPairSync("ed25519");
-    vi.stubEnv("PAPERCLIP_CLOUD_STACK_ID", identity.instanceId);
-    vi.stubEnv("PAPERCLIP_CLOUD_RUNTIME_IDENTITY_JWKS", JSON.stringify({ keys: [{ ...pair.publicKey.export({ format: "jwk" }), kid, alg: "EdDSA", use: "sig" }] }));
+    vi.stubEnv("CREWFORGE_CLOUD_STACK_ID", identity.instanceId);
+    vi.stubEnv("CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS", JSON.stringify({ keys: [{ ...pair.publicKey.export({ format: "jwk" }), kid, alg: "EdDSA", use: "sig" }] }));
     const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
     const receipt = slackFormRetirementReceipt(binding, identity.environment, actorId);
-    const body = encode({ alg: "EdDSA", typ: "paperclip-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "paperclip-cloud", aud: "paperclip-connector-ack-receipt/v1", sub: identity.instanceId, receipt });
+    const body = encode({ alg: "EdDSA", typ: "crewforge-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "crewforge-cloud", aud: "crewforge-connector-ack-receipt/v1", sub: identity.instanceId, receipt });
     return body + "." + sign(null, Buffer.from(body), pair.privateKey).toString("base64url");
   }
 
@@ -103,10 +103,10 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
     const capabilities={incomingWake:{version:1,ownerId:randomUUID(),generation,routes:["slack-broker-events-v1"],
       slackBroker:{version:1,instanceId:identity.instanceId,generation,bindingsFingerprint:slackConfiguredBindingsFingerprint([]),entries:[]}}};
     const encode=(value:unknown)=>Buffer.from(JSON.stringify(value)).toString("base64url");
-    const body=encode({alg:"EdDSA",typ:CLOUD_CONTROL_JWS_TYPE,kid})+"."+encode({v:1,iss:"paperclip-cloud",aud:CLOUD_CONTROL_AUDIENCE,
+    const body=encode({alg:"EdDSA",typ:CLOUD_CONTROL_JWS_TYPE,kid})+"."+encode({v:1,iss:"crewforge-cloud",aud:CLOUD_CONTROL_AUDIENCE,
       sub:identity.instanceId,action:"task-drain:read",requestId:randomUUID(),iat:now,exp:now+60,idleCapabilities:capabilities});
     const claims=verifyCloudControlAssertion({compactJws:body+"."+sign(null,Buffer.from(body),key.privateKey).toString("base64url"),expectedAction:"task-drain:read",
-      env:{PAPERCLIP_CLOUD_STACK_ID:identity.instanceId,PAPERCLIP_CLOUD_RUNTIME_IDENTITY_JWKS:JSON.stringify({keys:[{...key.publicKey.export({format:"jwk"}),kid,use:"sig",alg:"EdDSA"}]})}});
+      env:{CREWFORGE_CLOUD_STACK_ID:identity.instanceId,CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS:JSON.stringify({keys:[{...key.publicKey.export({format:"jwk"}),kid,use:"sig",alg:"EdDSA"}]})}});
     if(!claims.idleCapabilities)throw new Error("Actual signed retained-history capability absent");
     return claims.idleCapabilities as VerifiedIdleCapabilities;
   }
@@ -216,8 +216,8 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
       viewDigest: null, terminalDigest: "d".repeat(64), outcome: "no_effect", finalizedAt: now });
     const signAck = (kid: string) => {
       const pair = generateKeyPairSync("ed25519"), encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-      vi.stubEnv("PAPERCLIP_CLOUD_RUNTIME_IDENTITY_JWKS", JSON.stringify({ keys: [{ ...pair.publicKey.export({ format: "jwk" }), kid, alg: "EdDSA", use: "sig" }] }));
-      const body = encode({ alg: "EdDSA", typ: "paperclip-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "paperclip-cloud", aud: "paperclip-connector-ack-receipt/v1", sub: identity.instanceId, receipt });
+      vi.stubEnv("CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS", JSON.stringify({ keys: [{ ...pair.publicKey.export({ format: "jwk" }), kid, alg: "EdDSA", use: "sig" }] }));
+      const body = encode({ alg: "EdDSA", typ: "crewforge-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "crewforge-cloud", aud: "crewforge-connector-ack-receipt/v1", sub: identity.instanceId, receipt });
       return body + "." + sign(null, Buffer.from(body), pair.privateKey).toString("base64url");
     };
     const oldJws = signAck("ack-before-refresh");
@@ -227,7 +227,7 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
         appReceiptId: id, view: null, outcome: "no_effect", submitReceiptId: null, rejectionDigest: receipt.terminalDigest, encryptedEvidence: null },
         cloudProofAcceptance: { version: 1, binding, operationId, appReceiptId: id, outcome: "no_effect", terminalDigest: receipt.terminalDigest, acceptedAt: now },
         formAck: { version: 1, phase: "accepted", leaseId: "exact-refresh-lease", deliveryId, receiptJws: oldJws, receipt }, nextAttemptAt: now } });
-    vi.stubEnv("PAPERCLIP_SECRETS_MASTER_KEY", "9".repeat(64));
+    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "9".repeat(64));
     await db.transaction(tx => retainSlackFormOpeningProof(tx, { companyId, appReceiptId: id, original,
       operation: { version: 1, binding, grantId: "grant", id: operationId, externalId: "controlled-external-id", deliveryId, requestDigest, triggerDigest: "f".repeat(64),
         userId: "UTEST", acceptedAt: now, triggerDeadline: now, phase: "rejected", view: null, closed: null, acknowledgement: null, rejection: null } }));
@@ -382,7 +382,7 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
     const owner = { identity, protocol, resolveBotToken: async () => { throw new Error("GC has no new credential use"); }, report: () => {} };
     const due = await reconcilePendingSlackFormWork(db, owner); const pending = await row(); expect(pending.result?.phase).toBe("retirement_gc_pending");
     expect(pending.result?.attempts).toBe(1); expect(due).toBe(Date.parse(String(pending.result?.nextAttemptAt))); if (due === null) throw new Error("GC debt lost its retry deadline");
-    vi.stubEnv("PAPERCLIP_CLOUD_RUNTIME_IDENTITY_JWKS", "");
+    vi.stubEnv("CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS", "");
     while (Date.now() < due) await new Promise(resolve => setTimeout(resolve, due - Date.now()));
     expect(await reconcilePendingSlackFormWork(db, owner)).toBeNull(); expect((await row()).result?.phase).toBe("transferred"); expect(releases).toBe(2);
   }, 15000);
@@ -420,7 +420,7 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
       viewDigest: null, terminalDigest: "d".repeat(64), outcome: "no_effect", finalizedAt: now });
     const pair = generateKeyPairSync("ed25519"), kid = "session-canonical-control";
     const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-    const input = encode({ alg: "EdDSA", typ: "paperclip-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "paperclip-cloud", aud: "paperclip-connector-ack-receipt/v1", sub: identity.instanceId, receipt });
+    const input = encode({ alg: "EdDSA", typ: "crewforge-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "crewforge-cloud", aud: "crewforge-connector-ack-receipt/v1", sub: identity.instanceId, receipt });
     const receiptJws = input + "." + sign(null, Buffer.from(input), pair.privateKey).toString("base64url");
     const terminalIntent = { version: 1, binding, operationId, deliveryId, userId: "UTEST", grantId: "grant", publicationId: "publication", interactionId: "interaction",
       appReceiptId: sessionId, view: null, outcome: "no_effect", submitReceiptId: null, rejectionDigest: receipt.terminalDigest, encryptedEvidence: null };
@@ -432,11 +432,11 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
     const signing = generateKeyPairSync("ed25519"), sealing = generateKeyPairSync("x25519");
     const signPrivateKey = signing.privateKey.export({ format: "jwk" }).d, sealPrivateKey = sealing.privateKey.export({ format: "jwk" }).d;
     if (!signPrivateKey || !sealPrivateKey) throw new Error("normal controlled connector private keys absent");
-    const connector = createPaperclipCloudConnector({ config: { baseUrl: "https://broker.example.test", instanceId: identity.instanceId,
+    const connector = createCrewforgeCloudConnector({ config: { baseUrl: "https://broker.example.test", instanceId: identity.instanceId,
       environment: identity.environment, signPrivateKey, sealPrivateKey }, request: async () => { throw new Error("Unexpected external connector request"); } });
     const lease = vi.spyOn(connector, "leaseEvents").mockResolvedValue(null);
     expect((await readSlackFormRetainedConsumer(db, connector)).owner).toMatchObject({ companyId, requiresDelivery: false });
-    const pendingWorker = githubConnectionEventService(db, { connector, env: { PAPERCLIP_GITHUB_EVENT_POLLING: "1" } });
+    const pendingWorker = githubConnectionEventService(db, { connector, env: { CREWFORGE_GITHUB_EVENT_POLLING: "1" } });
     await pendingWorker.pollOnce(); expect(lease).toHaveBeenCalledTimes(1); expect(pendingWorker.nextPollAt()).not.toBeNull();
     let releases = 0;
     await transferSlackFormAckReceipt(db, { companyId, actionId: sessionId, instanceId: identity.instanceId, protocol: async values => {
@@ -449,7 +449,7 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
     expect(completed?.result?.formAck).toMatchObject({ phase: "transferred", leaseId: "exact-session-lease", receipt });
     expect(completed?.result?.nextAttemptAt).toBeNull(); expect(releases).toBe(1);
     expect(await readSlackFormRetainedConsumer(db, connector)).toEqual({ owner: null, attention: [] });
-    const completedWorker = githubConnectionEventService(db, { connector, env: { PAPERCLIP_GITHUB_EVENT_POLLING: "1" } });
+    const completedWorker = githubConnectionEventService(db, { connector, env: { CREWFORGE_GITHUB_EVENT_POLLING: "1" } });
     await completedWorker.pollOnce(); expect(lease).toHaveBeenCalledTimes(2); expect(completedWorker.nextPollAt()).toBeNull();
     await completedWorker.pollOnce(); expect(lease).toHaveBeenCalledTimes(2);
   });
@@ -469,7 +469,7 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
       viewDigest: null, terminalDigest: "d".repeat(64), outcome: "no_effect", finalizedAt: now });
     const pair = generateKeyPairSync("ed25519"), kid = "session-canonical-control";
     const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-    const input = encode({ alg: "EdDSA", typ: "paperclip-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "paperclip-cloud", aud: "paperclip-connector-ack-receipt/v1", sub: identity.instanceId, receipt });
+    const input = encode({ alg: "EdDSA", typ: "crewforge-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "crewforge-cloud", aud: "crewforge-connector-ack-receipt/v1", sub: identity.instanceId, receipt });
     const receiptJws = input + "." + sign(null, Buffer.from(input), pair.privateKey).toString("base64url");
     const terminalIntent = { version: 1, binding, operationId, deliveryId, userId: "UTEST", grantId: "grant", publicationId: "publication", interactionId: "interaction",
       appReceiptId: sessionId, view: null, outcome: "no_effect", submitReceiptId: null, rejectionDigest: receipt.terminalDigest, encryptedEvidence: null };
@@ -485,7 +485,7 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
     for (let n = 1; n <= 33; n++) {
       const id = `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`, op = n.toString(16).padStart(64, "0"), delivery = `slack_form_${op}`;
       const historyReceipt = { ...receipt, operationId: op, deliveryId: delivery, appReceiptId: id };
-      const body = encode({ alg: "EdDSA", typ: "paperclip-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "paperclip-cloud", aud: "paperclip-connector-ack-receipt/v1", sub: identity.instanceId, receipt: historyReceipt });
+      const body = encode({ alg: "EdDSA", typ: "crewforge-connector-ack-receipt+jwt", kid }) + "." + encode({ v: 1, iss: "crewforge-cloud", aud: "crewforge-connector-ack-receipt/v1", sub: identity.instanceId, receipt: historyReceipt });
       const historyJws = body + "." + sign(null, Buffer.from(body), pair.privateKey).toString("base64url");
       await db.insert(chatActions).values({ ...completed, id, providerActionId: `slack-form-session:${op}`,
         payload: { ...completed.payload, operationId: op }, result: { phase: "not_opened",

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { TaskBrowser } from "@paperclipai/shared";
+import type { TaskBrowser } from "@crewforge/shared";
 import { browserUseApi } from "@/api/browser-use";
 import { retryTransientOnly } from "@/lib/query-client";
 import { useHasCompanyLiveConnection } from "@/context/LiveUpdatesProvider";
@@ -49,7 +49,7 @@ export function useBrowserArrivals(accountScope: string, issueId: string | undef
   const [request, setRequest] = useState<{ scope: string; browserId: string; sessionId?: string } | null>(null);
   const acknowledged = useRef(new Set<string>());
   const key = useCallback((sessionId: string) =>
-    `paperclip:browser-arrival:v2:${accountScope}:${issueId}:${sessionId}`, [accountScope, issueId]);
+    `crewforge:browser-arrival:v2:${accountScope}:${issueId}:${sessionId}`, [accountScope, issueId]);
   const current = request?.scope === scope ? request : null;
   useEffect(() => {
     if (!issueId || current) return;

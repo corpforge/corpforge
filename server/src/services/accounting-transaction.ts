@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { companies, type Db } from "@paperclipai/db";
+import { companies, type Db } from "@crewforge/db";
 import { publishActivity, type ActivityPublication } from "./activity-log.js";
 import { HttpError, notFound } from "../errors.js";
 import { logger } from "../middleware/logger.js";
@@ -54,7 +54,7 @@ export async function withOperationAccountingTransaction<T>(db: Db, companyId: s
   }
 }
 
-export const ACCOUNTING_CONTENTION_MESSAGE = "Paperclip could not save this run's budget or usage records because other "
+export const ACCOUNTING_CONTENTION_MESSAGE = "Crewforge could not save this run's budget or usage records because other "
   + "updates to the same run kept conflicting with them. Retry the run.";
 
 /** Bounded, SQL-free failure for exhausted serialization retries. `code`

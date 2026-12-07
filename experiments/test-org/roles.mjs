@@ -1,6 +1,6 @@
 // Definición de la organización "test": metadatos de los roles. Las instrucciones de cada agente
-// viven en ./agents/<clave>.md y las reglas comunes en ./agents/_common.md (la mecánica de Paperclip
-// no se repite: la define la skill `paperclip`).
+// viven en ./agents/<clave>.md y las reglas comunes en ./agents/_common.md (la mecánica de Crewforge
+// no se repite: la define la skill `crewforge`).
 
 import { readFileSync } from "node:fs";
 

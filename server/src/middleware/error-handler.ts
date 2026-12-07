@@ -1,9 +1,9 @@
 import { AgentLifecycleConflict } from "../modules/agent-lifecycle/index.js";
 import type { Request, Response, NextFunction } from "express";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import { ZodError } from "zod";
 import { HttpError } from "../errors.js";
-import { trackErrorHandlerCrash } from "@paperclipai/shared/telemetry";
+import { trackErrorHandlerCrash } from "@crewforge/shared/telemetry";
 import { getTelemetryClient } from "../telemetry.js";
 import { captureException } from "../sentry.js";
 import { COMPANY_IMPORT_API_PATH } from "../routes/company-import-paths.js";
@@ -107,13 +107,13 @@ function reportCrash(error: Error, req: Request, reportToSentry = true): void {
 
 /** Set by the orderly shutdown just before it ends the database pools. */
 function isDatabaseClosing(req: Request): boolean {
-  const locals = req.app?.locals as { paperclipDatabaseClosing?: boolean } | undefined;
-  return locals?.paperclipDatabaseClosing === true;
+  const locals = req.app?.locals as { crewforgeDatabaseClosing?: boolean } | undefined;
+  return locals?.crewforgeDatabaseClosing === true;
 }
 
-function getPaperclipDb(req: Request): Db | null {
-  const locals = req.app?.locals as { paperclipDb?: Db; db?: Db } | undefined;
-  return locals?.paperclipDb ?? locals?.db ?? null;
+function getCrewforgeDb(req: Request): Db | null {
+  const locals = req.app?.locals as { crewforgeDb?: Db; db?: Db } | undefined;
+  return locals?.crewforgeDb ?? locals?.db ?? null;
 }
 
 function recordResponsibleUserDenialFromHttpError(
@@ -121,7 +121,7 @@ function recordResponsibleUserDenialFromHttpError(
   details: Record<string, unknown> | null,
 ) {
   if (req.actor?.type !== "agent") return;
-  const db = getPaperclipDb(req);
+  const db = getCrewforgeDb(req);
   if (!db) return;
 
   void recordResponsibleUserDenialOnActiveRun(db, {

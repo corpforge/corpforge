@@ -21,7 +21,7 @@ export function AgentLoginTarget({ companyId, environmentId, agentId, children }
   const error = views.find(view => view.kind === "error");
   if (error) return <QueryErrorState size="inline" error={error.error} action="load sign-in computers" onRetry={error.retry} retrying={error.isFetching} />;
   if (!agents.data || !settings.data) return null;
-  const eligible = agents.data.filter(agent => agent.adapterType === "paperclip_runner" &&
+  const eligible = agents.data.filter(agent => agent.adapterType === "crewforge_runner" &&
     (agent.lifecycleState === "ready" || agent.lifecycleState === "verifying") &&
     (agent.defaultEnvironmentId ?? settings.data.defaultEnvironmentId) === environmentId);
   const target = eligible.find(agent => agent.id === selected);

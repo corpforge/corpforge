@@ -23,16 +23,16 @@ import {
   sanitizeRecord,
 } from "../redaction.js";
 
-import { createCopilotToolEvidence } from "../../../packages/paperclip-runner/src/drivers/acpx/copilot-tool-evidence.js";
-import { appendSemanticToolReceipt } from "../../../packages/paperclip-runner/src/drivers/semantic-tool-receipt.js";
+import { createCopilotToolEvidence } from "../../../packages/crewforge-runner/src/drivers/acpx/copilot-tool-evidence.js";
+import { appendSemanticToolReceipt } from "../../../packages/crewforge-runner/src/drivers/semantic-tool-receipt.js";
 
 function receiptNotice(version: 1 | 2 = 1): Record<string, any> {
   return {
-    schema: "paperclip.provider.notice.v1", noticeId: `copilot-evidence-${"a".repeat(24)}-1`,
-    severity: "info", category: `paperclip_semantic_tool_receipt_v${version}`, scope: "turn",
-    recoverable: true, userActionable: false, summary: "Paperclip returned a semantic tool result.",
-    provenance: { method: "paperclip/semantic_tool_result", eventType: "semantic_result", sessionId: "session", turnId: "turn" },
-    details: Object.entries({ stage: "semantic_result", schema: `paperclip.semantic_tool_receipt.v${version}`,
+    schema: "crewforge.provider.notice.v1", noticeId: `copilot-evidence-${"a".repeat(24)}-1`,
+    severity: "info", category: `crewforge_semantic_tool_receipt_v${version}`, scope: "turn",
+    recoverable: true, userActionable: false, summary: "Crewforge returned a semantic tool result.",
+    provenance: { method: "crewforge/semantic_tool_result", eventType: "semantic_result", sessionId: "session", turnId: "turn" },
+    details: Object.entries({ stage: "semantic_result", schema: `crewforge.semantic_tool_receipt.v${version}`,
       operationId: "finish_task", callIdentitySha256: "a".repeat(64), inputSha256: "b".repeat(64),
       resultSha256: "c".repeat(64), outcome: "returned", ...(version === 2 ? { normalizedInputSha256: "d".repeat(64) } : {}),
     }).map(([name, value]) => ({ name, value })),
@@ -42,15 +42,15 @@ const receiptSchemaValue = (notice: Record<string, any>) => notice.details.find(
 
 describe("redaction", () => {
   it.each([1, 2, 3] as const)("preserves structured panel activation and redacts adjacent secrets in PRP v%s", version => {
-    const event = { schema: `paperclip.prp.event.v${version}`, schemaVersion: version,
+    const event = { schema: `crewforge.prp.event.v${version}`, schemaVersion: version,
       eventType: "runtime.activity.recorded", payload: { namespace: "example.runtime", activityKey: "desktop.used" } };
     expect(redactEventPayload({ prpEvent: event })).toEqual({ prpEvent: event });
     expect(redactEventPayload({ prpEvent: { ...event, payload: { ...event.payload, apiKey: "secret-sentinel" } } }))
       .toEqual({ prpEvent: { ...event, payload: { ...event.payload, apiKey: REDACTED_EVENT_VALUE } } });
   });
   it.each([1, 2, 3] as const)("preserves credential update metadata and masks adjacent secrets in PRP v%s", version => {
-    const event = { schema: `paperclip.prp.event.v${version}`, schemaVersion: version,
-      eventType: "auth.credentials.updated", payload: { schema: "paperclip.auth.credentials.updated.v1",
+    const event = { schema: `crewforge.prp.event.v${version}`, schemaVersion: version,
+      eventType: "auth.credentials.updated", payload: { schema: "crewforge.auth.credentials.updated.v1",
         provider: "codex", bindingId: "harness-auth", revision: 1, detection: "credential_store" } };
     expect(redactEventPayload({ prpEvent: event })).toEqual({ prpEvent: event });
     expect(redactEventPayload({ prpEvent: { ...event, payload: { ...event.payload, refresh_token: "secret-sentinel" } } }))
@@ -63,12 +63,12 @@ describe("redaction", () => {
       active: () => true, emit: event => events.push(event) });
     const receipt = appendSemanticToolReceipt({ tool: "finish_task", callId: "call", arguments: {} },
       { content: [{ type: "text", text: "accepted" }] }).receipt;
-    expect(receipt.schema).toBe("paperclip.semantic_tool_receipt.v2");
+    expect(receipt.schema).toBe("crewforge.semantic_tool_receipt.v2");
     projector.captureSemanticReceipt()!(receipt);
     expect(events).toHaveLength(1);
-    expect(events[0]!.payload.category).toBe("paperclip_semantic_tool_receipt_v2");
+    expect(events[0]!.payload.category).toBe("crewforge_semantic_tool_receipt_v2");
     expect(events[0]!.payload.details).toHaveLength(8);
-    const input = { prpEvent: { schema: "paperclip.prp.event.v1", schemaVersion: 1,
+    const input = { prpEvent: { schema: "crewforge.prp.event.v1", schemaVersion: 1,
       eventType: "provider.notice.recorded", payload: events[0]!.payload } };
     expect(redactEventPayload(input)).toEqual(input);
     expect(redactEventPayload(redactEventPayload(input))).toEqual(input);
@@ -79,8 +79,8 @@ describe("redaction", () => {
     expect(redactEventPayload(notice)).toEqual(notice);
     // Master's JWT detector recognizes encoded headers, so a dotted public
     // identifier needs no receipt-shaped exemption to survive redaction.
-    expect(redactEventPayload({ value: `paperclip.semantic_tool_receipt.v${version}` }))
-      .toEqual({ value: `paperclip.semantic_tool_receipt.v${version}` });
+    expect(redactEventPayload({ value: `crewforge.semantic_tool_receipt.v${version}` }))
+      .toEqual({ value: `crewforge.semantic_tool_receipt.v${version}` });
   });
 
   it("redacts credentials in receipt-shaped data and every adjacent field", () => {
@@ -89,7 +89,7 @@ describe("redaction", () => {
     notice.details.find((d: any) => d.name === "operationId").value = jwt;
     notice.provenance.sessionId = jwt;
     const redacted = redactEventPayload(notice)! as Record<string, any>;
-    expect(receiptSchemaValue(redacted)).toBe("paperclip.semantic_tool_receipt.v1");
+    expect(receiptSchemaValue(redacted)).toBe("crewforge.semantic_tool_receipt.v1");
     expect(redacted.details.find((d: any) => d.name === "operationId").value).toBe(REDACTED_EVENT_VALUE);
     expect(redacted.provenance.sessionId).toBe(REDACTED_EVENT_VALUE);
     expect(redactEventPayload({ notice, password: "canary", arbitrary: jwt }))
@@ -105,7 +105,7 @@ describe("redaction", () => {
     const schema = JSON.parse(
       readFileSync(
         new URL(
-          "../../../packages/paperclip-runner/protocol/schemas/event.schema.json",
+          "../../../packages/crewforge-runner/protocol/schemas/event.schema.json",
           import.meta.url,
         ),
         "utf8",
@@ -118,7 +118,7 @@ describe("redaction", () => {
     const v1 = JSON.parse(
       readFileSync(
         new URL(
-          "../../../packages/paperclip-runner/protocol/schemas/event.schema.json",
+          "../../../packages/crewforge-runner/protocol/schemas/event.schema.json",
           import.meta.url,
         ),
         "utf8",
@@ -127,7 +127,7 @@ describe("redaction", () => {
     const v2 = JSON.parse(
       readFileSync(
         new URL(
-          "../../../packages/paperclip-runner/protocol/schemas/event-v2.schema.json",
+          "../../../packages/crewforge-runner/protocol/schemas/event-v2.schema.json",
           import.meta.url,
         ),
         "utf8",
@@ -143,7 +143,7 @@ describe("redaction", () => {
     const fixture = JSON.parse(
       readFileSync(
         new URL(
-          "../../../packages/paperclip-runner/protocol/fixtures/replay/duplicate-event.json",
+          "../../../packages/crewforge-runner/protocol/fixtures/replay/duplicate-event.json",
           import.meta.url,
         ),
         "utf8",
@@ -161,12 +161,12 @@ describe("redaction", () => {
 
   it("preserves current PRP v2 session discriminators", () => {
     const schema = JSON.parse(readFileSync(
-      new URL("../../../packages/paperclip-runner/protocol/schemas/event-v2.schema.json", import.meta.url),
+      new URL("../../../packages/crewforge-runner/protocol/schemas/event-v2.schema.json", import.meta.url),
       "utf8",
     )) as { properties: { eventType: { enum: string[] } } };
     for (const eventType of schema.properties.eventType.enum) {
       const event = {
-        schema: "paperclip.prp.event.v2",
+        schema: "crewforge.prp.event.v2",
         schemaVersion: 2,
         eventType,
         payload: { safe: true },
@@ -179,7 +179,7 @@ describe("redaction", () => {
   it("preserves diagnostic PRP discriminators while redacting their credential payloads", () => {
     const unknown = redactEventPayload({
       prpEvent: {
-        schema: "paperclip.prp.event.v2",
+        schema: "crewforge.prp.event.v2",
         schemaVersion: 2,
         eventType: "session.not-a-real.event",
       },
@@ -190,7 +190,7 @@ describe("redaction", () => {
 
     const mismatched = redactEventPayload({
       prpEvent: {
-        schema: "paperclip.prp.event.v1",
+        schema: "crewforge.prp.event.v1",
         schemaVersion: 2,
         eventType: "session.capabilities.updated",
       },
@@ -201,7 +201,7 @@ describe("redaction", () => {
 
     const secretPayload = redactEventPayload({
       prpEvent: {
-        schema: "paperclip.prp.event.v2",
+        schema: "crewforge.prp.event.v2",
         schemaVersion: 2,
         eventType: "session.capabilities.updated",
         payload: { authorization: "Bearer secret-value" },
@@ -238,7 +238,7 @@ describe("redaction", () => {
           type: "plain",
           value: "sk-plain",
         },
-        PAPERCLIP_API_URL: "http://localhost:3100",
+        CREWFORGE_API_URL: "http://localhost:3100",
       },
     };
 
@@ -263,7 +263,7 @@ describe("redaction", () => {
         type: "plain",
         value: REDACTED_EVENT_VALUE,
       },
-      PAPERCLIP_API_URL: "http://localhost:3100",
+      CREWFORGE_API_URL: "http://localhost:3100",
     });
   });
 
@@ -283,32 +283,32 @@ describe("redaction", () => {
     expect(result.normal).toBe("plain");
   });
 
-  it("preserves Paperclip protocol schema identifiers", () => {
+  it("preserves Crewforge protocol schema identifiers", () => {
     expect(
       sanitizeRecord({
-        schema: "paperclip.question_set.v1",
+        schema: "crewforge.question_set.v1",
         nested: {
-          schema: "paperclip.question_response.v1",
-          runtimeSchema: "paperclip.runtime_request.v2",
-          arbitraryProviderValue: "paperclip.question_set.v1",
+          schema: "crewforge.question_response.v1",
+          runtimeSchema: "crewforge.runtime_request.v2",
+          arbitraryProviderValue: "crewforge.question_set.v1",
         },
       }),
     ).toEqual({
-      schema: "paperclip.question_set.v1",
+      schema: "crewforge.question_set.v1",
       nested: {
-        schema: "paperclip.question_response.v1",
-        runtimeSchema: "paperclip.runtime_request.v2",
-        arbitraryProviderValue: "paperclip.question_set.v1",
+        schema: "crewforge.question_response.v1",
+        runtimeSchema: "crewforge.runtime_request.v2",
+        arbitraryProviderValue: "crewforge.question_set.v1",
       },
     });
   });
 
   it("preserves native execution v5 and model envelope v3 schema identifiers", () => {
     const input = {
-      schema: "paperclip.native-execution-input.v5",
+      schema: "crewforge.native-execution-input.v5",
       nested: {
-        runtimeSchema: "paperclip.native-model-envelope.v3",
-        providerValue: "paperclip.native-execution-input.v5",
+        runtimeSchema: "crewforge.native-model-envelope.v3",
+        providerValue: "crewforge.native-execution-input.v5",
       },
     };
     expect(sanitizeRecord(input)).toEqual({
@@ -318,21 +318,21 @@ describe("redaction", () => {
         providerValue: input.nested.providerValue,
       },
     });
-    expect(sanitizeRecord({ schema: "paperclip.native-execution-input.v9" })).toEqual({ schema: "paperclip.native-execution-input.v9" });
-    expect(sanitizeRecord({ schema: "paperclip.native-execution-input.v7", runtimeSchema: "paperclip.native-execution-input.v8" })).toEqual({
-      schema: "paperclip.native-execution-input.v7",
-      runtimeSchema: "paperclip.native-execution-input.v8",
+    expect(sanitizeRecord({ schema: "crewforge.native-execution-input.v9" })).toEqual({ schema: "crewforge.native-execution-input.v9" });
+    expect(sanitizeRecord({ schema: "crewforge.native-execution-input.v7", runtimeSchema: "crewforge.native-execution-input.v8" })).toEqual({
+      schema: "crewforge.native-execution-input.v7",
+      runtimeSchema: "crewforge.native-execution-input.v8",
     });
-    expect(sanitizeRecord({ schema: "paperclip.native-execution-input.v4", runtimeSchema: "paperclip.native-model-envelope.v2" })).toEqual({
-      schema: "paperclip.native-execution-input.v4",
-      runtimeSchema: "paperclip.native-model-envelope.v2",
+    expect(sanitizeRecord({ schema: "crewforge.native-execution-input.v4", runtimeSchema: "crewforge.native-model-envelope.v2" })).toEqual({
+      schema: "crewforge.native-execution-input.v4",
+      runtimeSchema: "crewforge.native-model-envelope.v2",
     });
   });
 
   it("preserves only known PRP v1 event discriminators inside validated envelopes", () => {
     const payload = {
       prpEvent: {
-        schema: "paperclip.prp.event.v1",
+        schema: "crewforge.prp.event.v1",
         schemaVersion: 1,
         eventType: "tool.execution.started",
         payload: {
@@ -349,7 +349,7 @@ describe("redaction", () => {
 
     expect(sanitized).toEqual({
       prpEvent: {
-        schema: "paperclip.prp.event.v1",
+        schema: "crewforge.prp.event.v1",
         schemaVersion: 1,
         eventType: "tool.execution.started",
         payload: {
@@ -367,7 +367,7 @@ describe("redaction", () => {
   it("preserves unknown dotted event values instead of treating them as JWTs", () => {
     expect(
       redactEventPayload({
-        schema: "paperclip.prp.event.v1",
+        schema: "crewforge.prp.event.v1",
         schemaVersion: 1,
         eventType: "attacker.supplied.token",
       })?.eventType,
@@ -377,14 +377,14 @@ describe("redaction", () => {
   it("preserves dotted schema identifiers without interpreting their authority", () => {
     expect(
       redactEventPayload({
-        schema: "paperclip.attacker.control.v1",
-        runtimeSchema: "paperclip.attacker.runtime.v1",
+        schema: "crewforge.attacker.control.v1",
+        runtimeSchema: "crewforge.attacker.runtime.v1",
         schemaVersion: 1,
         eventType: "tool.execution.started",
       }),
     ).toEqual({
-      schema: "paperclip.attacker.control.v1",
-      runtimeSchema: "paperclip.attacker.runtime.v1",
+      schema: "crewforge.attacker.control.v1",
+      runtimeSchema: "crewforge.attacker.runtime.v1",
       schemaVersion: 1,
       eventType: "tool.execution.started",
     });
@@ -417,7 +417,7 @@ describe("redaction", () => {
 
     for (const span of spanNames) {
       const input = {
-        schema: "paperclip.run-performance-span.v1",
+        schema: "crewforge.run-performance-span.v1",
         span,
         parentSpan: "native.session.execute",
         providerHostname: "api.openai.com",
@@ -435,13 +435,13 @@ describe("redaction", () => {
 
     expect(
       redactEventPayload({
-        schema: "paperclip.run-performance-span.v1",
+        schema: "crewforge.run-performance-span.v1",
         span: "api.openai.com",
       })?.span,
     ).toBe("api.openai.com");
     expect(
       redactEventPayload({
-        schema: "paperclip.run-performance-span.v1",
+        schema: "crewforge.run-performance-span.v1",
         span: "runner.example.com",
       })?.span,
     ).toBe("runner.example.com");
@@ -548,9 +548,9 @@ describe("redaction", () => {
     const input = [
       "Authorization: Bearer live-bearer-token-value",
       `payload {"apiKey":"json-secret-value"}`,
-      `paperclip {"PAPERCLIP_API_KEY":"paperclip-json-secret"}`,
+      `crewforge {"CREWFORGE_API_KEY":"crewforge-json-secret"}`,
       `escaped {\\"apiKey\\":\\"escaped-json-secret\\"}`,
-      `export PAPERCLIP_API_KEY='paperclip-shell-secret'`,
+      `export CREWFORGE_API_KEY='crewforge-shell-secret'`,
       `GITHUB_TOKEN=${githubToken}`,
       `session=${jwt}`,
     ].join("\n");
@@ -560,9 +560,9 @@ describe("redaction", () => {
     expect(result).toContain(REDACTED_EVENT_VALUE);
     expect(result).not.toContain("live-bearer-token-value");
     expect(result).not.toContain("json-secret-value");
-    expect(result).not.toContain("paperclip-json-secret");
+    expect(result).not.toContain("crewforge-json-secret");
     expect(result).not.toContain("escaped-json-secret");
-    expect(result).not.toContain("paperclip-shell-secret");
+    expect(result).not.toContain("crewforge-shell-secret");
     expect(result).not.toContain(githubToken);
     expect(result).not.toContain(jwt);
   });
@@ -787,7 +787,7 @@ second-line\" status=401`,
         "--api-key=sk-inline-example",
       ],
       env: {
-        PAPERCLIP_RESOLVED_COMMAND:
+        CREWFORGE_RESOLVED_COMMAND:
           "env OPENAI_API_KEY=sk-live-example custom-acp --token ghp_example_secret",
         SAFE_VALUE: "visible",
       },
@@ -806,7 +806,7 @@ second-line\" status=401`,
       `--api-key=${REDACTED_EVENT_VALUE}`,
     ]);
     expect(result?.env).toEqual({
-      PAPERCLIP_RESOLVED_COMMAND: `env OPENAI_API_KEY=${REDACTED_EVENT_VALUE} custom-acp --token ${REDACTED_EVENT_VALUE}`,
+      CREWFORGE_RESOLVED_COMMAND: `env OPENAI_API_KEY=${REDACTED_EVENT_VALUE} custom-acp --token ${REDACTED_EVENT_VALUE}`,
       SAFE_VALUE: "visible",
     });
   });

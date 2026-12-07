@@ -24,7 +24,7 @@ CREATE INDEX "execution_workspace_restore_points_status_delete_after_idx" ON "ex
 CREATE INDEX "execution_workspace_restore_points_company_idx" ON "execution_workspace_restore_points" USING btree ("company_id");--> statement-breakpoint
 CREATE INDEX "execution_workspace_restore_points_source_issue_idx" ON "execution_workspace_restore_points" USING btree ("company_id","source_issue_id");--> statement-breakpoint
 CREATE INDEX "execution_workspace_restore_points_active_source_idx" ON "execution_workspace_restore_points" USING btree ("source_issue_id") WHERE "execution_workspace_restore_points"."status" = 'active';--> statement-breakpoint
-CREATE OR REPLACE FUNCTION paperclip_restore_point_tree_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION crewforge_restore_point_tree_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE starts uuid[];
 BEGIN
@@ -51,9 +51,9 @@ BEGIN
 END;
 $$;
 --> statement-breakpoint
-CREATE TRIGGER paperclip_restore_point_tree_update AFTER UPDATE OF status, parent_id ON issues
+CREATE TRIGGER crewforge_restore_point_tree_update AFTER UPDATE OF status, parent_id ON issues
 FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status OR OLD.parent_id IS DISTINCT FROM NEW.parent_id)
-EXECUTE FUNCTION paperclip_restore_point_tree_changed();
+EXECUTE FUNCTION crewforge_restore_point_tree_changed();
 --> statement-breakpoint
-CREATE TRIGGER paperclip_restore_point_tree_delete AFTER DELETE ON issues
-FOR EACH ROW EXECUTE FUNCTION paperclip_restore_point_tree_changed();
+CREATE TRIGGER crewforge_restore_point_tree_delete AFTER DELETE ON issues
+FOR EACH ROW EXECUTE FUNCTION crewforge_restore_point_tree_changed();

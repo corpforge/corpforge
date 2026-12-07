@@ -1,6 +1,6 @@
 import { notifyStatusCardIssueChange } from "./status-card-notifications.js";
 import { effectiveProjectWorkspacePolicy } from "./project-workspace-provider.js";
-import { readRemoteWorkspaceAuthority, readWorkspaceProviderBinding } from "@paperclipai/shared";
+import { readRemoteWorkspaceAuthority, readWorkspaceProviderBinding } from "@crewforge/shared";
 import { cleanupRemoteWorkspaceAllocation, inspectRemoteWorkspacePersistence, type DestroyRemoteWorkspaceLease } from "./remote-workspace-lifecycle.js";
 import { inspectPluginWorkspace, removePluginWorkspace, restorePluginWorkspace, pluginWorkspaceSupportsMergeAncestry, type WorkspaceWorkers } from "./plugin-workspaces.js";
 import { acquireExecutionWorkspaceLifecycleLock, withExecutionWorkspaceLifecycleLock } from "./execution-workspace-lifecycle-lock.js";
@@ -34,11 +34,11 @@ import { executionWorkspaceRepositoryService, canonicalRepositoryRoot } from "./
 import { assertSelectedWorkspaceTrust, type TaskWorkspaceCreationTrustContext } from "./task-repository-acquisition.js";
 import { forbidden } from "../errors.js";
 import { retryIdempotentDatabaseOperation } from "../database-retry.js";
-import { taskWorkspaceSelectionSchema, type TaskWorkspaceSelection, type TaskWorkspaceIntent } from "@paperclipai/shared";
+import { taskWorkspaceSelectionSchema, type TaskWorkspaceSelection, type TaskWorkspaceIntent } from "@crewforge/shared";
 import { authorizationService, executionWorkspaceReadSqlCondition, projectReadSqlCondition, issueReadSqlCondition, type AuthorizationActor } from "./authorization.js";
 import type { SQL } from "drizzle-orm";
 import { nativeSessionProviderEvidence } from "./native-runtime/native-session-resume.js";
-import { hasWorkspaceRestoreFailure } from "@paperclipai/shared";
+import { hasWorkspaceRestoreFailure } from "@crewforge/shared";
 import { notifyTerminalWorkspaceWork } from "./terminal-workspace-work.js";
 import {
   clearTerminalWorkspaceRetry, readTerminalWorkspaceRetry, recordTerminalWorkspaceFailure, terminalWorkspaceFailure,
@@ -58,7 +58,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual, promisify } from "node:util";
 import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import {
   executionWorkspaces,
   agents,
@@ -72,7 +72,7 @@ import {
   projects,
   projectWorkspaces,
   workspaceRuntimeServices,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import type {
   ExecutionWorkspace,
   ExecutionWorkspaceDeliveryState,
@@ -90,8 +90,8 @@ import type {
   WorkspaceOverviewQuery,
   GitWorktreeBranchAncestryVerdict,
   IssueRecoveryAction,
-} from "@paperclipai/shared";
-import { deriveProjectUrlKey, WORKSPACE_OVERVIEW_LINKED_ISSUE_LIMIT } from "@paperclipai/shared";
+} from "@crewforge/shared";
+import { deriveProjectUrlKey, WORKSPACE_OVERVIEW_LINKED_ISSUE_LIMIT } from "@crewforge/shared";
 import { conflict, notFound, unprocessable } from "../errors.js";
 import { logger } from "../middleware/logger.js";
 import {
@@ -677,7 +677,7 @@ function explainGitWorktreeBranchReconcileInspection(input: {
   ancestryVerdict: GitWorktreeBranchAncestryVerdict;
 }) {
   if (!input.fromSha || !input.toSha) {
-    return `Paperclip could not determine branch ancestry because "${input.fromBranch}" or "${input.toBranch}" is missing a resolvable HEAD commit.`;
+    return `Crewforge could not determine branch ancestry because "${input.fromBranch}" or "${input.toBranch}" is missing a resolvable HEAD commit.`;
   }
   if (input.fromSha === input.toSha) {
     return `The recorded branch "${input.fromBranch}" and checked-out branch "${input.toBranch}" resolve to the same commit.`;
@@ -688,7 +688,7 @@ function explainGitWorktreeBranchReconcileInspection(input: {
   if (input.ancestryVerdict === "diverged") {
     return `The recorded branch "${input.fromBranch}" is not an ancestor of the checked-out branch "${input.toBranch}".`;
   }
-  return `Paperclip could not determine whether "${input.toBranch}" is forward of "${input.fromBranch}".`;
+  return `Crewforge could not determine whether "${input.toBranch}" is forward of "${input.fromBranch}".`;
 }
 
 async function inspectExecutionWorkspaceBranchForReconcile(
@@ -701,7 +701,7 @@ async function inspectExecutionWorkspaceBranchForReconcile(
 
   const worktreePath = readNullableString(workspace.providerRef) ?? readNullableString(workspace.cwd);
   if (!worktreePath) {
-    throw unprocessable("Execution workspace needs a local worktree path before Paperclip can reconcile its branch record");
+    throw unprocessable("Execution workspace needs a local worktree path before Crewforge can reconcile its branch record");
   }
 
   const repoRoot = await readGitStdout(["rev-parse", "--show-toplevel"], worktreePath).catch(() => null);
@@ -711,7 +711,7 @@ async function inspectExecutionWorkspaceBranchForReconcile(
 
   const toBranch = await readGitStdout(["symbolic-ref", "--quiet", "--short", "HEAD"], worktreePath).catch(() => null);
   if (!toBranch) {
-    throw unprocessable("Execution workspace is detached; Paperclip cannot reconcile it to a branch name");
+    throw unprocessable("Execution workspace is detached; Crewforge cannot reconcile it to a branch name");
   }
 
   const status = await runExpensiveGitStatus({
@@ -975,12 +975,12 @@ async function inspectGitCloseReadiness(workspace: ExecutionWorkspace): Promise<
   }
 
   if (!workspacePath) {
-    warnings.push("Workspace has no local path, so Paperclip cannot inspect git status before close.");
+    warnings.push("Workspace has no local path, so Crewforge cannot inspect git status before close.");
     return { git: null, warnings, statusInspectionSucceeded: false };
   }
 
   if (!(await pathExists(workspacePath))) {
-    warnings.push(`Workspace path "${workspacePath}" does not exist, so Paperclip cannot inspect git status before close.`);
+    warnings.push(`Workspace path "${workspacePath}" does not exist, so Crewforge cannot inspect git status before close.`);
     return {
       git: {
         repoRoot: null,
@@ -3309,7 +3309,7 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
       const remoteWorkspace = readRemoteWorkspaceAuthority(workspace.metadata);
       if (!statusInspectionSucceeded) {
         blockingReasons.push(remoteWorkspace ? gitWarnings[0] ?? "The remote workspace save is incomplete."
-          : "Paperclip could not verify the workspace git status. Retry before destructive cleanup.");
+          : "Crewforge could not verify the workspace git status. Retry before destructive cleanup.");
       }
       const isSharedWorkspace = executionWorkspace.mode === "shared_workspace";
       const workspacePath = readNullableString(executionWorkspace.providerRef) ?? readNullableString(executionWorkspace.cwd);
@@ -3452,7 +3452,7 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
         plannedActions.push({
           kind: "git_worktree_remove",
           label: "Remove git worktree",
-          description: `Paperclip will run git worktree cleanup for ${workspacePath}.`,
+          description: `Crewforge will run git worktree cleanup for ${workspacePath}.`,
           command: `git worktree remove --force ${workspacePath}`,
         });
       }
@@ -3461,7 +3461,7 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
         plannedActions.push({
           kind: "git_branch_delete",
           label: "Delete runtime-created branch",
-          description: "Paperclip will try to delete the runtime-created branch after removing the worktree.",
+          description: "Crewforge will try to delete the runtime-created branch after removing the worktree.",
           command: `git branch -d ${executionWorkspace.branchName}`,
         });
       }
@@ -3476,12 +3476,12 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
             )
           : false;
         if (containsProjectWorkspace) {
-          warnings.push(`Paperclip will archive this workspace but keep "${workspacePath}" because it contains the project workspace.`);
+          warnings.push(`Crewforge will archive this workspace but keep "${workspacePath}" because it contains the project workspace.`);
         } else {
           plannedActions.push({
             kind: "remove_local_directory",
             label: "Remove runtime-created directory",
-            description: `Paperclip will remove the runtime-created directory at ${workspacePath}.`,
+            description: `Crewforge will remove the runtime-created directory at ${workspacePath}.`,
             command: `rm -rf ${workspacePath}`,
           });
         }
@@ -3547,7 +3547,7 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
           and(eq(executionWorkspaces.providerType, "plugin"), inArray(executionWorkspaces.status, ["archived", "cleanup_failed"]),
             sql`(${executionWorkspaces.metadata}->>'workspaceProviderRemoved') IS DISTINCT FROM 'true'`),
           and(inArray(executionWorkspaces.status, ["archived", "cleanup_failed"]),
-            sql`${executionWorkspaces.metadata}->'remoteWorkspace'->>'schema' = 'paperclip.remote-workspace.v1'`,
+            sql`${executionWorkspaces.metadata}->'remoteWorkspace'->>'schema' = 'crewforge.remote-workspace.v1'`,
             sql`jsonb_typeof(${executionWorkspaces.metadata}->'remoteWorkspace'->'location') = 'object'`),
           opts.gitCacheExpirationEnabled ? and(inArray(executionWorkspaces.status, ["archived", "cleanup_failed"]),
             sql`${executionWorkspaces.metadata}->'gitCacheExpiration'->>'completed' = 'false'`) : undefined,
@@ -5164,7 +5164,7 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
 
       const existing = toExecutionWorkspace(existingRow);
       if (!existing.sourceIssueId) {
-        throw unprocessable("Execution workspace needs a source issue before Paperclip can audit branch reconciliation");
+        throw unprocessable("Execution workspace needs a source issue before Crewforge can audit branch reconciliation");
       }
 
       const inspection = await inspectExecutionWorkspaceBranchForReconcile(existing);
@@ -5277,7 +5277,7 @@ export function executionWorkspaceService(db: Db, opts: ExecutionWorkspaceServic
         const lockedRuntimeServices = (lockedRuntimeServicesByWorkspaceId.get(lockedRow.id) ?? []).map(toRuntimeService);
         const lockedWorkspace = toExecutionWorkspace(lockedRow, lockedRuntimeServices);
         if (!lockedWorkspace.sourceIssueId) {
-          throw unprocessable("Execution workspace needs a source issue before Paperclip can audit branch reconciliation");
+          throw unprocessable("Execution workspace needs a source issue before Crewforge can audit branch reconciliation");
         }
 
         let updatedRow: ExecutionWorkspaceRow = lockedRow;

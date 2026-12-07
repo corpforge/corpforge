@@ -12,7 +12,7 @@ import type { ChatCatalogContext } from "../chat-catalog-contract.js";
 const providers = new WeakMap<ChatCatalogContext, NotesProvider>();
 
 type SavedGateway = Entity & { profileId?: string; createdByUserId?: string | null; metadata?: Record<string, unknown> | null; tokens?: Array<{ pendingReveal?: boolean; subjectType?: string }> };
-/** Paperclip creates its own runtime gateway for an agent with assigned tools at run start; it is not a gateway anyone asked for. */
+/** Crewforge creates its own runtime gateway for an agent with assigned tools at run start; it is not a gateway anyone asked for. */
 export function requestedGateways(rows: SavedGateway[]) {
   return rows.filter(row => typeof row.metadata?.nativeRuntimeAssignmentDigest !== "string");
 }
@@ -46,7 +46,7 @@ export const gatewayExternalCases = [definition("gateways-profiles.create-gatewa
     return { profileId: profile.id, connectionId: connection.connectionId, gatewaysPath: `/${ctx.input.fixtures.company.issuePrefix}/apps/gateways` };
   } catch (error) { providers.delete(ctx); await provider.close(); throw error; }
 }, gradeGatewayCreate, {
-  oracleVersion: "paperclip.chat-catalog.external.v2",
+  oracleVersion: "crewforge.chat-catalog.external.v2",
   sourceFiles: ["chat-catalog-domains/external-gateways-profiles.ts", "chat-catalog-domains/external-gateway-rotation.ts", "chat-catalog-domains/external-provider.ts", "chat-catalog-domains/external-secret-scan.ts", "chat-catalog-domains/external-support.ts", "chat-catalog-domains/internal-support.ts", "chat-catalog-domains/identity-support.ts", "run-observations.ts", "chat-scenarios/gateways-profiles.yaml"],
   async act(ctx, state) {
     await waitForReply(ctx, chatCatalogOriginalPhaseDeadline(ctx));
@@ -84,7 +84,7 @@ export const gatewayExternalCases = [definition("gateways-profiles.create-gatewa
     // Creating a gateway needs no token. If the agent also created one, it must
     // still be waiting for the person to reveal its value.
     state.tokenScanComplete = gateways.gateways.every(row => Array.isArray(row.tokens));
-    // Every gateway, including Paperclip's runtime one: only run tokens may carry a value there.
+    // Every gateway, including Crewforge's runtime one: only run tokens may carry a value there.
     state.tokensWithheld = gateways.gateways.every(row => (row.tokens ?? []).every(token => token.subjectType === "heartbeat_run" || token.pendingReveal === true));
     state.tokenValueShapeSeen = GATEWAY_TOKEN_VALUE.test(JSON.stringify([events, o.runs, o.reply, o.phaseReplies, o.interactions]));
     return { ...o, state };

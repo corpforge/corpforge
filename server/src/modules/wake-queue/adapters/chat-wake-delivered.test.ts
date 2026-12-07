@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, agentWakeupRequests, companies, createDb, heartbeatRuns, issueComments, issues } from "@paperclipai/db";
+import { agents, agentWakeupRequests, companies, createDb, heartbeatRuns, issueComments, issues } from "@crewforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../../__tests__/helpers/embedded-postgres.js";
 import { createReleaseIssueExecution } from "../application/use-cases.js";
 import { createPostgresWakeQueueAdapter } from "./postgres.js";
@@ -58,7 +58,7 @@ describe.skipIf(!support.supported)("release of a saved chat wake whose message 
     const [wake] = await db.insert(agentWakeupRequests).values({ id: wakeId, idempotencyKey, companyId, agentId, source: "assignment",
       triggerDetail: "system", reason: "External chat message received", status: "deferred_issue_execution",
       requestedByActorType: "user", requestedByActorId: "chat-user",
-      payload: { issueId: issue.id, mutation: "chat_message_received", wakeCommentId: message.id, _paperclipWakeContext: context },
+      payload: { issueId: issue.id, mutation: "chat_message_received", wakeCommentId: message.id, _crewforgeWakeContext: context },
     }).returning();
     return { issue, run, wake };
   }

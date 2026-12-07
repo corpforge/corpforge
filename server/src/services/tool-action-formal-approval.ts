@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { toolActionRequests, type Db } from "@paperclipai/db";
+import { toolActionRequests, type Db } from "@crewforge/db";
 import { conflict } from "../errors.js";
 import type { ApprovalDecisionHandler } from "./approval-decision-handlers.js";
 import { approvalRecords } from "./approvals.js";

@@ -1,19 +1,19 @@
 {
-  "name": "@paperclipai/mcp-server",
+  "name": "@crewforge/mcp-server",
   "version": "0.1.0",
   "license": "MIT",
-  "homepage": "https://github.com/paperclipai/paperclip",
+  "homepage": "https://github.com/enrik-0/crewforge",
   "bugs": {
-    "url": "https://github.com/paperclipai/paperclip/issues"
+    "url": "https://github.com/enrik-0/crewforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/paperclipai/paperclip",
+    "url": "https://github.com/enrik-0/crewforge",
     "directory": "packages/mcp-server"
   },
   "type": "module",
   "bin": {
-    "paperclip-mcp-server": "./dist/stdio.js"
+    "crewforge-mcp-server": "./dist/stdio.js"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -21,7 +21,7 @@
   "publishConfig": {
     "access": "public",
     "bin": {
-      "paperclip-mcp-server": "./dist/stdio.js"
+      "crewforge-mcp-server": "./dist/stdio.js"
     },
     "exports": {
       ".": {
@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.31.0",
-    "@paperclipai/shared": "workspace:*",
+    "@crewforge/shared": "workspace:*",
     "zod": "^4.6.6"
   },
   "devDependencies": {

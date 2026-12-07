@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chatConversations, chatDeliveries, chatEndpointResources, chatEndpoints, chatExternalPrincipals,
-  chatIdentityLinks, chatMessageLinks, companyMemberships, createDb, issueComments, type Db } from "@paperclipai/db";
+  chatIdentityLinks, chatMessageLinks, companyMemberships, createDb, issueComments, type Db } from "@crewforge/db";
 import { seedBoundChatAuthorization } from "./helpers/bound-chat-authorization.js";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { authorizeChatConversationForBoundRun, authorizeChatConversationsForBoundRuns,
@@ -70,8 +70,8 @@ describe("batched bound-chat authorization", () => {
       run({ context: { wakeCommentIds: [f.commentId, f.commentId] } }),
       run({ context: { wakeCommentIds: [f.commentId, randomUUID()] } }),
       run({ context: { wakeCommentIds: [] } }),
-      run({ context: { paperclipHarnessCheckedOut: false } }),
-      run({ context: { paperclipHarnessCheckedOut: false, paperclipExternalChatExecutionBound: true } }),
+      run({ context: { crewforgeHarnessCheckedOut: false } }),
+      run({ context: { crewforgeHarnessCheckedOut: false, crewforgeExternalChatExecutionBound: true } }),
       run({ context: { source: "chat:discord" } }),
       run({ context: { source: "not-a-chat" } }),
       run({ binding: { agentId: randomUUID() } }),
@@ -91,7 +91,7 @@ describe("batched bound-chat authorization", () => {
 
   it("does not share a principal decision between the people of different runs", async () => {
     await db.insert(chatIdentityLinks).values({ companyId: f.companyId, endpointId: f.endpointId,
-      principalId: other.principalId, paperclipUserId: "other-user", status: "linked" });
+      principalId: other.principalId, crewforgeUserId: "other-user", status: "linked" });
     const otherAuthorized = { conversationId: other.conversationId, endpointId: f.endpointId };
     try {
       // No membership yet: the first person is authorized and the second is not.
@@ -160,7 +160,7 @@ describe("batched bound-chat authorization", () => {
     await expect(single(invalid)).rejects.toThrow();
     await expect(authorizeChatConversationsForBoundRuns(db, f.companyId, [run(), invalid])).rejects.toThrow();
     await expect(authorizeChatConversationsForBoundRuns(db, randomUUID(), [run()]))
-      .rejects.toThrow("paperclip_runner_chat_authorization_batch_company_mismatch");
+      .rejects.toThrow("crewforge_runner_chat_authorization_batch_company_mismatch");
   });
 
   it("reads the messages of all runs with one statement", async () => {
@@ -177,7 +177,7 @@ describe("batched bound-chat authorization", () => {
       };
     } }) as Db;
     await db.insert(chatIdentityLinks).values({ companyId: f.companyId, endpointId: f.endpointId,
-      principalId: other.principalId, paperclipUserId: f.userId, status: "linked" });
+      principalId: other.principalId, crewforgeUserId: f.userId, status: "linked" });
     try {
       const runs = [run(), otherRun(), run(), otherRun(), run()];
       const outcomes = await authorizeChatConversationsForBoundRuns(counting, f.companyId, runs);

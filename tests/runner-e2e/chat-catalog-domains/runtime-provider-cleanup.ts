@@ -93,7 +93,7 @@ export async function suspendOwnedProviderForCleanup(ctx: ChatCatalogContext, bi
   if (!Number.isSafeInteger(pid) || !pid || !started) throw new Error("Actual public native session lacks a qualified local provider PID/start identity");
   const viaProxy = kind === "opencode" && !!(await providerIdentity(pid)).proxyScript;
   const executable = viaProxy ? await realpath(process.execPath) : undefined;
-  const proxyScript = viaProxy ? await realpath(fileURLToPath(new URL("../../../packages/paperclip-runner/dist/cli/opencode-app-server-proxy.cjs", import.meta.url))) : undefined;
+  const proxyScript = viaProxy ? await realpath(fileURLToPath(new URL("../../../packages/crewforge-runner/dist/cli/opencode-app-server-proxy.cjs", import.meta.url))) : undefined;
   const digest = executable ? createHash("sha256").update(await readFile(executable)).digest("hex") : undefined;
   const proxyDigest = proxyScript ? createHash("sha256").update(await readFile(proxyScript)).digest("hex") : undefined;
   if (checkpoint?.process?.providerPid && !sessionReceipts.some(e => e?.payload?.processId === pid)) throw new Error("Provider suspension lacks the exact durable native session/PID receipt");

@@ -37,7 +37,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 
 import {
   chatConversations,
@@ -45,13 +45,13 @@ import {
   chatEndpoints,
   toolApplications,
   toolConnections,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import type {
   ChatEndpoint,
   ChatEndpointSetupState,
   ChatProvider,
   ConfigureChatEndpointInput,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 
 import {
   MAX_ATTACHMENT_BYTES,
@@ -327,7 +327,7 @@ export function createChatConfiguration(db: Db, options: ChatConfigurationOption
           }
           // Fail closed for any legacy or racing delivery that remained open
           // while this endpoint was paused. Resume must never execute traffic
-          // that Paperclip acknowledged during the inactive interval.
+          // that Crewforge acknowledged during the inactive interval.
           await notifyChatDeliveryWork(tx);
           await tx
             .update(chatDeliveries)
@@ -573,7 +573,7 @@ export function createChatConfiguration(db: Db, options: ChatConfigurationOption
     }
     if (!getWebhookPublicBaseUrl() && endpoint.provider !== "discord" && endpoint.provider !== "imessage-photon" && !(endpoint.provider === "github" && endpoint.setup.github?.cloudRegistrationId)) {
       throw unprocessable(
-        `A public HTTPS Paperclip URL is required before connecting ${PROVIDER_LABELS[endpoint.provider]}`,
+        `A public HTTPS Crewforge URL is required before connecting ${PROVIDER_LABELS[endpoint.provider]}`,
       );
     }
     if (
@@ -582,7 +582,7 @@ export function createChatConfiguration(db: Db, options: ChatConfigurationOption
       !isSupportedTelegramWebhookBaseUrl(getWebhookPublicBaseUrl())
     ) {
       throw unprocessable(
-        "Telegram webhooks require PAPERCLIP_CHAT_WEBHOOK_PUBLIC_URL to use HTTPS on port 443, 80, 88, or 8443",
+        "Telegram webhooks require CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL to use HTTPS on port 443, 80, 88, or 8443",
         {
           code: "chat_telegram_webhook_url_unsupported",
           provider: "telegram",
@@ -604,7 +604,7 @@ export function createChatConfiguration(db: Db, options: ChatConfigurationOption
         );
       }
       if (!endpoint.setup.webhookVerifiedAt) {
-        throw conflict("Paperclip has not received a verified Slack callback yet", {
+        throw conflict("Crewforge has not received a verified Slack callback yet", {
           code: "chat_webhook_not_verified",
         });
       }

@@ -40,13 +40,13 @@ async function main() {
       }
       if (!described.ok()) throw new Error("Device consent description unavailable");
       const request = await described.json();
-      if (request.clientName !== "Paperclip disposable CLI" || request.requestedCompanyId !== input.companyId || request.requiresSignIn !== false || request.requestedWrite !== false || request.requestedConfigure !== false || request.agentConnection === true
+      if (request.clientName !== "Crewforge disposable CLI" || request.requestedCompanyId !== input.companyId || request.requiresSignIn !== false || request.requestedWrite !== false || request.requestedConfigure !== false || request.agentConnection === true
         || !request.companies?.some((company: { id: string; name: string }) => company.id === input.companyId && company.name === input.device!.companyName)) throw new Error("Device consent does not match the exact owned read-only request");
-      await page.getByRole("heading", { name: "Connect Paperclip disposable CLI to Paperclip", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "Connect Crewforge disposable CLI to Crewforge", exact: true }).waitFor();
       await page.getByText(input.credential.toUpperCase(), { exact: true }).waitFor();
       await page.getByText(input.device.companyName, { exact: true }).waitFor();
-      await page.getByText("Read all of your Paperclip data", { exact: true }).waitFor();
-      if (await page.getByText("Write all of your Paperclip data", { exact: true }).isVisible()) throw new Error("Device read-only request unexpectedly offers write authority");
+      await page.getByText("Read all of your Crewforge data", { exact: true }).waitFor();
+      if (await page.getByText("Write all of your Crewforge data", { exact: true }).isVisible()) throw new Error("Device read-only request unexpectedly offers write authority");
       const approval = page.waitForResponse(response => new URL(response.url()).origin === base.origin && new URL(response.url()).pathname === "/api/mcp/device/consent" && response.request().method() === "POST");
       await page.getByRole("button", { name: "Connect organization", exact: true }).click();
       const approved = await approval, submitted = approved.request().postDataJSON();
@@ -67,23 +67,23 @@ async function main() {
       const endpointPath=`/api/chat-endpoints/${identity.endpointId}`;
       const before=await context.request.get(endpointPath);if(!before.ok())throw new Error("Slack wizard endpoint missing");const endpoint=await before.json();if(endpoint.companyId!==input.companyId||endpoint.provider!=="slack"||endpoint.status!=="verifying"||endpoint.setup?.step!=="test")throw new Error("Normal Slack wizard is not waiting at actual verified identity/test boundary");
       const principals=await context.request.get(`${endpointPath}/principals`);if(!principals.ok())throw new Error("Slack command discovery unavailable");
-      const rows=await principals.json() as Array<{principalId:string;externalDetail:string;lastConnectAt?:string;status:string;paperclipUserId?:string}>;const candidate=rows.filter(row=>row.principalId===identity.principalId&&row.externalDetail===identity.externalDetail&&row.lastConnectAt&&Date.parse(row.lastConnectAt)>=Date.parse(endpoint.setup.testStartedAt));if(candidate.length!==1||(input.mode==="slack-wizard-resume"?(candidate[0]!.status!=="linked"||candidate[0]!.paperclipUserId!==identity.userId):candidate[0]!.status==="linked"))throw new Error("Genuine current Slack connect receipt is required before wizard ownership confirmation");
+      const rows=await principals.json() as Array<{principalId:string;externalDetail:string;lastConnectAt?:string;status:string;crewforgeUserId?:string}>;const candidate=rows.filter(row=>row.principalId===identity.principalId&&row.externalDetail===identity.externalDetail&&row.lastConnectAt&&Date.parse(row.lastConnectAt)>=Date.parse(endpoint.setup.testStartedAt));if(candidate.length!==1||(input.mode==="slack-wizard-resume"?(candidate[0]!.status!=="linked"||candidate[0]!.crewforgeUserId!==identity.userId):candidate[0]!.status==="linked"))throw new Error("Genuine current Slack connect receipt is required before wizard ownership confirmation");
       await page.goto(input.setupURL,{waitUntil:"domcontentloaded"});
       if(input.mode==="slack-wizard-confirm"){
       const intentResponse=page.waitForResponse(response=>new URL(response.url()).pathname===`${endpointPath}/principals/${identity.principalId}/link-intent`&&response.request().method()==="POST"&&response.status()===201);
       const confirmed=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/chat-identity-links/confirm"&&response.request().method()==="POST"&&response.ok());
-      await page.getByRole("button",{name:`Link ${identity.externalLabel} to my Paperclip account`,exact:true}).click();
+      await page.getByRole("button",{name:`Link ${identity.externalLabel} to my Crewforge account`,exact:true}).click();
       const intent=await(await intentResponse).json(),token=new URL(intent.confirmationUrl,base.origin).searchParams.get("token"),confirmation=await confirmed;
       if(!token||confirmation.request().postDataJSON()?.token!==token||(await confirmation.json()).endpointId!==identity.endpointId)throw new Error("Actual Slack ownership button did not confirm its own generated scoped link");
       }
       await page.getByText("Linked to you",{exact:true}).waitFor();
-      const linkedResponse=await context.request.get(`${endpointPath}/principals`);if(!linkedResponse.ok()||!(await linkedResponse.json()).some((row:{principalId:string;status:string;paperclipUserId?:string})=>row.principalId===identity.principalId&&row.status==="linked"&&row.paperclipUserId===identity.userId))throw new Error("Wizard ownership did not persist as the exact same person");
+      const linkedResponse=await context.request.get(`${endpointPath}/principals`);if(!linkedResponse.ok()||!(await linkedResponse.json()).some((row:{principalId:string;status:string;crewforgeUserId?:string})=>row.principalId===identity.principalId&&row.status==="linked"&&row.crewforgeUserId===identity.userId))throw new Error("Wizard ownership did not persist as the exact same person");
       await page.getByRole("button",{name:"Continue to message test",exact:true}).click();
       const activation=page.waitForResponse(response=>new URL(response.url()).pathname===`${endpointPath}/finish`&&response.request().method()==="POST"&&response.ok());
       await page.getByRole("button",{name:"Done",exact:true}).click();const activated=await(await activation).json();
       const afterResponse=await context.request.get(endpointPath);if(!afterResponse.ok())throw new Error("Activated Slack endpoint unavailable");const after=await afterResponse.json();
       if(activated.id!==identity.endpointId||activated.status!=="active"||after.status!=="active"||after.companyId!==input.companyId||after.setup?.step!=="complete")throw new Error("Actual wizard Done did not independently save activation");
-      return {processIsolation:true,testRunnerAttached:false,tracingEnabled:false,videoEnabled:false,apiStepRecorder:false,endpointId:identity.endpointId,principalId:identity.principalId,paperclipUserId:identity.userId,identityConfirmed:true,identityUiVisible:true,humanSubmittedSecurely:true,activationUiVisible:true,endpointActive:true,identityWasAlreadyLinked:input.mode==="slack-wizard-resume"};
+      return {processIsolation:true,testRunnerAttached:false,tracingEnabled:false,videoEnabled:false,apiStepRecorder:false,endpointId:identity.endpointId,principalId:identity.principalId,crewforgeUserId:identity.userId,identityConfirmed:true,identityUiVisible:true,humanSubmittedSecurely:true,activationUiVisible:true,endpointActive:true,identityWasAlreadyLinked:input.mode==="slack-wizard-resume"};
     }
     if(input.mode === "slack-endpoint-configure" || input.mode === "slack-endpoint-reconnect"){
       const slack=input.slackSetup;
@@ -117,7 +117,7 @@ async function main() {
       async function principal() {
         const response = await context.request.get(principalsPath);
         if (!response.ok()) throw new Error("Slack principal cannot be independently read");
-        const rows = await response.json() as Array<{ principalId:string; status:string; paperclipUserId?:string; externalDetail?:string }>;
+        const rows = await response.json() as Array<{ principalId:string; status:string; crewforgeUserId?:string; externalDetail?:string }>;
         const matches = rows.filter(row => row.principalId === identity!.principalId && row.externalDetail === identity!.externalDetail);
         if (matches.length !== 1) throw new Error("Slack principal identity is ambiguous");
         return matches[0]!;
@@ -145,8 +145,8 @@ async function main() {
       await page.getByRole("heading", {name:"Identity linked",exact:true}).waitFor();
       const after = await principal();
       const afterSession = await context.request.get("/api/auth/get-session");
-      if (after.status !== "linked" || after.paperclipUserId !== identity.userId || !afterSession.ok() || (await afterSession.json()).user?.id !== identity.userId) throw new Error("Confirmed Slack authority does not bind the same current signed-in person");
-      return {processIsolation:true,testRunnerAttached:false,tracingEnabled:false,videoEnabled:false,apiStepRecorder:false,identityConfirmed:true,identityUiVisible:true,principalId:identity.principalId,paperclipUserId:identity.userId,humanSubmittedSecurely:true};
+      if (after.status !== "linked" || after.crewforgeUserId !== identity.userId || !afterSession.ok() || (await afterSession.json()).user?.id !== identity.userId) throw new Error("Confirmed Slack authority does not bind the same current signed-in person");
+      return {processIsolation:true,testRunnerAttached:false,tracingEnabled:false,videoEnabled:false,apiStepRecorder:false,identityConfirmed:true,identityUiVisible:true,principalId:identity.principalId,crewforgeUserId:identity.userId,humanSubmittedSecurely:true};
     }
     if (input.mode === "grok-routine-configure") {
       const grok = input.grok;

@@ -9,7 +9,7 @@ import {
   type ActivityOutsideHoursMode,
   type ActivityWindow,
   type CompanyActivitySchedule,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, ToggleField } from "./agent-config-primitives";

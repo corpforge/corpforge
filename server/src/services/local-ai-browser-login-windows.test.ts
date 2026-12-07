@@ -16,8 +16,8 @@ const runnerMock = vi.hoisted(() => ({ resolveCodexCommand: vi.fn(), startAntigr
 
 vi.mock("@lydell/node-pty", () => ({ spawn: ptyMock.spawn }));
 vi.mock("node:child_process", async (importOriginal) => ({ ...(await importOriginal<typeof import("node:child_process")>()), spawn: childProcessMock.spawn }));
-vi.mock("@paperclipai/adapter-utils/server-utils", async (importOriginal) => ({ ...(await importOriginal<object>()), ...resolverMock }));
-vi.mock("../vendor/paperclip-runner/index.js", () => runnerMock);
+vi.mock("@crewforge/adapter-utils/server-utils", async (importOriginal) => ({ ...(await importOriginal<object>()), ...resolverMock }));
+vi.mock("../vendor/crewforge-runner/index.js", () => runnerMock);
 
 import { startLocalBrowserLogin } from "./local-ai-browser-login.js";
 import { readVerifiedLocalAiCredential } from "./local-ai-credentials.js";
@@ -28,7 +28,7 @@ const CLAUDE_URL = "https://claude.com/cai/oauth/authorize?client_id=cid&code=ab
 let home: string;
 beforeEach(async () => {
   Object.defineProperty(process, "platform", { ...initialPlatform, value: "win32" });
-  home = await mkdtemp(path.join(os.tmpdir(), "paperclip-win-login-"));
+  home = await mkdtemp(path.join(os.tmpdir(), "crewforge-win-login-"));
 });
 afterEach(async () => {
   Object.defineProperty(process, "platform", initialPlatform);
@@ -115,7 +115,7 @@ describe("local browser subscription login on Windows", () => {
       exitAfterLines: 0,
     }));
 
-    it("uses the Codex that ships with Paperclip, through node, without needing one on PATH", async () => {
+    it("uses the Codex that ships with Crewforge, through node, without needing one on PATH", async () => {
       const launcher = "C:\\app\\node_modules\\@openai\\codex\\bin\\codex.js";
       runnerMock.resolveCodexCommand.mockReturnValue(launcher);
       deviceLogin();

@@ -16,7 +16,7 @@ import {
   issueThreadInteractions,
   projectWorkspaces,
   projects,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -40,7 +40,7 @@ describeEmbeddedPostgres("decision training", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("paperclip-decision-training-");
+    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-decision-training-");
     db = createDb(tempDb.connectionString);
   }, 30_000);
 
@@ -237,7 +237,7 @@ describeEmbeddedPostgres("decision training", () => {
       companyId: seeded.companyId,
       projectId: seeded.projectId,
       name: "Primary workspace",
-      repoUrl: "https://github.com/paperclipai/paperclip.git",
+      repoUrl: "https://github.com/enrik-0/crewforge.git",
       metadata: { commitSha: "abcdef1234567890" },
       isPrimary: false,
       createdAt: new Date("2026-07-16T11:00:00.000Z"),
@@ -247,7 +247,7 @@ describeEmbeddedPostgres("decision training", () => {
       companyId: seeded.companyId,
       projectId: seeded.projectId,
       name: "Post-cutoff workspace",
-      repoUrl: "https://github.com/paperclipai/paperclip.git",
+      repoUrl: "https://github.com/enrik-0/crewforge.git",
       metadata: { commitSha: "ffffffffffffffff" },
       isPrimary: true,
       createdAt: new Date("2026-07-16T11:00:00.000Z"),

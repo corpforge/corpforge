@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { inboxDismissals } from "@paperclipai/db";
-import type { InboxDismissalKind } from "@paperclipai/shared";
+import type { Db } from "@crewforge/db";
+import { inboxDismissals } from "@crewforge/db";
+import type { InboxDismissalKind } from "@crewforge/shared";
 
 export function inboxDismissalService(db: Db) {
   async function upsert(

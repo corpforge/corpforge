@@ -2,15 +2,15 @@ import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash, type Hash } from "node:crypto";
-import type { AdapterExecutionContext } from "@paperclipai/adapter-utils";
+import type { AdapterExecutionContext } from "@crewforge/adapter-utils";
 import {
-  ensurePaperclipSkillSymlink,
-  linkPaperclipSkillWithFallback,
-  resolvePaperclipInstanceRootForAdapter,
-  type PaperclipSkillEntry,
-} from "@paperclipai/adapter-utils/server-utils";
+  ensureCrewforgeSkillSymlink,
+  linkCrewforgeSkillWithFallback,
+  resolveCrewforgeInstanceRootForAdapter,
+  type CrewforgeSkillEntry,
+} from "@crewforge/adapter-utils/server-utils";
 
-type SkillEntry = PaperclipSkillEntry;
+type SkillEntry = CrewforgeSkillEntry;
 
 export interface ClaudePromptBundle {
   bundleKey: string;
@@ -27,9 +27,9 @@ function resolveManagedClaudePromptCacheRoot(
   env: NodeJS.ProcessEnv,
   companyId: string,
 ): string {
-  const instanceRoot = resolvePaperclipInstanceRootForAdapter({
-    homeDir: nonEmpty(env.PAPERCLIP_HOME) ?? undefined,
-    instanceId: nonEmpty(env.PAPERCLIP_INSTANCE_ID) ?? undefined,
+  const instanceRoot = resolveCrewforgeInstanceRootForAdapter({
+    homeDir: nonEmpty(env.CREWFORGE_HOME) ?? undefined,
+    instanceId: nonEmpty(env.CREWFORGE_INSTANCE_ID) ?? undefined,
     env,
   });
   return path.resolve(
@@ -91,7 +91,7 @@ async function buildClaudePromptBundleKey(input: {
   instructionsContents: string | null;
 }): Promise<string> {
   const hash = createHash("sha256");
-  hash.update("paperclip-claude-prompt-bundle:v1\n");
+  hash.update("crewforge-claude-prompt-bundle:v1\n");
   if (input.instructionsContents) {
     hash.update("instructions\n");
     hash.update(input.instructionsContents);
@@ -152,13 +152,13 @@ export async function prepareClaudePromptBundle(input: {
     try {
       // Windows without Developer Mode/elevation denies symlinks (EPERM). Fall back to a
       // junction or a copy instead of silently running without the skill, and say so in the log.
-      await ensurePaperclipSkillSymlink(entry.source, target, async (linkSource, linkTarget) => {
-        await linkPaperclipSkillWithFallback(linkSource, linkTarget, {
+      await ensureCrewforgeSkillSymlink(entry.source, target, async (linkSource, linkTarget) => {
+        await linkCrewforgeSkillWithFallback(linkSource, linkTarget, {
           onFallback: async ({ mode, error }) => {
             const code = (error as { code?: unknown } | null)?.code;
             await onLog(
               "stderr",
-              `[paperclip] Skill "${entry.key}" could not be symlinked${typeof code === "string" ? ` (${code})` : ""}; made available as a ${mode} instead.\n`,
+              `[crewforge] Skill "${entry.key}" could not be symlinked${typeof code === "string" ? ` (${code})` : ""}; made available as a ${mode} instead.\n`,
             );
           },
         });
@@ -166,7 +166,7 @@ export async function prepareClaudePromptBundle(input: {
     } catch (err) {
       await onLog(
         "stderr",
-        `[paperclip] Failed to materialize Claude skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
+        `[crewforge] Failed to materialize Claude skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
   }

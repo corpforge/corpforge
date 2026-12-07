@@ -8,7 +8,7 @@ import { DOCKER_DATABASE_ENV } from "./docker-postgres.js";
  * Test-only storage fault for `inbox-search.archive-partial-failure`.
  *
  * The native runner calls the product API on the server's own loopback
- * listener, so a fault placed in front of PAPERCLIP_API_URL never sees the
+ * listener, so a fault placed in front of CREWFORGE_API_URL never sees the
  * agent's archive requests. This fault sits below every route instead: a
  * temporary trigger on the case-owned database makes the product's own archive
  * write fail with a Postgres I/O error. The trigger is scoped to one company,
@@ -35,7 +35,7 @@ export function validArchiveFaultBinding(value: ArchiveFaultBinding) {
 /** Statements only; ids are validated above and are the only interpolated values. */
 export function archiveStorageFaultSql(tag: string, binding: ArchiveFaultBinding) {
   if (!/^[a-f0-9]{12}$/.test(tag) || !validArchiveFaultBinding(binding)) throw new Error("Archive storage fault requires an exact owned binding");
-  const name = `paperclip_e2e_archive_fault_${tag}`, ids = `'{${binding.taskIds.join(",")}}'::uuid[]`, lock = Number.parseInt(tag.slice(0, 7), 16);
+  const name = `crewforge_e2e_archive_fault_${tag}`, ids = `'{${binding.taskIds.join(",")}}'::uuid[]`, lock = Number.parseInt(tag.slice(0, 7), 16);
   const sequences = binding.taskIds.map((_, index) => `${name}_hits_${index + 1}`);
   const install = [
     ...sequences.map(sequence => `create sequence ${sequence}`),
@@ -70,23 +70,23 @@ $fault$`,
 }
 
 async function ownedDatabaseUrl(env: NodeJS.ProcessEnv) {
-  const temporary = env.PAPERCLIP_RUNNER_E2E_TEMP_ROOT, config = env.PAPERCLIP_CONFIG, home = env.PAPERCLIP_HOME, instance = env.PAPERCLIP_INSTANCE_ID;
+  const temporary = env.CREWFORGE_RUNNER_E2E_TEMP_ROOT, config = env.CREWFORGE_CONFIG, home = env.CREWFORGE_HOME, instance = env.CREWFORGE_INSTANCE_ID;
   if (!(temporary && config && home && instance && path.isAbsolute(temporary) && path.isAbsolute(config) && path.isAbsolute(home) && /^[A-Za-z0-9_-]+$/.test(instance))) throw new Error("Archive storage fault requires the owned runner instance");
   const [root, actualConfig, actualHome] = await Promise.all([realpath(temporary), realpath(config), realpath(home)]);
-  if (actualHome !== path.join(root, "paperclip-home") || actualConfig !== path.join(actualHome, "instances", instance, "config.json")) throw new Error("Archive storage fault refuses an unowned instance");
+  if (actualHome !== path.join(root, "crewforge-home") || actualConfig !== path.join(actualHome, "instances", instance, "config.json")) throw new Error("Archive storage fault refuses an unowned instance");
   const { assertRunnerDatabaseIsolation } = await import("./instance-isolation.js");
   const docker = env[DOCKER_DATABASE_ENV];
   await assertRunnerDatabaseIsolation(actualConfig, root, docker || undefined);
   const parsed = JSON.parse(await readFile(actualConfig, "utf8")) as { database?: { mode?: string; connectionString?: string; embeddedPostgresPort?: number } };
   const url = parsed.database?.mode === "postgres" ? parsed.database.connectionString
-    : Number.isInteger(parsed.database?.embeddedPostgresPort) ? `postgres://paperclip:paperclip@127.0.0.1:${parsed.database!.embeddedPostgresPort}/paperclip` : undefined;
+    : Number.isInteger(parsed.database?.embeddedPostgresPort) ? `postgres://crewforge:crewforge@127.0.0.1:${parsed.database!.embeddedPostgresPort}/crewforge` : undefined;
   if (!url) throw new Error("Archive storage fault could not resolve the owned database");
   return url;
 }
 
 export async function armArchiveStorageFault(input: { executionId: string; binding: ArchiveFaultBinding; env?: NodeJS.ProcessEnv }): Promise<ArchiveStorageFault> {
   const env = input.env ?? process.env;
-  let selected: unknown; try { selected = JSON.parse(env.PAPERCLIP_RUNNER_E2E_EXECUTION_IDS ?? "null"); } catch { selected = null; }
+  let selected: unknown; try { selected = JSON.parse(env.CREWFORGE_RUNNER_E2E_EXECUTION_IDS ?? "null"); } catch { selected = null; }
   if (!reviewedChatExecutionIds(ARCHIVE_SCENARIO).includes(input.executionId) || !Array.isArray(selected) || selected.length !== 1 || selected[0] !== input.executionId)
     throw new Error("Archive storage fault is allowed only when its own case is the single selected execution");
   const statements = archiveStorageFaultSql(randomBytes(6).toString("hex"), input.binding);

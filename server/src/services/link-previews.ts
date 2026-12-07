@@ -1,5 +1,5 @@
-import type { LinkPreviewResult, LinkPreviewTarget } from "@paperclipai/shared";
-import { recognizeLinkPreview } from "@paperclipai/shared";
+import type { LinkPreviewResult, LinkPreviewTarget } from "@crewforge/shared";
+import { recognizeLinkPreview } from "@crewforge/shared";
 
 export interface LinkPreviewScope { companyId: string; userId: string | null }
 export interface LinkPreviewProvider {

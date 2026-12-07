@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { ToolConnection } from "@paperclipai/shared";
+import type { ToolConnection } from "@crewforge/shared";
 import type { ConnectionSetupFlowProps } from "../ConnectionSetupFlow";
 import { ApiError } from "@/api/client";
 import { toolsApi } from "@/api/tools";
@@ -70,7 +70,7 @@ it("keeps saved access on screen when a refetch fails during an outage", async (
   await vi.waitFor(() => expect(container.querySelector('[data-testid="remote-mcp-setup"]')?.textContent).toBe("agent-1"));
 
   vi.mocked(toolsApi.getConnectionInstalls).mockRejectedValue(
-    new ApiError("Paperclip is restarting.", 503, { error: "tenant_app_unavailable" }),
+    new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }),
   );
   await act(async () => {
     await client.invalidateQueries();
@@ -78,7 +78,7 @@ it("keeps saved access on screen when a refetch fails during an outage", async (
 
   expect(container.querySelector('[data-testid="remote-mcp-setup"]')?.textContent).toBe("agent-1");
   expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-  expect(container.textContent).not.toContain("Paperclip is restarting.");
+  expect(container.textContent).not.toContain("Crewforge is restarting.");
   expect(container.textContent).not.toContain("Loading saved access");
 });
 

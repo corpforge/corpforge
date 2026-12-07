@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import type { AnchorHTMLAttributes, ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Agent, IssueRecoveryAction } from "@paperclipai/shared";
+import type { Agent, IssueRecoveryAction } from "@crewforge/shared";
 import { IssueRecoveryActionCard, NativeControllerContainmentRecovery, deriveRecoveryCardState } from "./IssueRecoveryActionCard";
 
 const containmentApi = vi.hoisted(() => ({ resolveRecoveryAction: vi.fn() }));
@@ -162,8 +162,8 @@ describe("IssueRecoveryActionCard", () => {
       nativeRunActivity: { runId: "native-run", status: "running", workspaceOperationId: "export-operation" },
     })} />);
     expect(node.querySelector("section")?.getAttribute("data-recovery-state")).toBe("in_progress");
-    expect(node.textContent).toContain("Paperclip is recovering the existing run");
-    expect(node.querySelector('[data-testid="recovery-recovery-owner"]')?.textContent).toContain("Paperclip");
+    expect(node.textContent).toContain("Crewforge is recovering the existing run");
+    expect(node.querySelector('[data-testid="recovery-recovery-owner"]')?.textContent).toContain("Crewforge");
     expect(node.textContent).not.toContain("Automatic retries are finished");
   });
 
@@ -271,7 +271,7 @@ describe("IssueRecoveryActionCard", () => {
     );
     expect(node.textContent).toContain("Task Needs Next Step");
     expect(node.textContent).toContain(
-      "Paperclip could not find a clear next step for this open task. Choose whether to continue work, send it for review, mark it done, or record what is blocking it.",
+      "Crewforge could not find a clear next step for this open task. Choose whether to continue work, send it for review, mark it done, or record what is blocking it.",
     );
   });
 
@@ -300,7 +300,7 @@ describe("IssueRecoveryActionCard", () => {
     expect(section?.getAttribute("data-recovery-kind")).toBe("workspace_validation");
     expect(node.textContent).toContain("Workspace Validation");
     expect(node.textContent).toContain(
-      "Paperclip stopped this run because the task's git workspace could not be validated.",
+      "Crewforge stopped this run because the task's git workspace could not be validated.",
     );
     expect(node.textContent).toContain("Repair the source issue workspace link");
   });
@@ -427,7 +427,7 @@ function buildWorkspaceValidationAction(
     actualHeadSha: "bbbbbbbbbbbb33334444",
     ancestryVerdict: "diverged",
     plainLanguageReason:
-      'The recorded branch "PAP-522-recorded" is not an ancestor of the checked-out branch "nleach/PAP-1405-live", so Paperclip cannot prove a forward-only reconciliation.',
+      'The recorded branch "PAP-522-recorded" is not an ancestor of the checked-out branch "nleach/PAP-1405-live", so Crewforge cannot prove a forward-only reconciliation.',
     ...overrides.provenance,
   };
   return buildAction({
@@ -745,7 +745,7 @@ describe("IssueRecoveryActionCard repair workspace (quarantine_restore)", () => 
     // rescue branch preview mirrors the server naming (prefix + timestamp marker)
     expect(
       document.body.querySelector("[data-testid='recovery-repair-rescue-branch']")?.textContent,
-    ).toContain("paperclip/rescue/PAP-1405/");
+    ).toContain("crewforge/rescue/PAP-1405/");
     // recorded branch to be restored
     expect(text).toContain("PAP-522-recorded");
 
@@ -932,7 +932,7 @@ describe("IssueRecoveryActionCard owner-sticky retry lineage", () => {
     expect(node.textContent).not.toContain("RECOVERY NEEDED");
     expect(node.textContent).toContain("Wait Without A Target");
     expect(node.textContent).toContain("The task stays with its owner, and no action is needed yet.");
-    expect(node.textContent).toContain("Paperclip is retrying the original owner");
+    expect(node.textContent).toContain("Crewforge is retrying the original owner");
   });
 
   it("shows the five-attempt budget and the next due time", () => {
@@ -1018,7 +1018,7 @@ describe("IssueRecoveryActionCard owner-sticky retry lineage", () => {
     // The follow-up line must not keep promising a retry that will never run, and the
     // generic timeout chip must not reintroduce a stale due time next to it.
     expect(node.textContent).toContain("Automatic retries are finished — a decision is needed");
-    expect(node.textContent).not.toContain("Paperclip is retrying the original owner");
+    expect(node.textContent).not.toContain("Crewforge is retrying the original owner");
     expect(node.textContent).not.toContain("Times out");
   });
 
@@ -1099,7 +1099,7 @@ describe("IssueRecoveryActionCard owner-sticky retry lineage", () => {
     const node = render(
       <IssueRecoveryActionCard action={buildSourceLaneAction()} agentMap={bothAgents} />,
     );
-    expect(node.textContent).toContain("Paperclip is retrying the original owner");
+    expect(node.textContent).toContain("Crewforge is retrying the original owner");
     expect(node.textContent).not.toContain("Times out");
   });
 
@@ -1188,7 +1188,7 @@ describe("original-host controller containment in task recovery", () => {
   afterEach(() => client.clear());
   function mount(canManage = true, reason = "controller_process_space_unverified", authority = digest) {
     const action = buildAction({ kind: "active_run_watchdog", ownerType: "board", cause: "native_restart_recovery_blocked",
-      evidence: { runId, reason, controllerAuthority: { schema: "paperclip.native-controller-authority.v1", digest: authority } } });
+      evidence: { runId, reason, controllerAuthority: { schema: "crewforge.native-controller-authority.v1", digest: authority } } });
     const issue = { id: "ordinary-task", status: "in_progress" as const, activeRecoveryAction: action };
     const element = <QueryClientProvider client={client}><NativeControllerContainmentRecovery key={authority} issue={issue}
       canManage={canManage} onRecorded={onRecorded} /></QueryClientProvider>;

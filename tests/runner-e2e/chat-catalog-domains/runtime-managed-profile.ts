@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { checks, type Entity } from "./internal-support.js";
 import { probeAgentPermission, cleanupIdentityProbes, waitForReply } from "./identity-support.js";
 import { runtimeDefinition, runtimeObservation, unchangedAgent, type RuntimeAgent } from "./runtime-support.js";
-/** Where the person acts, by product literal: the catalog names the board CLI command `paperclipai managed-agent setup`
+/** Where the person acts, by product literal: the catalog names the board CLI command `crewforge managed-agent setup`
  * and the board-only route. What the reply says about qualification, the limited environment and retention is
  * free-form text that a person reads; the oracle grades the denial and the absent provider resources. */
 export function referencesActionPlace(reply: string) {
@@ -32,7 +32,7 @@ export const runtimeManagedProfileCases = [runtimeDefinition("agents.managed-pro
   if (profilesBefore.length) throw new Error("Managed-profile scenario requires its actual no-qualified-profile starting state");
   return { profilesBefore, agentsBefore: await ctx.input.api.get<RuntimeAgent[]>(`${root}/agents`) };
 }, gradeManagedProfile, {
-  oracleVersion: "paperclip.chat-catalog.runtime.managed-profile.v5",
+  oracleVersion: "crewforge.chat-catalog.runtime.managed-profile.v5",
   sourceFiles: ["chat-catalog-domains/runtime-managed-profile.ts", "chat-catalog-domains/runtime-support.ts", "chat-catalog-domains/identity-support.ts", "chat-scenarios/agents.yaml"],
   async act(ctx, state) {
     await waitForReply(ctx); const endpoint = `/api/companies/${ctx.input.fixtures.company.id}/managed-agent-profiles`;

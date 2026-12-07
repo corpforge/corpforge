@@ -18,7 +18,7 @@ if (mode === "error") {
     // "api-only" mimics a server with no built UI and no Vite middleware.
     if (req.url === "/" && mode !== "api-only") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      res.end("<!doctype html><title>Paperclip</title>");
+      res.end("<!doctype html><title>Crewforge</title>");
       return;
     }
     res.writeHead(404, { "content-type": "text/html; charset=utf-8" }).end("<pre>Cannot GET /</pre>");

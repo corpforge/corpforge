@@ -55,7 +55,7 @@ export function splitAgentCommandToArgv(command: string): string[] {
  * Windows launch command for a built-in agent package: node plus the package's
  * own script, instead of the `node_modules/.bin/*.cmd` shim. acpx runs a `.cmd`
  * through `cmd.exe` and 0.12 does not quote its path, so an install folder with
- * spaces ("Paperclip Desktop") fails to start. Returns null when the script is
+ * spaces ("Crewforge Desktop") fails to start. Returns null when the script is
  * not next to the shim, so the caller keeps its previous command.
  */
 export async function resolveWindowsNodeLaunchCommand(
@@ -108,7 +108,7 @@ export function resolveAgentRegistryOverride(
   if (!trimmed) return undefined;
   if (platform !== "win32" || !acceptsArgv) return trimmed;
   // The built-in agent bin arrives unquoted and its install folder can contain
-  // spaces ("Paperclip Desktop"). Never split a path that names a real file.
+  // spaces ("Crewforge Desktop"). Never split a path that names a real file.
   if (isExistingFile(trimmed)) return [trimmed];
   const argv = splitAgentCommandToArgv(trimmed);
   return argv.length > 0 ? argv : undefined;

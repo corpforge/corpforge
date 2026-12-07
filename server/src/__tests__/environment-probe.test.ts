@@ -17,7 +17,7 @@ const mockEnvironmentRuntimeService = vi.hoisted(() => vi.fn(() => ({
 })));
 vi.mock("../services/environments.js", () => ({ environmentService: () => ({ recordSandboxPlatformProbe: mockRecordPlatformProbe }) }));
 
-vi.mock("@paperclipai/adapter-utils/ssh", () => ({
+vi.mock("@crewforge/adapter-utils/ssh", () => ({
   ensureSshWorkspaceReady: mockEnsureSshWorkspaceReady,
 }));
 
@@ -198,7 +198,7 @@ describe("probeEnvironment", () => {
 
   it("runs an SSH probe and returns the verified remote cwd", async () => {
     mockEnsureSshWorkspaceReady.mockResolvedValue({
-      remoteCwd: "/srv/paperclip/workspace",
+      remoteCwd: "/srv/crewforge/workspace",
     });
 
     const result = await probeEnvironment({} as any, {
@@ -212,7 +212,7 @@ describe("probeEnvironment", () => {
         host: "ssh.example.test",
         port: 2222,
         username: "ssh-user",
-        remoteWorkspacePath: "/srv/paperclip/workspace",
+        remoteWorkspacePath: "/srv/crewforge/workspace",
         privateKey: null,
         privateKeySecretRef: null,
         knownHosts: null,
@@ -231,8 +231,8 @@ describe("probeEnvironment", () => {
         host: "ssh.example.test",
         port: 2222,
         username: "ssh-user",
-        remoteWorkspacePath: "/srv/paperclip/workspace",
-        remoteCwd: "/srv/paperclip/workspace",
+        remoteWorkspacePath: "/srv/crewforge/workspace",
+        remoteCwd: "/srv/crewforge/workspace",
       },
     });
     expect(mockEnsureSshWorkspaceReady).toHaveBeenCalledTimes(1);
@@ -339,7 +339,7 @@ describe("probeEnvironment", () => {
         cleanupStatus: "pending",
         metadata: {
           provider: "daytona",
-          sandboxName: "paperclip-probe",
+          sandboxName: "crewforge-probe",
           reuseLease: false,
         },
         createdAt: new Date(),
@@ -374,7 +374,7 @@ describe("probeEnvironment", () => {
     expect(result).toMatchObject({
       ok: true,
       driver: "sandbox",
-      summary: "Connected to daytona sandbox paperclip-probe.",
+      summary: "Connected to daytona sandbox crewforge-probe.",
     });
     expect(mockProbePluginSandboxProviderDriver).not.toHaveBeenCalled();
     expect(mockRuntimeAcquireRunLease).toHaveBeenCalledWith(expect.objectContaining({
@@ -460,7 +460,7 @@ describe("probeEnvironment", () => {
         host: "ssh.example.test",
         port: 22,
         username: "ssh-user",
-        remoteWorkspacePath: "/srv/paperclip/workspace",
+        remoteWorkspacePath: "/srv/crewforge/workspace",
         privateKey: null,
         privateKeySecretRef: null,
         knownHosts: null,

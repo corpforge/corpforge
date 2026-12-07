@@ -1,4 +1,4 @@
-import type { heartbeatRuns } from "@paperclipai/db";
+import type { heartbeatRuns } from "@crewforge/db";
 
 type Run = Pick<typeof heartbeatRuns.$inferSelect,
   "startedAt" | "lastOutputAt" | "processPid" | "processGroupId">;

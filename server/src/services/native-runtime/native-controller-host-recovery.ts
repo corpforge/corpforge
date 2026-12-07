@@ -1,7 +1,7 @@
 import { readNativeRemoteExecutionOwnership } from "./native-runner-ownership.js";
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
-import { heartbeatRuns, issueRecoveryActions, issues, nativeRunFinalizations, type Db } from "@paperclipai/db";
-import { confirmNativeControllerStoppedSchema } from "@paperclipai/shared";
+import { heartbeatRuns, issueRecoveryActions, issues, nativeRunFinalizations, type Db } from "@crewforge/db";
+import { confirmNativeControllerStoppedSchema } from "@crewforge/shared";
 import { conflict } from "../../errors.js";
 import { persistActivity, publishActivity } from "../activity-log.js";
 import { notifyLiveRunRecovery } from "../live-run-recovery-notifications.js";
@@ -28,7 +28,7 @@ export async function requestNativeControllerStopConfirmation(tx: Db, coordinato
     evidence: { runId: coordinator.runId, controller: { bootId: coordinator.controllerBootId, pid: coordinator.controllerPid,
       hostHash: coordinator.controllerHostHash,
       processStartedAt: coordinator.controllerProcessStartedAt?.toISOString() ?? null } },
-    nextAction: "Paperclip cannot verify that this run's previous server stopped from the current host. "
+    nextAction: "Crewforge cannot verify that this run's previous server stopped from the current host. "
       + "Confirm that the previous server process has stopped (for example, its "
       + "container was replaced), then recovery checks the saved run. Controller confirmation does not confirm that its provider or tools stopped.",
   }).onConflictDoNothing();

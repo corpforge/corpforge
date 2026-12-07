@@ -12,7 +12,7 @@ import {
   type SlackHumanConnectReceipt,
 } from "./external-slack-human-contract.js";
 /** This finite child performs one genuine named Slack human command. It neither
- * synthesizes a Slack event nor qualifies Paperclip's resulting connection. */
+ * synthesizes a Slack event nor qualifies Crewforge's resulting connection. */
 export async function privateSlackHumanConnect(
   input: Omit<SlackHumanConnectInput, "session"> & { sessionJson: string },
   privateSecrets: string[],
@@ -56,17 +56,17 @@ export async function privateSlackHumanConnect(
       if (typeof item.value === "string" && item.value)
         privateSecrets.push(item.value);
   const directory = await mkdtemp(
-    path.join(tmpdir(), "paperclip-slack-human-"),
+    path.join(tmpdir(), "crewforge-slack-human-"),
   );
   try {
-    const channel = process.env.PAPERCLIP_PLAYWRIGHT_CHANNEL,
+    const channel = process.env.CREWFORGE_PLAYWRIGHT_CHANNEL,
       requestFile = path.join(directory, "request.json");
     await writeFile(
       requestFile,
       JSON.stringify({
         ...request,
         executablePath:
-          process.env.PAPERCLIP_RUNNER_E2E_CHROMIUM_EXECUTABLE ??
+          process.env.CREWFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE ??
           (channel ? undefined : chromium.executablePath()),
         channel,
       }),

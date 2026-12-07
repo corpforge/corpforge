@@ -50,7 +50,7 @@ import { createRunLogWriterAuthority } from "./heartbeat/run-log-authority.js";
 import { watchShutdownHandoff } from "./heartbeat/shutdown-handoff.js";
 import { createHeartbeatRunOutput } from "./heartbeat/run-output.js";
 import { readRecoverableRunLog } from "./native-runtime/native-run-log-recovery.js";
-import { observabilitySecretValues } from "@paperclipai/adapter-utils/agent-observability";
+import { observabilitySecretValues } from "@crewforge/adapter-utils/agent-observability";
 import { prepareHeartbeatSession, resolveHeartbeatAdapterSession } from "./heartbeat/session-preparation.js";
 import { prepareHeartbeatTaskContext } from "./heartbeat/task-context.js";
 import { selectHeartbeatEnvironment } from "./heartbeat/environment-selection.js";
@@ -62,7 +62,7 @@ import { preserveNativeFailedWorkspace } from "./native-runtime/native-failed-wo
 import { nativeRunHasNoWorkspaceAccess } from "./workspace-restore-recovery-state.js";
 import { prepareAndSelectHeartbeatRuntime } from "./heartbeat/runtime-selection.js";
 import { createHeartbeatRunCompletion } from "./heartbeat/run-completion.js";
-import { crashPoint } from "@paperclipai/shared/crash-points";
+import { crashPoint } from "@crewforge/shared/crash-points";
 export {
   MAX_TURN_CONTINUATION_WAKE_REASON,
   parseSandboxProviderPluginNotReadyFailureMessage,
@@ -168,14 +168,14 @@ import {
   deriveTaskKey,
   type WakeupOptions,
   mergeCoalescedContextSnapshot,
-  PAPERCLIP_EXTERNAL_CHAT_EXECUTION_BOUND_KEY,
-  PAPERCLIP_HARNESS_CHECKOUT_KEY,
+  CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY,
+  CREWFORGE_HARNESS_CHECKOUT_KEY,
   attestReviewedExternalChatRun,
   resolveAcceptedPlanWakeRoutingDecision,
   clearInteractionContinuationWakeContext,
-  PAPERCLIP_WAKE_PAYLOAD_KEY,
+  CREWFORGE_WAKE_PAYLOAD_KEY,
   MANAGED_GITHUB_TOKEN_KEYS,
-  configuredPaperclipApiBaseUrl,
+  configuredCrewforgeApiBaseUrl,
   createHeartbeatRunPreparation,
 } from "./heartbeat/run-preparation.js";
 export {
@@ -184,12 +184,12 @@ export {
   extractMentionedSkillIdsFromSources,
   applyRunScopedMentionedSkillKeys,
   revokeHeartbeatRunGatewayTokens,
-  buildPaperclipRuntimeMcpServers,
+  buildCrewforgeRuntimeMcpServers,
   createManagedMcpRunConfig,
   mergeCoalescedContextSnapshot,
   resolveExternalChatWakeProvider,
   attestReviewedExternalChatRun,
-  buildPaperclipWakePayload,
+  buildCrewforgeWakePayload,
 } from "./heartbeat/run-preparation.js";
 import {
   resolveRuntimeSessionParamsForWorkspace,
@@ -253,7 +253,7 @@ export {
   isTaskSessionCredentialCompatible,
   shouldResetTaskSessionForModelChange,
   stripConfiguredModelFromSessionParams,
-  stripPaperclipSessionMetadataFromSessionParams,
+  stripCrewforgeSessionMetadataFromSessionParams,
   resolveTaskSessionConfigFreshness,
 } from "./heartbeat/workspaces.js";
 import { boundHeartbeatRunEventPayloadForStorage } from "./heartbeat/run-log.js";
@@ -261,7 +261,7 @@ export {
   boundHeartbeatRunEventPayloadForStorage,
   compactRunLogChunk,
 } from "./heartbeat/run-log.js";
-export { buildPaperclipTaskMarkdown } from "./heartbeat/task-markdown.js";
+export { buildCrewforgeTaskMarkdown } from "./heartbeat/task-markdown.js";
 
 import { decisionModelService } from "./decision-models.js";
 import { TASK_QUESTION_GUIDANCE } from "./issue-question-context.js";
@@ -291,7 +291,7 @@ import {
   prepareConversationTurn,
   settleConversationTurn,
 } from "./agent-conversations.js";
-import { withAdapterExecutionPhase } from "@paperclipai/adapter-utils/execution-phase";
+import { withAdapterExecutionPhase } from "@crewforge/adapter-utils/execution-phase";
 import {
   recordNativeLocalProcessStopInTransaction,
   settleNativeRunProcess,
@@ -308,7 +308,7 @@ import {
   prepareManagedAiRuntime,
   assertManagedAiProjectAuth,
 } from "./ai-connection-runtime.js";
-import { aiConnectionBindingSchema, aiRuntimeConnectionBindingSchema, type AiConnectionRouterSelection } from "@paperclipai/shared";
+import { aiConnectionBindingSchema, aiRuntimeConnectionBindingSchema, type AiConnectionRouterSelection } from "@crewforge/shared";
 import { aiConnectionRouterService, AiConnectionPoolExhausted, applyAiConnectionRouterTaskSettings } from "./ai-connection-router.js";
 import {
   getExecutionBlocker,
@@ -330,7 +330,7 @@ import { buildHeartbeatRunStatusLiveEventPayload } from "./heartbeat-run-status-
 export { buildHeartbeatRunStatusLiveEventPayload } from "./heartbeat-run-status-payload.js";
 import { StaleExecutionContinuationError } from "./execution-continuation.js";
 import { deferUndeliveredCommentsOfStaleRun } from "./heartbeat/stale-comment-continuation.js";
-import { renderPaperclipWakePrompt } from "@paperclipai/adapter-utils/server-utils";
+import { renderCrewforgeWakePrompt } from "@crewforge/adapter-utils/server-utils";
 
 import {
   initializeRunIdentity,
@@ -342,8 +342,8 @@ import { prepareHeartbeatGitHubLaunchers } from "./heartbeat-github-launchers.js
 import {
   cleanupGitHubOperationLaunchers,
   prepareGitHubExecutionEnvironment,
-  startAdapterExecutionTargetPaperclipBridge,
-} from "@paperclipai/adapter-utils/execution-target";
+  startAdapterExecutionTargetCrewforgeBridge,
+} from "@crewforge/adapter-utils/execution-target";
 import { agentInstructionWorkingCopyService } from "./agent-instruction-working-copies.js";
 
 import fs from "node:fs/promises";
@@ -360,12 +360,12 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import {
   CHAT_PROVIDERS,
   ISSUE_DISPOSITION_REPAIR_RETRY_REASON,
   isEnvironmentDriverSupportedForAdapter,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import {
   agents,
   agentWakeupRequests,
@@ -377,7 +377,7 @@ import {
   nativeRunFinalizations,
   projects,
   projectWorkspaces,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import { conflict, HttpError, notFound } from "../errors.js";
 
 import { logger } from "../middleware/logger.js";
@@ -401,7 +401,7 @@ import { nativeChatWorkspaceCwd } from "./native-runtime/native-chat-workspace.j
 import {
   type NativeExecutionInput,
   type NativeSessionBackend,
-} from "../vendor/paperclip-runner/index.js";
+} from "../vendor/crewforge-runner/index.js";
 
 import { getRunLogStore, isRunLogStoreType } from "./run-log-store.js";
 import {
@@ -690,7 +690,7 @@ function readNonEmptyString(value: unknown): string | null {
 export function formatRuntimeWorkspaceWarningLog(warning: string) {
   return {
     stream: "stdout" as const,
-    chunk: `[paperclip] ${warning}\n`,
+    chunk: `[crewforge] ${warning}\n`,
   };
 }
 
@@ -845,14 +845,14 @@ export function resolveHeartbeatSchedulingSuppression(
     "worktree_instance" | "database_restore_in_progress" | "task_drain" | null;
 } {
   if (
-    isTruthyRuntimeEnvValue(env.PAPERCLIP_IN_WORKTREE) &&
+    isTruthyRuntimeEnvValue(env.CREWFORGE_IN_WORKTREE) &&
     !overrides.allowWorktreeRunExecution
   ) {
     return { suppressed: true, reason: "worktree_instance" };
   }
   if (
-    isTruthyRuntimeEnvValue(env.PAPERCLIP_DATABASE_RESTORE_IN_PROGRESS) ||
-    isTruthyRuntimeEnvValue(env.PAPERCLIP_RESTORE_IN_PROGRESS)
+    isTruthyRuntimeEnvValue(env.CREWFORGE_DATABASE_RESTORE_IN_PROGRESS) ||
+    isTruthyRuntimeEnvValue(env.CREWFORGE_RESTORE_IN_PROGRESS)
   ) {
     return { suppressed: true, reason: "database_restore_in_progress" };
   }
@@ -917,7 +917,7 @@ export function heartbeatService(
   });
   const runtimeEnv = options.runtimeEnv ?? process.env;
   const inWorktreeRuntime = isTruthyRuntimeEnvValue(
-    runtimeEnv.PAPERCLIP_IN_WORKTREE,
+    runtimeEnv.CREWFORGE_IN_WORKTREE,
   );
   // Preview worktree instances suppress the run engine by default. Users can lift
   // that per-worktree via the `enableWorktreeRunExecution` experimental setting
@@ -947,7 +947,7 @@ export function heartbeatService(
     try {
       const activation = resolveWorktreeRunExecutionActivation(
         await instanceSettings.getExperimental(),
-        runtimeEnv.PAPERCLIP_INSTANCE_ID?.trim() || null,
+        runtimeEnv.CREWFORGE_INSTANCE_ID?.trim() || null,
       );
       const cutoff = activation.armed ? new Date(activation.cutoff) : null;
       cachedWorktreeRunExecutionOverride = {
@@ -1303,7 +1303,7 @@ export function heartbeatService(
 
   const heartbeatQueue = createHeartbeatQueue(db, {
     canStartNewExternalBotWork: async agent => {
-      if (agent.adapterType !== "paperclip_runner" || agent.adapterConfig.provider !== "grok_bot") return true;
+      if (agent.adapterType !== "crewforge_runner" || agent.adapterConfig.provider !== "grok_bot") return true;
       const aiConnection = aiRuntimeConnectionBindingSchema.safeParse(agent.runtimeConfig?.aiConnection);
       if (aiConnection.success && aiConnection.data.mode === "router") return true;
       return dotRunnerBroker(db).canStartNewWork(agent.companyId, agent.id,
@@ -1808,7 +1808,7 @@ export function heartbeatService(
         await dispatchNativeSessionResumptions({
           db,
           runnerInstanceId:
-            runtimeEnv.PAPERCLIP_INSTANCE_ID?.trim() || "paperclip-heartbeat",
+            runtimeEnv.CREWFORGE_INSTANCE_ID?.trim() || "crewforge-heartbeat",
           runIds: [runId],
           dispatch: (claim) => {
             const execution = executeRun(claim.runId, {
@@ -2220,7 +2220,7 @@ export function heartbeatService(
       const isFailedChatRunRetry = await timePreparation("chat_retry_admission", () => authorizeFailedChatRetryExecution());
       // Never adopt a chat-execution attestation supplied in a wake payload.
       // Reviewed chat turns rebuild it from the current durable owner below.
-      delete context[PAPERCLIP_EXTERNAL_CHAT_EXECUTION_BOUND_KEY];
+      delete context[CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY];
       delete context[EXTERNAL_CHAT_QUESTION_RESPONSE_KEY];
       const providerTraceRequested =
         parseObject(context.debug).providerTrace === "raw";
@@ -2325,7 +2325,7 @@ export function heartbeatService(
               run.id,
             );
           });
-          context[PAPERCLIP_HARNESS_CHECKOUT_KEY] = true;
+          context[CREWFORGE_HARNESS_CHECKOUT_KEY] = true;
         } catch (error) {
           if (!isCheckoutConflictError(error)) throw error;
           const staleness = await runDispatch.cancelStaleQueuedRun({
@@ -2362,10 +2362,10 @@ export function heartbeatService(
             typeof context.workspaceReconstructionActionId === "string" ? ["todo"] : ["todo", "backlog", "blocked"],
             run.id,
           ));
-          context[PAPERCLIP_HARNESS_CHECKOUT_KEY] = true;
+          context[CREWFORGE_HARNESS_CHECKOUT_KEY] = true;
         } catch (error) {
           if (!isCheckoutConflictError(error)) throw error;
-          context[PAPERCLIP_HARNESS_CHECKOUT_KEY] = false;
+          context[CREWFORGE_HARNESS_CHECKOUT_KEY] = false;
         }
         issueContext = await timePreparation("issue_context", () => getIssueExecutionContext(agent.companyId, issueId));
       }
@@ -2398,7 +2398,7 @@ export function heartbeatService(
           },
         });
         if (!attested) throw new ReviewedChatBindingDeniedError(denialReason);
-        context[PAPERCLIP_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] = true;
+        context[CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] = true;
       }
       const wakeCommentId = deriveCommentId(context, null);
       let issueAssigneeOverrides =
@@ -2647,12 +2647,12 @@ export function heartbeatService(
         : null;
       const savedRouterInput = parseObject(parseObject(run.runnerProfileJson).nativeExecutionInput);
       const routerHasPersistedInput = Object.keys(savedRouterInput).length > 0;
-      if (agent.adapterType === "paperclip_runner") {
+      if (agent.adapterType === "crewforge_runner") {
         const homeConfig = bindHeartbeatRunnerHomeMode(config, savedRouterInput);
         if ("homeMode" in homeConfig) config = { ...config, homeMode: homeConfig.homeMode };
       }
       const persistedRouterPoolId = routerHasPersistedInput ? readNonEmptyString(parseObject(context.aiRouterSelection).poolId) : null;
-      const preconfiguredHome = agent.adapterType === "paperclip_runner" && config.homeMode === "preconfigured";
+      const preconfiguredHome = agent.adapterType === "crewforge_runner" && config.homeMode === "preconfigured";
       const requestedAiBinding = preconfiguredHome ? undefined : persistedRouterPoolId ? { mode: "router" as const, connectionId: persistedRouterPoolId } : agent.runtimeConfig?.aiConnection ? aiRuntimeConnectionBindingSchema.parse(agent.runtimeConfig.aiConnection) : undefined;
       let aiBinding = requestedAiBinding?.mode === "router" ? undefined : requestedAiBinding;
       const originalAiIssueOverrides = issueAssigneeOverrides;
@@ -2665,7 +2665,7 @@ export function heartbeatService(
             await db.update(heartbeatRuns).set({ contextSnapshot: sql`coalesce(${heartbeatRuns.contextSnapshot}, '{}'::jsonb) || ${JSON.stringify({ aiRouterTaskKey: routerTaskKey })}::jsonb` }).where(and(eq(heartbeatRuns.id, run.id), eq(heartbeatRuns.companyId, agent.companyId)));
           }
           context.aiRouterTaskKey = routerTaskKey;
-          const savedIdentity = taskSession?.sessionParamsJson?.paperclipAiCredentialIdentity;
+          const savedIdentity = taskSession?.sessionParamsJson?.crewforgeAiCredentialIdentity;
           const selection = await aiConnectionRouterService(db, options.pluginWorkerManager).resolve({
             companyId: agent.companyId, poolId: requestedAiBinding.connectionId, agentId: agent.id,
             userId: responsibleUserId, adapterType: agent.adapterType, taskKey: String(context.aiRouterTaskKey),
@@ -2716,7 +2716,7 @@ export function heartbeatService(
         delete context.resumeSessionParams;
         delete context.resumeSessionDisplayId;
         delete context.executionContinuation;
-        delete context.paperclipContinuationSummary;
+        delete context.crewforgeContinuationSummary;
       }
       const taskSessionDecodedParams = normalizeSessionParams(
         sessionCodec.deserialize(context.workspaceSelectionChanged ? null : taskSession?.sessionParamsJson ?? null),
@@ -2769,7 +2769,7 @@ export function heartbeatService(
         usageJson: sql`coalesce(${heartbeatRuns.usageJson}, '{}'::jsonb) || ${JSON.stringify({ ledgerScope: runLedgerScope })}::jsonb`,
       }).where(eq(heartbeatRuns.id, run.id));
       const {
-        continuationSummary, executionContinuation, paperclipWakePayload, safeWakeComments, safeWakeCommentContext, pinnedSkillTest,
+        continuationSummary, executionContinuation, crewforgeWakePayload, safeWakeComments, safeWakeCommentContext, pinnedSkillTest,
       } = await timePreparation("task_context", () => prepareHeartbeatTaskContext(db, {
         run, agent,
         task: { issueRef, issueContext, context, taskSession },
@@ -3087,7 +3087,7 @@ export function heartbeatService(
               ...scratchEnv.env,
             },
           };
-          context.paperclipScratch = {
+          context.crewforgeScratch = {
             type: "heartbeat_run",
             dir: runScratch.dir,
             cleanupPolicy: "terminal_run",
@@ -3096,7 +3096,7 @@ export function heartbeatService(
           };
         } catch (scratchPrepareError) {
           runScratch = null;
-          delete context.paperclipScratch;
+          delete context.crewforgeScratch;
           logger.warn(
             {
               err: scratchPrepareError,
@@ -3108,7 +3108,7 @@ export function heartbeatService(
           );
         }
       } else {
-        delete context.paperclipScratch;
+        delete context.crewforgeScratch;
       }
       if (issueId && (!executionTarget || executionTarget.kind === "local")) {
         await recordLegacyCaseHandoffCleanupIntent(db, { runId: run.id, issueId, controllerBootId: legacyControllerBootId, scratch: runScratch });
@@ -3126,21 +3126,21 @@ export function heartbeatService(
         // whether GitHub is configured or a credential can be acquired.
         networkAccess:
           trustPreset.kind === "standard" &&
-          process.env.PAPERCLIP_RUNNER_NETWORK_ACCESS !== "disabled",
+          process.env.CREWFORGE_RUNNER_NETWORK_ACCESS !== "disabled",
       }));
       runtimeConfig = { ...runtimeConfig, env: gitExecutionEnv };
       for (const key of MANAGED_GITHUB_TOKEN_KEYS) secretKeys.add(key);
       context.githubAuthenticationMode = useHostGitHub ? "host" : "managed";
       if (!useHostGitHub && !providerApiPlacement) {
         const githubLaunchers = await timePreparation("github_launchers", () => prepareHeartbeatGitHubLaunchers({
-          native: agent.adapterType === "paperclip_runner",
+          native: agent.adapterType === "crewforge_runner",
           githubConfigured: githubSelection.configured,
           agentId: agent.id,
           runId: run.id,
           target: executionTarget,
           cwd: executionWorkspace.cwd,
           env: gitExecutionEnv,
-          brokerUrl: configuredPaperclipApiBaseUrl() ?? "",
+          brokerUrl: configuredCrewforgeApiBaseUrl() ?? "",
           createBrokerToken: () => createRuntimeToolsToken({
             agentId: agent.id,
             companyId: agent.companyId,
@@ -3151,9 +3151,9 @@ export function heartbeatService(
         }));
         githubLauncherLocation = githubLaunchers.cleanupLocation;
         runtimeConfig = { ...runtimeConfig, env: githubLaunchers.env };
-        secretKeys.add("PAPERCLIP_GITHUB_BROKER_TOKEN");
+        secretKeys.add("CREWFORGE_GITHUB_BROKER_TOKEN");
       }
-      context.paperclipEnvironment = selectedEnvironment && activeEnvironmentLease ? {
+      context.crewforgeEnvironment = selectedEnvironment && activeEnvironmentLease ? {
         id: selectedEnvironment.id,
         name: selectedEnvironment.name,
         driver: selectedEnvironment.driver,
@@ -3217,7 +3217,7 @@ export function heartbeatService(
             ]
           : []),
       ];
-      context.paperclipWorkspace = {
+      context.crewforgeWorkspace = {
         cwd: executionWorkspace.cwd,
         source: executionWorkspace.source,
         mode: effectiveExecutionWorkspaceMode,
@@ -3235,7 +3235,7 @@ export function heartbeatService(
           return home;
         })(),
       };
-      context.paperclipWorkspaces = buildRunWorkspaceHints(resolvedWorkspace);
+      context.crewforgeWorkspaces = buildRunWorkspaceHints(resolvedWorkspace);
       // Emit exactly one requested-vs-synced observability line for the referenced-project set. A run
       // with no referenced project stays silent, so this adds no noise to the anchor-only default. The
       // per-drop human warning already rides `runtimeWorkspaceWarnings`; this line carries the counts
@@ -3263,9 +3263,9 @@ export function heartbeatService(
       // a one-time "stay on this branch" hint on non-resumed sessions.
       if (executionWorkspace.branchName) {
         const wakePayloadForWorkspace = parseObject(
-          context[PAPERCLIP_WAKE_PAYLOAD_KEY],
+          context[CREWFORGE_WAKE_PAYLOAD_KEY],
         );
-        context[PAPERCLIP_WAKE_PAYLOAD_KEY] = {
+        context[CREWFORGE_WAKE_PAYLOAD_KEY] = {
           ...wakePayloadForWorkspace,
           executionWorkspace: { branchName: executionWorkspace.branchName },
         };
@@ -3386,7 +3386,7 @@ export function heartbeatService(
         if (runScopedMentionedSkillKeys.length > 0) {
           await onLog(
             "stdout",
-            `[paperclip] Enabled run-scoped skills from issue mentions: ${runScopedMentionedSkillKeys.join(", ")}\n`,
+            `[crewforge] Enabled run-scoped skills from issue mentions: ${runScopedMentionedSkillKeys.join(", ")}\n`,
           );
         }
         for (const warning of runtimeWorkspaceWarnings) {
@@ -3426,12 +3426,12 @@ export function heartbeatService(
           readNonEmptyString(context.goalControlRequestId) !== null ||
           context.resumeSessionGoalHeartbeat === true;
         // Compaction resumes a runner session; a direct adapter would run it as a prompt.
-        if (isContextCompactionRun(context) && agent.adapterType !== "paperclip_runner") {
-          throw new Error("context_compaction_requires_paperclip_runner");
+        if (isContextCompactionRun(context) && agent.adapterType !== "crewforge_runner") {
+          throw new Error("context_compaction_requires_crewforge_runner");
         }
         // Goals must use the selected durable runner, never silently convert a
         // direct adapter or let an old goal-control wake become a normal prompt.
-        if (durableGoalControlRun && agent.adapterType !== "paperclip_runner") {
+        if (durableGoalControlRun && agent.adapterType !== "crewforge_runner") {
           const requestId = readNonEmptyString(context.goalControlRequestId);
           if (issueRef && requestId) {
             await failRunnerGoalAction(
@@ -3484,7 +3484,7 @@ export function heartbeatService(
             executionContinuation,
             safeWakeComments,
             safeWakeCommentContext,
-            paperclipWakePayload,
+            crewforgeWakePayload,
             acceptedPlanContinuationWake,
           },
           session: {

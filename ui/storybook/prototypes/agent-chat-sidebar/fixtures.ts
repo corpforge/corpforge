@@ -1,5 +1,5 @@
-import { appearanceForPalette, type Agent } from "@paperclipai/shared";
-import { storybookAgents } from "../../fixtures/paperclipData";
+import { appearanceForPalette, type Agent } from "@crewforge/shared";
+import { storybookAgents } from "../../fixtures/crewforgeData";
 
 export type SidebarScenario = "conversation" | "landing" | "large-team";
 

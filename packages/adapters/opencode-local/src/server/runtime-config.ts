@@ -1,9 +1,9 @@
-import { isOpenRouterUrl, openRouterAttributionHeaders } from "@paperclipai/adapter-utils/openrouter-attribution";
+import { isOpenRouterUrl, openRouterAttributionHeaders } from "@crewforge/adapter-utils/openrouter-attribution";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { asBoolean } from "@paperclipai/adapter-utils/server-utils";
-import type { AdapterRuntimeMcpServer } from "@paperclipai/adapter-utils";
+import { asBoolean } from "@crewforge/adapter-utils/server-utils";
+import type { AdapterRuntimeMcpServer } from "@crewforge/adapter-utils";
 import { installSandboxToolMemoryPreference } from "./sandbox-tool-memory.js";
 
 type PreparedOpenCodeRuntimeConfig = {
@@ -62,12 +62,12 @@ function parseProviderConfig(
   } catch {
     // Surface the misconfiguration instead of silently dropping the provider
     // block; an unparseable value would otherwise be undiagnosable.
-    notes.push("PAPERCLIP_OPENCODE_PROVIDERS contains invalid JSON; custom providers ignored.");
+    notes.push("CREWFORGE_OPENCODE_PROVIDERS contains invalid JSON; custom providers ignored.");
     return null;
   }
   if (!isPlainObject(parsed)) {
     notes.push(
-      "PAPERCLIP_OPENCODE_PROVIDERS is set but is not a JSON object; custom providers ignored.",
+      "CREWFORGE_OPENCODE_PROVIDERS is set but is not a JSON object; custom providers ignored.",
     );
     return null;
   }
@@ -81,7 +81,7 @@ function parseProviderConfig(
   }
   if (skipped.length > 0) {
     notes.push(
-      `PAPERCLIP_OPENCODE_PROVIDERS: skipped provider(s) with non-object values: ${skipped.join(", ")}.`,
+      `CREWFORGE_OPENCODE_PROVIDERS: skipped provider(s) with non-object values: ${skipped.join(", ")}.`,
     );
   }
   return Object.keys(providers).length > 0 ? providers : null;
@@ -121,11 +121,11 @@ function usesServersLayout(mcp: Record<string, unknown>): boolean {
 function openCodeMcpServerName(name: string): string {
   // OpenCode names tools `<server>_<tool>` after replacing characters other than
   // letters, digits, `_` and `-`; keep the key in that alphabet so it stays stable.
-  return name.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^[_-]+|[_-]+$/g, "") || "paperclip_mcp";
+  return name.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^[_-]+|[_-]+$/g, "") || "crewforge_mcp";
 }
 
 /**
- * Adds the run's Paperclip MCP gateways as remote OpenCode servers. Operator
+ * Adds the run's Crewforge MCP gateways as remote OpenCode servers. Operator
  * servers keep their names; a run server whose name is taken gets a suffix.
  */
 function mergeRuntimeMcpServers(input: {
@@ -163,7 +163,7 @@ export async function prepareOpenCodeRuntimeConfig(input: {
   config: Record<string, unknown>;
   targetIsRemote?: boolean;
   sandboxToolOomPreference?: boolean;
-  /** Run-scoped Paperclip MCP gateways; the bearer tokens stay in the runtime config file only. */
+  /** Run-scoped Crewforge MCP gateways; the bearer tokens stay in the runtime config file only. */
   runtimeMcpServers?: AdapterRuntimeMcpServer[];
 }): Promise<PreparedOpenCodeRuntimeConfig> {
   const skipPermissions = asBoolean(input.config.dangerouslySkipPermissions, true);
@@ -182,7 +182,7 @@ export async function prepareOpenCodeRuntimeConfig(input: {
   }
 
   const sourceConfigDir = path.join(resolveXdgConfigHome(input.env), "opencode");
-  const runtimeConfigHome = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-opencode-config-"));
+  const runtimeConfigHome = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-opencode-config-"));
   const runtimeConfigDir = path.join(runtimeConfigHome, "opencode");
   const runtimeConfigPath = path.join(runtimeConfigDir, "opencode.json");
 
@@ -205,7 +205,7 @@ export async function prepareOpenCodeRuntimeConfig(input: {
     skipPermissions ? "Injected runtime OpenCode config with permission=allow for all tools and connections." : "Prepared isolated OpenCode provider configuration.",
   ];
 
-  // Merge gateway/custom provider definitions supplied via PAPERCLIP_OPENCODE_PROVIDERS
+  // Merge gateway/custom provider definitions supplied via CREWFORGE_OPENCODE_PROVIDERS
   // (a JSON object in OpenCode's `provider` shape). OpenCode resolves a `--model
   // provider/model` only when that model exists in a provider's `models` map, and
   // OPENCODE_ALLOW_ALL_MODELS does NOT bypass its internal getModel(). So routing a
@@ -214,7 +214,7 @@ export async function prepareOpenCodeRuntimeConfig(input: {
   // hard-coded) so the gateway URL, key env, and model list stay declarative.
   const resolveEnv = (name: string): string | undefined => input.env[name] ?? process.env[name];
   const gatewayProviders = parseProviderConfig(
-    input.env.PAPERCLIP_OPENCODE_PROVIDERS ?? process.env.PAPERCLIP_OPENCODE_PROVIDERS,
+    input.env.CREWFORGE_OPENCODE_PROVIDERS ?? process.env.CREWFORGE_OPENCODE_PROVIDERS,
     resolveEnv,
     notes,
   );
@@ -224,7 +224,7 @@ export async function prepareOpenCodeRuntimeConfig(input: {
     : existingProvider;
   if (gatewayProviders) {
     notes.push(
-      `Injected ${Object.keys(gatewayProviders).length} custom OpenCode provider(s) from PAPERCLIP_OPENCODE_PROVIDERS: ${Object.keys(gatewayProviders).join(", ")}.`,
+      `Injected ${Object.keys(gatewayProviders).length} custom OpenCode provider(s) from CREWFORGE_OPENCODE_PROVIDERS: ${Object.keys(gatewayProviders).join(", ")}.`,
     );
   }
 
@@ -235,7 +235,7 @@ export async function prepareOpenCodeRuntimeConfig(input: {
   // otherwise rejected with "Model not found" even though the provider serves them.
   // An empty entry deep-merges with catalog metadata, so this is a no-op for models
   // the catalog already knows, and we never clobber an explicit definition from the
-  // user config or PAPERCLIP_OPENCODE_PROVIDERS.
+  // user config or CREWFORGE_OPENCODE_PROVIDERS.
   const configuredModel = parseConfiguredModelRef(input.config.model);
   if (configuredModel) {
     const providerEntry = isPlainObject(nextProvider[configuredModel.provider])
@@ -275,12 +275,12 @@ export async function prepareOpenCodeRuntimeConfig(input: {
   }
 
   // Pin OpenCode's auxiliary "small" model (used for session-title generation and
-  // other helper tasks) via PAPERCLIP_OPENCODE_SMALL_MODEL. OpenCode otherwise
+  // other helper tasks) via CREWFORGE_OPENCODE_SMALL_MODEL. OpenCode otherwise
   // defaults the small model to a built-in provider default (e.g. a claude-* model
   // for the anthropic provider); when that provider is repointed at a gateway that
   // does not serve that exact model, the title-gen call fails and aborts the run.
   // Setting small_model to a gateway-served model keeps every call on supported models.
-  const smallModel = (input.env.PAPERCLIP_OPENCODE_SMALL_MODEL ?? process.env.PAPERCLIP_OPENCODE_SMALL_MODEL)?.trim();
+  const smallModel = (input.env.CREWFORGE_OPENCODE_SMALL_MODEL ?? process.env.CREWFORGE_OPENCODE_SMALL_MODEL)?.trim();
   if (smallModel) {
     nextConfig.small_model = smallModel;
     notes.push(`Pinned OpenCode small_model to ${smallModel}.`);
@@ -294,7 +294,7 @@ export async function prepareOpenCodeRuntimeConfig(input: {
     });
     nextConfig.mcp = merged.mcp;
     notes.push(
-      `Added ${merged.names.length} Paperclip run MCP server(s) to the runtime OpenCode config: ${merged.names.join(", ")}.`,
+      `Added ${merged.names.length} Crewforge run MCP server(s) to the runtime OpenCode config: ${merged.names.join(", ")}.`,
     );
   }
   // The file can hold run bearer tokens: keep it owner-only (no effect on Windows ACLs).

@@ -1,8 +1,8 @@
 {
-  "name": "@paperclipai/desktop",
+  "name": "@crewforge/desktop",
   "version": "0.0.1",
   "private": true,
-  "description": "Windows desktop shell for a local Paperclip instance",
+  "description": "Windows desktop shell for a local Crewforge instance",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@9.15.4",
@@ -15,8 +15,8 @@
     "dist": "pnpm stage && electron-builder --win nsis"
   },
   "build": {
-    "appId": "ai.paperclip.desktop",
-    "productName": "Paperclip Desktop",
+    "appId": "ai.crewforge.desktop",
+    "productName": "Crewforge Desktop",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -58,7 +58,7 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Paperclip-Desktop-Setup-${version}.${ext}",
+      "artifactName": "Crewforge-Desktop-Setup-${version}.${ext}",
       "include": "build/installer.nsh"
     }
   },

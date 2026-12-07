@@ -1,13 +1,13 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { issueRecoveryActions, type Db } from "@paperclipai/db";
-import { confirmOwnerGoneSchema } from "@paperclipai/shared";
+import { issueRecoveryActions, type Db } from "@crewforge/db";
+import { confirmOwnerGoneSchema } from "@crewforge/shared";
 import { conflict } from "../../errors.js";
 import { persistActivity, publishActivity } from "../activity-log.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "../delivery-work-notifications.js";
 import type { OwnerProof } from "../owner-proof.js";
 import type { InProgressRecord, OwnableKind } from "./ownership-registry.js";
 
-/** Recovery action cause: a stuck record whose owner Paperclip cannot judge. */
+/** Recovery action cause: a stuck record whose owner Crewforge cannot judge. */
 export const OWNER_UNPROVABLE_CAUSE = "ownership_owner_unprovable";
 /** Lease metadata key the board's confirmation writes; the owner proof reads it as gone. */
 export const OWNER_GONE_ATTESTATION_KEY = "ownerGoneAttestation";
@@ -43,8 +43,8 @@ export function requestOwnerGoneConfirmation(kindId: string) {
       // the record is unchanged, so it can never release an owner that took the record over since.
       evidence: { kind: kindId, recordId: record.recordId, runId: record.runId, proof: context.proof.reason,
         recordUpdatedAt },
-      nextAction: "A resource from this task's earlier run was recorded before Paperclip stored which server held it, "
-        + "so Paperclip cannot verify that the server stopped. Confirm that the previous server process has stopped "
+      nextAction: "A resource from this task's earlier run was recorded before Crewforge stored which server held it, "
+        + "so Crewforge cannot verify that the server stopped. Confirm that the previous server process has stopped "
         + "(for example, its container was replaced), and recovery releases the resource.",
     }).onConflictDoNothing();
   };

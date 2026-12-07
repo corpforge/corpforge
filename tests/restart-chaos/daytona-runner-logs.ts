@@ -105,7 +105,7 @@ export async function captureWaveRunnerLogs(input: {
       if (!live()) return;
       const wave = { companyId: input.companyId, environmentId: input.environmentId };
       const rows: DaytonaSandboxRow[] = [];
-      for await (const row of client.list({ labels: { "paperclip-company-id": wave.companyId, "paperclip-environment-id": wave.environmentId } })) rows.push(row);
+      for await (const row of client.list({ labels: { "crewforge-company-id": wave.companyId, "crewforge-environment-id": wave.environmentId } })) rows.push(row);
       if (!live()) return;
       // Every wave sandbox gets its entry before any probe, so a deadline marks the ones it never reached.
       const targets = selectWaveSandboxes(rows, wave).map(row => ({ row,

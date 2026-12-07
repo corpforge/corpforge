@@ -3,8 +3,8 @@ import { context, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { eq } from "drizzle-orm";
-import { agents, authUsers, companyMemberships, createDb, heartbeatRuns, issueComments, issues } from "@paperclipai/db";
-import type { NativeRunIdentity, NativeSession, NativeSessionBackend, PrpEvent } from "@paperclipai/paperclip-runner";
+import { agents, authUsers, companyMemberships, createDb, heartbeatRuns, issueComments, issues } from "@crewforge/db";
+import type { NativeRunIdentity, NativeSession, NativeSessionBackend, PrpEvent } from "@crewforge/crewforge-runner";
 import { describe, expect, it, vi } from "vitest";
 import { heartbeatService, type HeartbeatServiceOptions } from "../services/heartbeat.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
@@ -32,7 +32,7 @@ function completingBackend(db: ReturnType<typeof createDb>): NonNullable<Heartbe
       async *events() {
         const turnId = await turn.promise;
         const event = (sourceSeq: number, eventType: PrpEvent["eventType"], payload: Record<string, unknown>): PrpEvent => ({
-          schema: "paperclip.prp.event.v1", sourceKind: "runner", sourceInstanceId,
+          schema: "crewforge.prp.event.v1", sourceKind: "runner", sourceInstanceId,
           sourceEventId: `${sourceInstanceId}:${identity.runId}:${sourceSeq}`, sourceSeq,
           runId: identity.runId, normalizedSessionId: identity.sessionId, turnId,
           schemaVersion: 1, priority: 0, emittedAt: new Date().toISOString(), eventType, payload,
@@ -125,7 +125,7 @@ describe.skipIf(!support.supported)("heartbeat preparation gap spans", () => {
       // The native runner replays each preparation phase slower than 50 ms as a
       // span under its own task.prepare. Check only the live spans.
       const replayed = (span: (typeof spans)[number]) =>
-        span.attributes["paperclip.native.span.trace_schema_version"] !== undefined;
+        span.attributes["crewforge.native.span.trace_schema_version"] !== undefined;
       for (const span of spans.filter(span => preparation.includes(span.name) && !replayed(span))) {
         expect(span.parentSpanContext?.spanId, span.name).toBe(attempts[0]!.spanContext().spanId);
       }

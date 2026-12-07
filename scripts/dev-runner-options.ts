@@ -1,9 +1,9 @@
 import path from "node:path";
 import {
-  DEFAULT_PAPERCLIP_INSTANCE_ID,
+  DEFAULT_CREWFORGE_INSTANCE_ID,
   expandHomePrefix,
-  resolvePaperclipConfigPathForInstance,
-  resolvePaperclipInstanceId,
+  resolveCrewforgeConfigPathForInstance,
+  resolveCrewforgeInstanceId,
 } from "../packages/shared/src/home-paths.ts";
 
 export interface AppliedDevRunnerOptions {
@@ -52,22 +52,22 @@ export function applyDevRunnerOptions(
   }
 
   const dataDir = path.resolve(cwd, expandHomePrefix(dataDirRaw));
-  const hasExplicitConfig = Boolean(env.PAPERCLIP_CONFIG?.trim());
-  const hasExplicitContext = Boolean(env.PAPERCLIP_CONTEXT?.trim());
+  const hasExplicitConfig = Boolean(env.CREWFORGE_CONFIG?.trim());
+  const hasExplicitContext = Boolean(env.CREWFORGE_CONTEXT?.trim());
 
-  env.PAPERCLIP_HOME = dataDir;
+  env.CREWFORGE_HOME = dataDir;
   if (!hasExplicitConfig) {
-    const instanceId = resolvePaperclipInstanceId(
-      env.PAPERCLIP_INSTANCE_ID ?? DEFAULT_PAPERCLIP_INSTANCE_ID,
+    const instanceId = resolveCrewforgeInstanceId(
+      env.CREWFORGE_INSTANCE_ID ?? DEFAULT_CREWFORGE_INSTANCE_ID,
     );
-    env.PAPERCLIP_INSTANCE_ID = instanceId;
-    env.PAPERCLIP_CONFIG = resolvePaperclipConfigPathForInstance({
+    env.CREWFORGE_INSTANCE_ID = instanceId;
+    env.CREWFORGE_CONFIG = resolveCrewforgeConfigPathForInstance({
       homeDir: dataDir,
       instanceId,
     });
   }
   if (!hasExplicitContext) {
-    env.PAPERCLIP_CONTEXT = path.resolve(dataDir, "context.json");
+    env.CREWFORGE_CONTEXT = path.resolve(dataDir, "context.json");
   }
 
   return { forwardedArgs, dataDir };

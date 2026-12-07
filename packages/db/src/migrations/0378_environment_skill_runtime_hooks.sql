@@ -1,5 +1,5 @@
 -- Environment requirements use the same durable runtime journal as explicit skill assignments.
-CREATE OR REPLACE FUNCTION paperclip_environment_selects_runtime_skill(p_company uuid, p_environment uuid, p_skill uuid) RETURNS boolean
+CREATE OR REPLACE FUNCTION crewforge_environment_selects_runtime_skill(p_company uuid, p_environment uuid, p_skill uuid) RETURNS boolean
 LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
   SELECT EXISTS (
     SELECT 1 FROM environments e
@@ -12,22 +12,22 @@ LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
       AND coalesce(declared_driver.value->'skillKeys', '[]'::jsonb) ? r.resource_key);
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION paperclip_invalidate_skill_source_runtimes(p_company uuid, sources uuid[]) RETURNS void
+CREATE OR REPLACE FUNCTION crewforge_invalidate_skill_source_runtimes(p_company uuid, sources uuid[]) RETURNS void
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE candidate uuid;
 BEGIN
   FOR candidate IN SELECT a.id FROM agents a WHERE a.company_id = p_company
     AND a.status NOT IN ('pending_approval', 'terminated') AND EXISTS (
       SELECT 1 FROM company_skills s WHERE s.company_id = p_company AND s.access_source_id = ANY(sources)
-        AND (paperclip_agent_selects_runtime_skill(a.adapter_config, a.adapter_type, s.key, s.slug)
-          OR paperclip_environment_selects_runtime_skill(p_company, a.default_environment_id, s.id)))
+        AND (crewforge_agent_selects_runtime_skill(a.adapter_config, a.adapter_type, s.key, s.slug)
+          OR crewforge_environment_selects_runtime_skill(p_company, a.default_environment_id, s.id)))
     ORDER BY a.id FOR NO KEY UPDATE LOOP
-    PERFORM paperclip_record_agent_runtime(p_company, candidate);
+    PERFORM crewforge_record_agent_runtime(p_company, candidate);
   END LOOP;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION paperclip_skill_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION crewforge_skill_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE previous jsonb; current jsonb; keys text[]; company uuid; candidate uuid;
 BEGIN
@@ -44,26 +44,26 @@ BEGIN
   SELECT array_agg(DISTINCT lower(reference)) INTO keys FROM (
     SELECT row->>'key' AS reference FROM unnest(ARRAY[previous, current]) row
     UNION ALL SELECT regexp_replace(row->>'key', '.*/', '') FROM unnest(ARRAY[previous, current]) row
-    UNION ALL SELECT CASE WHEN row->>'key' LIKE 'paperclipai/paperclip/%' THEN row->>'slug'
+    UNION ALL SELECT CASE WHEN row->>'key' LIKE 'enrik-0/crewforge/%' THEN row->>'slug'
       ELSE (row->>'slug') || '--' || left(encode(sha256(convert_to(row->>'key', 'UTF8')), 'hex'), 10) END
       FROM unnest(ARRAY[previous, current]) row
   ) refs WHERE reference IS NOT NULL;
   FOR candidate IN SELECT a.id FROM agents a WHERE a.company_id = company
     AND a.status NOT IN ('pending_approval', 'terminated') AND (
-      (a.adapter_type <> 'paperclip_runner' AND keys && ARRAY['paperclipai/paperclip/paperclip', 'paperclipai/paperclip/complain', 'paperclipai/paperclip/suggestion-box']) OR
-      EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.adapter_config#>'{paperclipSkillSync,desiredSkills}') = 'array'
-        THEN a.adapter_config#>'{paperclipSkillSync,desiredSkills}' ELSE '[]'::jsonb END) choice
+      (a.adapter_type <> 'crewforge_runner' AND keys && ARRAY['enrik-0/crewforge/crewforge', 'enrik-0/crewforge/complain', 'enrik-0/crewforge/suggestion-box']) OR
+      EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.adapter_config#>'{crewforgeSkillSync,desiredSkills}') = 'array'
+        THEN a.adapter_config#>'{crewforgeSkillSync,desiredSkills}' ELSE '[]'::jsonb END) choice
         WHERE lower(trim(CASE WHEN jsonb_typeof(choice) = 'string' THEN choice#>>'{}' ELSE choice->>'key' END)) = ANY(keys))
-      OR paperclip_environment_selects_runtime_skill(company, a.default_environment_id, coalesce((current->>'id')::uuid, (previous->>'id')::uuid)))
+      OR crewforge_environment_selects_runtime_skill(company, a.default_environment_id, coalesce((current->>'id')::uuid, (previous->>'id')::uuid)))
     ORDER BY a.id FOR NO KEY UPDATE LOOP
-    PERFORM paperclip_record_agent_runtime(company, candidate);
+    PERFORM crewforge_record_agent_runtime(company, candidate);
   END LOOP;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION paperclip_environment_runtimes_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION crewforge_environment_runtimes_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE previous jsonb; current jsonb; candidate record;
 BEGIN
@@ -91,21 +91,21 @@ BEGIN
             AND e.driver = 'plugin' AND p.id = coalesce((current->>'plugin_id')::uuid, (previous->>'plugin_id')::uuid))
       ELSE a.default_environment_id IS NULL END)
     ORDER BY a.company_id, a.id FOR NO KEY UPDATE OF a LOOP
-    PERFORM paperclip_record_agent_runtime(candidate.company_id, candidate.id);
+    PERFORM crewforge_record_agent_runtime(candidate.company_id, candidate.id);
   END LOOP;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-CREATE TRIGGER paperclip_environment_runtime_changed AFTER INSERT OR UPDATE ON environments
-  FOR EACH ROW EXECUTE FUNCTION paperclip_environment_runtimes_changed();
+CREATE TRIGGER crewforge_environment_runtime_changed AFTER INSERT OR UPDATE ON environments
+  FOR EACH ROW EXECUTE FUNCTION crewforge_environment_runtimes_changed();
 --> statement-breakpoint
-CREATE TRIGGER paperclip_plugin_environment_runtime_changed AFTER UPDATE ON plugins
-  FOR EACH ROW EXECUTE FUNCTION paperclip_environment_runtimes_changed();
+CREATE TRIGGER crewforge_plugin_environment_runtime_changed AFTER UPDATE ON plugins
+  FOR EACH ROW EXECUTE FUNCTION crewforge_environment_runtimes_changed();
 --> statement-breakpoint
-CREATE TRIGGER paperclip_plugin_company_environment_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON plugin_company_settings
-  FOR EACH ROW EXECUTE FUNCTION paperclip_environment_runtimes_changed();
+CREATE TRIGGER crewforge_plugin_company_environment_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON plugin_company_settings
+  FOR EACH ROW EXECUTE FUNCTION crewforge_environment_runtimes_changed();
 --> statement-breakpoint
-CREATE TRIGGER paperclip_default_environment_runtime_changed AFTER UPDATE ON instance_settings
-  FOR EACH ROW EXECUTE FUNCTION paperclip_environment_runtimes_changed();
+CREATE TRIGGER crewforge_default_environment_runtime_changed AFTER UPDATE ON instance_settings
+  FOR EACH ROW EXECUTE FUNCTION crewforge_environment_runtimes_changed();

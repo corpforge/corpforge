@@ -11,10 +11,10 @@ import {
 } from "./obsidian-connection.js";
 import { classifyRisk } from "./tool-access/catalog/descriptors.js";
 
-const vault = mkdtempSync(path.join(tmpdir(), "paperclip obsidian vault-"));
+const vault = mkdtempSync(path.join(tmpdir(), "crewforge obsidian vault-"));
 afterAll(() => rmSync(vault, { recursive: true, force: true }));
 
-const config = (methodConfig: Record<string, unknown>) => ({ templateId: "paperclip.obsidian-vault", methodConfig });
+const config = (methodConfig: Record<string, unknown>) => ({ templateId: "crewforge.obsidian-vault", methodConfig });
 const codeOf = (run: () => unknown) => {
   try { run(); } catch (error) { return error instanceof ObsidianVaultConfigError ? error.code : String(error); }
   return null;

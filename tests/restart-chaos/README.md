@@ -2,8 +2,8 @@
 
 Plan: [`doc/plans/2026-11-06-control-plane-restart-chaos.md`](../../doc/plans/2026-11-06-control-plane-restart-chaos.md).
 
-A script, not an LLM. It starts an isolated Paperclip control plane (temporary
-`PAPERCLIP_HOME`, wrapper-owned embedded Postgres, its own port), seeds a
+A script, not an LLM. It starts an isolated Crewforge control plane (temporary
+`CREWFORGE_HOME`, wrapper-owned embedded Postgres, its own port), seeds a
 "Chaos Lab" company, launches real agent tasks, kills or restarts the control
 plane during those tasks, and grades every task on R1–R6 plus a deterministic
 T-oracle.
@@ -12,7 +12,7 @@ T-oracle.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @paperclipai/paperclip-runner run build:runner-binaries   # native runner (debug)
+pnpm --filter @crewforge/crewforge-runner run build:runner-binaries   # native runner (debug)
 set -a; source ~/.secrets; set +a                                   # provider keys, process env only
 node cli/node_modules/tsx/dist/cli.mjs tests/restart-chaos/main.ts --env local \
   --adapters codex,claude,opencode --concurrency 4 --tasks 8 --faults K1,K2,K4 --seed 42
@@ -34,7 +34,7 @@ Each wave's temporary instance (embedded Postgres, workspaces, often 5–13 GB) 
 deleted when the wave ends, pass or fail, including after an interrupt. Evidence
 is already copied into `results/`. Use `--keep` to inspect the instance itself.
 A kept instance, or one whose processes could not be stopped, gets a
-`.paperclip-runner-e2e-kept.json` marker; creating the next runner E2E or chaos instance removes marked instances older
+`.crewforge-runner-e2e-kept.json` marker; creating the next runner E2E or chaos instance removes marked instances older
 than 6 hours whose Postgres is no longer running and that no live process still
 references. An instance whose Daytona cleanup is still pending keeps its database
 as the owner of that cleanup and never expires. Unmarked directories are never
@@ -246,16 +246,16 @@ Then run the same wave against it with `--server-from`. The harness code stays t
 same; every server start and restart runs the older build:
 
 ```sh
-git worktree add --detach ../paperclip-pre20363 3cc1032f6a^ && (cd ../paperclip-pre20363 && node scripts/agent-preflight.mjs)
+git worktree add --detach ../crewforge-pre20363 3cc1032f6a^ && (cd ../crewforge-pre20363 && node scripts/agent-preflight.mjs)
 node cli/node_modules/tsx/dist/cli.mjs tests/restart-chaos/main.ts --env local --adapters codex --workloads Q2 \
-  --faults K1 --triggers answered --concurrency 1 --tasks 1 --seed 44 --server-from ../paperclip-pre20363
+  --faults K1 --triggers answered --concurrency 1 --tasks 1 --seed 44 --server-from ../crewforge-pre20363
 ```
 
 ## Code change in a real repository (R1, `--workspace-repo`)
 
 ```sh
 node cli/node_modules/tsx/dist/cli.mjs tests/restart-chaos/main.ts --env local \
-  --adapters codex,claude --workloads R1,C1 --workspace-repo /path/to/paperclip \
+  --adapters codex,claude --workloads R1,C1 --workspace-repo /path/to/crewforge \
   --faults K1,K2,K4 --concurrency 4 --tasks 8 --seed 22
 ```
 
@@ -270,10 +270,10 @@ not combine with `--workspace-repo`. Local only.
 ## Upgrade mid-run (K14, `--upgrade-from`)
 
 ```sh
-git worktree add ../paperclip-838e9bf3 838e9bf3d2        # an older master build
-(cd ../paperclip-838e9bf3 && node scripts/agent-preflight.mjs)
+git worktree add ../crewforge-838e9bf3 838e9bf3d2        # an older master build
+(cd ../crewforge-838e9bf3 && node scripts/agent-preflight.mjs)
 node cli/node_modules/tsx/dist/cli.mjs tests/restart-chaos/main.ts --env local \
-  --adapters codex,claude --workloads A1,C1,M1 --faults K14 --upgrade-from ../paperclip-838e9bf3 \
+  --adapters codex,claude --workloads A1,C1,M1 --faults K14 --upgrade-from ../crewforge-838e9bf3 \
   --concurrency 4 --tasks 8 --seed 21
 ```
 
@@ -330,7 +330,7 @@ Limits:
 
 - The Daytona sandboxes and remote runners survive, as they do on staging.
 - Local runners are stopped with the server's process tree.
-- The cloud stop-proof service (`PAPERCLIP_CLOUD_*`) is not emulated, so stop
+- The cloud stop-proof service (`CREWFORGE_CLOUD_*`) is not emulated, so stop
   proofs that need it stay unsupported, as on any self-hosted Railway deploy.
 - K15 does not combine with MS1–MS3, because a second server would run in the
   real host's process space.
@@ -470,10 +470,10 @@ node cli/node_modules/tsx/dist/cli.mjs tests/restart-chaos/main.ts --env local \
   --storage s3 --storage-faults ST1,ST2,ST3
 ```
 
-`--storage s3` runs the server the way cloud mode does: `PAPERCLIP_STORAGE_PROVIDER=s3`, so run logs
+`--storage s3` runs the server the way cloud mode does: `CREWFORGE_STORAGE_PROVIDER=s3`, so run logs
 and provider traces use the `s3_segments` backend and attachments, artifacts and other stored files go
 to object storage. The store is a loopback MinIO (`RELEASE.2025-04-22T22-12-26Z`, built from source at
-`~/.cache/paperclip/tools/minio/minio` or `RESTART_CHAOS_MINIO_BIN`) with its data under the instance
+`~/.cache/crewforge/tools/minio/minio` or `RESTART_CHAOS_MINIO_BIN`) with its data under the instance
 temp root, behind a fault proxy that every server S3 call goes through. The proxy's request counts by
 method and status are written to `storage-proxy.json`.
 
@@ -513,7 +513,7 @@ With `--env daytona --storage s3`, each task's workspace is a remote workspace: 
 and restores it through the store, so the faults also hit workspace save, restore and copyback. R1
 (`--workspace-repo`) runs on Daytona only with `--storage s3`: the project points at the checkout's
 GitHub `origin` over https at its `origin/master` commit, so the sandbox clones the repository and its
-snapshots are Paperclip-sized. Its oracle reads the task's files through the board API, retrying for up
+snapshots are Crewforge-sized. Its oracle reads the task's files through the board API, retrying for up
 to 4 minutes while the closing save makes the workspace readable, and runs its commands on a local copy.
 
 ### Restart during a transfer (`--storage-trigger`)
@@ -576,11 +576,11 @@ immutable runner image. No Docker is needed.
 ```sh
 set -a; source ~/.secrets; set +a        # DAYTONA_API_KEY plus provider keys, process env only
 node cli/node_modules/tsx/dist/cli.mjs tests/restart-chaos/main.ts --env daytona \
-  --daytona-image ghcr.io/paperclipai/paperclip-daytona-runner@sha256:<digest> \
+  --daytona-image ghcr.io/crewforge/crewforge-daytona-runner@sha256:<digest> \
   --adapters codex,claude --tasks 3 --concurrency 2 --faults K1 --seed 11
 ```
 
-`PAPERCLIP_E2E_DAYTONA_IMAGE` can replace `--daytona-image`. B5 is local-only
+`CREWFORGE_E2E_DAYTONA_IMAGE` can replace `--daytona-image`. B5 is local-only
 (its oracle reads the live workspace, which is inside the sandbox).
 
 **vCPU budget.** The Daytona org is shared with the live Cloud fleet. Chaos
@@ -592,14 +592,14 @@ HTTP 400 "Total CPU limit exceeded", so use 8 there and `--daytona-cpu 2`.
 
 **Fleet safety.** The harness never stops, archives or deletes a Daytona
 sandbox. Its Daytona client is a frozen wrapper that exposes only a
-label-filtered `list`. `assertHarnessMayMutate` refuses `paperclip-create-*`
+label-filtered `list`. `assertHarnessMayMutate` refuses `crewforge-create-*`
 names (every plugin-created sandbox has one) and `fleet-sbx-*` snapshots, so a
 future mutating path cannot act on fleet sandboxes either. Cleanup goes only
-through Paperclip, by deleting the wave's own environment.
+through Crewforge, by deleting the wave's own environment.
 
 **Image matching.** The controller needs the image's own Linux amd64
-`/usr/local/bin/paperclip-runnerd` (`PAPERCLIP_RUNNER_REMOTE_BINARY_PATH`) and
-`/opt/paperclip-runner/provider-pack/` (`PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH`).
+`/usr/local/bin/crewforge-runnerd` (`CREWFORGE_RUNNER_REMOTE_BINARY_PATH`) and
+`/opt/crewforge-runner/provider-pack/` (`CREWFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH`).
 `daytona-image.ts` gets them without a daemon: `skopeo copy --override-os linux
 --override-arch amd64 docker://<image> dir:<cache>`, then walks the layers from
 top to bottom (honouring `.wh.` and `.wh..wh..opq` whiteouts), extracts only
@@ -611,7 +611,7 @@ runs once per image. A copy that fails part-way, or stalls past its 20-minute bo
 (`RESTART_CHAOS_SKOPEO_ATTEMPT_TIMEOUT_MS`), retries from an empty directory.
 Run it alone with `node cli/node_modules/tsx/dist/cli.mjs tests/restart-chaos/daytona-image.ts <image>`.
 
-Before starting, the harness compares the image's `io.paperclip.runner.content-id`
+Before starting, the harness compares the image's `io.crewforge.runner.content-id`
 label with the content ID of this checkout (`pnpm test:e2e:runner:image-id`,
 which hashes every runner input) and refuses to run on a mismatch. To get an
 image for the current master, dispatch a narrow image build and reject its paid
@@ -621,7 +621,7 @@ gate:
 gh workflow run runner-full-stack-e2e.yml --ref master -f cadence=manual -f all=false \
   -f id=core-compatibility.runner-codex.daytona.message-marker
 # when the run waits on the paid environment:
-gh api -X POST repos/paperclipai/paperclip/actions/runs/<run>/pending_deployments \
+gh api -X POST repos/enrik-0/crewforge/actions/runs/<run>/pending_deployments \
   -F "environment_ids[]=20786721735" -f state=rejected -f comment="Image build only"
 ```
 
@@ -633,7 +633,7 @@ prepared outside the root workspace as CI does), the `daytona` environment
 fixture from `catalog.ts`, and the native Codex platform-qualification probe.
 
 **R6 sweep.** After the wave, `daytona-sweep.ts` lists (read-only) the
-sandboxes whose `paperclip-company-id` and `paperclip-environment-id` labels
+sandboxes whose `crewforge-company-id` and `crewforge-environment-id` labels
 both equal the UUIDs this wave's isolated instance minted, re-checks every row,
 and reconciles them with the environment's leases. It retries for the product's
 pending-cleanup backoff plus 90 seconds (6.5 minutes, capped at 8) before
@@ -642,7 +642,7 @@ lease was released is expected (the plugin archives on release and Daytona
 deletes it after 60 minutes). Any other live sandbox without a held lease, or
 an `active`/`pending_cleanup` lease, is a leak: it fails R6 for the
 task whose run owns it, or the wave when no task does. The harness then deletes
-the wave's environment through Paperclip and lists again: a wave sandbox that
+the wave's environment through Crewforge and lists again: a wave sandbox that
 is still neither archived nor destroyed after 90 seconds fails the wave and is
 reported for a person to act on (the environment's 60-minute ttl also expires
 it). An environment DELETE that returns 409 because a sandbox cleanup is still
@@ -987,7 +987,7 @@ when the board decides after a day, and the approved subtask must exist exactly 
 **Limits.**
 - Local only. On Daytona the remote runner is not under the server, so it cannot be frozen.
 - Agent JWT expiry is not covered. Native runs mint a token per tool call, so a short
-  `PAPERCLIP_AGENT_JWT_TTL_SECONDS` tests nothing there.
+  `CREWFORGE_AGENT_JWT_TTL_SECONDS` tests nothing there.
 - The fixed 1-hour runtime-tools token is not covered either.
 - Times kept outside Postgres are not aged: in-memory timers and the runner's own state files.
   Neither are times inside `text` columns or HMACs computed over a time.
@@ -1146,7 +1146,7 @@ re-arms the task's own triggered faults instead of using their offsets.
 | `repeated-restarts.ts` | RR1–RR3: seeded restart steps, `--rr-gap-seconds`, and the stop-and-replace loop the supervisor runs. |
 | `redeploy.ts`, `redeploy-preload.mjs` | K15: per-generation emulated host name and Railway deployment identity, the preload that applies the host name, and `--k15-hold-seconds`. |
 | `daytona-runner-logs.ts` | K15 on Daytona: read-only capture of each wave sandbox's Runner stderr log, identity, state and process, memory and OOM evidence. |
-| `daytona-sweep.ts` | Daytona R6: read-only reconciliation of this wave's labelled sandboxes with leases; cleanup only through Paperclip. |
+| `daytona-sweep.ts` | Daytona R6: read-only reconciliation of this wave's labelled sandboxes with leases; cleanup only through Crewforge. |
 
 ## Output (gitignored)
 
@@ -1182,16 +1182,16 @@ re-arms the task's own triggered faults instead of using their offsets.
   whatever its last status.
 - Speed: an aggregate p50/p95 row can breach only with at least 5 samples; a
   smaller row is reported as `insufficient sample (n < 5)`. Every cold or warm run
-  over its p95 budget, and every restart recovery whose Paperclip share exceeds
+  over its p95 budget, and every restart recovery whose Crewforge share exceeds
   its p95 budget, still fails the wave on its own. `speed.json` keeps each graded
-  run's own split (`runs`): `bootMs` (Paperclip: claim to the provider accepting
+  run's own split (`runs`): `bootMs` (Crewforge: claim to the provider accepting
   the turn), `providerFirstActivityMs` (turn accepted to first visible activity),
   and the spans before the turn, so a breach stays attributable after the
   temporary instance is deleted.
 - Faults are serialized; each one hits every task running at that moment.
 - A `todo` or `in_progress` task with no live run and no named wait is not a rest. The observer keeps watching it until it resumes or passes the R5 stall limit.
 - R5 also fails a run that stays `running` with no live evidence (no new run event, `lastUsefulActionAt` or `execution.lastConfirmedActivityAt`, and no start) for more than 3 minutes after the server is ready. A `running` status alone is not proof of life. A quiet run is still live while a tool it started has not ended (for example a 4-minute `bench.sh`) or while its recorded local runner process still runs with the same PID and start time.
-- The wave fingerprints the checkout and `packages/paperclip-runner/dist` at start and after every fault. A build, install or branch switch during a wave would make later restarts run different code, so it fails the wave as a harness error (`worktree_changed_mid_wave`). The baseline is taken after the harness's own setup (preflight rebuilds provider entrypoints) and covers the tracked diff, untracked file contents, the runner `dist` and the runnerd binary. Build before the wave, never during it.
+- The wave fingerprints the checkout and `packages/crewforge-runner/dist` at start and after every fault. A build, install or branch switch during a wave would make later restarts run different code, so it fails the wave as a harness error (`worktree_changed_mid_wave`). The baseline is taken after the harness's own setup (preflight rebuilds provider entrypoints) and covers the tracked diff, untracked file contents, the runner `dist` and the runnerd binary. Build before the wave, never during it.
 - `faults.json` and `task-faults.json` (each task's launch time and the faults that crossed it) are written after every fault, so `--replay` of a task in an interrupted or wedged wave, or a storm task, re-fires the faults that crossed it at the same offsets.
 - A fault that fails to complete fails the wave as a harness error (exit 2), even when recovery brings the server back.
 
@@ -1217,7 +1217,7 @@ registry entry lists), plus `--daytona-image`, `--daytona-cpu`, `--budget-cents`
 
 The suite runs one wave, `main.ts --crash-point <a>:<nth>,<b>:<nth>,...`:
 
-1. One isolated control plane boots once, with `PAPERCLIP_CRASH_POINT_CONTROL`
+1. One isolated control plane boots once, with `CREWFORGE_CRASH_POINT_CONTROL`
    set to an empty control file (nothing armed) and without the Vite UI.
 2. For each point in turn: invariants are read as a baseline, the harness
    arms the point by writing `<token> <name>:<nth>` to the control file, and
@@ -1265,7 +1265,7 @@ workload or `--nth` that does) and `harness_error`. Exit code 0, 1, 3 and 2.
 **Daytona points.** Six points are reachable only with `--env daytona`
 (`node scripts/crash-points.mjs --list --env daytona`). The run needs
 `DAYTONA_API_KEY` and an image matching this checkout (`--daytona-image` or
-`PAPERCLIP_E2E_DAYTONA_IMAGE`; see "Daytona" above), and refuses to start
+`CREWFORGE_E2E_DAYTONA_IMAGE`; see "Daytona" above), and refuses to start
 without them. A plain codex task reaches both `sandbox.create.*` points and
 both `environment.teardown.*` points (a native run releases its sandbox through
 teardown). `environment.lease_release.after_provider_before_lease` (the plain
@@ -1292,8 +1292,8 @@ and grades only (no server logs).
    it, the ownable kind ids it affects and the invariants at risk.
 2. Call `crashPoint("<name>")` at the gap: after the first durable write (or
    outside effect) returns and before the next one starts. Server code imports
-   `crashPoint` from `@paperclipai/shared/crash-points`. Controller code in
-   `packages/paperclip-runner` uses `src/crash-point.ts` (add the name to its
+   `crashPoint` from `@crewforge/shared/crash-points`. Controller code in
+   `packages/crewforge-runner` uses `src/crash-point.ts` (add the name to its
    union too). Do not put a point inside a transaction; the gap is between
    commits.
 3. `server/src/__tests__/crash-point-call-sites.test.ts` fails until every
@@ -1302,7 +1302,7 @@ and grades only (no server logs).
    `not_reached` result means the workload never crosses it.
 
 Disarmed, a point costs one comparison (about 4 ns), and the arming variables
-(`PAPERCLIP_CRASH_POINT`, `PAPERCLIP_CRASH_POINT_CONTROL`) are ignored under
+(`CREWFORGE_CRASH_POINT`, `CREWFORGE_CRASH_POINT_CONTROL`) are ignored under
 `NODE_ENV=production`, so points may sit on the path before `turn.start`.
 In-process tests use `armCrashPointForTest("<name>:<nth>")`, which throws
 `CrashPointReached` at the hit instead of killing the test runner.

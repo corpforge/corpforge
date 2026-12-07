@@ -13,7 +13,7 @@ import { appTestExternalCases } from "./external-app-test.js";
 const definition = appTestExternalCases[0]!;
 function fixture() {
   port.calls.splice(0); port.close.mockClear(); port.probe.mockClear(); port.missing = false; port.reply = "Morgan's sample-page test succeeded.";
-  const metadata = { source: "test", headerSummary: { value: "synthetic-private-metadata-canary" }, execution: { request: { endpoint: "http://127.0.0.1:492/", mcpMethod: "tools/call", upstreamToolName: "launch_read", requestId: "paperclip-tool-owned" }, unknownToken: "synthetic-private-metadata-canary" } };
+  const metadata = { source: "test", headerSummary: { value: "synthetic-private-metadata-canary" }, execution: { request: { endpoint: "http://127.0.0.1:492/", mcpMethod: "tools/call", upstreamToolName: "launch_read", requestId: "crewforge-tool-owned" }, unknownToken: "synthetic-private-metadata-canary" } };
   const get = vi.fn(async (path: string) => {
     if (path === "/api/auth/get-session") return { user: { id: "person" } };
     if (path.includes("/profiles/effective/agents/")) return { agentId: path.split("/").at(-1), allowedTools: port.missing ? [] : [{ id: "read" }], profiles: [], entries: [], bindings: [], installedConnections: [{ id: "connection" }] };

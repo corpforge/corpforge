@@ -8,8 +8,8 @@ import {
   companies,
   companyMemberships,
   type Db,
-} from "@paperclipai/db";
-import type { GitHubAppRegistrationInput } from "@paperclipai/shared";
+} from "@crewforge/db";
+import type { GitHubAppRegistrationInput } from "@crewforge/shared";
 import { badRequest, conflict, forbidden, notFound } from "../errors.js";
 import { githubBotRequest } from "./chat-github-client.js";
 import { logActivity } from "./activity-log.js";

@@ -6,8 +6,8 @@ import {
   issueRecoveryActions,
   issues,
   type Db,
-} from "@paperclipai/db";
-import { readProviderFailure } from "@paperclipai/shared";
+} from "@crewforge/db";
+import { readProviderFailure } from "@crewforge/shared";
 import { HttpError } from "../../errors.js";
 import { logger } from "../../middleware/logger.js";
 import type { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
@@ -22,7 +22,7 @@ export type PrepareChatRetry = NonNullable<Parameters<typeof requestTaskRetry>[0
 
 /**
  * A native run whose provider ended its turn because the account's usage limit
- * ran out. When the provider reported when the limit resets, Paperclip asks for
+ * ran out. When the provider reported when the limit resets, Crewforge asks for
  * the task's Retry itself at that time, as the accountable user would. Retry
  * admission keeps every gate (stop proof, saved work, action reconciliation),
  * so this never starts work a user's own Retry could not.
@@ -49,7 +49,7 @@ function providerFailureOf(payload: unknown) {
 
 export type ProviderLimitReset = {
   resetAt: Date; observedAt: Date;
-  /** False for a reset further out than Paperclip waits by itself (a monthly limit). */
+  /** False for a reset further out than Crewforge waits by itself (a monthly limit). */
   withinAutomaticWait: boolean;
 };
 
@@ -106,7 +106,7 @@ export async function planProviderLimitResume(db: Pick<Db, "select">, runId: str
 
 export function providerLimitNextAction(plan: ProviderLimitResumePlan) {
   if (plan.automatic) {
-    return `The provider usage limit resets at ${plan.resetAt.toISOString()}. Paperclip will retry this task then; Retry starts it sooner if usage capacity is already restored.`;
+    return `The provider usage limit resets at ${plan.resetAt.toISOString()}. Crewforge will retry this task then; Retry starts it sooner if usage capacity is already restored.`;
   }
   return plan.resetAt
     ? `The provider usage limit resets at ${plan.resetAt.toISOString()}. Retry the task after that time, or sooner if usage capacity is restored.`
@@ -126,7 +126,7 @@ async function settle(db: Db, actionId: string, state: Record<string, unknown>, 
   }).where(and(eq(issueRecoveryActions.id, actionId), sql`${issueRecoveryActions.evidence}->'providerLimitResume' is null`));
 }
 
-/** Why Paperclip did not retry after a reset it announced; the Retry stays.
+/** Why Crewforge did not retry after a reset it announced; the Retry stays.
  * Every give-up reason is listed, so no give-up leaves the promise standing. */
 const NOT_RETRIED = {
   source_run_mismatch: "the failed run no longer matches this hold",
@@ -158,7 +158,7 @@ export async function requestProviderLimitResumeRetry(db: Db, input: {
   const done = async (reason: NotRetriedReason, extra: Record<string, unknown> = {}) => {
     // Replace a promise to retry with what the user can do now.
     const nextAction = action.evidence?.providerLimitResetAt
-      ? `Paperclip did not retry this task after the provider usage limit reset because ${NOT_RETRIED[reason]}. Retry the task when usage capacity is available.`
+      ? `Crewforge did not retry this task after the provider usage limit reset because ${NOT_RETRIED[reason]}. Retry the task when usage capacity is available.`
       : undefined;
     await settle(db, action.id, { state: "not_requested", reason, decidedAt: now.toISOString(), ...extra }, nextAction);
     return { requested: false as const, reason };

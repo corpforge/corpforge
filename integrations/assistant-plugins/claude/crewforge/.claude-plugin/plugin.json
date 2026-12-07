@@ -1,0 +1,14 @@
+{
+  "name": "crewforge",
+  "version": "0.1.0",
+  "description": "Review your team, delegate work and retrieve durable results in Crewforge.",
+  "author": {
+    "name": "Crewforge",
+    "url": "https://crewforge.ing"
+  },
+  "homepage": "https://crewforge.ing",
+  "repository": "https://github.com/enrik-0/crewforge",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

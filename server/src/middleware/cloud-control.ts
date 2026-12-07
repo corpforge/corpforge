@@ -77,8 +77,8 @@ export function cloudControlMiddleware(): RequestHandler {
     }
     req.actor = {
       type: "board",
-      userId: "paperclip-cloud",
-      userName: "Paperclip Cloud",
+      userId: "crewforge-cloud",
+      userName: "Crewforge Cloud",
       userEmail: null,
       isInstanceAdmin: true,
       source: "cloud_control",

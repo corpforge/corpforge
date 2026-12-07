@@ -30,7 +30,7 @@ interface Principal {
   principalId: string;
   externalLabel: string;
   externalDetail: string;
-  paperclipUserId: string | null;
+  crewforgeUserId: string | null;
   status: string;
   lastConnectAt?: string | null;
 }
@@ -190,7 +190,7 @@ export async function prepareSlackFixture(
       new URL(webhook).origin !== new URL(p.registeredWebhookOrigin!).origin
     )
       throw new Error(
-        "Setup blocker: actual server PAPERCLIP_CHAT_WEBHOOK_PUBLIC_URL must match designated registeredWebhookOrigin before any Slack operation",
+        "Setup blocker: actual server CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL must match designated registeredWebhookOrigin before any Slack operation",
       );
     if (options.useExistingAppCommand) {
       const current = await provider.call<{
@@ -569,7 +569,7 @@ export async function prepareSlackFixture(
         row.principalId === principal[0]!.principalId &&
         row.status === "linked",
     );
-    if (linked.length !== 1 || !linked[0]!.paperclipUserId)
+    if (linked.length !== 1 || !linked[0]!.crewforgeUserId)
       throw new Error(
         "Actual signed-in person did not complete the selected Slack identity link",
       );
@@ -585,7 +585,7 @@ export async function prepareSlackFixture(
       throw new Error(
         "Setup blocker: supported Slack finish did not activate the actual endpoint",
       );
-    let linkedPaperclipUserId: string | null = linked[0]!.paperclipUserId;
+    let linkedCrewforgeUserId: string | null = linked[0]!.crewforgeUserId;
     const principalId = principal[0]!.principalId;
     if (options.unlinkBeforeCanonical) {
       await ctx.input.api.delete(
@@ -600,7 +600,7 @@ export async function prepareSlackFixture(
         throw new Error(
           "Public unlink did not revoke the exact qualified sender",
         );
-      linkedPaperclipUserId = null;
+      linkedCrewforgeUserId = null;
     }
     return {
       binding,
@@ -619,8 +619,8 @@ export async function prepareSlackFixture(
         workspaceId: human.user.team_id,
         handle: human.user.name,
       },
-      get linkedPaperclipUserId() {
-        return linkedPaperclipUserId;
+      get linkedCrewforgeUserId() {
+        return linkedCrewforgeUserId;
       },
       async readPrincipal() {
         const rows = await ctx.input.api.get<Principal[]>(
@@ -641,14 +641,14 @@ export async function prepareSlackFixture(
             (row) =>
               row.principalId === principalId &&
               row.status === "linked" &&
-              !!row.paperclipUserId,
+              !!row.crewforgeUserId,
           );
         if (current.length !== 1)
           throw new Error(
             "Actual Slack principal has no current confirmed identity",
           );
-        linkedPaperclipUserId = current[0]!.paperclipUserId;
-        return linkedPaperclipUserId!;
+        linkedCrewforgeUserId = current[0]!.crewforgeUserId;
+        return linkedCrewforgeUserId!;
       },
       async createDistractor(text: string) {
         return postRoot(text);
@@ -679,7 +679,7 @@ export async function prepareSlackFixture(
           throw new Error(
             "Slack ingress resolution escaped an owned actual root",
           );
-        if (!linkedPaperclipUserId)
+        if (!linkedCrewforgeUserId)
           throw new Error(
             "Slack source cannot resolve before actual identity confirmation",
           );
@@ -710,7 +710,7 @@ export async function prepareSlackFixture(
           humanComments = comments.filter(
             (row) =>
               row.body === query &&
-              row.authorUserId === linkedPaperclipUserId &&
+              row.authorUserId === linkedCrewforgeUserId &&
               row.metadata?.sourceChannel === "slack",
           );
         if (!humanComments.length)
@@ -723,7 +723,7 @@ export async function prepareSlackFixture(
           conversationId: conversation.id,
           issueId: conversation.issueId,
           humanCommentId: humanComments.at(-1)!.id,
-          linkedPaperclipUserId: linkedPaperclipUserId!,
+          linkedCrewforgeUserId: linkedCrewforgeUserId!,
           providerCalls,
           provider: {
             workspaceId: p.workspaceId!,

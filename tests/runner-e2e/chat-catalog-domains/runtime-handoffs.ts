@@ -97,7 +97,7 @@ export const runtimeHandoffCases = [runtimeDefinition("agent-chat.track-delegate
   return { worker: prepared.worker, gate: prepared.gate, task, marker, prompt, sourceBefore: source,
     sourceId: source.id, setupRunIds: phase.runs.map(run => run.id), workerRunId: workerRun.id, workerWasReallyWaiting: true, createdFromSource: true };
 }, gradeTrackDelegatedWork, {
-  oracleVersion: "paperclip.chat-catalog.track-delegated-work.v3",
+  oracleVersion: "crewforge.chat-catalog.track-delegated-work.v3",
   sourceFiles: ["chat-catalog-domains/runtime-handoffs.ts", "chat-catalog-domains/api-read-receipts.ts", "chat-catalog-domains/internal-comment-reference.ts", "chat-catalog-domains/runtime-busy-worker.ts", "chat-catalog-domains/runtime-support.ts", "completion-update-flow.ts", "completion-updates.ts", "run-observations.ts", "chat-scenarios/agent-chat.yaml"],
   setupHumanMessageCount: 1, expectedHumanMessageCount: 2, expectedRunCount: 4, attemptTimeoutMs: 900_000,
   setupPolicy: { readiness: "preserve-scenario", invariantCheckIds: ["lead-ready", "native-handoff-owner", "real-source-provenance"] },

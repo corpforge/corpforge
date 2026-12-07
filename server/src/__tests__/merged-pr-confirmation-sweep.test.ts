@@ -2,7 +2,7 @@ import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { inArray } from "drizzle-orm";
-import type { RequestConfirmationToolActionPayload } from "@paperclipai/shared";
+import type { RequestConfirmationToolActionPayload } from "@crewforge/shared";
 import {
   activityLog,
   agents,
@@ -11,7 +11,7 @@ import {
   goals,
   issueThreadInteractions,
   issues,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   extractGitHubPullRequestReferences,
   getMergeConfirmationPullRequestReferences,
@@ -56,18 +56,18 @@ describe("merged pull-request confirmation extraction", () => {
 
   it("extracts and deduplicates full GitHub URLs and owner/repo#N shorthand", () => {
     expect(extractGitHubPullRequestReferences([
-      "Merge https://github.com/PaperclipAI/paperclip/pull/39.",
-      "Also paperclipai/paperclip#40 and PAPERCLIPAI/paperclip#40.",
+      "Merge https://github.com/Crewforge/crewforge/pull/39.",
+      "Also enrik-0/crewforge#40 and CREWFORGE/crewforge#40.",
     ])).toEqual([
-      { host: "github.com", owner: "PaperclipAI", repo: "paperclip", number: 39 },
-      { host: "github.com", owner: "paperclipai", repo: "paperclip", number: 40 },
+      { host: "github.com", owner: "Crewforge", repo: "crewforge", number: 39 },
+      { host: "github.com", owner: "crewforge", repo: "crewforge", number: 40 },
     ]);
   });
 
   it("requires merge intent and excludes document and tool-action confirmations", () => {
     const base = {
       kind: "request_confirmation",
-      title: "Merge PaperclipAI/paperclip#39?",
+      title: "Merge Crewforge/crewforge#39?",
       summary: null,
       payload: { version: 1, prompt: "Merge the pull request?" },
     } as const;
@@ -94,16 +94,16 @@ describe("merged pull-request confirmation extraction", () => {
       payload: {
         version: 1,
         prompt: "Merge the linked pull request?",
-        detailsMarkdown: "Primary: paperclipai/paperclip#39",
+        detailsMarkdown: "Primary: enrik-0/crewforge#39",
         target: {
           type: "custom",
           key: "github-pr-40",
-          href: "https://github.com/paperclipai/paperclip/pull/40",
+          href: "https://github.com/enrik-0/crewforge/pull/40",
         },
       },
     })).toEqual([
-      { host: "github.com", owner: "paperclipai", repo: "paperclip", number: 39 },
-      { host: "github.com", owner: "paperclipai", repo: "paperclip", number: 40 },
+      { host: "github.com", owner: "crewforge", repo: "crewforge", number: 39 },
+      { host: "github.com", owner: "crewforge", repo: "crewforge", number: 40 },
     ]);
   });
 
@@ -118,7 +118,7 @@ describe("merged pull-request confirmation extraction", () => {
       payload: {
         version: 1,
         prompt: "Merge the linked pull request?",
-        detailsMarkdown: "Deploy to production after paperclipai/paperclip#39 merges.",
+        detailsMarkdown: "Deploy to production after enrik-0/crewforge#39 merges.",
       },
     })).toEqual([]);
     expect(getMergeConfirmationPullRequestReferences({
@@ -130,7 +130,7 @@ describe("merged pull-request confirmation extraction", () => {
           type: "custom",
           key: "github-pr-39",
           label: "Release to production",
-          href: "https://github.com/paperclipai/paperclip/pull/39",
+          href: "https://github.com/enrik-0/crewforge/pull/39",
         },
       },
     })).toEqual([]);
@@ -143,14 +143,14 @@ describe("merged pull-request confirmation extraction", () => {
       summary: null,
       payload: {
         version: 1,
-        prompt: "Merge paperclipai/paperclip#39?",
-        detailsMarkdown: "Erase all customer records after paperclipai/paperclip#39 merges.",
+        prompt: "Merge enrik-0/crewforge#39?",
+        detailsMarkdown: "Erase all customer records after enrik-0/crewforge#39 merges.",
       },
     })).toEqual([]);
   });
 });
 
-const external = resolveExternalTestDatabaseUrl("PAPERCLIP_MERGE_SWEEP_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CREWFORGE_MERGE_SWEEP_TEST_DATABASE_URL");
 const embeddedPostgresSupport = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -159,7 +159,7 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("paperclip-merged-pr-confirmations-");
+    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("crewforge-merged-pr-confirmations-");
     db = createDb(external ?? tempDb!.connectionString, { maxConnections: 6 });
   }, 20_000);
 
@@ -184,7 +184,7 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
     const agentId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Paperclip",
+      name: "Crewforge",
       issuePrefix: "MPR",
       requireBoardApprovalForNewAgents: false,
     });
@@ -237,13 +237,13 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
       {
         ...common,
         id: interactionIds.merged,
-        title: "Merge https://github.com/paperclipai/paperclip/pull/39?",
+        title: "Merge https://github.com/enrik-0/crewforge/pull/39?",
         payload: { version: 1, prompt: "Merge the PR?" },
       },
       {
         ...common,
         id: interactionIds.boardOrAgents,
-        title: "Merge paperclipai/paperclip#39?",
+        title: "Merge enrik-0/crewforge#39?",
         requestedResolverPolicy: "anyone",
         effectiveResolverPolicy: "anyone",
         payload: { version: 1, prompt: "Merge the PR?" },
@@ -251,7 +251,7 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
       {
         ...common,
         id: interactionIds.someOpen,
-        title: "Ready to merge paperclipai/paperclip#39 and paperclipai/paperclip#41?",
+        title: "Ready to merge enrik-0/crewforge#39 and enrik-0/crewforge#41?",
         payload: { version: 1, prompt: "Ready to merge both PRs?" },
       },
       {
@@ -263,7 +263,7 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
       {
         ...common,
         id: interactionIds.toolAction,
-        title: "Merge paperclipai/paperclip#42?",
+        title: "Merge enrik-0/crewforge#42?",
         payload: {
           version: 1,
           prompt: "Merge the PR?",
@@ -276,8 +276,8 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
         title: "Merge the linked PR?",
         payload: {
           version: 1,
-          prompt: "Merge paperclipai/paperclip#39?",
-          detailsMarkdown: "Erase all customer records after paperclipai/paperclip#39 merges.",
+          prompt: "Merge enrik-0/crewforge#39?",
+          detailsMarkdown: "Erase all customer records after enrik-0/crewforge#39 merges.",
         },
       },
     ]);
@@ -293,8 +293,8 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
 
     await expect(service.sweepMergedPullRequestConfirmations([{
       companyId,
-      owner: "paperclipai",
-      repo: "paperclip",
+      owner: "crewforge",
+      repo: "crewforge",
       number: 39,
     }])).resolves.toEqual({
       checked: 3,
@@ -339,7 +339,7 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
         details: expect.objectContaining({
           interactionId: interactionIds.merged,
           resolutionActorKind: "system",
-          pullRequests: ["paperclipai/paperclip#39"],
+          pullRequests: ["enrik-0/crewforge#39"],
         }),
       }),
     ]));

@@ -1,5 +1,5 @@
-import { heartbeatRuns, issues, projectWorkspaces, type Db } from "@paperclipai/db";
-import { isUuidLike, type IssueRecoveryAction, type TaskWorkspaceSelection } from "@paperclipai/shared";
+import { heartbeatRuns, issues, projectWorkspaces, type Db } from "@crewforge/db";
+import { isUuidLike, type IssueRecoveryAction, type TaskWorkspaceSelection } from "@crewforge/shared";
 import { and, desc, eq, or, sql } from "drizzle-orm";
 import { parseObject } from "../adapters/utils.js";
 import { conflict } from "../errors.js";

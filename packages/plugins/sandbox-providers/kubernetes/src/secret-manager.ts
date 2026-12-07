@@ -29,8 +29,8 @@ export async function createPerRunSecret(clients: KubeClients, input: CreatePerR
         name: input.secretName,
         namespace: input.namespace,
         labels: {
-          "paperclip.io/run-id": input.runId,
-          "paperclip.io/managed-by": "paperclip-k8s-plugin",
+          "crewforge.io/run-id": input.runId,
+          "crewforge.io/managed-by": "crewforge-k8s-plugin",
         },
         ownerReferences: [
           {

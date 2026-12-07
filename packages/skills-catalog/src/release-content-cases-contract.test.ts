@@ -19,8 +19,8 @@ describe("release-content Cases contract", () => {
       "\"caseType\": \"tweet_storm\"",
       "\"parentCaseId\"",
       "PUT /api/cases/:caseId/documents/body",
-      "paperclip-release:vYYYY.MDD.P",
-      "X-Paperclip-Run-Id",
+      "crewforge-release:vYYYY.MDD.P",
+      "X-Crewforge-Run-Id",
     ]) {
       expect(combined).toContain(required);
     }

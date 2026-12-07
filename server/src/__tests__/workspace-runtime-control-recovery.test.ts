@@ -10,10 +10,10 @@ import {
   executionWorkspaces,
   projects,
   workspaceOperations,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import { and, eq } from "drizzle-orm";
 import { setTimeout as delay } from "node:timers/promises";
-import { subscribeDatabaseWork } from "@paperclipai/db/work-signals";
+import { subscribeDatabaseWork } from "@crewforge/db/work-signals";
 import { DELIVERY_QUEUES } from "../services/delivery-work-notifications.js";
 import {
   RUNTIME_CONTROL_STALE_AFTER_MS,
@@ -58,10 +58,10 @@ describeEmbeddedPostgres("managed runtime-control operation recovery", () => {
   let previousLogRoot: string | undefined;
 
   beforeAll(async () => {
-    const started = await startEmbeddedPostgresTestDatabase("paperclip-runtime-control-recovery-");
+    const started = await startEmbeddedPostgresTestDatabase("crewforge-runtime-control-recovery-");
     stopDb = started.cleanup;
     db = createDb(started.connectionString);
-    logRoot = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-runtime-control-logs-"));
+    logRoot = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-runtime-control-logs-"));
     previousLogRoot = process.env.WORKSPACE_OPERATION_LOG_BASE_PATH;
     process.env.WORKSPACE_OPERATION_LOG_BASE_PATH = logRoot;
   }, 60_000);

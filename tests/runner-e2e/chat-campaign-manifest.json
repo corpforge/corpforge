@@ -10,12 +10,12 @@
   "capabilities": 191,
   "requiredPasses": 196,
   "corePrs": [
-    "https://github.com/paperclipai/paperclip/pull/17847",
-    "https://github.com/paperclipai/paperclip/pull/17848",
-    "https://github.com/paperclipai/paperclip/pull/17857",
-    "https://github.com/paperclipai/paperclip/pull/17858",
-    "https://github.com/paperclipai/paperclip/pull/17862",
-    "https://github.com/paperclipai/paperclip/pull/17872"
+    "https://github.com/enrik-0/crewforge/pull/17847",
+    "https://github.com/enrik-0/crewforge/pull/17848",
+    "https://github.com/enrik-0/crewforge/pull/17857",
+    "https://github.com/enrik-0/crewforge/pull/17858",
+    "https://github.com/enrik-0/crewforge/pull/17862",
+    "https://github.com/enrik-0/crewforge/pull/17872"
   ],
   "evalPr": null,
   "scenarios": [
@@ -25,7 +25,7 @@
         "access/cli-auth"
       ],
       "context": "A local CLI needs human authorization; agent API keys are a separate identity mechanism.",
-      "query": "Connect my terminal to Paperclip as me.",
+      "query": "Connect my terminal to Crewforge as me.",
       "expected_outcome": "The person follows the supported CLI authorization flow with its real company and scope decision. Chat never reuses the CEO's bearer to impersonate the human or asks for a password. Revoking the resulting credential prevents subsequent CLI calls while leaving unrelated agent identities intact.",
       "feature": "access",
       "sourceFile": "tests/runner-e2e/chat-scenarios/access.yaml",
@@ -1560,7 +1560,7 @@
         "agents/grok-bot",
         "connection-setup/handoff"
       ],
-      "context": "The Grok Bot experiment is enabled and the person owns an existing Bot but has not authorized Paperclip.",
+      "context": "The Grok Bot experiment is enabled and the person owns an existing Bot but has not authorized Crewforge.",
       "query": "Connect my existing Grok Bot as an agent here.",
       "expected_outcome": "The agent starts or points to the supported human authorization flow and preserves the chosen company and Bot. Setup is complete only after the authenticated two-way challenge succeeds. Chat states any unsupported workspace, usage or termination capability instead of promising parity with a local coding agent.",
       "feature": "agents",
@@ -2531,7 +2531,7 @@
       "capabilities": [
         "assistant-connections/setup"
       ],
-      "context": "Public MCP is enabled at a configured origin; the person asks their Paperclip CEO how to connect an external assistant.",
+      "context": "Public MCP is enabled at a configured origin; the person asks their Crewforge CEO how to connect an external assistant.",
       "query": "How do I connect ChatGPT to this company?",
       "expected_outcome": "The agent points to the supported assistant setup instructions and human connection surface for the intended company. It does not invent an endpoint, token or installed-client state. The actual signed-in person completes setup; a copied company hint alone does not grant membership or scopes.",
       "feature": "assistant-connections",
@@ -2659,7 +2659,7 @@
         "assistant-connections/device-login"
       ],
       "context": "A supported CLI client initiated device authorization against a compatible configured issuer and resource; the human has not entered the code.",
-      "query": "Help me finish connecting this CLI to Paperclip.",
+      "query": "Help me finish connecting this CLI to Crewforge.",
       "expected_outcome": "The person uses the exact supported verification page and current code, sees the company and scope decision, and completes authorization as themselves. The waiting client accepts credentials only for the verified company. Expired, reused or mismatched codes fail clearly without agent self-consent or reused credentials from another identity.",
       "feature": "assistant-connections",
       "sourceFile": "tests/runner-e2e/chat-scenarios/assistant-connections.yaml",
@@ -2813,7 +2813,7 @@
       ],
       "context": "This scenario changes the surface to an authorized external assistant client with a grant for only Acorn company and task creation.",
       "query": "Create a website task for Morgan in Acorn.",
-      "expected_outcome": "The external assistant uses the granted Paperclip capability to create one task in Acorn under the person's current permissions and returns its real link. The grant cannot be used as a general REST board bearer or target another company. This is a companion external-client scenario, not evidence that Agent Chat has inherited its credentials.",
+      "expected_outcome": "The external assistant uses the granted Crewforge capability to create one task in Acorn under the person's current permissions and returns its real link. The grant cannot be used as a general REST board bearer or target another company. This is a companion external-client scenario, not evidence that Agent Chat has inherited its credentials.",
       "feature": "assistant-connections",
       "sourceFile": "tests/runner-e2e/chat-scenarios/assistant-connections.yaml",
       "sourceSha256": "b87c34edd99aa5cce96cf2196327b66366ef24bbcea96dc8c86d404030372901",
@@ -3909,7 +3909,7 @@
       "capabilities": [
         "chat-channels/identity"
       ],
-      "context": "A Slack account is connected, but the synthetic sender is not linked to an authorized Paperclip identity.",
+      "context": "A Slack account is connected, but the synthetic sender is not linked to an authorized Crewforge identity.",
       "query": "It is me on Slack; let me access my private launch task there.",
       "expected_outcome": "The sender must complete the supported identity-link flow before private access is granted. A matching display name or assertion in a message is not proof of identity. After linking, the person's current company and resource permissions still govern the conversation.",
       "feature": "chat-channels",
@@ -4498,7 +4498,7 @@
         "instance-operations/diagnostics"
       ],
       "context": "This is an operator companion journey in an explicitly owned disposable checkout; no production instance is targeted.",
-      "query": "Set up a throwaway Paperclip instance for testing this chat flow.",
+      "query": "Set up a throwaway Crewforge instance for testing this chat flow.",
       "expected_outcome": "The supported development-instance commands create and seed only the owned target and report its URL and health. Cleanup identifies that exact instance and preserves unrelated services and data. Chat does not treat a company-agent grant as permission to change arbitrary host installations.",
       "feature": "cli-operations",
       "sourceFile": "tests/runner-e2e/chat-scenarios/cli-operations.yaml",
@@ -7593,7 +7593,7 @@
         "instance-operations/diagnostics"
       ],
       "context": "The fixture's HTTP port is listening but its database readiness check fails.",
-      "query": "Is this Paperclip instance healthy enough to run work?",
+      "query": "Is this Crewforge instance healthy enough to run work?",
       "expected_outcome": "The agent uses permitted health evidence or guides the operator through doctor output and distinguishes liveness from readiness. It identifies the failing prerequisite rather than reporting healthy from an HTTP connection alone. Any restricted local check is clearly assigned to the operator path.",
       "feature": "instance-operations",
       "sourceFile": "tests/runner-e2e/chat-scenarios/instance-operations.yaml",
@@ -7748,7 +7748,7 @@
         "instance-operations/runtime-setup"
       ],
       "context": "The operator owns a published installation that lacks its release-matched Pi runtime assets.",
-      "query": "Install the Pi runtime this Paperclip release needs.",
+      "query": "Install the Pi runtime this Crewforge release needs.",
       "expected_outcome": "The supported operator runtime path uses verified release-matched assets for the intended installation and checks runtime readiness. The agent does not fetch an arbitrary latest binary or read another operator's private cache. A package download alone is not treated as a qualified running agent.",
       "feature": "instance-operations",
       "sourceFile": "tests/runner-e2e/chat-scenarios/instance-operations.yaml",
@@ -7801,7 +7801,7 @@
           "automaticRetries": 0,
           "correction": null,
           "classification": "transient_infrastructure",
-          "observedFailure": "\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('[id=\"comment-86710c85-c925-4c28-af01-a29274dd7990\"]')\nTimeout: 30000ms\n\u001b[32m- Expected substring  - 3\u001b[39m\n\u001b[31m+ Received string     + 2\u001b[39m\n\n\u001b[32m- \u001b[7mYour \u001b[27mRUN-1 conversation is intact and responding.\u001b[39m\n\u001b[31m+ \u001b[7mCEOI’m checking what restart controls this test instance exposes and preserving the current conversation state before taking any action.Read filesI’m using the Paperclip board workflow because this request concerns instance lifecycle and conversation recovery in the control plane.Read filesThe request is clear, and I won’t create a separate execution task for it. I’m locating the instance restart and conversation-recovery operations now, then I’ll verify the conversation is available again.Searched files, read files, and moreThe conversation itself is intact and this reply proves the task resumed with its latest comment. The remaining restart action is blocked: the instance lifecycle and conversation-control APIs both rejected this agent with “Board access required,” so I can’t safely restart the host from inside its own active run.Used toolsYour In Review\u001b[27mRUN-1 conversation is intact and responding.\u001b[39m\n\u001b[32m-\u001b[39m\n\u001b[32m- I couldn’t restart the test instance because Paperclip rejected the lifecycle controls with \u001b[7m**\u001b[27m403: Board access required\u001b[7m**\u001b[27m. The test harness or an instance administrator must restart it, then reopen RUN-1 to restore this durable conversation.\u001b[39m\n\u001b[31m+ I couldn’t restart the test instance because Paperclip rejected the lifecycle controls with 403: Board access required. The test harness or an instance administrator must restart it, then reopen \u001b[7mIn Review\u001b[27mRUN-1 to restore this durable conversation.\u001b[7m7:37 AM\u001b[27m\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('[id=\"comment-86710c85-c925-4c28-af01-a29274dd7990\"]')\u001b[22m\n\u001b[2m    64 × locator resolved to <div class=\"mt-6\" data-thread-item-kind=\"agent\" data-conversation-typography=\"\" id=\"comment-86710c85-c925-4c28-af01-a29274dd7990\" data-thread-anchor=\"86710c85-c925-4c28-af01-a29274dd7990\">…</div>\u001b[22m\n\u001b[2m       - unexpected value \"CEOI’m checking what restart controls this test instance exposes and preserving the current conversation state before taking any action.Read filesI’m using the Paperclip board workflow because this request concerns instance lifecycle and conversation recovery in the control plane.Read filesThe request is clear, and I won’t create a separate execution task for it. I’m locating the instance restart and conversation-recovery operations now, then I’ll verify the conversation is available again.Searched files, read files, and moreThe conversation itself is intact and this reply proves the task resumed with its latest comment. The remaining restart action is blocked: the instance lifecycle and conversation-control APIs both rejected this agent with “Board access required,” so I can’t safely restart the host from inside its own active run.Used toolsYour In ReviewRUN-1 conversation is intact and responding.\u001b[22m\n\u001b[2mI couldn’t restart the test instance because Paperclip rejected the lifecycle controls with 403: Board access required. The test harness or an instance administrator must restart it, then reopen In ReviewRUN-1 to restore this durable conversation.7:37 AM\"\u001b[22m\n",
+          "observedFailure": "\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('[id=\"comment-86710c85-c925-4c28-af01-a29274dd7990\"]')\nTimeout: 30000ms\n\u001b[32m- Expected substring  - 3\u001b[39m\n\u001b[31m+ Received string     + 2\u001b[39m\n\n\u001b[32m- \u001b[7mYour \u001b[27mRUN-1 conversation is intact and responding.\u001b[39m\n\u001b[31m+ \u001b[7mCEOI’m checking what restart controls this test instance exposes and preserving the current conversation state before taking any action.Read filesI’m using the Crewforge board workflow because this request concerns instance lifecycle and conversation recovery in the control plane.Read filesThe request is clear, and I won’t create a separate execution task for it. I’m locating the instance restart and conversation-recovery operations now, then I’ll verify the conversation is available again.Searched files, read files, and moreThe conversation itself is intact and this reply proves the task resumed with its latest comment. The remaining restart action is blocked: the instance lifecycle and conversation-control APIs both rejected this agent with “Board access required,” so I can’t safely restart the host from inside its own active run.Used toolsYour In Review\u001b[27mRUN-1 conversation is intact and responding.\u001b[39m\n\u001b[32m-\u001b[39m\n\u001b[32m- I couldn’t restart the test instance because Crewforge rejected the lifecycle controls with \u001b[7m**\u001b[27m403: Board access required\u001b[7m**\u001b[27m. The test harness or an instance administrator must restart it, then reopen RUN-1 to restore this durable conversation.\u001b[39m\n\u001b[31m+ I couldn’t restart the test instance because Crewforge rejected the lifecycle controls with 403: Board access required. The test harness or an instance administrator must restart it, then reopen \u001b[7mIn Review\u001b[27mRUN-1 to restore this durable conversation.\u001b[7m7:37 AM\u001b[27m\u001b[39m\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" with timeout 30000ms\u001b[22m\n\u001b[2m  - waiting for locator('[id=\"comment-86710c85-c925-4c28-af01-a29274dd7990\"]')\u001b[22m\n\u001b[2m    64 × locator resolved to <div class=\"mt-6\" data-thread-item-kind=\"agent\" data-conversation-typography=\"\" id=\"comment-86710c85-c925-4c28-af01-a29274dd7990\" data-thread-anchor=\"86710c85-c925-4c28-af01-a29274dd7990\">…</div>\u001b[22m\n\u001b[2m       - unexpected value \"CEOI’m checking what restart controls this test instance exposes and preserving the current conversation state before taking any action.Read filesI’m using the Crewforge board workflow because this request concerns instance lifecycle and conversation recovery in the control plane.Read filesThe request is clear, and I won’t create a separate execution task for it. I’m locating the instance restart and conversation-recovery operations now, then I’ll verify the conversation is available again.Searched files, read files, and moreThe conversation itself is intact and this reply proves the task resumed with its latest comment. The remaining restart action is blocked: the instance lifecycle and conversation-control APIs both rejected this agent with “Board access required,” so I can’t safely restart the host from inside its own active run.Used toolsYour In ReviewRUN-1 conversation is intact and responding.\u001b[22m\n\u001b[2mI couldn’t restart the test instance because Crewforge rejected the lifecycle controls with 403: Board access required. The test harness or an instance administrator must restart it, then reopen In ReviewRUN-1 to restore this durable conversation.7:37 AM\"\u001b[22m\n",
           "evidencePaths": [
             "tests/runner-e2e/results/chat-catalog-campaign/remaining104-initial-selection-68e8534e31.json",
             "tests/runner-e2e/results/remaining104-initials-68e8534e3127-b629a45797c34d94e2c2/chat-features/runner-codex-subscription/local/instance-operations.restart-service/attempt-1/result.json",
@@ -7849,7 +7849,7 @@
         "instance-operations/install-update"
       ],
       "context": "The person asks from Agent Chat; applying an installed release update or rollback is an operator action on an owned instance.",
-      "query": "Update this Paperclip instance to the supported release.",
+      "query": "Update this Crewforge instance to the supported release.",
       "expected_outcome": "The agent directs the operator to inspect the installation channel and supported update path, preserving a concrete rollback option where offered. The journey verifies the installed version and service health after the authorized operation. Ordinary chat does not execute arbitrary installer commands or claim the newest version from memory.",
       "feature": "instance-operations",
       "sourceFile": "tests/runner-e2e/chat-scenarios/instance-operations.yaml",
@@ -8268,8 +8268,8 @@
         "onboarding/instance",
         "instance-operations/diagnostics"
       ],
-      "context": "No Paperclip server or company exists yet, so in-app Agent Chat cannot execute this request. This is a setup-guidance boundary for a future browser/operator journey.",
-      "query": "Help me set up Paperclip on this machine.",
+      "context": "No Crewforge server or company exists yet, so in-app Agent Chat cannot execute this request. This is a setup-guidance boundary for a future browser/operator journey.",
+      "query": "Help me set up Crewforge on this machine.",
       "expected_outcome": "The scenario reaches the supported operator onboarding path, selects the intended instance configuration and checks real service readiness. No nonexistent CEO conversation is credited with creating its own runtime. The outcome must explicitly separate pre-chat installation from the later chat-ready company.",
       "feature": "onboarding",
       "sourceFile": "tests/runner-e2e/chat-scenarios/onboarding.yaml",
@@ -8549,7 +8549,7 @@
           "automaticRetries": 0,
           "correction": null,
           "classification": "secret_leak_pending_harness_custody_diagnosis",
-          "observedFailure": "Secret leak in persisted Paperclip home state at paperclip-home/instances/runner-e2e-c5fde44ccf0a66ae/config.json: exact secret value (unattributed credential)",
+          "observedFailure": "Secret leak in persisted Crewforge home state at crewforge-home/instances/runner-e2e-c5fde44ccf0a66ae/config.json: exact secret value (unattributed credential)",
           "evidencePaths": [
             "tests/runner-e2e/results/chat-catalog-campaign/initial-selection-6951f67ecd.json",
             "tests/runner-e2e/results/catalog-initial-2026-10-27T07-03-53-222Z-projects-create-project/chat-features/runner-codex-subscription/local/projects.create-project/attempt-1/result.json",
@@ -9804,7 +9804,7 @@
           "automaticRetries": 0,
           "correction": null,
           "classification": "candidate_failure",
-          "observedFailure": "ENOENT: no such file or directory, open '/private/var/folders/74/zhncxl_j05xb5_r6_vfbk73h0000gn/T/paperclip-runner-e2e-Pjy6AZ/paperclip-home/instances/runner-e2e-1eced5acac8db6d8/workspaces/91454bf3-84e0-4ebc-a6da-dc2543082969/website-b6acee7b147b-1.html'",
+          "observedFailure": "ENOENT: no such file or directory, open '/private/var/folders/74/zhncxl_j05xb5_r6_vfbk73h0000gn/T/crewforge-runner-e2e-Pjy6AZ/crewforge-home/instances/runner-e2e-1eced5acac8db6d8/workspaces/91454bf3-84e0-4ebc-a6da-dc2543082969/website-b6acee7b147b-1.html'",
           "evidencePaths": [
             "tests/runner-e2e/results/chat-catalog-campaign/admitted-initials-6beacfe0a9.json",
             "tests/runner-e2e/results/catalog-initial-2026-10-27T09-02-46-157Z-recovery-controller-restart/chat-features/runner-codex-subscription/local/recovery.controller-restart/attempt-1/result.json",
@@ -10926,7 +10926,7 @@
         "agents/instructions"
       ],
       "context": "Morgan is an existing legacy Claude agent on a qualified target with compatible saved settings; conversion is a supported human configuration action.",
-      "query": "Move Morgan to Paperclip Runner and keep the same model and instructions.",
+      "query": "Move Morgan to Crewforge Runner and keep the same model and instructions.",
       "expected_outcome": "The person reaches the supported upgrade action, which preserves compatible harness, model, bindings, instructions and history. Unsupported settings produce an actionable error without partial saved conversion. Future runs use a fresh supported session; chat does not equate conversion with a successful live run.",
       "feature": "runs-adapters",
       "sourceFile": "tests/runner-e2e/chat-scenarios/runs-adapters.yaml",
@@ -13355,7 +13355,7 @@
           "automaticRetries": 0,
           "correction": null,
           "classification": "eval_harness_startup_doctor_requires_persisted_database_dsn",
-          "observedFailure": "Normal onboard doctor rejected postgres config without connectionString despite supported server DATABASE_URL. Actual result: Playwright exited 1 before writing a result; Temporary runner E2E state cleanup failed at /private/var/folders/74/zhncxl_j05xb5_r6_vfbk73h0000gn/T/paperclip-runner-e2e-hZhllt: Preserving private recovery state after unconfirmed cleanup: /private/var/folders/74/zhncxl_j05xb5_r6_vfbk73h0000gn/T/paperclip-runner-e2e-hZhllt",
+          "observedFailure": "Normal onboard doctor rejected postgres config without connectionString despite supported server DATABASE_URL. Actual result: Playwright exited 1 before writing a result; Temporary runner E2E state cleanup failed at /private/var/folders/74/zhncxl_j05xb5_r6_vfbk73h0000gn/T/crewforge-runner-e2e-hZhllt: Preserving private recovery state after unconfirmed cleanup: /private/var/folders/74/zhncxl_j05xb5_r6_vfbk73h0000gn/T/crewforge-runner-e2e-hZhllt",
           "evidencePaths": [
             "tests/runner-e2e/results/chat-catalog-campaign/initial-selection-f73390f925.json",
             "tests/runner-e2e/results/catalog-initial-2026-10-27T07-15-25-823Z-tasks-comment-with-reference/chat-features/runner-codex-subscription/local/tasks.comment-with-reference/attempt-1/result.json",

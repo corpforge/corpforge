@@ -15,15 +15,15 @@ const {
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
   runAdapterExecutionTargetShellCommand,
-  startAdapterExecutionTargetPaperclipBridge,
+  startAdapterExecutionTargetCrewforgeBridge,
 } = vi.hoisted(() => ({
   ensureAdapterExecutionTargetCommandResolvable: vi.fn(async () => undefined),
   ensureAdapterExecutionTargetRuntimeCommandInstalled: vi.fn(async () => undefined),
   prepareAdapterExecutionTargetRuntime: vi.fn(async () => ({
     target: { kind: "remote", transport: "sandbox", remoteCwd: "/sandbox/workspace" },
     workspaceRemoteDir: "/sandbox/workspace",
-    runtimeRootDir: "/sandbox/.paperclip-runtime",
-    assetDirs: { home: "/sandbox/.paperclip-runtime/codex/home" },
+    runtimeRootDir: "/sandbox/.crewforge-runtime",
+    assetDirs: { home: "/sandbox/.crewforge-runtime/codex/home" },
     restoreWorkspace: vi.fn(async () => undefined),
   })),
   resolveAdapterExecutionTargetCommandForLogs: vi.fn(async () => "/usr/bin/codex"),
@@ -45,12 +45,12 @@ const {
     pid: null,
     startedAt: new Date().toISOString(),
   })),
-  startAdapterExecutionTargetPaperclipBridge: vi.fn(async () => null),
+  startAdapterExecutionTargetCrewforgeBridge: vi.fn(async () => null),
 }));
 
-vi.mock("@paperclipai/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@paperclipai/adapter-utils/execution-target")>(
-    "@paperclipai/adapter-utils/execution-target",
+vi.mock("@crewforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
+    "@crewforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
@@ -60,7 +60,7 @@ vi.mock("@paperclipai/adapter-utils/execution-target", async () => {
     resolveAdapterExecutionTargetCommandForLogs,
     runAdapterExecutionTargetProcess,
     runAdapterExecutionTargetShellCommand,
-    startAdapterExecutionTargetPaperclipBridge,
+    startAdapterExecutionTargetCrewforgeBridge,
   };
 });
 
@@ -79,7 +79,7 @@ describe("codex sandbox auth precedence warning", () => {
   });
 
   it("logs and emits a run event when sandbox login is shadowed by host auth", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-codex-auth-precedence-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-auth-precedence-"));
     cleanupDirs.push(root);
     const workspaceDir = path.join(root, "workspace");
     const hostCodexHome = path.join(root, "host-codex-home");
@@ -139,7 +139,7 @@ describe("codex sandbox auth precedence warning", () => {
     const homeAsset = runtimeCall.assets.find((asset) => asset.key === "home");
     expect(homeAsset).toBeDefined();
     expect(homeAsset?.localDir).not.toBe(hostCodexHome);
-    expect(homeAsset?.localDir).toContain("paperclip-codex-home-sync");
+    expect(homeAsset?.localDir).toContain("crewforge-codex-home-sync");
     expect(homeAsset?.exclude).toBeUndefined();
     expect(runAdapterExecutionTargetShellCommand).toHaveBeenCalledWith(
       "run-auth-precedence",

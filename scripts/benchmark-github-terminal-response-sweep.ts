@@ -10,7 +10,7 @@ import { captureReviewWaitQueries, type CapturedReviewWaitQuery } from "../serve
 // Measures the GitHub terminal-response discovery page against a synthetic
 // history: many agent runs with incompressible legacy contexts and a set of
 // acknowledged (processed, non-final) response comments.
-//   pnpm --filter @paperclipai/server exec tsx ../scripts/benchmark-github-terminal-response-sweep.ts --baseline-ref=<pre-fix commit>
+//   pnpm --filter @crewforge/server exec tsx ../scripts/benchmark-github-terminal-response-sweep.ts --baseline-ref=<pre-fix commit>
 const baselineRef = process.argv.find(arg => arg.startsWith("--baseline-ref="))?.slice(15);
 assert.ok(baselineRef, "Pass an explicit pre-fix --baseline-ref=<commit>");
 const number = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
@@ -43,7 +43,7 @@ async function seed(db: Db, companyIndex: number) {
   const [{ endpoint }] = await sql.unsafe(`insert into chat_endpoints (company_id, connection_id, provider, public_id, assigned_agent_id, status)
     values ($1, $2, 'github', $3, $4, 'active') returning id as endpoint`, [company, connection, `bench-${companyIndex}`, agent]);
   const [{ resource }] = await sql.unsafe(`insert into chat_endpoint_resources (company_id, endpoint_id, type, provider_resource_id, label, metadata)
-    values ($1, $2, 'repository', 'R_1', 'paperclipai/paperclip', '{"providerRepositoryId":"R_1"}') returning id as resource`, [company, endpoint]);
+    values ($1, $2, 'repository', 'R_1', 'enrik-0/crewforge', '{"providerRepositoryId":"R_1"}') returning id as resource`, [company, endpoint]);
   // Issue numbers are 1..N; every tenth issue is blocked.
   await sql.unsafe(`insert into issues (company_id, title, status)
     select $1, 'Issue ' || n, case when n % ${fixture.blockedEvery} = 0 then 'blocked' else 'in_progress' end
@@ -53,7 +53,7 @@ async function seed(db: Db, companyIndex: number) {
   await sql.unsafe(`insert into bench_issue select (regexp_replace(title, '\\D', '', 'g'))::int, id, company_id from issues where company_id = $1`, [company]);
   await sql.unsafe(`insert into chat_conversations (company_id, endpoint_id, issue_id, external_conversation_id, external_label,
       external_thread_id, resource_id)
-    select $1, $2, i.id, 'github:paperclipai/paperclip:' || i.n, 'PR #' || i.n, 'github:paperclipai/paperclip:' || i.n, $3
+    select $1, $2, i.id, 'github:enrik-0/crewforge:' || i.n, 'PR #' || i.n, 'github:enrik-0/crewforge:' || i.n, $3
     from bench_issue i`, [company, endpoint, resource]);
   await sql.unsafe(`insert into chat_deliveries (company_id, endpoint_id, provider_event_id, deduplication_key, event_kind,
       normalized_event, conversation_id, state)

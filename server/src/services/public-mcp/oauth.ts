@@ -12,8 +12,8 @@ import { z } from "zod";
 import type { Request } from "express";
 import {
   type Db, activityLog, agents, authUsers, companies, companyLogos, dotAgentBindings, museAgentBindings, mcpOauthClients, mcpOauthGrants, mcpOauthRequests, mcpOauthTokens, mcpOauthDeviceRequests, mcpOauthMetadataAdmissions,
-} from "@paperclipai/db";
-import { DOT_RUNNER_MCP_PATH, DOT_RUNNER_MCP_SCOPES, PUBLIC_MCP_PATH, PUBLIC_MCP_SCOPES, MUSE_RESOURCE_PATH, MUSE_OAUTH_PATH, MUSE_OAUTH_SCOPES, type McpConnectionRequest, type McpDotPairingPreview } from "@paperclipai/shared";
+} from "@crewforge/db";
+import { DOT_RUNNER_MCP_PATH, DOT_RUNNER_MCP_SCOPES, PUBLIC_MCP_PATH, PUBLIC_MCP_SCOPES, MUSE_RESOURCE_PATH, MUSE_OAUTH_PATH, MUSE_OAUTH_SCOPES, type McpConnectionRequest, type McpDotPairingPreview } from "@crewforge/shared";
 import { HttpError } from "../../errors.js";
 import { withExternalAdmissionGuard } from "../../modules/external-agents/index.js";
 import { assertMuseCurrentAuthority, revokeMuseOAuthGrant } from "../muse-identity.js";
@@ -37,7 +37,7 @@ export class PublicMcpDisabledError extends McpOAuthError {
 const invalidGrant = () => new McpOAuthError("invalid_grant", "Authorization is expired, revoked, or invalid.");
 
 export function publicMcpConfig(env: NodeJS.ProcessEnv = process.env, authPublicBaseUrl?: string) {
-  const origin = env.PAPERCLIP_PUBLIC_URL ?? authPublicBaseUrl;
+  const origin = env.CREWFORGE_PUBLIC_URL ?? authPublicBaseUrl;
   if (!origin) return null;
   const normalizeOrigin = (value: string, setting: string) => {
     const url = new URL(value);
@@ -48,11 +48,11 @@ export function publicMcpConfig(env: NodeJS.ProcessEnv = process.env, authPublic
     }
     return url.origin;
   };
-  const publicOrigin = normalizeOrigin(origin, "PAPERCLIP_PUBLIC_URL");
+  const publicOrigin = normalizeOrigin(origin, "CREWFORGE_PUBLIC_URL");
   // Optional browser ingress for the same instance. Protocol issuer, resource,
   // token exchange and callback delivery remain on the public MCP origin.
-  const authorizationOrigin = env.PAPERCLIP_MCP_AUTHORIZATION_ORIGIN
-    ? normalizeOrigin(env.PAPERCLIP_MCP_AUTHORIZATION_ORIGIN, "PAPERCLIP_MCP_AUTHORIZATION_ORIGIN") : undefined;
+  const authorizationOrigin = env.CREWFORGE_MCP_AUTHORIZATION_ORIGIN
+    ? normalizeOrigin(env.CREWFORGE_MCP_AUTHORIZATION_ORIGIN, "CREWFORGE_MCP_AUTHORIZATION_ORIGIN") : undefined;
   return { origin: publicOrigin, resource: publicOrigin + PUBLIC_MCP_PATH, ...(authorizationOrigin ? { authorizationOrigin } : {}) };
 }
 export type PublicMcpConfig = NonNullable<ReturnType<typeof publicMcpConfig>>;
@@ -76,7 +76,7 @@ const authorizeSchema = z.object({
   redirect_uri: z.string().max(2048),
   response_type: z.literal("code"),
   resource: z.string().max(2048),
-  scope: z.string().max(200).default("paperclip:read"),
+  scope: z.string().max(200).default("crewforge:read"),
   state: z.string().max(2048).optional(),
   code_challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   code_challenge_method: z.literal("S256"),
@@ -90,7 +90,7 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
   const agentConnection = museAgentConnection || dotAgentConnection;
   if (museAgentConnection && config.resource !== config.origin + MUSE_RESOURCE_PATH) throw new McpOAuthError("invalid_target", "Muse has one fixed agent resource.");
   const scopesSupported = museAgentConnection ? MUSE_OAUTH_SCOPES : dotAgentConnection ? DOT_RUNNER_MCP_SCOPES : PUBLIC_MCP_SCOPES;
-  const requiredScope = agentConnection ? "paperclip:agent" : "paperclip:read";
+  const requiredScope = agentConnection ? "crewforge:agent" : "crewforge:read";
   const defaultScope = museAgentConnection ? MUSE_OAUTH_SCOPES.join(" ") : requiredScope;
   const issuer = museAgentConnection ? config.origin + MUSE_OAUTH_PATH : dotAgentConnection ? config.origin + DOT_RUNNER_MCP_PATH + "/oauth" : config.origin;
   function withResource(input: unknown) {
@@ -128,7 +128,7 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
     const [company] = await queryDb.select({ status: companies.status }).from(companies).where(eq(companies.id, grant.companyId));
     if (!access.user || !membership || !company || company.status === "archived") throw invalidGrant();
     if (agentConnection) {
-      if (grant.purpose !== "agent" || !grant.scopes.includes("paperclip:agent")) throw invalidGrant();
+      if (grant.purpose !== "agent" || !grant.scopes.includes("crewforge:agent")) throw invalidGrant();
       if (membership.membershipRole === "viewer") throw invalidGrant();
       if (!grant.agentId) { if(museAgentConnection)throw invalidGrant(); return { type: "none", source: "mcp_oauth", companyId: grant.companyId }; }
       const [agent] = await queryDb.select().from(agents).where(and(eq(agents.id, grant.agentId), eq(agents.companyId, grant.companyId)));
@@ -271,8 +271,8 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
     if (request.resource !== config.resource) throw invalidGrant();
     if (agentConnection && membership.membershipRole === "viewer") throw new McpOAuthError("access_denied", "Dot agent connections require an operator role.", 403);
     if ((input.allowWrites || input.allowConfiguration) && membership.membershipRole === "viewer") throw new McpOAuthError("access_denied", "Viewer access is read-only.", 403);
-    const scopes = request.scopes.filter(s => (s !== "paperclip:write" || input.allowWrites)
-      && (s !== "paperclip:configure" || input.allowConfiguration === true));
+    const scopes = request.scopes.filter(s => (s !== "crewforge:write" || input.allowWrites)
+      && (s !== "crewforge:configure" || input.allowConfiguration === true));
     const grantId=randomUUID();
     await notifyDeliveryWork(tx, DELIVERY_QUEUES.mcpIngressHandoffs);
     await notifyDeliveryWork(tx, DELIVERY_QUEUES.mcpRevocationIndex, grantId);
@@ -323,7 +323,7 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
     if (!binding || !await externalBotEnabled(queryDb, binding.providerKind) || binding.status !== "pairing" || binding.grantId || !binding.pairingExpiresAt || binding.pairingExpiresAt <= new Date()) throw invalidGrant();
     if (request.requestedCompanyId && request.requestedCompanyId !== binding.companyId) throw invalidGrant();
     const [agent] = await queryDb.select().from(agents).where(and(eq(agents.id, binding.agentId), eq(agents.companyId, binding.companyId))).for("update");
-    if (!agent || agent.adapterType !== "paperclip_runner" || agent.adapterConfig.provider !== binding.providerKind || !canConfigureAgentConnection(agent)) throw invalidGrant();
+    if (!agent || agent.adapterType !== "crewforge_runner" || agent.adapterConfig.provider !== binding.providerKind || !canConfigureAgentConnection(agent)) throw invalidGrant();
     if (binding.providerKind === "grok_bot") await authorizeExternalBotOperator(queryDb, binding.companyId, binding.operatorId);
     return { request, binding, agent };
   }
@@ -412,9 +412,9 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
         .innerJoin(companies, eq(companies.id, mcpOauthGrants.companyId))
         .where(and(eq(mcpOauthTokens.tokenHash, hashMcpSecret(token)), eq(mcpOauthTokens.kind, "access"),
           gt(mcpOauthTokens.expiresAt, new Date()), isNull(mcpOauthGrants.revokedAt)));
-      if (!row) throw new McpOAuthError("invalid_token", "Connect Paperclip again.", 401);
+      if (!row) throw new McpOAuthError("invalid_token", "Connect Crewforge again.", 401);
       try { return { grant: row.grant, company: row.company, actor: await actorForGrant(row.grant), accessTokenId: row.token.id }; }
-      catch (error) { if (museAgentConnection && !(error instanceof McpOAuthError) && !(error instanceof HttpError && [401,403,404,410].includes(error.status))) throw error; throw new McpOAuthError("invalid_token", "Paperclip access is no longer available.", 401); }
+      catch (error) { if (museAgentConnection && !(error instanceof McpOAuthError) && !(error instanceof HttpError && [401,403,404,410].includes(error.status))) throw error; throw new McpOAuthError("invalid_token", "Crewforge access is no longer available.", 401); }
   }
 
   const authenticateAccess=(token:string)=>authenticateToken(token);
@@ -433,9 +433,9 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
       if (museAgentConnection) throw new McpOAuthError("unsupported_grant_type", "Muse requires public-client PKCE authorization.");
       await assertEnabled();
       const p = z.object({ client_id: z.string().min(1).max(2048), resource: z.literal(config.resource), scope: z.string().max(200).default(requiredScope), company_id: z.uuid().optional() }).safeParse(input);
-      if (!p.success) throw new McpOAuthError("invalid_request", "Supply a registered client and the exact Paperclip resource.");
+      if (!p.success) throw new McpOAuthError("invalid_request", "Supply a registered client and the exact Crewforge resource.");
       const scopes = [...new Set(p.data.scope.split(/\s+/).filter(Boolean))];
-      if (!scopes.includes(requiredScope) || scopes.some(s => !(scopesSupported as readonly string[]).includes(s))) throw new McpOAuthError("invalid_scope", "Unsupported Paperclip scope.");
+      if (!scopes.includes(requiredScope) || scopes.some(s => !(scopesSupported as readonly string[]).includes(s))) throw new McpOAuthError("invalid_scope", "Unsupported Crewforge scope.");
       const client = await resolveClient(p.data.client_id, source);
       if (!client?.grantTypes.includes(DEVICE_GRANT)) throw new McpOAuthError("unauthorized_client", "Register a device authorization client.");
       const mintAuthority=consumeMcpDeviceMintContext(context,config.resource);
@@ -447,7 +447,7 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
       await db.transaction(async tx => {
         await tx.execute(sql`SELECT pg_advisory_xact_lock(736721042)`);
         if(mintAuthority)assertCurrentMcpDeviceMint(mintAuthority,config.resource);
-        if(await requiresMcpDeviceBroker(tx as unknown as Db,config.resource)&&!mintAuthority)throw new McpOAuthError("invalid_request","Use the canonical Paperclip device authorization endpoint.");
+        if(await requiresMcpDeviceBroker(tx as unknown as Db,config.resource)&&!mintAuthority)throw new McpOAuthError("invalid_request","Use the canonical Crewforge device authorization endpoint.");
         await prepareMcpClientMutation(tx as unknown as Db);
         await tx.execute(sql`SELECT pg_advisory_xact_lock(736721043)`);
         const now = new Date();
@@ -467,7 +467,7 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
         .where(and(eq(mcpOauthDeviceRequests.userCodeHash, deviceHash(userCode)), eq(mcpOauthDeviceRequests.status, "pending"), gt(mcpOauthDeviceRequests.expiresAt, new Date())));
       if (!row || row.request.resource !== config.resource) throw new McpOAuthError("invalid_request", "This code is expired, already decided, or invalid. Start a new connection from your assistant.", 404);
       return { agentConnection, id: row.request.id, clientName: row.client.name, redirectOrigin: "", clientOrigin: row.client.id.startsWith("https://") ? new URL(row.client.id).origin : null,
-        requestedConfigure: row.request.scopes.includes("paperclip:configure"), requestedWrite: row.request.scopes.includes("paperclip:write"), offlineAccess: row.request.scopes.includes("offline_access"), requestedCompanyId: row.request.requestedCompanyId,
+        requestedConfigure: row.request.scopes.includes("crewforge:configure"), requestedWrite: row.request.scopes.includes("crewforge:write"), offlineAccess: row.request.scopes.includes("offline_access"), requestedCompanyId: row.request.requestedCompanyId,
         setupUrl: null, ...await consentContext(actor, row.request.requestedCompanyId) };
     },
     async consentDevice(userCode: string, actor: Request["actor"], input: { decision: "approve" | "deny"; companyId?: string; allowWrites: boolean; allowConfiguration?: boolean }) {
@@ -506,10 +506,10 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
       const parsed = authorizeSchema.extend({ scope: z.string().max(200).default(defaultScope), pairing_ticket: z.string().min(20).max(200).optional() }).safeParse(withResource(input));
       if (!parsed.success) throw new McpOAuthError("invalid_request", "A registered client, exact redirect URI, resource, and S256 PKCE challenge are required.");
       const p = parsed.data;
-      if (p.resource !== config.resource) throw new McpOAuthError("invalid_target", "Resource does not match this Paperclip MCP endpoint.");
+      if (p.resource !== config.resource) throw new McpOAuthError("invalid_target", "Resource does not match this Crewforge MCP endpoint.");
       const scopes = [...new Set(p.scope.split(/\s+/).filter(Boolean))];
       if (!scopes.includes(requiredScope) || (museAgentConnection && !scopes.includes("offline_access")) || scopes.some((s) => !(scopesSupported as readonly string[]).includes(s))) {
-        throw new McpOAuthError("invalid_scope", "Unsupported Paperclip scope.");
+        throw new McpOAuthError("invalid_scope", "Unsupported Crewforge scope.");
       }
       if (museAgentConnection && p.client_id.startsWith("https://")) throw new McpOAuthError("invalid_request", "Muse requires a registered public PKCE client.");
       const client = await resolveClient(p.client_id, source);
@@ -572,7 +572,7 @@ export function createPublicMcpOAuth(db: Db, config: PublicMcpConfig, options: {
       return {
         agentConnection, id, clientName: row.client.name, redirectOrigin: new URL(row.request.redirectUri).origin,
         clientOrigin: row.client.id.startsWith("https://") ? new URL(row.client.id).origin : null,
-        requestedConfigure: row.request.scopes.includes("paperclip:configure"), requestedWrite: row.request.scopes.includes("paperclip:write"), offlineAccess: row.request.scopes.includes("offline_access"),
+        requestedConfigure: row.request.scopes.includes("crewforge:configure"), requestedWrite: row.request.scopes.includes("crewforge:write"), offlineAccess: row.request.scopes.includes("offline_access"),
         requestedCompanyId: row.request.requestedCompanyId,
         ...await consentContext(actor, row.request.requestedCompanyId), setupUrl,
       };

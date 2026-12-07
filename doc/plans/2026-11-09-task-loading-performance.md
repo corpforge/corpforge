@@ -77,7 +77,7 @@ During a click, ~30 requests run at the same time, and each slows to 700–1,500
 
 **Server-Timing** samples:
 - `issue_lookup` took 893–908 ms in one cold sample and ~100–160 ms in others.
-- `paperclip_issue` (full view) took 736–1,813 ms.
+- `crewforge_issue` (full view) took 736–1,813 ms.
 
 ### Run log read
 
@@ -136,7 +136,7 @@ These requests were made during one 17 s visit (Task E):
 | Question | Loop and environment | Cost per iteration |
 |---|---|---|
 | Is the user-visible timing better? | Staging harness (Phase 0) run through Chrome against real data, after each deploy | ~5 min per sample set, plus the deploy |
-| Does a UI gate or prefetch change help? | Local `tests/perf/issue-detail` Playwright harness with production assets (`PAPERCLIP_UI_DEV_MIDDLEWARE=false`), plus a CDP network RTT of ~150 ms so local results match staging round trips | ~2–3 min |
+| Does a UI gate or prefetch change help? | Local `tests/perf/issue-detail` Playwright harness with production assets (`CREWFORGE_UI_DEV_MIDDLEWARE=false`), plus a CDP network RTT of ~150 ms so local results match staging round trips | ~2–3 min |
 | Is the object-store log read faster? | Server unit or bench test against a fake object provider with ~60 ms latency per GET and a fixture log with many small segments. Confirm on staging with Honeycomb traces (GET count per request) | seconds |
 | Did we break layout? | Existing `layout-stability`, `loading-layout`, `compact-startup` and `saved-reply-startup` specs, plus the frame recorder in the harness | ~3 min |
 

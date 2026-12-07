@@ -13,7 +13,7 @@ import {
 } from "./helpers/embedded-postgres.js";
 import { createStoredZipArchive } from "./helpers/zip.js";
 import { removeTestHome } from "../../../tests/helpers/remove-test-home.js";
-import { PAPERCLIP_RUNTIME_INFO_FILENAME, readRuntimeInfo } from "../runtime-info.js";
+import { CREWFORGE_RUNTIME_INFO_FILENAME, readRuntimeInfo } from "../runtime-info.js";
 
 const execFileAsync = promisify(execFile);
 type ServerProcess = ReturnType<typeof spawn>;
@@ -90,7 +90,7 @@ function writeTestConfig(configPath: string, tempRoot: string, port: number, con
         baseDir: path.join(tempRoot, "storage"),
       },
       s3: {
-        bucket: "paperclip",
+        bucket: "crewforge",
         region: "us-east-1",
         prefix: "",
         forcePathStyle: false,
@@ -109,26 +109,26 @@ function writeTestConfig(configPath: string, tempRoot: string, port: number, con
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
 }
 
-interface TestPaperclipEnv {
+interface TestCrewforgeEnv {
   configPath: string;
-  paperclipHome: string;
+  crewforgeHome: string;
   instanceId: string;
   shellHome?: string;
 }
 
-function createBasePaperclipEnv(options: TestPaperclipEnv) {
+function createBaseCrewforgeEnv(options: TestCrewforgeEnv) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
-    if (key.startsWith("PAPERCLIP_")) {
+    if (key.startsWith("CREWFORGE_")) {
       delete env[key];
     }
   }
 
-  env.PAPERCLIP_CONFIG = options.configPath;
-  env.PAPERCLIP_HOME = options.paperclipHome;
-  env.PAPERCLIP_INSTANCE_ID = options.instanceId;
-  env.PAPERCLIP_CONTEXT = path.join(options.paperclipHome, "context.json");
-  env.PAPERCLIP_AUTH_STORE = path.join(options.paperclipHome, "auth.json");
+  env.CREWFORGE_CONFIG = options.configPath;
+  env.CREWFORGE_HOME = options.crewforgeHome;
+  env.CREWFORGE_INSTANCE_ID = options.instanceId;
+  env.CREWFORGE_CONTEXT = path.join(options.crewforgeHome, "context.json");
+  env.CREWFORGE_AUTH_STORE = path.join(options.crewforgeHome, "auth.json");
   if (options.shellHome) {
     env.HOME = options.shellHome;
   }
@@ -140,9 +140,9 @@ function createServerEnv(
   configPath: string,
   port: number,
   connectionString: string,
-  options: Omit<TestPaperclipEnv, "configPath">,
+  options: Omit<TestCrewforgeEnv, "configPath">,
 ) {
-  const env = createBasePaperclipEnv({
+  const env = createBaseCrewforgeEnv({
     configPath,
     ...options,
   });
@@ -157,25 +157,25 @@ function createServerEnv(
   env.HOST = "127.0.0.1";
   env.PORT = String(port);
   env.SERVE_UI = "false";
-  env.PAPERCLIP_DB_BACKUP_ENABLED = "false";
-  env.PAPERCLIP_DECISION_SIGNING_SECRET = "company-import-export-decision-signing-secret";
+  env.CREWFORGE_DB_BACKUP_ENABLED = "false";
+  env.CREWFORGE_DECISION_SIGNING_SECRET = "company-import-export-decision-signing-secret";
   env.HEARTBEAT_SCHEDULER_ENABLED = "false";
-  env.PAPERCLIP_MIGRATION_AUTO_APPLY = "true";
-  env.PAPERCLIP_UI_DEV_MIDDLEWARE = "false";
+  env.CREWFORGE_MIGRATION_AUTO_APPLY = "true";
+  env.CREWFORGE_UI_DEV_MIDDLEWARE = "false";
 
   return env;
 }
 
-function createCliEnv(options: TestPaperclipEnv) {
-  const env = createBasePaperclipEnv(options);
+function createCliEnv(options: TestCrewforgeEnv) {
+  const env = createBaseCrewforgeEnv(options);
   delete env.DATABASE_URL;
   delete env.PORT;
   delete env.HOST;
   delete env.SERVE_UI;
-  delete env.PAPERCLIP_DB_BACKUP_ENABLED;
+  delete env.CREWFORGE_DB_BACKUP_ENABLED;
   delete env.HEARTBEAT_SCHEDULER_ENABLED;
-  delete env.PAPERCLIP_MIGRATION_AUTO_APPLY;
-  delete env.PAPERCLIP_UI_DEV_MIDDLEWARE;
+  delete env.CREWFORGE_MIGRATION_AUTO_APPLY;
+  delete env.CREWFORGE_UI_DEV_MIDDLEWARE;
   return env;
 }
 
@@ -215,16 +215,16 @@ async function api<T>(baseUrl: string, pathname: string, init?: RequestInit): Pr
 }
 
 function isPortableAgent(agent: { metadata?: Record<string, unknown> | null }) {
-  const marker = agent.metadata?.paperclipBuiltInAgent;
+  const marker = agent.metadata?.crewforgeBuiltInAgent;
   return typeof marker !== "object" || marker === null;
 }
 
 async function runCliJson<T>(
   args: string[],
-  opts: TestPaperclipEnv & { apiBase?: string; includeConfigArg?: boolean },
+  opts: TestCrewforgeEnv & { apiBase?: string; includeConfigArg?: boolean },
 ) {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-  const cliArgs = ["--silent", "paperclipai", ...args];
+  const cliArgs = ["--silent", "crewforge", ...args];
   if (opts.apiBase) {
     cliArgs.push("--api-base", opts.apiBase);
   }
@@ -249,10 +249,10 @@ async function runCliJson<T>(
   return JSON.parse(stdout.slice(jsonStart)) as T;
 }
 
-// `paperclipai run` loads the CLI and the whole server graph from source
+// `crewforge run` loads the CLI and the whole server graph from source
 // through tsx. The test runner gives every run a fresh TMPDIR, so tsx's
 // transform cache is always cold: startup then costs about twice a warm start
-// (11.5 s against 5.2 s from "Starting Paperclip server..." to the first server
+// (11.5 s against 5.2 s from "Starting Crewforge server..." to the first server
 // log on an idle 16-core machine). On contended 4-vCPU CI runners the hooks of
 // passing runs took 15-25 s, and the old 30 s budget failed in the tail. This budget
 // matches the 90 s test-body timeout; a child that exits early still fails at
@@ -269,7 +269,7 @@ async function waitForServer(
   while (Date.now() - startedAt < SERVER_STARTUP_TIMEOUT_MS) {
     if (child.exitCode !== null) {
       throw new Error(
-        `paperclipai run exited before healthcheck succeeded.\nstdout:\n${output.stdout.join("")}\nstderr:\n${output.stderr.join("")}`,
+        `crewforge run exited before healthcheck succeeded.\nstdout:\n${output.stdout.join("")}\nstderr:\n${output.stderr.join("")}`,
       );
     }
 
@@ -292,29 +292,29 @@ async function waitForServer(
   );
 }
 
-describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
+describeEmbeddedPostgres("crewforge company import/export e2e", () => {
   let tempRoot = "";
   let configPath = "";
   let exportDir = "";
   let apiBase = "";
-  let paperclipHome = "";
+  let crewforgeHome = "";
   let cliShellHome = "";
-  let paperclipInstanceId = "";
+  let crewforgeInstanceId = "";
   let serverProcess: ServerProcess | null = null;
   let requestedPortReservation: Awaited<ReturnType<typeof reserveRequestedPort>> | null = null;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempRoot = mkdtempSync(path.join(os.tmpdir(), "paperclip-company-cli-e2e-"));
+    tempRoot = mkdtempSync(path.join(os.tmpdir(), "crewforge-company-cli-e2e-"));
     configPath = path.join(tempRoot, "config", "config.json");
     exportDir = path.join(tempRoot, "exported-company");
-    paperclipHome = path.join(tempRoot, "paperclip-home");
+    crewforgeHome = path.join(tempRoot, "crewforge-home");
     cliShellHome = path.join(tempRoot, "shell-home");
-    paperclipInstanceId = "company-cli-e2e";
-    mkdirSync(paperclipHome, { recursive: true });
+    crewforgeInstanceId = "company-cli-e2e";
+    mkdirSync(crewforgeHome, { recursive: true });
     mkdirSync(cliShellHome, { recursive: true });
 
-    tempDb = await startEmbeddedPostgresTestDatabase("paperclip-company-cli-db-");
+    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-company-cli-db-");
 
 
 
@@ -330,8 +330,8 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
       {
         cwd: repoRoot,
         env: createServerEnv(configPath, port, tempDb.connectionString, {
-          paperclipHome,
-          instanceId: paperclipInstanceId,
+          crewforgeHome,
+          instanceId: crewforgeInstanceId,
           shellHome: cliShellHome,
         }),
         stdio: ["ignore", "pipe", "pipe"],
@@ -346,8 +346,8 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
     });
 
     apiBase = await waitForServer(
-      paperclipInstanceId,
-      path.join(paperclipHome, "instances", paperclipInstanceId, PAPERCLIP_RUNTIME_INFO_FILENAME),
+      crewforgeInstanceId,
+      path.join(crewforgeHome, "instances", crewforgeInstanceId, CREWFORGE_RUNTIME_INFO_FILENAME),
       child,
       output,
     );
@@ -375,15 +375,15 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
       ["context", "set", "--profile", "isolation-check", "--api-base", "https://example.test"],
       {
         configPath,
-        paperclipHome,
-        instanceId: paperclipInstanceId,
+        crewforgeHome,
+        instanceId: crewforgeInstanceId,
         shellHome: cliShellHome,
         includeConfigArg: false,
       },
     );
 
-    const expectedContextPath = path.join(paperclipHome, "context.json");
-    const leakedContextPath = path.join(cliShellHome, ".paperclip", "context.json");
+    const expectedContextPath = path.join(crewforgeHome, "context.json");
+    const leakedContextPath = path.join(cliShellHome, ".crewforge", "context.json");
     expect(cliContext.contextPath).toBe(expectedContextPath);
     expect(cliContext.profileName).toBe("isolation-check");
     expect(cliContext.profile.apiBase).toBe("https://example.test");
@@ -471,8 +471,8 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        paperclipHome,
-        instanceId: paperclipInstanceId,
+        crewforgeHome,
+        instanceId: crewforgeInstanceId,
         shellHome: cliShellHome,
       },
     );
@@ -480,7 +480,7 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
     expect(exportResult.ok).toBe(true);
     expect(exportResult.filesWritten).toBeGreaterThan(0);
     expect(readFileSync(path.join(exportDir, "COMPANY.md"), "utf8")).toContain(sourceCompany.name);
-    expect(readFileSync(path.join(exportDir, ".paperclip.yaml"), "utf8")).toContain('schema: "paperclip/v1"');
+    expect(readFileSync(path.join(exportDir, ".crewforge.yaml"), "utf8")).toContain('schema: "crewforge/v1"');
 
     const importedNew = await runCliJson<{
       company: { id: string; name: string; action: string };
@@ -501,8 +501,8 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        paperclipHome,
-        instanceId: paperclipInstanceId,
+        crewforgeHome,
+        instanceId: crewforgeInstanceId,
         shellHome: cliShellHome,
       },
     );
@@ -555,8 +555,8 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        paperclipHome,
-        instanceId: paperclipInstanceId,
+        crewforgeHome,
+        instanceId: crewforgeInstanceId,
         shellHome: cliShellHome,
       },
     );
@@ -588,8 +588,8 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        paperclipHome,
-        instanceId: paperclipInstanceId,
+        crewforgeHome,
+        instanceId: crewforgeInstanceId,
         shellHome: cliShellHome,
       },
     );
@@ -621,7 +621,7 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
     const zipPath = path.join(tempRoot, "exported-company.zip");
     const portableFiles: Record<string, string> = {};
     collectTextFiles(exportDir, exportDir, portableFiles);
-    writeFileSync(zipPath, createStoredZipArchive(portableFiles, "paperclip-demo"));
+    writeFileSync(zipPath, createStoredZipArchive(portableFiles, "crewforge-demo"));
 
     const importedFromZip = await runCliJson<{
       company: { id: string; name: string; action: string };
@@ -642,8 +642,8 @@ describeEmbeddedPostgres("paperclipai company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        paperclipHome,
-        instanceId: paperclipInstanceId,
+        crewforgeHome,
+        instanceId: crewforgeInstanceId,
         shellHome: cliShellHome,
       },
     );

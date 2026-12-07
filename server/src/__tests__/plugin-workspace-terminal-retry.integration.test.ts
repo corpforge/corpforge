@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { createDb, executionWorkspaces, heartbeatRuns, issues } from "@paperclipai/db";
-import { JsonRpcCallError, PLUGIN_RPC_ERROR_CODES } from "@paperclipai/plugin-sdk";
+import { createDb, executionWorkspaces, heartbeatRuns, issues } from "@crewforge/db";
+import { JsonRpcCallError, PLUGIN_RPC_ERROR_CODES } from "@crewforge/plugin-sdk";
 import { createPluginWorkspaceFixture } from "./helpers/plugin-workspaces.js";
 import { inspectPluginWorkspace, preparePluginWorkspace, removePluginWorkspace, type WorkspaceWorkers } from "../services/plugin-workspaces.js";
 import { executionWorkspaceService } from "../services/execution-workspaces.js";
@@ -12,7 +12,7 @@ const MINUTE = 60_000;
 
 function providerRefusal() {
   return new JsonRpcCallError({ code: PLUGIN_RPC_ERROR_CODES.WORKER_ERROR, message: "private provider text",
-    data: { schema: "paperclip/workspace-operation-error/v1", reason: "unsupported_operation" } });
+    data: { schema: "crewforge/workspace-operation-error/v1", reason: "unsupported_operation" } });
 }
 
 (support.supported ? describe : describe.skip)("plugin workspace terminal cleanup retry", () => {

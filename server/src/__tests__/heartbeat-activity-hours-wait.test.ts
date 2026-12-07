@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRunEvents, heartbeatRuns, issues } from "@paperclipai/db";
-import type { ActivityOutsideHoursMode, CompanyActivitySchedule } from "@paperclipai/shared";
+import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRunEvents, heartbeatRuns, issues } from "@crewforge/db";
+import type { ActivityOutsideHoursMode, CompanyActivitySchedule } from "@crewforge/shared";
 import { registerServerAdapter, unregisterServerAdapter } from "../adapters/index.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { executionProjectionsForRuns } from "../services/execution-projection.js";
@@ -16,7 +16,7 @@ const describePostgres = recoveryPostgresSupport.supported ? describe : describe
 if (!recoveryPostgresSupport.supported) console.warn(`Skipping activity hours wait tests: ${recoveryPostgresSupport.reason}`);
 
 /**
- * A company with activity hours lets Paperclip start work on its own only
+ * A company with activity hours lets Crewforge start work on its own only
  * inside its windows. Work that falls outside waits for the next opening.
  */
 describePostgres("heartbeat activity hours wait", () => {
@@ -25,7 +25,7 @@ describePostgres("heartbeat activity hours wait", () => {
   let heartbeat: ReturnType<typeof heartbeatService>;
   const adapterType = "codex_local";
   const dispatched = new Set<string>();
-  const oldHome = process.env.PAPERCLIP_HOME;
+  const oldHome = process.env.CREWFORGE_HOME;
   let home: string;
   // Every night 18:00–04:00 UTC. Ten in the morning is outside; the window opens at 18:00.
   const outside = new Date("2026-11-13T10:00:00.000Z");
@@ -36,8 +36,8 @@ describePostgres("heartbeat activity hours wait", () => {
   beforeAll(async () => {
     temporary = await startRecoveryPostgres("heartbeat-activity-hours-");
     db = createDb(temporary.connectionString);
-    home = await mkdtemp(path.join(tmpdir(), "paperclip-activity-hours-"));
-    process.env.PAPERCLIP_HOME = home;
+    home = await mkdtemp(path.join(tmpdir(), "crewforge-activity-hours-"));
+    process.env.CREWFORGE_HOME = home;
     heartbeat = heartbeatService(db, { activityHoursNow: () => clock });
     registerServerAdapter({
       type: adapterType, supportsLocalAgentJwt: false,
@@ -57,7 +57,7 @@ describePostgres("heartbeat activity hours wait", () => {
     unregisterServerAdapter(adapterType);
     await db?.$client.end({ timeout: 0 });
     await temporary?.cleanup();
-    if (oldHome === undefined) delete process.env.PAPERCLIP_HOME; else process.env.PAPERCLIP_HOME = oldHome;
+    if (oldHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = oldHome;
     if (home) await rm(home, { recursive: true, force: true });
   });
 

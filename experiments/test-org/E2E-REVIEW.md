@@ -1,6 +1,6 @@
 # Revisión de punta a punta — organización `test` y producto "Cuentas Claras"
 
-Fecha: 2026-11-12. Base: Paperclip **sin modificar**; todo lo arreglado es configuración, instrucciones o scripts.
+Fecha: 2026-11-12. Base: Crewforge **sin modificar**; todo lo arreglado es configuración, instrucciones o scripts.
 Los costes en $ no se consideran (suscripción). Ningún agente tiene límite de turnos, de tiempo ni de presupuesto.
 
 ## 1. Veredicto
@@ -24,17 +24,17 @@ Los costes en $ no se consideran (suscripción). Ningún agente tiene límite de
 - **Seguridad:** CSP y `X-Content-Type-Options`, rate limit frena la enumeración (429), **0 tokens en los logs**.
 - Reproducible: `experiments/test-org/e2e/e2e-full.mjs`.
 
-### Organización (Paperclip)
+### Organización (Crewforge)
 - 13 agentes `idle/ready`, sin límites de turnos/tiempo/presupuesto, contrataciones nuevas con aprobación del board.
 - ~150 runs; 23 fallaron (18 por el límite de uso de la suscripción, 5 por `max_turns_exhausted`, ya imposible).
 - 74 tareas; **18 documentos publicados como documentos de tarea** (producto, ADR, arquitectura, historias, pruebas, contributing, veredictos, informe de cobertura).
 - Interacciones: 1 consulta con 5 preguntas, 1 "pedir cambios", 1 aprobación.
 
-## 3. Rodeos de plataforma (Windows) — sin tocar el código de Paperclip
+## 3. Rodeos de plataforma (Windows) — sin tocar el código de Crewforge
 
 | Problema | Rodeo |
 |---|---|
-| Sin `PAPERCLIP_AGENT_JWT_SECRET` los agentes no reciben token de API | `start-dev.ps1` carga `.paperclip/.env` |
+| Sin `CREWFORGE_AGENT_JWT_SECRET` los agentes no reciben token de API | `start-dev.ps1` carga `.crewforge/.env` |
 | `pnpm dev`: `spawnSync pnpm ENOENT`, scripts con `mkdir -p`/`cp` bajo `cmd.exe`, build del Runner, symlinks `EPERM` | `pnpm dev:server` (+ `dev:ui`) con Git Bash como shell de scripts |
 | La sonda de verificación lanza `claude` con entorno vacío y Claude responde en español | `CLAUDE_CONFIG_DIR` + `--append-system-prompt`; la sonda es intermitente (se fuerza con un cambio inocuo de `graceSec`) |
 | Memoria (15 GB, con juego y navegador abiertos) | Arrancar con `-NoUi`; Claude Code mató el servidor al quedarse sin memoria |
@@ -42,12 +42,12 @@ Los costes en $ no se consideran (suscripción). Ningún agente tiene límite de
 ## 4. Hallazgos, por prioridad
 
 ### Alta
-1. **La skill `paperclip` no llega a los agentes** (`Unknown skill: paperclip`, comprobado en TES-74). Los agentes **ven tus skills y plugins personales** (unity, legal, productivity…) en lugar de las de la compañía. Consecuencias observadas: **0 de 59 commits llevan el `Co-Authored-By: Paperclip`** que la skill exige, y no saben cambiar estados con un mecanismo documentado (usan la API directamente). **Causa raíz CONFIRMADA (2026-11-12):** Paperclip entrega las skills a Claude creando un **enlace simbólico por skill** (`ensurePaperclipSkillSymlink`, `packages/adapters/claude-local/src/server/prompt-cache.ts`) dentro de un directorio que pasa con `--add-dir`. En este Windows (sin Modo desarrollador y sin administrador) `fs.symlink` de directorios falla con `EPERM`; el error solo se escribe en el log del run (`Failed to materialize Claude skill …: EPERM: operation not permitted, symlink …`) y el directorio `.claude/skills` del bundle queda **vacío**. Reproducido con un script mínimo: symlink tipo `dir` → `EPERM`, tipo `junction` → OK. *No* lo causa el `CLAUDE_CONFIG_DIR` (hipótesis anterior descartada).
-   **Arreglos sin tocar código de Paperclip:** (a) activar el **Modo desarrollador** de Windows (Configuración → Sistema → Para programadores) y reiniciar el servidor; o (b) ejecutar el servidor como administrador. **Arreglo de código (más adelante):** usar una *junction* o copiar el directorio cuando falle el symlink (la vía ACP ya copia con `materializePaperclipSkillCopy`).
-   **RESUELTO (2026-11-12):** con el Modo desarrollador activado y el servidor reiniciado, una tarea mínima a QA (TES-75) confirma que ve `paperclip`, `complain` y `suggestion-box`, que `paperclip` es invocable (`Launching skill: paperclip`) y que el bundle del run contiene los 3 symlinks. *Pendiente de comprobar:* que los commits nuevos lleven el `Co-Authored-By: Paperclip` y por qué QA recibe 3 de las 7 skills asignadas a otros agentes.
+1. **La skill `crewforge` no llega a los agentes** (`Unknown skill: crewforge`, comprobado en TES-74). Los agentes **ven tus skills y plugins personales** (unity, legal, productivity…) en lugar de las de la compañía. Consecuencias observadas: **0 de 59 commits llevan el `Co-Authored-By: Crewforge`** que la skill exige, y no saben cambiar estados con un mecanismo documentado (usan la API directamente). **Causa raíz CONFIRMADA (2026-11-12):** Crewforge entrega las skills a Claude creando un **enlace simbólico por skill** (`ensureCrewforgeSkillSymlink`, `packages/adapters/claude-local/src/server/prompt-cache.ts`) dentro de un directorio que pasa con `--add-dir`. En este Windows (sin Modo desarrollador y sin administrador) `fs.symlink` de directorios falla con `EPERM`; el error solo se escribe en el log del run (`Failed to materialize Claude skill …: EPERM: operation not permitted, symlink …`) y el directorio `.claude/skills` del bundle queda **vacío**. Reproducido con un script mínimo: symlink tipo `dir` → `EPERM`, tipo `junction` → OK. *No* lo causa el `CLAUDE_CONFIG_DIR` (hipótesis anterior descartada).
+   **Arreglos sin tocar código de Crewforge:** (a) activar el **Modo desarrollador** de Windows (Configuración → Sistema → Para programadores) y reiniciar el servidor; o (b) ejecutar el servidor como administrador. **Arreglo de código (más adelante):** usar una *junction* o copiar el directorio cuando falle el symlink (la vía ACP ya copia con `materializeCrewforgeSkillCopy`).
+   **RESUELTO (2026-11-12):** con el Modo desarrollador activado y el servidor reiniciado, una tarea mínima a QA (TES-75) confirma que ve `crewforge`, `complain` y `suggestion-box`, que `crewforge` es invocable (`Launching skill: crewforge`) y que el bundle del run contiene los 3 symlinks. *Pendiente de comprobar:* que los commits nuevos lleven el `Co-Authored-By: Crewforge` y por qué QA recibe 3 de las 7 skills asignadas a otros agentes.
    **Efecto aparte (no investigado):** los agentes cargan además las skills y plugins personales del usuario (herencia del `HOME`/`~/.claude`); ensucia el contexto de cada run.
 2. **El backlog no se libera solo.** Tras integrar, el CTO no pasaba las tareas siguientes a `todo`; hizo falta un mensaje del board o moverlas a mano (TES-17..22). Instrucción añadida al CTO; sigue sin dispararse sin un evento.
-3. **Una pregunta por comentario no despierta a nadie.** QA pidió decisiones al CTO y al PM en un comentario de su propia tarea (TES-22) y quedó bloqueada; un comentario solo despierta al asignado. **Es el diseño actual de Paperclip, no un fallo** (el usuario tiene features previstas); la org debe usar una tarea o un bloqueo con responsable.
+3. **Una pregunta por comentario no despierta a nadie.** QA pidió decisiones al CTO y al PM en un comentario de su propia tarea (TES-22) y quedó bloqueada; un comentario solo despierta al asignado. **Es el diseño actual de Crewforge, no un fallo** (el usuario tiene features previstas); la org debe usar una tarea o un bloqueo con responsable.
 4. **Tarea de aprobación creada sin asignar** (TES-73): nadie la ejecutó hasta que se asignó al CTO.
 5. **Tras el límite de uso, las tareas quedan `blocked` sin ningún bloqueo real** y no se retoman solas; hay que devolverlas a `todo`.
 

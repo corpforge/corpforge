@@ -10,7 +10,7 @@ import type {
   ToolProfileEntry,
   ToolProfileSummary,
   ToolProfileWithDetails,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -230,14 +230,14 @@ describe("ProfileDetail", () => {
       ...(profilesData.current.profiles as Record<string, unknown>),
       status: "success",
       fetchStatus: "idle",
-      error: new ApiError("Paperclip is restarting.", 503, { error: "tenant_app_unavailable" }),
+      error: new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }),
     };
     await render();
 
     expect(container.textContent).toContain("Everyday work");
     expect(container.textContent).toContain("What it allows");
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Paperclip is restarting.");
+    expect(container.textContent).not.toContain("Crewforge is restarting.");
   });
 
   it("shows readable copy and a Retry button for a real error", async () => {

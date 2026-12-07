@@ -1,10 +1,10 @@
-import { createProviderStoppedBoundary } from "@paperclipai/adapter-utils/provider-stopped-boundary";
-import { withWorkspaceRestore } from "@paperclipai/adapter-utils/workspace-restore-result";
-import { cancellableSandboxStartup } from "@paperclipai/adapter-utils/acpx-engine/startup-cancellation";
+import { createProviderStoppedBoundary } from "@crewforge/adapter-utils/provider-stopped-boundary";
+import { withWorkspaceRestore } from "@crewforge/adapter-utils/workspace-restore-result";
+import { cancellableSandboxStartup } from "@crewforge/adapter-utils/acpx-engine/startup-cancellation";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AdapterExecutionContext, AdapterExecutionResult } from "@paperclipai/adapter-utils";
+import type { AdapterExecutionContext, AdapterExecutionResult } from "@crewforge/adapter-utils";
 import {
   adapterExecutionTargetIsRemote,
   adapterExecutionTargetRemoteCwd,
@@ -19,33 +19,33 @@ import {
   resolveAdapterExecutionTargetCommandForLogs,
   resolveAdapterExecutionTargetTimeoutSec,
   runAdapterExecutionTargetProcess,
-} from "@paperclipai/adapter-utils/execution-target";
+} from "@crewforge/adapter-utils/execution-target";
 import {
   asBoolean,
   asNumber,
   asString,
   asStringArray,
   buildInvocationEnvForLogs,
-  buildPaperclipEnv,
+  buildCrewforgeEnv,
   buildRuntimeToolsEnv,
   ensureAbsoluteDirectory,
   ensurePathInEnv,
   joinPromptSections,
-  materializePaperclipSkillCopy,
+  materializeCrewforgeSkillCopy,
   parseObject,
-  readPaperclipIssueWorkModeFromContext,
-  readPaperclipRuntimeSkillEntries,
+  readCrewforgeIssueWorkModeFromContext,
+  readCrewforgeRuntimeSkillEntries,
   renderTemplate,
   hydrateFreshSessionHandoff,
-  selectPaperclipPromptSections,
+  selectCrewforgePromptSections,
   selectInitialCommunicationGuidance,
-  isPaperclipRecoveryWakePayload,
-  resolveLegacyPaperclipDesiredSkillNames,
-  refreshPaperclipWorkspaceEnvForExecution,
-  DEFAULT_PAPERCLIP_AGENT_PROMPT_TEMPLATE,
-  DEFAULT_PAPERCLIP_CONVERSATION_PROMPT_TEMPLATE,
-  PAPERCLIP_API_BODY_RULE,
-} from "@paperclipai/adapter-utils/server-utils";
+  isCrewforgeRecoveryWakePayload,
+  resolveLegacyCrewforgeDesiredSkillNames,
+  refreshCrewforgeWorkspaceEnvForExecution,
+  DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
+  DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE,
+  CREWFORGE_API_BODY_RULE,
+} from "@crewforge/adapter-utils/server-utils";
 import { DEFAULT_GROK_LOCAL_MODEL } from "../index.js";
 import { copyBackGrokAuth } from "./grok-auth-copyback.js";
 import { grokHomeHasSession, grokHomeHasUsableAuth, resolveManagedGrokHomeDir, stageGrokHomeForSync } from "./grok-home.js";
@@ -67,14 +67,14 @@ function hasNonEmptyEnvValue(env: Record<string, string | undefined>, key: strin
   return typeof raw === "string" && raw.trim().length > 0;
 }
 
-function renderPaperclipEnvNote(env: Record<string, string>): string {
-  const paperclipKeys = Object.keys(env)
-    .filter((key) => key.startsWith("PAPERCLIP_"))
+function renderCrewforgeEnvNote(env: Record<string, string>): string {
+  const crewforgeKeys = Object.keys(env)
+    .filter((key) => key.startsWith("CREWFORGE_"))
     .sort();
-  if (paperclipKeys.length === 0) return "";
+  if (crewforgeKeys.length === 0) return "";
   return [
-    "Paperclip runtime note:",
-    `The following PAPERCLIP_* environment variables are available in this run: ${paperclipKeys.join(", ")}`,
+    "Crewforge runtime note:",
+    `The following CREWFORGE_* environment variables are available in this run: ${crewforgeKeys.join(", ")}`,
     "Do not assume these variables are missing without checking your shell environment.",
     "",
     "",
@@ -82,12 +82,12 @@ function renderPaperclipEnvNote(env: Record<string, string>): string {
 }
 
 function renderApiAccessNote(env: Record<string, string>): string {
-  if (!hasNonEmptyEnvValue(env, "PAPERCLIP_API_URL") || !hasNonEmptyEnvValue(env, "PAPERCLIP_API_KEY")) return "";
+  if (!hasNonEmptyEnvValue(env, "CREWFORGE_API_URL") || !hasNonEmptyEnvValue(env, "CREWFORGE_API_KEY")) return "";
   return [
-    "Paperclip API access note:",
-    "Use shell commands with curl to make Paperclip API requests when needed.",
-    "Include X-Paperclip-Run-Id on mutating requests.",
-    PAPERCLIP_API_BODY_RULE,
+    "Crewforge API access note:",
+    "Use shell commands with curl to make Crewforge API requests when needed.",
+    "Include X-Crewforge-Run-Id on mutating requests.",
+    CREWFORGE_API_BODY_RULE,
     "",
     "",
   ].join("\n");
@@ -138,7 +138,7 @@ async function stageGrokProjectAssets(input: {
       rulesFilePath = input.instructionsFilePath;
       await input.onLog(
         "stdout",
-        `[paperclip] Grok workspace already contains ${instructionsTarget}; using --rules @${input.instructionsFilePath} instead of overwriting it.\n`,
+        `[crewforge] Grok workspace already contains ${instructionsTarget}; using --rules @${input.instructionsFilePath} instead of overwriting it.\n`,
       );
     }
   } else {
@@ -169,11 +169,11 @@ async function stageGrokProjectAssets(input: {
       if (await pathExists(target)) {
         await input.onLog(
           "stdout",
-          `[paperclip] Grok skill target already exists at ${target}; leaving it unchanged.\n`,
+          `[crewforge] Grok skill target already exists at ${target}; leaving it unchanged.\n`,
         );
         continue;
       }
-      await materializePaperclipSkillCopy(skill.source, target);
+      await materializeCrewforgeSkillCopy(skill.source, target);
       ensureCleanupDir(target);
       stagedSkillsCount += 1;
     }
@@ -260,8 +260,8 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
   const promptTemplate = asString(
     config.promptTemplate,
     context.conversationMode === true
-      ? DEFAULT_PAPERCLIP_CONVERSATION_PROMPT_TEMPLATE
-      : DEFAULT_PAPERCLIP_AGENT_PROMPT_TEMPLATE,
+      ? DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE
+      : DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
   );
   const command = asString(config.command, "grok");
   const model = asString(config.model, DEFAULT_GROK_LOCAL_MODEL).trim();
@@ -275,15 +275,15 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
   const alwaysApprove = asBoolean(config.alwaysApprove, true);
   const disableWebSearch = asBoolean(config.disableWebSearch, true);
 
-  const workspaceContext = parseObject(context.paperclipWorkspace);
+  const workspaceContext = parseObject(context.crewforgeWorkspace);
   const workspaceCwd = asString(workspaceContext.cwd, "");
   const workspaceSource = asString(workspaceContext.source, "");
   const workspaceId = asString(workspaceContext.workspaceId, "");
   const workspaceRepoUrl = asString(workspaceContext.repoUrl, "");
   const workspaceRepoRef = asString(workspaceContext.repoRef, "");
   const agentHome = asString(workspaceContext.agentHome, "");
-  const workspaceHints = Array.isArray(context.paperclipWorkspaces)
-    ? context.paperclipWorkspaces.filter(
+  const workspaceHints = Array.isArray(context.crewforgeWorkspaces)
+    ? context.crewforgeWorkspaces.filter(
         (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null,
       )
     : [];
@@ -294,8 +294,8 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
   let effectiveExecutionCwd = adapterExecutionTargetRemoteCwd(executionTarget, cwd);
   await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
 
-  const grokSkillEntries = await readPaperclipRuntimeSkillEntries(config, __moduleDir);
-  const desiredGrokSkillNames = resolveLegacyPaperclipDesiredSkillNames(config, grokSkillEntries);
+  const grokSkillEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredGrokSkillNames = resolveLegacyCrewforgeDesiredSkillNames(config, grokSkillEntries);
   const instructionsFilePath = asString(config.instructionsFilePath, "").trim();
   const stagedAssets = await stageGrokProjectAssets({
     cwd,
@@ -313,10 +313,10 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
   const executeTurn = async (): Promise<AdapterExecutionResult> => {
     const envConfig = parseObject(config.env);
     const env: Record<string, string> = {
-      ...buildPaperclipEnv(agent, ctx.agentIdentity),
+      ...buildCrewforgeEnv(agent, ctx.agentIdentity),
       ...buildRuntimeToolsEnv(ctx.runtimeTools),
     };
-    env.PAPERCLIP_RUN_ID = runId;
+    env.CREWFORGE_RUN_ID = runId;
     const wakeTaskId =
       (typeof context.taskId === "string" && context.taskId.trim().length > 0 && context.taskId.trim()) ||
       (typeof context.issueId === "string" && context.issueId.trim().length > 0 && context.issueId.trim()) ||
@@ -340,15 +340,15 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
     const linkedIssueIds = Array.isArray(context.issueIds)
       ? context.issueIds.filter((value: unknown): value is string => typeof value === "string" && value.trim().length > 0)
       : [];
-    const issueWorkMode = readPaperclipIssueWorkModeFromContext(context);
-    if (wakeTaskId) env.PAPERCLIP_TASK_ID = wakeTaskId;
-    if (issueWorkMode) env.PAPERCLIP_ISSUE_WORK_MODE = issueWorkMode;
-    if (wakeReason) env.PAPERCLIP_WAKE_REASON = wakeReason;
-    if (wakeCommentId) env.PAPERCLIP_WAKE_COMMENT_ID = wakeCommentId;
-    if (approvalId) env.PAPERCLIP_APPROVAL_ID = approvalId;
-    if (approvalStatus) env.PAPERCLIP_APPROVAL_STATUS = approvalStatus;
-    if (linkedIssueIds.length > 0) env.PAPERCLIP_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
-    refreshPaperclipWorkspaceEnvForExecution({
+    const issueWorkMode = readCrewforgeIssueWorkModeFromContext(context);
+    if (wakeTaskId) env.CREWFORGE_TASK_ID = wakeTaskId;
+    if (issueWorkMode) env.CREWFORGE_ISSUE_WORK_MODE = issueWorkMode;
+    if (wakeReason) env.CREWFORGE_WAKE_REASON = wakeReason;
+    if (wakeCommentId) env.CREWFORGE_WAKE_COMMENT_ID = wakeCommentId;
+    if (approvalId) env.CREWFORGE_APPROVAL_ID = approvalId;
+    if (approvalStatus) env.CREWFORGE_APPROVAL_STATUS = approvalStatus;
+    if (linkedIssueIds.length > 0) env.CREWFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
+    refreshCrewforgeWorkspaceEnvForExecution({
       env,
       envConfig,
       workspaceCwd: effectiveWorkspaceCwd,
@@ -362,7 +362,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
       executionCwd: effectiveExecutionCwd,
     });
     if (authToken) {
-      env.PAPERCLIP_API_KEY = authToken;
+      env.CREWFORGE_API_KEY = authToken;
     }
     // Held before the remote block below, so the remote lane can stage this
     // same host home into the sandbox without re-resolving it.
@@ -409,7 +409,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
     if (executionTargetIsRemote) {
       await onLog(
         "stdout",
-        `[paperclip] Syncing Grok workspace to ${describeAdapterExecutionTarget(executionTarget)}.\n`,
+        `[crewforge] Syncing Grok workspace to ${describeAdapterExecutionTarget(executionTarget)}.\n`,
       );
       // Stage only the credential file the remote lane needs into a curated
       // temp dir and ship THAT as the `home` asset, the same curated-snapshot
@@ -457,7 +457,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
       restoreRemoteWorkspace = () =>
         preparedExecutionTargetRuntime.restoreWorkspace((line) => onLog("stdout", line));
       effectiveExecutionCwd = preparedExecutionTargetRuntime.workspaceRemoteDir ?? effectiveExecutionCwd;
-      refreshPaperclipWorkspaceEnvForExecution({
+      refreshCrewforgeWorkspaceEnvForExecution({
         env,
         envConfig,
         workspaceCwd: effectiveWorkspaceCwd,
@@ -476,7 +476,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
       if (isGrokSubscriptionMode) {
         env.GROK_HOME =
           preparedExecutionTargetRuntime.assetDirs.home ??
-          path.posix.join(effectiveExecutionCwd, ".paperclip-runtime", "grok", "home");
+          path.posix.join(effectiveExecutionCwd, ".crewforge-runtime", "grok", "home");
       }
     }
 
@@ -512,16 +512,16 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
       adapterExecutionTargetSessionMatches(runtimeRemoteExecution, runtimeExecutionTarget);
     const sessionId = canResumeSession ? runtimeSessionId : null;
     if (missingManagedSession) {
-      await onLog("stdout", "[paperclip] Selected Grok session history is unavailable. Starting a fresh session with the task handoff instead of remote subscription recovery.\n");
+      await onLog("stdout", "[crewforge] Selected Grok session history is unavailable. Starting a fresh session with the task handoff instead of remote subscription recovery.\n");
     } else if (executionTargetIsRemote && runtimeSessionId && !canResumeSession) {
       await onLog(
         "stdout",
-        `[paperclip] Grok session "${runtimeSessionId}" does not match the current remote execution identity and will not be resumed in "${effectiveExecutionCwd}". Starting a fresh remote session.\n`,
+        `[crewforge] Grok session "${runtimeSessionId}" does not match the current remote execution identity and will not be resumed in "${effectiveExecutionCwd}". Starting a fresh remote session.\n`,
       );
     } else if (runtimeSessionId && !canResumeSession) {
       await onLog(
         "stdout",
-        `[paperclip] Grok session "${runtimeSessionId}" was saved for cwd "${runtimeSessionCwd}" and will not be resumed in "${effectiveExecutionCwd}".\n`,
+        `[crewforge] Grok session "${runtimeSessionId}" was saved for cwd "${runtimeSessionCwd}" and will not be resumed in "${effectiveExecutionCwd}".\n`,
       );
     }
 
@@ -535,7 +535,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
         notes.push(`Applied fallback instructions via --rules @${stagedAssets.rulesFilePath}.`);
       }
       if (stagedAssets.stagedSkillsCount > 0) {
-        notes.push(`Staged ${stagedAssets.stagedSkillsCount} Paperclip skill(s) into .claude/skills for native Grok discovery.`);
+        notes.push(`Staged ${stagedAssets.stagedSkillsCount} Crewforge skill(s) into .claude/skills for native Grok discovery.`);
       }
       return notes;
     })();
@@ -549,8 +549,8 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
       run: { id: runId, source: "on_demand" },
       context,
     };
-    const sessionHandoffNote = asString(context.paperclipSessionHandoffMarkdown, "").trim();
-    const paperclipEnvNote = renderPaperclipEnvNote(env);
+    const sessionHandoffNote = asString(context.crewforgeSessionHandoffMarkdown, "").trim();
+    const crewforgeEnvNote = renderCrewforgeEnvNote(env);
     const apiAccessNote = renderApiAccessNote(env);
 
     const buildArgs = (resumeSessionId: string | null, prompt: string) => {
@@ -576,20 +576,20 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
     const runAttempt = async (resumeSessionId: string | null) => {
     await hydrateFreshSessionHandoff(ctx, { resumedSession: Boolean(resumeSessionId) });
       ctx.signal?.throwIfAborted();
-      const attemptSections = selectPaperclipPromptSections(context, {
+      const attemptSections = selectCrewforgePromptSections(context, {
         resumedSession: Boolean(resumeSessionId),
         includeCommunicationGuidance: false,
       });
       const attemptWakePrompt = attemptSections.wakePrompt;
       const attemptRenderedPrompt = Boolean(resumeSessionId) && attemptWakePrompt.length > 0
-        || isPaperclipRecoveryWakePayload(context.paperclipWake)
+        || isCrewforgeRecoveryWakePayload(context.crewforgeWake)
         ? ""
         : renderTemplate(promptTemplate, templateData);
       const attemptBasePrompt = joinPromptSections([
         attemptWakePrompt,
         attemptSections.taskContextNote,
         sessionHandoffNote,
-        paperclipEnvNote,
+        crewforgeEnvNote,
         apiAccessNote,
         attemptRenderedPrompt,
       ]);
@@ -602,7 +602,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
         wakePromptChars: attemptWakePrompt.length,
         taskContextChars: attemptSections.taskContextNote.length,
         sessionHandoffChars: sessionHandoffNote.length,
-        runtimeNoteChars: paperclipEnvNote.length + apiAccessNote.length,
+        runtimeNoteChars: crewforgeEnvNote.length + apiAccessNote.length,
         heartbeatPromptChars: attemptRenderedPrompt.length,
       };
       const args = buildArgs(resumeSessionId, prompt);
@@ -723,7 +723,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
     ) {
       await onLog(
         "stdout",
-        `[paperclip] Grok resume session "${sessionId}" is unavailable; retrying with a fresh session.\n`,
+        `[crewforge] Grok resume session "${sessionId}" is unavailable; retrying with a fresh session.\n`,
       );
       const retry = await runAttempt(null);
       return toResult(retry, true, true);
@@ -745,7 +745,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
             await providerStop.collectBeforeRestore();
           } catch {
             collectionFailed = true;
-            await onLog("stderr", `[paperclip] ${collectionFailureMessage}\n`).catch(() => undefined);
+            await onLog("stderr", `[crewforge] ${collectionFailureMessage}\n`).catch(() => undefined);
           }
         }
         if (!collectionFailed) return result;
@@ -766,7 +766,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
       await fs.rm(stagedGrokHomeDir, { recursive: true, force: true }).catch(async (error) => {
         await onLog(
           "stderr",
-          `[paperclip] Failed to remove staged Grok home "${stagedGrokHomeDir}": ${
+          `[crewforge] Failed to remove staged Grok home "${stagedGrokHomeDir}": ${
             error instanceof Error ? error.message : String(error)
           }\n`,
         );

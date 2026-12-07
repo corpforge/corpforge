@@ -1,5 +1,5 @@
 import { Router, type Request } from "express";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import {
   createRoutineSchema,
   createDocumentAnnotationCommentSchema,
@@ -10,8 +10,8 @@ import {
   updateDocumentAnnotationThreadSchema,
   updateRoutineSchema,
   updateRoutineTriggerSchema,
-} from "@paperclipai/shared";
-import { trackRoutineCreated } from "@paperclipai/shared/telemetry";
+} from "@crewforge/shared";
+import { trackRoutineCreated } from "@crewforge/shared/telemetry";
 import { validate, validateIssueMutationBody } from "../middleware/validate.js";
 import { accessService, documentAnnotationService, logActivity, routineService } from "../services/index.js";
 import { assertCompanyAccess, getAccessibleResource, getActorInfo, hasCompanyAccess } from "./authz.js";
@@ -690,18 +690,18 @@ export function routineRoutes(
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
       throw badRequest("Webhook payload must be a JSON object");
     }
-    const idempotencyScope = req.header("x-paperclip-idempotency-scope");
+    const idempotencyScope = req.header("x-crewforge-idempotency-scope");
     if (idempotencyScope != null && idempotencyScope !== "trigger" && idempotencyScope !== "routine") {
-      throw badRequest("X-Paperclip-Idempotency-Scope must be trigger or routine");
+      throw badRequest("X-Crewforge-Idempotency-Scope must be trigger or routine");
     }
     const result = await svc.firePublicTrigger(req.params.publicId as string, {
-      sourceRunToken: req.header("x-paperclip-source-run-token"),
+      sourceRunToken: req.header("x-crewforge-source-run-token"),
       idempotencyScope: idempotencyScope as "trigger" | "routine" | undefined,
       authorizationHeader: req.header("authorization"),
-      signatureHeader: req.header("x-paperclip-signature"),
+      signatureHeader: req.header("x-crewforge-signature"),
       hubSignatureHeader: req.header("x-hub-signature-256"),
       firefliesSignatureHeader: req.header("x-hub-signature"),
-      timestampHeader: req.header("x-paperclip-timestamp"),
+      timestampHeader: req.header("x-crewforge-timestamp"),
       idempotencyKey: req.header("idempotency-key") ?? req.header("x-github-delivery"),
       rawBody: (req as { rawBody?: Buffer }).rawBody ?? null,
       payload: typeof req.body === "object" && req.body !== null ? req.body as Record<string, unknown> : null,

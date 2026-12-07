@@ -7,9 +7,9 @@ import {
 } from "./environment-support.js";
 
 describe("isSandboxProviderSupportedForAdapter", () => {
-  it("treats Paperclip Runner as a remote-managed adapter", () => {
-    expect(adapterSupportsRemoteManagedEnvironments("paperclip_runner")).toBe(true);
-    expect(supportedEnvironmentDriversForAdapter("paperclip_runner")).toEqual([
+  it("treats Crewforge Runner as a remote-managed adapter", () => {
+    expect(adapterSupportsRemoteManagedEnvironments("crewforge_runner")).toBe(true);
+    expect(supportedEnvironmentDriversForAdapter("crewforge_runner")).toEqual([
       "local",
       "ssh",
       "sandbox",

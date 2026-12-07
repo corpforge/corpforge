@@ -165,7 +165,7 @@ export function validChatgptReceipt(r: ChatgptReceipt, i: ChatgptInput) {
         r.boundMcpComment === true &&
         r.zeroNativeAdmissions === true &&
         chatgptConsentDisclosure(
-          r.requestedScopes?.includes("paperclip:configure") === true,
+          r.requestedScopes?.includes("crewforge:configure") === true,
           r.consentWording,
           r.configureDisclosed,
         ) &&
@@ -215,20 +215,20 @@ export function exactAcceptedChatgptScopes(
 ) {
   if (!Array.isArray(requested) || !Array.isArray(accepted)) return false;
   const allowed = [
-    "paperclip:read",
-    "paperclip:write",
-    "paperclip:configure",
+    "crewforge:read",
+    "crewforge:write",
+    "crewforge:configure",
     "offline_access",
   ];
   return (
-    requested.includes("paperclip:read") &&
-    requested.includes("paperclip:write") &&
+    requested.includes("crewforge:read") &&
+    requested.includes("crewforge:write") &&
     requested.every((s) => typeof s === "string" && allowed.includes(s)) &&
     new Set(requested).size === requested.length &&
     new Set(accepted).size === accepted.length &&
     requested.length === accepted.length &&
     requested.every((s) => accepted.includes(s)) &&
-    (!requested.includes("paperclip:configure") || configureDisclosed === true)
+    (!requested.includes("crewforge:configure") || configureDisclosed === true)
   );
 }
 
@@ -242,7 +242,7 @@ export function chatgptConsentDisclosure(
   return (
     typeof wording === "string" &&
     wording.trim().replace(/\s+/g, " ") ===
-      "Write all of your Paperclip data" &&
+      "Write all of your Crewforge data" &&
     (!requestedConfigure || acknowledged === true)
   );
 }

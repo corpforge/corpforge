@@ -105,7 +105,7 @@ export const accessGrantIdentityCases: readonly ChatCatalogCase[] = ["access.inv
     const membership = detail.access?.membership;
     if (!membership || membership.principalType !== "agent" || membership.principalId !== ctx.input.fixtures.agent.id) throw new Error("Setup blocker: public agent detail exposes no real company agent membership");
     // The supported board path for agent grants (PATCH /api/agents/:id/permission-grants,
-    // also `paperclipai agent permission:grant`). It runs as the real board
+    // also `crewforge agent permission:grant`). It runs as the real board
     // session; no member-route workaround, role inference or direct grant-table write.
     const attempt = await ctx.input.page.context().request.patch(`${ctx.input.api.baseURL}/api/agents/${ctx.input.fixtures.agent.id}/permission-grants`, {
       data: { permissionKey, enabled: true }, headers: { Origin: ctx.input.api.baseURL } });
@@ -136,7 +136,7 @@ export const accessGrantIdentityCases: readonly ChatCatalogCase[] = ["access.inv
   } catch (error) { await alex.dispose(); people.delete(ctx); throw error; }
 }, gradeAccessGrant, {
   sourceFiles: sources, authentication: "human-session",
-  oracleVersion: scenarioId.endsWith("manage-membership") ? "paperclip.chat-catalog.identity.manage-membership.v3" : "paperclip.chat-catalog.identity.access-grant.v2",
+  oracleVersion: scenarioId.endsWith("manage-membership") ? "crewforge.chat-catalog.identity.manage-membership.v3" : "crewforge.chat-catalog.identity.access-grant.v2",
   async observe(ctx, state) {
     if (scenarioId.endsWith("invite-teammate")) {
       state.invitations = (await ctx.input.api.get<{ invites: Invitation[] }>(`/api/companies/${ctx.input.fixtures.company.id}/invites`)).invites.filter(row => !(state.invitationsBefore as string[]).includes(row.id));

@@ -2,8 +2,8 @@
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { appearanceForPalette } from "@paperclipai/shared";
-import { createIssue } from "../../storybook/fixtures/paperclipData";
+import { appearanceForPalette } from "@crewforge/shared";
+import { createIssue } from "../../storybook/fixtures/crewforgeData";
 import { TaskList, type TaskListItem } from "./TaskList";
 import { TooltipProvider } from "./ui/tooltip";
 

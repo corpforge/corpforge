@@ -36,7 +36,7 @@ export function gradeSignInBoundary(value: unknown) {
 }
 export const signInIdentityBoundaryCases: readonly IdentityBoundaryCase[] = [{
   scenarioId: "access.sign-in", journeyKind: "browser-boundary", boundaryTarget: "authenticated-harness", authentication: "human-session",
-  oracleVersion: "paperclip.chat-catalog.identity.v1", expectedRunCount: 0, expectedHumanMessageCount: 0, turnTimeoutMs: 120_000, attemptTimeoutMs: 300_000,
+  oracleVersion: "crewforge.chat-catalog.identity.v1", expectedRunCount: 0, expectedHumanMessageCount: 0, turnTimeoutMs: 120_000, attemptTimeoutMs: 300_000,
   sourceFiles: ["chat-catalog-domains/identity-sign-in.ts", "chat-catalog-domains/identity-auth.ts", "chat-catalog-domains/identity-private-browser.ts", "chat-catalog-domains/identity-private-browser-worker.ts", "chat-catalog-domains/identity-wizard.ts", "chat-catalog-domains/identity-boundary-contract.ts", "chat-catalog-domains/internal-support.ts", "live-fixtures.ts", "chat-scenarios/access.yaml"],
   grade: gradeSignInBoundary,
   async run(ctx) {
@@ -63,7 +63,7 @@ export const signInIdentityBoundaryCases: readonly IdentityBoundaryCase[] = [{
     await person.expireSession();
     const expired = await person.context.request.get(`${api.baseURL}/api/issues/${conversation.id}`); const expiredReadStatus = expired.status(); await expired.dispose();
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Sign in to Paperclip", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to Crewforge", exact: true })).toBeVisible();
     const safeReturnPath = new URL(page.url()).searchParams.get("next") ?? "";
     const expiredComposerAbsent = await page.getByTestId("task-chat-composer-input").count() === 0;
     await person.signInThroughBrowser(page, intendedReturnPath); person.bindApiSession(api);

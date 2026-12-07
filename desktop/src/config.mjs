@@ -38,12 +38,12 @@ export function readEnvFile(filePath, fsImpl = fs) {
  * and keys issued earlier stay valid.
  */
 function ensureAgentJwtSecret(envFile, serverEnv, fsImpl) {
-  if (serverEnv.PAPERCLIP_AGENT_JWT_SECRET) return null;
+  if (serverEnv.CREWFORGE_AGENT_JWT_SECRET) return null;
   const secret = randomBytes(48).toString("base64url");
   fsImpl.mkdirSync(path.dirname(envFile), { recursive: true });
   const existing = fsImpl.existsSync(envFile) ? fsImpl.readFileSync(envFile, "utf8") : "";
   const separator = existing === "" || existing.endsWith("\n") ? "" : "\n";
-  fsImpl.writeFileSync(envFile, `${existing}${separator}PAPERCLIP_AGENT_JWT_SECRET=${secret}\n`, { mode: 0o600 });
+  fsImpl.writeFileSync(envFile, `${existing}${separator}CREWFORGE_AGENT_JWT_SECRET=${secret}\n`, { mode: 0o600 });
   return secret;
 }
 
@@ -52,7 +52,7 @@ function firstExisting(candidates, fsImpl) {
 }
 
 /**
- * Resolves everything the shell needs to start, or attach to, a Paperclip
+ * Resolves everything the shell needs to start, or attach to, a Crewforge
  * server. Values already present in `env` win over the env file, matching how
  * the server itself loads its env file.
  */
@@ -62,26 +62,26 @@ export function resolveDesktopConfig({ env, desktopDir, fsImpl = fs, packaged = 
   // instead of a repository checkout. It runs the server with the Electron
   // executable acting as Node, so the machine does not need Node installed.
   const repoRoot = path.resolve(
-    env.PAPERCLIP_DESKTOP_REPO_ROOT || packaged?.runtimeDir || path.join(desktopDir, ".."),
+    env.CREWFORGE_DESKTOP_REPO_ROOT || packaged?.runtimeDir || path.join(desktopDir, ".."),
   );
   const defaultEnvFile = packaged
     ? path.join(packaged.userDataDir, ".env")
-    : path.join(repoRoot, ".paperclip", ".env");
-  const envFile = path.resolve(env.PAPERCLIP_DESKTOP_ENV_FILE || defaultEnvFile);
+    : path.join(repoRoot, ".crewforge", ".env");
+  const envFile = path.resolve(env.CREWFORGE_DESKTOP_ENV_FILE || defaultEnvFile);
   const serverEnv = { ...readEnvFile(envFile, fsImpl), ...env };
   if (packaged) {
-    // `paperclipai onboard` creates this secret in a repository checkout. An
+    // `crewforge onboard` creates this secret in a repository checkout. An
     // installed build has no onboarding step, and without it the server cannot
     // issue the API key its agents need to report back.
     const secret = ensureAgentJwtSecret(envFile, serverEnv, fsImpl);
-    if (secret) serverEnv.PAPERCLIP_AGENT_JWT_SECRET = secret;
+    if (secret) serverEnv.CREWFORGE_AGENT_JWT_SECRET = secret;
   }
-  if (packaged && !env.PAPERCLIP_DESKTOP_NODE) serverEnv.ELECTRON_RUN_AS_NODE = "1";
+  if (packaged && !env.CREWFORGE_DESKTOP_NODE) serverEnv.ELECTRON_RUN_AS_NODE = "1";
 
   const sourceEntry = path.join(repoRoot, "server", "src", "index.ts");
   const distEntry = path.join(repoRoot, "server", "dist", "index.js");
   const tsxLoader = path.join(repoRoot, "server", "node_modules", "tsx", "dist", "loader.mjs");
-  const requestedMode = env.PAPERCLIP_DESKTOP_SERVER_MODE;
+  const requestedMode = env.CREWFORGE_DESKTOP_SERVER_MODE;
   const sourceAvailable = fsImpl.existsSync(sourceEntry) && fsImpl.existsSync(tsxLoader);
   const distAvailable = fsImpl.existsSync(distEntry);
   let serverMode = null;
@@ -93,14 +93,14 @@ export function resolveDesktopConfig({ env, desktopDir, fsImpl = fs, packaged = 
     [path.join(repoRoot, "server", "ui-dist", "index.html"), path.join(repoRoot, "ui", "dist", "index.html")],
     fsImpl,
   );
-  if (!builtUi && serverEnv.PAPERCLIP_UI_DEV_MIDDLEWARE === undefined) {
+  if (!builtUi && serverEnv.CREWFORGE_UI_DEV_MIDDLEWARE === undefined) {
     // Without a built UI the server would answer API requests only. The Vite
     // middleware serves the UI from source on the same port instead.
-    serverEnv.PAPERCLIP_UI_DEV_MIDDLEWARE = "true";
+    serverEnv.CREWFORGE_UI_DEV_MIDDLEWARE = "true";
   }
 
   const port = Number(serverEnv.PORT) || DEFAULT_PORT;
-  const expectedUrl = (env.PAPERCLIP_DESKTOP_URL || `http://127.0.0.1:${port}`).replace(/\/+$/, "");
+  const expectedUrl = (env.CREWFORGE_DESKTOP_URL || `http://127.0.0.1:${port}`).replace(/\/+$/, "");
 
   return {
     repoRoot,
@@ -109,13 +109,13 @@ export function resolveDesktopConfig({ env, desktopDir, fsImpl = fs, packaged = 
     serverMode,
     serverEntry: serverMode === "dist" ? distEntry : sourceEntry,
     tsxLoader: serverMode === "source" ? tsxLoader : null,
-    nodePath: env.PAPERCLIP_DESKTOP_NODE || (packaged ? packaged.execPath : "node"),
-    // Only an installed build updates itself. `PAPERCLIP_DESKTOP_AUTO_UPDATE=0`
-    // turns it off, and `PAPERCLIP_DESKTOP_UPDATE_URL` replaces the release feed
+    nodePath: env.CREWFORGE_DESKTOP_NODE || (packaged ? packaged.execPath : "node"),
+    // Only an installed build updates itself. `CREWFORGE_DESKTOP_AUTO_UPDATE=0`
+    // turns it off, and `CREWFORGE_DESKTOP_UPDATE_URL` replaces the release feed
     // baked into the app (a mirror, or a local folder served for testing).
     autoUpdate: {
-      enabled: Boolean(packaged) && env.PAPERCLIP_DESKTOP_AUTO_UPDATE !== "0",
-      feedUrl: env.PAPERCLIP_DESKTOP_UPDATE_URL ? env.PAPERCLIP_DESKTOP_UPDATE_URL.replace(/\/+$/, "") : null,
+      enabled: Boolean(packaged) && env.CREWFORGE_DESKTOP_AUTO_UPDATE !== "0",
+      feedUrl: env.CREWFORGE_DESKTOP_UPDATE_URL ? env.CREWFORGE_DESKTOP_UPDATE_URL.replace(/\/+$/, "") : null,
     },
     expectedUrl,
     iconPath: firstExisting(

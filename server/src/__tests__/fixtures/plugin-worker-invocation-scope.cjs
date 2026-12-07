@@ -52,9 +52,9 @@ function sendNestedHostRequest(originalRequest, invocationId) {
   };
 
   if (mode === "echo") {
-    nestedRequest.paperclipInvocationId = invocationId;
+    nestedRequest.crewforgeInvocationId = invocationId;
   } else if (mode === "unknown") {
-    nestedRequest.paperclipInvocationId = "unknown-invocation";
+    nestedRequest.crewforgeInvocationId = "unknown-invocation";
   }
 
   pendingNested.set(nestedId, originalRequest.id);
@@ -105,7 +105,7 @@ rl.on("line", (line) => {
   }
 
   if (["getData", "performAction", "resourceLifecycle", "workspaceOperation", "executeTool"].includes(method)) {
-    sendNestedHostRequest(message, message.paperclipInvocation?.id);
+    sendNestedHostRequest(message, message.crewforgeInvocation?.id);
     return;
   }
 

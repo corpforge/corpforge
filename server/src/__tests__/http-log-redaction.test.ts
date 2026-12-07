@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { HttpError } from "../errors.js";
 import { HTTP_LOG_REDACT_PATHS } from "../middleware/http-log-redaction.js";
 import { errorHandler } from "../middleware/error-handler.js";
-import { testAdapterEnvironmentSchema } from "@paperclipai/shared";
+import { testAdapterEnvironmentSchema } from "@crewforge/shared";
 import { createHttpLogger } from "../middleware/logger.js";
 
 it("redacts a routine caller run token on ordinary HTTP routes", async () => {
@@ -17,7 +17,7 @@ it("redacts a routine caller run token on ordinary HTTP routes", async () => {
   const app = express();
   app.use(createHttpLogger(pino({ redact: [...HTTP_LOG_REDACT_PATHS] }, stream)));
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
-  await request(app).get("/api/health").set("X-Paperclip-Source-Run-Token", "private-routine-caller-token");
+  await request(app).get("/api/health").set("X-Crewforge-Source-Run-Token", "private-routine-caller-token");
   expect(chunks.join("")).not.toContain("private-routine-caller-token");
 });
 
@@ -73,12 +73,12 @@ describe("HTTP logger redaction", () => {
     const app = express();
     app.use(express.json());
     app.use(createHttpLogger(pino({ redact: [...HTTP_LOG_REDACT_PATHS] }, stream)));
-    app.post("/mcp/paperclip", (_req, res) => res.status(400).json({ error: "invalid_request" }));
+    app.post("/mcp/crewforge", (_req, res) => res.status(400).json({ error: "invalid_request" }));
     app.post("/mcp/oauth/token", (_req, res) => res.status(400).json({ error: "invalid_grant" }));
     app.get("/mcp/oauth/authorize", (_req, res) => res.redirect("https://client.example/callback?code=redirect-canary"));
     await request(app).post("/mcp/oauth/token").send({ code: "code-canary", code_verifier: "pkce-canary", refresh_token: "refresh-canary" });
     await request(app).get("/mcp/oauth/authorize?state=state-canary");
-    await request(app).post("/mcp/paperclip").send({ params: { delivery: { url: "https://receiver.example/callback-path-canary", secret: "whsec_callback-secret-canary" }, _meta: { "ai.paperclip/cloudAuthority": { token: "cloud-authority-canary" } } } });
+    await request(app).post("/mcp/crewforge").send({ params: { delivery: { url: "https://receiver.example/callback-path-canary", secret: "whsec_callback-secret-canary" }, _meta: { "ai.crewforge/cloudAuthority": { token: "cloud-authority-canary" } } } });
     expect(chunks.join("")).not.toMatch(/callback-path-canary|callback-secret-canary|cloud-authority-canary/);
     expect(chunks.join("")).not.toMatch(/code-canary|pkce-canary|refresh-canary|redirect-canary|state-canary/);
   });
@@ -512,12 +512,12 @@ describe("HTTP logger redaction", () => {
     app.post(path, (_req, res) => { res.status(status).json({ status }); });
 
     await request(app).post(path)
-      .set("X-Paperclip-Runner-Scope-Token", "Bearer " + capability)
+      .set("X-Crewforge-Runner-Scope-Token", "Bearer " + capability)
       .send({}).expect(status);
 
     expect(chunks.join("")).not.toContain(capability);
     const log = JSON.parse(chunks.join("").trim());
-    expect(log.req.headers["x-paperclip-runner-scope-token"]).toBe("[Redacted]");
+    expect(log.req.headers["x-crewforge-runner-scope-token"]).toBe("[Redacted]");
     expect(log.req.url).toBe(path);
     expect(log.res.statusCode).toBe(status);
   });
@@ -539,24 +539,24 @@ describe("HTTP logger redaction", () => {
 
     await request(app)
       .post("/runtime-tools/github/credentials")
-      .set("X-Paperclip-Github-Capability", capability)
+      .set("X-Crewforge-Github-Capability", capability)
       .send({})
       .expect(status);
 
     const output = chunks.join("");
     expect(output).not.toContain(capability);
     const log = JSON.parse(output.trim());
-    expect(log.req.headers["x-paperclip-github-capability"]).toBe("[Redacted]");
+    expect(log.req.headers["x-crewforge-github-capability"]).toBe("[Redacted]");
     expect(log.req.url).toBe("/runtime-tools/github/credentials");
     expect(log.res.statusCode).toBe(status);
   });
 
   it.each([200, 403, 500])("redacts cloud credentials and assertions from HTTP %i logs", async (status) => {
     const headers = {
-      "X-Paperclip-Cloud-Tenant-Token": "cloud-tenant-token-canary",
-      "X-Paperclip-Cloud-Session-Id": "cloud-session-id-canary",
-      "X-Paperclip-Cloud-Runtime-Identity": "cloud-runtime-identity-canary",
-      "X-Paperclip-Cloud-Control": "cloud-control-canary",
+      "X-Crewforge-Cloud-Tenant-Token": "cloud-tenant-token-canary",
+      "X-Crewforge-Cloud-Session-Id": "cloud-session-id-canary",
+      "X-Crewforge-Cloud-Runtime-Identity": "cloud-runtime-identity-canary",
+      "X-Crewforge-Cloud-Control": "cloud-control-canary",
     };
     const chunks: string[] = [];
     const stream = new Writable({

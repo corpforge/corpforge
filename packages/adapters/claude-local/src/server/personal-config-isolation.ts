@@ -8,7 +8,7 @@
  */
 export function buildPersonalConfigIsolationArgs(input: {
   enabled: boolean;
-  /** Paperclip already passes its own `--mcp-config ... --strict-mcp-config`. */
+  /** Crewforge already passes its own `--mcp-config ... --strict-mcp-config`. */
   hasRuntimeMcpServers: boolean;
 }): string[] {
   if (!input.enabled) return [];

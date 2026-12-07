@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Crea la organización del experimento "LFM Swarm Lab" en una instancia local de Paperclip.
+// Crea la organización del experimento "LFM Swarm Lab" en una instancia local de Crewforge.
 //
 //   node experiments/lfm-swarm/setup.mjs            # crea todo
-//   PAPERCLIP_API=http://localhost:3100 node ...    # otra instancia
+//   CREWFORGE_API=http://localhost:3100 node ...    # otra instancia
 //
 // Idempotencia: si ya existe una compañía con ese nombre, aborta sin tocar nada.
 
@@ -10,9 +10,9 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const API = (process.env.PAPERCLIP_API ?? "http://localhost:3100").replace(/\/$/, "") + "/api";
-const LAB_REPO = process.env.LAB_REPO ?? "D:/proyectos/paperclip-lab";
-const LAB_DATA = process.env.LAB_DATA ?? "D:/proyectos/paperclip-lab-data";
+const API = (process.env.CREWFORGE_API ?? "http://localhost:3100").replace(/\/$/, "") + "/api";
+const LAB_REPO = process.env.LAB_REPO ?? "D:/proyectos/crewforge-lab";
+const LAB_DATA = process.env.LAB_DATA ?? "D:/proyectos/crewforge-lab-data";
 const COMPANY_NAME = "LFM Swarm Lab";
 const LFM_MODEL = "lmstudio/lfm3-omni-2b";
 const CLAUDE_MODEL = process.env.ORCHESTRATOR_MODEL ?? "claude-sonnet-5-5";
@@ -45,8 +45,8 @@ if (existing.some((c) => c.name === COMPANY_NAME)) {
 const providers = JSON.stringify(JSON.parse(await read("config/providers.json")));
 const mcpConfig = JSON.stringify(JSON.parse(await read("config/opencode-mcp.json")));
 const lfmEnv = {
-  PAPERCLIP_OPENCODE_PROVIDERS: providers,
-  PAPERCLIP_OPENCODE_SMALL_MODEL: LFM_MODEL, // evita que OpenCode pida un modelo "small" que LM Studio no sirve
+  CREWFORGE_OPENCODE_PROVIDERS: providers,
+  CREWFORGE_OPENCODE_SMALL_MODEL: LFM_MODEL, // evita que OpenCode pida un modelo "small" que LM Studio no sirve
   OPENCODE_CONFIG_CONTENT: mcpConfig,
 };
 
@@ -62,7 +62,7 @@ const runtimeConfig = {
 const company = await call("POST", "/companies", {
   name: COMPANY_NAME,
   description:
-    "Experimento: un orquestador Claude coordina varios agentes LFM especializados para mejorar el propio código de Paperclip.",
+    "Experimento: un orquestador Claude coordina varios agentes LFM especializados para mejorar el propio código de Crewforge.",
   budgetMonthlyCents: 5000,
 });
 console.log("Compañía:", company.id);
@@ -70,10 +70,10 @@ console.log("Compañía:", company.id);
 // ---------- 2. Proyecto con workspaces aislados (git worktree por tarea) ----------
 await mkdir(path.join(LAB_DATA, "worktrees"), { recursive: true });
 const project = await call("POST", `/companies/${company.id}/projects`, {
-  name: "Paperclip Lab",
-  description: "Copia local de Paperclip (rama lab/experiment, sin remoto) que los agentes pueden modificar.",
+  name: "Crewforge Lab",
+  description: "Copia local de Crewforge (rama lab/experiment, sin remoto) que los agentes pueden modificar.",
   status: "in_progress",
-  workspace: { name: "paperclip-lab", sourceType: "local_path", cwd: LAB_REPO, isPrimary: true },
+  workspace: { name: "crewforge-lab", sourceType: "local_path", cwd: LAB_REPO, isPrimary: true },
   executionWorkspacePolicy: {
     enabled: true,
     defaultMode: "isolated_workspace",
@@ -146,7 +146,7 @@ await call("PATCH", `/companies/${company.id}`, { requireBoardApprovalForNewAgen
 
 // ---------- 6. Tarea inicial para el orquestador ----------
 const issue = await call("POST", `/companies/${company.id}/issues`, {
-  title: "Ronda 1: encontrar y delegar 5 mejoras pequeñas en Paperclip",
+  title: "Ronda 1: encontrar y delegar 5 mejoras pequeñas en Crewforge",
   description: [
     "Objetivo: comprobar qué tipos de trabajo pueden hacer fiablemente los LFM.",
     "",

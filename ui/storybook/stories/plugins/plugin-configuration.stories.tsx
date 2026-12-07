@@ -26,7 +26,7 @@ const meta = {
   parameters: {
     layout: "padded",
     initialEntries: ["/PAP/plugins/plugin-gap/settings"],
-    paperclip: {
+    crewforge: {
       "capabilities": [
         "plugins/configuration"
       ],

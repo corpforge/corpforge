@@ -15,7 +15,7 @@ async function valid() {
   expect(requests).toBe(1);
   const { operationId, ...rest } = response;
   const wire = { ...rest, apiOperationId: operationId };
-  const event = (seq: number, eventType: string, payload: unknown) => ({ companyId: "company", agentId: "ceo", runId: "canonical", seq, eventType, createdAt: `2026-10-28T12:00:0${seq}.000Z`, protocolSchemaVersion: 2, payload: { prpEvent: { schema: "paperclip.prp.event.v2", schemaVersion: 2, sourceKind: "runner", payload } } });
+  const event = (seq: number, eventType: string, payload: unknown) => ({ companyId: "company", agentId: "ceo", runId: "canonical", seq, eventType, createdAt: `2026-10-28T12:00:0${seq}.000Z`, protocolSchemaVersion: 2, payload: { prpEvent: { schema: "crewforge.prp.event.v2", schemaVersion: 2, sourceKind: "runner", payload } } });
   const events = [event(1, "item.started", { kind: "dynamicToolCall", item: { id: "call", type: "tool_use", name: "call_api", input: redactRunnerApiPayloads(request) } }), event(2, "item.completed", { kind: "dynamicToolCall", item: { id: "call", tool_use_id: "call", type: "tool_result", result: redactRunnerApiPayloads(wire) } })];
   return { report, comments: [report], events, binding: { ...binding } };
 }

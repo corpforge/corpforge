@@ -16,7 +16,7 @@ const minePage = () => `/${fixture.company.issuePrefix}/issues?view=mine`;
 const mineLink = (page: Page, identifier: string) => page.locator(`[data-inbox-issue-link][href$="/${identifier}"]`);
 const mineRow = (page: Page, identifier: string) => page.locator("[data-inbox-item]", { has: mineLink(page, identifier) });
 const showWorkspaceColumn = (page: Page) => page.addInitScript(() => {
-  localStorage.setItem("paperclip:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
+  localStorage.setItem("crewforge:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
 });
 function recordWorkspaceReads(page: Page) {
   const reads: URL[] = [];
@@ -91,7 +91,7 @@ const median = (values: number[]) => {
 };
 
 test("records cold time to Mine rows", async ({ browser, request, baseURL }, testInfo) => {
-  const runs = Number(process.env.PAPERCLIP_COLLECTION_PERF_TIMING_RUNS ?? 5);
+  const runs = Number(process.env.CREWFORGE_COLLECTION_PERF_TIMING_RUNS ?? 5);
   expect(Number.isInteger(runs) && runs >= 5, "Record at least five samples").toBe(true);
   test.setTimeout(60_000 + runs * 60_000);
   const settingsUrl = "/api/instance/settings/experimental";

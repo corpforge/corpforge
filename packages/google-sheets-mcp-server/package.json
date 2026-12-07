@@ -1,20 +1,20 @@
 {
-  "name": "@paperclipai/google-sheets-mcp-server",
+  "name": "@crewforge/google-sheets-mcp-server",
   "version": "0.1.0",
   "license": "MIT",
-  "homepage": "https://github.com/paperclipai/paperclip",
+  "homepage": "https://github.com/enrik-0/crewforge",
   "bugs": {
-    "url": "https://github.com/paperclipai/paperclip/issues"
+    "url": "https://github.com/enrik-0/crewforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/paperclipai/paperclip",
+    "url": "https://github.com/enrik-0/crewforge",
     "directory": "packages/google-sheets-mcp-server"
   },
   "type": "module",
   "bin": {
-    "paperclip-google-sheets-mcp-server": "./dist/stdio.js",
-    "paperclip-google-sheets-mcp-http-server": "./dist/http-server.js"
+    "crewforge-google-sheets-mcp-server": "./dist/stdio.js",
+    "crewforge-google-sheets-mcp-http-server": "./dist/http-server.js"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -22,8 +22,8 @@
   "publishConfig": {
     "access": "public",
     "bin": {
-      "paperclip-google-sheets-mcp-server": "./dist/stdio.js",
-      "paperclip-google-sheets-mcp-http-server": "./dist/http-server.js"
+      "crewforge-google-sheets-mcp-server": "./dist/stdio.js",
+      "crewforge-google-sheets-mcp-http-server": "./dist/http-server.js"
     },
     "exports": {
       ".": {

@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-vi.mock("@paperclipai/adapter-utils/execution-target", async (importOriginal) => {
+vi.mock("@crewforge/adapter-utils/execution-target", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return { ...actual, runAdapterExecutionTargetProcess: vi.fn() };
 });
@@ -19,7 +19,7 @@ vi.mock("./models.js", async (importOriginal) => {
 import { execute } from "./execute.js";
 import { detectOpenCodeCliVersion, parseOpenCodeCliVersion } from "./cli-version.js";
 import { ensureOpenCodeModelConfiguredAndAvailable } from "./models.js";
-import { runAdapterExecutionTargetProcess } from "@paperclipai/adapter-utils/execution-target";
+import { runAdapterExecutionTargetProcess } from "@crewforge/adapter-utils/execution-target";
 
 const runProcessMock = vi.mocked(runAdapterExecutionTargetProcess);
 const detectVersionMock = vi.mocked(detectOpenCodeCliVersion);
@@ -33,7 +33,7 @@ describe("OpenCode CLI arguments and run MCP servers", () => {
   let meta: Record<string, unknown> | null;
 
   beforeEach(async () => {
-    root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-opencode-cli-"));
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-opencode-cli-"));
     await fs.mkdir(path.join(root, "config"), { recursive: true });
     vi.stubEnv("XDG_CONFIG_HOME", path.join(root, "config"));
     commandPath = path.join(root, "opencode");
@@ -69,7 +69,7 @@ describe("OpenCode CLI arguments and run MCP servers", () => {
       context: {},
       runtimeMcp: {
         getServers: () => [
-          { name: "Paperclip projects", url: "http://127.0.0.1:3100/api/mcp/project-tools", token, connectionId: "paperclip-project-tools" },
+          { name: "Crewforge projects", url: "http://127.0.0.1:3100/api/mcp/project-tools", token, connectionId: "crewforge-project-tools" },
         ],
       },
       onLog: async () => {},
@@ -85,7 +85,7 @@ describe("OpenCode CLI arguments and run MCP servers", () => {
     expect(captured!.args).not.toContain("--standalone");
     expect(captured!.args).toEqual(expect.arrayContaining(["--model", "openai/gpt-5", "--variant", "high", "--dir", root]));
     expect(captured!.config.mcp).toEqual({
-      paperclip_projects: {
+      crewforge_projects: {
         type: "remote",
         url: "http://127.0.0.1:3100/api/mcp/project-tools",
         headers: { Authorization: `Bearer ${token}` },
@@ -105,7 +105,7 @@ describe("OpenCode CLI arguments and run MCP servers", () => {
     expect(captured!.args).not.toContain("--variant");
     expect(captured!.args).not.toContain("--dir");
     expect(captured!.env.PWD).toBe(root);
-    expect(captured!.config.mcp.paperclip_projects.url).toBe("http://127.0.0.1:3100/api/mcp/project-tools");
+    expect(captured!.config.mcp.crewforge_projects.url).toBe("http://127.0.0.1:3100/api/mcp/project-tools");
     expect(ensureModelMock).toHaveBeenCalledWith(expect.objectContaining({ standalone: true }));
     expect(String((meta as { commandNotes?: string[] } | null)?.commandNotes?.join("\n"))).toContain("OpenCode CLI 2.3.0");
   });

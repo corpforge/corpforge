@@ -1,7 +1,7 @@
 import express from "express";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { models as openCodeFallbackModels } from "@paperclipai/adapter-opencode-local";
+import { models as openCodeFallbackModels } from "@crewforge/adapter-opencode-local";
 import type { ServerAdapterModule } from "../adapters/index.js";
 
 vi.mock("acpx/runtime", () => ({
@@ -76,8 +76,8 @@ const mockInstanceSettingsService = vi.hoisted(() => ({
 const mockLogActivity = vi.hoisted(() => vi.fn());
 
 function registerModuleMocks() {
-  vi.doMock("@paperclipai/adapter-opencode-local/server", async () => {
-    const actual = await vi.importActual<typeof import("@paperclipai/adapter-opencode-local/server")>("@paperclipai/adapter-opencode-local/server");
+  vi.doMock("@crewforge/adapter-opencode-local/server", async () => {
+    const actual = await vi.importActual<typeof import("@crewforge/adapter-opencode-local/server")>("@crewforge/adapter-opencode-local/server");
     return {
       ...actual,
       listOpenCodeModels: mockListOpenCodeModels,
@@ -208,26 +208,26 @@ describe("adapter model refresh route", () => {
     { qualification: "pending", qualified: false, status: 422 },
     { qualification: "released", qualified: true, status: 200 },
   ])("keeps $qualification Kimi model selection separate from other provider catalogs", async ({ qualified, status }) => {
-    const { PAPERCLIP_RUNNER_ACPX_PROFILES } = await import("@paperclipai/adapter-utils");
-    const kimi = PAPERCLIP_RUNNER_ACPX_PROFILES.find(profile => profile.value === "kimi")! as { qualified: boolean };
+    const { CREWFORGE_RUNNER_ACPX_PROFILES } = await import("@crewforge/adapter-utils");
+    const kimi = CREWFORGE_RUNNER_ACPX_PROFILES.find(profile => profile.value === "kimi")! as { qualified: boolean };
     const previousQualified = kimi.qualified;
-    const previousAdmission = process.env.PAPERCLIP_ACPX_CANDIDATE_ADMISSION;
+    const previousAdmission = process.env.CREWFORGE_ACPX_CANDIDATE_ADMISSION;
     try {
       kimi.qualified = qualified;
-      delete process.env.PAPERCLIP_ACPX_CANDIDATE_ADMISSION;
+      delete process.env.CREWFORGE_ACPX_CANDIDATE_ADMISSION;
       const app = await createApp();
       const res = await requestApp(app, baseUrl =>
-        request(baseUrl).get("/api/companies/company-1/adapters/paperclip_runner/models?provider=acpx&acpxAgent=kimi&refresh=1"),
+        request(baseUrl).get("/api/companies/company-1/adapters/crewforge_runner/models?provider=acpx&acpxAgent=kimi&refresh=1"),
       );
 
       expect(res.status, JSON.stringify(res.body)).toBe(status);
       if (qualified) expect(res.body).toEqual([]);
-      else expect(res.body).toMatchObject({ code: "paperclip_runner_acpx_agent_unavailable" });
+      else expect(res.body).toMatchObject({ code: "crewforge_runner_acpx_agent_unavailable" });
       expect(mockListOpenCodeModels).not.toHaveBeenCalled();
     } finally {
       kimi.qualified = previousQualified;
-      if (previousAdmission === undefined) delete process.env.PAPERCLIP_ACPX_CANDIDATE_ADMISSION;
-      else process.env.PAPERCLIP_ACPX_CANDIDATE_ADMISSION = previousAdmission;
+      if (previousAdmission === undefined) delete process.env.CREWFORGE_ACPX_CANDIDATE_ADMISSION;
+      else process.env.CREWFORGE_ACPX_CANDIDATE_ADMISSION = previousAdmission;
     }
   });
 
@@ -429,11 +429,11 @@ describe("adapter model refresh route", () => {
     });
 
     it("keeps the server list for an agent that is not opencode_local, without needing update access", async () => {
-      mockAgentService.getById.mockResolvedValue({ ...agent, adapterType: "paperclip_runner" });
+      mockAgentService.getById.mockResolvedValue({ ...agent, adapterType: "crewforge_runner" });
       mockAccessService.decide.mockResolvedValue({ allowed: false, explanation: "no permission" });
 
       const res = await requestApp(await createApp(), (baseUrl) =>
-        request(baseUrl).get("/api/companies/company-1/adapters/paperclip_runner/models?provider=opencode&agentId=11111111-1111-4111-8111-111111111111"),
+        request(baseUrl).get("/api/companies/company-1/adapters/crewforge_runner/models?provider=opencode&agentId=11111111-1111-4111-8111-111111111111"),
       );
 
       expect(res.status, JSON.stringify(res.body)).toBe(200);

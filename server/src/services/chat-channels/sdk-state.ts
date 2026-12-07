@@ -3,11 +3,11 @@ import {
   eq,
 } from "drizzle-orm";
 
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 
 import {
   chatSdkState,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 
 import type {
   ChatSdkStateCompareAndSetInput,

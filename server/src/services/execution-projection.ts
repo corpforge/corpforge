@@ -11,8 +11,8 @@ import {
   issueThreadInteractions,
   nativeRunFinalizations,
   type Db,
-} from "@paperclipai/db";
-import type { ExecutionProjection } from "@paperclipai/shared";
+} from "@crewforge/db";
+import type { ExecutionProjection } from "@crewforge/shared";
 import { EXECUTION_CONTROL_DEADLINE_MS } from "./execution-control-deadline.js";
 import { executionFailureRetryCount } from "./execution-recovery-attempt.js";
 import { retryIdempotentDatabaseOperation } from "../database-retry.js";
@@ -421,7 +421,7 @@ export function projectExecution(
   )) {
     projection.recoveryOwner = "agent";
     if (coordinator?.failureCode === "native_governed_wait_settlement_pending") {
-      projection.nextAction = "The work and waiting state are saved. Paperclip is confirming shutdown before continuing.";
+      projection.nextAction = "The work and waiting state are saved. Crewforge is confirming shutdown before continuing.";
       return set("finishing", "Finishing shutdown");
     }
     return set(

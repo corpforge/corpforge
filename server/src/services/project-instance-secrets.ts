@@ -9,8 +9,8 @@ import {
   projectWorkspaces,
   resourceLifecycleEvents,
   type Db,
-} from "@paperclipai/db";
-import type { ResourceLifecycleEvent } from "@paperclipai/plugin-sdk";
+} from "@crewforge/db";
+import type { ResourceLifecycleEvent } from "@crewforge/plugin-sdk";
 import { z } from "zod";
 import { secretService } from "./secrets.js";
 import { persistActivity, type ActivityPublication } from "./activity-log.js";

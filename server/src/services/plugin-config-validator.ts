@@ -10,7 +10,7 @@
 
 import Ajv, { type ErrorObject } from "ajv";
 import addFormats from "ajv-formats";
-import { envBindingSecretRefSchema, type JsonSchema } from "@paperclipai/shared";
+import { envBindingSecretRefSchema, type JsonSchema } from "@crewforge/shared";
 
 export interface ConfigValidationResult {
   valid: boolean;
@@ -79,7 +79,7 @@ export function validateInstanceConfig(
   const applyFormats = (addFormats as any).default ?? addFormats;
   applyFormats(ajv);
   // Register the secret-ref format used by plugin manifests to mark fields that
-  // hold a Paperclip secret UUID rather than a raw value. The format is a UI
+  // hold a Crewforge secret UUID rather than a raw value. The format is a UI
   // hint only — UUID validation happens in the secrets handler at resolve time.
   ajv.addFormat("secret-ref", { validate: () => true });
   const validate = ajv.compile(schema);

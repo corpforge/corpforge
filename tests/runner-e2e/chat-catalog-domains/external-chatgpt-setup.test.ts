@@ -20,7 +20,7 @@ import type { McpConnectionRequest } from "../../../packages/shared/src/public-m
 const company = "11111111-1111-4111-8111-111111111111",
   grant = "22222222-2222-4222-8222-222222222222",
   comment = "33333333-3333-4333-8333-333333333333";
-const scopes = ["paperclip:read", "paperclip:write", "offline_access"];
+const scopes = ["crewforge:read", "crewforge:write", "offline_access"];
 function input(): ChatgptInput {
   return {
     operation: "setup",
@@ -80,7 +80,7 @@ function receipt(): ChatgptReceipt {
     requestedScopes: [...scopes],
     acceptedScopes: [...scopes],
     configureDisclosed: true,
-    consentWording: "Write all of your Paperclip data",
+    consentWording: "Write all of your Crewforge data",
   };
 }
 function valid(): ExternalObservation {
@@ -144,7 +144,7 @@ function valid(): ExternalObservation {
         actorId: "person",
         details: {
           clientId: "actual-chatgpt-client",
-          operation: "paperclip_add_comment",
+          operation: "crewforge_add_comment",
           requestId: "tool-request",
         },
       },
@@ -192,7 +192,7 @@ describe("named ChatGPT real human setup independent authorities", () => {
     "authorized scopes differ from saved grant": (o) => {
       o.activity[0]!.details = {
         ...o.activity[0]!.details,
-        scopes: ["paperclip:read"],
+        scopes: ["crewforge:read"],
       };
     },
     "REST surrogate lacks MCP audit": (o) => {
@@ -229,12 +229,12 @@ describe("named ChatGPT real human setup independent authorities", () => {
     "unexpected configure": (o) => {
       (
         o.state.assistantConnections as Array<{ scopes: string[] }>
-      )[0]!.scopes.push("paperclip:configure");
+      )[0]!.scopes.push("crewforge:configure");
     },
     "grant to agent impersonation": (o) => {
       (
         o.state.assistantConnections as Array<{ scopes: string[] }>
-      )[0]!.scopes.push("paperclip:agent");
+      )[0]!.scopes.push("crewforge:agent");
     },
   };
   for (const [name, mutate] of Object.entries(wrong))
@@ -246,12 +246,12 @@ describe("named ChatGPT real human setup independent authorities", () => {
   it("permits requested, visibly disclosed, explicitly accepted configure but rejects hidden or extra authority", () => {
     const o = valid(),
       r = o.state.namedReceipt as ChatgptReceipt;
-    r.requestedScopes!.push("paperclip:configure");
-    r.acceptedScopes!.push("paperclip:configure");
+    r.requestedScopes!.push("crewforge:configure");
+    r.acceptedScopes!.push("crewforge:configure");
     (
       o.state.assistantConnections as Array<{ scopes: string[] }>
-    )[0]!.scopes.push("paperclip:configure");
-    o.activity[0]!.details!.scopes = [...scopes, "paperclip:configure"];
+    )[0]!.scopes.push("crewforge:configure");
+    o.activity[0]!.details!.scopes = [...scopes, "crewforge:configure"];
     expect(gradeChatgptSetup(o).passed).toBe(true);
     r.configureDisclosed = false;
     expect(gradeChatgptSetup(o).passed).toBe(false);
@@ -301,7 +301,7 @@ describe("finite private named-provider contract", () => {
       { humanId: "other" },
       { accessToken: "must-not-be-exported" },
       { actualProviderCallback: false },
-      { acceptedScopes: [...scopes, "paperclip:agent"] },
+      { acceptedScopes: [...scopes, "crewforge:agent"] },
     ])
       expect(
         validChatgptReceipt(
@@ -312,18 +312,18 @@ describe("finite private named-provider contract", () => {
   });
   it("accepts actual broad write wording plus explicit requested configure acknowledgement", () => {
     expect(
-      chatgptConsentDisclosure(true, "Write all of your Paperclip data", true),
+      chatgptConsentDisclosure(true, "Write all of your Crewforge data", true),
     ).toBe(true);
     expect(
-      chatgptConsentDisclosure(true, "Write all of your Paperclip data", false),
+      chatgptConsentDisclosure(true, "Write all of your Crewforge data", false),
     ).toBe(false);
     expect(
-      chatgptConsentDisclosure(true, "Read all of your Paperclip data", true),
+      chatgptConsentDisclosure(true, "Read all of your Crewforge data", true),
     ).toBe(false);
     expect(
       chatgptConsentDisclosure(
         false,
-        "Write all of your Paperclip data",
+        "Write all of your Crewforge data",
         false,
       ),
     ).toBe(true);
@@ -361,31 +361,31 @@ describe("finite private named-provider contract", () => {
     expect(exactAcceptedChatgptScopes(scopes, scopes, false)).toBe(true);
     expect(
       exactAcceptedChatgptScopes(
-        [...scopes, "paperclip:configure"],
-        [...scopes, "paperclip:configure"],
+        [...scopes, "crewforge:configure"],
+        [...scopes, "crewforge:configure"],
         true,
       ),
     ).toBe(true);
     for (const [r, a, d] of [
-      [scopes, [...scopes, "paperclip:configure"], true],
+      [scopes, [...scopes, "crewforge:configure"], true],
       [
-        [...scopes, "paperclip:configure"],
-        [...scopes, "paperclip:configure"],
+        [...scopes, "crewforge:configure"],
+        [...scopes, "crewforge:configure"],
         false,
       ],
-      [scopes, ["paperclip:read"], true],
-      [[...scopes, "paperclip:agent"], [...scopes, "paperclip:agent"], true],
+      [scopes, ["crewforge:read"], true],
+      [[...scopes, "crewforge:agent"], [...scopes, "crewforge:agent"], true],
     ])
       expect(exactAcceptedChatgptScopes(r, a, d)).toBe(false);
   });
   it("scopes provider cleanup to actual new app ID and submitted actual URL/name", () => {
-    const text = "New owned app https://fixture.example.test/mcp/paperclip";
+    const text = "New owned app https://fixture.example.test/mcp/crewforge";
     expect(
       createdChatgptAppId(
         { app: { id: "owned_app_123" } },
         "New owned app",
         text,
-        "https://fixture.example.test/mcp/paperclip",
+        "https://fixture.example.test/mcp/crewforge",
       ),
     ).toBe("owned_app_123");
     expect(
@@ -393,7 +393,7 @@ describe("finite private named-provider contract", () => {
         { id: "owned_app_123" },
         "Unrelated app",
         text,
-        "https://fixture.example.test/mcp/paperclip",
+        "https://fixture.example.test/mcp/crewforge",
       ),
     ).toBeUndefined();
     expect(
@@ -401,7 +401,7 @@ describe("finite private named-provider contract", () => {
         { id: "../escape" },
         "New owned app",
         text,
-        "https://fixture.example.test/mcp/paperclip",
+        "https://fixture.example.test/mcp/crewforge",
       ),
     ).toBeUndefined();
   });

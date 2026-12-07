@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AdapterExecutionTarget } from "./execution-target.js";
 import {
   buildDirectRunnerConnectUrl,
-  resolvePaperclipRunnerTransport,
+  resolveCrewforgeRunnerTransport,
   type RunnerIngressEndpoint,
 } from "./runner-connectivity.js";
 
@@ -31,9 +31,9 @@ function ingress(): RunnerIngressEndpoint {
   return endpoint;
 }
 
-describe("paperclip runner transport routing", () => {
+describe("crewforge runner transport routing", () => {
   it("keeps same-host runnerd on plaintext loopback", async () => {
-    const result = await resolvePaperclipRunnerTransport({
+    const result = await resolveCrewforgeRunnerTransport({
       target: { kind: "local" },
       runId: "00000000-0000-4000-8000-000000000001",
       localConnectUrl:
@@ -54,11 +54,11 @@ describe("paperclip runner transport routing", () => {
       effectiveCapabilities: capabilities,
       getRunnerIngressEndpoint,
     };
-    const result = await resolvePaperclipRunnerTransport({
+    const result = await resolveCrewforgeRunnerTransport({
       target,
       runId: "00000000-0000-4000-8000-000000000001",
       localConnectUrl: "ws://127.0.0.1/unused",
-      runnerPublicUrl: "wss://paperclip.example.test",
+      runnerPublicUrl: "wss://crewforge.example.test",
       runnerIngressAuthorized: true,
     });
     expect(result.mode).toBe("provider_ingress");
@@ -76,7 +76,7 @@ describe("paperclip runner transport routing", () => {
       getRunnerIngressEndpoint: vi.fn(async () => ingress()),
     };
 
-    const result = await resolvePaperclipRunnerTransport({
+    const result = await resolveCrewforgeRunnerTransport({
       target,
       runId: "00000000-0000-4000-8000-000000000001",
       localConnectUrl: "ws://127.0.0.1/unused",
@@ -98,11 +98,11 @@ describe("paperclip runner transport routing", () => {
       getRunnerIngressEndpoint,
     };
     await expect(
-      resolvePaperclipRunnerTransport({
+      resolveCrewforgeRunnerTransport({
         target,
         runId: "00000000-0000-4000-8000-000000000001",
         localConnectUrl: "ws://127.0.0.1/unused",
-        runnerPublicUrl: "wss://paperclip.example.test",
+        runnerPublicUrl: "wss://crewforge.example.test",
         runnerIngressAuthorized: false,
         enableRunnerPreviewIngress: true,
       }),
@@ -111,9 +111,9 @@ describe("paperclip runner transport routing", () => {
       target,
       runId: "00000000-0000-4000-8000-000000000002",
       localConnectUrl: "ws://127.0.0.1/unused",
-    } as Parameters<typeof resolvePaperclipRunnerTransport>[0];
+    } as Parameters<typeof resolveCrewforgeRunnerTransport>[0];
     await expect(
-      resolvePaperclipRunnerTransport(missingAuthorization),
+      resolveCrewforgeRunnerTransport(missingAuthorization),
     ).rejects.toMatchObject({ code: "runner_ingress_unavailable" });
     expect(getRunnerIngressEndpoint).not.toHaveBeenCalled();
   });
@@ -134,19 +134,19 @@ describe("paperclip runner transport routing", () => {
         strictHostKeyChecking: true,
       },
     };
-    const result = await resolvePaperclipRunnerTransport({
+    const result = await resolveCrewforgeRunnerTransport({
       target,
       runId: "00000000-0000-4000-8000-000000000001",
       localConnectUrl: "ws://127.0.0.1/unused",
-      runnerPublicUrl: "wss://paperclip.example.test/runner-base/",
-      runnerCaBundlePath: "/etc/paperclip/runner-ca.pem",
+      runnerPublicUrl: "wss://crewforge.example.test/runner-base/",
+      runnerCaBundlePath: "/etc/crewforge/runner-ca.pem",
       runnerIngressAuthorized: false,
     });
     expect(result).toEqual({
       mode: "direct_outbound",
       connectUrl:
-        "wss://paperclip.example.test/runner-base/api/runner/v1/connect/00000000-0000-4000-8000-000000000001",
-      caBundlePath: "/etc/paperclip/runner-ca.pem",
+        "wss://crewforge.example.test/runner-base/api/runner/v1/connect/00000000-0000-4000-8000-000000000001",
+      caBundlePath: "/etc/crewforge/runner-ca.pem",
     });
   });
 
@@ -163,11 +163,11 @@ describe("paperclip runner transport routing", () => {
       },
     };
     await expect(
-      resolvePaperclipRunnerTransport({
+      resolveCrewforgeRunnerTransport({
         target,
         runId: "00000000-0000-4000-8000-000000000001",
         localConnectUrl: "ws://127.0.0.1/unused",
-        runnerPublicUrl: "wss://paperclip.example.test",
+        runnerPublicUrl: "wss://crewforge.example.test",
         runnerIngressAuthorized: true,
       }),
     ).rejects.toThrow("preview unavailable");
@@ -186,21 +186,21 @@ describe("paperclip runner transport routing", () => {
       },
     };
     await expect(
-      resolvePaperclipRunnerTransport({
+      resolveCrewforgeRunnerTransport({
         target,
         runId: "00000000-0000-4000-8000-000000000001",
         localConnectUrl: "ws://127.0.0.1/unused",
-        runnerPublicUrl: "wss://paperclip.example.test",
+        runnerPublicUrl: "wss://crewforge.example.test",
         runnerIngressAuthorized: true,
       }),
     ).rejects.toMatchObject({ code: "runner_ingress_unavailable" });
   });
 
   it.each([
-    "ws://paperclip.example.test",
-    "wss://user@paperclip.example.test",
-    "wss://paperclip.example.test?token=secret",
-    "wss://paperclip.example.test#fragment",
+    "ws://crewforge.example.test",
+    "wss://user@crewforge.example.test",
+    "wss://crewforge.example.test?token=secret",
+    "wss://crewforge.example.test#fragment",
   ])("rejects unsafe direct runner URL %s", (runnerPublicUrl) => {
     expect(() =>
       buildDirectRunnerConnectUrl({

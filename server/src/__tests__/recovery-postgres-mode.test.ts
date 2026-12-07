@@ -9,19 +9,19 @@ const mocks = vi.hoisted(() => ({
   support: vi.fn(async (): Promise<{ supported: true } | { supported: false; reason: string }> => ({ supported: true })),
   embedded: vi.fn(),
 }));
-vi.mock("@paperclipai/db", () => ({
+vi.mock("@crewforge/db", () => ({
   applyPendingMigrations: mocks.migrations, closeRegisteredClients: mocks.closeRegistered, createDb: mocks.createDb,
 }));
 vi.mock("./helpers/embedded-postgres.js", () => ({
   getEmbeddedPostgresTestSupport: mocks.support, startEmbeddedPostgresTestDatabase: mocks.embedded,
 }));
 
-const recoveryUrl = "postgresql://paperclip@127.0.0.1:55448/recovery_modes_test";
+const recoveryUrl = "postgresql://crewforge@127.0.0.1:55448/recovery_modes_test";
 beforeEach(() => {
   vi.resetAllMocks();
   vi.resetModules();
-  vi.stubEnv("PAPERCLIP_TEST_DATABASE_URL", undefined);
-  vi.stubEnv("PAPERCLIP_RECOVERY_TEST_DATABASE_URL", recoveryUrl);
+  vi.stubEnv("CREWFORGE_TEST_DATABASE_URL", undefined);
+  vi.stubEnv("CREWFORGE_RECOVERY_TEST_DATABASE_URL", recoveryUrl);
   mocks.createDb.mockReturnValue({ $client: { unsafe: mocks.unsafe, end: mocks.end } });
 });
 afterEach(() => { vi.unstubAllEnvs(); });
@@ -29,8 +29,8 @@ afterEach(() => { vi.unstubAllEnvs(); });
 it("keeps separate fixture allocations when a recovery URL belongs to another explicitly opted-in caller", async () => {
   const firstCleanup = vi.fn(async () => {}), secondCleanup = vi.fn(async () => {});
   mocks.embedded
-    .mockResolvedValueOnce({ connectionString: "postgresql://paperclip@127.0.0.1:55448/first_owned_test", cleanup: firstCleanup })
-    .mockResolvedValueOnce({ connectionString: "postgresql://paperclip@127.0.0.1:55448/second_owned_test", cleanup: secondCleanup });
+    .mockResolvedValueOnce({ connectionString: "postgresql://crewforge@127.0.0.1:55448/first_owned_test", cleanup: firstCleanup })
+    .mockResolvedValueOnce({ connectionString: "postgresql://crewforge@127.0.0.1:55448/second_owned_test", cleanup: secondCleanup });
   const { startRecoveryPostgres } = await import("./helpers/recovery-postgres.js");
   const supportChecks = mocks.support.mock.calls.length;
   const first = await startRecoveryPostgres("first-fixture-");
@@ -48,7 +48,7 @@ it("keeps separate fixture allocations when a recovery URL belongs to another ex
 });
 
 it("uses the exact dedicated database only when the owning caller passes its explicit option", async () => {
-  vi.stubEnv("PAPERCLIP_TEST_DATABASE_URL", "postgresql://paperclip@127.0.0.1:55448/postgres");
+  vi.stubEnv("CREWFORGE_TEST_DATABASE_URL", "postgresql://crewforge@127.0.0.1:55448/postgres");
   const { startRecoveryPostgres } = await import("./helpers/recovery-postgres.js");
   const fixture = await startRecoveryPostgres("owned-fixture-", { dedicatedDatabaseUrl: recoveryUrl });
   expect(fixture.connectionString).toBe(recoveryUrl);
@@ -60,8 +60,8 @@ it("uses the exact dedicated database only when the owning caller passes its exp
 });
 
 it("retains fresh external database allocation and matching cleanup for existing non-dedicated callers", async () => {
-  const admin = "postgresql://paperclip@127.0.0.1:55448/postgres";
-  vi.stubEnv("PAPERCLIP_TEST_DATABASE_URL", admin);
+  const admin = "postgresql://crewforge@127.0.0.1:55448/postgres";
+  vi.stubEnv("CREWFORGE_TEST_DATABASE_URL", admin);
   const { startRecoveryPostgres } = await import("./helpers/recovery-postgres.js");
   const first = await startRecoveryPostgres("first-fixture-");
   const second = await startRecoveryPostgres("second-fixture-");
@@ -99,7 +99,7 @@ it("keeps default recovery support unavailable on an unsupported platform despit
 it("supports the exact explicit dedicated mode without probing unsupported embedded PostgreSQL", async () => {
   mocks.support.mockResolvedValue({ supported: false, reason: "Unsupported synthetic platform" });
   const { getRecoveryPostgresSupport, startRecoveryPostgres } = await import("./helpers/recovery-postgres-fixture.js");
-  const selectedUrl = "postgresql://paperclip@127.0.0.1:55448/explicit_recovery_modes_test";
+  const selectedUrl = "postgresql://crewforge@127.0.0.1:55448/explicit_recovery_modes_test";
   const options = { dedicatedDatabaseUrl: selectedUrl };
   expect(await getRecoveryPostgresSupport(options)).toEqual({ supported: true });
   const fixture = await startRecoveryPostgres("explicit-dedicated-", options);

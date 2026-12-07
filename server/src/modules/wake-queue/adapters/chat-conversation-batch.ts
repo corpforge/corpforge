@@ -1,6 +1,6 @@
 import { and, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
-import { agentWakeupRequests, chatMessageLinks, type Db } from "@paperclipai/db";
-import { isUuidLike } from "@paperclipai/shared";
+import { agentWakeupRequests, chatMessageLinks, type Db } from "@crewforge/db";
+import { isUuidLike } from "@crewforge/shared";
 import { withQueuedCommentIdsInWakePayload } from "../../../services/issue-queued-comment-queue.js";
 
 // A reviewed chat run attests exactly one conversation. A wake records its
@@ -11,7 +11,7 @@ import { withQueuedCommentIdsInWakePayload } from "../../../services/issue-queue
 // of two conversations. Comments with no inbound chat link (board comments)
 // belong to no conversation and batch as before.
 
-const DEFERRED_WAKE_CONTEXT_KEY = "_paperclipWakeContext";
+const DEFERRED_WAKE_CONTEXT_KEY = "_crewforgeWakeContext";
 const CHAT_CONVERSATION_ID_KEY = "chatConversationId";
 
 function record(value: unknown): Record<string, unknown> {

@@ -16,7 +16,7 @@ it("offers only the fixed relative summary link when a campaign summary is avail
 it("regeneration derives link availability from the actual summary file without changing result identities", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "runner-summary-link-"));
   try {
-    const before = campaign(); before.source.workflowRunUrl = "https://github.com/paperclipai/paperclip/actions/runs/123";
+    const before = campaign(); before.source.workflowRunUrl = "https://github.com/enrik-0/crewforge/actions/runs/123";
     await writeFile(path.join(root, "normalized-results.json"), JSON.stringify(before));
     await writeFile(path.join(root, "summary.md"), "# Historical partial fixture\n\nSix incomplete or blocked journeys.\n");
     await regenerateRunnerDashboard({ bundle: root, historyFile: null });

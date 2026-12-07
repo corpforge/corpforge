@@ -3,19 +3,19 @@ import { stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import type { AdapterModel, AdapterModelDiscoveryContext } from "@paperclipai/adapter-utils";
+import type { AdapterModel, AdapterModelDiscoveryContext } from "@crewforge/adapter-utils";
 import {
   collectDiagnosticEnvironmentSecrets,
   redactDiagnosticText,
   REDACTED_COMMAND_TEXT_VALUE,
-} from "@paperclipai/adapter-utils/command-redaction";
+} from "@crewforge/adapter-utils/command-redaction";
 import {
   asString,
   ensureCommandResolvable,
   ensurePathInEnv,
   MAX_CAPTURE_BYTES,
   runChildProcess,
-} from "@paperclipai/adapter-utils/server-utils";
+} from "@crewforge/adapter-utils/server-utils";
 import { isValidOpenCodeModelId } from "../index.js";
 import { detectOpenCodeCliVersion, openCodeCliUsesBackgroundService } from "./cli-version.js";
 
@@ -55,9 +55,9 @@ function sleep(ms: number): Promise<void> {
 
 function resolveOpenCodeCommand(input: unknown): string {
   const envOverride =
-    typeof process.env.PAPERCLIP_OPENCODE_COMMAND === "string" &&
-    process.env.PAPERCLIP_OPENCODE_COMMAND.trim().length > 0
-      ? process.env.PAPERCLIP_OPENCODE_COMMAND.trim()
+    typeof process.env.CREWFORGE_OPENCODE_COMMAND === "string" &&
+    process.env.CREWFORGE_OPENCODE_COMMAND.trim().length > 0
+      ? process.env.CREWFORGE_OPENCODE_COMMAND.trim()
       : "opencode";
   return asString(input, envOverride);
 }
@@ -68,7 +68,7 @@ const discoveryCache = new Map<
   { sequence: number; expiresAt: number; models: AdapterModel[] | null }
 >();
 let discoverySequence = 0;
-const VOLATILE_ENV_KEY_PREFIXES = ["PAPERCLIP_", "npm_", "NPM_"] as const;
+const VOLATILE_ENV_KEY_PREFIXES = ["CREWFORGE_", "npm_", "NPM_"] as const;
 const VOLATILE_ENV_KEY_EXACT = new Set([
   "PWD",
   "OLDPWD",
@@ -474,12 +474,12 @@ function configErrorDetail(output: string): string | null {
   return null;
 }
 
-// Spawn and timeout messages that come from Paperclip itself.
+// Spawn and timeout messages that come from Crewforge itself.
 const KNOWN_LAUNCH_ERROR =
   /^(?:`opencode models` timed out |Failed to start command |Command not found in PATH: |Command is not executable: )/;
 
 // Windows starts a `.cmd` through the shell, so a missing command only shows up as
-// an exit code there. Returns Paperclip's own message for it.
+// an exit code there. Returns Crewforge's own message for it.
 async function unresolvedCommandMessage(input: { command?: unknown; cwd?: unknown; env?: unknown }) {
   const env = normalizeEnv(ensurePathInEnv({ ...process.env, ...normalizeEnv(input.env) }));
   return ensureCommandResolvable(resolveOpenCodeCommand(input.command), asString(input.cwd, process.cwd()), env).then(

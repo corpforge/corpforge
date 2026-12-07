@@ -1,4 +1,4 @@
-import type { StatusCard, StatusCardUpdate } from "@paperclipai/shared";
+import type { StatusCard, StatusCardUpdate } from "@crewforge/shared";
 
 /**
  * Board/drawer view of a status card.

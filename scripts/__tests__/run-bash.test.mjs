@@ -19,10 +19,10 @@ test("findBash uses bash from PATH on Linux and macOS", () => {
   assert.equal(findBash({ platform: "darwin", env: {}, gitExecPath: () => "", fileExists: () => false }), "bash");
 });
 
-test("findBash prefers PAPERCLIP_BASH on every platform", () => {
+test("findBash prefers CREWFORGE_BASH on every platform", () => {
   for (const platform of ["linux", "win32"]) {
     assert.equal(
-      findBash({ platform, env: { PAPERCLIP_BASH: "D:\\tools\\bash.exe" }, gitExecPath: () => "", fileExists: () => false }),
+      findBash({ platform, env: { CREWFORGE_BASH: "D:\\tools\\bash.exe" }, gitExecPath: () => "", fileExists: () => false }),
       "D:\\tools\\bash.exe",
     );
   }

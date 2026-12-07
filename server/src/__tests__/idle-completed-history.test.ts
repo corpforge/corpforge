@@ -5,8 +5,8 @@ import path from "node:path";
 import net from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import * as tables from "@paperclipai/db";
-import { isRuntimeExposureAppPort } from "@paperclipai/shared";
+import * as tables from "@crewforge/db";
+import { isRuntimeExposureAppPort } from "@crewforge/shared";
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { completedHistoryChecks, readIdleSleepSafety } from "../services/idle-sleep-safety.js";
@@ -14,7 +14,7 @@ import { readIdleIssueSchedule } from "../services/idle-issue-schedule.js";
 import { companyTransferRunService } from "../services/company-transfer-runs.js";
 import { inspectIdleSpool } from "../services/idle-local-work.js";
 
-const externalDatabaseUrl = resolveExternalTestDatabaseUrl("PAPERCLIP_HISTORY_TEST_DATABASE_URL");
+const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_HISTORY_TEST_DATABASE_URL");
 const support = externalDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 
 // getUploadUrl returns the attachment once an upload completes. These tests need a new link.
@@ -85,7 +85,7 @@ const DELETE_METHOD = "DELETE" as never;
     await db.insert(tables.mcpOauthClients).values({ id: clientId, name: "History client", redirectUris: ["https://example.test/callback"] });
     const [grant] = await db.insert(tables.mcpOauthGrants).values({ companyId: f.companyId, userId, clientId,
       resource: "https://example.test/mcp", purpose: agent ? "agent" : "personal", agentId: agent ? f.agentId : null,
-      scopes: agent ? ["paperclip:agent", "offline_access"] : ["paperclip:read"], revokedAt: now }).returning();
+      scopes: agent ? ["crewforge:agent", "offline_access"] : ["crewforge:read"], revokedAt: now }).returning();
     return { userId, grantId: grant.id };
   }
 
@@ -114,10 +114,10 @@ const DELETE_METHOD = "DELETE" as never;
     const { instanceSettingsService } = await import("../services/instance-settings.js");
     const { Router } = await import("express");
     await instanceSettingsService(db).updateExperimental({ enablePublicMcp: true });
-    const p = await mcp(f), origin = "https://history.example", resource = `${origin}/mcp/paperclip`;
+    const p = await mcp(f), origin = "https://history.example", resource = `${origin}/mcp/crewforge`;
     await db.insert(tables.companyMemberships).values({ companyId: f.companyId, principalType: "user", principalId: p.userId,
       membershipRole: "owner", status: "active" });
-    await db.update(tables.mcpOauthGrants).set({ revokedAt: null, resource, scopes: ["paperclip:read", "paperclip:write"] })
+    await db.update(tables.mcpOauthGrants).set({ revokedAt: null, resource, scopes: ["crewforge:read", "crewforge:write"] })
       .where(eq(tables.mcpOauthGrants.id, p.grantId));
     const token = randomBytes(32).toString("base64url");
     await db.insert(tables.mcpOauthTokens).values({ grantId: p.grantId, kind: "access", tokenHash: hashMcpSecret(token),
@@ -350,7 +350,7 @@ const DELETE_METHOD = "DELETE" as never;
       const resource = `${p.oauth.config.origin}/mcp/runner`;
       await instanceSettingsService(db).updateExperimental({ enableOpenAiDot: true });
       await db.update(tables.mcpOauthGrants).set({ purpose: "agent", agentId: f.agentId,
-        resource, scopes: ["paperclip:agent", "offline_access"] }).where(eq(tables.mcpOauthGrants.id, p.grantId));
+        resource, scopes: ["crewforge:agent", "offline_access"] }).where(eq(tables.mcpOauthGrants.id, p.grantId));
       await db.update(tables.issues).set({ status: "in_progress" }).where(eq(tables.issues.id, f.issueId));
       await db.update(tables.heartbeatRuns).set({ status: "running", finishedAt: null, runtimeMode: "native",
         driverKind: "grok_bot_mcp", nativeIssueId: f.issueId }).where(eq(tables.heartbeatRuns.id, f.runId));
@@ -793,7 +793,7 @@ const DELETE_METHOD = "DELETE" as never;
   it("accepts MCP completion receipts and cleanup while preserving unknown writes and pending uploads", async () => {
     const f = await seed(), p = await mcp(f);
     const [receipt] = await db.insert(tables.mcpMutationReceipts).values({ ...p, companyId: f.companyId,
-      operation: "paperclip_create_task", requestId: randomUUID(), argumentsHash: "a", status: "completed", result: { id: f.issueId } }).returning();
+      operation: "crewforge_create_task", requestId: randomUUID(), argumentsHash: "a", status: "completed", result: { id: f.issueId } }).returning();
     const [upload] = await db.insert(tables.mcpAttachmentUploads).values({ ...p, companyId: f.companyId, taskId: f.issueId,
       requestId: randomUUID(), argumentsHash: "a", originalFilename: "history.txt", contentType: "text/plain", byteSize: 1,
       sha256: "a".repeat(64), objectKey: "history/abandoned", storageProvider: "local_disk", expiresAt: now, cleanedAt: now, cleanupVerifiedAt: now }).returning();
@@ -818,10 +818,10 @@ const DELETE_METHOD = "DELETE" as never;
       const execute = createPublicMcpExecutor(db, p.oauth, p.api);
       const input = { companyId: f.companyId, title: "Actual MCP producer", description: "Retained receipt",
         requestId: randomUUID(), assigneeAgentId: f.agentId };
-      const result = await execute(p.token, "paperclip_create_task", input);
+      const result = await execute(p.token, "crewforge_create_task", input);
       expect(result).toHaveProperty("task.status", "todo");
       expect(await blocked("mcp_mutation_receipts")).toBe(false);
-      expect(await execute(p.token, "paperclip_create_task", input)).toEqual(result);
+      expect(await execute(p.token, "crewforge_create_task", input)).toEqual(result);
       expect(await db.select().from(tables.mcpMutationReceipts)).toHaveLength(1);
       expect(await read()).toEqual({ version: 1, backgroundWork: "present" });
       const receipt = (await db.select().from(tables.mcpMutationReceipts))[0];
@@ -843,7 +843,7 @@ const DELETE_METHOD = "DELETE" as never;
         return new Response(null, { status });
       } });
       const principal = await p.oauth.authenticate(p.token);
-      await events.subscribe(principal, { name: "paperclip.task.status_changed", arguments: { companyId: f.companyId, taskId: f.issueId },
+      await events.subscribe(principal, { name: "crewforge.task.status_changed", arguments: { companyId: f.companyId, taskId: f.issueId },
         delivery: { mode: "webhook", url: "https://receiver.example/events", secret: `whsec_${randomBytes(32).toString("base64")}` } });
       await logActivity(db, { companyId: f.companyId, actorType: "system", actorId: "history",
         action: "issue.updated", entityType: "issue", entityId: f.issueId, details: { status: "done" } });
@@ -860,7 +860,7 @@ const DELETE_METHOD = "DELETE" as never;
     const f = await seed(), p = await mcp(f);
     const subscriptionId = randomUUID();
     await db.insert(tables.mcpEventSubscriptions).values({ id: subscriptionId, companyId: f.companyId, grantId: p.grantId,
-      name: "paperclip.task.updated", taskId: f.issueId, arguments: { taskId: f.issueId }, deliveryMaterial: {}, verifiedAt: now,
+      name: "crewforge.task.updated", taskId: f.issueId, arguments: { taskId: f.issueId }, deliveryMaterial: {}, verifiedAt: now,
       expiresAt: now, stoppedAt: now });
     const [activity] = await db.insert(tables.activityLog).values({ companyId: f.companyId, actorType: "system", actorId: "history",
       action: "issue.updated", entityType: "issue", entityId: f.issueId }).returning();
@@ -875,8 +875,8 @@ const DELETE_METHOD = "DELETE" as never;
   it.each([false, true])("requires actual Speko configure completion after tool receipts, defaultsFailure=%s", async defaultsFailure => {
     const { chatChannelService } = await import("../services/chat-channels.js");
     const { instanceSettingsService } = await import("../services/instance-settings.js");
-    const f = await seed(), p = await mcp(f), oldKey = process.env.PAPERCLIP_SECRETS_MASTER_KEY;
-    process.env.PAPERCLIP_SECRETS_MASTER_KEY = "a".repeat(64);
+    const f = await seed(), p = await mcp(f), oldKey = process.env.CREWFORGE_SECRETS_MASTER_KEY;
+    process.env.CREWFORGE_SECRETS_MASTER_KEY = "a".repeat(64);
     await db.insert(tables.companyMemberships).values({ companyId: f.companyId, principalType: "user", principalId: p.userId,
       membershipRole: "owner", status: "active" });
     await instanceSettingsService(db).updateExperimental({ enableChatConnectors: true });
@@ -927,7 +927,7 @@ const DELETE_METHOD = "DELETE" as never;
       expect(activity.details).toMatchObject({ endpointId: endpoint.id, provider: "speko" });
     } finally {
       await chat.shutdown();
-      if (oldKey === undefined) delete process.env.PAPERCLIP_SECRETS_MASTER_KEY; else process.env.PAPERCLIP_SECRETS_MASTER_KEY = oldKey;
+      if (oldKey === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY; else process.env.CREWFORGE_SECRETS_MASTER_KEY = oldKey;
     }
   }, 60_000);
 
@@ -958,7 +958,7 @@ const DELETE_METHOD = "DELETE" as never;
       runIdFromMilestonePublication: () => null, fetchImpl: unused, stageTerminalReceiptReactionRemovals: unused,
       runtimeContextForRecord: unused as never, scheduleMessageProcessing: unused, processReceiptReaction: unused });
     const text = await db.transaction(tx => policy.githubCurrentOmissionPreparedText(tx, publication, endpoint));
-    expect(text).toContain("Open this Paperclip task");
+    expect(text).toContain("Open this Crewforge task");
     const [receipt] = await db.select().from(tables.chatActions).where(eq(tables.chatActions.kind, "github_omission_navigation"));
     expect(receipt).toMatchObject({ status: "processed", result: null });
     expect(await blockedActionKind("github_omission_navigation")).toBe(true);
@@ -1007,10 +1007,10 @@ const DELETE_METHOD = "DELETE" as never;
       stageAuthorizedTaskControlPublication: unused, scheduleMessageProcessing: unused, processPendingPublications: unused });
     const thread = `discord:${guildId}:${channelId}`;
     const result = await service.handleDiscordNativeCommand({ endpointId: endpoint.id, provider: "discord", transport: "discord_gateway",
-      event: { command: "/paperclip status", text: "", channelId: thread, channel: { id: thread },
+      event: { command: "/crewforge status", text: "", channelId: thread, channel: { id: thread },
         user: { userId: principal.externalId, isBot: false, isMe: false }, raw: { id: "777777777777777777", application_id: applicationId,
           type: 2, version: 1, channel_id: channelId, channel: { id: channelId, type: 0 }, guild_id: guildId, context: 0,
-          authorizing_integration_owners: { "0": guildId }, data: { id: "888888888888888888", type: 1, name: "paperclip",
+          authorizing_integration_owners: { "0": guildId }, data: { id: "888888888888888888", type: 1, name: "crewforge",
             options: [{ type: 1, name: "status" }] }, user: { id: principal.externalId, username: "operator", bot: false } } } } as never, context);
     expect(result).toMatchObject({ kind: "accepted" });
     expect(await blockedActionKind("discord_native_command")).toBe(false);
@@ -1252,7 +1252,7 @@ const DELETE_METHOD = "DELETE" as never;
       .toMatchObject({ status: "connection_pending" });
     expect(await blocked("chat_actions")).toBe(false);
     await db.insert(tables.chatIdentityLinks).values({ companyId: f.companyId, endpointId: f.endpoint.id,
-      principalId: f.principal.id, paperclipUserId: f.userId, status: "linked", confirmedAt: now });
+      principalId: f.principal.id, crewforgeUserId: f.userId, status: "linked", confirmedAt: now });
     expect(await send(f.endpoint.id, { userId: f.userId, sessionId: null, bypassPermissionCheck: false }, { requestId: randomUUID(), slackUserId: "UREQUESTER" }))
       .toMatchObject({ status: "sent" });
     expect(await blocked("chat_actions")).toBe(false);
@@ -1313,9 +1313,9 @@ const DELETE_METHOD = "DELETE" as never;
     const { githubIngressFixture } = await import("./helpers/github-webhook-ingress.js");
     const { githubReviewCheckService } = await import("../services/chat-github-checks.js");
     const { secretService } = await import("../services/secrets.js");
-    const { defaultGitHubReviewPolicy } = await import("@paperclipai/shared");
-    const oldKey = process.env.PAPERCLIP_SECRETS_MASTER_KEY;
-    process.env.PAPERCLIP_SECRETS_MASTER_KEY = "a".repeat(64);
+    const { defaultGitHubReviewPolicy } = await import("@crewforge/shared");
+    const oldKey = process.env.CREWFORGE_SECRETS_MASTER_KEY;
+    process.env.CREWFORGE_SECRETS_MASTER_KEY = "a".repeat(64);
     try {
       const f = await githubIngressFixture(db);
       const privateKey = generateKeyPairSync("rsa", { modulusLength: 2048,
@@ -1372,7 +1372,7 @@ const DELETE_METHOD = "DELETE" as never;
       expect(await blocked("chat_actions")).toBe(false);
       await db.update(tables.chatActions).set({ result: { state: "queued", retryable: true } }).where(eq(tables.chatActions.id, completed.id));
       expect(await blocked("chat_actions")).toBe(true);
-    } finally { if (oldKey === undefined) delete process.env.PAPERCLIP_SECRETS_MASTER_KEY; else process.env.PAPERCLIP_SECRETS_MASTER_KEY = oldKey; }
+    } finally { if (oldKey === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY; else process.env.CREWFORGE_SECRETS_MASTER_KEY = oldKey; }
   }, 60_000);
 
   it("retires real question-form tokens only after their exact canonical answer commits", async () => {
@@ -1456,8 +1456,8 @@ const DELETE_METHOD = "DELETE" as never;
     const { teamsFileTransferService } = await import("../services/chat-teams-file-transfers.js");
     const { projectTeamsFilePublication } = await import("../services/chat-teams-file-publication.js");
     const { installTeamsFileConsentHook, restoreTeamsFileConsentBinding } = await import("../services/chat-teams-file-consent.js");
-    const oldKey = process.env.PAPERCLIP_SECRETS_MASTER_KEY;
-    process.env.PAPERCLIP_SECRETS_MASTER_KEY = "a".repeat(64);
+    const oldKey = process.env.CREWFORGE_SECRETS_MASTER_KEY;
+    process.env.CREWFORGE_SECRETS_MASTER_KEY = "a".repeat(64);
     try {
       const f = await seed(), c = await connection(f), bytes = Buffer.from("Actual Teams transfer");
       const authority = { companyId: f.companyId, endpointId: randomUUID(), conversationId: randomUUID(), issueId: f.issueId,
@@ -1511,7 +1511,7 @@ const DELETE_METHOD = "DELETE" as never;
       const [receipt] = await db.select().from(tables.chatActions).where(eq(tables.chatActions.kind, "teams_file_consent"));
       await db.update(tables.chatActions).set({ payload: { ...receipt.payload, receiptDigest: "wrong" } }).where(eq(tables.chatActions.id, receipt.id));
       expect(await blocked("chat_actions")).toBe(true);
-    } finally { if (oldKey === undefined) delete process.env.PAPERCLIP_SECRETS_MASTER_KEY; else process.env.PAPERCLIP_SECRETS_MASTER_KEY = oldKey; }
+    } finally { if (oldKey === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY; else process.env.CREWFORGE_SECRETS_MASTER_KEY = oldKey; }
   });
 
   it("measures both chat predicates against 10000 valid retained deliveries and 30000 completed actions", async () => {
@@ -1543,7 +1543,7 @@ const DELETE_METHOD = "DELETE" as never;
     await db.execute(sql`ANALYZE chat_deliveries`);
     await db.execute(sql`ANALYZE chat_actions`);
     const current = completedHistoryChecks.filter(c => ["chat_deliveries", "chat_actions"].includes(c.reason));
-    const baselinePath = process.env.PAPERCLIP_HISTORY_QUERY_BASELINE_PATH;
+    const baselinePath = process.env.CREWFORGE_HISTORY_QUERY_BASELINE_PATH;
     const baseline: { reason: string; query: string }[] = baselinePath ? JSON.parse(await readFile(baselinePath, "utf8")) : [];
     const measurements = [];
     for (const [revision, checks] of [["published_aaf55692", baseline], ["repair", current]] as const) {
@@ -1557,7 +1557,7 @@ const DELETE_METHOD = "DELETE" as never;
       }
     }
     const evidence = { deliveries: 10000, actions: 29998, measurements };
-    if (process.env.PAPERCLIP_HISTORY_QUERY_PLANS_PATH) await writeFile(process.env.PAPERCLIP_HISTORY_QUERY_PLANS_PATH,
+    if (process.env.CREWFORGE_HISTORY_QUERY_PLANS_PATH) await writeFile(process.env.CREWFORGE_HISTORY_QUERY_PLANS_PATH,
       JSON.stringify(evidence, null, 2));
     console.info(`Retained chat history query plans ${JSON.stringify(evidence)}`);
     expect(await blocked("chat_deliveries")).toBe(false);
@@ -1646,8 +1646,8 @@ const DELETE_METHOD = "DELETE" as never;
     const { toolAccessService } = await import("../services/tool-access.js");
     const { browserUseService } = await import("../services/browser-use.js");
     const f = await seed(), userId = "browser-history-reviewer", providerRun = randomUUID(), providerSession = randomUUID(), providerBrowser = randomUUID();
-    const oldKey = process.env.PAPERCLIP_SECRETS_MASTER_KEY;
-    process.env.PAPERCLIP_SECRETS_MASTER_KEY = "a".repeat(64);
+    const oldKey = process.env.CREWFORGE_SECRETS_MASTER_KEY;
+    process.env.CREWFORGE_SECRETS_MASTER_KEY = "a".repeat(64);
     let providerStatus = "running", stopped = false, stopCalls = 0;
     const request = async (url: string, init: RequestInit = {}) => {
       const route = new URL(url).pathname.replace("/api/v4", "");
@@ -1691,11 +1691,11 @@ const DELETE_METHOD = "DELETE" as never;
       await db.update(tables.heartbeatRuns).set({ status: "succeeded", finishedAt: new Date() }).where(eq(tables.heartbeatRuns.id, f.runId));
       for (const reason of ["browser_use_sessions", "browser_use_runs", "browser_use_browsers"]) expect(await blocked(reason), reason).toBe(false);
       const [run] = await db.select().from(tables.browserUseRuns).where(eq(tables.browserUseRuns.sessionId, started.sessionId));
-      expect((run.result as { paperclipBudgetHold?: unknown } | null)?.paperclipBudgetHold).toMatchObject({ state: "settled", accountedCentsExact: "15.0000000" });
+      expect((run.result as { crewforgeBudgetHold?: unknown } | null)?.crewforgeBudgetHold).toMatchObject({ state: "settled", accountedCentsExact: "15.0000000" });
       await db.update(tables.browserUseRuns).set({ eventsDrained: 0 }).where(eq(tables.browserUseRuns.id, run.id));
       expect(await blocked("browser_use_runs")).toBe(true);
     } finally {
-      if (oldKey === undefined) delete process.env.PAPERCLIP_SECRETS_MASTER_KEY; else process.env.PAPERCLIP_SECRETS_MASTER_KEY = oldKey;
+      if (oldKey === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY; else process.env.CREWFORGE_SECRETS_MASTER_KEY = oldKey;
     }
   });
 
@@ -1704,7 +1704,7 @@ const DELETE_METHOD = "DELETE" as never;
     const [session] = await db.insert(tables.browserUseSessions).values({ ...f, ...c, status: "closed", providerSessionId: randomUUID() }).returning();
     const [run] = await db.insert(tables.browserUseRuns).values({ companyId: f.companyId, sessionId: session.id, heartbeatRunId: f.runId,
       invocationId, providerRunId: randomUUID(), status: "completed", eventsDrained: 1,
-      result: { paperclipBudgetHold: { invocationId, state: "settled", accountedCentsExact: "0.0000000" } } }).returning();
+      result: { crewforgeBudgetHold: { invocationId, state: "settled", accountedCentsExact: "0.0000000" } } }).returning();
     const [browser] = await db.insert(tables.browserUseBrowsers).values({ companyId: f.companyId, sessionId: session.id,
       providerBrowserId: randomUUID(), status: "stopped" }).returning();
     for (const reason of ["browser_use_sessions", "browser_use_runs", "browser_use_browsers"]) expect(await blocked(reason)).toBe(false);
@@ -1753,8 +1753,8 @@ const DELETE_METHOD = "DELETE" as never;
 
   it("uses actual secret and binding approval receipts, including ciphertext scrubbing", async () => {
     const { createSecretProposalsService } = await import("../services/secret-proposals.js");
-    const f = await seed(), p = await mcp(f), oldKey = process.env.PAPERCLIP_SECRETS_MASTER_KEY;
-    process.env.PAPERCLIP_SECRETS_MASTER_KEY = "a".repeat(64);
+    const f = await seed(), p = await mcp(f), oldKey = process.env.CREWFORGE_SECRETS_MASTER_KEY;
+    process.env.CREWFORGE_SECRETS_MASTER_KEY = "a".repeat(64);
     try {
       await db.update(tables.heartbeatRuns).set({ status: "running", finishedAt: null }).where(eq(tables.heartbeatRuns.id, f.runId));
       await db.update(tables.issues).set({ status: "in_progress", executionRunId: f.runId }).where(eq(tables.issues.id, f.issueId));
@@ -1770,7 +1770,7 @@ const DELETE_METHOD = "DELETE" as never;
       expect(await blocked("company_secret_proposals")).toBe(false);
       await db.update(tables.companySecretProposals).set({ appliedBindingConfigPath: null }).where(eq(tables.companySecretProposals.id, binding.id));
       expect(await blocked("company_secret_proposals")).toBe(true);
-    } finally { if (oldKey === undefined) delete process.env.PAPERCLIP_SECRETS_MASTER_KEY; else process.env.PAPERCLIP_SECRETS_MASTER_KEY = oldKey; }
+    } finally { if (oldKey === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY; else process.env.CREWFORGE_SECRETS_MASTER_KEY = oldKey; }
   });
 
   it("uses actual retention archive notification dispatch and durable acknowledgment", async () => {
@@ -1809,8 +1809,8 @@ const DELETE_METHOD = "DELETE" as never;
 
   it("retains actual decided effects, and reblocks when one effect lacks its completion receipt", async () => {
     const { decisionService } = await import("../services/decisions.js");
-    const previous = process.env.PAPERCLIP_DECISION_SIGNING_SECRET;
-    process.env.PAPERCLIP_DECISION_SIGNING_SECRET = "0123456789abcdef0123456789abcdef";
+    const previous = process.env.CREWFORGE_DECISION_SIGNING_SECRET;
+    process.env.CREWFORGE_DECISION_SIGNING_SECRET = "0123456789abcdef0123456789abcdef";
     try {
       const f = await seed(), p = await mcp(f);
       await db.insert(tables.companyMemberships).values({ companyId: f.companyId, principalType: "user", principalId: p.userId,
@@ -1842,14 +1842,14 @@ const DELETE_METHOD = "DELETE" as never;
       expect(await blocked("decisions")).toBe(true);
       expect(await blocked("decision_effect_executions")).toBe(true);
     } finally {
-      if (previous === undefined) delete process.env.PAPERCLIP_DECISION_SIGNING_SECRET;
-      else process.env.PAPERCLIP_DECISION_SIGNING_SECRET = previous;
+      if (previous === undefined) delete process.env.CREWFORGE_DECISION_SIGNING_SECRET;
+      else process.env.CREWFORGE_DECISION_SIGNING_SECRET = previous;
     }
   }, 60_000);
 
   it.each(["zero_effect", "dismissed", "cancelled", "expired", "partial", "failed"] as const)("proves the actual decision owner branch %s", async branch => {
-    const previous = process.env.PAPERCLIP_DECISION_SIGNING_SECRET;
-    process.env.PAPERCLIP_DECISION_SIGNING_SECRET = "0123456789abcdef0123456789abcdef";
+    const previous = process.env.CREWFORGE_DECISION_SIGNING_SECRET;
+    process.env.CREWFORGE_DECISION_SIGNING_SECRET = "0123456789abcdef0123456789abcdef";
     try {
       const f = await decisionFixture();
       const effects = branch === "zero_effect" ? [] : [
@@ -1873,13 +1873,13 @@ const DELETE_METHOD = "DELETE" as never;
       expect(await blocked("decisions")).toBe(false);
       expect(await blocked("decision_effect_executions")).toBe(false);
     } finally {
-      if (previous === undefined) delete process.env.PAPERCLIP_DECISION_SIGNING_SECRET; else process.env.PAPERCLIP_DECISION_SIGNING_SECRET = previous;
+      if (previous === undefined) delete process.env.CREWFORGE_DECISION_SIGNING_SECRET; else process.env.CREWFORGE_DECISION_SIGNING_SECRET = previous;
     }
   }, 60_000);
 
   it.each(["missing_decider", "missing_option"] as const)("requires the actual %s recovery stop receipt after partial effects", async reason => {
-    const previous = process.env.PAPERCLIP_DECISION_SIGNING_SECRET;
-    process.env.PAPERCLIP_DECISION_SIGNING_SECRET = "0123456789abcdef0123456789abcdef";
+    const previous = process.env.CREWFORGE_DECISION_SIGNING_SECRET;
+    process.env.CREWFORGE_DECISION_SIGNING_SECRET = "0123456789abcdef0123456789abcdef";
     try {
       const f = await decisionFixture();
       const decision = await f.service.create({ companyId: f.companyId, actor: f.actor, agentId: f.agentId, runId: f.runId,
@@ -1898,14 +1898,14 @@ const DELETE_METHOD = "DELETE" as never;
       await db.delete(tables.activityLog).where(sql`${tables.activityLog.entityId} = ${decision.id} AND ${tables.activityLog.action} = 'decision.recovery_failed'`);
       expect(await blocked("decisions")).toBe(true);
     } finally {
-      if (previous === undefined) delete process.env.PAPERCLIP_DECISION_SIGNING_SECRET; else process.env.PAPERCLIP_DECISION_SIGNING_SECRET = previous;
+      if (previous === undefined) delete process.env.CREWFORGE_DECISION_SIGNING_SECRET; else process.env.CREWFORGE_DECISION_SIGNING_SECRET = previous;
     }
   });
 
   it.each(["archive", "keep", "manifest_failure"] as const)("checks the separate reviewed retention manifest for %s", async branch => {
     const { hashAttentionArchiveManifest } = await import("../services/decision-retention.js");
-    const previous = process.env.PAPERCLIP_DECISION_SIGNING_SECRET;
-    process.env.PAPERCLIP_DECISION_SIGNING_SECRET = "0123456789abcdef0123456789abcdef";
+    const previous = process.env.CREWFORGE_DECISION_SIGNING_SECRET;
+    process.env.CREWFORGE_DECISION_SIGNING_SECRET = "0123456789abcdef0123456789abcdef";
     try {
       const f = await decisionFixture(), activityAt = new Date("2026-04-01T00:00:00.000Z");
       await db.insert(tables.decisionRetention).values({ companyId: f.companyId, sourceKind: "review", sourceId: f.issueId,
@@ -1928,7 +1928,7 @@ const DELETE_METHOD = "DELETE" as never;
         expect(await blocked("decisions")).toBe(true);
       }
     } finally {
-      if (previous === undefined) delete process.env.PAPERCLIP_DECISION_SIGNING_SECRET; else process.env.PAPERCLIP_DECISION_SIGNING_SECRET = previous;
+      if (previous === undefined) delete process.env.CREWFORGE_DECISION_SIGNING_SECRET; else process.env.CREWFORGE_DECISION_SIGNING_SECRET = previous;
     }
   }, 60_000);
 
@@ -1944,13 +1944,13 @@ const DELETE_METHOD = "DELETE" as never;
       { companyId: f.companyId, principalType: "agent", principalId: f.agentId, membershipRole: "member", status: "active" },
     ]);
     const adapterConfig = { provider: "muse", allowUnmeteredProvider: true, lifecycle: "per_turn" };
-    await db.update(tables.agents).set({ status: "active", adapterType: "paperclip_runner", adapterConfig }).where(eq(tables.agents.id, f.agentId));
+    await db.update(tables.agents).set({ status: "active", adapterType: "crewforge_runner", adapterConfig }).where(eq(tables.agents.id, f.agentId));
     const ticket = randomBytes(32).toString("base64url");
     const [binding] = await db.insert(tables.museAgentBindings).values({ companyId: f.companyId, agentId: f.agentId, operatorId: p.userId,
       ticketHash: museCredentialHash(ticket), ticketExpiresAt: new Date(Date.now() + 600_000) }).returning();
     await db.update(tables.agents).set({ adapterConfig: { ...adapterConfig, museBindingId: binding.id } }).where(eq(tables.agents.id, f.agentId));
     const identity = museIdentity(db), credentials = await identity.pair(ticket, "2");
-    const broker = museRunnerBroker(db, { publicOrigin: "https://paperclip.example",
+    const broker = museRunnerBroker(db, { publicOrigin: "https://crewforge.example",
       heartbeat: { wakeup: async () => null, cancelRun: async () => null } });
     await db.update(tables.museAgentBindings).set({ status: "ready", receiverContactAt: new Date(), verifiedReplyAt: new Date() })
       .where(eq(tables.museAgentBindings.id, binding.id));
@@ -1979,9 +1979,9 @@ const DELETE_METHOD = "DELETE" as never;
       const [assignment] = await db.select().from(tables.museRunnerAssignments).where(eq(tables.museRunnerAssignments.runId, f.runId));
       expect(await blocked("muse_runner_assignments")).toBe(true);
       await broker.act(subject, { version: 1, command: "accept", assignmentId: assignment.id, requestId: randomUUID() });
-      const { digestPaperclipSemanticContent } = await import("../vendor/paperclip-runner/index.js");
-      const nativeRequestId = "history_question", response = { schema: "paperclip.question_response.v1", answers: [] };
-      const inputDigest = digestPaperclipSemanticContent({ requestId: nativeRequestId, turnId, response });
+      const { digestCrewforgeSemanticContent } = await import("../vendor/crewforge-runner/index.js");
+      const nativeRequestId = "history_question", response = { schema: "crewforge.question_response.v1", answers: [] };
+      const inputDigest = digestCrewforgeSemanticContent({ requestId: nativeRequestId, turnId, response });
       await port.inputAvailable({ sourceEventId: randomUUID(), payload: { binding: ref, requestId: nativeRequestId, turnId, inputDigest, response } });
       expect(await blocked("muse_input_deliveries")).toBe(true);
       await broker.act(subject, { version: 1, command: "consume_input", assignmentId: assignment.id, requestId: randomUUID(),
@@ -2020,7 +2020,7 @@ const DELETE_METHOD = "DELETE" as never;
     const [grant] = await db.select().from(tables.mcpOauthGrants).where(eq(tables.mcpOauthGrants.id, p.grantId));
     const [binding] = await db.insert(tables.dotAgentBindings).values({ companyId: f.companyId, agentId: f.agentId, operatorId: p.userId,
       grantId: p.grantId, providerKind: "openai_dot", status: "connected" }).returning();
-    await db.update(tables.agents).set({ status: "active", adapterType: "paperclip_runner",
+    await db.update(tables.agents).set({ status: "active", adapterType: "crewforge_runner",
       adapterConfig: { provider: "openai_dot", dotBindingId: binding.id, allowUnmeteredProvider: true } }).where(eq(tables.agents.id, f.agentId));
     await db.update(tables.issues).set({ status: "in_progress", responsibleUserId: p.userId, checkoutRunId: f.runId, executionRunId: f.runId }).where(eq(tables.issues.id, f.issueId));
     await db.update(tables.heartbeatRuns).set({ status: "running", runtimeMode: "native", driverKind: "openai_dot_mcp", finishedAt: null,
@@ -2037,7 +2037,7 @@ const DELETE_METHOD = "DELETE" as never;
         const body = JSON.parse(String(init.body));
         return body.type === "verification" ? Response.json({ challenge: body.challenge }) : new Response(null, { status: 204 });
       } });
-    await events.subscribe(principal, { name: "paperclip.dot.mailbox_updated", arguments: { companyId: f.companyId, bindingId: binding.id },
+    await events.subscribe(principal, { name: "crewforge.dot.mailbox_updated", arguments: { companyId: f.companyId, bindingId: binding.id },
       delivery: { mode: "webhook", url: "https://receiver.example/dot", secret: `whsec_${randomBytes(32).toString("base64")}` } });
     await events.tick();
     const challenge = (await broker.mailbox(principal)).items.find(item => item.kind === "readiness_challenge")!;
@@ -2123,9 +2123,9 @@ const DELETE_METHOD = "DELETE" as never;
     const supervisor = await import("../services/local-service-supervisor.js");
     let ownedProcess: Awaited<ReturnType<typeof supervisor.findLocalServiceRegistryRecordByRuntimeServiceId>> = null;
     const directory = await mkdtemp(path.join(tmpdir(), "history-owned-runtime-"));
-    const previousHome = process.env.PAPERCLIP_HOME, previousInstance = process.env.PAPERCLIP_INSTANCE_ID;
-    process.env.PAPERCLIP_HOME = directory;
-    process.env.PAPERCLIP_INSTANCE_ID = "history-owned-runtime";
+    const previousHome = process.env.CREWFORGE_HOME, previousInstance = process.env.CREWFORGE_INSTANCE_ID;
+    process.env.CREWFORGE_HOME = directory;
+    process.env.CREWFORGE_INSTANCE_ID = "history-owned-runtime";
     const f = await seed();
     const [workspace] = await db.insert(tables.executionWorkspaces).values({ companyId: f.companyId, name: "Owned local runtime",
       mode: "shared_workspace", strategyType: "project_primary", providerType: "local_fs", cwd: directory }).returning();
@@ -2217,8 +2217,8 @@ const DELETE_METHOD = "DELETE" as never;
       await runtime.resetRuntimeServicesForTests({ terminateProcesses: true });
       if (ownedProcess) await supervisor.terminateLocalService({ pid: ownedProcess.pid,
         processGroupId: ownedProcess.processGroupId ?? ownedProcess.pid, port: ownedProcess.port });
-      if (previousHome === undefined) delete process.env.PAPERCLIP_HOME; else process.env.PAPERCLIP_HOME = previousHome;
-      if (previousInstance === undefined) delete process.env.PAPERCLIP_INSTANCE_ID; else process.env.PAPERCLIP_INSTANCE_ID = previousInstance;
+      if (previousHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = previousHome;
+      if (previousInstance === undefined) delete process.env.CREWFORGE_INSTANCE_ID; else process.env.CREWFORGE_INSTANCE_ID = previousInstance;
       await rm(directory, { recursive: true, force: true });
     }
   }, 60_000);
