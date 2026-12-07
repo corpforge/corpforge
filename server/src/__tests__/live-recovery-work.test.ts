@@ -43,7 +43,7 @@ import { subscribeCompanyLiveEvents } from "../services/live-events.js";
 import type { LiveEvent } from "@paperclipai/shared";
 import { logger } from "../middleware/logger.js";
 
-vi.setConfig({ testTimeout: 90_000 });
+vi.setConfig({ testTimeout: 240_000 });
 describe("residual recovery production matrix", () => {
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
   let db: ReturnType<typeof createDb>;
@@ -998,7 +998,7 @@ describe("residual recovery production matrix", () => {
     if (gate === "agent") { await createAgentLifecycle(db).resumeAgent(f.agent.id); await lifecycleWorker.process(f.agent.id); }
     else await tree.releaseHold(f.companyId, f.issue.id, hold!.hold.id, { actor, reason: "Resume native recovery" });
     await advance(1_000);
-    const deadline = performance.now() + 5_000;
+    const deadline = performance.now() + 30_000;
     while (timeline.filter(event => Array.isArray(event) && event[0] === "finished" && event[1] === "native-process-sessions").length <= before && performance.now() < deadline)
       await realDelay(5);
     expect(timeline.filter(event => Array.isArray(event) && event[0] === "finished" && event[1] === "native-process-sessions").length).toBeGreaterThan(before);

@@ -293,7 +293,7 @@ describe("agent interaction mutation boundaries", () => {
         });
         const pid = await creatorPid;
         let waitingQuery = "";
-        for (let attempt = 0; attempt < 100; attempt += 1) {
+        for (let attempt = 0; attempt < 3_000; attempt += 1) {
           const rows = await db.execute<{ query: string; wait_event_type: string | null }>(
             sql`select query, wait_event_type from pg_stat_activity where pid = ${pid}`);
           if (rows[0]?.wait_event_type === "Lock") { waitingQuery = rows[0].query; break; }

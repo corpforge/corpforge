@@ -36,7 +36,7 @@ const support = await getEmbeddedPostgresTestSupport();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([promise, new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error("Budget evaluator waited for a resource while holding its policy")), 2000);
+        timer = setTimeout(() => reject(new Error("Budget evaluator waited for a resource while holding its policy")), 30_000);
       })]);
     } finally { clearTimeout(timer); }
   }

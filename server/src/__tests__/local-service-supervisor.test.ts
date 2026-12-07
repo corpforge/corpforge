@@ -23,6 +23,33 @@ describe("local service supervision", () => {
     await resetRuntimeServicesForTests({ terminateProcesses: true });
   });
 
+  // Windows has no process groups, and a managed service runs under a shell.
+  it.runIf(process.platform === "win32")("terminates the processes started by the service shell", async () => {
+    const shell = spawn(
+      `"${process.execPath}" -e "console.log(process.pid); setInterval(() => {}, 1000)"`,
+      { shell: true, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    const servicePid = await new Promise<number>((resolve) => {
+      shell.stdout.once("data", (chunk) => resolve(Number(String(chunk).trim())));
+    });
+    const isAlive = () => {
+      try {
+        process.kill(servicePid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    try {
+      expect(servicePid).not.toBe(shell.pid);
+      await terminateLocalService({ pid: shell.pid!, processGroupId: null });
+      await expect.poll(isAlive).toBe(false);
+    } finally {
+      if (isAlive()) process.kill(servicePid, "SIGKILL");
+    }
+  });
+
   it("keeps request-logging runtime stdio usable after the supervisor side closes", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-service-stdio-"));
     const paperclipHome = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-service-home-"));

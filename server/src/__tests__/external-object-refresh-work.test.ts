@@ -87,7 +87,7 @@ const active: ExternalObjectResolveResult = { ok: true, snapshot: {
     return (await db.select().from(externalObjects).where(eq(externalObjects.companyId, companyId)))[0]!;
   }
   async function settle(predicate: () => Promise<boolean> | boolean) {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 6_000; i++) {
       await vi.advanceTimersByTimeAsync(0); await delay(5);
       if (await predicate()) return;
     }

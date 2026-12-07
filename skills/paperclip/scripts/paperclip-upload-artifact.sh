@@ -133,13 +133,15 @@ request_json() {
 
   response_file="$(helper_response_file)"
   if [[ -n "$body" ]]; then
+    # The body goes on stdin: Git Bash on Windows converts the arguments of
+    # native programs to the ANSI code page, which corrupts accents and emoji.
     status_code="$(
-      curl -sS -X "$method" -w '%{http_code}' -o "$response_file" \
+      printf '%s' "$body" | curl -sS -X "$method" -w '%{http_code}' -o "$response_file" \
         "$url" \
         -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
         -H "X-Paperclip-Run-Id: $PAPERCLIP_RUN_ID" \
         -H 'Content-Type: application/json' \
-        --data-binary "$body"
+        --data-binary @-
     )"
   else
     status_code="$(

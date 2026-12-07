@@ -177,7 +177,7 @@ describe("accepted native task session publication", () => {
         replay = port.completeRun({ result: CONTROL_PLANE_CONFORMANCE_RESULT,
           terminal: CONTROL_PLANE_CONFORMANCE_TERMINAL, turnId: "publication-turn" }).then(() => null, error => error);
         let waiting = false;
-        for (let attempt = 0; attempt < 100; attempt++) {
+        for (let attempt = 0; attempt < 3_000; attempt++) {
           const [state] = await measured.execute(sql`select exists (
             select 1 from pg_stat_activity where ${backend.pid} = any(pg_blocking_pids(pid))) as waiting`);
           if (state.waiting) { waiting = true; break; }
@@ -320,7 +320,7 @@ describe("accepted native task session publication", () => {
     const rejected = expect(publication).rejects.toThrow("checkpoint_owner_lost");
     try {
       let waiting = false;
-      for (let attempt = 0; attempt < 100; attempt++) {
+      for (let attempt = 0; attempt < 3_000; attempt++) {
         const rows = await db.execute(sql`select 1 from pg_stat_activity where application_name = 'native-publication-observer'
           and wait_event_type = 'Lock' and query like '%publication_issue%'`);
         if (rows.length) { waiting = true; break; }

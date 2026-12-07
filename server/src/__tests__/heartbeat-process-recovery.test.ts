@@ -330,7 +330,7 @@ function isPidAlive(pid: number | null | undefined) {
 }
 
 async function waitForPidExit(pid: number, timeoutMs = 2_000) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     if (!isPidAlive(pid)) return true;
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -343,7 +343,7 @@ async function waitForRunToSettle(
   runId: string,
   timeoutMs = 3_000,
 ) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     const run = await heartbeat.getRun(runId);
     if (!run || (run.status !== "queued" && run.status !== "running"))
@@ -357,7 +357,7 @@ async function waitForValue<T>(
   read: () => Promise<T | null | undefined>,
   timeoutMs = 3_000,
 ) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   let latest: T | null | undefined = null;
   while (Date.now() < deadline) {
     latest = await read();
@@ -371,7 +371,7 @@ async function waitForHeartbeatIdle(
   db: ReturnType<typeof createDb>,
   timeoutMs = 3_000,
 ) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     const runs = await db
       .select({
@@ -407,7 +407,7 @@ async function cancelActiveRunsForCleanup(
   db: ReturnType<typeof createDb>,
   timeoutMs = 3_000,
 ) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     const activeRuns = await db
       .select({
@@ -702,7 +702,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     cleanupPids.clear();
     await cancelActiveRunsForCleanup(db, 5_000);
     let idlePolls = 0;
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+    for (let attempt = 0; attempt < 600; attempt += 1) {
       const runs = await db
         .select({
           status: heartbeatRuns.status,
@@ -4761,7 +4761,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
               reject(
                 new Error("Timed out waiting for codex_local spawn identity"),
               ),
-            3_000,
+            30_000,
           );
         }),
       ]);

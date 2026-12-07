@@ -88,9 +88,11 @@ curl -sS "$PAPERCLIP_API_URL/api/skills/catalog/ref?ref=github-pr-workflow" \
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/skills/install-catalog" \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "catalogSkillId": "paperclipai:bundled:software-development:github-pr-workflow"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "catalogSkillId": "paperclipai:bundled:software-development:github-pr-workflow"
+}
+EOF
 ```
 
 The install response records provenance (`catalogId`, `catalogKey`,
@@ -119,9 +121,11 @@ Import using a **skills.sh URL**, a key-style source string, a GitHub URL, or a 
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/skills/import" \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "source": "https://skills.sh/google-labs-code/stitch-skills/design-md"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "source": "https://skills.sh/google-labs-code/stitch-skills/design-md"
+}
+EOF
 ```
 
 Or equivalently using the key-style string:
@@ -130,9 +134,11 @@ Or equivalently using the key-style string:
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/skills/import" \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "source": "google-labs-code/stitch-skills/design-md"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "source": "google-labs-code/stitch-skills/design-md"
+}
+EOF
 ```
 
 ### Example: GitHub import
@@ -141,9 +147,11 @@ curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/skills/
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/skills/import" \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "source": "https://github.com/vercel-labs/agent-browser"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "source": "https://github.com/vercel-labs/agent-browser"
+}
+EOF
 ```
 
 You can also use source strings such as:
@@ -198,12 +206,14 @@ The request must include a merge mode:
 curl -sS -X POST "$PAPERCLIP_API_URL/api/agents/<agent-id>/skills/sync" \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "mode": "add",
-    "desiredSkills": [
-      "vercel-labs/agent-browser/agent-browser"
-    ]
-  }'
+  --data-binary @- <<'EOF'
+{
+  "mode": "add",
+  "desiredSkills": [
+    "vercel-labs/agent-browser/agent-browser"
+  ]
+}
+EOF
 ```
 
 If you need the current state first:
@@ -221,17 +231,19 @@ Use the same company skill keys or references in `desiredSkills` when hiring or 
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/agent-hires" \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "QA Browser Agent",
-    "role": "qa",
-    "adapterType": "codex_local",
-    "adapterConfig": {
-      "cwd": "/abs/path/to/repo"
-    },
-    "desiredSkills": [
-      "agent-browser"
-    ]
-  }'
+  --data-binary @- <<'EOF'
+{
+  "name": "QA Browser Agent",
+  "role": "qa",
+  "adapterType": "codex_local",
+  "adapterConfig": {
+    "cwd": "/abs/path/to/repo"
+  },
+  "desiredSkills": [
+    "agent-browser"
+  ]
+}
+EOF
 ```
 
 For direct create without approval:
@@ -240,17 +252,19 @@ For direct create without approval:
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/agents" \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "QA Browser Agent",
-    "role": "qa",
-    "adapterType": "codex_local",
-    "adapterConfig": {
-      "cwd": "/abs/path/to/repo"
-    },
-    "desiredSkills": [
-      "agent-browser"
-    ]
-  }'
+  --data-binary @- <<'EOF'
+{
+  "name": "QA Browser Agent",
+  "role": "qa",
+  "adapterType": "codex_local",
+  "adapterConfig": {
+    "cwd": "/abs/path/to/repo"
+  },
+  "desiredSkills": [
+    "agent-browser"
+  ]
+}
+EOF
 ```
 
 ## Notes

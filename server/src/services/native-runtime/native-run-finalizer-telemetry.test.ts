@@ -829,7 +829,7 @@ describeEmbeddedPostgres("native run finalizer / status decision committer — a
         db, runId: fixture.runId, error: new Error("native_workspace_sync_out_failed"),
         projectRunStatus: true, failureScope: "workspace",
       });
-      const deadline = Date.now() + 10_000;
+      const deadline = Date.now() + 30_000;
       for (;;) {
         const [waiting] = await db.execute<{ count: number }>(
           sql`select count(*)::int as count from pg_locks where not granted and locktype in ('tuple', 'transactionid')`,

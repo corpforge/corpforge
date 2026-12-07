@@ -97,7 +97,7 @@ async function createGitRepo() {
 }
 
 async function waitForRunToFinish(heartbeat: Heartbeat, runId: string, timeoutMs = 10_000) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     const run = await heartbeat.getRun(runId);
     if (run && run.status !== "queued" && run.status !== "running") return run;
@@ -107,7 +107,7 @@ async function waitForRunToFinish(heartbeat: Heartbeat, runId: string, timeoutMs
 }
 
 async function waitForRuntimeStateLastRun(db: Db, agentId: string, runId: string, timeoutMs = 5_000) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     const state = await db
       .select({ lastRunId: agentRuntimeState.lastRunId })

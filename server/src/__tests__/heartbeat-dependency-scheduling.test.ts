@@ -96,7 +96,7 @@ async function ensureIssueRelationsTable(db: ReturnType<typeof createDb>) {
 }
 
 async function waitForCondition(fn: () => Promise<boolean>, timeoutMs = 3_000) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     if (await fn()) return true;
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -119,7 +119,7 @@ describeEmbeddedPostgres("heartbeat dependency-aware queued run selection", () =
 
   afterEach(async () => {
     let idlePolls = 0;
-    for (let attempt = 0; attempt < 100; attempt += 1) {
+    for (let attempt = 0; attempt < 600; attempt += 1) {
       const runs = await db
         .select({ status: heartbeatRuns.status })
         .from(heartbeatRuns);

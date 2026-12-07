@@ -250,7 +250,7 @@ const support = externalDatabaseUrl ? { supported: true } : await getEmbeddedPos
       // Wait until initialization is blocked by this task mutation, rather than
       // relying on timing to decide whether it has acquired its first lock.
       let waiting = false;
-      for (let attempt = 0; attempt < 100; attempt++) {
+      for (let attempt = 0; attempt < 3_000; attempt++) {
         const [state] = await db.execute(sql`select exists (
           select 1 from pg_stat_activity where ${backend.pid} = any(pg_blocking_pids(pid))
         ) as waiting`) as unknown as Array<{ waiting: boolean }>;

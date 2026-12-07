@@ -48,7 +48,7 @@ export async function waitForCondition(
   condition: () => boolean | Promise<boolean>,
   timeoutMs = 10_000,
 ): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     if (await condition()) return;
     await new Promise<void>((resolveWait) => setTimeout(resolveWait, 25));

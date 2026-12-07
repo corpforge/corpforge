@@ -27,7 +27,7 @@ import { issueService } from "../services/issues.js";
 import { environmentService } from "../services/environments.js";
 import { idleWorkSnapshot } from "../services/task-admission.js";
 
-vi.setConfig({ testTimeout: 90_000 });
+vi.setConfig({ testTimeout: 240_000 });
 // Vitest's waitFor advances fake time on every poll. Keep PostgreSQL leases
 // and actual child processes on wall time until an explicit idle deadline step.
 function waitForReal(assertion: () => unknown | Promise<unknown>, { timeout = 1000 } = {}) {

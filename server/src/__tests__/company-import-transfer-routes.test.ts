@@ -535,7 +535,7 @@ describeEmbeddedPostgres("company import transfer routes", () => {
     expect(accepted.status).toBe(202);
     const statusUrl = accepted.body.statusUrl as string;
     let job: Record<string, any> | undefined;
-    for (let attempt = 0; attempt < 30; attempt += 1) {
+    for (let attempt = 0; attempt < 3_000; attempt += 1) {
       const polled = await request(app).get(statusUrl);
       job = polled.body.job;
       if (job?.status === "succeeded" || job?.status === "failed") break;
@@ -596,7 +596,7 @@ describeEmbeddedPostgres("company import transfer routes", () => {
 
     releaseImport!();
     let job: Record<string, any> | undefined;
-    for (let attempt = 0; attempt < 30; attempt += 1) {
+    for (let attempt = 0; attempt < 3_000; attempt += 1) {
       const polled = await request(app).get(accepted.body.statusUrl as string);
       job = polled.body.job;
       if (job?.status === "succeeded" || job?.status === "failed") break;

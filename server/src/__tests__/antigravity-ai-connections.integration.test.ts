@@ -198,7 +198,7 @@ describeDatabase("Google AI connection authority with real PostgreSQL", () => {
     await locked;
     const cleanup = runtime.cleanup();
     try {
-      const deadline = Date.now() + 5_000;
+      const deadline = Date.now() + 30_000;
       let waiting = false;
       while (!waiting && Date.now() < deadline) {
         const rows = await db.execute(sql`select pid from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query like '%company_secrets%'`);

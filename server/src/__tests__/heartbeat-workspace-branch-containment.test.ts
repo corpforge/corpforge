@@ -182,7 +182,7 @@ async function createForwardBranchMismatch(input: {
 }
 
 async function waitForRunToFinish(heartbeat: Heartbeat, runId: string, timeoutMs = 10_000) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     const run = await heartbeat.getRun(runId);
     if (run && run.status !== "queued" && run.status !== "running") return run;
@@ -221,7 +221,7 @@ async function waitForContainmentSideEffects(input: {
     input.sameWorkspaceSiblingId,
     input.otherWorkspaceSiblingId,
   ];
-  const deadline = Date.now() + (input.timeoutMs ?? 10_000);
+  const deadline = Date.now() + Math.max(input.timeoutMs ?? 0, 30_000);
   let latest: {
     issueRows: Awaited<ReturnType<typeof readContainmentIssueRows>>;
     actionRows: Awaited<ReturnType<typeof readContainmentActionRows>>;

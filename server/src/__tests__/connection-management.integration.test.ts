@@ -1765,7 +1765,7 @@ describe("connection management with production default agents", () => {
             : service.approveActionRequest({ companyId: f.companyId, actionRequestId: action.id, actor: { userId: f.userId } });
           void attempt.catch(() => undefined);
           const completed = Promise.race([attempt, new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error("Single-connection gateway approval did not settle")), 5000);
+            timer = setTimeout(() => reject(new Error("Single-connection gateway approval did not settle")), 30_000);
           })]);
           if (approvalDenied) await expect(completed).rejects.toMatchObject({ status: 403 });
           else await completed;

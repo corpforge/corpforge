@@ -19,7 +19,7 @@ beforeAll(async () => {
 }, 90_000);
 afterAll(async () => { await a?.$client.end({ timeout: 1 }); await b?.$client.end({ timeout: 1 }); await database?.cleanup(); });
 async function eventually(check: () => Promise<boolean>) {
-  const deadline = Date.now() + 5000;
+  const deadline = Date.now() + 30_000;
   while (!await check()) { if (Date.now() > deadline) throw new Error("Notification condition did not settle"); await delay(10); }
 }
 async function open(handoffMs = 120_000) {

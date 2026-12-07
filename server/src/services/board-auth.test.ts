@@ -83,7 +83,7 @@ databaseSuite("CLI challenge authority and transitions (real PostgreSQL)", () =>
   }
 
   async function waitForChallengeLock() {
-    const deadline = Date.now() + 5_000;
+    const deadline = Date.now() + 30_000;
     while (Date.now() < deadline) {
       const rows = await db.execute<{ waiting: boolean }>(sql`
         select exists(select 1 from pg_stat_activity where datname = current_database()
@@ -426,7 +426,7 @@ databaseSuite("CLI challenge authority and transitions (real PostgreSQL)", () =>
         let errors = ""; child.stderr?.on("data", chunk => { errors += chunk.toString(); });
         return new Promise<{ code: number | null; errors: string }>(resolve => child.once("exit", code => resolve({ code, errors })));
       });
-      await Promise.race([allThrottled, new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("Three CLI workers did not reach the real shared-IP limit")), 5000); })]);
+      await Promise.race([allThrottled, new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("Three CLI workers did not reach the real shared-IP limit")), 30_000); })]);
       clearTimeout(timeout); expect(created).toHaveLength(3);
       for (const challenge of created) expect((await request(app).post(`/api/cli-auth/challenges/${challenge.id}/approve`).set("X-Test-Session", f.userId).send({ token: challenge.token })).status).toBe(200);
       clock = clockStart + 60_001;

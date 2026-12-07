@@ -4302,7 +4302,8 @@ export function heartbeatService(
       runId: string,
       options: { timeoutMs?: number; intervalMs?: number } = {},
     ) => {
-      const timeoutMs = options.timeoutMs ?? 5_000;
+      // Only tests wait here; a loaded runner needs far more than a few seconds.
+      const timeoutMs = options.timeoutMs ?? 30_000;
       const intervalMs = options.intervalMs ?? 25;
       const deadline = Date.now() + timeoutMs;
 

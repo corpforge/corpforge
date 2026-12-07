@@ -81,7 +81,7 @@ async function waitFor(
   intervalMs = 50,
 ) {
   const startedAt = Date.now();
-  while (Date.now() - startedAt < timeoutMs) {
+  while (Date.now() - startedAt < Math.max(timeoutMs, 30_000)) {
     if (await condition()) return;
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }

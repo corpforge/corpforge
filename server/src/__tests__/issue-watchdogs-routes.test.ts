@@ -230,7 +230,7 @@ describeEmbeddedPostgres("issue watchdog routes", () => {
   }
 
   async function waitForAssignmentWakeup(companyId: string) {
-    for (let attempt = 0; attempt < 20; attempt += 1) {
+    for (let attempt = 0; attempt < 3_000; attempt += 1) {
       const rows = await db
         .select({ id: heartbeatRuns.id })
         .from(heartbeatRuns)

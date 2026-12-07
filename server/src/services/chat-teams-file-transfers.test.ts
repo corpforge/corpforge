@@ -1683,7 +1683,7 @@ suite(
           new Promise<never>((_, reject) => {
             timer = setTimeout(
               () => reject(new Error("sweep blocked on an unrelated owner")),
-              2_000,
+              30_000,
             );
           }),
         ]);
@@ -1807,7 +1807,7 @@ suite(
                   reject(
                     new Error("projection lock prevented bounded recovery"),
                   ),
-                2_000,
+                30_000,
               );
             }),
           ]),

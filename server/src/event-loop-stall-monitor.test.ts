@@ -6,7 +6,7 @@ import {
 } from "./event-loop-stall-monitor.js";
 
 const waitFor = async (predicate: () => boolean, timeoutMs = 5_000) => {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (!predicate()) {
     if (Date.now() > deadline) throw new Error("timed out waiting for the stall report");
     await new Promise((resolve) => setTimeout(resolve, 10));

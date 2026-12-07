@@ -187,7 +187,7 @@ describe("plugin Runner setup", () => {
             environment: { ...process.env, PATH: `${root}:${process.env.PATH}`, HOME: resources.provider_state, CODEX_HOME: resources.provider_state },
           });
           void handle.completion.then(() => { stopped = true; });
-          const deadline = Date.now() + 5000;
+          const deadline = Date.now() + 30_000;
           await new Promise<void>((resolve, reject) => {
             const connect = () => {
               const socket = createConnection({ host: "127.0.0.1", port });

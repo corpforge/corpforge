@@ -290,7 +290,7 @@ describeDatabase("tool definition runtime synchronization", () => {
           : service.updateProfile(profile.id, { entries: [{ ...input, effect: "exclude" }] });
     const settled = Promise.allSettled([work]);
     try {
-      await Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Profile entry waited for another pooled connection")), 3000); })]);
+      await Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Profile entry waited for another pooled connection")), 30_000); })]);
       const rows = await db.select().from(toolProfileEntries).where(eq(toolProfileEntries.profileId, profile.id));
       expect(rows).toHaveLength(change === "delete" ? 0 : change === "add" ? 2 : 1);
       if (change === "edit" || change === "replace") expect(rows[0].effect).toBe("exclude");

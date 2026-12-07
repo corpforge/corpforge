@@ -20,7 +20,7 @@ export async function withNativeMaintenanceBrowser<T>(run: (browser: Browser, co
       ownedChild.once('error', error => { launchError = error; if (!ownedChild.pid) resolve(); });
     });
     child.stderr?.on('data', chunk => { stderr = (stderr + String(chunk)).slice(-16_384); });
-    const deadline = performance.now() + 10_000;
+    const deadline = performance.now() + 30_000;
     let port: number | undefined;
     while (!port) {
       if (launchError) throw launchError;
@@ -43,7 +43,7 @@ export async function withNativeMaintenanceBrowser<T>(run: (browser: Browser, co
     const errors: unknown[] = [];
     let disconnectTimer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await Promise.race([browser?.close(), new Promise<never>((_, reject) => { disconnectTimer = setTimeout(() => reject(new Error('Owned browser disconnect timed out')), 5_000); })]);
+      await Promise.race([browser?.close(), new Promise<never>((_, reject) => { disconnectTimer = setTimeout(() => reject(new Error('Owned browser disconnect timed out')), 30_000); })]);
     } catch (error) { errors.push(error); }
     finally { if (disconnectTimer) clearTimeout(disconnectTimer); }
     if (child && exited) {

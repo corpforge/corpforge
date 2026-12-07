@@ -80,17 +80,35 @@ elif [[ ! -t 0 ]]; then
   comment="$(cat)"
 fi
 
-require_command jq
-
-payload="$(
-  jq -nc \
-    --arg status "$status" \
-    --arg comment "$comment" \
-    '
-      (if $status == "" then {} else {status: $status} end) +
-      (if $comment == "" then {} else {comment: $comment} end)
-    '
-)"
+# Text only ever travels on stdin. Git Bash on Windows converts the arguments of
+# native programs such as curl to the ANSI code page, which corrupts accents and
+# emoji. Git for Windows does not ship jq, so node stands in when it is missing.
+if command -v jq >/dev/null 2>&1; then
+  payload="$(
+    printf '%s' "$comment" | jq -Rsc \
+      --arg status "$status" \
+      '
+        . as $comment |
+        (if $status == "" then {} else {status: $status} end) +
+        (if $comment == "" then {} else {comment: $comment} end)
+      '
+  )"
+  read_status() { jq -r '.status // empty'; }
+elif command -v node >/dev/null 2>&1; then
+  payload="$(
+    printf '%s' "$comment" | node -e '
+      const comment = require("fs").readFileSync(0, "utf8");
+      const status = process.argv[1];
+      process.stdout.write(JSON.stringify({ status: status || undefined, comment: comment || undefined }));
+    ' -- "$status"
+  )"
+  read_status() {
+    node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync(0, "utf8")).status ?? ""))'
+  }
+else
+  printf 'Missing required command: jq or node\n' >&2
+  exit 1
+fi
 
 if [[ "$dry_run" == "1" ]]; then
   printf '%s\n' "$payload"
@@ -114,12 +132,12 @@ while :; do
   body=""
   set +e
   response="$(
-    curl -sS -m 30 -X PATCH \
+    printf '%s' "$payload" | curl -sS -m 30 -X PATCH \
       "$PAPERCLIP_API_URL/api/issues/$issue_id" \
       -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
       -H "X-Paperclip-Run-Id: $PAPERCLIP_RUN_ID" \
       -H 'Content-Type: application/json' \
-      --data-binary "$payload" \
+      --data-binary @- \
       -w '\n%{http_code}'
   )"
   curl_exit=$?
@@ -136,7 +154,7 @@ while :; do
       exit 1
     fi
     if [[ -n "$status" ]]; then
-      returned_status="$(jq -r '.status // empty' <<<"$body" 2>/dev/null || true)"
+      returned_status="$(read_status <<<"$body" 2>/dev/null || true)"
       if [[ "$returned_status" != "$status" ]]; then
         printf 'Issue update FAILED: server echoed status %s instead of requested %s.\n' "${returned_status:-<none>}" "$status" >&2
         printf '%s\n' "$body" >&2

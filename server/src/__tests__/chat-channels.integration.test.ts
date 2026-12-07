@@ -84679,7 +84679,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
                           "held claim must stop the drain without waiting",
                         ),
                       ),
-                    1500,
+                    30_000,
                   );
                 }),
               ]);

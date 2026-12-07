@@ -667,7 +667,7 @@ import {
         await deliverConversationComments(db, chat, heartbeat.wakeup);
       };
       const waitIdle = async () => {
-        for (let i = 0; i < 160; i += 1) {
+        for (let i = 0; i < 600; i += 1) {
           const current = await issueService(db).getById(chat.id);
           if (isWaitingConversation(current) && !current?.executionRunId)
             return;

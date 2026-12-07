@@ -456,7 +456,7 @@ describe("plugin external object provider seam", () => {
 });
 
 async function waitForResponses(responses: unknown[], count: number): Promise<void> {
-  const deadline = Date.now() + 1_000;
+  const deadline = Date.now() + 30_000;
   while (responses.length < count && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
