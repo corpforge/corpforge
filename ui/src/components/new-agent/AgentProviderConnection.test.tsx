@@ -151,6 +151,26 @@ function openProvider() {
   );
 }
 describe("AgentProviderConnection reuse", () => {
+  it.each(["claude_local", "codex_local"] as const)(
+    "finishes %s setup with this computer's login",
+    async (adapterType) => {
+      const { test, connected } = await mount(adapterType, false, false, false, false, false, undefined, true);
+      click("Use this computer's");
+      await vi.waitFor(() => expect(connected).toHaveBeenCalledOnce());
+      expect(test).toHaveBeenCalledWith({ env: {}, localCredentials: true });
+      expect(connected).toHaveBeenCalledWith({ env: {}, localCredentials: true });
+      expect(managedApi.connectLocal).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { name: "a remote environment", localEnvironment: false, supported: true },
+    { name: "a hosted instance", localEnvironment: true, supported: false },
+  ])("does not offer this computer's login on $name", async ({ localEnvironment, supported }) => {
+    await mount("claude_local", false, true, false, false, false, undefined, localEnvironment, "authenticated", supported);
+    expect(host.textContent).not.toContain("Use this computer's");
+  });
+
   it("keeps all three connection tiles visible while switching forms", async () => {
     await mount("codex_local", false, true, true, true, false, undefined, false, "local_trusted", true, {
       content: <div>Advanced connection picker</div>,

@@ -95,6 +95,7 @@ import {
   PopoverTrigger
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { claimOnboardingOffer } from "../lib/onboarding-auto-open";
 import { cn } from "../lib/utils";
 import {
   extractModelName,
@@ -627,6 +628,11 @@ function OnboardingWizardInner({
       : saved?.credentialMode as CredentialMode | undefined) ?? null,
   );
   /**
+   * Hire on the CLI login already on this computer, with no AI connection.
+   * Not in the draft: it is one press to choose again.
+   */
+  const [useHostLogin, setUseHostLogin] = useState(false);
+  /**
    * Where the connect step's sign-in sequence is.
    *
    * Picking a source starts it now, rather than a press of the footer button:
@@ -680,10 +686,11 @@ function OnboardingWizardInner({
     ? selectedSavedKey.id
     : savedKeys.options[0]?.id;
   const selectedApiKey = savedKeys.options.find((option) => option.id === selectedApiKeyId);
-  const credentialMode = credentialModeChoice ?? (
+  const providerCredentialMode: CredentialMode = credentialModeChoice ?? (
     (savedKeys.subscriptions.length > 0 || (adapterType === "claude_local" && savedKeys.storedLogin.data))
       ? "subscription" : savedKeys.options.length || adapterType === "opencode_local" ? "api" : "subscription"
   );
+  const credentialMode: CredentialMode | "host" = useHostLogin ? "host" : providerCredentialMode;
   const [createdCompanyPrefix, setCreatedCompanyPrefix] = useState<
     string | null
   >((saved?.createdCompanyPrefix as string) ?? null);
@@ -744,6 +751,7 @@ function OnboardingWizardInner({
   const managedProvider = aiProviderForAdapter(adapterType);
   const managedSubscriptionProvider = managedProvider === "anthropic" || managedProvider === "openai" || managedProvider === "xai" ? managedProvider : undefined;
   function managedBindingForStep(): AiConnectionBinding | undefined {
+    if (credentialMode === "host") return undefined;
     if (credentialMode === "api" && gatewayConnection?.companyId === createdCompanyId && gatewayConnection.adapterType === adapterType) return gatewayConnection.binding;
     const restoredBinding = restoredSetup?.companyId === createdCompanyId
       && agentHarnessType(restoredSetup.adapterType, restoredSetup.adapterConfig) === agentHarnessType(adapterType, {})
@@ -1098,7 +1106,7 @@ function OnboardingWizardInner({
     provider: managedSubscriptionProvider ?? "anthropic", method: "subscription",
     name: `My ${CONNECT_SOURCE_NAMES[adapterType] ?? managedProvider} subscription`,
     ownership: "personal", agentIds: [], allAgents: true,
-  }, sourcePicked && (setupPrepared || Boolean(createdAgentId)) && effectiveOnboardingOpen && step === 4 && canUseLocalLogin && credentialMode !== "api" &&
+  }, sourcePicked && (setupPrepared || Boolean(createdAgentId)) && effectiveOnboardingOpen && step === 4 && canUseLocalLogin && credentialMode === "subscription" &&
     Boolean(managedProvider) && !savedSubscription && !savedKeys.storedLogin.data && !managedBindingForStep(),
   );
   useEffect(() => {
@@ -1181,7 +1189,7 @@ function OnboardingWizardInner({
       Boolean(createdCompanyId) && effectiveOnboardingOpen && step === 4 && canShowAdapterLogin && !dismissedLoginResumes.current.has(loginResumeKey),
   });
   useEffect(() => {
-    if (dismissedLoginResumes.current.has(loginResumeKey) || !activeLoginSessionQuery.data || credentialMode === "api" || savedSubscription || savedKeys.storedLogin.data) return;
+    if (dismissedLoginResumes.current.has(loginResumeKey) || !activeLoginSessionQuery.data || credentialMode !== "subscription" || savedSubscription || savedKeys.storedLogin.data) return;
     // Re-derive the row's answer along with the sequence: a resumed session
     // implies a source was already picked, and the row stays a question
     // otherwise (see `sourcePicked` above).
@@ -1359,7 +1367,7 @@ function OnboardingWizardInner({
    * sandbox, or a local CLI account — Connect verifies credentials before the hire.
    */
   const connectStepNeedsLogin = Boolean(
-    credentialMode !== "api" &&
+    credentialMode === "subscription" &&
       // Connection-list invalidation can arrive before the login's completion
       // poll. Keep its controller mounted until it reports success; otherwise
       // the saved account replaces the panel and "Connecting" never finishes.
@@ -1388,7 +1396,7 @@ function OnboardingWizardInner({
 
   /** Without browser login, show instructions for the selected execution environment. */
   const connectStepHasNoSandbox =
-    credentialMode !== "api" && !canShowAdapterLogin && !authSignalUndecided;
+    credentialMode === "subscription" && !canShowAdapterLogin && !authSignalUndecided;
 
   /*
     The sequence's derived state. Space and visibility are separate throughout:
@@ -1400,8 +1408,8 @@ function OnboardingWizardInner({
     connectPhase !== "idle" && connectPhase !== "unwindRow" && sourceSelected;
   const connectProgress = sourceSelected && !setupPrepared && !createdAgentId && !setupError ? "Creating your agent…" : adapterEnvLoading ? "Testing connection…" : loading ? "Connecting…" : null;
   const hasSavedSubscription = Boolean(savedSubscription || savedKeys.storedLogin.data ||
-    (credentialMode !== "api" && managedBindingForStep()));
-  const connectHasCard = credentialMode === "api" || connectStepNeedsLogin || connectStepHasNoSandbox || Boolean(connectProgress);
+    (credentialMode === "subscription" && managedBindingForStep()));
+  const connectHasCard = credentialMode !== "subscription" || connectStepNeedsLogin || connectStepHasNoSandbox || Boolean(connectProgress);
   const connectCardLive =
     connectHasCard &&
     (connectPhase === "loading" ||
@@ -1481,7 +1489,7 @@ function OnboardingWizardInner({
         // opens.
         () =>
           setConnectPhase(
-            credentialMode === "api" || !connectStepNeedsLogin ? "ready" : "loading",
+            credentialMode !== "subscription" || !connectStepNeedsLogin ? "ready" : "loading",
           ),
         beatDelay(SOURCE_COLLAPSE_MS),
       );
@@ -1526,6 +1534,7 @@ function OnboardingWizardInner({
       // and settles into its default instead of snapping to it. The tiles take
       // the slower duration while `settling`, so the fade lasts the journey.
       setSourcePicked(false);
+      setUseHostLogin(false);
       const t = setTimeout(() => setConnectPhase("idle"), beatDelay(SOURCE_COLLAPSE_MS));
       return () => clearTimeout(t);
     }
@@ -1589,6 +1598,44 @@ function OnboardingWizardInner({
     // during the collapse has no card to close and no room to give back.
     // With no card open, the row is the whole of the unwind.
     setConnectPhase(connectCardLive ? "unwindCard" : "unwindRow");
+  }
+
+  // Only a server on the person's own computer can run on that computer's CLI
+  // login. Not offered after the hire, where the server keeps the saved account.
+  const hostLoginSources = !createdAgentId && resolvedLoginEnvironment?.driver === "local"
+    && (localLoginHealth.data?.localAiLoginSupported ?? localLoginHealth.data?.deploymentMode === "local_trusted")
+    ? recommendedAdapters.flatMap(({ type }) => type === "claude_local" ? [{ type, name: "Claude Code" }]
+      : type === "codex_local" ? [{ type, name: "Codex" }] : [])
+    : [];
+  function chooseHostLogin(type: string) {
+    if (connectPhase !== "idle") return;
+    autoConnectStartedRef.current = false;
+    setUseHostLogin(true);
+    setSourcePicked(true);
+    setAdapterType(type);
+    if (type !== adapterType) {
+      setRunner("auto");
+      if (type !== "codex_local") setModel("");
+    }
+    setConnectPhase("collapsing");
+  }
+
+  /** Close onboarding and leave the agent paused in setup, to be finished from its page. */
+  function skipModelConnection() {
+    const companyId = createdCompanyId;
+    const prefix = createdCompanyPrefix ?? companies.find((company) => company.id === companyId)?.issuePrefix;
+    unwindConnectStep();
+    setConnectPhase("idle");
+    setSourcePicked(false);
+    setUseHostLogin(false);
+    if (companyId) {
+      // The dashboard must not offer onboarding straight back.
+      claimOnboardingOffer(companyId);
+      setSelectedCompanyId(companyId, { source: "route_sync" });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(companyId) });
+    }
+    handleClose();
+    navigate(prefix ? `/${prefix}/dashboard` : "/dashboard");
   }
 
   /**
@@ -2102,6 +2149,9 @@ function OnboardingWizardInner({
           : defaultCreateValues.dangerouslyBypassSandbox
     });
     const savedEnv = { ...((savedConfig.env as Record<string, unknown>) ?? {}) };
+    if (credentialMode === "host") {
+      for (const key of ["CODEX_HOME", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", CLAUDE_OAUTH_TOKEN_ENV_KEY]) delete savedEnv[key];
+    }
     if (adapterType === "codex_local" && (existingAgent || managedBindingForStep())) {
       if (credentialMode === "api" || managedBindingForStep()) delete savedEnv.CODEX_HOME;
       if (credentialMode === "subscription" || managedBindingForStep()) delete savedEnv.OPENAI_API_KEY;
@@ -2474,7 +2524,7 @@ function OnboardingWizardInner({
         if (!grantId) throw new Error("Choose a connected API account before continuing.");
         if (!await selectManagedDefault(createdCompanyId, selectedApiKey.aiConnection.provider, grantId, isCurrent, grantId)) return;
       }
-      if (credentialMode !== "api" && canUseLocalLogin && managedProvider && !managedBindingForStep() && !savedSubscription && !savedKeys.storedLogin.data) {
+      if (credentialMode === "subscription" && canUseLocalLogin && managedProvider && !managedBindingForStep() && !savedSubscription && !savedKeys.storedLogin.data) {
         const account = await localLogin.connect();
         if (!isCurrent()) return;
         managedSubscriptionRef.current = { companyId: createdCompanyId, binding: { provider: managedProvider, method: "subscription", mode: "responsible_user" }, grantId: account.grantId };
@@ -2492,7 +2542,7 @@ function OnboardingWizardInner({
       const baseAdapterConfig = buildAdapterConfig(apiKeyStored, existingRunner, existingAgent);
       let storedClaudeLogin: ClaudeOAuthTokenStatusResponse | null = null;
       if (
-        !managedBinding && adapterType === "claude_local" &&
+        !managedBinding && credentialMode !== "host" && adapterType === "claude_local" &&
         !adapterConfigHasAnthropicApiKey(baseAdapterConfig)
       ) {
         try {
@@ -3094,7 +3144,7 @@ function OnboardingWizardInner({
                         label: CONNECT_SOURCE_NAMES[opt.type] ?? opt.label,
                         icon: <ModelSourceMark type={opt.type} Fallback={opt.icon} />,
                       }))}
-                      mode={credentialMode}
+                      mode={providerCredentialMode}
                       selectedId={
                         sourcePicked &&
                         recommendedAdapters.some((opt) => opt.type === adapterType)
@@ -3106,6 +3156,7 @@ function OnboardingWizardInner({
                       onSelect={(id) => {
                         if (connectPhase !== "idle") return;
                         autoConnectStartedRef.current = false;
+                        setUseHostLogin(false);
                         setSourcePicked(true);
                         setAdapterType(id);
                         if (id !== adapterType) setRunner("auto");
@@ -3147,9 +3198,14 @@ function OnboardingWizardInner({
                       transition={{ opacity: SOURCE_LINK_EXIT, height: MAKE_ROOM }}
                     >
                       <div className="-ml-3 mt-1">
-                        <CredentialModeLink mode={credentialMode} onChange={setCredentialMode} />
+                        <CredentialModeLink mode={providerCredentialMode} onChange={setCredentialMode} />
                         {savedKeys.options.length > 0 && <p className="px-3 text-sm text-muted-foreground">{savedKeys.options.length} saved API {savedKeys.options.length === 1 ? "key available" : "keys available"}.</p>}
                         {credentialMode === "subscription" && authSignalStatus === "present" && <p className="px-3 text-sm text-muted-foreground">An existing provider connection is available.</p>}
+                        {hostLoginSources.map((source) => (
+                          <Button key={source.type} type="button" variant="link" className="flex text-muted-foreground" onClick={() => chooseHostLogin(source.type)}>
+                            Use this computer's {source.name} login
+                          </Button>
+                        ))}
                       </div>
                     </motion.div>
                   </div>
@@ -3194,6 +3250,10 @@ function OnboardingWizardInner({
                       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Loader2 className="size-4 animate-spin" />
                         {connectProgress}
+                      </p>
+                    ) : credentialMode === "host" ? (
+                      <p className="text-sm text-muted-foreground">
+                        Your agent will run on the {adapterType === "codex_local" ? "Codex" : "Claude Code"} account already signed in on this computer. Connect tests it first.
                       </p>
                     ) : credentialMode === "api" ? (
                       <OnboardingLoginCard
@@ -3585,6 +3645,9 @@ function OnboardingWizardInner({
                           ? connectCta.disabled || loading
                           : loading || launchStateIncomplete
                   }
+                  secondaryAction={step === 4 && createdCompanyId && !createdAgentId
+                    ? { label: "Skip for now", onClick: skipModelConnection }
+                    : undefined}
                   onPrimary={() => {
                     if (step === 1) void handleCreateCompany();
                     else if (step === 3) setStep(4);

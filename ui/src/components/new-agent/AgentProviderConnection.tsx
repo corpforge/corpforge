@@ -23,6 +23,7 @@ import { ModelSourceTiles, type ModelConnectionMode } from "../onboarding/ModelS
 import { useQueryView } from "../QueryView";
 import { CredentialModeLink } from "../onboarding/CredentialModeLink";
 import { FooterNav } from "../onboarding/FooterNav";
+import { Button } from "../ui/button";
 import { MAKE_ROOM, CARD_ENTER } from "../onboarding/onboarding-motion";
 import { buildFixedClaudeOAuthBinding } from "../environment-variables-editor/model";
 import type { EnvBinding } from "@paperclipai/shared";
@@ -34,6 +35,8 @@ export type ProviderConnection = {
   credentials?: Record<string, string>;
   storedSessionId?: string;
   applyStoredClaudeLogin?: boolean;
+  /** Run on the CLI login already on this computer, with no AI connection. */
+  localCredentials?: boolean;
 };
 export function AgentProviderConnection({
   companyId,
@@ -240,6 +243,27 @@ export function AgentProviderConnection({
       if (run === epoch.current) setBusy(false);
     }
   }
+  const localCliName = adapterType === "claude_local" ? "Claude Code" : adapterType === "codex_local" ? "Codex" : null;
+  async function connectLocalCredentials() {
+    if (busy) return;
+    onDraftChanged?.();
+    cancel();
+    localLogin.cancel();
+    const run = epoch.current;
+    setBusy(true);
+    setError(null);
+    const connection: ProviderConnection = { env: {}, localCredentials: true };
+    try {
+      const connected = await testConnection(connection);
+      if (run !== epoch.current) return;
+      if (connected) onConnected(connection);
+      else setError(`The ${localCliName} login on this computer did not respond. Check it and try again.`);
+    } catch (cause) {
+      if (run === epoch.current) setError(cause instanceof Error ? cause.message : "Could not connect to the provider.");
+    } finally {
+      if (run === epoch.current) setBusy(false);
+    }
+  }
   const needsLogin =
     method === "subscription" &&
     canLogin && adapterType !== "antigravity_runtime" &&
@@ -437,6 +461,11 @@ export function AgentProviderConnection({
       )}
       {localEnvironment && healthView.kind === "error" && (
         <p role="alert" className="mt-4 text-sm text-destructive">Could not prepare sign-in. Reload this page to try again.</p>
+      )}
+      {!managedAccount && canUseLocalLogin && localCliName && (
+        <Button type="button" variant="link" className="mt-2 px-0 text-muted-foreground" disabled={busy} onClick={() => void connectLocalCredentials()}>
+          Use this computer's {localCliName} login
+        </Button>
       )}
       <FooterNav
         onBack={() => {
