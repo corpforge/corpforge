@@ -404,6 +404,19 @@ export function InstanceExperimentalSettings() {
         />
 
         <ExperimentalToggleCard
+          title="Crewforge Runner"
+          description="Allow agents to select Crewforge Runner, including authenticated runner ingress when a sandbox requires it. First-run setup offers qualified GitHub Copilot. Turning this off hides the choice without affecting existing native runs."
+          checked={enableNativeRunner}
+          onCheckedChange={(checked) =>
+            toggleMutation.mutate({ enableNativeRunner: checked })
+          }
+          disabled={toggleMutation.isPending}
+          settingKey="enableNativeRunner"
+          managed={managedKeys.enableNativeRunner}
+          ariaLabel="Toggle Crewforge Runner experimental setting"
+        />
+
+        <ExperimentalToggleCard
           title="Decisions"
           description="Show the Decisions item in the main sidebar — the attention home that surfaces the tasks awaiting your input — while the surface is still being evaluated."
           checked={enableDecisions}
@@ -554,20 +567,6 @@ export function InstanceExperimentalSettings() {
           ariaLabel="Toggle OpenAI Dot experimental setting"
         />
 
-
-        <ExperimentalToggleCard
-          title="Crewforge Runner"
-          description="Allow agents to select Crewforge Runner, including authenticated runner ingress when a sandbox requires it. First-run setup offers qualified GitHub Copilot. Turning this off hides the choice without affecting existing native runs."
-          checked={enableNativeRunner}
-          onCheckedChange={(checked) =>
-            toggleMutation.mutate({ enableNativeRunner: checked })
-          }
-          disabled={toggleMutation.isPending}
-          settingKey="enableNativeRunner"
-          managed={managedKeys.enableNativeRunner}
-          ariaLabel="Toggle Crewforge Runner experimental setting"
-        />
-
         <ExperimentalToggleCard
           title="Simplified English Interactions"
           description="Instruct agents to write user interactions (plan confirmations, questions, suggested tasks, checkbox prompts) in ASD-STE100 Simplified Technical English, with brief context on what information the decision needs and what happens for each choice."
@@ -670,19 +669,6 @@ export function InstanceExperimentalSettings() {
           />
 
           <ExperimentalToggleCard
-            title="Managed Environment Only"
-            description="Hide the local environment and run all agents in the platform-managed environment."
-            checked={enableManagedSandboxOnly}
-            onCheckedChange={(checked) =>
-              toggleMutation.mutate({ enableManagedSandboxOnly: checked })
-            }
-            disabled={toggleMutation.isPending}
-            settingKey="enableManagedSandboxOnly"
-            managed={managedKeys.enableManagedSandboxOnly}
-            ariaLabel="Toggle managed environment only experimental setting"
-          />
-
-          <ExperimentalToggleCard
             title="Crewforge Developer Mode"
             description="Show internal Crewforge maintainer tools and observability links, including Honeycomb trace queries on run pages."
             checked={enableCrewforgeDeveloperMode}
@@ -693,6 +679,19 @@ export function InstanceExperimentalSettings() {
             settingKey="enableCrewforgeDeveloperMode"
             managed={managedKeys.enableCrewforgeDeveloperMode}
             ariaLabel="Toggle Crewforge developer mode experimental setting"
+          />
+
+          <ExperimentalToggleCard
+            title="Managed Environment Only"
+            description="Hide the local environment and run all agents in the platform-managed environment."
+            checked={enableManagedSandboxOnly}
+            onCheckedChange={(checked) =>
+              toggleMutation.mutate({ enableManagedSandboxOnly: checked })
+            }
+            disabled={toggleMutation.isPending}
+            settingKey="enableManagedSandboxOnly"
+            managed={managedKeys.enableManagedSandboxOnly}
+            ariaLabel="Toggle managed environment only experimental setting"
           />
 
           {showWorktreeRunExecution ? (

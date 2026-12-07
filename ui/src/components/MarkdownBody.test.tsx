@@ -673,7 +673,7 @@ describe("MarkdownBody", () => {
     expect(html).toContain('data-github-link="pull_request"');
     expect(html).toContain("lucide-git-pull-request");
     expect(html).toContain("GitHub pull request:");
-    expect(html).toMatch(/<span style="white-space:nowrap">.*lucide-git-pull-request.*?<\/svg>p<\/span>/);
+    expect(html).toMatch(/<span style="white-space:nowrap">.*lucide-git-pull-request.*?<\/svg>e<\/span>/);
     expect(html.replace(/<[^>]*>/g, "")).toContain("enrik-0/crewforge#4099");
     expect(html).not.toContain("lucide-external-link");
   });
