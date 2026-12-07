@@ -212,6 +212,13 @@ export function resolvePaperclipInstanceRootForAdapter(
   return path.resolve(homeDir, "instances", instanceId);
 }
 
+/**
+ * Git Bash on Windows converts the arguments of native programs to the ANSI code
+ * page, so text passed to `curl -d` reaches the API corrupted and is rejected.
+ */
+export const PAPERCLIP_API_BODY_RULE =
+  "Send request bodies on stdin (--data-binary @- with a quoted heredoc) or from a UTF-8 file (--data-binary @file), never as a curl argument: on Windows that corrupts accents and emoji.";
+
 export const DEFAULT_PAPERCLIP_AGENT_PROMPT_TEMPLATE = [
   "You are agent {{agent.id}} ({{agent.name}}).",
   "",

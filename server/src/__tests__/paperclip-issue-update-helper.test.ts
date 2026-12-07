@@ -46,6 +46,7 @@ describe("paperclip issue update helper", () => {
     const requests: RecordedRequest[] = [];
     const server = http.createServer((req, res) => {
       let body = "";
+      req.setEncoding("utf8");
       req.on("data", (chunk) => {
         body += chunk;
       });
@@ -148,6 +149,24 @@ describe("paperclip issue update helper", () => {
       expect(requests).toHaveLength(1);
       expect(requests[0]).toMatchObject({ method: "PATCH", url: "/api/issues/issue-1", authorization: "Bearer test-key", runId: "test-run" });
     });
+
+  // Git Bash converts the arguments of native programs such as curl to the ANSI
+  // code page, so the request body must only ever travel on stdin.
+  it.each(["stdin", "--comment"])("sends accents and emoji from %s as UTF-8", async (source) => {
+    const comment = "¡Buenas! 👋 ¿En qué necesitas que trabaje?\n\n- Revisión lista";
+    const { baseUrl, requests } = await startServer((request, _attempt, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ id: "issue-1", status: JSON.parse(request.body).status }));
+    });
+
+    const args = ["--issue-id", "issue-1", "--status", "done"];
+    const result = source === "stdin"
+      ? await runHelper(baseUrl, args, { input: comment })
+      : await runHelper(baseUrl, [...args, "--comment", comment]);
+
+    expect(result).toMatchObject({ code: 0, stderr: "" });
+    expect(JSON.parse(requests[0]?.body ?? "{}")).toEqual({ status: "done", comment });
+  });
 
   it("keeps the repository entrypoint working outside the repository", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-helper-wrapper-"));
