@@ -2,7 +2,6 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityLog, companies, createDb, executionWorkspaceSnapshots, executionWorkspaces,
@@ -33,9 +32,9 @@ describe.skipIf(!support.supported)("versioned online migration compatibility wi
     expect(provenance.sourceFiles["server/src/services/workspace-source-lock.ts"])
       .toBe("f01502b1432e896a922fbf0b3526d15b1a987f785afe89c3e8992d05a21c8040");
     expect(Object.keys(provenance.sourceFiles)).toHaveLength(15);
-    expect(provenance.bundleSha256).toBe("b668e53a48c6b8cd6c3ce6a8d935144fdedb74de43970607e740f3bfd45bb218");
+    expect(provenance.bundleSha256).toBe("73cf4c4c30728a6516e986c93b0d12b1fd1ce844712621e9eead8ea4d083015f");
     expect(createHash("sha256").update(await fs.readFile(fixture)).digest("hex")).toBe(provenance.bundleSha256);
-    old = await import(pathToFileURL(fixture.pathname).href) as OldProtocol;
+    old = await import(fixture.href) as OldProtocol;
     database = await startEmbeddedPostgresTestDatabase("online-migration-compatibility-");
     db = createDb(database.connectionString, { maxConnections: 1 });
     await db.execute(sql`set client_min_messages = warning`);
@@ -83,7 +82,8 @@ describe.skipIf(!support.supported)("versioned online migration compatibility wi
       await old.loadWorkspaceSnapshotArchive({ storage, reference, targetPath: archivePath });
       await old.restoreRemoteWorkspaceArchive({ archivePath, targetDir, expectedManifestDigest: reference.manifestDigest });
       expect(await fs.readFile(path.join(targetDir, "saved.txt"), "utf8")).toBe(expected);
-      expect((await fs.stat(path.join(targetDir, "saved.txt"))).mode & 0o777).toBe(0o640);
+      // Windows has no POSIX permission bits to restore.
+      if (process.platform !== "win32") expect((await fs.stat(path.join(targetDir, "saved.txt"))).mode & 0o777).toBe(0o640);
     } finally { await fs.rename(parked, f.cwd); }
     expect((await workspace(f.workspaceId)).metadata?.retainedHistory).toBe("do not rewrite");
   }

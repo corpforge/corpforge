@@ -21,13 +21,15 @@ import {
 // The deployed chat branch used 0240–0249 before master added its independent
 // 0240–0245 execution-identity chain. These are the exact original SQL hashes,
 // not hashes of regenerated DDL: the interaction migration also repairs data
-// and must never run again just because its filename moved.
+// and must never run again just because its filename moved. The crewforge
+// rename rewrote 0255, 0260 and 0265 (no compatibility with pre-rename
+// databases is kept), so their pins are the post-rename hashes.
 // The next upstream chain occupies0246–0254. Chat files now use0255–0268;
 // historical data-repair audit labels remain byte-identical.
 const chatMigrations = [
   [
     "0255_previous_captain_america",
-    "2cbd1eb88d3bf4c82b72fdfd78dce72ecd7899f85607a76fb7e40b2749fffa00",
+    "851fa1eab407cc98a1c78dae6dcd56dbb4088b7b661f49283bac6c925c7e3113",
     1788580015986,
   ],
   [
@@ -52,7 +54,7 @@ const chatMigrations = [
   ],
   [
     "0260_chat_interaction_wakeup_idempotency",
-    "5e181169a724173d17865d537bd84c385e97e6f78e71aa795cad91734cd37ea0",
+    "d42dc4780ba2b9e7b182e9809b7b6c4000c92c8c651873834e9d336e4de9b78c",
     1788688205087,
   ],
   [
@@ -77,7 +79,7 @@ const chatMigrations = [
   ],
   [
     "0265_chat_interaction_wakeup_provenance",
-    "1547e6e597b50c621691ead1d25624c4bf94ca3259cf24ea4480f3fb915dd849",
+    "db60107edcd1b0ccd3edaf8270aa7709b0d2d9402d6290ac9aeb82309baf5089",
     1788880065244,
   ],
   [

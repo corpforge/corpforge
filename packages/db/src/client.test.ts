@@ -189,12 +189,12 @@ describeEmbeddedPostgres("resetPostgresDatabase", () => {
 type MergedHistoryEntry = { idx: number; version: string; when: number; tag: string; breakpoints: boolean };
 const mergedMasterTail = [
   { file: "0344_wide_blue_marvel.sql", when: 1791930226792, hash: "2df2e0b867f9ed65eb931b342e7f31fe8c59901da3108466c069b68cb3892f16" },
-  { file: "0345_luxuriant_carmella_unuscione.sql", when: 1791978393174, hash: "d1b360d9e6acf060a67e91b5d6dc3952f9804da3d512c7097a928b30360f6426" },
+  { file: "0345_luxuriant_carmella_unuscione.sql", when: 1791978393174, hash: "3dd40dfca9af13233e4bac30360bc84393058143f4e4c43881d90a76949fc4bc" },
   { file: "0346_cloudy_whiplash.sql", when: 1791989860950, hash: "a77d0b71eb96b4de14bbc60f5e5f00043bffacc09905ffc782f5f0cb818c4252" },
 ] as const;
 const canonicalMasterTail = [
-  { file: "0347_flippant_imperial_guard.sql", when: 1792100545989, hash: "e159aba238be8e27e16adec236adee0febe29191ff1b4cf9cbb8d254910f4f8f" },
-  { file: "0348_agent_skill_runtime_hooks.sql", when: 1792101163248, hash: "22115f83622ba83f2f494a4637f3ce404afbdf8717a5dea106421223e64d0b93" },
+  { file: "0347_flippant_imperial_guard.sql", when: 1792100545989, hash: "f414944565935165acf8bb74a8d1f9fab2d91537754e7b6e3cf6f5e7b1a223ab" },
+  { file: "0348_agent_skill_runtime_hooks.sql", when: 1792101163248, hash: "e1ae7e8920a8419a8524365ec5a8015cfb597553952fa6c8d2da050389a73b76" },
 ] as const;
 const mergedMuseTail = [
   { file: "0349_oval_dragon_lord.sql", oldFile: "0344_perpetual_eternity.sql", when: 1791904391794, hash: "5c422698d40da1d6cdc587134553e371f7c807ce9617e07d7ff77eb05810ae49" },
@@ -311,7 +311,7 @@ describeEmbeddedPostgres("merged Muse migration histories", () => {
         entry, file: `${entry.tag}.sql`, when: entry.when, hash: await migrationHash(`${entry.tag}.sql`),
       })));
       const prefixIdentity = common.map(({ entry, hash }) => [entry.idx, entry.version, entry.when, entry.tag, entry.breakpoints, hash]);
-      expect(createHash("sha256").update(JSON.stringify(prefixIdentity)).digest("hex")).toBe("18063d01d91c172c556ee0bc7e84eaa35dc7c4b00b07e817c471cdf392393454");
+      expect(createHash("sha256").update(JSON.stringify(prefixIdentity)).digest("hex")).toBe("741e38ef7fbc8e423f86d39042ff292528270773dcde78b48462915620db9967");
       for (const entry of [...mergedMasterTail, ...canonicalMasterTail]) {
         expect(await migrationHash(entry.file)).toBe(entry.hash);
         expect(journal.entries.find(candidate => `${candidate.tag}.sql` === entry.file)?.when).toBe(entry.when);
