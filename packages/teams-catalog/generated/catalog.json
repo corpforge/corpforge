@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packageName": "@crewforge/teams-catalog",
   "packageVersion": "0.1.0",
-  "generatedAt": "2026-11-09T20:56:53.242Z",
+  "generatedAt": "2026-12-07T21:27:56.414Z",
   "teams": [
     {
       "id": "crewforge:bundled:company-defaults:core-exec-team",
@@ -96,14 +96,14 @@
         {
           "path": "TEAM.md",
           "kind": "team",
-          "sizeBytes": 2014,
-          "sha256": "e0c38e9af1a5dd1888fb81a72feba75a9ab1be4c78d8ceb658e2e5cd621c5096"
+          "sizeBytes": 2004,
+          "sha256": "60613b839d045af6a0ddf7ced8893423f11210a43f698727bc16747f3943ecbd"
         },
         {
           "path": "agents/ceo/AGENTS.md",
           "kind": "agent",
           "sizeBytes": 263,
-          "sha256": "75848c6f794646a93e23bc73b80d31ef0eb8b83c105423eb98ea29e7685d2fd0"
+          "sha256": "ba6ee7b723ccbacf500bd2fb5fbc7bad821e7ae63eed06a673233e1efc5eda3f"
         },
         {
           "path": "agents/cto/AGENTS.md",
@@ -132,7 +132,7 @@
       ],
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
-      "contentHash": "sha256:9d0416ebc0a81585dc51b73efb25decba9e1e3f3741940fc9fca74f3238f344d"
+      "contentHash": "sha256:c49ca2d1b9c3609e311520feded637b1c9cfece522ab3e47f41d801da6bd3813"
     },
     {
       "id": "crewforge:bundled:product:product-design",
@@ -212,8 +212,8 @@
         {
           "path": "TEAM.md",
           "kind": "team",
-          "sizeBytes": 2024,
-          "sha256": "358e1039e2ced32e8b40ecdb91e8be922451eac1283a81546030fdae1f0ac22c"
+          "sizeBytes": 2016,
+          "sha256": "cd3e41f4689b3730f904f25fee9a05f282cabd3aef482115fdcb23efa748b773"
         },
         {
           "path": "agents/ux-designer/AGENTS.md",
@@ -236,7 +236,7 @@
       ],
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
-      "contentHash": "sha256:ce0c76ace4fe19fca6a1b3b59e63ea6717366e90d1c437f3a7215d5c1da1bcf1"
+      "contentHash": "sha256:d8af3c6bf907806cf9886be1bd94c11a2973bd1fe36aabd8fa729a45a90e6e04"
     },
     {
       "id": "crewforge:bundled:software-development:product-engineering",
@@ -331,14 +331,14 @@
         {
           "path": "TEAM.md",
           "kind": "team",
-          "sizeBytes": 2570,
-          "sha256": "36da9b22db9087340a5cf30c5bdf5072ea68bf14fd4d2a2ddd0486b4725f78fe"
+          "sizeBytes": 2560,
+          "sha256": "0d1a60396ec6337f199d9cb0877f146e0143d187cf4f97410bb6de96ae7faa20"
         },
         {
           "path": ".crewforge.yaml",
           "kind": "extension",
           "sizeBytes": 81,
-          "sha256": "54babf05ba130ec54a143abf01581d99c0ac2936fd0d929bf0e0edd00e29d861"
+          "sha256": "62d6faad28484dab83721755e3abcd54ce399a226f70664069eb9e63cb3af46d"
         },
         {
           "path": "agents/cto/AGENTS.md",
@@ -373,7 +373,7 @@
       ],
       "trustLevel": "assets",
       "compatibility": "compatible",
-      "contentHash": "sha256:78aeac52e7052b74dd8a3770a0f3c8f3c19bf6e5201cf87e56428ad51d59af66"
+      "contentHash": "sha256:409eaf0576419a6915566bdf894510758daf8873b40646dbf0747d6ed4fe140f"
     },
     {
       "id": "crewforge:optional:communications:speko-company-phone-agent",
@@ -421,31 +421,31 @@
         {
           "path": "TEAM.md",
           "kind": "team",
-          "sizeBytes": 1097,
-          "sha256": "04c89ffaf7d8d778b1e18bae7cbea3c5740c359a61c42a139759eaad443b7f76"
+          "sizeBytes": 1095,
+          "sha256": "72471e9f89d5b7be08d4ec4515539b1c50793d3aff4a1169a88cc8d2d34a7117"
         },
         {
           "path": "agents/speko-company-phone-agent/AGENTS.md",
           "kind": "agent",
           "sizeBytes": 3202,
-          "sha256": "76953ef1ab541a219d9835bd0a3461845e92a1861e90675a167734854f2647f2"
+          "sha256": "d5f242d0c216f469a2be49a77e747b258be215fb2799ee09b0bbdf951e75ca9a"
         },
         {
           "path": "LICENSE",
           "kind": "other",
           "sizeBytes": 1069,
-          "sha256": "7f8a27f0979bded50e240caa8c8c29f3088ddf87032cb83e5a9732bff91d18b4"
+          "sha256": "eb1a147c7950a1a80e9b05714d371c73f3992f28020d5f131955cad50595a057"
         },
         {
           "path": "README.md",
           "kind": "readme",
-          "sizeBytes": 1417,
-          "sha256": "445c4b7ec5a201b73123aba1ce5dbb5a52352ed488364eed62a041c30656c7d7"
+          "sizeBytes": 1411,
+          "sha256": "0de80ca531f7d622c2227dfccb9acdfca3af811dddec4156e4ed5f078bd94c96"
         }
       ],
       "trustLevel": "assets",
       "compatibility": "compatible",
-      "contentHash": "sha256:4a38efe38a407db87a6872880aa9c575f39b34dbb8c0c65dbac0d28aec69116c"
+      "contentHash": "sha256:9cff1859817c10f7a499704084cfa870010d26ff2591344118dd1b2685429394"
     },
     {
       "id": "crewforge:optional:content:content-machine",
@@ -503,8 +503,8 @@
         {
           "path": "TEAM.md",
           "kind": "team",
-          "sizeBytes": 1032,
-          "sha256": "f7c272c8b0c183fc840d49eb4851b7cdd1a30a5aa8d6415d215110f3238f6f13"
+          "sizeBytes": 1030,
+          "sha256": "fe036a348f96e73d098e47b874794683deff5cf7c915f7d727ef72faaf774c15"
         },
         {
           "path": "agents/content-lead/AGENTS.md",
@@ -533,7 +533,7 @@
       ],
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
-      "contentHash": "sha256:06822cec5f2b6910cb37ba0ebd5e04ed5c7e34f77225564ddddc2470779cdaa6"
+      "contentHash": "sha256:6b9e8cd0250c041e86f0b4539ff077d79a785f428b9f580111ac347de1aa4583"
     }
   ]
 }

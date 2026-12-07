@@ -24,7 +24,7 @@
     "prpVersion": 1,
     "nativeExecutionVersion": 1,
     "catalogVersion": 1,
-    "catalogSha256": "sha256:c5b8e95e8125d68467b8f29d86426fde5280f59e111bc4e48f8684daa174aaca",
+    "catalogSha256": "sha256:06bfed6495715e96af5f45b0db1fddd3aa7ad6a11a37af3b3b15289085570efa",
     "driverContractVersion": 1,
     "driverKind": "crewforge-deterministic",
     "driverVersion": "1.0.0"
