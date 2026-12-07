@@ -1,6 +1,6 @@
 {
-  "inputSha256": "a757fee4cc4fdb313c703946473fc5403343c963a720ab062b546f236c00a5f3",
-  "outputSha256": "a757fee4cc4fdb313c703946473fc5403343c963a720ab062b546f236c00a5f3",
+  "inputSha256": "fd8cfb0d881e010768529c07902e5c78fbd830aea943b3def6a2cbe6eff41e3b",
+  "outputSha256": "fd8cfb0d881e010768529c07902e5c78fbd830aea943b3def6a2cbe6eff41e3b",
   "patchSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "basis": "Admitted as the fork owner's committed lockfile with prepare-report-lock.mjs --refresh --trusted-lock-sha256. No correction is needed."
 }

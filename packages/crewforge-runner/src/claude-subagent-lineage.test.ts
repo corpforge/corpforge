@@ -7,7 +7,7 @@ import {
 } from "./provider-events.js";
 import { validatePrpEvent } from "./protocol/replay-contract.js";
 
-const SLASH_VECTOR = "acpx-tool-65b834e51b2f923abbb92966fc162e52736b1f0bc7675c8170cf08df837ec5d4";
+const SLASH_VECTOR = "acpx-tool-1c65dd4a3f2ef6e18e91d514de624f5638ecba13ae00c389e16e55bef25c1b41";
 
 function pipeline() {
   const normalize = createAcpxToolEventNormalizer<AcpRuntimeEventShape>();

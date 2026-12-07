@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 import { catalogManifest, catalogSkills, resolveCatalogSkillRef } from "./index.js";
 
 const EXPECTED_BUNDLED_KEYS = [
-  "crewforge/bundled/docs/doc-maintenance",
   "crewforge/bundled/crewforge-operations/issue-triage",
   "crewforge/bundled/crewforge-operations/reflection-coach",
   "crewforge/bundled/crewforge-operations/status-card-query",
   "crewforge/bundled/crewforge-operations/summarize-status",
   "crewforge/bundled/crewforge-operations/task-planning",
+  "crewforge/bundled/docs/doc-maintenance",
   "crewforge/bundled/product/crewforge-capsules",
   "crewforge/bundled/product/wireframe",
   "crewforge/bundled/quality/qa-acceptance",

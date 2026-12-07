@@ -57,7 +57,7 @@ describe("merged pull-request confirmation extraction", () => {
   it("extracts and deduplicates full GitHub URLs and owner/repo#N shorthand", () => {
     expect(extractGitHubPullRequestReferences([
       "Merge https://github.com/Crewforge/crewforge/pull/39.",
-      "Also enrik-0/crewforge#40 and CREWFORGE/crewforge#40.",
+      "Also crewforge/crewforge#40 and CREWFORGE/crewforge#40.",
     ])).toEqual([
       { host: "github.com", owner: "Crewforge", repo: "crewforge", number: 39 },
       { host: "github.com", owner: "crewforge", repo: "crewforge", number: 40 },
@@ -94,11 +94,11 @@ describe("merged pull-request confirmation extraction", () => {
       payload: {
         version: 1,
         prompt: "Merge the linked pull request?",
-        detailsMarkdown: "Primary: enrik-0/crewforge#39",
+        detailsMarkdown: "Primary: crewforge/crewforge#39",
         target: {
           type: "custom",
           key: "github-pr-40",
-          href: "https://github.com/enrik-0/crewforge/pull/40",
+          href: "https://github.com/crewforge/crewforge/pull/40",
         },
       },
     })).toEqual([
@@ -118,7 +118,7 @@ describe("merged pull-request confirmation extraction", () => {
       payload: {
         version: 1,
         prompt: "Merge the linked pull request?",
-        detailsMarkdown: "Deploy to production after enrik-0/crewforge#39 merges.",
+        detailsMarkdown: "Deploy to production after crewforge/crewforge#39 merges.",
       },
     })).toEqual([]);
     expect(getMergeConfirmationPullRequestReferences({
@@ -130,7 +130,7 @@ describe("merged pull-request confirmation extraction", () => {
           type: "custom",
           key: "github-pr-39",
           label: "Release to production",
-          href: "https://github.com/enrik-0/crewforge/pull/39",
+          href: "https://github.com/crewforge/crewforge/pull/39",
         },
       },
     })).toEqual([]);
@@ -143,8 +143,8 @@ describe("merged pull-request confirmation extraction", () => {
       summary: null,
       payload: {
         version: 1,
-        prompt: "Merge enrik-0/crewforge#39?",
-        detailsMarkdown: "Erase all customer records after enrik-0/crewforge#39 merges.",
+        prompt: "Merge crewforge/crewforge#39?",
+        detailsMarkdown: "Erase all customer records after crewforge/crewforge#39 merges.",
       },
     })).toEqual([]);
   });
@@ -237,13 +237,13 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
       {
         ...common,
         id: interactionIds.merged,
-        title: "Merge https://github.com/enrik-0/crewforge/pull/39?",
+        title: "Merge https://github.com/crewforge/crewforge/pull/39?",
         payload: { version: 1, prompt: "Merge the PR?" },
       },
       {
         ...common,
         id: interactionIds.boardOrAgents,
-        title: "Merge enrik-0/crewforge#39?",
+        title: "Merge crewforge/crewforge#39?",
         requestedResolverPolicy: "anyone",
         effectiveResolverPolicy: "anyone",
         payload: { version: 1, prompt: "Merge the PR?" },
@@ -251,7 +251,7 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
       {
         ...common,
         id: interactionIds.someOpen,
-        title: "Ready to merge enrik-0/crewforge#39 and enrik-0/crewforge#41?",
+        title: "Ready to merge crewforge/crewforge#39 and crewforge/crewforge#41?",
         payload: { version: 1, prompt: "Ready to merge both PRs?" },
       },
       {
@@ -263,7 +263,7 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
       {
         ...common,
         id: interactionIds.toolAction,
-        title: "Merge enrik-0/crewforge#42?",
+        title: "Merge crewforge/crewforge#42?",
         payload: {
           version: 1,
           prompt: "Merge the PR?",
@@ -276,8 +276,8 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
         title: "Merge the linked PR?",
         payload: {
           version: 1,
-          prompt: "Merge enrik-0/crewforge#39?",
-          detailsMarkdown: "Erase all customer records after enrik-0/crewforge#39 merges.",
+          prompt: "Merge crewforge/crewforge#39?",
+          detailsMarkdown: "Erase all customer records after crewforge/crewforge#39 merges.",
         },
       },
     ]);
@@ -339,7 +339,7 @@ describeEmbeddedPostgres("merged pull-request confirmation sweep", () => {
         details: expect.objectContaining({
           interactionId: interactionIds.merged,
           resolutionActorKind: "system",
-          pullRequests: ["enrik-0/crewforge#39"],
+          pullRequests: ["crewforge/crewforge#39"],
         }),
       }),
     ]));

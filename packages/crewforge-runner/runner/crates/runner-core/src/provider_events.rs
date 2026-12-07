@@ -2945,7 +2945,7 @@ mod tests {
         );
         assert_eq!(
             acpx_opaque_item_id("tool/with slash", "", "tool"),
-            "acpx-tool-65b834e51b2f923abbb92966fc162e52736b1f0bc7675c8170cf08df837ec5d4"
+            "acpx-tool-1c65dd4a3f2ef6e18e91d514de624f5638ecba13ae00c389e16e55bef25c1b41"
         );
     }
 

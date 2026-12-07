@@ -48,7 +48,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
   });
   afterAll(async () => { await db?.$client.end({ timeout: 1 }); await temporary?.cleanup(); });
   const service = (database: Db = db) => issueThreadInteractionService(database, { resolvePullRequestState: provider, wakeup });
-  const input = (number = 39) => ({ kind: "request_confirmation" as const, title: `Merge enrik-0/crewforge#${number}?`,
+  const input = (number = 39) => ({ kind: "request_confirmation" as const, title: `Merge crewforge/crewforge#${number}?`,
     resolverPolicy: "human_only" as const, continuationPolicy: "wake_assignee_on_accept" as const,
     payload: { version: 1 as const, prompt: "Merge the PR?" } });
   const create = (database: Db = db, number = 39) => service(database).create({ id: issueId, companyId }, input(number), { agentId });
@@ -215,7 +215,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
   it("honors terminal issues, pure merge URL targets and continuationPolicy none", async () => {
     await start(); await quiet();
     const target = await service().create({ id: issueId, companyId }, { ...input(), title: "Merge the linked PR?", continuationPolicy: "none",
-      payload: { version: 1, prompt: "Merge the PR?", target: { type: "custom", key: "github-pr-39", href: "https://github.com/enrik-0/crewforge/pull/39" } } }, { agentId });
+      payload: { version: 1, prompt: "Merge the PR?", target: { type: "custom", key: "github-pr-39", href: "https://github.com/crewforge/crewforge/pull/39" } } }, { agentId });
     await waitFor(async () => expect((await stored(target.id)).status).toBe("accepted")); await quiet();
     expect(wakeup).not.toHaveBeenCalled();
     provider.mockClear();
