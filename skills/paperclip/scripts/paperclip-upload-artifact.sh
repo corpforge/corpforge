@@ -104,10 +104,11 @@ detect_content_type() {
 
 sha256_file() {
   local path="$1"
+  # Read from stdin: with a path argument, a backslash in it prefixes the hash with "\".
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum -- "$path" | awk '{print tolower($1)}'
+    sha256sum <"$path" | awk '{print tolower($1)}'
   elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 -- "$path" | awk '{print tolower($1)}'
+    shasum -a 256 <"$path" | awk '{print tolower($1)}'
   else
     printf 'Missing required command: sha256sum or shasum\n' >&2
     exit 1

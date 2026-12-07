@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -22,6 +23,7 @@ describe("paperclip upload artifact helper", () => {
 
   async function startServer() {
     const requests: Array<{ method: string; url: string; body: Buffer }> = [];
+    const stored: unknown[] = [];
     const server = http.createServer((req, res) => {
       const chunks: Buffer[] = [];
       req.on("data", (chunk) => chunks.push(chunk));
@@ -30,10 +32,14 @@ describe("paperclip upload artifact helper", () => {
         requests.push({ method: req.method ?? "", url: req.url ?? "", body });
         const name = /filename="([^"]*)"/.exec(body.toString("utf8"))?.[1];
         const reply =
-          req.method === "GET" ? []
+          req.method === "GET" ? stored
           : req.url?.endsWith("/attachments") ? { id: "att-1", contentPath: "/c/att-1", byteSize: 9, originalFilename: name }
           : req.url?.endsWith("/work-products") ? { id: "wp-1" }
           : { id: "comment-1" };
+        if (req.method === "POST" && req.url?.endsWith("/attachments")) {
+          const sha256 = createHash("sha256").update("contenido").digest("hex");
+          stored.push({ ...(reply as object), originatingRunId: "test-run", sha256, contentType: "text/plain" });
+        }
         res.writeHead(req.method === "GET" ? 200 : 201, { "content-type": "application/json" });
         res.end(JSON.stringify(reply));
       });
@@ -43,15 +49,10 @@ describe("paperclip upload artifact helper", () => {
     return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests };
   }
 
-  it.each(["informe.txt", "informe-revisión del año.txt"])("uploads %s with its text intact", async (fileName) => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-upload-helper-"));
-    cleanups.push(() => fs.rm(root, { recursive: true, force: true }));
-    await fs.writeFile(path.join(root, fileName), "contenido");
-    const { url, requests } = await startServer();
-
+  function run(root: string, url: string, args: string) {
     // The arguments travel through a UTF-8 script, as an agent's command does.
-    const command = `bash '${HELPER_PATH}' '${fileName}' --title '${TITLE}' --summary '${SUMMARY}' --chat-comment '${CHAT}' --output json`;
-    const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
+    const command = `bash '${HELPER_PATH}' ${args}`;
+    return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
       const child = spawn("bash", ["-s"], {
         cwd: root,
         env: {
@@ -72,6 +73,15 @@ describe("paperclip upload artifact helper", () => {
       child.on("close", (code) => resolve({ code, stdout, stderr }));
       child.stdin.end(`${command}\n`);
     });
+  }
+
+  it.each(["informe.txt", "informe-revisión del año.txt"])("uploads %s with its text intact", async (fileName) => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-upload-helper-"));
+    cleanups.push(() => fs.rm(root, { recursive: true, force: true }));
+    await fs.writeFile(path.join(root, fileName), "contenido");
+    const { url, requests } = await startServer();
+
+    const result = await run(root, url, `'${fileName}' --title '${TITLE}' --summary '${SUMMARY}' --chat-comment '${CHAT}' --output json`);
 
     expect(result).toMatchObject({ code: 0, stderr: "" });
     const [upload, workProduct, comment] = requests.filter((request) => request.method === "POST");
@@ -84,5 +94,21 @@ describe("paperclip upload artifact helper", () => {
     });
     expect(JSON.parse(comment!.body.toString("utf8"))).toEqual({ body: CHAT, attachmentIds: ["att-1"] });
     expect(JSON.parse(result.stdout)).toMatchObject({ workProduct: { id: "wp-1" }, chatComment: { id: "comment-1" } });
+  });
+
+  // A Windows path has backslashes, and `sha256sum <path>` then starts its
+  // output with "\", so the file never matched what was already uploaded.
+  it("reuses the attachment when the same path is uploaded again", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-upload-helper-"));
+    cleanups.push(() => fs.rm(root, { recursive: true, force: true }));
+    const file = path.join(root, process.platform === "win32" ? "informe.txt" : "back\slash.txt");
+    await fs.writeFile(file, "contenido");
+    const { url, requests } = await startServer();
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      expect(await run(root, url, `'${file}' --no-work-product --output json`)).toMatchObject({ code: 0, stderr: "" });
+    }
+
+    expect(requests.filter((request) => request.method === "POST")).toHaveLength(1);
   });
 });
