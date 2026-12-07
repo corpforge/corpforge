@@ -122,7 +122,12 @@ run("claude setup-token live characterization", () => {
       // The live CLI emits one of the two accepted origin-and-path pairs. The
       // installed version decides which pair the run records.
       expect(SETUP_TOKEN_AUTH_URLS).toContain(`${url.origin}${url.pathname}`);
-      expect([...url.searchParams.keys()].sort()).toEqual([...SETUP_TOKEN_URL_QUERY_KEYS].sort());
+      // Claude Code 2.1.336 and later emits one opaque token as the whole query.
+      // An earlier version emits the eight named query keys.
+      const opaque = !url.search.includes("=");
+      if (!opaque) {
+        expect([...url.searchParams.keys()].sort()).toEqual([...SETUP_TOKEN_URL_QUERY_KEYS].sort());
+      }
       expect(url.hash).toBe("");
       expect(parsed!.prompt).toBe(SETUP_TOKEN_PROMPT);
 
@@ -136,8 +141,8 @@ run("claude setup-token live characterization", () => {
       // eslint-disable-next-line no-console
       console.log(
         `[characterization] Claude Code v${version}: prompt "${SETUP_TOKEN_PROMPT}", ` +
-          `URL ${url.origin}${url.pathname} with query keys ` +
-          `[${[...SETUP_TOKEN_URL_QUERY_KEYS].join(", ")}].`,
+          `URL ${url.origin}${url.pathname} with ` +
+          (opaque ? "an opaque query." : `query keys [${[...SETUP_TOKEN_URL_QUERY_KEYS].join(", ")}].`),
       );
     },
     60_000,
