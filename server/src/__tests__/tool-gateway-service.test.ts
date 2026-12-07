@@ -1709,10 +1709,12 @@ describeEmbeddedPostgres("tool gateway service", () => {
         }
       } finally { db.$client.options.debug = debug; }
       expect(reads).toHaveLength(3);
-      type Plan = { "Node Type": string; "Actual Rows": number; "Actual Loops": number;
+      type Plan = { "Node Type": string; "Relation Name"?: string; "Actual Rows": number; "Actual Loops": number;
         "Rows Removed by Filter"?: number; "Rows Removed by Index Recheck"?: number; Plans?: Plan[] };
+      // Count only the backlog table. The planner may start the join from the tiny
+      // tool_invocations table instead, and its few rows are not the backlog.
       const scannedRows = (plan: Plan): number =>
-        (/Scan/.test(plan["Node Type"]) ? (plan["Actual Rows"] + (plan["Rows Removed by Filter"] ?? 0)
+        (plan["Relation Name"] === "tool_action_requests" ? (plan["Actual Rows"] + (plan["Rows Removed by Filter"] ?? 0)
           + (plan["Rows Removed by Index Recheck"] ?? 0)) * plan["Actual Loops"] : 0)
         + (plan.Plans ?? []).reduce((count, child) => count + scannedRows(child), 0);
       for (const read of reads) {
