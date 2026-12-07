@@ -50,6 +50,19 @@ require_command() {
   fi
 }
 
+# JSON is handled by node, not jq: Git for Windows does not ship jq, and a native
+# jq receives its arguments in the ANSI code page, which corrupts accents.
+# Usage: json EXPRESSION [ARG...]  (stdin is parsed as `input`, ARGs are `argv`)
+json() {
+  node -e '
+    const [expression, ...argv] = process.argv.slice(1);
+    const raw = require("fs").readFileSync(0, "utf8").trim();
+    const input = raw ? JSON.parse(raw) : null;
+    const out = new Function("input", "argv", "return (" + expression + ")")(input, argv);
+    if (out !== undefined && out !== null) process.stdout.write(typeof out === "string" ? out : JSON.stringify(out));
+  ' -- "$@"
+}
+
 json_bool() {
   if [[ "${1:-0}" == "1" ]]; then
     printf 'true'
@@ -177,13 +190,29 @@ upload_file() {
   escaped_path="${path//\\/\\\\}"
   escaped_path="${escaped_path//\"/\\\"}"
   response_file="$(helper_response_file)"
+  local name form_config="" source_path=/dev/null
+  local -a form
+  name="$(basename "$path")"
+  if LC_ALL=C grep -q '[^ -~]' <<<"$name"; then
+    # Git Bash would convert the name to the ANSI code page. curl reads it as
+    # UTF-8 from a config file, and the content from stdin.
+    name="${name//\\/\\\\}"
+    name="${name//\"/\\\"}"
+    form_config="$(helper_response_file)"
+    printf 'form = "file=@-;filename=\\"%s\\";type=%s"\n' "$name" "$content_type" >"$form_config"
+    form=(-K "$form_config")
+    source_path="$path"
+  else
+    form=(-F "file=@\"${escaped_path}\";type=${content_type}")
+  fi
   status_code="$(
     curl -sS -X POST -w '%{http_code}' -o "$response_file" \
       "$url" \
       -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
       -H "X-Paperclip-Run-Id: $PAPERCLIP_RUN_ID" \
-      -F "file=@\"${escaped_path}\";type=${content_type}"
+      "${form[@]}" <"$source_path"
   )" || curl_status=$?
+  [[ -z "$form_config" ]] || rm -f "$form_config"
 
   if [[ "$curl_status" -ne 0 ]]; then
     rm -f "$response_file"
@@ -196,7 +225,7 @@ upload_file() {
     printf '\n' >&2
     # The bridge uses a structured 409 outcome after a possibly committed
     # mutation. Keep the marker so the next invocation reconciles by listing.
-    if [[ "$status_code" == "409" ]] && jq -e '.outcome == "indeterminate"' "$response_file" >/dev/null 2>&1; then
+    if [[ "$status_code" == "409" ]] && [[ "$(json 'String(input?.outcome === "indeterminate")' <"$response_file" 2>/dev/null)" == "true" ]]; then
       indeterminate=1
     fi
     rm -f "$response_file"
@@ -220,10 +249,26 @@ process_start_identity() {
   ps -p "$pid" -o lstart= 2>/dev/null | tr -s '[:space:]' ' ' | sed 's/^ //;s/ $//'
 }
 
+# A lock is a symlink that names its owner. Git Bash on Windows cannot create a
+# link to a target that does not exist, so there it is a file created atomically.
+create_lock() {
+  case "${OSTYPE:-}" in
+    msys*|cygwin*) (set -o noclobber; printf '%s' "$1" >"$2") 2>/dev/null ;;
+    *) ln -s "$1" "$2" 2>/dev/null ;;
+  esac
+}
+
+read_lock() {
+  case "${OSTYPE:-}" in
+    msys*|cygwin*) cat "$1" 2>/dev/null || true ;;
+    *) readlink "$1" 2>/dev/null || true ;;
+  esac
+}
+
 release_operation_lock() {
   if [[ "$operation_lock_held" == "1" && -n "$operation_lock_path" ]]; then
     local current_owner=""
-    current_owner="$(readlink "$operation_lock_path" 2>/dev/null || true)"
+    current_owner="$(read_lock "$operation_lock_path")"
     if [[ "$current_owner" == "$operation_lock_owner" ]]; then
       rm -f "$operation_lock_path"
     fi
@@ -240,11 +285,11 @@ acquire_operation_lock() {
   mkdir -p "$operation_state_root"
   operation_lock_path="$operation_state_root/$operation_key.lock"
   operation_lock_owner="$$|$(process_start_identity "$$" || true)"
-  while ! ln -s "$operation_lock_owner" "$operation_lock_path" 2>/dev/null; do
+  while ! create_lock "$operation_lock_owner" "$operation_lock_path"; do
     local owner_pid=""
     local owner_start=""
     local current_lock_owner=""
-    current_lock_owner="$(readlink "$operation_lock_path" 2>/dev/null || true)"
+    current_lock_owner="$(read_lock "$operation_lock_path")"
     IFS='|' read -r owner_pid owner_start <<<"$current_lock_owner"
     if [[ "$owner_pid" =~ ^[0-9]+$ ]]; then
       local current_owner_start=""
@@ -257,7 +302,7 @@ acquire_operation_lock() {
         local reclaim_lock_path="$operation_lock_path.reclaim"
         if mkdir "$reclaim_lock_path" 2>/dev/null; then
           local guarded_owner=""
-          guarded_owner="$(readlink "$operation_lock_path" 2>/dev/null || true)"
+          guarded_owner="$(read_lock "$operation_lock_path")"
           if [[ "$guarded_owner" == "$current_lock_owner" ]]; then
             rm -f "$operation_lock_path"
           fi
@@ -383,7 +428,7 @@ if [[ -n "$chat_comment" && "$create_work_product" != "1" ]]; then
 fi
 
 require_command curl
-require_command jq
+require_command node
 
 if [[ -z "$title" ]]; then
   title="$(basename "$file_path")"
@@ -396,18 +441,10 @@ fi
 if [[ "$dry_run" == "1" ]]; then
   create_work_product_json="$(json_bool "$create_work_product")"
   is_primary_json="$(json_bool "$is_primary")"
-  jq -n \
-    --arg file "$file_path" \
-    --arg issueId "$issue_id" \
-    --arg companyId "$company_id" \
-    --arg title "$title" \
-    --arg summary "$summary" \
-    --arg contentType "$content_type" \
-    --arg status "$status" \
-    --arg chatComment "$chat_comment" \
-    --argjson createWorkProduct "$create_work_product_json" \
-    --argjson isPrimary "$is_primary_json" \
-    '{file: $file, issueId: $issueId, companyId: $companyId, title: $title, summary: $summary, contentType: $contentType, status: $status, chatComment: (if $chatComment == "" then null else $chatComment end), createWorkProduct: $createWorkProduct, isPrimary: $isPrimary}'
+  json '(([file, issueId, companyId, title, summary, contentType, status, chat, work, primary]) => ({file, issueId, companyId, title, summary, contentType, status, chatComment: chat || null, createWorkProduct: work === "true", isPrimary: primary === "true"}))(argv)' \
+    "$file_path" "$issue_id" "$company_id" "$title" "$summary" "$content_type" "$status" "$chat_comment" \
+    "$create_work_product_json" "$is_primary_json" </dev/null
+  printf '\n'
   exit 0
 fi
 
@@ -444,21 +481,8 @@ fi
 for ((lookup_attempt = 1; lookup_attempt <= lookup_attempts; lookup_attempt++)); do
   existing_attachments="$(request_json GET "$api_base/issues/$issue_id/attachments")"
   attachment="$(
-    jq -nc \
-      --argjson attachments "$existing_attachments" \
-      --arg runId "$PAPERCLIP_RUN_ID" \
-      --arg sha256 "$file_sha256" \
-      --arg originalFilename "$original_filename" \
-      --arg contentType "$content_type" \
-      'first(
-        $attachments[]
-        | select(
-            .originatingRunId == $runId
-            and ((.sha256 // "") | ascii_downcase) == ($sha256 | ascii_downcase)
-            and (.originalFilename // "") == $originalFilename
-            and ((.contentType // "") | ascii_downcase) == ($contentType | ascii_downcase)
-          )
-      ) // empty'
+    json 'input.find((a) => a.originatingRunId === argv[0] && (a.sha256 || "").toLowerCase() === argv[1].toLowerCase() && (a.originalFilename || "") === argv[2] && (a.contentType || "").toLowerCase() === argv[3].toLowerCase())' \
+      "$PAPERCLIP_RUN_ID" "$file_sha256" "$original_filename" "$content_type" <<<"$existing_attachments"
   )"
   if [[ -n "$attachment" ]]; then
     reused_attachment=1
@@ -494,9 +518,9 @@ if [[ -z "$attachment" ]]; then
   fi
 fi
 
-attachment_id="$(jq -r '.id // empty' <<<"$attachment")"
-content_path="$(jq -r '.contentPath // empty' <<<"$attachment")"
-download_path="$(jq -r '.downloadPath // (if .contentPath then (.contentPath + "?download=1") else "" end)' <<<"$attachment")"
+attachment_id="$(json 'input?.id' <<<"$attachment")"
+content_path="$(json 'input?.contentPath' <<<"$attachment")"
+download_path="$(json 'input?.downloadPath ?? (input?.contentPath ? input.contentPath + "?download=1" : "")' <<<"$attachment")"
 if [[ -z "$attachment_id" || -z "$content_path" || -z "$download_path" ]]; then
   printf 'Upload response did not include attachment path metadata.\n' >&2
   printf '%s\n' "$attachment" >&2
@@ -507,44 +531,33 @@ rm -f "$unknown_upload_marker"
 work_product="null"
 if [[ "$create_work_product" == "1" ]]; then
   is_primary_json="$(json_bool "$is_primary")"
-  byte_size="$(jq -r '.byteSize // 0' <<<"$attachment")"
-  open_path="$(jq -r '.openPath // .contentPath // empty' <<<"$attachment")"
-  original_filename="$(jq -r '.originalFilename // empty' <<<"$attachment")"
+  byte_size="$(json 'String(input.byteSize ?? 0)' <<<"$attachment")"
+  open_path="$(json 'input.openPath ?? input.contentPath' <<<"$attachment")"
+  original_filename="$(json 'input.originalFilename' <<<"$attachment")"
 
   work_product_payload="$(
-    jq -nc \
-      --arg title "$title" \
-      --arg summary "$summary" \
-      --arg status "$status" \
-      --arg runId "$PAPERCLIP_RUN_ID" \
-      --arg attachmentId "$attachment_id" \
-      --arg contentType "$content_type" \
-      --argjson byteSize "$byte_size" \
-      --arg contentPath "$content_path" \
-      --arg openPath "$open_path" \
-      --arg downloadPath "$download_path" \
-      --arg originalFilename "$original_filename" \
-      --argjson isPrimary "$is_primary_json" \
-      '{
+    json '(([title, summary, status, runId, attachmentId, contentType, byteSize, contentPath, openPath, downloadPath, originalFilename, isPrimary]) => ({
         type: "artifact",
         provider: "paperclip",
-        title: $title,
-        status: $status,
+        title,
+        status,
         reviewState: "none",
-        isPrimary: $isPrimary,
+        isPrimary: isPrimary === "true",
         healthStatus: "unknown",
-        summary: (if $summary == "" then null else $summary end),
-        createdByRunId: $runId,
+        summary: summary || null,
+        createdByRunId: runId,
         metadata: {
-          attachmentId: $attachmentId,
-          contentType: $contentType,
-          byteSize: $byteSize,
-          contentPath: $contentPath,
-          openPath: $openPath,
-          downloadPath: $downloadPath,
-          originalFilename: (if $originalFilename == "" then null else $originalFilename end)
+          attachmentId,
+          contentType,
+          byteSize: Number(byteSize),
+          contentPath,
+          openPath,
+          downloadPath,
+          originalFilename: originalFilename || null
         }
-      }'
+      }))(argv)' \
+      "$title" "$summary" "$status" "$PAPERCLIP_RUN_ID" "$attachment_id" "$content_type" "$byte_size" \
+      "$content_path" "$open_path" "$download_path" "$original_filename" "$is_primary_json" </dev/null
   )"
 
   work_product="$(
@@ -558,10 +571,7 @@ fi
 chat_response="null"
 if [[ -n "$chat_comment" ]]; then
   chat_comment_payload="$(
-    jq -nc \
-      --arg body "$chat_comment" \
-      --arg attachmentId "$attachment_id" \
-      '{body: $body, attachmentIds: [$attachmentId]}'
+    json '({ body: argv[0], attachmentIds: [argv[1]] })' "$chat_comment" "$attachment_id" </dev/null
   )"
   chat_response="$(
     request_json \
@@ -569,7 +579,7 @@ if [[ -n "$chat_comment" ]]; then
       "$api_base/issues/$issue_id/comments" \
       "$chat_comment_payload"
   )"
-  chat_comment_id="$(jq -r '.id // empty' <<<"$chat_response")"
+  chat_comment_id="$(json 'input?.id' <<<"$chat_response")"
   if [[ -z "$chat_comment_id" ]]; then
     printf 'Chat attachment response did not include a comment id.\n' >&2
     exit 1
@@ -577,15 +587,13 @@ if [[ -n "$chat_comment" ]]; then
 fi
 
 if [[ "$output_format" == "json" ]]; then
-  jq -n \
-    --argjson attachment "$attachment" \
-    --argjson workProduct "$work_product" \
-    --argjson chatComment "$chat_response" \
-    '{attachment: $attachment, workProduct: $workProduct, chatComment: $chatComment}'
+  printf '[%s,%s,%s]' "$attachment" "$work_product" "$chat_response" |
+    json '({ attachment: input[0], workProduct: input[1], chatComment: input[2] })'
+  printf '\n'
   exit 0
 fi
 
-work_product_id="$(jq -r '.id // empty' <<<"$work_product")"
+work_product_id="$(json 'input?.id' <<<"$work_product")"
 
 if [[ "$reused_attachment" == "1" ]]; then
   printf 'Reused matching artifact from this run\n\n'

@@ -67,6 +67,57 @@ describe("UTF-8 request bodies", () => {
     expect(saved).toEqual([text]);
   });
 
+  // Some clients replace what they cannot encode with "?" before sending. The
+  // bytes are then valid UTF-8, so only the shape of the text gives it away.
+  // The samples are the bytes captured from Git Bash and Windows PowerShell 5.1.
+  const CURL = "curl/8.8.0";
+  const POWERSHELL = "Mozilla/5.0 (Windows NT; Windows NT 10.0; es-ES) WindowsPowerShell/5.1";
+
+  function send(body: string, userAgent: string) {
+    return fetch(`${baseUrl}/comments`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "user-agent": userAgent },
+      body,
+    });
+  }
+
+  it.each([
+    // Bytes recorded from a real agent: a UTF-8 console adds a BOM to the pipe.
+    ["a UTF-8 console pipe, with its BOM", CURL, '\ufeff{"body":"el ni?o pidi? m?s caf? ?"}\r\n'],
+    ["a BOM pipe with one final accent", CURL, '\ufeff{"body":"ya est?"}\r\n'],
+    ["PowerShell pipe to curl", CURL, '{"body":"Est? listo: revisi?n del a?o ? ??"}\r\n'],
+    ["PowerShell pipe to curl -d", CURL, '{"body":"Est? listo: revisi?n del a?o ? ??"}'],
+    ["only emoji, from Git Bash", CURL, '{"body":"done ? ??"}'],
+    ["only emoji, from Invoke-RestMethod", POWERSHELL, '{"body":"done ? ??"}'],
+    ["one symbol", CURL, '{"body":"done ?"}'],
+    ["one accent inside a word", CURL, '{"body":"canci?n"}'],
+    ["an accent that ends a word", CURL, '{"body":"est? listo"}'],
+    ["an accent before punctuation", CURL, '{"body":"ya est?."}'],
+    ["a CRLF pipe with one final accent", CURL, '{"body":"ya est?"}\r\n'],
+  ])("rejects text already replaced by %s", async (_name, userAgent, body) => {
+    const response = await send(body, userAgent);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ details: { code: "lossy_request_body" } });
+    expect(saved).toEqual([]);
+  });
+
+  it.each([
+    ["a question", CURL, '{"body":"Are you ready? Yes."}'],
+    ["a final question", CURL, '{"body":"What now?"}\n'],
+    ["a URL with a query", CURL, '{"body":"See https://example.test/a?b=1 and /api/issues?status=todo"}'],
+    ["code", CURL, '{"body":"Use `a?.b ?? c` and\\n```\\nx = y ? z : w\\n```"}'],
+    ["a CRLF file without question marks", CURL, '{"body":"ready"}\r\n'],
+    ["an escaped question mark", CURL, '{"body":"really \\u003f\\u003f"}\r\n'],
+    ["real accents next to question marks", CURL, '{"body":"¿Qué ?? canci?n"}'],
+    ["a client that sends Unicode correctly", "node", '{"body":"a ?? b"}'],
+  ])("accepts %s", async (_name, userAgent, body) => {
+    const response = await send(body, userAgent);
+
+    expect(response.status).toBe(201);
+    expect(saved).toEqual([JSON.parse(body).body]);
+  });
+
   it("leaves other declared Unicode charsets to the parser", async () => {
     const response = await post(
       Buffer.from(JSON.stringify({ body: TEXT }), "utf16le"),
@@ -143,6 +194,31 @@ describe("UTF-8 request bodies", () => {
     "never stores damaged text sent by PowerShell without a charset",
     async () => {
       await powershell("application/json");
+
+      expect(saved.filter((body) => body !== TEXT)).toEqual([]);
+    },
+  );
+
+  // The silent loss itself, with the real programs: PowerShell 5.1 pipes to
+  // native programs as ASCII.
+  it.runIf(process.platform === "win32").each([
+    ["--data-binary", ""],
+    ["-d", ""],
+    ["--data-binary", "[Console]::InputEncoding = [Text.Encoding]::UTF8"],
+  ])(
+    "never stores text piped by PowerShell to curl %s %s",
+    async (option, setup) => {
+      const codes = Array.from({ length: TEXT.length }, (_, i) => TEXT.charCodeAt(i)).join(",");
+      const script = [
+        ...(setup ? [setup] : []),
+        `$body = @{ body = -join [char[]]@(${codes}) } | ConvertTo-Json -Compress`,
+        `$body | curl.exe -s -o NUL -H 'Content-Type: application/json' ${option} '@-' '${baseUrl}/comments'`,
+      ].join("; ");
+      await new Promise<void>((resolve, reject) => {
+        const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
+        child.on("error", reject);
+        child.on("close", () => resolve());
+      });
 
       expect(saved.filter((body) => body !== TEXT)).toEqual([]);
     },
