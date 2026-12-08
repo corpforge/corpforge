@@ -99,7 +99,7 @@ describe("copyBackGrokAuth", () => {
 
     expect(result.outcome).toBe("copied");
     expect(result.finalHostAuth).toBe(sandboxAuth);
-    expect(result.finalHostMode).toBe(0o600);
+    if (process.platform !== "win32") expect(result.finalHostMode).toBe(0o600);
     // Temp staging file must be gone once the swap completes.
     expect(result.leftoverEntries).toEqual([]);
     // Never leak token bytes in log output.
@@ -135,7 +135,7 @@ describe("copyBackGrokAuth", () => {
       const result = await runCopyBack({ sandboxAuth: entry.sandboxAuth, hostAuth: entry.hostAuth });
       expect(result.outcome, entry.name).toBe("kept-host");
       expect(result.finalHostAuth, entry.name).toBe(entry.hostAuth);
-      expect(result.finalHostMode, entry.name).toBe(0o600);
+      if (process.platform !== "win32") expect(result.finalHostMode, entry.name).toBe(0o600);
       expect(result.leftoverEntries, entry.name).toEqual([]);
     }
   });
@@ -233,7 +233,8 @@ describe("copyBackGrokAuth", () => {
     expect(result.leftoverEntries).toEqual([]);
   });
 
-  it("leaves no temporary file after an install error", async () => {
+  // chmod cannot make a directory read-only on Windows.
+  it.skipIf(process.platform === "win32")("leaves no temporary file after an install error", async () => {
     const hostHomeDir = await makeHostDir();
     const hostAuth = auth({ expiresAt: OLDER, marker: "host-intact" });
     const hostAuthPath = path.join(hostHomeDir, "auth.json");
@@ -256,7 +257,7 @@ describe("copyBackGrokAuth", () => {
 
     const after = await stat(hostAuthPath);
     expect(await readFile(hostAuthPath, "utf8")).toBe(hostAuth);
-    expect(after.mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(after.mode & 0o777).toBe(0o600);
     expect(after.mtimeMs).toBe(before.mtimeMs);
     expect((await readdir(hostHomeDir)).filter((name) => name !== "auth.json")).toEqual([]);
   });
@@ -274,7 +275,8 @@ describe("copyBackGrokAuth", () => {
     expect(result.leftoverEntries).toEqual([]);
   });
 
-  it("logs no token bytes and no home path on an error", async () => {
+  // chmod cannot make a directory read-only on Windows.
+  it.skipIf(process.platform === "win32")("logs no token bytes and no home path on an error", async () => {
     const marker = "SECRET-ACCOUNT-HANDLE";
     const root = await mkdtemp(path.join(os.tmpdir(), `crewforge-grok-copyback-${marker}-`));
     cleanupDirs.push(root);
