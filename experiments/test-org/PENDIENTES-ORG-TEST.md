@@ -26,12 +26,15 @@ Los cambios de código están en `PENDIENTES-CREWFORGE.md`. La numeración (#) r
   DevOps; limpiar las 7 carpetas `D:\proyectos\wt-*`/`qa-tes65`/`test-software-tes13` y devolver el workspace a `main`.
 - **Cuello de botella de Backend**: `maxConcurrentRuns: 1` con muchas ejecuciones encoladas; valorar subirlo.
 - **Investigar por qué QA recibe 3 de las 7 skills** asignadas.
-- **Rodeos actuales a retirar** cuando se arregle Crewforge: `CLAUDE_CONFIG_DIR` + `--append-system-prompt` + bump de
-  `graceSec` (sonda), `start-dev.ps1` (arranque en Windows), `maxTurnsPerRun: 0` (el `PATCH` fusiona).
+- **Rodeos actuales a retirar** cuando se arregle Crewforge: `maxTurnsPerRun: 0` (el `PATCH` fusiona) y el reintento de
+  la sonda con `graceSec` en `setup.mjs`, si deja de hacer falta.
 
 ## Procedimiento operativo mientras tanto
 - Tras un fallo por límite de uso, devolver a `todo` las tareas que queden `blocked` sin bloqueo real (de una en una).
-- Los commits nuevos llevarán el `Co-Authored-By: Crewforge` hasta cambiar la skill (ver PENDIENTES-CREWFORGE 1b).
+
+## Montaje desde cero (8-dic)
+El código de "Cuentas Claras", su backlog y la base de datos anterior ya no existen: las referencias a tickets `TES-*`,
+ramas y carpetas de este documento son historia. La instancia nueva usa la base de datos embebida.
 
 ## Tareas de UX por crear en Crewforge (revisión en Chrome de la noche del 12-13/11; el servidor estaba parado)
 Proyecto `Software`, como lo haría un usuario (una por punto, con la idea, sin explicar el flujo):
