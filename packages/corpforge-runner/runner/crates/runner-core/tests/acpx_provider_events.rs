@@ -351,7 +351,7 @@ fn matches_typescript_mcp_display_identity_across_tool_lifecycle() {
         ),
         (
             "  MCP__Corpforge__write_document  ",
-            "CorpForge",
+            "Corpforge",
             "write_document",
         ),
         ("McP.other.read_document", "other", "read_document"),
