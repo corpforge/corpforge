@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function readPackMetadata(packDestination: string) {
-  const output = execFileSync("npm", ["pack", "--json", "--pack-destination", packDestination], {
+  // `npm` and `pnpm` are .cmd files on Windows, which only start through a shell.
+  const output = execSync(`npm pack --json --pack-destination "${packDestination}"`, {
     cwd: packageRoot,
     encoding: "utf8",
   });
@@ -38,7 +39,7 @@ describe("skills catalog package artifacts", () => {
     let metadata = readPackMetadata(createPackDestination());
 
     if (!metadata.files.some((entry) => entry.path === "dist/generated/catalog.json")) {
-      execFileSync("pnpm", ["--filter", "@crewforge/skills-catalog", "build"], {
+      execSync("pnpm --filter @crewforge/skills-catalog build", {
         cwd: packageRoot,
         stdio: "ignore",
       });
