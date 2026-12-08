@@ -160,7 +160,7 @@ Finally, an ambiguous starter post no longer remains an unactionable Activity ro
 
 ### Qualification-harness restart incident
 
-The first final-revision command attempt returned Slack's “app did not respond” notice because the restarted local server was accidentally launched against the live database without its existing CorpForge instance home and encryption-key path. Secret resolution failed closed and no task was admitted. Restarting with the original instance home restored credential decryption, after which the same scenario passed. This is not a Slack adapter defect, but it is operational evidence that database restores and process restarts must preserve the CorpForge-generated master key; the database alone is intentionally insufficient.
+The first final-revision command attempt returned Slack's “app did not respond” notice because the restarted local server was accidentally launched against the live database without its existing CorpForge instance home and encryption-key path. Secret resolution failed closed and no task was admitted. Restarting with the original instance home restored credential decryption, after which the same scenario passed. This is not a Slack adapter defect, but it is operational evidence that database restores and process restarts must preserve the Corpforge-generated master key; the database alone is intentionally insufficient.
 
 ## Earlier current-run evidence
 

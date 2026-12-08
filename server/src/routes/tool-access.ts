@@ -68,20 +68,20 @@ import { ToolGatewayHttpError, type ToolGatewayService } from "../services/tool-
 import { RailwayError } from "../services/railway.js";
 import type { VercelConnectClient } from "../services/vercel-connect.js";
 import {
-  appWithCorpForgeCloudConnectorAvailability,
-  isCorpForgeCloudConnectorStrategy,
-  invalidateCorpForgeCloudConnectorCapabilities,
-  type CorpForgeCloudConnector,
+  appWithCorpforgeCloudConnectorAvailability,
+  isCorpforgeCloudConnectorStrategy,
+  invalidateCorpforgeCloudConnectorCapabilities,
+  type CorpforgeCloudConnector,
   corpforgeCloudConnectorCapabilitiesFromEnv,
 } from "../services/corpforge-cloud-connector.js";
 import { runtimeCanonicalOrigin } from "../services/cloud-runtime-identity.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
 import {
-  completeCorpForgeCloudConnectorEnrollment,
-  loadCorpForgeCloudConnectorIdentity,
-  startCorpForgeCloudConnectorEnrollment,
+  completeCorpforgeCloudConnectorEnrollment,
+  loadCorpforgeCloudConnectorIdentity,
+  startCorpforgeCloudConnectorEnrollment,
 } from "../services/corpforge-cloud-connector-enrollment.js";
-import { reconcileCorpForgeCloudConnectorEnrollmentStatus } from "../services/corpforge-cloud-connector-status.js";
+import { reconcileCorpforgeCloudConnectorEnrollmentStatus } from "../services/corpforge-cloud-connector-status.js";
 import {
   OAUTH_CLIENT_ID_METADATA_DOCUMENT_PATH,
   oauthClientIdMetadataDocument,
@@ -248,7 +248,7 @@ export function toolAccessRoutes(
     remoteHttpEndpointLookup?: NonNullable<Parameters<typeof toolAccessService>[1]>["remoteHttpEndpointLookup"];
     remoteHttpRequest?: NonNullable<Parameters<typeof toolAccessService>[1]>["remoteHttpRequest"];
     vercelConnectClient?: VercelConnectClient | null;
-    corpforgeCloudConnector?: CorpForgeCloudConnector | null;
+    corpforgeCloudConnector?: CorpforgeCloudConnector | null;
     connectionIntentHeartbeat?: Pick<Heartbeat, "wakeup">;
   } = {},
 ) {
@@ -394,7 +394,7 @@ export function toolAccessRoutes(
     // request. The durable binding is only a callback/metadata fallback for
     // provider GETs, which do not carry the initiating browser's Origin.
     if (req.method !== "GET" && req.method !== "HEAD") return null;
-    const identity = loadCorpForgeCloudConnectorIdentity();
+    const identity = loadCorpforgeCloudConnectorIdentity();
     if (identity?.status !== "active") return null;
     const forwardedHost = req.header("x-forwarded-host")?.split(",")[0]?.trim();
     const requestHost = (forwardedHost || req.header("host")?.trim())?.toLowerCase();
@@ -816,7 +816,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
       res.status(401).json({ error: "Agent run id required", code: "run_id_required" });
       return;
     }
-    const headerRunId = req.get("X-CorpForge-Run-Id")?.trim();
+    const headerRunId = req.get("X-Corpforge-Run-Id")?.trim();
     if (headerRunId && headerRunId !== req.actor.runId) {
       res.status(403).json({ error: "Run id header does not match agent token", code: "run_id_mismatch" });
       return;
@@ -879,7 +879,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
       },
       apps: [...APP_STORE_DEFINITIONS.filter((app) => (settings.enableMemoryConnectors || !isMemoryConnectorId(app.slug))
         && isConnectorFeatureEnabled(app, settings)).map((app) =>
-        appWithCorpForgeCloudConnectorAvailability(app, advertisedProfiles)
+        appWithCorpforgeCloudConnectorAvailability(app, advertisedProfiles)
       ), ...await aiConnectionRouterService(db).catalog()],
     });
   });
@@ -1051,7 +1051,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
 
   router.get("/tools/oauth/cloud-connector/enrollment", async (req, res) => {
     assertBoard(req);
-    res.json(await reconcileCorpForgeCloudConnectorEnrollmentStatus());
+    res.json(await reconcileCorpforgeCloudConnectorEnrollmentStatus());
   });
 
   router.post("/tools/oauth/cloud-connector/enrollment", async (req, res) => {
@@ -1065,7 +1065,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
     ) ?? undefined;
     let status;
     try {
-      status = await startCorpForgeCloudConnectorEnrollment({
+      status = await startCorpforgeCloudConnectorEnrollment({
         origin,
         companyId,
         initiatedBy: connectorEnrollmentPrincipal(req),
@@ -1095,7 +1095,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
     const approvalCode = typeof req.query.approval_code === "string" ? req.query.approval_code : "";
     const state = typeof req.query.state === "string" ? req.query.state : "";
     if (!enrollmentId || !approvalCode || !state) throw badRequest("Invalid CorpForge Cloud enrollment callback");
-    const pending = loadCorpForgeCloudConnectorIdentity()?.pending;
+    const pending = loadCorpforgeCloudConnectorIdentity()?.pending;
     if (pending?.companyId && !hasCompanyAccess(req, pending.companyId)) {
       throw notFound("CorpForge Cloud enrollment not found");
     }
@@ -1112,8 +1112,8 @@ function connectorEnrollmentPrincipal(req: Request): string {
     if (!company) throw notFound("CorpForge Cloud enrollment not found");
     let status;
     try {
-      status = await completeCorpForgeCloudConnectorEnrollment({ enrollmentId, approvalCode, state });
-      invalidateCorpForgeCloudConnectorCapabilities();
+      status = await completeCorpforgeCloudConnectorEnrollment({ enrollmentId, approvalCode, state });
+      invalidateCorpforgeCloudConnectorCapabilities();
     } catch {
       throw badRequest("Invalid or expired CorpForge Cloud enrollment callback");
     }
@@ -1148,7 +1148,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
     res.redirect(303, cloudConnectorEnrollmentReturnPath(company.issuePrefix, returnTo));
   });
 
-  const handleCorpForgeCloudConnectorCallback = async (req: Request, res: Response) => {
+  const handleCorpforgeCloudConnectorCallback = async (req: Request, res: Response) => {
     assertBoard(req);
     const state = typeof req.query.state === "string" ? req.query.state : "";
     const claimId = typeof req.query.claim_id === "string" ? req.query.claim_id : null;
@@ -1166,7 +1166,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
     }
     const acceptsHtml = req.get("accept")?.includes("text/html") === true;
     try {
-      const result = await svc.completeCorpForgeCloudConnectorCallback({
+      const result = await svc.completeCorpforgeCloudConnectorCallback({
         state,
         claimId,
         error,
@@ -1260,8 +1260,8 @@ function connectorEnrollmentPrincipal(req: Request): string {
       ));
     }
   };
-  router.get("/tools/oauth/cloud-connector/callback", handleCorpForgeCloudConnectorCallback);
-  router.get("/tools/oauth/corpforge-id/callback", handleCorpForgeCloudConnectorCallback);
+  router.get("/tools/oauth/cloud-connector/callback", handleCorpforgeCloudConnectorCallback);
+  router.get("/tools/oauth/corpforge-id/callback", handleCorpforgeCloudConnectorCallback);
 
   router.get("/tools/vercel-connect/callback", async (req, res) => {
     assertBoard(req);
@@ -1423,7 +1423,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
         details: {
           code: callbackFailureCode,
           status: callbackError instanceof HttpError ? callbackError.status : 500,
-          // HttpError messages are CorpForge-authored. Provider-authored
+          // HttpError messages are Corpforge-authored. Provider-authored
           // error_description/error_uri values are never read above and cannot
           // be reflected into the activity stream.
           message: callbackError instanceof HttpError

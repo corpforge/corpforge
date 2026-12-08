@@ -224,7 +224,7 @@ optional artifact. If the API returns `403 Cases are disabled`, stop and report
 that the operator must enable `experimental.enableCases`.
 
 Use the current release issue's `CORPFORGE_COMPANY_ID`, `CORPFORGE_API_URL`,
-`CORPFORGE_API_KEY`, and `CORPFORGE_RUN_ID`. Include `X-CorpForge-Run-Id` on
+`CORPFORGE_API_KEY`, and `CORPFORGE_RUN_ID`. Include `X-Corpforge-Run-Id` on
 all writes so the case activity feed can attribute the run back to the issue.
 
 Create or upsert the parent `release` case first:

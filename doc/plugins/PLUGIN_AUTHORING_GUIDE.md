@@ -388,9 +388,9 @@ routine; if a ref is still missing, the routine resolution reports
 `missing_refs` instead of guessing.
 
 ```ts
-import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const manifest: CorpForgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: "example.research-plugin",
   apiVersion: 1,
   version: "0.1.0",
@@ -562,7 +562,7 @@ the user chose as soon as they navigate away.
 ## Shared host components
 
 Use shared components from `@corpforge/plugin-sdk/ui` when the plugin needs a
-CorpForge-native control. The host owns the implementation, so plugins inherit
+Corpforge-native control. The host owns the implementation, so plugins inherit
 the board's current styling, ordering, recent selections, and dark-mode behavior
 without importing `ui/src` internals.
 

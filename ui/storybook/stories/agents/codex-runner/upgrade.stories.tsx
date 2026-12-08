@@ -24,7 +24,7 @@ function installUpgradeFixture({ harness = "codex_local", failOnce = false, inco
   setOnboardingFixtureState({ environments: "local", authSignal: "present", localLoginStatus: "ready" });
   const profile = harness === "claude_local" ? { provider: "acpx", acpxAgent: "claude" } : { provider: "codex" };
   const savedComputer = { id: "environment-native-recovery", name: "CorpForge Sandbox", driver: "sandbox", status: "active",
-    config: { provider: "daytona", snapshot: "managed-snapshot" }, metadata: { managedByCorpForge: true } };
+    config: { provider: "daytona", snapshot: "managed-snapshot" }, metadata: { managedByCorpforge: true } };
   let qualified = false;
   let agent = { ...storybookAgents[0]!, urlKey: "migration-agent", name: harness === "claude_local" ? "ClaudeWriter" : "CodexCoder",
     status: running ? "running" : "idle", lifecycleState: "ready", defaultEnvironmentId: nativeComputerTest ? savedComputer.id : null,

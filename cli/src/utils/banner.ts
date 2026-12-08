@@ -11,7 +11,7 @@ const CORPFORGE_ART = [
 
 const TAGLINE = "The app people use to manage AI agents for work";
 
-export function printCorpForgeCliBanner(): void {
+export function printCorpforgeCliBanner(): void {
   const lines = [
     "",
     ...CORPFORGE_ART.map((line) => pc.cyan(line)),

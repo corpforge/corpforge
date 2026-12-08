@@ -474,7 +474,7 @@ call IDs from that identity and preserve them across recovery.
 
 The broker receipt and existing semantic effect receipt have different jobs:
 the former tracks delivery of a provider operation; the latter proves the
-domain effect. Reuse `CorpForgeRunnerToolAuthority` and its mutation receipts.
+domain effect. Reuse `CorpforgeRunnerToolAuthority` and its mutation receipts.
 Do not implement writes by calling the public personal MCP executor.
 
 ### Lost replies and slow operations
@@ -579,7 +579,7 @@ authorized for that narrowly scoped acknowledgement.
 Represent these facts separately:
 
 1. CorpForge authority revoked.
-2. CorpForge-controlled effects settled or unresolved.
+2. Corpforge-controlled effects settled or unresolved.
 3. Dot acknowledged the stop request, if observed.
 4. OpenAI/global external activity stopped: **unconfirmed**.
 
@@ -603,7 +603,7 @@ content and large context; pin revisions and recheck authorization on reads.
 
 Use existing deferred tool discovery when catalogs exceed transport limits.
 Expose the core task tools and assigned connector tools through the same
-`CorpForgeRunnerToolAuthority` and assignment snapshot used by other providers.
+`CorpforgeRunnerToolAuthority` and assignment snapshot used by other providers.
 An old catalog does not preserve revoked grants.
 
 Do not export local environment variables, credential bindings' secret values,
@@ -628,7 +628,7 @@ task/document provider.
 ### Accounting
 
 Record provider usage and provider cost as unknown. Preserve separately measured
-costs of CorpForge-mediated paid tools. No guessed token counts or zero-cost run
+costs of Corpforge-mediated paid tools. No guessed token counts or zero-cost run
 records. Display **Dot usage is managed outside CorpForge**.
 
 Continue normal budget checks before admission and every paid/mutating action.

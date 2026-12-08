@@ -20,7 +20,7 @@ import {
   CONTROL_PLANE_CONFORMANCE_RESULT,
   CONTROL_PLANE_CONFORMANCE_TERMINAL,
 } from "../../vendor/corpforge-runner/testing.js";
-import { CorpForgeControlPlanePort } from "./corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { finalizeNativeRun } from "./native-run-finalizer.js";
 import { commitNativeStatusDecision } from "./status-decision-committer.js";
 import { NATIVE_STATUS_ARBITER_POLICY_VERSION } from "./status-arbiter.js";
@@ -70,7 +70,7 @@ describeEmbeddedPostgres("native finalization recovery state", () => {
   }
 
   async function completeResult(fixture: Awaited<ReturnType<typeof seedNativeRun>>) {
-    const port = new CorpForgeControlPlanePort(db, { companyId, issueId: fixture.issueId, runId: fixture.runId, agentId,
+    const port = new CorpforgeControlPlanePort(db, { companyId, issueId: fixture.issueId, runId: fixture.runId, agentId,
       sessionId: fixture.runId, completionContractId: fixture.contractId, completionContractSha256: fixture.contractSha256,
       sourceInstanceId: fixture.runnerInstanceId, controlPlaneSourceInstanceId: "recovery-state-test" });
     await port.openRun({ identity: { runId: fixture.runId, sessionId: fixture.runId, companyId, issueId: fixture.issueId, agentId },

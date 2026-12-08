@@ -1,4 +1,4 @@
-# Capability CorpForge-style issue-thread UI
+# Capability Corpforge-style issue-thread UI
 
 Capability renders the mock CorpForge issue as a native issue thread. A board user
 reads the thread, answers typed interactions inline, and inspects the evidence

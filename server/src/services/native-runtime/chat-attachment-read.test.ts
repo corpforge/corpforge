@@ -34,7 +34,7 @@ import { createStorageService } from "../../storage/service.js";
 import type { StorageService } from "../../storage/types.js";
 import { issueService } from "../issues.js";
 import { NativeChatAttachmentReadScope } from "./chat-attachment-read.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 const stagingControl = vi.hoisted(() => ({
   beforeStage: undefined as (() => Promise<void>) | undefined,
@@ -620,7 +620,7 @@ describe("native same-conversation historical attachment reading", () => {
       },
     };
     const reader = scope({ storage: emptyStorage });
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       ...binding,
       workspaceRoot,
       executionTargetKind: "local",
@@ -672,7 +672,7 @@ describe("native same-conversation historical attachment reading", () => {
           arguments: { ...selection(), workspaceRoot: "/" },
         }),
       ).rejects.toThrow("arguments_invalid");
-      const unbound = new CorpForgeRunnerToolAuthority(db, {
+      const unbound = new CorpforgeRunnerToolAuthority(db, {
         ...binding,
         workspaceRoot,
       });
@@ -974,7 +974,7 @@ describe("native same-conversation historical attachment reading", () => {
       });
       const filename = `attachment-${attachment.id}.${extension}`;
       const reader = scope();
-      const authority = new CorpForgeRunnerToolAuthority(db, {
+      const authority = new CorpforgeRunnerToolAuthority(db, {
         ...binding,
         workspaceRoot,
         executionTargetKind: "local",

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CorpForgePluginManifestV1, PluginRecord, PluginStatus } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1, PluginRecord, PluginStatus } from "@corpforge/shared";
 import { createManagedBundledPluginWorkerRecovery } from "../app.js";
 import { listReadyPluginEnvironmentDrivers } from "../services/plugin-environment-driver.js";
 import { pluginLoader, type PluginLoader } from "../services/plugin-loader.js";
@@ -22,7 +22,7 @@ vi.mock("../services/plugin-registry.js", () => ({
 const PLUGIN_ID = "plugin-daytona";
 const PLUGIN_KEY = "corpforge.daytona-sandbox-provider";
 
-const manifest: CorpForgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: PLUGIN_KEY,
   apiVersion: 1,
   version: "1.0.0",

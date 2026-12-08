@@ -372,7 +372,7 @@ function nullableText(value: unknown, path: string): string | null {
 }
 
 /**
- * Strictly validates the closed CorpForge-to-runner launch contract. This is
+ * Strictly validates the closed Corpforge-to-runner launch contract. This is
  * intentionally not an extensible metadata bag: new fields require a contract
  * revision and an explicit security review.
  */

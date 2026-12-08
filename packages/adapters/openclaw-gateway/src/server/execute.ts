@@ -6,15 +6,15 @@ import type {
 import {
   asNumber,
   asString,
-  buildCorpForgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   parseObject,
-  readCorpForgeIssueWorkModeFromContext,
+  readCorpforgeIssueWorkModeFromContext,
   hydrateFreshSessionHandoff,
-  selectCorpForgePromptSections,
+  selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
   joinPromptSections,
-  stringifyCorpForgeWakePayload,
+  stringifyCorpforgeWakePayload,
   corpforgeWakeCommentsArePromptOwned,
 } from "@corpforge/adapter-utils/server-utils";
 import crypto, { randomUUID } from "node:crypto";
@@ -328,7 +328,7 @@ function buildWakePayload(ctx: AdapterExecutionContext): WakePayload {
   };
 }
 
-function resolveCorpForgeApiUrlOverride(value: unknown): string | null {
+function resolveCorpforgeApiUrlOverride(value: unknown): string | null {
   const raw = nonEmpty(value);
   if (!raw) return null;
   try {
@@ -346,10 +346,10 @@ export function resolveClaimedApiKeyPath(value: unknown): string {
   return nonEmpty(value) ?? DEFAULT_CLAIMED_API_KEY_PATH;
 }
 
-function buildCorpForgeEnvForWake(ctx: AdapterExecutionContext, wakePayload: WakePayload): Record<string, string> {
-  const corpforgeApiUrlOverride = resolveCorpForgeApiUrlOverride(ctx.config.corpforgeApiUrl);
+function buildCorpforgeEnvForWake(ctx: AdapterExecutionContext, wakePayload: WakePayload): Record<string, string> {
+  const corpforgeApiUrlOverride = resolveCorpforgeApiUrlOverride(ctx.config.corpforgeApiUrl);
   const corpforgeEnv: Record<string, string> = {
-    ...buildCorpForgeEnv(ctx.agent),
+    ...buildCorpforgeEnv(ctx.agent),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
     CORPFORGE_RUN_ID: ctx.runId,
   };
@@ -358,7 +358,7 @@ function buildCorpForgeEnvForWake(ctx: AdapterExecutionContext, wakePayload: Wak
     corpforgeEnv.CORPFORGE_API_URL = corpforgeApiUrlOverride;
   }
   if (wakePayload.taskId) corpforgeEnv.CORPFORGE_TASK_ID = wakePayload.taskId;
-  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(ctx.context);
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(ctx.context);
   if (issueWorkMode) corpforgeEnv.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
   if (wakePayload.wakeReason) corpforgeEnv.CORPFORGE_WAKE_REASON = wakePayload.wakeReason;
   if (wakePayload.wakeCommentId) corpforgeEnv.CORPFORGE_WAKE_COMMENT_ID = wakePayload.wakeCommentId;
@@ -407,7 +407,7 @@ function buildWakeText(
       "Set these values in your run context:",
       ...envLines,
       `Load CORPFORGE_API_KEY from ${claimedApiKeyPath} (the token saved after claim-api-key).`,
-      "Use Authorization: Bearer $CORPFORGE_API_KEY on every API call and X-CorpForge-Run-Id: $CORPFORGE_RUN_ID on every mutation.",
+      "Use Authorization: Bearer $CORPFORGE_API_KEY on every API call and X-Corpforge-Run-Id: $CORPFORGE_RUN_ID on every mutation.",
       "Follow the supplied chat mode directive. Keep this conversation available for the next message.",
       structuredWakePrompt,
       conversationTaskMarkdown,
@@ -436,7 +436,7 @@ function buildWakeText(
     "",
     "HTTP rules:",
     "- Use Authorization: Bearer $CORPFORGE_API_KEY on every API call.",
-    "- Use X-CorpForge-Run-Id: $CORPFORGE_RUN_ID on every mutating API call.",
+    "- Use X-Corpforge-Run-Id: $CORPFORGE_RUN_ID on every mutating API call.",
     "- Use only /api endpoints listed below.",
     "- Do NOT call guessed endpoints like /api/cloud-adapter/*, /api/cloud-adapters/*, /api/adapters/cloud/*, or /api/heartbeat.",
     "",
@@ -1104,18 +1104,18 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const disableDeviceAuth = parseBoolean(ctx.config.disableDeviceAuth, false);
 
   const wakePayload = buildWakePayload(ctx);
-  const corpforgeEnv = buildCorpForgeEnvForWake(ctx, wakePayload);
+  const corpforgeEnv = buildCorpforgeEnvForWake(ctx, wakePayload);
   // No heartbeat prompt template is sent over the gateway, so the wake prompt
   // must carry the execution contract itself.
   await hydrateFreshSessionHandoff(ctx, { resumedSession: Boolean(ctx.runtime?.sessionId) });
-  const { taskContextNote, wakePrompt: structuredWakePrompt } = selectCorpForgePromptSections(ctx.context, {
+  const { taskContextNote, wakePrompt: structuredWakePrompt } = selectCorpforgePromptSections(ctx.context, {
     resumedSession: Boolean(ctx.runtime?.sessionId),
     includeExecutionContract: true,
     includeCommunicationGuidance: false,
   });
   const structuredWakeJson = corpforgeWakeCommentsArePromptOwned(ctx.context)
     ? null
-    : stringifyCorpForgeWakePayload(ctx.context.corpforgeWake, {
+    : stringifyCorpforgeWakePayload(ctx.context.corpforgeWake, {
         omitIssueDescription: Boolean(taskContextNote),
       });
   const wakeText = buildWakeText(

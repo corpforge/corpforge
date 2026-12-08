@@ -11,7 +11,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { CodexLocalConfigFields } from "./config-fields";
 import { buildCodexRunnerConfig } from "./config-fields";
-import { buildCorpForgeRunnerConfig } from "@corpforge/adapter-codex-local/ui";
+import { buildCorpforgeRunnerConfig } from "@corpforge/adapter-codex-local/ui";
 import { defaultCreateValues } from "@/components/agent-config-defaults";
 import { resolveCodexLocalCliPolicy } from "@corpforge/adapter-codex-local";
 
@@ -108,7 +108,7 @@ async function editFields(
   try {
     await act(async () => root.render(<QueryClientProvider client={new QueryClient()}><TooltipProvider><Fixture /></TooltipProvider></QueryClientProvider>));
     await inspect(container, () => mode === "create"
-      ? adapterType === "corpforge_runner" ? buildCorpForgeRunnerConfig(currentValues) : buildCodexRunnerConfig(currentValues)
+      ? adapterType === "corpforge_runner" ? buildCorpforgeRunnerConfig(currentValues) : buildCodexRunnerConfig(currentValues)
       : currentConfig);
     if (mode === "create") {
       expect(currentValues.adapterType).toBe(adapterType);
@@ -259,7 +259,7 @@ describe("CorpForge Runner Codex configuration", () => {
       for (const key of ["modelReasoningEffort", "reasoningEffort", "effort", "modelParams", "homeMode", "codexPermissionMode"]) expect(saved[key], key).toBeUndefined();
       if (mode === "create") {
         expect(currentValues.thinkingEffort).toBe("");
-        expect(buildCorpForgeRunnerConfig({ ...currentValues, model: "caller-cloud-model" })).toMatchObject({ provider: "cursor_cloud", model: "caller-cloud-model", lifecycleMode: "per_turn" });
+        expect(buildCorpforgeRunnerConfig({ ...currentValues, model: "caller-cloud-model" })).toMatchObject({ provider: "cursor_cloud", model: "caller-cloud-model", lifecycleMode: "per_turn" });
       }
       expect(container.textContent).toContain("Cursor manages command permissions");
     } finally { await act(async () => root.unmount()); container.remove(); }

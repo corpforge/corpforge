@@ -27,7 +27,7 @@ import {
   reconcileNativeFinalizations,
   reconcileRetainedNativeSessionCleanups,
 } from "../services/native-runtime/native-finalization-reconciler.js";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { assertRetainedNativeSourceArchiveSettled, reconcileRetainedNativeSessionCleanup } from "../services/native-runtime/native-session-executor.js";
 
 const external = resolveExternalTestDatabaseUrl("CORPFORGE_NATIVE_FINALIZATION_TEST_DATABASE_URL");
@@ -96,7 +96,7 @@ describe("P6-16/P6-25/P6-28 native finalization recovery", () => {
       completionContractSha256: "native-recovery-contract",
       contextSnapshot: { issueId },
     });
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId,
       issueId,
       runId,
@@ -174,7 +174,7 @@ describe("P6-16/P6-25/P6-28 native finalization recovery", () => {
       completionContractSha256: "stale-finalizer-contract",
       contextSnapshot: { issueId: staleIssueId },
     });
-    const stalePort = new CorpForgeControlPlanePort(db, {
+    const stalePort = new CorpforgeControlPlanePort(db, {
       companyId,
       issueId: staleIssueId,
       runId: staleRunId,

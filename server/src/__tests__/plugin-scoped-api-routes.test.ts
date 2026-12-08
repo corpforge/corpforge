@@ -11,7 +11,7 @@ vi.mock("node:https", () => ({ request: (url: URL, options: object) => {
 } }));
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { pluginManifestV1Schema, type CorpForgePluginManifestV1 } from "@corpforge/shared";
+import { pluginManifestV1Schema, type CorpforgePluginManifestV1 } from "@corpforge/shared";
 
 const mockAccess = vi.hoisted(() => ({ decide: vi.fn().mockResolvedValue({ allowed: true }) }));
 vi.mock("../services/authorization.js", () => ({ authorizationService: () => mockAccess }));
@@ -51,7 +51,7 @@ vi.mock("../services/live-events.js", () => ({
   publishGlobalLiveEvent: vi.fn(),
 }));
 
-function manifest(apiRoutes: NonNullable<CorpForgePluginManifestV1["apiRoutes"]>): CorpForgePluginManifestV1 {
+function manifest(apiRoutes: NonNullable<CorpforgePluginManifestV1["apiRoutes"]>): CorpforgePluginManifestV1 {
   return {
     id: "corpforge.scoped-api-test",
     apiVersion: 1,

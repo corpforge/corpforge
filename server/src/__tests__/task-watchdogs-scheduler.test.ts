@@ -19,8 +19,8 @@ import {
   issueWatchdogs,
 } from "@corpforge/db";
 import {
-  normalizeCorpForgeWakePayload,
-  renderCorpForgeWakePrompt,
+  normalizeCorpforgeWakePayload,
+  renderCorpforgeWakePrompt,
 } from "@corpforge/adapter-utils/server-utils";
 import {
   getEmbeddedPostgresTestSupport,
@@ -268,10 +268,10 @@ describeEmbeddedPostgres("task watchdog scheduler", () => {
     expect(snapshot).toMatchObject({ taskWatchdog: { customInstructions: boardInstructions } });
 
     // End-to-end: the text the agent actually receives.
-    const normalized = normalizeCorpForgeWakePayload(snapshot);
+    const normalized = normalizeCorpforgeWakePayload(snapshot);
     expect(normalized?.taskWatchdog?.customInstructions).toBe(boardInstructions);
 
-    const prompt = renderCorpForgeWakePrompt(normalized);
+    const prompt = renderCorpforgeWakePrompt(normalized);
     expect(prompt).toContain("## Task Watchdog Mandate");
     expect(prompt).toContain(boardInstructions);
     expect(prompt).not.toContain("No board-supplied watchdog instructions");

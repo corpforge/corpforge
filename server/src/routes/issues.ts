@@ -662,7 +662,7 @@ function resolveAttachmentResponseContentType(input: {
   );
 }
 
-function requiresCorpForgeAttachmentMetadata(
+function requiresCorpforgeAttachmentMetadata(
   input: {
     type?: unknown;
     provider?: unknown;
@@ -3040,10 +3040,10 @@ export type IssueListPagination = {
   nextAfterId: string | null;
 };
 
-export const ISSUE_LIST_HAS_MORE_HEADER = "X-CorpForge-Has-More";
-export const ISSUE_LIST_LIMIT_HEADER = "X-CorpForge-Limit";
-export const ISSUE_LIST_NEXT_OFFSET_HEADER = "X-CorpForge-Next-Offset";
-export const ISSUE_LIST_NEXT_AFTER_ID_HEADER = "X-CorpForge-Next-After-Id";
+export const ISSUE_LIST_HAS_MORE_HEADER = "X-Corpforge-Has-More";
+export const ISSUE_LIST_LIMIT_HEADER = "X-Corpforge-Limit";
+export const ISSUE_LIST_NEXT_OFFSET_HEADER = "X-Corpforge-Next-Offset";
+export const ISSUE_LIST_NEXT_AFTER_ID_HEADER = "X-Corpforge-Next-After-Id";
 
 type IssueListPreparedResponse =
   | { kind: "inbox"; body: unknown; serverTimingPhases?: InboxMinePhaseDurations }
@@ -4676,7 +4676,7 @@ export function issueRoutes(
     };
   }
 
-  async function canonicalizeCorpForgeArtifactMetadata(input: {
+  async function canonicalizeCorpforgeArtifactMetadata(input: {
     issue: { id: string; companyId: string };
     metadata: Record<string, unknown> | null | undefined;
   }) {
@@ -8882,7 +8882,7 @@ export function issueRoutes(
       },
     });
     res.setHeader("Cache-Control", "private, no-store");
-    res.setHeader("X-CorpForge-Request-Cache", coordinated.cacheStatus);
+    res.setHeader("X-Corpforge-Request-Cache", coordinated.cacheStatus);
     res.setHeader("Server-Timing", timing.header(
       coordinated.response?.kind === "inbox" ? coordinated.response.serverTimingPhases : undefined,
     ));
@@ -9197,7 +9197,7 @@ export function issueRoutes(
       },
     });
 
-    res.setHeader("X-CorpForge-Request-Cache", coordinated.cacheStatus);
+    res.setHeader("X-Corpforge-Request-Cache", coordinated.cacheStatus);
     if (!coordinated.response) {
       const body = {
         error: "Too many concurrent issue-list requests for this actor/client",
@@ -12192,8 +12192,8 @@ export function issueRoutes(
               : null),
         );
       }
-      if (requiresCorpForgeAttachmentMetadata(createInput)) {
-        createInput.metadata = await canonicalizeCorpForgeArtifactMetadata({
+      if (requiresCorpforgeAttachmentMetadata(createInput)) {
+        createInput.metadata = await canonicalizeCorpforgeArtifactMetadata({
           issue,
           metadata: req.body.metadata ?? null,
         });
@@ -12608,13 +12608,13 @@ export function issueRoutes(
       )
         return;
       if (createdByRunId !== undefined) patch.createdByRunId = createdByRunId;
-      if (requiresCorpForgeAttachmentMetadata(patch, existing)) {
+      if (requiresCorpforgeAttachmentMetadata(patch, existing)) {
         if (patch.metadata !== undefined) {
-          patch.metadata = await canonicalizeCorpForgeArtifactMetadata({
+          patch.metadata = await canonicalizeCorpforgeArtifactMetadata({
             issue,
             metadata: patch.metadata ?? null,
           });
-        } else if (!requiresCorpForgeAttachmentMetadata(existing)) {
+        } else if (!requiresCorpforgeAttachmentMetadata(existing)) {
           res
             .status(422)
             .json({ error: "Attachment-backed artifact metadata is required" });

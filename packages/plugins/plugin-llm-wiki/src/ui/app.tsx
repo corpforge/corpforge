@@ -205,16 +205,16 @@ type EventIngestionSettings = {
 
 type WikiEventIngestionSource = "issues" | "comments" | "documents";
 
-type CorpForgeIngestionSourceScope =
+type CorpforgeIngestionSourceScope =
   | { kind: "active_projects"; limit: number; statuses?: Array<"in_progress" | "todo" | "done"> }
   | { kind: "selected_projects"; projectIds: string[] }
   | { kind: "root_issues"; issueIds: string[] }
   | { kind: "company_all"; requiresBoardConfirmation: true };
 
-type CorpForgeIngestionProfile = {
+type CorpforgeIngestionProfile = {
   version: 1;
   enabled: boolean;
-  sourceScopes: CorpForgeIngestionSourceScope[];
+  sourceScopes: CorpforgeIngestionSourceScope[];
   sourceKinds: {
     issues: boolean;
     comments: boolean;
@@ -236,10 +236,10 @@ type CorpForgeIngestionProfile = {
   };
 };
 
-type CorpForgeIngestionProfileData = {
+type CorpforgeIngestionProfileData = {
   wikiId: string;
   space: Pick<WikiSpace, "id" | "slug" | "displayName" | "accessScope" | "status">;
-  profile: CorpForgeIngestionProfile;
+  profile: CorpforgeIngestionProfile;
   effectiveState: "enabled" | "disabled" | "policy_blocked" | "pending_approval" | "enabled_no_scopes";
   policyBlocks: string[];
   historicalPageCount: number;
@@ -780,12 +780,12 @@ function useSpaceFolderStatus(companyId: string | null, spaceSlug: string | null
   return usePluginData<WikiSpaceWithFolderStatus>("space", params);
 }
 
-function useCorpForgeIngestionProfile(companyId: string | null, spaceSlug: string | null) {
+function useCorpforgeIngestionProfile(companyId: string | null, spaceSlug: string | null) {
   const params = useMemo(() => {
     if (!companyId || !spaceSlug) return undefined;
     return { companyId, spaceSlug };
   }, [companyId, spaceSlug]);
-  return usePluginData<CorpForgeIngestionProfileData>("corpforge-ingestion-profile", params);
+  return usePluginData<CorpforgeIngestionProfileData>("corpforge-ingestion-profile", params);
 }
 
 function usePageContent(companyId: string | null, path: string | null, spaceSlug?: string | null) {
@@ -1930,7 +1930,7 @@ function IngestFilesModal({
             <h2 id="llm-wiki-ingest-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 650 }}>Ingest files into {targetSpace?.displayName ?? targetSpaceSlug}</h2>
             <Tiny style={{ marginTop: 4 }}>
               Review the staged files, switch the destination space if needed, then queue them as LLM
-              Wiki ingest operations. This is manual file ingest - CorpForge-derived distillation always
+              Wiki ingest operations. This is manual file ingest - Corpforge-derived distillation always
               routes to the default space regardless of the destination picked here.
             </Tiny>
           </div>
@@ -5543,7 +5543,7 @@ function DistillationSettingsPanel({ context, settings }: { context: { companyId
                   they never imply live state.
                 </Tiny>
                 <Tiny style={{ marginTop: 6, fontSize: 13, color: tokens.fg, lineHeight: 1.55, maxWidth: 540 }}>
-                  Other spaces do not receive CorpForge-derived pages yet. They stay on manual and raw-file
+                  Other spaces do not receive Corpforge-derived pages yet. They stay on manual and raw-file
                   ingest until per-space CorpForge ingestion profiles ship.
                 </Tiny>
               </div>
@@ -6298,7 +6298,7 @@ function SettingsBody({ context, initialSection = "root" }: { context: { company
                   ) : null}
                   {showMaintainerWarning ? (
                     <Callout tone="warn">
-                      This is not the CorpForge-provided Wiki Maintainer. Plugin operations and routines may miss the recommended wiki role, tools, and default instructions.
+                      This is not the Corpforge-provided Wiki Maintainer. Plugin operations and routines may miss the recommended wiki role, tools, and default instructions.
                     </Callout>
                   ) : null}
                   {agentDefaultDrift?.changedFiles.length ? (
@@ -6843,7 +6843,7 @@ function SpaceEditCard({
         </CardBody>
       </Card>
 
-      <CorpForgeIngestionSpaceCard companyId={companyId} space={space} refresh={refresh} />
+      <CorpforgeIngestionSpaceCard companyId={companyId} space={space} refresh={refresh} />
 
       <Card style={{ opacity: 0.56 }}>
         <CardHeader title="Access" />
@@ -6900,7 +6900,7 @@ function SpaceEditCard({
   );
 }
 
-function corpforgeIngestionStateBadge(data: CorpForgeIngestionProfileData | null): { tone: Tone; label: string } {
+function corpforgeIngestionStateBadge(data: CorpforgeIngestionProfileData | null): { tone: Tone; label: string } {
   if (!data) return { tone: "default", label: "Loading" };
   if (data.effectiveState === "policy_blocked") return { tone: "blocked", label: "Locked" };
   if (data.effectiveState === "pending_approval") return { tone: "queued", label: "Pending approval" };
@@ -6909,12 +6909,12 @@ function corpforgeIngestionStateBadge(data: CorpForgeIngestionProfileData | null
   return { tone: "default", label: data.historicalPageCount > 0 ? `Off · ${data.historicalPageCount} historical pages` : "Off" };
 }
 
-function CorpForgeIngestionSpaceCard({ companyId, space, refresh }: { companyId: string | null; space: WikiSpace; refresh: () => void }) {
-  const profileQuery = useCorpForgeIngestionProfile(companyId, space.slug);
+function CorpforgeIngestionSpaceCard({ companyId, space, refresh }: { companyId: string | null; space: WikiSpace; refresh: () => void }) {
+  const profileQuery = useCorpforgeIngestionProfile(companyId, space.slug);
   const updateProfile = usePluginAction("update-corpforge-ingestion-profile");
   const toast = usePluginToast();
   const data = profileQuery.data ?? null;
-  const [draft, setDraft] = useState<CorpForgeIngestionProfile | null>(null);
+  const [draft, setDraft] = useState<CorpforgeIngestionProfile | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -6928,7 +6928,7 @@ function CorpForgeIngestionSpaceCard({ companyId, space, refresh }: { companyId:
   const canSave = Boolean(companyId && draft && !busy && !locked);
   const emptyScopes = Boolean(draft?.enabled && draft.sourceScopes.length === 0);
 
-  function patchDraft(patch: Partial<CorpForgeIngestionProfile>) {
+  function patchDraft(patch: Partial<CorpforgeIngestionProfile>) {
     setDraft((current) => current ? { ...current, ...patch } : current);
   }
 

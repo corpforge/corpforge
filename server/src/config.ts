@@ -2,13 +2,13 @@ import { validateManagedCloudBootstrapPrerequisites, validateManagedCloudPrerequ
 import { readConfigFile, resolveDeploymentMode } from "./config-file.js";
 import { isCloudManagedInstance } from "./services/cloud-instance.js";
 import { StartupRefusalError } from "./startup-refusals.js";
-import type { CorpForgeConfig } from "@corpforge/shared";
+import type { CorpforgeConfig } from "@corpforge/shared";
 import { parseChatWebhookPublicBaseUrl } from "./chat-webhook-public-url.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
-import { resolveCorpForgeEnvPath } from "./paths.js";
+import { resolveCorpforgeEnvPath } from "./paths.js";
 import { maybeRepairLegacyWorktreeConfigAndEnvFiles } from "./worktree-config.js";
 import { shouldLoadWorkingDirectoryEnv } from "./env-file-policy.js";
 import { applyEmptyWorktreeSigningSecrets } from "./dev-runner-worktree.js";
@@ -36,7 +36,7 @@ import {
 import { loadStorageConfig, type StorageConfig } from "./storage/config.js";
 
 if (!isCloudManagedInstance()) {
-  const CORPFORGE_ENV_FILE_PATH = resolveCorpForgeEnvPath();
+  const CORPFORGE_ENV_FILE_PATH = resolveCorpforgeEnvPath();
   if (existsSync(CORPFORGE_ENV_FILE_PATH)) {
     loadDotenv({ path: CORPFORGE_ENV_FILE_PATH, override: false, quiet: true });
   }
@@ -48,7 +48,7 @@ if (!isCloudManagedInstance()) {
     : CWD_ENV_PATH === CORPFORGE_ENV_FILE_PATH;
   if (shouldLoadWorkingDirectoryEnv({
     cwdEnvExists,
-    isCorpForgeEnvFile: isSameFile,
+    isCorpforgeEnvFile: isSameFile,
   })) {
     loadDotenv({ path: CWD_ENV_PATH, override: false, quiet: true });
   }
@@ -160,7 +160,7 @@ function detectTailnetBindHost(): string | undefined {
   }
 }
 
-export function loadConfig(override?: CorpForgeConfig | null): Config {
+export function loadConfig(override?: CorpforgeConfig | null): Config {
   const configFile = override === undefined ? readConfigFile({ includeProvenance: true })
     : override ? { config: override, explicitStorageS3Bucket: true } : null;
   const fileConfig = configFile?.config ?? null;

@@ -11,7 +11,7 @@ import {
   adapterExecutionTargetSessionIdentity,
   adapterExecutionTargetSessionMatches,
   adapterExecutionTargetUsesManagedHome,
-  adapterExecutionTargetUsesCorpForgeBridge,
+  adapterExecutionTargetUsesCorpforgeBridge,
   describeAdapterExecutionTarget,
   ensureAdapterExecutionTargetCommandResolvable,
   ensureAdapterExecutionTargetRuntimeCommandInstalled,
@@ -20,29 +20,29 @@ import {
   resolveAdapterExecutionTargetTimeoutSec,
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } from "@corpforge/adapter-utils/execution-target";
 import {
   asNumber,
   asString,
   asStringArray,
-  buildCorpForgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   buildInvocationEnvForLogs,
   ensureAbsoluteDirectory,
   joinPromptSections,
   ensurePathInEnv,
-  refreshCorpForgeWorkspaceEnvForExecution,
-  isCorpForgeSkillSourceMissing,
-  readCorpForgeRuntimeSkillEntries,
-  readCorpForgeIssueWorkModeFromContext,
-  resolveLegacyCorpForgeDesiredSkillNames,
+  refreshCorpforgeWorkspaceEnvForExecution,
+  isCorpforgeSkillSourceMissing,
+  readCorpforgeRuntimeSkillEntries,
+  readCorpforgeIssueWorkModeFromContext,
+  resolveLegacyCorpforgeDesiredSkillNames,
   parseObject,
   renderTemplate,
   hydrateFreshSessionHandoff,
-  selectCorpForgePromptSections,
+  selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
-  isCorpForgeRecoveryWakePayload,
+  isCorpforgeRecoveryWakePayload,
   DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
   CORPFORGE_API_BODY_RULE,
@@ -146,7 +146,7 @@ function buildKimiRuntimeEnv(env: Record<string, string>): Record<string, string
   );
 }
 
-function renderCorpForgeEnvNote(env: Record<string, string>): string {
+function renderCorpforgeEnvNote(env: Record<string, string>): string {
   const corpforgeKeys = Object.keys(env)
     .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
@@ -165,7 +165,7 @@ function renderApiAccessNote(env: Record<string, string>): string {
   return [
     "CorpForge API access note:",
     "Use shell commands with curl to make CorpForge API requests when needed.",
-    "Include X-CorpForge-Run-Id on mutating requests.",
+    "Include X-Corpforge-Run-Id on mutating requests.",
     CORPFORGE_API_BODY_RULE,
     "",
     "",
@@ -178,11 +178,11 @@ async function buildKimiSkillsDir(
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-kimi-skills-"));
   const target = path.join(tmp, "skills");
   await fs.mkdir(target, { recursive: true });
-  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredNames = new Set(resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries));
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredNames = new Set(resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries));
   for (const entry of availableEntries) {
     if (!desiredNames.has(entry.key)) continue;
-    if (isCorpForgeSkillSourceMissing(entry)) continue;
+    if (isCorpforgeSkillSourceMissing(entry)) continue;
     await fs.symlink(entry.source, path.join(target, entry.runtimeName));
   }
   return target;
@@ -241,14 +241,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const cwd = effectiveWorkspaceCwd || configuredCwd || process.cwd();
   let effectiveExecutionCwd = adapterExecutionTargetRemoteCwd(executionTarget, cwd);
   await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
-  const kimiSkillEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredKimiSkillNames = resolveLegacyCorpForgeDesiredSkillNames(config, kimiSkillEntries);
+  const kimiSkillEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredKimiSkillNames = resolveLegacyCorpforgeDesiredSkillNames(config, kimiSkillEntries);
   const envConfig = parseObject(config.env);
 
   const hasExplicitApiKey =
     typeof envConfig.CORPFORGE_API_KEY === "string" && envConfig.CORPFORGE_API_KEY.trim().length > 0;
   const env: Record<string, string> = {
-    ...buildCorpForgeEnv(agent, ctx.agentIdentity),
+    ...buildCorpforgeEnv(agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
   };
   env.CORPFORGE_RUN_ID = runId;
@@ -275,7 +275,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(context);
   if (wakeTaskId) env.CORPFORGE_TASK_ID = wakeTaskId;
   if (issueWorkMode) env.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
   if (wakeReason) env.CORPFORGE_WAKE_REASON = wakeReason;
@@ -283,7 +283,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   if (approvalId) env.CORPFORGE_APPROVAL_ID = approvalId;
   if (approvalStatus) env.CORPFORGE_APPROVAL_STATUS = approvalStatus;
   if (linkedIssueIds.length > 0) env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
-  refreshCorpForgeWorkspaceEnvForExecution({
+  refreshCorpforgeWorkspaceEnvForExecution({
     env,
     envConfig,
     workspaceCwd: effectiveWorkspaceCwd,
@@ -340,7 +340,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   let localSkillsDir: string | null = null;
   let remoteSkillsDir: string | null = null;
   let remoteRuntimeRootDir: string | null = null;
-  let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpForgeBridge>> = null;
+  let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpforgeBridge>> = null;
 
   if (executionTargetIsRemote) {
     try {
@@ -368,7 +368,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       restoreRemoteWorkspace = () =>
         preparedExecutionTargetRuntime.restoreWorkspace((line) => onLog("stdout", line));
       effectiveExecutionCwd = preparedExecutionTargetRuntime.workspaceRemoteDir ?? effectiveExecutionCwd;
-      refreshCorpForgeWorkspaceEnvForExecution({
+      refreshCorpforgeWorkspaceEnvForExecution({
         env,
         envConfig,
         workspaceCwd: effectiveWorkspaceCwd,
@@ -407,8 +407,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     }
   }
   const runtimeExecutionTarget = overrideAdapterExecutionTargetRemoteCwd(executionTarget, effectiveExecutionCwd);
-  if (executionTargetIsRemote && adapterExecutionTargetUsesCorpForgeBridge(executionTarget)) {
-    corpforgeBridge = await startAdapterExecutionTargetCorpForgeBridge({
+  if (executionTargetIsRemote && adapterExecutionTargetUsesCorpforgeBridge(executionTarget)) {
+    corpforgeBridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId,
       target: runtimeExecutionTarget,
       runtimeRootDir: remoteRuntimeRootDir,
@@ -515,7 +515,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     context,
   };
   const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
-  const corpforgeEnvNote = renderCorpForgeEnvNote(env);
+  const corpforgeEnvNote = renderCorpforgeEnvNote(env);
   const apiAccessNote = renderApiAccessNote(env);
 
   const buildArgs = (resumeSessionId: string | null, prompt: string) => {
@@ -544,7 +544,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
   const runAttempt = async (resumeSessionId: string | null) => {
     await hydrateFreshSessionHandoff(ctx, { resumedSession: Boolean(resumeSessionId) });
-    const attemptSections = selectCorpForgePromptSections(context, {
+    const attemptSections = selectCorpforgePromptSections(context, {
       resumedSession: Boolean(resumeSessionId),
       includeCommunicationGuidance: false,
     });
@@ -553,7 +553,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       : "";
     const attemptWakePrompt = attemptSections.wakePrompt;
     const attemptRenderedPrompt = Boolean(resumeSessionId) && attemptWakePrompt.length > 0
-      || isCorpForgeRecoveryWakePayload(context.corpforgeWake)
+      || isCorpforgeRecoveryWakePayload(context.corpforgeWake)
       ? ""
       : renderTemplate(promptTemplate, templateData);
     const attemptBasePrompt = joinPromptSections([

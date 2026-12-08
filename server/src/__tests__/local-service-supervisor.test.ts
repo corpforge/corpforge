@@ -53,7 +53,7 @@ describe("local service supervision", () => {
   it("keeps request-logging runtime stdio usable after the supervisor side closes", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-service-stdio-"));
     const corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-service-home-"));
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
     const previousInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     process.env.CORPFORGE_HOME = corpforgeHome;
     process.env.CORPFORGE_INSTANCE_ID = `service-stdio-${randomUUID()}`;
@@ -125,8 +125,8 @@ describe("local service supervision", () => {
       registryRecord = null;
     } finally {
       if (registryRecord) await terminateLocalService(registryRecord).catch(() => undefined);
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
       if (previousInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
       else process.env.CORPFORGE_INSTANCE_ID = previousInstanceId;
       await fs.rm(corpforgeHome, { recursive: true, force: true });

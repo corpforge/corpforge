@@ -13,8 +13,8 @@ vi.mock("../services/native-runtime/antigravity-runner-credentials.js", () => ({
   prepareAntigravityRunnerCredentials: mocks.credentials, antigravityCredentialTurn: mocks.turn,
 }));
 vi.mock("../services/native-runtime/native-codex-runner.js", () => ({
-  resolveCorpForgeRunnerBinary: () => "/owned/runnerd",
-  resolveCorpForgeRunnerBinaryAsync: async () => "/owned/runnerd",
+  resolveCorpforgeRunnerBinary: () => "/owned/runnerd",
+  resolveCorpforgeRunnerBinaryAsync: async () => "/owned/runnerd",
 }));
 import { antigravityConnectionProbeFailure, testAntigravityConnection } from "../services/antigravity-connection-probe.js";
 import { NativeEnvironmentProbeCleanupError, resolveAcpxRuntimeRoot } from "../vendor/corpforge-runner/index.js";

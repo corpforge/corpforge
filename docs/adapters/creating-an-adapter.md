@@ -75,7 +75,7 @@ export { createServerAdapter } from "./server/index.js";
 Key responsibilities:
 
 1. Read config using safe helpers (`asString`, `asNumber`, etc.) from `@corpforge/adapter-utils/server-utils`
-2. Build environment with `buildCorpForgeEnv(agent)` plus context vars
+2. Build environment with `buildCorpforgeEnv(agent)` plus context vars
 3. Resolve session state from `runtime.sessionParams`
 4. Render prompt with `renderTemplate(template, data)`
 5. Spawn the process with `runChildProcess()` or call via `fetch()`
@@ -87,7 +87,7 @@ Key responsibilities:
 | Helper | Source | Purpose |
 |--------|--------|---------|
 | `runChildProcess(cmd, opts)` | `@corpforge/adapter-utils/server-utils` | Spawn with timeout, grace, streaming |
-| `buildCorpForgeEnv(agent)` | `@corpforge/adapter-utils/server-utils` | Inject `CORPFORGE_*` env vars |
+| `buildCorpforgeEnv(agent)` | `@corpforge/adapter-utils/server-utils` | Inject `CORPFORGE_*` env vars |
 | `renderTemplate(tpl, data)` | `@corpforge/adapter-utils/server-utils` | `{{variable}}` substitution |
 | `asString(v)` | `@corpforge/adapter-utils` | Safe config value extraction |
 | `asNumber(v)` | `@corpforge/adapter-utils` | Safe number extraction |

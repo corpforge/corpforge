@@ -1,15 +1,15 @@
 import fs from "node:fs";
 import {
   DEPLOYMENT_MODES,
-  findCorpForgeConfigKeyWarnings,
+  findCorpforgeConfigKeyWarnings,
   corpforgeConfigSchema,
-  type CorpForgeConfig,
+  type CorpforgeConfig,
   type DeploymentMode,
 } from "@corpforge/shared";
 import { ZodError } from "zod";
-import { resolveCorpForgeConfigPath } from "./paths.js";
+import { resolveCorpforgeConfigPath } from "./paths.js";
 import { isCloudManagedInstance } from "./services/cloud-instance.js";
-import { getCloudRuntimeConfigSnapshot, toCorpForgeConfig } from "./services/cloud-runtime-config-snapshot.js";
+import { getCloudRuntimeConfigSnapshot, toCorpforgeConfig } from "./services/cloud-runtime-config-snapshot.js";
 
 function formatConfigValidationError(error: ZodError): string {
   return error.issues
@@ -21,22 +21,22 @@ function formatConfigValidationError(error: ZodError): string {
 }
 
 interface ConfigFileWithProvenance {
-  config: CorpForgeConfig;
+  config: CorpforgeConfig;
   explicitStorageS3Bucket: boolean;
 }
 
 export function readConfigFile(options: { includeProvenance: true }): ConfigFileWithProvenance | null;
-export function readConfigFile(): CorpForgeConfig | null;
-export function readConfigFile(options?: { includeProvenance: true }): CorpForgeConfig | ConfigFileWithProvenance | null {
+export function readConfigFile(): CorpforgeConfig | null;
+export function readConfigFile(options?: { includeProvenance: true }): CorpforgeConfig | ConfigFileWithProvenance | null {
   if (isCloudManagedInstance()) {
     const saved = getCloudRuntimeConfigSnapshot().config;
-    const config = toCorpForgeConfig(saved);
+    const config = toCorpforgeConfig(saved);
     // A stored snapshot is canonical configuration, including its bucket.
     // It must not inherit local-file provenance or inspect an old home.
     return config && options?.includeProvenance ? { config, explicitStorageS3Bucket: true } : config;
   }
 
-  const configPath = resolveCorpForgeConfigPath();
+  const configPath = resolveCorpforgeConfigPath();
 
   if (!fs.existsSync(configPath)) return null;
 
@@ -50,7 +50,7 @@ export function readConfigFile(options?: { includeProvenance: true }): CorpForge
 
   try {
     const config = corpforgeConfigSchema.parse(raw);
-    for (const warning of findCorpForgeConfigKeyWarnings(config)) {
+    for (const warning of findCorpforgeConfigKeyWarnings(config)) {
       console.warn(
         `Unknown config key ${warning.path}; did you mean ${warning.suggestion}? It will be preserved.`,
       );
@@ -58,7 +58,7 @@ export function readConfigFile(options?: { includeProvenance: true }): CorpForge
     if (options?.includeProvenance) {
       // Schema validation above establishes the input shape, but fills omitted
       // buckets with a default. Keep only that provenance at the file boundary.
-      const input = raw as Partial<CorpForgeConfig>;
+      const input = raw as Partial<CorpforgeConfig>;
       return { config, explicitStorageS3Bucket: input.storage?.s3?.bucket !== undefined };
     }
     return config;

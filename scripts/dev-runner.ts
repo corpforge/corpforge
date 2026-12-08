@@ -560,7 +560,7 @@ async function getNativeRunnerRequired(): Promise<boolean> {
   return requirement.nativeRunnerRequired;
 }
 
-async function buildCorpForgeRunner() {
+async function buildCorpforgeRunner() {
   console.log("[corpforge] building corpforge runner...");
   const typescriptResult = await runPnpm(
     ["--filter", "@corpforge/corpforge-runner", "build:typescript"],
@@ -713,7 +713,7 @@ async function stopChildForRestart() {
 }
 
 async function startServerChild() {
-  await buildCorpForgeRunner();
+  await buildCorpforgeRunner();
   await buildPluginSdk();
 
   const serverScript = mode === "watch" ? "dev:watch" : "dev";

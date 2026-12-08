@@ -88,7 +88,7 @@ Purpose: constrain where the bot can listen and explain root-mention-to-thread a
 
 ### 06 — People and permissions
 
-Purpose: establish external-to-CorpForge authority before activation.
+Purpose: establish external-to-Corpforge authority before activation.
 
 1. Endpoint sponsor selection explains why a sponsor is required.
 2. Linked-user path maps a provider principal to one CorpForge user after confirmation.

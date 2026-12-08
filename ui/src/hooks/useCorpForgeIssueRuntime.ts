@@ -6,22 +6,22 @@ import {
   type ExternalStoreAdapter,
 } from "@assistant-ui/react";
 
-export interface CorpForgeIssueRuntimeReassignment {
+export interface CorpforgeIssueRuntimeReassignment {
   assigneeAgentId: string | null;
   assigneeUserId: string | null;
 }
 
-export interface CorpForgeIssueRuntimeSendOptions {
+export interface CorpforgeIssueRuntimeSendOptions {
   body: string;
   reopen?: boolean;
-  reassignment?: CorpForgeIssueRuntimeReassignment;
+  reassignment?: CorpforgeIssueRuntimeReassignment;
   attachmentIds?: string[];
 }
 
-interface UseCorpForgeIssueRuntimeOptions {
+interface UseCorpforgeIssueRuntimeOptions {
   messages: readonly ThreadMessage[];
   isRunning: boolean;
-  onSend: (options: CorpForgeIssueRuntimeSendOptions) => Promise<void>;
+  onSend: (options: CorpforgeIssueRuntimeSendOptions) => Promise<void>;
   onCancel?: (() => Promise<void>) | undefined;
 }
 
@@ -44,12 +44,12 @@ function readTextContent(message: AppendMessage) {
     .trim();
 }
 
-export function useCorpForgeIssueRuntime({
+export function useCorpforgeIssueRuntime({
   messages,
   isRunning,
   onSend,
   onCancel,
-}: UseCorpForgeIssueRuntimeOptions) {
+}: UseCorpforgeIssueRuntimeOptions) {
   const onSendRef = useRef(onSend);
   const onCancelRef = useRef(onCancel);
   onSendRef.current = onSend;

@@ -138,7 +138,7 @@ async function expectVisible(locator, checkpoint, code, timeout = 30_000) {
   }
 }
 
-async function gotoCorpForgePage(
+async function gotoCorpforgePage(
   page,
   url,
   readyLocator,
@@ -587,7 +587,7 @@ async function runSmoke({ config, chromium }) {
     });
 
     activeCheckpoint = "A.corpforge-login";
-    await gotoCorpForgePage(
+    await gotoCorpforgePage(
       page,
       new URL("/auth?next=/", config.baseUrl).toString(),
       page.locator("#email"),
@@ -675,7 +675,7 @@ async function runSmoke({ config, chromium }) {
     activeCheckpoint = "B.oauth-callback";
     await completePosthogAuthorization(page, config);
     const permissionsPath = `/${TARGET_COMPANY_PREFIX}/apps/${connectionId}/permissions`;
-    await gotoCorpForgePage(
+    await gotoCorpforgePage(
       page,
       new URL(permissionsPath, config.baseUrl).toString(),
       page.getByText("PostHog connected", { exact: true }),
@@ -801,7 +801,7 @@ async function runSmoke({ config, chromium }) {
     };
 
     activeCheckpoint = "C.permissions-ui";
-    await gotoCorpForgePage(
+    await gotoCorpforgePage(
       page,
       new URL(`/${TARGET_COMPANY_PREFIX}/apps/${connectionId}/permissions`, config.baseUrl).toString(),
       page.getByText("Who can use it", { exact: true }),
@@ -820,7 +820,7 @@ async function runSmoke({ config, chromium }) {
     summary.screenshots.push(permissionsShot);
 
     activeCheckpoint = "D.test-panel";
-    await gotoCorpForgePage(
+    await gotoCorpforgePage(
       page,
       new URL(`/${TARGET_COMPANY_PREFIX}/apps/${connectionId}/test`, config.baseUrl).toString(),
       page.getByLabel("Choose which agent to test as"),
@@ -1009,7 +1009,7 @@ async function runSmoke({ config, chromium }) {
     };
 
     activeCheckpoint = "F.evidence";
-    await gotoCorpForgePage(
+    await gotoCorpforgePage(
       page,
       new URL(`/${TARGET_COMPANY_PREFIX}/issues/${child.identifier}`, config.baseUrl).toString(),
       page.getByText(child.title, { exact: true }).first(),
@@ -1020,7 +1020,7 @@ async function runSmoke({ config, chromium }) {
     await safeScreenshot(page, screenshotFile(outputDirectory, childShot), config, "F.child-screenshot");
     summary.screenshots.push(childShot);
 
-    await gotoCorpForgePage(
+    await gotoCorpforgePage(
       page,
       new URL(`/${TARGET_COMPANY_PREFIX}/apps/${connectionId}/activity`, config.baseUrl).toString(),
       page.getByText(PROJECT_GET, { exact: false }).first(),

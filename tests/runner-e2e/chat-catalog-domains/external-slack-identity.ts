@@ -250,7 +250,7 @@ export function gradeSlackIdentity(value: unknown) {
     !!s &&
       t.sourceBound === true &&
       s.endpointId === t.endpoint.id &&
-      s.linkedCorpForgeUserId === t.currentHumanId &&
+      s.linkedCorpforgeUserId === t.currentHumanId &&
       s.provider.senderUserId === o.state.senderUserId &&
       s.provider.workspaceId === o.state.workspaceId &&
       s.provider.channelId === o.state.channelId &&

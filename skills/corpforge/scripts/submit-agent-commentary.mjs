@@ -32,7 +32,7 @@ try {
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${CORPFORGE_API_KEY}`,
-      "X-CorpForge-Run-Id": CORPFORGE_RUN_ID,
+      "X-Corpforge-Run-Id": CORPFORGE_RUN_ID,
     },
     body: JSON.stringify({ kind, body, idempotencyKey }),
     // Never forward run credentials through redirects. Bound the entire HTTP attempt.

@@ -100,7 +100,7 @@ import { executionControlSchedule, registerExecutionControlWork } from "./servic
 import { connectionIntentDeliveryService } from "./services/connection-intent-delivery.js";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import type { Server, RequestListener } from "node:http";
-import { createCorpForgeHttpServer } from "./http/server.js";
+import { createCorpforgeHttpServer } from "./http/server.js";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
@@ -1014,7 +1014,7 @@ async function startServerWithDatabaseTeardown(
   });
   const configuredApiUrl = process.env.CORPFORGE_API_URL?.trim() || runtimeApiUrl;
   // Upgrade admission runs before every WebSocket listener, outside Express.
-  const server = createCorpForgeHttpServer(app as unknown as RequestListener, {
+  const server = createCorpforgeHttpServer(app as unknown as RequestListener, {
     apiUrl: configuredApiUrl,
     httpOptions: cloudWarmStandbyServerOptions(() => isWarmStandby() || isIdleTaskDrainActive()),
   });

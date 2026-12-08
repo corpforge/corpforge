@@ -49,7 +49,7 @@ const externalUrl = resolveExternalTestDatabaseUrl("CORPFORGE_ROUTINES_TEST_DATA
 const embeddedPostgresSupport = externalUrl ? { supported: true, reason: undefined } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 const originalSecretsProviderEnv = process.env.CORPFORGE_SECRETS_PROVIDER;
-const originalCorpForgeApiUrlEnv = process.env.CORPFORGE_API_URL;
+const originalCorpforgeApiUrlEnv = process.env.CORPFORGE_API_URL;
 
 if (!embeddedPostgresSupport.supported) {
   console.warn(
@@ -112,10 +112,10 @@ describeEmbeddedPostgres("routine service live-execution coalescing", () => {
 
   afterAll(async () => {
     await tempDb?.cleanup();
-    if (originalCorpForgeApiUrlEnv === undefined) {
+    if (originalCorpforgeApiUrlEnv === undefined) {
       delete process.env.CORPFORGE_API_URL;
     } else {
-      process.env.CORPFORGE_API_URL = originalCorpForgeApiUrlEnv;
+      process.env.CORPFORGE_API_URL = originalCorpforgeApiUrlEnv;
     }
   });
 

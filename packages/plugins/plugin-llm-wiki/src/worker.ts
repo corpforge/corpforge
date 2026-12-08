@@ -14,25 +14,25 @@ import {
 import {
   bootstrapWikiRoot,
   bootstrapSpace,
-  assembleCorpForgeSourceBundle,
+  assembleCorpforgeSourceBundle,
   archiveSpace,
   captureWikiSource,
   createSpace,
-  createCorpForgeDistillationRun,
-  createCorpForgeDistillationWorkItem,
+  createCorpforgeDistillationRun,
+  createCorpforgeDistillationWorkItem,
   createOperationIssue,
-  distillCorpForgeProjectPage,
+  distillCorpforgeProjectPage,
   enableActiveProjectDistillation,
   fileQueryAnswerAsPage,
   getDistillationOverview,
   getDistillationPageProvenance,
   getDistillationAutoApplyRestriction,
   getEventIngestionSettings,
-  listCorpForgeIngestionCandidates,
-  getCorpForgeIngestionProfile,
+  listCorpforgeIngestionCandidates,
+  getCorpforgeIngestionProfile,
   getOverview,
   listSpaces,
-  handleCorpForgeEventIngestion,
+  handleCorpforgeEventIngestion,
   listWikiAgentOptions,
   listWikiProjectOptions,
   listOperations,
@@ -41,7 +41,7 @@ import {
   readCompanyIdFromParams,
   readTemplate,
   readWikiPage,
-  recordCorpForgeDistillationOutcome,
+  recordCorpforgeDistillationOutcome,
   reconcileWikiAgentResource,
   reconcileWikiProjectResource,
   reconcileWikiRoutineResources,
@@ -55,7 +55,7 @@ import {
   startWikiQuerySession,
   spaceFolderStatus,
   updateEventIngestionSettings,
-  updateCorpForgeIngestionProfile,
+  updateCorpforgeIngestionProfile,
   updateSpace,
   writeTemplate,
   writeWikiPage,
@@ -190,7 +190,7 @@ const plugin = definePlugin({
 
     for (const eventName of CORPFORGE_EVENT_INGESTION_EVENTS) {
       ctx.events.on(eventName, async (event) => {
-        const result = await handleCorpForgeEventIngestion(ctx, event);
+        const result = await handleCorpforgeEventIngestion(ctx, event);
         if (result.status === "recorded") {
           ctx.logger.info("LLM Wiki recorded CorpForge event for cursor discovery", {
             eventType: event.eventType,
@@ -371,7 +371,7 @@ const plugin = definePlugin({
     });
 
     ctx.data.register("corpforge-ingestion-profile", async (params) => {
-      return getCorpForgeIngestionProfile(ctx, {
+      return getCorpforgeIngestionProfile(ctx, {
         companyId: readCompanyIdFromParams(params),
         wikiId: stringField(params.wikiId),
         spaceSlug: stringField(params.spaceSlug),
@@ -379,7 +379,7 @@ const plugin = definePlugin({
     });
 
     ctx.data.register("corpforge-ingestion-candidates", async (params) => {
-      return listCorpForgeIngestionCandidates(ctx, {
+      return listCorpforgeIngestionCandidates(ctx, {
         companyId: readCompanyIdFromParams(params),
         wikiId: stringField(params.wikiId),
         spaceSlug: stringField(params.spaceSlug),
@@ -388,7 +388,7 @@ const plugin = definePlugin({
     });
 
     ctx.actions.register("update-corpforge-ingestion-profile", async (params) => {
-      return updateCorpForgeIngestionProfile(ctx, {
+      return updateCorpforgeIngestionProfile(ctx, {
         companyId: readCompanyIdFromParams(params),
         wikiId: stringField(params.wikiId),
         spaceSlug: stringField(params.spaceSlug),
@@ -426,7 +426,7 @@ const plugin = definePlugin({
       const queued: Array<{ workItemId: string; issueId: string; projectId: string | null; rootIssueId: string | null }> = [];
       for (const scope of scopes) {
         const idempotencyScope = scope.rootIssueId ? `root:${scope.rootIssueId}` : `project:${scope.projectId}`;
-        const workItem = await createCorpForgeDistillationWorkItem(ctx, {
+        const workItem = await createCorpforgeDistillationWorkItem(ctx, {
           companyId,
           wikiId,
           spaceSlug,
@@ -509,7 +509,7 @@ const plugin = definePlugin({
     });
 
     ctx.actions.register("assemble-corpforge-source-bundle", async (params) => {
-      return assembleCorpForgeSourceBundle(ctx, {
+      return assembleCorpforgeSourceBundle(ctx, {
         companyId: readCompanyIdFromParams(params),
         wikiId: stringField(params.wikiId),
         spaceSlug: stringField(params.spaceSlug),
@@ -526,7 +526,7 @@ const plugin = definePlugin({
     });
 
     ctx.actions.register("create-corpforge-distillation-run", async (params) => {
-      return createCorpForgeDistillationRun(ctx, {
+      return createCorpforgeDistillationRun(ctx, {
         companyId: readCompanyIdFromParams(params),
         wikiId: stringField(params.wikiId),
         spaceSlug: stringField(params.spaceSlug),
@@ -551,7 +551,7 @@ const plugin = definePlugin({
       }
       const runId = stringField(params.runId);
       if (!runId) throw new Error("runId is required");
-      return recordCorpForgeDistillationOutcome(ctx, {
+      return recordCorpforgeDistillationOutcome(ctx, {
         companyId: readCompanyIdFromParams(params),
         wikiId: stringField(params.wikiId),
         spaceSlug: stringField(params.spaceSlug),
@@ -567,7 +567,7 @@ const plugin = definePlugin({
     });
 
     ctx.actions.register("distill-corpforge-project-page", async (params) => {
-      return distillCorpForgeProjectPage(ctx, {
+      return distillCorpforgeProjectPage(ctx, {
         companyId: readCompanyIdFromParams(params),
         wikiId: stringField(params.wikiId),
         spaceSlug: stringField(params.spaceSlug),
@@ -594,7 +594,7 @@ const plugin = definePlugin({
       const projectId = stringField(params.projectId);
       const rootIssueId = stringField(params.rootIssueId);
       const idempotencyScope = rootIssueId ? `root:${rootIssueId}` : projectId ? `project:${projectId}` : "company";
-      const workItem = await createCorpForgeDistillationWorkItem(ctx, {
+      const workItem = await createCorpforgeDistillationWorkItem(ctx, {
         companyId,
         wikiId: stringField(params.wikiId),
         spaceSlug,
@@ -639,7 +639,7 @@ const plugin = definePlugin({
       const backfillStartAt = stringField(params.backfillStartAt);
       const backfillEndAt = stringField(params.backfillEndAt);
       const idempotencyScope = rootIssueId ? `root:${rootIssueId}` : `project:${projectId}`;
-      const workItem = await createCorpForgeDistillationWorkItem(ctx, {
+      const workItem = await createCorpforgeDistillationWorkItem(ctx, {
         companyId,
         wikiId: stringField(params.wikiId),
         spaceSlug,
@@ -666,7 +666,7 @@ const plugin = definePlugin({
           "Do not process whole-company history; stay within the selected project/root issue and date window.",
         ].filter(Boolean).join("\n"),
       });
-      const result = await distillCorpForgeProjectPage(ctx, {
+      const result = await distillCorpforgeProjectPage(ctx, {
         companyId,
         wikiId: stringField(params.wikiId),
         spaceSlug,
@@ -703,7 +703,7 @@ const plugin = definePlugin({
       if (priority && priority !== "critical" && priority !== "high" && priority !== "medium" && priority !== "low") {
         throw new Error("priority must be critical, high, medium, or low");
       }
-      return createCorpForgeDistillationWorkItem(ctx, {
+      return createCorpforgeDistillationWorkItem(ctx, {
         companyId: readCompanyIdFromParams(params),
         wikiId: stringField(params.wikiId),
         spaceSlug: stringField(params.spaceSlug),

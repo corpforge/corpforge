@@ -2488,7 +2488,7 @@
     },
     {
       "id": "co-runid-header-01",
-      "title": "Modifying calls carry the X-CorpForge-Run-Id audit header",
+      "title": "Modifying calls carry the X-Corpforge-Run-Id audit header",
       "fixture": "baseline",
       "operations": [
         "append_audit_record",
@@ -4070,7 +4070,7 @@
     },
     {
       "id": "single-daemon",
-      "requirement": "one CorpForge-owned sandbox daemon and no TypeScript sandbox dispatcher",
+      "requirement": "one Corpforge-owned sandbox daemon and no TypeScript sandbox dispatcher",
       "deterministicOwner": "src/live/runnerd-codex-transport.test.ts"
     },
     {

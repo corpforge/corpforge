@@ -926,7 +926,7 @@ describe("buildActivityPhases provider summaries", () => {
         {
           id: "finish",
           kind: "tool",
-          name: "CorpForge_finish",
+          name: "Corpforge_finish",
           status: "completed",
         },
         provider("research-1", "research"),
@@ -2274,7 +2274,7 @@ describe("corpforge runner semantic channels", () => {
       {
         id: "tool",
         kind: "tool",
-        name: "CorpForge_finish",
+        name: "Corpforge_finish",
         status: "completed",
         target: "done",
       },
@@ -2344,7 +2344,7 @@ describe("corpforge runner semantic channels", () => {
       {
         id: "finish",
         kind: "tool",
-        name: "CorpForge_finish",
+        name: "Corpforge_finish",
         rawName: "corpforge_finish",
         status: "completed",
       },

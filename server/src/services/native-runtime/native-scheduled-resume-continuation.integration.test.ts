@@ -11,7 +11,7 @@ vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
   executeNativeSession: provider.execute,
 }));
 
-import { executeCorpForgeNativeSession } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { claimNativeSessionResumptions } from "./native-finalization-reconciler.js";
@@ -92,7 +92,7 @@ describe("a scheduled same-run resume reaching the provider runtime", () => {
       expect(claims).toEqual([expect.objectContaining({ runId })]);
       leaseOwner = claims[0]!.leaseOwner;
     }
-    await executeCorpForgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, leaseOwner, backend: {
+    await executeCorpforgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, leaseOwner, backend: {
       descriptor: async () => { throw new Error("Unexpected provider call"); },
       openSession: async () => { throw new Error("Unexpected provider call"); },
     } }).catch(() => undefined);

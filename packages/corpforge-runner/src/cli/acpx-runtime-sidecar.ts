@@ -30,7 +30,7 @@ import type {
 } from "acpx/runtime";
 
 import { acpxProfileClientCapabilities, bindAcpxExtensionTurn, validateAcpxRichEvent, createAcpxProfileExtensionAdapter, type AcpxExtensionInput } from "../drivers/acpx/profile-extensions.js";
-import type { CorpForgeQuestionSet } from "../contracts/question-set.js";
+import type { CorpforgeQuestionSet } from "../contracts/question-set.js";
 import { acpxToolDetailFromRuntimeEvent, acpxToolInputPath, boundedAcpMeta, canonicalProviderEventsFromAcpxRuntimeEvent, claudePlanProposalEvent, type AcpRuntimeEventShape, createAcpxToolEventNormalizer, createGrokMessageNormalizer } from "../provider-events.js";
 import { acpxOpaqueToolItemId, createClaudeSubagentLineageTracker } from "../claude-subagent-lineage.js";
 import { claudeHookCanonicalEvent } from "../governance-events.js";
@@ -145,7 +145,7 @@ function reportRetainedAcpxCleanupFailure(
     }),
     {
       code: "CORPFORGE_ACPX_RETAINED_CLEANUP_FAILURE",
-      type: "CorpForgeRunnerCleanupWarning",
+      type: "CorpforgeRunnerCleanupWarning",
     },
   );
 }
@@ -161,7 +161,7 @@ interface PendingTool {
 interface PendingInput {
   turnId: string;
   responseDelivery: Promise<void>;
-  questionSet: CorpForgeQuestionSet;
+  questionSet: CorpforgeQuestionSet;
   prepareResolution(resolution: HarnessRuntimeRequestResolution): () => void;
   cancel(): void;
   cleanup(): void;

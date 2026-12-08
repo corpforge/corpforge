@@ -20,7 +20,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", () => ({ runAdapterExecutio
 vi.mock("./native-ssh-command-runner.js", () => ({ createNativeSshCommandRunner: sshRunner }));
 vi.mock("../../realtime/runner-prp-ws.js", () => ({ registerRunnerPrpAuthority: registerPrp }));
 vi.mock("../../realtime/runner-prp-outbound.js", () => ({ connectRunnerPrpIngress: ingressConnect }));
-vi.mock("./native-codex-runner.js", () => ({ resolveCorpForgeRunnerBinary: selectedRunner, resolveRemoteCorpForgeRunnerBinary: selectedRemoteRunner }));
+vi.mock("./native-codex-runner.js", () => ({ resolveCorpforgeRunnerBinary: selectedRunner, resolveRemoteCorpforgeRunnerBinary: selectedRemoteRunner }));
 vi.mock("../../vendor/corpforge-runner/index.js", async original => ({ ...await original<typeof import("../../vendor/corpforge-runner/index.js")>(), probeNativeRunnerEnvironment: nativeProbe }));
 vi.mock("./native-session-executor.js", async original => ({ ...await original<typeof import("./native-session-executor.js")>(), createRemoteNativeArtifactPreparation: nativeArtifacts, createRemoteRunnerProcessLauncher: remoteLauncher }));
 import { testNativeRunnerAuthentication } from "./setup-readiness.js";

@@ -162,7 +162,7 @@ POST /api/routines/{routineId}/triggers
 - Response includes the webhook URL (`publicId`-based) and the signing secret
 - Fire externally: `POST /api/routine-triggers/public/{publicId}/fire`
   - Bearer: `Authorization: Bearer <secret>`
-  - HMAC: `X-CorpForge-Signature` + `X-CorpForge-Timestamp` headers
+  - HMAC: `X-Corpforge-Signature` + `X-Corpforge-Timestamp` headers
 
 ### API (manual only)
 

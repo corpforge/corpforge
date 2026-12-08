@@ -78,7 +78,7 @@ export function resetOnboardingFixtureState(): void {
 }
 
 /**
- * `managedByCorpForge` and a non-local driver are what `resolveManagedSandbox
+ * `managedByCorpforge` and a non-local driver are what `resolveManagedSandbox
  * EnvironmentId` looks for; `config.provider` is what the capability lookup keys
  * on. All three have to line up or the environment resolves and the panel still
  * does not appear.
@@ -97,7 +97,7 @@ export function storybookEnvironments(): unknown[] {
       driver: "sandbox",
       status: "active",
       config: { provider: STORYBOOK_SANDBOX_PROVIDER },
-      metadata: { managedByCorpForge: true },
+      metadata: { managedByCorpforge: true },
     },
   ];
 }

@@ -35,7 +35,7 @@ import { issueRoutes } from "../../routes/issues.js";
 
 type Db = ReturnType<typeof createDb>;
 
-export interface CorpForgeSemanticConformanceIds {
+export interface CorpforgeSemanticConformanceIds {
   readonly companyId: string;
   readonly actorId: string;
   readonly foreignCompanyId: string;
@@ -50,7 +50,7 @@ interface IdempotencyRecord {
 }
 
 interface ProductionWorld {
-  readonly port: CorpForgeRouteSemanticPort;
+  readonly port: CorpforgeRouteSemanticPort;
   readonly dispatcher: InstanceType<typeof CapabilitySemanticDispatcher>;
   readonly taskId: string;
   readonly runId: string;
@@ -61,17 +61,17 @@ interface ProductionWorld {
  * issueRoutes, so authorization, service transactions, audit logging, document
  * revisions, interactions, and terminal arbitration remain production-owned.
  */
-export class CorpForgeProductionSemanticConformanceAdapter implements SemanticConformanceAdapter {
+export class CorpforgeProductionSemanticConformanceAdapter implements SemanticConformanceAdapter {
   readonly id = "corpforge-production-services";
   readonly kind = "production_binding" as const;
 
   private constructor(readonly worlds: ReadonlyMap<string, ProductionWorld>) {}
 
-  static async create(db: Db, ids: CorpForgeSemanticConformanceIds): Promise<CorpForgeProductionSemanticConformanceAdapter> {
+  static async create(db: Db, ids: CorpforgeSemanticConformanceIds): Promise<CorpforgeProductionSemanticConformanceAdapter> {
     const app = createProductionAuthorityApp(db, ids);
     const worlds = new Map<string, ProductionWorld>();
     for (const [id, binding] of Object.entries(ids.worlds)) {
-      const port = new CorpForgeRouteSemanticPort(db, app, ids, binding);
+      const port = new CorpforgeRouteSemanticPort(db, app, ids, binding);
       await port.refresh();
       worlds.set(id, {
         port,
@@ -80,7 +80,7 @@ export class CorpForgeProductionSemanticConformanceAdapter implements SemanticCo
         runId: binding.runId,
       });
     }
-    return new CorpForgeProductionSemanticConformanceAdapter(worlds);
+    return new CorpforgeProductionSemanticConformanceAdapter(worlds);
   }
 
   async execute(vector: SemanticConformanceVector): Promise<SemanticConformanceObservation> {
@@ -105,9 +105,9 @@ export class CorpForgeProductionSemanticConformanceAdapter implements SemanticCo
   }
 }
 
-export async function seedCorpForgeSemanticConformance(
+export async function seedCorpforgeSemanticConformance(
   db: Db,
-  ids: CorpForgeSemanticConformanceIds,
+  ids: CorpforgeSemanticConformanceIds,
 ): Promise<void> {
   await db.insert(companies).values([
     { id: ids.companyId, name: "Semantic Conformance", issuePrefix: "SCF" },
@@ -179,14 +179,14 @@ export async function seedCorpForgeSemanticConformance(
   });
 }
 
-class CorpForgeRouteSemanticPort {
+class CorpforgeRouteSemanticPort {
   readonly #idempotency = new Map<string, IdempotencyRecord>();
   #state: CapabilityFixtureState;
 
   constructor(
     readonly db: Db,
     readonly app: Application,
-    readonly ids: CorpForgeSemanticConformanceIds,
+    readonly ids: CorpforgeSemanticConformanceIds,
     readonly binding: { taskId: string; runId: string; capabilities: readonly string[] },
   ) {
     this.#state = createCapabilityFixtureState();
@@ -502,15 +502,15 @@ class CorpForgeRouteSemanticPort {
   }
 
   private post(path: string, body: object) {
-    return request(this.app).post(path).set("X-CorpForge-Run-Id", this.binding.runId).send(body);
+    return request(this.app).post(path).set("X-Corpforge-Run-Id", this.binding.runId).send(body);
   }
 
   private put(path: string, body: object) {
-    return request(this.app).put(path).set("X-CorpForge-Run-Id", this.binding.runId).send(body);
+    return request(this.app).put(path).set("X-Corpforge-Run-Id", this.binding.runId).send(body);
   }
 
   private patch(path: string, body: object) {
-    return request(this.app).patch(path).set("X-CorpForge-Run-Id", this.binding.runId).send(body);
+    return request(this.app).patch(path).set("X-Corpforge-Run-Id", this.binding.runId).send(body);
   }
 }
 
@@ -526,7 +526,7 @@ function toFixtureRunStatus(status: string): CapabilityFixtureState["runs"][numb
   }
 }
 
-function createProductionAuthorityApp(db: Db, ids: CorpForgeSemanticConformanceIds): Application {
+function createProductionAuthorityApp(db: Db, ids: CorpforgeSemanticConformanceIds): Application {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
@@ -534,7 +534,7 @@ function createProductionAuthorityApp(db: Db, ids: CorpForgeSemanticConformanceI
       type: "agent",
       agentId: ids.actorId,
       companyId: ids.companyId,
-      runId: req.header("X-CorpForge-Run-Id") ?? undefined,
+      runId: req.header("X-Corpforge-Run-Id") ?? undefined,
       source: "agent_jwt",
     };
     next();

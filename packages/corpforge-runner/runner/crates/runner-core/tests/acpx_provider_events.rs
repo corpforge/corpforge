@@ -350,7 +350,7 @@ fn matches_typescript_mcp_display_identity_across_tool_lifecycle() {
             "write_document",
         ),
         (
-            "  MCP__CorpForge__write_document  ",
+            "  MCP__Corpforge__write_document  ",
             "CorpForge",
             "write_document",
         ),

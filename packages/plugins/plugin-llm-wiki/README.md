@@ -18,14 +18,14 @@ The alpha surface includes:
 - local source capture into `raw/` with metadata rows in the plugin DB namespace
 - opt-in company-scoped CorpForge event ingestion controls for issues, comments, and documents; event ingestion is disabled by default and routes captured raw provenance into the default space only
 - manual CorpForge project/root issue distillation and bounded backfill actions with explicit work items, operation issues, source caps, and estimated cost recording
-- CorpForge-derived distillation (cursor windows, manual `distill-now`, backfill) always writes into the default wiki space in Phase 1; non-default spaces remain on manual / raw-file ingest until per-space CorpForge ingestion profiles ship
-- CorpForge-derived distillation maintains `wiki/projects/<slug>/standup.md` as the executive current-state view for each represented project, alongside durable `wiki/projects/<slug>/index.md` knowledge pages
+- Corpforge-derived distillation (cursor windows, manual `distill-now`, backfill) always writes into the default wiki space in Phase 1; non-default spaces remain on manual / raw-file ingest until per-space CorpForge ingestion profiles ship
+- Corpforge-derived distillation maintains `wiki/projects/<slug>/standup.md` as the executive current-state view for each represented project, alongside durable `wiki/projects/<slug>/index.md` knowledge pages
 - wiki page writes with plugin path validation, atomic local-folder writes, metadata/revision rows, backlink extraction, and optional stale-hash protection
 - wiki tools for search/read/write/propose patch/source/log/index/backlinks workflows
 
 ## Phase 5 Security Gate
 
-CorpForge-derived text ingestion stays limited to issue titles/descriptions, issue comments, and issue documents.
+Corpforge-derived text ingestion stays limited to issue titles/descriptions, issue comments, and issue documents.
 
 - Issue attachments/assets are **metadata-only** in Phase 5.
 - Issue work products are **metadata-only** in Phase 5.

@@ -395,7 +395,7 @@ or preview exposure; restore provider configuration and remove temporary access
 at the end. Infrastructure failures remain named blockers, not product passes.
 
 For a new channel, qualify every applicable matrix row. For a behavior change,
-repeat affected rows and shared paths, including native and CorpForge-fallback
+repeat affected rows and shared paths, including native and Corpforge-fallback
 journeys:
 
 request → visible question/context → response → persisted resolution → intended
@@ -568,9 +568,9 @@ These axes produce combinations such as:
 - Remote MCP + API key in an HTTP header: Mem0 and PagerDuty.
 - Remote MCP + secret-bearing provider-generated URL: Zapier.
 - Remote MCP + no auth + required tenant field: Shopify.
-- Remote MCP + CorpForge-managed OAuth client + per-user grant: Google
+- Remote MCP + Corpforge-managed OAuth client + per-user grant: Google
   Workspace MCP previews.
-- Remote MCP + CorpForge-managed OAuth client + personal or dedicated-agent
+- Remote MCP + Corpforge-managed OAuth client + personal or dedicated-agent
   grant: GitHub. See [GitHub managed connection](./GITHUB.md).
 - Local stdio MCP + approved command template: the Google Sheets robot flow and
   development fixtures.
@@ -611,7 +611,7 @@ fixture. `env` belongs primarily to approved local stdio templates.
 | Automatic OAuth | `auth: "oauth"`, `ownershipModes: ["dcr"]` | Browser sign-in | DCR/CIMD client binding plus token secret refs. |
 | Automatic OAuth with own-app escape hatch | `ownershipModes: ["customer", "dcr"]` | Recommended browser sign-in; own client under **Advanced** | Same as automatic, or supplied client ID plus encrypted client secret. |
 | Customer OAuth only | `ownershipModes: ["customer"]` | Required client ID and optional/required client secret, then browser sign-in | Client ID in redacted config; client secret and provider tokens as secret refs. |
-| CorpForge-managed OAuth | `oauthStrategy: "corpforge_cloud_connector"`, `connectorProfile`, `platform_shared` | Browser sign-in through CorpForge Cloud | Provider tokens still land in the instance vault on a user grant. Cloud handles the fixed provider callback but does not persist plaintext credentials; CorpForge ID remains identity-only. |
+| Corpforge-managed OAuth | `oauthStrategy: "corpforge_cloud_connector"`, `connectorProfile`, `platform_shared` | Browser sign-in through CorpForge Cloud | Provider tokens still land in the instance vault on a user grant. Cloud handles the fixed provider callback but does not persist plaintext credentials; CorpForge ID remains identity-only. |
 | API key/PAT | `auth: "api_key"`, `credentialFields`, `keyPlacement` | Write-only credential field | Encrypted secret version plus placement-only refs. |
 | Generated URL | `auth: "none"`, no fixed URL/default template | Paste provider-generated MCP URL | Public URL shape in config; full secret-bearing URL in the vault. |
 | No auth | `auth: "none"`, fixed `serverUrl` or validated `serverUrlTemplate` | Zero fields or only required tenant/resource fields | No provider credential. |
@@ -2125,7 +2125,7 @@ preregistered and pasted in. A URL-only connection with no `AppDefinition` may
 use the CIMD and DCR tiers too, but only after validated protected-resource and
 authorization-server discovery produced a metadata document. Registered client
 material is bound to the issuer, MCP resource URL, callback URI, and company;
-when a binding moves, a CorpForge-minted client re-registers and an
+when a binding moves, a Corpforge-minted client re-registers and an
 operator-supplied one asks the operator to re-enter it. Full detail in
 [Connecting any remote MCP server](./GENERIC-REMOTE-MCP.md#how-sign-in-gets-a-client).
 

@@ -1,7 +1,7 @@
 import { getCloudRuntimeIdentity } from "../cloud-runtime-identity.js";
 import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { mcpOauthGrants as grants, mcpOauthTokens as tokens, type Db } from "@corpforge/db";
-import { createCorpForgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from "../corpforge-cloud-connector.js";
+import { createCorpforgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from "../corpforge-cloud-connector.js";
 import { deriveLocalEncryptedInstanceSecret } from "../../secrets/local-encrypted-provider.js";
 import { DELIVERY_QUEUES } from "../delivery-work-notifications.js";
 import type { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
@@ -18,7 +18,7 @@ function response(value: unknown): McpRevocationIndexResponse {
 export function startMcpRevocationIndexSync(db: Db, coordinator: Pick<ReturnType<typeof createDeliveryWorkCoordinator>, "register">,
   input: { client?: { publish: (request: McpRevocationIndexRequest) => Promise<unknown> }; key?: string } = {}) {
   const config = corpforgeCloudConnectorConfigFromEnv();
-  const connector = config ? createCorpForgeCloudConnector({ config }) : undefined;
+  const connector = config ? createCorpforgeCloudConnector({ config }) : undefined;
   const client = input.client ?? (connector ? { publish: (request: McpRevocationIndexRequest) => connector.syncMcpRevocationIndex({
     subject: request.operatorId, companyId: request.companyId, serialized: JSON.stringify(request) }) } : undefined);
   const requested = new Set<string>(["*"]);

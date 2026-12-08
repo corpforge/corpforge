@@ -19,14 +19,14 @@ const httpServerPath = resolve(repoRoot, "scripts/mcp-fixtures/servers/http-fixt
 function parseArgs(argv) {
   const args = {
     corpforgeUrl: process.env.CORPFORGE_API_URL ?? "http://127.0.0.1:3100/api",
-    requireCorpForge: false,
+    requireCorpforge: false,
     json: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--") continue;
     if (arg === "--corpforge-url") args.corpforgeUrl = argv[++i];
-    else if (arg === "--require-corpforge") args.requireCorpForge = true;
+    else if (arg === "--require-corpforge") args.requireCorpforge = true;
     else if (arg === "--json") args.json = true;
     else if (arg === "--help") {
       console.log(`Usage: node scripts/smoke/mcp-fixture-harness.mjs [--corpforge-url URL] [--require-corpforge] [--json]`);
@@ -38,7 +38,7 @@ function parseArgs(argv) {
   return args;
 }
 
-function normalizeCorpForgeUrl(raw) {
+function normalizeCorpforgeUrl(raw) {
   const url = new URL(raw);
   if (url.pathname.endsWith("/api")) {
     url.pathname = url.pathname.slice(0, -4) || "/";
@@ -46,8 +46,8 @@ function normalizeCorpForgeUrl(raw) {
   return url.toString().replace(/\/$/, "");
 }
 
-async function checkCorpForgeHealth(rawUrl, required) {
-  const baseUrl = normalizeCorpForgeUrl(rawUrl);
+async function checkCorpforgeHealth(rawUrl, required) {
+  const baseUrl = normalizeCorpforgeUrl(rawUrl);
   try {
     const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(1500) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -298,7 +298,7 @@ function assert(condition, message) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const corpforge = await checkCorpForgeHealth(args.corpforgeUrl, args.requireCorpForge);
+  const corpforge = await checkCorpforgeHealth(args.corpforgeUrl, args.requireCorpforge);
   const stdioClient = new StdioFixtureClient();
   const httpClient = new HttpFixtureClient();
   const results = [];

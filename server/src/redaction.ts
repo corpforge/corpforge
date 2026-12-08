@@ -892,7 +892,7 @@ function isKnownPrpEventDiscriminator(
   );
 }
 
-function isCorpForgeSchemaDiscriminator(
+function isCorpforgeSchemaDiscriminator(
   key: string,
   value: unknown,
 ): value is string {
@@ -941,7 +941,7 @@ export function sanitizeRecord(
       redacted[key] = value;
       continue;
     }
-    if (isCorpForgeSchemaDiscriminator(key, value)) {
+    if (isCorpforgeSchemaDiscriminator(key, value)) {
       redacted[key] = value;
       continue;
     }
@@ -953,7 +953,7 @@ export function sanitizeRecord(
       typeof value === "string" &&
       looksLikeCredentialJwt(value) &&
       !isPublicExecutorToolSelector(value) &&
-      !isCorpForgeSchemaDiscriminator(key, value)
+      !isCorpforgeSchemaDiscriminator(key, value)
     ) {
       redacted[key] = REDACTED_EVENT_VALUE;
       continue;

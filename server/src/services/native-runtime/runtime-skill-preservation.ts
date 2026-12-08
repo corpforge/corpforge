@@ -4,7 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, or, sql } from "drizzle-orm";
 import { heartbeatRuns, companySkillRepositorySnapshots as snapshots, type Db } from "@corpforge/db";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import type { StorageService } from "../../storage/types.js";
 import { getStorageService } from "../../storage/index.js";
 import { skillPackageStore, withSkillPackageReadScope } from "../skill-package-store.js";
@@ -42,7 +42,7 @@ function manifestFiles(asset: NativeRuntimeAssetReference, text: string): Manife
   return files;
 }
 async function readLocalManifest(asset: NativeRuntimeAssetReference) {
-  const root = path.join(resolveCorpForgeInstanceRoot(), "runtime-context-assets");
+  const root = path.join(resolveCorpforgeInstanceRoot(), "runtime-context-assets");
   const expected = path.join(root, "bundles", asset.digest);
   if (asset.rootPath !== expected) throw new Error("runtime_skill_source_path_mismatch");
   await ensureSkillCacheDirectory(expected);
@@ -236,7 +236,7 @@ export async function rehydratePreservedRuntimeSkill(db: Db, row: Parameters<typ
     || descriptor.contentHash !== asset.packageContentHash) throw new Error("runtime_skill_package_not_durable");
   // An intact disposable cache remains useful during a storage outage. Only
   // use the current host's canonical cache, never the old host's recorded path.
-  const local = { ...skill.bundle, rootPath: path.join(resolveCorpForgeInstanceRoot(), "runtime-context-assets", "bundles", skill.bundle.digest) };
+  const local = { ...skill.bundle, rootPath: path.join(resolveCorpforgeInstanceRoot(), "runtime-context-assets", "bundles", skill.bundle.digest) };
   const healthy = await withRuntimeAssetUse(local.digest, async () => {
     try {
       const { expected, entries } = await readLocalManifest(local);

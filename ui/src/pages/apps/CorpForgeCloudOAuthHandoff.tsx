@@ -57,7 +57,7 @@ export function ManagedOAuthHandoffState({
 }
 
 /** Fixed tenant landing used only after CorpForge Cloud refreshes login. */
-export function CorpForgeCloudOAuthHandoffPage() {
+export function CorpforgeCloudOAuthHandoffPage() {
   const [phase, setPhase] = useState<ManagedOAuthHandoffPhase>("loading");
   const [error, setError] = useState<string | null>(null);
 

@@ -132,7 +132,7 @@ The protocol is layered. A connector MAY implement lower layers without higher o
    - Normalized read access to provider tasks. Sufficient for browse/import UX.
 
 2. `Layer 2 — Task Link` (REQUIRED)
-   - Durable external-task ↔ CorpForge-issue association with sync state.
+   - Durable external-task ↔ Corpforge-issue association with sync state.
 
 3. `Layer 3 — Execution Orchestration, Symphony Profile` (RECOMMENDED)
    - Active external states drive CorpForge issue creation/wake; CorpForge checkout/run/retry
@@ -275,8 +275,8 @@ Fields:
 - `baseSnapshot` (object)
   - Last agreed projected state of both sides; the three-way merge base for conflict detection.
 - `lastExternalRevision` (string or null)
-- `lastCorpForgeFingerprint` (string or null)
-  - Hash of the last CorpForge-side state this connector projected outbound.
+- `lastCorpforgeFingerprint` (string or null)
+  - Hash of the last Corpforge-side state this connector projected outbound.
 - `lastInboundAt`, `lastOutboundAt`, `lastReconcileAt` (timestamps or null)
 - `status` (enum, Section 4.2.3)
 - `statusDetail` (string or null)
@@ -534,7 +534,7 @@ Title-similarity matching MAY be used to *warn* in import UX; it MUST NOT silent
 - When an external task is deleted/archived: the connector MUST NOT delete or cancel the CorpForge
   issue. Default behavior: mark the link `conflict` (`statusDetail: external task deleted`),
   comment on the CorpForge issue, and let the assignee/operator decide. `import_only` links with
-  no CorpForge-side activity MAY auto-unlink.
+  no Corpforge-side activity MAY auto-unlink.
 - When a CorpForge issue is cancelled/deleted: outbound policy decides whether to comment and/or
   transition the external task; the connector MUST NOT delete the external task unless an
   operator explicitly invokes a delete capability.
@@ -603,7 +603,7 @@ When the external task changes category:
   MUST request stop of a tracker-driven run only when the plugin host declares an issue-scoped
   run-stop capability (Section 9.3). Without that capability, it records a health warning and lets
   the active run finish. It MUST NOT pause the whole agent because that could stop unrelated work.
-  CorpForge-native obligations (approvals in flight, blockers) are unaffected.
+  Corpforge-native obligations (approvals in flight, blockers) are unaffected.
 - `* -> terminal` while the CorpForge issue is active (checked out, running, in review, or carrying
   unresolved blockers/approvals): default is a **conflict**, not silent closure. The issue gets a
   comment naming the external actor and transition; the link enters `conflict` until an agent or
@@ -823,7 +823,7 @@ inverted, with these rules:
 - `in_review` projects to the mapped `review` state where one exists — the Symphony handoff
   pattern — otherwise stays in `active` with a review-requested comment.
 - `done` projects to the mapped terminal state only when `fieldPolicy.state` permits
-  CorpForge-side closure; otherwise it posts a completion comment and leaves the transition to
+  Corpforge-side closure; otherwise it posts a completion comment and leaves the transition to
   external users.
 - Claim/run state (claimed by which agent, running, retrying, released) SHOULD be projected into a
   custom field or status comment where the provider allows, so external users see liveness.

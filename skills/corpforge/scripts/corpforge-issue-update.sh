@@ -135,7 +135,7 @@ while :; do
     printf '%s' "$payload" | curl -sS -m 30 -X PATCH \
       "$CORPFORGE_API_URL/api/issues/$issue_id" \
       -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-      -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+      -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
       -H 'Content-Type: application/json' \
       --data-binary @- \
       -w '\n%{http_code}'

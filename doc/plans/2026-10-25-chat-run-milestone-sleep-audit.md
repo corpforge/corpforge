@@ -692,7 +692,7 @@ removal are still pending, so this checkpoint is not a completed migration PR.
 ## Monitor receipt ordering checkpoint
 
 The normal native monitor owner does not need another milestone signal when it
-saves a schedule. `CorpForgeRunnerToolAuthority.#setTaskMonitor` writes the issue
+saves a schedule. `CorpforgeRunnerToolAuthority.#setTaskMonitor` writes the issue
 monitor and its semantic tool receipt inside the same `#withMutationReceipt`
 transaction. The future deadline cannot be consumed before that commit. A later
 monitor wake's real queue admission already signals the issue scope, and the

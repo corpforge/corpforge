@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseCommand } from "./config.js";
 import { actionRequestRows, JourneyDriver, q3AgentScript, questionAnswer, reviewClockNames, shiftReviewClockWith, type JourneyHost } from "./journey-driver.js";
 import { waveServerUrlEnvironment } from "./supervisor.js";
-import { buildCorpForgeServerEnvironment } from "../runner-e2e/harness-env.js";
+import { buildCorpforgeServerEnvironment } from "../runner-e2e/harness-env.js";
 import { execFile } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -321,7 +321,7 @@ describe("Q3 review clock", () => {
 
 describe("wave server URL", () => {
   it("pins the wave's loopback origin over an ambient public API URL", () => {
-    const environment = buildCorpForgeServerEnvironment(
+    const environment = buildCorpforgeServerEnvironment(
       { CORPFORGE_API_URL: "https://dev-machine.example.ts.net", PATH: "/bin" },
       { PORT: "50187", ...waveServerUrlEnvironment(50187) });
     expect(environment.CORPFORGE_API_URL).toBe("http://127.0.0.1:50187");

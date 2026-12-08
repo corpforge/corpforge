@@ -15,16 +15,16 @@ import {
   DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
   asBoolean,
   asString,
-  buildCorpForgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   isForbiddenConfigEnvKey,
   joinPromptSections,
   parseObject,
-  readCorpForgeIssueWorkModeFromContext,
+  readCorpforgeIssueWorkModeFromContext,
   hydrateFreshSessionHandoff,
-  selectCorpForgePromptSections,
+  selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
-  isCorpForgeRecoveryWakePayload,
+  isCorpforgeRecoveryWakePayload,
   renderTemplate,
 } from "@corpforge/adapter-utils/server-utils";
 
@@ -112,7 +112,7 @@ function buildWakeEnv(ctx: AdapterExecutionContext, configEnv: Record<string, st
     ...configEnv,
     // The selected managed cloud host is trusted with this persistent identity,
     // just like a managed local host (see doc/AGENT-IDENTITY.md).
-    ...buildCorpForgeEnv(agent, ctx.agentIdentity),
+    ...buildCorpforgeEnv(agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
     CORPFORGE_RUN_ID: runId,
   };
@@ -130,7 +130,7 @@ function buildWakeEnv(ctx: AdapterExecutionContext, configEnv: Record<string, st
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(context);
 
   if (wakeTaskId) env.CORPFORGE_TASK_ID = wakeTaskId;
   if (wakeReason) env.CORPFORGE_WAKE_REASON = wakeReason;
@@ -145,7 +145,7 @@ function buildWakeEnv(ctx: AdapterExecutionContext, configEnv: Record<string, st
 
   // cursor_cloud runs remotely in Cursor's cloud and is intentionally not
   // issued a CorpForge run JWT (registry: supportsLocalAgentJwt=false).
-  // buildCorpForgeEnv always sets CORPFORGE_API_URL, defaulting to the local
+  // buildCorpforgeEnv always sets CORPFORGE_API_URL, defaulting to the local
   // runtime host — which a remote worker can neither reach nor authenticate
   // against, so any agent-initiated CorpForge API call would fail with a 401
   // (or be unreachable) and add noise. When there is no usable key, drop the
@@ -217,7 +217,7 @@ async function buildInstructionsPrefix(
   }
 }
 
-function renderCorpForgeEnvNote(env: Record<string, string>): string {
+function renderCorpforgeEnvNote(env: Record<string, string>): string {
   const keys = Object.keys(env)
     .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
@@ -421,7 +421,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   };
   const instructions = await buildInstructionsPrefix(config, onLog);
   await hydrateFreshSessionHandoff(ctx, { resumedSession: canReuseSession });
-  const { taskContextNote, wakePrompt } = selectCorpForgePromptSections(context, {
+  const { taskContextNote, wakePrompt } = selectCorpforgePromptSections(context, {
     resumedSession: canReuseSession,
     includeCommunicationGuidance: false,
   });
@@ -430,10 +430,10 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       ? renderTemplate(bootstrapPromptTemplate, templateData).trim()
       : "";
   const renderedPrompt =
-    (canReuseSession && wakePrompt.length > 0) || isCorpForgeRecoveryWakePayload(context.corpforgeWake)
+    (canReuseSession && wakePrompt.length > 0) || isCorpforgeRecoveryWakePayload(context.corpforgeWake)
       ? ""
       : renderTemplate(promptTemplate, templateData).trim();
-  const corpforgeEnvNote = renderCorpForgeEnvNote(remoteEnv);
+  const corpforgeEnvNote = renderCorpforgeEnvNote(remoteEnv);
   const prompt = joinPromptSections([
     selectInitialCommunicationGuidance(context, { resumedSession: canReuseSession }),
     instructions.prefix,

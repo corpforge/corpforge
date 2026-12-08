@@ -24,7 +24,7 @@ import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.j
 import { reconcileNativeFinalizations } from "../services/native-runtime/native-finalization-reconciler.js";
 import { finalizeNativeRun, NATIVE_FINALIZATION_AUTOMATIC_BACKOFF_MS } from "../services/native-runtime/native-run-finalizer.js";
 import { refinalizeSavedNativeResult } from "../services/native-runtime/exhausted-finalization-retry.js";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { taskInterruptionPresentation } from "../services/task-interruption-presentation.js";
 import { requestTaskRetry } from "../services/task-retry.js";
 
@@ -73,7 +73,7 @@ describe("Retry after native finalization runs out of retries", () => {
       runnerInstanceId: contractId, completionContractId: contractId,
       completionContractSha256: `exhausted-contract-${seq}`, contextSnapshot: { issueId },
     });
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId, issueId, runId, agentId, sessionId: runId, completionContractId: contractId,
       completionContractSha256: `exhausted-contract-${seq}`, sourceInstanceId: contractId,
       controlPlaneSourceInstanceId: `exhausted-control-${seq}`,

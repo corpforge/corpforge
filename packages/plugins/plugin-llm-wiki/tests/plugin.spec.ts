@@ -2198,9 +2198,9 @@ Duplicate headings receive stable suffixes.
     const harness = createTestHarness({
       manifest,
       config: {
-        maxCorpForgeRoutineRunCostCents: 1,
-        maxCorpForgeDistillationTaskCostCents: 1,
-        maxCorpForgeDistillationProjectCostCents: 1,
+        maxCorpforgeRoutineRunCostCents: 1,
+        maxCorpforgeDistillationTaskCostCents: 1,
+        maxCorpforgeDistillationProjectCostCents: 1,
         corpforgeCostCentsPerThousandSourceCharacters: 100,
       },
     });

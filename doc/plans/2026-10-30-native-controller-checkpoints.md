@@ -42,7 +42,7 @@ has since landed. Build on it instead of introducing another checkpoint store.
 | Encrypted, company/task/run-bound PRP checkpoints in Postgres | [`native-runner-checkpoint.ts`](../../server/src/services/native-runtime/native-runner-checkpoint.ts), [`native_runner_checkpoints`](../../packages/db/src/schema/native_runner_checkpoints.ts); landed in `09ad9adce2` / PR #17439 |
 | Opaque checkpoint codec, restore, authenticated replay cursor and persistence-before-effect barriers | [`durable-prp-control-plane.ts`](../../packages/corpforge-runner/src/control-plane/durable-prp-control-plane.ts) |
 | Expiring ownership, controller generations, stale-writer fencing and isolated renewal/checkpoint pools | [`native-restart-recovery.ts`](../../server/src/services/native-runtime/native-restart-recovery.ts), [`native-execution-lease.ts`](../../server/src/services/native-runtime/native-execution-lease.ts) |
-| Active remote reattachment from DB state and the admitted Runner artifact | [`native-session-executor.ts`](../../server/src/services/native-runtime/native-session-executor.ts), `executeCorpForgeNativeSessionWithinScope` |
+| Active remote reattachment from DB state and the admitted Runner artifact | [`native-session-executor.ts`](../../server/src/services/native-runtime/native-session-executor.ts), `executeCorpforgeNativeSessionWithinScope` |
 | Bounded database discovery of prior task/session checkpoints | [`native-session-resume.ts`](../../server/src/services/native-runtime/native-session-resume.ts) |
 | Empty-controller-directory, receipt-recovery, concurrency, retention and SQL-cost tests | [`native-runner-restart-recovery.integration.test.ts`](../../server/src/services/native-runtime/native-runner-restart-recovery.integration.test.ts), [continuity runbook](../testing-native-remote-continuity.md) |
 | Read-only active-run upgrade eligibility | [`heartbeat/upgrade-readiness.ts`](../../server/src/services/heartbeat/upgrade-readiness.ts); landed in `567c043b17` / PR #18037 |
@@ -140,7 +140,7 @@ existing encrypted authority; persist logical resource identities, not secret
 values or host paths. Any newly sensitive recovery material uses the existing
 encryption provider and remains excluded from public run projections.
 
-`CorpForgeControlPlanePort.checkpointSession` already persists the snapshot before
+`CorpforgeControlPlanePort.checkpointSession` already persists the snapshot before
 the local supervisor callback. Add the envelope to that same transaction and
 update; do not introduce a second snapshot writer. Compute stable compatibility
 inputs once per admission/attachment, preserve unrelated profile fields, and

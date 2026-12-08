@@ -39,8 +39,8 @@ describeEmbeddedPostgres("companySkillService.list", () => {
   let db!: ReturnType<typeof createDb>;
   let svc!: ReturnType<typeof companySkillService>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
-  let oldCorpForgeHome: string | undefined;
-  let oldCorpForgeInstanceId: string | undefined;
+  let oldCorpforgeHome: string | undefined;
+  let oldCorpforgeInstanceId: string | undefined;
   let corpforgeHome: string | null = null;
   const cleanupDirs = new Set<string>();
 
@@ -57,8 +57,8 @@ describeEmbeddedPostgres("companySkillService.list", () => {
   beforeAll(async () => {
     process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "true";
     tempDb = await startEmbeddedPostgresTestDatabase("corpforge-company-skills-service-");
-    oldCorpForgeHome = process.env.CORPFORGE_HOME;
-    oldCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    oldCorpforgeHome = process.env.CORPFORGE_HOME;
+    oldCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-company-skills-home-"));
     process.env.CORPFORGE_HOME = corpforgeHome;
     process.env.CORPFORGE_INSTANCE_ID = "default";
@@ -84,10 +84,10 @@ describeEmbeddedPostgres("companySkillService.list", () => {
   afterAll(async () => {
     if (previousPackageStorage === undefined) delete process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED;
     else process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED = previousPackageStorage;
-    if (oldCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-    else process.env.CORPFORGE_HOME = oldCorpForgeHome;
-    if (oldCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-    else process.env.CORPFORGE_INSTANCE_ID = oldCorpForgeInstanceId;
+    if (oldCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = oldCorpforgeHome;
+    if (oldCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+    else process.env.CORPFORGE_INSTANCE_ID = oldCorpforgeInstanceId;
     if (corpforgeHome) {
       await fs.rm(corpforgeHome, { recursive: true, force: true });
     }
@@ -3277,7 +3277,7 @@ describeEmbeddedPostgres("companySkillService.list", () => {
     return `${slug}--${createHash("sha256").update(key).digest("hex").slice(0, 10)}`;
   }
 
-  it("renames a CorpForge-managed skill by publishing new frontmatter with preserved history", async () => {
+  it("renames a Corpforge-managed skill by publishing new frontmatter with preserved history", async () => {
     const companyId = randomUUID();
     await seedCompany(companyId);
     const skill = await svc.createLocalSkill(
@@ -3411,7 +3411,7 @@ describeEmbeddedPostgres("companySkillService.list", () => {
     });
   });
 
-  it("rejects renaming non CorpForge-managed skill sources with 422", async () => {
+  it("rejects renaming non Corpforge-managed skill sources with 422", async () => {
     const companyId = randomUUID();
     await seedCompany(companyId);
 

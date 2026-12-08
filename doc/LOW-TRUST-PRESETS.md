@@ -157,5 +157,5 @@ Configured workspaces and explicit Git strategies keep their existing validation
 a missing or broken checkout does not fall back to an empty directory.
 
 The Docker workflow in `doc/UNTRUSTED-PR-REVIEW.md` remains useful for manual
-local review, but CorpForge-managed low-trust execution requires a sandboxed
+local review, but Corpforge-managed low-trust execution requires a sandboxed
 environment instead of a host-local adapter process.

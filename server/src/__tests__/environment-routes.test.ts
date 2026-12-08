@@ -549,7 +549,7 @@ describe("environment routes", () => {
           apiKey: "config-credential-must-never-echo",
         },
         envVars: { MY_AGENT_TOOL_SETTING: "tenant-env-value" },
-        metadata: { managedByCorpForge: true, managedSandboxProvider: "daytona" },
+        metadata: { managedByCorpforge: true, managedSandboxProvider: "daytona" },
         createdAt: now,
         updatedAt: now,
       };
@@ -597,7 +597,7 @@ describe("environment routes", () => {
         image: "custom-image:latest",
         target: "us",
       });
-      expect(res.body.metadata).toMatchObject({ managedByCorpForge: true });
+      expect(res.body.metadata).toMatchObject({ managedByCorpforge: true });
       expect(JSON.stringify(res.body)).not.toContain("config-credential-must-never-echo");
     });
 
@@ -624,7 +624,7 @@ describe("environment routes", () => {
       mockEnvironmentService.getById.mockResolvedValue({
         ...createPlatformSandboxEnvironment(),
         metadata: {
-          managedByCorpForge: true,
+          managedByCorpforge: true,
           managedSandboxProvider: "kubernetes",
           managedKubernetesSandbox: true,
         },
@@ -659,7 +659,7 @@ describe("environment routes", () => {
       // Tenant env vars can carry pasted credentials, so restricted readers
       // get the same blank envVars posture as on every other environment.
       expect(res.body[0].envVars).toEqual({});
-      expect(res.body[0].metadata).toMatchObject({ managedByCorpForge: true });
+      expect(res.body[0].metadata).toMatchObject({ managedByCorpforge: true });
     });
 
     it("rejects updates to platform-provisioned rows, including for instance admins", async () => {
@@ -789,7 +789,7 @@ describe("environment routes", () => {
       mockEnvironmentService.getById.mockResolvedValue({
         ...createPlatformSandboxEnvironment(),
         metadata: {
-          managedByCorpForge: true,
+          managedByCorpforge: true,
           managedSandboxProvider: "kubernetes",
           managedKubernetesSandbox: true,
         },
@@ -816,7 +816,7 @@ describe("environment routes", () => {
         driver: "local",
         config: {},
         envVars: {},
-        metadata: { managedByCorpForge: true, defaultForInstance: true },
+        metadata: { managedByCorpforge: true, defaultForInstance: true },
       };
       mockEnvironmentService.list.mockResolvedValue([localRow, createPlatformSandboxEnvironment()]);
       const app = createApp(ownerAdminActor);
@@ -838,7 +838,7 @@ describe("environment routes", () => {
         driver: "local",
         config: {},
         envVars: {},
-        metadata: { managedByCorpForge: true },
+        metadata: { managedByCorpforge: true },
       };
       mockEnvironmentService.list.mockResolvedValue([localRow]);
       const app = createApp(ownerAdminActor);
@@ -851,7 +851,7 @@ describe("environment routes", () => {
     it("allows a marker-clear-only patch to unblock a row with a stale legacy kubernetes marker", async () => {
       // A sandbox row carrying only the legacy wrapper marker does not hold
       // the managed sandbox slot (`environments_managed_sandbox_idx` keys on
-      // `managedByCorpForge`), and with the persisted execution mode not
+      // `managedByCorpforge`), and with the persisted execution mode not
       // forcing kubernetes nothing selects rows by that marker either — so
       // the marker is a stale leftover, not live platform state.
       const staleRow = {
@@ -876,7 +876,7 @@ describe("environment routes", () => {
         ...createPlatformSandboxEnvironment(),
         id: "env-stale-ssh-1",
         driver: "ssh",
-        metadata: { managedByCorpForge: true },
+        metadata: { managedByCorpforge: true },
       };
       mockEnvironmentService.getById.mockResolvedValue(staleRow);
       mockEnvironmentService.update.mockResolvedValue({ ...staleRow, metadata: {} });
@@ -884,7 +884,7 @@ describe("environment routes", () => {
 
       const res = await request(app)
         .patch("/api/environments/env-stale-ssh-1")
-        .send({ metadata: { managedByCorpForge: false, managedKubernetesSandbox: false } });
+        .send({ metadata: { managedByCorpforge: false, managedKubernetesSandbox: false } });
 
       expect(res.status).toBe(200);
       expect(mockEnvironmentService.update).toHaveBeenCalled();
@@ -892,7 +892,7 @@ describe("environment routes", () => {
 
     it("refuses the marker-clear patch on the sandbox slot row while managed provisioning is configured", async () => {
       // With a managed-config `environments` entry, driver=sandbox +
-      // managedByCorpForge is THE provisioner-owned slot row, adopted and
+      // managedByCorpforge is THE provisioner-owned slot row, adopted and
       // refreshed on every boot — clearing its markers would reclassify it
       // tenant-managed and let the next PATCH/DELETE bypass the write floor.
       process.env.CORPFORGE_MANAGED_CONFIG = MANAGED_CONFIG_WITH_SANDBOX_ENTRY;
@@ -902,7 +902,7 @@ describe("environment routes", () => {
 
         const res = await request(app)
           .patch("/api/environments/env-managed-1")
-          .send({ metadata: { managedByCorpForge: false, managedKubernetesSandbox: false } });
+          .send({ metadata: { managedByCorpforge: false, managedKubernetesSandbox: false } });
 
         expect(res.status).toBe(403);
         expect(res.body.details).toMatchObject({ code: "environment_platform_managed" });
@@ -922,7 +922,7 @@ describe("environment routes", () => {
 
         const res = await request(app)
           .patch("/api/environments/env-managed-1")
-          .send({ metadata: { managedByCorpForge: false, managedKubernetesSandbox: false } });
+          .send({ metadata: { managedByCorpforge: false, managedKubernetesSandbox: false } });
 
         expect(res.status).toBe(403);
         expect(res.body.details).toMatchObject({ code: "environment_platform_managed" });
@@ -963,7 +963,7 @@ describe("environment routes", () => {
       mockEnvironmentService.getById.mockResolvedValue({
         ...createPlatformSandboxEnvironment(),
         metadata: {
-          managedByCorpForge: true,
+          managedByCorpforge: true,
           managedSandboxProvider: "kubernetes",
           managedKubernetesSandbox: true,
         },
@@ -972,7 +972,7 @@ describe("environment routes", () => {
 
       const res = await request(app)
         .patch("/api/environments/env-managed-1")
-        .send({ metadata: { managedByCorpForge: false, managedKubernetesSandbox: false } });
+        .send({ metadata: { managedByCorpforge: false, managedKubernetesSandbox: false } });
 
       expect(res.status).toBe(403);
       expect(res.body.details).toMatchObject({ code: "environment_platform_managed" });
@@ -992,7 +992,7 @@ describe("environment routes", () => {
 
       const res = await request(app)
         .patch("/api/environments/env-managed-1")
-        .send({ metadata: { managedByCorpForge: false, managedKubernetesSandbox: false } });
+        .send({ metadata: { managedByCorpforge: false, managedKubernetesSandbox: false } });
 
       expect(res.status).toBe(200);
       expect(mockEnvironmentService.update).toHaveBeenCalled();
@@ -1006,13 +1006,13 @@ describe("environment routes", () => {
         ...createPlatformSandboxEnvironment(),
         id: "env-local-1",
         driver: "local",
-        metadata: { managedByCorpForge: true, defaultForInstance: true },
+        metadata: { managedByCorpforge: true, defaultForInstance: true },
       });
       const app = createApp(ownerAdminActor);
 
       const res = await request(app)
         .patch("/api/environments/env-local-1")
-        .send({ metadata: { managedByCorpForge: false } });
+        .send({ metadata: { managedByCorpforge: false } });
 
       expect(res.status).toBe(403);
       expect(res.body.details).toMatchObject({ code: "environment_platform_managed" });
@@ -1025,7 +1025,7 @@ describe("environment routes", () => {
 
       const res = await request(app)
         .patch("/api/environments/env-managed-1")
-        .send({ name: "Renamed", metadata: { managedByCorpForge: false } });
+        .send({ name: "Renamed", metadata: { managedByCorpforge: false } });
 
       expect(res.status).toBe(403);
       expect(res.body.details).toMatchObject({ code: "environment_platform_managed" });
@@ -1053,7 +1053,7 @@ describe("environment routes", () => {
           name: "Fake managed",
           driver: "sandbox",
           config: { provider: "daytona" },
-          metadata: { managedByCorpForge: true },
+          metadata: { managedByCorpforge: true },
         });
 
       expect(res.status).toBe(422);
@@ -1084,7 +1084,7 @@ describe("environment routes", () => {
         driver: "plugin",
         config: { pluginKey: PLUGIN_KEY, driverKey: "tasks", driverConfig: {} },
         envVars: {},
-        metadata: { managedByCorpForge: true, managedPluginEnvironment: `${PLUGIN_KEY}:tasks` },
+        metadata: { managedByCorpforge: true, managedPluginEnvironment: `${PLUGIN_KEY}:tasks` },
       });
 
       it("refuses edits, env-var edits, and deletes, including for instance admins", async () => {
@@ -1120,9 +1120,9 @@ describe("environment routes", () => {
           const app = createApp(ownerAdminActor);
 
           for (const metadata of [
-            { managedByCorpForge: false },
+            { managedByCorpforge: false },
             { managedPluginEnvironment: null },
-            { managedByCorpForge: null, managedPluginEnvironment: null },
+            { managedByCorpforge: null, managedPluginEnvironment: null },
           ]) {
             const res = await request(app).patch("/api/environments/env-plugin-1").send({ metadata });
             expect(res.status).toBe(403);
@@ -1146,7 +1146,7 @@ describe("environment routes", () => {
 
           const res = await request(createApp(ownerAdminActor))
             .patch("/api/environments/env-plugin-1")
-            .send({ metadata: { managedByCorpForge: null, managedPluginEnvironment: null } });
+            .send({ metadata: { managedByCorpforge: null, managedPluginEnvironment: null } });
 
           expect(res.status).toBe(200);
           expect(mockEnvironmentService.update).toHaveBeenCalled();
@@ -1198,7 +1198,7 @@ describe("environment routes", () => {
       mockEnvironmentService.getById.mockResolvedValue(existing);
       mockEnvironmentService.update.mockResolvedValue({
         ...existing,
-        metadata: { source: "manual", managedByCorpForge: true },
+        metadata: { source: "manual", managedByCorpforge: true },
       });
       const app = createApp({
         type: "board",
@@ -1209,7 +1209,7 @@ describe("environment routes", () => {
 
       const res = await request(app)
         .patch("/api/environments/env-tenant-1")
-        .send({ metadata: { source: "manual", managedByCorpForge: true } });
+        .send({ metadata: { source: "manual", managedByCorpforge: true } });
 
       expect(res.status).toBe(200);
       expect(mockEnvironmentService.update).toHaveBeenCalled();

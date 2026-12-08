@@ -20,7 +20,7 @@ If the operation issue is `operationType: "ingest"` (raw file) or `operationType
 In Phase 1, every CorpForge distill, backfill, and cursor-window operation writes into the
 default wiki space. The operation issue should always carry `spaceSlug: "default"`. If an
 operation issue passes any other slug, stop and surface the mismatch in a comment — do not
-write CorpForge-derived pages into a non-default space.
+write Corpforge-derived pages into a non-default space.
 
 This rule is destination-only. The CorpForge source scope (which projects, root issues,
 comments, documents are read) is set elsewhere in the operation issue and is independent of

@@ -16,7 +16,7 @@ import * as schema from "@corpforge/db/schema/index";
 import type { LiveEvent } from "@corpforge/shared";
 import type { PrpEvent } from "../vendor/corpforge-runner/index.js";
 import { setupLiveEventsWebSocketServer } from "../realtime/live-events-ws.js";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { subscribeCompanyLiveEvents } from "../services/live-events.js";
 import { startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 import { redactEventPayload } from "../redaction.js";
@@ -81,8 +81,8 @@ describe("native event replay observation evidence", () => {
     const counted = (category: "persistence" | "viewerDelivery" | "polling") => drizzle(db.$client, {
       schema, logger: { logQuery() { if (measuring) queries[category] += 1; } },
     }) as Db;
-    const port = new CorpForgeControlPlanePort(counted("persistence"), binding);
-    const pollPort = new CorpForgeControlPlanePort(counted("polling"), binding);
+    const port = new CorpforgeControlPlanePort(counted("persistence"), binding);
+    const pollPort = new CorpforgeControlPlanePort(counted("polling"), binding);
     await port.openRun({ identity, backendKind: "mock", sourceInstanceId });
     const server = createServer();
     const wss = setupLiveEventsWebSocketServer(server, counted("viewerDelivery"), {
@@ -214,7 +214,7 @@ describe("native event replay observation evidence", () => {
       queries.total = queries.persistence + queries.viewerDelivery + queries.polling + queries.visibilityProof;
 
       // Read through a fresh production port after ingestion, not a writer cache.
-      const reopened = new CorpForgeControlPlanePort(visibilityDb, binding);
+      const reopened = new CorpforgeControlPlanePort(visibilityDb, binding);
       const durable = await reopened.replayEvents({ runId, sourceInstanceId, afterSourceSeq: 0, limit: 100 });
       expect(durable.events).toEqual(events);
       expect(durable.highestContiguousSourceSeq).toBe(events.length);

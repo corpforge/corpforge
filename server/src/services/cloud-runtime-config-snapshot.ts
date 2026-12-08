@@ -10,7 +10,7 @@ import {
   storageConfigSchema,
   storageLocalDiskConfigSchema,
   storageS3ConfigSchema,
-  type CorpForgeConfig,
+  type CorpforgeConfig,
 } from "@corpforge/shared";
 import { z } from "zod";
 
@@ -50,12 +50,12 @@ export function parseStoredCloudRuntimeConfig(value: unknown): StoredCloudRuntim
   if (!parsed.success || Buffer.byteLength(JSON.stringify(parsed.data), "utf8") > 65_536) {
     throw new Error("Persisted Cloud runtime configuration is invalid");
   }
-  const full = parsed.data.config === null ? { success: true } : corpforgeConfigSchema.safeParse(toCorpForgeConfig(parsed.data.config));
+  const full = parsed.data.config === null ? { success: true } : corpforgeConfigSchema.safeParse(toCorpforgeConfig(parsed.data.config));
   if (!full.success) throw new Error("Persisted Cloud runtime configuration is invalid");
   return parsed.data;
 }
 
-export function toCorpForgeConfig(config: CloudRuntimeConfig | null): CorpForgeConfig | null {
+export function toCorpforgeConfig(config: CloudRuntimeConfig | null): CorpforgeConfig | null {
   if (config === null) return null;
   const { backup, ...settings } = structuredClone(config);
   return {
@@ -70,7 +70,7 @@ export function toCorpForgeConfig(config: CloudRuntimeConfig | null): CorpForgeC
   };
 }
 
-export function projectCloudRuntimeConfig(source: CorpForgeConfig): CloudRuntimeConfig {
+export function projectCloudRuntimeConfig(source: CorpforgeConfig): CloudRuntimeConfig {
   const raw = {
     server: {
       deploymentMode: source.server.deploymentMode,

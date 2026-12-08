@@ -7,7 +7,7 @@ export type SandboxTemplateIdentity = { id: string; capturedAt: string | null; t
 
 export function usesManagedCloudSandboxImage(environment: Environment, template: SandboxTemplateIdentity): boolean {
   return isCloudManagedInstance() && environment.driver === "sandbox"
-    && environment.metadata?.managedByCorpForge === true && template === null
+    && environment.metadata?.managedByCorpforge === true && template === null
     && !!getManagedInstanceConfig()?.environments.some(spec => spec.provider === environment.config.provider);
 }
 

@@ -28,7 +28,7 @@ Thread-capable providers use a Hermes-style activation model. A person mentions 
 8. Incoming messages are attributed to an external principal. Linked principals act as their mapped CorpForge user. When enabled in Access, unlinked principals act only through the fixed restricted external profile; the internal sponsoring principal is not a selectable end-user role.
 9. Agent execution always uses the assigned CorpForge agent's existing adapter, runtime, permissions, budgets, checkout rules, and approval gates. A channel message never creates a new execution authority.
 10. Only a safe, explicitly external publication projection leaves CorpForge. Raw chain-of-thought, internal comments, tool traces, run logs, secrets, hidden activities, and internal identifiers do not.
-11. Agent output is eligible for automatic publication. Board comments are CorpForge-only unless their author explicitly chooses **Send to channel**.
+11. Agent output is eligible for automatic publication. Board comments are Corpforge-only unless their author explicitly chooses **Send to channel**.
 12. External agent-to-agent turns are disabled by default. Enabling them requires a directed route, endpoint allowlists, a bounded hop count, self-message suppression, causal fingerprints, and immutable audit events.
 13. Bring-your-own provider credentials is sufficient to ship. A managed Add to Slack path can be added later but cannot block the first release.
 14. Every active endpoint uses the maximum safe capability set available to its adapter, provider installation, current conversation type, and current CorpForge permission check. Reactions, streaming, rich messages/cards, buttons, modals, commands, files, edits, DMs, and private-response fallbacks are implementation behavior, not per-endpoint on/off settings. Capability negotiation selects the best legal path and degrades unsupported behavior to safe text plus a CorpForge URL; it never bypasses CorpForge authorization.
@@ -149,7 +149,7 @@ Unique: company, adapter, provider tenant, provider principal id.
 
 Explicit mapping from an external principal to one CorpForge user, with creator, confirmation time, revocation, and last authorization check. Links are company-scoped and never inferred from matching email alone.
 
-Unique: company plus external principal. A principal has at most one active CorpForge-user mapping in a company.
+Unique: company plus external principal. A principal has at most one active Corpforge-user mapping in a company.
 
 ### `chat_conversations`
 
@@ -384,7 +384,7 @@ The live provider procedure, fixture identities, evidence contract, negative per
 - Attachment tests for size, type, checksum, malware/sanitization hooks, signed URLs, and provider expiration.
 - Agent-route tests for default deny, directed allow, self suppression, repeated causal fingerprint, hop bound, and two bots sharing one provider thread.
 - Direct and relay deployment tests, including relay disconnect/backlog/credential rotation and competing consumers.
-- UI tests for setup, provider-available versus CorpForge-enabled reach, permissions, identity linking, immutable task assignment, explicit publication, conversation cross-links, diagnostics, empty/error/revoked states, and responsive layouts.
+- UI tests for setup, provider-available versus Corpforge-enabled reach, permissions, identity linking, immutable task assignment, explicit publication, conversation cross-links, diagnostics, empty/error/revoked states, and responsive layouts.
 - Live smoke per stable adapter: root mention, provider thread creation/opening, exactly one issue, unmentioned threaded follow-up, silent fresh unmentioned root message, DM continuation, file, interaction, progress/final publication, duplicate event, and permission denial.
 
 The first stable release is complete when an operator can connect any active CorpForge agent to Slack, Teams, Discord, Telegram, or GitHub; explicitly enable a subset of provider-available resources; an addressed native thread/object or explicit linear-chat session in that subset creates exactly one bound CorpForge issue for that endpoint; eligible follow-ups continue it using the provider's documented reply/mention rule; the existing CorpForge agent runs it under normal governance; safe output and artifacts return to the same conversation; failures are diagnosable and retryable; and every state transition is auditable. The provider-specific setup, permission, boundary, and fallback contract is maintained in `2026-09-04-chat-adapters-platform-surfaces.md`; the current navigation and UI inventory is maintained in `2026-09-04-chat-adapters-ui-surfaces-v8.md` and `index.html`.

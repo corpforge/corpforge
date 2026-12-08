@@ -595,7 +595,7 @@ describe("server-owned Codex runner selection", () => {
   it.each(["codex_local", "claude_local", "opencode_local"])("selects %s on a managed Cloud image without saved platform qualification", async adapterType => {
     vi.stubEnv("CORPFORGE_MANAGED_CONFIG", JSON.stringify({ ...managedCloudConfig, environments: [{ name: "CorpForge Sandbox", provider: "daytona", config: {} }] }));
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active",
-      config: { provider: "daytona", snapshot: "replacement-snapshot" }, metadata: { managedByCorpForge: true } });
+      config: { provider: "daytona", snapshot: "replacement-snapshot" }, metadata: { managedByCorpforge: true } });
     state.resolveEnvironment.mockRejectedValue(new Error("Saved provider secret is unavailable."));
     const selected = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
     expect(agentRunnerAvailability(adapterType, selected, state.disabled).defaultRunner).toBe("corpforge");
@@ -613,7 +613,7 @@ describe("server-owned Codex runner selection", () => {
     vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", undefined);
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active",
       config: { provider: "daytona", snapshot: "custom-snapshot" },
-      metadata: { managedByCorpForge: kind !== "custom-environment" } });
+      metadata: { managedByCorpforge: kind !== "custom-environment" } });
     state.activeTemplate.mockResolvedValue(kind === "captured-template" ? { id: "template", provider: "daytona", templateRef: "custom-snapshot" } : null);
     const selected = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
     expect(agentRunnerAvailability("codex_local", selected, state.disabled).defaultRunner).toBe("legacy");
@@ -622,7 +622,7 @@ describe("server-owned Codex runner selection", () => {
   it("ignores a stale captured image and preserves a matching custom image without resolving credentials", async () => {
     vi.stubEnv("CORPFORGE_MANAGED_CONFIG", JSON.stringify({ ...managedCloudConfig, environments: [{ name: "CorpForge Sandbox", provider: "daytona", config: {} }] }));
     const config = { provider: "daytona", snapshot: "replacement-snapshot", reuseLease: false, apiKey: "a6b9e7d0-f886-471a-b461-640dd03e8d0f" };
-    state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config, metadata: { managedByCorpForge: true } });
+    state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config, metadata: { managedByCorpforge: true } });
     state.resolveEnvironment.mockRejectedValue(new Error("Saved provider secret is unavailable."));
     const template = { id: "template", provider: "daytona", templateRef: "custom-snapshot",
       sourceEnvironmentConfigFingerprint: fingerprint({ ...config, snapshot: "previous-snapshot" }, { excludePaths: ["apiKey"] }) };
@@ -636,7 +636,7 @@ describe("server-owned Codex runner selection", () => {
     const custom = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
     expect(agentRunnerAvailability("codex_local", custom, state.disabled).defaultRunner).toBe("legacy");
     expect(state.sandboxQualification).toHaveBeenCalled();
-    state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config: { ...config, timeoutMs: "invalid" }, metadata: { managedByCorpForge: true } });
+    state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config: { ...config, timeoutMs: "invalid" }, metadata: { managedByCorpforge: true } });
     const invalid = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
     expect(agentRunnerAvailability("codex_local", invalid, state.disabled).defaultRunner).toBe("legacy");
     expect(state.resolveEnvironment).not.toHaveBeenCalled();
@@ -644,7 +644,7 @@ describe("server-owned Codex runner selection", () => {
   it("checks company access before trusting a managed Cloud image", async () => {
     vi.stubEnv("CORPFORGE_MANAGED_CONFIG", "{}");
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active",
-      config: { provider: "daytona" }, metadata: { managedByCorpForge: true } });
+      config: { provider: "daytona" }, metadata: { managedByCorpforge: true } });
     state.bindings.mockResolvedValue(["another-company"]);
     await expect(resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox"))
       .rejects.toMatchObject({ status: 403, details: { code: "environment_company_mismatch" } });

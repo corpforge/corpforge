@@ -27,7 +27,7 @@ import { initializeMcpHttpSession, McpHttpInitializationError, getMcpHttpSession
 import { secretService } from "../../secrets.js";
 import { agentmailApi } from "../../agentmail-api.js";
 import { createRailwayClient, discoverRailwayWorkspace, isRailwayConnection, normalizeRailwayToolName, RAILWAY_TOOLS, RAILWAY_TOOL_PREFIX, RailwayError } from "../../railway.js";
-import { isCorpForgeCloudConnectorStrategy } from "../../corpforge-cloud-connector.js";
+import { isCorpforgeCloudConnectorStrategy } from "../../corpforge-cloud-connector.js";
 import { vercelTokenRequest, type VercelConnectClient } from "../../vercel-connect.js";
 
 import type { ToolAccessAudit } from "../audit.js";
@@ -238,7 +238,7 @@ export function createToolCatalogDiscovery(db: Db, { now, audit, secrets, creden
       response = await sendToolsList(headers);
       if (
         response.status === 401 &&
-        isCorpForgeCloudConnectorStrategy(oauthConfig(connection).strategy)
+        isCorpforgeCloudConnectorStrategy(oauthConfig(connection).strategy)
       ) {
         const grant = await vaultGrantForConnection(connection, actor);
         if (grant) {

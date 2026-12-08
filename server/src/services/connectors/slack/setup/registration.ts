@@ -32,7 +32,7 @@ export function slackRegistrationProjection(row: Registration): SlackRegistratio
 
 import { createSlackSetupClient } from "./provider-client.js";
 export type SlackSetupOptions = {
-  managed?: { enabled: boolean; broker: import("../../../corpforge-cloud-connector.js").CorpForgeCloudConnector };
+  managed?: { enabled: boolean; broker: import("../../../corpforge-cloud-connector.js").CorpforgeCloudConnector };
   publicOrigin: () => string | null;
   webhookOrigin: () => string | null;
   fetch?: typeof fetch;

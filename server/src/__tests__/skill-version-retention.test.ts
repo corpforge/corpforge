@@ -65,15 +65,15 @@ async function makeWritable(target: string): Promise<void> {
 describeEmbeddedPostgres("skill version snapshot retention", () => {
   let db!: ReturnType<typeof createDb>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
-  let oldCorpForgeHome: string | undefined;
-  let oldCorpForgeInstanceId: string | undefined;
+  let oldCorpforgeHome: string | undefined;
+  let oldCorpforgeInstanceId: string | undefined;
   let corpforgeHome: string | null = null;
 
   beforeAll(async () => {
     if (!external) tempDb = await startEmbeddedPostgresTestDatabase("corpforge-skill-version-retention-");
     if (external) await applyPendingMigrations(external);
-    oldCorpForgeHome = process.env.CORPFORGE_HOME;
-    oldCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    oldCorpforgeHome = process.env.CORPFORGE_HOME;
+    oldCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-skill-version-retention-home-"));
     process.env.CORPFORGE_HOME = corpforgeHome;
     process.env.CORPFORGE_INSTANCE_ID = "default";
@@ -103,10 +103,10 @@ describeEmbeddedPostgres("skill version snapshot retention", () => {
   });
 
   afterAll(async () => {
-    if (oldCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-    else process.env.CORPFORGE_HOME = oldCorpForgeHome;
-    if (oldCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-    else process.env.CORPFORGE_INSTANCE_ID = oldCorpForgeInstanceId;
+    if (oldCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = oldCorpforgeHome;
+    if (oldCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+    else process.env.CORPFORGE_INSTANCE_ID = oldCorpforgeInstanceId;
     if (corpforgeHome) await fs.rm(corpforgeHome, { recursive: true, force: true });
     await db?.$client.end({ timeout: 1 });
     await tempDb?.cleanup();

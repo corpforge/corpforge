@@ -1786,7 +1786,7 @@ retain the individual-read path with duplicate bindings shared within the reques
 
 ### Managed Cloud runner images
 
-CorpForge-managed Cloud sandbox images do not require a saved platform or
+Corpforge-managed Cloud sandbox images do not require a saved platform or
 snapshot qualification. Discovery offers CorpForge Runner, and execution uses
 the current platform-selected image even when an older qualification exists.
 The real runtime startup and handshake report compatibility failures. Test goes
@@ -3580,7 +3580,7 @@ Runner's settled-provider check. A staged target does not yet certify a resumabl
 session. Its eventual snapshot still uses the existing checkpoint transaction.
 
 Custom source-mode HTTP launchers should create their listener with
-`createCorpForgeHttpServer` from `server/src/http/server.ts`, passing the selected
+`createCorpforgeHttpServer` from `server/src/http/server.ts`, passing the selected
 API origin as `apiUrl`. This registers the native Runner WebSocket transport
 before execution is admitted. Plain Express `app.listen()` or Node
 `createServer(app)` alone does not initialize that transport and native runs
@@ -4628,7 +4628,7 @@ URL or old workspace timestamp alone does not prove that a row is disposable.
 
 ### Reconstructable Git cache expiration
 
-The terminal-workspace worker can expire CorpForge-owned isolated Git worktrees
+The terminal-workspace worker can expire Corpforge-owned isolated Git worktrees
 24 hours after every task in their tree is done or cancelled, independently of
 PR merge or delivery status. Enable it with
 `CORPFORGE_GIT_CACHE_EXPIRATION_ENABLED=true`. It defaults to dry run; set

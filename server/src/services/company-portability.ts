@@ -74,8 +74,8 @@ import {
 } from "@corpforge/shared";
 import { sha256HexOfBytes } from "@corpforge/shared/portability-hash";
 import {
-  readCorpForgeSkillSyncPreference,
-  writeCorpForgeSkillSyncPreference,
+  readCorpforgeSkillSyncPreference,
+  writeCorpforgeSkillSyncPreference,
 } from "@corpforge/adapter-utils/server-utils";
 import { requireOpenCodeModelId } from "@corpforge/adapter-opencode-local/server";
 import { findServerAdapter } from "../adapters/index.js";
@@ -116,10 +116,10 @@ import type {
   ImportIssueAttachmentRow,
 } from "./import-write-types.js";
 import {
-  CorpForgeRunnerProviderProfileError,
-  resolveCorpForgeRunnerProviderProfile,
-  validateCorpForgeRunnerDotConfig,
-  validateCorpForgeRunnerMuseConfig,
+  CorpforgeRunnerProviderProfileError,
+  resolveCorpforgeRunnerProviderProfile,
+  validateCorpforgeRunnerDotConfig,
+  validateCorpforgeRunnerMuseConfig,
 } from "./native-runtime/provider-profile.js";
 import { managedAgentProfileService } from "./managed-agent-profiles.js";
 import { CEO_HIRING_DENIAL_KEY, ceoHiringDenial } from "../lib/agent-permissions.js";
@@ -698,7 +698,7 @@ type CompanyPackageIncludeEntry = {
   path: string;
 };
 
-type CorpForgeExtensionDoc = {
+type CorpforgeExtensionDoc = {
   schema?: string;
   company?: Record<string, unknown> | null;
   agents?: Record<string, Record<string, unknown>> | null;
@@ -2256,7 +2256,7 @@ function filterExportFiles(
   return filtered;
 }
 
-function findCorpForgeExtensionPath(files: Record<string, CompanyPortabilityFileEntry>) {
+function findCorpforgeExtensionPath(files: Record<string, CompanyPortabilityFileEntry>) {
   if (typeof files[".corpforge.yaml"] === "string") return ".corpforge.yaml";
   if (typeof files[".corpforge.yml"] === "string") return ".corpforge.yml";
   return Object.keys(files).find((entry) => entry.endsWith("/.corpforge.yaml") || entry.endsWith("/.corpforge.yml")) ?? null;
@@ -3131,7 +3131,7 @@ function buildManifestFromPackageFiles(
   }
   const companyDoc = parseFrontmatterMarkdown(companyMarkdown);
   const companyFrontmatter = companyDoc.frontmatter;
-  const corpforgeExtensionPath = findCorpForgeExtensionPath(normalizedFiles);
+  const corpforgeExtensionPath = findCorpforgeExtensionPath(normalizedFiles);
   const corpforgeExtension = corpforgeExtensionPath
     ? parseYamlFile(readPortableTextFile(normalizedFiles, corpforgeExtensionPath) ?? "")
     : {};
@@ -3637,16 +3637,16 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
       let profile;
       try {
         if (adapterConfig.provider === "muse") {
-          validateCorpForgeRunnerMuseConfig(adapterConfig, false);
+          validateCorpforgeRunnerMuseConfig(adapterConfig, false);
           return;
         }
         if (adapterConfig.provider === "openai_dot") {
-          validateCorpForgeRunnerDotConfig(adapterConfig, false);
+          validateCorpforgeRunnerDotConfig(adapterConfig, false);
           return;
         }
-        profile = resolveCorpForgeRunnerProviderProfile(adapterConfig);
+        profile = resolveCorpforgeRunnerProviderProfile(adapterConfig);
       } catch (error) {
-        if (error instanceof CorpForgeRunnerProviderProfileError) {
+        if (error instanceof CorpforgeRunnerProviderProfileError) {
           throw unprocessable(error.message, { code: error.code });
         }
         throw error;
@@ -3691,7 +3691,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
     if (mode === "agent_safe" && IMPORT_FORBIDDEN_ADAPTER_TYPES.has(effectiveAdapterType)) {
       throw forbidden(`Adapter type "${effectiveAdapterType}" is not allowed in safe imports`);
     }
-    const nextAdapterConfig = writeCorpForgeSkillSyncPreference(
+    const nextAdapterConfig = writeCorpforgeSkillSyncPreference(
       applyImportAdapterRunDefaults(effectiveAdapterType, adapterConfig),
       desiredSkills,
     );
@@ -4291,7 +4291,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
             .filter((inputValue) => inputValue.agentSlug === slug),
         );
         const reportsToSlug = agent.reportsTo ? (idToSlug.get(agent.reportsTo) ?? null) : null;
-        const desiredSkills = readCorpForgeSkillSyncPreference(
+        const desiredSkills = readCorpforgeSkillSyncPreference(
           (agent.adapterConfig as Record<string, unknown>) ?? {},
         ).desiredSkills;
 

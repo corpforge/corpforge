@@ -33,8 +33,8 @@ function regularFile(path, maximumSize) {
 
 async function metadataContract() {
   const { CORPFORGE_RUNNER_BUILD_METADATA } = await import("../dist/evals/build-metadata.js");
-  const { parseCorpForgeRunnerdBuildMetadata } = await import("../dist/evals/runnerd-artifact.js");
-  return metadata => verifyReleaseRunnerMetadata(parseCorpForgeRunnerdBuildMetadata(metadata), CORPFORGE_RUNNER_BUILD_METADATA);
+  const { parseCorpforgeRunnerdBuildMetadata } = await import("../dist/evals/runnerd-artifact.js");
+  return metadata => verifyReleaseRunnerMetadata(parseCorpforgeRunnerdBuildMetadata(metadata), CORPFORGE_RUNNER_BUILD_METADATA);
 }
 export function verifyReleaseRunnerMetadata(metadata, expected) {
   if (metadata.binaryContractVersion !== expected.contracts.runnerdArtifact

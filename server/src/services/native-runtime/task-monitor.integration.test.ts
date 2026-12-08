@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { activityLog, agents, agentWakeupRequests, authUsers, companyMemberships, companies, completionContracts, createDb, heartbeatRuns, issues, nativeRunFinalizations, nativeRunResults, statusDecisions } from "@corpforge/db";
 import { issueExecutionMonitorPolicySchema, PROVIDER_QUOTA_MONITOR_SERVICE_NAME } from "@corpforge/shared";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { buildIssueMonitorTriggeredPatch, normalizeIssueExecutionPolicy } from "../issue-execution-policy.js";
 import { nativeCompletionFeedback } from "./native-completion-feedback.js";
 import { finalizeNativeRun } from "./native-run-finalizer.js";
@@ -36,7 +36,7 @@ describeEmbeddedPostgres("native task monitors", () => {
     await db.insert(heartbeatRuns).values({ id: runId, companyId, agentId, nativeIssueId: issueId, runtimeMode: "native", status: "running", contextSnapshot: { issueId } });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, issueId));
     const binding = { companyId, agentId, issueId, runId };
-    const authority = new CorpForgeRunnerToolAuthority(db, binding);
+    const authority = new CorpforgeRunnerToolAuthority(db, binding);
     const monitor = { nextCheckAt: new Date(Date.now() + 60_000).toISOString(), notes: "Compare this task's run and session identities." };
     const call = (args: Record<string, unknown>) => authority.execute({ tool: "set_task_monitor", callId: randomUUID(), arguments: args });
     const read = async () => (await db.select().from(issues).where(eq(issues.id, issueId)))[0]!;
@@ -96,7 +96,7 @@ describeEmbeddedPostgres("native task monitors", () => {
     const value = await fixture();
     expect(value.authority.definitions().some(tool => tool.name === "set_task_monitor")).toBe(true);
     for (const workMode of ["planning", "ask"] as const) {
-      const authority = new CorpForgeRunnerToolAuthority(db, { ...value.binding, workMode });
+      const authority = new CorpforgeRunnerToolAuthority(db, { ...value.binding, workMode });
       expect(authority.definitions().some(tool => tool.name === "set_task_monitor")).toBe(false);
       await db.update(issues).set({ workMode }).where(eq(issues.id, value.issueId));
       await expect(authority.execute({ tool: "set_task_monitor", callId: randomUUID(), arguments: { idempotencyKey: "forbidden", monitor: value.monitor } })).rejects.toThrow();
@@ -109,7 +109,7 @@ describeEmbeddedPostgres("native task monitors", () => {
       await db.update(agents).set({ adapterConfig: { provider } }).where(eq(agents.id, value.agentId));
       expect(value.authority.definitions().map(tool => tool.name)).toContain("set_task_monitor");
     }
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...value.binding,
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...value.binding,
       nativeReview: { nativeReviewInteractionId: randomUUID(), nativeReviewDecisionId: randomUUID() } });
     expect(authority.definitions().map(tool => tool.name)).not.toContain("set_task_monitor");
     await expect(authority.execute({ tool: "set_task_monitor", callId: randomUUID(), arguments: { idempotencyKey: "review", monitor: value.monitor } })).rejects.toThrow("review run");
@@ -200,7 +200,7 @@ describeEmbeddedPostgres("native task monitors", () => {
     await db.insert(heartbeatRuns).values({ id: nextRunId, companyId: value.companyId, agentId: value.agentId,
       nativeIssueId: value.issueId, runtimeMode: "native", status: "running", contextSnapshot: { issueId: value.issueId } });
     await db.update(issues).set({ executionRunId: nextRunId }).where(eq(issues.id, value.issueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...value.binding, runId: nextRunId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...value.binding, runId: nextRunId });
     expect(await authority.execute({ tool: "set_task_monitor", callId: randomUUID(), arguments: original }))
       .toMatchObject({ replayed: true, monitor: { nextCheckAt: null, status: "cleared" } });
     expect((await value.read()).monitorNextCheckAt).toBeNull();

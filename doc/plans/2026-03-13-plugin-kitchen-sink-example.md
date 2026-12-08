@@ -291,7 +291,7 @@ Demo:
 - make a simple outbound GET request to a safe endpoint
 - show status code, latency, and JSON result
 
-Recommendation: default to a CorpForge-local endpoint or a stable public echo endpoint to avoid flaky docs.
+Recommendation: default to a Corpforge-local endpoint or a stable public echo endpoint to avoid flaky docs.
 
 ### `ctx.secrets`
 

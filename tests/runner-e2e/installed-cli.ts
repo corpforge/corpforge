@@ -111,7 +111,7 @@ export async function probeInstalledCodexStartup(input: {
   const entries = [join(vendorRoot, "index.js"), join(input.serverRoot, "dist/services/native-runtime/native-codex-runner.js")];
   for (const filename of entries) if (await realpath(filename) !== filename) throw new Error("Installed Codex startup runtime escapes its package");
   const [runtime, production] = await Promise.all(entries.map(filename => import(pathToFileURL(filename).href)));
-  const runnerBinary = await realpath(production.resolveCorpForgeRunnerBinary());
+  const runnerBinary = await realpath(production.resolveCorpforgeRunnerBinary());
   if (runnerBinary !== join(vendorRoot, "bin", `${process.platform}-${process.arch}`, "corpforge-runnerd")) throw new Error("Installed Codex startup requires the normal platform daemon; no source or flat fallback");
   const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
   const runnerSha256 = digest(await readOwned(runnerBinary, 512 * 1024 * 1024));

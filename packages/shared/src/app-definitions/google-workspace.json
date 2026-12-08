@@ -44,7 +44,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use one CorpForge-managed sign-in for your selected Google services.",
+      "whenToUse": "Use one Corpforge-managed sign-in for your selected Google services.",
       "defaults": {
         "serverUrl": "https://workspacemcp.googleapis.com/mcp/v1",
         "scopesHint": [

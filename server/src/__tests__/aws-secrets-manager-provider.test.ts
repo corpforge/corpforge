@@ -30,7 +30,7 @@ describe("awsSecretsManagerProvider", () => {
     }
   });
 
-  it("creates CorpForge-managed AWS secrets without persisting plaintext in provider material", async () => {
+  it("creates Corpforge-managed AWS secrets without persisting plaintext in provider material", async () => {
     const calls: Array<{ op: string; input: Record<string, unknown> }> = [];
     const provider = createAwsSecretsManagerProvider({
       config: {
@@ -459,7 +459,7 @@ describe("awsSecretsManagerProvider", () => {
     expect(prepared.valueSha256).toBeTruthy();
   });
 
-  it("rejects linked external references under the CorpForge-managed namespace", async () => {
+  it("rejects linked external references under the Corpforge-managed namespace", async () => {
     const provider = createAwsSecretsManagerProvider({
       config: {
         region: "us-east-1",
@@ -479,7 +479,7 @@ describe("awsSecretsManagerProvider", () => {
           "arn:aws:secretsmanager:us-east-1:123456789012:secret:corpforge/prod-use1/company-2/openai-api-key",
         providerVersionRef: "linked-version-7",
       }),
-    ).rejects.toThrow(/CorpForge-managed namespace/i);
+    ).rejects.toThrow(/Corpforge-managed namespace/i);
   });
 
   it("writes new values through to externally referenced AWS secrets as AWSCURRENT", async () => {
@@ -556,7 +556,7 @@ describe("awsSecretsManagerProvider", () => {
     expect(prepared.material.source).toBe("external_reference");
   });
 
-  it("rejects external value writes under the CorpForge-managed namespace", async () => {
+  it("rejects external value writes under the Corpforge-managed namespace", async () => {
     const provider = createAwsSecretsManagerProvider({
       config: {
         region: "us-east-1",
@@ -576,7 +576,7 @@ describe("awsSecretsManagerProvider", () => {
           "arn:aws:secretsmanager:us-east-1:123456789012:secret:corpforge/prod-use1/company-2/openai-api-key",
         value: "new-value",
       }),
-    ).rejects.toThrow(/CorpForge-managed namespace/i);
+    ).rejects.toThrow(/Corpforge-managed namespace/i);
   });
 
   it("restores the previous AWSCURRENT version when an external value write is rolled back", async () => {
@@ -784,7 +784,7 @@ describe("awsSecretsManagerProvider", () => {
       provider: "aws_secrets_manager",
       nextToken: "next-page",
       sampledSecretCount: 1,
-      skippedForeignCorpForgeSampleCount: 1,
+      skippedForeignCorpforgeSampleCount: 1,
       candidates: [
         expect.objectContaining({
           displayName: "AWS production",
@@ -798,7 +798,7 @@ describe("awsSecretsManagerProvider", () => {
           }),
           signals: expect.objectContaining({
             corpforgeManagedSampleCount: 1,
-            skippedForeignCorpForgeSampleCount: 1,
+            skippedForeignCorpforgeSampleCount: 1,
           }),
         }),
       ],
@@ -1010,7 +1010,7 @@ describe("awsSecretsManagerProvider", () => {
     ).rejects.toThrow(/CORPFORGE_SECRETS_AWS_REGION|AWS_REGION/i);
   });
 
-  it("deletes only CorpForge-managed AWS secrets", async () => {
+  it("deletes only Corpforge-managed AWS secrets", async () => {
     const calls: Array<{ op: string; input: Record<string, unknown> }> = [];
     const provider = createAwsSecretsManagerProvider({
       config: {
@@ -1105,7 +1105,7 @@ describe("awsSecretsManagerProvider", () => {
     ]);
   });
 
-  it("archives pending CorpForge-managed AWS versions without deleting the secret", async () => {
+  it("archives pending Corpforge-managed AWS versions without deleting the secret", async () => {
     const calls: Array<{ op: string; input: Record<string, unknown> }> = [];
     const provider = createAwsSecretsManagerProvider({
       config: {

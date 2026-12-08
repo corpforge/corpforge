@@ -8,7 +8,7 @@ use their document tool and its contract. Downloadable files follow
 ## Create a document
 
 Use the injected `CORPFORGE_API_URL` and bearer `CORPFORGE_API_KEY`. Include
-`X-CorpForge-Run-Id: $CORPFORGE_RUN_ID` on the write and send JSON with
+`X-Corpforge-Run-Id: $CORPFORGE_RUN_ID` on the write and send JSON with
 `Content-Type: application/json`.
 
 Choose a descriptive document key such as `report`; keys use lowercase letters,

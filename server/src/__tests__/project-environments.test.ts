@@ -243,7 +243,7 @@ describe.skipIf(!support.supported)("project environment compatibility", () => {
 
   it("honors managed-only and forced Kubernetes execution policy", async () => {
     const f = await fixture();
-    await db.update(environments).set({ metadata: { managedByCorpForge: true, managedKubernetesSandbox: true } }).where(eq(environments.id, f.sandbox.id));
+    await db.update(environments).set({ metadata: { managedByCorpforge: true, managedKubernetesSandbox: true } }).where(eq(environments.id, f.sandbox.id));
     await db.update(instanceSettings).set({ defaultEnvironmentId: f.local.id, experimental: { enableManagedSandboxOnly: true } });
     const managed = await projectEnvironmentOptions(db, f.companyId);
     expect(managed.defaultEnvironmentId).toBe(f.sandbox.id);

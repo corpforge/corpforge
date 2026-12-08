@@ -1,12 +1,12 @@
-import type { CorpForgeQuestion, CorpForgeQuestionResponse, CorpForgeQuestionSet, TranscriptEntry } from "@corpforge/adapter-utils";
+import type { CorpforgeQuestion, CorpforgeQuestionResponse, CorpforgeQuestionSet, TranscriptEntry } from "@corpforge/adapter-utils";
 import type { UIAdapterModule } from "../types";
-import { parseCodexStdoutLine, buildCorpForgeRunnerConfig } from "@corpforge/adapter-codex-local/ui";
+import { parseCodexStdoutLine, buildCorpforgeRunnerConfig } from "@corpforge/adapter-codex-local/ui";
 import { CodexLocalConfigFields } from "../codex-local/config-fields";
 import { isRunLogOnlyProviderEvent } from "@/components/transcript/run-log-only-events";
 
 type JsonRecord = Record<string, unknown>;
 
-interface CorpForgeRunnerParserState {
+interface CorpforgeRunnerParserState {
   assistantDeltaItemIds: Set<string>;
   reasoningDeltaItemIds: Set<string>;
   resultSummaries: Set<string>;
@@ -212,7 +212,7 @@ function parseItemEvent(
   payload: JsonRecord,
   phase: "started" | "completed",
   ts: string,
-  state: CorpForgeRunnerParserState,
+  state: CorpforgeRunnerParserState,
 ): TranscriptEntry[] {
   const item = record(payload.item);
   const type = normalizedItemType(item, payload);
@@ -268,7 +268,7 @@ function parseDeltaEvent(
   event: JsonRecord,
   payload: JsonRecord,
   ts: string,
-  state: CorpForgeRunnerParserState,
+  state: CorpforgeRunnerParserState,
 ): TranscriptEntry[] {
   const kind = text(payload.kind).replaceAll("_", "").toLowerCase();
   const value = text(payload.text);
@@ -411,7 +411,7 @@ function runtimeRequestEntry(
   payload: JsonRecord,
   event: JsonRecord,
   ts: string,
-  state: CorpForgeRunnerParserState,
+  state: CorpforgeRunnerParserState,
 ): TranscriptEntry | null {
   const request = record(payload.request ?? payload);
   const requestId = text(request.requestId, text(payload.requestId));
@@ -504,11 +504,11 @@ function runtimeRequestEntry(
   return entry;
 }
 
-function parseQuestionResponse(value: unknown): CorpForgeQuestionResponse | null {
+function parseQuestionResponse(value: unknown): CorpforgeQuestionResponse | null {
   const response = record(value);
   if (response.schema !== "corpforge.question_response.v1") return null;
   const rawAnswers = record(response.answers);
-  const answers: CorpForgeQuestionResponse["answers"] = {};
+  const answers: CorpforgeQuestionResponse["answers"] = {};
   for (const [questionId, rawAnswer] of Object.entries(rawAnswers).slice(0, 64)) {
     const answer = record(rawAnswer);
     const selectedOptionIds = (Array.isArray(answer.selectedOptionIds) ? answer.selectedOptionIds : [])
@@ -526,7 +526,7 @@ function parseQuestionResponse(value: unknown): CorpForgeQuestionResponse | null
   return { schema: "corpforge.question_response.v1", answers };
 }
 
-function parseQuestionSet(value: unknown): CorpForgeQuestionSet | null {
+function parseQuestionSet(value: unknown): CorpforgeQuestionSet | null {
   const input = record(value);
   if (!Array.isArray(input.questions) || input.questions.length === 0) return null;
   // Early v2 events passed through a broad JWT redactor that replaced the
@@ -536,8 +536,8 @@ function parseQuestionSet(value: unknown): CorpForgeQuestionSet | null {
   if (input.schema !== undefined
     && input.schema !== "corpforge.question_set.v1"
     && input.schema !== "***REDACTED***") return null;
-  const questions = input.questions.map(record).slice(0, 64).map((question, questionIndex): CorpForgeQuestion => {
-    const answerMode: CorpForgeQuestion["answerMode"] = question.answerMode === "single_select" || question.answerMode === "multi_select" ? question.answerMode : "text";
+  const questions = input.questions.map(record).slice(0, 64).map((question, questionIndex): CorpforgeQuestion => {
+    const answerMode: CorpforgeQuestion["answerMode"] = question.answerMode === "single_select" || question.answerMode === "multi_select" ? question.answerMode : "text";
     const options = (Array.isArray(question.options) ? question.options : []).map(record).slice(0, 128).map((option, optionIndex) => ({
       id: text(option.id, `option-${optionIndex + 1}`).slice(0, 160),
       label: text(option.label, `Option ${optionIndex + 1}`).slice(0, 1_000),
@@ -545,11 +545,11 @@ function parseQuestionSet(value: unknown): CorpForgeQuestionSet | null {
     }));
     const customAnswer = record(question.customAnswer);
     const validation = record(question.textValidation);
-    const inputType: NonNullable<CorpForgeQuestion["textValidation"]>["inputType"] =
+    const inputType: NonNullable<CorpforgeQuestion["textValidation"]>["inputType"] =
       validation.inputType === "number" || validation.inputType === "integer" || validation.inputType === "text"
         ? validation.inputType
         : undefined;
-    const parsedQuestion: CorpForgeQuestion = {
+    const parsedQuestion: CorpforgeQuestion = {
       id: text(question.id, `question-${questionIndex + 1}`).slice(0, 160),
       ...(nullableText(question.header) ? { header: text(question.header).slice(0, 1_000) } : {}),
       prompt: text(question.prompt, `Question ${questionIndex + 1}`).slice(0, 4_000),
@@ -686,7 +686,7 @@ function piRuntimeFailureKey(event: JsonRecord, payload: JsonRecord): string | n
 function parsePrpEvent(
   event: JsonRecord,
   ts: string,
-  state: CorpForgeRunnerParserState,
+  state: CorpforgeRunnerParserState,
 ): TranscriptEntry[] {
   const eventType = text(event.eventType);
   const payload = record(event.payload);
@@ -783,7 +783,7 @@ function parsePrpEvent(
   return [];
 }
 
-function createParserState(): CorpForgeRunnerParserState {
+function createParserState(): CorpforgeRunnerParserState {
   return {
     assistantDeltaItemIds: new Set(),
     reasoningDeltaItemIds: new Set(),
@@ -796,7 +796,7 @@ function createParserState(): CorpForgeRunnerParserState {
   };
 }
 
-function parseCorpForgeRunnerLine(line: string, ts: string, state: CorpForgeRunnerParserState): TranscriptEntry[] {
+function parseCorpforgeRunnerLine(line: string, ts: string, state: CorpforgeRunnerParserState): TranscriptEntry[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(line);
@@ -815,21 +815,21 @@ function parseCorpForgeRunnerLine(line: string, ts: string, state: CorpForgeRunn
   return [];
 }
 
-export function parseCorpForgeRunnerStdoutLine(line: string, ts: string): TranscriptEntry[] {
-  return parseCorpForgeRunnerLine(line, ts, createParserState());
+export function parseCorpforgeRunnerStdoutLine(line: string, ts: string): TranscriptEntry[] {
+  return parseCorpforgeRunnerLine(line, ts, createParserState());
 }
 
 export const corpforgeRunnerUIAdapter: UIAdapterModule = {
   type: "corpforge_runner",
   label: "CorpForge Runner",
-  parseStdoutLine: parseCorpForgeRunnerStdoutLine,
+  parseStdoutLine: parseCorpforgeRunnerStdoutLine,
   createStdoutParser: () => {
     let state = createParserState();
     return {
-      parseLine: (line, ts) => parseCorpForgeRunnerLine(line, ts, state),
+      parseLine: (line, ts) => parseCorpforgeRunnerLine(line, ts, state),
       reset: () => { state = createParserState(); },
     };
   },
   ConfigFields: CodexLocalConfigFields,
-  buildAdapterConfig: buildCorpForgeRunnerConfig,
+  buildAdapterConfig: buildCorpforgeRunnerConfig,
 };

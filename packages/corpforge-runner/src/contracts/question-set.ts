@@ -2,22 +2,22 @@ export const CORPFORGE_QUESTION_SET_SCHEMA = "corpforge.question_set.v1" as cons
 export const CORPFORGE_QUESTION_RESPONSE_SCHEMA = "corpforge.question_response.v1" as const;
 export const CORPFORGE_RUNTIME_REQUEST_SCHEMA_V2 = "corpforge.runtime_request.v2" as const;
 
-export type CorpForgeQuestionAnswerMode = "single_select" | "multi_select" | "text";
+export type CorpforgeQuestionAnswerMode = "single_select" | "multi_select" | "text";
 
-export interface CorpForgeQuestionOption {
+export interface CorpforgeQuestionOption {
   id: string;
   label: string;
   description?: string;
   recommended?: boolean;
 }
 
-export interface CorpForgeQuestionCustomAnswer {
+export interface CorpforgeQuestionCustomAnswer {
   enabled: true;
   label?: string;
   placeholder?: string;
 }
 
-export interface CorpForgeQuestionTextValidation {
+export interface CorpforgeQuestionTextValidation {
   minLength?: number;
   maxLength?: number;
   pattern?: string;
@@ -26,65 +26,65 @@ export interface CorpForgeQuestionTextValidation {
   maximum?: number;
 }
 
-export interface CorpForgeQuestion {
+export interface CorpforgeQuestion {
   id: string;
   header?: string;
   prompt: string;
   helpText?: string;
   required: boolean;
-  answerMode: CorpForgeQuestionAnswerMode;
+  answerMode: CorpforgeQuestionAnswerMode;
   /** Editable starting text, never an implicit or submitted answer. Text mode only. */
   initialText?: string;
-  options?: CorpForgeQuestionOption[];
-  customAnswer?: CorpForgeQuestionCustomAnswer;
-  textValidation?: CorpForgeQuestionTextValidation;
+  options?: CorpforgeQuestionOption[];
+  customAnswer?: CorpforgeQuestionCustomAnswer;
+  textValidation?: CorpforgeQuestionTextValidation;
 }
 
-export interface CorpForgeQuestionSet {
+export interface CorpforgeQuestionSet {
   schema: typeof CORPFORGE_QUESTION_SET_SCHEMA;
   title?: string;
   description?: string;
   submitLabel?: string;
-  questions: CorpForgeQuestion[];
+  questions: CorpforgeQuestion[];
 }
 
-export interface CorpForgeQuestionAnswer {
+export interface CorpforgeQuestionAnswer {
   selectedOptionIds?: string[];
   text?: string;
   customText?: string;
 }
 
-export interface CorpForgeQuestionResponse {
+export interface CorpforgeQuestionResponse {
   schema: typeof CORPFORGE_QUESTION_RESPONSE_SCHEMA;
-  answers: Record<string, CorpForgeQuestionAnswer>;
+  answers: Record<string, CorpforgeQuestionAnswer>;
 }
 
-export interface CorpForgeRuntimeRequestOrigin {
+export interface CorpforgeRuntimeRequestOrigin {
   adapter: string;
   provider?: string;
   method?: string;
 }
 
-export interface CorpForgeRuntimeInputRequest {
+export interface CorpforgeRuntimeInputRequest {
   schema: typeof CORPFORGE_RUNTIME_REQUEST_SCHEMA_V2;
   requestKind: "runtime";
   requestId: string;
   type: "input";
   status: "pending" | "resolved" | "expired" | "cancelled";
   prompt: string;
-  input: CorpForgeQuestionSet;
-  origin?: CorpForgeRuntimeRequestOrigin;
+  input: CorpforgeQuestionSet;
+  origin?: CorpforgeRuntimeRequestOrigin;
   turnId?: string;
   itemId?: string;
 }
 
-export class CorpForgeQuestionValidationError extends Error {
+export class CorpforgeQuestionValidationError extends Error {
   readonly code = "invalid_question_response" as const;
   readonly path: string;
 
   constructor(path: string, detail: string) {
     super(`${path}: ${detail}`);
-    this.name = "CorpForgeQuestionValidationError";
+    this.name = "CorpforgeQuestionValidationError";
     this.path = path;
   }
 }
@@ -103,13 +103,13 @@ function rejectUnknownKeys(
   const allowedKeys = new Set(allowed);
   const unknown = Object.keys(value).find((key) => !allowedKeys.has(key));
   if (unknown !== undefined) {
-    throw new CorpForgeQuestionValidationError(`${path}/${unknown}`, "is not part of the canonical response contract");
+    throw new CorpforgeQuestionValidationError(`${path}/${unknown}`, "is not part of the canonical response contract");
   }
 }
 
 function requiredText(value: unknown, path: string, maxLength = 4_000): string {
   if (typeof value !== "string" || value.length === 0 || value.length > maxLength) {
-    throw new CorpForgeQuestionValidationError(path, `must be a non-empty string of at most ${maxLength} characters`);
+    throw new CorpforgeQuestionValidationError(path, `must be a non-empty string of at most ${maxLength} characters`);
   }
   return value;
 }
@@ -117,7 +117,7 @@ function requiredText(value: unknown, path: string, maxLength = 4_000): string {
 function optionalText(value: unknown, path: string, maxLength = 4_000): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "string" || value.length > maxLength) {
-    throw new CorpForgeQuestionValidationError(path, `must be a string of at most ${maxLength} characters`);
+    throw new CorpforgeQuestionValidationError(path, `must be a string of at most ${maxLength} characters`);
   }
   return value;
 }
@@ -125,45 +125,45 @@ function optionalText(value: unknown, path: string, maxLength = 4_000): string |
 function optionalFiniteNumber(value: unknown, path: string): number | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new CorpForgeQuestionValidationError(path, "must be a finite number");
+    throw new CorpforgeQuestionValidationError(path, "must be a finite number");
   }
   return value;
 }
 
 /** Parse and sanitize the provider-neutral presentation contract at an adapter boundary. */
-export function parseCorpForgeQuestionSet(value: unknown): CorpForgeQuestionSet {
+export function parseCorpforgeQuestionSet(value: unknown): CorpforgeQuestionSet {
   const candidate = record(value);
   if (candidate === null || candidate.schema !== CORPFORGE_QUESTION_SET_SCHEMA) {
-    throw new CorpForgeQuestionValidationError("/input", `must use ${CORPFORGE_QUESTION_SET_SCHEMA}`);
+    throw new CorpforgeQuestionValidationError("/input", `must use ${CORPFORGE_QUESTION_SET_SCHEMA}`);
   }
   if (!Array.isArray(candidate.questions) || candidate.questions.length === 0 || candidate.questions.length > 64) {
-    throw new CorpForgeQuestionValidationError("/input/questions", "must contain between 1 and 64 questions");
+    throw new CorpforgeQuestionValidationError("/input/questions", "must contain between 1 and 64 questions");
   }
   const questionIds = new Set<string>();
-  const questions = candidate.questions.map((rawQuestion, questionIndex): CorpForgeQuestion => {
+  const questions = candidate.questions.map((rawQuestion, questionIndex): CorpforgeQuestion => {
     const path = `/input/questions/${questionIndex}`;
     const question = record(rawQuestion);
-    if (question === null) throw new CorpForgeQuestionValidationError(path, "must be an object");
+    if (question === null) throw new CorpforgeQuestionValidationError(path, "must be an object");
     const id = requiredText(question.id, `${path}/id`, 160);
-    if (questionIds.has(id)) throw new CorpForgeQuestionValidationError(`${path}/id`, "must be unique");
+    if (questionIds.has(id)) throw new CorpforgeQuestionValidationError(`${path}/id`, "must be unique");
     questionIds.add(id);
     const answerMode = question.answerMode;
     if (answerMode !== "single_select" && answerMode !== "multi_select" && answerMode !== "text") {
-      throw new CorpForgeQuestionValidationError(`${path}/answerMode`, "must be single_select, multi_select, or text");
+      throw new CorpforgeQuestionValidationError(`${path}/answerMode`, "must be single_select, multi_select, or text");
     }
     if (typeof question.required !== "boolean") {
-      throw new CorpForgeQuestionValidationError(`${path}/required`, "must be boolean");
+      throw new CorpforgeQuestionValidationError(`${path}/required`, "must be boolean");
     }
     if (Array.isArray(question.options) && question.options.length > 128) {
-      throw new CorpForgeQuestionValidationError(`${path}/options`, "cannot contain more than 128 options");
+      throw new CorpforgeQuestionValidationError(`${path}/options`, "cannot contain more than 128 options");
     }
-    const options: CorpForgeQuestionOption[] | undefined = Array.isArray(question.options)
+    const options: CorpforgeQuestionOption[] | undefined = Array.isArray(question.options)
       ? question.options.map((rawOption, optionIndex) => {
           const optionPath = `${path}/options/${optionIndex}`;
           const option = record(rawOption);
-          if (option === null) throw new CorpForgeQuestionValidationError(optionPath, "must be an object");
+          if (option === null) throw new CorpforgeQuestionValidationError(optionPath, "must be an object");
           if (option.recommended !== undefined && typeof option.recommended !== "boolean") {
-            throw new CorpForgeQuestionValidationError(`${optionPath}/recommended`, "must be boolean");
+            throw new CorpforgeQuestionValidationError(`${optionPath}/recommended`, "must be boolean");
           }
           return {
             id: requiredText(option.id, `${optionPath}/id`, 160),
@@ -176,13 +176,13 @@ export function parseCorpForgeQuestionSet(value: unknown): CorpForgeQuestionSet 
         })
       : undefined;
     if (options !== undefined && new Set(options.map((option) => option.id)).size !== options.length) {
-      throw new CorpForgeQuestionValidationError(`${path}/options`, "option IDs must be unique within a question");
+      throw new CorpforgeQuestionValidationError(`${path}/options`, "option IDs must be unique within a question");
     }
     if (answerMode !== "text" && (!options || options.length === 0)) {
-      throw new CorpForgeQuestionValidationError(`${path}/options`, "select questions require at least one option");
+      throw new CorpforgeQuestionValidationError(`${path}/options`, "select questions require at least one option");
     }
     if (answerMode === "text" && options !== undefined && options.length > 0) {
-      throw new CorpForgeQuestionValidationError(`${path}/options`, "text questions cannot define options");
+      throw new CorpforgeQuestionValidationError(`${path}/options`, "text questions cannot define options");
     }
     const initialText = question.initialText;
     if (initialText !== undefined && (
@@ -190,10 +190,10 @@ export function parseCorpForgeQuestionSet(value: unknown): CorpForgeQuestionSet 
       || initialText.length > 200_000
       || Array.from(initialText).length > 100_000
     )) {
-      throw new CorpForgeQuestionValidationError(`${path}/initialText`, "must be a string of at most 100000 Unicode code points");
+      throw new CorpforgeQuestionValidationError(`${path}/initialText`, "must be a string of at most 100000 Unicode code points");
     }
     if (initialText !== undefined && answerMode !== "text") {
-      throw new CorpForgeQuestionValidationError(`${path}/initialText`, "only text questions can define initial text");
+      throw new CorpforgeQuestionValidationError(`${path}/initialText`, "only text questions can define initial text");
     }
     const custom = record(question.customAnswer);
     const customAnswer = custom === null
@@ -208,13 +208,13 @@ export function parseCorpForgeQuestionSet(value: unknown): CorpForgeQuestionSet 
             : {}),
         };
     if (custom !== null && custom.enabled !== true) {
-      throw new CorpForgeQuestionValidationError(`${path}/customAnswer/enabled`, "must be true when customAnswer is present");
+      throw new CorpforgeQuestionValidationError(`${path}/customAnswer/enabled`, "must be true when customAnswer is present");
     }
     if (answerMode === "text" && customAnswer !== undefined) {
-      throw new CorpForgeQuestionValidationError(`${path}/customAnswer`, "text questions do not use a separate custom answer");
+      throw new CorpforgeQuestionValidationError(`${path}/customAnswer`, "text questions do not use a separate custom answer");
     }
     const validation = record(question.textValidation);
-    const textValidation: CorpForgeQuestionTextValidation | undefined = validation === null
+    const textValidation: CorpforgeQuestionTextValidation | undefined = validation === null
       ? undefined
       : {
           ...(typeof validation.minLength === "number" ? { minLength: validation.minLength } : {}),
@@ -236,21 +236,21 @@ export function parseCorpForgeQuestionSet(value: unknown): CorpForgeQuestionSet 
       for (const key of ["minLength", "maxLength"] as const) {
         const raw = validation[key];
         if (raw !== undefined && (!Number.isSafeInteger(raw) || (raw as number) < 0 || (raw as number) > 100_000)) {
-          throw new CorpForgeQuestionValidationError(`${path}/textValidation/${key}`, "must be an integer from 0 through 100000");
+          throw new CorpforgeQuestionValidationError(`${path}/textValidation/${key}`, "must be an integer from 0 through 100000");
         }
       }
       if (validation.inputType !== undefined && !["text", "number", "integer"].includes(String(validation.inputType))) {
-        throw new CorpForgeQuestionValidationError(`${path}/textValidation/inputType`, "must be text, number, or integer");
+        throw new CorpforgeQuestionValidationError(`${path}/textValidation/inputType`, "must be text, number, or integer");
       }
       if (textValidation?.minLength !== undefined && textValidation.maxLength !== undefined && textValidation.minLength > textValidation.maxLength) {
-        throw new CorpForgeQuestionValidationError(`${path}/textValidation`, "minLength cannot exceed maxLength");
+        throw new CorpforgeQuestionValidationError(`${path}/textValidation`, "minLength cannot exceed maxLength");
       }
       if (textValidation?.minimum !== undefined && textValidation.maximum !== undefined && textValidation.minimum > textValidation.maximum) {
-        throw new CorpForgeQuestionValidationError(`${path}/textValidation`, "minimum cannot exceed maximum");
+        throw new CorpforgeQuestionValidationError(`${path}/textValidation`, "minimum cannot exceed maximum");
       }
       if (textValidation?.pattern !== undefined) {
         try { new RegExp(textValidation.pattern); } catch {
-          throw new CorpForgeQuestionValidationError(`${path}/textValidation/pattern`, "must be a valid regular expression");
+          throw new CorpforgeQuestionValidationError(`${path}/textValidation/pattern`, "must be a valid regular expression");
         }
       }
     }
@@ -286,92 +286,92 @@ export function parseCorpForgeQuestionSet(value: unknown): CorpForgeQuestionSet 
   };
 }
 
-function answerHasValue(answer: CorpForgeQuestionAnswer): boolean {
+function answerHasValue(answer: CorpforgeQuestionAnswer): boolean {
   return Boolean(answer.text?.trim() || answer.customText?.trim() || answer.selectedOptionIds?.length);
 }
 
 /** Revalidate untrusted UI input against the persisted question set. */
-export function parseCorpForgeQuestionResponse(
+export function parseCorpforgeQuestionResponse(
   questionSetValue: unknown,
   responseValue: unknown,
-): CorpForgeQuestionResponse {
-  const questionSet = parseCorpForgeQuestionSet(questionSetValue);
+): CorpforgeQuestionResponse {
+  const questionSet = parseCorpforgeQuestionSet(questionSetValue);
   const response = record(responseValue);
   if (response === null || response.schema !== CORPFORGE_QUESTION_RESPONSE_SCHEMA) {
-    throw new CorpForgeQuestionValidationError("/response", `must use ${CORPFORGE_QUESTION_RESPONSE_SCHEMA}`);
+    throw new CorpforgeQuestionValidationError("/response", `must use ${CORPFORGE_QUESTION_RESPONSE_SCHEMA}`);
   }
   rejectUnknownKeys(response, ["schema", "answers"], "/response");
   const rawAnswers = record(response.answers);
-  if (rawAnswers === null) throw new CorpForgeQuestionValidationError("/response/answers", "must be an object keyed by question ID");
+  if (rawAnswers === null) throw new CorpforgeQuestionValidationError("/response/answers", "must be an object keyed by question ID");
   const questions = new Map(questionSet.questions.map((question) => [question.id, question]));
   for (const questionId of Object.keys(rawAnswers)) {
-    if (!questions.has(questionId)) throw new CorpForgeQuestionValidationError(`/response/answers/${questionId}`, "does not match a question in the persisted set");
+    if (!questions.has(questionId)) throw new CorpforgeQuestionValidationError(`/response/answers/${questionId}`, "does not match a question in the persisted set");
   }
-  const answers: Record<string, CorpForgeQuestionAnswer> = {};
+  const answers: Record<string, CorpforgeQuestionAnswer> = {};
   for (const question of questionSet.questions) {
     const path = `/response/answers/${question.id}`;
     const raw = rawAnswers[question.id];
     if (raw === undefined) {
-      if (question.required) throw new CorpForgeQuestionValidationError(path, "is required");
+      if (question.required) throw new CorpforgeQuestionValidationError(path, "is required");
       continue;
     }
     const answer = record(raw);
-    if (answer === null) throw new CorpForgeQuestionValidationError(path, "must be an object");
+    if (answer === null) throw new CorpforgeQuestionValidationError(path, "must be an object");
     rejectUnknownKeys(answer, ["selectedOptionIds", "text", "customText"], path);
     const selectedOptionIds = answer.selectedOptionIds === undefined
       ? undefined
       : Array.isArray(answer.selectedOptionIds) && answer.selectedOptionIds.every((entry) => typeof entry === "string")
         ? [...answer.selectedOptionIds]
         : null;
-    if (selectedOptionIds === null) throw new CorpForgeQuestionValidationError(`${path}/selectedOptionIds`, "must be an array of strings");
+    if (selectedOptionIds === null) throw new CorpforgeQuestionValidationError(`${path}/selectedOptionIds`, "must be an array of strings");
     if (selectedOptionIds !== undefined && new Set(selectedOptionIds).size !== selectedOptionIds.length) {
-      throw new CorpForgeQuestionValidationError(`${path}/selectedOptionIds`, "cannot contain duplicates");
+      throw new CorpforgeQuestionValidationError(`${path}/selectedOptionIds`, "cannot contain duplicates");
     }
     const textValue = optionalText(answer.text, `${path}/text`, 100_000);
     const customText = optionalText(answer.customText, `${path}/customText`, 100_000);
     if (question.answerMode === "text") {
-      if (selectedOptionIds?.length || customText !== undefined) throw new CorpForgeQuestionValidationError(path, "text answers only carry text");
+      if (selectedOptionIds?.length || customText !== undefined) throw new CorpforgeQuestionValidationError(path, "text answers only carry text");
     } else {
-      if (textValue !== undefined) throw new CorpForgeQuestionValidationError(path, "select answers do not carry text");
+      if (textValue !== undefined) throw new CorpforgeQuestionValidationError(path, "select answers do not carry text");
       const allowed = new Set((question.options ?? []).map((option) => option.id));
       for (const optionId of selectedOptionIds ?? []) {
-        if (!allowed.has(optionId)) throw new CorpForgeQuestionValidationError(`${path}/selectedOptionIds`, `contains unknown option ${optionId}`);
+        if (!allowed.has(optionId)) throw new CorpforgeQuestionValidationError(`${path}/selectedOptionIds`, `contains unknown option ${optionId}`);
       }
       if (question.answerMode === "single_select" && (selectedOptionIds?.length ?? 0) > 1) {
-        throw new CorpForgeQuestionValidationError(`${path}/selectedOptionIds`, "single-select answers choose at most one option");
+        throw new CorpforgeQuestionValidationError(`${path}/selectedOptionIds`, "single-select answers choose at most one option");
       }
       if (customText !== undefined && question.customAnswer?.enabled !== true) {
-        throw new CorpForgeQuestionValidationError(`${path}/customText`, "custom answers are not enabled for this question");
+        throw new CorpforgeQuestionValidationError(`${path}/customText`, "custom answers are not enabled for this question");
       }
       if (customText?.trim() && (selectedOptionIds?.length ?? 0) > 0 && question.answerMode === "single_select") {
-        throw new CorpForgeQuestionValidationError(path, "single-select answers cannot select an option and a custom answer");
+        throw new CorpforgeQuestionValidationError(path, "single-select answers cannot select an option and a custom answer");
       }
     }
-    const parsed: CorpForgeQuestionAnswer = {
+    const parsed: CorpforgeQuestionAnswer = {
       ...(selectedOptionIds !== undefined ? { selectedOptionIds } : {}),
       ...(textValue !== undefined ? { text: textValue } : {}),
       ...(customText !== undefined ? { customText } : {}),
     };
-    if (question.required && !answerHasValue(parsed)) throw new CorpForgeQuestionValidationError(path, "is required");
+    if (question.required && !answerHasValue(parsed)) throw new CorpforgeQuestionValidationError(path, "is required");
     const boundedText = question.answerMode === "text" ? parsed.text : parsed.customText;
     if (boundedText !== undefined) {
       const validation = question.textValidation;
       if (validation?.minLength !== undefined && boundedText.length < validation.minLength) {
-        throw new CorpForgeQuestionValidationError(path, `must contain at least ${validation.minLength} characters`);
+        throw new CorpforgeQuestionValidationError(path, `must contain at least ${validation.minLength} characters`);
       }
       if (validation?.maxLength !== undefined && boundedText.length > validation.maxLength) {
-        throw new CorpForgeQuestionValidationError(path, `must contain at most ${validation.maxLength} characters`);
+        throw new CorpforgeQuestionValidationError(path, `must contain at most ${validation.maxLength} characters`);
       }
       if (validation?.pattern !== undefined && !new RegExp(validation.pattern).test(boundedText)) {
-        throw new CorpForgeQuestionValidationError(path, "does not match the required format");
+        throw new CorpforgeQuestionValidationError(path, "does not match the required format");
       }
       if (validation?.inputType === "number" || validation?.inputType === "integer") {
         const numeric = Number(boundedText);
         if (!Number.isFinite(numeric) || (validation.inputType === "integer" && !Number.isInteger(numeric))) {
-          throw new CorpForgeQuestionValidationError(path, `must be a valid ${validation.inputType}`);
+          throw new CorpforgeQuestionValidationError(path, `must be a valid ${validation.inputType}`);
         }
-        if (validation.minimum !== undefined && numeric < validation.minimum) throw new CorpForgeQuestionValidationError(path, `must be at least ${validation.minimum}`);
-        if (validation.maximum !== undefined && numeric > validation.maximum) throw new CorpForgeQuestionValidationError(path, `must be at most ${validation.maximum}`);
+        if (validation.minimum !== undefined && numeric < validation.minimum) throw new CorpforgeQuestionValidationError(path, `must be at least ${validation.minimum}`);
+        if (validation.maximum !== undefined && numeric > validation.maximum) throw new CorpforgeQuestionValidationError(path, `must be at most ${validation.maximum}`);
       }
     }
     if (answerHasValue(parsed)) answers[question.id] = parsed;

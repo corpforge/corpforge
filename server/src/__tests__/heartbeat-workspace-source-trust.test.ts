@@ -18,7 +18,7 @@ import { createWorkspaceGitOperationScheduler, WorkspaceGitScanError } from "../
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { heartbeatService } from "../services/heartbeat.ts";
 import { createHeartbeatWorkspaceResolver } from "../services/heartbeat/workspaces.js";
-import { resolveManagedProjectWorkspaceDir, resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveManagedProjectWorkspaceDir, resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { issueService } from "../services/issues.js";
 import { accessService } from "../services/access.js";
 import { instanceSettingsService } from "../services/instance-settings.ts";

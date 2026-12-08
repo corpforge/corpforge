@@ -33,7 +33,7 @@ import { heartbeatsApi, type ProviderTraceInspection } from "@/api/heartbeats";
 import { accessApi } from "@/api/access";
 import { QueryErrorState } from "@/components/QueryView";
 import { useResilientFetch } from "@/hooks/useResilientFetch";
-import { parseCorpForgeRunnerStdoutLine } from "@/adapters/corpforge-runner";
+import { parseCorpforgeRunnerStdoutLine } from "@/adapters/corpforge-runner";
 import { TaskChatProtocolCard } from "@/components/task-chat/TaskChatProtocolCard";
 import type { TaskChatProtocolItem } from "@/components/task-chat/task-chat-model";
 import { transcriptToTaskChatItems } from "@/components/task-chat/transcript-adapter";
@@ -606,7 +606,7 @@ function typedPrpFields(event: HeartbeatRunEvent) {
 function ProductionSurfacePreview({ event, runId }: { event: HeartbeatRunEvent; runId: string }) {
   const prp = eventPrp(event);
   const ts = new Date(event.createdAt).toISOString();
-  const entries = parseCorpForgeRunnerStdoutLine(
+  const entries = parseCorpforgeRunnerStdoutLine(
     JSON.stringify({ type: "corpforge.prp.event", event: prp }),
     ts,
   );

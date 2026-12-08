@@ -29,7 +29,7 @@ guidance, and a publish warning. The same URL can also be connected from
 Gauge hosts the MCP resource and the authorization server. CorpForge stores
 the OAuth tokens or the key as secret references, discovers tools with
 `tools/list`, and sends the credential on every governed call. No
-CorpForge-operated vendor relay is involved; cloud and self-hosted instances
+Corpforge-operated vendor relay is involved; cloud and self-hosted instances
 use the same path.
 
 ## Endpoints

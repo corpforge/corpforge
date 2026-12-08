@@ -101,7 +101,7 @@ Onboarding:
 
 Cloud owns stack provisioning. Reuse its onboarding flow and report readiness; installation alone must not create companies or start paid agents. Configure execution credentials separately from the client's CorpForge connection.
 
-Use a stable CorpForge-owned HTTPS public endpoint. Resolve hosted instance access from the authenticated account and authorized company. Do not accept arbitrary instance URLs as tool destinations. Self-hosted users connect directly to reachable instances first; managed relays are deferred.
+Use a stable Corpforge-owned HTTPS public endpoint. Resolve hosted instance access from the authenticated account and authorized company. Do not accept arbitrary instance URLs as tool destinations. Self-hosted users connect directly to reachable instances first; managed relays are deferred.
 
 Implement OAuth with PKCE, resource/audience validation, discovery metadata, refresh/revocation, and registration compatible with both ecosystems. Outbound connector OAuth and inbound authorization remain separate responsibilities.
 
@@ -234,7 +234,7 @@ Open gates at the initial checkpoint:
 2. Deploy compatible instance and Cloud releases, migrations, a broker key from
    the secret store, and the explicit feature opt-ins. Roll existing/pool stacks
    onto the compatible tenant version. No production deployment has been made.
-3. Build packages against the deployed stable CorpForge-owned HTTPS endpoint and
+3. Build packages against the deployed stable Corpforge-owned HTTPS endpoint and
    provide store review metadata; checked-in packages target loopback development.
 4. Exercise ChatGPT/Codex and Claude application/store installation against the
    staging HTTPS endpoint and run a controlled agent through execution to a

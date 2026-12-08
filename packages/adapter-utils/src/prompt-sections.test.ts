@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectCorpForgePromptSections as selectSections } from "./server-utils.js";
+import { selectCorpforgePromptSections as selectSections } from "./server-utils.js";
 import { createPromptContextFixture } from "./test-fixtures/prompt-context.js";
 
 describe("task and event section ownership", () => {

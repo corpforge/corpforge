@@ -9,10 +9,10 @@ import { describe, expect, it } from "vitest";
 
 import { prpSchemaBundle } from "../protocol/generated/schema-bundle.js";
 import {
-  loadCorpForgeNativeExecutionFixture,
+  loadCorpforgeNativeExecutionFixture,
   corpforgeNativeExecutionFixtureUrl,
   corpforgeNativeExecutionSchemaUrl,
-  parseCorpForgeNativeExecution,
+  parseCorpforgeNativeExecution,
 } from "./native-execution.js";
 import { CORPFORGE_RUNNER_BUILD_METADATA } from "./build-metadata.js";
 import { serializeCapabilityGeneratedSemanticContracts } from "../semantic-tools/provider-neutral.js";
@@ -71,7 +71,7 @@ describe("corpforge-runner/native-execution/v1", () => {
   });
 
   it("loads the shipped seeded attempt and preserves nested additive fields", async () => {
-    const bundle = await loadCorpForgeNativeExecutionFixture();
+    const bundle = await loadCorpforgeNativeExecutionFixture();
     expect(bundle.provenance).toBe("seeded");
     expect(bundle.semanticTools.results).toEqual([
       expect.objectContaining({ outcome: "denied", callId: "call_evals_seeded" }),
@@ -95,7 +95,7 @@ describe("corpforge-runner/native-execution/v1", () => {
     extended.usage.x_usage = "usage-extension";
     extended.usage.cost!.x_cost = "cost-extension";
 
-    expect(parseCorpForgeNativeExecution(extended)).toMatchObject({
+    expect(parseCorpforgeNativeExecution(extended)).toMatchObject({
       identity: { x_identity: "identity-extension" },
       input: { x_input: "input-extension" },
       runner: {
@@ -109,39 +109,39 @@ describe("corpforge-runner/native-execution/v1", () => {
   });
 
   it("rejects unknown native schema versions", async () => {
-    const bundle = await loadCorpForgeNativeExecutionFixture();
-    expect(() => parseCorpForgeNativeExecution({ ...bundle, schema: "corpforge-runner/native-execution/v2" }))
+    const bundle = await loadCorpforgeNativeExecutionFixture();
+    expect(() => parseCorpforgeNativeExecution({ ...bundle, schema: "corpforge-runner/native-execution/v2" }))
       .toThrow(/unsupported schema/);
   });
 
   it("rejects a terminal that conflicts with the event stream", async () => {
-    const bundle = await loadCorpForgeNativeExecutionFixture();
-    expect(() => parseCorpForgeNativeExecution({
+    const bundle = await loadCorpforgeNativeExecutionFixture();
+    expect(() => parseCorpforgeNativeExecution({
       ...bundle,
       terminal: { ...bundle.terminal, runTerminalState: "failed" },
     })).toThrow(/must equal the run\.terminal event payload/);
   });
 
   it("rejects missing denial receipts and incomplete transcript ambiguity", async () => {
-    const bundle = await loadCorpForgeNativeExecutionFixture();
-    expect(() => parseCorpForgeNativeExecution({
+    const bundle = await loadCorpforgeNativeExecutionFixture();
+    expect(() => parseCorpforgeNativeExecution({
       ...bundle,
       semanticTools: { ...bundle.semanticTools, denials: [] },
     })).toThrow(/needs a denial receipt/);
-    expect(() => parseCorpForgeNativeExecution({
+    expect(() => parseCorpforgeNativeExecution({
       ...bundle,
       transcript: { ...bundle.transcript, complete: false, omissionReason: null },
     })).toThrow(/omissionReason.*required/);
   });
 
   it("rejects semantic indexes that reinterpret or omit PRP tool events", async () => {
-    const bundle = await loadCorpForgeNativeExecutionFixture();
+    const bundle = await loadCorpforgeNativeExecutionFixture();
     const mismatched = structuredClone(bundle);
     const resultPayload = mismatched.events[1]!.payload as {
       semantic_tool: { outcome: string };
     };
     resultPayload.semantic_tool.outcome = "succeeded";
-    expect(() => parseCorpForgeNativeExecution(mismatched))
+    expect(() => parseCorpforgeNativeExecution(mismatched))
       .toThrow(/does not match semantic envelope/);
 
     const mismatchedCorrelation = structuredClone(bundle);
@@ -149,17 +149,17 @@ describe("corpforge-runner/native-execution/v1", () => {
       semantic_tool: { correlation: { runId: string } };
     };
     inputPayload.semantic_tool.correlation.runId = "other_run";
-    expect(() => parseCorpForgeNativeExecution(mismatchedCorrelation))
+    expect(() => parseCorpforgeNativeExecution(mismatchedCorrelation))
       .toThrow(/correlation\.runId.*enclosing event/);
 
-    expect(() => parseCorpForgeNativeExecution({
+    expect(() => parseCorpforgeNativeExecution({
       ...bundle,
       semanticTools: { ...bundle.semanticTools, calls: [] },
     })).toThrow(/no matching call|tool-input event .* is not indexed/);
   });
 
   it("rejects a non-interrupted terminal bundle with an unresolved semantic call", async () => {
-    const bundle = await loadCorpForgeNativeExecutionFixture();
+    const bundle = await loadCorpforgeNativeExecutionFixture();
     const unresolved = structuredClone(bundle);
     unresolved.semanticTools.results = [];
     unresolved.semanticTools.denials = [];
@@ -168,7 +168,7 @@ describe("corpforge-runner/native-execution/v1", () => {
     );
     unresolved.transcript.eventCount = unresolved.events.length;
 
-    expect(() => parseCorpForgeNativeExecution(unresolved))
+    expect(() => parseCorpforgeNativeExecution(unresolved))
       .toThrow(/requires exactly one result for every semantic call/);
   });
 
@@ -177,7 +177,7 @@ describe("corpforge-runner/native-execution/v1", () => {
       { turnTerminalState: "interrupted", runTerminalState: "failed" },
       { turnTerminalState: "cancelled", runTerminalState: "cancelled" },
     ] as const) {
-      const bundle = await loadCorpForgeNativeExecutionFixture();
+      const bundle = await loadCorpforgeNativeExecutionFixture();
       const unfinished = structuredClone(bundle);
       unfinished.semanticTools.results = [];
       unfinished.semanticTools.denials = [];
@@ -192,7 +192,7 @@ describe("corpforge-runner/native-execution/v1", () => {
       if (terminalEvent === undefined) throw new Error("fixture is missing its terminal event");
       terminalEvent.payload = structuredClone(unfinished.terminal);
 
-      expect(parseCorpForgeNativeExecution(unfinished)).toMatchObject({
+      expect(parseCorpforgeNativeExecution(unfinished)).toMatchObject({
         semanticTools: { calls: [expect.any(Object)], results: [] },
         terminal: terminalState,
       });
@@ -200,10 +200,10 @@ describe("corpforge-runner/native-execution/v1", () => {
   });
 
   it("rejects unordered native events", async () => {
-    const bundle = await loadCorpForgeNativeExecutionFixture();
+    const bundle = await loadCorpforgeNativeExecutionFixture();
     const events = structuredClone(bundle.events);
     events[1] = { ...events[1]!, sourceSeq: 1 };
-    expect(() => parseCorpForgeNativeExecution({ ...bundle, events }))
+    expect(() => parseCorpforgeNativeExecution({ ...bundle, events }))
       .toThrow(/must be ordered after 1/);
 
     const duplicateIds = structuredClone(bundle.events);
@@ -211,7 +211,7 @@ describe("corpforge-runner/native-execution/v1", () => {
       ...duplicateIds[1]!,
       sourceEventId: duplicateIds[0]!.sourceEventId,
     };
-    expect(() => parseCorpForgeNativeExecution({ ...bundle, events: duplicateIds }))
+    expect(() => parseCorpforgeNativeExecution({ ...bundle, events: duplicateIds }))
       .toThrow(/sourceEventId.*unique/);
   });
 });

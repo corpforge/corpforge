@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { agents, companies, companySkills, companySkillVersions, companySkillSources, heartbeatRuns, issues } from "@corpforge/db";
 import { startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres.js";
 import { createDb } from "@corpforge/db";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { skillPackagePaths, skillPackageStore } from "../skill-package-store.js";
 import { withSkillVersionCacheLock } from "../skill-version-cache.js";
 import { getStorageService } from "../../storage/index.js";
@@ -38,7 +38,7 @@ describe("native company skill discovery", () => {
     await db.insert(heartbeatRuns).values({ id: runId, companyId, agentId, nativeIssueId: issueId, status: "running", runtimeMode: "native", invocationSource: "assignment", triggerDetail: "system", contextSnapshot: { issueId, skillVersions: {} } });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, issueId));
     const binding = { companyId, agentId, issueId, runId, apiToolsEnabled: false };
-    const authority = new CorpForgeRunnerToolAuthority(db, binding);
+    const authority = new CorpforgeRunnerToolAuthority(db, binding);
     const call = (tool: string, args: Record<string, unknown> = {}) => authority.execute({ tool, callId: randomUUID(), arguments: args });
     return { ...binding, authority, call };
   }
@@ -277,11 +277,11 @@ describe("native company skill discovery", () => {
   it("preserves the closed Muse, skill-test and completion-review profiles", async () => {
     const f = await fixture();
     for (const extra of [{ museRuntime: true }, { workMode: "skill_test" as const }, { nativeReview: {} as any }]) {
-      const names = new CorpForgeRunnerToolAuthority(db, { ...f, ...extra }).definitions().map(t => t.name);
+      const names = new CorpforgeRunnerToolAuthority(db, { ...f, ...extra }).definitions().map(t => t.name);
       expect(names).not.toContain("search_skills"); expect(names).not.toContain("load_skill");
     }
     for (const workMode of ["ask", "planning"] as const) {
-      expect(new CorpForgeRunnerToolAuthority(db, { ...f, workMode }).definitions().map(t => t.name)).toEqual(expect.arrayContaining(["search_skills", "load_skill"]));
+      expect(new CorpforgeRunnerToolAuthority(db, { ...f, workMode }).definitions().map(t => t.name)).toEqual(expect.arrayContaining(["search_skills", "load_skill"]));
     }
   });
 });

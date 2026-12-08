@@ -107,7 +107,7 @@ import * as sentry from "../sentry.js";
 import { HttpError } from "../errors.js";
 import { githubConnectionEventService } from "../services/github-connection-events.js";
 import type { VercelConnectClient } from "../services/vercel-connect.js";
-import { invalidateCorpForgeCloudConnectorCapabilities, CorpForgeCloudConnectorError, type CorpForgeCloudConnector } from "../services/corpforge-cloud-connector.js";
+import { invalidateCorpforgeCloudConnectorCapabilities, CorpforgeCloudConnectorError, type CorpforgeCloudConnector } from "../services/corpforge-cloud-connector.js";
 
 const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_TOOL_ACCESS_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
@@ -165,7 +165,7 @@ function fakeGoogleWorkspaceConnector(
   companyId: string,
   userId: string,
   profile: GoogleWorkspaceConnectorProfileId = "gmail.draft",
-): CorpForgeCloudConnector {
+): CorpforgeCloudConnector {
   const profileDefinition = GOOGLE_WORKSPACE_CONNECTOR_PROFILES[profile];
   const tokenPrefix = profile.split(".")[0]!;
   const credentials = {
@@ -192,20 +192,20 @@ function fakeGoogleWorkspaceConnector(
     claim: vi.fn(async () => credentials),
     refresh: vi.fn(async () => credentials),
     revoke: vi.fn(async () => undefined),
-  } satisfies Partial<CorpForgeCloudConnector> as unknown as CorpForgeCloudConnector;
+  } satisfies Partial<CorpforgeCloudConnector> as unknown as CorpforgeCloudConnector;
 }
 
 function fakeGmailConnector(
   companyId: string,
   userId: string,
-): CorpForgeCloudConnector {
+): CorpforgeCloudConnector {
   return fakeGoogleWorkspaceConnector(companyId, userId);
 }
 
 function fakeGitHubConnector(
   companyId: string,
   subject: string,
-): CorpForgeCloudConnector {
+): CorpforgeCloudConnector {
   const credentials = {
     v: 1 as const,
     accessToken: "ghu_non_expiring_access_token",
@@ -234,7 +234,7 @@ function fakeGitHubConnector(
     setWebhookBinding: vi.fn(async () => undefined),
     leaseEvents: vi.fn(async () => null),
     acknowledgeEvents: vi.fn(async () => 0),
-  } satisfies Partial<CorpForgeCloudConnector> as unknown as CorpForgeCloudConnector;
+  } satisfies Partial<CorpforgeCloudConnector> as unknown as CorpforgeCloudConnector;
 }
 
 function createToolGatewayService(
@@ -418,7 +418,7 @@ function createRouteApp(
   deployment?: {
     deploymentMode?: "local_trusted" | "authenticated";
     deploymentExposure?: "private" | "public";
-    corpforgeCloudConnector?: CorpForgeCloudConnector | null;
+    corpforgeCloudConnector?: CorpforgeCloudConnector | null;
   },
   useProtocolFixtureTransport = true,
 ) {
@@ -1132,7 +1132,7 @@ describeEmbeddedPostgres("tool access service", () => {
       .post(
         `/api/agents/me/connections/${encodeURIComponent(connection.uid)}/token`,
       )
-      .set("X-CorpForge-Run-Id", run.id)
+      .set("X-Corpforge-Run-Id", run.id)
       .send({ scope: "pages:publish:ns/dotta", requestedTtlSeconds: 5000 });
 
     expect(res.status).toBe(200);
@@ -1169,7 +1169,7 @@ describeEmbeddedPostgres("tool access service", () => {
       .post(
         `/api/agents/me/connections/${encodeURIComponent(connection.uid)}/token`,
       )
-      .set("X-CorpForge-Run-Id", run.id)
+      .set("X-Corpforge-Run-Id", run.id)
       .send({ scope: "pages:publish:ns/dotta" });
     expect(revoked.status).toBe(403);
     expect(revoked.body.error).toContain("no longer authorized");
@@ -1326,7 +1326,7 @@ describeEmbeddedPostgres("tool access service", () => {
       .post(
         `/api/agents/me/connections/${encodeURIComponent(connection.uid)}/token`,
       )
-      .set("X-CorpForge-Run-Id", run.id)
+      .set("X-Corpforge-Run-Id", run.id)
       .send({ scope: "pages:publish:ns/dotta" });
 
     expect(res.status).toBe(403);
@@ -1369,7 +1369,7 @@ describeEmbeddedPostgres("tool access service", () => {
       .post(
         `/api/agents/me/connections/${encodeURIComponent(connection.uid)}/token`,
       )
-      .set("X-CorpForge-Run-Id", run.id)
+      .set("X-Corpforge-Run-Id", run.id)
       .send({ scope: "pages:publish:ns/dotta" });
 
     expect(res.status).toBe(409);
@@ -2289,7 +2289,7 @@ describeEmbeddedPostgres("tool access service", () => {
 
     const res = await request(app)
       .post(`/api/agents/me/connections/${connection.id}/token`)
-      .set("X-CorpForge-Run-Id", run.id)
+      .set("X-Corpforge-Run-Id", run.id)
       .send({ scope: "pages:publish:ns/dotta" });
 
     expect(res.status).toBe(403);
@@ -2681,7 +2681,7 @@ describeEmbeddedPostgres("tool access service", () => {
     });
     const state = new URL(started.authorizationUrl).searchParams.get("state")!;
     if (mode === "managed") {
-      await expect(service.completeCorpForgeCloudConnectorCallback({ state, error: "access_denied", actor })).rejects.toMatchObject({ status: 400 });
+      await expect(service.completeCorpforgeCloudConnectorCallback({ state, error: "access_denied", actor })).rejects.toMatchObject({ status: 400 });
     } else {
       await expect(service.completeOAuthCallback({ state, error: "access_denied", redirectUri, actor })).rejects.toMatchObject({ status: 400 });
     }
@@ -2704,7 +2704,7 @@ describeEmbeddedPostgres("tool access service", () => {
     expect(resumedState.requestedScopes).toEqual(["https://www.googleapis.com/auth/gmail.readonly"]);
     await db.update(toolOauthStates).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(toolOauthStates.state, resumedState.state));
     if (mode === "managed") {
-      await expect(service.completeCorpForgeCloudConnectorCallback({ state: resumedState.state, claimId: "expired", actor })).rejects.toMatchObject({ status: 400 });
+      await expect(service.completeCorpforgeCloudConnectorCallback({ state: resumedState.state, claimId: "expired", actor })).rejects.toMatchObject({ status: 400 });
     } else {
       await expect(service.completeOAuthCallback({ state: resumedState.state, code: "expired", redirectUri, actor })).rejects.toMatchObject({ status: 400 });
     }
@@ -3065,7 +3065,7 @@ describeEmbeddedPostgres("tool access service", () => {
         });
         const state = new URL(started.authorizationUrl).searchParams.get("state")!;
         const completed = mode === "managed"
-          ? await service.completeCorpForgeCloudConnectorCallback({ state, claimId: "workspace-no-agents", actor })
+          ? await service.completeCorpforgeCloudConnectorCallback({ state, claimId: "workspace-no-agents", actor })
           : await service.completeOAuthCallback({ state, code: "workspace-no-agents", redirectUri, actor });
         expect(completed.connection.status).toBe("active");
         expect(completed.catalog.map((entry) => entry.toolName)).toEqual(["docs__read_doc"]);
@@ -5942,7 +5942,7 @@ describeEmbeddedPostgres("tool access service", () => {
       userId,
       "gmail.read",
     );
-    const nonPilotConnector: CorpForgeCloudConnector = {
+    const nonPilotConnector: CorpforgeCloudConnector = {
       ...pilotConnector,
       getCapabilities: vi.fn(async () => []),
     };
@@ -8010,7 +8010,7 @@ describeEmbeddedPostgres("tool access service", () => {
         returnUri: `${origin}/api/tools/oauth/cloud-connector/callback`,
       }));
       mockToolsList([]);
-      const completed = await service.completeCorpForgeCloudConnectorCallback({
+      const completed = await service.completeCorpforgeCloudConnectorCallback({
         state: new URL(started.authorizationUrl).searchParams.get("state")!, claimId: `${profile}-claim`, actor,
       });
       expect(completed.connection).toMatchObject({ status: "active", credentialPolicy: "per_user" });
@@ -8031,7 +8031,7 @@ describeEmbeddedPostgres("tool access service", () => {
     vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID", "inst-cloud-workspace-regression");
     vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", signing.privateKey.export({ type: "pkcs8", format: "pem" }).toString());
     vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY", sealing.privateKey.export({ type: "pkcs8", format: "pem" }).toString());
-    invalidateCorpForgeCloudConnectorCapabilities();
+    invalidateCorpforgeCloudConnectorCapabilities();
     const cloudRequest = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
       const signed = JSON.parse(String(init?.body)).request as string;
       const claims = JSON.parse(Buffer.from(signed.split(".")[1]!, "base64url").toString());
@@ -8066,7 +8066,7 @@ describeEmbeddedPostgres("tool access service", () => {
       expect(result.body.connection).toMatchObject({ credentialPolicy: "per_user", ownership: "platform_shared" });
       expect(cloudRequest).toHaveBeenCalled();
     } finally {
-      invalidateCorpForgeCloudConnectorCapabilities();
+      invalidateCorpforgeCloudConnectorCapabilities();
     }
   });
 
@@ -8130,7 +8130,7 @@ describeEmbeddedPostgres("tool access service", () => {
       )!;
 
       const completed = await Promise.race([
-        service.completeCorpForgeCloudConnectorCallback({
+        service.completeCorpforgeCloudConnectorCallback({
           state,
           claimId: "gmail-claim",
           actor,
@@ -8335,7 +8335,7 @@ describeEmbeddedPostgres("tool access service", () => {
             ),
           );
         await expect(
-          service.completeCorpForgeCloudConnectorCallback({
+          service.completeCorpforgeCloudConnectorCallback({
             state,
             claimId: "github-agent-claim",
             actor,
@@ -8349,7 +8349,7 @@ describeEmbeddedPostgres("tool access service", () => {
           scope: null,
           grantedByUserId: "owner",
         });
-        const completed = await service.completeCorpForgeCloudConnectorCallback(
+        const completed = await service.completeCorpforgeCloudConnectorCallback(
           {
             state,
             claimId: "github-agent-claim",
@@ -8622,7 +8622,7 @@ describeEmbeddedPostgres("tool access service", () => {
           subjectAgentId: agent.id,
         },
       );
-      await service.completeCorpForgeCloudConnectorCallback({
+      await service.completeCorpforgeCloudConnectorCallback({
         state: new URL(dedicatedStart.authorizationUrl).searchParams.get(
           "state",
         )!,
@@ -8660,7 +8660,7 @@ describeEmbeddedPostgres("tool access service", () => {
           actor,
         },
       );
-      const completed = await service.completeCorpForgeCloudConnectorCallback({
+      const completed = await service.completeCorpforgeCloudConnectorCallback({
         state: new URL(personalStart.authorizationUrl).searchParams.get(
           "state",
         )!,
@@ -8719,7 +8719,7 @@ describeEmbeddedPostgres("tool access service", () => {
       redirectUri: "https://corpforge.example/api/tools/oauth/cloud-connector/callback", actor,
       workspaceServices: GOOGLE_WORKSPACE_DEFAULT_SELECTION,
     });
-    const completed = await service.completeCorpForgeCloudConnectorCallback({
+    const completed = await service.completeCorpforgeCloudConnectorCallback({
       state: new URL(started.authorizationUrl).searchParams.get("state")!, claimId: "workspace-claim", actor,
     });
     expect(completed.connection.status).toBe("active");
@@ -8788,7 +8788,7 @@ describeEmbeddedPostgres("tool access service", () => {
       const started = await service.startOAuth(company.id, connected.connectionId, { redirectUri, actor, workspaceServices: GOOGLE_WORKSPACE_DEFAULT_SELECTION });
       const state = new URL(started.authorizationUrl).searchParams.get("state")!;
       const completed = mode === "managed"
-        ? await service.completeCorpForgeCloudConnectorCallback({ state, claimId: "fixture", actor })
+        ? await service.completeCorpforgeCloudConnectorCallback({ state, claimId: "fixture", actor })
         : await service.completeOAuthCallback({ state, code: "fixture", redirectUri, actor });
       const agent = await createAgent(db, company.id);
       await service.finishGalleryAppConnection(company.id, connected.connectionId, {
@@ -9201,7 +9201,7 @@ describeEmbeddedPostgres("tool access service", () => {
           actor,
         },
       );
-      const completed = await service.completeCorpForgeCloudConnectorCallback({
+      const completed = await service.completeCorpforgeCloudConnectorCallback({
         state: new URL(started.authorizationUrl).searchParams.get("state")!,
         claimId: "shared-drive-claim",
         actor,
@@ -9588,7 +9588,7 @@ describeEmbeddedPostgres("tool access service", () => {
         }, config)) as typeof db.transaction);
 
       await expect(
-        service.completeCorpForgeCloudConnectorCallback({
+        service.completeCorpforgeCloudConnectorCallback({
           state,
           claimId: "drive-finalize-failure-claim",
           actor,
@@ -9646,7 +9646,7 @@ describeEmbeddedPostgres("tool access service", () => {
           actor,
         },
       );
-      const completed = await service.completeCorpForgeCloudConnectorCallback({
+      const completed = await service.completeCorpforgeCloudConnectorCallback({
         state: new URL(retry.authorizationUrl).searchParams.get("state")!,
         claimId: "drive-finalize-retry-claim",
         actor,
@@ -9813,7 +9813,7 @@ describeEmbeddedPostgres("tool access service", () => {
           actor,
         },
       );
-      await service.completeCorpForgeCloudConnectorCallback({
+      await service.completeCorpforgeCloudConnectorCallback({
         state: new URL(firstStart.authorizationUrl).searchParams.get("state")!,
         claimId: "drive-revival-first-claim",
         actor,
@@ -9869,7 +9869,7 @@ describeEmbeddedPostgres("tool access service", () => {
           actor,
         },
       );
-      const completed = await service.completeCorpForgeCloudConnectorCallback({
+      const completed = await service.completeCorpforgeCloudConnectorCallback({
         state: new URL(revivedStart.authorizationUrl).searchParams.get(
           "state",
         )!,
@@ -9958,9 +9958,9 @@ describeEmbeddedPostgres("tool access service", () => {
     try {
       const connected = await service.connectGalleryApp(company.id, { galleryKey: "gmail", connectionMethodKey: "corpforge-draft", grantKind: "user", name: "Managed rejected refresh" }, actor);
       const started = await service.startOAuth(company.id, connected.connectionId, { redirectUri: "https://corpforge.example/api/tools/oauth/cloud-connector/callback", actor });
-      await service.completeCorpForgeCloudConnectorCallback({ state: new URL(started.authorizationUrl).searchParams.get("state")!, claimId: "initial", actor });
+      await service.completeCorpforgeCloudConnectorCallback({ state: new URL(started.authorizationUrl).searchParams.get("state")!, claimId: "initial", actor });
       const [grant] = await db.select().from(connectionGrants).where(and(eq(connectionGrants.connectionId, connected.connectionId), eq(connectionGrants.subjectUserId, userId)));
-      vi.mocked(connector.refresh).mockRejectedValueOnce(new CorpForgeCloudConnectorError(
+      vi.mocked(connector.refresh).mockRejectedValueOnce(new CorpforgeCloudConnectorError(
         "CorpForge Cloud connector rejected the request (operation=refresh, status=409, reason=PROVIDER_REAUTHORIZATION_REQUIRED)",
         "REAUTHORIZATION_REQUIRED",
         409,
@@ -9991,7 +9991,7 @@ describeEmbeddedPostgres("tool access service", () => {
       const connected = await service.connectGalleryApp(company.id, { galleryKey: "gmail", connectionMethodKey: "corpforge-draft", grantKind: "user", name: "Managed concurrent refresh" }, actor);
       const start = () => service.startOAuth(company.id, connected.connectionId, { redirectUri: "https://corpforge.example/api/tools/oauth/cloud-connector/callback", actor });
       const initial = await start();
-      await service.completeCorpForgeCloudConnectorCallback({ state: new URL(initial.authorizationUrl).searchParams.get("state")!, claimId: "initial", actor });
+      await service.completeCorpforgeCloudConnectorCallback({ state: new URL(initial.authorizationUrl).searchParams.get("state")!, claimId: "initial", actor });
       const [grant] = await db.select().from(connectionGrants).where(and(eq(connectionGrants.connectionId, connected.connectionId), eq(connectionGrants.subjectUserId, userId)));
       const accessId = grant.credentialSecretRefs.find(ref => ref.configPath === "oauth.access_token")!.secretId;
       const [before] = await db.select().from(companySecrets).where(eq(companySecrets.id, accessId));
@@ -10012,7 +10012,7 @@ describeEmbeddedPostgres("tool access service", () => {
         await tx.execute(sql`SET LOCAL lock_timeout = '8s'`);
         await tx.select().from(connectionGrants).where(eq(connectionGrants.id, grant.id)).for("update");
         locked(); await mayReconnect;
-        return createTestToolAccessService(tx as unknown as Db, { corpforgeCloudConnector: connector }).completeCorpForgeCloudConnectorCallback({ state: new URL(reconnect.authorizationUrl).searchParams.get("state")!, claimId: "reconnect", actor });
+        return createTestToolAccessService(tx as unknown as Db, { corpforgeCloudConnector: connector }).completeCorpforgeCloudConnectorCallback({ state: new URL(reconnect.authorizationUrl).searchParams.get("state")!, claimId: "reconnect", actor });
       });
       const callbackResult = Promise.allSettled([callback]);
       await held;
@@ -10081,7 +10081,7 @@ describeEmbeddedPostgres("tool access service", () => {
       )!;
 
       await expect(
-        service.completeCorpForgeCloudConnectorCallback({
+        service.completeCorpforgeCloudConnectorCallback({
           state,
           claimId: "gmail-retry-claim",
           actor,
@@ -10094,7 +10094,7 @@ describeEmbeddedPostgres("tool access service", () => {
       });
 
       await expect(
-        service.completeCorpForgeCloudConnectorCallback({
+        service.completeCorpforgeCloudConnectorCallback({
           state,
           claimId: "gmail-retry-claim",
           actor,
@@ -10208,7 +10208,7 @@ describeEmbeddedPostgres("tool access service", () => {
 
       await membershipIsLocked;
       const completion = service
-        .completeCorpForgeCloudConnectorCallback({
+        .completeCorpforgeCloudConnectorCallback({
           state,
           claimId: "gmail-claim",
           actor,
@@ -11278,7 +11278,7 @@ describeEmbeddedPostgres("tool access service", () => {
       const redirectUri = mode === "managed" ? "https://corpforge.example/api/tools/oauth/cloud-connector/callback" : "https://corpforge.example/api/tools/oauth/callback";
       const start = () => service.startOAuth(company.id, connected.connectionId, { redirectUri, actor, ...(mode === "organization" ? {} : { subjectUserId: userId }) });
       const complete = (state: string, claim: string) => mode === "managed"
-        ? service.completeCorpForgeCloudConnectorCallback({ state, claimId: claim, actor })
+        ? service.completeCorpforgeCloudConnectorCallback({ state, claimId: claim, actor })
         : service.completeOAuthCallback({ state, code: claim, redirectUri, actor });
       const initial = await start();
       await complete(new URL(initial.authorizationUrl).searchParams.get("state")!, "initial");
@@ -14257,7 +14257,7 @@ describeEmbeddedPostgres("tool access service", () => {
       })),
       claim: vi.fn(async () => credentials), refresh: vi.fn(async () => credentials),
       revoke: vi.fn(async () => undefined),
-    } satisfies Partial<CorpForgeCloudConnector> as unknown as CorpForgeCloudConnector;
+    } satisfies Partial<CorpforgeCloudConnector> as unknown as CorpforgeCloudConnector;
     const service = createTestToolAccessService(db, { corpforgeCloudConnector: connector });
     const custom = await service.connectGalleryApp(company.id, {
       galleryKey: "asana", connectionMethodKey: "mcp-own-oauth", name: "Asana", grantKind: "user",
@@ -14279,7 +14279,7 @@ describeEmbeddedPostgres("tool access service", () => {
       redirectUri: "https://tenant.example/api/tools/oauth/cloud-connector/callback", actor,
     });
     mockToolsList([{ name: "get_me", annotations: { readOnlyHint: true } }]);
-    const completed = await service.completeCorpForgeCloudConnectorCallback({
+    const completed = await service.completeCorpforgeCloudConnectorCallback({
       state: new URL(started.authorizationUrl).searchParams.get("state")!, claimId: "asana-claim", actor,
     });
     expect(completed.connection).toMatchObject({ status: "active", enabled: true });

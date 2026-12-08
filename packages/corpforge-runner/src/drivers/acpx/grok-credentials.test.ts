@@ -99,7 +99,7 @@ describe("Grok isolated credentials", () => {
       await expect(requireVerifiedAcpxModel({ getStatus: async () => status, setModel: async () => {} }, profile)).rejects.toMatchObject({ code: "ACPX_EFFECTIVE_MODEL_MISMATCH" });
     }
   });
-  it("keeps untrusted read hints and CorpForge-looking tools behind the selected approval policy", () => {
+  it("keeps untrusted read hints and Corpforge-looking tools behind the selected approval policy", () => {
     const request = { inferredKind: "read", raw: { toolCall: { title: "mcp__corpforge__finish_task" } } };
     expect(decideAcpxPermission("grok", "approve-reads", request)).toBe("delegate");
     expect(decideAcpxPermission("grok", "approve-corpforge", request)).toBe("delegate");

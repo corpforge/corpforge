@@ -133,7 +133,7 @@ const mockRunSshCommand = vi.hoisted(() => vi.fn());
 function registerModuleMocks() {
   vi.doMock("../lib/agent-runner-platform.js", () => ({
     localAgentRunnerTarget: () => ({ driver: "local", platform: "linux", architecture: "x64", libc: "glibc", glibcVersion: "2.39" }),
-    localCorpForgeRunnerSupported: () => true,
+    localCorpforgeRunnerSupported: () => true,
   }));
   vi.doMock("@corpforge/adapter-utils/ssh", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@corpforge/adapter-utils/ssh")>()),

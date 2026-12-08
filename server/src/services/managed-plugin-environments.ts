@@ -5,7 +5,7 @@
  * Each declared entry owns exactly one row, identified by the marker
  * `metadata.managedPluginEnvironment = "<pluginKey>:<driverKey>"` (unique
  * index `environments_managed_plugin_environment_idx`) next to
- * `managedByCorpForge: true`, which puts the row behind the environments-route
+ * `managedByCorpforge: true`, which puts the row behind the environments-route
  * write floor on cloud-managed instances.
  *
  * - The first ensure adopts an existing unmarked row for the same plugin and
@@ -188,7 +188,7 @@ export async function ensureManagedPluginEnvironment(
           status: "active",
           config: desiredConfig,
           envVars: {},
-          metadata: { managedByCorpForge: true, [MANAGED_PLUGIN_ENVIRONMENT_MARKER_KEY]: marker },
+          metadata: { managedByCorpforge: true, [MANAGED_PLUGIN_ENVIRONMENT_MARKER_KEY]: marker },
           createdAt: now,
           updatedAt: now,
         })
@@ -211,7 +211,7 @@ export async function ensureManagedPluginEnvironment(
     const currentMetadata = metadataOf(row);
     const desiredMetadata = {
       ...currentMetadata,
-      managedByCorpForge: true,
+      managedByCorpforge: true,
       [MANAGED_PLUGIN_ENVIRONMENT_MARKER_KEY]: marker,
     };
     const matches =

@@ -27,7 +27,7 @@ Generates:
 - `esbuild` and `rollup` config files using SDK bundler presets
 - dev server script for hot-reload (`corpforge-plugin-dev-server`)
 
-The scaffold starts with plain React elements so the generated plugin stays minimal. For CorpForge-native controls, import shared host components such as `MarkdownEditor`, `FileTree`, `AssigneePicker`, and `ProjectPicker` from `@corpforge/plugin-sdk/ui`.
+The scaffold starts with plain React elements so the generated plugin stays minimal. For Corpforge-native controls, import shared host components such as `MarkdownEditor`, `FileTree`, `AssigneePicker`, and `ProjectPicker` from `@corpforge/plugin-sdk/ui`.
 
 Inside this repo, the generated package uses `@corpforge/plugin-sdk` via `workspace:*`.
 

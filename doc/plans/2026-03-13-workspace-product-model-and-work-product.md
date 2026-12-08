@@ -522,7 +522,7 @@ without turning issues into a raw dump of adapter details.
 
 - PRs are stored here as `type=pull_request`
 - previews are stored here as `type=preview_url` or `runtime_service`
-- CorpForge-owned processes should update health/status automatically
+- Corpforge-owned processes should update health/status automatically
 - external providers should at least store link, provider, external id, and latest known state
 - cloud agents should be able to create work product records without CorpForge owning the execution host
 

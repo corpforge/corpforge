@@ -1,14 +1,14 @@
-import { resolveCorpForgeRunnerPiThinkingLevel } from "./corpforge-runner-permissions.js";
+import { resolveCorpforgeRunnerPiThinkingLevel } from "./corpforge-runner-permissions.js";
 import { describe, expect, it } from "vitest";
 
 import {
   CORPFORGE_RUNNER_DEFAULT_MODELS,
   CORPFORGE_RUNNER_ACPX_PROFILES,
   corpforgeRunnerTransitionConfig,
-  isCorpForgeRunnerProvider,
-  resolveCorpForgeRunnerModel,
-  resolveCorpForgeRunnerPermissionMode,
-  resolveCorpForgeRunnerCursorMode,
+  isCorpforgeRunnerProvider,
+  resolveCorpforgeRunnerModel,
+  resolveCorpforgeRunnerPermissionMode,
+  resolveCorpforgeRunnerCursorMode,
 } from "./corpforge-runner-permissions.js";
 
 describe("CorpForge Runner permission defaults", () => {
@@ -23,24 +23,24 @@ describe("CorpForge Runner permission defaults", () => {
       .toMatchObject({ qualified: true, credentialEnvironment: ["COPILOT_GITHUB_TOKEN"] });
   });
   it("defaults Codex to the only qualified non-interactive mode", () => {
-    expect(resolveCorpForgeRunnerPermissionMode("codex", undefined)).toBe(
+    expect(resolveCorpforgeRunnerPermissionMode("codex", undefined)).toBe(
       "never",
     );
-    expect(resolveCorpForgeRunnerPermissionMode("codex", "on-request")).toBe("never");
-    expect(resolveCorpForgeRunnerPermissionMode("codex", "untrusted")).toBe("never");
+    expect(resolveCorpforgeRunnerPermissionMode("codex", "on-request")).toBe("never");
+    expect(resolveCorpforgeRunnerPermissionMode("codex", "untrusted")).toBe("never");
   });
 
   it("defaults Claude and OpenCode to full auto", () => {
-    expect(resolveCorpForgeRunnerPermissionMode("opencode", undefined)).toBe(
+    expect(resolveCorpforgeRunnerPermissionMode("opencode", undefined)).toBe(
       "allow",
     );
-    expect(resolveCorpForgeRunnerPermissionMode("acpx", undefined)).toBe(
+    expect(resolveCorpforgeRunnerPermissionMode("acpx", undefined)).toBe(
       "approve-all",
     );
   });
 
   it.each(["approve-corpforge", "approve-reads", "deny-all", "approve-all"])("preserves explicit Claude %s settings", (mode) => {
-    expect(resolveCorpForgeRunnerPermissionMode("acpx", mode)).toBe(mode);
+    expect(resolveCorpforgeRunnerPermissionMode("acpx", mode)).toBe(mode);
   });
 
   it.each([
@@ -68,21 +68,21 @@ describe("CorpForge Runner permission defaults", () => {
   });
 
   it("recognizes only exact provider identifiers", () => {
-    expect(isCorpForgeRunnerProvider("cursor_cloud")).toBe(true);
-    expect(isCorpForgeRunnerProvider("codex")).toBe(true);
-    expect(isCorpForgeRunnerProvider("opencode")).toBe(true);
-    expect(isCorpForgeRunnerProvider("claude_managed")).toBe(true);
-    expect(isCorpForgeRunnerProvider("aws_agentcore")).toBe(true);
-    expect(isCorpForgeRunnerProvider("acpx")).toBe(true);
-    expect(isCorpForgeRunnerProvider("toString")).toBe(false);
-    expect(isCorpForgeRunnerProvider("__proto__")).toBe(false);
+    expect(isCorpforgeRunnerProvider("cursor_cloud")).toBe(true);
+    expect(isCorpforgeRunnerProvider("codex")).toBe(true);
+    expect(isCorpforgeRunnerProvider("opencode")).toBe(true);
+    expect(isCorpforgeRunnerProvider("claude_managed")).toBe(true);
+    expect(isCorpforgeRunnerProvider("aws_agentcore")).toBe(true);
+    expect(isCorpforgeRunnerProvider("acpx")).toBe(true);
+    expect(isCorpforgeRunnerProvider("toString")).toBe(false);
+    expect(isCorpforgeRunnerProvider("__proto__")).toBe(false);
   });
 
   it("keeps managed provider permissions under the qualified profile", () => {
-    expect(resolveCorpForgeRunnerPermissionMode("cursor_cloud", "never")).toBe("provider-managed");
-    expect(resolveCorpForgeRunnerPermissionMode("claude_managed", "never"))
+    expect(resolveCorpforgeRunnerPermissionMode("cursor_cloud", "never")).toBe("provider-managed");
+    expect(resolveCorpforgeRunnerPermissionMode("claude_managed", "never"))
       .toBe("provider-managed");
-    expect(resolveCorpForgeRunnerPermissionMode("aws_agentcore", "approve-all"))
+    expect(resolveCorpforgeRunnerPermissionMode("aws_agentcore", "approve-all"))
       .toBe("provider-managed");
   });
 
@@ -92,44 +92,44 @@ describe("CorpForge Runner permission defaults", () => {
   });
 
   it("uses the Codex default for missing or blank models", () => {
-    expect(resolveCorpForgeRunnerModel("codex", undefined)).toBe(
+    expect(resolveCorpforgeRunnerModel("codex", undefined)).toBe(
       CORPFORGE_RUNNER_DEFAULT_MODELS.codex,
     );
-    expect(resolveCorpForgeRunnerModel("codex", "   ")).toBe(
+    expect(resolveCorpforgeRunnerModel("codex", "   ")).toBe(
       CORPFORGE_RUNNER_DEFAULT_MODELS.codex,
     );
   });
 
   it("preserves an explicit Codex model", () => {
-    expect(resolveCorpForgeRunnerModel("codex", "gpt-5.5")).toBe("gpt-5.5");
-    expect(resolveCorpForgeRunnerModel("codex", "  gpt-5.5  ")).toBe("gpt-5.5");
+    expect(resolveCorpforgeRunnerModel("codex", "gpt-5.5")).toBe("gpt-5.5");
+    expect(resolveCorpforgeRunnerModel("codex", "  gpt-5.5  ")).toBe("gpt-5.5");
   });
 });
 
 
 describe("Cursor session mode admission", () => {
   it.each([undefined, "agent", "plan", "ask"])("retains mode %s with an explicit Cursor default", mode => {
-    expect(resolveCorpForgeRunnerCursorMode("acpx", "cursor", mode)).toBe(mode ?? "agent");
+    expect(resolveCorpforgeRunnerCursorMode("acpx", "cursor", mode)).toBe(mode ?? "agent");
   });
   it.each([null, "", "auto", "PLAN", true, {}, ["plan"]])("rejects invalid mode %j", mode => {
-    expect(() => resolveCorpForgeRunnerCursorMode("acpx", "cursor", mode)).toThrow("Cursor session mode");
+    expect(() => resolveCorpforgeRunnerCursorMode("acpx", "cursor", mode)).toThrow("Cursor session mode");
   });
   it.each([["codex", "cursor"], ["acpx", "copilot"], ["acpx", "pi"], ["acpx", "claude"]])("rejects mode on %s/%s", (provider, agent) => {
-    expect(resolveCorpForgeRunnerCursorMode(provider, agent, undefined)).toBeUndefined();
-    expect(() => resolveCorpForgeRunnerCursorMode(provider, agent, "plan")).toThrow("only for Cursor");
+    expect(resolveCorpforgeRunnerCursorMode(provider, agent, undefined)).toBeUndefined();
+    expect(() => resolveCorpforgeRunnerCursorMode(provider, agent, "plan")).toThrow("only for Cursor");
   });
 });
 
 describe("Pi thinking configuration", () => {
   it.each([undefined, "off", "low", "high", "max"] as const)("persists exact level %s with low as the fresh-config default", value => {
-    expect(resolveCorpForgeRunnerPiThinkingLevel("acpx", "pi", value)).toBe(value ?? "low");
+    expect(resolveCorpforgeRunnerPiThinkingLevel("acpx", "pi", value)).toBe(value ?? "low");
   });
   it.each(["medium", "minimal", "xhigh", "", null, 1])("rejects unsupported alias %s", value => {
-    expect(() => resolveCorpForgeRunnerPiThinkingLevel("acpx", "pi", value)).toThrow();
+    expect(() => resolveCorpforgeRunnerPiThinkingLevel("acpx", "pi", value)).toThrow();
   });
   it("rejects foreign provider settings", () => {
-    expect(() => resolveCorpForgeRunnerPiThinkingLevel("codex", "pi", "low")).toThrow(/only/);
-    expect(() => resolveCorpForgeRunnerPiThinkingLevel("acpx", "cursor", "low")).toThrow(/only/);
-    expect(resolveCorpForgeRunnerPiThinkingLevel("codex", undefined, undefined)).toBeUndefined();
+    expect(() => resolveCorpforgeRunnerPiThinkingLevel("codex", "pi", "low")).toThrow(/only/);
+    expect(() => resolveCorpforgeRunnerPiThinkingLevel("acpx", "cursor", "low")).toThrow(/only/);
+    expect(resolveCorpforgeRunnerPiThinkingLevel("codex", undefined, undefined)).toBeUndefined();
   });
 });

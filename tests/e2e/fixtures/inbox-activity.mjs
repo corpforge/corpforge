@@ -1,6 +1,6 @@
 const headers = {
   Authorization: `Bearer ${process.env.CORPFORGE_API_KEY}`,
-  "X-CorpForge-Run-Id": process.env.CORPFORGE_RUN_ID,
+  "X-Corpforge-Run-Id": process.env.CORPFORGE_RUN_ID,
   "Content-Type": "application/json",
 };
 const base = `${process.env.CORPFORGE_API_URL}/api`;

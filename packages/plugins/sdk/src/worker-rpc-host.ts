@@ -59,13 +59,13 @@ import { fileURLToPath } from "node:url";
 
 import type {
   AskUserQuestionsInteraction,
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   RequestCheckboxConfirmationInteraction,
   RequestConfirmationInteraction,
   SuggestTasksInteraction,
 } from "@corpforge/shared";
 
-import type { CorpForgePlugin } from "./define-plugin.js";
+import type { CorpforgePlugin } from "./define-plugin.js";
 import type {
   PluginApiRequestInput,
   PluginHealthDiagnostics,
@@ -169,7 +169,7 @@ export interface WorkerRpcHostOptions {
    *
    * The worker entrypoint should import its plugin and pass it here.
    */
-  plugin: CorpForgePlugin;
+  plugin: CorpforgePlugin;
 
   /**
    * Input stream to read JSON-RPC messages from.
@@ -298,7 +298,7 @@ export interface RunWorkerOptions {
  * ```
  */
 export function runWorker(
-  plugin: CorpForgePlugin,
+  plugin: CorpforgePlugin,
   moduleUrl: string,
   options?: RunWorkerOptions,
 ): WorkerRpcHost | void {
@@ -353,7 +353,7 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
   let initialized = false;
   const idleDrain = createPluginIdleDrain();
   const unsettledHostCalls = new Map<string | number, () => void>();
-  let manifest: CorpForgePluginManifestV1 | null = null;
+  let manifest: CorpforgePluginManifestV1 | null = null;
   let currentConfig: Record<string, unknown> = {};
   // The company whose config was last applied via configChanged. Used to fail
   // closed when a single-tenant plugin would be collapsed onto a second,

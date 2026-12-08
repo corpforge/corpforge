@@ -34,7 +34,7 @@ be connected from **Connect your own MCP server**. See
 Ditto hosts the MCP resource, and Auth0 hosts its authorization server.
 CorpForge stores the OAuth tokens or the key as secret references, discovers
 tools with `tools/list`, and sends the credential on every governed call. No
-CorpForge-operated vendor relay is involved; cloud and self-hosted instances
+Corpforge-operated vendor relay is involved; cloud and self-hosted instances
 use the same path.
 
 ## Endpoints

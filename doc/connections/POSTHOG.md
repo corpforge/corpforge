@@ -21,7 +21,7 @@ field validation, and tailored guidance. None of it is *required* to reach
 PostHog's MCP server. Since [PAP-17087](/PAP/issues/PAP-17087), PostHog can also
 be connected generically from **Connect your own MCP server** by pasting
 `https://mcp.posthog.com/mcp` — with a personal API key, with explicit headers, or
-through browser sign-in — with no CorpForge-specific code involved. See
+through browser sign-in — with no Corpforge-specific code involved. See
 [Connecting any remote MCP server](./GENERIC-REMOTE-MCP.md).
 
 ## Service involvement
@@ -29,7 +29,7 @@ through browser sign-in — with no CorpForge-specific code involved. See
 PostHog hosts both the MCP resource and OAuth authorization service. CorpForge
 discovers the OAuth endpoints, dynamically registers the client when needed,
 stores returned credentials as secret references, and handles the callback at
-`/api/tools/oauth/callback`. No CorpForge-operated vendor relay is involved.
+`/api/tools/oauth/callback`. No Corpforge-operated vendor relay is involved.
 
 ```mermaid
 sequenceDiagram

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { agents, assets, companies, createDb, heartbeatRuns, issues, runnerApiResponseReservations } from "@corpforge/db";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { SemanticToolOutcomeUnknownError } from "../../vendor/corpforge-runner/index.js";
 import { createArtifactInstaller } from "./artifact-transfer.js";
 import type { StorageService } from "../../storage/types.js";
@@ -39,7 +39,7 @@ describe.skipIf(process.platform !== "linux")("native authenticated artifact ins
     const storage = { getObject } as unknown as StorageService;
     const root = await mkdtemp(join(tmpdir(), "native-artifact-transfer-"));
     try {
-      const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, workspaceRoot: root, storage, apiToolsEnabled: true });
+      const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, workspaceRoot: root, storage, apiToolsEnabled: true });
       expect(authority.definitions().some(tool => tool.name === "download_artifact")).toBe(true);
       const call = { tool: "download_artifact", callId: "synthetic-install", arguments: { artifactId, destination: "synthetic.bin", byteSize: bytes.length, sha256 } };
       const result = await authority.execute(call);
@@ -58,7 +58,7 @@ describe.skipIf(process.platform !== "linux")("native authenticated artifact ins
         await realInstaller(input);
         if (loseReceipt && !input.verifyOnly) { loseReceipt = false; throw new SemanticToolOutcomeUnknownError("lost commit receipt"); }
       });
-      const remoteAuthority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, workspaceRoot: root, storage,
+      const remoteAuthority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, workspaceRoot: root, storage,
         executionTargetKind: "remote", installRemoteArtifact: remoteInstaller });
       const remoteCall = { ...call, arguments: { ...call.arguments, destination: "remote-synthetic.bin" } };
       await expect(remoteAuthority.execute(remoteCall)).rejects.toThrow("lost commit receipt");
@@ -92,7 +92,7 @@ describe.skipIf(process.platform !== "linux")("native authenticated artifact ins
       expect(getObject).not.toHaveBeenCalled();
 
       for (const binding of [{ workMode: "planning" as const }, { executionTargetKind: "remote" as const }, { firstPartyOnly: true }, { dotRuntime: true }, { museRuntime: true }, { apiToolsEnabled: false }]) {
-        const restricted = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, workspaceRoot: root, storage, ...binding });
+        const restricted = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, workspaceRoot: root, storage, ...binding });
         expect(restricted.definitions().some(tool => tool.name === "download_artifact")).toBe(false);
         await expect(restricted.execute(call)).rejects.toThrow();
       }

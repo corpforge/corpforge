@@ -2,11 +2,11 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CorpForgeLoading } from "./AnimatedCorpForgeIcon";
+import { CorpforgeLoading } from "./AnimatedCorpforgeIcon";
 
-describe("CorpForgeLoading", () => {
+describe("CorpforgeLoading", () => {
   it("renders an accessible full-page loading state", () => {
-    const html = renderToStaticMarkup(<CorpForgeLoading />);
+    const html = renderToStaticMarkup(<CorpforgeLoading />);
 
     expect(html).toContain('role="status"');
     expect(html).toContain("min-h-dvh");
@@ -15,7 +15,7 @@ describe("CorpForgeLoading", () => {
   });
 
   it("allows containing layouts to override the full-page height", () => {
-    const html = renderToStaticMarkup(<CorpForgeLoading className="min-h-0" />);
+    const html = renderToStaticMarkup(<CorpforgeLoading className="min-h-0" />);
 
     expect(html).toContain("min-h-0");
     expect(html).not.toContain("min-h-dvh");

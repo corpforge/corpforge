@@ -17,7 +17,7 @@ import type { ConnectionGrantKind, ConnectToolAppResult } from "@corpforge/share
 import { getConnectableAppDefinition, recommendedDefaultsForApp } from "@corpforge/shared";
 import { badRequest, forbidden, HttpError, unprocessable } from "../../../errors.js";
 import { secretService } from "../../secrets.js";
-import { isCorpForgeCloudConnectorStrategy, type CorpForgeCloudConnector } from "../../corpforge-cloud-connector.js";
+import { isCorpforgeCloudConnectorStrategy, type CorpforgeCloudConnector } from "../../corpforge-cloud-connector.js";
 
 import type { OAuthStateStore } from "./state.js";
 import type { OAuthCredentialStore } from "./credential-store.js";
@@ -34,7 +34,7 @@ type Dependencies = {
   refreshCatalog: RefreshConnectionCatalog;
   finishOAuthCatalogWithRecommendedDefaults: OAuthCatalogCompletion;
   store: Pick<OAuthCredentialStore, "createOrRotateOAuthSecret" | "syncCredentialBindings">;
-  currentCloudConnector: () => CorpForgeCloudConnector | null;
+  currentCloudConnector: () => CorpforgeCloudConnector | null;
   syncGitHubGrantBindings: ReturnType<typeof createGitHubGrantContinuity>["syncGitHubGrantBindings"];
 };
 
@@ -42,7 +42,7 @@ export function createCloudOAuthCallback(db: Db, dependencies: Dependencies) {
   const { now, getConnectionRow, state, store, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, currentCloudConnector } = dependencies;
   const { consumeOAuthState, validateOAuthState, rejectPendingOAuthInteraction } = state;
   const { createOrRotateOAuthSecret, syncCredentialBindings } = store;
-  async function completeCorpForgeCloudConnectorCallback(input: {
+  async function completeCorpforgeCloudConnectorCallback(input: {
     state: string;
     claimId?: string | null;
     error?: string | null;
@@ -109,7 +109,7 @@ export function createCloudOAuthCallback(db: Db, dependencies: Dependencies) {
     const subjectAgentId = stateRow.subjectAgentId;
     if (
       !method ||
-      !isCorpForgeCloudConnectorStrategy(method.oauthStrategy) ||
+      !isCorpforgeCloudConnectorStrategy(method.oauthStrategy) ||
       (!subjectUserId && !subjectAgentId)
     ) {
       throw badRequest(
@@ -505,5 +505,5 @@ export function createCloudOAuthCallback(db: Db, dependencies: Dependencies) {
       auth: null,
     };
   }
-  return completeCorpForgeCloudConnectorCallback;
+  return completeCorpforgeCloudConnectorCallback;
 }

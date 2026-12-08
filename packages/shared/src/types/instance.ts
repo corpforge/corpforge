@@ -86,7 +86,7 @@ export interface InstanceExperimentalSettings {
   enableMcpAggregators: boolean;
   /** Show experimental memory connection setup. Existing connections remain usable. */
   enableMemoryConnectors: boolean;
-  enableCorpForgeNotebook: boolean;
+  enableCorpforgeNotebook: boolean;
   /** Show and allow the built-in Google Workspace connector while its Google verification is pending. */
   enableGoogleWorkspaceConnector: boolean;
   enableCases: boolean;
@@ -113,7 +113,7 @@ export interface InstanceExperimentalSettings {
   enableGoalsSidebarLink: boolean;
   enableServerInfoDebugView: boolean;
   /** Shows internal CorpForge maintainer tools and observability links. */
-  enableCorpForgeDeveloperMode: boolean;
+  enableCorpforgeDeveloperMode: boolean;
   /**
    * Instructs agents to write user-interaction content (confirmations,
    * questions, suggested tasks, checkbox prompts) in ASD-STE100 Simplified

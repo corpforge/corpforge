@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { captureCorpForgeWorkspace, diffCorpForgeWorkspace } from "./workspace-diff.js";
+import { captureCorpforgeWorkspace, diffCorpforgeWorkspace } from "./workspace-diff.js";
 
 describe("runner-verified workspace diffs", () => {
   it("captures create, modify, delete, and rename without runner-owned noise", async () => {
@@ -14,15 +14,15 @@ describe("runner-verified workspace diffs", () => {
     await writeFile(join(root, "modify.txt"), "old\n");
     await writeFile(join(root, "delete.txt"), "gone\n");
     await writeFile(join(root, "rename.txt"), "same\n");
-    const before = await captureCorpForgeWorkspace(root);
+    const before = await captureCorpforgeWorkspace(root);
 
     await writeFile(join(root, ".corpforge-runner-prp", "state.json"), "after");
     await writeFile(join(root, "modify.txt"), "new\n");
     await writeFile(join(root, "create.txt"), "created\n");
     await writeFile(join(root, "delete.txt"), "");
     await rename(join(root, "rename.txt"), join(root, "renamed.txt"));
-    const after = await captureCorpForgeWorkspace(root);
-    const diff = diffCorpForgeWorkspace(before, after, "turn-1:workspace");
+    const after = await captureCorpforgeWorkspace(root);
+    const diff = diffCorpforgeWorkspace(before, after, "turn-1:workspace");
 
     expect(diff?.schema).toBe("corpforge.workspace.diff.v1");
     expect(diff?.source).toBe("runner_verified");
@@ -39,8 +39,8 @@ describe("runner-verified workspace diffs", () => {
   it("returns no record when the workspace did not change", async () => {
     const root = await mkdtemp(join(tmpdir(), "corpforge-workspace-stable-"));
     await writeFile(join(root, "stable.txt"), "same\n");
-    const before = await captureCorpForgeWorkspace(root);
-    const after = await captureCorpForgeWorkspace(root);
-    expect(diffCorpForgeWorkspace(before, after, "turn-1:workspace")).toBeNull();
+    const before = await captureCorpforgeWorkspace(root);
+    const after = await captureCorpforgeWorkspace(root);
+    expect(diffCorpforgeWorkspace(before, after, "turn-1:workspace")).toBeNull();
   });
 });

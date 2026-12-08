@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CorpForgeSkillEntry } from "./server-utils.js";
+import type { CorpforgeSkillEntry } from "./server-utils.js";
 import { buildSkillLibraryManifestMarkdown } from "./skill-library-manifest.js";
 
-function entry(overrides: Partial<CorpForgeSkillEntry> & Pick<CorpForgeSkillEntry, "key">): CorpForgeSkillEntry {
+function entry(overrides: Partial<CorpforgeSkillEntry> & Pick<CorpforgeSkillEntry, "key">): CorpforgeSkillEntry {
   return {
     runtimeName: overrides.key.split("/").pop() ?? overrides.key,
     source: `/tmp/skills/${overrides.key}`,

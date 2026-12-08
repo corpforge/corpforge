@@ -82,19 +82,19 @@ const initLine =
 
 // The probe materializes a managed Claude config seed under CORPFORGE_HOME; keep it out of the
 // developer's real ~/.corpforge.
-let isolatedCorpForgeHome: string | null = null;
-let savedCorpForgeHome: string | undefined;
+let isolatedCorpforgeHome: string | null = null;
+let savedCorpforgeHome: string | undefined;
 
 beforeAll(async () => {
-  savedCorpForgeHome = process.env.CORPFORGE_HOME;
-  isolatedCorpForgeHome = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-home-"));
-  process.env.CORPFORGE_HOME = isolatedCorpForgeHome;
+  savedCorpforgeHome = process.env.CORPFORGE_HOME;
+  isolatedCorpforgeHome = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-home-"));
+  process.env.CORPFORGE_HOME = isolatedCorpforgeHome;
 });
 
 afterAll(async () => {
-  if (savedCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-  else process.env.CORPFORGE_HOME = savedCorpForgeHome;
-  if (isolatedCorpForgeHome) await rm(isolatedCorpForgeHome, { recursive: true, force: true }).catch(() => undefined);
+  if (savedCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+  else process.env.CORPFORGE_HOME = savedCorpforgeHome;
+  if (isolatedCorpforgeHome) await rm(isolatedCorpforgeHome, { recursive: true, force: true }).catch(() => undefined);
 });
 
 afterEach(() => {

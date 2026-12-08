@@ -1,4 +1,4 @@
-import { normalizeCorpForgeOperationalSkillPreference } from "../../packages/adapter-utils/src/server-utils.js";
+import { normalizeCorpforgeOperationalSkillPreference } from "../../packages/adapter-utils/src/server-utils.js";
 import { isDeepStrictEqual } from "node:util";
 import type { RunnerApi } from "./api.js";
 import { deleteDaytonaEnvironment, installFixtureDaytonaProvider, type LiveFixtureValues } from "./live-fixtures.js";
@@ -183,7 +183,7 @@ export function firstTaskNativeRuntimePatch(
   else config.model = agent.adapterConfig.model;
   return {
     adapterType: "corpforge_runner",
-    adapterConfig: normalizeCorpForgeOperationalSkillPreference(
+    adapterConfig: normalizeCorpforgeOperationalSkillPreference(
       "corpforge_runner",
       config,
     ),

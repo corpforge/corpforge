@@ -13,7 +13,7 @@ import {
   pluginMigrations,
   plugins,
 } from "@corpforge/db";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -400,7 +400,7 @@ describeEmbeddedPostgres("plugin database namespaces", () => {
     await tempDb?.cleanup();
   });
 
-  async function createPluginPackage(manifest: CorpForgePluginManifestV1, migrationSql: string) {
+  async function createPluginPackage(manifest: CorpforgePluginManifestV1, migrationSql: string) {
     const packageRoot = await mkdtemp(path.join(os.tmpdir(), "corpforge-plugin-package-"));
     packageRoots.push(packageRoot);
     const migrationsDir = path.join(packageRoot, manifest.database!.migrationsDir);
@@ -409,7 +409,7 @@ describeEmbeddedPostgres("plugin database namespaces", () => {
     return packageRoot;
   }
 
-  function llmWikiManifest(): CorpForgePluginManifestV1 {
+  function llmWikiManifest(): CorpforgePluginManifestV1 {
     return {
       id: llmWikiPluginKey,
       apiVersion: 1,
@@ -433,7 +433,7 @@ describeEmbeddedPostgres("plugin database namespaces", () => {
   }
 
   async function createInstallablePluginPackage(
-    pluginManifest: CorpForgePluginManifestV1,
+    pluginManifest: CorpforgePluginManifestV1,
     migrationSql: string,
   ) {
     const packageRoot = await createPluginPackage(pluginManifest, migrationSql);
@@ -457,7 +457,7 @@ describeEmbeddedPostgres("plugin database namespaces", () => {
     return packageRoot;
   }
 
-  async function installPluginRecord(manifest: CorpForgePluginManifestV1) {
+  async function installPluginRecord(manifest: CorpforgePluginManifestV1) {
     const pluginId = randomUUID();
     await db.insert(plugins).values({
       id: pluginId,
@@ -473,7 +473,7 @@ describeEmbeddedPostgres("plugin database namespaces", () => {
     return pluginId;
   }
 
-  function manifest(pluginKey = "corpforge.dbtest"): CorpForgePluginManifestV1 {
+  function manifest(pluginKey = "corpforge.dbtest"): CorpforgePluginManifestV1 {
     return {
       id: pluginKey,
       apiVersion: 1,
@@ -704,7 +704,7 @@ describeEmbeddedPostgres("plugin database namespaces", () => {
 
   it("refreshes persisted manifests from disk before activation", async () => {
     const staleManifest = manifest("corpforge.refresh");
-    const refreshedManifest: CorpForgePluginManifestV1 = {
+    const refreshedManifest: CorpforgePluginManifestV1 = {
       ...staleManifest,
       capabilities: [...staleManifest.capabilities, "agent.tools.register"],
       database: {

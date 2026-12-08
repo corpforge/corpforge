@@ -10,7 +10,7 @@ import { setupLiveFixtures } from "./live-fixtures.js";
 import { createAiConnectionSchema, aiConnectionBindingSchema } from "../../packages/shared/src/ai-connections.js";
 import type { RunnerApi } from "./api.js";
 import { beginEvalAgentPhase, readEvalAttemptPhase } from "./attempt-phase.js";
-import { applyEvalGatewayEnvironment, buildCorpForgeServerEnvironment } from "./harness-env.js";
+import { applyEvalGatewayEnvironment, buildCorpforgeServerEnvironment } from "./harness-env.js";
 const cell = runnerMatrix.find(e => e.suite.id === "core-compatibility" && e.profile.id === "runner-codex" && e.environment.id === "local")!;
 function manifest(): EvalOperationsManifest {
   return { version: 1, limits: { campaignId: "pilot", maxUsd: "100", deadlineAt: new Date(Date.now() + 60_000).toISOString(), maxRequests: 20, maxConcurrent: 1 },
@@ -123,7 +123,7 @@ it("keeps both upstream keys on the controller and owns the trace relay lifetime
     expect(worker).toMatchObject({ OPENAI_API_KEY: endpoint.token, BRAINTRUST_API_KEY: endpoint.observability!.token,
       CORPFORGE_E2E_OTLP_RELAY_URL: endpoint.observability!.baseUrl, GITHUB_SHA: env.GITHUB_SHA });
     expect(JSON.stringify(worker)).not.toMatch(/provider-private|braintrust-private|other-private/);
-    expect(buildCorpForgeServerEnvironment(worker).BRAINTRUST_API_KEY).toBeUndefined();
+    expect(buildCorpforgeServerEnvironment(worker).BRAINTRUST_API_KEY).toBeUndefined();
     expect((await fetch(endpoint.observability!.baseUrl + "/v1/traces", { method: "POST" })).status).toBe(401);
     await operations.close(); operations = undefined;
     await expect(fetch(endpoint.baseUrl)).rejects.toThrow();

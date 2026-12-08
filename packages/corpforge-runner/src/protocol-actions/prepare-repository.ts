@@ -16,7 +16,7 @@ export const prepareRepositoryAction = {
     "idempotency": "required",
     "disabledByDefault": false,
     "realBindingStatus": "live_codex",
-    "realServiceBinding": "CorpForgeRunnerToolAuthority",
+    "realServiceBinding": "CorpforgeRunnerToolAuthority",
     "prpEvidence": "Authenticated task workspace routes and durable selection/repository receipts.",
     "prpBindingStatus": "bound",
     "legacyAliases": []

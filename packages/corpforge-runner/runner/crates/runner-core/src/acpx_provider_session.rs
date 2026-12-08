@@ -38,7 +38,7 @@ const ACPX_TURN_CANCEL_ACK_TIMEOUT: Duration = Duration::from_secs(5);
 #[serde(rename_all = "kebab-case")]
 pub enum AcpxPermissionMode {
     ApproveAll,
-    ApproveCorpForge,
+    ApproveCorpforge,
     ApproveReads,
     DenyAll,
 }
@@ -2134,7 +2134,7 @@ mod permission_mode_tests {
     #[test]
     fn corpforge_permission_mode_round_trips_without_widening_legacy_modes() {
         for (name, mode) in [
-            ("approve-corpforge", AcpxPermissionMode::ApproveCorpForge),
+            ("approve-corpforge", AcpxPermissionMode::ApproveCorpforge),
             ("approve-reads", AcpxPermissionMode::ApproveReads),
             ("approve-all", AcpxPermissionMode::ApproveAll),
             ("deny-all", AcpxPermissionMode::DenyAll),

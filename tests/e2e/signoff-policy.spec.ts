@@ -323,7 +323,7 @@ async function retryAgentPatchWithCurrentLockOnConflict(
     // Read the current lock again; never PATCH under that cancelled run.
     if (!(await waitForFixtureRun(board, agent.agentId, issueId, lockedRunId, true))) continue;
     res = await agent.request.patch(`${BASE_URL}/api/issues/${issueId}`, {
-      headers: { "X-CorpForge-Run-Id": lockedRunId },
+      headers: { "X-Corpforge-Run-Id": lockedRunId },
       data: patchData,
     });
   }
@@ -366,7 +366,7 @@ async function agentPatch(
   await waitForFixtureRun(board, agent.agentId, issueId, runId);
   const patchWith = (patchRunId: string) =>
     agent.request.patch(`${BASE_URL}/api/issues/${issueId}`, {
-      headers: { "X-CorpForge-Run-Id": patchRunId },
+      headers: { "X-Corpforge-Run-Id": patchRunId },
       data,
     });
 
@@ -395,14 +395,14 @@ async function agentCheckoutAndPatch(
   const runId = await invokeHeartbeat(board, agent.agentId, issueId);
   await waitForFixtureRun(board, agent.agentId, issueId, runId);
   const directPatchRes = await agent.request.patch(`${BASE_URL}/api/issues/${issueId}`, {
-    headers: { "X-CorpForge-Run-Id": runId },
+    headers: { "X-Corpforge-Run-Id": runId },
     data: patchData,
   });
   if (directPatchRes.ok()) return directPatchRes;
 
   // Checkout (sets executionRunId so PATCH is allowed)
   const checkoutRes = await agent.request.post(`${BASE_URL}/api/issues/${issueId}/checkout`, {
-    headers: { "X-CorpForge-Run-Id": runId },
+    headers: { "X-Corpforge-Run-Id": runId },
     data: { agentId: agent.agentId, expectedStatuses },
   });
   if (!checkoutRes.ok()) {
@@ -435,7 +435,7 @@ async function agentCheckoutAndPatch(
   }
   // PATCH with agent identity
   const res = await agent.request.patch(`${BASE_URL}/api/issues/${issueId}`, {
-    headers: { "X-CorpForge-Run-Id": runId },
+    headers: { "X-Corpforge-Run-Id": runId },
     data: patchData,
   });
   const retried = await retryAgentPatchWithCurrentLockOnConflict(

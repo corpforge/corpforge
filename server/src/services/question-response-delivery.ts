@@ -14,9 +14,9 @@ import {
 } from "@corpforge/db";
 import type {
   AskUserQuestionsInteraction,
-  CorpForgeQuestionSetPayload,
+  CorpforgeQuestionSetPayload,
 } from "@corpforge/shared";
-import type { CorpForgeQuestionResponse } from "../vendor/corpforge-runner/index.js";
+import type { CorpforgeQuestionResponse } from "../vendor/corpforge-runner/index.js";
 import { isUniqueViolation } from "../db-errors.js";
 import { getTelemetryClient } from "../telemetry.js";
 import { logger } from "../middleware/logger.js";
@@ -83,8 +83,8 @@ export interface QuestionResponseDeliveryEnvelope {
   schema: "corpforge.question_response_delivery.v1";
   interactionId: string;
   sourceRunId: string | null;
-  questionSet: CorpForgeQuestionSetPayload;
-  response: CorpForgeQuestionResponse;
+  questionSet: CorpforgeQuestionSetPayload;
+  response: CorpforgeQuestionResponse;
 }
 
 export interface QuestionResponseDeliveryOutcome {
@@ -122,7 +122,7 @@ function compactLine(value: unknown): string | null {
 
 function canonicalQuestionSet(
   interaction: Pick<AskUserQuestionsInteraction, "title" | "payload">,
-): CorpForgeQuestionSetPayload {
+): CorpforgeQuestionSetPayload {
   if (interaction.payload.questionSet)
     return structuredClone(interaction.payload.questionSet);
   return {
@@ -181,7 +181,7 @@ export function buildQuestionResponseDeliveryEnvelope(
   const questionById = new Map(
     questionSet.questions.map((question) => [question.id, question]),
   );
-  const response: CorpForgeQuestionResponse = {
+  const response: CorpforgeQuestionResponse = {
     schema: "corpforge.question_response.v1",
     answers: Object.fromEntries(
       interaction.result.answers.map((answer) => {

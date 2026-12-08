@@ -6,53 +6,53 @@ import {
   corpforgeSemanticAction,
 } from "../catalog/semantic-action-catalog.js";
 import type {
-  CorpForgeJsonValue,
-  CorpForgeSemanticActionDescriptor,
-  CorpForgeSemanticActionId,
+  CorpforgeJsonValue,
+  CorpforgeSemanticActionDescriptor,
+  CorpforgeSemanticActionId,
 } from "../catalog/semantic-action-types.js";
-import { decideCorpForgeSemanticAuthorization } from "./authorization.js";
+import { decideCorpforgeSemanticAuthorization } from "./authorization.js";
 import {
-  discoverCorpForgeSemanticTools,
-  projectCorpForgeSemanticTools,
+  discoverCorpforgeSemanticTools,
+  projectCorpforgeSemanticTools,
 } from "./corpforge-discovery.js";
 import {
-  createCorpForgeSemanticInputReceipt,
-  createCorpForgeSemanticResultReceipt,
+  createCorpforgeSemanticInputReceipt,
+  createCorpforgeSemanticResultReceipt,
   denialRetryable,
-  digestCorpForgeSemanticContent,
-  isCorpForgeSemanticStableId,
-  normalizeCorpForgeSemanticReferences,
+  digestCorpforgeSemanticContent,
+  isCorpforgeSemanticStableId,
+  normalizeCorpforgeSemanticReferences,
   corpforgeSemanticAuthorizationBoundary,
   corpforgeSemanticOutcome,
 } from "./receipts.js";
 import {
-  inspectCorpForgeSemanticValue,
-  isCorpForgeSemanticValueWithinBounds,
-  redactCorpForgeSemanticValue,
+  inspectCorpforgeSemanticValue,
+  isCorpforgeSemanticValueWithinBounds,
+  redactCorpforgeSemanticValue,
 } from "./redaction.js";
 import type {
-  CorpForgeSemanticActionBinding,
-  CorpForgeSemanticAuthorizationDecision,
-  CorpForgeSemanticAuthorizationRecord,
-  CorpForgeSemanticBindingResult,
-  CorpForgeSemanticContextProvider,
-  CorpForgeSemanticDenialCode,
-  CorpForgeSemanticDiscoveryResult,
-  CorpForgeSemanticIdempotencyClaim,
-  CorpForgeSemanticIdempotencyStore,
-  CorpForgeSemanticRunContext,
-  CorpForgeSemanticStoredOutcome,
-  CorpForgeSemanticToolCall,
-  CorpForgeSemanticToolDefinition,
-  CorpForgeSemanticToolDenial,
-  CorpForgeSemanticToolResult,
-  CorpForgeSemanticToolSuccess,
+  CorpforgeSemanticActionBinding,
+  CorpforgeSemanticAuthorizationDecision,
+  CorpforgeSemanticAuthorizationRecord,
+  CorpforgeSemanticBindingResult,
+  CorpforgeSemanticContextProvider,
+  CorpforgeSemanticDenialCode,
+  CorpforgeSemanticDiscoveryResult,
+  CorpforgeSemanticIdempotencyClaim,
+  CorpforgeSemanticIdempotencyStore,
+  CorpforgeSemanticRunContext,
+  CorpforgeSemanticStoredOutcome,
+  CorpforgeSemanticToolCall,
+  CorpforgeSemanticToolDefinition,
+  CorpforgeSemanticToolDenial,
+  CorpforgeSemanticToolResult,
+  CorpforgeSemanticToolSuccess,
 } from "./types.js";
 
-export interface CorpForgeSemanticDispatcherOptions {
-  readonly contextProvider: CorpForgeSemanticContextProvider;
-  readonly bindings: readonly CorpForgeSemanticActionBinding[];
-  readonly idempotencyStore?: CorpForgeSemanticIdempotencyStore;
+export interface CorpforgeSemanticDispatcherOptions {
+  readonly contextProvider: CorpforgeSemanticContextProvider;
+  readonly bindings: readonly CorpforgeSemanticActionBinding[];
+  readonly idempotencyStore?: CorpforgeSemanticIdempotencyStore;
   readonly maxAuthorizationRecords?: number;
 }
 
@@ -62,27 +62,27 @@ interface ClaimedMutation {
   readonly idempotencyKey: string;
 }
 
-export class CorpForgeSemanticDispatcher {
-  readonly #contextProvider: CorpForgeSemanticContextProvider;
+export class CorpforgeSemanticDispatcher {
+  readonly #contextProvider: CorpforgeSemanticContextProvider;
   readonly #bindings = new Map<
-    CorpForgeSemanticActionId,
-    CorpForgeSemanticActionBinding
+    CorpforgeSemanticActionId,
+    CorpforgeSemanticActionBinding
   >();
-  readonly #boundOperationIds: ReadonlySet<CorpForgeSemanticActionId>;
+  readonly #boundOperationIds: ReadonlySet<CorpforgeSemanticActionId>;
   readonly #inputValidators = new Map<
-    CorpForgeSemanticActionId,
+    CorpforgeSemanticActionId,
     ValidateFunction
   >();
   readonly #outputValidators = new Map<
-    CorpForgeSemanticActionId,
+    CorpforgeSemanticActionId,
     ValidateFunction
   >();
-  readonly #idempotencyStore: CorpForgeSemanticIdempotencyStore | undefined;
+  readonly #idempotencyStore: CorpforgeSemanticIdempotencyStore | undefined;
   readonly #maxAuthorizationRecords: number;
-  readonly #authorizationRecords: CorpForgeSemanticAuthorizationRecord[] = [];
+  readonly #authorizationRecords: CorpforgeSemanticAuthorizationRecord[] = [];
   #recordSequence = 0;
 
-  constructor(options: CorpForgeSemanticDispatcherOptions) {
+  constructor(options: CorpforgeSemanticDispatcherOptions) {
     this.#contextProvider = options.contextProvider;
     this.#idempotencyStore = options.idempotencyStore;
     this.#maxAuthorizationRecords = Math.max(
@@ -123,10 +123,10 @@ export class CorpForgeSemanticDispatcher {
 
   async listAlwaysAvailableTools(
     runId: string,
-  ): Promise<readonly CorpForgeSemanticToolDefinition[]> {
+  ): Promise<readonly CorpforgeSemanticToolDefinition[]> {
     const context = await this.#contextProvider(runId);
     this.#recordExposureDecisions(runId, context, "always");
-    return projectCorpForgeSemanticTools({
+    return projectCorpforgeSemanticTools({
       runId,
       context,
       boundOperationIds: this.#boundOperationIds,
@@ -139,23 +139,23 @@ export class CorpForgeSemanticDispatcher {
     readonly query: string;
     readonly namespace?: string;
     readonly limit?: number;
-  }): Promise<CorpForgeSemanticDiscoveryResult> {
+  }): Promise<CorpforgeSemanticDiscoveryResult> {
     const context = await this.#contextProvider(input.runId);
     this.#recordExposureDecisions(input.runId, context, "optional");
-    return discoverCorpForgeSemanticTools({
+    return discoverCorpforgeSemanticTools({
       ...input,
       context,
       boundOperationIds: this.#boundOperationIds,
     });
   }
 
-  authorizationRecords(): readonly CorpForgeSemanticAuthorizationRecord[] {
+  authorizationRecords(): readonly CorpforgeSemanticAuthorizationRecord[] {
     return deepFreeze(structuredClone(this.#authorizationRecords));
   }
 
   async dispatch(
-    call: CorpForgeSemanticToolCall,
-  ): Promise<CorpForgeSemanticToolResult> {
+    call: CorpforgeSemanticToolCall,
+  ): Promise<CorpforgeSemanticToolResult> {
     if (!validCallIdentity(call)) {
       return this.#identityDenial(call);
     }
@@ -165,13 +165,13 @@ export class CorpForgeSemanticDispatcher {
       return this.#denial(call, "operation_absent", null, null);
     }
 
-    let context: CorpForgeSemanticRunContext;
+    let context: CorpforgeSemanticRunContext;
     try {
       context = await this.#contextProvider(call.runId);
     } catch {
       return this.#denial(call, "binding_failed", descriptor, null);
     }
-    let decision = decideCorpForgeSemanticAuthorization(
+    let decision = decideCorpforgeSemanticAuthorization(
       descriptor,
       context,
       "invocation",
@@ -189,7 +189,7 @@ export class CorpForgeSemanticDispatcher {
     }
 
     // The harness owns credential policy; admission only enforces bounds.
-    if (!isCorpForgeSemanticValueWithinBounds(call.input)) {
+    if (!isCorpforgeSemanticValueWithinBounds(call.input)) {
       decision = deniedDecision(
         decision,
         "input_invalid",
@@ -222,14 +222,14 @@ export class CorpForgeSemanticDispatcher {
       return this.#denial(call, "input_invalid", descriptor, context, decision);
     }
 
-    const inputReceipt = createCorpForgeSemanticInputReceipt({
+    const inputReceipt = createCorpforgeSemanticInputReceipt({
       operationId: descriptor.operationId,
       callId: call.callId,
       correlation: call.correlation,
       idempotencyKey: idempotencyKey ?? null,
       content: call.input,
     });
-    const inputDigest = digestCorpForgeSemanticContent(call.input);
+    const inputDigest = digestCorpforgeSemanticContent(call.input);
     let claim: ClaimedMutation | undefined;
     if (descriptor.effect !== "read") {
       if (this.#idempotencyStore === undefined) {
@@ -246,13 +246,13 @@ export class CorpForgeSemanticDispatcher {
           decision,
         );
       }
-      const scope = digestCorpForgeSemanticContent([
+      const scope = digestCorpforgeSemanticContent([
         context.companyId,
         call.runId,
         descriptor.operationId,
         idempotencyKey,
       ]);
-      let claimed: CorpForgeSemanticIdempotencyClaim;
+      let claimed: CorpforgeSemanticIdempotencyClaim;
       try {
         claimed = await this.#idempotencyStore.claim({
           scope,
@@ -321,7 +321,7 @@ export class CorpForgeSemanticDispatcher {
 
     // Re-read authority after any durable claim and immediately before the
     // application binding. A stale projection can never authorize execution.
-    let currentContext: CorpForgeSemanticRunContext;
+    let currentContext: CorpforgeSemanticRunContext;
     try {
       currentContext = await this.#contextProvider(call.runId);
     } catch {
@@ -335,7 +335,7 @@ export class CorpForgeSemanticDispatcher {
       }
       return this.#denial(call, "binding_failed", descriptor, context);
     }
-    decision = decideCorpForgeSemanticAuthorization(
+    decision = decideCorpforgeSemanticAuthorization(
       descriptor,
       currentContext,
       "invocation",
@@ -365,7 +365,7 @@ export class CorpForgeSemanticDispatcher {
       );
     }
 
-    let executed: CorpForgeSemanticBindingResult;
+    let executed: CorpforgeSemanticBindingResult;
     try {
       executed = await binding.execute({
         runId: call.runId,
@@ -374,7 +374,7 @@ export class CorpForgeSemanticDispatcher {
         taskId: currentContext.activeTask.id,
         callId: call.callId,
         operationId: descriptor.operationId,
-        input: call.input as Readonly<Record<string, CorpForgeJsonValue>>,
+        input: call.input as Readonly<Record<string, CorpforgeJsonValue>>,
       });
     } catch {
       // A mutation may have crossed the application boundary. Keep its claim
@@ -407,8 +407,8 @@ export class CorpForgeSemanticDispatcher {
         decision,
       );
     }
-    const outputSafety = inspectCorpForgeSemanticValue(executed.value);
-    const safeValue = redactCorpForgeSemanticValue(executed.value);
+    const outputSafety = inspectCorpforgeSemanticValue(executed.value);
+    const safeValue = redactCorpforgeSemanticValue(executed.value);
     const outputValidator = this.#outputValidators.get(descriptor.operationId);
     if (
       !outputSafety.withinBounds ||
@@ -434,10 +434,10 @@ export class CorpForgeSemanticDispatcher {
     }
 
     const code = executed.code ?? "ok";
-    const references = normalizeCorpForgeSemanticReferences(
+    const references = normalizeCorpforgeSemanticReferences(
       executed.references,
     );
-    const resultReceipt = createCorpForgeSemanticResultReceipt({
+    const resultReceipt = createCorpforgeSemanticResultReceipt({
       operationId: descriptor.operationId,
       callId: call.callId,
       correlation: call.correlation,
@@ -459,7 +459,7 @@ export class CorpForgeSemanticDispatcher {
     const operationReceiptId = String(resultReceipt.operationReceiptId);
 
     if (claim !== undefined) {
-      const stored: CorpForgeSemanticStoredOutcome = {
+      const stored: CorpforgeSemanticStoredOutcome = {
         operationId: descriptor.operationId,
         inputDigest,
         operationReceiptId,
@@ -517,13 +517,13 @@ export class CorpForgeSemanticDispatcher {
         : {}),
       inputReceipt,
       resultReceipt,
-    } satisfies CorpForgeSemanticToolSuccess);
+    } satisfies CorpforgeSemanticToolSuccess);
   }
 
   #recordExposureDecisions(
     runId: string,
-    context: CorpForgeSemanticRunContext,
-    placement: CorpForgeSemanticActionDescriptor["placement"],
+    context: CorpforgeSemanticRunContext,
+    placement: CorpforgeSemanticActionDescriptor["placement"],
   ): void {
     for (const descriptor of CORPFORGE_SEMANTIC_ACTION_CATALOG) {
       if (
@@ -532,7 +532,7 @@ export class CorpForgeSemanticDispatcher {
       ) {
         continue;
       }
-      const decision = decideCorpForgeSemanticAuthorization(
+      const decision = decideCorpforgeSemanticAuthorization(
         descriptor,
         context,
         "exposure",
@@ -543,14 +543,14 @@ export class CorpForgeSemanticDispatcher {
   }
 
   #duplicate(
-    call: CorpForgeSemanticToolCall,
-    descriptor: CorpForgeSemanticActionDescriptor,
-    context: CorpForgeSemanticRunContext,
-    decision: CorpForgeSemanticAuthorizationDecision,
-    inputReceipt: CorpForgeSemanticToolSuccess["inputReceipt"],
+    call: CorpforgeSemanticToolCall,
+    descriptor: CorpforgeSemanticActionDescriptor,
+    context: CorpforgeSemanticRunContext,
+    decision: CorpforgeSemanticAuthorizationDecision,
+    inputReceipt: CorpforgeSemanticToolSuccess["inputReceipt"],
     inputDigest: string,
-    stored: CorpForgeSemanticStoredOutcome,
-  ): CorpForgeSemanticToolResult {
+    stored: CorpforgeSemanticStoredOutcome,
+  ): CorpforgeSemanticToolResult {
     if (!isStoredOutcome(stored)) {
       const denied = deniedDecision(
         decision,
@@ -566,12 +566,12 @@ export class CorpForgeSemanticDispatcher {
       );
     }
     const outputValidator = this.#outputValidators.get(descriptor.operationId);
-    const outputSafety = inspectCorpForgeSemanticValue(stored.value);
-    const safeValue = redactCorpForgeSemanticValue(stored.value);
+    const outputSafety = inspectCorpforgeSemanticValue(stored.value);
+    const safeValue = redactCorpforgeSemanticValue(stored.value);
     if (
       stored.operationId !== descriptor.operationId ||
       stored.inputDigest !== inputDigest ||
-      !isCorpForgeSemanticStableId(stored.operationReceiptId) ||
+      !isCorpforgeSemanticStableId(stored.operationReceiptId) ||
       !validCode(stored.code) ||
       !validOptionalRevision(stored.stateRevision) ||
       !validOptionalStableId(stored.auditReceiptId) ||
@@ -592,8 +592,8 @@ export class CorpForgeSemanticDispatcher {
         denied,
       );
     }
-    const references = normalizeCorpForgeSemanticReferences(stored.references);
-    const resultReceipt = createCorpForgeSemanticResultReceipt({
+    const references = normalizeCorpforgeSemanticReferences(stored.references);
+    const resultReceipt = createCorpforgeSemanticResultReceipt({
       operationId: descriptor.operationId,
       callId: call.callId,
       correlation: call.correlation,
@@ -635,7 +635,7 @@ export class CorpForgeSemanticDispatcher {
         : {}),
       inputReceipt,
       resultReceipt,
-    } satisfies CorpForgeSemanticToolSuccess);
+    } satisfies CorpforgeSemanticToolSuccess);
   }
 
   async #releaseClaim(token: string): Promise<boolean> {
@@ -648,8 +648,8 @@ export class CorpForgeSemanticDispatcher {
   }
 
   #identityDenial(
-    call: CorpForgeSemanticToolCall,
-  ): CorpForgeSemanticToolDenial {
+    call: CorpforgeSemanticToolCall,
+  ): CorpforgeSemanticToolDenial {
     return deepFreeze({
       ok: false,
       operationId: safeIdentity(call.operationId),
@@ -665,15 +665,15 @@ export class CorpForgeSemanticDispatcher {
   }
 
   #denial(
-    call: CorpForgeSemanticToolCall,
-    code: CorpForgeSemanticDenialCode,
-    descriptor: CorpForgeSemanticActionDescriptor | null,
-    context: CorpForgeSemanticRunContext | null,
-    decision?: CorpForgeSemanticAuthorizationDecision,
+    call: CorpforgeSemanticToolCall,
+    code: CorpforgeSemanticDenialCode,
+    descriptor: CorpforgeSemanticActionDescriptor | null,
+    context: CorpforgeSemanticRunContext | null,
+    decision?: CorpforgeSemanticAuthorizationDecision,
     redacted = false,
-  ): CorpForgeSemanticToolDenial {
+  ): CorpforgeSemanticToolDenial {
     const idempotencyKey = stringProperty(call.input, "idempotencyKey") ?? null;
-    const inputReceipt = createCorpForgeSemanticInputReceipt({
+    const inputReceipt = createCorpforgeSemanticInputReceipt({
       operationId: call.operationId,
       callId: call.callId,
       correlation: call.correlation,
@@ -681,7 +681,7 @@ export class CorpForgeSemanticDispatcher {
       content: call.input,
       redacted,
     });
-    const resultReceipt = createCorpForgeSemanticResultReceipt({
+    const resultReceipt = createCorpforgeSemanticResultReceipt({
       operationId: call.operationId,
       callId: call.callId,
       correlation: call.correlation,
@@ -697,7 +697,7 @@ export class CorpForgeSemanticDispatcher {
       const finalDecision =
         decision ??
         deniedDecision(
-          decideCorpForgeSemanticAuthorization(
+          decideCorpforgeSemanticAuthorization(
             descriptor,
             context,
             "invocation",
@@ -711,7 +711,7 @@ export class CorpForgeSemanticDispatcher {
         context,
         finalDecision,
         call.callId,
-        digestCorpForgeSemanticContent(call.input),
+        digestCorpforgeSemanticContent(call.input),
         String(resultReceipt.operationReceiptId),
       );
     }
@@ -730,8 +730,8 @@ export class CorpForgeSemanticDispatcher {
   }
 
   #record(
-    context: CorpForgeSemanticRunContext,
-    decision: CorpForgeSemanticAuthorizationDecision,
+    context: CorpforgeSemanticRunContext,
+    decision: CorpforgeSemanticAuthorizationDecision,
     callId: string | null,
     inputDigest: string | null,
     operationReceiptId: string | null,
@@ -761,7 +761,7 @@ export class CorpForgeSemanticDispatcher {
   }
 }
 
-function validCallIdentity(call: CorpForgeSemanticToolCall): boolean {
+function validCallIdentity(call: CorpforgeSemanticToolCall): boolean {
   return (
     call.correlation.runId === call.runId &&
     [
@@ -774,19 +774,19 @@ function validCallIdentity(call: CorpForgeSemanticToolCall): boolean {
       ...(call.correlation.requestId === undefined
         ? []
         : [call.correlation.requestId]),
-    ].every(isCorpForgeSemanticStableId)
+    ].every(isCorpforgeSemanticStableId)
   );
 }
 
 function isBindingResult(
   value: unknown,
-): value is CorpForgeSemanticBindingResult {
+): value is CorpforgeSemanticBindingResult {
   return typeof value === "object" && value !== null && "value" in value;
 }
 
 function isStoredOutcome(
   value: unknown,
-): value is CorpForgeSemanticStoredOutcome {
+): value is CorpforgeSemanticStoredOutcome {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -800,23 +800,23 @@ function isStoredOutcome(
 }
 
 function deniedDecision(
-  decision: CorpForgeSemanticAuthorizationDecision,
-  code: CorpForgeSemanticDenialCode,
+  decision: CorpforgeSemanticAuthorizationDecision,
+  code: CorpforgeSemanticDenialCode,
   reason: string,
-): CorpForgeSemanticAuthorizationDecision {
+): CorpforgeSemanticAuthorizationDecision {
   return { ...decision, allowed: false, code, reason };
 }
 
 function denialCode(
-  decision: CorpForgeSemanticAuthorizationDecision,
-): CorpForgeSemanticDenialCode {
+  decision: CorpforgeSemanticAuthorizationDecision,
+): CorpforgeSemanticDenialCode {
   if (decision.code === "allowed") {
     throw new Error("allowed authorization decision cannot create a denial");
   }
   return decision.code;
 }
 
-function denialMessage(code: CorpForgeSemanticDenialCode): string {
+function denialMessage(code: CorpforgeSemanticDenialCode): string {
   switch (code) {
     case "operation_absent":
       return "The requested semantic action is not available.";
@@ -865,12 +865,12 @@ function validOptionalRevision(value: unknown): value is number | undefined {
 function validOptionalStableId(value: unknown): value is string | undefined {
   return (
     value === undefined ||
-    (typeof value === "string" && isCorpForgeSemanticStableId(value))
+    (typeof value === "string" && isCorpforgeSemanticStableId(value))
   );
 }
 
 function safeIdentity(value: string): string {
-  return isCorpForgeSemanticStableId(value) ? value : "invalid";
+  return isCorpforgeSemanticStableId(value) ? value : "invalid";
 }
 
 function deepFreeze<T>(value: T): T {

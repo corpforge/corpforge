@@ -58,7 +58,7 @@ import {
 import {
   resolveDefaultAgentWorkspaceDir,
   resolveManagedProjectWorkspaceDir,
-  resolveCorpForgeInstanceRoot,
+  resolveCorpforgeInstanceRoot,
 } from "../../home-paths.js";
 import {
   formatManagedGitWorktreeBranchInspection,
@@ -3167,7 +3167,7 @@ export function readConfiguredModelFromAdapterConfig(
   return readNonEmptyString(adapterConfig?.model);
 }
 
-export function attachCorpForgeSessionMetadataToSessionParams(
+export function attachCorpforgeSessionMetadataToSessionParams(
   sessionParams: Record<string, unknown> | null | undefined,
   configuredModel: string | null,
   configMetadata?: EffectiveRunSessionConfigMetadata | null,
@@ -3211,7 +3211,7 @@ export function stripConfiguredModelFromSessionParams(
   return next;
 }
 
-export function stripCorpForgeSessionMetadataFromSessionParams(
+export function stripCorpforgeSessionMetadataFromSessionParams(
   sessionParams: Record<string, unknown> | null | undefined,
 ) {
   if (!sessionParams) return null;
@@ -3417,7 +3417,7 @@ export function createHeartbeatWorkspaceResolver(db: Db) {
       workspace,
       boundProjectWorkspace,
       candidateBaseCwds,
-      managedSourceRoot: resolveCorpForgeInstanceRoot(),
+      managedSourceRoot: resolveCorpforgeInstanceRoot(),
       materializeOriginalRepository: workspace.repoUrl && workspace.projectId ? async () => {
         const original = await ensureManagedProjectWorkspace({
           companyId: agent.companyId,

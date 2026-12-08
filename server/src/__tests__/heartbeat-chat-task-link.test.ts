@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildCorpForgeTaskMarkdown } from "../services/heartbeat.js";
+import { buildCorpforgeTaskMarkdown } from "../services/heartbeat.js";
 import { runtimeCanonicalOrigin } from "../services/cloud-runtime-identity.js";
 import { readConfigFile } from "../config-file.js";
 
@@ -28,7 +28,7 @@ describe("external chat task link context", () => {
       vi.mocked(runtimeCanonicalOrigin).mockReturnValue("https://vanity.example");
       for (const includeDescription of [true, false]) {
         for (const nativeRunner of [true, false]) {
-          const markdown = buildCorpForgeTaskMarkdown({ issue, externalChatProvider, nativeRunner, includeDescription });
+          const markdown = buildCorpforgeTaskMarkdown({ issue, externalChatProvider, nativeRunner, includeDescription });
           expect(markdown).toContain("Public task URL: https://vanity.example/issues/task-123");
           expect(markdown).toContain("use this exact URL");
           expect(markdown).toContain("Opening it still requires CorpForge access");
@@ -46,7 +46,7 @@ describe("external chat task link context", () => {
       vi.stubEnv("CORPFORGE_PUBLIC_URL", publicUrl);
       vi.stubEnv("CORPFORGE_API_URL", "https://api.example");
       vi.stubEnv("CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL", "https://ingress.example");
-      const markdown = buildCorpForgeTaskMarkdown({ issue, externalChatProvider: "slack" });
+      const markdown = buildCorpforgeTaskMarkdown({ issue, externalChatProvider: "slack" });
       expect(markdown).toContain("No public task URL is configured");
       expect(markdown).toContain("do not invent a URL");
       expect(markdown).not.toContain("Public task URL:");

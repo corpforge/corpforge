@@ -26,7 +26,7 @@ function valid() {
     conversationId: "conversation",
     issueId: "slack-source",
     humanCommentId: "slack-human",
-    linkedCorpForgeUserId: "person",
+    linkedCorpforgeUserId: "person",
     providerCalls: 1,
     provider: {
       workspaceId: "T123",

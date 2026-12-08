@@ -10,7 +10,7 @@ import { assertRunnerDatabaseIsolation, assertEmbeddedDatabaseIsolation } from "
 import { campaignDatabaseEvidenceEligible, type CampaignAttempt } from "./chat-campaign.js";
 import { assertChatCatalogFingerprintLane, fingerprintChatDependencyClosure } from "./chat-catalog-fingerprint.js";
 import { validateRetainedRunnerResult } from "./result-validation.js";
-import { buildCorpForgeServerEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment } from "./harness-env.js";
 import { assertDockerCustodyMetadata } from "./docker-config-custody.js";
 import { findSecretLeakInDirectory } from "./redaction.js";
 import { createSanitizedCodexEnvironment } from "../../packages/corpforge-runner/src/drivers/codex/app-server-transport.js";
@@ -62,7 +62,7 @@ function daemon() {
 }
 it("keeps embedded default and ambient URL scrubbing, refusing undeclared/unknown lanes", async () => {
   expect(selectedDatabaseLane({ DATABASE_URL: "postgres://unrelated" })).toBe("embedded-postgres");
-  expect(buildCorpForgeServerEnvironment({ DATABASE_URL: "postgres://unrelated" }).DATABASE_URL).toBeUndefined();
+  expect(buildCorpforgeServerEnvironment({ DATABASE_URL: "postgres://unrelated" }).DATABASE_URL).toBeUndefined();
   expect(() => selectedDatabaseLane({ [DATABASE_LANE_ENV]: "ambient" })).toThrow();
   await expect(dockerDatabaseSupervisorEnvironment({ temporaryRoot: "/unowned", env: { [DOCKER_DATABASE_ENV]: "/unowned" } })).rejects.toThrow("Undeclared");
   await expect(dockerDatabaseSupervisorEnvironment({ temporaryRoot: "/unowned", env: { [DATABASE_LANE_ENV]: "owned-docker-postgres" } })).rejects.toThrow("missing");

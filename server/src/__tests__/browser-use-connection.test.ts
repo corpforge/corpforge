@@ -1,6 +1,6 @@
 import { budgetService, computeObservedSpend, flushBudgetEvaluationWork } from "../services/budgets.js";
 import * as costAccounting from "../services/costs.js";
-import { buildCorpForgeRuntimeMcpServers } from "../services/heartbeat.js";
+import { buildCorpforgeRuntimeMcpServers } from "../services/heartbeat.js";
 import { resolveNativeRuntimeMcpSnapshot } from "../services/native-runtime/runtime-context.js";
 import express from "express";
 import http from "supertest";
@@ -46,7 +46,7 @@ import { registerBrowserUseCleanup } from "../services/browser-use-work.js";
 import { browserUseService } from "../services/browser-use.js";
 import { applyConnectorSkills, prepareConnectorSkillDelivery, resolveConnectorAssignments } from "../services/connector-runtime.js";
 import { registerAssignedMcpGateway } from "../services/native-runtime/assigned-mcp-tools.js";
-import { listCorpForgeSkillEntries } from "@corpforge/adapter-utils/server-utils";
+import { listCorpforgeSkillEntries } from "@corpforge/adapter-utils/server-utils";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
@@ -370,7 +370,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       }
     });
     it("keeps Cloud instructions out of universal skills and unassigned runtime overlays", async () => {
-      const skills = await listCorpForgeSkillEntries(fileURLToPath(new URL("../", import.meta.url)), [fileURLToPath(new URL("../../../skills", import.meta.url))]);
+      const skills = await listCorpforgeSkillEntries(fileURLToPath(new URL("../", import.meta.url)), [fileURLToPath(new URL("../../../skills", import.meta.url))]);
       expect(skills.some(skill => skill.runtimeName === "corpforge")).toBe(true);
       expect(skills.some(skill => ["browser-use", "browser-use-cloud"].includes(skill.runtimeName))).toBe(false);
       const base = { corpforgeSkillSync: { desiredSkills: ["corpforge/corpforge/browser-use", "corpforge/corpforge/browser-use-cloud"] } };
@@ -548,7 +548,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
         runId: f.run.id,
       });
       expect(snapshot.bindingId).not.toBeNull();
-      const servers = await buildCorpForgeRuntimeMcpServers({
+      const servers = await buildCorpforgeRuntimeMcpServers({
         db,
         agent: f.agent,
         runId: f.run.id,

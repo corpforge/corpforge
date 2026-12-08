@@ -81,7 +81,7 @@ export function nativeRestartFixture(options: { dedicatedDatabaseUrl?: string } 
   let corpforgeHome: string;
   let server: Server | null = null;
   let apiUrl: string;
-  const originalCorpForgeHome = process.env.CORPFORGE_HOME;
+  const originalCorpforgeHome = process.env.CORPFORGE_HOME;
   let isolatedHome: ReturnType<typeof createIsolatedTestHome>;
 
   const companyId = randomUUID();
@@ -150,8 +150,8 @@ export function nativeRestartFixture(options: { dedicatedDatabaseUrl?: string } 
     await temporary?.cleanup();
     if (runtimeRoot) await rm(runtimeRoot, { recursive: true, force: true });
     isolatedHome?.cleanup();
-    if (originalCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-    else process.env.CORPFORGE_HOME = originalCorpForgeHome;
+    if (originalCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = originalCorpforgeHome;
   });
 
   async function seedRun(

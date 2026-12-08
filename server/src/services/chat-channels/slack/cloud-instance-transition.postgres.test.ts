@@ -15,7 +15,7 @@ import { chatChannelService } from "../../chat-channels.js";
 import { createDeliveryWorkCoordinator } from "../../delivery-work-coordinator.js";
 import { githubConnectionEventService } from "../../github-connection-events.js";
 import { registerGitHubConnectionEventWork } from "../../github-connection-work.js";
-import { createCorpForgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from "../../corpforge-cloud-connector.js";
+import { createCorpforgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from "../../corpforge-cloud-connector.js";
 import { secretService } from "../../secrets.js";
 import type { InternalSetupState } from "../runtime-types.js";
 import { guardSlackFixtureNetwork } from "../../../__tests__/helpers/slack-cloud/transport.js";
@@ -136,7 +136,7 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("normal notifications enroll the f
     expect(await broker.slackEvents.current(instanceA, publicId)).toBeUndefined();
     expect((await store.listWebhookBindings(instanceA)).every((binding: { receivesEvents: boolean }) => !binding.receivesEvents)).toBe(true);
     const retired = await setup(); configureIdentity(1);
-    const foreign = createCorpForgeCloudConnector({ config: corpforgeCloudConnectorConfigFromEnv()! });
+    const foreign = createCorpforgeCloudConnector({ config: corpforgeCloudConnectorConfigFromEnv()! });
     await expect(foreign.slackEventEnrollment({ subject: `foreign-${actor}`, companyId, enrollment: {
       active: true, companyId, endpointId, publicId, connectionId, runtimeGeneration: 3, teamId: "TTEST", appId: "ATEST", signingSecret,
     } })).rejects.toMatchObject({ status: 403 });

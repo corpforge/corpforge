@@ -571,7 +571,7 @@ export interface PluginDefinition {
 }
 
 // ---------------------------------------------------------------------------
-// CorpForgePlugin — the sealed object returned by definePlugin()
+// CorpforgePlugin — the sealed object returned by definePlugin()
 // ---------------------------------------------------------------------------
 
 /**
@@ -582,7 +582,7 @@ export interface PluginDefinition {
  *
  * @see PLUGIN_SPEC.md §14 — SDK Surface
  */
-export interface CorpForgePlugin {
+export interface CorpforgePlugin {
   /** The original plugin definition passed to `definePlugin()`. */
   readonly definition: PluginDefinition;
 }
@@ -599,7 +599,7 @@ export interface CorpForgePlugin {
  * on the returned object.
  *
  * @param definition - Plugin lifecycle handlers
- * @returns A sealed `CorpForgePlugin` object for the host to consume
+ * @returns A sealed `CorpforgePlugin` object for the host to consume
  *
  * @example
  * ```ts
@@ -621,6 +621,6 @@ export interface CorpForgePlugin {
  *
  * @see PLUGIN_SPEC.md §14.1 — Example SDK Shape
  */
-export function definePlugin(definition: PluginDefinition): CorpForgePlugin {
+export function definePlugin(definition: PluginDefinition): CorpforgePlugin {
   return Object.freeze({ definition });
 }

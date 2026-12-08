@@ -28,11 +28,11 @@ import {
   CORPFORGE_RUNNER_IDLE_TIMEOUT_MAX_MS,
   CORPFORGE_RUNNER_PERMISSION_CAPABILITIES,
   CORPFORGE_RUNNER_ACPX_PROFILES,
-  isCorpForgeRunnerProvider,
-  resolveCorpForgeRunnerIdleTimeoutMs,
-  resolveCorpForgeRunnerPermissionMode,
-  type CorpForgeRunnerPermissionMode,
-  type CorpForgeRunnerPermissionCapability,
+  isCorpforgeRunnerProvider,
+  resolveCorpforgeRunnerIdleTimeoutMs,
+  resolveCorpforgeRunnerPermissionMode,
+  type CorpforgeRunnerPermissionMode,
+  type CorpforgeRunnerPermissionCapability,
 } from "@corpforge/adapter-utils";
 
 const inputClass =
@@ -97,8 +97,8 @@ export function CodexLocalConfigFields({
       : eff("adapterConfig", "provider", config.provider === "acpx" && config.acpxAgent === "codex" ? "codex" : config.provider ?? "codex")
     : "codex";
   const runnerProvider = String(configuredRunnerProvider ?? "codex");
-  const runnerPermissionCapability: CorpForgeRunnerPermissionCapability =
-    isCorpForgeRunnerProvider(runnerProvider)
+  const runnerPermissionCapability: CorpforgeRunnerPermissionCapability =
+    isCorpforgeRunnerProvider(runnerProvider)
       ? CORPFORGE_RUNNER_PERMISSION_CAPABILITIES[runnerProvider]
       : { configurable: false, defaultMode: "provider-managed", options: [], description: "Unknown provider configuration is preserved." };
   const isMuse = runnerProvider === "muse";
@@ -128,8 +128,8 @@ export function CodexLocalConfigFields({
     );
   const runnerPermissionMode =
     runnerManaged && runnerPermissionCapability.configurable
-      ? resolveCorpForgeRunnerPermissionMode(
-          isCorpForgeRunnerProvider(runnerProvider) ? runnerProvider : "codex",
+      ? resolveCorpforgeRunnerPermissionMode(
+          isCorpforgeRunnerProvider(runnerProvider) ? runnerProvider : "codex",
           configuredRunnerPermissionMode,
         )
       : runnerPermissionCapability.defaultMode;
@@ -161,7 +161,7 @@ export function CodexLocalConfigFields({
         ) ?? "automatic"
     : "per_turn";
   const runnerIdleTimeoutMs = runnerManaged
-    ? resolveCorpForgeRunnerIdleTimeoutMs(
+    ? resolveCorpforgeRunnerIdleTimeoutMs(
         isCreate
           ? values!.corpforgeRunnerIdleTimeoutMs
           : eff("adapterConfig", "idleTimeoutMs", config.idleTimeoutMs),
@@ -240,7 +240,7 @@ export function CodexLocalConfigFields({
             value={runnerProvider === "acpx" && runnerSchemaValue("acpxAgent", "claude") === "grok" ? "grok" : runnerProvider}
             onValueChange={(value) => {
               const grok = value === "grok";
-              const provider = grok ? "acpx" : isCorpForgeRunnerProvider(value)
+              const provider = grok ? "acpx" : isCorpforgeRunnerProvider(value)
                 ? value
                 : "codex";
               const cloudResetKeys = ["codexPermissionMode", "opencodePermissionMode", "acpxPermissionMode", "acpxAgent", "command", "extraArgs", "idleTimeoutMs", "modelReasoningEffort", "reasoningEffort", "effort", "modelParams", "homeMode"];
@@ -291,7 +291,7 @@ export function CodexLocalConfigFields({
           >
             <SelectTrigger className="w-full" aria-label="Harness"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {!isCorpForgeRunnerProvider(runnerProvider) && <SelectItem value={runnerProvider} disabled>{runnerProvider} (unknown provider)</SelectItem>}
+              {!isCorpforgeRunnerProvider(runnerProvider) && <SelectItem value={runnerProvider} disabled>{runnerProvider} (unknown provider)</SelectItem>}
               {runnerHarnessOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   <AdapterMark type={option.adapter} className="size-4" />
@@ -536,10 +536,10 @@ export function CodexLocalConfigFields({
                 : runnerPermissionMode
             }
             onValueChange={(selectedMode) => {
-              const value = resolveCorpForgeRunnerPermissionMode(
-                isCorpForgeRunnerProvider(runnerProvider) ? runnerProvider : "codex",
+              const value = resolveCorpforgeRunnerPermissionMode(
+                isCorpforgeRunnerProvider(runnerProvider) ? runnerProvider : "codex",
                 selectedMode,
-              ) as CorpForgeRunnerPermissionMode;
+              ) as CorpforgeRunnerPermissionMode;
               if (isCreate) {
                 set!({
                   adapterSchemaValues: {
@@ -621,7 +621,7 @@ export function CodexLocalConfigFields({
               onChange={(event) =>
                 set!({
                   corpforgeRunnerIdleTimeoutMs:
-                    resolveCorpForgeRunnerIdleTimeoutMs(
+                    resolveCorpforgeRunnerIdleTimeoutMs(
                       Number(event.target.value),
                     ),
                 })
@@ -636,7 +636,7 @@ export function CodexLocalConfigFields({
                 mark(
                   "adapterConfig",
                   "idleTimeoutMs",
-                  resolveCorpForgeRunnerIdleTimeoutMs(value),
+                  resolveCorpforgeRunnerIdleTimeoutMs(value),
                 )
               }
               immediate
@@ -731,7 +731,7 @@ export function CodexLocalConfigFields({
           {!managedSandboxOnly && (
             <Field
               label="ACP state directory"
-              hint="Optional ACP session state directory. Defaults to CorpForge-managed organization/agent scoped storage."
+              hint="Optional ACP session state directory. Defaults to Corpforge-managed organization/agent scoped storage."
             >
               <div className="flex items-center gap-2">
                 <DraftInput

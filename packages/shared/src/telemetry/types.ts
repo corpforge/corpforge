@@ -1,6 +1,6 @@
 import type {
   EventDimensionsMap,
-  CorpForgeEventName,
+  CorpforgeEventName,
 } from "./generated/corpforge-telemetry.js";
 
 export interface TelemetryState {
@@ -67,7 +67,7 @@ export interface TelemetryEventEnvelope {
 }
 
 export type RegisteredPluginEventName = never;
-export type TelemetryEventName = CorpForgeEventName | RegisteredPluginEventName;
+export type TelemetryEventName = CorpforgeEventName | RegisteredPluginEventName;
 
 export type TelemetryEventDimensions<K extends TelemetryEventName> =
   K extends keyof EventDimensionsMap ? EventDimensionsMap[K] : never;

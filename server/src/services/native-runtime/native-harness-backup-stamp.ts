@@ -3,7 +3,7 @@ import { constants, lstatSync, readFileSync, readdirSync, readlinkSync } from "n
 import { lstat, open, readdir, readlink } from "node:fs/promises";
 import { MAX_NATIVE_HARNESS_BYTES, MAX_NATIVE_HARNESS_ENTRIES } from "./native-harness-backup-archive.js";
 import { dirname, resolve } from "node:path";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 
 export interface NativeHarnessBackupStamp {
   schema: "corpforge.native-harness-backup-stamp.v2";
@@ -20,7 +20,7 @@ export function nativeHarnessStateBase(): string {
   return resolve(
     process.env.CORPFORGE_RUNNER_STATE_DIR ??
       resolve(
-        resolveCorpForgeInstanceRoot(),
+        resolveCorpforgeInstanceRoot(),
         "runtime",
         "corpforge-runner",
         "durable-sessions",

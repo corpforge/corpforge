@@ -123,7 +123,7 @@ Exit criteria:
 
 Objective:
 
-- introduce a CorpForge-native capability vocabulary without coupling the product to `agent-os`
+- introduce a Corpforge-native capability vocabulary without coupling the product to `agent-os`
 
 Suggested scope:
 

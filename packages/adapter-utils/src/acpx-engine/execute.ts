@@ -33,10 +33,10 @@ import {
   resolveAdapterExecutionTargetTimeout,
   resolveReferencedSourceIgnore,
   runAdapterExecutionTargetShellCommand,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
   startAdapterExecutionTargetProcessSessionBridge,
   type AdapterExecutionTarget,
-  type AdapterExecutionTargetCorpForgeBridgeHandle,
+  type AdapterExecutionTargetCorpforgeBridgeHandle,
   type AdapterExecutionTargetProcessSessionBridgeHandle,
   type AdapterExecutionTargetProcessSessionTerminalEvidence,
   type AdapterExecutionTargetTimeoutResolution,
@@ -65,33 +65,33 @@ import {
 import {
   DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
-  applyCorpForgeWorkspaceEnv,
+  applyCorpforgeWorkspaceEnv,
   asNumber,
   asString,
   buildInvocationEnvForLogs,
-  buildCorpForgeEnv,
+  buildCorpforgeEnv,
   ensureAbsoluteDirectory,
   ensurePathInEnv,
-  ensureCorpForgeSkillSymlink,
+  ensureCorpforgeSkillSymlink,
   isForbiddenConfigEnvKey,
-  isCorpForgeExternalChatTurn,
-  isCorpForgeRuntimeEnvKey,
+  isCorpforgeExternalChatTurn,
+  isCorpforgeRuntimeEnvKey,
   joinPromptSections,
-  materializeCorpForgeSkillCopy,
+  materializeCorpforgeSkillCopy,
   parseObject,
-  isCorpForgeSkillSourceMissing,
-  readCorpForgeRuntimeSkillEntries,
-  readCorpForgeIssueWorkModeFromContext,
+  isCorpforgeSkillSourceMissing,
+  readCorpforgeRuntimeSkillEntries,
+  readCorpforgeIssueWorkModeFromContext,
   renderTemplate,
-  resolveCorpForgeInstanceRootForAdapter,
+  resolveCorpforgeInstanceRootForAdapter,
   hydrateFreshSessionHandoff,
   selectInitialCommunicationGuidance,
-  selectCorpForgePromptSections,
-  resolveLegacyCorpForgeDesiredSkillNames,
+  selectCorpforgePromptSections,
+  resolveLegacyCorpforgeDesiredSkillNames,
   removeMaintainerOnlySkillSymlinks,
   rewriteWorkspaceCwdEnvVarsForExecution,
-  shapeCorpForgeWorkspaceEnvForExecution,
-  type CorpForgeSkillEntry,
+  shapeCorpforgeWorkspaceEnvForExecution,
+  type CorpforgeSkillEntry,
   CORPFORGE_API_BODY_RULE,
 } from "@corpforge/adapter-utils/server-utils";
 import { shellQuote } from "@corpforge/adapter-utils/ssh";
@@ -214,7 +214,7 @@ function flushChildStderr(state: ChildStderrState) {
   state.pendingLiveLine = "";
 }
 
-type CorpForgeAcpRuntimeOptions = AcpRuntimeOptions & {
+type CorpforgeAcpRuntimeOptions = AcpRuntimeOptions & {
   onAgentSpawn?: (meta: AcpxAgentProcessIdentity) => Promise<void>;
   // Return the current-run parent-context token. It is the `task.run` token
   // during startup and after the turn, and the `agent.turn` token during the
@@ -223,7 +223,7 @@ type CorpForgeAcpRuntimeOptions = AcpRuntimeOptions & {
   getRuntimeParentContext?: () => StartupSpanContext | undefined;
 };
 
-type AcpxRuntimeFactory = (options: CorpForgeAcpRuntimeOptions) => AcpRuntime;
+type AcpxRuntimeFactory = (options: CorpforgeAcpRuntimeOptions) => AcpRuntime;
 
 /**
  * A remote runner-backed session's staged runtime, kept warm across runs so a
@@ -490,7 +490,7 @@ interface AcpxPreparedRuntime {
   // as the agent, so ACPX must not start one on its own.
   launchNeedsSessionEnv: boolean;
   processSessionBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null;
-  corpforgeBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null;
+  corpforgeBridge: AdapterExecutionTargetCorpforgeBridgeHandle | null;
   // The workspace/runtime staged into a runner-backed remote sandbox (null for
   // local runs and the runner-less ACP→CLI fallback). PR 1 stages the workspace
   // + cwd only; the `assetDirs`/`runtimeRootDir`/`restoreWorkspace` it carries
@@ -523,7 +523,7 @@ interface AcpxPreparedRuntime {
   skillPromptInstructions: string;
   skillsIdentity: Record<string, unknown>;
   childStderrLogPath: string | null;
-  corpforgeClaudeSettings: CorpForgeClaudeSettingsResult | null;
+  corpforgeClaudeSettings: CorpforgeClaudeSettingsResult | null;
   mcpServers: NonNullable<AcpRuntimeOptions["mcpServers"]>;
   mcpIdentity: Array<{ name: string; url: string; connectionId: string }>;
   // Per-step round-trip / provider-duration readers sourced from the sandbox
@@ -826,21 +826,21 @@ export async function referencedSourceContentSignature(
   return hash.digest("hex").slice(0, 16);
 }
 
-function defaultCorpForgeInstanceDir(): string {
+function defaultCorpforgeInstanceDir(): string {
   const home = process.env.CORPFORGE_HOME?.trim() || path.join(os.homedir(), ".corpforge");
   const instanceId = process.env.CORPFORGE_INSTANCE_ID?.trim() || "default";
-  return resolveCorpForgeInstanceRootForAdapter({
+  return resolveCorpforgeInstanceRootForAdapter({
     homeDir: home,
     instanceId,
   });
 }
 
 function defaultStateDir(companyId: string, agentId: string): string {
-  return path.join(defaultCorpForgeInstanceDir(), "companies", companyId, "acp-engine", "agents", agentId);
+  return path.join(defaultCorpforgeInstanceDir(), "companies", companyId, "acp-engine", "agents", agentId);
 }
 
 function resolveManagedCodexHomeDir(companyId: string): string {
-  return path.join(defaultCorpForgeInstanceDir(), "companies", companyId, "codex-home");
+  return path.join(defaultCorpforgeInstanceDir(), "companies", companyId, "codex-home");
 }
 
 function resolveManagedCodexApiKeyHomeDir(companyId: string, agentId: string): string {
@@ -854,7 +854,7 @@ function resolveManagedCodexApiKeyHomeDir(companyId: string, agentId: string): s
 // `resolveManagedCodexHomeDir` above duplicates the Codex adapter's own
 // helper.
 function resolveManagedGrokHomeDir(companyId: string): string {
-  return path.join(defaultCorpForgeInstanceDir(), "companies", companyId, "grok-home");
+  return path.join(defaultCorpforgeInstanceDir(), "companies", companyId, "grok-home");
 }
 
 // Walk up from startDir looking for `node_modules/.bin/<binName>`. This matches
@@ -1089,7 +1089,7 @@ async function prepareManagedCodexHome(input: {
 
   await onLog(
     "stdout",
-    `[corpforge] Using CorpForge-managed ACPX Codex home "${targetHome}" (seeded from "${sourceHome}").\n`,
+    `[corpforge] Using Corpforge-managed ACPX Codex home "${targetHome}" (seeded from "${sourceHome}").\n`,
   );
   return targetHome;
 }
@@ -1135,7 +1135,7 @@ async function hashPathContents(
 }
 
 async function buildSkillSetKey(input: {
-  skills: CorpForgeSkillEntry[];
+  skills: CorpforgeSkillEntry[];
   label: string;
 }): Promise<string> {
   const hash = createHash("sha256");
@@ -1151,9 +1151,9 @@ async function buildSkillSetKey(input: {
 async function resolveSelectedRuntimeSkills(
   config: Record<string, unknown>,
   moduleDir: string,
-): Promise<{ allSkills: CorpForgeSkillEntry[]; selectedSkills: CorpForgeSkillEntry[]; desiredSkillNames: string[] }> {
-  const allSkills = await readCorpForgeRuntimeSkillEntries(config, moduleDir);
-  const desiredSkillNames = resolveLegacyCorpForgeDesiredSkillNames(config, allSkills);
+): Promise<{ allSkills: CorpforgeSkillEntry[]; selectedSkills: CorpforgeSkillEntry[]; desiredSkillNames: string[] }> {
+  const allSkills = await readCorpforgeRuntimeSkillEntries(config, moduleDir);
+  const desiredSkillNames = resolveLegacyCorpforgeDesiredSkillNames(config, allSkills);
   const desiredSet = new Set(desiredSkillNames);
   return {
     allSkills,
@@ -1161,7 +1161,7 @@ async function resolveSelectedRuntimeSkills(
     // selected entry's path contents, and a nonexistent source would abort
     // runtime construction over one broken skill.
     selectedSkills: allSkills.filter(
-      (entry) => desiredSet.has(entry.key) && !isCorpForgeSkillSourceMissing(entry),
+      (entry) => desiredSet.has(entry.key) && !isCorpforgeSkillSourceMissing(entry),
     ),
     desiredSkillNames,
   };
@@ -1203,7 +1203,7 @@ async function prepareClaudeSkillRuntime(input: {
   for (const entry of selectedSkills) {
     const target = path.join(skillsHome, entry.runtimeName);
     try {
-      const result = await materializeCorpForgeSkillCopy(entry.source, target);
+      const result = await materializeCorpforgeSkillCopy(entry.source, target);
       const skillMdStat = await fs.stat(path.join(target, "SKILL.md")).catch(() => null);
       if (!skillMdStat?.isFile()) {
         await fs.rm(target, { recursive: true, force: true });
@@ -1299,8 +1299,8 @@ async function removeSkillTarget(target: string): Promise<boolean> {
 
 async function reconcileManagedCodexSkills(input: {
   skillsHome: string;
-  allSkills: CorpForgeSkillEntry[];
-  selectedSkills: CorpForgeSkillEntry[];
+  allSkills: CorpforgeSkillEntry[];
+  selectedSkills: CorpforgeSkillEntry[];
   onLog: AdapterExecutionContext["onLog"];
 }): Promise<void> {
   const desired = new Set(input.selectedSkills.map((entry) => entry.runtimeName));
@@ -1420,7 +1420,7 @@ async function prepareCodexSkillRuntime(input: {
   for (const entry of selectedSkills) {
     const target = path.join(skillsHome, entry.runtimeName);
     try {
-      const result = await materializeCorpForgeSkillCopy(entry.source, target);
+      const result = await materializeCorpforgeSkillCopy(entry.source, target);
       if (result.skippedSymlinks.length > 0) {
         await input.onLog(
           "stdout",
@@ -1479,7 +1479,7 @@ async function prepareGeminiSkillRuntime(input: {
   for (const entry of selectedSkills) {
     const target = path.join(skillsHome, entry.runtimeName);
     try {
-      const result = await ensureCorpForgeSkillSymlink(entry.source, target);
+      const result = await ensureCorpforgeSkillSymlink(entry.source, target);
       if (result === "created" || result === "repaired") {
         await input.onLog(
           "stdout",
@@ -1488,7 +1488,7 @@ async function prepareGeminiSkillRuntime(input: {
       }
     } catch (err) {
       if (isErrnoException(err, "EPERM")) {
-        const result = await materializeCorpForgeSkillCopy(entry.source, target);
+        const result = await materializeCorpforgeSkillCopy(entry.source, target);
         await input.onLog(
           "stdout",
           `[corpforge] Copied ACPX Gemini skill "${entry.runtimeName}" into ${skillsHome} because symlinks are unavailable.${result.skippedSymlinks.length > 0 ? ` Skipped ${result.skippedSymlinks.length} nested symlink(s).` : ""}\n`,
@@ -1656,7 +1656,7 @@ function buildSessionParams(input: {
   };
 }
 
-interface CorpForgeClaudeSettingsResult {
+interface CorpforgeClaudeSettingsResult {
   filePath: string;
   allow: string[];
   additionalDirectories: string[];
@@ -1675,14 +1675,14 @@ function uniqueSorted(values: Array<string | null | undefined>): string[] {
 // denies every non-allowlisted tool and never reaches `canUseTool`), and we
 // widen the SDK's Read sandbox to include the CorpForge state dirs the agent
 // needs to talk to its own control plane.
-async function writeCorpForgeClaudeSettings(input: {
+async function writeCorpforgeClaudeSettings(input: {
   cwd: string;
   stateDir: string;
   agentHome: string;
   companyId: string;
-}): Promise<CorpForgeClaudeSettingsResult> {
+}): Promise<CorpforgeClaudeSettingsResult> {
   const filePath = path.join(input.cwd, ".claude", "settings.local.json");
-  const instanceRoot = defaultCorpForgeInstanceDir();
+  const instanceRoot = defaultCorpforgeInstanceDir();
   const companyRoot = path.join(instanceRoot, "companies", input.companyId);
   const corpforgeAdditionalDirectories = uniqueSorted([
     input.stateDir,
@@ -1997,7 +1997,7 @@ async function buildRuntime(input: {
     batch: STARTUP_BRIDGE_BATCH,
     criticalPath: false,
   };
-  const shapedWorkspaceEnv = shapeCorpForgeWorkspaceEnvForExecution({
+  const shapedWorkspaceEnv = shapeCorpforgeWorkspaceEnvForExecution({
     workspaceCwd: effectiveWorkspaceCwd,
     workspaceWorktreePath,
     executionTargetIsRemote,
@@ -2044,7 +2044,7 @@ async function buildRuntime(input: {
   await fs.mkdir(stateDir, { recursive: true });
 
   const envConfig = parseObject(config.env);
-  const env: Record<string, string> = { ...buildCorpForgeEnv(agent, input.ctx.agentIdentity), CORPFORGE_RUN_ID: runId };
+  const env: Record<string, string> = { ...buildCorpforgeEnv(agent, input.ctx.agentIdentity), CORPFORGE_RUN_ID: runId };
   const wakeTaskId =
     (typeof context.taskId === "string" && context.taskId.trim()) ||
     (typeof context.issueId === "string" && context.issueId.trim()) ||
@@ -2059,7 +2059,7 @@ async function buildRuntime(input: {
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(context);
   if (wakeTaskId) env.CORPFORGE_TASK_ID = wakeTaskId;
   if (issueWorkMode) env.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
   if (wakeReason) env.CORPFORGE_WAKE_REASON = wakeReason;
@@ -2067,7 +2067,7 @@ async function buildRuntime(input: {
   if (approvalId) env.CORPFORGE_APPROVAL_ID = approvalId;
   if (approvalStatus) env.CORPFORGE_APPROVAL_STATUS = approvalStatus;
   if (linkedIssueIds.length > 0) env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
-  applyCorpForgeWorkspaceEnv(env, {
+  applyCorpforgeWorkspaceEnv(env, {
     workspaceCwd: shapedWorkspaceEnv.workspaceCwd,
     workspaceSource,
     workspaceStrategy,
@@ -2107,7 +2107,7 @@ async function buildRuntime(input: {
     // A CORPFORGE_* key CorpForge did NOT set is stable per-run config, so it
     // applies and feeds the fingerprint hash below.
     if (isForbiddenConfigEnvKey(key)) continue;
-    if (isCorpForgeRuntimeEnvKey(key) && key in env) continue;
+    if (isCorpforgeRuntimeEnvKey(key) && key in env) continue;
     env[key] = value;
     // The server rotates run-owned scratch paths on every wake. Still forward
     // them, but only hash actual adapter settings. User-supplied temp overrides
@@ -2169,7 +2169,7 @@ async function buildRuntime(input: {
   // below, after `placeWorkspace` returns). This field is `null` for every
   // non-Claude agent, and for a Claude run with no skill selected.
   let claudeSkillsBundleDir: string | null = null;
-  let corpforgeClaudeSettings: CorpForgeClaudeSettingsResult | null = null;
+  let corpforgeClaudeSettings: CorpforgeClaudeSettingsResult | null = null;
   if (acpxAgent === "claude") {
     const preparedSkills = await prepareClaudeSkillRuntime({
       stateDir,
@@ -2181,7 +2181,7 @@ async function buildRuntime(input: {
     skillsIdentity = preparedSkills.identity;
     skillCommandNotes.push(...preparedSkills.commandNotes);
     claudeSkillsBundleDir = preparedSkills.bundleDir;
-    corpforgeClaudeSettings = await writeCorpForgeClaudeSettings({
+    corpforgeClaudeSettings = await writeCorpforgeClaudeSettings({
       cwd,
       stateDir,
       // A run's writable AGENT_HOME moves, but the existing permission root
@@ -2192,7 +2192,7 @@ async function buildRuntime(input: {
       companyId: agent.companyId,
     });
     skillCommandNotes.push(
-      `Wrote CorpForge-managed Claude settings to ${corpforgeClaudeSettings.filePath} (defaultMode=${corpforgeClaudeSettings.defaultMode}${
+      `Wrote Corpforge-managed Claude settings to ${corpforgeClaudeSettings.filePath} (defaultMode=${corpforgeClaudeSettings.defaultMode}${
         corpforgeClaudeSettings.overrodeDontAsk ? "; overrode user dontAsk" : ""
       }, +${corpforgeClaudeSettings.additionalDirectories.length} read root(s), +${corpforgeClaudeSettings.allow.length} allow rule(s)).`,
     );
@@ -2234,9 +2234,9 @@ async function buildRuntime(input: {
     if (acpxAgent === "grok" && !config.managedAiConnection) {
       env.GROK_HOME = resolveManagedGrokHomeDir(agent.companyId);
     }
-    const desired = resolveLegacyCorpForgeDesiredSkillNames(
+    const desired = resolveLegacyCorpforgeDesiredSkillNames(
       config,
-      await readCorpForgeRuntimeSkillEntries(config, input.engine.moduleDir),
+      await readCorpforgeRuntimeSkillEntries(config, input.engine.moduleDir),
     );
     skillsIdentity = { mode: "custom_unsupported", desiredSkillNames: desired };
     if (desired.length > 0) {
@@ -2482,7 +2482,7 @@ async function buildRuntime(input: {
         }),
       measureStageStep: (run) => measureStartupStep(input.ctx, nowMs, "stage.sync", run, stepMetrics),
       publishStagedProjectHints: (stagedProjectDirs) => {
-        const shapedHints = shapeCorpForgeWorkspaceEnvForExecution({
+        const shapedHints = shapeCorpforgeWorkspaceEnvForExecution({
           workspaceCwd: effectiveWorkspaceCwd,
           workspaceWorktreePath,
           workspaceHints,
@@ -2499,8 +2499,8 @@ async function buildRuntime(input: {
           "stdout",
           "[corpforge] Reusing the staged in-sandbox runtime for this resumed session (no workspace re-ship / managed-home re-seed).\n",
         ),
-      startCorpForgeBridge: (runtimeRootDir) =>
-        startAdapterExecutionTargetCorpForgeBridge({
+      startCorpforgeBridge: (runtimeRootDir) =>
+        startAdapterExecutionTargetCorpforgeBridge({
           runId,
           target: { ...remoteTarget, streamRunLogs: false },
           runtimeRootDir,
@@ -2536,7 +2536,7 @@ async function buildRuntime(input: {
           acpxAgent,
           inheritHostEnvironment: !useRemoteProcessSession,
         }).env,
-      onCorpForgeBridgeLog: () =>
+      onCorpforgeBridgeLog: () =>
         input.ctx.onLog("stdout", "[corpforge] Sandbox ACP API callback bridge enabled for this run.\n"),
       stopBridges: async ({ controlBridge, agentBridge }) => {
         await Promise.allSettled([agentBridge?.stop(), controlBridge?.stop()]);
@@ -2595,7 +2595,7 @@ async function buildRuntime(input: {
   // staged and the per-session staging lease is already held, so leaving it
   // outside the catch would strand the lease (and the staged temp) on a
   // start failure and deadlock the next run of this session.
-  let corpforgeBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null = null;
+  let corpforgeBridge: AdapterExecutionTargetCorpforgeBridgeHandle | null = null;
   let processSessionBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null = null;
   let runtimeEnv: Record<string, string> = {};
   const startTransportStart = nowMs();
@@ -3098,7 +3098,7 @@ function guardEnsureSession(params: {
   });
 }
 
-function renderCorpForgeEnvNote(env: Record<string, string>): string {
+function renderCorpforgeEnvNote(env: Record<string, string>): string {
   const corpforgeKeys = Object.keys(env)
     .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
@@ -3124,7 +3124,7 @@ function renderApiAccessNote(env: Record<string, string>): string {
   if (env.CORPFORGE_TASK_ID) {
     lines.push(
       "Scoped issue comment example:",
-      `  curl -s -X POST -H "Authorization: Bearer $CORPFORGE_API_KEY" -H "Content-Type: application/json" -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" --data-binary @- "$CORPFORGE_API_BASE/api/issues/$CORPFORGE_TASK_ID/comments" <<'EOF'`,
+      `  curl -s -X POST -H "Authorization: Bearer $CORPFORGE_API_KEY" -H "Content-Type: application/json" -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" --data-binary @- "$CORPFORGE_API_BASE/api/issues/$CORPFORGE_TASK_ID/comments" <<'EOF'`,
       `{"body":"Status update from agent."}`,
       "EOF",
     );
@@ -3187,8 +3187,8 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
       ? renderTemplate(bootstrapPromptTemplate, templateData).trim()
       : "";
   await hydrateFreshSessionHandoff(ctx, { resumedSession });
-  const { taskContextNote, wakePrompt } = selectCorpForgePromptSections(context, { resumedSession, includeCommunicationGuidance: false });
-  const externalChatTurn = isCorpForgeExternalChatTurn(context.corpforgeWake);
+  const { taskContextNote, wakePrompt } = selectCorpforgePromptSections(context, { resumedSession, includeCommunicationGuidance: false });
+  const externalChatTurn = isCorpforgeExternalChatTurn(context.corpforgeWake);
   const shouldUseResumeDeltaPrompt = resumedSession && wakePrompt.length > 0;
   const promptInstructionsPrefix = shouldUseResumeDeltaPrompt ? "" : instructionsPrefix;
   const renderedPrompt =
@@ -3196,7 +3196,7 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
       ? ""
       : renderTemplate(promptTemplate, templateData);
   const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
-  const corpforgeEnvNote = externalChatTurn ? "" : renderCorpForgeEnvNote(env);
+  const corpforgeEnvNote = externalChatTurn ? "" : renderCorpforgeEnvNote(env);
   const apiAccessNote = externalChatTurn ? "" : renderApiAccessNote(env);
   const prompt = joinPromptSections([
     promptInstructionsPrefix,
@@ -4544,7 +4544,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         // Resume with this run's launch environment; keep it out of the saved
         // conversation record without mutating the live runtime's options.
         const runtimeStore = createEphemeralSessionEnvironmentStore(persistedRuntimeStore, prepared.env);
-        const runtimeOptions: CorpForgeAcpRuntimeOptions = {
+        const runtimeOptions: CorpforgeAcpRuntimeOptions = {
           cwd: prepared.cwd,
           // Host-only spawn cwd for the relay proxy on the remote process-session
           // lane; `undefined` elsewhere so acpx falls back to `cwd` (byte-identical).

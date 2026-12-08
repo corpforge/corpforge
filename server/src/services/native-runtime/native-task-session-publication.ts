@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { agentTaskSessions, heartbeatRuns, nativeRunResults, type Db, type issues } from "@corpforge/db";
 import { validatePrpStructuredRunResult, type PersistedNativeSession } from "../../vendor/corpforge-runner/index.js";
 import { nativeSha256 } from "./canonical.js";
-import type { CorpForgeControlPlaneBinding } from "./corpforge-control-plane-port.js";
+import type { CorpforgeControlPlaneBinding } from "./corpforge-control-plane-port.js";
 import { readRunCancellation } from "../run-cancellation.js";
 
 /** Prepared once by heartbeat; never copied into recovery metadata or receipts. */
@@ -70,7 +70,7 @@ export type NativeTaskSessionPublicationIssue = Pick<typeof issues.$inferSelect,
 /** Caller holds coordinator → issue NO KEY UPDATE → run. This helper owns only
  * the task-row lock and UPDATE; never starts a transaction or creates a stub. */
 export async function publishNativeTaskSessionInTransaction(tx: Transaction, input: {
-  binding: CorpForgeControlPlaneBinding;
+  binding: CorpforgeControlPlaneBinding;
   context: NativeTaskSessionPublicationContext;
   snapshot: PersistedNativeSession;
   run: NativeTaskSessionPublicationRun;

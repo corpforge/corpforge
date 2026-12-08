@@ -1846,7 +1846,7 @@ export function emailChannelService(db: Db, options: EmailChannelOptions) {
           text: input.text,
           ...recipients,
           ...(attachments.length ? { attachments } : {}),
-          headers: { "X-CorpForge-Publication-Id": pub.id },
+          headers: { "X-Corpforge-Publication-Id": pub.id },
         },
         pub.id,
         input.replyToMessageId,

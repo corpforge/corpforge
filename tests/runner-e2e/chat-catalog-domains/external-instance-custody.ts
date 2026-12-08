@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
 import type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginRecord,
 } from "../../../packages/shared/src/types/plugin.js";
 import { pollUntil } from "../api.js";
@@ -23,7 +23,7 @@ export interface CustodyState {
   ownerAgentId: string;
   receipts: CustodyReceipt[];
 }
-export function custodyManifest(key: string): CorpForgePluginManifestV1 {
+export function custodyManifest(key: string): CorpforgePluginManifestV1 {
   return {
     id: key,
     apiVersion: 1,

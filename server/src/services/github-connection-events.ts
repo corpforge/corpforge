@@ -26,9 +26,9 @@ import {
   type ActivityPublication,
 } from "./activity-log.js";
 import {
-  createCorpForgeCloudConnector,
+  createCorpforgeCloudConnector,
   corpforgeCloudConnectorConfigFromEnv,
-  type CorpForgeCloudConnector,
+  type CorpforgeCloudConnector,
   type SealedConnectorEvents,
 } from "./corpforge-cloud-connector.js";
 import { issueThreadInteractionService } from "./issue-thread-interactions.js";
@@ -223,7 +223,7 @@ function githubSnapshotUpdate(payload: Record<string, unknown>) {
 export function githubConnectionEventService(
   db: Db,
   options: {
-    connector?: CorpForgeCloudConnector;
+    connector?: CorpforgeCloudConnector;
     env?: NodeJS.ProcessEnv;
     now?: () => Date;
     wakeup?: NonNullable<Parameters<typeof issueThreadInteractionService>[1]>["wakeup"];
@@ -236,7 +236,7 @@ export function githubConnectionEventService(
   const slackDiagnostics = new Map<string, number>();
   let configuredConnector: {
     config: NonNullable<ReturnType<typeof corpforgeCloudConnectorConfigFromEnv>>;
-    connector: CorpForgeCloudConnector;
+    connector: CorpforgeCloudConnector;
   } | undefined;
   function currentConnector() {
     if (options.connector) return options.connector;
@@ -245,7 +245,7 @@ export function githubConnectionEventService(
     const config = corpforgeCloudConnectorConfigFromEnv(options.env);
     if (!config) { configuredConnector = undefined; return null; }
     if (!configuredConnector || !isDeepStrictEqual(configuredConnector.config, config)) {
-      configuredConnector = { config, connector: createCorpForgeCloudConnector({ config }) };
+      configuredConnector = { config, connector: createCorpforgeCloudConnector({ config }) };
     }
     return configuredConnector.connector;
   }
@@ -534,7 +534,7 @@ export function githubConnectionEventService(
     }
   }
 
-  async function drainConnectorEvents(connector: CorpForgeCloudConnector): Promise<GitHubConnectionEventPollResult> {
+  async function drainConnectorEvents(connector: CorpforgeCloudConnector): Promise<GitHubConnectionEventPollResult> {
     const bindings = await activeBindings();
     const githubBots = await db.select().from(chatEndpoints).where(and(eq(chatEndpoints.provider, "github"), sql`${chatEndpoints.setup}->'github'->>'cloudRegistrationId' is not null`, sql`${chatEndpoints.status} not in ('archived', 'disabled')`, sql`exists (select 1 from companies where id = ${chatEndpoints.companyId} and status <> 'archived')`));
     const slackBots = await db.select().from(chatEndpoints).where(and(eq(chatEndpoints.provider, "slack"), sql`${chatEndpoints.setup}->'slackCloudEvents' is not null`, sql`${chatEndpoints.status} in ('active','verifying','attention')`, sql`exists (select 1 from companies where id = ${chatEndpoints.companyId} and status <> 'archived')`));

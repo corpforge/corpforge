@@ -907,14 +907,14 @@ describe("instance settings routes", () => {
         vi.stubEnv("CORPFORGE_PRIMARY_HOST", primaryHost);
         vi.stubEnv("CORPFORGE_HIDDEN_SETTINGS", "instance.experimental.*");
         mockInstanceSettingsService.getExperimental.mockResolvedValue({
-          enableCorpForgeNotebook: false, enableChatConnectors: false,
+          enableCorpforgeNotebook: false, enableChatConnectors: false,
         });
         const app = createApp({
           type: "board", userId: "stack-admin-1", source: "cloud_tenant",
           companyIds: ["company-1"], isInstanceAdmin: false, canManageExperimentalSettings: true,
         });
         const denied = await request(app).patch("/api/instance/settings/experimental")
-          .send({ enableCorpForgeNotebook: true }).expect(403);
+          .send({ enableCorpforgeNotebook: true }).expect(403);
         expect(denied.body.details).toMatchObject({ code: "settings_operator_managed" });
         expect(mockInstanceSettingsService.updateExperimental).not.toHaveBeenCalled();
         expect(mockLogActivity).not.toHaveBeenCalled();

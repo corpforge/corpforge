@@ -421,5 +421,5 @@ export const agentsApi = {
 export interface AvailableSkill {
   name: string;
   description: string;
-  isCorpForgeManaged: boolean;
+  isCorpforgeManaged: boolean;
 }

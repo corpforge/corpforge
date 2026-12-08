@@ -26,7 +26,7 @@ import { initPluginBridge } from "./plugins/bridge-init";
 import { PluginLauncherProvider } from "./plugins/launchers";
 import { startChunkLoadRecovery } from "./lib/chunk-load-recovery";
 import { startPerfMeasureReaper } from "./lib/perf-measure-reaper";
-import { getOrCreateCorpForgeReactRoot } from "./lib/react-root";
+import { getOrCreateCorpforgeReactRoot } from "./lib/react-root";
 import { startServiceWorkerUpdates } from "./lib/service-worker-updates";
 import { connectivity } from "./lib/connectivity";
 import { bindConnectivity, createAppQueryClient } from "./lib/query-client";
@@ -120,7 +120,7 @@ function CompanyLinkPreviews({ children }: { children: React.ReactNode }) {
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("CorpForge root element is missing");
 
-getOrCreateCorpForgeReactRoot(window, rootElement).render(
+getOrCreateCorpforgeReactRoot(window, rootElement).render(
   <StrictMode>
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>

@@ -59,4 +59,4 @@ export const CORPFORGE_RUNNER_BUILD_METADATA = Object.freeze({
   }),
 });
 
-export type CorpForgeRunnerBuildMetadata = typeof CORPFORGE_RUNNER_BUILD_METADATA;
+export type CorpforgeRunnerBuildMetadata = typeof CORPFORGE_RUNNER_BUILD_METADATA;

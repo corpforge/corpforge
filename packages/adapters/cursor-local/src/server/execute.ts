@@ -12,7 +12,7 @@ import {
   adapterExecutionTargetSessionIdentity,
   adapterExecutionTargetSessionMatches,
   adapterExecutionTargetUsesManagedHome,
-  adapterExecutionTargetUsesCorpForgeBridge,
+  adapterExecutionTargetUsesCorpforgeBridge,
   describeAdapterExecutionTarget,
   ensureAdapterExecutionTargetCommandResolvable,
   ensureAdapterExecutionTargetRuntimeCommandInstalled,
@@ -25,30 +25,30 @@ import {
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
   runAdapterExecutionTargetShellCommand,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } from "@corpforge/adapter-utils/execution-target";
 import {
   asString,
   asNumber,
   asStringArray,
   parseObject,
-  buildCorpForgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   buildInvocationEnvForLogs,
   ensureAbsoluteDirectory,
-  ensureCorpForgeSkillSymlink,
+  ensureCorpforgeSkillSymlink,
   ensurePathInEnv,
-  refreshCorpForgeWorkspaceEnvForExecution,
-  isCorpForgeSkillSourceMissing,
-  readCorpForgeRuntimeSkillEntries,
-  readCorpForgeIssueWorkModeFromContext,
-  resolveLegacyCorpForgeDesiredSkillNames,
+  refreshCorpforgeWorkspaceEnvForExecution,
+  isCorpforgeSkillSourceMissing,
+  readCorpforgeRuntimeSkillEntries,
+  readCorpforgeIssueWorkModeFromContext,
+  resolveLegacyCorpforgeDesiredSkillNames,
   removeMaintainerOnlySkillSymlinks,
   renderTemplate,
   hydrateFreshSessionHandoff,
-  selectCorpForgePromptSections,
+  selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
-  isCorpForgeRecoveryWakePayload,
+  isCorpforgeRecoveryWakePayload,
   DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
   joinPromptSections,
@@ -100,7 +100,7 @@ function normalizeMode(rawMode: string): "plan" | "ask" | null {
   return null;
 }
 
-function renderCorpForgeEnvNote(env: Record<string, string>): string {
+function renderCorpforgeEnvNote(env: Record<string, string>): string {
   const corpforgeKeys = Object.keys(env)
     .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
@@ -118,11 +118,11 @@ async function buildCursorSkillsDir(config: Record<string, unknown>): Promise<st
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-skills-"));
   const target = path.join(tmp, "skills");
   await fs.mkdir(target, { recursive: true });
-  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredNames = new Set(resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries));
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredNames = new Set(resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries));
   for (const entry of availableEntries) {
     if (!desiredNames.has(entry.key)) continue;
-    if (isCorpForgeSkillSourceMissing(entry)) continue;
+    if (isCorpforgeSkillSourceMissing(entry)) continue;
     await fs.symlink(entry.source, path.join(target, entry.runtimeName));
   }
   return target;
@@ -148,7 +148,7 @@ export async function ensureCursorSkillsInjected(
             runtimeName: entry.name,
             source: path.join(options.skillsDir!, entry.name),
           }))
-      : await readCorpForgeRuntimeSkillEntries({}, __moduleDir));
+      : await readCorpforgeRuntimeSkillEntries({}, __moduleDir));
   if (skillsEntries.length === 0) return;
 
   const skillsHome = options.skillsHome ?? resolveCursorSkillsHome({});
@@ -175,7 +175,7 @@ export async function ensureCursorSkillsInjected(
   for (const entry of skillsEntries) {
     const target = path.join(skillsHome, entry.runtimeName);
     try {
-      const result = await ensureCorpForgeSkillSymlink(entry.source, target, linkSkill);
+      const result = await ensureCorpforgeSkillSymlink(entry.source, target, linkSkill);
       if (result === "skipped") continue;
 
       await onLog(
@@ -228,12 +228,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const cwd = effectiveWorkspaceCwd || configuredCwd || process.cwd();
   let effectiveExecutionCwd = adapterExecutionTargetRemoteCwd(executionTarget, cwd);
   await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
-  const cursorSkillEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredCursorSkillNames = resolveLegacyCorpForgeDesiredSkillNames(config, cursorSkillEntries);
+  const cursorSkillEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredCursorSkillNames = resolveLegacyCorpforgeDesiredSkillNames(config, cursorSkillEntries);
   if (!executionTargetIsRemote) {
     await ensureCursorSkillsInjected(onLog, {
       skillsEntries: cursorSkillEntries.filter(
-        (entry) => desiredCursorSkillNames.includes(entry.key) && !isCorpForgeSkillSourceMissing(entry),
+        (entry) => desiredCursorSkillNames.includes(entry.key) && !isCorpforgeSkillSourceMissing(entry),
       ),
       skillsHome: resolveCursorSkillsHome(config),
     });
@@ -241,7 +241,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
   const envConfig = parseObject(config.env);
   let env: Record<string, string> = {
-    ...buildCorpForgeEnv(agent, ctx.agentIdentity),
+    ...buildCorpforgeEnv(agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
   };
   env.CORPFORGE_RUN_ID = runId;
@@ -268,7 +268,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(context);
   if (wakeTaskId) {
     env.CORPFORGE_TASK_ID = wakeTaskId;
   }
@@ -290,7 +290,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   if (linkedIssueIds.length > 0) {
     env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
   }
-  refreshCorpForgeWorkspaceEnvForExecution({
+  refreshCorpforgeWorkspaceEnvForExecution({
     env,
     envConfig,
     workspaceCwd: effectiveWorkspaceCwd,
@@ -348,7 +348,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   let restoreRemoteWorkspace: (() => Promise<void>) | null = null;
   let localSkillsDir: string | null = null;
   let remoteRuntimeRootDir: string | null = null;
-  let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpForgeBridge>> = null;
+  let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpforgeBridge>> = null;
 
   if (executionTargetIsRemote) {
     try {
@@ -376,7 +376,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       restoreRemoteWorkspace = () =>
         preparedExecutionTargetRuntime.restoreWorkspace((line) => onLog("stdout", line));
       effectiveExecutionCwd = preparedExecutionTargetRuntime.workspaceRemoteDir ?? effectiveExecutionCwd;
-      refreshCorpForgeWorkspaceEnvForExecution({
+      refreshCorpforgeWorkspaceEnvForExecution({
         env,
         envConfig,
         workspaceCwd: effectiveWorkspaceCwd,
@@ -454,8 +454,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     includeRuntimeKeys: ["HOME"],
     resolvedCommand,
   });
-  if (executionTargetIsRemote && adapterExecutionTargetUsesCorpForgeBridge(runtimeExecutionTarget)) {
-    corpforgeBridge = await startAdapterExecutionTargetCorpForgeBridge({
+  if (executionTargetIsRemote && adapterExecutionTargetUsesCorpforgeBridge(runtimeExecutionTarget)) {
+    corpforgeBridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId,
       target: runtimeExecutionTarget,
       enableSandboxDuplexBridge: adapterExecutionTargetEnablesSandboxDuplexBridge(runtimeExecutionTarget),
@@ -561,16 +561,16 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       !resumedSession && bootstrapPromptTemplate.trim().length > 0
         ? renderTemplate(bootstrapPromptTemplate, templateData).trim()
         : "";
-    const { taskContextNote, wakePrompt } = selectCorpForgePromptSections(context, {
+    const { taskContextNote, wakePrompt } = selectCorpforgePromptSections(context, {
       resumedSession,
       includeCommunicationGuidance: false,
     });
     const shouldUseResumeDeltaPrompt = resumedSession && wakePrompt.length > 0;
-    const renderedPrompt = shouldUseResumeDeltaPrompt || isCorpForgeRecoveryWakePayload(context.corpforgeWake)
+    const renderedPrompt = shouldUseResumeDeltaPrompt || isCorpforgeRecoveryWakePayload(context.corpforgeWake)
       ? ""
       : renderTemplate(promptTemplate, templateData);
     const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
-    const corpforgeEnvNote = renderCorpForgeEnvNote(env);
+    const corpforgeEnvNote = renderCorpforgeEnvNote(env);
     const basePrompt = joinPromptSections([
       instructionsPrefix,
       renderedBootstrapPrompt,

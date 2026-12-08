@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Db } from "@corpforge/db";
 import { issueDocumentKeySchema } from "@corpforge/shared";
 import { documentService } from "../documents.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { RUNNER_BRIDGE_SCHEMAS, runnerBridgeDefinitions } from "./runner-bridge-tools.js";
 
 const binding = {
@@ -39,7 +39,7 @@ const keys = [
 ];
 const operations = ["read_document", "write_document", "list_document_revisions"] as const;
 const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, strict: false });
-const definitions = new CorpForgeRunnerToolAuthority({} as Db, binding).definitions();
+const definitions = new CorpforgeRunnerToolAuthority({} as Db, binding).definitions();
 const bridgeDefinitions = runnerBridgeDefinitions({ workspace: false, skills: false, api: true, mode: "standard" });
 const bridgeKeys = [...keys, " ".repeat(36) + "a".repeat(64), " ".repeat(37) + "a".repeat(64)];
 function input(operation: string, key: string) {

@@ -11,7 +11,7 @@ import { workProductService } from "../services/work-products.js";
 import { buildHostServices } from "../services/plugin-host-services.js";
 import { withPluginInteractionOrigin } from "../services/plugin-interaction-context.js";
 import { issueThreadInteractionService } from "../services/issue-thread-interactions.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 
 describe("agent interaction mutation boundaries", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
@@ -127,7 +127,7 @@ describe("agent interaction mutation boundaries", () => {
       invocationSource: "assignment", triggerDetail: "system", contextSnapshot: { issueId: f.issueId } });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, f.issueId));
     await restrict(f.recipient, { canReceiveAssignmentsFromAgents: false });
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.sender,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.sender,
       issueId: f.issueId, runId, enqueueWakeup: wakes });
     await expect(authority.execute({ tool: "create_task", callId: randomUUID(), arguments: {
       idempotencyKey: "protected-recipient", title: "Delegated", assigneeActorId: f.recipient,
@@ -163,7 +163,7 @@ describe("agent interaction mutation boundaries", () => {
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, f.issueId));
     await db.update(issues).set({ executionRunId: targetRunId }).where(eq(issues.id, target.id));
     await restrict(f.recipient, { canReceiveCommentsFromAgents: false });
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.sender,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.sender,
       issueId: f.issueId, runId, enqueueWakeup: wake, stopTaskForReassignment: stop });
     await expect(authority.execute({ tool: "reassign_task", callId: randomUUID(), arguments: {
       idempotencyKey: "protected-reason", taskId: target.id, assigneeActorId: f.sender,

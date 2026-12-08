@@ -7,12 +7,12 @@ import {
   CORPFORGE_RUNNERD_BUILD_METADATA_SCHEMA,
 } from "./build-metadata.js";
 import {
-  CorpForgeRunnerEvalCompatibilityError,
-  assertCorpForgeRunnerEvalCompatibility,
-  type CorpForgeRunnerEvalCompatibilityRequirement,
+  CorpforgeRunnerEvalCompatibilityError,
+  assertCorpforgeRunnerEvalCompatibility,
+  type CorpforgeRunnerEvalCompatibilityRequirement,
 } from "./compatibility.js";
 
-function compatible(): CorpForgeRunnerEvalCompatibilityRequirement {
+function compatible(): CorpforgeRunnerEvalCompatibilityRequirement {
   return {
     consumer: "corpforge-evals",
     packageVersion: CORPFORGE_RUNNER_BUILD_METADATA.package.version,
@@ -64,7 +64,7 @@ describe("CorpForge Evals integration compatibility", () => {
   });
 
   it("negotiates package, binary, PRP, catalog, and driver V1", () => {
-    expect(assertCorpForgeRunnerEvalCompatibility(compatible())).toMatchObject({
+    expect(assertCorpforgeRunnerEvalCompatibility(compatible())).toMatchObject({
       schema: "corpforge-runner/evals-integration/v1",
       consumer: "corpforge-evals",
       negotiatedPrpVersion: 1,
@@ -88,11 +88,11 @@ describe("CorpForge Evals integration compatibility", () => {
     requirement.driver.descriptor.capabilities.dynamicTools = false;
 
     try {
-      assertCorpForgeRunnerEvalCompatibility(requirement);
+      assertCorpforgeRunnerEvalCompatibility(requirement);
       throw new Error("expected compatibility failure");
     } catch (error) {
-      expect(error).toBeInstanceOf(CorpForgeRunnerEvalCompatibilityError);
-      expect((error as CorpForgeRunnerEvalCompatibilityError).issues.map((item) => item.code))
+      expect(error).toBeInstanceOf(CorpforgeRunnerEvalCompatibilityError);
+      expect((error as CorpforgeRunnerEvalCompatibilityError).issues.map((item) => item.code))
         .toEqual([
           "package_version_mismatch",
           "binary_package_version_mismatch",
@@ -112,7 +112,7 @@ describe("CorpForge Evals integration compatibility", () => {
     const requirement = compatible();
     requirement.driver.descriptor.protocolVersion = "prp.v2";
 
-    expect(() => assertCorpForgeRunnerEvalCompatibility(requirement)).toThrow(
+    expect(() => assertCorpforgeRunnerEvalCompatibility(requirement)).toThrow(
       expect.objectContaining({
         issues: [expect.objectContaining({ code: "driver_protocol_version_mismatch" })],
       }),

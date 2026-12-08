@@ -8,7 +8,7 @@ import type {
   ProviderTraceFrame,
   ProviderTraceMetadata,
 } from "@corpforge/shared";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { createProviderTraceObjectStore, objectProviderTraceRef, importingProviderTraceRef, providerTraceCleanupRef, type ProviderTraceObjectStore } from "./provider-trace-object-store.js";
 import { isObjectJournalBusyError, type ObjectJournalIOPriority } from "./object-byte-journal.js";
 import { resolveRunEvidenceStorage } from "./run-evidence-storage.js";
@@ -31,7 +31,7 @@ type TraceRow = typeof providerTraceRecords.$inferSelect;
 function traceRoot() {
   return (
     process.env.PROVIDER_TRACE_BASE_PATH ??
-    path.resolve(resolveCorpForgeInstanceRoot(), "data", "provider-traces")
+    path.resolve(resolveCorpforgeInstanceRoot(), "data", "provider-traces")
   );
 }
 

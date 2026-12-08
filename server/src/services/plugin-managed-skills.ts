@@ -6,7 +6,7 @@ import {
 import { joinFrontmatterBlock, normalizeAgentUrlKey, splitFrontmatterBlock } from "@corpforge/shared";
 import type {
   CompanySkill,
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginManagedSkillDeclaration,
   PluginManagedSkillResolution,
 } from "@corpforge/shared";
@@ -19,7 +19,7 @@ const MANAGED_SKILL_RESOURCE_KIND = "skill";
 interface PluginManagedSkillServiceOptions {
   pluginId: string;
   pluginKey: string;
-  manifest?: CorpForgePluginManifestV1 | null;
+  manifest?: CorpforgePluginManifestV1 | null;
 }
 
 function pluginKeySlug(pluginKey: string) {

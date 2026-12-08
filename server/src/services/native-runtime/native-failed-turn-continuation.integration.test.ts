@@ -12,7 +12,7 @@ vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
   executeNativeSession: provider.execute,
 }));
 
-import { executeCorpForgeNativeSession } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { finalizeNativeRun } from "./native-run-finalizer.js";
@@ -86,7 +86,7 @@ describe("native failed-turn continuation", () => {
       await options.controlPlane.completeRun({ result, terminal, turnId: native.turnId });
       return { result, terminal, turnId: native.turnId, normalizedSessionId: native.normalizedSessionId, providerSessionId: "fixture-provider-session", driverKind: execution.session.driverKind, driverVersion: "fixture", nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
-    await executeCorpForgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, backend: {
+    await executeCorpforgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, backend: {
       descriptor: async () => { throw new Error("Unexpected provider call"); },
       openSession: async () => { throw new Error("Unexpected provider call"); },
     } });

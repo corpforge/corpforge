@@ -111,7 +111,7 @@ console.log("Fixture completed\\nsession_id: ${SESSION_ID}");
       expect(query(invocation)).toContain(invocation.runId);
       expect(query(invocation)).toContain("company-synthetic");
       expect(invocation.systemPrompt).toContain("$CORPFORGE_API_KEY");
-      expect(invocation.systemPrompt).toContain('-H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID"');
+      expect(invocation.systemPrompt).toContain('-H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID"');
       expect(invocation.systemPrompt).toContain("body=$(cat <<'MD'");
       expect(invocation.systemPrompt).toContain("--data-binary @-");
       expect(invocation.systemPrompt).toContain('$api/issues/$CORPFORGE_TASK_ID');

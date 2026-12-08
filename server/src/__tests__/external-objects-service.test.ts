@@ -25,7 +25,7 @@ import {
   type ExternalObjectResolver,
 } from "../services/external-objects.js";
 import { canonicalizeExternalObjectUrl } from "@corpforge/shared/external-objects-server";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import { createGitHubExternalObjectProvider } from "../services/github-external-object-provider.js";
 
@@ -1355,7 +1355,7 @@ describeEmbeddedPostgres("externalObjectService", () => {
       })
       .where(eq(issues.id, issueId));
 
-    const manifest: CorpForgePluginManifestV1 = {
+    const manifest: CorpforgePluginManifestV1 = {
       id: "corpforge.mock-object-provider",
       apiVersion: 1,
       version: "1.0.0",

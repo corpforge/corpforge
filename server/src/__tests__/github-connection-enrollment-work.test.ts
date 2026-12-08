@@ -14,7 +14,7 @@ import { registerGitHubConnectionEventWork } from "../services/github-connection
 import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
 import { idleWorkSnapshot } from "../services/task-admission.js";
 import { wakeConnectionEvents } from "../services/connection-event-wake.js";
-import { completeCorpForgeCloudConnectorEnrollment, loadCorpForgeCloudConnectorIdentity, startCorpForgeCloudConnectorEnrollment } from "../services/corpforge-cloud-connector-enrollment.js";
+import { completeCorpforgeCloudConnectorEnrollment, loadCorpforgeCloudConnectorIdentity, startCorpforgeCloudConnectorEnrollment } from "../services/corpforge-cloud-connector-enrollment.js";
 import { corpforgeCloudConnectorIdentityPath } from "../services/corpforge-cloud-connector-enrollment.js";
 
 const support = await getEmbeddedPostgresTestSupport();
@@ -134,10 +134,10 @@ const support = await getEmbeddedPostgresTestSupport();
       }
       await quiet("unenrolled startup"); expect(requests).toBe(0);
       async function enroll() {
-        await startCorpForgeCloudConnectorEnrollment({ origin: "https://self-hosted.example.test", env, companyId });
-        const pending = loadCorpForgeCloudConnectorIdentity()!;
-        await completeCorpForgeCloudConnectorEnrollment({ enrollmentId: pending.pending!.enrollmentId, state: pending.pending!.returnState, approvalCode: "approved", env });
-        return loadCorpForgeCloudConnectorIdentity()!.instanceId;
+        await startCorpforgeCloudConnectorEnrollment({ origin: "https://self-hosted.example.test", env, companyId });
+        const pending = loadCorpforgeCloudConnectorIdentity()!;
+        await completeCorpforgeCloudConnectorEnrollment({ enrollmentId: pending.pending!.enrollmentId, state: pending.pending!.returnState, approvalCode: "approved", env });
+        return loadCorpforgeCloudConnectorIdentity()!.instanceId;
       }
       const firstIdentity = await enroll();
       expect(wakeConnectionEvents(db)).toBe(true);

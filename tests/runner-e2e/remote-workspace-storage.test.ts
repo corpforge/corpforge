@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { runnerMatrix } from "./catalog.js";
 import { controllerOutageForExecution } from "./controller-outage.js";
 import { retainedControllerFollowupTransport } from "./retained-controller-continuation.js";
-import { assertIsolatedServerEnvironment, buildCorpForgeServerEnvironment } from "./harness-env.js";
+import { assertIsolatedServerEnvironment, buildCorpforgeServerEnvironment } from "./harness-env.js";
 import { parseRunnerSelectors, selectRunnerExecutions } from "./selectors.js";
 import { gradeRemoteWorkspaceStorage, readRemoteWorkspaceStorageCheckpoint, remoteWorkspaceProofDigest, remoteWorkspaceStorageServerEnvironment,
   REMOTE_WORKSPACE_STORAGE_SUITE, type RemoteWorkspaceStorageEvidence } from "./remote-workspace-storage.js";
@@ -228,7 +228,7 @@ describe("remote workspace Product E2E qualification", () => {
     const ordinary = runnerMatrix.find(row => row.suite.id === "everyday-workflows")!;
     expect(remoteWorkspaceStorageServerEnvironment({ executions: [ordinary], env, instanceId: "test" })).toBeUndefined();
     expect(() => remoteWorkspaceStorageServerEnvironment({ executions: [execution(), ordinary], env, instanceId: "test" })).toThrow("run alone");
-    expect(buildCorpForgeServerEnvironment(env).CORPFORGE_STORAGE_S3_BUCKET).toBeUndefined();
+    expect(buildCorpforgeServerEnvironment(env).CORPFORGE_STORAGE_S3_BUCKET).toBeUndefined();
   });
 
   it("allows only the explicit storage override through the existing isolation guard", () => {

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, chmodSync, realpathSync, 
 import path from "node:path";
 import os from "node:os";
 import { createPrivateDiagnosticStream, diagnosticSecrets, isProductDeliveredSecret, PRIVATE_DIAGNOSTICS_ENV, readPrivateDiagnosticSecrets, readProductDeliveredSecrets, registerProductDeliveredSecret, stagePrivateDiagnostics, trackedPrivateSecrets } from "./private-diagnostics.js";
-import { buildCorpForgeServerEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment } from "./harness-env.js";
 const roots: string[] = []; afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 function registry() { const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "diagnostic-control-"))); roots.push(root); mkdirSync(path.join(root, "selected-private-inputs"), { mode: 0o700 }); return { root, file: stagePrivateDiagnostics(root, ["selected-case"], []) }; }
 describe("private diagnostic output boundary", () => {
@@ -19,8 +19,8 @@ describe("private diagnostic output boundary", () => {
   });
   it("synchronously registers a generated cookie before first output and rereads at final flush", () => {
     const { root, file } = registry(); const secrets = trackedPrivateSecrets([], "selected-case", { [PRIVATE_DIAGNOSTICS_ENV]: file, CORPFORGE_RUNNER_E2E_TEMP_ROOT: root });
-    expect(buildCorpForgeServerEnvironment({ [PRIVATE_DIAGNOSTICS_ENV]: file })[PRIVATE_DIAGNOSTICS_ENV]).toBeUndefined();
-    expect(buildCorpForgeServerEnvironment({}, { [PRIVATE_DIAGNOSTICS_ENV]: file })[PRIVATE_DIAGNOSTICS_ENV]).toBeUndefined();
+    expect(buildCorpforgeServerEnvironment({ [PRIVATE_DIAGNOSTICS_ENV]: file })[PRIVATE_DIAGNOSTICS_ENV]).toBeUndefined();
+    expect(buildCorpforgeServerEnvironment({}, { [PRIVATE_DIAGNOSTICS_ENV]: file })[PRIVATE_DIAGNOSTICS_ENV]).toBeUndefined();
     const outputs: string[] = []; const stream = createPrivateDiagnosticStream(() => readPrivateDiagnosticSecrets(file, root), value => outputs.push(value));
     const cookie = "generated-session-canary-982726351"; secrets.push(cookie);
     expect(readPrivateDiagnosticSecrets(file, root)).toContain(cookie);

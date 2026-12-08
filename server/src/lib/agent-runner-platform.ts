@@ -36,7 +36,7 @@ export function localAgentRunnerTarget(): LocalRunnerTarget {
   return { ...localTarget };
 }
 
-export function localCorpForgeRunnerSupported(): boolean {
+export function localCorpforgeRunnerSupported(): boolean {
   const target = localAgentRunnerTarget();
   return corpforgeRunnerSupportsPlatform("codex_local", target.platform, target.architecture, target.libc, target.glibcVersion);
 }

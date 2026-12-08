@@ -205,12 +205,12 @@ describe("resolveManagedSandboxEnvironmentId", () => {
       makeEnvironment({
         id: "local-1",
         driver: "local",
-        metadata: { managedByCorpForge: true, defaultForInstance: true },
+        metadata: { managedByCorpforge: true, defaultForInstance: true },
       }),
       makeEnvironment({
         id: "sandbox-1",
         driver: "sandbox",
-        metadata: { managedByCorpForge: true },
+        metadata: { managedByCorpforge: true },
       }),
     ];
     // The local-default row also carries the managed stamp, so the resolver must
@@ -224,7 +224,7 @@ describe("resolveManagedSandboxEnvironmentId", () => {
       makeEnvironment({
         id: "local-1",
         driver: "local",
-        metadata: { managedByCorpForge: true, defaultForInstance: true },
+        metadata: { managedByCorpforge: true, defaultForInstance: true },
       }),
     ];
     expect(resolveManagedSandboxEnvironmentId(environments)).toBeNull();
@@ -243,12 +243,12 @@ describe("resolveManagedSandboxEnvironmentId", () => {
         id: "sandbox-archived",
         driver: "sandbox",
         status: "archived",
-        metadata: { managedByCorpForge: true },
+        metadata: { managedByCorpforge: true },
       }),
       makeEnvironment({
         id: "local-1",
         driver: "local",
-        metadata: { managedByCorpForge: true, defaultForInstance: true },
+        metadata: { managedByCorpforge: true, defaultForInstance: true },
       }),
     ];
     expect(resolveManagedSandboxEnvironmentId(environments)).toBeNull();
@@ -262,13 +262,13 @@ describe("resolveManagedSandboxEnvironmentId", () => {
         id: "sandbox-archived",
         driver: "sandbox",
         status: "archived",
-        metadata: { managedByCorpForge: true },
+        metadata: { managedByCorpforge: true },
       }),
       makeEnvironment({
         id: "sandbox-active",
         driver: "sandbox",
         status: "active",
-        metadata: { managedByCorpForge: true },
+        metadata: { managedByCorpforge: true },
       }),
     ];
     expect(resolveManagedSandboxEnvironmentId(environments)).toBe("sandbox-active");
@@ -279,7 +279,7 @@ describe("managed plugin environments under managed-sandbox-only", () => {
   const local = makeEnvironment({
     id: "local-env",
     driver: "local",
-    metadata: { managedByCorpForge: true, defaultForInstance: true },
+    metadata: { managedByCorpforge: true, defaultForInstance: true },
   });
   // Listed first, so a lookup that only excluded `local` would pick it.
   const pluginEnvironment = makeEnvironment({
@@ -288,14 +288,14 @@ describe("managed plugin environments under managed-sandbox-only", () => {
     driver: "plugin",
     config: { pluginKey: "example.remote-host-plugin", driverKey: "tasks", driverConfig: {} },
     metadata: {
-      managedByCorpForge: true,
+      managedByCorpforge: true,
       managedPluginEnvironment: "example.remote-host-plugin:tasks",
     },
   });
   const sandbox = makeEnvironment({
     id: "sandbox-env",
     name: "CorpForge Sandbox",
-    metadata: { managedByCorpForge: true, managedSandboxProvider: "daytona" },
+    metadata: { managedByCorpforge: true, managedSandboxProvider: "daytona" },
   });
   const environments = [local, pluginEnvironment, sandbox];
   const resolve = (agentDefaultEnvironmentId: string | null, instanceDefaultEnvironmentId: string | null) =>
@@ -332,7 +332,7 @@ describe("resolveLocalDefaultEnvironmentId", () => {
       makeEnvironment({
         id: "local-1",
         driver: "local",
-        metadata: { managedByCorpForge: true, defaultForInstance: true },
+        metadata: { managedByCorpforge: true, defaultForInstance: true },
       }),
     ];
     expect(resolveLocalDefaultEnvironmentId(environments)).toBe("local-1");

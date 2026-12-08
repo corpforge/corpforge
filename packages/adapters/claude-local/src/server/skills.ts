@@ -7,9 +7,9 @@ import type {
 } from "@corpforge/adapter-utils";
 import {
   buildRuntimeMountedSkillSnapshot,
-  readCorpForgeRuntimeSkillEntries,
+  readCorpforgeRuntimeSkillEntries,
   readInstalledSkillTargets,
-  resolveLegacyCorpForgeDesiredSkillNames,
+  resolveLegacyCorpforgeDesiredSkillNames,
 } from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -29,15 +29,15 @@ function resolveClaudeSkillsHome(config: Record<string, unknown>) {
 }
 
 async function buildClaudeSkillSnapshot(config: Record<string, unknown>): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   const skillsHome = resolveClaudeSkillsHome(config);
   const installed = await readInstalledSkillTargets(skillsHome);
   return buildRuntimeMountedSkillSnapshot({
     adapterType: "claude_local",
     availableEntries,
     desiredSkills,
-    configuredDetail: "Will be materialized into the stable CorpForge-managed Claude prompt bundle on the next run.",
+    configuredDetail: "Will be materialized into the stable Corpforge-managed Claude prompt bundle on the next run.",
     externalInstalled: installed,
     externalLocationLabel: "~/.claude/skills",
     externalDetail: "Installed outside CorpForge management in the Claude skills home.",
@@ -60,5 +60,5 @@ export function resolveClaudeDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string; required?: boolean }>,
 ) {
-  return resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
 }

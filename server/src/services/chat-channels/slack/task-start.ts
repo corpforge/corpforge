@@ -412,7 +412,7 @@ export function createSlackTaskStart(db: Db, options: SlackTaskStartOptions) {
         );
       } else {
         // The provider-visible send is already confirmed. Wait for an
-        // operator to repair/resume the endpoint, then continue CorpForge-only
+        // operator to repair/resume the endpoint, then continue Corpforge-only
         // admission without sending another Slack message.
         await db.transaction(async (tx) => {
           await notifyChatActionWork(tx, "slash_task_start");
@@ -1008,7 +1008,7 @@ export function createSlackTaskStart(db: Db, options: SlackTaskStartOptions) {
             );
           }
           // Provider transport and its durable confirmation remain fenced by
-          // the credential lease. CorpForge-only task admission happens after
+          // the credential lease. Corpforge-only task admission happens after
           // this callback returns and releases that lease: normal admission
           // stages a receipt reaction, whose independently fenced worker must
           // acquire the same lease and would otherwise self-deadlock here.

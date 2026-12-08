@@ -1,6 +1,6 @@
 # Capability — Issue-Thread UX Contract
 
-Status: **binding** for track 7G (CorpForge-style Web UI) and reviewable by tracks 7E/7K.
+Status: **binding** for track 7G (Corpforge-style Web UI) and reviewable by tracks 7E/7K.
 Source of authority: Capability plan (TASK-16897 `plan` document), Revision 3 §"Page information
 architecture", §"Native issue-thread interactions", §"Live execution contract", and Revision 4
 §"Final evidence eligibility". Capability vocabulary: Capability generated contract

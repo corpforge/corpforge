@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CloudInstanceHealthStatus } from "@/api/health";
 import { cloudStackEntryUrl } from "@/lib/cloudLinks";
 import { beginCloudSignIn, clearCloudSignInAttempt } from "@/lib/cloud-sign-in";
-import { CorpForgeLoading } from "@/components/AnimatedCorpForgeIcon";
+import { CorpforgeLoading } from "@/components/AnimatedCorpforgeIcon";
 import { Button } from "@/components/ui/button";
 
 export function CloudSignIn({ cloud, returnTo }: { cloud: CloudInstanceHealthStatus; returnTo: string }) {
@@ -16,7 +16,7 @@ export function CloudSignIn({ cloud, returnTo }: { cloud: CloudInstanceHealthSta
     setBlocked(!beginCloudSignIn(entryUrl));
   }, [entryUrl]);
 
-  if (entryUrl && !blocked) return <CorpForgeLoading />;
+  if (entryUrl && !blocked) return <CorpforgeLoading />;
 
   return (
     <div className="mx-auto max-w-xl space-y-4 p-6">

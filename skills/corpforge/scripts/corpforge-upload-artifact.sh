@@ -153,7 +153,7 @@ request_json() {
       printf '%s' "$body" | curl -sS -X "$method" -w '%{http_code}' -o "$response_file" \
         "$url" \
         -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-        -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+        -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
         -H 'Content-Type: application/json' \
         --data-binary @-
     )"
@@ -162,7 +162,7 @@ request_json() {
       curl -sS -X "$method" -w '%{http_code}' -o "$response_file" \
         "$url" \
         -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-        -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID"
+        -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID"
     )"
   fi
 
@@ -210,7 +210,7 @@ upload_file() {
     curl -sS -X POST -w '%{http_code}' -o "$response_file" \
       "$url" \
       -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-      -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+      -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
       "${form[@]}" <"$source_path"
   )" || curl_status=$?
   [[ -z "$form_config" ]] || rm -f "$form_config"

@@ -39,7 +39,7 @@ The core palette follows the shadcn token names, so a theme built at ui.shadcn.c
 cd ui && pnpm dlx shadcn@latest init --preset <CODE> --force --no-reinstall
 ```
 
-Then **review the git diff and keep only the CSS-variable value changes** — the CLI also tries to rewrite `components.json`, `lib/utils.ts`, and add dependencies; revert those (it once deleted 240 lines of our utils). Never use `shadcn apply --preset` (it overwrites component files). After the token diff is clean: Recipe 1 steps 3–4, plus a sanity pass on the CorpForge-specific tiers (agent gradients, WCAG-tuned status hues) for clashes.
+Then **review the git diff and keep only the CSS-variable value changes** — the CLI also tries to rewrite `components.json`, `lib/utils.ts`, and add dependencies; revert those (it once deleted 240 lines of our utils). Never use `shadcn apply --preset` (it overwrites component files). After the token diff is clean: Recipe 1 steps 3–4, plus a sanity pass on the Corpforge-specific tiers (agent gradients, WCAG-tuned status hues) for clashes.
 
 ## Recipe 3 — build or style a component
 

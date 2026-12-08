@@ -6,7 +6,7 @@ import { createLocalAgentJwt } from "../../agent-auth-jwt.js";
 import { startRunnerApiTestServer } from "../../__tests__/helpers/runner-api-server.js";
 import { initializeRunIdentity } from "../run-identity.js";
 import { issueThreadInteractionService } from "../issue-thread-interactions.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 describe("confirmation reply through the native API tool", () => {
   let server: Awaited<ReturnType<typeof startRunnerApiTestServer>>;
@@ -113,7 +113,7 @@ describe("confirmation reply through the native API tool", () => {
     await server.db.insert(nativeRunFinalizations).values(lease);
     await server.db.update(issues).set({ status: "in_review", executionRunId: runId, checkoutRunId: runId,
       executionLockedAt: lockedAt, executionAgentNameKey: "api-eval-agent" }).where(eq(issues.id, f.issueId));
-    const current = new CorpForgeRunnerToolAuthority(server.db, { ...f.authority.binding, runId });
+    const current = new CorpforgeRunnerToolAuthority(server.db, { ...f.authority.binding, runId });
     await expect(current.execute({ tool: "get_task_context", callId: randomUUID(), arguments: {} })).resolves.toBeDefined();
     const rejected = await current.execute({ tool: "call_api", callId: randomUUID(), arguments: {
       operationId: "POST /api/issues/{id}/interactions/{interactionId}/resolve-from-comment",

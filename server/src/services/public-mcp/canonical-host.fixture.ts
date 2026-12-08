@@ -24,7 +24,7 @@ import {startMcpRevocationIndexSync} from "./revocation-index-sync.js";
 import {startMcpIngressHandoffExpiry} from "./ingress-handoff-expiry.js";
 import {readIdleMcpSleepProof,registerIdleMcpOwners} from "./idle-sleep-proof.js";
 import {createDeliveryWorkCoordinator} from "../delivery-work-coordinator.js";
-import {createCorpForgeCloudConnector,type CorpForgeCloudConnectorConfig} from "../corpforge-cloud-connector.js";
+import {createCorpforgeCloudConnector,type CorpforgeCloudConnectorConfig} from "../corpforge-cloud-connector.js";
 import {initializeCloudRuntimeIdentity,applyCloudRuntimeIdentityAssertion} from "../cloud-runtime-identity.js";
 import {initializeCloudRuntimeConfig} from "../cloud-runtime-config.js";
 import {instanceSettingsService} from "../instance-settings.js";
@@ -34,7 +34,7 @@ import {createLocalDiskStorageProvider} from "../../storage/local-disk-provider.
 
 const databaseUrl=resolveExternalTestDatabaseUrl("CORPFORGE_MCP_CANONICAL_TEST_DATABASE_URL");
 if(!databaseUrl||!process.send)throw new Error("Canonical MCP fixture requires IPC and an explicit dedicated *_test database");
-type Input={origin:string;stackId:string;companyId:string;otherCompanyId:string;userId:string;taskId:string;otherTaskId:string;browserSecret:string;cloudOrigin:string;cloudLoopback:string;callbackUrl:string;callbackLoopback:string;runtimeJwks:string;runtimeAssertion:string;connector:CorpForgeCloudConnectorConfig};
+type Input={origin:string;stackId:string;companyId:string;otherCompanyId:string;userId:string;taskId:string;otherTaskId:string;browserSecret:string;cloudOrigin:string;cloudLoopback:string;callbackUrl:string;callbackLoopback:string;runtimeJwks:string;runtimeAssertion:string;connector:CorpforgeCloudConnectorConfig};
 let db:ReturnType<typeof createDb>|undefined,server:Server|undefined,home:string|undefined,draining=false,queryCount=0,callbackPosts=0,unregister:(()=>void)|undefined;
 let delivery:ReturnType<typeof createDeliveryWorkCoordinator>|undefined,events:ReturnType<typeof createPublicMcpEvents>|undefined,configuration:Input|undefined;
 const errors:string[]=[];
@@ -110,7 +110,7 @@ async function initialize(input:Input){
   server=createServer(app);server.listen(0,"127.0.0.1");await once(server,"listening");
   delivery=createDeliveryWorkCoordinator({owner:db,canRun:()=>!draining,canReconcile:()=>true,onError:error=>errors.push(error instanceof Error?error.message:String(error))});
   await events.start(delivery).ready;
-  const connector=createCorpForgeCloudConnector({config:input.connector,request:mappedFetch});
+  const connector=createCorpforgeCloudConnector({config:input.connector,request:mappedFetch});
   registerMirrorClient=name=>oauth.register({client_name:name,redirect_uris:["https://mirror-client.example.test/callback"],grant_types:["authorization_code","refresh_token"],response_types:["code"],token_endpoint_auth_method:"none"},"mirror-experiment");
   const publishMirror=async(value:McpClientMirrorRequest)=>{
     const experiment=mirrorExperiment;

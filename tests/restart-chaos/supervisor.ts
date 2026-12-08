@@ -24,8 +24,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { prepareControllerDatabase } from "../runner-e2e/controller-database.js";
 import { CONTROLLER_READY_BY_MS, replaceController, type ControllerOutageReceipt } from "../runner-e2e/controller-outage.js";
 import {
-  assertIsolatedServerEnvironment, buildCorpForgeServerEnvironment, buildRunnerE2EProcessEnvironment,
-  resolveCorpForgeRunnerBinaryForHarness,
+  assertIsolatedServerEnvironment, buildCorpforgeServerEnvironment, buildRunnerE2EProcessEnvironment,
+  resolveCorpforgeRunnerBinaryForHarness,
 } from "../runner-e2e/harness-env.js";
 import { reserveRunnerE2EServerPort } from "../runner-e2e/ports.js";
 import { createRunnerE2ETemporaryRoot, prepareRunnerE2EServerConfig } from "../runner-e2e/server-config.js";
@@ -226,7 +226,7 @@ export class ChaosSupervisor {
   private async prepareServerEnvironment(root: string): Promise<void> {
     const { temporaryRoot, home, configPath } = this.paths;
     const extraEnvironment = this.extraEnvironment;
-    const runnerBinary = resolveCorpForgeRunnerBinaryForHarness(
+    const runnerBinary = resolveCorpforgeRunnerBinaryForHarness(
       [{ profile: { generation: "native" } } as unknown as MatrixExecution], root);
     // One provider PATH per checkout: the older build keeps its own pinned Codex.
     const providerRoot = root === this.repositoryRoot ? temporaryRoot : path.join(temporaryRoot, "upgrade-from");
@@ -256,7 +256,7 @@ export class ChaosSupervisor {
       // K15: the generation's emulated host name and Railway deployment identity; the volume is the instance home.
       ...(this.redeploy ? redeployEnvironment(this.redeploy.identity, home) : {}),
     };
-    const environment = buildCorpForgeServerEnvironment(source, overrides);
+    const environment = buildCorpforgeServerEnvironment(source, overrides);
     const workspaceStorage = extraEnvironment.CORPFORGE_STORAGE_PROVIDER === "s3"
       ? Object.fromEntries(Object.entries(extraEnvironment).filter(([key]) => key.startsWith("CORPFORGE_STORAGE_"))) : undefined;
     assertIsolatedServerEnvironment(environment, { temporaryRoot, corpforgeHome: home, configPath, ...(workspaceStorage ? { workspaceStorage } : {}) });

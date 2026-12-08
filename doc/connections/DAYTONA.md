@@ -119,7 +119,7 @@ platform key or live provider credential is installed by this change. Existing
 saved connections must review the expanded catalog through normal Permissions;
 new actions do not inherit approval from the previous four diagnostic actions.
 Opening a saved Daytona connection upgrades an outdated catalog. The earlier
-CorpForge-specific actions are retired and hidden from both Permissions and
+Corpforge-specific actions are retired and hidden from both Permissions and
 agent discovery, even if a provider outage prevents refresh. Historical rows
 remain for audit, and newly discovered actions require review.
 Agent discovery and dispatch also check same-name saved contracts against the

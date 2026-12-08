@@ -13,13 +13,13 @@ export function expandHomePrefix(value: string): string {
   return value;
 }
 
-export function resolveCorpForgeHomeDir(homeOverride?: string): string {
+export function resolveCorpforgeHomeDir(homeOverride?: string): string {
   const raw = homeOverride?.trim() || process.env.CORPFORGE_HOME?.trim();
   if (raw) return path.resolve(expandHomePrefix(raw));
   return path.resolve(os.homedir(), ".corpforge");
 }
 
-export function resolveCorpForgeInstanceId(instanceIdOverride?: string): string {
+export function resolveCorpforgeInstanceId(instanceIdOverride?: string): string {
   const raw = instanceIdOverride?.trim() || process.env.CORPFORGE_INSTANCE_ID?.trim() || DEFAULT_CORPFORGE_INSTANCE_ID;
   if (!PATH_SEGMENT_RE.test(raw)) {
     throw new Error(`Invalid CORPFORGE_INSTANCE_ID '${raw}'.`);
@@ -27,28 +27,28 @@ export function resolveCorpForgeInstanceId(instanceIdOverride?: string): string 
   return raw;
 }
 
-export function resolveCorpForgeInstanceRoot(input: {
+export function resolveCorpforgeInstanceRoot(input: {
   homeDir?: string;
   instanceId?: string;
 } = {}): string {
-  return path.resolve(resolveCorpForgeHomeDir(input.homeDir), "instances", resolveCorpForgeInstanceId(input.instanceId));
+  return path.resolve(resolveCorpforgeHomeDir(input.homeDir), "instances", resolveCorpforgeInstanceId(input.instanceId));
 }
 
-export function resolveCorpForgeInstanceConfigPath(input: {
+export function resolveCorpforgeInstanceConfigPath(input: {
   homeDir?: string;
   instanceId?: string;
 } = {}): string {
-  return path.resolve(resolveCorpForgeInstanceRoot(input), CORPFORGE_CONFIG_BASENAME);
+  return path.resolve(resolveCorpforgeInstanceRoot(input), CORPFORGE_CONFIG_BASENAME);
 }
 
-export function resolveCorpForgeConfigPathForInstance(input: {
+export function resolveCorpforgeConfigPathForInstance(input: {
   homeDir?: string;
   instanceId?: string;
 } = {}): string {
-  return resolveCorpForgeInstanceConfigPath(input);
+  return resolveCorpforgeInstanceConfigPath(input);
 }
 
-export function resolveCorpForgeEnvPathForConfig(configPath: string): string {
+export function resolveCorpforgeEnvPathForConfig(configPath: string): string {
   return path.resolve(path.dirname(configPath), CORPFORGE_ENV_FILENAME);
 }
 
@@ -56,35 +56,35 @@ export function resolveDefaultEmbeddedPostgresDir(input: {
   homeDir?: string;
   instanceId?: string;
 } = {}): string {
-  return path.resolve(resolveCorpForgeInstanceRoot(input), "db");
+  return path.resolve(resolveCorpforgeInstanceRoot(input), "db");
 }
 
 export function resolveDefaultLogsDir(input: {
   homeDir?: string;
   instanceId?: string;
 } = {}): string {
-  return path.resolve(resolveCorpForgeInstanceRoot(input), "logs");
+  return path.resolve(resolveCorpforgeInstanceRoot(input), "logs");
 }
 
 export function resolveDefaultSecretsKeyFilePath(input: {
   homeDir?: string;
   instanceId?: string;
 } = {}): string {
-  return path.resolve(resolveCorpForgeInstanceRoot(input), "secrets", "master.key");
+  return path.resolve(resolveCorpforgeInstanceRoot(input), "secrets", "master.key");
 }
 
 export function resolveDefaultStorageDir(input: {
   homeDir?: string;
   instanceId?: string;
 } = {}): string {
-  return path.resolve(resolveCorpForgeInstanceRoot(input), "data", "storage");
+  return path.resolve(resolveCorpforgeInstanceRoot(input), "data", "storage");
 }
 
 export function resolveDefaultBackupDir(input: {
   homeDir?: string;
   instanceId?: string;
 } = {}): string {
-  return path.resolve(resolveCorpForgeInstanceRoot(input), "data", "backups");
+  return path.resolve(resolveCorpforgeInstanceRoot(input), "data", "backups");
 }
 
 export function resolveHomeAwarePath(value: string): string {

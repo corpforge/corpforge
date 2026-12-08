@@ -68,7 +68,7 @@ Why not make "the Vercel one" the primary choice:
 So the clean split is:
 
 - `assistant-ui` for UI primitives
-- CorpForge-owned runtime/store for state, persistence, and transport
+- Corpforge-owned runtime/store for state, persistence, and transport
 - optional AI SDK usage later only if we want its stream protocol or client transport abstraction
 
 ## Product Options

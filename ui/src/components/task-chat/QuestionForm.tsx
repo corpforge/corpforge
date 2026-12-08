@@ -7,8 +7,8 @@ import {
   Search,
 } from "lucide-react";
 import type {
-  CorpForgeQuestionResponse,
-  CorpForgeQuestionSet,
+  CorpforgeQuestionResponse,
+  CorpforgeQuestionSet,
 } from "@corpforge/adapter-utils";
 import type { MentionOption } from "@/components/MarkdownEditor";
 import { DecisionCardFooter } from "@/components/DecisionCardFooter";
@@ -28,8 +28,8 @@ import {
 import { TaskChatRichInput } from "./TaskChatRichInput";
 import { matchSafeQuestionValidationPattern } from "./question-validation-pattern";
 
-type Question = CorpForgeQuestionSet["questions"][number];
-type Answer = CorpForgeQuestionResponse["answers"][string];
+type Question = CorpforgeQuestionSet["questions"][number];
+type Answer = CorpforgeQuestionResponse["answers"][string];
 
 /**
  * A form-level message, tagged with whether answering a question resolves it.
@@ -46,14 +46,14 @@ export interface QuestionFormProps {
   footerSlot?: ReactNode;
   id: string;
   presentation?: "default" | "decision";
-  questionSet: CorpForgeQuestionSet;
-  initialResponse?: CorpForgeQuestionResponse | null;
+  questionSet: CorpforgeQuestionSet;
+  initialResponse?: CorpforgeQuestionResponse | null;
   implicitCustomAnswer?: boolean;
   draftKey?: string;
   disabled?: boolean;
   imageUploadHandler?: (file: File) => Promise<string>;
   mentions?: MentionOption[];
-  onSubmit: (response: CorpForgeQuestionResponse) => void | Promise<void>;
+  onSubmit: (response: CorpforgeQuestionResponse) => void | Promise<void>;
   /**
    * Resolves the request itself (a timeline card cancelling the interaction).
    * Inside the composer takeover the form falls back to dismissing the
@@ -195,8 +195,8 @@ export function QuestionResponseSummary({
   questionSet,
   response,
 }: {
-  questionSet: CorpForgeQuestionSet;
-  response: CorpForgeQuestionResponse;
+  questionSet: CorpforgeQuestionSet;
+  response: CorpforgeQuestionResponse;
 }) {
   return (
     <dl className="grid gap-2 text-sm">

@@ -2,7 +2,7 @@ import type { Environment } from "@corpforge/shared";
 
 /**
  * True iff the environment row was provisioned by the platform (the
- * managed-config environment provisioner stamps `metadata.managedByCorpForge`).
+ * managed-config environment provisioner stamps `metadata.managedByCorpforge`).
  * The server enforces the write floor on these rows — everything except env
  * vars is rejected — so the UI renders them locked instead of letting a
  * save fail at the API.
@@ -10,7 +10,7 @@ import type { Environment } from "@corpforge/shared";
 export function isPlatformManagedEnvironment(
   environment: Pick<Environment, "metadata"> | null | undefined,
 ): boolean {
-  return environment?.metadata?.managedByCorpForge === true;
+  return environment?.metadata?.managedByCorpforge === true;
 }
 
 /**

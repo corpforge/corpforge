@@ -31,7 +31,7 @@ reach Superagent's server. It can also be connected generically from
 
 Superagent hosts the MCP resource. CorpForge stores the key as a secret
 reference, discovers tools with `tools/list`, and sends the key on every
-governed call. No CorpForge-operated vendor relay is involved; cloud and
+governed call. No Corpforge-operated vendor relay is involved; cloud and
 self-hosted instances use the same path.
 
 ## Administrator setup

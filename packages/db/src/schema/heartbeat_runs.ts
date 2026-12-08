@@ -266,7 +266,7 @@ export const heartbeatRuns = pgTable(
       .on(table.companyId, sql`(${table.contextSnapshot} ->> 'executionWorkspaceId')`)
       .where(sql`${table.contextSnapshot} ? 'executionWorkspaceId'`)
       .concurrently(),
-    companyCtxCorpForgeIssueCreatedIdx: index("heartbeat_runs_company_ctx_corpforge_issue_created_idx")
+    companyCtxCorpforgeIssueCreatedIdx: index("heartbeat_runs_company_ctx_corpforge_issue_created_idx")
       .on(table.companyId, sql`(${table.contextSnapshot} -> 'corpforgeIssue' ->> 'id')`, table.createdAt.desc())
       .concurrently(),
     // Match creation provenance precedence, including empty legacy IDs.

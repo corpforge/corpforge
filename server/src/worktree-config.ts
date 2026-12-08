@@ -4,9 +4,9 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
-  mergeCorpForgeConfig,
+  mergeCorpforgeConfig,
   corpforgeConfigSchema,
-  type CorpForgeConfig,
+  type CorpforgeConfig,
 } from "@corpforge/shared";
 import { updateEnvFileContents, writeEnvFileAtomicallyIfChanged } from "@corpforge/shared/env-file";
 import {
@@ -14,7 +14,7 @@ import {
   withWorktreePortRegistryLockSync,
   writeWorktreePortRegistry,
 } from "@corpforge/shared/worktree-port-registry";
-import { resolveCorpForgeConfigPath, resolveCorpForgeEnvPath } from "./paths.js";
+import { resolveCorpforgeConfigPath, resolveCorpforgeEnvPath } from "./paths.js";
 import { rewriteUrlPort } from "./url-utils.js";
 import { applyEmptyWorktreeSigningSecrets } from "./dev-runner-worktree.js";
 
@@ -112,8 +112,8 @@ function resolveWorktreeRuntimeContext(
 ): WorktreeRuntimeContext | null {
   if (env.CORPFORGE_IN_WORKTREE !== "true") return null;
 
-  const configPath = resolveCorpForgeConfigPath(overrideConfigPath);
-  const envPath = resolveCorpForgeEnvPath(configPath);
+  const configPath = resolveCorpforgeConfigPath(overrideConfigPath);
+  const envPath = resolveCorpforgeEnvPath(configPath);
   const persistedEnv = readEnvEntries(envPath);
 
   // CORPFORGE_IN_WORKTREE can leak in from a parent process or a sourced env
@@ -204,14 +204,14 @@ function atomicWriteFile(filePath: string, contents: string): void {
   }
 }
 
-function writeConfigFile(configPath: string, config: CorpForgeConfig): boolean {
+function writeConfigFile(configPath: string, config: CorpforgeConfig): boolean {
   fs.mkdirSync(path.dirname(configPath), { recursive: true });
   const update = corpforgeConfigSchema.parse(config);
   const source = fs.existsSync(configPath)
     ? corpforgeConfigSchema.parse(JSON.parse(fs.readFileSync(configPath, "utf8")))
     : null;
   const nextConfig = source
-    ? corpforgeConfigSchema.parse(mergeCorpForgeConfig(source, update))
+    ? corpforgeConfigSchema.parse(mergeCorpforgeConfig(source, update))
     : update;
 
   if (source && isDeepStrictEqual(source, nextConfig)) return false;
@@ -273,7 +273,7 @@ function collectSiblingWorktreePorts(
 
   for (const siblingConfigPath of siblingConfigPaths) {
     try {
-      const siblingConfig = JSON.parse(fs.readFileSync(siblingConfigPath, "utf8")) as CorpForgeConfig;
+      const siblingConfig = JSON.parse(fs.readFileSync(siblingConfigPath, "utf8")) as CorpforgeConfig;
       if (Number.isInteger(siblingConfig.server.port) && siblingConfig.server.port > 0) {
         serverPorts.add(siblingConfig.server.port);
       }
@@ -300,19 +300,19 @@ function findNextUnclaimedPort(preferredPort: number, claimedPorts: Set<number>)
 }
 
 function buildIsolatedWorktreeConfig(
-  config: CorpForgeConfig,
+  config: CorpforgeConfig,
   context: WorktreeRuntimeContext,
   portOverrides?: {
     serverPort?: number;
     databasePort?: number;
   },
-): CorpForgeConfig {
+): CorpforgeConfig {
   const serverPort = portOverrides?.serverPort ?? config.server.port;
   const databasePort =
     config.database.mode === "embedded-postgres"
       ? portOverrides?.databasePort ?? config.database.embeddedPostgresPort
       : undefined;
-  const nextConfig: CorpForgeConfig = {
+  const nextConfig: CorpforgeConfig = {
     ...config,
     database: {
       ...config.database,
@@ -363,7 +363,7 @@ function buildIsolatedWorktreeConfig(
 }
 
 function needsWorktreeConfigRepair(
-  config: CorpForgeConfig,
+  config: CorpforgeConfig,
   context: WorktreeRuntimeContext,
 ): boolean {
   if (config.database.mode === "embedded-postgres") {
@@ -392,14 +392,14 @@ function needsWorktreeConfigRepair(
 }
 
 export function applyRuntimePortSelectionToConfig(
-  config: CorpForgeConfig,
+  config: CorpforgeConfig,
   input: {
     serverPort: number;
     databasePort?: number | null;
     allowServerPortWrite?: boolean;
     allowDatabasePortWrite?: boolean;
   },
-): { config: CorpForgeConfig; changed: boolean } {
+): { config: CorpforgeConfig; changed: boolean } {
   let changed = false;
   let nextConfig = config;
 
@@ -468,7 +468,7 @@ export function maybeRepairLegacyWorktreeConfigAndEnvFiles(): {
   if (fs.existsSync(context.configPath)) {
     try {
       const runtimeConfig = withWorktreePortRegistryLockSync(context.homeDir, () => {
-        const parsed = JSON.parse(fs.readFileSync(context.configPath, "utf8")) as CorpForgeConfig;
+        const parsed = JSON.parse(fs.readFileSync(context.configPath, "utf8")) as CorpforgeConfig;
         let selectedConfig = parsed;
         const registeredConfigPaths = readWorktreePortRegistry(context.homeDir);
         const siblingPorts = collectSiblingWorktreePorts(context, registeredConfigPaths);
@@ -585,9 +585,9 @@ export function maybePersistWorktreeRuntimePorts(input: {
   const context = resolveWorktreeRuntimeContext(process.env);
   if (!context || !fs.existsSync(context.configPath)) return;
 
-  let fileConfig: CorpForgeConfig;
+  let fileConfig: CorpforgeConfig;
   try {
-    fileConfig = JSON.parse(fs.readFileSync(context.configPath, "utf8")) as CorpForgeConfig;
+    fileConfig = JSON.parse(fs.readFileSync(context.configPath, "utf8")) as CorpforgeConfig;
   } catch {
     return;
   }

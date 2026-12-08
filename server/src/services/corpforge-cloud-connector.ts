@@ -24,7 +24,7 @@ import {
   type GoogleWorkspaceConnectorProfileId,
 } from "@corpforge/shared";
 import {
-  loadCorpForgeCloudConnectorIdentity,
+  loadCorpforgeCloudConnectorIdentity,
   corpforgeCloudConnectorEnrollmentStatus,
 } from "./corpforge-cloud-connector-enrollment.js";
 
@@ -35,15 +35,15 @@ export const GMAIL_CONNECTOR_SCOPES = [
 ] as const;
 export { GOOGLE_WORKSPACE_CONNECTOR_PROFILES };
 
-export type CorpForgeCloudConnectorEnvironment = "development" | "test" | "staging" | "production";
-export type CorpForgeCloudConnectorOperation = "status" | "session" | "claim" | "refresh" | "revoke" | "webhook-bind" | "event-lease" | "event-ack" | "github-app" | "slack-events" | "slack-forms" | "mcp-client-mirror" | "mcp-revocation-index";
-export type CorpForgeCloudConnectorProfileId = GoogleWorkspaceConnectorProfileId | GitHubConnectorProfileId | AsanaConnectorProfileId | "slack.manager" | "github.bot";
-export type CorpForgeCloudConnectorProvider = "google" | "github" | "asana" | "slack";
+export type CorpforgeCloudConnectorEnvironment = "development" | "test" | "staging" | "production";
+export type CorpforgeCloudConnectorOperation = "status" | "session" | "claim" | "refresh" | "revoke" | "webhook-bind" | "event-lease" | "event-ack" | "github-app" | "slack-events" | "slack-forms" | "mcp-client-mirror" | "mcp-revocation-index";
+export type CorpforgeCloudConnectorProfileId = GoogleWorkspaceConnectorProfileId | GitHubConnectorProfileId | AsanaConnectorProfileId | "slack.manager" | "github.bot";
+export type CorpforgeCloudConnectorProvider = "google" | "github" | "asana" | "slack";
 
-export type CorpForgeCloudConnectorConfig = {
+export type CorpforgeCloudConnectorConfig = {
   baseUrl: string;
   instanceId: string;
-  environment: CorpForgeCloudConnectorEnvironment;
+  environment: CorpforgeCloudConnectorEnvironment;
   signPrivateKey: string;
   sealPrivateKey: string;
 };
@@ -59,8 +59,8 @@ export type SealedConnectorCredentials = {
   subject: string;
   companyId: string;
   instanceId: string;
-  environment: CorpForgeCloudConnectorEnvironment;
-  provider: CorpForgeCloudConnectorProvider;
+  environment: CorpforgeCloudConnectorEnvironment;
+  provider: CorpforgeCloudConnectorProvider;
   profile: string;
   appSlug?: string;
   slackManager?: { appId: string; workspaceId: string; workspaceName: string; userId: string };
@@ -72,7 +72,7 @@ export type SealedGoogleWorkspaceCredentials = SealedGmailCredentials;
 export type SealedConnectorEvents = {
   v: 1;
   instanceId: string;
-  environment: CorpForgeCloudConnectorEnvironment;
+  environment: CorpforgeCloudConnectorEnvironment;
   leaseId: string;
   events: Array<{
     id: string;
@@ -87,13 +87,13 @@ export type SealedConnectorEvents = {
   }>;
 };
 
-type SealedEnvelopeProfileId = CorpForgeCloudConnectorProfileId | "slack.events.v1" | "slack.form-open.v1" | "slack.callbacks.v1";
+type SealedEnvelopeProfileId = CorpforgeCloudConnectorProfileId | "slack.events.v1" | "slack.form-open.v1" | "slack.callbacks.v1";
 
 type SealedEnvelope = {
   v: 1;
   alg: "X25519-HKDF-SHA256-A256GCM";
   purpose: "initial" | "access" | "events";
-  provider: CorpForgeCloudConnectorProvider;
+  provider: CorpforgeCloudConnectorProvider;
   profile: SealedEnvelopeProfileId;
   epk: string;
   iv: string;
@@ -126,7 +126,7 @@ type ConnectorResponse = {
   eventWakeVersion?: unknown;
 };
 
-const ENDPOINTS: Record<CorpForgeCloudConnectorOperation, string> = {
+const ENDPOINTS: Record<CorpforgeCloudConnectorOperation, string> = {
   "mcp-client-mirror": "/v1/connector/mcp-client-mirror",
   "mcp-revocation-index": "/v1/connector/mcp-revocation-index",
   "slack-events": "/v1/connector/slack-events",
@@ -203,7 +203,7 @@ async function readBrokerRejectionReason(response: Response): Promise<string> {
 }
 
 /** Stable public code/status with only allowlisted broker diagnostics. */
-export class CorpForgeCloudConnectorError extends Error {
+export class CorpforgeCloudConnectorError extends Error {
   constructor(
     message: string,
     readonly code: string,
@@ -212,14 +212,14 @@ export class CorpForgeCloudConnectorError extends Error {
     readonly brokerReason?: string,
   ) {
     super(message);
-    this.name = "CorpForgeCloudConnectorError";
+    this.name = "CorpforgeCloudConnectorError";
   }
 }
 
 export function corpforgeCloudConnectorConfigFromEnv(
   env: NodeJS.ProcessEnv = process.env,
-): CorpForgeCloudConnectorConfig | null {
-  const localIdentity = loadCorpForgeCloudConnectorIdentity();
+): CorpforgeCloudConnectorConfig | null {
+  const localIdentity = loadCorpforgeCloudConnectorIdentity();
   const legacyConfigured = [
     env.CORPFORGE_ID_CONNECTOR_INSTANCE_ID,
     env.CORPFORGE_ID_CONNECTOR_SIGN_PRIVATE_KEY,
@@ -236,7 +236,7 @@ export function corpforgeCloudConnectorConfigFromEnv(
   const localStatus = hasManagedIdentityOverride ? null : corpforgeCloudConnectorEnrollmentStatus(env);
   const hasActiveLocalIdentity = localIdentity?.status === "active" && localStatus?.configured === true;
   if (!hasManagedIdentityOverride && !hasActiveLocalIdentity && legacyConfigured) {
-    throw new CorpForgeCloudConnectorError(
+    throw new CorpforgeCloudConnectorError(
       "CorpForge ID connector settings use an incompatible legacy protocol; enroll this instance with CorpForge Cloud",
       "CONNECTOR_MIGRATION_REQUIRED",
     );
@@ -252,23 +252,23 @@ export function corpforgeCloudConnectorConfigFromEnv(
     || "https://my.corpforge.app";
   const values = [instanceId, signPrivateKey, sealPrivateKey, environment];
   if (values.some((value) => !value)) {
-    throw new CorpForgeCloudConnectorError("CorpForge Cloud connector configuration is incomplete", "CONNECTOR_CONFIG_INCOMPLETE");
+    throw new CorpforgeCloudConnectorError("CorpForge Cloud connector configuration is incomplete", "CONNECTOR_CONFIG_INCOMPLETE");
   }
   if (environment !== "development" && environment !== "test" && environment !== "staging" && environment !== "production") {
-    throw new CorpForgeCloudConnectorError("CorpForge Cloud connector environment is invalid", "CONNECTOR_CONFIG_INVALID");
+    throw new CorpforgeCloudConnectorError("CorpForge Cloud connector environment is invalid", "CONNECTOR_CONFIG_INVALID");
   }
   const parsedBaseUrl = new URL(baseUrl);
   if (parsedBaseUrl.protocol !== "https:" && !(parsedBaseUrl.protocol === "http:" && isLoopback(parsedBaseUrl.hostname))) {
-    throw new CorpForgeCloudConnectorError("CorpForge Cloud connector URL must use HTTPS", "CONNECTOR_CONFIG_INVALID");
+    throw new CorpforgeCloudConnectorError("CorpForge Cloud connector URL must use HTTPS", "CONNECTOR_CONFIG_INVALID");
   }
   if (parsedBaseUrl.username || parsedBaseUrl.password || parsedBaseUrl.search || parsedBaseUrl.hash) {
-    throw new CorpForgeCloudConnectorError("CorpForge Cloud connector URL is invalid", "CONNECTOR_CONFIG_INVALID");
+    throw new CorpforgeCloudConnectorError("CorpForge Cloud connector URL is invalid", "CONNECTOR_CONFIG_INVALID");
   }
   const brokerHost = parsedBaseUrl.hostname.toLowerCase();
   if ((brokerHost === "my.corpforge.app" && environment !== "production")
     || (brokerHost === "test.corpforge.app" && environment !== "test")
     || (brokerHost === "my-staging.corpforge.app" && environment !== "staging")) {
-    throw new CorpForgeCloudConnectorError(
+    throw new CorpforgeCloudConnectorError(
       "CorpForge Cloud connector broker and environment do not match",
       "CONNECTOR_CONFIG_INVALID",
     );
@@ -283,8 +283,8 @@ export function corpforgeCloudConnectorConfigFromEnv(
   };
 }
 
-export function createCorpForgeCloudConnector(input: {
-  config: CorpForgeCloudConnectorConfig;
+export function createCorpforgeCloudConnector(input: {
+  config: CorpforgeCloudConnectorConfig;
   request?: typeof fetch;
   now?: () => number;
 }) {
@@ -296,8 +296,8 @@ export function createCorpForgeCloudConnector(input: {
   let eventWakeVersion: 1 | null = null;
 
   async function call(
-    operation: CorpForgeCloudConnectorOperation,
-    claims: { subject: string; companyId: string; profile?: CorpForgeCloudConnectorProfileId; scopes?: string[]; returnUri?: string; returnState?: string; claimId?: string; redemptionId?: string; eventWakeVersion?: 0 | 1 },
+    operation: CorpforgeCloudConnectorOperation,
+    claims: { subject: string; companyId: string; profile?: CorpforgeCloudConnectorProfileId; scopes?: string[]; returnUri?: string; returnState?: string; claimId?: string; redemptionId?: string; eventWakeVersion?: 0 | 1 },
     secret?: { field: "refreshToken" | "token" | "binding" | "acknowledgement" | "enrollment" | "operation"; value: string },
   ): Promise<ConnectorResponse> {
     const endpoint = new URL(ENDPOINTS[operation], `${config.baseUrl}/`).toString();
@@ -323,7 +323,7 @@ export function createCorpForgeCloudConnector(input: {
       payload.prv = definition.provider;
       payload.prf = claims.profile;
       if (claims.scopes && (claims.profile !== "workspace.all" || !isGoogleWorkspaceScopeGrant(claims.scopes))) {
-        throw new CorpForgeCloudConnectorError("Invalid requested service permissions", "CONNECTOR_CONFIG_INVALID");
+        throw new CorpforgeCloudConnectorError("Invalid requested service permissions", "CONNECTOR_CONFIG_INVALID");
       }
       payload.scp = [...(claims.scopes ?? definition.scopes)];
     }
@@ -345,12 +345,12 @@ export function createCorpForgeCloudConnector(input: {
         signal: AbortSignal.timeout(15_000),
       });
     } catch {
-      throw new CorpForgeCloudConnectorError("CorpForge Cloud connector is unavailable", "CONNECTOR_UNAVAILABLE");
+      throw new CorpforgeCloudConnectorError("CorpForge Cloud connector is unavailable", "CONNECTOR_UNAVAILABLE");
     }
     if (operation === "revoke" && response.status === 204) return {};
     if (!response.ok) {
       const reason = await readBrokerRejectionReason(response);
-      throw new CorpForgeCloudConnectorError(
+      throw new CorpforgeCloudConnectorError(
         `CorpForge Cloud connector rejected the request (operation=${operation}, status=${response.status}, reason=${reason})`,
         response.status === 409 ? "REAUTHORIZATION_REQUIRED" : "CONNECTOR_REQUEST_FAILED",
         response.status,
@@ -361,7 +361,7 @@ export function createCorpForgeCloudConnector(input: {
     try {
       return await response.json() as ConnectorResponse;
     } catch {
-      throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid response", "CONNECTOR_BAD_RESPONSE");
+      throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid response", "CONNECTOR_BAD_RESPONSE");
     }
   }
 
@@ -370,7 +370,7 @@ export function createCorpForgeCloudConnector(input: {
     purpose: SealedEnvelope["purpose"],
     subject: string,
     companyId: string,
-    profile: CorpForgeCloudConnectorProfileId,
+    profile: CorpforgeCloudConnectorProfileId,
     requestedScopes?: string[],
   ): SealedConnectorCredentials {
     const definition = connectorProfileDefinition(profile);
@@ -391,13 +391,13 @@ export function createCorpForgeCloudConnector(input: {
       || credentials.companyId !== companyId
       || credentials.provider !== definition.provider
     ) {
-      throw new CorpForgeCloudConnectorError("CorpForge Cloud credential binding did not match", "CONNECTOR_BINDING_MISMATCH");
+      throw new CorpforgeCloudConnectorError("CorpForge Cloud credential binding did not match", "CONNECTOR_BINDING_MISMATCH");
     }
     if (credentials.profile !== profile) {
-      throw new CorpForgeCloudConnectorError("CorpForge Cloud connector profile binding did not match", "CONNECTOR_BINDING_MISMATCH");
+      throw new CorpforgeCloudConnectorError("CorpForge Cloud connector profile binding did not match", "CONNECTOR_BINDING_MISMATCH");
     }
     if (!(profile === "workspace.all" ? isGoogleWorkspaceScopeGrant(credentials.scopes) : sameStringSet(credentials.scopes, definition.scopes))) {
-      throw new CorpForgeCloudConnectorError("CorpForge Cloud scope grant did not match", "REAUTHORIZATION_REQUIRED");
+      throw new CorpforgeCloudConnectorError("CorpForge Cloud scope grant did not match", "REAUTHORIZATION_REQUIRED");
     }
     return credentials;
   }
@@ -489,15 +489,15 @@ export function createCorpForgeCloudConnector(input: {
           companyId: "instance-status",
         });
       } catch (error) {
-        if (error instanceof CorpForgeCloudConnectorError && error.status === 401) return "removed";
+        if (error instanceof CorpforgeCloudConnectorError && error.status === 401) return "removed";
         throw error;
       }
       if (response.status === "active" && response.active === true) return "active";
       if (response.status === "suspended" && response.active === false) return "suspended";
       if (response.status === "removed" && response.active === false) return "removed";
-      throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid instance status", "CONNECTOR_BAD_RESPONSE");
+      throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid instance status", "CONNECTOR_BAD_RESPONSE");
     },
-    async getCapabilities(): Promise<CorpForgeCloudConnectorProfileId[]> {
+    async getCapabilities(): Promise<CorpforgeCloudConnectorProfileId[]> {
       let response: ConnectorResponse;
       try {
         response = await call("status", {
@@ -509,7 +509,7 @@ export function createCorpForgeCloudConnector(input: {
       }
       if (response.active !== true || response.status !== "active" || !Array.isArray(response.profiles)) return [];
       return [...new Set(response.profiles.flatMap((value) =>
-        typeof value === "string" && isCorpForgeCloudConnectorProfileId(value) ? [value] : []
+        typeof value === "string" && isCorpforgeCloudConnectorProfileId(value) ? [value] : []
       ))];
     },
     async getSlackManagerAppId(): Promise<string | null> {
@@ -519,17 +519,17 @@ export function createCorpForgeCloudConnector(input: {
         || !manager || typeof manager !== "object" || !("appId" in manager) || typeof manager.appId !== "string" || !/^A[A-Z0-9]+$/.test(manager.appId)) return null;
       return manager.appId;
     },
-    async startAuthorization(values: { subject: string; companyId: string; profile?: CorpForgeCloudConnectorProfileId; scopes?: string[]; returnUri: string; returnState: string }) {
+    async startAuthorization(values: { subject: string; companyId: string; profile?: CorpforgeCloudConnectorProfileId; scopes?: string[]; returnUri: string; returnState: string }) {
       const profile = values.profile ?? "gmail.draft";
       const response = await call("session", { ...values, profile });
       if (typeof response.confirmationUrl !== "string" || typeof response.expiresAt !== "string") {
-        throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid session", "CONNECTOR_BAD_RESPONSE");
+        throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid session", "CONNECTOR_BAD_RESPONSE");
       }
       let confirmationUrl: URL;
       try {
         confirmationUrl = new URL(response.confirmationUrl);
       } catch {
-        throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid confirmation URL", "CONNECTOR_BAD_RESPONSE");
+        throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid confirmation URL", "CONNECTOR_BAD_RESPONSE");
       }
       const expectedBroker = new URL(config.baseUrl);
       if (
@@ -539,17 +539,17 @@ export function createCorpForgeCloudConnector(input: {
         || confirmationUrl.password
         || confirmationUrl.hash
       ) {
-        throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid confirmation URL", "CONNECTOR_BAD_RESPONSE");
+        throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid confirmation URL", "CONNECTOR_BAD_RESPONSE");
       }
       let authorizationUrl: URL | undefined;
       if (response.authorizationUrl !== undefined) {
         if (typeof response.authorizationUrl !== "string") {
-          throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid provider URL", "CONNECTOR_BAD_RESPONSE");
+          throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid provider URL", "CONNECTOR_BAD_RESPONSE");
         }
         try {
           authorizationUrl = new URL(response.authorizationUrl);
         } catch {
-          throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid provider URL", "CONNECTOR_BAD_RESPONSE");
+          throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid provider URL", "CONNECTOR_BAD_RESPONSE");
         }
         if (
           authorizationUrl.protocol !== "https:"
@@ -558,7 +558,7 @@ export function createCorpForgeCloudConnector(input: {
           || authorizationUrl.hash
           || !isExpectedProviderAuthorizationUrl(profile, authorizationUrl)
         ) {
-          throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid provider URL", "CONNECTOR_BAD_RESPONSE");
+          throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid provider URL", "CONNECTOR_BAD_RESPONSE");
         }
       }
       const handoff = parseCloudHandoff(response.handoff);
@@ -568,11 +568,11 @@ export function createCorpForgeCloudConnector(input: {
         ...(handoff ? { handoff } : {}),
       };
     },
-    async claim(values: { subject: string; companyId: string; profile?: CorpForgeCloudConnectorProfileId; scopes?: string[]; claimId: string; redemptionId: string }) {
+    async claim(values: { subject: string; companyId: string; profile?: CorpforgeCloudConnectorProfileId; scopes?: string[]; claimId: string; redemptionId: string }) {
       const profile = values.profile ?? "gmail.draft";
       return openCredentials(await call("claim", { ...values, profile }), sealPurpose("initial", profile), values.subject, values.companyId, profile, values.scopes);
     },
-    async refresh(values: { subject: string; companyId: string; profile?: CorpForgeCloudConnectorProfileId; refreshToken: string }) {
+    async refresh(values: { subject: string; companyId: string; profile?: CorpforgeCloudConnectorProfileId; refreshToken: string }) {
       const profile = values.profile ?? "gmail.draft";
       return openCredentials(
         await call("refresh", { ...values, profile }, { field: "refreshToken", value: values.refreshToken }),
@@ -582,7 +582,7 @@ export function createCorpForgeCloudConnector(input: {
         profile,
       );
     },
-    async revoke(values: { subject: string; companyId: string; profile?: CorpForgeCloudConnectorProfileId; token: string }) {
+    async revoke(values: { subject: string; companyId: string; profile?: CorpforgeCloudConnectorProfileId; token: string }) {
       await call("revoke", { ...values, profile: values.profile ?? "gmail.draft" }, { field: "token", value: values.token });
     },
     async setWebhookBinding(values: {
@@ -596,7 +596,7 @@ export function createCorpForgeCloudConnector(input: {
       accessToken?: string;
     }) {
       if (values.active && !values.accessToken) {
-        throw new CorpForgeCloudConnectorError(
+        throw new CorpforgeCloudConnectorError(
           "GitHub access token is required to authorize a webhook binding",
           "CONNECTOR_CONFIG_INVALID",
         );
@@ -616,12 +616,12 @@ export function createCorpForgeCloudConnector(input: {
       eventWakeVersion = response.eventWakeVersion === 1 && values.eventWakeVersion !== 0 ? 1 : null;
       if (Array.isArray(response.events) && response.events.length === 0) return null;
       if (typeof response.leaseId !== "string") {
-        throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid event lease", "CONNECTOR_BAD_RESPONSE");
+        throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid event lease", "CONNECTOR_BAD_RESPONSE");
       }
       const envelope = parseEnvelope(response.sealed, "events", "github", "github.code");
       const opened = unsealEvents(envelope, sealKey, config.instanceId, config.environment);
       if (opened.leaseId !== response.leaseId) {
-        throw new CorpForgeCloudConnectorError("CorpForge Cloud connector event lease did not match", "CONNECTOR_BINDING_MISMATCH");
+        throw new CorpforgeCloudConnectorError("CorpForge Cloud connector event lease did not match", "CONNECTOR_BINDING_MISMATCH");
       }
       const events: SealedConnectorEvents["events"] = [];
       const failedEventIds: string[] = [];
@@ -690,7 +690,7 @@ export function createCorpForgeCloudConnector(input: {
       const response = await call("event-ack", values, { field: "acknowledgement", value: acknowledgement });
       const acknowledged = response.acknowledged;
       if (typeof acknowledged !== "number" || !Number.isSafeInteger(acknowledged) || acknowledged < 0) {
-        throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid acknowledgement", "CONNECTOR_BAD_RESPONSE");
+        throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid acknowledgement", "CONNECTOR_BAD_RESPONSE");
       }
       return acknowledged;
     },
@@ -700,7 +700,7 @@ export function createCorpForgeCloudConnector(input: {
 function parseCloudHandoff(value: unknown): { kind: "corpforge_cloud"; session: string } | undefined {
   if (value === undefined) return undefined;
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid handoff", "CONNECTOR_BAD_RESPONSE");
+    throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid handoff", "CONNECTOR_BAD_RESPONSE");
   }
   const record = value as Record<string, unknown>;
   const session = record.session;
@@ -711,30 +711,30 @@ function parseCloudHandoff(value: unknown): { kind: "corpforge_cloud"; session: 
     || session.length > 512
     || !/^[A-Za-z0-9_-]+$/.test(session)
   ) {
-    throw new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid handoff", "CONNECTOR_BAD_RESPONSE");
+    throw new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid handoff", "CONNECTOR_BAD_RESPONSE");
   }
   return { kind: "corpforge_cloud", session };
 }
 
-export type CorpForgeCloudConnector = Omit<ReturnType<typeof createCorpForgeCloudConnector>, "instanceIdentity" | "slackFormOperation"> & {
-  instanceIdentity?: () => Readonly<{ instanceId: string; environment: CorpForgeCloudConnectorEnvironment }>;
-  slackFormOperation?: ReturnType<typeof createCorpForgeCloudConnector>["slackFormOperation"];
+export type CorpforgeCloudConnector = Omit<ReturnType<typeof createCorpforgeCloudConnector>, "instanceIdentity" | "slackFormOperation"> & {
+  instanceIdentity?: () => Readonly<{ instanceId: string; environment: CorpforgeCloudConnectorEnvironment }>;
+  slackFormOperation?: ReturnType<typeof createCorpforgeCloudConnector>["slackFormOperation"];
 };
-export type CorpForgeCloudGoogleWorkspaceConnector = CorpForgeCloudConnector;
+export type CorpforgeCloudGoogleWorkspaceConnector = CorpforgeCloudConnector;
 
 /** Accept persisted CorpForge ID-era records while all new records use the Cloud strategy. */
-export function isCorpForgeCloudConnectorStrategy(value: unknown): boolean {
+export function isCorpforgeCloudConnectorStrategy(value: unknown): boolean {
   return value === "corpforge_cloud_connector" || value === "corpforge_id_connector";
 }
 
 /** Use the same signed instance profiles for catalog display and setup validation. */
-export function appWithCorpForgeCloudConnectorAvailability(
+export function appWithCorpforgeCloudConnectorAvailability(
   app: AppDefinition,
   profiles: readonly string[],
 ): AppDefinition {
   const enabledProfiles = new Set(profiles);
   const methods = app.methods.filter((method) =>
-    !isCorpForgeCloudConnectorStrategy(method.oauthStrategy)
+    !isCorpforgeCloudConnectorStrategy(method.oauthStrategy)
     || Boolean(method.connectorProfile && enabledProfiles.has(method.connectorProfile))
   );
   return {
@@ -743,23 +743,23 @@ export function appWithCorpForgeCloudConnectorAvailability(
     ownershipAvailability: {
       ...DEFAULT_OWNERSHIP_AVAILABILITY,
       ...app.ownershipAvailability,
-      platform_shared: methods.some((method) => isCorpForgeCloudConnectorStrategy(method.oauthStrategy)),
+      platform_shared: methods.some((method) => isCorpforgeCloudConnectorStrategy(method.oauthStrategy)),
     },
   };
 }
 
-let capabilityCache: { key: string; expiresAt: number; profiles: CorpForgeCloudConnectorProfileId[] } | null = null;
+let capabilityCache: { key: string; expiresAt: number; profiles: CorpforgeCloudConnectorProfileId[] } | null = null;
 let capabilityCacheGeneration = 0;
 
-export function invalidateCorpForgeCloudConnectorCapabilities(): void {
+export function invalidateCorpforgeCloudConnectorCapabilities(): void {
   capabilityCacheGeneration += 1;
   capabilityCache = null;
 }
 
 export async function corpforgeCloudConnectorCapabilitiesFromEnv(
   env: NodeJS.ProcessEnv = process.env,
-): Promise<CorpForgeCloudConnectorProfileId[]> {
-  let config: CorpForgeCloudConnectorConfig | null;
+): Promise<CorpforgeCloudConnectorProfileId[]> {
+  let config: CorpforgeCloudConnectorConfig | null;
   try {
     config = corpforgeCloudConnectorConfigFromEnv(env);
   } catch (error) {
@@ -767,14 +767,14 @@ export async function corpforgeCloudConnectorCapabilitiesFromEnv(
     // local connector settings are incomplete. Treat every connector-config
     // error as "no managed profiles" here; enrollment/status surfaces still
     // report the actionable configuration problem.
-    if (error instanceof CorpForgeCloudConnectorError) return [];
+    if (error instanceof CorpforgeCloudConnectorError) return [];
     throw error;
   }
   if (!config) return [];
   const key = `${config.baseUrl}|${config.instanceId}|${config.environment}`;
   if (capabilityCache?.key === key && capabilityCache.expiresAt > Date.now()) return capabilityCache.profiles;
   const generation = capabilityCacheGeneration;
-  const connector = createCorpForgeCloudConnector({ config });
+  const connector = createCorpforgeCloudConnector({ config });
   const profiles = await connector.getCapabilities();
   if (generation === capabilityCacheGeneration) {
     capabilityCache = { key, expiresAt: Date.now() + 60_000, profiles };
@@ -806,14 +806,14 @@ function privateKey(value: string, curve: "ed25519" | "x25519"): KeyObject {
     if (parsed.asymmetricKeyType !== curve) throw new Error("wrong key type");
     return parsed;
   } catch {
-    throw new CorpForgeCloudConnectorError(`CorpForge Cloud ${curve} private key is invalid`, "CONNECTOR_CONFIG_INVALID");
+    throw new CorpforgeCloudConnectorError(`CorpForge Cloud ${curve} private key is invalid`, "CONNECTOR_CONFIG_INVALID");
   }
 }
 
 function parseEnvelope(
   value: unknown,
   purpose: SealedEnvelope["purpose"],
-  provider: CorpForgeCloudConnectorProvider,
+  provider: CorpforgeCloudConnectorProvider,
   profile: SealedEnvelopeProfileId,
 ): SealedEnvelope {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw badEnvelope();
@@ -831,8 +831,8 @@ function unseal(
   recipientPrivateKey: KeyObject,
   instanceId: string,
   environment: string,
-  provider: CorpForgeCloudConnectorProvider,
-  profile: CorpForgeCloudConnectorProfileId,
+  provider: CorpforgeCloudConnectorProvider,
+  profile: CorpforgeCloudConnectorProfileId,
   scopes: readonly string[],
 ): SealedConnectorCredentials {
   try {
@@ -851,7 +851,7 @@ function unseal(
     }
     return parsed as SealedConnectorCredentials;
   } catch (error) {
-    if (error instanceof CorpForgeCloudConnectorError) throw error;
+    if (error instanceof CorpforgeCloudConnectorError) throw error;
     throw badEnvelope();
   }
 }
@@ -860,7 +860,7 @@ function unsealEvents(
   envelope: SealedEnvelope,
   recipientPrivateKey: KeyObject,
   instanceId: string,
-  environment: CorpForgeCloudConnectorEnvironment,
+  environment: CorpforgeCloudConnectorEnvironment,
 ): SealedConnectorEvents {
   try {
     const parsed = decryptEnvelope(envelope, recipientPrivateKey, instanceId, environment, "github", "github.code", []) as Partial<SealedConnectorEvents>;
@@ -873,7 +873,7 @@ function unsealEvents(
     }
     return parsed as SealedConnectorEvents;
   } catch (error) {
-    if (error instanceof CorpForgeCloudConnectorError) throw error;
+    if (error instanceof CorpforgeCloudConnectorError) throw error;
     throw badEnvelope();
   }
 }
@@ -883,7 +883,7 @@ function decryptEnvelope(
   recipientPrivateKey: KeyObject,
   instanceId: string,
   environment: string,
-  provider: CorpForgeCloudConnectorProvider,
+  provider: CorpforgeCloudConnectorProvider,
   profile: SealedEnvelopeProfileId,
   scopes: readonly string[],
 ): unknown {
@@ -932,18 +932,18 @@ function decryptEnvelope(
 }
 
 function badEnvelope() {
-  return new CorpForgeCloudConnectorError("CorpForge Cloud connector returned an invalid sealed credential", "CONNECTOR_BAD_RESPONSE");
+  return new CorpforgeCloudConnectorError("CorpForge Cloud connector returned an invalid sealed credential", "CONNECTOR_BAD_RESPONSE");
 }
 
 function sealPurpose(
   kind: "initial" | "access",
-  _profile: CorpForgeCloudConnectorProfileId,
+  _profile: CorpforgeCloudConnectorProfileId,
 ): SealedEnvelope["purpose"] {
   return kind;
 }
 
-function connectorProfileDefinition(profile: CorpForgeCloudConnectorProfileId): {
-  provider: CorpForgeCloudConnectorProvider;
+function connectorProfileDefinition(profile: CorpforgeCloudConnectorProfileId): {
+  provider: CorpforgeCloudConnectorProvider;
   scopes: readonly string[];
 } {
   if (profile === "slack.manager") return { provider: "slack", scopes: SLACK_MANAGER_SCOPES };
@@ -958,7 +958,7 @@ function connectorProfileDefinition(profile: CorpForgeCloudConnectorProfileId): 
 }
 
 function isExpectedProviderAuthorizationUrl(
-  profile: CorpForgeCloudConnectorProfileId,
+  profile: CorpforgeCloudConnectorProfileId,
   url: URL,
 ): boolean {
   if (profile === "slack.manager") return url.origin === "https://slack.com" && url.pathname === "/oauth/v2/authorize";
@@ -971,7 +971,7 @@ function isExpectedProviderAuthorizationUrl(
   return url.origin === "https://accounts.google.com" && url.pathname === "/o/oauth2/v2/auth";
 }
 
-function isCorpForgeCloudConnectorProfileId(value: string): value is CorpForgeCloudConnectorProfileId {
+function isCorpforgeCloudConnectorProfileId(value: string): value is CorpforgeCloudConnectorProfileId {
   return value === "slack.manager" || isGoogleWorkspaceConnectorProfileId(value) || isGitHubConnectorProfileId(value) || isAsanaConnectorProfileId(value);
 }
 

@@ -3,7 +3,7 @@ import {describe,it,expect} from "vitest";
 import {gradeSlackThread} from "./external-slack-thread.js";
 function valid(){
  const body="<!doctype html><html><body><h1>Acorn Notes</h1><p>A calm notebook.</p></body></html>",sha256=createHash("sha256").update(body).digest("hex");
- const receipt={query:"Ask Morgan to build the launch page and let me know here when it is ready.",endpointId:"endpoint",conversationId:"source-conversation",issueId:"source",humanCommentId:"human-comment",linkedCorpForgeUserId:"person",providerCalls:1,provider:{workspaceId:"T123",channelId:"C123",threadId:"1234567890.000001",canonicalMessageId:"1234567890.000002",senderUserId:"U123"}};
+ const receipt={query:"Ask Morgan to build the launch page and let me know here when it is ready.",endpointId:"endpoint",conversationId:"source-conversation",issueId:"source",humanCommentId:"human-comment",linkedCorpforgeUserId:"person",providerCalls:1,provider:{workspaceId:"T123",channelId:"C123",threadId:"1234567890.000001",canonicalMessageId:"1234567890.000002",senderUserId:"U123"}};
  const other={...receipt,query:"Other status query",conversationId:"other-conversation",issueId:"other",runId:"other-run",provider:{...receipt.provider,threadId:"1234567889.000001"}};
  const run=(id:string,agentId:string,issueId:string)=>({id,companyId:"company",agentId,runtimeMode:"native",status:"succeeded",contextSnapshot:{issueId}});
  const message={id:"1234567889.000002",user:"UBOT",text:"No projects are blocked.",files:[] as string[]};
@@ -14,7 +14,7 @@ describe("real Slack native handoff, result and duplicate isolation",()=>{
  it("rejects another task/thread/person, extra runs, stale or fabricated files and duplicate completions",()=>{
   for(const mutate of [
    (o:ReturnType<typeof valid>)=>{o.thread.other.provider.threadId=o.thread.source.provider.threadId;},
-   (o:ReturnType<typeof valid>)=>{o.thread.other.linkedCorpForgeUserId="another-person";},
+   (o:ReturnType<typeof valid>)=>{o.thread.other.linkedCorpforgeUserId="another-person";},
    (o:ReturnType<typeof valid>)=>{o.thread.after.push({id:"leak",user:"UBOT",text:"ACORN-3 is ready",files:[]});},
    (o:ReturnType<typeof valid>)=>{o.thread.before=[];o.thread.after=[];},
    (o:ReturnType<typeof valid>)=>{o.tasks.push({...o.tasks[0]!,id:"duplicate-task"});},

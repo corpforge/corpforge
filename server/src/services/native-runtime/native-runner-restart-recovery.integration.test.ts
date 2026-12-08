@@ -50,7 +50,7 @@ import {
 } from "../../vendor/corpforge-runner/index.js";
 import { registerRunnerPrpAuthority } from "../../realtime/runner-prp-ws.js";
 import { readProcessStartedAt } from "../hot-restart.js";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { buildNativeExecutionInput } from "./native-execution-input.js";
 import { buildNativeExecutionWithCheckpoint, findNativeSessionResumeRun, nativeToolContractFingerprintForTarget } from "./native-session-resume.js";
@@ -62,7 +62,7 @@ import { waitForPendingRunFailureReports } from "../run-failure-report.js";
 import {
   closeIdleWarmNativeSessionsForRestart,
   detachNativeSessionsForRestart,
-  executeCorpForgeNativeSession,
+  executeCorpforgeNativeSession,
   NativeControllerDetachedForRestartError,
   restoreRemoteBootstrapCheckpointForRecovery,
   runnerdStateProvesIncompleteBootstrap,
@@ -78,7 +78,7 @@ import {
   registerNativeRunnerCheckpoint,
   restoreNativeRunnerCheckpoint,
 } from "./native-runner-checkpoint.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { setNativeExecutionActive } from "./native-active-runs.js";
 import { RUNNER_BRIDGE_READ_OPERATIONS, RUNNER_BRIDGE_SCHEMAS } from "./runner-bridge-tools.js";
 import { HttpError } from "../../errors.js";
@@ -518,7 +518,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
       onLog: async (_stream: "stdout" | "stderr", text: string) => { logs.push(text); },
     };
     let controller: ReturnType<typeof spawn> | undefined;
-    const executeInController = (executionOptions: Parameters<typeof executeCorpForgeNativeSession>[0]) => new Promise<{ exitCode: number | null; inspectionOverridden?: boolean }>((resolveResult, reject) => {
+    const executeInController = (executionOptions: Parameters<typeof executeCorpforgeNativeSession>[0]) => new Promise<{ exitCode: number | null; inspectionOverridden?: boolean }>((resolveResult, reject) => {
         controller = spawn(process.execPath, ["--import", createRequire(import.meta.url).resolve("tsx"), resolve("server/src/__tests__/helpers/remote-warm-controller.test-worker.ts")],
           { stdio: ["ignore", "pipe", "pipe", "ipc"], env: process.env });
         let timer = setTimeout(() => { controller?.kill("SIGKILL"); reject(new Error("Controller fixture imports exceeded 120 seconds")); }, 120_000);
@@ -541,7 +541,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
     try {
       const firstOptions = { ...options, execution, runnerExecutionTarget: target };
       const executeFirst = async () => {
-        if (scenario !== "same-server") return executeCorpForgeNativeSession(firstOptions);
+        if (scenario !== "same-server") return executeCorpforgeNativeSession(firstOptions);
         await fixture.db.update(heartbeatRuns).set({ runnerProfileJson: {
           ...fixture.preparedProfile, nativeExecutionInput: execution,
           nativeWorkspaceSync: { schema: "corpforge.native-workspace-sync/v1", state: "prepared",
@@ -549,14 +549,14 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
             workspaceId: randomUUID(), leaseId: target.leaseId, providerLeaseId: container, remoteCwd },
         } }).where(eq(heartbeatRuns.id, fixture.runId));
         let detach: ReturnType<typeof detachNativeSessionsForRestart> | undefined;
-        await expect(executeCorpForgeNativeSession({ ...firstOptions, onLog: async (stream, text) => {
+        await expect(executeCorpforgeNativeSession({ ...firstOptions, onLog: async (stream, text) => {
           await options.onLog(stream, text);
           if (!detach && text.includes('"eventType":"turn.started"')) {
             detach = detachNativeSessionsForRestart([fixture.runId]);
           }
         } })).rejects.toBeInstanceOf(NativeControllerDetachedForRestartError);
         expect(await detach).toMatchObject({ detachedRunIds: [fixture.runId] });
-        const checkpoints = resolve(resolveCorpForgeInstanceRoot(), "runtime", "corpforge-runner", "sessions");
+        const checkpoints = resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner", "sessions");
         let staleCaches = 0;
         for (const name of await readdir(checkpoints)) {
           if (!name.endsWith(".json")) continue;
@@ -585,7 +585,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
         if (!claim || claim.kind !== "reattach_remote_runner") {
           throw new Error(`same-server claim missing: ${claim && "reason" in claim ? claim.reason : claim?.kind}`);
         }
-        const result = await executeCorpForgeNativeSession({ ...firstOptions, leaseOwner: claim.leaseOwner, restartRecovery: claim,
+        const result = await executeCorpforgeNativeSession({ ...firstOptions, leaseOwner: claim.leaseOwner, restartRecovery: claim,
           onExecutionLeaseAcquired: () => preparation!.stop(),
           instructionWorkingCopy: {
             hasChanges: async () => {
@@ -652,7 +652,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
         // continuity scenario must not do before resuming the same sandbox.
       }
       if (scenario === "legacy") {
-        const checkpoints = resolve(resolveCorpForgeInstanceRoot(), "runtime", "corpforge-runner", "sessions");
+        const checkpoints = resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner", "sessions");
         let changed = 0;
         for (const name of await readdir(checkpoints)) {
           if (!name.endsWith(".json")) continue;
@@ -669,7 +669,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
         const checkpoint = await loadNativeRunnerCheckpoint(fixture.db, { companyId,
           issueId: fixture.issueId, runId: fixture.runId });
         expect(checkpoint).not.toBeNull();
-        const sessions = resolve(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/durable-sessions");
+        const sessions = resolve(resolveCorpforgeInstanceRoot(), "runtime/corpforge-runner/durable-sessions");
         let projected = 0;
         for (const name of await readdir(sessions)) {
           const root = resolve(sessions, name), path = resolve(root, "control-plane/control-plane-state.json");
@@ -690,7 +690,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
       if (diskless) {
         // Preserve sandbox/provider storage and workspace dependencies. Delete
         // both native controller projections; admission must discover the source.
-        await rm(resolve(resolveCorpForgeInstanceRoot(), "runtime", "corpforge-runner"), { recursive: true, force: true });
+        await rm(resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner"), { recursive: true, force: true });
       }
       // Exercise the existing admission selector/rebinder, which supplies per-turn
       // runtime snapshots. It does not restore PRP or supervisor files.
@@ -711,7 +711,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
         const retryAt = new Date(Date.now() + 60_000);
         await fixture.db.update(nativeRunFinalizations).set({ leaseOwner: "fixture-finalizer", leaseExpiresAt: retryAt })
           .where(eq(nativeRunFinalizations.runId, fixture.runId));
-        await expect(executeCorpForgeNativeSession(nextOptions)).rejects.toBeInstanceOf(NativeControllerRecoveryWaitingError);
+        await expect(executeCorpforgeNativeSession(nextOptions)).rejects.toBeInstanceOf(NativeControllerRecoveryWaitingError);
         const [waiting] = await fixture.db.select().from(nativeRunFinalizations).where(eq(nativeRunFinalizations.runId, nextRunId));
         expect(waiting).toMatchObject({ phase: "retryable_failure", attempt: 0, nextAttemptAt: retryAt });
         const calls = await runner.execute({ command: "cat", args: [`${remoteCwd}/provider-calls.log`] });
@@ -725,7 +725,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
       }
       if (scenario.endsWith("-read-retry")) {
         let rejectedReads = 0;
-        await expect(executeCorpForgeNativeSession({ ...nextOptions,
+        await expect(executeCorpforgeNativeSession({ ...nextOptions,
           runnerExecutionTarget: { ...nextOptions.runnerExecutionTarget, runner: { ...runner,
             execute: async request => {
               if (request.args?.some(arg => arg.includes("base64 <") && arg.includes("runner-state.json"))) {
@@ -740,7 +740,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
         // Retry with the partial PRP projection left by the failed read. No
         // fixture writes a suspended receipt or changes the surviving Runner.
       }
-      const second = diskless ? await executeInController(nextOptions) : await executeCorpForgeNativeSession({ ...nextOptions,
+      const second = diskless ? await executeInController(nextOptions) : await executeCorpforgeNativeSession({ ...nextOptions,
         ...(continuationLeaseOwner ? { leaseOwner: continuationLeaseOwner } : {}) });
       expect(second.exitCode).toBe(0);
       if (scenario === "diskless-live-inspection") expect("inspectionOverridden" in second && second.inspectionOverridden).toBe(true);
@@ -764,7 +764,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
         (controller as ReturnType<typeof spawn>).kill("SIGKILL");
         await exited;
         controller = undefined;
-        await rm(resolve(resolveCorpForgeInstanceRoot(), "runtime", "corpforge-runner"), { recursive: true, force: true });
+        await rm(resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner"), { recursive: true, force: true });
       }
       const thirdRunId = randomUUID();
       const thirdLeaseId = randomUUID();
@@ -785,7 +785,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
       const thirdExecution = { ...nextOptions.execution, completionContract: await boundContract(thirdRunId),
         binding: { ...execution.binding, runId: thirdRunId }, task: { ...execution.task, prompt: "Complete the third conversation turn." } };
       await admitContinuation(thirdExecution);
-      const third = await executeCorpForgeNativeSession({ ...nextOptions, runnerInstanceId: thirdNative.runnerInstanceId,
+      const third = await executeCorpforgeNativeSession({ ...nextOptions, runnerInstanceId: thirdNative.runnerInstanceId,
         execution: thirdExecution,
         runnerExecutionTarget: { ...nextOptions.runnerExecutionTarget, leaseId: thirdLeaseId },
       });
@@ -921,7 +921,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
     const fixture = await seedRun("TOOL-RECOVERY");
     const binding = { companyId, issueId: fixture.issueId, agentId, runId: fixture.runId };
     const call = { callId: "tool-call", operationId: "write_document", input: { idempotencyKey: "write-1", body: "saved" } };
-    const authority = new CorpForgeRunnerToolAuthority(fixture.db, { ...binding, apiToolsEnabled: true });
+    const authority = new CorpforgeRunnerToolAuthority(fixture.db, { ...binding, apiToolsEnabled: true });
     const executeRead = vi.spyOn(authority, "execute").mockResolvedValue({ context: "current" });
     const recover = (call: { callId: string; operationId: string; input: unknown }) =>
       authority.recover({ tool: call.operationId, callId: call.callId, arguments: call.input });
@@ -973,7 +973,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
       { companyId: foreignCompanyId, principalType: "user", principalId: foreignPersonId, status: "active", membershipRole: "member" },
     ]);
     const assertBridgeAuthority = vi.fn(async () => {});
-    const authority = new CorpForgeRunnerToolAuthority(fixture.db, { ...binding,
+    const authority = new CorpforgeRunnerToolAuthority(fixture.db, { ...binding,
       workspaceRoot, workspaceBridge: true, runtimeContext: nativeRuntimeContextFixture(), assertBridgeAuthority });
     const read = (tool: string, args: unknown = {}) => authority.recover({ tool, callId: `saved-${tool}`, arguments: args });
     try {
@@ -988,7 +988,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
         await expect(read(tool)).resolves.toBeNull();
       await fixture.db.update(agents).set({ adapterConfig: originalAgent.adapterConfig }).where(eq(agents.id, agentId));
       await expect(read("workspace_read", { path: "note.txt" })).rejects.toThrow("Dot workspace access was disabled");
-      const unavailable = new CorpForgeRunnerToolAuthority(fixture.db, binding);
+      const unavailable = new CorpforgeRunnerToolAuthority(fixture.db, binding);
       await expect(unavailable.recover({ tool: "read_assigned_skill", callId: "unadvertised", arguments: { skill: "missing" } }))
         .rejects.toThrow("Tool is not available to this run");
       assertBridgeAuthority.mockRejectedValueOnce(new Error("controller lease lost"));
@@ -1004,7 +1004,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
     expect([...RUNNER_BRIDGE_SCHEMAS.keys()].filter(name => !RUNNER_BRIDGE_READ_OPERATIONS.has(name)).sort())
       .toEqual(["comment_on_task", "workspace_run", "workspace_write", "write_task_document"]);
     const fixture = await seedRun("READ-CLASSIFICATION");
-    const authority = new CorpForgeRunnerToolAuthority(fixture.db, { companyId, issueId: fixture.issueId, agentId, runId: fixture.runId });
+    const authority = new CorpforgeRunnerToolAuthority(fixture.db, { companyId, issueId: fixture.issueId, agentId, runId: fixture.runId });
     const execute = vi.spyOn(authority, "execute").mockResolvedValue("current authorized result");
     try {
       for (const tool of [...RUNNER_BRIDGE_READ_OPERATIONS, "search_api", "get_workspace", "list_workspaces",
@@ -1020,7 +1020,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
   it("recovers missing-document reads as tool errors while fencing lost authority and unknown failures", async () => {
     const fixture = await seedRun("READ-RECOVERY");
     const assertBridgeAuthority = vi.fn(async () => {});
-    const authority = new CorpForgeRunnerToolAuthority(fixture.db, {
+    const authority = new CorpforgeRunnerToolAuthority(fixture.db, {
       companyId, issueId: fixture.issueId, agentId, runId: fixture.runId,
       apiToolsEnabled: true, assertBridgeAuthority,
     });
@@ -1463,7 +1463,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
         completionContract: { id: contract.id, sha256: contract.canonicalSha256, schemaVersion: contract.schemaVersion, contract: contract.contractJson as never },
       });
       const fixtureStoppedAfterRealClaim = new Error("fixture stopped before next provider dispatch");
-      await expect(executeCorpForgeNativeSession({ db: fixture.db, execution: nextExecution, runnerInstanceId: next.runnerInstanceId,
+      await expect(executeCorpforgeNativeSession({ db: fixture.db, execution: nextExecution, runnerInstanceId: next.runnerInstanceId,
         onExecutionLeaseAcquired: async () => {
           const [claimed] = await fixture.db.select().from(nativeRunFinalizations).where(eq(nativeRunFinalizations.runId, nextRunId));
           expect(claimed.controllerBootId).toBe(retirementController.bootId);
@@ -2510,7 +2510,7 @@ process.on("SIGTERM", () => child.kill("SIGTERM"));
     const continuePreparation = new Promise<void>(resolveContinue => { release = resolveContinue; });
     const openSession = vi.fn(async () => { throw new Error("Losing preparation must not open a provider"); });
     const descriptor = vi.fn(async () => { throw new Error("Losing preparation must not configure a provider"); });
-    const original = executeCorpForgeNativeSession({
+    const original = executeCorpforgeNativeSession({
       db: fixture.db, execution, runnerInstanceId: fixture.native.runnerInstanceId,
       backend: { descriptor, openSession },
       preparationSpans: [{ name: "heartbeat.prepare_after_environment", startedAtMs: Date.now(), endedAtMs: Date.now() }],

@@ -99,7 +99,7 @@ const triggerKinds = ["schedule", "webhook"];
 const signingModes = ["app_webhook", "bearer", "hmac_sha256", "github_hmac", "none"];
 const signingModeDescriptions: Record<string, string> = {
   bearer: "Send Authorization: Bearer <secret> with each request.",
-  hmac_sha256: "Send X-CorpForge-Timestamp and X-CorpForge-Signature: sha256=<hex>, signing timestamp + a dot + the exact JSON body.",
+  hmac_sha256: "Send X-Corpforge-Timestamp and X-Corpforge-Signature: sha256=<hex>, signing timestamp + a dot + the exact JSON body.",
   github_hmac: "Accept GitHub-style X-Hub-Signature-256 header (HMAC over raw body, no timestamp).",
   app_webhook: "Accept a bearer token or an HMAC-SHA256 signature over the exact request body in X-Hub-Signature or X-Hub-Signature-256.",
   fireflies_hmac: "Signed webhook (legacy).",

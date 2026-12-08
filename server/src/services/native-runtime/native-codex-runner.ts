@@ -11,16 +11,16 @@ import type { CommandManagedRuntimeRunner } from "@corpforge/adapter-utils/comma
 import type { Db } from "@corpforge/db";
 import { agentSessionGoalActions, agentTaskSessions } from "@corpforge/db";
 
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { failRunnerGoalAction } from "../runner-goals.js";
 import {
   BUNDLED_REMOTE_RUNNER_IDENTITY_MISMATCH,
   bundledRemoteRunnerRelease,
-  createCorpForgeRunnerAuthorizedToolSet,
+  createCorpforgeRunnerAuthorizedToolSet,
   defaultCapabilityRunnerdBinary,
   defaultCapabilityRunnerdBinaryAsync,
   runnerBinaryTarget,
-  type CorpForgeSemanticToolDefinition,
+  type CorpforgeSemanticToolDefinition,
 } from "../../vendor/corpforge-runner/index.js";
 import { runnerPrpCoordinator } from "./runner-prp-coordinator.js";
 import { binaryTargetFromHeader, cachedFileSha256 } from "./off-loop-file-work.js";
@@ -144,7 +144,7 @@ interface NativeRunnerPrepareInput {
   readonly model: string | null;
   readonly resumeProviderSessionId: string | null;
   readonly completionContract: { revision: string; criterionIds: string[] };
-  readonly semanticTools: readonly CorpForgeSemanticToolDefinition[];
+  readonly semanticTools: readonly CorpforgeSemanticToolDefinition[];
   readonly providerLaunch?: NativeRunnerProviderLaunch;
 }
 
@@ -168,7 +168,7 @@ export function buildNativeRunnerPreparePayload(
       approvalPolicy: "never",
     },
     completionContract: input.completionContract,
-    authorizedTools: createCorpForgeRunnerAuthorizedToolSet(input.semanticTools),
+    authorizedTools: createCorpforgeRunnerAuthorizedToolSet(input.semanticTools),
   };
 }
 
@@ -176,22 +176,22 @@ function executableName(): string {
   return process.platform === "win32" ? "corpforge-runnerd.exe" : "corpforge-runnerd";
 }
 
-function controllerCorpForgeRunnerBinaryConfiguration(): string | undefined {
+function controllerCorpforgeRunnerBinaryConfiguration(): string | undefined {
   return process.env.CORPFORGE_RUNNER_BINARY;
 }
 
-export function assertCorpForgeRunnerBinaryConfiguration(
-  configuredPath = controllerCorpForgeRunnerBinaryConfiguration(),
+export function assertCorpforgeRunnerBinaryConfiguration(
+  configuredPath = controllerCorpforgeRunnerBinaryConfiguration(),
 ): void {
   if (configuredPath && !isAbsolute(configuredPath)) {
     throw new Error("CORPFORGE_RUNNER_BINARY must be an absolute path");
   }
 }
 
-export function resolveCorpForgeRunnerBinary(
-  configuredPath = controllerCorpForgeRunnerBinaryConfiguration(),
+export function resolveCorpforgeRunnerBinary(
+  configuredPath = controllerCorpforgeRunnerBinaryConfiguration(),
 ): string {
-  assertCorpForgeRunnerBinaryConfiguration(configuredPath);
+  assertCorpforgeRunnerBinaryConfiguration(configuredPath);
   if (configuredPath) {
     try {
       accessSync(configuredPath, constants.R_OK | (process.platform === "win32" ? 0 : constants.X_OK));
@@ -223,11 +223,11 @@ export function resolveCorpForgeRunnerBinary(
   );
 }
 
-/** `resolveCorpForgeRunnerBinary` without blocking the event loop (run paths). */
-export async function resolveCorpForgeRunnerBinaryAsync(
-  configuredPath = controllerCorpForgeRunnerBinaryConfiguration(),
+/** `resolveCorpforgeRunnerBinary` without blocking the event loop (run paths). */
+export async function resolveCorpforgeRunnerBinaryAsync(
+  configuredPath = controllerCorpforgeRunnerBinaryConfiguration(),
 ): Promise<string> {
-  assertCorpForgeRunnerBinaryConfiguration(configuredPath);
+  assertCorpforgeRunnerBinaryConfiguration(configuredPath);
   if (configuredPath) {
     try {
       await access(configuredPath, constants.R_OK | (process.platform === "win32" ? 0 : constants.X_OK));
@@ -259,7 +259,7 @@ export async function resolveCorpForgeRunnerBinaryAsync(
   );
 }
 
-export async function resolveRemoteCorpForgeRunnerBinary(input: {
+export async function resolveRemoteCorpforgeRunnerBinary(input: {
   runner: CommandManagedRuntimeRunner;
   remoteCwd: string;
   configuredPath?: string | null;
@@ -277,7 +277,7 @@ export async function resolveRemoteCorpForgeRunnerBinary(input: {
   const controllerOverride = platform === process.platform && architecture === process.arch
     ? process.env.CORPFORGE_RUNNER_BINARY : undefined;
   const binary = configured || (controllerOverride
-    ? await resolveCorpForgeRunnerBinaryAsync(controllerOverride)
+    ? await resolveCorpforgeRunnerBinaryAsync(controllerOverride)
     : await defaultCapabilityRunnerdBinaryAsync(platform, architecture));
   // The header names the target; reading the whole daemon here blocked the
   // event loop on every remote run.
@@ -421,11 +421,11 @@ export async function executeNativeCodexRunner(input: {
     startedAt: string;
   }) => Promise<void>;
 }): Promise<AdapterExecutionResult> {
-  const binary = input.runnerBinary ?? await resolveCorpForgeRunnerBinaryAsync();
+  const binary = input.runnerBinary ?? await resolveCorpforgeRunnerBinaryAsync();
   const runnerDigest = await cachedFileSha256(binary);
   const runtimeRoot = input.runtimeRoot
     ? resolve(input.runtimeRoot)
-    : resolve(resolveCorpForgeInstanceRoot(), "runtime", "corpforge-runner");
+    : resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner");
   const runnerStateDirectory = resolve(runtimeRoot, "runner", input.runId);
   const goalControl = await readNativeGoalControl({
     db: input.db,

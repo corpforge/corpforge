@@ -41,7 +41,7 @@ function corpforgeOwnedEntries(entries: Record<string, string>): Record<string, 
   );
 }
 
-export function resolveCorpForgeEnvFile(configPath?: string): string {
+export function resolveCorpforgeEnvFile(configPath?: string): string {
   return resolveEnvFilePath(configPath);
 }
 
@@ -49,7 +49,7 @@ export function resolveAgentJwtEnvFile(configPath?: string): string {
   return resolveEnvFilePath(configPath);
 }
 
-export function loadCorpForgeEnvFile(configPath?: string): void {
+export function loadCorpforgeEnvFile(configPath?: string): void {
   loadAgentJwtEnvFile(resolveEnvFilePath(configPath));
 }
 
@@ -102,27 +102,27 @@ export function ensureToolActionSigningSecret(configPath?: string): { secret: st
   }
 
   const envFilePath = resolveEnvFilePath(configPath);
-  const existingFile = readCorpForgeEnvEntries(envFilePath)[TOOL_ACTION_SIGNING_SECRET_ENV_KEY];
+  const existingFile = readCorpforgeEnvEntries(envFilePath)[TOOL_ACTION_SIGNING_SECRET_ENV_KEY];
   const secret = isNonEmpty(existingFile) ? existingFile.trim() : randomBytes(32).toString("hex");
   const created = !isNonEmpty(existingFile);
 
   if (created) {
-    mergeCorpForgeEnvEntries({ [TOOL_ACTION_SIGNING_SECRET_ENV_KEY]: secret }, envFilePath);
+    mergeCorpforgeEnvEntries({ [TOOL_ACTION_SIGNING_SECRET_ENV_KEY]: secret }, envFilePath);
   }
 
   return { secret, created };
 }
 
 export function writeAgentJwtEnv(secret: string, filePath = resolveEnvFilePath()): void {
-  mergeCorpForgeEnvEntries({ [JWT_SECRET_ENV_KEY]: secret }, filePath);
+  mergeCorpforgeEnvEntries({ [JWT_SECRET_ENV_KEY]: secret }, filePath);
 }
 
-export function readCorpForgeEnvEntries(filePath = resolveEnvFilePath()): Record<string, string> {
+export function readCorpforgeEnvEntries(filePath = resolveEnvFilePath()): Record<string, string> {
   if (!fs.existsSync(filePath)) return {};
   return parseEnvFile(fs.readFileSync(filePath, "utf-8"));
 }
 
-export function writeCorpForgeEnvEntries(entries: Record<string, string>, filePath = resolveEnvFilePath()): void {
+export function writeCorpforgeEnvEntries(entries: Record<string, string>, filePath = resolveEnvFilePath()): void {
   const previousContents = fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf8") : null;
   const nextContents = updateEnvFileContents(previousContents ?? emptyEnvFileContents(), corpforgeOwnedEntries(entries), {
     valueEncoding: "minimal",
@@ -130,16 +130,16 @@ export function writeCorpForgeEnvEntries(entries: Record<string, string>, filePa
   writeEnvFileAtomicallyIfChanged(filePath, previousContents, nextContents);
 }
 
-export function mergeCorpForgeEnvEntries(
+export function mergeCorpforgeEnvEntries(
   entries: Record<string, string>,
   filePath = resolveEnvFilePath(),
 ): Record<string, string> {
-  const current = readCorpForgeEnvEntries(filePath);
+  const current = readCorpforgeEnvEntries(filePath);
   const managedEntries = corpforgeOwnedEntries(entries);
   const next = {
     ...current,
     ...managedEntries,
   };
-  writeCorpForgeEnvEntries(managedEntries, filePath);
+  writeCorpforgeEnvEntries(managedEntries, filePath);
   return next;
 }

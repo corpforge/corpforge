@@ -1,7 +1,7 @@
-import type { CorpForgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import type { CheckResult } from "./index.js";
 
-export async function llmCheck(config: CorpForgeConfig): Promise<CheckResult> {
+export async function llmCheck(config: CorpforgeConfig): Promise<CheckResult> {
   if (!config.llm) {
     return {
       name: "LLM provider",

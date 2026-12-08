@@ -1,6 +1,6 @@
-import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const manifest: CorpForgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: "corpforge.plugin-orchestration-smoke-example",
   apiVersion: 1,
   version: "0.1.0",

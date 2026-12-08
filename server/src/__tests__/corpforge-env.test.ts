@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { buildCorpForgeEnv } from "../adapters/utils.js";
+import { buildCorpforgeEnv } from "../adapters/utils.js";
 
 const ORIGINAL_CORPFORGE_RUNTIME_API_URL = process.env.CORPFORGE_RUNTIME_API_URL;
 const ORIGINAL_CORPFORGE_API_URL = process.env.CORPFORGE_API_URL;
@@ -28,14 +28,14 @@ afterEach(() => {
   else process.env.PORT = ORIGINAL_PORT;
 });
 
-describe("buildCorpForgeEnv", () => {
+describe("buildCorpforgeEnv", () => {
   it("prefers an explicit CORPFORGE_API_URL override over the derived runtime URL", () => {
     process.env.CORPFORGE_RUNTIME_API_URL = "http://203.0.113.42:3102";
     process.env.CORPFORGE_API_URL = "http://localhost:4100";
     process.env.CORPFORGE_LISTEN_HOST = "127.0.0.1";
     process.env.CORPFORGE_LISTEN_PORT = "3101";
 
-    const env = buildCorpForgeEnv({ id: "agent-1", companyId: "company-1" });
+    const env = buildCorpforgeEnv({ id: "agent-1", companyId: "company-1" });
 
     expect(env.CORPFORGE_API_URL).toBe("http://localhost:4100");
   });
@@ -46,7 +46,7 @@ describe("buildCorpForgeEnv", () => {
     process.env.CORPFORGE_LISTEN_HOST = "127.0.0.1";
     process.env.CORPFORGE_LISTEN_PORT = "3101";
 
-    const env = buildCorpForgeEnv({ id: "agent-1", companyId: "company-1" });
+    const env = buildCorpforgeEnv({ id: "agent-1", companyId: "company-1" });
 
     expect(env.CORPFORGE_API_URL).toBe("http://203.0.113.42:3102");
   });
@@ -57,7 +57,7 @@ describe("buildCorpForgeEnv", () => {
     process.env.CORPFORGE_LISTEN_HOST = "127.0.0.1";
     process.env.CORPFORGE_LISTEN_PORT = "3101";
 
-    const env = buildCorpForgeEnv({ id: "agent-1", companyId: "company-1" });
+    const env = buildCorpforgeEnv({ id: "agent-1", companyId: "company-1" });
 
     expect(env.CORPFORGE_API_URL).toBe("http://localhost:4100");
   });
@@ -69,7 +69,7 @@ describe("buildCorpForgeEnv", () => {
     process.env.CORPFORGE_LISTEN_PORT = "3101";
     process.env.PORT = "3100";
 
-    const env = buildCorpForgeEnv({ id: "agent-1", companyId: "company-1" });
+    const env = buildCorpforgeEnv({ id: "agent-1", companyId: "company-1" });
 
     expect(env.CORPFORGE_API_URL).toBe("http://localhost:3101");
   });
@@ -80,7 +80,7 @@ describe("buildCorpForgeEnv", () => {
     process.env.CORPFORGE_LISTEN_HOST = "::1";
     process.env.CORPFORGE_LISTEN_PORT = "3101";
 
-    const env = buildCorpForgeEnv({ id: "agent-1", companyId: "company-1" });
+    const env = buildCorpforgeEnv({ id: "agent-1", companyId: "company-1" });
 
     expect(env.CORPFORGE_API_URL).toBe("http://[::1]:3101");
   });

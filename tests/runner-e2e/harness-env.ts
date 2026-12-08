@@ -86,7 +86,7 @@ export function runnerE2EServerControlPaths(temporaryRoot: string) {
  * Native cells use the debug binary produced once by build:runner-binaries.
  * Preserve an explicit override for release builds and developer workflows.
  */
-export function resolveCorpForgeRunnerBinaryForHarness(
+export function resolveCorpforgeRunnerBinaryForHarness(
   executions: readonly MatrixExecution[],
   repositoryRoot: string,
   configuredPath = process.env.CORPFORGE_RUNNER_BINARY,
@@ -114,7 +114,7 @@ export function resolveCorpForgeRunnerBinaryForHarness(
  * Remote native cells stage the same controller-owned binary whose digest is
  * authorized by the PRP control plane. Local cells launch it directly.
  */
-export function resolveCorpForgeRemoteRunnerBinaryForHarness(
+export function resolveCorpforgeRemoteRunnerBinaryForHarness(
   executions: readonly MatrixExecution[],
   runnerBinary: string | undefined,
   configuredPath = process.env.CORPFORGE_RUNNER_REMOTE_BINARY_PATH,
@@ -224,7 +224,7 @@ export function buildRunnerE2EProcessEnvironment(
  * boundary through encrypted company secrets. Explicit subscription fixtures
  * stage their login in the disposable company's private credential home.
  */
-export function buildCorpForgeServerEnvironment(
+export function buildCorpforgeServerEnvironment(
   source: NodeJS.ProcessEnv,
   overrides: NodeJS.ProcessEnv = {},
 ): NodeJS.ProcessEnv {

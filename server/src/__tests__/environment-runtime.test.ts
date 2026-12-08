@@ -354,7 +354,7 @@ describeEmbeddedPostgres("environmentRuntimeService", () => {
     const parsed = await resolveEnvironmentDriverConfigForRuntime(db, companyId, { ...baseEnvironment, driver: "sandbox", config });
     const runtimeFingerprint = createHash("sha256").update(stableStringify(parsed.config)).digest("hex");
     await db.update(environments).set({ driver: "sandbox", config, metadata: {
-      managedByCorpForge: true,
+      managedByCorpforge: true,
       ...(qualification === "missing" ? {} : { corpforgeSandboxPlatformProbes: { [companyId]: {
         v: 2, companyId, snapshot: "previous-snapshot", template: null,
         baseConfigFingerprint: qualification === "qualified" ? fingerprint : "previous-config",

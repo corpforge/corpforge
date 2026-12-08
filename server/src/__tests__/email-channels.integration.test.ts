@@ -5,8 +5,8 @@ import { fastResponseService } from "../services/fast-responses.js";
 import { fastResponseReceipt } from "../services/fast-response-provider.js";
 import { connectionIntentService } from "../services/connection-intents.js";
 import { applyConnectorSkills, prepareConnectorSkillDelivery, resolveConnectorAssignments, annotateConnectorSkills } from "../services/connector-runtime.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
-import { renderCorpForgeWakePrompt, resolveCorpForgeDesiredSkillNames, resolveLegacyCorpForgeDesiredSkillNames } from "@corpforge/adapter-utils/server-utils";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { renderCorpforgeWakePrompt, resolveCorpforgeDesiredSkillNames, resolveLegacyCorpforgeDesiredSkillNames } from "@corpforge/adapter-utils/server-utils";
 import express from "express";
 import type WebSocket from "ws";
 import request from "supertest";
@@ -135,8 +135,8 @@ describe("AgentMail durable email pipeline", () => {
     const base = { corpforgeSkillSync: { desiredSkills: [] } };
     const configured = await applyConnectorSkills(base, [], assignments);
     expect(base.corpforgeSkillSync.desiredSkills).toEqual([]);
-    expect(resolveCorpForgeDesiredSkillNames(configured, configured.corpforgeRuntimeSkills)).toEqual(["corpforge/corpforge/agentmail"]);
-    expect(resolveLegacyCorpForgeDesiredSkillNames(configured, configured.corpforgeRuntimeSkills)).toContain("corpforge/corpforge/agentmail");
+    expect(resolveCorpforgeDesiredSkillNames(configured, configured.corpforgeRuntimeSkills)).toEqual(["corpforge/corpforge/agentmail"]);
+    expect(resolveLegacyCorpforgeDesiredSkillNames(configured, configured.corpforgeRuntimeSkills)).toContain("corpforge/corpforge/agentmail");
     const markdown = readFileSync(path.join(configured.corpforgeRuntimeSkills[0].source, "SKILL.md"), "utf8");
     expect(markdown).toContain(f.endpointId);
     expect(markdown).toContain("agentmail_send");
@@ -146,13 +146,13 @@ describe("AgentMail durable email pipeline", () => {
       expect(delivery.config.corpforgeRuntimeSkills).toEqual([]);
       expect(delivery.config.corpforgeConnectorSkillDigest).toBe(configured.corpforgeConnectorSkillDigest);
       for (const resumedSession of [false, true]) {
-        expect(renderCorpForgeWakePrompt({ connectorSkillInstructions: delivery.instructions }, { resumedSession })).toContain(f.endpointId);
+        expect(renderCorpforgeWakePrompt({ connectorSkillInstructions: delivery.instructions }, { resumedSession })).toContain(f.endpointId);
       }
     }
     const nativeDelivery = await prepareConnectorSkillDelivery(configured, "corpforge_runner");
     expect(nativeDelivery.instructions).toBe("");
     expect(nativeDelivery.config.corpforgeRuntimeSkills).toHaveLength(1);
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...binding, issueId: randomUUID(), runId: randomUUID(), connectorAssignments: assignments });
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...binding, issueId: randomUUID(), runId: randomUUID(), connectorAssignments: assignments });
     expect(authority.definitions().filter((tool) => String(tool.name).startsWith("agentmail_")).map((tool) => tool.name)).toEqual([
       "agentmail_inboxes", "agentmail_read_thread", "agentmail_send", "agentmail_delivery",
     ]);
@@ -162,8 +162,8 @@ describe("AgentMail durable email pipeline", () => {
     const disconnected = await applyConnectorSkills(configured, configured.corpforgeRuntimeSkills, []);
     expect(disconnected.corpforgeRuntimeSkills).toEqual([]);
     expect(disconnected.corpforgeConnectorSkillDigest).toBeNull();
-    expect(resolveCorpForgeDesiredSkillNames(disconnected, [])).toEqual([]);
-    expect(new CorpForgeRunnerToolAuthority(db, { ...binding, issueId: randomUUID(), runId: randomUUID() }).definitions().some((tool) => String(tool.name).startsWith("agentmail_"))).toBe(false);
+    expect(resolveCorpforgeDesiredSkillNames(disconnected, [])).toEqual([]);
+    expect(new CorpforgeRunnerToolAuthority(db, { ...binding, issueId: randomUUID(), runId: randomUUID() }).definitions().some((tool) => String(tool.name).startsWith("agentmail_"))).toBe(false);
     const snapshot = annotateConnectorSkills({ adapterType: "codex_local", supported: true, mode: "ephemeral", desiredSkills: [assignments[0].skillKey], entries: [{ key: assignments[0].skillKey, runtimeName: "agentmail", desired: true, managed: true, state: "configured" }], warnings: [] }, assignments);
     expect(snapshot.entries[0]).toMatchObject({ readOnly: true, originLabel: "AgentMail assignment" });
     expect(snapshot.entries[0].detail).toContain(assignments[0].resources[0].label);
@@ -1109,7 +1109,7 @@ describe("AgentMail durable email pipeline", () => {
       text: "Explicit agent reply",
       idempotencyKey: randomUUID(),
     });
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       ...binding, workMode: "standard", connectorAssignments: await resolveConnectorAssignments(db, binding),
     });
     const queued = (await authority.execute({ tool: "agentmail_send", callId: randomUUID(), arguments: { request } })) as { id: string; outcome: string };

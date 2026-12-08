@@ -2,14 +2,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { createHostClientHandlers } from "@corpforge/plugin-sdk";
 import { createPluginWorkerManager } from "../plugin-worker-manager.js";
 import type { NativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 import { NativeExecutionContext } from "./native-execution-context.js";
 
 const execution = { binding: { companyId: "company", agentId: "agent", runId: "run" } } as NativeExecutionInput;
-const manifest: CorpForgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: "test.execution-context", apiVersion: 1, version: "1.0.0", displayName: "Execution context fixture",
   description: "Execution context fixture", author: "CorpForge", categories: ["automation"], capabilities: [],
   entrypoints: { worker: "worker.cjs" },

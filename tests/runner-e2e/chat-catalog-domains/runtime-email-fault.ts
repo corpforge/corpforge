@@ -21,7 +21,7 @@ export function emailFaultRequestMatches(value: EmailFaultRequest, expected: { e
 export function matchesFaultSend(request: EmailFaultRequest, url: URL, init: RequestInit | undefined) {
   if (url.origin !== "https://api.agentmail.to" || url.pathname !== `/v0/inboxes/${encodeURIComponent(request.inboxId)}/messages/send` || url.search || init?.method !== "POST" || typeof init.body !== "string" || Buffer.byteLength(init.body) > 131072) return undefined;
   try {
-    const body = JSON.parse(init.body), key = new Headers(init.headers).get("Idempotency-Key"), publication = body.headers?.["X-CorpForge-Publication-Id"];
+    const body = JSON.parse(init.body), key = new Headers(init.headers).get("Idempotency-Key"), publication = body.headers?.["X-Corpforge-Publication-Id"];
     return key && uuid(key) && publication === key && JSON.stringify(body.to) === JSON.stringify([request.recipient]) && !body.cc?.length && !body.bcc?.length && !body.attachments?.length && body.subject === request.subject && typeof body.text === "string" && hash(body.text) === request.textSha256 ? key : undefined;
   } catch { return undefined; }
 }

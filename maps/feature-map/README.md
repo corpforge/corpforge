@@ -168,7 +168,7 @@ without secrets.
 A fix is verified across its affected surfaces only when each has evidence or
 an explicit reason it does not apply. Shared code alone does not prove parity.
 Keep product regressions visible; do not change the recipe to bless a failure.
-For CorpForge-assigned work, attach evidence through the
+For Corpforge-assigned work, attach evidence through the
 [artifact workflow](../../doc/AGENT-ARTIFACTS.md).
 
 ## Inventory and remaining depth

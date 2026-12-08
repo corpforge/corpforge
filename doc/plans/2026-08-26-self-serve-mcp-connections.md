@@ -220,7 +220,7 @@ sequenceDiagram
     participant C as CorpForge Cloud
     participant I as CorpForge ID
 
-    U->>P: Enable CorpForge-managed connections
+    U->>P: Enable Corpforge-managed connections
     P->>P: Generate Ed25519 signing and X25519 sealing keys
     P->>C: Create enrollment draft with public keys and exact origin
     C-->>P: Short-lived verification URL
@@ -372,7 +372,7 @@ The code paths and catalog definitions are complete. The unchecked work is delib
 - “Self-serve” allows normal accounts, subscriptions, tenant-admin policies, and OAuth consent, but excludes a CorpForge/provider partnership.
 - Provider documentation and working live OAuth metadata are both required for production verification.
 - Preview and early-access providers retain warnings until their live proof passes.
-- This program covers hosted remote MCP connections and credential custody. Generic REST execution and CorpForge-ID-managed shared OAuth registrations remain separate follow-up programs.
+- This program covers hosted remote MCP connections and credential custody. Generic REST execution and Corpforge-ID-managed shared OAuth registrations remain separate follow-up programs.
 
 ### Fireflies addition — 2026-09-23
 

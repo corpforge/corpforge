@@ -23,7 +23,7 @@ try:
     if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment: raise ValueError()
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl): return None
-    request = urllib.request.Request(config['origin'] + '/api/muse/v1/signal', headers={'Accept':'application/json','X-CorpForge-Muse-Binding':config['bindingId']})
+    request = urllib.request.Request(config['origin'] + '/api/muse/v1/signal', headers={'Accept':'application/json','X-Corpforge-Muse-Binding':config['bindingId']})
     with urllib.request.build_opener(NoRedirect).open(request, timeout=10) as response:
         if response.status != 200 or response.headers.get_content_type() != 'application/json': raise ValueError()
         data = json.loads(response.read(1025))

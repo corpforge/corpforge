@@ -19,7 +19,7 @@ import {
   toolProfiles,
 } from "@corpforge/db";
 import type { AdapterRuntimeMcpServer } from "@corpforge/adapter-utils";
-import type { CorpForgeSkillEntry } from "@corpforge/adapter-utils/server-utils";
+import type { CorpforgeSkillEntry } from "@corpforge/adapter-utils/server-utils";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -57,12 +57,12 @@ async function waitForRunToFinish(
 describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
   let db!: ReturnType<typeof createDb>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
-  let oldCorpForgeHome: string | undefined;
-  let oldCorpForgeApiUrl: string | undefined;
+  let oldCorpforgeHome: string | undefined;
+  let oldCorpforgeApiUrl: string | undefined;
   let corpforgeHome: string | null = null;
   const capturedRuns: Array<{
     agentId: string;
-    skills: CorpForgeSkillEntry[];
+    skills: CorpforgeSkillEntry[];
     mcpServers: AdapterRuntimeMcpServer[];
     config: Record<string, unknown>;
     serializedRuntimeInput: string;
@@ -72,13 +72,13 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
   beforeAll(async () => {
     tempDb = await startEmbeddedPostgresTestDatabase("heartbeat-runtime-skills-");
     db = createDb(tempDb.connectionString);
-    oldCorpForgeHome = process.env.CORPFORGE_HOME;
+    oldCorpforgeHome = process.env.CORPFORGE_HOME;
     corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-skills-home-"));
     process.env.CORPFORGE_HOME = corpforgeHome;
     // The server normalizes CORPFORGE_API_URL into its own env at boot
     // (server/src/index.ts); heartbeat gateway delivery requires it, so pin
     // a deterministic value for tests that never boot the full server.
-    oldCorpForgeApiUrl = process.env.CORPFORGE_API_URL;
+    oldCorpforgeApiUrl = process.env.CORPFORGE_API_URL;
     process.env.CORPFORGE_API_URL = "http://127.0.0.1:3100/api";
     registerServerAdapter({
       type: TEST_ADAPTER_TYPE,
@@ -91,7 +91,7 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
         await ctx.onLog("stdout", `${serializedRuntimeInput}\n`);
         capturedRuns.push({
           agentId: ctx.agent.id,
-          skills: (ctx.config.corpforgeRuntimeSkills ?? []) as CorpForgeSkillEntry[],
+          skills: (ctx.config.corpforgeRuntimeSkills ?? []) as CorpforgeSkillEntry[],
           mcpServers: ctx.runtimeMcp?.getServers() ?? [],
           config: ctx.config,
           serializedRuntimeInput,
@@ -138,10 +138,10 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
 
   afterAll(async () => {
     unregisterServerAdapter(TEST_ADAPTER_TYPE);
-    if (oldCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-    else process.env.CORPFORGE_HOME = oldCorpForgeHome;
-    if (oldCorpForgeApiUrl === undefined) delete process.env.CORPFORGE_API_URL;
-    else process.env.CORPFORGE_API_URL = oldCorpForgeApiUrl;
+    if (oldCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = oldCorpforgeHome;
+    if (oldCorpforgeApiUrl === undefined) delete process.env.CORPFORGE_API_URL;
+    else process.env.CORPFORGE_API_URL = oldCorpforgeApiUrl;
     if (corpforgeHome) {
       await fs.rm(corpforgeHome, { recursive: true, force: true });
     }

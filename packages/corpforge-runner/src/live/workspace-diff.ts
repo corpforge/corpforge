@@ -4,17 +4,17 @@ import { join, relative, sep } from "node:path";
 
 export const CORPFORGE_WORKSPACE_DIFF_SCHEMA = "corpforge.workspace.diff.v1" as const;
 
-export type CorpForgeWorkspaceChangeSource = "harness_reported" | "runner_verified";
-export type CorpForgeWorkspaceFileOperation =
+export type CorpforgeWorkspaceChangeSource = "harness_reported" | "runner_verified";
+export type CorpforgeWorkspaceFileOperation =
   | "create"
   | "modify"
   | "delete"
   | "rename"
   | "mode_change";
 
-export interface CorpForgeWorkspaceFileChange {
+export interface CorpforgeWorkspaceFileChange {
   path: string;
-  operation: CorpForgeWorkspaceFileOperation;
+  operation: CorpforgeWorkspaceFileOperation;
   previousPath: string | null;
   additions: number | null;
   deletions: number | null;
@@ -22,13 +22,13 @@ export interface CorpForgeWorkspaceFileChange {
   diff: string | null;
 }
 
-export interface CorpForgeWorkspaceDiff {
+export interface CorpforgeWorkspaceDiff {
   schema: typeof CORPFORGE_WORKSPACE_DIFF_SCHEMA;
   changeSetId: string;
   revision: number;
-  source: CorpForgeWorkspaceChangeSource;
+  source: CorpforgeWorkspaceChangeSource;
   complete: boolean;
-  files: CorpForgeWorkspaceFileChange[];
+  files: CorpforgeWorkspaceFileChange[];
   totals: { files: number; additions: number | null; deletions: number | null };
   patchArtifactRef: string | null;
 }
@@ -39,7 +39,7 @@ interface WorkspaceFileSnapshot {
   binary: boolean;
 }
 
-export type CorpForgeWorkspaceSnapshot = Map<string, WorkspaceFileSnapshot>;
+export type CorpforgeWorkspaceSnapshot = Map<string, WorkspaceFileSnapshot>;
 
 const IGNORED_DIRECTORY_NAMES = new Set([
   ".git",
@@ -72,11 +72,11 @@ function appearsBinary(content: Buffer): boolean {
  * dependency/VCS directories are excluded, symlinks are never followed, and
  * hard limits make this safe to run around an interactive turn.
  */
-export async function captureCorpForgeWorkspace(
+export async function captureCorpforgeWorkspace(
   root: string,
   options: { signal?: AbortSignal } = {},
-): Promise<CorpForgeWorkspaceSnapshot> {
-  const result: CorpForgeWorkspaceSnapshot = new Map();
+): Promise<CorpforgeWorkspaceSnapshot> {
+  const result: CorpforgeWorkspaceSnapshot = new Map();
   let retainedBytes = 0;
   let visitedDirectories = 0;
   const throwIfAborted = () => options.signal?.throwIfAborted();
@@ -170,12 +170,12 @@ function unifiedDiff(path: string, before: Buffer | null, after: Buffer | null):
   };
 }
 
-export function diffCorpForgeWorkspace(
-  before: CorpForgeWorkspaceSnapshot,
-  after: CorpForgeWorkspaceSnapshot,
+export function diffCorpforgeWorkspace(
+  before: CorpforgeWorkspaceSnapshot,
+  after: CorpforgeWorkspaceSnapshot,
   changeSetId: string,
-): CorpForgeWorkspaceDiff | null {
-  const files: CorpForgeWorkspaceFileChange[] = [];
+): CorpforgeWorkspaceDiff | null {
+  const files: CorpforgeWorkspaceFileChange[] = [];
   const paths = [...new Set([...before.keys(), ...after.keys()])].sort();
   for (const path of paths) {
     const prior = before.get(path);
@@ -192,7 +192,7 @@ export function diffCorpForgeWorkspace(
 
   // Exact-content delete/create pairs are represented as a rename. This keeps
   // the protocol semantic even when the harness only used shell commands.
-  const deletedByHash = new Map<string, CorpForgeWorkspaceFileChange>();
+  const deletedByHash = new Map<string, CorpforgeWorkspaceFileChange>();
   for (const file of files) {
     if (file.operation === "delete") deletedByHash.set(before.get(file.path)!.hash, file);
   }

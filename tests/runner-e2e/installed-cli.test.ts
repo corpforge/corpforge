@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runnerMatrix } from "./catalog.js";
 import { assertInstalledCliSelection, installedCliKeys, probeInstalledCodexStartup, verifyInstalledCli } from "./installed-cli.js";
-import { buildCorpForgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
 const cells = runnerMatrix.filter(e => !isRollingWebDeployment(e) && !isLegacyWorkspaceMigration(e) && e.profile.id === "runner-acpx-pi"
   // The explicit reliability facade cell is not an installed-CLI Pi qualification case.
   && e.task.explicitGroup === undefined);
@@ -96,7 +96,7 @@ it("rejects linked entrypoints and source-export package identities", async () =
   await expect(verifyInstalledCli(f.env, [cells[0]!])).rejects.toThrow("public package identity");
 });
 it("keeps installed proof inputs out of the production server environment", async () => {
-  const { env } = await fixture(); const server = buildCorpForgeServerEnvironment(env);
+  const { env } = await fixture(); const server = buildCorpforgeServerEnvironment(env);
   for (const key of installedCliKeys) expect(server[key]).toBeUndefined();
   await expect(verifyInstalledCli({}, [])).resolves.toBeUndefined();
 });
@@ -143,7 +143,7 @@ async function startupFixture(mode: "normal" | "wrong-model" | "ambient-codex" |
   await writeFile(daemon, "fixture-daemon");
   await writeFile(codex, "#!/bin/sh\nprintf 'codex-cli 0.149.5\\n'\n");
   await chmod(codex, 0o755);
-  await writeFile(join(f.server, "dist/services/native-runtime/native-codex-runner.js"), `export function resolveCorpForgeRunnerBinary() { return ${JSON.stringify(daemon)}; }`);
+  await writeFile(join(f.server, "dist/services/native-runtime/native-codex-runner.js"), `export function resolveCorpforgeRunnerBinary() { return ${JSON.stringify(daemon)}; }`);
   await writeFile(join(vendor, "index.js"), `
     import {writeFileSync} from "node:fs";
     const state={calls:[],environmentKeys:[],fileAuthPinned:false};let retired=false;

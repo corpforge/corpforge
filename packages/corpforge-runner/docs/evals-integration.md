@@ -17,13 +17,13 @@ relevant entry points:
   negotiation, semantic receipts/catalog, and explicit runnerd resolution;
 - `./testing`: deterministic driver/control-plane fakes and conformance kits.
 
-`resolveCorpForgeRunnerdArtifact` resolves only the supplied path, verifies its
+`resolveCorpforgeRunnerdArtifact` resolves only the supplied path, verifies its
 bytes against the supplied digest, and invokes that exact executable with
 `--build-metadata`. It never searches `PATH` or the App repository.
 
 ## Versioned join
 
-`assertCorpForgeRunnerEvalCompatibility` checks the complete join before any
+`assertCorpforgeRunnerEvalCompatibility` checks the complete join before any
 provider process starts:
 
 | Dimension | V1 rule |

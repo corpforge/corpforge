@@ -9,7 +9,7 @@ import {
   pluginManagedResources,
   plugins,
 } from "@corpforge/db";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -35,7 +35,7 @@ function issuePrefix(id: string) {
   return `T${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
-function manifest(): CorpForgePluginManifestV1 {
+function manifest(): CorpforgePluginManifestV1 {
   return {
     id: "corpforge.managed-skills-test",
     apiVersion: 1,

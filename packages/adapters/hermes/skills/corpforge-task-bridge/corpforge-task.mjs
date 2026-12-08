@@ -22,7 +22,7 @@ Environment:
   CORPFORGE_API_KEY    Fallback bridge key env var. Do not use a full agent key.
   CORPFORGE_COMPANY_ID Optional company id override.
   CORPFORGE_AGENT_ID   Optional agent id override.
-  CORPFORGE_RUN_ID     Optional run id for X-CorpForge-Run-Id on mutations.
+  CORPFORGE_RUN_ID     Optional run id for X-Corpforge-Run-Id on mutations.
 
 create-task options:
   --assignee-agent-id <uuid|self>  Assign to an agent. Defaults to self.
@@ -139,7 +139,7 @@ async function apiFetch(config, path, options = {}) {
     Authorization: `Bearer ${config.apiKey}`,
     Accept: "application/json",
     ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
-    ...(options.mutating && config.runId ? { "X-CorpForge-Run-Id": config.runId } : {}),
+    ...(options.mutating && config.runId ? { "X-Corpforge-Run-Id": config.runId } : {}),
   };
   const response = await fetch(`${config.apiBaseUrl}${path}`, {
     method: options.method ?? "GET",

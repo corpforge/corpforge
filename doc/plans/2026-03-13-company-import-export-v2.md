@@ -13,7 +13,7 @@ This document defines the next-stage plan for CorpForge company import/export.
 
 The core shift is:
 
-- move from a CorpForge-specific JSON-first portability package toward a markdown-first package format
+- move from a Corpforge-specific JSON-first portability package toward a markdown-first package format
 - make GitHub repositories first-class package sources
 - treat the company package model as an extension of the existing Agent Skills ecosystem instead of inventing a separate skill format
 - support company, team, agent, and skill reuse without requiring a central registry
@@ -46,7 +46,7 @@ The new direction is:
 4. the company package model is explicitly an extension of Agent Skills
 5. no future dependency on `corpforge.manifest.json`
 6. implicit folder discovery by convention for the common case
-7. an always-emitted `.corpforge.yaml` sidecar for high-fidelity CorpForge-specific details
+7. an always-emitted `.corpforge.yaml` sidecar for high-fidelity Corpforge-specific details
 8. package graph resolution at import time
 9. entity-level import UI with dependency-aware tree selection
 10. `skills.sh` compatibility is a V1 requirement for skill packages and skill installation flows
@@ -134,8 +134,8 @@ Rules:
 - `SKILL.md` stays Agent Skills compatible
 - the company package model is an extension of Agent Skills
 - the base package is vendor-neutral and intended for any agent-company runtime
-- CorpForge-specific fidelity lives in `.corpforge.yaml`
-- CorpForge may resolve and install `SKILL.md` packages, but it must not require a CorpForge-only skill format
+- Corpforge-specific fidelity lives in `.corpforge.yaml`
+- CorpForge may resolve and install `SKILL.md` packages, but it must not require a Corpforge-only skill format
 - `skills.sh` compatibility is a V1 requirement, not a future nice-to-have
 
 ### 5.3 Agent-To-Skill Association
@@ -159,7 +159,7 @@ The repo format should have two layers:
 - base package:
   - minimal, readable, social, vendor-neutral
   - implicit folder discovery by convention
-  - no CorpForge-only runtime fields by default
+  - no Corpforge-only runtime fields by default
 - CorpForge extension:
   - `.corpforge.yaml`
   - adapter/runtime/permissions/budget/workspace fidelity

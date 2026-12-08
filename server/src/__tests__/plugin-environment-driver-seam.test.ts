@@ -12,14 +12,14 @@ import {
 import type { PluginEnvironmentTaskParams } from "../../../packages/plugins/sdk/src/environment-tasks.js";
 import { definePlugin } from "../../../packages/plugins/sdk/src/define-plugin.js";
 import { startWorkerRpcHost } from "../../../packages/plugins/sdk/src/worker-rpc-host.js";
-import { pluginManifestV1Schema, type CorpForgePluginManifestV1 } from "@corpforge/shared";
+import { pluginManifestV1Schema, type CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { pluginCapabilityValidator } from "../services/plugin-capability-validator.js";
 
 // The worker host writes only responses in these tests, and each test reads
 // the result fields of the method it called.
 type WorkerResponse = JsonRpcResponse<{ supportedMethods: string[]; detections: unknown[] }>;
 
-const baseManifest: CorpForgePluginManifestV1 = {
+const baseManifest: CorpforgePluginManifestV1 = {
   id: "test.environment-driver",
   apiVersion: 1,
   version: "1.0.0",
@@ -88,7 +88,7 @@ describe("plugin environment driver seam", () => {
     const withoutCapability = {
       ...baseManifest,
       capabilities: ["http.outbound"],
-    } satisfies CorpForgePluginManifestV1;
+    } satisfies CorpforgePluginManifestV1;
 
     expect(validator.checkOperation(withoutCapability, "environment.execute")).toMatchObject({
       allowed: false,
@@ -258,7 +258,7 @@ describe("plugin environment driver seam", () => {
   });
 });
 
-const objectReferenceManifest: CorpForgePluginManifestV1 = {
+const objectReferenceManifest: CorpforgePluginManifestV1 = {
   id: "test.external-object-provider",
   apiVersion: 1,
   version: "1.0.0",
@@ -316,7 +316,7 @@ describe("plugin external object provider seam", () => {
     const withoutCapability = {
       ...objectReferenceManifest,
       capabilities: ["external.objects.detect"],
-    } satisfies CorpForgePluginManifestV1;
+    } satisfies CorpforgePluginManifestV1;
 
     expect(validator.checkOperation(withoutCapability, "external.objects.read")).toMatchObject({
       allowed: false,

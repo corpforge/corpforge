@@ -145,10 +145,10 @@ import { processAdapter } from "./process/index.js";
 import { httpAdapter } from "./http/index.js";
 import {
   DEFAULT_OPENCODE_RUNNER_MODEL,
-  CorpForgeRunnerProviderProfileError,
+  CorpforgeRunnerProviderProfileError,
   DEFAULT_ACPX_RUNNER_MODELS,
   QUALIFIED_OPENCODE_RUNNER_VERSION,
-  resolveCorpForgeRunnerProviderProfile,
+  resolveCorpforgeRunnerProviderProfile,
 } from "../services/native-runtime/provider-profile.js";
 
 async function verifyNativeAcpxApiKey(
@@ -419,13 +419,13 @@ const corpforgeRunnerAdapter: ServerAdapterModule = {
     };
   },
   async testEnvironment(context) {
-    let profile: ReturnType<typeof resolveCorpForgeRunnerProviderProfile>;
+    let profile: ReturnType<typeof resolveCorpforgeRunnerProviderProfile>;
     try {
-      profile = resolveCorpForgeRunnerProviderProfile(context.config, { companyId: context.companyId });
+      profile = resolveCorpforgeRunnerProviderProfile(context.config, { companyId: context.companyId });
     } catch (error) {
-      const profileError = error instanceof CorpForgeRunnerProviderProfileError
+      const profileError = error instanceof CorpforgeRunnerProviderProfileError
         ? error
-        : new CorpForgeRunnerProviderProfileError(
+        : new CorpforgeRunnerProviderProfileError(
             "corpforge_runner_provider_unsupported",
             "CorpForge Runner provider configuration is invalid.",
           );

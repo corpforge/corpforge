@@ -16,7 +16,7 @@ import { describeEmbeddedPostgres, nativeRestartFixture, remotePreparedWorkspace
 import { nativeRunnerCheckpointWriter } from "./native-runner-checkpoint.js";
 import { DELIVERY_QUEUES, subscribeDeliveryWork } from "../delivery-work-notifications.js";
 import { claimNativeSessionResumptions } from "./native-finalization-reconciler.js";
-import { cancelNativeSession, executeCorpForgeNativeSession } from "./native-session-executor.js";
+import { cancelNativeSession, executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { claimNativeRestartRecoveries, currentNativeControllerIdentity, NATIVE_RESTART_RECOVERY_FAILED } from "./native-restart-recovery.js";
 import { readSystemRecovery, SYSTEM_RECOVERY_MAX_RETRIES } from "../system-recovery-state.js";
@@ -441,7 +441,7 @@ describeEmbeddedPostgres("remote native retry execution admission", () => {
       const [claim] = await claimNativeRestartRecoveries({ db: f.db, controller, restartKind: "hard", runIds: [f.runId] });
       expect(claim).toMatchObject({ kind: "reattach_remote_runner", providerAttempt: attempt });
       if (claim.kind !== "reattach_remote_runner") throw new Error("Expected exact remote recovery claim");
-      await expect(executeCorpForgeNativeSession({ db: f.db, execution, runnerInstanceId: f.native.runnerInstanceId,
+      await expect(executeCorpforgeNativeSession({ db: f.db, execution, runnerInstanceId: f.native.runnerInstanceId,
         leaseOwner: claim.leaseOwner, restartRecovery: claim,
         backend: { descriptor: async () => { throw new Error("Unexpected descriptor call"); },
           openSession: async () => { throw new Error("Unexpected session launch"); } },

@@ -23,7 +23,7 @@ Some adapters also inject `CORPFORGE_WAKE_PAYLOAD_JSON` on comment-driven wakes.
 
 Manual local CLI mode (outside heartbeat runs): use `corpforge agent local-cli <agent-id-or-shortname> --company-id <company-id>` to install CorpForge skills for Claude/Codex and print/export the required `CORPFORGE_*` environment variables for that agent identity.
 
-**Run audit trail:** You MUST include `-H 'X-CorpForge-Run-Id: $CORPFORGE_RUN_ID'` on ALL API requests that modify issues (checkout, update, comment, create subtask, release). This links your actions to the current heartbeat run for traceability.
+**Run audit trail:** You MUST include `-H 'X-Corpforge-Run-Id: $CORPFORGE_RUN_ID'` on ALL API requests that modify issues (checkout, update, comment, create subtask, release). This links your actions to the current heartbeat run for traceability.
 
 ## The Heartbeat Procedure
 
@@ -59,7 +59,7 @@ Overrides and special cases:
 
 ```
 POST /api/issues/{issueId}/checkout
-Headers: Authorization: Bearer $CORPFORGE_API_KEY, X-CorpForge-Run-Id: $CORPFORGE_RUN_ID
+Headers: Authorization: Bearer $CORPFORGE_API_KEY, X-Corpforge-Run-Id: $CORPFORGE_RUN_ID
 { "agentId": "{your-agent-id}", "expectedStatuses": ["todo", "backlog", "blocked", "in_review"] }
 ```
 
@@ -121,7 +121,7 @@ When writing issue descriptions or comments, follow the ticket-linking rule in *
 
 ```json
 PATCH /api/issues/{issueId}
-Headers: X-CorpForge-Run-Id: $CORPFORGE_RUN_ID
+Headers: X-Corpforge-Run-Id: $CORPFORGE_RUN_ID
 { "status": "done", "comment": "What was done and why." }
 ```
 

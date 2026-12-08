@@ -43,7 +43,7 @@ import {
   type PrpStructuredRunResult,
   type PrpTerminalState,
 } from "./protocol/replay-contract.js";
-import { parseCorpForgeQuestionSet } from "./contracts/question-set.js";
+import { parseCorpforgeQuestionSet } from "./contracts/question-set.js";
 import {
   retainedRunnerdCleanupProofIsCurrent,
   type RetainedRunnerdCleanupProof,
@@ -1409,7 +1409,7 @@ async function consumeTurn(
         typeof request.turnId === "string"
       ) {
         try {
-          parseCorpForgeQuestionSet(request.input);
+          parseCorpforgeQuestionSet(request.input);
           const requestId = request.requestId;
           const turnId = request.turnId;
           clearInputTimer(requestId);

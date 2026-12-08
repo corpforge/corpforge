@@ -33,7 +33,7 @@ import {
 import { errorHandler } from "../middleware/index.js";
 import { issueRoutes } from "../routes/issues.js";
 import { companySearchService } from "../services/company-search.js";
-import { buildCorpForgeWakePayload } from "../services/heartbeat.js";
+import { buildCorpforgeWakePayload } from "../services/heartbeat.js";
 import { issueReferenceService } from "../services/issue-references.js";
 import { issueService } from "../services/issues.js";
 import type { StorageService } from "../storage/types.js";
@@ -204,7 +204,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
       "secret metadata",
     );
 
-    const wakePayload = await buildCorpForgeWakePayload({
+    const wakePayload = await buildCorpforgeWakePayload({
       db,
       companyId,
       contextSnapshot: {
@@ -259,7 +259,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
       ])
       .returning();
 
-    const wakePayload = await buildCorpForgeWakePayload({
+    const wakePayload = await buildCorpforgeWakePayload({
       db,
       companyId,
       contextSnapshot: {
@@ -414,7 +414,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
       });
     }
 
-    const wakePayload = await buildCorpForgeWakePayload({
+    const wakePayload = await buildCorpforgeWakePayload({
       db,
       companyId,
       contextSnapshot: {
@@ -457,7 +457,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
     expect(JSON.stringify(wakePayload)).not.toContain("other-company.txt");
     expect(JSON.stringify(wakePayload)).not.toContain("quarantined.txt");
 
-    const lowTrustWakePayload = await buildCorpForgeWakePayload({
+    const lowTrustWakePayload = await buildCorpforgeWakePayload({
       db,
       companyId,
       contextSnapshot: {

@@ -9,7 +9,7 @@ import { definePlugin } from "../../../packages/plugins/sdk/src/define-plugin.js
 import { startWorkerRpcHost } from "../../../packages/plugins/sdk/src/worker-rpc-host.js";
 import { createRequest, parseMessage, serializeMessage, isJsonRpcResponse, isJsonRpcSuccessResponse, JsonRpcCallError } from "../../../packages/plugins/sdk/src/protocol.js";
 import { environmentTaskOperationSchema, environmentTaskResultSchema, readEnvironmentTaskErrorDiagnostic, type PluginEnvironmentTaskOperation } from "@corpforge/plugin-sdk";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { agentEnvironmentTestService } from "../services/agent-environment-test.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { remoteExecutionHasStopped, remoteTerminationReceipt } from "../services/remote-execution-termination.js";
@@ -26,7 +26,7 @@ vi.mock("../realtime/runner-prp-outbound.js", () => ({ connectRunnerPrpIngress: 
 const databaseSuite = support.supported ? describe : describe.skip;
 
 /** Real SDK serialization and dispatch with synthetic provider resources. */
-function workerHarness(plugin: ReturnType<typeof definePlugin>, manifest: CorpForgePluginManifestV1) {
+function workerHarness(plugin: ReturnType<typeof definePlugin>, manifest: CorpforgePluginManifestV1) {
   const stdin = new PassThrough(), stdout = new PassThrough();
   const host = startWorkerRpcHost({ plugin, stdin, stdout });
   const pending = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>();
@@ -67,7 +67,7 @@ databaseSuite("Core plugin Runner task lifecycle", () => {
     const reason = mode === "source_state_unverified" ? mode : "unresolved_operation";
     const companyId = randomUUID(), agentId = randomUUID(), pluginId = randomUUID(), environmentId = randomUUID();
     const sourceRunId = randomUUID(), runId = randomUUID(), sourceLeaseId = randomUUID(), leaseId = randomUUID();
-    const manifest: CorpForgePluginManifestV1 = { id: pluginId, apiVersion: 1, version: "1.0.0", displayName: "Task diagnostics",
+    const manifest: CorpforgePluginManifestV1 = { id: pluginId, apiVersion: 1, version: "1.0.0", displayName: "Task diagnostics",
       description: "Synthetic task provider", author: "CorpForge", categories: ["automation"],
       capabilities: ["environment.drivers.register"], entrypoints: { worker: "fixture" },
       environmentDrivers: [{ driverKey: "tasks", displayName: "Tasks", supportsTasks: true, configSchema: { type: "object" } }] };
@@ -148,7 +148,7 @@ databaseSuite("Core plugin Runner task lifecycle", () => {
   it("uses an acquired lease through SDK RPC, native dispatch, connection, stop proof and release", async () => {
     const companyId = randomUUID(), agentId = randomUUID(), runId = randomUUID();
     const environmentId = randomUUID(), pluginId = randomUUID(), projectId = randomUUID();
-    const manifest: CorpForgePluginManifestV1 = {
+    const manifest: CorpforgePluginManifestV1 = {
       id: "test.runner-tasks", apiVersion: 1, version: "1.0.0", displayName: "Runner tasks",
       description: "Synthetic task provider", author: "CorpForge", categories: ["automation"],
       capabilities: ["environment.drivers.register"], entrypoints: { worker: "dist/worker.js" },

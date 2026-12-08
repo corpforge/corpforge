@@ -48,7 +48,7 @@ import {
   resetRuntimeServicesForTests,
   resetRuntimeServicePortReservationsForTests,
   MANAGED_RUNTIME_PUBLIC_URL_ENV,
-  resolveManagedCorpForgeRuntimePublicOrigin,
+  resolveManagedCorpforgeRuntimePublicOrigin,
   resolveRuntimeProvisionCommand,
   resolveWorkspaceRuntimeReadinessTimeoutSec,
   resolveShell,
@@ -80,7 +80,7 @@ import {
   type Environment,
   type EnvironmentLease,
 } from "@corpforge/shared";
-import { resolveCorpForgeConfigPath } from "../paths.ts";
+import { resolveCorpforgeConfigPath } from "../paths.ts";
 import type { WorkspaceOperation } from "@corpforge/shared";
 import type { WorkspaceOperationRecorder } from "../services/workspace-operations.ts";
 import { HttpError } from "../errors.ts";
@@ -497,20 +497,20 @@ describe("sanitizeRuntimeServiceBaseEnv", () => {
   });
 });
 
-describe("resolveManagedCorpForgeRuntimePublicOrigin", () => {
+describe("resolveManagedCorpforgeRuntimePublicOrigin", () => {
   const baseInput = {
     serviceName: "corpforge-dev",
     command: "pnpm dev --bind lan",
   };
 
   it("leaves explicit operator origin configuration unchanged", () => {
-    expect(resolveManagedCorpForgeRuntimePublicOrigin({
+    expect(resolveManagedCorpforgeRuntimePublicOrigin({
       ...baseInput,
       environment: { CORPFORGE_PUBLIC_URL: "https://operator.example.com" },
       exposedUrl: "https://managed-worktree.example.com",
     })).toBeNull();
 
-    expect(resolveManagedCorpForgeRuntimePublicOrigin({
+    expect(resolveManagedCorpforgeRuntimePublicOrigin({
       ...baseInput,
       environment: { BETTER_AUTH_URL: "https://auth.example.com" },
       exposedUrl: "https://managed-worktree.example.com",
@@ -518,13 +518,13 @@ describe("resolveManagedCorpForgeRuntimePublicOrigin", () => {
   });
 
   it("infers browser-reachable HTTPS and loopback origins", () => {
-    expect(resolveManagedCorpForgeRuntimePublicOrigin({
+    expect(resolveManagedCorpforgeRuntimePublicOrigin({
       ...baseInput,
       environment: {},
       exposedUrl: "https://corpforge-dev.tail29c1aa.ts.net/path?ignored=true",
       exposedUrlTemplate: "https://{{workspace.branchName}}.tail29c1aa.ts.net",
     })).toBe("https://corpforge-dev.tail29c1aa.ts.net");
-    expect(resolveManagedCorpForgeRuntimePublicOrigin({
+    expect(resolveManagedCorpforgeRuntimePublicOrigin({
       ...baseInput,
       environment: {},
       exposedUrl: "http://127.0.0.1:45439",
@@ -532,12 +532,12 @@ describe("resolveManagedCorpForgeRuntimePublicOrigin", () => {
   });
 
   it("rejects internal-only and unsafe inferred origins with actionable guidance", () => {
-    expect(() => resolveManagedCorpForgeRuntimePublicOrigin({
+    expect(() => resolveManagedCorpforgeRuntimePublicOrigin({
       ...baseInput,
       environment: {},
       exposedUrl: "http://corpforge-dev:45439",
     })).toThrow(/internal-only.*Configure CORPFORGE_PUBLIC_URL or BETTER_AUTH_URL/);
-    expect(() => resolveManagedCorpForgeRuntimePublicOrigin({
+    expect(() => resolveManagedCorpforgeRuntimePublicOrigin({
       ...baseInput,
       environment: {},
       exposedUrl: "http://10.0.0.8:45439",
@@ -545,14 +545,14 @@ describe("resolveManagedCorpForgeRuntimePublicOrigin", () => {
   });
 
   it("keeps interpolated hostnames inside the operator-configured domain", () => {
-    expect(() => resolveManagedCorpForgeRuntimePublicOrigin({
+    expect(() => resolveManagedCorpforgeRuntimePublicOrigin({
       ...baseInput,
       environment: {},
       exposedUrl: "https://evil.com/workaround.tail29c1aa.ts.net",
       exposedUrlTemplate: "https://{{workspace.branchName}}.tail29c1aa.ts.net",
     })).toThrow(/outside the hostname boundary configured by expose\.urlTemplate/);
 
-    expect(() => resolveManagedCorpForgeRuntimePublicOrigin({
+    expect(() => resolveManagedCorpforgeRuntimePublicOrigin({
       ...baseInput,
       environment: {},
       exposedUrl: "https://managed-worktree.corpforge.dev",
@@ -2141,7 +2141,7 @@ process.stderr.write(${JSON.stringify(stderr)}, () => { process.exitCode = ${cod
       expect(envVars.CORPFORGE_WORKTREE_NAME).toBe("PAP-885-show-worktree-banner");
 
       process.chdir(workspace.cwd);
-      expect(resolveCorpForgeConfigPath()).toBe(configPath);
+      expect(resolveCorpforgeConfigPath()).toBe(configPath);
 
       const preservedPort = 39999;
       await fs.writeFile(
@@ -4282,15 +4282,15 @@ process.stderr.write(${JSON.stringify(stderr)}, () => { process.exitCode = ${cod
 
 describe("ensureRuntimeServicesForRun", () => {
   function configureRuntimeProvisionTestHome(workspaceRoot: string, suffix: string) {
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     process.env.CORPFORGE_HOME = workspaceRoot;
     process.env.CORPFORGE_INSTANCE_ID = `${suffix}-${randomUUID()}`;
     return () => {
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
     };
   }
 
@@ -4347,7 +4347,7 @@ describe("ensureRuntimeServicesForRun", () => {
 
   it.each(["configured", "builtin"] as const)("suppresses %s runtime provision scripts for remote runs without disabling local provisioning", async kind => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-remote-runtime-provision-"));
-    const restoreCorpForgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "remote-runtime-provision");
+    const restoreCorpforgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "remote-runtime-provision");
     const marker = path.join(workspaceRoot, "runtime-script-ran");
     const command = `printf host-runtime > '${marker}'`;
     await fs.mkdir(path.join(workspaceRoot, "scripts"));
@@ -4369,13 +4369,13 @@ describe("ensureRuntimeServicesForRun", () => {
     } finally {
       await stopRuntimeServicesForExecutionWorkspace({ executionWorkspaceId: input.executionWorkspaceId, workspaceCwd: workspaceRoot });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      restoreCorpForgeEnv();
+      restoreCorpforgeEnv();
     }
   });
 
   it("runs runtime provisioning once when service starts race for the same workspace", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-provision-race-"));
-    const restoreCorpForgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "runtime-provision-race");
+    const restoreCorpforgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "runtime-provision-race");
     const counterPath = path.join(workspaceRoot, "runtime-provision-count.txt");
     const provisionScript = [
       "const fs = require('node:fs');",
@@ -4414,13 +4414,13 @@ describe("ensureRuntimeServicesForRun", () => {
         workspaceCwd: workspaceRoot,
       });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      restoreCorpForgeEnv();
+      restoreCorpforgeEnv();
     }
   });
 
   it("logs runtime provisioning failure and retries it on the next service start", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-provision-retry-"));
-    const restoreCorpForgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "runtime-provision-retry");
+    const restoreCorpforgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "runtime-provision-retry");
     const attemptPath = path.join(workspaceRoot, "runtime-provision-attempt.txt");
     const provisionScript = [
       "const fs = require('node:fs');",
@@ -4466,13 +4466,13 @@ describe("ensureRuntimeServicesForRun", () => {
         workspaceCwd: workspaceRoot,
       });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      restoreCorpForgeEnv();
+      restoreCorpforgeEnv();
     }
   });
 
   it("records the built-in deferred seed as failed when its manifest is not verified", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-workspace-seed-operation-"));
-    const restoreCorpForgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "workspace-seed-operation");
+    const restoreCorpforgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "workspace-seed-operation");
     const scriptsDir = path.join(workspaceRoot, "scripts");
     const markerDir = path.join(workspaceRoot, ".corpforge");
     await fs.mkdir(scriptsDir, { recursive: true });
@@ -4524,13 +4524,13 @@ describe("ensureRuntimeServicesForRun", () => {
         workspaceCwd: workspaceRoot,
       });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      restoreCorpForgeEnv();
+      restoreCorpforgeEnv();
     }
   });
 
   it("keeps an explicit command matching the built-in seed command as runtime provisioning", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-explicit-runtime-provision-"));
-    const restoreCorpForgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "explicit-runtime-provision");
+    const restoreCorpforgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "explicit-runtime-provision");
     const scriptsDir = path.join(workspaceRoot, "scripts");
     await fs.mkdir(scriptsDir, { recursive: true });
     await fs.writeFile(
@@ -4567,13 +4567,13 @@ describe("ensureRuntimeServicesForRun", () => {
         workspaceCwd: workspaceRoot,
       });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      restoreCorpForgeEnv();
+      restoreCorpforgeEnv();
     }
   });
 
   it("does not create a runtime provision operation when the command is absent", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-provision-noop-"));
-    const restoreCorpForgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "runtime-provision-noop");
+    const restoreCorpforgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "runtime-provision-noop");
     const workspace = buildWorkspace(workspaceRoot);
     const config = runtimeProvisionTestConfig({});
     const { recorder, operations } = createWorkspaceOperationRecorderDouble();
@@ -4590,14 +4590,14 @@ describe("ensureRuntimeServicesForRun", () => {
         workspaceCwd: workspaceRoot,
       });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      restoreCorpForgeEnv();
+      restoreCorpforgeEnv();
     }
   });
 
   it("preserves the selected persisted runtime id when starting one configured service", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-selected-id-"));
     const workspace = buildWorkspace(workspaceRoot);
-    const restoreCorpForgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "runtime-selected-id");
+    const restoreCorpforgeEnv = configureRuntimeProvisionTestHome(workspaceRoot, "runtime-selected-id");
     const runtimeServiceId = randomUUID();
     const config = runtimeProvisionTestConfig({});
 
@@ -4616,7 +4616,7 @@ describe("ensureRuntimeServicesForRun", () => {
         workspaceCwd: workspaceRoot,
       });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      restoreCorpForgeEnv();
+      restoreCorpforgeEnv();
     }
   });
 
@@ -6748,8 +6748,8 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
   it("persists provisioning before starting and excludes provision time from readiness timeout", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-slow-control-"));
     const corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-control-home-"));
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     process.env.CORPFORGE_HOME = corpforgeHome;
     process.env.CORPFORGE_INSTANCE_ID = `runtime-control-${randomUUID()}`;
 
@@ -6976,10 +6976,10 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
         workspaceCwd: workspaceRoot,
       });
       await fs.rm(corpforgeHome, { recursive: true, force: true });
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
     }
   }, 60_000);
 
@@ -7107,15 +7107,15 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
 
   async function createRuntimeHome() {
     const corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-port-home-"));
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     process.env.CORPFORGE_HOME = corpforgeHome;
     process.env.CORPFORGE_INSTANCE_ID = `runtime-ports-${randomUUID()}`;
     return async () => {
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
       await fs.rm(corpforgeHome, { recursive: true, force: true });
     };
   }
@@ -7148,7 +7148,7 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
             type: "tailscale_https",
             hostname: "auto",
             publicPort: "same",
-            includeCorpForgeViteHmr: true,
+            includeCorpforgeViteHmr: true,
             failurePolicy: "fail_closed",
           },
           lifecycle: "shared",
@@ -8023,8 +8023,8 @@ describeEmbeddedPostgres("workspace runtime startup reconciliation", () => {
     // — and must never keep its HTTP URL as a healthy fallback.
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-https-backfill-"));
     const corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-home-"));
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     const previousHttpsMode = process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS;
     process.env.CORPFORGE_HOME = corpforgeHome;
     process.env.CORPFORGE_INSTANCE_ID = `runtime-https-backfill-${randomUUID()}`;
@@ -8221,10 +8221,10 @@ describeEmbeddedPostgres("workspace runtime startup reconciliation", () => {
       await resetRuntimeServicesForTests();
       await fs.rm(corpforgeHome, { recursive: true, force: true });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
       if (previousHttpsMode === undefined) delete process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS;
       else process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS = previousHttpsMode;
     }
@@ -8355,7 +8355,7 @@ describeEmbeddedPostgres("workspace runtime startup reconciliation", () => {
   it("re-adopts a live service whose shell command differs from the surviving process argv", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-pnpm-reconcile-"));
     const corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-home-"));
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
     const previousInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     process.env.CORPFORGE_HOME = corpforgeHome;
     process.env.CORPFORGE_INSTANCE_ID = `runtime-pnpm-reconcile-${randomUUID()}`;
@@ -8564,8 +8564,8 @@ describeEmbeddedPostgres("workspace runtime startup reconciliation", () => {
         }
       }
       await resetRuntimeServicesForTests();
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
       if (previousInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
       else process.env.CORPFORGE_INSTANCE_ID = previousInstanceId;
       await fs.rm(corpforgeHome, { recursive: true, force: true });

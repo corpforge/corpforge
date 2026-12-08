@@ -83,7 +83,7 @@ Expected UX:
 
 ### 4.2 Ephemeral mount adapters
 
-These adapters do not have a meaningful CorpForge-owned persistent install state.
+These adapters do not have a meaningful Corpforge-owned persistent install state.
 
 Current adapter:
 
@@ -247,7 +247,7 @@ Plan:
 - implemented `listSkills` and `syncSkills`
 - treat it as `persistent`
 - explicitly label the home as shared in UI copy
-- only remove stale managed CorpForge skills that are clearly marked as CorpForge-managed
+- only remove stale managed CorpForge skills that are clearly marked as Corpforge-managed
 
 Phase 2:
 
@@ -341,7 +341,7 @@ The agent-level Skills tab must become adapter-aware by copy and status:
 Additional UI requirement for shared-home adapters:
 
 - show a small warning that the adapter uses a shared user skills home
-- avoid destructive wording unless CorpForge can prove a skill is CorpForge-managed
+- avoid destructive wording unless CorpForge can prove a skill is Corpforge-managed
 
 ## 8. Rollout Phases
 

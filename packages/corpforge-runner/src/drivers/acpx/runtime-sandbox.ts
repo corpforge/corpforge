@@ -36,7 +36,7 @@ import {
 
 import { createSanitizedAcpxSpawnInput } from "./environment.js";
 import { cursorInstructionBinding } from "./cursor-instructions.js";
-import { claudeCorpForgePermissionRules } from "./permission-policy.js";
+import { claudeCorpforgePermissionRules } from "./permission-policy.js";
 import type { QualifiedAcpxAgent } from "./qualified-profiles.js";
 import {
   resolveAcpxRuntimeRoot,
@@ -441,7 +441,7 @@ export async function prepareAcpxRuntimeSandbox(input: {
         availableModels: [input.binding.requestedModel],
         ...(input.binding.claudeEffort ? { effortLevel: input.binding.claudeEffort } : {}),
         ...((input.binding.permissionMode === "approve-reads" || input.binding.permissionMode === "approve-corpforge")
-          ? { permissions: { allow: claudeCorpForgePermissionRules(input.tools ?? [], input.binding.permissionMode) } }
+          ? { permissions: { allow: claudeCorpforgePermissionRules(input.tools ?? [], input.binding.permissionMode) } }
           : {}),
       })}\n`,
     );

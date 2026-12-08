@@ -109,14 +109,14 @@ function writeTestConfig(configPath: string, tempRoot: string, port: number, con
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
 }
 
-interface TestCorpForgeEnv {
+interface TestCorpforgeEnv {
   configPath: string;
   corpforgeHome: string;
   instanceId: string;
   shellHome?: string;
 }
 
-function createBaseCorpForgeEnv(options: TestCorpForgeEnv) {
+function createBaseCorpforgeEnv(options: TestCorpforgeEnv) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
     if (key.startsWith("CORPFORGE_")) {
@@ -140,9 +140,9 @@ function createServerEnv(
   configPath: string,
   port: number,
   connectionString: string,
-  options: Omit<TestCorpForgeEnv, "configPath">,
+  options: Omit<TestCorpforgeEnv, "configPath">,
 ) {
-  const env = createBaseCorpForgeEnv({
+  const env = createBaseCorpforgeEnv({
     configPath,
     ...options,
   });
@@ -166,8 +166,8 @@ function createServerEnv(
   return env;
 }
 
-function createCliEnv(options: TestCorpForgeEnv) {
-  const env = createBaseCorpForgeEnv(options);
+function createCliEnv(options: TestCorpforgeEnv) {
+  const env = createBaseCorpforgeEnv(options);
   delete env.DATABASE_URL;
   delete env.PORT;
   delete env.HOST;
@@ -221,7 +221,7 @@ function isPortableAgent(agent: { metadata?: Record<string, unknown> | null }) {
 
 async function runCliJson<T>(
   args: string[],
-  opts: TestCorpForgeEnv & { apiBase?: string; includeConfigArg?: boolean },
+  opts: TestCorpforgeEnv & { apiBase?: string; includeConfigArg?: boolean },
 ) {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
   const cliArgs = ["--silent", "corpforge", ...args];

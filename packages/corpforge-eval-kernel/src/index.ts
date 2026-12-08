@@ -5,31 +5,31 @@ export const CORPFORGE_EVAL_KERNEL_COMPATIBILITY = Object.freeze({
   apiVersion: 1 as const,
 });
 
-export interface CorpForgeEvalScenario<TInput = unknown> {
+export interface CorpforgeEvalScenario<TInput = unknown> {
   readonly id: string;
   readonly input: TInput;
 }
 
-export interface CorpForgeEvalCandidate<TCandidate = unknown> {
+export interface CorpforgeEvalCandidate<TCandidate = unknown> {
   readonly id: string;
   readonly config: TCandidate;
   /** Fail-closed runner/catalog/provider compatibility check. */
   readonly preflight?: () => void | Promise<void>;
 }
 
-export interface CorpForgeEvalResult<TOutput = unknown, TScore = unknown> {
+export interface CorpforgeEvalResult<TOutput = unknown, TScore = unknown> {
   readonly scenarioId: string;
   readonly candidateId: string;
   readonly output: TOutput;
   readonly score: TScore;
 }
 
-export class CorpForgeEvalKernelConfigurationError extends Error {
+export class CorpforgeEvalKernelConfigurationError extends Error {
   readonly code = "corpforge_eval_kernel_configuration_invalid" as const;
 
   constructor(message: string) {
     super(message);
-    this.name = "CorpForgeEvalKernelConfigurationError";
+    this.name = "CorpforgeEvalKernelConfigurationError";
   }
 }
 
@@ -37,24 +37,24 @@ export class CorpForgeEvalKernelConfigurationError extends Error {
  * Generic deterministic matrix orchestration. Scenario definitions, provider
  * configuration, scorers, reports, and persistence remain caller-owned.
  */
-export async function runCorpForgeEvalMatrix<
+export async function runCorpforgeEvalMatrix<
   TInput,
   TCandidate,
   TOutput,
   TScore,
 >(input: {
-  readonly scenarios: readonly CorpForgeEvalScenario<TInput>[];
-  readonly candidates: readonly CorpForgeEvalCandidate<TCandidate>[];
+  readonly scenarios: readonly CorpforgeEvalScenario<TInput>[];
+  readonly candidates: readonly CorpforgeEvalCandidate<TCandidate>[];
   readonly execute: (context: {
-    readonly scenario: CorpForgeEvalScenario<TInput>;
-    readonly candidate: CorpForgeEvalCandidate<TCandidate>;
+    readonly scenario: CorpforgeEvalScenario<TInput>;
+    readonly candidate: CorpforgeEvalCandidate<TCandidate>;
   }) => Promise<TOutput>;
   readonly score: (context: {
-    readonly scenario: CorpForgeEvalScenario<TInput>;
-    readonly candidate: CorpForgeEvalCandidate<TCandidate>;
+    readonly scenario: CorpforgeEvalScenario<TInput>;
+    readonly candidate: CorpforgeEvalCandidate<TCandidate>;
     readonly output: TOutput;
   }) => Promise<TScore> | TScore;
-}): Promise<readonly CorpForgeEvalResult<TOutput, TScore>[]> {
+}): Promise<readonly CorpforgeEvalResult<TOutput, TScore>[]> {
   assertUniqueNonEmptyIds("scenario", input.scenarios);
   assertUniqueNonEmptyIds("candidate", input.candidates);
 
@@ -62,7 +62,7 @@ export async function runCorpForgeEvalMatrix<
     await candidate.preflight?.();
   }
 
-  const results: CorpForgeEvalResult<TOutput, TScore>[] = [];
+  const results: CorpforgeEvalResult<TOutput, TScore>[] = [];
   for (const scenario of input.scenarios) {
     for (const candidate of input.candidates) {
       const output = await input.execute({ scenario, candidate });
@@ -83,15 +83,15 @@ function assertUniqueNonEmptyIds(
   values: readonly { readonly id: string }[],
 ): void {
   if (values.length === 0) {
-    throw new CorpForgeEvalKernelConfigurationError(`${kind} list must not be empty`);
+    throw new CorpforgeEvalKernelConfigurationError(`${kind} list must not be empty`);
   }
   const ids = new Set<string>();
   for (const value of values) {
     if (value.id.trim().length === 0) {
-      throw new CorpForgeEvalKernelConfigurationError(`${kind} id must not be empty`);
+      throw new CorpforgeEvalKernelConfigurationError(`${kind} id must not be empty`);
     }
     if (ids.has(value.id)) {
-      throw new CorpForgeEvalKernelConfigurationError(`duplicate ${kind} id: ${value.id}`);
+      throw new CorpforgeEvalKernelConfigurationError(`duplicate ${kind} id: ${value.id}`);
     }
     ids.add(value.id);
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { corpforgeChatFilePreparationDelivery } from "./chat-file-delivery.js";
-import { renderCorpForgeWakePrompt } from "./server-utils.js";
+import { renderCorpforgeWakePrompt } from "./server-utils.js";
 
 function chatWake(provider: unknown) {
   return {
@@ -86,7 +86,7 @@ describe("chat file preparation delivery contract", () => {
     (provider) => {
       for (const resumedSession of [false, true]) {
         for (const overflow of [false, true]) {
-          const prompt = renderCorpForgeWakePrompt(
+          const prompt = renderCorpforgeWakePrompt(
             {
               ...chatWake(provider),
               ...(overflow
@@ -122,7 +122,7 @@ describe("chat file preparation delivery contract", () => {
       },
       chatWake("irc"),
     ]) {
-      expect(renderCorpForgeWakePrompt(wake)).not.toContain(
+      expect(renderCorpforgeWakePrompt(wake)).not.toContain(
         "File-delivery contract:",
       );
     }

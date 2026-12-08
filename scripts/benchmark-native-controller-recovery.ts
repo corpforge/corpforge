@@ -72,11 +72,11 @@ const { DurablePrpControlPlane: BaselineCore } = await load(
   baselineRoot,
   "packages/corpforge-runner/src/control-plane/durable-prp-control-plane.ts",
 );
-const { CorpForgeControlPlanePort: CandidatePort } = await load(
+const { CorpforgeControlPlanePort: CandidatePort } = await load(
   repoRoot,
   "server/src/services/native-runtime/corpforge-control-plane-port.ts",
 );
-const { CorpForgeControlPlanePort: BaselinePort } = await load(
+const { CorpforgeControlPlanePort: BaselinePort } = await load(
   baselineRoot,
   "server/src/services/native-runtime/corpforge-control-plane-port.ts",
 );
@@ -926,7 +926,7 @@ try {
       schema: "corpforge.normal-recovery-load/v1",
       ...provenance,
       scope:
-        "Paired baseline/candidate, including real CorpForgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
+        "Paired baseline/candidate, including real CorpforgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
       hardware: {
         postgresCpuLimit: 2,
         postgresMemoryLimitMiB: 1536,

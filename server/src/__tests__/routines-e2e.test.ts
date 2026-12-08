@@ -409,7 +409,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
         const req = request(ingress).post(path).set("Content-Type", "application/json");
         if (signingMode === "bearer") req.set("Authorization", `Bearer ${secret}`);
         if (signingMode === "hmac_sha256") {
-          req.set("X-CorpForge-Timestamp", ts).set("X-CorpForge-Signature",
+          req.set("X-Corpforge-Timestamp", ts).set("X-Corpforge-Signature",
             `sha256=${createHmac("sha256", secret).update(`${ts}.`).update(raw).digest("hex")}`);
         }
         if (signingMode === "github_hmac") req.set("X-Hub-Signature-256",
@@ -423,7 +423,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
       if (signingMode === "hmac_sha256") {
         expect((await delivery(undefined, raw, "1")).status).toBe(401);
         const malformed = await request(ingress).post(path).set("Content-Type", "application/json")
-          .set("X-CorpForge-Timestamp", timestamp).set("X-CorpForge-Signature", "é".repeat(64)).send(raw);
+          .set("X-Corpforge-Timestamp", timestamp).set("X-Corpforge-Signature", "é".repeat(64)).send(raw);
         expect(malformed.status).toBe(401);
       }
       expect((await request(ingress).post(path).type("text").send(raw)).status).toBe(415);
@@ -481,7 +481,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
     const delivery = (config: typeof a.body, scope = "routine") => request(publicApp)
       .post(new URL(config.secretMaterial.webhookUrl).pathname)
       .set("Authorization", `Bearer ${config.secretMaterial.webhookSecret}`)
-      .set("X-CorpForge-Source-Run-Token", token).set("X-CorpForge-Idempotency-Scope", scope)
+      .set("X-Corpforge-Source-Run-Token", token).set("X-Corpforge-Idempotency-Scope", scope)
       .set("Idempotency-Key", "external-occurrence-1").send({ event: "any-provider.failure", createdByRunId: randomUUID() });
     expect((await delivery(a.body, "global")).status).toBe(400);
     const first = await delivery(a.body), retry = await delivery(b.body);

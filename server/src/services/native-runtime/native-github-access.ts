@@ -6,7 +6,7 @@ import {
   adapterExecutionTargetDuplexObservabilityRecorder,
   githubOperationLauncherDirectory,
   prepareGitHubOperationLaunchers,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } from "@corpforge/adapter-utils/execution-target";
 import { githubBrokerEnvironment } from "@corpforge/adapter-utils/github-launcher";
 
@@ -25,7 +25,7 @@ export async function createNativeGitHubAccess(input: {
   env: NodeJS.ProcessEnv;
   resolveCredentials: (binding: Binding) => Promise<unknown>;
   onLog?: (stream: "stdout" | "stderr", chunk: string) => Promise<void>;
-}, startBridge = startAdapterExecutionTargetCorpForgeBridge) {
+}, startBridge = startAdapterExecutionTargetCorpforgeBridge) {
   const duplexRequested = adapterExecutionTargetEnablesSandboxDuplexBridge(input.target);
   const token = randomBytes(32).toString("hex");
   const location = { runId: `native-session-${randomUUID()}`, target: input.target };
@@ -33,7 +33,7 @@ export async function createNativeGitHubAccess(input: {
   let stopped = false;
   let ready = true;
   let stopping: Promise<void> | undefined;
-  let bridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpForgeBridge>> = null;
+  let bridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpforgeBridge>> = null;
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", "application/json");

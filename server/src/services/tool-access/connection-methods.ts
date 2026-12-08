@@ -11,7 +11,7 @@ import {
   mcpRemoteHeaderRejectionMessage,
 } from "@corpforge/shared";
 import { badRequest, unprocessable } from "../../errors.js";
-import { isCorpForgeCloudConnectorStrategy } from "../corpforge-cloud-connector.js";
+import { isCorpforgeCloudConnectorStrategy } from "../corpforge-cloud-connector.js";
 import { honchoManagedArguments } from "../honcho-connection.js";
 import { assertGoogleChatToolArgumentsSupported, googleChatToolInputSchema } from "../google-chat-tool-policy.js";
 import { gmailArchiveToolInputSchema } from "../gmail-archive-tool-policy.js";
@@ -43,7 +43,7 @@ export function connectionMethodFor(app: AppDefinition, methodKey?: string | nul
     (candidate) =>
       candidate.purpose !== "channel" && candidate.purpose !== "ai"
       && candidate.transport !== "chat_sdk" && candidate.transport !== "runtime_auth"
-      && (availableMethods.has(candidate) || isCorpForgeCloudConnectorStrategy(candidate.oauthStrategy)),
+      && (availableMethods.has(candidate) || isCorpforgeCloudConnectorStrategy(candidate.oauthStrategy)),
   );
   const method = normalizedMethodKey
     ? (toolMethods.find((candidate) => candidate.key === normalizedMethodKey) ??

@@ -3,7 +3,7 @@ import {
   expandHomePrefix,
   resolveDefaultConfigPath,
   resolveDefaultContextPath,
-  resolveCorpForgeInstanceId,
+  resolveCorpforgeInstanceId,
 } from "./home.js";
 
 export interface DataDirOptionLike {
@@ -31,7 +31,7 @@ export function applyDataDirOverride(
   if (support.hasConfigOption) {
     const hasConfigOverride = Boolean(options.config?.trim()) || Boolean(process.env.CORPFORGE_CONFIG?.trim());
     if (!hasConfigOverride) {
-      const instanceId = resolveCorpForgeInstanceId(options.instance);
+      const instanceId = resolveCorpforgeInstanceId(options.instance);
       process.env.CORPFORGE_INSTANCE_ID = instanceId;
       process.env.CORPFORGE_CONFIG = resolveDefaultConfigPath(instanceId);
     }

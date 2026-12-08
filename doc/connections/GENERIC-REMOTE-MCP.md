@@ -142,7 +142,7 @@ that merely returns a 401 does not earn a registration.
 Client material is bound to the authorization-server issuer, the MCP resource
 URL, the callback URI, and the company. If any of those change:
 
-- a CorpForge-minted client (CIMD or DCR) is **re-registered**;
+- a Corpforge-minted client (CIMD or DCR) is **re-registered**;
 - a client you supplied yourself is **not** — CorpForge stops and asks you to
   re-enter it, because it cannot register on your behalf in a console it does
   not control.

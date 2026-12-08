@@ -332,7 +332,7 @@ export interface AdapterExecutionTargetShellOptions {
   onLog?: (stream: "stdout" | "stderr", chunk: string) => Promise<void>;
 }
 
-export interface AdapterExecutionTargetCorpForgeBridgeHandle {
+export interface AdapterExecutionTargetCorpforgeBridgeHandle {
   env: Record<string, string>;
   /**
    * Present when the sandbox target opted into run-log streaming
@@ -453,7 +453,7 @@ function resolveHostForUrl(rawHost: string): string {
   return host;
 }
 
-function resolveDefaultCorpForgeApiUrl(): string {
+function resolveDefaultCorpforgeApiUrl(): string {
   const runtimeHost = resolveHostForUrl(
     process.env.CORPFORGE_LISTEN_HOST ?? process.env.HOST ?? "localhost",
   );
@@ -569,7 +569,7 @@ export function resolveAdapterExecutionTargetCwd(
   return adapterExecutionTargetRemoteCwd(target, localFallbackCwd);
 }
 
-export function adapterExecutionTargetUsesCorpForgeBridge(
+export function adapterExecutionTargetUsesCorpforgeBridge(
   target: AdapterExecutionTarget | null | undefined,
 ): boolean {
   return target?.kind === "remote";
@@ -1971,7 +1971,7 @@ async function writeProcessSessionProxyScript(dir: string, port: number, token: 
 
 // Content-hash-skip the process-session remote script write, mirroring the
 // sandbox callback bridge entrypoint sha256 gate. The script is a static
-// CorpForge-authored `.mjs` that only changes when the build changes, so on a
+// Corpforge-authored `.mjs` that only changes when the build changes, so on a
 // warm start (same sandbox, script already present) the single sha-gate exec
 // skips the ~3-exec base64 upload entirely. `syncRemoteTextFileWithHashSkip`
 // fails loud on a check error rather than silently re-uploading.
@@ -4375,7 +4375,7 @@ async function closeDuplexChannelWithinBudget(
   }
 }
 
-export async function startAdapterExecutionTargetCorpForgeBridge(input: {
+export async function startAdapterExecutionTargetCorpforgeBridge(input: {
   runId: string;
   target: AdapterExecutionTarget | null | undefined;
   runtimeRootDir: string | null | undefined;
@@ -4417,8 +4417,8 @@ export async function startAdapterExecutionTargetCorpForgeBridge(input: {
   // default is a no-op recorder, so the surface stays inert until the host injects
   // a real recorder.
   duplexObservabilityRecorder?: DuplexObservabilityRecorder | null;
-}): Promise<AdapterExecutionTargetCorpForgeBridgeHandle | null> {
-  if (!adapterExecutionTargetUsesCorpForgeBridge(input.target)) {
+}): Promise<AdapterExecutionTargetCorpforgeBridgeHandle | null> {
+  if (!adapterExecutionTargetUsesCorpforgeBridge(input.target)) {
     return null;
   }
   if (!input.target || input.target.kind !== "remote") {
@@ -4462,11 +4462,11 @@ export async function startAdapterExecutionTargetCorpForgeBridge(input: {
   // breaks deployments whose public origin sits behind a session-gated proxy
   // (every forwarded agent API call is rejected at the edge). Server boot
   // exports CORPFORGE_LISTEN_HOST / CORPFORGE_LISTEN_PORT before any run
-  // executes, and resolveDefaultCorpForgeApiUrl() maps wildcard listen hosts
+  // executes, and resolveDefaultCorpforgeApiUrl() maps wildcard listen hosts
   // to the loopback address of the same family (0.0.0.0 -> 127.0.0.1,
   // :: -> [::1]), so the fallback is always loopback-reachable.
   // input.hostApiUrl stays available as an explicit override seam.
-  const hostApiUrl = input.hostApiUrl?.trim() || resolveDefaultCorpForgeApiUrl();
+  const hostApiUrl = input.hostApiUrl?.trim() || resolveDefaultCorpforgeApiUrl();
   const shellCommand = adapterExecutionTargetShellCommand(target);
   const runner = adapterExecutionTargetCommandRunner(target);
   const bridgeTimeoutMs =

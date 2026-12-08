@@ -14,8 +14,8 @@ import type {
   CapabilityJsonValue,
   CapabilityTaskStatus,
 } from "../mock-core/capability-control-plane-types.js";
-import type { CorpForgeWorkspaceDiff } from "../live/workspace-diff.js";
-import type { CorpForgeWorkspaceFileReference } from "../live/workspace-file-reference.js";
+import type { CorpforgeWorkspaceDiff } from "../live/workspace-diff.js";
+import type { CorpforgeWorkspaceFileReference } from "../live/workspace-file-reference.js";
 export type { CapabilityJsonValue } from "../mock-core/capability-control-plane-types.js";
 import type { CapabilitySemanticOperationId } from "../semantic-tools/types.js";
 
@@ -215,13 +215,13 @@ export type CapabilityThreadItem =
       kind: "workspace_changes";
       id: string;
       at: string;
-      changeSet: CorpForgeWorkspaceDiff;
+      changeSet: CorpforgeWorkspaceDiff;
     }
   | {
       kind: "workspace_file_reference";
       id: string;
       at: string;
-      reference: CorpForgeWorkspaceFileReference;
+      reference: CorpforgeWorkspaceFileReference;
     }
   | {
       kind: "provider_activity";

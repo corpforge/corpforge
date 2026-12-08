@@ -48,7 +48,7 @@ Parameters:
     AllowedPattern: "^prod-[a-z0-9]+$"
   HarnessName:
     Type: String
-    Default: CorpForgeAgentCoreHarness
+    Default: CorpforgeAgentCoreHarness
     AllowedPattern: "^[a-zA-Z][a-zA-Z0-9_]{0,39}$"
   HarnessEndpointName:
     Type: String
@@ -56,7 +56,7 @@ Parameters:
     AllowedPattern: "^[a-zA-Z][a-zA-Z0-9_]{0,47}$"
   MemoryName:
     Type: String
-    Default: CorpForgeAgentCoreMemory
+    Default: CorpforgeAgentCoreMemory
     AllowedPattern: "^[a-zA-Z][a-zA-Z0-9_]{0,47}$"
   ContextPrefix:
     Type: String
@@ -271,7 +271,7 @@ Resources:
           MaxTokens: 4096
       SystemPrompt:
         - Text: >-
-            You are a CorpForge-governed remote agent. Use only caller-supplied inline
+            You are a Corpforge-governed remote agent. Use only caller-supplied inline
             functions. Never claim access to CorpForge, a local workspace, shell,
             filesystem, browser, network, MCP, skills, or other agents. Follow the
             current turn's completion contract and use its finish or block function.

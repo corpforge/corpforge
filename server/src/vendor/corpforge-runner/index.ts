@@ -14,18 +14,18 @@ export type {
   AcpxCandidateAdmission,
   DotHarnessDriver,
   DotAssignment,
-  CorpForgeJsonValue,
-  CorpForgeQuestionResponse,
-  CorpForgeSemanticActionBinding,
-  CorpForgeSemanticActionId,
-  CorpForgeSemanticAuthorizationRecord,
-  CorpForgeSemanticRunContext,
-  CorpForgeSemanticToolCall,
-  CorpForgeSemanticToolDefinition,
-  CorpForgeSemanticToolResult,
-  CorpForgeRunnerAuthorizedToolSet,
-  CorpForgeQuestionSet,
-  CorpForgeRuntimeInputRequest,
+  CorpforgeJsonValue,
+  CorpforgeQuestionResponse,
+  CorpforgeSemanticActionBinding,
+  CorpforgeSemanticActionId,
+  CorpforgeSemanticAuthorizationRecord,
+  CorpforgeSemanticRunContext,
+  CorpforgeSemanticToolCall,
+  CorpforgeSemanticToolDefinition,
+  CorpforgeSemanticToolResult,
+  CorpforgeRunnerAuthorizedToolSet,
+  CorpforgeQuestionSet,
+  CorpforgeRuntimeInputRequest,
   CompleteControlPlaneRunInput,
   ControlPlanePort,
   HarnessRuntimeRequestKind,
@@ -79,8 +79,8 @@ export type {
 } from "@corpforge/corpforge-runner";
 export type DurablePrpControlPlane =
   import("@corpforge/corpforge-runner").DurablePrpControlPlane;
-export type CorpForgeSemanticDispatcher =
-  import("@corpforge/corpforge-runner").CorpForgeSemanticDispatcher;
+export type CorpforgeSemanticDispatcher =
+  import("@corpforge/corpforge-runner").CorpforgeSemanticDispatcher;
 
 const sourceUrl = new URL(
   "../../../../packages/corpforge-runner/src/index.ts",
@@ -120,7 +120,7 @@ export const SemanticToolOutcomeUnknownError = runner.SemanticToolOutcomeUnknown
 export const dispatchToolCallback = runner.dispatchToolCallback;
 export const recoverToolCallback = runner.recoverToolCallback;
 export type SemanticInputAdmission = import("@corpforge/corpforge-runner").SemanticInputAdmission;
-export const CorpForgeSemanticDispatcher = runner.CorpForgeSemanticDispatcher;
+export const CorpforgeSemanticDispatcher = runner.CorpforgeSemanticDispatcher;
 export const CAPABILITY_SEMANTIC_TOOL_CATALOG =
   runner.CAPABILITY_SEMANTIC_TOOL_CATALOG;
 export const CAPABILITY_CANONICAL_OPERATIONS = runner.CAPABILITY_CANONICAL_OPERATIONS;
@@ -141,8 +141,8 @@ export const canonicalNativeRuntimeContextDigest =
   runner.canonicalNativeRuntimeContextDigest;
 export const createNativeSessionBackend = runner.createNativeSessionBackend;
 export const describeRunnerdNativeSessionBackend = runner.describeRunnerdNativeSessionBackend;
-export const createCorpForgeRunnerAuthorizedToolSet =
-  runner.createCorpForgeRunnerAuthorizedToolSet;
+export const createCorpforgeRunnerAuthorizedToolSet =
+  runner.createCorpforgeRunnerAuthorizedToolSet;
 export const createRunnerdCodexTransport: (
   options?: import("@corpforge/corpforge-runner").RunnerdCodexTransportOptions,
 ) => import("@corpforge/corpforge-runner").RunnerdCodexTransport =
@@ -173,9 +173,9 @@ export const buildNativeModelEnvelope = runner.buildNativeModelEnvelope;
 export const isProviderMode = runner.isProviderMode;
 export const codexUsageBaselineForNextRun = runner.codexUsageBaselineForNextRun;
 export const parseNativeRuntimeContext = runner.parseNativeRuntimeContext;
-export const parseCorpForgeQuestionSet = runner.parseCorpForgeQuestionSet;
-export const parseCorpForgeQuestionResponse =
-  runner.parseCorpForgeQuestionResponse;
+export const parseCorpforgeQuestionSet = runner.parseCorpforgeQuestionSet;
+export const parseCorpforgeQuestionResponse =
+  runner.parseCorpforgeQuestionResponse;
 export const resolveQualifiedAcpxProfile = runner.resolveQualifiedAcpxProfile;
 export const runnerProviderLaunchRequirements = runner.runnerProviderLaunchRequirements;
 export const createRunnerProviderLaunch = runner.createRunnerProviderLaunch;
@@ -223,7 +223,7 @@ export const bundledRemoteRunnerRelease = runner.bundledRemoteRunnerRelease;
 export const BUNDLED_REMOTE_RUNNER_IDENTITY_MISMATCH = runner.BUNDLED_REMOTE_RUNNER_IDENTITY_MISMATCH;
 
 export const externalOperationDigest = runner.externalOperationDigest;
-export const digestCorpForgeSemanticContent = runner.digestCorpForgeSemanticContent;
+export const digestCorpforgeSemanticContent = runner.digestCorpforgeSemanticContent;
 export const CONFIGURED_ENVIRONMENT_KEYS = runner.CONFIGURED_ENVIRONMENT_KEYS;
 export const GENERATED_RUNTIME_ENVIRONMENT_KEYS = runner.GENERATED_RUNTIME_ENVIRONMENT_KEYS;
 export const configuredEnvironmentProjection = runner.configuredEnvironmentProjection;

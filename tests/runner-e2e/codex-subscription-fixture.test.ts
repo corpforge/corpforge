@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { codexSubscriptionAgentConfig, stageCodexSubscriptionFixture } from "./codex-subscription-fixture.js";
 import { resolveManagedCodexHomeDir } from "../../packages/adapters/codex-local/src/server/codex-home.js";
-import { buildCorpForgeServerEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment } from "./harness-env.js";
 import { normalizedSecrets, findSecretLeak } from "./redaction.js";
 const companyId = "11111111-2222-4333-8444-555555555555";
 const raw = JSON.stringify({ tokens: { account_id: "fixture-account", access_token: "fixture-access-token", refresh_token: "fixture-refresh-token", id_token: "fixture-id-token" } });
@@ -35,6 +35,6 @@ it("rejects API keys, malformed data and redirected nonisolated homes", async ()
   await expect(stageCodexSubscriptionFixture({ raw, companyId, environment: env })).rejects.toThrow("redirected");
 });
 it("strips login JSON from server process environment and redacts individual tokens", () => {
-  expect(buildCorpForgeServerEnvironment({ CODEX_AUTH_JSON: raw }).CODEX_AUTH_JSON).toBeUndefined();
+  expect(buildCorpforgeServerEnvironment({ CODEX_AUTH_JSON: raw }).CODEX_AUTH_JSON).toBeUndefined();
   expect(findSecretLeak("fixture-refresh-token", normalizedSecrets([raw]))).toBeTruthy();
 });

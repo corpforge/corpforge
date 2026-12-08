@@ -52,8 +52,8 @@ vi.mock("./IssueLinkQuicklook", () => ({
     to: string;
   }) => <a href={to}>{children}</a>,
 }));
-vi.mock("../hooks/useCorpForgeIssueRuntime", () => ({
-  useCorpForgeIssueRuntime: () => ({}),
+vi.mock("../hooks/useCorpforgeIssueRuntime", () => ({
+  useCorpforgeIssueRuntime: () => ({}),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

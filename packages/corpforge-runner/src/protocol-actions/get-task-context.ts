@@ -20,7 +20,7 @@ export const getTaskContextAction = {
     "idempotency": "none",
     "disabledByDefault": false,
     "realBindingStatus": "live_codex",
-    "realServiceBinding": "CorpForgeRunnerToolAuthority active issue/run + accepted plan revision",
+    "realServiceBinding": "CorpforgeRunnerToolAuthority active issue/run + accepted plan revision",
     "prpEvidence": "bound company/assignment query plus exact accepted document revision projection",
     "prpBindingStatus": "bound",
     "legacyAliases": [

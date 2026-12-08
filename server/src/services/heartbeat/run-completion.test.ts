@@ -5,7 +5,7 @@ import { registerLocalRuntimeApiServer } from "../../runtime-api.js";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { executeCorpForgeNativeSession, closeIdleWarmNativeSessionsForRestart, nativeSessionFailureSourceCode } from "../native-runtime/native-session-executor.js";
+import { executeCorpforgeNativeSession, closeIdleWarmNativeSessionsForRestart, nativeSessionFailureSourceCode } from "../native-runtime/native-session-executor.js";
 import { createHeartbeatRunOutput } from "./run-output.js";
 import { createHeartbeatRunControl } from "./run-control.js";
 import { callbacks as controlCallbacks } from "./__tests__/run-control-fixtures.js";
@@ -66,8 +66,8 @@ vi.mock("../native-runtime/native-codex-runner.js", async importOriginal => {
   const actual = await importOriginal<typeof import("../native-runtime/native-codex-runner.js")>();
   return {
     ...actual,
-    resolveCorpForgeRunnerBinary: () => diagnosticNativeFixture.enabled ? process.execPath : actual.resolveCorpForgeRunnerBinary(),
-    resolveCorpForgeRunnerBinaryAsync: async () => diagnosticNativeFixture.enabled ? process.execPath : actual.resolveCorpForgeRunnerBinaryAsync(),
+    resolveCorpforgeRunnerBinary: () => diagnosticNativeFixture.enabled ? process.execPath : actual.resolveCorpforgeRunnerBinary(),
+    resolveCorpforgeRunnerBinaryAsync: async () => diagnosticNativeFixture.enabled ? process.execPath : actual.resolveCorpforgeRunnerBinaryAsync(),
   };
 });
 vi.mock("../../vendor/corpforge-runner/index.js", async importOriginal => {
@@ -329,7 +329,7 @@ describe.skipIf(!support.supported && !process.env.CORPFORGE_TEST_DATABASE_URL)(
         nativeSource: { sourceInstanceId: event.sourceInstanceId, sourceEventId: event.sourceEventId,
           sourceSeq: event.sourceSeq, protocolSchemaVersion: 1, canonicalPayload: event as unknown as Record<string, unknown> } });
       if (!stalledAppend) await handlers.onPersistedNativeLog!(persisted.row.seq, formatNativeRunLogEvent(event));
-      const adapter = await executeCorpForgeNativeSession({ db, execution: execution as never,
+      const adapter = await executeCorpforgeNativeSession({ db, execution: execution as never,
         runnerInstanceId: "synthetic-controller", useRunnerd: true, onLog: (stream, chunk) => {
           const write = handlers.onLog(stream, chunk);
           if (chunk.includes("runnerd diagnostic")) diagnosticWrites.push(write);

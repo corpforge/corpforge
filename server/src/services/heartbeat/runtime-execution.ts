@@ -20,8 +20,8 @@ import { parseNativeSessionGoalControl } from "./scheduling.js";
 import { isHeartbeatRunTerminalStatus } from "./run-lifecycle.js";
 import {
   CORPFORGE_WAKE_PAYLOAD_KEY,
-  configuredCorpForgeApiBaseUrl,
-  buildCorpForgeRuntimeMcpServers,
+  configuredCorpforgeApiBaseUrl,
+  buildCorpforgeRuntimeMcpServers,
   createAdapterRuntimeToolAccess,
   corpforgeApiBaseUrl,
   createAdapterRuntimeMcpAccess,
@@ -32,7 +32,7 @@ import {
   WorkspaceValidationFailure,
   isWorkspaceValidationFailure,
   fingerprintFinalizeWorkspaceBranchValidation,
-  attachCorpForgeSessionMetadataToSessionParams,
+  attachCorpforgeSessionMetadataToSessionParams,
 } from "./workspaces.js";
 import { recordLegacyWorkspaceRestoreFailure } from "../legacy-execution-recovery.js";
 import { configuredEnvironmentProjection } from "../../vendor/corpforge-runner/index.js";
@@ -61,7 +61,7 @@ import { getStartupTraceContext } from "../../instrumentation.js";
 import { logger } from "../../middleware/logger.js";
 import {
   buildNativeProviderEnvironment,
-  executeCorpForgeNativeSession,
+  executeCorpforgeNativeSession,
   finalizeNativeRun,
   isRunnerIngressAuthorized,
   materializeLegacyQuestionResponseWakeProjection,
@@ -111,7 +111,7 @@ import type { reserveWarmNativeInstructionDirectory } from "../native-runtime/in
 
 type Selection = HeartbeatRuntimeSelectionInput;
 type Selected = Extract<HeartbeatRuntimeSelectionResult, { selected: true }>;
-type NativeSessionInput = Parameters<typeof executeCorpForgeNativeSession>[0];
+type NativeSessionInput = Parameters<typeof executeCorpforgeNativeSession>[0];
 type RunState = ReturnType<typeof createHeartbeatRunState>;
 type Lifecycle = ReturnType<typeof createHeartbeatLifecycle>;
 
@@ -537,7 +537,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         nativeExecution.runtimeContext.mcp.bindingId
           ? nativeExecution.runtimeContext.mcp.digest
           : null;
-      const nativeMcpServers = "homeMode" in nativeExecution && nativeExecution.homeMode === "preconfigured" ? [] : await measureRunPhase("execution.mcp_handoff", () => buildCorpForgeRuntimeMcpServers({
+      const nativeMcpServers = "homeMode" in nativeExecution && nativeExecution.homeMode === "preconfigured" ? [] : await measureRunPhase("execution.mcp_handoff", () => buildCorpforgeRuntimeMcpServers({
         db,
         agent,
         runId: run.id,
@@ -586,7 +586,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         ? {
             taskKey,
             adapterType: agent.adapterType,
-            sessionParamsJson: attachCorpForgeSessionMetadataToSessionParams(
+            sessionParamsJson: attachCorpforgeSessionMetadataToSessionParams(
               { ...runtimeSessionParamsForAdapter, cwd: executionWorkspace.cwd },
               configuredModel,
               sessionConfigMetadata,
@@ -629,7 +629,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
       const guardedDispatch =
         await dispatchWithTiming(
           (markDispatchStarted) => {
-            return executeCorpForgeNativeSession({
+            return executeCorpforgeNativeSession({
               casesEnabled: context.corpforgeCasesEnabled === true,
               db,
               execution: nativeExecution,
@@ -657,7 +657,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
               onGoalCheckpoint: async (snapshot) => {
                 if (!taskKey) return;
                 const params =
-                  attachCorpForgeSessionMetadataToSessionParams(
+                  attachCorpforgeSessionMetadataToSessionParams(
                     {
                       ...runtimeSessionParamsForAdapter,
                       sessionId: snapshot.identity.sessionId,
@@ -823,7 +823,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
           "runtime connection tools could not be delivered",
         );
       }
-      const runtimeMcpServers = await buildCorpForgeRuntimeMcpServers({
+      const runtimeMcpServers = await buildCorpforgeRuntimeMcpServers({
         db,
         agent,
         runId: run.id,
@@ -838,7 +838,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
           connectionId: "corpforge-runtime-tools",
         });
       }
-      if (authToken && configuredCorpForgeApiBaseUrl() && issueRef) {
+      if (authToken && configuredCorpforgeApiBaseUrl() && issueRef) {
         runtimeMcpServers.unshift({ name: "CorpForge projects", url: `${corpforgeApiBaseUrl()}/api/mcp/project-tools`,
           token: authToken, connectionId: "corpforge-project-tools" });
       }

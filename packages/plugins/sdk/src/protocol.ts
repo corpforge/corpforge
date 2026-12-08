@@ -21,7 +21,7 @@ import type { AiConnectionRouterRequest, AiConnectionRouterResult } from "@corpf
  */
 
 import type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginLauncherBounds,
   PluginLauncherRenderContextSnapshot,
   PluginLauncherRenderEnvironment,
@@ -349,7 +349,7 @@ export interface WorkerHostCallContext {
  */
 export interface InitializeParams {
   /** Full plugin manifest snapshot. */
-  manifest: CorpForgePluginManifestV1;
+  manifest: CorpforgePluginManifestV1;
   /** Bootstrap configuration. Company-scoped config is read via `ctx.config.get(companyId)`. */
   config: Record<string, unknown>;
   /** Instance-level metadata. */

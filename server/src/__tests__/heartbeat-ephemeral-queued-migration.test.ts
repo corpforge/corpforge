@@ -27,7 +27,7 @@ import { CONTROL_PLANE_CONFORMANCE_RESULT, CONTROL_PLANE_CONFORMANCE_TERMINAL } 
 vi.mock("@corpforge/adapter-utils/execution-target", async importOriginal => ({
   ...await importOriginal<typeof import("@corpforge/adapter-utils/execution-target")>(),
   // The scripted session makes no sandbox-to-host API calls.
-  startAdapterExecutionTargetCorpForgeBridge: async () => null,
+  startAdapterExecutionTargetCorpforgeBridge: async () => null,
 }));
 
 // Real database, migration, object storage, queue claim, workspace restoration,

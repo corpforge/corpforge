@@ -2,7 +2,7 @@
 
 Status: design report, not a V1 commitment
 
-CorpForge V1 originally excluded a plugin framework, but the long-horizon plan left room for extensions. This report studies the `opencode` plugin system and translates the useful patterns into a CorpForge-shaped design.
+CorpForge V1 originally excluded a plugin framework, but the long-horizon plan left room for extensions. This report studies the `opencode` plugin system and translates the useful patterns into a Corpforge-shaped design.
 
 Assumption for this document: CorpForge is a single-tenant operator-controlled instance. Plugin installation should therefore be global across the instance. "Companies" are still first-class CorpForge objects, but they are organizational records, not tenant-isolation boundaries for plugin trust or installation.
 

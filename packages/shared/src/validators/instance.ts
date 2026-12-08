@@ -61,7 +61,7 @@ export const instanceExperimentalSettingsSchema = z.object({
   // Compatibility only: old stored and managed values must still parse.
   enableMcpAggregators: z.boolean().default(true),
   enableMemoryConnectors: z.boolean().default(false),
-  enableCorpForgeNotebook: z.boolean().default(false),
+  enableCorpforgeNotebook: z.boolean().default(false),
   enableGoogleWorkspaceConnector: z.boolean().default(false),
   enableCases: z.boolean().default(false),
   enableAgentChat: z.boolean().default(true),
@@ -82,7 +82,7 @@ export const instanceExperimentalSettingsSchema = z.object({
   enableFastResponses: z.boolean().default(false),
   enableGoalsSidebarLink: z.boolean().default(false),
   enableServerInfoDebugView: z.boolean().default(false),
-  enableCorpForgeDeveloperMode: z.boolean().default(false),
+  enableCorpforgeDeveloperMode: z.boolean().default(false),
   enableSimplifiedEnglishInteractions: z.boolean().default(false),
   enableFirstTaskPlanProposal: z.boolean().default(false),
   autoRestartDevServerWhenIdle: z.boolean().default(false),

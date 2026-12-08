@@ -34,7 +34,7 @@ export const listProjectsAction = {
     "idempotency": "none",
     "disabledByDefault": false,
     "realBindingStatus": "live_codex",
-    "realServiceBinding": "CorpForgeRunnerToolAuthority",
+    "realServiceBinding": "CorpforgeRunnerToolAuthority",
     "prpEvidence": "Authenticated project tools, persisted projects and repository workspaces, and run-bound activity.",
     "prpBindingStatus": "bound",
     "legacyAliases": []

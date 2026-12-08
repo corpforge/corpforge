@@ -5,7 +5,7 @@ import path from "node:path";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Agent, CompanySecret } from "@corpforge/shared";
-import type { CorpForgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import { secretsCheck } from "../checks/secrets-check.js";
 import {
   buildInlineMigrationSecretName,
@@ -74,7 +74,7 @@ function secret(partial: Partial<CompanySecret>): CompanySecret {
   };
 }
 
-function configWithSecretsProvider(provider: CorpForgeConfig["secrets"]["provider"]): CorpForgeConfig {
+function configWithSecretsProvider(provider: CorpforgeConfig["secrets"]["provider"]): CorpforgeConfig {
   return {
     $meta: {
       version: 1,

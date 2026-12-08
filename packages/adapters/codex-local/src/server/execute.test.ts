@@ -17,7 +17,7 @@ const {
   ensureCommandResolvable,
   resolveCommandForLogs,
   prepareAdapterExecutionTargetRuntime,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } = vi.hoisted(() => ({
   runChildProcess: vi.fn(async () => ({
     exitCode: 0,
@@ -31,7 +31,7 @@ const {
   ensureCommandResolvable: vi.fn(async () => undefined),
   resolveCommandForLogs: vi.fn(async () => "/usr/bin/codex"),
   prepareAdapterExecutionTargetRuntime: vi.fn(),
-  startAdapterExecutionTargetCorpForgeBridge: vi.fn(async () => null),
+  startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => null),
 }));
 
 vi.mock("@corpforge/adapter-utils/server-utils", async () => {
@@ -53,7 +53,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async () => {
   return {
     ...actual,
     prepareAdapterExecutionTargetRuntime,
-    startAdapterExecutionTargetCorpForgeBridge,
+    startAdapterExecutionTargetCorpforgeBridge,
   };
 });
 
@@ -229,7 +229,7 @@ describe("codex execute — outbound auth copy-back restore contribution", () =>
 
   it("stops the bridge and restores the workspace when instruction collection rejects", async () => {
     const order: string[] = [];
-    startAdapterExecutionTargetCorpForgeBridge.mockResolvedValueOnce({
+    startAdapterExecutionTargetCorpforgeBridge.mockResolvedValueOnce({
       env: {}, stop: async () => { order.push("bridge-stop"); },
     } as never);
     prepareAdapterExecutionTargetRuntime.mockImplementationOnce(async () => ({

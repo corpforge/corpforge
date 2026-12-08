@@ -53,9 +53,9 @@ Worktree `D:\proyectos\clipclip\.claude\worktrees\dev-night` desde la etiqueta `
 | Efecto lateral de los tests | Escriben en el HOME real: crearon `C:\Users\villa\.corpforge\instances\default\companies\company-1\…\settings.json` (1 archivo). **No se pudo borrar** (el sistema denegó el borrado y el plan prohibía borrar datos): eliminarlo a mano si se quiere. |
 
 ### D2 — `fix/skill-symlink-fallback` (commit `d9ad22089e`, subida al fork)
-- `linkCorpForgeSkillWithFallback` (en `adapter-utils/src/server-utils.ts`): symlink → **junction en Windows** → **copia**
-  (`materializeCorpForgeSkillCopy`) cuando falla con `EPERM/EACCES/ENOTSUP/EOPNOTSUPP`; cualquier otro error se relanza.
-  `ensureCorpForgeSkillSymlink` la usa por defecto, así que arregla también pi-local, hermes y ACP.
+- `linkCorpforgeSkillWithFallback` (en `adapter-utils/src/server-utils.ts`): symlink → **junction en Windows** → **copia**
+  (`materializeCorpforgeSkillCopy`) cuando falla con `EPERM/EACCES/ENOTSUP/EOPNOTSUPP`; cualquier otro error se relanza.
+  `ensureCorpforgeSkillSymlink` la usa por defecto, así que arregla también pi-local, hermes y ACP.
 - El prompt bundle de claude-local registra en el log del run `Skill "…" could not be symlinked (EPERM); made available as a
   junction/copy instead.` → el fallo ya **no es silencioso**.
 - TDD rojo → verde: 6 tests nuevos (141 pasan en `server-utils.test.ts`), typecheck de los dos paquetes en verde.

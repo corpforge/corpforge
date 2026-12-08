@@ -28,7 +28,7 @@ import {
   toolApplications,
   toolConnections,
 } from "@corpforge/db";
-import { discordCorpForgeCommandDefinition } from "./chat-discord-command-registration.js";
+import { discordCorpforgeCommandDefinition } from "./chat-discord-command-registration.js";
 import {
   readDiscordCommandRegistrationDeadline,
   readRegisteredDiscordCommandRegistration,
@@ -280,7 +280,7 @@ suite("Discord command ownership store (real PostgreSQL, no network)", () => {
       ownerId: string;
       receipt: Record<string, unknown>;
     };
-    const prior = discordCorpForgeCommandDefinition(registration.ownerId);
+    const prior = discordCorpforgeCommandDefinition(registration.ownerId);
     prior.options[2]!.description = "Close the current CorpForge task";
     const remote = f.remote[0]!;
     f.remote[0] = {
@@ -321,7 +321,7 @@ suite("Discord command ownership store (real PostgreSQL, no network)", () => {
       receipt: { commandId: remote.id },
     });
     expect(f.remote[0]).toMatchObject(
-      discordCorpForgeCommandDefinition(registration.ownerId),
+      discordCorpforgeCommandDefinition(registration.ownerId),
     );
   });
 
@@ -543,7 +543,7 @@ suite("Discord command ownership store (real PostgreSQL, no network)", () => {
     await f.reconcile();
     f.remote[0] = {
       ...f.remote[0],
-      ...discordCorpForgeCommandDefinition("b".repeat(32)),
+      ...discordCorpforgeCommandDefinition("b".repeat(32)),
     };
     f.options.force = true;
     expect(await f.reconcile()).toMatchObject({ kind: "conflict" });

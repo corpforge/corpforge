@@ -278,7 +278,7 @@ export function describeIssueWriteDenial(
           `This request arrived without a valid run, so it could not be contained.`,
         whoCanAct: `${actor}, once the request carries its own run id.`,
         sanctionedPath:
-          `Send the \`X-CorpForge-Run-Id\` header with your current run (\`$CORPFORGE_RUN_ID\`) ` +
+          `Send the \`X-Corpforge-Run-Id\` header with your current run (\`$CORPFORGE_RUN_ID\`) ` +
           `and retry.`,
 
       };

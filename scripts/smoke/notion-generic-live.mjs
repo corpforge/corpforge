@@ -80,7 +80,7 @@ function assertNoCredentialMaterial(value, credentials, checkpoint) {
 
 function issueMutationHeaders(config, method, pathname) {
   if (method === "GET" || !pathname.startsWith("/api/issues/")) return {};
-  return { "X-CorpForge-Run-Id": config.runId };
+  return { "X-Corpforge-Run-Id": config.runId };
 }
 
 async function apiJson(request, config, method, pathname, data, checkpoint, expectedStatuses = [200]) {
@@ -153,7 +153,7 @@ async function gotoWithVisibleMarker(
   fail(checkpoint, code);
 }
 
-async function loginCorpForgeBoard(page, context, config) {
+async function loginCorpforgeBoard(page, context, config) {
   const loginUrl = new URL("/auth?next=/", config.baseUrl).toString();
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     await gotoWithVisibleMarker(
@@ -588,7 +588,7 @@ async function runSmoke({ config, chromium }) {
     });
     const page = await context.newPage();
 
-    await loginCorpForgeBoard(page, context, config);
+    await loginCorpforgeBoard(page, context, config);
 
     activeCheckpoint = "A.company-selection";
     const companies = await apiJson(context.request, config, "GET", "/api/companies", undefined, "A.company-selection");

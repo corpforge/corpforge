@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { pluginCapabilityValidator } from "./plugin-capability-validator.js";
 
 const segment = z.string().regex(/^[a-z][a-z0-9.-]{0,99}$/);
@@ -31,7 +31,7 @@ function bundleEntrypoint(declared: unknown): string {
   return relative;
 }
 
-export function assertDistributionManifestCapabilities(manifest: CorpForgePluginManifestV1): void {
+export function assertDistributionManifestCapabilities(manifest: CorpforgePluginManifestV1): void {
   const result = pluginCapabilityValidator().validateManifestCapabilities(manifest);
   if (!result.allowed) {
     throw new Error(`Distribution manifest is missing required capabilities: ${result.missing.join(", ")}`);
@@ -55,7 +55,7 @@ export function distributionPluginActivationGuard(
   selectedKeys: readonly string[] | null,
 ) {
   const root = distributionPluginsRoot(catalogRoot);
-  return (input: { pluginKey?: string; packageRoot: string; installedPackagePath?: string | null; manifest?: CorpForgePluginManifestV1; previousManifest?: CorpForgePluginManifestV1 }) => {
+  return (input: { pluginKey?: string; packageRoot: string; installedPackagePath?: string | null; manifest?: CorpforgePluginManifestV1; previousManifest?: CorpforgePluginManifestV1 }) => {
     let packageRoot: string;
     try { packageRoot = fs.realpathSync(input.packageRoot); }
     catch (error) {

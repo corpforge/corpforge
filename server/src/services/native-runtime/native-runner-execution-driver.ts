@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
-import { resolveCorpForgeRunnerTransport, type CorpForgeRunnerTransport } from "@corpforge/adapter-utils/runner-connectivity";
+import { resolveCorpforgeRunnerTransport, type CorpforgeRunnerTransport } from "@corpforge/adapter-utils/runner-connectivity";
 import type { RunnerExecutionDriver } from "../../vendor/corpforge-runner/index.js";
 import { registerRunnerPrpAuthority } from "../../realtime/runner-prp-ws.js";
 import { connectRunnerPrpIngress } from "../../realtime/runner-prp-outbound.js";
@@ -73,8 +73,8 @@ export function resolveRemoteRunnerTransportMode(input: {
 type RemotePreparation = Pick<NativeRunnerExecutionDriverInput,
   "target" | "runnerIngressAuthorized" | "runnerPublicUrl" | "runnerCaBundlePath" | "prepareRemote"> & { runId: string };
 
-async function resolveOutboundTransport(input: RemotePreparation): Promise<CorpForgeRunnerTransport> {
-  const transport = await resolveCorpForgeRunnerTransport({ target: input.target, runId: input.runId,
+async function resolveOutboundTransport(input: RemotePreparation): Promise<CorpforgeRunnerTransport> {
+  const transport = await resolveCorpforgeRunnerTransport({ target: input.target, runId: input.runId,
     localConnectUrl: "ws://127.0.0.1/unused", runnerPublicUrl: input.runnerPublicUrl,
     runnerCaBundlePath: input.runnerCaBundlePath, runnerIngressAuthorized: input.runnerIngressAuthorized === true });
   if (transport.mode === "direct_outbound" && transport.caBundlePath && !existsSync(transport.caBundlePath)) {
@@ -164,7 +164,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
             target: input.target,
             runnerIngressAuthorized: input.runnerIngressAuthorized === true,
           });
-          let transport: CorpForgeRunnerTransport;
+          let transport: CorpforgeRunnerTransport;
           if (requiredMode === "dial_wss") {
             // Validate eligibility before staging any artifact.
             transport = await measureNativeRunnerSpan(
@@ -190,7 +190,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
                 input.trace,
                 "runner.ingress.acquire",
                 () =>
-                  resolveCorpForgeRunnerTransport({
+                  resolveCorpforgeRunnerTransport({
                     target: input.target,
                     runId: attachmentIdentity?.runId ?? input.binding.runId,
                     localConnectUrl: "ws://127.0.0.1/unused",

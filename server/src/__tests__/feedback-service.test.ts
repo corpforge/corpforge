@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { writeCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
+import { writeCorpforgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import {
   agents,
   companies,
@@ -190,7 +190,7 @@ describeEmbeddedPostgres("feedbackService.saveIssueVote", () => {
       role: "engineer",
       status: "active",
       adapterType: "codex_local",
-      adapterConfig: writeCorpForgeSkillSyncPreference(
+      adapterConfig: writeCorpforgeSkillSyncPreference(
         {
           model: "gpt-5.4",
           instructionsBundleMode: "external",

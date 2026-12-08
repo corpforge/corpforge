@@ -111,7 +111,7 @@ function isDatabaseClosing(req: Request): boolean {
   return locals?.corpforgeDatabaseClosing === true;
 }
 
-function getCorpForgeDb(req: Request): Db | null {
+function getCorpforgeDb(req: Request): Db | null {
   const locals = req.app?.locals as { corpforgeDb?: Db; db?: Db } | undefined;
   return locals?.corpforgeDb ?? locals?.db ?? null;
 }
@@ -121,7 +121,7 @@ function recordResponsibleUserDenialFromHttpError(
   details: Record<string, unknown> | null,
 ) {
   if (req.actor?.type !== "agent") return;
-  const db = getCorpForgeDb(req);
+  const db = getCorpforgeDb(req);
   if (!db) return;
 
   void recordResponsibleUserDenialOnActiveRun(db, {

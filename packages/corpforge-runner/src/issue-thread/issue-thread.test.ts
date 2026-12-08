@@ -387,7 +387,7 @@ describe("Capability live projection", () => {
         },
       ],
       process: null,
-      networkEvidence: { realCorpForgeRequests: 0, childCorpForgeEnvironmentKeys: [] },
+      networkEvidence: { realCorpforgeRequests: 0, childCorpforgeEnvironmentKeys: [] },
     } as CapabilityLiveSessionSnapshot;
   }
 

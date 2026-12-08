@@ -1,6 +1,6 @@
 import { codexLocalReasoningEffortsForModel, isCodexLocalFastModeSupported, isCodexLocalKnownModel } from "@corpforge/adapter-codex-local";
 import { claudeLocalReasoningEffortsForModel } from "@corpforge/adapter-claude-local";
-import { resolveCorpForgeRunnerModel } from "@corpforge/adapter-utils";
+import { resolveCorpforgeRunnerModel } from "@corpforge/adapter-utils";
 import { DEFAULT_GROK_LOCAL_MODEL, grokLocalReasoningEffortsForModel } from "@corpforge/adapter-grok-local";
 import { DEFAULT_KIMI_LOCAL_MODEL, modelSupportsEffort, KIMI_SUPPORTED_EFFORTS } from "@corpforge/adapter-kimi-local";
 import { aiConnectionBindingSchema, aiRuntimeConnectionBindingSchema, agentHarnessType, type Agent, type IssueAssigneeAdapterOverrides } from "@corpforge/shared";
@@ -44,10 +44,10 @@ export function composerDefaultModel(agent: Agent | undefined): string {
   if (agent.adapterType === "kimi_local") return DEFAULT_KIMI_LOCAL_MODEL;
   if (agent.adapterType === "corpforge_runner") {
     const provider = composerCatalogProvider(agent);
-    if (provider === "codex" || provider === "opencode") return resolveCorpForgeRunnerModel(provider, config.model);
+    if (provider === "codex" || provider === "opencode") return resolveCorpforgeRunnerModel(provider, config.model);
     if (provider === "acpx" && config.acpxAgent === "grok") return "grok-4.7";
     if (provider === "acpx" && config.acpxAgent === "kimi") return "";
-    if (provider === "acpx" && config.acpxAgent !== "grok") return resolveCorpForgeRunnerModel(provider, config.model);
+    if (provider === "acpx" && config.acpxAgent !== "grok") return resolveCorpforgeRunnerModel(provider, config.model);
   }
   return "";
 }

@@ -31,7 +31,7 @@ The dependency direction is one way:
 
 ```text
 server heartbeat orchestration
-  -> CorpForgeNativeRuntimeAdapter (core seam)
+  -> CorpforgeNativeRuntimeAdapter (core seam)
       -> @corpforge/corpforge-runner public contracts
           -> NativeSessionBackend -> package-owned driver/runner logic
           -> ControlPlanePort      -> server-bound CorpForge implementation
@@ -107,7 +107,7 @@ const adapterResult = mode.kind === "native"
   : await adapter.execute(existingLegacyExecutionContext);
 ```
 
-Everything before the branch remains CorpForge-owned preparation. Shared
+Everything before the branch remains Corpforge-owned preparation. Shared
 cleanup after either branch still owns usage/cost accounting, session and agent
 state, audit/live events, environment lease release, runtime service release,
 and scratch cleanup. Native mode replaces only the legacy terminal heuristic:
@@ -500,7 +500,7 @@ The package exports one table-driven `ControlPlanePort` conformance suite. It
 runs unchanged against:
 
 1. `MockControlPlaneAdapter`, with deterministic in-memory storage; and
-2. `CorpForgeControlPlanePort`, with a real test database, heartbeat run, issue,
+2. `CorpforgeControlPlanePort`, with a real test database, heartbeat run, issue,
    agent, and company binding.
 
 Both adapters produce a normalized snapshot containing canonical PRP events,
@@ -578,7 +578,7 @@ Required shared cases:
 4. Replace every heartbeat event writer with the shared per-run transactional
    allocator, backfill `next_event_seq`, add unique `(run_id, seq)`, and prove
    concurrent lifecycle/cancel/native/log appends.
-5. Implement the server-bound `CorpForgeControlPlanePort` with constructor
+5. Implement the server-bound `CorpforgeControlPlanePort` with constructor
    binding, canonical-byte deduplication, commit-before-ACK replay, and terminal
    result idempotency.
 6. Add the default-off instance flag, parse the per-agent profile, materialize
@@ -871,7 +871,7 @@ Accepted native attention now enters through the runtime finalization call
 graph, not through a corpus-owned call to `routeNativeAttention`:
 
 ```text
-CorpForgeControlPlanePort.completeRun
+CorpforgeControlPlanePort.completeRun
   -> native_run_results (accepted immutable package result)
   -> finalizeNativeRun
   -> routePersistedNativeResultAttention
@@ -889,7 +889,7 @@ into an immutable decision, recovery action, failed native finalization, and
 activity receipt. The corpus mutates the accepted result row and calls
 `finalizeNativeRun`, which owns the persisted-result ingress. The database
 integration test starts one layer earlier at
-`CorpForgeControlPlanePort.completeRun` and then calls the same production
+`CorpforgeControlPlanePort.completeRun` and then calls the same production
 finalizer. `routePersistedNativeResultAttention` and `routeNativeAttention`
 remain internal helpers and are no longer accepted as the operational proof.
 

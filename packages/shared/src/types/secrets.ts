@@ -210,7 +210,7 @@ export interface SecretProviderConfigDiscoverySignal {
   hasKmsKey: boolean;
   sampleCount: number;
   corpforgeManagedSampleCount: number;
-  skippedForeignCorpForgeSampleCount: number;
+  skippedForeignCorpforgeSampleCount: number;
 }
 
 export interface SecretProviderConfigDiscoverySample {
@@ -233,7 +233,7 @@ export interface SecretProviderConfigDiscoveryPreviewResult {
   provider: SecretProvider;
   nextToken: string | null;
   sampledSecretCount: number;
-  skippedForeignCorpForgeSampleCount: number;
+  skippedForeignCorpforgeSampleCount: number;
   candidates: SecretProviderConfigDiscoveryCandidate[];
   warnings: string[];
 }

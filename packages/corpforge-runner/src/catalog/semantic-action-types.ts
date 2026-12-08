@@ -1,4 +1,4 @@
-export type CorpForgeSemanticActionId =
+export type CorpforgeSemanticActionId =
   | "search_api"
   | "call_api"
   | "set_task_title"
@@ -51,32 +51,32 @@ export type CorpForgeSemanticActionId =
   | "comment_on_approval"
   | "schedule_wake";
 
-export type CorpForgeSemanticActionPlacement = "always" | "optional";
-export type CorpForgeSemanticActionMode =
+export type CorpforgeSemanticActionPlacement = "always" | "optional";
+export type CorpforgeSemanticActionMode =
   "standard" | "ask" | "planning" | "skill_test";
-export type CorpForgeSemanticActionEffect = "read" | "write" | "governance";
+export type CorpforgeSemanticActionEffect = "read" | "write" | "governance";
 
-export type CorpForgeJsonValue =
+export type CorpforgeJsonValue =
   | null
   | boolean
   | number
   | string
-  | readonly CorpForgeJsonValue[]
-  | { readonly [key: string]: CorpForgeJsonValue };
+  | readonly CorpforgeJsonValue[]
+  | { readonly [key: string]: CorpforgeJsonValue };
 
 /** The JSON Schema subset used by the v1 semantic action catalog. */
-export interface CorpForgeJsonSchema {
+export interface CorpforgeJsonSchema {
   readonly type?: string | readonly string[];
   readonly title?: string;
   readonly description?: string;
-  readonly properties?: Readonly<Record<string, CorpForgeJsonSchema>>;
+  readonly properties?: Readonly<Record<string, CorpforgeJsonSchema>>;
   readonly required?: readonly string[];
-  readonly additionalProperties?: boolean | CorpForgeJsonSchema;
-  readonly items?: CorpForgeJsonSchema;
-  readonly enum?: readonly CorpForgeJsonValue[];
-  readonly const?: CorpForgeJsonValue;
-  readonly oneOf?: readonly CorpForgeJsonSchema[];
-  readonly anyOf?: readonly CorpForgeJsonSchema[];
+  readonly additionalProperties?: boolean | CorpforgeJsonSchema;
+  readonly items?: CorpforgeJsonSchema;
+  readonly enum?: readonly CorpforgeJsonValue[];
+  readonly const?: CorpforgeJsonValue;
+  readonly oneOf?: readonly CorpforgeJsonSchema[];
+  readonly anyOf?: readonly CorpforgeJsonSchema[];
   readonly minimum?: number;
   readonly maximum?: number;
   readonly minLength?: number;
@@ -86,24 +86,24 @@ export interface CorpForgeJsonSchema {
   readonly uniqueItems?: boolean;
   readonly pattern?: string;
   readonly format?: string;
-  readonly default?: CorpForgeJsonValue;
+  readonly default?: CorpforgeJsonValue;
 }
 
 /**
  * A transport-neutral declaration. Catalog membership never grants discovery
  * or invocation authority; a run-scoped authorization layer must do that.
  */
-export interface CorpForgeSemanticActionDescriptor {
+export interface CorpforgeSemanticActionDescriptor {
   readonly schema: "corpforge.semantic-action.v1";
-  readonly operationId: CorpForgeSemanticActionId;
+  readonly operationId: CorpforgeSemanticActionId;
   readonly version: 1;
   readonly title: string;
   readonly description: string;
-  readonly placement: CorpForgeSemanticActionPlacement;
-  readonly effect: CorpForgeSemanticActionEffect;
+  readonly placement: CorpforgeSemanticActionPlacement;
+  readonly effect: CorpforgeSemanticActionEffect;
   readonly requiredClaims: readonly string[];
-  readonly allowedModes: readonly CorpForgeSemanticActionMode[];
+  readonly allowedModes: readonly CorpforgeSemanticActionMode[];
   readonly allowedRoles?: readonly string[];
-  readonly inputSchema: CorpForgeJsonSchema;
-  readonly outputSchema: CorpForgeJsonSchema;
+  readonly inputSchema: CorpforgeJsonSchema;
+  readonly outputSchema: CorpforgeJsonSchema;
 }

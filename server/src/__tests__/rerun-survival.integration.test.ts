@@ -3,7 +3,7 @@ import fsSync from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { mergeCorpForgeConfig, corpforgeConfigSchema } from "@corpforge/shared";
+import { mergeCorpforgeConfig, corpforgeConfigSchema } from "@corpforge/shared";
 import {
   updateEnvFileContents,
   writeEnvFileAtomicallyIfChanged,
@@ -17,7 +17,7 @@ import { agentInstructionsService, resolveManagedInstructionsRoot } from "../ser
  * Seeds hand edits across every formerly-destructive setup/sync surface, reruns the
  * setup/sync mechanism, and asserts each edit survives. Each block drives the SAME
  * production code the writers/reconcilers use:
- *   - config.json          -> mergeCorpForgeConfig + corpforgeConfigSchema (shared core
+ *   - config.json          -> mergeCorpforgeConfig + corpforgeConfigSchema (shared core
  *                             used by BOTH writers: cli/src/config/store.ts:writeConfig
  *                             and server/src/worktree-config.ts:writeConfigFile)
  *   - .env                 -> updateEnvFileContents + writeEnvFileAtomicallyIfChanged
@@ -66,7 +66,7 @@ function writerRoundTrip(configPath: string, update: unknown): void {
   const source = corpforgeConfigSchema.parse(
     JSON.parse(fsSync.readFileSync(configPath, "utf8")),
   );
-  const next = corpforgeConfigSchema.parse(mergeCorpForgeConfig(source, parsedUpdate));
+  const next = corpforgeConfigSchema.parse(mergeCorpforgeConfig(source, parsedUpdate));
   fsSync.writeFileSync(configPath, JSON.stringify(next, null, 2) + "\n");
 }
 

@@ -9,7 +9,7 @@ import { createNativeSessionBackend, type NativeExecutionInput, type PrpEvent, t
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { assertCurrentWakeCommentsRead, READ_CURRENT_WAKE_COMMENTS_TOOL_DEFINITION, resolveCurrentWakeCommentsBinding, type CurrentWakeCommentsPage } from "./current-wake-comments.js";
 import { nativeCompletionFeedback } from "./native-completion-feedback.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 const support = await getEmbeddedPostgresTestSupport();
 const report: PrpStructuredRunResult = {
@@ -45,7 +45,7 @@ describe.skipIf(!support.supported)("current-wake completion feedback", () => {
     await db.update(issues).set({ executionRunId: runId, executionLockedAt: new Date() }).where(eq(issues.id, issueId));
     const binding = { companyId, agentId, issueId, runId };
     const wake = await resolveCurrentWakeCommentsBinding(db, binding);
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...binding, currentWakeComments: wake ?? undefined });
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...binding, currentWakeComments: wake ?? undefined });
     let reads = 0;
     const read = async (cursor?: string | null) => authority.execute({ tool: "read_current_wake_comments", callId: `read-${++reads}`, arguments: { cursor } }) as Promise<CurrentWakeCommentsPage>;
     return { ...binding, comments, wake, read, authority };

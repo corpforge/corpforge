@@ -23,7 +23,7 @@ import { createHeartbeatRunPreparation } from "./run-preparation.js";
 import { createHeartbeatRunState } from "./run-state.js";
 import { createHeartbeatScheduling, type HeartbeatSchedulingDependencies } from "./scheduling.js";
 import { readIdleSleepSafety } from "../idle-sleep-safety.js";
-import { CorpForgeRunnerToolAuthority } from "../native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../native-runtime/corpforge-runner-tool-authority.js";
 import { finalizeNativeRun } from "../native-runtime/native-run-finalizer.js";
 import { nativeCompletionFeedback } from "../native-runtime/native-completion-feedback.js";
 import type { PrpStructuredRunResult } from "../../vendor/corpforge-runner/index.js";
@@ -354,7 +354,7 @@ describe.skipIf(!postgres.supported)("heartbeat scheduling database boundary", (
       contextSnapshot: { issueId: f.issue.id },
     }).returning();
     await db.update(issues).set({ executionRunId: run!.id, checkoutRunId: run!.id }).where(eq(issues.id, f.issue.id));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.company.id,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.company.id,
       issueId: f.issue.id, agentId: f.agent.id, runId: run!.id });
     await authority.execute({ tool: "set_task_monitor", callId: randomUUID(), arguments: {
       idempotencyKey: "expires-during-workspace-save",

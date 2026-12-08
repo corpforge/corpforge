@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Environment } from "@corpforge/shared";
 import {
-  resolveCorpForgeRunnerTransitionModel,
+  resolveCorpforgeRunnerTransitionModel,
   supportsAdapterModelRefresh,
 } from "./AgentConfigForm";
 import { resolveForcedKubernetesEnvironment } from "../lib/forced-kubernetes-environment";
@@ -20,17 +20,17 @@ describe("supportsAdapterModelRefresh", () => {
   });
 });
 
-describe("resolveCorpForgeRunnerTransitionModel", () => {
+describe("resolveCorpforgeRunnerTransitionModel", () => {
   it("preserves Claude custom model IDs", () => {
-    expect(resolveCorpForgeRunnerTransitionModel("claude_local", "custom-claude-model")).toBe("custom-claude-model");
+    expect(resolveCorpforgeRunnerTransitionModel("claude_local", "custom-claude-model")).toBe("custom-claude-model");
   });
   it("preserves an explicit model from codex_local", () => {
-    expect(resolveCorpForgeRunnerTransitionModel("codex_local", "gpt-5.5"))
+    expect(resolveCorpforgeRunnerTransitionModel("codex_local", "gpt-5.5"))
       .toBe("gpt-5.5");
   });
 
   it("uses the current Codex default when the source model is blank", () => {
-    expect(resolveCorpForgeRunnerTransitionModel("codex_local", ""))
+    expect(resolveCorpforgeRunnerTransitionModel("codex_local", ""))
       .toBe("gpt-6.1-sol");
   });
 });

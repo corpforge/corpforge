@@ -85,7 +85,7 @@ ejecutarse desde un repositorio ni con `CORPFORGE_DESKTOP_AUTO_UPDATE=0`.
 - La versión nueva solo se instala si es **mayor** que la instalada.
 
 **Publicar una versión.** Sube una etiqueta `desktop-vX.Y.Z`. El workflow `desktop-release.yml` construye el instalador con
-esa versión y crea la release con tres archivos: `CorpForge-Desktop-Setup-X.Y.Z.exe`, su `.blockmap` y `latest.yml`. El
+esa versión y crea la release con tres archivos: `Corpforge-Desktop-Setup-X.Y.Z.exe`, su `.blockmap` y `latest.yml`. El
 `latest.yml` es lo que lee el actualizador, y su `url` debe coincidir con el nombre del instalador, por eso `artifactName`
 no lleva espacios (GitHub los cambia por puntos). El propietario y el repositorio salen de `github.repository`.
 

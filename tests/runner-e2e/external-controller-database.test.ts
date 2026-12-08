@@ -5,12 +5,12 @@ import { createDb } from "../../packages/db/src/index.js";
 import { createExternalControllerDatabase } from "./external-controller-database.js";
 import { assertEmbeddedDatabaseIsolation } from "./instance-isolation.js";
 import { createRunnerE2ETemporaryRoot } from "./server-config.js";
-import { buildCorpForgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
 
 it("keeps the database administrator out of both child environments", () => {
   const source = { CORPFORGE_RUNNER_E2E_POSTGRES_ADMIN_URL: "postgres://test-secret@localhost/postgres" };
   expect(buildRunnerE2EProcessEnvironment(source, []).CORPFORGE_RUNNER_E2E_POSTGRES_ADMIN_URL).toBeUndefined();
-  expect(buildCorpForgeServerEnvironment(source).CORPFORGE_RUNNER_E2E_POSTGRES_ADMIN_URL).toBeUndefined();
+  expect(buildCorpforgeServerEnvironment(source).CORPFORGE_RUNNER_E2E_POSTGRES_ADMIN_URL).toBeUndefined();
 });
 
 it("rejects a nonlocal administrator before creating a fixture", async () => {

@@ -15,15 +15,15 @@ describe("instance experimental settings validators", () => {
     expect(patchInstanceExperimentalSettingsSchema.safeParse({ enableLegacyComposerSubmit: "true" }).success).toBe(false);
   });
   it("keeps Notebook disabled by default and accepts only explicit boolean rollout values", () => {
-    expect(instanceExperimentalSettingsSchema.parse({ enableApps: true, enableMemoryConnectors: true }).enableCorpForgeNotebook).toBe(false);
+    expect(instanceExperimentalSettingsSchema.parse({ enableApps: true, enableMemoryConnectors: true }).enableCorpforgeNotebook).toBe(false);
     expect(patchInstanceExperimentalSettingsSchema.parse({})).toEqual({});
     for (const enabled of [true, false]) {
-      expect(patchInstanceExperimentalSettingsSchema.parse({ enableCorpForgeNotebook: enabled })).toEqual({ enableCorpForgeNotebook: enabled });
-      expect(instanceExperimentalSettingsWithManagedSchema.parse({ enableCorpForgeNotebook: enabled,
-        managedKeys: { enableCorpForgeNotebook: { managed: true, managedBy: "corpforge-cloud" } },
-      }).enableCorpForgeNotebook).toBe(enabled);
+      expect(patchInstanceExperimentalSettingsSchema.parse({ enableCorpforgeNotebook: enabled })).toEqual({ enableCorpforgeNotebook: enabled });
+      expect(instanceExperimentalSettingsWithManagedSchema.parse({ enableCorpforgeNotebook: enabled,
+        managedKeys: { enableCorpforgeNotebook: { managed: true, managedBy: "corpforge-cloud" } },
+      }).enableCorpforgeNotebook).toBe(enabled);
     }
-    expect(patchInstanceExperimentalSettingsSchema.safeParse({ enableCorpForgeNotebook: "true" }).success).toBe(false);
+    expect(patchInstanceExperimentalSettingsSchema.safeParse({ enableCorpforgeNotebook: "true" }).success).toBe(false);
   });
   it("defaults GitHub review bots off independently of chat and accepts explicit changes", () => {
     expect(instanceExperimentalSettingsSchema.parse({ enableChatConnectors: true }).enableGitHubReviewBots).toBe(false);
@@ -52,10 +52,10 @@ describe("instance experimental settings validators", () => {
   });
 
   it("defaults CorpForge developer mode off and accepts explicit patches", () => {
-    expect(instanceExperimentalSettingsSchema.parse({}).enableCorpForgeDeveloperMode).toBe(false);
+    expect(instanceExperimentalSettingsSchema.parse({}).enableCorpforgeDeveloperMode).toBe(false);
     expect(
-      patchInstanceExperimentalSettingsSchema.parse({ enableCorpForgeDeveloperMode: true }),
-    ).toEqual({ enableCorpForgeDeveloperMode: true });
+      patchInstanceExperimentalSettingsSchema.parse({ enableCorpforgeDeveloperMode: true }),
+    ).toEqual({ enableCorpforgeDeveloperMode: true });
   });
 
   it("strips retired watchdog and liveness auto-recovery settings", () => {

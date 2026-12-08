@@ -2,12 +2,12 @@ import { createHash } from "node:crypto";
 
 import {
   CORPFORGE_QUESTION_SET_SCHEMA,
-  parseCorpForgeQuestionResponse,
-  parseCorpForgeQuestionSet,
-  type CorpForgeQuestion,
-  type CorpForgeQuestionOption,
-  type CorpForgeQuestionResponse,
-  type CorpForgeQuestionSet,
+  parseCorpforgeQuestionResponse,
+  parseCorpforgeQuestionSet,
+  type CorpforgeQuestion,
+  type CorpforgeQuestionOption,
+  type CorpforgeQuestionResponse,
+  type CorpforgeQuestionSet,
 } from "../../contracts/question-set.js";
 
 const MAX_ACP_FORM_FIELDS = 64;
@@ -32,12 +32,12 @@ export interface AcpAcceptElicitationResponse {
 interface AcpFieldBinding {
   propertyName: string;
   property: Record<string, unknown>;
-  question: CorpForgeQuestion;
+  question: CorpforgeQuestion;
   optionValues: Map<string, string>;
 }
 
 export interface NormalizedAcpForm {
-  questionSet: CorpForgeQuestionSet;
+  questionSet: CorpforgeQuestionSet;
   /** Convert a validated CorpForge response back into typed ACP content. */
   accept(response: unknown): AcpAcceptElicitationResponse;
 }
@@ -85,7 +85,7 @@ export function normalizeAcpFormElicitation(
       (value, position, all): value is string =>
         Boolean(value) && all.indexOf(value) === position,
     );
-  const questionSet = parseCorpForgeQuestionSet({
+  const questionSet = parseCorpforgeQuestionSet({
     schema: CORPFORGE_QUESTION_SET_SCHEMA,
     title,
     ...(descriptions.length > 0
@@ -98,7 +98,7 @@ export function normalizeAcpFormElicitation(
   return {
     questionSet,
     accept(response: unknown): AcpAcceptElicitationResponse {
-      const parsed = parseCorpForgeQuestionResponse(questionSet, response);
+      const parsed = parseCorpforgeQuestionResponse(questionSet, response);
       return {
         action: "accept",
         content: acpContent(bindings, parsed),
@@ -224,7 +224,7 @@ function normalizeField(
 
 function acpContent(
   bindings: AcpFieldBinding[],
-  response: CorpForgeQuestionResponse,
+  response: CorpforgeQuestionResponse,
 ): AcpFormContent {
   const content: AcpFormContent = {};
   for (const binding of bindings) {
@@ -319,10 +319,10 @@ function normalizeOptions(
     label: string;
     description?: string;
   }>,
-): { options: CorpForgeQuestionOption[]; values: Map<string, string> } {
+): { options: CorpforgeQuestionOption[]; values: Map<string, string> } {
   const values = new Map<string, string>();
   const options = nativeOptions.map(
-    (option, index): CorpForgeQuestionOption => {
+    (option, index): CorpforgeQuestionOption => {
       const id = `option-${index + 1}`;
       values.set(id, option.value);
       return {

@@ -45,7 +45,7 @@ import { execFile, execFileSync, spawn, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { inspect } from "node:util";
 import { basename, dirname, join, relative } from "node:path";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import {
   activityLog,
   budgetReservations,
@@ -103,7 +103,7 @@ import * as issueServiceModule from "../issues.js";
 import * as runEventWriter from "../heartbeat-run-events.js";
 import { NativePermissionDeclinedError } from "./native-permission-decline.js";
 import { NativeExecutionContext } from "./native-execution-context.js";
-import { resolveCorpForgeRunnerNativeProviderInput } from "./provider-profile.js";
+import { resolveCorpforgeRunnerNativeProviderInput } from "./provider-profile.js";
 import {
   createNativeHarnessBackupStamp,
   verifyNativeHarnessBackupStamp,
@@ -298,8 +298,8 @@ vi.mock("../../runtime-api.js", async importOriginal => ({ ...await importOrigin
 const accountingEvents = vi.hoisted(() => ({ committed: undefined as undefined | ((event: PrpEvent) => Promise<void>), duplicate: undefined as undefined | ((event: PrpEvent) => Promise<void>) }));
 vi.mock("./corpforge-control-plane-port.js", async importOriginal => {
   const original = await importOriginal<typeof import("./corpforge-control-plane-port.js")>();
-  return { ...original, CorpForgeControlPlanePort: class extends original.CorpForgeControlPlanePort {
-    constructor(...args: ConstructorParameters<typeof original.CorpForgeControlPlanePort>) {
+  return { ...original, CorpforgeControlPlanePort: class extends original.CorpforgeControlPlanePort {
+    constructor(...args: ConstructorParameters<typeof original.CorpforgeControlPlanePort>) {
       super(...args);
       accountingEvents.committed = args[2]?.onCommittedEvent ? event => args[2]!.onCommittedEvent!(event, 1) : undefined;
       accountingEvents.duplicate = args[2]?.onDuplicateEvent ? event => args[2]!.onDuplicateEvent!(event, 1) : undefined;
@@ -328,7 +328,7 @@ vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => {
     retainedRunnerdMaintenanceIsIdle: state.maintenanceIdle,
     drainRetainedRunnerdMaintenanceOperations: state.drainMaintenance,
     completeRetainedNativeSessionCleanup: state.retireCleanup,
-    parseCorpForgeQuestionSet: (value: unknown) => value,
+    parseCorpforgeQuestionSet: (value: unknown) => value,
   };
 });
 
@@ -340,7 +340,7 @@ vi.mock("@corpforge/adapter-codex-local/server", async (importOriginal) => ({
 }));
 
 vi.mock("./corpforge-runner-tool-authority.js", () => ({
-  CorpForgeRunnerToolAuthority: class {
+  CorpforgeRunnerToolAuthority: class {
     close() {}
     readonly binding: Record<string, unknown>;
 
@@ -389,9 +389,9 @@ vi.mock("../issue-recovery-actions.js", () => ({
 }));
 
 vi.mock("./native-codex-runner.js", () => ({
-  resolveCorpForgeRunnerBinary: state.resolveRunnerBinary,
-  resolveCorpForgeRunnerBinaryAsync: async (...args: unknown[]) => state.resolveRunnerBinary(...(args as [])),
-  resolveRemoteCorpForgeRunnerBinary: state.resolveRemoteRunnerBinary,
+  resolveCorpforgeRunnerBinary: state.resolveRunnerBinary,
+  resolveCorpforgeRunnerBinaryAsync: async (...args: unknown[]) => state.resolveRunnerBinary(...(args as [])),
+  resolveRemoteCorpforgeRunnerBinary: state.resolveRemoteRunnerBinary,
   // Resolves through the (mocked) vendor bundle, like the production checks.
   verifiedBundledRemoteRunnerBinary: async () =>
     (await import("../../vendor/corpforge-runner/index.js")).bundledRemoteRunnerBinary(),
@@ -419,7 +419,7 @@ import {
   hasRemoteBootstrapRestartProof,
   takeRemoteBootstrapRestartProof,
   unidentifiedLocalRunnerProvenAbsent,
-  executeCorpForgeNativeSession,
+  executeCorpforgeNativeSession,
   detachNativeSessionsForRestart,
   NativeControllerDetachedForRestartError,
   NativeCancellationPendingRecoveryError,
@@ -7691,7 +7691,7 @@ describe("native startup cancellation fence", () => {
       lost = () => Promise.resolve(input.onLost());
       return originalRenewal(input);
     });
-    const running = executeCorpForgeNativeSession({ db: leaseDb(current), execution: current, useRunnerd: true,
+    const running = executeCorpforgeNativeSession({ db: leaseDb(current), execution: current, useRunnerd: true,
       runnerInstanceId: "source-caller-runner", runnerRemoteBinaryPath: daemonPath, runnerRemoteProviderPackPath: root,
       runnerEnvironment: { ...configuredEnvironmentProjection({}), CORPFORGE_NATIVE_MCP_NAME: "source-caller", CORPFORGE_NATIVE_MCP_URL: "http://127.0.0.1/mcp/gateways/source-caller", CORPFORGE_NATIVE_MCP_TOKEN: "owned-fixture" },
       runnerIngressAuthorized: true, runnerExecutionTarget: { kind: "remote", transport: "sandbox", remoteCwd: "/workspace", environmentId: "environment", leaseId: "lease", providerKey: "daytona",
@@ -7729,7 +7729,7 @@ describe("native startup cancellation fence", () => {
         await options.onSession(replacement);
         return { ...result, turnId: "third" };
       });
-    await executeCorpForgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: `reuse-log-${mode}` });
+    await executeCorpforgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: `reuse-log-${mode}` });
     const originalRenewal = nativeLeaseRenewal.startNativeSessionExecutionLeaseRenewal;
     const renewal = vi.spyOn(nativeLeaseRenewal, "startNativeSessionExecutionLeaseRenewal").mockImplementationOnce(input => ({
       ...originalRenewal(input), remainingMs: () => mode === "deadline" ? 250 : 60_000,
@@ -7739,7 +7739,7 @@ describe("native startup cancellation fence", () => {
     const written = new Promise<void>(resolve => { release = resolve; });
     const db = leaseDb(second);
     try {
-      const startup = executeCorpForgeNativeSession({ db, execution: second, runnerInstanceId: `reuse-log-${mode}`,
+      const startup = executeCorpforgeNativeSession({ db, execution: second, runnerInstanceId: `reuse-log-${mode}`,
         onEvent: async event => {
           if (event.eventType === "run.startup.reuse" && event.payload?.layer === "runner") { entered(); await written; }
         } });
@@ -7750,7 +7750,7 @@ describe("native startup cancellation fence", () => {
       await stopping;
       expect(close).toHaveBeenCalledOnce();
       release();
-      await executeCorpForgeNativeSession({ db: leaseDb(third), execution: third, runnerInstanceId: `reuse-log-${mode}` });
+      await executeCorpforgeNativeSession({ db: leaseDb(third), execution: third, runnerInstanceId: `reuse-log-${mode}` });
       expect(state.execute).toHaveBeenCalledTimes(2);
     } finally { release(); renewal.mockRestore(); await closeIdleWarmNativeSessionsForRestart(); }
   });
@@ -7781,13 +7781,13 @@ describe("native startup cancellation fence", () => {
       finally { await options.onSession(null); }
       throw new Error("unexpected provider dispatch");
     });
-    await executeCorpForgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: "local-context" });
+    await executeCorpforgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: "local-context" });
     const createRenewal = nativeLeaseRenewal.startNativeSessionExecutionLeaseRenewal;
     const renewal = vi.spyOn(nativeLeaseRenewal, "startNativeSessionExecutionLeaseRenewal").mockImplementation(input => ({
       ...createRenewal(input), remainingMs: () => 1_000.75,
     }));
     onTestFinished(() => renewal.mockRestore());
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(second, {}, stopped), execution: second, runnerInstanceId: "local-context" }))
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(second, {}, stopped), execution: second, runnerInstanceId: "local-context" }))
       .rejects.toThrow("native_cancellation_pending_recovery");
     expect(cancel).toHaveBeenCalledOnce();
     expect(submit).not.toHaveBeenCalled();
@@ -7818,7 +7818,7 @@ describe("native startup cancellation fence", () => {
       controllerPid: controller.pid, controllerGeneration: 2, attempt: 1,
       leaseExpiresAt: new Date(Date.now() + 60_000), recoveryState: "awaiting_runner_reattach",
       recoveryHistory: [{ disposition: "reattach_remote_runner", controllerGeneration: 2, providerAttempt: 1 }] }, resultJson);
-    await expect(executeCorpForgeNativeSession({ db, execution, runnerInstanceId: "recovered-stop",
+    await expect(executeCorpforgeNativeSession({ db, execution, runnerInstanceId: "recovered-stop",
       leaseOwner: "stop-recovery", restartRecovery: { kind: "reattach_remote_runner", runId: execution.binding.runId,
         leaseOwner: "stop-recovery", controllerGeneration: mode === "current" ? 2 : 1, providerAttempt: 1,
         restartKind: "graceful", recoveryRequestId: null, remote: { providerLeaseId: "fixture", remoteCwd: "/workspace" } },
@@ -7849,7 +7849,7 @@ describe("native startup cancellation fence", () => {
     const db = leaseDb(execution, {}, resultJson), released = vi.fn();
     const unsubscribe = onRetainedNativeSessionCleanupRelease(db, released);
     try {
-      await expect(executeCorpForgeNativeSession({
+      await expect(executeCorpforgeNativeSession({
         db, execution, runnerInstanceId: "startup-stop",
       })).rejects.toThrow("native_cancellation_pending_recovery");
       expect(cancel).toHaveBeenCalledOnce();
@@ -7888,7 +7888,7 @@ describe("native startup restart detachment", () => {
       throw new NativeControllerDetachedForRestartError();
     });
     try {
-      const admission = executeCorpForgeNativeSession({ db, execution: current, runnerInstanceId: "runner",
+      const admission = executeCorpforgeNativeSession({ db, execution: current, runnerInstanceId: "runner",
         leaseOwner: "recovered-controller", ...(mode === "ordinary" ? {} : { restartRecovery: {
           kind: "bootstrap_incomplete" as const, runId: current.binding.runId, leaseOwner: "recovered-controller",
           controllerGeneration: mode === "stale-claim" ? 1 : 2, providerAttempt: 1,
@@ -7928,7 +7928,7 @@ describe("native startup restart detachment", () => {
         throw new Error("startup fixture released");
       });
     }
-    const outcomes = inputs.map(input => executeCorpForgeNativeSession({
+    const outcomes = inputs.map(input => executeCorpforgeNativeSession({
       db: leaseDb(input), execution: input, runnerInstanceId: "runner",
     }).catch(error => error));
     await Promise.all(ready);
@@ -7995,7 +7995,7 @@ describe("native startup restart detachment", () => {
         await options.onSession(null);
       }
     });
-    const outcome = executeCorpForgeNativeSession({ db, execution: restarting, runnerInstanceId: "runner" }).catch(error => error);
+    const outcome = executeCorpforgeNativeSession({ db, execution: restarting, runnerInstanceId: "runner" }).catch(error => error);
     const completed = vi.fn();
     let stopping: Promise<boolean> | undefined;
     let shutdown: Promise<unknown> | undefined;
@@ -8073,13 +8073,13 @@ describe("native startup restart detachment", () => {
         await options.onSession(null);
         throw new Error("healthy controller detached");
       });
-    const stoppedOutcome = executeCorpForgeNativeSession({ db: leaseDb(stoppingExecution), execution: stoppingExecution, runnerInstanceId: "runner" }).catch(error => error);
+    const stoppedOutcome = executeCorpforgeNativeSession({ db: leaseDb(stoppingExecution), execution: stoppingExecution, runnerInstanceId: "runner" }).catch(error => error);
     await openingStarted;
     const stopping = mode === "startup" ? cancelNativeSession(stoppingExecution.binding.runId, "Stop while opening") : null;
     open();
     await stopPublished;
     await stopping;
-    const healthyOutcome = executeCorpForgeNativeSession({ db: leaseDb(healthyExecution), execution: healthyExecution, runnerInstanceId: "runner" }).catch(error => error);
+    const healthyOutcome = executeCorpforgeNativeSession({ db: leaseDb(healthyExecution), execution: healthyExecution, runnerInstanceId: "runner" }).catch(error => error);
     await healthyPublished;
     if (mode === "active") await cancelNativeSession(stoppingExecution.binding.runId, "operator Stop after active admission");
     const snapshotRows = [stoppingExecution, healthyExecution].map(item => ({
@@ -8152,7 +8152,7 @@ describe("native startup restart detachment", () => {
     state.execute.mockReset().mockImplementationOnce(async options => {
       try { return await executeNativeSession({ ...options, onSessionAdmission: undefined }); } catch (error) { runtimeError = error; throw error; }
     });
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(restarting), execution: restarting,
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(restarting), execution: restarting,
       runnerInstanceId: "runner", backend: backend as never }).catch(error => error);
     await Promise.race([pending, outcome.then(error => { throw runtimeError ?? error; })]);
     const stopping = stopped ? cancelNativeSession(restarting.binding.runId, "operator Stop during startup") : null;
@@ -8204,7 +8204,7 @@ describe("native startup restart detachment", () => {
       try { await options.onSession({ detachControllerForRestart: detach, cancel }); }
       finally { cleaning(); await cleanup; }
     });
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner" }).catch(error => error);
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner" }).catch(error => error);
     await pending;
     const stopping = cancelNativeSession(restarting.binding.runId, "operator Stop before restart");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -8235,7 +8235,7 @@ describe("native startup restart detachment", () => {
       await options.onSession(null);
       throw new Error("settlement test complete");
     });
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner" }).catch(error => error);
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner" }).catch(error => error);
     await checkpointed;
     const detached = detachNativeSessionsForRestart([restarting.binding.runId]);
     try {
@@ -8262,7 +8262,7 @@ describe("native startup restart detachment", () => {
       await options.onSession(null);
       return { result: {}, terminal: { runTerminalState: "succeeded" }, usage: null };
     });
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner", onUsage }).catch(error => error);
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner", onUsage }).catch(error => error);
     await checkpointed;
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     const detaching = detachNativeSessionsForRestart([restarting.binding.runId]);
@@ -8296,7 +8296,7 @@ describe("native startup restart detachment", () => {
       await options.onSession(null);
       throw new Error("detachment closed the old event stream");
     });
-    const running = executeCorpForgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner", useRunnerd: true });
+    const running = executeCorpforgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner", useRunnerd: true });
     const outcome = running.catch(error => error);
     let detaching: Promise<unknown> | undefined;
     try {
@@ -8333,7 +8333,7 @@ describe("native startup restart detachment", () => {
       return { result: {},
         terminal: { runTerminalState: "succeeded" }, usage: null };
     });
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(restarting), execution: restarting,
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(restarting), execution: restarting,
       runnerInstanceId: "runner", onUsage })).rejects.toBeInstanceOf(NativeControllerDetachedForRestartError);
     expect(detach).toHaveBeenCalledOnce();
     expect(onUsage).not.toHaveBeenCalled();
@@ -8354,7 +8354,7 @@ describe("native startup restart detachment", () => {
       await opening;
       throw new Error("bootstrap failed before session publication");
     });
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner", useRunnerd: true }).catch(error => error);
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner", useRunnerd: true }).catch(error => error);
     try {
       await admitted;
       if (exceedDeadline) vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -8382,7 +8382,7 @@ describe("native startup restart detachment", () => {
     restarting.binding.runId = "restart-new-startup-after-drain";
     await expect(detachNativeSessionsForRestart([restarting.binding.runId])).resolves.toMatchObject({ inactiveRunIds: [restarting.binding.runId] });
     state.execute.mockReset();
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner" })).rejects.toBeInstanceOf(NativeControllerDetachedForRestartError);
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(restarting), execution: restarting, runnerInstanceId: "runner" })).rejects.toBeInstanceOf(NativeControllerDetachedForRestartError);
     expect(state.execute).not.toHaveBeenCalled();
   });
 });
@@ -8405,7 +8405,7 @@ describe("native terminal-turn accounting", () => {
         driverKind: "cursor_cloud_api", driverVersion: "cursor-cloud-v1", nativeEventCount: 1,
         highestContiguousSourceSeq: 1, usage: { runDelta: zero, runDeltaComplete: true } };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(current), execution: current,
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(current), execution: current,
       runnerInstanceId: "cloud-accounting-controller", onUsage });
     expect(result).toMatchObject({ usageComplete: true, costUsd: null, costStatus: "unpriced", provider: "cursor", biller: "cursor",
       billingType: "unknown", resultJson: { providerAccounting: { usage: null, cost: null, externallyBilled: true } } });
@@ -8431,7 +8431,7 @@ describe("native terminal-turn accounting", () => {
         normalizedSessionId: current.session.normalizedSessionId, providerSessionId: "cloud-agent", driverKind: "cursor_cloud_api",
         driverVersion: "cursor-cloud-v1", nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(current, {}, {}, [], {}, "running", proof === "recovered" ? [terminal] : []),
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(current, {}, {}, [], {}, "running", proof === "recovered" ? [terminal] : []),
       execution: current, runnerInstanceId: `cloud-terminal-${proof}`, onUsage });
     expect(result.usageComplete).toBe(proof === "recovered");
     expect(onUsage).toHaveBeenLastCalledWith(expect.objectContaining({ complete: proof === "recovered", costStatus: "unpriced", costUsd: null }));
@@ -8487,7 +8487,7 @@ describe("native terminal-turn accounting", () => {
             nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
         });
         const checkpoints: AdapterUsageCheckpoint[] = [];
-        const result = await executeCorpForgeNativeSession({ db: leaseDb(current), execution: current,
+        const result = await executeCorpforgeNativeSession({ db: leaseDb(current), execution: current,
           runnerInstanceId: `cloud-${scenario}`, onUsage: async checkpoint => { checkpoints.push(checkpoint); await recorder.capture(checkpoint); } });
         await recorder.complete(result);
         expect(result.usageComplete, scenario).toBe(proven);
@@ -8530,7 +8530,7 @@ describe("native terminal-turn accounting", () => {
       await accountingEvents.committed!({ eventType: "turn.interrupted", turnId: "turn", payload: {} } as unknown as PrpEvent);
       return { result: { summary: "Waiting for approval" }, terminal: { runTerminalState: "succeeded" }, turnId: "turn", normalizedSessionId: "session", providerSessionId: null, driverKind: "acpx_runtime", driverVersion: "1", nativeEventCount: 2, highestContiguousSourceSeq: 2, usage: null };
     });
-    await executeCorpForgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "acpx", agent: "claude", model: "claude-sonnet-5" } } as NativeExecutionInput, runnerInstanceId: "runner", runnerEnvironment: { ANTHROPIC_API_KEY: "fixture" }, onUsage });
+    await executeCorpforgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "acpx", agent: "claude", model: "claude-sonnet-5" } } as NativeExecutionInput, runnerInstanceId: "runner", runnerEnvironment: { ANTHROPIC_API_KEY: "fixture" }, onUsage });
     const receipt = onUsage.mock.calls.at(-1)![0];
     const priced = priceAnthropicReceipt(receipt);
     if (complete) expect(priced).toMatchObject({ complete: true, costStatus: "estimated", costUsdExact: "0.000150000" });
@@ -8559,7 +8559,7 @@ describe("native terminal-turn accounting", () => {
         normalizedSessionId: "session", providerSessionId: null, driverKind: "acpx_runtime", driverVersion: "1",
         nativeEventCount: 6, highestContiguousSourceSeq: 6, usage: null };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(execution, {}, {}, [], {}, "running", restart ? first : []),
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(execution, {}, {}, [], {}, "running", restart ? first : []),
       execution: { ...execution, provider: { kind: "acpx", agent, model: agent === "codex" ? "gpt-6-astra" : "claude-sonnet-4-6" } } as NativeExecutionInput,
       runnerInstanceId: "runner", runnerEnvironment: { OPENAI_API_KEY: "fixture" }, onUsage });
     expect(result).toMatchObject({ usageComplete: !partialFirst,
@@ -8598,7 +8598,7 @@ describe("native terminal-turn accounting", () => {
         normalizedSessionId: "session", providerSessionId: null, driverKind: "acpx_runtime", driverVersion: "1",
         nativeEventCount: 5, highestContiguousSourceSeq: 124, usage: null };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(execution, {}, {}, [], {}, "running", replay ? before : []),
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(execution, {}, {}, [], {}, "running", replay ? before : []),
       execution: { ...execution, provider: { kind: "acpx", agent: "claude", model: "claude-sonnet-5" } } as NativeExecutionInput,
       runnerInstanceId: "runner", runnerEnvironment: { ANTHROPIC_API_KEY: "fixture" }, onUsage });
     expect(result).toMatchObject({ usageComplete: true });
@@ -8632,7 +8632,7 @@ describe("native terminal-turn accounting", () => {
         normalizedSessionId: "session", providerSessionId: null, driverKind: "acpx_runtime", driverVersion: "1", nativeEventCount: 2, highestContiguousSourceSeq: 2,
         usage: { runDelta: full, runDeltaComplete: true } };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(), execution: { ...execution,
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(), execution: { ...execution,
       provider: { kind: "acpx", agent, model: agent === "codex" ? "gpt-6-astra" : "claude-sonnet-4-6" } } as NativeExecutionInput,
       runnerInstanceId: "runner", onUsage });
     expect(result).toMatchObject({ usageComplete: complete });
@@ -8654,7 +8654,7 @@ describe("native terminal-turn accounting", () => {
       return { result: { summary: "interrupted" }, terminal: { runTerminalState: "cancelled" }, turnId: "turn",
         normalizedSessionId: "session", providerSessionId: null, driverKind: "test", driverVersion: "1", nativeEventCount: 2, highestContiguousSourceSeq: 2, usage: { total } };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "aws_agentcore", model: "managed-model", agentCoreProfile: { profileId: "agentcore-test" } } } as unknown as NativeExecutionInput, runnerInstanceId: "runner", onUsage });
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "aws_agentcore", model: "managed-model", agentCoreProfile: { profileId: "agentcore-test" } } } as unknown as NativeExecutionInput, runnerInstanceId: "runner", onUsage });
     expect(result).toMatchObject({ usageComplete: false, costStatus: "unpriced", billingType: "metered_api" });
   });
 
@@ -8675,7 +8675,7 @@ describe("native terminal-turn accounting", () => {
       return { result: { summary: "cancelled" }, terminal: { runTerminalState: "cancelled" },
         turnId: "turn", normalizedSessionId: "session", providerSessionId: null, driverKind: "test", driverVersion: "1", nativeEventCount: 2, highestContiguousSourceSeq: 2, usage: { total } };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind, model: "managed-model", managedProfile: { profileId: "managed-test" }, agentCoreProfile: { profileId: "agentcore-test" } } } as unknown as NativeExecutionInput, runnerInstanceId: "runner", onUsage });
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind, model: "managed-model", managedProfile: { profileId: "managed-test" }, agentCoreProfile: { profileId: "agentcore-test" } } } as unknown as NativeExecutionInput, runnerInstanceId: "runner", onUsage });
     expect(result).toMatchObject({ usageComplete: true, costUsd: 0.25, billingType: "metered_api", costStatus: kind === "aws_agentcore" ? "estimated" : undefined });
   });
 
@@ -8700,7 +8700,7 @@ describe("native terminal-turn accounting", () => {
         normalizedSessionId: "session", providerSessionId: null, driverKind: "test", driverVersion: "1", nativeEventCount: 6,
         highestContiguousSourceSeq: 6, usage: null };
     });
-    const result = await executeCorpForgeNativeSession({
+    const result = await executeCorpforgeNativeSession({
       db: leaseDb(execution, {}, {}, [], {}, "running", restart ? first : []),
       execution: { ...execution, provider: { kind: provider, model: provider === "opencode" ? "openai/test" : "gpt-6-astra" } } as NativeExecutionInput,
       runnerInstanceId: "runner", onUsage,
@@ -8736,7 +8736,7 @@ describe("native terminal-turn accounting", () => {
         normalizedSessionId: "session", providerSessionId: null, driverKind: "test", driverVersion: "1", nativeEventCount: seq,
         highestContiguousSourceSeq: seq, usage: null };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(),
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(),
       execution: { ...execution, provider: { kind: "opencode", model: "openai/test" } } as NativeExecutionInput,
       runnerInstanceId: "runner", onUsage });
     const complete = ["unknown_price", "late_update"].includes(scenario);
@@ -8758,7 +8758,7 @@ describe("native terminal-turn accounting", () => {
       expect(onUsage).toHaveBeenLastCalledWith(expect.objectContaining({ complete: true, costUsd: 0.25, usage: { inputTokens: 20, cachedInputTokens: 100, outputTokens: 10 } }));
       throw failure;
     });
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "codex", model: "gpt-6-astra" } } as NativeExecutionInput, runnerInstanceId: "runner", onUsage })).rejects.toBe(failure);
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "codex", model: "gpt-6-astra" } } as NativeExecutionInput, runnerInstanceId: "runner", onUsage })).rejects.toBe(failure);
     expect(onUsage).toHaveBeenLastCalledWith(expect.objectContaining({ complete: true }));
     expect(usageRecorder.create).not.toHaveBeenCalled();
   });
@@ -8902,7 +8902,7 @@ describe("native terminal-turn accounting", () => {
         turnId: "turn", normalizedSessionId: "session", providerSessionId: null, driverKind: "test", driverVersion: "1", nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
     const database = leaseDb(execution, {}, {}, updates);
-    await executeCorpForgeNativeSession({ db: database, execution, runnerInstanceId: "runner" });
+    await executeCorpforgeNativeSession({ db: database, execution, runnerInstanceId: "runner" });
     expect(usageRecorder.create).toHaveBeenCalledExactlyOnceWith(database, {
       companyId: execution.binding.companyId, runId: execution.binding.runId, adapterType: "corpforge_runner",
     });
@@ -8924,7 +8924,7 @@ describe("native terminal-turn accounting", () => {
       } as unknown as PrpEvent);
       throw new Error("Execution must not advance past failed accounting capture");
     });
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner" })).rejects.toBe(failure);
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner" })).rejects.toBe(failure);
     expect(usageRecorder.create).toHaveBeenCalledOnce();
     if (stage === "recorder_creation") expect(usageRecorder.capture).not.toHaveBeenCalled();
     else expect(usageRecorder.capture).toHaveBeenCalledOnce();
@@ -8947,7 +8947,7 @@ describe("native terminal-turn accounting", () => {
         usage: { runDelta: scenario === "stale_warm_zero" ? { inputTokens: 0, outputTokens: 0, providerCostUsd: 0 } : runDelta },
       };
     });
-    const result = await executeCorpForgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "codex", model: "gpt-6-astra" } } as NativeExecutionInput, runnerInstanceId: "runner", runnerEnvironment: { OPENAI_API_KEY: "fixture" }, onUsage });
+    const result = await executeCorpforgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "codex", model: "gpt-6-astra" } } as NativeExecutionInput, runnerInstanceId: "runner", runnerEnvironment: { OPENAI_API_KEY: "fixture" }, onUsage });
     const complete = ["fresh", "fresh_zero"].includes(scenario);
     expect(result.usageComplete).toBe(complete);
     expect(onUsage).toHaveBeenLastCalledWith(expect.objectContaining({ complete }));
@@ -8968,7 +8968,7 @@ describe("native terminal-turn accounting", () => {
       if (scenario !== "missing_terminal") await accountingEvents.committed!({ eventType: scenario.startsWith("turn.") ? scenario : "turn.failed", turnId: scenario === "different_turn" ? "another-turn" : "turn", emittedAt: new Date().toISOString(), payload: { status: "failed" } } as unknown as PrpEvent);
       throw failure;
     });
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "codex", model: "gpt-6-astra" } } as NativeExecutionInput, runnerInstanceId: "runner", onUsage })).rejects.toBe(failure);
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(), execution: { ...execution, provider: { kind: "codex", model: "gpt-6-astra" } } as NativeExecutionInput, runnerInstanceId: "runner", onUsage })).rejects.toBe(failure);
     if (scenario === "session_total") expect(onUsage).not.toHaveBeenCalled();
     else if (scenario === "empty_usage") expect(onUsage).toHaveBeenLastCalledWith(expect.objectContaining({ complete: false, usage: undefined, costUsd: null, costStatus: "unpriced" }));
     else {
@@ -9012,7 +9012,7 @@ describe("native resumed preparation timing", () => {
           driverKind: "test", driverVersion: "1", nativeEventCount: 1, highestContiguousSourceSeq: 1 };
       });
       try {
-        await executeCorpForgeNativeSession({
+        await executeCorpforgeNativeSession({
           db: leaseDb(), execution, runnerInstanceId: "runner",
           preparationSpans: ingress === "native_dispatch" ? [] : [{ name: ingress, startedAtMs, endedAtMs: startedAtMs + 100 }],
           onEvent: async (event) => { events.push(event); },
@@ -9050,7 +9050,7 @@ describe("native resumed preparation timing", () => {
         driverKind: "test", driverVersion: "1", nativeEventCount: 1, highestContiguousSourceSeq: 1 };
     });
     try {
-      await executeCorpForgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner",
+      await executeCorpforgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner",
         preparationSpans: [{ name: "heartbeat.queue", startedAtMs, endedAtMs: startedAtMs + 100 }],
         onEvent: async (event) => {
           events.push(event);
@@ -9088,7 +9088,7 @@ describe("native resumed preparation timing", () => {
         driverKind: "test", driverVersion: "1", nativeEventCount: 1, highestContiguousSourceSeq: 1 };
     });
     try {
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(), execution, runnerInstanceId: "runner",
         preparationSpans: [{ name: "heartbeat.queue", startedAtMs, endedAtMs: startedAtMs + 100 }],
         onEvent: async (event) => { events.push(event); },
@@ -9120,7 +9120,7 @@ describe("native resumed preparation timing", () => {
         turnId: "turn", normalizedSessionId: "session", providerSessionId: null,
         driverKind: "test", driverVersion: "1", nativeEventCount: 1, highestContiguousSourceSeq: 1 };
     });
-    await executeCorpForgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner",
+    await executeCorpforgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner",
       onEvent: async (event) => { events.push(event); } });
     const ttft = events.filter((event) => event.payload?.span === "task.time_to_first_token");
     expect(ttft).toHaveLength(1);
@@ -9136,7 +9136,7 @@ describe("native resumed preparation timing", () => {
     } as unknown as ReturnType<typeof issueServiceModule.issueService>);
     state.execute.mockReset().mockRejectedValueOnce(failure);
     try {
-      await expect(executeCorpForgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner",
+      await expect(executeCorpforgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner",
         onEvent: async (event) => { events.push(event); },
       })).rejects.toBe(failure);
     } finally { issueProjection.mockRestore(); }
@@ -9159,7 +9159,7 @@ describe("native resumed preparation timing", () => {
     });
     const clock = vi.spyOn(Date, "now").mockReturnValue(answeredAtMs + 100);
     try {
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(),
         execution,
         runnerInstanceId: "runner",
@@ -9218,7 +9218,7 @@ describe("native resumed preparation timing", () => {
       .spyOn(Date, "now")
       .mockReturnValue(attemptStartedAtMs + 50);
     try {
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(),
         execution,
         runnerInstanceId: "runner",
@@ -9311,7 +9311,7 @@ describe("native session cancellation", () => {
       };
     });
     const runResultJson: Record<string, unknown> = {};
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(execution, {}, runResultJson), execution, runnerInstanceId: "runner", useRunnerd,
     });
     const outcome = running.catch(error => error);
@@ -9320,7 +9320,7 @@ describe("native session cancellation", () => {
     let acknowledged = false;
     try {
       await admitted;
-      await expect(executeCorpForgeNativeSession({
+      await expect(executeCorpforgeNativeSession({
         db: leaseDb(), execution, runnerInstanceId: "duplicate-runner", useRunnerd,
       })).rejects.toThrow("native_session_supervisor_busy");
       stopping = cancelNativeSession(execution.binding.runId, "operator Stop during startup", {
@@ -9366,7 +9366,7 @@ describe("native session cancellation", () => {
       submitTurn();
       throw new Error("a stopped startup must not reach prompt submission");
     });
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner", useRunnerd }).catch(error => error);
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner", useRunnerd }).catch(error => error);
     const persistence = cancellationDb();
     try {
       await admitted;
@@ -9406,7 +9406,7 @@ describe("native session cancellation", () => {
     });
     const runResultJson: Record<string, unknown> = {};
     const updates: Array<{ table: unknown; values: Record<string, unknown> }> = [];
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(execution, {}, runResultJson, updates), execution, runnerInstanceId: "runner" })
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(execution, {}, runResultJson, updates), execution, runnerInstanceId: "runner" })
       .catch(error => error);
     const persistence = cancellationDb();
     try {
@@ -9453,7 +9453,7 @@ describe("native session cancellation", () => {
     });
     const runResultJson: Record<string, unknown> = {};
     const updates: Array<{ table: unknown; values: Record<string, unknown> }> = [];
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(execution, {}, runResultJson, updates), execution, runnerInstanceId: "runner" })
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(execution, {}, runResultJson, updates), execution, runnerInstanceId: "runner" })
       .catch(error => error);
     const persistence = cancellationDb();
     try {
@@ -9489,7 +9489,7 @@ describe("native session cancellation", () => {
   });
 
   it("records no pre-turn proof for a Stop after the provider handle was published", async () => {
-    const running = executeCorpForgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner" });
+    const running = executeCorpforgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner" });
     await vi.waitFor(() => expect(state.release).toBeTypeOf("function"));
     const persistence = cancellationDb();
     try {
@@ -9519,7 +9519,7 @@ describe("native session cancellation", () => {
       submitTurn();
       throw new Error("a stopped startup must not reach prompt submission");
     });
-    const outcome = executeCorpForgeNativeSession({ db, execution: current, runnerInstanceId: "runner",
+    const outcome = executeCorpforgeNativeSession({ db, execution: current, runnerInstanceId: "runner",
       leaseOwner: "recovered-controller", restartRecovery: { kind: "bootstrap_incomplete" as const, runId: current.binding.runId,
         leaseOwner: "recovered-controller", controllerGeneration: 2, providerAttempt: 1, restartKind: "hard" as const,
         recoveryRequestId: null } }).catch(error => error);
@@ -9538,7 +9538,7 @@ describe("native session cancellation", () => {
   });
 
   it("routes control-plane cancellation to the active normalized session and removes the handle", async () => {
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -9567,7 +9567,7 @@ describe("native session cancellation", () => {
   it("keeps duplicate Stop callers waiting for the same provider cleanup", async () => {
     let releaseCleanup!: () => void;
     state.cancel.mockReturnValue({ cleanup: new Promise<void>(resolve => { releaseCleanup = resolve; }) });
-    const running = executeCorpForgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner" });
+    const running = executeCorpforgeNativeSession({ db: leaseDb(), execution, runnerInstanceId: "runner" });
     await vi.waitFor(() => expect(state.release).toBeTypeOf("function"));
     const first = cancelNativeSession(execution.binding.runId, "operator Stop");
     await vi.waitFor(() => expect(state.cancel).toHaveBeenCalledOnce());
@@ -9586,7 +9586,7 @@ describe("native session cancellation", () => {
     state.cancel.mockImplementationOnce(() => {
       throw new Error("transport unavailable");
     });
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -9612,7 +9612,7 @@ describe("native session cancellation", () => {
     state.cancel.mockImplementationOnce(() => ({
       cleanup: Promise.reject(new Error("provider cleanup failed")),
     }));
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -9793,7 +9793,7 @@ describe("native session cancellation", () => {
 
   it("recovers a post-dispatch persistence failure without cancelling the provider twice", async () => {
     const persistence = cancellationDb({ failResultJsonUpdateAt: 2 });
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -9937,7 +9937,7 @@ describe("native session execution lease fencing", () => {
         normalizedSessionId: identity.sessionId, providerSessionId: null, driverKind: "test", driverVersion: "1",
         nativeEventCount: 0, highestContiguousSourceSeq: 0, usage: null };
     });
-    await executeCorpForgeNativeSession({ db, execution, runnerInstanceId: "actual-runner" });
+    await executeCorpforgeNativeSession({ db, execution, runnerInstanceId: "actual-runner" });
     expect(profile.preserved).toEqual({ value: "unchanged" });
     expect(profile.nativeProviderPackAdmission).toEqual(admittedNativeProviderPack(session, identity));
     expect(profile.nativeProviderPackAdmissionState).toMatchObject({ state: "verified", admissionEpoch: expect.any(String) });
@@ -9965,7 +9965,7 @@ describe("native session execution lease fencing", () => {
         normalizedSessionId: "session", providerSessionId: null, driverKind: "test", driverVersion: "1",
         nativeEventCount: 0, highestContiguousSourceSeq: 0, usage: null };
     });
-    await executeCorpForgeNativeSession({ db: leaseDb(execution, {}, {}, updates, profile), execution, runnerInstanceId: "runner" });
+    await executeCorpforgeNativeSession({ db: leaseDb(execution, {}, {}, updates, profile), execution, runnerInstanceId: "runner" });
     expect(state.execute).toHaveBeenCalledOnce();
     expect(observed).toEqual({ nativeProviderPackAdmissionState: { schema: "corpforge.native-provider-pack-admission-state.v1",
       state: "pending", admissionEpoch: expect.any(String) } });
@@ -9986,7 +9986,7 @@ describe("native session execution lease fencing", () => {
       } }) as unknown as Db) as never);
     } });
     state.execute.mockClear(); state.createBackend.mockClear(); state.createTransport.mockClear();
-    await expect(executeCorpForgeNativeSession({ db, execution, runnerInstanceId: "runner" })).rejects.toBe(failed);
+    await expect(executeCorpforgeNativeSession({ db, execution, runnerInstanceId: "runner" })).rejects.toBe(failed);
     expect(state.execute).not.toHaveBeenCalled();
     expect(state.createBackend).not.toHaveBeenCalled();
     expect(state.createTransport).not.toHaveBeenCalled();
@@ -10025,7 +10025,7 @@ describe("native session execution lease fencing", () => {
     state.createTransport.mockClear();
 
     await expect(
-      executeCorpForgeNativeSession({
+      executeCorpforgeNativeSession({
         db: leaseDb(execution, {
           phase: "workspace_finalizing",
           resultId: "native-result-1",
@@ -10047,7 +10047,7 @@ describe("native session execution lease fencing", () => {
       state.createTransport.mockClear();
 
       await expect(
-        executeCorpForgeNativeSession({
+        executeCorpforgeNativeSession({
           db: leaseDb(
             execution,
             {},
@@ -10117,7 +10117,7 @@ describe("native runtime request resolution", () => {
   });
 
   it("revalidates lifecycle after provider reads and blocks stale dispatch", async () => {
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -10146,7 +10146,7 @@ describe("native runtime request resolution", () => {
   });
 
   it("atomically joins duplicate responses and rejects a concurrent conflict", async () => {
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -10203,7 +10203,7 @@ describe("native runtime request resolution", () => {
   });
 
   it("clears completed response reservations when the session tears down", async () => {
-    const firstSession = executeCorpForgeNativeSession({
+    const firstSession = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -10220,7 +10220,7 @@ describe("native runtime request resolution", () => {
     await firstSession;
 
     state.release = null;
-    const secondSession = executeCorpForgeNativeSession({
+    const secondSession = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -10272,7 +10272,7 @@ describe("native session same-turn steering", () => {
   });
 
   async function startActiveSession() {
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner",
@@ -10551,7 +10551,7 @@ describe("native warm session supervision", () => {
         current.runtimeContext = await buildNativeRuntimeContext({ db, agent, runId, runtimeConfig: {}, runtimeSkillEntries: [],
           instructionWorkingCopy: { rootPath: active!.executionRoot, entryPath: "AGENTS.md", kind: "agent_files" } });
         expect(current.runtimeContext.instructions.workingCopy?.rootPath).toBe(originalRoot);
-        await executeCorpForgeNativeSession({ db, execution: current, runnerInstanceId: environmentId, runnerExecutionTarget: target, instructionWorkingCopy: capability() });
+        await executeCorpforgeNativeSession({ db, execution: current, runnerInstanceId: environmentId, runnerExecutionTarget: target, instructionWorkingCopy: capability() });
         if (prior) expect(state.execute.mock.calls.at(-1)?.[0].existingSession).toBe(session);
         expect(closed).toBe(false);
         await release?.(); expect(closed).toBe(false);
@@ -10677,7 +10677,7 @@ describe("native warm session supervision", () => {
     const original = { ...warmSessionReleaseWait };
     warmSessionReleaseWait.timeoutMs = releaseFinishes ? 5_000 : 200;
     try {
-      await executeCorpForgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution, runnerInstanceId: identity,
+      await executeCorpforgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution, runnerInstanceId: identity,
         runnerExecutionTarget: { kind: "remote", transport: "sandbox", environmentId: identity, remoteCwd: `/tmp/${identity}` },
         instructionWorkingCopy: copy(identity) });
       const second = { ...warmExecution, binding: { ...warmExecution.binding, runId: `${identity}-second` } };
@@ -10687,7 +10687,7 @@ describe("native warm session supervision", () => {
         executionWorkspaceId: second.binding.executionWorkspaceId, workspace: second.workspace,
         environmentId: identity, runId: second.binding.runId, preparationKey: "same", adopt: async () => secondCopy })).toBeTypeOf("function");
       armPostTurnHold = true;
-      const previous = executeCorpForgeNativeSession({ db: leaseDb(second), execution: second, runnerInstanceId: identity,
+      const previous = executeCorpforgeNativeSession({ db: leaseDb(second), execution: second, runnerInstanceId: identity,
         runnerExecutionTarget: { kind: "remote", transport: "sandbox", environmentId: identity, remoteCwd: `/tmp/${identity}` },
         instructionWorkingCopy: secondCopy });
       await reachedSettle;
@@ -10704,7 +10704,7 @@ describe("native warm session supervision", () => {
         // The follow-up's own execution is admitted at once: the previous owner
         // handed every scope back before the claim returned.
         const followUpExecution = { ...second, binding: { ...second.binding, runId: followUpRunId } };
-        await expect(executeCorpForgeNativeSession({ db: leaseDb(followUpExecution), execution: followUpExecution,
+        await expect(executeCorpforgeNativeSession({ db: leaseDb(followUpExecution), execution: followUpExecution,
           runnerInstanceId: identity, runnerExecutionTarget: { kind: "remote", transport: "sandbox", environmentId: identity,
             remoteCwd: `/tmp/${identity}` }, instructionWorkingCopy: copy(followUpRunId) })).resolves.toBeDefined();
         await previous;
@@ -10739,7 +10739,7 @@ describe("native warm session supervision", () => {
       collectStopped: async () => undefined });
     const target = { kind: "remote" as const, transport: "sandbox" as const, environmentId: identity, remoteCwd: `/tmp/${identity}` };
     try {
-      await executeCorpForgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution, runnerInstanceId: identity,
+      await executeCorpforgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution, runnerInstanceId: identity,
         runnerExecutionTarget: target, instructionWorkingCopy: copy(identity) });
       const second = { ...warmExecution, binding: { ...warmExecution.binding, runId: `${identity}-second` } };
       const secondCopy = copy(second.binding.runId);
@@ -10759,7 +10759,7 @@ describe("native warm session supervision", () => {
         if (turnDone) { held(); await gate; }
         return transaction(...args);
       }) as typeof transaction;
-      const previous = executeCorpForgeNativeSession({ db: secondDb, execution: second, runnerInstanceId: identity,
+      const previous = executeCorpforgeNativeSession({ db: secondDb, execution: second, runnerInstanceId: identity,
         runnerExecutionTarget: target, instructionWorkingCopy: secondCopy });
       await reachedHold;
       const followUpRunId = `${identity}-follow-up`;
@@ -10772,7 +10772,7 @@ describe("native warm session supervision", () => {
       const release = await claim;
       const followUp = { ...second, binding: { ...second.binding, runId: followUpRunId } };
       // Admitted at once: no native_session_supervisor_busy from the old owner's scopes.
-      await expect(executeCorpForgeNativeSession({ db: leaseDb(followUp), execution: followUp, runnerInstanceId: identity,
+      await expect(executeCorpforgeNativeSession({ db: leaseDb(followUp), execution: followUp, runnerInstanceId: identity,
         runnerExecutionTarget: target, ...(release ? { instructionWorkingCopy: followUpCopy } : {}) })).resolves.toBeDefined();
       await previous;
       await release?.();
@@ -10817,7 +10817,7 @@ describe("native warm session supervision", () => {
         driverKind: "test", driverVersion: "1", nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
     try {
-      await executeCorpForgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution,
+      await executeCorpforgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution,
         runnerInstanceId: identity, runnerExecutionTarget: { kind: "remote", transport: "sandbox", environmentId: identity, remoteCwd: `/tmp/${identity}` },
         instructionWorkingCopy: { runId: identity, root: localRoot, preparationKey: "same-preparation", hasChanges: () => copies.hasChanges(row), collectStopped } });
       expect(close).not.toHaveBeenCalled();
@@ -10846,7 +10846,7 @@ describe("native warm session supervision", () => {
         environmentId: identity, runId: second.binding.runId, preparationKey: "same-preparation",
         adopt: async () => currentCopy });
       expect(release).toBeTypeOf("function");
-      await executeCorpForgeNativeSession({ db: leaseDb(second), execution: second, runnerInstanceId: identity,
+      await executeCorpforgeNativeSession({ db: leaseDb(second), execution: second, runnerInstanceId: identity,
         runnerExecutionTarget: { kind: "remote", transport: "sandbox", environmentId: identity, remoteCwd: `/tmp/${identity}` },
         instructionWorkingCopy: currentCopy });
       expect(state.execute.mock.calls.at(-1)?.[0].existingSession).toBe(session);
@@ -10902,7 +10902,7 @@ describe("native warm session supervision", () => {
       executionWorkspaceId: first.binding.executionWorkspaceId, workspace: first.workspace, environmentId: identity,
       runId: second.binding.runId, preparationKey: "key", adopt };
     try {
-      await executeCorpForgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: identity, runnerExecutionTarget: target, instructionWorkingCopy: copy });
+      await executeCorpforgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: identity, runnerExecutionTarget: target, instructionWorkingCopy: copy });
       if (scenario.startsWith("foreign")) {
         expect(await claimWarmNativeInstructionCopy({ ...claim,
           ...(scenario === "foreign-company" ? { companyId: "other" } : { executionWorkspaceId: "other" }) })).toBeNull();
@@ -10913,7 +10913,7 @@ describe("native warm session supervision", () => {
         if (scenario === "final-config" || scenario === "changed-root" || scenario === "late-edit") {
           lateEdit = scenario === "late-edit";
           const changed = scenario !== "final-config" ? second : { ...second, session: { ...second.session, lifecyclePolicy: { mode: "warm" as const, idleTimeoutMs: 99_000 } } };
-          await expect(executeCorpForgeNativeSession({ db: leaseDb(changed), execution: changed, runnerInstanceId: identity,
+          await expect(executeCorpforgeNativeSession({ db: leaseDb(changed), execution: changed, runnerInstanceId: identity,
             runnerExecutionTarget: target, instructionWorkingCopy: current })).rejects.toThrow(scenario === "late-edit"
               ? "native_instruction_preparation_copy_changed" : "native_instruction_preparation_configuration_changed");
           expect(state.execute).toHaveBeenCalledOnce();
@@ -10956,7 +10956,7 @@ describe("native warm session supervision", () => {
       return scenario === "wrong-capability" ? { ...current, runId: "foreign" } : current;
     });
     try {
-      await executeCorpForgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: identity, runnerExecutionTarget: target, instructionWorkingCopy: priorCopy });
+      await executeCorpforgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: identity, runnerExecutionTarget: target, instructionWorkingCopy: priorCopy });
       priorCopy.hasChanges.mockClear();
       const claiming = claimWarmNativeInstructionCopy({ priorExecution: first, companyId: first.binding.companyId, agentId: first.binding.agentId,
         executionWorkspaceId: first.binding.executionWorkspaceId, workspace: first.workspace, environmentId: identity,
@@ -11006,10 +11006,10 @@ describe("native warm session supervision", () => {
       });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      await executeCorpForgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name,
+      await executeCorpforgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name,
         runnerEnvironment: configuredEnvironmentProjection(before) });
       const next = { ...current, binding: { ...current.binding, runId: `${name}-two` } };
-      await executeCorpForgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: name,
+      await executeCorpforgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: name,
         runnerEnvironment: configuredEnvironmentProjection(after) });
       expect(first.close).toHaveBeenCalledTimes(replaced ? 1 : 0);
       if (replaced) expect(first.close).toHaveBeenCalledWith({ reason: "warm native session configuration changed" });
@@ -11045,7 +11045,7 @@ describe("native warm session supervision", () => {
       return terminalResult;
     });
     try {
-      const result = await executeCorpForgeNativeSession({ db: leaseDb(current), execution: current,
+      const result = await executeCorpforgeNativeSession({ db: leaseDb(current), execution: current,
         runnerInstanceId: name, runnerExecutionTarget: target, ...(managedFiles ? { instructionWorkingCopy: copy } : {}) });
       expect(result.exitCode).toBe(1);
       // Heartbeat stops failed/cancelled sandboxes after the native executor
@@ -11067,7 +11067,7 @@ describe("native warm session supervision", () => {
         expect(options.existingSession).toBeUndefined();
         return { ...terminalResult, terminal: { runTerminalState: "succeeded" } };
       });
-      await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next,
+      await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next,
         runnerInstanceId: `${name}-two`, runnerExecutionTarget: target })).resolves.toMatchObject({ exitCode: 0 });
       expect(close).toHaveBeenCalledOnce();
     } finally {
@@ -11092,7 +11092,7 @@ describe("native warm session supervision", () => {
         turnId: name, normalizedSessionId: name, providerSessionId: name, driverKind: "test", driverVersion: "1",
         nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name,
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name,
       instructionWorkingCopy: { runId: name, root: `/tmp/${name}`, checkpointWarm, collectStopped, hasChanges: vi.fn() },
     })).resolves.toMatchObject({ exitCode: 1 });
     expect(checkpointWarm).toHaveBeenCalledOnce();
@@ -11123,7 +11123,7 @@ describe("native warm session supervision", () => {
         turnId: name, normalizedSessionId: name, providerSessionId: name, driverKind: "test", driverVersion: "1",
         nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name,
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name,
       instructionWorkingCopy: { runId: name, root: `/tmp/${name}`, collectStopped, hasChanges: vi.fn(),
         checkpointWarm: async () => { throw failure; } },
     })).rejects.toBe(failure);
@@ -11150,7 +11150,7 @@ describe("native warm session supervision", () => {
         turnId: name, normalizedSessionId: name, providerSessionId: name, driverKind: "test", driverVersion: "1",
         nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name,
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name,
       instructionWorkingCopy: { runId: name, root: `/tmp/${name}`, checkpointWarm, collectStopped, hasChanges: vi.fn() },
     })).resolves.toMatchObject({ exitCode: 1 });
     expect(checkpointWarm).toHaveBeenCalledOnce();
@@ -11174,7 +11174,7 @@ describe("native warm session supervision", () => {
       const target = { kind: "remote" as const, transport: "sandbox" as const, environmentId: name, remoteCwd: `/tmp/${name}`, sandboxLeaseAcquisition: { outcome: "created" as const, providerLeaseId: name } };
       const copy = { runId: current.binding.runId, root: `/tmp/${name}/home`, collectStopped, checkpointWarm, hasChanges: vi.fn(async () => true) };
       state.execute.mockReset().mockImplementationOnce(async options => { await options.onSession?.(session); return result; });
-      const run = (next: NativeExecutionInputV1, nextCopy = copy) => executeCorpForgeNativeSession({
+      const run = (next: NativeExecutionInputV1, nextCopy = copy) => executeCorpforgeNativeSession({
         db: leaseDb(next), execution: next, runnerInstanceId: name, runnerExecutionTarget: target, instructionWorkingCopy: nextCopy });
       await run(current);
       const reserve = (canReuse: () => Promise<boolean>, nextTarget = target) => reserveWarmNativeInstructionDirectory({
@@ -11287,7 +11287,7 @@ describe("native warm session supervision", () => {
       });
       const next = { ...f.current, binding: { ...f.current.binding, runId: nextCopy.runId },
         session: { ...f.current.session, normalizedSessionId: `${name}-rotated` } } as NativeExecutionInputV1;
-      await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: name,
+      await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: name,
         runnerExecutionTarget: f.target, instructionWorkingCopy: nextCopy })).resolves.toMatchObject({ exitCode: 0 });
       expect(state.execute).toHaveBeenCalledTimes(2);
       await reservation!.release();
@@ -11309,7 +11309,7 @@ describe("native warm session supervision", () => {
       reservation!.adopt(nextCopy.root, nextCopy.collectStopped);
       const next = { ...f.current, binding: { ...f.current.binding, runId: nextCopy.runId },
         session: { ...f.current.session, normalizedSessionId: `${name}-rotated` } } as NativeExecutionInputV1;
-      const outcome = await executeCorpForgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: name,
+      const outcome = await executeCorpforgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: name,
         runnerExecutionTarget: f.target, instructionWorkingCopy: nextCopy, useRunnerd: true }).then(() => null, (error: Error) => error);
       expect(outcome?.message ?? "").not.toContain("native_session_supervisor_busy");
       expect(f.close).toHaveBeenCalledOnce();
@@ -11323,7 +11323,7 @@ describe("native warm session supervision", () => {
       const next = { ...f.current, binding: { ...f.current.binding, runId: "managed-identity-foreign-three" },
         session: { ...f.current.session, normalizedSessionId: "managed-identity-foreign-rotated" } } as NativeExecutionInputV1;
       state.execute.mockClear();
-      await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "foreign",
+      await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "foreign",
         runnerExecutionTarget: f.target, instructionWorkingCopy: { ...f.copy, runId: next.binding.runId } }))
         .rejects.toThrow("native_session_supervisor_busy");
       expect(state.execute).not.toHaveBeenCalled();
@@ -11361,7 +11361,7 @@ describe("native warm session supervision", () => {
         turnId: identity, normalizedSessionId: identity, providerSessionId: identity,
         driverKind: "test", driverVersion: "1", nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
-    const running = executeCorpForgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution,
+    const running = executeCorpforgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution,
       runnerInstanceId: identity, runnerExecutionTarget: { kind: "remote", transport: "sandbox", environmentId: identity, remoteCwd: `/tmp/${identity}` },
       instructionWorkingCopy: { hasChanges, collectStopped } });
     const observed = running.then(() => null, error => error);
@@ -11421,7 +11421,7 @@ describe("native warm session supervision", () => {
       } as NativeExecutionInputV1;
       const next = { ...base, binding: { ...base.binding, runId: `${name}-second` },
         session: { ...base.session, normalizedSessionId: `${name}-new` } };
-      const run = (input: NativeExecutionInputV1) => executeCorpForgeNativeSession({
+      const run = (input: NativeExecutionInputV1) => executeCorpforgeNativeSession({
         db: leaseDb(input), execution: input, runnerInstanceId: "runner",
       });
       return { base, next, run };
@@ -11458,7 +11458,7 @@ describe("native warm session supervision", () => {
         if (activeClose) await expect(closeIdleWarmNativeSessionsForRestart()).resolves.toMatchObject({ busy: 1 });
         return result;
       });
-      await executeCorpForgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner", useRunnerd: true, onLog: firstLog });
+      await executeCorpforgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner", useRunnerd: true, onLog: firstLog });
       const currentDb = leaseDb(next);
       const nextDb = { ...currentDb, select: (columns?: Record<string, unknown>) => columns?.status && columns?.runnerProfileJson
         ? { from: () => ({ where: () => ({ limit: () => Promise.resolve([
@@ -11468,7 +11468,7 @@ describe("native warm session supervision", () => {
       const released = vi.fn();
       const unsubscribe = onRetainedNativeSessionCleanupRelease(nextDb, released);
       let completed = false;
-      const execution = executeCorpForgeNativeSession({ db: nextDb, execution: next, runnerInstanceId: "runner", useRunnerd: true, onLog: secondLog }).then(value => { completed = true; return value; });
+      const execution = executeCorpforgeNativeSession({ db: nextDb, execution: next, runnerInstanceId: "runner", useRunnerd: true, onLog: secondLog }).then(value => { completed = true; return value; });
       try {
         if (mode === "stalled") {
           await vi.waitFor(() => expect(secondLog).toHaveBeenCalled());
@@ -11525,13 +11525,13 @@ describe("native warm session supervision", () => {
         try { return await actual.executeNativeSession(options as never); }
         catch (error) { attachmentFailure = error; throw error; }
       });
-      await executeCorpForgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner", useRunnerd: true, onLog: firstLog });
+      await executeCorpforgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner", useRunnerd: true, onLog: firstLog });
       const current = leaseDb(next);
       const nextDb = { ...current, select: (columns?: Record<string, unknown>) => columns?.status && columns?.runnerProfileJson
         ? { from: () => ({ where: () => ({ limit: () => Promise.resolve([{ status: "succeeded", runnerProfileJson: { nativeExecutionInput: base } }]) }) }) }
         : current.select(columns as never) } as unknown as Db;
       firstLog.mockClear();
-      const failed = await executeCorpForgeNativeSession({ db: nextDb, execution: next, runnerInstanceId: "runner", useRunnerd: true,
+      const failed = await executeCorpforgeNativeSession({ db: nextDb, execution: next, runnerInstanceId: "runner", useRunnerd: true,
         onLog: nextLog }).catch(error => error);
       expect(failed).toBeInstanceOf(Error);
       expect(attachmentFailure).toBeInstanceOf(Error);
@@ -11555,8 +11555,8 @@ describe("native warm session supervision", () => {
         else expect(close).not.toHaveBeenCalled();
         return result;
       });
-      await executeCorpForgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner", observability: observability("revision-one") });
-      await executeCorpForgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "runner", observability: observability(changed ? "revision-two" : "revision-one") });
+      await executeCorpforgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner", observability: observability("revision-one") });
+      await executeCorpforgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "runner", observability: observability(changed ? "revision-two" : "revision-one") });
       expect(state.execute).toHaveBeenCalledTimes(2);
     });
 
@@ -11571,8 +11571,8 @@ describe("native warm session supervision", () => {
         expect(options.existingSession).toBeUndefined();
         return result;
       });
-      await executeCorpForgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner" });
-      await executeCorpForgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "runner",
+      await executeCorpforgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner" });
+      await executeCorpforgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "runner",
         runnerEnvironment: { CORPFORGE_AGENT_KEY_ID: "sha256:identity-key" } });
       expect(state.execute).toHaveBeenCalledTimes(2);
     });
@@ -11643,7 +11643,7 @@ describe("native warm session supervision", () => {
       });
       try {
         const child = await f.admit();
-        await executeCorpForgeNativeSession({ db: f.db, execution: child.execution, runnerInstanceId: "child-runner", useRunnerd: true,
+        await executeCorpforgeNativeSession({ db: f.db, execution: child.execution, runnerInstanceId: "child-runner", useRunnerd: true,
           backend: {} as never, runnerExecutionTarget: child.target });
         const resultId = await f.settle(child, result);
         const options: Parameters<typeof f.admit>[0] = {};
@@ -11694,7 +11694,7 @@ describe("native warm session supervision", () => {
           });
           await lockObserved;
         }
-        const start = executeCorpForgeNativeSession({ db: f.db, execution: parent.execution, runnerInstanceId: "parent-runner", useRunnerd: true,
+        const start = executeCorpforgeNativeSession({ db: f.db, execution: parent.execution, runnerInstanceId: "parent-runner", useRunnerd: true,
           backend: {} as never, runnerExecutionTarget: parent.target, onExecutionLeaseAcquired: async () => {
             claimed();
             if (scenario === "stop-after-claim") await f.db.update(heartbeatRuns).set({ status: "cancelled" }).where(eq(heartbeatRuns.id, parent.runId));
@@ -11748,7 +11748,7 @@ describe("native warm session supervision", () => {
       await run(base);
       // Normal runtime selection already converted preparation to native and
       // inserted an unclaimed observed coordinator before calling this facade.
-      await executeCorpForgeNativeSession({ db: leaseDb(next, {}, {}, updates),
+      await executeCorpforgeNativeSession({ db: leaseDb(next, {}, {}, updates),
         execution: next, runnerInstanceId: "runner", useRunnerd: true });
       expect(close).toHaveBeenCalledOnce();
       expect(state.execute).toHaveBeenCalledTimes(2);
@@ -11764,7 +11764,7 @@ describe("native warm session supervision", () => {
       state.stageNativeRunnerWakeAttachments.mockClear();
       const db = leaseDb(next, denial === "foreign-owner" ? { leaseOwner: "different-controller" } : {},
         {}, [], {}, denial === "cancelled" ? "cancelled" : "running");
-      await expect(executeCorpForgeNativeSession({ db, execution: next, runnerInstanceId: "runner", useRunnerd: true })).rejects.toThrow();
+      await expect(executeCorpforgeNativeSession({ db, execution: next, runnerInstanceId: "runner", useRunnerd: true })).rejects.toThrow();
       expect(close).not.toHaveBeenCalled();
       expect(state.stageNativeRunnerWakeAttachments).not.toHaveBeenCalled();
       expect(state.execute).toHaveBeenCalledTimes(1);
@@ -11809,7 +11809,7 @@ describe("native warm session supervision", () => {
         finally { await options.onSession?.(null); }
       });
       try {
-        await expect(executeCorpForgeNativeSession({ db, execution: next, runnerInstanceId: "stop-cleanup", useRunnerd: true,
+        await expect(executeCorpforgeNativeSession({ db, execution: next, runnerInstanceId: "stop-cleanup", useRunnerd: true,
           backend: {} as never, runnerExecutionTarget: { kind: "remote", transport: "sandbox", remoteCwd: "/workspace",
             sandboxLeaseAcquisition: { outcome: "resumed", providerLeaseId: "existing-sandbox" }, runner: { execute: async request => ({
               exitCode: 0, signal: null, pid: 123, startedAt: new Date().toISOString(), timedOut: false, stderr: "", stdout: request.args?.[1]?.includes("base64")
@@ -11897,12 +11897,12 @@ describe("native warm session supervision", () => {
           return result;
         });
         try {
-          await executeCorpForgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner",
+          await executeCorpforgeNativeSession({ db: leaseDb(base), execution: base, runnerInstanceId: "runner",
             instructionWorkingCopy: { hasChanges: async () => false, collectStopped, retirementFailed } });
           // First poison the retained owner through the real configuration
           // retirement path. An explicit reset must not need a process restart.
           const changed = { ...base, binding: { ...base.binding, runId: `${base.binding.runId}-changed` } };
-          await expect(executeCorpForgeNativeSession({ db: leaseDb(changed), execution: changed,
+          await expect(executeCorpforgeNativeSession({ db: leaseDb(changed), execution: changed,
             runnerInstanceId: "runner", refreshTools: true })).rejects.toThrow(failure.message);
           expect(close).toHaveBeenCalledOnce();
           expect(collectStopped).not.toHaveBeenCalled();
@@ -11912,7 +11912,7 @@ describe("native warm session supervision", () => {
             : mode === "same-id-provider" ? { ...next, session: base.session,
                 provider: { kind: "opencode" as const, model: "openai/test", permissionMode: "allow" as const } } : next;
           const attempt = () => mode === "same-session"
-            ? executeCorpForgeNativeSession({ db: leaseDb(replacement), execution: replacement, runnerInstanceId: "runner", refreshTools: true })
+            ? executeCorpforgeNativeSession({ db: leaseDb(replacement), execution: replacement, runnerInstanceId: "runner", refreshTools: true })
             : run(replacement);
           if (mode === "retired") {
             await attempt();
@@ -11991,7 +11991,7 @@ describe("native warm session supervision", () => {
           highestContiguousSourceSeq: 1,
         };
       });
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(),
         execution,
         runnerInstanceId: "runner",
@@ -12024,7 +12024,7 @@ describe("native warm session supervision", () => {
       };
     });
     await expect(
-      executeCorpForgeNativeSession({
+      executeCorpforgeNativeSession({
         db: leaseDb(),
         execution,
         runnerInstanceId: "runner",
@@ -12058,7 +12058,7 @@ describe("native warm session supervision", () => {
     });
     try {
       expect(readNativeSessionIdleWork()).toBe("none");
-      await executeCorpForgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution, runnerInstanceId: "runner" });
+      await executeCorpforgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution, runnerInstanceId: "runner" });
       expect(close).not.toHaveBeenCalled();
       expect(readNativeSessionIdleWork()).toBe("present");
       expect(await readIdleLocalWork()).toBe("present");
@@ -12087,7 +12087,7 @@ describe("native warm session supervision", () => {
         nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
     });
     try {
-      await executeCorpForgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution, runnerInstanceId: "runner" });
+      await executeCorpforgeNativeSession({ db: leaseDb(warmExecution), execution: warmExecution, runnerInstanceId: "runner" });
       expect(readNativeSessionIdleWork()).toBe("present");
       if (retirement === "controller restart") {
         expect(await closeIdleWarmNativeSessionsForRestart()).toEqual({ closed: 0, busy: 0, failed: 1 });
@@ -12096,7 +12096,7 @@ describe("native warm session supervision", () => {
       }
       expect(readNativeSessionIdleWork()).toBe("present");
       const next = { ...warmExecution, binding: { ...warmExecution.binding, runId: "run-retirement-retry-next" } };
-      await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "runner" }))
+      await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "runner" }))
         .rejects.toBe(failure);
       expect(state.execute).toHaveBeenCalledOnce();
       expect(readNativeSessionIdleWork()).toBe("present");
@@ -12116,7 +12116,7 @@ describe("native warm session supervision", () => {
       return heartbeatService(leaseDb()).prepareIdleWarmNativeSessionsForSleep(input);
     }
     async function start(name: string, close = vi.fn<() => Promise<void>>(async () => undefined), onTurn?: () => Promise<void>,
-      instructionWorkingCopy?: Parameters<typeof executeCorpForgeNativeSession>[0]["instructionWorkingCopy"]) {
+      instructionWorkingCopy?: Parameters<typeof executeCorpforgeNativeSession>[0]["instructionWorkingCopy"]) {
       const current = { ...execution, binding: { ...execution.binding,
         runId: name, agentId: `agent-${name}`, executionWorkspaceId: name }, session: { ...execution.session,
         normalizedSessionId: name, lifecyclePolicy: { mode: "warm" as const, idleTimeoutMs: 60_000 } } } as NativeExecutionInputV1;
@@ -12128,7 +12128,7 @@ describe("native warm session supervision", () => {
         await onTurn?.();
         return result;
       });
-      await executeCorpForgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name, instructionWorkingCopy });
+      await executeCorpforgeNativeSession({ db: leaseDb(current), execution: current, runnerInstanceId: name, instructionWorkingCopy });
       return { close, current, result };
     }
     afterEach(async () => { await closeIdleWarmNativeSessionsForRestart(); });
@@ -12244,7 +12244,7 @@ describe("native warm session supervision", () => {
         expect(options.existingSession).toBeUndefined();
         return { ...f.result, result: { summary: "Continued after sleep retirement" } };
       });
-      expect(await executeCorpForgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "sleep-next" }))
+      expect(await executeCorpforgeNativeSession({ db: leaseDb(next), execution: next, runnerInstanceId: "sleep-next" }))
         .toMatchObject({ exitCode: 0, summary: "Continued after sleep retirement", sessionId: "sleep-retry",
           resultJson: { nativeResult: { summary: "Continued after sleep retirement" } } });
       expect(state.execute).toHaveBeenCalledTimes(2);
@@ -12288,7 +12288,7 @@ describe("native warm session supervision", () => {
       };
     });
 
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: leaseDb(warmExecution),
       execution: warmExecution,
       runnerInstanceId: "runner-warm-environment-delete",
@@ -12320,7 +12320,7 @@ describe("native warm session supervision", () => {
 
   it.each(["checkpoint first", "turn first"])("serializes restart checkpoint and turn admission: %s", async (order) => {
     const stateBase = await mkdtemp(join(tmpdir(), "corpforge-close-race-"));
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
     process.env.CORPFORGE_HOME = stateBase;
     let finishClose!: () => void;
     const closing = new Promise<void>((resolve) => { finishClose = resolve; });
@@ -12355,7 +12355,7 @@ describe("native warm session supervision", () => {
         await options.onSession?.({ close });
         return result;
       });
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(first), execution: first,
         runnerInstanceId: "runner-close-race", useRunnerd: true,
       });
@@ -12371,7 +12371,7 @@ describe("native warm session supervision", () => {
       });
       const shutdown = order === "checkpoint first" ? closeIdleWarmNativeSessionsForRestart() : undefined;
       if (shutdown) await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
-      const continuation = executeCorpForgeNativeSession({
+      const continuation = executeCorpforgeNativeSession({
         db: leaseDb(second), execution: second,
         runnerInstanceId: "runner-close-race", useRunnerd: true,
       }).catch((error) => error);
@@ -12392,15 +12392,15 @@ describe("native warm session supervision", () => {
     } finally {
       finishClose();
       await closeIdleWarmNativeSessionsForRestart();
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
       await rm(stateBase, { recursive: true, force: true });
     }
   });
 
   it.each(["idle expiry first", "turn first"])("serializes idle expiry and turn admission: %s", async (order) => {
     const stateBase = await mkdtemp(join(tmpdir(), "corpforge-idle-race-"));
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
     process.env.CORPFORGE_HOME = stateBase;
     let finishClose!: () => void;
     const closing = new Promise<void>((resolve) => { finishClose = resolve; });
@@ -12436,7 +12436,7 @@ describe("native warm session supervision", () => {
         await options.onSession?.({ close });
         return result;
       });
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(first), execution: first,
         runnerInstanceId: "runner-idle-race", useRunnerd: true,
       });
@@ -12454,7 +12454,7 @@ describe("native warm session supervision", () => {
       if (order === "idle expiry first") {
         await vi.waitFor(() => expect(close).toHaveBeenCalledOnce(), { timeout: 2_000 });
       }
-      const continuation = executeCorpForgeNativeSession({
+      const continuation = executeCorpforgeNativeSession({
         db: leaseDb(second), execution: second,
         runnerInstanceId: "runner-idle-race", useRunnerd: true,
       }).catch((error) => error);
@@ -12472,8 +12472,8 @@ describe("native warm session supervision", () => {
     } finally {
       finishClose();
       await closeIdleWarmNativeSessionsForRestart();
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
       await rm(stateBase, { recursive: true, force: true });
     }
   });
@@ -12517,7 +12517,7 @@ describe("native warm session supervision", () => {
       };
     });
     let settled = false;
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(warmExecution),
       execution: warmExecution,
       runnerInstanceId: "runner-warm-restart-release",
@@ -12543,7 +12543,7 @@ describe("native warm session supervision", () => {
     const stateBase = await mkdtemp(
       join(tmpdir(), "corpforge-warm-same-run-recovery-"),
     );
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
     process.env.CORPFORGE_HOME = stateBase;
     const activeRun = {
       ...execution,
@@ -12610,7 +12610,7 @@ describe("native warm session supervision", () => {
       });
 
     try {
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(activeRun),
         execution: activeRun,
         runnerInstanceId: "runner-warm-same-run-recovery",
@@ -12619,17 +12619,17 @@ describe("native warm session supervision", () => {
         timeout: 500,
       });
       await expect(
-        executeCorpForgeNativeSession({
+        executeCorpforgeNativeSession({
           db: leaseDb(activeRun),
           execution: activeRun,
           runnerInstanceId: "runner-warm-same-run-recovery",
         }),
       ).resolves.toBeDefined();
     } finally {
-      if (previousCorpForgeHome === undefined) {
+      if (previousCorpforgeHome === undefined) {
         delete process.env.CORPFORGE_HOME;
       } else {
-        process.env.CORPFORGE_HOME = previousCorpForgeHome;
+        process.env.CORPFORGE_HOME = previousCorpforgeHome;
       }
       await rm(stateBase, { recursive: true, force: true });
     }
@@ -12641,7 +12641,7 @@ describe("native warm session supervision", () => {
     { name: "no accounted total", accounted: undefined, latest: { inputTokens: 100, outputTokens: 10 } },
   ])("starts a new run's usage from the prior run's total when a warm checkpoint resumes: $name", async ({ accounted, latest }) => {
     const stateBase = await mkdtemp(join(tmpdir(), "corpforge-warm-next-run-usage-"));
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
     process.env.CORPFORGE_HOME = stateBase;
     const firstRun = {
       ...execution,
@@ -12710,13 +12710,13 @@ describe("native warm session supervision", () => {
       });
 
     try {
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(firstRun),
         execution: firstRun,
         runnerInstanceId: "runner-warm-next-run-usage",
       });
       await vi.waitFor(() => expect(firstClose).toHaveBeenCalled(), { timeout: 500 });
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(secondRun),
         execution: secondRun,
         runnerInstanceId: "runner-warm-next-run-usage",
@@ -12728,10 +12728,10 @@ describe("native warm session supervision", () => {
       });
       expect(resumedMarker).toEqual({ consumed: false, turnId: null });
     } finally {
-      if (previousCorpForgeHome === undefined) {
+      if (previousCorpforgeHome === undefined) {
         delete process.env.CORPFORGE_HOME;
       } else {
-        process.env.CORPFORGE_HOME = previousCorpForgeHome;
+        process.env.CORPFORGE_HOME = previousCorpforgeHome;
       }
       await rm(stateBase, { recursive: true, force: true });
     }
@@ -12792,12 +12792,12 @@ describe("native warm session supervision", () => {
     const db = leaseDb(base), released = vi.fn();
     const unsubscribe = onRetainedNativeSessionCleanupRelease(db, released);
     try {
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db,
         execution: base,
         runnerInstanceId: "runner",
       });
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(second),
         execution: second,
         runnerInstanceId: "runner",
@@ -12868,12 +12868,12 @@ describe("native warm session supervision", () => {
         return result;
       });
 
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: leaseDb(first),
       execution: first,
       runnerInstanceId: "runner-native-warm-quarantined",
     });
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: leaseDb(second),
       execution: second,
       runnerInstanceId: "runner-native-warm-quarantined",
@@ -13013,7 +13013,7 @@ describe("native warm session supervision", () => {
         join(tmpdir(), "corpforge-runnerd-warm-authority-"),
       );
       const previousStateDirectory = process.env.CORPFORGE_RUNNER_STATE_DIR;
-      const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+      const previousCorpforgeHome = process.env.CORPFORGE_HOME;
       process.env.CORPFORGE_RUNNER_STATE_DIR = stateBase;
       process.env.CORPFORGE_HOME = stateBase;
       let checkpointFirstRunner: (() => Promise<void>) | undefined;
@@ -13131,7 +13131,7 @@ describe("native warm session supervision", () => {
         });
 
       try {
-        await executeCorpForgeNativeSession({
+        await executeCorpforgeNativeSession({
           db: leaseDb(first),
           execution: first,
           runnerEnvironment: {
@@ -13237,7 +13237,7 @@ describe("native warm session supervision", () => {
           preparationKey: secondCopy.preparationKey, adopt: async () => secondCopy,
         }) : null;
         if (instructionFiles) expect(releasePreparation === null).toBe(replacesProvider);
-        await executeCorpForgeNativeSession({
+        await executeCorpforgeNativeSession({
           db: continuationDb,
           execution: second,
           runnerEnvironment: {
@@ -13290,10 +13290,10 @@ describe("native warm session supervision", () => {
         } else {
           process.env.CORPFORGE_RUNNER_STATE_DIR = previousStateDirectory;
         }
-        if (previousCorpForgeHome === undefined) {
+        if (previousCorpforgeHome === undefined) {
           delete process.env.CORPFORGE_HOME;
         } else {
-          process.env.CORPFORGE_HOME = previousCorpForgeHome;
+          process.env.CORPFORGE_HOME = previousCorpforgeHome;
         }
         await rm(stateBase, { recursive: true, force: true });
       }
@@ -13319,7 +13319,7 @@ describe("native warm session supervision", () => {
           activate: githubAccess.activate.mockReset().mockImplementation(() => vi.fn()), stop: githubAccess.stop.mockReset().mockResolvedValue(undefined) }));
         const stateBase = await mkdtemp(join(tmpdir(), "corpforge-runnerd-reuse-key-"));
         const previousStateDirectory = process.env.CORPFORGE_RUNNER_STATE_DIR;
-        const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+        const previousCorpforgeHome = process.env.CORPFORGE_HOME;
         process.env.CORPFORGE_RUNNER_STATE_DIR = stateBase;
         process.env.CORPFORGE_HOME = stateBase;
         const scope = `${path}-${name.replaceAll(" ", "-")}`;
@@ -13357,7 +13357,7 @@ describe("native warm session supervision", () => {
           throw new Error("fixture adoption decision recorded");
         });
         try {
-          await executeCorpForgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: "runner-reuse-key",
+          await executeCorpforgeNativeSession({ db: leaseDb(first), execution: first, runnerInstanceId: "runner-reuse-key",
             useRunnerd: true, managedGitHub, runnerExecutionTarget: target,
             runnerEnvironment: { CORPFORGE_GITHUB_AUTH_MODE: "managed", ...firstEnvironment } });
           const durableRoot = (await readdir(stateBase, { withFileTypes: true }))
@@ -13369,7 +13369,7 @@ describe("native warm session supervision", () => {
           await mkdir(join(durableRoot, "runner"), { recursive: true });
           await writeFile(join(durableRoot, "runner", "runner-state.json"), JSON.stringify(durableRunnerState(durableIdentity, "ready")));
           if (path === "adoption") expect(await closeIdleWarmNativeSessionsForRestart()).toEqual({ closed: 1, busy: 0, failed: 0 });
-          const continuation = executeCorpForgeNativeSession({
+          const continuation = executeCorpforgeNativeSession({
             db: { ...leaseDb(second), select: () => ({ from: () => ({ where: () => ({ limit: () =>
               Promise.resolve([{ status: "succeeded", runnerProfileJson: { nativeExecutionInput: first } }]) }) }) }) } as unknown as Db,
             execution: second, runnerInstanceId: "runner-reuse-key", useRunnerd: true, managedGitHub, refreshTools,
@@ -13383,8 +13383,8 @@ describe("native warm session supervision", () => {
           await closeIdleWarmNativeSessionsForRestart();
           if (previousStateDirectory === undefined) delete process.env.CORPFORGE_RUNNER_STATE_DIR;
           else process.env.CORPFORGE_RUNNER_STATE_DIR = previousStateDirectory;
-          if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-          else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+          if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+          else process.env.CORPFORGE_HOME = previousCorpforgeHome;
           await rm(stateBase, { recursive: true, force: true });
         }
       }
@@ -13449,12 +13449,12 @@ describe("native warm session supervision", () => {
         return result;
       });
 
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: leaseDb(base),
       execution: base,
       runnerInstanceId: "runner-first",
     });
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: leaseDb(second),
       execution: second,
       runnerInstanceId: "runner-second",
@@ -13543,14 +13543,14 @@ describe("native warm session supervision", () => {
     // Advance that window only after proving the permission change closed it.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(base),
         execution: base,
         managedAiCredentialIdentity: "first-identity",
         runnerInstanceId: "runner",
       });
       contract?.mockReturnValue(currentRuntimeContract);
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(lowered),
         execution: lowered,
         managedAiCredentialIdentity: change === "managed credential" ? "second-identity" : "first-identity",
@@ -13595,7 +13595,7 @@ describe("native session bounded recovery", () => {
     let reached!: () => void, release!: () => void;
     const claiming = new Promise<void>(resolve => { reached = resolve; });
     const preparation = new Promise<void>(resolve => { release = resolve; });
-    const running = executeCorpForgeNativeSession({ db, execution: fresh, runnerInstanceId: "fresh-runner",
+    const running = executeCorpforgeNativeSession({ db, execution: fresh, runnerInstanceId: "fresh-runner",
       onExecutionLeaseAcquired: releasePreparation,
       runnerExecutionTarget: { kind: "remote", transport: "sandbox", remoteCwd: "/workspace", environmentId: "fresh-environment", leaseId: "fresh-lease" },
       onEvent: async event => {
@@ -13634,7 +13634,7 @@ describe("native session bounded recovery", () => {
     const release = vi.spyOn(nativeLeaseRenewal, "releaseUnstartedNativeExecutionClaim")
       .mockImplementation(async () => { order.push("release"); return true; });
     try {
-      await expect(executeCorpForgeNativeSession({ db, execution: fresh, runnerInstanceId: "fresh-runner",
+      await expect(executeCorpforgeNativeSession({ db, execution: fresh, runnerInstanceId: "fresh-runner",
         onExecutionLeaseAcquired: async () => { throw failure; },
         ...(restartRecovery ? { leaseOwner: restartRecovery.leaseOwner, restartRecovery } : {}),
         runnerExecutionTarget: { kind: "remote", transport: "sandbox", remoteCwd: "/workspace", environmentId: "fresh-environment", leaseId: "fresh-lease" },
@@ -13661,7 +13661,7 @@ describe("native session bounded recovery", () => {
     state.upsertRecoveryAction.mockReset().mockResolvedValue({});
     const service = vi.spyOn(issueServiceModule, "issueService").mockReturnValue({ update: vi.fn(async () => null) } as unknown as ReturnType<typeof issueServiceModule.issueService>);
     try {
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(execution, {}, {}, updates), execution, runnerInstanceId: "runner", onEvent })).rejects.toBe(failure);
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(execution, {}, {}, updates), execution, runnerInstanceId: "runner", onEvent })).rejects.toBe(failure);
     expect(onEvent).toHaveBeenCalledWith({ eventType: "native.remote_runner_recovery_failed", level: "error",
       message: "Could not verify the existing remote runner.", payload: { remoteRunnerRecovery } });
     expect(updates.find(update => update.table === nativeRunFinalizations && update.values.failureDetail)?.values.failureDetail)
@@ -13683,7 +13683,7 @@ describe("native session bounded recovery", () => {
     const updateIssue = vi.fn(async () => ({ status: "blocked", statusVersion: 7 }));
     const service = vi.spyOn(issueServiceModule, "issueService").mockReturnValue({ update: updateIssue } as unknown as ReturnType<typeof issueServiceModule.issueService>);
     try {
-    await expect(executeCorpForgeNativeSession({ db: leaseDb(execution, {}, {}, updates), execution, runnerInstanceId: "runner" })).rejects.toBe(failure);
+    await expect(executeCorpforgeNativeSession({ db: leaseDb(execution, {}, {}, updates), execution, runnerInstanceId: "runner" })).rejects.toBe(failure);
     expect(updates.find(update => update.table === nativeRunFinalizations && update.values.phase === "terminal_failure")?.values).toMatchObject({
       failureCode: "native_permission_declined", nextAttemptAt: null,
       failureDetail: { recoverable: false, nextAction: expect.stringContaining("Automatic recovery is stopped") },
@@ -13706,7 +13706,7 @@ describe("native session bounded recovery", () => {
       throw failureKind === "permission-declined" ? new NativePermissionDeclinedError() : new Error("native_finalization_missing: session returned no semantic result");
     });
     state.upsertRecoveryAction.mockClear();
-    await expect(executeCorpForgeNativeSession({
+    await expect(executeCorpforgeNativeSession({
       db: leaseDb(execution, {}, stop, updates), execution, runnerInstanceId: "stop-before-completion",
     })).rejects.toThrow("native_cancellation_pending_recovery");
     expect(updates.some(update => update.table === heartbeatRuns && update.values.status === "failed")).toBe(false);
@@ -13733,7 +13733,7 @@ describe("native session bounded recovery", () => {
       throw new Error("native_finalization_missing: session returned no semantic result");
     });
     state.upsertRecoveryAction.mockClear();
-    await expect(executeCorpForgeNativeSession({
+    await expect(executeCorpforgeNativeSession({
       db: leaseDb(execution, {}, stop, updates), execution, runnerInstanceId: "governance-stop",
     })).rejects.toThrow("native_cancellation_pending_recovery");
     expect(updates.some(update => update.table === heartbeatRuns && update.values.status === "failed")).toBe(false);
@@ -13755,7 +13755,7 @@ describe("native session bounded recovery", () => {
     state.upsertRecoveryAction.mockClear();
     const runResultJson: Record<string, unknown> = {};
     const updates: Array<{ table: unknown; values: Record<string, unknown> }> = [];
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(execution, {}, runResultJson, updates), execution, runnerInstanceId: "pause-stop-in-flight" })
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(execution, {}, runResultJson, updates), execution, runnerInstanceId: "pause-stop-in-flight" })
       .catch(error => error);
     // The pause's fence recorded its cancellation before dispatch.
     const persistence = cancellationDb({ resultJson: {
@@ -13802,7 +13802,7 @@ describe("native session bounded recovery", () => {
     state.upsertRecoveryAction.mockReset().mockResolvedValue({});
     const service = vi.spyOn(issueServiceModule, "issueService").mockReturnValue({ update: vi.fn(async () => null) } as unknown as ReturnType<typeof issueServiceModule.issueService>);
     try {
-      await expect(executeCorpForgeNativeSession({
+      await expect(executeCorpforgeNativeSession({
         db: leaseDb(execution, {}, stop, updates), execution, runnerInstanceId: "termination-stop",
       })).rejects.not.toThrow("native_cancellation_pending_recovery");
       expect(updates.some(update => update.table === nativeRunFinalizations && update.values.failureCode === "native_retry_cancelled")).toBe(false);
@@ -13821,7 +13821,7 @@ describe("native session bounded recovery", () => {
       throw new Error("native_session_cancelled");
     });
     state.upsertRecoveryAction.mockClear();
-    await expect(executeCorpForgeNativeSession({
+    await expect(executeCorpforgeNativeSession({
       db: leaseDb(execution, {}, stop, updates), execution, runnerInstanceId: "stop-before-first-turn",
     })).rejects.toThrow("native_cancellation_pending_recovery");
     expect(updates.some(update => update.table === heartbeatRuns && update.values.status === "failed")).toBe(false);
@@ -13921,7 +13921,7 @@ describe("native session bounded recovery", () => {
         >);
       try {
         await expect(
-          executeCorpForgeNativeSession({
+          executeCorpforgeNativeSession({
             db,
             execution,
             runnerInstanceId: "runner",
@@ -14129,7 +14129,7 @@ describe("native session bounded recovery", () => {
       update: vi.fn(async () => ({ status: "blocked", statusVersion: 1 })),
     } as unknown as ReturnType<typeof issueServiceModule.issueService>);
     try {
-      await expect(executeCorpForgeNativeSession({
+      await expect(executeCorpforgeNativeSession({
         db: leaseDb(execution, {}, {}, updates), execution, runnerInstanceId: "runner",
         runnerEnvironment: { CORPFORGE_AGENT_PRIVATE_KEY: privateKeyPem },
         onLog: async (_stream, text) => { logs.push(text); },
@@ -14158,7 +14158,7 @@ describe("native session bounded recovery", () => {
       >);
     try {
       await expect(
-        executeCorpForgeNativeSession({
+        executeCorpforgeNativeSession({
           db: leaseDb(execution, {}, {}, updates),
           execution,
           runnerInstanceId: "runner",
@@ -14220,7 +14220,7 @@ describe("native session bounded recovery", () => {
         turnTerminalState: "completed", reportedWorkDisposition: "yielded" },
     } };
     try {
-      await expect(executeCorpForgeNativeSession({
+      await expect(executeCorpforgeNativeSession({
         db: leaseDb(execution, {}, {}, updates, completedCheckpoint), execution, runnerInstanceId: "runner",
       })).rejects.toBe(failure);
       const terminal = updates.find(entry => entry.table === nativeRunFinalizations
@@ -14260,7 +14260,7 @@ describe("native session bounded recovery", () => {
         );
       }
       await expect(
-        executeCorpForgeNativeSession({
+        executeCorpforgeNativeSession({
           db: leaseDb(execution, {}, {}, updates),
           execution,
           runnerInstanceId: "runner",
@@ -14648,7 +14648,7 @@ describe("native process ownership", () => {
       highestContiguousSourceSeq: 1,
       usage: null,
     });
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: leaseDb(),
       execution,
       runnerInstanceId: "runner-current-wake-receipt",
@@ -14664,7 +14664,7 @@ describe("native process ownership", () => {
     "refuses native provider claims after the run became %s", async status => {
       const updates: Array<{ table: unknown; values: Record<string, unknown> }> = [];
       state.createBackend.mockClear();
-      await expect(executeCorpForgeNativeSession({
+      await expect(executeCorpforgeNativeSession({
         db: leaseDb(execution, {}, {}, updates, {}, status), execution, runnerInstanceId: "late-startup",
       })).rejects.toThrow();
       expect(state.createBackend).not.toHaveBeenCalled();
@@ -14675,7 +14675,7 @@ describe("native process ownership", () => {
 
   it("fences a cancellation request before its terminal status commits", async () => {
     state.createBackend.mockClear();
-    await expect(executeCorpForgeNativeSession({
+    await expect(executeCorpforgeNativeSession({
       db: leaseDb(execution, {}, { startupCancellation: { requestedAt: new Date().toISOString() } }),
       execution, runnerInstanceId: "cancel-requested",
     })).rejects.toThrow();
@@ -14726,7 +14726,7 @@ describe("native process ownership", () => {
     });
 
     try {
-      await executeCorpForgeNativeSession({ db, execution, runnerInstanceId: "runner", onSpawn });
+      await executeCorpforgeNativeSession({ db, execution, runnerInstanceId: "runner", onSpawn });
       expect(admissionWriter).toHaveBeenCalledOnce();
     } finally {
       admissionWriter.mockRestore();
@@ -14812,7 +14812,7 @@ describe("native process ownership", () => {
         highestContiguousSourceSeq: 1,
       });
 
-      await executeCorpForgeNativeSession({
+      await executeCorpforgeNativeSession({
         db: leaseDb(providerExecution),
         execution: providerExecution,
         runnerInstanceId: "runner",
@@ -14847,7 +14847,7 @@ describe("runnerd provider runtime wiring", () => {
       highestContiguousSourceSeq: 1,
     });
 
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: leaseDb(current),
       execution: current,
       runnerInstanceId: "runner-remote-warm-settlement",
@@ -14963,12 +14963,12 @@ describe("runnerd provider runtime wiring", () => {
     const finished: NativeExecutionContext[] = [];
     const finishSpy = vi.spyOn(NativeExecutionContext.prototype, "finish").mockImplementation(function (this: NativeExecutionContext) { finished.push(this); finish.call(this); });
     try {
-      await expect(executeCorpForgeNativeSession({ ...options, execution: resumed, db: dbFor(resumed, first),
+      await expect(executeCorpforgeNativeSession({ ...options, execution: resumed, db: dbFor(resumed, first),
         runnerExecutionTarget: target as never })).resolves.toMatchObject({ exitCode: 0 });
       if (mode === "unsettled-describe") {
         const runtime = await import("../../vendor/corpforge-runner/index.js");
         budget = vi.spyOn(runtime, "coldAdmissionTimeoutMs").mockReturnValue(1_000);
-        await expect(executeCorpForgeNativeSession({ ...options, execution: followup, db: dbFor(followup, resumed),
+        await expect(executeCorpforgeNativeSession({ ...options, execution: followup, db: dbFor(followup, resumed),
           runnerExecutionTarget: { ...target, leaseId: "followup-lease", sandboxLeaseAcquisition: {
             outcome: "resumed", providerLeaseId: "replacement-task" } } as never }))
           .rejects.toMatchObject({ message: "native_startup_cleanup_pending", requiresPreparationStop: false });
@@ -15005,7 +15005,7 @@ describe("runnerd provider runtime wiring", () => {
         const runtime = await import("../../vendor/corpforge-runner/index.js");
         budget = vi.spyOn(runtime, "coldAdmissionTimeoutMs").mockReturnValue(mode === "claim-expired" ? 10 : mode === "fallback-clear-expired" ? 250 : 1_000);
       }
-      const following = executeCorpForgeNativeSession({ ...options, execution: followup, db: nextDb,
+      const following = executeCorpforgeNativeSession({ ...options, execution: followup, db: nextDb,
         onExecutionLeaseAcquired: async () => {
           if (mode === "claim-delay" || mode === "claim-expired") {
             expect(savedContext()).toMatchObject({ runId: followup.binding.runId, leaseId: "followup-lease" });
@@ -15557,7 +15557,7 @@ describe("runnerd provider runtime wiring", () => {
       ? priorNativeRunDb(scenario === "stale-owner" ? older : first, ["active-owner", "suspension-active-owner"].includes(scenario) ? "running" : "succeeded").select(fields as never)
       : ordinarySelect(fields as never)) as Db["select"];
     try {
-      await executeCorpForgeNativeSession({ db: firstDb, execution: first,
+      await executeCorpforgeNativeSession({ db: firstDb, execution: first,
         runnerInstanceId: identity.runnerInstanceId, useRunnerd: true, runnerExecutionTarget: pluginTarget as never,...pluginOptions });
       if (suspensionReceipt) {
         // Remote suspension leaves a local identity receipt, while the Runner
@@ -15573,7 +15573,7 @@ describe("runnerd provider runtime wiring", () => {
         firstSession.close.mockClear();
       }
       if(scenario === "plugin-replaced") replacementPending=true;
-      const continuation = executeCorpForgeNativeSession({ db: nextDb, execution: next,
+      const continuation = executeCorpforgeNativeSession({ db: nextDb, execution: next,
         runnerInstanceId: `runner-next-${scenario}`, useRunnerd: true,
         runnerExecutionTarget: (scenario === "foreign-environment" ? { ...target, environmentId: `${environmentId}-other` }
           : plugin ? {...pluginTarget,leaseId:"next-core-lease"} : target) as never,...pluginOptions });
@@ -15613,7 +15613,7 @@ describe("runnerd provider runtime wiring", () => {
             await options.onSession?.(firstSession);
             return result;
           });
-          await expect(executeCorpForgeNativeSession({ db: thirdDb, execution: third,
+          await expect(executeCorpforgeNativeSession({ db: thirdDb, execution: third,
             runnerInstanceId: `runner-third-${scenario}`, useRunnerd: true,
             runnerExecutionTarget: pluginTarget as never,...pluginOptions })).resolves.toMatchObject({ exitCode: 0 });
           expect(firstSession.close).not.toHaveBeenCalled();
@@ -15898,7 +15898,7 @@ describe("runnerd provider runtime wiring", () => {
     } as NativeExecutionInputV1;
 
     await expect(
-      executeCorpForgeNativeSession({
+      executeCorpforgeNativeSession({
         db: leaseDb(stagedExecution),
         execution: stagedExecution,
         runnerInstanceId: "runner-attachment-cleanup",
@@ -15967,7 +15967,7 @@ describe("runnerd provider runtime wiring", () => {
           templateDigest: canonicalTemplateDigest } as never)
         .mockRejectedValueOnce(reached);
       try {
-        const resume = executeCorpForgeNativeSession({ db: leaseDb(current), execution: current, useRunnerd: true,
+        const resume = executeCorpforgeNativeSession({ db: leaseDb(current), execution: current, useRunnerd: true,
           runnerInstanceId: "attachment-runner", restartRecovery: { kind: "reattach_remote_runner", runId: current.binding.runId,
             leaseOwner: "controller", controllerGeneration: 2, providerAttempt: 1, restartKind: "hard", recoveryRequestId: null,
             remote: { kind: "sandbox", leaseId: "attachment-lease", providerLeaseId: "sandbox", remoteCwd: "/workspace" } } as never,
@@ -16009,7 +16009,7 @@ describe("runnerd provider runtime wiring", () => {
         templateDigest: saved.stagedRunAttachment.templateDigest } as never)
       .mockRejectedValueOnce(reached);
     try {
-      const resume = executeCorpForgeNativeSession({ db: leaseDb(current), execution: current, useRunnerd: true,
+      const resume = executeCorpforgeNativeSession({ db: leaseDb(current), execution: current, useRunnerd: true,
         runnerInstanceId: "attachment-runner", restartRecovery: { kind: "reattach_remote_runner", runId: current.binding.runId,
           leaseOwner: "controller", controllerGeneration: 2, providerAttempt: 1, restartKind: "hard", recoveryRequestId: null,
           remote: { kind: "sandbox", leaseId: "attachment-lease", providerLeaseId: "sandbox", remoteCwd: "/workspace" } } as never,
@@ -16060,7 +16060,7 @@ describe("runnerd provider runtime wiring", () => {
     const onExecutionLeaseAcquired = vi.fn();
     const updates: Array<{ table: unknown; values: Record<string, unknown> }> = [];
     const db = leaseDb(fresh, {}, {}, updates);
-    await expect(executeCorpForgeNativeSession({ db, execution: fresh, runnerInstanceId: "waiting-controller",
+    await expect(executeCorpforgeNativeSession({ db, execution: fresh, runnerInstanceId: "waiting-controller",
       useRunnerd: true, onExecutionLeaseAcquired,
       runnerExecutionTarget: { kind: "remote", transport: "sandbox", remoteCwd: "/workspace",
         environmentId: "retained-environment", leaseId: "retained-lease" },
@@ -16108,7 +16108,7 @@ describe("runnerd provider runtime wiring", () => {
         }),
     );
 
-    const active = executeCorpForgeNativeSession({
+    const active = executeCorpforgeNativeSession({
       db: leaseDb(first),
       execution: first,
       runnerInstanceId: "runner-runnerd-overlap",
@@ -16123,7 +16123,7 @@ describe("runnerd provider runtime wiring", () => {
       }),
     );
     await expect(
-      executeCorpForgeNativeSession({
+      executeCorpforgeNativeSession({
         db: leaseDb(second),
         execution: second,
         runnerInstanceId: "runner-runnerd-overlap",
@@ -16206,7 +16206,7 @@ describe("runnerd provider runtime wiring", () => {
       }),
     } as unknown as Db;
 
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: continuationDb,
       execution: continuation,
       runnerInstanceId: "runner-new-heartbeat",
@@ -16384,7 +16384,7 @@ describe("runnerd provider runtime wiring", () => {
     state.execute.mockClear();
     state.createBackend.mockClear();
     let settled = false;
-    const running = executeCorpForgeNativeSession({
+    const running = executeCorpforgeNativeSession({
       db: leaseDb(current), execution: current, runnerInstanceId: "runner-overlap-cleanup",
       useRunnerd: true, managedGitHub: true,
       runnerEnvironment: {
@@ -16864,7 +16864,7 @@ describe("runnerd provider runtime wiring", () => {
           expect(existsSync(join(scoped, "plugin-runner-state.json"))).toBe(false);
           expect(await readFile(join(scoped, "control-plane/control-plane-state.json"), "utf8")).toBe(journal);
         }
-        const backend = throughExecutor ? executeCorpForgeNativeSession({ ...launch, useRunnerd: true }) : createRunnerdBackend(launch);
+        const backend = throughExecutor ? executeCorpforgeNativeSession({ ...launch, useRunnerd: true }) : createRunnerdBackend(launch);
         if (["canonical", "resumed", "resumed-timeout", "local-receipt", "local-receipt-late-notice", "quarantined", "empty-runner", "empty-runner-quarantined"].includes(mode)) {
           await expect(backend).resolves.toBeDefined();
           expect(state.createBackend).toHaveBeenCalledOnce();
@@ -17222,7 +17222,7 @@ describe("runnerd provider runtime wiring", () => {
           normalizedSessionId: source.normalizedSessionId, providerSessionId: "provider-session", driverKind: "test", driverVersion: "1",
           nativeEventCount: 1, highestContiguousSourceSeq: 1, usage: null };
       });
-      const execute = executeCorpForgeNativeSession({ db: leaseDb(current, {}, {}, updates), execution: current,
+      const execute = executeCorpforgeNativeSession({ db: leaseDb(current, {}, {}, updates), execution: current,
         runnerInstanceId: source.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true, runnerExecutionTarget: target,
         managedAiCredentialHome: home, managedAiCredentialIdentity: "selected-revision", managedAiAccountIdentity: "selected-account",
         runnerEnvironment: provider === "claude" ? { ANTHROPIC_API_KEY: "synthetic-fixture" } : {} });
@@ -17232,12 +17232,12 @@ describe("runnerd provider runtime wiring", () => {
         expect(readNativeSessionIdleWork()).toBe("present");
         const next = { ...current, binding: { ...current.binding, runId: `${current.binding.runId}-next` } };
         const nextTask = vi.fn();
-        await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next,
+        await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next,
           runnerInstanceId: source.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
           runnerExecutionTarget: { ...target, runnerTask: nextTask } })).rejects.toThrow("native_session_supervisor_busy");
         expect(nextTask).not.toHaveBeenCalled();
         if (provider === "codex" && !unknown && !shutdown && !journalFailure && !deadline) {
-          await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next,
+          await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next,
             runnerInstanceId: source.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
             runnerExecutionTarget: { ...target, environmentId: "competing-environment", runnerTask: nextTask,
               sandboxLeaseAcquisition: { ...target.sandboxLeaseAcquisition, providerLeaseId: "competing-task" } } })).rejects.toThrow("native_session_supervisor_busy");
@@ -17256,19 +17256,19 @@ describe("runnerd provider runtime wiring", () => {
           await receipt;
           await Promise.resolve();
           expect(readNativeSessionIdleWork()).toBe("present");
-          await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next,
+          await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next,
             runnerInstanceId: source.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
             runnerExecutionTarget: { ...target, runnerTask: nextTask } })).rejects.toThrow("native_session_supervisor_busy");
           expect(nextTask).not.toHaveBeenCalled();
           allowPhysicalStop();
           await expect(execute).resolves.toMatchObject({ sessionId: source.normalizedSessionId });
           expect(readNativeSessionIdleWork()).toBe("none");
-          const directory = join(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/sessions");
+          const directory = join(resolveCorpforgeInstanceRoot(), "runtime/corpforge-runner/sessions");
           expect(JSON.parse(await readFile(join(directory, (await readdir(directory))[0]!), "utf8")).releasedRunner).toBeUndefined();
           return;
         }
         if (journalFailure) {
-          const directory = join(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/sessions");
+          const directory = join(resolveCorpforgeInstanceRoot(), "runtime/corpforge-runner/sessions");
           const path = join(directory, (await readdir(directory))[0]!);
           await rename(path, `${path}.saved`);
           await mkdir(path);
@@ -17277,7 +17277,7 @@ describe("runnerd provider runtime wiring", () => {
           allowRelease();
           await new Promise(resolve => setImmediate(resolve));
           expect(finished).toBe(false);
-          await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next,
+          await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next,
             runnerInstanceId: source.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
             managedAiCredentialHome: home, managedAiCredentialIdentity: "selected-revision", managedAiAccountIdentity: "selected-account",
             runnerExecutionTarget: { ...target, remoteCwd: "different-workspace", runnerTask: nextTask } })).rejects.toThrow("native_session_supervisor_busy");
@@ -17297,7 +17297,7 @@ describe("runnerd provider runtime wiring", () => {
         allowRelease();
         await expect(execute).resolves.toMatchObject({ sessionId: source.normalizedSessionId });
         expect(readNativeSessionIdleWork()).toBe("none");
-        const directory = join(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/sessions");
+        const directory = join(resolveCorpforgeInstanceRoot(), "runtime/corpforge-runner/sessions");
         const files = await readdir(directory);
         const path = join(directory, files[0]!);
         const envelope = JSON.parse(await readFile(path, "utf8"));
@@ -17306,7 +17306,7 @@ describe("runnerd provider runtime wiring", () => {
         if (!unknown) {
           const calls = owners.mock.calls.length;
           for (const changed of [{ remoteCwd: "different-workspace" }, { runnerTaskProjectIds: ["different-project"] }]) {
-            await expect(executeCorpForgeNativeSession({ db: leaseDb(next), execution: next,
+            await expect(executeCorpforgeNativeSession({ db: leaseDb(next), execution: next,
               runnerInstanceId: source.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
               managedAiCredentialHome: home, managedAiCredentialIdentity: "selected-revision", managedAiAccountIdentity: "selected-account",
               runnerExecutionTarget: { ...target, ...changed, runnerTask: nextTask },
@@ -17352,13 +17352,13 @@ describe("runnerd provider runtime wiring", () => {
             const base = { db: leaseDb(next), execution: next, runnerInstanceId: source.runnerInstanceId,
               useRunnerd: true, runnerIngressAuthorized: true, runnerExecutionTarget: target,
               managedAiCredentialHome: home, managedAiCredentialIdentity: "selected-revision", managedAiAccountIdentity: "selected-account" };
-            await expect(executeCorpForgeNativeSession(base)).rejects.toThrow("fixture completed-source proof checked");
+            await expect(executeCorpforgeNativeSession(base)).rejects.toThrow("fixture completed-source proof checked");
             for (const changed of [
               { managedAiAccountIdentity: "different-account" }, { managedAiCredentialIdentity: "different-revision" },
               { runnerExecutionTarget: { ...target, runnerTaskProjectIds: ["different-project"] } },
               { runnerExecutionTarget: { ...target, remoteCwd: "different-workspace" } },
               { runnerExecutionTarget: { ...target, sandboxLeaseAcquisition: { ...target.sandboxLeaseAcquisition, providerLeaseId: "different-task" } } },
-            ]) await expect(executeCorpForgeNativeSession({ ...base, ...changed })).rejects.toThrow("released_owner_scope_mismatch");
+            ]) await expect(executeCorpforgeNativeSession({ ...base, ...changed })).rejects.toThrow("released_owner_scope_mismatch");
             expect(owners).toHaveBeenCalledTimes(calls);
             expect(state.execute).toHaveBeenCalledTimes(1);
           } finally { inspected.mockRestore(); }
@@ -17471,7 +17471,7 @@ describe("runnerd provider runtime wiring", () => {
           db.select = ((fields?: Record<string, unknown>) => fields?.status === heartbeatRuns.status && fields?.runnerProfileJson === heartbeatRuns.runnerProfileJson
             ? priorNativeRunDb(first).select(fields as never) : select(fields as never)) as Db["select"];
         }
-        return executeCorpForgeNativeSession({ db, leaseOwner: "external-controller", execution,
+        return executeCorpforgeNativeSession({ db, leaseOwner: "external-controller", execution,
           runnerInstanceId: execution === next ? "successor-candidate-runner" : source.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
           runnerExecutionTarget: execution === next ? { ...target, leaseId: "successor-controller-lease" } : target,
           managedAiCredentialHome: home, managedAiCredentialIdentity: "selected-revision",
@@ -17481,7 +17481,7 @@ describe("runnerd provider runtime wiring", () => {
       try {
         await expect(run(first)).resolves.toMatchObject({ sessionId: source.normalizedSessionId });
         expect(release).toHaveBeenCalledOnce();
-        const directory = join(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/sessions");
+        const directory = join(resolveCorpforgeInstanceRoot(), "runtime/corpforge-runner/sessions");
         const path = join(directory, (await readdir(directory))[0]!);
         expect(JSON.parse(await readFile(path, "utf8")).releasedRunner.source).toEqual(source);
         following = run(next);
@@ -18398,7 +18398,7 @@ describe("runnerd provider runtime wiring", () => {
     await writeFile(path, staleProjection);
     await mkdir(join(root, "runner"), { recursive: true });
     await writeFile(join(root, "runner/runner-state.json"), JSON.stringify(durableRunnerState(identity, "suspended")));
-    const supervisorDirectory = join(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/sessions");
+    const supervisorDirectory = join(resolveCorpforgeInstanceRoot(), "runtime/corpforge-runner/sessions");
     await mkdir(supervisorDirectory, { recursive: true });
     const supervisorPath = join(supervisorDirectory, `${basename(root)}.json`);
     await writeFile(supervisorPath, JSON.stringify({ schema: "corpforge.native-session-supervisor.v1",
@@ -19879,7 +19879,7 @@ describe("runnerd provider runtime wiring", () => {
       highestContiguousSourceSeq: 1,
     });
 
-    await executeCorpForgeNativeSession({
+    await executeCorpforgeNativeSession({
       db: leaseDb(remoteExecution),
       execution: remoteExecution,
       runnerInstanceId: "runner",
@@ -20857,7 +20857,7 @@ describe("runnerd provider runtime wiring", () => {
     { version: "0.156.0", model: "gpt-6.1-sol", floor: null, recover: true },
     { version: "0.158.0", model: "gpt-6.1-sol", floor: null, recover: true },
   ])("lets sandbox Codex $version reach actual model verification ($model, recover=$recover)", async ({ version, model, recover }) => {
-    const preparedModel = recover ? resolveCorpForgeRunnerNativeProviderInput({
+    const preparedModel = recover ? resolveCorpforgeRunnerNativeProviderInput({
       backend: "codex_app_server", adapterConfig: { provider: "codex", model }, codexCliVersion: version,
     }).model : model;
     const gatedExecution = {
@@ -21324,7 +21324,7 @@ describe("HTTP Stop during remote runner staging", () => {
     state.execute.mockReset().mockImplementationOnce(options => executeNativeSession({ ...options, timeoutMs: 1000,
       controlPlane: { async openRun() {}, async checkpointSession() {}, async appendEvent(event) { const sequence = "sourceSeq" in event ? event.sourceSeq : event.sequence; return { cursor: sequence, highestContiguousSourceSeq: sequence, disposition: "committed" as const }; }, async replayEvents() { return { events: [], highestContiguousSourceSeq: 0 }; }, async completeRun() {} },
     }));
-    const outcome = executeCorpForgeNativeSession({ db: leaseDb(localExecution), execution: localExecution, runnerInstanceId: "runner", backend, useRunnerd: false }).catch(error => error);
+    const outcome = executeCorpforgeNativeSession({ db: leaseDb(localExecution), execution: localExecution, runnerInstanceId: "runner", backend, useRunnerd: false }).catch(error => error);
 
     let stopping: Promise<unknown> | undefined;
     try {

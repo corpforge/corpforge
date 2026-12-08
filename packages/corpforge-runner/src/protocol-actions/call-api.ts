@@ -21,7 +21,7 @@ export const callApiAction = {
     "idempotency": "none",
     "disabledByDefault": false,
     "realBindingStatus": "live_codex",
-    "realServiceBinding": "CorpForgeRunnerToolAuthority",
+    "realServiceBinding": "CorpforgeRunnerToolAuthority",
     "prpEvidence": "Authenticated PRP tool input/result and existing HTTP route authorization/activity records.",
     "prpBindingStatus": "bound",
     "legacyAliases": []

@@ -14,7 +14,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { resolveCorpForgeHomeDir } from "../home-paths.js";
+import { resolveCorpforgeHomeDir } from "../home-paths.js";
 import { isCloudManagedInstance } from "./cloud-instance.js";
 import { assertExternalAdapterCodeAllowed } from "./adapter-code-policy.js";
 
@@ -46,7 +46,7 @@ interface AdapterSettings {
 // ---------------------------------------------------------------------------
 
 function adapterPluginPaths(homeOverride?: string) {
-  const corpforgeDir = resolveCorpForgeHomeDir(homeOverride);
+  const corpforgeDir = resolveCorpforgeHomeDir(homeOverride);
   return {
     adapterPluginsDir: path.join(corpforgeDir, "adapter-plugins"),
     adapterPluginsStorePath: path.join(corpforgeDir, "adapter-plugins.json"),

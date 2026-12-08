@@ -56,7 +56,7 @@ For `codex_local` agents the server isolation guard pins each agent to a per-age
 A managed home is created empty, so the adapter must provision auth into it before launching Codex — otherwise the agent runs with zero credentials and the provider returns `401 Missing bearer`. The seeding contract:
 
 - **Managed homes** (the default home and any configured `CODEX_HOME` under the company tree) are always seeded: the ChatGPT-subscription `auth.json` is symlinked from the host Codex home, or, when a per-agent `OPENAI_API_KEY` is configured, an API-key `auth.json` is written instead.
-- **Genuine external overrides** (a `CODEX_HOME` outside the CorpForge-managed company tree) are treated as self-managed and are never seeded or overwritten.
+- **Genuine external overrides** (a `CODEX_HOME` outside the Corpforge-managed company tree) are treated as self-managed and are never seeded or overwritten.
 - **Fail-fast guard:** if a managed home ends up with no usable `auth.json` and no configured API key, the run fails with an explicit `adapter_failed` ("no Codex credentials provisioned for managed home …") rather than emitting an unauthenticated request.
 
 ### Auth ownership and precedence
@@ -74,7 +74,7 @@ A managed home is created empty, so the adapter must provision auth into it befo
    managed home. The symlink keeps rotating/single-use refresh tokens live
    instead of copying a stale token into the managed home.
 3. **External `CODEX_HOME`:** if adapter env points `CODEX_HOME` outside the
-   CorpForge-managed company tree, that home is self-managed. CorpForge does
+   Corpforge-managed company tree, that home is self-managed. CorpForge does
    not seed or overwrite it, so its own `auth.json` wins.
 
 For sandbox or SSH execution, CorpForge uploads the effective managed
@@ -150,7 +150,7 @@ This installs any missing skills, creates an agent API key, and prints shell exp
 
 If `instructionsFilePath` is configured, CorpForge reads that file and prepends it to the stdin prompt sent to `codex exec` on every run.
 
-This is separate from any workspace-level instruction discovery that Codex itself performs in the run `cwd`. CorpForge does not disable Codex-native repo instruction files, so a repo-local `AGENTS.md` may still be loaded by Codex in addition to the CorpForge-managed agent instructions.
+This is separate from any workspace-level instruction discovery that Codex itself performs in the run `cwd`. CorpForge does not disable Codex-native repo instruction files, so a repo-local `AGENTS.md` may still be loaded by Codex in addition to the Corpforge-managed agent instructions.
 
 ## Environment Test
 

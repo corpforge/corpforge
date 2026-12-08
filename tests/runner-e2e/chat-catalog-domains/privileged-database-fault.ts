@@ -5,7 +5,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { getPostgresDataDirectory, closeRegisteredClients } from "../../../packages/db/src/index.js";
 import { databaseCheck } from "../../../cli/src/checks/database-check.js";
-import type { CorpForgeConfig } from "../../../packages/shared/src/config-schema.js";
+import type { CorpforgeConfig } from "../../../packages/shared/src/config-schema.js";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
 import { prepareOwnedDockerDatabase } from "./privileged-docker-database.js";
 const execute = promisify(execFile);
@@ -23,7 +23,7 @@ export async function prepareOwnedDatabaseFault(ctx: ChatCatalogContext) {
   if (!temp || !configPath) throw new Error("Database fault requires the launcher's private owned config");
   const root = await realpath(temp), configFile = await realpath(configPath);
   if (!configFile.startsWith(root + path.sep)) throw new Error("Database fault config is outside its owned attempt");
-  const config = JSON.parse(await readFile(configFile, "utf8")) as CorpForgeConfig;
+  const config = JSON.parse(await readFile(configFile, "utf8")) as CorpforgeConfig;
   if (config.database.mode === "postgres") {
     const docker = await prepareOwnedDockerDatabase(root, configFile);
     if (!ctx.input.privateSecrets) throw new Error("Owned Docker fault requires a private redaction sink");

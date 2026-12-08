@@ -338,7 +338,7 @@ function managedMetadataKeys(
   bindings: Array<{ defaultsJson: Record<string, unknown> }>,
 ): string[] {
   const keys = new Set([
-    "managedByCorpForge",
+    "managedByCorpforge",
     "managedSandboxProvider",
     KUBERNETES_MANAGED_MARKER,
     ...Object.keys(desiredMetadata),
@@ -393,7 +393,7 @@ function preserveInvalidatedSnapshotProofs(replacement: SQL): SQL {
 
 export function environmentService(db: Db) {
   /**
-   * Idempotently ensure THE CorpForge-managed sandbox environment for this
+   * Idempotently ensure THE Corpforge-managed sandbox environment for this
    * instance, configured for an arbitrary sandbox provider plugin. Mirrors
    * `ensureLocalEnvironment`; the partial unique index
    * `environments_managed_sandbox_idx` enforces at most one managed sandbox
@@ -414,7 +414,7 @@ export function environmentService(db: Db) {
       provider: input.provider,
     };
     const desiredMetadata: Record<string, unknown> = {
-      managedByCorpForge: true,
+      managedByCorpforge: true,
       managedSandboxProvider: input.provider,
       ...(input.extraMetadata ?? {}),
     };
@@ -462,7 +462,7 @@ export function environmentService(db: Db) {
         const keys = managedMetadataKeys(desiredMetadata, bindings);
 
         let row = sandboxRows.find(
-          (candidate) => (candidate.metadata as Record<string, unknown> | null)?.managedByCorpForge === true,
+          (candidate) => (candidate.metadata as Record<string, unknown> | null)?.managedByCorpforge === true,
         ) ?? sandboxRows.find((candidate) => candidate.name === input.name) ?? null;
 
         const writeBindings = async (
@@ -579,7 +579,7 @@ export function environmentService(db: Db) {
             .for("update")
             .then(
               (rows) => rows.find(
-                (candidate) => (candidate.metadata as Record<string, unknown> | null)?.managedByCorpForge === true,
+                (candidate) => (candidate.metadata as Record<string, unknown> | null)?.managedByCorpforge === true,
               ) ?? null,
             );
           if (!row) throw new Error("Failed to ensure managed sandbox environment");
@@ -651,7 +651,7 @@ export function environmentService(db: Db) {
         //
         // Two things the bypass must never touch:
         // - A row with NO matching binding. `row` can be a same-name sandbox
-        //   row that was never CorpForge-managed (the fallback lookup above).
+        //   row that was never Corpforge-managed (the fallback lookup above).
         //   It also reads as `operator_modified`, but there is no prior
         //   platform pass to have drifted from — adopting it would overwrite
         //   a tenant-created environment and stamp it managed. Require a
@@ -826,7 +826,7 @@ export function environmentService(db: Db) {
   };
 
   /**
-   * Archive the CorpForge-managed sandbox row when its provider became
+   * Archive the Corpforge-managed sandbox row when its provider became
    * unavailable (plugin missing, not ready, or its worker not running), so
    * run scheduling stops selecting an environment whose lease acquisition
    * cannot succeed (`resolveEnvironment` rejects non-active rows).
@@ -852,7 +852,7 @@ export function environmentService(db: Db) {
         .for("update")
         .then(
           (rows) => rows.find(
-            (row) => (row.metadata as Record<string, unknown> | null)?.managedByCorpForge === true,
+            (row) => (row.metadata as Record<string, unknown> | null)?.managedByCorpforge === true,
           ) ?? null,
         );
       if (!existing || existing.status !== "active") return null;
@@ -893,7 +893,7 @@ export function environmentService(db: Db) {
         .then((rows) => rows[0] ?? null);
       if (!archived) return null;
 
-      // Archival is a CorpForge-owned availability transition. Record only
+      // Archival is a Corpforge-owned availability transition. Record only
       // that status change in each installed baseline. Deriving the new hash
       // from defaultsJson keeps operator-modified row fields out of stock.
       for (const binding of bindings) {
@@ -1007,7 +1007,7 @@ export function environmentService(db: Db) {
      * instance.
      *
      * On a cloud-managed instance an existing row is additionally ADOPTED —
-     * stamped `managedByCorpForge: true` (other metadata preserved) — so the
+     * stamped `managedByCorpforge: true` (other metadata preserved) — so the
      * single local slot is platform-owned there by construction, mirroring
      * `ensureManagedSandboxEnvironment`'s adoption of the sandbox slot. This
      * is what lets the environment-routes write floor treat a local row's
@@ -1029,7 +1029,7 @@ export function environmentService(db: Db) {
             config: {},
             envVars: {},
             metadata: {
-              managedByCorpForge: true,
+              managedByCorpforge: true,
               defaultForInstance: true,
             },
             createdAt: now,
@@ -1058,11 +1058,11 @@ export function environmentService(db: Db) {
         throw new Error("Failed to ensure local environment");
       }
       const existingMetadata = (existing.metadata ?? {}) as Record<string, unknown>;
-      if (isCloudManagedInstance() && existingMetadata.managedByCorpForge !== true) {
+      if (isCloudManagedInstance() && existingMetadata.managedByCorpforge !== true) {
         const adopted = await db
           .update(environments)
           .set({
-            metadata: { ...existingMetadata, managedByCorpForge: true },
+            metadata: { ...existingMetadata, managedByCorpforge: true },
             updatedAt: new Date(),
           })
           .where(eq(environments.id, existing.id))
@@ -1154,7 +1154,7 @@ export function environmentService(db: Db) {
 
     /**
      * Find the platform-managed sandbox environment (the single
-     * `managedByCorpForge`-marked slot row), if one exists. Read-only
+     * `managedByCorpforge`-marked slot row), if one exists. Read-only
      * counterpart to `ensureManagedSandboxEnvironment`. The default
      * (active-only) form serves the managed-sandbox-only run guard — which
      * must fail closed rather than create a config-less environment when
@@ -1180,7 +1180,7 @@ export function environmentService(db: Db) {
         )
         .orderBy(desc(environments.updatedAt));
       const match = rows.find(
-        (row) => (row.metadata as Record<string, unknown> | null)?.managedByCorpForge === true,
+        (row) => (row.metadata as Record<string, unknown> | null)?.managedByCorpforge === true,
       );
       return match ? toEnvironment(match) : null;
     },

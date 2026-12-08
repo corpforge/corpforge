@@ -14,7 +14,7 @@ import { notifyExternalConversationSettlement } from "./external-conversation-se
 import { and, eq } from "drizzle-orm";
 import { agents, assets, agentConfigRevisions, agentTaskSessions, agentRuntimeState, type Db } from "@corpforge/db";
 import { normalizeAgentUrlKey, extractAgentMentionIds } from "@corpforge/shared";
-import { normalizeCorpForgeRunnerAdapterConfig } from "@corpforge/adapter-utils/server-utils";
+import { normalizeCorpforgeRunnerAdapterConfig } from "@corpforge/adapter-utils/server-utils";
 import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { agentRecordQueries, type UpdateAgentOptions, type AgentConfigurationPatch, type AgentConfigurationRecord, isPlainRecord, buildConfigSnapshot,
   hasConfigPatchFields, changedPendingApprovalConfigFields, diffConfigSnapshot, jsonEqual } from "../lib/agent-records.js";
@@ -110,7 +110,7 @@ export async function prepareAgentConfiguration(db: Db, existing: AgentConfigura
       normalizedPatch.adapterConfig,
       { adapterType: (normalizedPatch.adapterType ?? existing.adapterType) as string },
     );
-    normalizedPatch.adapterConfig = normalizeCorpForgeRunnerAdapterConfig(
+    normalizedPatch.adapterConfig = normalizeCorpforgeRunnerAdapterConfig(
       (normalizedPatch.adapterType ?? existing.adapterType) as string,
       normalizedAdapterConfig,
     );
@@ -118,7 +118,7 @@ export async function prepareAgentConfiguration(db: Db, existing: AgentConfigura
     Object.prototype.hasOwnProperty.call(normalizedPatch, "adapterType")
     && isPlainRecord(existing.adapterConfig)
   ) {
-    normalizedPatch.adapterConfig = normalizeCorpForgeRunnerAdapterConfig(
+    normalizedPatch.adapterConfig = normalizeCorpforgeRunnerAdapterConfig(
       normalizedPatch.adapterType as string,
       existing.adapterConfig,
     );

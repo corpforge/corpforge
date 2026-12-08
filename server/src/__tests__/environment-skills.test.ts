@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { agents, companies, companySkills, createDb, environments, pluginCompanySettings, plugins, resourceLifecycleEvents, type Db } from "@corpforge/db";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { environmentSkillConfig } from "../services/environment-skills.js";
@@ -22,7 +22,7 @@ describeDatabase("environment managed skills", () => {
   let home: string;
   let companyId: string;
   let pluginId: string;
-  let manifest: CorpForgePluginManifestV1;
+  let manifest: CorpforgePluginManifestV1;
   let environment: { driver: string; config: Record<string, unknown> };
   beforeAll(async () => {
     database = await startEmbeddedPostgresTestDatabase("corpforge-environment-skills-"); db = createDb(database.connectionString);

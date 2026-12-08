@@ -15,7 +15,7 @@ import {
   type AdapterExecutionTarget,
   type AdapterExecutionTargetShellOptions,
 } from "@corpforge/adapter-utils/execution-target";
-import { resolveCorpForgeInstanceRootForAdapter } from "@corpforge/adapter-utils/server-utils";
+import { resolveCorpforgeInstanceRootForAdapter } from "@corpforge/adapter-utils/server-utils";
 import { shellQuote } from "@corpforge/adapter-utils/ssh";
 import { classifyThrownErrorClass, logSandboxProbeDiagnostic } from "./probe-diagnostics.js";
 
@@ -142,7 +142,7 @@ export function resolveManagedClaudeConfigSeedDir(
   env: NodeJS.ProcessEnv,
   companyId?: string,
 ): string {
-  const instanceRoot = resolveCorpForgeInstanceRootForAdapter({
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
     homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
     instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
@@ -157,7 +157,7 @@ export function resolveManagedClaudeRuntimeStateDir(
   companyId: string,
   agentId: string,
 ): string {
-  const instanceRoot = resolveCorpForgeInstanceRootForAdapter({
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
     homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
     instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
@@ -165,7 +165,7 @@ export function resolveManagedClaudeRuntimeStateDir(
   return path.join(instanceRoot, "companies", companyId, "agents", agentId, "claude-runtime");
 }
 
-export async function writeCorpForgeClaudeMcpConfig(input: {
+export async function writeCorpforgeClaudeMcpConfig(input: {
   stateDir: string;
   runId: string;
   servers: AdapterRuntimeMcpServer[];
@@ -405,7 +405,7 @@ function isNonEmptyString(value: unknown): value is string {
 /**
  * Prepare the sandbox runtime that a Claude hello probe needs. The step
  * installs the Claude CLI in the sandbox when the CLI is absent, and it
- * materializes the CorpForge-managed Claude config directory. Both the CLI
+ * materializes the Corpforge-managed Claude config directory. Both the CLI
  * Test lane and the ACP Test lane call this helper, so the two lanes probe
  * the same login state. The Claude CLI and the Claude ACP engine share the
  * same stored Claude login.
@@ -495,7 +495,7 @@ export async function prepareSandboxClaudeProbeRuntime(input: {
       checks.push({
         code: "claude_managed_config_dir",
         level: "info",
-        message: "The environment probe is using CorpForge-managed Claude config materialization.",
+        message: "The environment probe is using Corpforge-managed Claude config materialization.",
         detail: remoteClaudeConfigDir,
       });
     } catch (err) {
@@ -503,14 +503,14 @@ export async function prepareSandboxClaudeProbeRuntime(input: {
       // only the fixed context, the allowlisted classification, and a safe
       // error class name.
       logSandboxProbeDiagnostic(
-        "Could not materialize CorpForge-managed Claude config for the environment probe",
+        "Could not materialize Corpforge-managed Claude config for the environment probe",
         "spawn_error",
         { errorClass: classifyThrownErrorClass(err) },
       );
       checks.push({
         code: "claude_managed_config_dir_failed",
         level: "error",
-        message: "Could not materialize CorpForge-managed Claude config for the environment probe.",
+        message: "Could not materialize Corpforge-managed Claude config for the environment probe.",
         hint: "Retry the Test. If the failure repeats, check the server log for the redacted diagnostic.",
       });
     } finally {

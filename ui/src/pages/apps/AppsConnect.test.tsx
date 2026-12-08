@@ -898,7 +898,7 @@ describe("AppsConnect — Connect with a link (M4 frame)", () => {
 
   it("opens Notebook setup only with its explicit rollout opt-in", async () => {
     mockSearch.value = "source=corpforge-notebook";
-    experimentalMock.mockResolvedValue({ enableCorpForgeNotebook: true });
+    experimentalMock.mockResolvedValue({ enableCorpforgeNotebook: true });
     listGalleryMock.mockResolvedValue({ apps: [getAppStoreDefinition("corpforge-notebook")] });
     await render();
     expect(container.textContent).toContain("CorpForge Notebook");

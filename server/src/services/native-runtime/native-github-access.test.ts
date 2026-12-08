@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile, access } from "node:fs/promise
 import { promisify } from "node:util";
 import type { CommandManagedDuplexChannel, CommandManagedRuntimeRunner } from "@corpforge/adapter-utils/command-managed-runtime";
 import type { DuplexObservabilityRecorder } from "@corpforge/adapter-utils/duplex-observability";
-import { startAdapterExecutionTargetCorpForgeBridge } from "@corpforge/adapter-utils/execution-target";
+import { startAdapterExecutionTargetCorpforgeBridge } from "@corpforge/adapter-utils/execution-target";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -71,7 +71,7 @@ duplex?: { enabled?: boolean; capability: boolean; unavailable?: boolean; record
   const result = await createNativeGitHubAccess({ scope, target, cwd: root,
     env: { PATH: `${bin}:${path.dirname(process.execPath)}:/usr/bin:/bin`, CORPFORGE_API_KEY: "old-run-api-key" }, resolveCredentials, onLog },
     bridgeUnavailable ? async () => { throw new Error("fixture bridge unavailable"); } : async input => {
-      const bridge = await startAdapterExecutionTargetCorpForgeBridge(input);
+      const bridge = await startAdapterExecutionTargetCorpforgeBridge(input);
       bridgeModes.push(bridge?.env.CORPFORGE_API_BRIDGE_MODE);
       return bridge;
     });

@@ -196,7 +196,7 @@ export interface HostLocation {
  */
 export interface HostNavigation {
   /**
-   * Resolve a CorpForge-internal path using the active company prefix.
+   * Resolve a Corpforge-internal path using the active company prefix.
    *
    * For example, in company `PAP`, `resolveHref("/wiki")` returns
    * `"/PAP/wiki"`, while `resolveHref("/PAP/wiki")` stays unchanged.

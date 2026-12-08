@@ -173,7 +173,7 @@ export interface ChatCompanionResult {
 }
 export interface ChatSlackIngress { kind: "native-slack-thread"; maximumProviderCalls: 20; ingressTimeoutMs: 120000; setupThread?: "same-agent-distractor" }
 export interface ChatSlackIngressReceipt {
-  query: string; endpointId: string; conversationId: string; issueId: string; humanCommentId: string; linkedCorpForgeUserId: string; providerCalls: number;
+  query: string; endpointId: string; conversationId: string; issueId: string; humanCommentId: string; linkedCorpforgeUserId: string; providerCalls: number;
   provider: { workspaceId: string; channelId: string; threadId: string; canonicalMessageId: string; senderUserId: string };
 }
 /** One concrete scenario, with production API setup and a case-specific independent oracle. */

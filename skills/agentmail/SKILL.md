@@ -31,14 +31,14 @@ New sends require `endpointId`, `parentIssueId`, `to`, `subject`, and `text`;
 optional `cc`, `bcc`, and `attachmentIds` are explicit. Attachments must already
 belong to the source task. Both operations require a new UUID `idempotencyKey`.
 Preserve that key and the identical payload across retries. The CLI supplies
-`X-CorpForge-Run-Id` from the run environment. Provider keys are held by CorpForge.
+`X-Corpforge-Run-Id` from the run environment. Provider keys are held by CorpForge.
 
 Inspect the returned publication with `corpforge email delivery <publicationId>`.
 If the installed CLI does not include `email`, use the authenticated HTTP API
 instead; do not install or upgrade tools just to send mail. Read
 `GET /api/companies/$CORPFORGE_COMPANY_ID/email/tasks/$CORPFORGE_TASK_ID` and send
 `POST /api/companies/$CORPFORGE_COMPANY_ID/email/send` with the same JSON fields
-listed above. Use the injected API URL, bearer key, and `X-CorpForge-Run-Id`.
+listed above. Use the injected API URL, bearer key, and `X-Corpforge-Run-Id`.
 Never use the provider key. Delivery is
 `GET /api/companies/$CORPFORGE_COMPANY_ID/email/deliveries/<publicationId>`.
 
@@ -52,7 +52,7 @@ and reconnection are managed through the AgentMail connection in CorpForge.
 ## HTTP API reference
 
 These endpoints are also available through the sandbox callback bridge. Use the
-injected CorpForge API URL and agent credential; include `X-CorpForge-Run-Id` on
+injected CorpForge API URL and agent credential; include `X-Corpforge-Run-Id` on
 writes. Provider keys stay in the control plane.
 
 | Action | Endpoint |

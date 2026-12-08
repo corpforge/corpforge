@@ -1,4 +1,4 @@
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { projectService } from "../services/projects.js";
 import { callProjectTool } from "../services/project-tools.js";
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
@@ -458,16 +458,16 @@ import { recoveryPostgresSupport as support } from "./helpers/recovery-postgres.
     const committed = await f.snapshot();
     const created = committed.projects.find(project => project.name === request.arguments.name)!;
     expect(created).toBeDefined();
-    const recovered = await Promise.all(Array.from({ length: 4 }, () => new CorpForgeRunnerToolAuthority(server.db, f).recover(request)));
+    const recovered = await Promise.all(Array.from({ length: 4 }, () => new CorpforgeRunnerToolAuthority(server.db, f).recover(request)));
     expect(recovered).toEqual(Array.from({ length: 4 }, () => ({ result: expect.objectContaining({ id: created.id }) })));
-    await expect(new CorpForgeRunnerToolAuthority(server.db, f).recover({ ...request, arguments: { ...request.arguments, name: "Changed" } })).rejects.toThrow(/different inputs/);
+    await expect(new CorpforgeRunnerToolAuthority(server.db, f).recover({ ...request, arguments: { ...request.arguments, name: "Changed" } })).rejects.toThrow(/different inputs/);
     const after = await f.snapshot();
     expect(after.projects.map(project => project.id).sort()).toEqual(committed.projects.map(project => project.id).sort());
     expect(after.activity.filter(event => event.action === "project.created")).toHaveLength(1);
     const foreign = await server.fixture({ disableWakeOnDemand: true });
     expect(await foreign.authority.recover(request)).toBeNull();
     await server.db.update(heartbeatRuns).set({ status: "cancelled" }).where(eq(heartbeatRuns.id, f.runId));
-    await expect(new CorpForgeRunnerToolAuthority(server.db, f).recover(request)).rejects.toThrow();
+    await expect(new CorpforgeRunnerToolAuthority(server.db, f).recover(request)).rejects.toThrow();
   });
 
   it("holds an unknown project mutation without creating a project or audit event", async () => {
@@ -477,12 +477,12 @@ import { recoveryPostgresSupport as support } from "./helpers/recovery-postgres.
     expect(await f.authority.recover(request)).toBeNull();
     const token = createLocalAgentJwt(f.agentId, f.companyId, "corpforge_runner", f.runId, f.responsibleUserId)!;
     const response = await fetch(`${server.apiUrl}/api/companies/${f.companyId}/projects`, {
-      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-CorpForge-Receipt-Only": "true" },
+      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Corpforge-Receipt-Only": "true" },
       body: JSON.stringify(request.arguments),
     });
     expect(response.status).toBe(204);
     const missingKey = await fetch(`${server.apiUrl}/api/companies/${f.companyId}/projects`, {
-      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-CorpForge-Receipt-Only": "true" },
+      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Corpforge-Receipt-Only": "true" },
       body: JSON.stringify({ name: "Missing receipt key" }),
     });
     expect(missingKey.status).toBe(422);

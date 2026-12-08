@@ -82,7 +82,7 @@ export function createTelegramAttachmentFailure(db: Db, options: TelegramAttachm
     const effect = await db.transaction(async (tx) => {
       await notifyIssueRecovery(tx, { companyId: input.endpoint.companyId });
       // Replace the optimistic attachment placeholder with an explicit safe
-      // CorpForge-visible failure. The message link stays authoritative for
+      // Corpforge-visible failure. The message link stays authoritative for
       // exact provider redelivery, while no agent wakeup is enqueued for an
       // empty turn that contains no usable bytes.
       await notifyStatusCardIssueChange(tx, input.endpoint.companyId);

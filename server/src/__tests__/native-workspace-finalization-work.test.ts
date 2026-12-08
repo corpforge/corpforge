@@ -20,7 +20,7 @@ import { resumeNativeWorkspaceAfterOwnerStop } from "../services/native-runtime/
 import * as platformProof from "../services/native-runtime/native-workspace-platform-proof.js";
 import { reconcileNativeFinalizations } from "../services/native-runtime/native-finalization-reconciler.js";
 import { NativeRunCoordinatorStore } from "../services/native-runtime/native-run-coordinator-store.js";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { notifyNativeFinalizationWork } from "../services/native-finalization-notifications.js";
 import { idleWorkSnapshot } from "../services/task-admission.js";
 import { CONTROL_PLANE_CONFORMANCE_RESULT, CONTROL_PLANE_CONFORMANCE_TERMINAL } from "../vendor/corpforge-runner/testing.js";
@@ -102,7 +102,7 @@ describe("workspace finalization scheduled lifecycle", () => {
   }
   async function complete(binding: Awaited<ReturnType<typeof seed>>, writer: Db = db,
     producer: "control_plane" | "coordinator" = "control_plane") {
-    const port = producer === "control_plane" ? new CorpForgeControlPlanePort(writer, binding)
+    const port = producer === "control_plane" ? new CorpforgeControlPlanePort(writer, binding)
       : new NativeRunCoordinatorStore(writer, { ...binding, normalizedSessionId: binding.sessionId,
         runnerSourceInstanceId: binding.sourceInstanceId,
         completionContractRevision: CONTROL_PLANE_CONFORMANCE_RESULT.completionClaim.contractRevision,

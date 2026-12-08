@@ -64,8 +64,8 @@ import { readEvalOperationsReport } from "./operations-report.js";
 import {
   applyEvalGatewayEnvironment,
   buildRunnerE2EProcessEnvironment,
-  resolveCorpForgeRemoteRunnerBinaryForHarness,
-  resolveCorpForgeRunnerBinaryForHarness,
+  resolveCorpforgeRemoteRunnerBinaryForHarness,
+  resolveCorpforgeRunnerBinaryForHarness,
 } from "./harness-env.js";
 import { assertRunnerDatabaseIsolation } from "./instance-isolation.js";
 import {
@@ -594,7 +594,7 @@ async function runAttempt(input: {
     if (manualPrivateHandoff) for (const credential of credentials) manualEvidenceSecrets.add(credential);
     if (installedCli) await writeFile(path.join(privateDir, "installed-cli-admission.json"), `${JSON.stringify(installedCli, null, 2)}\n`, { mode: 0o600 });
     if (installedPlugin) await writeFile(path.join(privateDir, "installed-daytona-plugin-admission.json"), `${JSON.stringify(installedPlugin, null, 2)}\n`, { mode: 0o600 });
-    const runnerBinary = installedCli ? undefined : resolveCorpForgeRunnerBinaryForHarness(
+    const runnerBinary = installedCli ? undefined : resolveCorpforgeRunnerBinaryForHarness(
       executions,
       repositoryRoot,
     );
@@ -622,7 +622,7 @@ async function runAttempt(input: {
       CORPFORGE_RUNNER_E2E_SERVER_LOG: path.join(temporaryRoot, "artifacts-private", "server.log"),
       CORPFORGE_RUNNER_BINARY: runnerBinary,
       CORPFORGE_RUNNER_REMOTE_BINARY_PATH:
-        installedCli ? undefined : resolveCorpForgeRemoteRunnerBinaryForHarness(executions, runnerBinary),
+        installedCli ? undefined : resolveCorpforgeRemoteRunnerBinaryForHarness(executions, runnerBinary),
       // Vite's optimized dependency cache embeds revision query strings. A
       // private per-attempt cache prevents an earlier cell or local rebuild
       // from producing `504 Outdated Optimize Dep` during browser bootstrap.

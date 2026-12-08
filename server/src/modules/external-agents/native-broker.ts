@@ -9,7 +9,7 @@ import { agents, companies, issues, authUsers, companyMemberships, heartbeatRuns
 import { issueReadSqlCondition } from "../../services/authorization.js";
 import { getNativeReviewAssignment, readNativeReviewAssignmentContext } from "../../services/native-runtime/native-review-participant.js";
 import { conflict, forbidden } from "../../errors.js";
-import { externalOperationDigest, digestCorpForgeSemanticContent, parseCorpForgeQuestionSet, type ExternalProviderOperation, type ExternalProviderPort, type DotBindingSnapshot } from "../../vendor/corpforge-runner/index.js";
+import { externalOperationDigest, digestCorpforgeSemanticContent, parseCorpforgeQuestionSet, type ExternalProviderOperation, type ExternalProviderPort, type DotBindingSnapshot } from "../../vendor/corpforge-runner/index.js";
 import { consumeDotHistoryReceipt } from "../../services/dot-assignment-follow-up.js";
 import { grokRoutineService, lockGrokRoutineAcceptance } from "../../services/grok-bot/routine.js";
 import { authorizeExternalBotOperator } from "../../services/external-bot-authority.js";
@@ -170,7 +170,7 @@ export function createNativeExternalBroker<S>(db:Db,provider:Provider,identity:I
     const authority=await identity.authorize(subject,id),{binding:b,assignment:a}=authority;
     if(!z.uuid().safeParse(requestId).success||Buffer.byteLength(JSON.stringify(input))>256*1024)throw conflict("Use a UUID requestId and bounded arguments.");
     if(provider==="openai_dot"&&["request_user_input","consume_input"].includes(action))throw forbidden("Dot-family runtime questions remain disabled.");
-    if(action==="request_user_input")parseCorpForgeQuestionSet(input.questionSet);
+    if(action==="request_user_input")parseCorpforgeQuestionSet(input.questionSet);
     if(action==="renew"&&(!Number.isSafeInteger(input.expiresAtUnixMs)||Number(input.expiresAtUnixMs)<=Date.now()||Number(input.expiresAtUnixMs)>Date.now()+2*60*60_000||Number(input.expiresAtUnixMs)>a.createdAt.getTime()+24*60*60_000))throw conflict("Renewal must stay within the two-hour rolling and 24-hour total lease bounds.");
     const command:ExternalProviderOperation={requestId,bindingId:b.id,bindingGeneration:b.generation,runId:a.runId,normalizedSessionId:a.normalizedSessionId,turnId:a.turnId,assignmentRevision:a.revision,action,input,digest:externalOperationDigest(action,input)};
     const reserved=await reserveNativeOperation(subject,authority,command,proof);
@@ -338,7 +338,7 @@ export function createNativeExternalBroker<S>(db:Db,provider:Provider,identity:I
       inputAvailable:async event=>{
         if(provider!=="muse")throw forbidden("Dot runtime questions remain disabled.");
         const p=event.payload,b=eventBinding(p),requestId=z.string().min(1).max(200).parse(p.requestId),turnId=z.literal(b.turnId).parse(p.turnId),inputDigest=z.string().regex(/^sha256:[a-f0-9]{64}$/).parse(p.inputDigest),response=z.record(z.string(),z.unknown()).parse(p.response);
-        if(inputDigest!==digestCorpForgeSemanticContent({requestId,turnId,response}))throw conflict("Input digest does not match its canonical response.");
+        if(inputDigest!==digestCorpforgeSemanticContent({requestId,turnId,response}))throw conflict("Input digest does not match its canonical response.");
         await db.transaction(tx=>withExternalAdmissionGuard(tx,b.companyId,b.agentId,async()=>{
           const binding=await currentBinding(tx,b.bindingId,b.bindingGeneration);await assertCurrentAuthority(tx,binding);
           const a=await eventAssignment(tx,b);if(!a||a.status==="fenced")throw forbidden("Input target authority unavailable.");

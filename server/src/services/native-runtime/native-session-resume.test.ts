@@ -53,7 +53,7 @@ import {
   retainedNativeCleanupJournalMatches,
 } from "./native-session-executor.js";
 import * as publicationSignals from "../chat-publication-reconciliation.js";
-import { CorpForgeControlPlanePort } from "./corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import {
   LIST_CHAT_ATTACHMENTS_TOOL_DEFINITION,
   REUSE_CHAT_ATTACHMENT_TOOL_DEFINITION,
@@ -447,7 +447,7 @@ const recoveryFakeCodex = resolve(
       });
       expect(normalized.sourceEventId).toBe(`${runnerInstanceId}:${runId}:1`);
       expect(normalized.payload).not.toHaveProperty("processId");
-      const port = new CorpForgeControlPlanePort(db, {
+      const port = new CorpforgeControlPlanePort(db, {
         companyId,
         issueId,
         agentId,
@@ -878,7 +878,7 @@ const recoveryFakeCodex = resolve(
       });
       let continuity: Record<string, unknown> | undefined;
       const controlPlaneInstanceId = randomUUID();
-      const port = new CorpForgeControlPlanePort(db, {
+      const port = new CorpforgeControlPlanePort(db, {
         companyId,
         issueId,
         runId: currentRunId,

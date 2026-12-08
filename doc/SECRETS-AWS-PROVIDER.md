@@ -4,10 +4,10 @@ Operational contract for the hosted `aws_secrets_manager` secret provider used b
 
 ## Scope
 
-- Hosted provider for CorpForge-managed company and user-scoped secrets when CorpForge Cloud runs on AWS.
+- Hosted provider for Corpforge-managed company and user-scoped secrets when CorpForge Cloud runs on AWS.
 - Source of truth for secret values is AWS Secrets Manager, not Postgres.
 - CorpForge stores only metadata needed for ownership, bindings, version selection, audit, and runtime resolution.
-- AWS provider bootstrap credentials are deployment/runtime credentials, not CorpForge-managed company secrets.
+- AWS provider bootstrap credentials are deployment/runtime credentials, not Corpforge-managed company secrets.
 - Remote import for existing AWS secrets is metadata-only. Preview/import uses
   AWS inventory metadata and creates CorpForge external references; it does not
   copy plaintext into CorpForge.
@@ -54,7 +54,7 @@ can create AWS-backed company secrets:
    runtime and confirm that the provider reports the expected region, prefix,
    deployment id, KMS setting, and AWS SDK credential source.
 
-Once this is in place, the board UI can create CorpForge-managed AWS secrets and
+Once this is in place, the board UI can create Corpforge-managed AWS secrets and
 CorpForge will write them under the deployment/company namespace.
 
 ## Self-Hosted And Local Bootstrap
@@ -105,13 +105,13 @@ CORPFORGE_SECRETS_AWS_ENDPOINT=
 CORPFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS=30
 ```
 
-Naming convention for CorpForge-managed secrets:
+Naming convention for Corpforge-managed secrets:
 
 ```text
 corpforge/{deploymentId}/{companyId}/{secretKey}
 ```
 
-Tag set for CorpForge-managed secrets:
+Tag set for Corpforge-managed secrets:
 
 - `corpforge:managed-by=corpforge`
 - `corpforge:provider-owner=<owner tag>`
@@ -120,7 +120,7 @@ Tag set for CorpForge-managed secrets:
 - `corpforge:secret-key=<secret key>`
 - `corpforge:environment=<environment tag>`
 
-When the user-secret service creates CorpForge-managed AWS values, keep them
+When the user-secret service creates Corpforge-managed AWS values, keep them
 under the same deployment/company namespace. The secret-key segment should be
 non-sensitive and collision-safe for the user-secret value, normally derived
 from the definition key plus an opaque credential-owner subject. Do not put
@@ -167,7 +167,7 @@ Example minimum policy shape:
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "CorpForgeDeploymentSecrets",
+      "Sid": "CorpforgeDeploymentSecrets",
       "Effect": "Allow",
       "Action": [
         "secretsmanager:CreateSecret",
@@ -178,7 +178,7 @@ Example minimum policy shape:
       "Resource": "arn:aws:secretsmanager:<region>:<account-id>:secret:corpforge/<deployment-id>/*"
     },
     {
-      "Sid": "CorpForgeDeploymentKms",
+      "Sid": "CorpforgeDeploymentKms",
       "Effect": "Allow",
       "Action": [
         "kms:Encrypt",
@@ -194,7 +194,7 @@ Example minimum policy shape:
 
 Operational expectation:
 
-- CorpForge-managed secrets may be deleted only by CorpForge or an operator with equivalent break-glass access.
+- Corpforge-managed secrets may be deleted only by CorpForge or an operator with equivalent break-glass access.
 - External references may resolve through CorpForge runtime, but CorpForge should not delete the external secret resource.
 
 ## Remote Import Inventory IAM
@@ -203,7 +203,7 @@ Remote import preview needs one additional AWS permission:
 
 ```json
 {
-  "Sid": "CorpForgeRemoteSecretInventory",
+  "Sid": "CorpforgeRemoteSecretInventory",
   "Effect": "Allow",
   "Action": "secretsmanager:ListSecrets",
   "Resource": "*"
@@ -228,7 +228,7 @@ operator-approved external prefixes that CorpForge is allowed to consume:
 
 ```json
 {
-  "Sid": "CorpForgeResolveImportedExternalReferences",
+  "Sid": "CorpforgeResolveImportedExternalReferences",
   "Effect": "Allow",
   "Action": "secretsmanager:GetSecretValue",
   "Resource": [
@@ -260,15 +260,15 @@ Safe scoping guidance:
 - Treat AWS tag/name filters as search UX only, not permission enforcement.
 
 CorpForge also blocks importing refs under its own managed namespace as
-external references. Use the CorpForge-managed flow for
+external references. Use the Corpforge-managed flow for
 `corpforge/{deploymentId}/{companyId}/{secretKey}` resources.
 
 ## Existing AWS Secrets
 
 V1 keeps existing AWS Secrets Manager entries as **linked external references**, not adopted
-CorpForge-managed resources.
+Corpforge-managed resources.
 
-Use the CorpForge-managed flow when CorpForge should create and rotate the value. The AWS
+Use the Corpforge-managed flow when CorpForge should create and rotate the value. The AWS
 secret name is derived from deployment and company scope:
 
 ```text
@@ -298,7 +298,7 @@ confirmation UX, scope validation, expected CorpForge tags, and security/cloud-o
 
 ## Rotation Runbook
 
-Manual CorpForge-managed rotation:
+Manual Corpforge-managed rotation:
 
 1. Write the new value through the CorpForge secret rotate flow.
 2. CorpForge creates a new AWS secret version with `PutSecretValue`.
@@ -382,7 +382,7 @@ Response steps:
 3. Audit AWS CloudTrail for `ListSecrets`, `GetSecretValue`,
    `PutSecretValue`, and `DeleteSecret` calls on the relevant vault account,
    Region, deployment prefix, and approved external prefixes.
-4. Rotate impacted secrets in AWS through CorpForge-managed versioning.
+4. Rotate impacted secrets in AWS through Corpforge-managed versioning.
 5. Re-scope IAM and KMS policies before resuming normal traffic.
 6. If a value may have reached an agent transcript or external system, treat it as exposed and rotate immediately.
 

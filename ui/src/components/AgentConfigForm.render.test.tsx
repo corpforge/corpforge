@@ -868,7 +868,7 @@ describe("AgentConfigForm environment selector", () => {
 
   it.each(["explicit", "instance", "managed", "env-draft"])("qualifies a saved Daytona Claude agent and upgrades with its legacy turn limit (%s environment)", async mode => {
     const environment = makeEnvironment({ id: "daytona-computer", name: "CorpForge Sandbox", driver: "sandbox", status: "active",
-      config: { provider: "daytona", snapshot: "managed-snapshot" }, metadata: { managedByCorpForge: true } });
+      config: { provider: "daytona", snapshot: "managed-snapshot" }, metadata: { managedByCorpforge: true } });
     const inventory = (qualified: boolean) => [
       { type: "claude_local", supportedRunners: qualified ? ["corpforge", "legacy"] : ["legacy"], defaultRunner: qualified ? "corpforge" : "legacy" },
       { type: "corpforge_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" },
@@ -1693,7 +1693,7 @@ describe("AgentConfigForm environment selector", () => {
         name,
         driver: "sandbox",
         config: { provider: "daytona" },
-        metadata: { managedByCorpForge: true },
+        metadata: { managedByCorpforge: true },
       }),
     ]);
     roots.push(result.root);
@@ -1810,7 +1810,7 @@ describe("AgentConfigForm environment selector", () => {
 
   it("tests an available managed runner directly without a separate qualification request", async () => {
     const computer = makeEnvironment({ id: "managed-computer", driver: "sandbox", status: "active",
-      config: { provider: "daytona", snapshot: "replacement-snapshot" }, metadata: { managedByCorpForge: true } });
+      config: { provider: "daytona", snapshot: "replacement-snapshot" }, metadata: { managedByCorpforge: true } });
     mockAdaptersApi.list.mockResolvedValue([
       { type: "opencode_local", supportedRunners: ["legacy", "corpforge"], defaultRunner: "corpforge" },
       { type: "corpforge_runner", supportedRunners: ["corpforge"], defaultRunner: "corpforge" },
@@ -2561,7 +2561,7 @@ describe("AgentConfigForm environment selector", () => {
           name: "Managed",
           driver: "sandbox",
           config: { provider: "daytona" },
-          metadata: { managedByCorpForge: true },
+          metadata: { managedByCorpforge: true },
         }),
       ],
       { adapterType: "claude_local", defaultEnvironmentId: null },

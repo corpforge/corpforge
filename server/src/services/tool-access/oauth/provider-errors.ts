@@ -54,7 +54,7 @@ const MAX_OAUTH_PROVIDER_ERROR_LENGTH = 64;
 const OAUTH_PROVIDER_ERROR_PATTERN = /^[a-z0-9_-]+$/;
 
 /**
- * Stable, CorpForge-authored operator copy for each allowlisted provider error.
+ * Stable, Corpforge-authored operator copy for each allowlisted provider error.
  * Deliberately keyed on the code alone: the calling context is already carried
  * by the CorpForge `code` in `details`, so one table serves the callback,
  * token-exchange and registration paths without any of them composing a message

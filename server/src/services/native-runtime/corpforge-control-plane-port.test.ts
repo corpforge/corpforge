@@ -8,7 +8,7 @@ import { createHash, generateKeyPairSync, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { renderCorpForgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
+import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
 import { ONBOARDING_FIRST_TASK_ORIGIN_KIND } from "@corpforge/shared";
 import { readCompletedAssistantMessageCandidate, resolveHeartbeatRunResponse, selectHeartbeatRunFinalAgentMessage } from "../heartbeat-run-summary.js";
 import {
@@ -51,7 +51,7 @@ import {
 } from "../../vendor/corpforge-runner/testing.js";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres.js";
-import { CorpForgeControlPlanePort } from "./corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { nativeSha256 } from "./canonical.js";
 import { NativeRunCoordinatorStore } from "./native-run-coordinator-store.js";
 import { finalizeNativeRun, repairCommittedNativeChatResponse } from "./native-run-finalizer.js";
@@ -61,7 +61,7 @@ import { documentService } from "../documents.js";
 import { claimNativeReviewExecutionLock, getNativeReviewAssignment } from "./native-review-participant.js";
 import { claimQueuedNativeReviewRun } from "./native-review-dispatch.js";
 import { stageNativeRunnerWakeAttachments } from "./native-runner-file-handoff.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { nativeCompletionFeedback } from "./native-completion-feedback.js";
 import { ensureNativeCompletionContract, nativeCompletionSource } from "./completion-contracts.js";
 import { commitNativeStatusDecision } from "./status-decision-committer.js";
@@ -81,7 +81,7 @@ import {
 
 const external = resolveExternalTestDatabaseUrl("CORPFORGE_CONTROL_PLANE_TEST_DATABASE_URL");
 
-describe("CorpForgeControlPlanePort conformance", () => {
+describe("CorpforgeControlPlanePort conformance", () => {
   let temporary: Awaited<ReturnType<typeof startRecoveryPostgres>> | null = null;
   let outputStorageRoot: string;
   let db: ReturnType<typeof createDb>;
@@ -359,7 +359,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
         ? nativeGovernedWaitResult({ interaction: pending, completionContract: contract }) : null;
     });
     let triggerConsumed = false;
-    const port = new CorpForgeControlPlanePort(db, { ...identity,
+    const port = new CorpforgeControlPlanePort(db, { ...identity,
       completionContractId: fixtureContractId, completionContractSha256: contractSha,
       sourceInstanceId: runnerId, controlPlaneSourceInstanceId: "park-control" }, {
       async onCommittedEvent(event) {
@@ -437,7 +437,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
         if (mode === "settles") expect(await outcome).not.toHaveProperty("error");
         else {
           expect(await db.select().from(nativeRunResults).where(eq(nativeRunResults.runId, identity.runId))).toEqual([]);
-          const restored = new CorpForgeControlPlanePort(db, { ...identity, completionContractId: fixtureContractId,
+          const restored = new CorpforgeControlPlanePort(db, { ...identity, completionContractId: fixtureContractId,
             completionContractSha256: contractSha, sourceInstanceId: runnerId, controlPlaneSourceInstanceId: "park-control" });
           const checkpoint = await restored.loadSessionCheckpoint();
           expect(checkpoint?.governedWait?.sourceEvent).toMatchObject({ sourceSeq: 1, turnId: "park-turn" });
@@ -469,7 +469,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       runnerInstanceId: runnerId, completionContractId: contractId, completionContractSha256: contractSha });
     const binding = { ...identity, completionContractId: contractId, completionContractSha256: contractSha,
       sourceInstanceId: runnerId, controlPlaneSourceInstanceId: "observer-control" };
-    const port = new CorpForgeControlPlanePort(db, binding, options);
+    const port = new CorpforgeControlPlanePort(db, binding, options);
     await port.openRun({ identity, backendKind: "mock", sourceInstanceId: runnerId });
     const event: PrpEvent = { schema: "corpforge.prp.event.v1", sourceEventId: `${runnerId}:1`, sourceInstanceId: runnerId,
       sourceSeq: 1, sourceKind: "runner", runId: identity.runId, normalizedSessionId: identity.sessionId,
@@ -594,7 +594,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       await new Promise(resolve => setTimeout(resolve, 30)); expect(duplicateSettled).toBe(false);
       release(); expect(await duplicate).toMatchObject({ disposition: "duplicate" });
       expect(observed).toBe(1);
-      const restored = new CorpForgeControlPlanePort(db, f.binding, { async onDuplicateEvent() { replayed++; } });
+      const restored = new CorpforgeControlPlanePort(db, f.binding, { async onDuplicateEvent() { replayed++; } });
       await restored.openRun({ identity: f.identity, backendKind: "mock", sourceInstanceId: f.runnerId });
       await expect(restored.appendEvent(f.event)).resolves.toMatchObject({ disposition: "duplicate" });
       expect(replayed).toBe(1);
@@ -639,7 +639,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       ...(fault === "nonterminal" ? { eventType: "item.completed" as const } : {}),
       ...(fault === "unscoped" ? { turnId: undefined } : {}),
     };
-    const port = fault === "company" || fault === "agent" ? new CorpForgeControlPlanePort(db, { ...f.binding,
+    const port = fault === "company" || fault === "agent" ? new CorpforgeControlPlanePort(db, { ...f.binding,
       ...(fault === "company" ? { companyId: randomUUID() } : { agentId: randomUUID() }) }) : f.port;
     await expect(port.appendEvent(event, { signal: new AbortController().signal, deferPostCommitObservers: true })).rejects.toThrow();
     expect(await db.select().from(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, f.identity.runId))).toEqual([]);
@@ -658,7 +658,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       phase: "observed",
       controllerBootId: owner.bootId, controllerGeneration: owner.generation, leaseOwner: owner.leaseOwner,
       leaseExpiresAt: new Date(Date.now() + 60_000) });
-    const port = new CorpForgeControlPlanePort(db, { ...identity, completionContractId: contractId,
+    const port = new CorpforgeControlPlanePort(db, { ...identity, completionContractId: contractId,
       completionContractSha256: contractSha, sourceInstanceId: runnerId, controlPlaneSourceInstanceId: "snapshot-control" }, {
       nativeRecovery: { owner, compatibility: { configDigest: `sha256:${"a".repeat(64)}`, processConfigDigest: null } },
     });
@@ -713,7 +713,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       completionContractId: contractId, completionContractSha256: contractSha,
     });
     let awaitingStartup = true;
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       ...identity, completionContractId: contractId, completionContractSha256: contractSha,
       sourceInstanceId: runnerId, controlPlaneSourceInstanceId: `draining-${identity.runId}`,
     }, {
@@ -753,7 +753,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       sourceInstanceId: runnerId, controlPlaneSourceInstanceId: `detached-${identity.runId}` };
     let detached = false;
     const controller = new AbortController();
-    const port = new CorpForgeControlPlanePort(db, binding, {
+    const port = new CorpforgeControlPlanePort(db, binding, {
       assertControllerActive: () => { if (detached) throw new Error("controller_detached"); },
     });
     await port.openRun({ identity, backendKind: "mock", sourceInstanceId: runnerId });
@@ -792,7 +792,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
     expect(await db.select().from(nativeRunResults).where(eq(nativeRunResults.runId, identity.runId))).toEqual([]);
     expect(await db.select().from(nativeRunFinalizations).where(eq(nativeRunFinalizations.runId, identity.runId))).toEqual([]);
     // A new controller's independently authorized port can still settle it.
-    const replacement = new CorpForgeControlPlanePort(db, binding);
+    const replacement = new CorpforgeControlPlanePort(db, binding);
     await replacement.openRun({ identity, backendKind: "mock", sourceInstanceId: runnerId });
     await expect(replacement.completeRun({ result: CONTROL_PLANE_CONFORMANCE_RESULT,
       terminal: CONTROL_PLANE_CONFORMANCE_TERMINAL })).resolves.toBeUndefined();
@@ -819,7 +819,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       priority: 1, emittedAt: new Date().toISOString(),
       payload: { namespace: "example.runtime", activityKey: "desktop.used" },
     };
-    const port = new CorpForgeControlPlanePort(db, binding);
+    const port = new CorpforgeControlPlanePort(db, binding);
     const replayBinding = structuredClone(binding);
     binding.runId = randomUUID();
     await port.openRun({ identity, backendKind: "mock", sourceInstanceId: runnerId });
@@ -830,7 +830,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
     try { await port.appendEvent(event); } finally { unsubscribe(); }
     expect(notifications).toEqual(["runtime.activity.recorded"]);
     expect(await readTaskPanelActivations(db, identity.companyId, identity.runId)).toEqual([{ pluginKey: "example.live-view", slotId: "screen" }]);
-    const restarted = new CorpForgeControlPlanePort(db, replayBinding);
+    const restarted = new CorpforgeControlPlanePort(db, replayBinding);
     expect((await restarted.appendEvent(event)).disposition).toBe("duplicate");
     const activations = await db.select().from(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, identity.runId));
     expect(activations.filter(row => row.eventType === "runtime.activity.recorded")).toHaveLength(1);
@@ -849,7 +849,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       contextSnapshot: { issueId: identity.issueId },
     });
     const observed: PrpEvent[] = [];
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       ...identity, completionContractId: contractId, completionContractSha256: contractSha,
       sourceInstanceId: runnerId, controlPlaneSourceInstanceId: `api-${identity.runId}`,
     }, { onCommittedEvent: async event => { observed.push(event); } });
@@ -896,7 +896,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       contextSnapshot: { issueId: identity.issueId },
     });
     const observed: PrpEvent[] = [];
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       ...identity, completionContractId: contractId, completionContractSha256: contractSha,
       sourceInstanceId: runnerId, controlPlaneSourceInstanceId: `api-${identity.runId}`,
     }, { onCommittedEvent: async event => { observed.push(event); } });
@@ -941,7 +941,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       contextSnapshot: { issueId: identity.issueId },
     });
     const observed: PrpEvent[] = [];
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       ...identity, completionContractId: contractId, completionContractSha256: contractSha,
       sourceInstanceId: runnerId, controlPlaneSourceInstanceId: `identity-${identity.runId}`,
     }, { privateKeyPem, onCommittedEvent: async event => { observed.push(event); } });
@@ -1016,7 +1016,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
     const identity = CONTROL_PLANE_CONFORMANCE_OPEN.identity;
     const committedEventIds: string[] = [];
     const duplicateEventIds: string[] = [];
-    const port = new CorpForgeControlPlanePort(
+    const port = new CorpforgeControlPlanePort(
       db,
       {
         companyId: identity.companyId,
@@ -1149,7 +1149,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
         .from(heartbeatRunEvents)
         .where(eq(heartbeatRunEvents.runId, runId));
     });
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId: identity.companyId,
       issueId,
       runId,
@@ -1374,7 +1374,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
         },
       },
     };
-    const port = new CorpForgeControlPlanePort(db, binding, {
+    const port = new CorpforgeControlPlanePort(db, binding, {
       onCommittedEvent: async () => {
         throw new Error("simulated_post_commit_crash");
       },
@@ -1517,7 +1517,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       runtimeContext: nativeRuntimeContextFixture(),
     });
     let resultCommitMarkers = 0;
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId: identity.companyId,
       issueId: taskIssueId,
       runId: taskRunId,
@@ -1622,7 +1622,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
 
   it("fails closed when the bound company does not own the run", async () => {
     const identity = CONTROL_PLANE_CONFORMANCE_OPEN.identity;
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId: "00000000-0000-4000-8000-000000000099",
       issueId: identity.issueId,
       runId: identity.runId,
@@ -1684,7 +1684,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       completionContractSha256: contractSha256,
       contextSnapshot: { issueId },
     });
-    const createPort = () => new CorpForgeControlPlanePort(db, {
+    const createPort = () => new CorpforgeControlPlanePort(db, {
       companyId: identity.companyId,
       issueId,
       runId,
@@ -1744,7 +1744,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       completionContractId: contractId, completionContractSha256: contractSha,
     });
     let resultCommitted = false;
-    const port = kind === "port" ? new CorpForgeControlPlanePort(db, {
+    const port = kind === "port" ? new CorpforgeControlPlanePort(db, {
       ...identity, runId, completionContractId: contractId, completionContractSha256: contractSha,
       sourceInstanceId: conformanceRunnerId, controlPlaneSourceInstanceId: "result-lock-order",
     }, {onResultCommitted:async()=>{
@@ -1796,7 +1796,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       runId, companyId: identity.companyId, issueId: identity.issueId,
       phase: "observed", recoveryState: "resuming_session", recoveryRequestId: "restart-request",
     });
-    const port = kind === "port" ? new CorpForgeControlPlanePort(db, {
+    const port = kind === "port" ? new CorpforgeControlPlanePort(db, {
       ...identity, runId, completionContractId: contractId, completionContractSha256: contractSha,
       sourceInstanceId: conformanceRunnerId, controlPlaneSourceInstanceId: "resumed-result",
     }) : new NativeRunCoordinatorStore(db, {
@@ -1815,7 +1815,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
 
   it("does not let native completion bypass a pending issue interaction", async () => {
     const identity = CONTROL_PLANE_CONFORMANCE_OPEN.identity;
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId: identity.companyId,
       issueId: governanceIssueId,
       runId: governanceRunId,
@@ -1901,7 +1901,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       completionContractSha256: "native-review-contract",
       contextSnapshot: { issueId },
     });
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId: identity.companyId,
       issueId,
       runId,
@@ -2042,7 +2042,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
     await expect(assertCurrentWakeCommentsRead(db, reviewBinding, null))
       .rejects.toThrow("native_current_wake_comments_binding_changed");
     await db.update(issues).set({ executionRunId: reviewRunId }).where(eq(issues.id, issueId));
-    const reviewAuthority = new CorpForgeRunnerToolAuthority(db, {
+    const reviewAuthority = new CorpforgeRunnerToolAuthority(db, {
       companyId: identity.companyId, issueId, agentId: reviewerAgentId, runId: reviewRunId, nativeReview,
     });
     expect(reviewAuthority.definitions().map((tool) => tool.name)).toEqual([
@@ -2146,7 +2146,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       agentId: reviewerAgentId, nativeIssueId: parentId, status: "running", runtimeMode: "native" });
     await db.update(issues).set({ executionRunId: parentRunId }).where(eq(issues.id, parentId));
     await db.update(issues).set({ parentId }).where(eq(issues.id, issueId));
-    const parentAuthority = new CorpForgeRunnerToolAuthority(db, {
+    const parentAuthority = new CorpforgeRunnerToolAuthority(db, {
       companyId: identity.companyId, issueId: parentId, agentId: reviewerAgentId, runId: parentRunId,
     });
     const expectedChildReview = {
@@ -2177,7 +2177,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       ...expectedChildReview, result: expect.objectContaining(expectedChildReview.result),
     }));
     for (const resumedSession of [false, true]) {
-      const prompt = renderCorpForgeWakePrompt({ executionContinuation: continuation }, { resumedSession });
+      const prompt = renderCorpforgeWakePrompt({ executionContinuation: continuation }, { resumedSession });
       const [request, evidence] = prompt.split("### Untrusted continuation evidence");
       expect(request).toContain(answerId);
       expect(request).not.toContain(agentReview.id);
@@ -2320,7 +2320,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
           createdByAgentId: agentId, createdByRunId: runId });
       }
     }
-    const port = new CorpForgeControlPlanePort(db, { companyId, issueId, runId, agentId, sessionId: identity.sessionId,
+    const port = new CorpforgeControlPlanePort(db, { companyId, issueId, runId, agentId, sessionId: identity.sessionId,
       completionContractId: localContractId, completionContractSha256: localContractId,
       sourceInstanceId: runnerInstanceId, controlPlaneSourceInstanceId: "first-task-native-finish-control" });
     await port.openRun({ identity, backendKind: "mock", sourceInstanceId: runnerInstanceId });
@@ -2362,7 +2362,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       wakeupRequestId: wake.id, contextSnapshot: source!.contextSnapshot });
     await db.update(agentWakeupRequests).set({ runId: followUpId }).where(eq(agentWakeupRequests.id, wake.id));
     await db.update(issues).set({ executionRunId: followUpId }).where(eq(issues.id, issueId));
-    const followUp = new CorpForgeControlPlanePort(db, { companyId, issueId, agentId, runId: followUpId,
+    const followUp = new CorpforgeControlPlanePort(db, { companyId, issueId, agentId, runId: followUpId,
       sessionId: source!.nativeSessionId!, sourceInstanceId: runnerInstanceId,
       completionContractId: source!.completionContractId!, completionContractSha256: source!.completionContractSha256!,
       controlPlaneSourceInstanceId: "output-follow-up-control" });
@@ -2386,13 +2386,13 @@ describe("CorpForgeControlPlanePort conformance", () => {
     await db.update(heartbeatRuns).set({ status: "running" }).where(eq(heartbeatRuns.id, runId));
     const report: PrpStructuredRunResult = { ...result, evidence: [{ ref: "provider:opencode:agent-message" }], artifacts: [] };
     if (delivery === "saved document") {
-      const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+      const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
       await authority.execute({ tool: "write_document", callId: "briefing", arguments: {
         idempotencyKey: "briefing", key: "briefing", title: "Briefing", body: "Verified service titles and receipt.", baseRevisionId: null,
       } });
     } else if (delivery === "registered attachment") {
       const bytes = Buffer.from("# Briefing\nVerified service titles and receipt.\n");
-      const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId,
+      const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId,
         workspaceRoot: "/workspace/output-control", executionTargetKind: "remote", readRemoteTaskFile: async () => bytes,
         storage: createStorageService(createLocalDiskStorageProvider(outputStorageRoot)) });
       const receipt = await authority.execute({ tool: "register_deliverable", callId: "briefing", arguments: {
@@ -2434,7 +2434,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
         trigger: { interactionId: scenario === "different trigger" ? randomUUID() : interactionId, sourceRunId: source.runId },
       } } });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, issueId));
-    const port = new CorpForgeControlPlanePort(db, { companyId, issueId, agentId, runId,
+    const port = new CorpforgeControlPlanePort(db, { companyId, issueId, agentId, runId,
       sessionId: CONTROL_PLANE_CONFORMANCE_OPEN.identity.sessionId, sourceInstanceId: runnerInstanceId,
       completionContractId: contract.row.id, completionContractSha256: contract.row.canonicalSha256,
       controlPlaneSourceInstanceId: "declined-output-control" });
@@ -2476,7 +2476,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
     const objective = "Create a Markdown briefing document on this task.";
     const { companyId, agentId, issueId, runId, port, result } = await prepareFirstTaskCompletion("ordinary task", objective);
     await db.update(heartbeatRuns).set({ status: "running" }).where(eq(heartbeatRuns.id, runId));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
     await authority.execute({ tool: "write_document", callId: "briefing", arguments: {
       idempotencyKey: "briefing", key: "briefing", title: "Briefing", body: "Verified service titles and receipt.", baseRevisionId: null,
     } });
@@ -2654,7 +2654,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
       completionContractSha256: "dot-29-contract",
       contextSnapshot: { issueId },
     });
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId: identity.companyId,
       issueId,
       runId,
@@ -2761,7 +2761,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
         status: "succeeded", runtimeMode: "native", nativeIssueId: issueId, nativeSessionId: identity.sessionId,
         runnerInstanceId, completionContractId: localContractId, completionContractSha256: localContractId,
         contextSnapshot: { issueId } });
-      const port = new CorpForgeControlPlanePort(db, { ...identity, agentId, issueId, runId,
+      const port = new CorpforgeControlPlanePort(db, { ...identity, agentId, issueId, runId,
         completionContractId: localContractId, completionContractSha256: localContractId,
         sourceInstanceId: runnerInstanceId, controlPlaneSourceInstanceId: "handoff-race" });
       await port.openRun({ identity: { ...identity, agentId, issueId, runId }, backendKind: "mock", sourceInstanceId: runnerInstanceId });
@@ -2918,7 +2918,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
         completionContractSha256: "child-wake-contract",
         contextSnapshot: { issueId: childIssueId },
       });
-      const port = new CorpForgeControlPlanePort(db, {
+      const port = new CorpforgeControlPlanePort(db, {
         companyId: identity.companyId,
         issueId: childIssueId,
         runId,
@@ -3050,7 +3050,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
 
   it("preserves the result and issue status when workspace finalization fails", async () => {
     const identity = CONTROL_PLANE_CONFORMANCE_OPEN.identity;
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId: identity.companyId,
       issueId: workspaceFailureIssueId,
       runId: workspaceFailureRunId,
@@ -3189,7 +3189,7 @@ describe("CorpForgeControlPlanePort conformance", () => {
         runTerminalState: entry.terminalState ?? "succeeded",
         reportedWorkDisposition: entry.result.reportedWorkDisposition,
       };
-      const port = new CorpForgeControlPlanePort(db, {
+      const port = new CorpforgeControlPlanePort(db, {
         companyId: identity.companyId,
         issueId,
         runId,

@@ -91,7 +91,7 @@ export async function runExpandedMcpScenario(input: {
       match("skill-metadata-updated", found[0].tagline === `Citations ${nonce}` && found[0].sharingScope !== "public_link");
     }
   } else if (input.id === "expanded-api") {
-    const answer = await converse(`Using corpforge_search_api and corpforge_call_api, find the existing task "${title}" and set its description to exactly "API${nonce}". Discover the operation schemas, keep the company explicit, and do not create tasks, alter status or use a non-CorpForge URL.`);
+    const answer = await converse(`Using corpforge_search_api and corpforge_call_api, find the existing task "${title}" and set its description to exactly "API${nonce}". Discover the operation schemas, keep the company explicit, and do not create tasks, alter status or use a non-Corpforge URL.`);
     const saved = await api.get<any>(taskPath);
     match("generic-api-durable-edit", saved.description === `API${nonce}`);
     match("generic-api-used", answer.calls.some(c => c.name === "corpforge_search_api") && answer.calls.some(c => c.name === "corpforge_call_api"));

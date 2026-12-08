@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 const env = process.env;
-const headers = { Authorization: `Bearer ${env.CORPFORGE_API_KEY}`, "X-CorpForge-Run-Id": env.CORPFORGE_RUN_ID, "Content-Type": "application/json" };
+const headers = { Authorization: `Bearer ${env.CORPFORGE_API_KEY}`, "X-Corpforge-Run-Id": env.CORPFORGE_RUN_ID, "Content-Type": "application/json" };
 const api = async (route, method = "GET", body) => {
   const response = await fetch(`${env.CORPFORGE_API_URL}/api${route}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   assert(response.ok, `${response.status}: ${await response.clone().text()}`);

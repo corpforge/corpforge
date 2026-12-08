@@ -393,18 +393,18 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
   });
   it("cancels and restores experimental connector checks through the settings producer", async () => {
     const settings = instanceSettingsService(db);
-    const original = (await settings.getExperimental()).enableCorpForgeNotebook;
+    const original = (await settings.getExperimental()).enableCorpforgeNotebook;
     try {
-      await settings.updateExperimental({ enableCorpForgeNotebook: false });
+      await settings.updateExperimental({ enableCorpforgeNotebook: false });
       await connection({ config: { sourceTemplateKey: "corpforge-notebook" } });
       await start(); await quiet(); expect(probe).not.toHaveBeenCalled();
-      await settings.updateExperimental({ enableCorpForgeNotebook: true });
+      await settings.updateExperimental({ enableCorpforgeNotebook: true });
       await checked();
-      await settings.updateExperimental({ enableCorpForgeNotebook: false });
+      await settings.updateExperimental({ enableCorpforgeNotebook: false });
       await quiet();
     } finally {
       await coordinator?.stop(); coordinator = undefined;
-      await settings.updateExperimental({ enableCorpForgeNotebook: original });
+      await settings.updateExperimental({ enableCorpforgeNotebook: original });
     }
   });
   it("cancels a company's cached deadline when the real deletion service commits", async () => {

@@ -97,7 +97,7 @@ function defaultExperimentalSettings(): InstanceExperimentalSettingsPayload {
     enableGitHubReviewBots: false,
     enableMemoryConnectors: false,
     enableGoogleWorkspaceConnector: false,
-    enableCorpForgeNotebook: false,
+    enableCorpforgeNotebook: false,
     enableCases: false,
     enableAgentChat: false,
     enableCombinedInboxTasks: false,
@@ -116,7 +116,7 @@ function defaultExperimentalSettings(): InstanceExperimentalSettingsPayload {
     enableFastResponses: false,
     enableGoalsSidebarLink: false,
     enableServerInfoDebugView: false,
-    enableCorpForgeDeveloperMode: false,
+    enableCorpforgeDeveloperMode: false,
     enableSimplifiedEnglishInteractions: false,
     enableFirstTaskPlanProposal: false,
     enableSmokeLab: false,
@@ -722,7 +722,7 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
     await renderPage();
 
     expect(container.textContent).toContain("Built-in Agents");
-    expect(container.textContent).toContain("Show CorpForge-managed built-in agent surfaces");
+    expect(container.textContent).toContain("Show Corpforge-managed built-in agent surfaces");
 
     const toggle = container.querySelector<HTMLButtonElement>(BUILT_IN_AGENTS_TOGGLE_SELECTOR);
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
@@ -865,7 +865,7 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
     await flushReact();
 
     expect(mockInstanceSettingsApi.updateExperimental).toHaveBeenCalledWith({
-      enableCorpForgeDeveloperMode: true,
+      enableCorpforgeDeveloperMode: true,
     });
     expect(toggle?.getAttribute("aria-checked")).toBe("true");
   });
@@ -1191,9 +1191,9 @@ describe("InstanceExperimentalSettings — operator-hidden cards", () => {
     { enabled: false, developerMode: false }, { enabled: true, developerMode: false },
     { enabled: false, developerMode: true }, { enabled: true, developerMode: true },
   ])("never offers a Notebook control with enabled=$enabled and developerMode=$developerMode", async ({ enabled, developerMode }) => {
-    await renderPage(undefined, { ...defaultExperimentalSettings(), enableCorpForgeNotebook: enabled,
-      enableCorpForgeDeveloperMode: developerMode,
-      managedKeys: { enableCorpForgeNotebook: { managed: true, managedBy: "corpforge-cloud" } },
+    await renderPage(undefined, { ...defaultExperimentalSettings(), enableCorpforgeNotebook: enabled,
+      enableCorpforgeDeveloperMode: developerMode,
+      managedKeys: { enableCorpforgeNotebook: { managed: true, managedBy: "corpforge-cloud" } },
     });
     expect(container.textContent).toContain("Experimental features");
     expect(container.textContent).not.toContain("CorpForge Notebook");
@@ -1224,7 +1224,7 @@ describe("InstanceExperimentalSettings — operator-hidden cards", () => {
         ...defaultExperimentalSettings(),
         enableIsolatedWorkspaces: true,
         enableIsolatedWorkspacesByDefault: true,
-        enableCorpForgeDeveloperMode: true,
+        enableCorpforgeDeveloperMode: true,
         managedKeys: {
           enableIsolatedWorkspacesByDefault: { managed: true, managedBy: "corpforge-cloud" },
         },
@@ -1244,7 +1244,7 @@ describe("InstanceExperimentalSettings — operator-hidden cards", () => {
   });
 
   it("retains a section when one of its controls is visible", async () => {
-    const visible = new Set(["enableCorpForgeDeveloperMode", "enableGoalsSidebarLink"]);
+    const visible = new Set(["enableCorpforgeDeveloperMode", "enableGoalsSidebarLink"]);
     await renderPage(INSTANCE_FEATURE_KEYS.filter((key) => !visible.has(key)).map((key) => `instance.experimental.${key}`));
     expect(container.querySelector('[aria-labelledby="developer-mode-heading"] h3')?.textContent).toBe("CorpForge Developer Mode");
     expect(container.querySelector('[aria-labelledby="legacy-heading"] h3')?.textContent).toBe("Goals Sidebar Link");

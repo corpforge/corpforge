@@ -67,11 +67,11 @@ import {
   prepareEmbeddedPostgresNativeRuntime,
 } from "@corpforge/db";
 import type { Command } from "commander";
-import { ensureAgentJwtSecret, ensureToolActionSigningSecret, loadCorpForgeEnvFile, mergeCorpForgeEnvEntries, readCorpForgeEnvEntries, resolveCorpForgeEnvFile } from "../config/env.js";
+import { ensureAgentJwtSecret, ensureToolActionSigningSecret, loadCorpforgeEnvFile, mergeCorpforgeEnvEntries, readCorpforgeEnvEntries, resolveCorpforgeEnvFile } from "../config/env.js";
 import { expandHomePrefix } from "../config/home.js";
-import type { CorpForgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import { readConfig, resolveConfigPath, writeConfig } from "../config/store.js";
-import { printCorpForgeCliBanner } from "../utils/banner.js";
+import { printCorpforgeCliBanner } from "../utils/banner.js";
 import { resolveRuntimeLikePath } from "../utils/path-resolver.js";
 import {
   buildWorktreeConfig,
@@ -393,7 +393,7 @@ function buildS3ObjectKey(prefix: string, objectKey: string): string {
 
 const dynamicImport = new Function("specifier", "return import(specifier);") as (specifier: string) => Promise<any>;
 
-function createConfiguredStorageFromCorpForgeConfig(config: CorpForgeConfig): ConfiguredStorage {
+function createConfiguredStorageFromCorpforgeConfig(config: CorpforgeConfig): ConfiguredStorage {
   if (config.storage.provider === "local_disk") {
     const baseDir = expandHomePrefix(config.storage.localDisk.baseDir);
     return {
@@ -462,7 +462,7 @@ function openConfiguredStorage(configPath: string): ConfiguredStorage {
   if (!config) {
     throw new Error(`Config not found at ${configPath}.`);
   }
-  return createConfiguredStorageFromCorpForgeConfig(config);
+  return createConfiguredStorageFromCorpforgeConfig(config);
 }
 
 async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
@@ -922,7 +922,7 @@ export function resolveWorktreeReseedTargetPaths(input: {
   configPath: string;
   rootPath: string;
 }): WorktreeLocalPaths {
-  const envEntries = readCorpForgeEnvEntries(resolveCorpForgeEnvFile(input.configPath));
+  const envEntries = readCorpforgeEnvEntries(resolveCorpforgeEnvFile(input.configPath));
   const homeDir = nonEmpty(envEntries.CORPFORGE_HOME);
   const instanceId = nonEmpty(envEntries.CORPFORGE_INSTANCE_ID);
 
@@ -949,7 +949,7 @@ function resolveExistingGitWorktree(selector: string, cwd: string): MergeSourceC
       worktree: directPath,
       branch: null,
       branchLabel: path.basename(directPath),
-      hasCorpForgeConfig: existsSync(path.resolve(directPath, ".corpforge", "config.json")),
+      hasCorpforgeConfig: existsSync(path.resolve(directPath, ".corpforge", "config.json")),
       isCurrent: directPath === path.resolve(cwd),
     };
   }
@@ -1038,7 +1038,7 @@ async function ensureRepairTargetWorktree(input: {
   };
 }
 
-function resolveSourceConnectionString(config: CorpForgeConfig, envEntries: Record<string, string>, portOverride?: number): string {
+function resolveSourceConnectionString(config: CorpforgeConfig, envEntries: Record<string, string>, portOverride?: number): string {
   if (config.database.mode === "postgres") {
     const connectionString = nonEmpty(envEntries.DATABASE_URL) ?? nonEmpty(config.database.connectionString);
     if (!connectionString) {
@@ -1055,7 +1055,7 @@ function resolveSourceConnectionString(config: CorpForgeConfig, envEntries: Reco
 
 export function copySeededSecretsKey(input: {
   sourceConfigPath: string;
-  sourceConfig: CorpForgeConfig;
+  sourceConfig: CorpforgeConfig;
   sourceEnvEntries: Record<string, string>;
   targetKeyFilePath: string;
 }): void {
@@ -1421,7 +1421,7 @@ type WorktreeSeedValidationExpectation = {
 };
 
 export function requiresWorktreeSeedCredentialAccount(
-  deploymentMode: CorpForgeConfig["server"]["deploymentMode"],
+  deploymentMode: CorpforgeConfig["server"]["deploymentMode"],
 ): boolean {
   return deploymentMode === "authenticated";
 }
@@ -1468,7 +1468,7 @@ export async function inspectLegacyWorktreeDatabase(
   const config = readConfig(configPath);
   if (!config) return null;
 
-  const envEntries = readCorpForgeEnvEntries(resolveCorpForgeEnvFile(configPath));
+  const envEntries = readCorpforgeEnvEntries(resolveCorpforgeEnvFile(configPath));
   let embeddedHandle: EmbeddedPostgresHandle | null = null;
   let db: ReturnType<typeof createDb> | null = null;
   try {
@@ -1503,7 +1503,7 @@ export async function inspectLegacyWorktreeDatabase(
 async function inspectVerifiedSeedDatabase(
   connectionString: string,
   options: {
-    deploymentMode: CorpForgeConfig["server"]["deploymentMode"];
+    deploymentMode: CorpforgeConfig["server"]["deploymentMode"];
     expected?: WorktreeSeedValidationExpectation;
     migrationRequirement?: "sourcePrefix" | "upToDate";
     requiredCompanyId?: string;
@@ -1643,8 +1643,8 @@ async function inspectVerifiedSeedDatabase(
 
 async function seedWorktreeDatabase(input: {
   sourceConfigPath: string;
-  sourceConfig: CorpForgeConfig;
-  targetConfig: CorpForgeConfig;
+  sourceConfig: CorpforgeConfig;
+  targetConfig: CorpforgeConfig;
   targetPaths: WorktreeLocalPaths;
   instanceId: string;
   seedMode: WorktreeSeedMode;
@@ -1653,8 +1653,8 @@ async function seedWorktreeDatabase(input: {
   onPhase?: (phase: WorktreeSeedPhase, status: "started" | "succeeded", message?: string) => void;
 }): Promise<SeedWorktreeDatabaseResult> {
   const seedPlan = resolveWorktreeSeedPlan(input.seedMode);
-  const sourceEnvFile = resolveCorpForgeEnvFile(input.sourceConfigPath);
-  const sourceEnvEntries = readCorpForgeEnvEntries(sourceEnvFile);
+  const sourceEnvFile = resolveCorpforgeEnvFile(input.sourceConfigPath);
+  const sourceEnvEntries = readCorpforgeEnvEntries(sourceEnvFile);
   let sourceHandle: EmbeddedPostgresHandle | null = null;
   let targetHandle: EmbeddedPostgresHandle | null = null;
 
@@ -1843,7 +1843,7 @@ type LegacyWorktreeSeedPendingMarker = {
 };
 
 function resolveSeedInstanceId(configPath: string): string {
-  const envEntries = readCorpForgeEnvEntries(resolveCorpForgeEnvFile(configPath));
+  const envEntries = readCorpforgeEnvEntries(resolveCorpforgeEnvFile(configPath));
   return nonEmpty(envEntries.CORPFORGE_INSTANCE_ID)
     ?? sanitizeWorktreeInstanceId(path.basename(path.dirname(path.resolve(configPath))));
 }
@@ -2128,8 +2128,8 @@ function startWorktreeSeedAttempt(configPath: string, now = new Date()): Worktre
 async function runVerifiedWorktreeSeed(input: {
   configPath: string;
   sourceConfigPath: string;
-  sourceConfig: CorpForgeConfig;
-  targetConfig: CorpForgeConfig;
+  sourceConfig: CorpforgeConfig;
+  targetConfig: CorpforgeConfig;
   targetPaths: WorktreeLocalPaths;
   instanceId: string;
   seedMode: WorktreeSeedMode;
@@ -2506,14 +2506,14 @@ async function runWorktreeInit(opts: WorktreeInitOptions): Promise<void> {
       seedMode,
     });
   }
-  const sourceEnvEntries = readCorpForgeEnvEntries(resolveCorpForgeEnvFile(sourceConfigPath));
+  const sourceEnvEntries = readCorpforgeEnvEntries(resolveCorpforgeEnvFile(sourceConfigPath));
   const existingAgentJwtSecret =
     opts.empty ? randomBytes(32).toString("base64url") : nonEmpty(sourceEnvEntries.CORPFORGE_AGENT_JWT_SECRET) ??
     nonEmpty(process.env.CORPFORGE_AGENT_JWT_SECRET);
   const existingToolActionSigningSecret =
     opts.empty ? randomBytes(32).toString("base64url") : nonEmpty(sourceEnvEntries.CORPFORGE_TOOL_ACTION_SIGNING_SECRET) ??
     nonEmpty(process.env.CORPFORGE_TOOL_ACTION_SIGNING_SECRET);
-  mergeCorpForgeEnvEntries(
+  mergeCorpforgeEnvEntries(
     {
       ...buildWorktreeEnvEntries(paths, branding),
       ...(existingAgentJwtSecret ? { CORPFORGE_AGENT_JWT_SECRET: existingAgentJwtSecret } : {}),
@@ -2523,7 +2523,7 @@ async function runWorktreeInit(opts: WorktreeInitOptions): Promise<void> {
   );
   ensureAgentJwtSecret(paths.configPath);
   ensureToolActionSigningSecret(paths.configPath);
-  loadCorpForgeEnvFile(paths.configPath);
+  loadCorpforgeEnvFile(paths.configPath);
   const copiedGitHooks = copyGitHooksToWorktreeGitDir(cwd);
 
   let seedSummary: string | null = null;
@@ -2603,13 +2603,13 @@ async function runWorktreeInit(opts: WorktreeInitOptions): Promise<void> {
 }
 
 export async function worktreeInitCommand(opts: WorktreeInitOptions): Promise<void> {
-  printCorpForgeCliBanner();
+  printCorpforgeCliBanner();
   p.intro(pc.bgCyan(pc.black(" corpforge worktree init ")));
   await runWorktreeInit(opts);
 }
 
 export async function worktreeEnsureSeededCommand(opts: WorktreeEnsureSeededOptions): Promise<void> {
-  printCorpForgeCliBanner();
+  printCorpforgeCliBanner();
   p.intro(pc.bgCyan(pc.black(" corpforge worktree ensure-seeded ")));
 
   const spinner = p.spinner();
@@ -2647,7 +2647,7 @@ export async function worktreeEnsureSeededCommand(opts: WorktreeEnsureSeededOpti
 }
 
 export async function worktreeMakeCommand(nameArg: string, opts: WorktreeMakeOptions): Promise<void> {
-  printCorpForgeCliBanner();
+  printCorpforgeCliBanner();
   p.intro(pc.bgCyan(pc.black(" corpforge worktree:make ")));
 
   const name = resolveWorktreeMakeName(nameArg);
@@ -2763,7 +2763,7 @@ type MergeSourceChoice = {
   worktree: string;
   branch: string | null;
   branchLabel: string;
-  hasCorpForgeConfig: boolean;
+  hasCorpforgeConfig: boolean;
   isCurrent: boolean;
 };
 
@@ -2834,7 +2834,7 @@ function toMergeSourceChoices(cwd: string): MergeSourceChoice[] {
       worktree: worktreePath,
       branch: entry.branch,
       branchLabel,
-      hasCorpForgeConfig: existsSync(path.resolve(worktreePath, ".corpforge", "config.json")),
+      hasCorpforgeConfig: existsSync(path.resolve(worktreePath, ".corpforge", "config.json")),
       isCurrent: worktreePath === currentCwd,
     };
   });
@@ -2880,7 +2880,7 @@ function worktreePathHasUncommittedChanges(worktreePath: string): boolean {
 }
 
 export async function worktreeCleanupCommand(nameArg: string, opts: WorktreeCleanupOptions): Promise<void> {
-  printCorpForgeCliBanner();
+  printCorpforgeCliBanner();
   p.intro(pc.bgCyan(pc.black(" corpforge worktree:cleanup ")));
 
   const name = resolveWorktreeMakeName(nameArg);
@@ -3017,8 +3017,8 @@ export async function worktreeCleanupCommand(nameArg: string, opts: WorktreeClea
 
 export async function worktreeEnvCommand(opts: WorktreeEnvOptions): Promise<void> {
   const configPath = resolveConfigPath(opts.config);
-  const envPath = resolveCorpForgeEnvFile(configPath);
-  const envEntries = readCorpForgeEnvEntries(envPath);
+  const envPath = resolveCorpforgeEnvFile(configPath);
+  const envEntries = readCorpforgeEnvEntries(envPath);
   const out = {
     CORPFORGE_CONFIG: configPath,
     ...(envEntries.CORPFORGE_HOME ? { CORPFORGE_HOME: envEntries.CORPFORGE_HOME } : {}),
@@ -3075,7 +3075,7 @@ function resolveAttachmentLookupStorages(input: {
     resolveCurrentWorktreeEndpoint().configPath,
     input.targetEndpoint.configPath,
     ...toMergeSourceChoices(process.cwd())
-      .filter((choice) => choice.hasCorpForgeConfig)
+      .filter((choice) => choice.hasCorpforgeConfig)
       .map((choice) => path.resolve(choice.worktree, ".corpforge", "config.json")),
   ];
   const seen = new Set<string>();
@@ -3094,7 +3094,7 @@ async function openConfiguredDb(configPath: string): Promise<OpenDbHandle> {
   if (!config) {
     throw new Error(`Config not found at ${configPath}.`);
   }
-  const envEntries = readCorpForgeEnvEntries(resolveCorpForgeEnvFile(configPath));
+  const envEntries = readCorpforgeEnvEntries(resolveCorpforgeEnvFile(configPath));
   let embeddedHandle: EmbeddedPostgresHandle | null = null;
 
   try {
@@ -3283,7 +3283,7 @@ function renderMergePlan(plan: Awaited<ReturnType<typeof collectMergePlan>>["pla
   return lines.join("\n");
 }
 
-function resolveRunningEmbeddedPostgresPid(config: CorpForgeConfig): number | null {
+function resolveRunningEmbeddedPostgresPid(config: CorpforgeConfig): number | null {
   if (config.database.mode !== "embedded-postgres") {
     return null;
   }
@@ -3635,7 +3635,7 @@ export async function worktreeListCommand(opts: WorktreeListOptions): Promise<vo
   for (const choice of choices) {
     const flags = [
       choice.isCurrent ? "current" : null,
-      choice.hasCorpForgeConfig ? "corpforge" : "no-corpforge-config",
+      choice.hasCorpforgeConfig ? "corpforge" : "no-corpforge-config",
     ].filter((value): value is string => value !== null);
     p.log.message(`${choice.branchLabel}  ${choice.worktree}  [${flags.join(", ")}]`);
   }
@@ -3697,7 +3697,7 @@ function resolveWorktreeEndpointFromSelector(
       `Could not resolve worktree "${selector}". Use a path, a listed worktree directory name, branch name, or "current".`,
     );
   }
-  if (!matched.hasCorpForgeConfig && !matched.isCurrent) {
+  if (!matched.hasCorpforgeConfig && !matched.isCurrent) {
     throw new Error(`Resolved worktree "${selector}" does not look like a CorpForge worktree.`);
   }
   return resolveEndpointFromChoice(matched);
@@ -3707,7 +3707,7 @@ async function promptForSourceEndpoint(excludeWorktreePath?: string): Promise<Re
   const excluded = excludeWorktreePath ? path.resolve(excludeWorktreePath) : null;
   const currentEndpoint = resolveCurrentWorktreeEndpoint();
   const choices = toMergeSourceChoices(process.cwd())
-    .filter((choice) => choice.hasCorpForgeConfig || choice.isCurrent)
+    .filter((choice) => choice.hasCorpforgeConfig || choice.isCurrent)
     .filter((choice) => path.resolve(choice.worktree) !== excluded)
     .map((choice) => ({
       value: choice.isCurrent ? "__current__" : choice.worktree,
@@ -4232,7 +4232,7 @@ export async function worktreeMergeHistoryCommand(sourceArg: string | undefined,
 }
 
 async function backupWorktreeReseedTarget(input: {
-  targetConfig: CorpForgeConfig;
+  targetConfig: CorpforgeConfig;
   targetPaths: WorktreeLocalPaths;
 }): Promise<string> {
   if (input.targetConfig.database.mode !== "embedded-postgres") {
@@ -4370,13 +4370,13 @@ async function runWorktreeReseed(opts: WorktreeReseedOptions): Promise<void> {
 }
 
 export async function worktreeReseedCommand(opts: WorktreeReseedOptions): Promise<void> {
-  printCorpForgeCliBanner();
+  printCorpforgeCliBanner();
   p.intro(pc.bgCyan(pc.black(" corpforge worktree reseed ")));
   await runWorktreeReseed(opts);
 }
 
 export async function worktreeRepairCommand(opts: WorktreeRepairOptions): Promise<void> {
-  printCorpForgeCliBanner();
+  printCorpforgeCliBanner();
   p.intro(pc.bgCyan(pc.black(" corpforge worktree repair ")));
 
   const seedMode = opts.seedMode ?? "minimal";
@@ -4404,7 +4404,7 @@ export async function worktreeRepairCommand(opts: WorktreeRepairOptions): Promis
   }
 
   const targetConfig = existsSync(target.configPath) ? readConfig(target.configPath) : null;
-  const targetEnvEntries = readCorpForgeEnvEntries(resolveCorpForgeEnvFile(target.configPath));
+  const targetEnvEntries = readCorpforgeEnvEntries(resolveCorpforgeEnvFile(target.configPath));
   const targetHasWorktreeEnv = Boolean(
     nonEmpty(targetEnvEntries.CORPFORGE_HOME) && nonEmpty(targetEnvEntries.CORPFORGE_INSTANCE_ID),
   );

@@ -9,7 +9,7 @@ import { startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres
 import { aiConnectionService } from "../ai-connections.js";
 import { accountRunCost } from "../run-cost-accounting.js";
 import { budgetServiceInTransaction } from "../budgets.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { imageGenerationBindingForRun, priceGeneratedImage, requestOpenAiImage } from "./generate-image-tool.js";
 
 // One transparent 1x1 PNG. The handler only needs real PNG bytes to save.
@@ -77,7 +77,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
   it("lets an API-key Codex agent make an image with its existing OpenAI key, saved in its workspace and billed", async () => {
     const f = await fixture();
     const fetchMock = stubOpenAiImages();
-    const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+    const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
 
     expect(authority.definitions().map(tool => tool.name)).toContain("generate_image");
 
@@ -125,7 +125,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
   it("is not offered without a server-verified OpenAI API-key binding", async () => {
     const f = await fixture();
     const { imageGeneration: _omitted, ...withoutBinding } = f.binding;
-    const authority = new CorpForgeRunnerToolAuthority(db, withoutBinding);
+    const authority = new CorpforgeRunnerToolAuthority(db, withoutBinding);
     expect(authority.definitions().map(tool => tool.name)).not.toContain("generate_image");
     await expect(authority.execute({ tool: "generate_image", callId: randomUUID(), arguments: { prompt: "logo" } }))
       .rejects.toThrow();
@@ -135,7 +135,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
     const f = await fixture();
     const fetchMock = stubOpenAiImages();
     await db.update(agents).set({ status: "paused" }).where(eq(agents.id, f.agentId));
-    const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+    const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
     await expect(authority.execute({ tool: "generate_image", callId: randomUUID(), arguments: { prompt: "logo" } }))
       .rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -146,7 +146,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
     const f = await fixture();
     const fetchMock = stubOpenAiImages();
     await rm(f.workspaceRoot, { recursive: true, force: true });
-    const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+    const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
     const callId = randomUUID();
     await expect(authority.execute({ tool: "generate_image", callId, arguments: { prompt: "logo" } })).rejects.toThrow();
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -162,7 +162,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
     const fetchMock = stubOpenAiImages();
     const [project] = await db.insert(projects).values({ companyId: f.companyId, name: "Menu", pausedAt: new Date(), pauseReason: "budget" }).returning();
     await db.update(issues).set({ projectId: project!.id }).where(eq(issues.id, f.issueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+    const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
     await expect(authority.execute({ tool: "generate_image", callId: randomUUID(), arguments: { prompt: "logo" } }))
       .rejects.toThrow("budget");
     expect(fetchMock).not.toHaveBeenCalled();
@@ -171,7 +171,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
   it("settles a paid image whose run stopped before the charge was recorded, without buying another", async () => {
     const f = await fixture();
     const fetchMock = stubOpenAiImages();
-    const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+    const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
     const callId = randomUUID();
     const input = { prompt: "logo", size: "1024x1024", quality: "auto" };
     // The state a crash leaves after OpenAI charged but before accounting committed.
@@ -216,7 +216,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
     const f = await fixture();
     const fetchMock = vi.fn(async () => { throw new TypeError("fetch failed: socket hang up"); });
     vi.stubGlobal("fetch", fetchMock);
-    const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+    const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
     const callId = randomUUID();
     await expect(authority.execute({ tool: "generate_image", callId, arguments: { prompt: "logo" } })).rejects.toThrow("may have been billed");
     const costs = await db.select().from(costEvents).where(eq(costEvents.heartbeatRunId, f.runId));
@@ -235,7 +235,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
   it("records no spend when OpenAI rejects the request", async () => {
     const f = await fixture();
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { message: "Your request was rejected by the safety system" } }), { status: 400 })));
-    const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+    const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
     await expect(authority.execute({ tool: "generate_image", callId: randomUUID(), arguments: { prompt: "logo" } })).rejects.toThrow("safety system");
     expect(await db.select().from(costEvents).where(eq(costEvents.heartbeatRunId, f.runId))).toHaveLength(0);
   });
@@ -253,7 +253,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
       end $$;
       create trigger n12_stop_on_image_start after insert on activity_log for each row execute function n12_stop_on_image_start();`));
     try {
-      const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+      const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
       await expect(authority.execute({ tool: "generate_image", callId: randomUUID(), arguments: { prompt: "logo" } })).rejects.toThrow();
       expect(fetchMock).not.toHaveBeenCalled();
       expect(await db.select().from(costEvents).where(eq(costEvents.heartbeatRunId, f.runId))).toHaveLength(0);
@@ -274,7 +274,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
       end $$;
       create trigger n12_revoke_on_image_start after insert on activity_log for each row execute function n12_revoke_on_image_start();`));
     try {
-      const authority = new CorpForgeRunnerToolAuthority(db, f.binding as never);
+      const authority = new CorpforgeRunnerToolAuthority(db, f.binding as never);
       await expect(authority.execute({ tool: "generate_image", callId: randomUUID(), arguments: { prompt: "logo" } })).rejects.toThrow();
       expect(fetchMock).not.toHaveBeenCalled();
       expect(await db.select().from(costEvents).where(eq(costEvents.heartbeatRunId, f.runId))).toHaveLength(0);
@@ -286,7 +286,7 @@ describe("generate_image for OpenAI API-key Codex agents (N-12)", () => {
   it("refuses when the run's AI connection is no longer an active OpenAI API key", async () => {
     const f = await fixture();
     const fetchMock = stubOpenAiImages();
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...f.binding,
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...f.binding,
       imageGeneration: { connectionId: f.binding.imageGeneration.connectionId, grantId: randomUUID() } } as never);
     await expect(authority.execute({ tool: "generate_image", callId: randomUUID(), arguments: { prompt: "logo" } }))
       .rejects.toThrow();

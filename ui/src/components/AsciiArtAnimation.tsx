@@ -27,7 +27,7 @@ const CORPFORGE_SPRITES = [
   ],
 ] as const;
 
-type CorpForgeSprite = (typeof CORPFORGE_SPRITES)[number];
+type CorpforgeSprite = (typeof CORPFORGE_SPRITES)[number];
 
 interface Clip {
   x: number;
@@ -37,7 +37,7 @@ interface Clip {
   life: number;
   maxLife: number;
   drift: number;
-  sprite: CorpForgeSprite;
+  sprite: CorpforgeSprite;
   width: number;
   height: number;
 }
@@ -53,7 +53,7 @@ function measureChar(container: HTMLElement): { w: number; h: number } {
   return { w: rect.width, h: rect.height };
 }
 
-function spriteSize(sprite: CorpForgeSprite): { width: number; height: number } {
+function spriteSize(sprite: CorpforgeSprite): { width: number; height: number } {
   let width = 0;
   for (const row of sprite) width = Math.max(width, row.length);
   return { width, height: sprite.length };

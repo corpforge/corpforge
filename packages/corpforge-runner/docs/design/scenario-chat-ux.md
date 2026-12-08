@@ -508,7 +508,7 @@ The §11 matrix is **fully accepted**. The gate is closed.
 ## 12. Out of scope / rejected
 
 - All 7F §10 rejections stand (no Tailwind/Radix, no dark mode, no markdown
-  renderer, no virtualization, no parity re-judging, no live-CorpForge
+  renderer, no virtualization, no parity re-judging, no live-Corpforge
   affordances).
 - **No bottom-sheet drawer on mobile.** The segmented Chat · Activity
   pattern is proven, keeps one React tree, and route-mirrors; a drawer adds

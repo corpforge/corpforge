@@ -8,7 +8,7 @@ import { prepareMcpClientMirrorPolicy } from "./client-mirror-mutations.js";
 import { and, eq, gt, lte, sql } from "drizzle-orm";
 import { mcpOauthClients as clients,mcpOauthDeviceRequests as devices, mcpOauthClientMirrorState as state, mcpOauthClientChanges as changes, type Db } from "@corpforge/db";
 import { instanceSettingsService } from "../instance-settings.js";
-import { createCorpForgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from "../corpforge-cloud-connector.js";
+import { createCorpforgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from "../corpforge-cloud-connector.js";
 import { DELIVERY_QUEUES } from "../delivery-work-notifications.js";
 import type { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
 import { mcpClientMirrorGeneration, mcpClientMirrorReceiptSchema, mcpClientMirrorResponseSchema, mcpMirroredClientSchema,
@@ -25,7 +25,7 @@ export function sameMcpClientMirrorReceipt(left:McpClientMirrorReceipt,right:Mcp
 export function startMcpClientMirrorSync(db: Db, coordinator: Pick<ReturnType<typeof createDeliveryWorkCoordinator>,"register">,
   origin: string | undefined, input: {authorizationOrigin?:string;instanceId?:string;publish?:(request:McpClientMirrorRequest)=>Promise<unknown>} = {}) {
   const config = corpforgeCloudConnectorConfigFromEnv();
-  const connector = config ? createCorpForgeCloudConnector({config}) : undefined;
+  const connector = config ? createCorpforgeCloudConnector({config}) : undefined;
   const instanceId = input.instanceId ?? config?.instanceId;
   const publish = input.publish ?? (connector ? (request:McpClientMirrorRequest) => connector.syncMcpClientMirror(JSON.stringify(request)) : undefined);
   let pending = true,refreshPublished=true,fullRecovery=false,reserveFullRevision=false;

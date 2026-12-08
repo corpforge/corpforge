@@ -47,7 +47,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth for Google People access.",
+      "whenToUse": "Use Corpforge-managed OAuth for Google People access.",
       "defaults": {
         "serverUrl": "https://people.googleapis.com/mcp/v1",
         "scopesHint": [

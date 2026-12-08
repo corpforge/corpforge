@@ -15,7 +15,7 @@ type EmbeddedPostgresExitTarget = {
 
 /**
  * embedded-postgres installs async-exit-hook listeners as an import side effect.
- * CorpForge-managed clusters have an explicit owner and shutdown path, so those
+ * Corpforge-managed clusters have an explicit owner and shutdown path, so those
  * global listeners must not be allowed to stop a cluster independently of that
  * owner (for example while a worktree seed restore is still streaming).
  *

@@ -1,7 +1,7 @@
-# Capability Clean-Start Tutorial: The CorpForge-Style Issue Thread Over a Mock Control Plane
+# Capability Clean-Start Tutorial: The Corpforge-Style Issue Thread Over a Mock Control Plane
 
 **Time to first success: about 5 minutes.** Two commands take you from a clean
-checkout to 106 passing conformance cases and a CorpForge-style issue thread you
+checkout to 106 passing conformance cases and a Corpforge-style issue thread you
 can click through in a browser. The whole tutorial runs from the repository
 root. It starts no CorpForge service, contacts no CorpForge control plane, clones
 no external eval repository, and holds no provider credential. Everything the
@@ -191,7 +191,7 @@ pnpm --filter @corpforge/corpforge-runner trace:live-runner -- --json
 
 This checks a real semantic-tool mutation, a typed result, a same-thread second
 turn, process ownership and cleanup (`runnerExited`, `authorityCleared`), and —
-critically — `noRealCorpForgeRequest` and `noCorpForgeAuthorityInChild`.
+critically — `noRealCorpforgeRequest` and `noCorpforgeAuthorityInChild`.
 
 ## Reset, stop, replay, and cleanup
 

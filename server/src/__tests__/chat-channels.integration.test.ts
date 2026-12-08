@@ -57,7 +57,7 @@ import { githubResponseAuthorityFields } from "../services/chat-channels/github/
 import * as activityLogModule from "../services/activity-log.js";
 import * as connectionCredentialBindings from "../services/connection-credential-bindings.js";
 import { chatSlackManagerGrants, chatSlackRegistrations, toolOauthStates } from "@corpforge/db";
-import type { CorpForgeCloudConnector, SealedConnectorCredentials } from "../services/corpforge-cloud-connector.js";
+import type { CorpforgeCloudConnector, SealedConnectorCredentials } from "../services/corpforge-cloud-connector.js";
 import { buildSlackAppManifest, SLACK_MANAGER_SCOPES } from "@corpforge/shared";
 import { registerChatActionWork, dueChatAction } from "../services/chat-action-work.js";
 import { chatRunMilestoneWork } from "../services/chat-run-milestone-work.js";
@@ -83,7 +83,7 @@ import { githubResponseCommentService } from "../services/chat-github-response-c
 import { githubReviewCheckService } from "../services/chat-github-checks.js";
 import { githubAutomaticReviewEvent } from "../services/chat-github-events.js";
 import { githubBotToolsForSession, syncGitHubBotTools } from "../services/chat-github-tools.js";
-import { buildCorpForgeRuntimeMcpServers } from "../services/heartbeat/run-preparation.js";
+import { buildCorpforgeRuntimeMcpServers } from "../services/heartbeat/run-preparation.js";
 import { createAssignedMcpTools } from "../services/native-runtime/assigned-mcp-tools.js";
 import { createToolGatewayService } from "../services/tool-gateway.js";
 import { resolveGitHubOperationCredentials } from "../services/github-operation-credentials.js";
@@ -185,7 +185,7 @@ import {
   toolConnections,
 } from "@corpforge/db";
 import { defaultGitHubReviewPolicy, type ChatProvider } from "@corpforge/shared";
-import { isCorpForgeExternalChatTurn } from "@corpforge/adapter-utils/server-utils";
+import { isCorpforgeExternalChatTurn } from "@corpforge/adapter-utils/server-utils";
 import type { Attachment, Author, Message, Thread } from "chat";
 import { errorHandler } from "../middleware/index.js";
 import { issueRoutes } from "../routes/issues.js";
@@ -239,7 +239,7 @@ import { ensureProjectAccessMember } from "../services/projects.js";
 import { createPostgresWakeQueueAdapter } from "../modules/wake-queue/adapters/postgres.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
 import { getExternalChannelBindingSummary } from "../services/chat-channel-binding.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { NativeChatAttachmentReadScope } from "../services/native-runtime/chat-attachment-read.js";
 import { logActivity } from "../services/activity-log.js";
 import * as activityLogService from "../services/activity-log.js";
@@ -265,7 +265,7 @@ import {
   heartbeatService,
   resolveExternalChatWakeProvider,
 } from "../services/heartbeat.js";
-import { buildCorpForgeWakePayload, resolveRunScopedMentionedSkillKeys } from "../services/heartbeat/run-preparation.js";
+import { buildCorpforgeWakePayload, resolveRunScopedMentionedSkillKeys } from "../services/heartbeat/run-preparation.js";
 import {
   registerServerAdapter,
   runningProcesses,
@@ -301,7 +301,7 @@ import {
 } from "../services/native-runtime/native-run-finalizer.js";
 import { NativeRunCoordinatorStore } from "../services/native-runtime/native-run-coordinator-store.js";
 import { reconcileNativeFinalizations } from "../services/native-runtime/native-finalization-reconciler.js";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -3711,7 +3711,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       onTestFinished(() => { vi.unstubAllGlobals(); });
       const [agent] = await db.select().from(agents).where(eq(agents.id, f.assignedAgentId));
       const gateway = createToolGatewayService(db);
-      const first = await buildCorpForgeRuntimeMcpServers({ db, agent: agent!, runId: f.run.id });
+      const first = await buildCorpforgeRuntimeMcpServers({ db, agent: agent!, runId: f.run.id });
       const firstTools = await createAssignedMcpTools({ gateway, gatewayPublicId: new URL(first[0].url).pathname.split("/").at(-1)!, bearerToken: first[0].token });
       expect(await firstTools.execute({ tool: "corpforge_search_assigned_tools", arguments: { query: "begin_review" } })).toMatchObject({ tools: expect.arrayContaining([expect.objectContaining({ name: expect.stringContaining("begin_review") })]) });
       await db.update(heartbeatRuns).set({ status: "succeeded" }).where(eq(heartbeatRuns.id, f.run.id));
@@ -3726,7 +3726,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
         companyId: f.companyId, runId: later.id, issueId: f.conversation.issueId!,
         responsibleUserId: "owner-user", parentContextId: identity.id, messageIds: boardMessage ? [boardMessage.id] : [], cause: "monitor",
       });
-      const servers = await buildCorpForgeRuntimeMcpServers({ db, agent: agent!, runId: later.id });
+      const servers = await buildCorpforgeRuntimeMcpServers({ db, agent: agent!, runId: later.id });
       expect(servers).toHaveLength(1);
       await expect(gateway.createSession({ companyId: f.companyId, agentId: f.assignedAgentId, runId: later.id, issueId: randomUUID() }))
         .rejects.toMatchObject({ reasonCode: "run_context_mismatch" });
@@ -3973,7 +3973,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
         onTestFinished(() => { vi.unstubAllEnvs(); });
         await initializeRunIdentity(db, { companyId: f.companyId, runId: f.run.id, issueId: f.conversation.issueId!,
           responsibleUserId: "owner-user", messageIds: [String(f.run.contextSnapshot?.wakeCommentId)], cause: "instruction" });
-        const servers = await buildCorpForgeRuntimeMcpServers({ db,
+        const servers = await buildCorpforgeRuntimeMcpServers({ db,
           agent: (await db.select().from(agents).where(eq(agents.id, f.assignedAgentId)))[0], runId: f.run.id });
         const assigned = await createAssignedMcpTools({ gateway,
           gatewayPublicId: new URL(servers[0].url).pathname.split("/").at(-1)!, bearerToken: servers[0].token });
@@ -5404,7 +5404,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
             ({
               githubAppsAvailable: async () => true,
               githubApp,
-            }) as unknown as CorpForgeCloudConnector,
+            }) as unknown as CorpforgeCloudConnector,
           startDirect: service.startGitHubRegistration,
           storeApp: wizardStoreApp(service),
           storeCredentials: async () => {},
@@ -5484,7 +5484,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
           callbackUrls: { manifest: "https://gateway.example.test/manifest", install: "https://gateway.example.test/install", oauth: "https://gateway.example.test/oauth" },
         }));
         const wizard = githubChatWizardService(db, {
-          origin: () => "http://127.0.0.1:3104", connector: () => ({ githubApp }) as unknown as CorpForgeCloudConnector,
+          origin: () => "http://127.0.0.1:3104", connector: () => ({ githubApp }) as unknown as CorpforgeCloudConnector,
           startDirect: service.startGitHubRegistration, storeApp: wizardStoreApp(service), storeCredentials: async () => {},
           refreshRepositories: service.refreshGitHubRepositories, resources: service.listResources, replaceResources: service.replaceResources,
           configure: async () => {}, finish: async () => {},
@@ -5578,7 +5578,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
             ({
               githubApp: async () => ({ id: "claim-recovery" }),
               claimGitHubApp,
-            }) as unknown as CorpForgeCloudConnector,
+            }) as unknown as CorpforgeCloudConnector,
           startDirect: service.startGitHubRegistration,
           storeApp,
           storeCredentials: async () => {},
@@ -5652,7 +5652,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
               webhookUrl: "https://gateway.example.test/github-apps/partial-oauth/webhook",
             }),
             claimGitHubApp,
-          }) as unknown as CorpForgeCloudConnector,
+          }) as unknown as CorpforgeCloudConnector,
         startDirect: f.service.startGitHubRegistration,
         storeApp: wizardStoreApp(f.service),
         storeCredentials: async () => {},
@@ -5736,7 +5736,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       const wizard = githubChatWizardService(db, {
         origin: () => "https://new.example.test",
         connector: () =>
-          ({ githubApp, claimGitHubApp }) as unknown as CorpForgeCloudConnector,
+          ({ githubApp, claimGitHubApp }) as unknown as CorpforgeCloudConnector,
         startDirect: service.startGitHubRegistration,
         storeApp: wizardStoreApp(service),
         storeCredentials: async () => {},
@@ -5864,7 +5864,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       const wizard = githubChatWizardService(db, {
         origin: () => "https://reviews.example.test",
         fetch: providerFetch,
-        connector: () => ({ githubApp }) as unknown as CorpForgeCloudConnector,
+        connector: () => ({ githubApp }) as unknown as CorpforgeCloudConnector,
         startDirect: context.service.startGitHubRegistration,
         storeApp: wizardStoreApp(context.service),
         storeCredentials: async () => {},
@@ -6024,7 +6024,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
                 callbackKind: "install",
                 registrationId: cloudId,
               }),
-            }) as unknown as CorpForgeCloudConnector,
+            }) as unknown as CorpforgeCloudConnector,
           startDirect: f.service.startGitHubRegistration,
           storeApp: wizardStoreApp(f.service),
           storeCredentials: async () => {},
@@ -7478,22 +7478,22 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       const wakeArgs = { db, companyId: f.companyId, agentId: f.assignedAgentId, runId: run.id,
         contextSnapshot: { issueId: task.id, wakeCommentId: comments[0].id, wakeCommentIds: [comments[0].id], source: "chat:github",
           wakeReason: "External chat message received", corpforgeHarnessCheckedOut: true } };
-      const wake = await buildCorpForgeWakePayload(wakeArgs);
+      const wake = await buildCorpforgeWakePayload(wakeArgs);
       expect(wake?.githubReviewConfigurations).toEqual(configs);
-      const { renderCorpForgeWakePrompt } = await import("@corpforge/adapter-utils/server-utils");
-      const prompt = renderCorpForgeWakePrompt(wake);
+      const { renderCorpforgeWakePrompt } = await import("@corpforge/adapter-utils/server-utils");
+      const prompt = renderCorpforgeWakePrompt(wake);
       expect(prompt.split(instruction)).toHaveLength(2);
       expect(prompt).not.toContain("Untrusted PR body");
-      const unbound = await buildCorpForgeWakePayload({ ...wakeArgs, contextSnapshot: { ...wakeArgs.contextSnapshot, corpforgeHarnessCheckedOut: false } });
+      const unbound = await buildCorpforgeWakePayload({ ...wakeArgs, contextSnapshot: { ...wakeArgs.contextSnapshot, corpforgeHarnessCheckedOut: false } });
       expect(unbound?.externalChatProvider).toBeNull();
-      expect(renderCorpForgeWakePrompt(unbound)).not.toContain("## External chat response contract");
+      expect(renderCorpforgeWakePrompt(unbound)).not.toContain("## External chat response contract");
       const [boardComment] = await db.insert(issueComments).values({ companyId: f.companyId, issueId: task.id,
         authorUserId: "owner-user", authorType: "user", body: "Continue the review" }).returning();
-      const boardFollowup = await buildCorpForgeWakePayload({ ...wakeArgs,
+      const boardFollowup = await buildCorpforgeWakePayload({ ...wakeArgs,
         contextSnapshot: { issueId: task.id, wakeCommentIds: [boardComment.id], wakeReason: "issue_commented" } });
       expect(boardFollowup?.externalChatProvider).toBeNull();
       expect(boardFollowup?.githubReviewConfigurations).toEqual(updatedConfigs);
-      expect(renderCorpForgeWakePrompt(boardFollowup)).toContain("UPDATED_REVIEW_POLICY");
+      expect(renderCorpforgeWakePrompt(boardFollowup)).toContain("UPDATED_REVIEW_POLICY");
       f.setSupplementalProviderFetch(async (input) => String(input).endsWith("/pulls/81")
         ? Response.json({ ...payload.pull_request, head: { sha: "c".repeat(40) } })
         : undefined);
@@ -9832,7 +9832,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
         startAuthorization: vi.fn(async (_input: { returnState: string }) => ({ authorizationUrl: "https://slack.com/oauth/v2/authorize?state=broker", expiresAt: new Date(Date.now() + 600_000).toISOString() })),
         claim: vi.fn(), refresh: vi.fn(), revoke: vi.fn(async () => undefined),
       };
-      const f = await fixture({ slackManaged: { enabled: true, broker: broker as unknown as CorpForgeCloudConnector } });
+      const f = await fixture({ slackManaged: { enabled: true, broker: broker as unknown as CorpforgeCloudConnector } });
       const credentials: SealedConnectorCredentials = { v: 1, provider: "slack", profile: "slack.manager", instanceId: "test", environment: "staging", subject: actor.userId, companyId: f.companyId,
         accessToken: "xoxe.xoxp-manager-access-canary", refreshToken: "xoxe-manager-refresh-canary", tokenType: "user", accessTokenExpiresAt: new Date(Date.now() + 43_200_000).toISOString(), refreshTokenExpiresAt: null,
         scopes: [...SLACK_MANAGER_SCOPES], slackManager: { appId: "AMANAGER", workspaceId: "TAUTO", workspaceName: "Test workspace", userId: f.installerId } };
@@ -10065,7 +10065,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
           if (url.endsWith("bots.info")) return Response.json({ ok: true, bot: { id: "BSECOND", app_id: secondApp, user_id: secondBot, deleted: false } });
           return f.provider(input, init);
         };
-        const { service } = createService(new FakeChatSdkRuntime(), provider, { renderSlackAvatar: f.renderAvatar, slackManaged: { enabled: true, broker: f.broker as unknown as CorpForgeCloudConnector } });
+        const { service } = createService(new FakeChatSdkRuntime(), provider, { renderSlackAvatar: f.renderAvatar, slackManaged: { enabled: true, broker: f.broker as unknown as CorpforgeCloudConnector } });
         const second = await service.create(f.companyId, { provider: "slack", assignedAgentId: f.assignedAgentId, slackSetupMethod: "managed", slackApp: appDetails }, actor.userId);
         await service.slackRegistration.managed.provision(second.id, actor, { grantId: f.grantId, requestId: randomUUID() });
         expect((await service.get(second.id)).setup.slackRegistration).toMatchObject({ status: "configured", appId: secondApp });
@@ -10260,7 +10260,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       it("rejects manager identity changes and both callback-origin and ingress-origin drift", async () => {
         const f = await managedFixture(); const state = await f.authorize();
         for (const change of [{ publicBaseUrl: "https://changed.example" }, { webhookPublicBaseUrl: "https://changed.example" }]) {
-          const changed = createService(new FakeChatSdkRuntime(), f.provider, { ...change, slackManaged: { enabled: true, broker: f.broker as unknown as CorpForgeCloudConnector } }).service;
+          const changed = createService(new FakeChatSdkRuntime(), f.provider, { ...change, slackManaged: { enabled: true, broker: f.broker as unknown as CorpforgeCloudConnector } }).service;
           await expect(changed.slackRegistration.managerGrants.complete(state, "claim", null, actor)).rejects.toThrow();
         }
         f.broker.getSlackManagerAppId.mockResolvedValue("ANEWMANAGER");
@@ -33487,7 +33487,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       const firstAdapterInput = execute.mock.calls[0]?.[0] as
         { context?: { corpforgeWake?: unknown } } | undefined;
       expect(
-        isCorpForgeExternalChatTurn(firstAdapterInput?.context?.corpforgeWake),
+        isCorpforgeExternalChatTurn(firstAdapterInput?.context?.corpforgeWake),
       ).toBe(true);
       const [firstInboundLink] = await db
         .select({ commentId: chatMessageLinks.commentId })
@@ -33689,7 +33689,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       const secondAdapterInput = execute.mock.calls[1]?.[0] as
         { context?: { corpforgeWake?: unknown } } | undefined;
       expect(
-        isCorpForgeExternalChatTurn(secondAdapterInput?.context?.corpforgeWake),
+        isCorpforgeExternalChatTurn(secondAdapterInput?.context?.corpforgeWake),
       ).toBe(true);
       const secondFinal = await db
         .select()
@@ -61055,7 +61055,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
           executionTargetKind: "local",
           storage: storage.storage,
         });
-        const tools = new CorpForgeRunnerToolAuthority(db, {
+        const tools = new CorpforgeRunnerToolAuthority(db, {
           ...binding,
           workspaceRoot,
           storage: storage.storage,
@@ -61668,7 +61668,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
           executionTargetKind: "local",
           storage: storage.storage,
         });
-        const authority = new CorpForgeRunnerToolAuthority(db, {
+        const authority = new CorpforgeRunnerToolAuthority(db, {
           ...binding,
           workspaceRoot,
           storage: storage.storage,
@@ -76762,7 +76762,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       });
     } else {
       const controlPlaneSourceInstanceId = `control-${context.runId}`;
-      const port = new CorpForgeControlPlanePort(db, {
+      const port = new CorpforgeControlPlanePort(db, {
         companyId: binding.companyId,
         issueId: binding.issueId,
         runId: binding.runId,
@@ -78318,7 +78318,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       await expect.poll(() => ({ active: idleWorkSnapshot().active, next: coordinator.nextWakeAt() }),
         { timeout: 10_000 }).toEqual({ active: 0, next: null });
       expect(await readChatPublicationsByEndpointId(context.endpoint.id)).toHaveLength(0);
-      const port = new CorpForgeControlPlanePort(db, {
+      const port = new CorpforgeControlPlanePort(db, {
         companyId: context.binding.companyId, issueId: context.binding.issueId,
         runId: context.runId, agentId: context.binding.agentId, sessionId: context.binding.normalizedSessionId,
         completionContractId: context.binding.completionContractId,
@@ -78553,7 +78553,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
         executionRunId: runId,
       })
       .where(eq(issues.id, issueId));
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId: fixture.companyId,
       issueId,
       runId,
@@ -78645,7 +78645,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       .update(issues)
       .set({ executionRunId: reviewRunId })
       .where(eq(issues.id, issueId));
-    const reviewPort = new CorpForgeControlPlanePort(db, {
+    const reviewPort = new CorpforgeControlPlanePort(db, {
       companyId: fixture.companyId,
       issueId,
       runId: reviewRunId,

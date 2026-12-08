@@ -162,7 +162,7 @@ import type {
 
 import {
   runChildProcess,
-  buildCorpForgeEnv,
+  buildCorpforgeEnv,
   renderTemplate,
 } from "@corpforge/adapter-utils/server-utils";
 
@@ -177,7 +177,7 @@ export async function execute(
   const timeoutSec = Number(config.timeoutSec ?? 300);
 
   // 2. Build environment with CorpForge vars injected
-  const env = buildCorpForgeEnv(agent);
+  const env = buildCorpforgeEnv(agent);
 
   // 3. Render prompt template
   const prompt = config.promptTemplate
@@ -217,7 +217,7 @@ export async function execute(
 | Helper | Purpose |
 |--------|---------|
 | `runChildProcess(command, opts)` | Spawn a child process with timeout, grace period, and streaming callbacks |
-| `buildCorpForgeEnv(agent)` | Inject `CORPFORGE_*` environment variables |
+| `buildCorpforgeEnv(agent)` | Inject `CORPFORGE_*` environment variables |
 | `renderTemplate(template, data)` | `{{variable}}` substitution in prompt templates |
 | `asString(v)`, `asNumber(v)`, `asBoolean(v)` | Safe config value extraction |
 

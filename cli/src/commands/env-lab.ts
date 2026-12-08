@@ -10,12 +10,12 @@ import {
   startSshEnvLabFixture,
   stopSshEnvLabFixture,
 } from "@corpforge/adapter-utils/ssh";
-import { resolveCorpForgeInstanceId, resolveCorpForgeInstanceRoot } from "../config/home.js";
+import { resolveCorpforgeInstanceId, resolveCorpforgeInstanceRoot } from "../config/home.js";
 
 export function resolveEnvLabSshStatePath(instanceId?: string): string {
-  const resolvedInstanceId = resolveCorpForgeInstanceId(instanceId);
+  const resolvedInstanceId = resolveCorpforgeInstanceId(instanceId);
   return path.resolve(
-    resolveCorpForgeInstanceRoot(resolvedInstanceId),
+    resolveCorpforgeInstanceRoot(resolvedInstanceId),
     "env-lab",
     "ssh-fixture",
     "state.json",
@@ -215,12 +215,12 @@ export async function envLabDoctorCommand(opts: { instance?: string; json?: bool
   // paths, so it works from any working directory. It passes an inert `argv`
   // value, so no shell reads the argument. See `doc/CLI.md`, "safe invocation".
   //
-  // The doctor diagnoses the instance that `resolveCorpForgeInstanceId` selects
+  // The doctor diagnoses the instance that `resolveCorpforgeInstanceId` selects
   // from `opts.instance` or the `CORPFORGE_INSTANCE_ID` environment variable.
   // The hint pins that resolved instance, so a contributor who pastes the hint
   // in a shell without `CORPFORGE_INSTANCE_ID` stops the diagnosed fixture, not
   // the default instance.
-  const cleanupInstance = resolveCorpForgeInstanceId(opts.instance);
+  const cleanupInstance = resolveCorpforgeInstanceId(opts.instance);
   p.log.message(`Cleanup: ${pc.dim(buildEnvLabCleanupCommand({ instance: cleanupInstance }))}`);
 }
 

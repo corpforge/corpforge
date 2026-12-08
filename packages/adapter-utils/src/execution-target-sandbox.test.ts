@@ -27,7 +27,7 @@ import {
   adapterExecutionTargetEnablesSandboxDuplexBridge,
   adapterExecutionTargetSessionIdentity,
   adapterExecutionTargetToRemoteSpec,
-  adapterExecutionTargetUsesCorpForgeBridge,
+  adapterExecutionTargetUsesCorpforgeBridge,
   ensureAdapterExecutionTargetCommandResolvable,
   formatAdapterExecutionTimeoutErrorMessage,
   formatAdapterExecutionTimeoutStartLogLine,
@@ -38,7 +38,7 @@ import {
   runAdapterExecutionTargetProcess,
   runAdapterExecutionTargetShellCommand,
   startAdapterExecutionTargetProcessSessionBridge,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
   type AdapterSandboxExecutionTarget,
   type EffectiveExecutionCapabilities,
   type EffectiveSandboxCapabilities,
@@ -200,11 +200,11 @@ describe("sandbox adapter execution targets", () => {
     runId: string,
     target: AdapterSandboxExecutionTarget,
     hostApiUrl: string,
-    options: Omit<Parameters<typeof startAdapterExecutionTargetCorpForgeBridge>[0],
+    options: Omit<Parameters<typeof startAdapterExecutionTargetCorpforgeBridge>[0],
       "runId" | "target" | "runtimeRootDir" | "adapterKey" | "hostApiToken" | "hostApiUrl" | "enableSandboxDuplexBridge"
     > = {},
   ) {
-    return startAdapterExecutionTargetCorpForgeBridge({
+    return startAdapterExecutionTargetCorpforgeBridge({
       runId,
       target,
       runtimeRootDir: path.join(target.remoteCwd, ".corpforge-runtime", "codex"),
@@ -2314,7 +2314,7 @@ describe("sandbox adapter execution targets", () => {
       },
     };
 
-    expect(adapterExecutionTargetUsesCorpForgeBridge(target)).toBe(true);
+    expect(adapterExecutionTargetUsesCorpforgeBridge(target)).toBe(true);
     expect(adapterExecutionTargetSessionIdentity(target)).toEqual({
       transport: "ssh",
       host: "ssh.example.test",
@@ -2387,7 +2387,7 @@ describe("sandbox adapter execution targets", () => {
 
     const target: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge",
       target,
       runtimeRootDir,
@@ -2441,7 +2441,7 @@ describe("sandbox adapter execution targets", () => {
       timeoutMs: 30_000,
     };
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-stream",
       target,
       runtimeRootDir,
@@ -2473,7 +2473,7 @@ describe("sandbox adapter execution targets", () => {
 
     const baseTarget: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
 
-    const defaultBridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const defaultBridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-stream-default",
       target: baseTarget,
       runtimeRootDir,
@@ -2487,7 +2487,7 @@ describe("sandbox adapter execution targets", () => {
       await defaultBridge?.stop();
     }
 
-    const optOutBridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const optOutBridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-stream-opt-out",
       target: { ...baseTarget, streamRunLogs: false },
       runtimeRootDir,
@@ -2691,7 +2691,7 @@ describe("sandbox adapter execution targets", () => {
       timeoutMs: 30_000,
     };
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-shell",
       target,
       runtimeRootDir,
@@ -2797,7 +2797,7 @@ describe("sandbox adapter execution targets", () => {
       timeoutMs: 30_000,
     };
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-timeout",
       target,
       runtimeRootDir,
@@ -2861,7 +2861,7 @@ describe("sandbox adapter execution targets", () => {
 
     const target: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-limit",
       target,
       runtimeRootDir,
@@ -2940,7 +2940,7 @@ describe("sandbox adapter execution targets", () => {
 
     const target: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-safe-limit",
       target,
       runtimeRootDir,
@@ -3006,7 +3006,7 @@ describe("sandbox adapter execution targets", () => {
 
     const target: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-outcome",
       target,
       runtimeRootDir,
@@ -3078,7 +3078,7 @@ describe("sandbox adapter execution targets", () => {
 
     const target: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-local",
       target,
       runtimeRootDir,
@@ -3138,7 +3138,7 @@ describe("sandbox adapter execution targets", () => {
 
     const target: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-bridge-override",
       target,
       runtimeRootDir,
@@ -3695,7 +3695,7 @@ describe("sandbox adapter execution targets", () => {
       effectiveCapabilities: duplexCapabilities(true),
       duplexObservabilityRecorder: recorder,
     };
-    const openBridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const openBridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-http2-open",
       target: openTarget,
       runtimeRootDir: path.join(remoteCwd, ".corpforge-runtime", "codex"),
@@ -3727,7 +3727,7 @@ describe("sandbox adapter execution targets", () => {
       effectiveCapabilities: duplexCapabilities(true),
       duplexObservabilityRecorder: recorder,
     };
-    const fallbackBridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const fallbackBridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-duplex-fallback",
       target: fallbackTarget,
       runtimeRootDir: path.join(remoteCwd, ".corpforge-runtime", "codex"),
@@ -3765,7 +3765,7 @@ describe("sandbox adapter execution targets", () => {
       effectiveCapabilities: duplexCapabilities(capability),
     };
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-gate",
       target,
       runtimeRootDir: path.join(remoteCwd, ".corpforge-runtime", "codex"),
@@ -4375,9 +4375,9 @@ describe("sandbox adapter execution targets", () => {
 
     const previousDebug = process.env.CORPFORGE_BRIDGE_DEBUG;
     process.env.CORPFORGE_BRIDGE_DEBUG = "1";
-    let bridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpForgeBridge>> = null;
+    let bridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpforgeBridge>> = null;
     try {
-      bridge = await startAdapterExecutionTargetCorpForgeBridge({
+      bridge = await startAdapterExecutionTargetCorpforgeBridge({
         runId: "run-redact",
         target,
         runtimeRootDir: path.join(remoteCwd, ".corpforge-runtime", "codex"),
@@ -4885,7 +4885,7 @@ describe("sandbox adapter execution targets", () => {
     const target: AdapterSandboxExecutionTarget = duplexSandboxTarget(remoteCwd, runner);
 
     // The kill switch is off. The host must never open the channel at all.
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-disabled",
       target,
       runtimeRootDir: path.join(remoteCwd, ".corpforge-runtime", "codex"),
@@ -5591,7 +5591,7 @@ describe("sandbox adapter execution targets", () => {
 
     const target: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
 
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: "run-queue-no-reservation",
       target,
       runtimeRootDir,

@@ -1,11 +1,11 @@
-export type CorpForgeRunnerProvider =
+export type CorpforgeRunnerProvider =
   "codex" | "opencode" | "claude_managed" | "aws_agentcore" | "acpx" | "openai_dot" | "grok_bot" | "muse" | "cursor_cloud";
 
 export type CodexPermissionMode = "never" | "on-request" | "untrusted";
 export type OpenCodePermissionMode = "allow" | "ask" | "deny";
 export type AcpxPermissionMode = "approve-all" | "approve-corpforge" | "approve-reads" | "deny-all";
 
-export type CorpForgeRunnerPermissionMode =
+export type CorpforgeRunnerPermissionMode =
   CodexPermissionMode | OpenCodePermissionMode | AcpxPermissionMode;
 
 export const CORPFORGE_RUNNER_IDLE_TIMEOUT_DEFAULT_MS = 300_000;
@@ -16,7 +16,7 @@ export const CORPFORGE_RUNNER_DEFAULT_MODELS = {
   opencode: "openrouter/deepseek/deepseek-v4-flash-0731",
 } as const;
 
-export interface CorpForgeRunnerPermissionOption<
+export interface CorpforgeRunnerPermissionOption<
   TMode extends string = string,
 > {
   value: TMode;
@@ -24,13 +24,13 @@ export interface CorpForgeRunnerPermissionOption<
   description: string;
 }
 
-export type CorpForgeRunnerPermissionCapability =
+export type CorpforgeRunnerPermissionCapability =
   | {
       configurable: true;
       configKey:
         "codexPermissionMode" | "opencodePermissionMode" | "acpxPermissionMode";
-      defaultMode: CorpForgeRunnerPermissionMode;
-      options: readonly CorpForgeRunnerPermissionOption<CorpForgeRunnerPermissionMode>[];
+      defaultMode: CorpforgeRunnerPermissionMode;
+      options: readonly CorpforgeRunnerPermissionOption<CorpforgeRunnerPermissionMode>[];
       description: string;
     }
   | {
@@ -139,13 +139,13 @@ export const CORPFORGE_RUNNER_PERMISSION_CAPABILITIES = {
     ],
   },
 } as const satisfies Record<
-  CorpForgeRunnerProvider,
-  CorpForgeRunnerPermissionCapability
+  CorpforgeRunnerProvider,
+  CorpforgeRunnerPermissionCapability
 >;
 
-export function isCorpForgeRunnerProvider(
+export function isCorpforgeRunnerProvider(
   value: unknown,
-): value is CorpForgeRunnerProvider {
+): value is CorpforgeRunnerProvider {
   return (
     value === "codex" ||
     value === "opencode" ||
@@ -155,19 +155,19 @@ export function isCorpForgeRunnerProvider(
   );
 }
 
-export function resolveCorpForgeRunnerPermissionMode(
-  provider: CorpForgeRunnerProvider,
+export function resolveCorpforgeRunnerPermissionMode(
+  provider: CorpforgeRunnerProvider,
   value: unknown,
-): CorpForgeRunnerPermissionMode | "provider-managed" {
+): CorpforgeRunnerPermissionMode | "provider-managed" {
   const capability = CORPFORGE_RUNNER_PERMISSION_CAPABILITIES[provider];
   if (!capability.configurable) return capability.defaultMode;
   return capability.options.some((option) => option.value === value)
-    ? (value as CorpForgeRunnerPermissionMode)
+    ? (value as CorpforgeRunnerPermissionMode)
     : capability.defaultMode;
 }
 
 /** Native session behavior is independent of tool permission policy. */
-export function resolveCorpForgeRunnerCursorMode(
+export function resolveCorpforgeRunnerCursorMode(
   provider: unknown,
   agent: unknown,
   value: unknown,
@@ -181,7 +181,7 @@ export function resolveCorpForgeRunnerCursorMode(
   throw new Error("Cursor session mode must be agent, plan, or ask");
 }
 
-export function resolveCorpForgeRunnerModel(
+export function resolveCorpforgeRunnerModel(
   provider: keyof typeof CORPFORGE_RUNNER_DEFAULT_MODELS,
   value: unknown,
 ): string {
@@ -190,7 +190,7 @@ export function resolveCorpForgeRunnerModel(
     : CORPFORGE_RUNNER_DEFAULT_MODELS[provider];
 }
 
-export function resolveCorpForgeRunnerIdleTimeoutMs(value: unknown): number {
+export function resolveCorpforgeRunnerIdleTimeoutMs(value: unknown): number {
   return typeof value === "number" &&
     Number.isSafeInteger(value) &&
     value > 0 &&
@@ -236,7 +236,7 @@ export function corpforgeRunnerTransitionConfig(
       ? typeof previousModel === "string" && previousModel.trim() && previousModel.trim() !== "grok-build" ? previousModel.trim() : "grok-4.7"
       : provider === "acpx" && previousAdapterType === "pi_local"
       ? typeof previousModel === "string" ? previousModel.trim() : ""
-      : resolveCorpForgeRunnerModel(
+      : resolveCorpforgeRunnerModel(
       provider,
       provider === previousProvider ? previousModel : undefined,
     ),
@@ -272,8 +272,8 @@ export const CORPFORGE_RUNNER_ACPX_PROFILES = Object.freeze([
 ] as const);
 
 /** Exact Pi native thinking levels; aliases that silently clamp are not configuration. */
-export type CorpForgeRunnerPiThinkingLevel = "off" | "low" | "high" | "max";
-export function resolveCorpForgeRunnerPiThinkingLevel(provider: unknown, agent: unknown, value: unknown): CorpForgeRunnerPiThinkingLevel | undefined {
+export type CorpforgeRunnerPiThinkingLevel = "off" | "low" | "high" | "max";
+export function resolveCorpforgeRunnerPiThinkingLevel(provider: unknown, agent: unknown, value: unknown): CorpforgeRunnerPiThinkingLevel | undefined {
   if (provider !== "acpx" || agent !== "pi") {
     if (value !== undefined) throw new Error("piThinkingLevel is supported only for Pi");
     return undefined;

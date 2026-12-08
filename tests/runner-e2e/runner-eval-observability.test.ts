@@ -138,7 +138,7 @@ it.each([false, true])("the real CLI redacts native relay credentials and remove
     createdAt: "2026-10-24T00:00:00Z", updatedAt: "2026-10-24T00:00:01Z",
     authority: { companyId: "company-1", actorId: "actor-1", taskId: "task-1", runId: "run-1", sessionId: "session-1", scenarioId: "gateway-test" },
     config: { provider: "codex", driver: "codex_app_server", seedState: state, workingDirectory: f.root, scenario: { id: "gateway-test" }, capabilities: [], explicitClaims: [], turnTimeoutMs: 1000 },
-    mockState: state, process: null, networkEvidence: { realCorpForgeRequests: 0, childCorpForgeEnvironmentKeys: [] },
+    mockState: state, process: null, networkEvidence: { realCorpforgeRequests: 0, childCorpforgeEnvironmentKeys: [] },
     transcript: [], evidence: [], authorizationRecords: [], attempts: [], terminalTurns: [{ turnId: "turn-1", status: "completed" }],
     usageLedger: [{ receiptId: "receipt-1", turnId: "turn-1", providerCalls: 1, providerRequests: 1, inputTokens: 100, outputTokens: 10, cachedInputTokens: 0, reasoningTokens: 0, costNanodollars: 0 }], usageUnavailable: [],
   } as unknown as CapabilityLiveSessionSnapshot;

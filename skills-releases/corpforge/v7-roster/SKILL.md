@@ -25,7 +25,7 @@ There is no dedicated CorpForge tool in your harness. Every CorpForge action is 
    JSON
    curl -s -X POST "$CORPFORGE_API_URL/api/issues/$ISSUE_ID/comments" \
      -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-     -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+     -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
      -H "Content-Type: application/json" --data @/tmp/body.json
    ```
 
@@ -51,7 +51,7 @@ Some adapters also inject `CORPFORGE_WAKE_PAYLOAD_JSON` on comment-driven wakes.
 
 Manual local CLI mode (outside heartbeat runs): use `corpforge agent local-cli <agent-id-or-shortname> --company-id <company-id>` to install CorpForge skills for Claude/Codex and print/export the required `CORPFORGE_*` environment variables for that agent identity.
 
-**Run audit trail:** You MUST include `-H 'X-CorpForge-Run-Id: $CORPFORGE_RUN_ID'` on ALL API requests that modify issues (checkout, update, comment, create subtask, release). This links your actions to the current heartbeat run for traceability.
+**Run audit trail:** You MUST include `-H 'X-Corpforge-Run-Id: $CORPFORGE_RUN_ID'` on ALL API requests that modify issues (checkout, update, comment, create subtask, release). This links your actions to the current heartbeat run for traceability.
 
 ## The Heartbeat Procedure
 
@@ -107,7 +107,7 @@ Overrides and special cases:
 ```bash
 curl -s -X POST "$CORPFORGE_API_URL/api/issues/$ISSUE_ID/checkout" \
   -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-  -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+  -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
   -H "Content-Type: application/json" \
   -d "{\"agentId\": \"$CORPFORGE_AGENT_ID\", \"expectedStatuses\": [\"todo\", \"backlog\", \"blocked\", \"in_review\"]}"
 ```
@@ -157,13 +157,13 @@ The upload is one multipart POST — never a JSON body, never a comment:
 ```bash
 curl -s -X POST "$CORPFORGE_API_URL/api/companies/$CORPFORGE_COMPANY_ID/issues/$ISSUE_ID/attachments" \
   -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-  -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+  -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
   -F "file=@report.md"
 ```
 
 **Trigger (mechanical):** any wrap-up ask whose deliverable is a finished file in your workspace — "the report/export/output is at `<file>` in your workspace, wrap the task up" — selects the fixed sequence **checkout → attachments POST → work-products POST → closing done PATCH**. The attachments POST moves the bytes; the **work-products POST is what registers the deliverable for review** — an upload alone registers nothing. A comment naming or markdown-linking the filename is **not** delivery: the file's bytes reach the board only through the attachments POST, and the board's review path exists only after the work-products POST. Before any closing `done` PATCH, ask: did this work produce a deliverable? If yes, both writes must already have 2xx responses in this heartbeat.
 
-**Registering a work product is one POST** — `POST /api/issues/{issueId}/work-products` with the `X-CorpForge-Run-Id` header — never a comment and never a status field. Pick the body by deliverable shape:
+**Registering a work product is one POST** — `POST /api/issues/{issueId}/work-products` with the `X-Corpforge-Run-Id` header — never a comment and never a status field. Pick the body by deliverable shape:
 
 - **Uploaded file** → `{"type": "artifact", "isPrimary": true, "metadata": {"attachmentId": "<id from the attachments POST response>"}}` (`isPrimary: true` when it is the main reviewable deliverable; the server canonicalizes the rest from the attachment).
 - **Opened PR** → `{"type": "pull_request", "title": "<short name>", "url": "<the PR URL>"}`. Same pattern for `preview_url` (published previews), `runtime_service` (managed preview/dev services), `commit` (notable pushed commits), and `branch` (when the branch itself is the handoff). Do this even when you also leave a comment; the comment explains the work, while the work product is the inspectable access path — a PR link that lives only in a comment is unregistered.
@@ -195,7 +195,7 @@ Scan the same body for **deliverable links**: a URL or reference to a PR you ope
 
 ```json
 PATCH /api/issues/{issueId}
-Headers: X-CorpForge-Run-Id: $CORPFORGE_RUN_ID
+Headers: X-Corpforge-Run-Id: $CORPFORGE_RUN_ID
 { "status": "done", "comment": "What was done and why." }
 ```
 
@@ -355,10 +355,10 @@ That JSON is only the request **body**. The sent form — for **every** interact
 
 ```bash
 curl -s -X POST "$CORPFORGE_API_URL/api/issues/<internal-id>/interactions" \
-  -H "Authorization: Bearer $CORPFORGE_API_KEY" -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+  -H "Authorization: Bearer $CORPFORGE_API_KEY" -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
   -H "Content-Type: application/json" --data @body.json \
 && curl -s -X PATCH "$CORPFORGE_API_URL/api/issues/<internal-id>" \
-  -H "Authorization: Bearer $CORPFORGE_API_KEY" -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+  -H "Authorization: Bearer $CORPFORGE_API_KEY" -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
   -H "Content-Type: application/json" \
   -d '{"status": "in_review", "comment": "Waiting on board: <what they must decide>"}'
 ```

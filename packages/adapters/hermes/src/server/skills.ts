@@ -7,11 +7,11 @@ import type {
   AdapterSkillSnapshot,
 } from "@corpforge/adapter-utils";
 import {
-  ensureCorpForgeSkillSymlink,
-  isCorpForgeSkillSourceMissing,
+  ensureCorpforgeSkillSymlink,
+  isCorpforgeSkillSourceMissing,
   readInstalledSkillTargets,
-  readCorpForgeRuntimeSkillEntries,
-  resolveLegacyCorpForgeDesiredSkillNames,
+  readCorpforgeRuntimeSkillEntries,
+  resolveLegacyCorpforgeDesiredSkillNames,
 } from "@corpforge/adapter-utils/server-utils";
 import { fileURLToPath } from "node:url";
 
@@ -134,9 +134,9 @@ async function buildHermesSkillSnapshot(config: Record<string, unknown>): Promis
   const home = resolveHermesHome(config);
   const hermesSkillsHome = path.join(home, "skills");
 
-  // 1. Scan CorpForge-managed skills (bundled with the adapter)
-  const corpforgeEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCorpForgeDesiredSkillNames(config, corpforgeEntries);
+  // 1. Scan Corpforge-managed skills (bundled with the adapter)
+  const corpforgeEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpforgeDesiredSkillNames(config, corpforgeEntries);
   const desiredSet = new Set(desiredSkills);
   const availableByKey = new Map(corpforgeEntries.map((e) => [e.key, e]));
 
@@ -148,7 +148,7 @@ async function buildHermesSkillSnapshot(config: Record<string, unknown>): Promis
   const entries: AdapterSkillEntry[] = [];
   const warnings: string[] = [];
 
-  // CorpForge-managed skills
+  // Corpforge-managed skills
   for (const entry of corpforgeEntries) {
     const desired = desiredSet.has(entry.key);
     entries.push({
@@ -213,17 +213,17 @@ export async function listHermesSkills(
   return buildHermesSkillSnapshot(ctx.config);
 }
 
-export async function reconcileHermesCorpForgeSkills(
+export async function reconcileHermesCorpforgeSkills(
   config: Record<string, unknown>,
   requestedDesiredSkills?: string[],
 ): Promise<string[]> {
-  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
   const desiredSkills = requestedDesiredSkills
     ? Array.from(new Set([
-        ...resolveLegacyCorpForgeDesiredSkillNames({}, availableEntries),
+        ...resolveLegacyCorpforgeDesiredSkillNames({}, availableEntries),
         ...requestedDesiredSkills,
       ]))
-    : resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+    : resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   const desiredSet = new Set(desiredSkills);
   const skillsHome = path.join(resolveHermesHome(config), "skills");
   await fs.mkdir(skillsHome, { recursive: true });
@@ -231,9 +231,9 @@ export async function reconcileHermesCorpForgeSkills(
   const availableByRuntimeName = new Map(availableEntries.map((entry) => [entry.runtimeName, entry]));
 
   for (const entry of availableEntries) {
-    if (!desiredSet.has(entry.key) || isCorpForgeSkillSourceMissing(entry)) continue;
+    if (!desiredSet.has(entry.key) || isCorpforgeSkillSourceMissing(entry)) continue;
     const target = path.join(skillsHome, entry.runtimeName);
-    await ensureCorpForgeSkillSymlink(entry.source, target);
+    await ensureCorpforgeSkillSymlink(entry.source, target);
     const linkedSource = await fs.readlink(target).catch(() => null);
     const resolvedSource = linkedSource
       ? path.resolve(path.dirname(target), linkedSource)
@@ -259,7 +259,7 @@ export async function syncHermesSkills(
   ctx: AdapterSkillContext,
   desiredSkills: string[],
 ): Promise<AdapterSkillSnapshot> {
-  await reconcileHermesCorpForgeSkills(ctx.config, desiredSkills);
+  await reconcileHermesCorpforgeSkills(ctx.config, desiredSkills);
   return buildHermesSkillSnapshot(ctx.config);
 }
 
@@ -267,5 +267,5 @@ export function resolveHermesDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string; runtimeName?: string | null }>,
 ): string[] {
-  return resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
 }

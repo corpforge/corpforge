@@ -1979,9 +1979,9 @@ const DELETE_METHOD = "DELETE" as never;
       const [assignment] = await db.select().from(tables.museRunnerAssignments).where(eq(tables.museRunnerAssignments.runId, f.runId));
       expect(await blocked("muse_runner_assignments")).toBe(true);
       await broker.act(subject, { version: 1, command: "accept", assignmentId: assignment.id, requestId: randomUUID() });
-      const { digestCorpForgeSemanticContent } = await import("../vendor/corpforge-runner/index.js");
+      const { digestCorpforgeSemanticContent } = await import("../vendor/corpforge-runner/index.js");
       const nativeRequestId = "history_question", response = { schema: "corpforge.question_response.v1", answers: [] };
-      const inputDigest = digestCorpForgeSemanticContent({ requestId: nativeRequestId, turnId, response });
+      const inputDigest = digestCorpforgeSemanticContent({ requestId: nativeRequestId, turnId, response });
       await port.inputAvailable({ sourceEventId: randomUUID(), payload: { binding: ref, requestId: nativeRequestId, turnId, inputDigest, response } });
       expect(await blocked("muse_input_deliveries")).toBe(true);
       await broker.act(subject, { version: 1, command: "consume_input", assignmentId: assignment.id, requestId: randomUUID(),

@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 import { agents, heartbeatRuns, issues } from "@corpforge/db";
 import { startRunnerApiTestServer } from "./runner-api-server.js";
 import { createAssignedMcpTools } from "../../services/native-runtime/assigned-mcp-tools.js";
-import { CorpForgeRunnerToolAuthority } from "../../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../../services/native-runtime/corpforge-runner-tool-authority.js";
 import type { ToolGatewayService } from "../../services/tool-gateway.js";
 import { createRunnerdCodexTransport } from "../../vendor/corpforge-runner/index.js";
 import { RUNNER_TOOL_RESULT_MAX_BYTES } from "../../services/native-runtime/runner-tool-results.js";
@@ -48,7 +48,7 @@ try {
       executeTool: async () => { executions++; return { status: "completed", result: original }; },
     } as unknown as ToolGatewayService,
   });
-  const authority = new CorpForgeRunnerToolAuthority(server.db, { ...fixture.authority.binding, assignedMcpTools });
+  const authority = new CorpforgeRunnerToolAuthority(server.db, { ...fixture.authority.binding, assignedMcpTools });
   const toolName = assignedMcpTools.definitions()[0]!.name as string;
   const tools = authority.definitions().filter(tool => [toolName, "read_tool_result"].includes(String(tool.name)));
   const calls: Array<{ tool: string; resultBytes: number }> = [];

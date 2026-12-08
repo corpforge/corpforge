@@ -8,7 +8,7 @@ import { issueThreadInteractionService } from "../issue-thread-interactions.js";
 import { documentService } from "../documents.js";
 import { buildNativeExecutionInput } from "./native-execution-input.js";
 import { materializeNativeInteractionResponses } from "./native-interaction-bridge.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { nativeRuntimeContextFixture } from "./runtime-context.test-fixture.js";
 
 describe("native accepted confirmation replay", () => {
@@ -47,7 +47,7 @@ describe("native accepted confirmation replay", () => {
     const input = { idempotencyKey: "approved-artifact", interactionKind, title: "Approve artifact work",
       prompt: "Create the requested file and save its task document.", continuationPolicy: "wake_assignee",
       payload };
-    const original = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId: sourceRunId });
+    const original = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId: sourceRunId });
     const created = await original.execute({ tool: "request_human_input", callId: randomUUID(), arguments: input }) as { interaction: { id: string } };
     await db.update(heartbeatRuns).set({ status: "succeeded", nativePhase: "committed", finishedAt: new Date() })
       .where(eq(heartbeatRuns.id, sourceRunId));
@@ -70,7 +70,7 @@ describe("native accepted confirmation replay", () => {
     await db.update(heartbeatRuns).set({ runnerProfileJson: { nativeExecutionInput: execution } }).where(eq(heartbeatRuns.id, runId));
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, issueId));
     return { companyId, agentId, issueId, sourceRunId, runId, input, execution, accepted: accepted.interaction, plan,
-      authority: new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId }) };
+      authority: new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId }) };
   }
 
   it.each(["confirmation", "checkbox"] as const)("returns the original accepted %s to its resumed native run without another human wait", async interactionKind => {
@@ -157,7 +157,7 @@ describe("native accepted confirmation replay", () => {
     const execution = structuredClone(f.execution); execution.binding.agentId = otherAgentId;
     await db.update(heartbeatRuns).set({ agentId: otherAgentId, runnerProfileJson: { nativeExecutionInput: execution } }).where(eq(heartbeatRuns.id, f.runId));
     await db.update(issues).set({ assigneeAgentId: otherAgentId }).where(eq(issues.id, f.issueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...f, agentId: otherAgentId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...f, agentId: otherAgentId });
     await expect(authority.execute({ tool: "request_human_input", callId: randomUUID(), arguments: f.input }))
       .rejects.toThrow("Interaction idempotency key already exists for a different request");
   });

@@ -70,7 +70,7 @@ function snapshot(): CapabilityLiveSessionSnapshot {
     mockState: JSON.stringify(current),
     authorizationRecords: [],
     process: null,
-    networkEvidence: { realCorpForgeRequests: 0, childCorpForgeEnvironmentKeys: [] },
+    networkEvidence: { realCorpforgeRequests: 0, childCorpforgeEnvironmentKeys: [] },
     createdAt: "2026-08-09T00:00:00.000Z",
     updatedAt: "2026-08-09T00:00:01.000Z",
     stateHistory: [{

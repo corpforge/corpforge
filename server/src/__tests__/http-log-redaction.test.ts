@@ -17,7 +17,7 @@ it("redacts a routine caller run token on ordinary HTTP routes", async () => {
   const app = express();
   app.use(createHttpLogger(pino({ redact: [...HTTP_LOG_REDACT_PATHS] }, stream)));
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
-  await request(app).get("/api/health").set("X-CorpForge-Source-Run-Token", "private-routine-caller-token");
+  await request(app).get("/api/health").set("X-Corpforge-Source-Run-Token", "private-routine-caller-token");
   expect(chunks.join("")).not.toContain("private-routine-caller-token");
 });
 
@@ -512,7 +512,7 @@ describe("HTTP logger redaction", () => {
     app.post(path, (_req, res) => { res.status(status).json({ status }); });
 
     await request(app).post(path)
-      .set("X-CorpForge-Runner-Scope-Token", "Bearer " + capability)
+      .set("X-Corpforge-Runner-Scope-Token", "Bearer " + capability)
       .send({}).expect(status);
 
     expect(chunks.join("")).not.toContain(capability);
@@ -539,7 +539,7 @@ describe("HTTP logger redaction", () => {
 
     await request(app)
       .post("/runtime-tools/github/credentials")
-      .set("X-CorpForge-Github-Capability", capability)
+      .set("X-Corpforge-Github-Capability", capability)
       .send({})
       .expect(status);
 
@@ -553,10 +553,10 @@ describe("HTTP logger redaction", () => {
 
   it.each([200, 403, 500])("redacts cloud credentials and assertions from HTTP %i logs", async (status) => {
     const headers = {
-      "X-CorpForge-Cloud-Tenant-Token": "cloud-tenant-token-canary",
-      "X-CorpForge-Cloud-Session-Id": "cloud-session-id-canary",
-      "X-CorpForge-Cloud-Runtime-Identity": "cloud-runtime-identity-canary",
-      "X-CorpForge-Cloud-Control": "cloud-control-canary",
+      "X-Corpforge-Cloud-Tenant-Token": "cloud-tenant-token-canary",
+      "X-Corpforge-Cloud-Session-Id": "cloud-session-id-canary",
+      "X-Corpforge-Cloud-Runtime-Identity": "cloud-runtime-identity-canary",
+      "X-Corpforge-Cloud-Control": "cloud-control-canary",
     };
     const chunks: string[] = [];
     const stream = new Writable({

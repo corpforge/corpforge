@@ -504,7 +504,7 @@ function assertNotManagedNamespaceExternalRef(
 ) {
   if (!isManagedSecretNamespaceRef(config, externalRef)) return;
   throw unprocessable(
-    "AWS CorpForge-managed namespace secrets cannot be imported as external references",
+    "AWS Corpforge-managed namespace secrets cannot be imported as external references",
   );
 }
 
@@ -690,7 +690,7 @@ function discoverAwsProviderConfigCandidates(input: {
   };
 
   const skippedWarnings: string[] = [];
-  let skippedForeignCorpForgeSampleCount = 0;
+  let skippedForeignCorpforgeSampleCount = 0;
   const samples: DiscoverySample[] = [];
 
   for (const entry of input.entries) {
@@ -700,7 +700,7 @@ function discoverAwsProviderConfigCandidates(input: {
     const corpforgeManaged = tagValue(tags, ["corpforge:managed-by"])?.toLowerCase() === "corpforge";
     const corpforgeCompanyId = tagValue(tags, ["corpforge:company-id"]);
     if (corpforgeManaged && corpforgeCompanyId !== input.companyId) {
-      skippedForeignCorpForgeSampleCount += 1;
+      skippedForeignCorpforgeSampleCount += 1;
       continue;
     }
     const path = inferPathSignals(entry, tags);
@@ -718,9 +718,9 @@ function discoverAwsProviderConfigCandidates(input: {
     });
   }
 
-  if (skippedForeignCorpForgeSampleCount > 0) {
+  if (skippedForeignCorpforgeSampleCount > 0) {
     skippedWarnings.push(
-      `Skipped ${skippedForeignCorpForgeSampleCount} CorpForge-managed AWS secret sample(s) that were not tagged for this company.`,
+      `Skipped ${skippedForeignCorpforgeSampleCount} Corpforge-managed AWS secret sample(s) that were not tagged for this company.`,
     );
   }
 
@@ -765,7 +765,7 @@ function discoverAwsProviderConfigCandidates(input: {
         candidateWarnings.push("Sampled AWS secrets use multiple KMS keys; choose the intended KMS key before saving.");
       }
       if (group.some((sample) => sample.corpforgeManaged && sample.corpforgeCompanyId === input.companyId)) {
-        candidateWarnings.push("Sample includes CorpForge-managed secrets for this company; do not import them as external references.");
+        candidateWarnings.push("Sample includes Corpforge-managed secrets for this company; do not import them as external references.");
       }
 
       return {
@@ -799,7 +799,7 @@ function discoverAwsProviderConfigCandidates(input: {
           hasKmsKey: kmsKeys.length > 0,
           sampleCount: group.length,
           corpforgeManagedSampleCount: group.filter((sample) => sample.corpforgeManaged).length,
-          skippedForeignCorpForgeSampleCount,
+          skippedForeignCorpforgeSampleCount,
         },
         warnings: candidateWarnings,
       };
@@ -817,7 +817,7 @@ function discoverAwsProviderConfigCandidates(input: {
     provider: "aws_secrets_manager",
     nextToken: input.nextToken,
     sampledSecretCount: samples.length,
-    skippedForeignCorpForgeSampleCount,
+    skippedForeignCorpforgeSampleCount,
     candidates,
     warnings,
   };

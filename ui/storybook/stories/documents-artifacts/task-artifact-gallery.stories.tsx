@@ -36,7 +36,7 @@ const videos = [...media, ["Motion concept — Sep 21", manila], ["Motion concep
   metadata: { contentType: "video/mp4", contentPath: src, openPath: src, originalFilename: `${name.toLowerCase().replaceAll(" ", "-")}.mp4`, byteSize: 128_000 },
 }));
 const files = [
-  product("Style exploration notes.txt", 20, { metadata: { contentType: "text/plain", byteSize: 2400, downloadPath: "data:text/plain,Five%20CorpForge%20Ships%20style%20directions", contentPath: "data:text/plain,Five%20CorpForge%20Ships%20style%20directions" } }),
+  product("Style exploration notes.txt", 20, { metadata: { contentType: "text/plain", byteSize: 2400, downloadPath: "data:text/plain,Five%20Corpforge%20Ships%20style%20directions", contentPath: "data:text/plain,Five%20Corpforge%20Ships%20style%20directions" } }),
   product("Preview the daily ships page", 21, { type: "preview_url", url: "https://corpforge.ing", metadata: null }),
   product("Source package is still being prepared", 22, { status: "pending" }),
 ];

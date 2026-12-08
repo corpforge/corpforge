@@ -32,9 +32,9 @@ vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
   executeNativeSession: provider.execute,
 }));
 
-import { executeCorpForgeNativeSession } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
-import { CorpForgeControlPlanePort } from "./corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
 import { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
@@ -208,7 +208,7 @@ describe("native provider capacity failure persistence", () => {
     if (options.replayed) {
       // Model a controller crash after the event commit but before its
       // observational callback or failure coordinator could run.
-      const priorPort = new CorpForgeControlPlanePort(db, {
+      const priorPort = new CorpforgeControlPlanePort(db, {
         companyId,
         issueId,
         runId,
@@ -239,7 +239,7 @@ describe("native provider capacity failure persistence", () => {
         },
       );
     await expect(
-      executeCorpForgeNativeSession({
+      executeCorpforgeNativeSession({
         db,
         execution,
         runnerInstanceId: native.runnerInstanceId,

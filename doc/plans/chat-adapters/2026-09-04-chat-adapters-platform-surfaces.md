@@ -19,7 +19,7 @@ The provider handoff may have several resumable phases because Slack, GitHub, Mi
 
 After connection, the existing connector detail shell provides provider-specific **Settings**, **Access**, **Conversations**, and **Activity** tabs. The read-only Overview tab is removed. Settings contains only destination reach that an operator can plausibly change. Task boundaries, provider identities, delivery, credentials, installation drift, and response capabilities are product behavior or contextual Activity repairs—not settings.
 
-The runtime always uses the maximum safe provider capability set. Reactions, streaming, rich messages/cards, buttons, modals, commands, files, edits, DMs, and private-response fallbacks are not per-endpoint feature toggles. Availability is negotiated from the pinned adapter, provider installation and permission health, conversation type, safe-publication policy, and current CorpForge authorization. In the first wave, agent-authored questions and confirmations may degrade to actionless text plus a CorpForge URL when a safe native control is unavailable. Richer CorpForge governance interactions remain CorpForge-only until their complete partial-resolution, terminal-settlement, and recovery semantics are implemented; the connector never emits a provider card it cannot later settle.
+The runtime always uses the maximum safe provider capability set. Reactions, streaming, rich messages/cards, buttons, modals, commands, files, edits, DMs, and private-response fallbacks are not per-endpoint feature toggles. Availability is negotiated from the pinned adapter, provider installation and permission health, conversation type, safe-publication policy, and current CorpForge authorization. In the first wave, agent-authored questions and confirmations may degrade to actionless text plus a CorpForge URL when a safe native control is unavailable. Richer CorpForge governance interactions remain Corpforge-only until their complete partial-resolution, terminal-settlement, and recovery semantics are implemented; the connector never emits a provider card it cannot later settle.
 
 The current setup wireframes use the supplied reference image only for its persistent step rail, completed checkmarks, one active phase, and bottom actions. They do not copy its text or function. Provider settings remain ordinary full-width vertical sections and rows. Provider-native interaction models remain behavioral documentation below; the former standalone walkthrough screens are removed because they are not product pages.
 
@@ -103,7 +103,7 @@ New and existing GitHub Apps use the same manual credential path. CorpForge gene
 - **Fixed behavior:** direct mention binds an issue, PR conversation, or inline review thread. Those three provider objects use distinct external keys. Label activation and trusted-author automation are omitted from the first release.
 - **Activity repairs:** suspended installations, invalid private keys, webhook failures, or permission drift expose contextual repair actions only when detected.
 
-GitHub host, App identity, private keys, surfaces, activation policy, delivery, reactions, GFM output, edits, attachments, and CorpForge-link fallbacks do not appear in Settings. GitHub Discussions remain outside the launch promise until implemented and tested.
+GitHub host, App identity, private keys, surfaces, activation policy, delivery, reactions, GFM output, edits, attachments, and Corpforge-link fallbacks do not appear in Settings. GitHub Discussions remain outside the launch promise until implemented and tested.
 
 The current GitHub chat adapter is text-only for inbound content. A URL written in an issue, pull-request, or review comment remains ordinary comment text; CorpForge does not fetch it, ingest it as a file, or treat it as an attachment. Outbound work products use authenticated CorpForge links because GitHub chat has no native file-upload surface.
 
@@ -113,7 +113,7 @@ The current GitHub chat adapter is text-only for inbound content. A URL written 
 2. CorpForge validates `X-Hub-Signature-256`, claims the delivery ID, resolves the GitHub principal and installation/repository, applies reach and permission checks, and ignores the app's own comments.
 3. The existing GitHub object/thread binds once to a CorpForge issue. The PR conversation and an inline review-comment thread can therefore map to separate CorpForge issues even inside the same PR.
 4. Maya adds a receipt reaction and posts one GFM progress comment. Updates edit that comment at a coarse cadence; the final response replaces or completes it.
-5. Supported questions and confirmations become explanatory GFM plus a CorpForge URL because GitHub has no native governed-action surface. Richer governance interactions remain CorpForge-only. A request to inspect or modify code runs only if the separately granted GitHub tool connection permits it.
+5. Supported questions and confirmations become explanatory GFM plus a CorpForge URL because GitHub has no native governed-action surface. Richer governance interactions remain Corpforge-only. A request to inspect or modify code runs only if the separately granted GitHub tool connection permits it.
 
 ## 4. Microsoft Teams
 
@@ -126,7 +126,7 @@ The required path is customer-owned and has two CorpForge screens around provide
 1. **Connect Teams app:** copy CorpForge's messaging endpoint; create the single-tenant Entra App, client secret, Azure Bot, and customer-owned Teams app in Microsoft's portals; apply the displayed bot scopes and resource-specific consent entries; then enter Application/Client ID, Directory/Tenant ID, and client secret in CorpForge.
 2. **Try Maya:** publish or upload the customer-owned Teams app according to tenant policy, install it in the intended scope, start a new channel post, mention Maya, and reply once beneath the post.
 
-CorpForge does not generate a Teams package or claim to create an install link. It provides an exact Entra, Azure Bot, Teams Developer Portal, and Teams upload field map plus a copyable block of the CorpForge-specific manifest fields. Teams Developer Portal or equivalent Microsoft tooling still owns the complete app metadata, icons, package, publication, approval, and installation. No provisioning helper is shipped or required.
+CorpForge does not generate a Teams package or claim to create an install link. It provides an exact Entra, Azure Bot, Teams Developer Portal, and Teams upload field map plus a copyable block of the Corpforge-specific manifest fields. Teams Developer Portal or equivalent Microsoft tooling still owns the complete app metadata, icons, package, publication, approval, and installation. No provisioning helper is shipped or required.
 
 The basic setup does not request organization-wide Graph directory or chat history access. Public versus sovereign cloud and advanced identity are deployment/tenant concerns surfaced only when a real incompatibility occurs. Installation policy and Microsoft admin consent stay inside Microsoft's install experience.
 
@@ -146,7 +146,7 @@ RSC, Graph history/directory access, task boundaries, delivery, identity strateg
 1. **Channel:** Ari mentions Maya in a new channel post. That root post and its replies are the native thread and bind one CorpForge issue.
 2. **DM/group chat:** the stable Teams conversation has one open CorpForge task. After it completes, the next message starts another; **New task** starts another explicitly without pretending there is a channel-style thread.
 3. CorpForge verifies the bot activity, tenant, resource, and member; resolves the external principal; checks current permission; then durably appends/wakes the issue.
-4. DM, channel, and group output use bounded post/edit behavior and may use Adaptive Cards and task modules. File references require a separate Microsoft Graph connection for ingestion; outbound files otherwise use a safe authenticated CorpForge-link fallback on every Teams surface.
+4. DM, channel, and group output use bounded post/edit behavior and may use Adaptive Cards and task modules. File references require a separate Microsoft Graph connection for ingestion; outbound files otherwise use a safe authenticated Corpforge-link fallback on every Teams surface.
 5. Without RSC, unmentioned ambient channel/chat messages are ignored or not delivered. A denied action uses a targeted response when available, otherwise DM or text plus a CorpForge link.
 
 The exact delivery of unmentioned replies in a bound Teams channel thread must be proven against the implementation SDK/manifest. If the bot cannot receive them without RSC, the UI must say **Mention Maya on each reply** or request resource-specific consent; it must not imply a subscription it does not have.

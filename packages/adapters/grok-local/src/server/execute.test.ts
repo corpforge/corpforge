@@ -454,12 +454,12 @@ describe("grok_local execute", () => {
 
   describe("local lane GROK_HOME", () => {
     let previousApiKey: string | undefined;
-    let previousCorpForgeHome: string | undefined;
+    let previousCorpforgeHome: string | undefined;
     let previousGrokHome: string | undefined;
 
     beforeEach(async () => {
       previousApiKey = process.env.XAI_API_KEY;
-      previousCorpForgeHome = process.env.CORPFORGE_HOME;
+      previousCorpforgeHome = process.env.CORPFORGE_HOME;
       previousGrokHome = process.env.GROK_HOME;
       process.env.CORPFORGE_HOME = await makeTempRoot();
       delete process.env.XAI_API_KEY;
@@ -469,8 +469,8 @@ describe("grok_local execute", () => {
     afterEach(() => {
       if (previousApiKey === undefined) delete process.env.XAI_API_KEY;
       else process.env.XAI_API_KEY = previousApiKey;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
       if (previousGrokHome === undefined) delete process.env.GROK_HOME;
       else process.env.GROK_HOME = previousGrokHome;
     });
@@ -694,12 +694,12 @@ describe("grok_local execute", () => {
 
   describe("remote lane credential staging", () => {
     let previousApiKey: string | undefined;
-    let previousCorpForgeHome: string | undefined;
+    let previousCorpforgeHome: string | undefined;
     let corpforgeHomeRoot: string;
 
     beforeEach(async () => {
       previousApiKey = process.env.XAI_API_KEY;
-      previousCorpForgeHome = process.env.CORPFORGE_HOME;
+      previousCorpforgeHome = process.env.CORPFORGE_HOME;
       // Point the managed Grok home at a private tmp root, so staging never
       // touches a real developer or CI-host `~/.corpforge` tree.
       corpforgeHomeRoot = await makeTempRoot();
@@ -711,8 +711,8 @@ describe("grok_local execute", () => {
     afterEach(() => {
       if (previousApiKey === undefined) delete process.env.XAI_API_KEY;
       else process.env.XAI_API_KEY = previousApiKey;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
     });
 
     async function seedHostGrokAuth(contents: string): Promise<string> {

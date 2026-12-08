@@ -6,7 +6,7 @@ import * as p from "@clack/prompts";
 import pc from "picocolors";
 import { Option, type Command } from "commander";
 import type { Agent, Company, InstanceExperimentalSettings } from "@corpforge/shared";
-import { CorpForgeApiClient } from "../client/http.js";
+import { CorpforgeApiClient } from "../client/http.js";
 import { openUrl } from "../client/board-auth.js";
 import {
   expandHomePrefix,
@@ -14,7 +14,7 @@ import {
   resolveDefaultContextPath,
 } from "../config/home.js";
 import { readConfig } from "../config/store.js";
-import type { CorpForgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import { runCommand, type StartedServer } from "./run.js";
 import { isLinkedGitWorktree } from "./git-workspace.js";
 
@@ -32,7 +32,7 @@ export interface TestDriveOptions {
   browser?: boolean;
 }
 
-export type TestDriveApi = Pick<CorpForgeApiClient, "get" | "post" | "patch" | "delete">;
+export type TestDriveApi = Pick<CorpforgeApiClient, "get" | "post" | "patch" | "delete">;
 
 type HarnessDefinition = {
   adapterType: "claude_local" | "codex_local" | "opencode_local";
@@ -213,7 +213,7 @@ export async function prepareTestDriveEnvironment(
 export function assertTestDriveDatabaseIsolation(
   configPath?: string,
   env: NodeJS.ProcessEnv = process.env,
-  readConfigFile: (path?: string) => CorpForgeConfig | null = readConfig,
+  readConfigFile: (path?: string) => CorpforgeConfig | null = readConfig,
 ): void {
   if (env.DATABASE_URL?.trim() || env.DATABASE_MIGRATION_URL?.trim()) {
     throw new Error(
@@ -415,7 +415,7 @@ export async function testDriveCommand(
   options: TestDriveOptions,
   dependencies: TestDriveDependencies = {
     run: runCommand,
-    createApi: (apiBase) => new CorpForgeApiClient({ apiBase }),
+    createApi: (apiBase) => new CorpforgeApiClient({ apiBase }),
     openBrowser: openUrl,
   },
 ): Promise<void> {

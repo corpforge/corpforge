@@ -567,7 +567,7 @@ export function ProjectProperties({ project, repositories, onUpdate, onFieldUpda
             */}
             {hideHostPaths ? (
               codebase.origin === "managed_checkout" ? (
-                <div className="text-(length:--text-micro) text-muted-foreground">CorpForge-managed folder.</div>
+                <div className="text-(length:--text-micro) text-muted-foreground">Corpforge-managed folder.</div>
               ) : null
             ) : (
               <div className="space-y-1">
@@ -578,7 +578,7 @@ export function ProjectProperties({ project, repositories, onUpdate, onFieldUpda
                       {codebase.effectiveLocalFolder}
                     </div>
                     {codebase.origin === "managed_checkout" && (
-                      <div className="text-(length:--text-micro) text-muted-foreground">CorpForge-managed folder.</div>
+                      <div className="text-(length:--text-micro) text-muted-foreground">Corpforge-managed folder.</div>
                     )}
                   </div>
                   <div className="flex items-center gap-1">

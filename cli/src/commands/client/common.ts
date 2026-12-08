@@ -4,7 +4,7 @@ import { getStoredBoardCredential, loginBoardCli } from "../../client/board-auth
 import { buildCliCommandLabel } from "../../client/command-label.js";
 import { readConfig } from "../../config/store.js";
 import { readContext, resolveProfile, type ClientContextProfile } from "../../client/context.js";
-import { ApiRequestError, CorpForgeApiClient } from "../../client/http.js";
+import { ApiRequestError, CorpforgeApiClient } from "../../client/http.js";
 
 export interface BaseClientOptions {
   config?: string;
@@ -19,7 +19,7 @@ export interface BaseClientOptions {
 }
 
 export interface ResolvedClientContext {
-  api: CorpForgeApiClient;
+  api: CorpforgeApiClient;
   companyId?: string;
   profileName: string;
   profile: ClientContextProfile;
@@ -71,12 +71,12 @@ export function resolveCommandContext(
   }
 
   // Agent-authenticated mutations (checkout, release, interactions, PATCH of an
-  // in-progress issue) require the X-CorpForge-Run-Id header (the server returns
+  // in-progress issue) require the X-Corpforge-Run-Id header (the server returns
   // "401 Agent run id required" without it). Source it from --run-id, else the
   // CORPFORGE_RUN_ID env the adapter/embodiment context already exports.
   const runId = options.runId?.trim() || process.env.CORPFORGE_RUN_ID?.trim() || undefined;
 
-  const api = new CorpForgeApiClient({
+  const api = new CorpforgeApiClient({
     apiBase,
     apiKey,
     runId,

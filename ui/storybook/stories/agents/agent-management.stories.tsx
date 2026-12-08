@@ -864,7 +864,7 @@ const managedKubernetesEnvironment: Environment = {
     egressMode: "cilium",
   },
   envVars: {},
-  metadata: { managedByCorpForge: true, managedKubernetesSandbox: true },
+  metadata: { managedByCorpforge: true, managedKubernetesSandbox: true },
   createdAt: recent(2_000),
   updatedAt: recent(60),
 };

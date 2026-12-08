@@ -19,18 +19,18 @@ import {
   issues,
 } from "@corpforge/db";
 import {
-  CorpForgeSemanticDispatcher,
-  type CorpForgeJsonValue,
-  type CorpForgeSemanticActionBinding,
-  type CorpForgeSemanticActionId,
-  type CorpForgeSemanticAuthorizationRecord,
-  type CorpForgeSemanticRunContext,
-  type CorpForgeSemanticToolCall,
-  type CorpForgeSemanticToolDefinition,
-  type CorpForgeSemanticToolResult,
+  CorpforgeSemanticDispatcher,
+  type CorpforgeJsonValue,
+  type CorpforgeSemanticActionBinding,
+  type CorpforgeSemanticActionId,
+  type CorpforgeSemanticAuthorizationRecord,
+  type CorpforgeSemanticRunContext,
+  type CorpforgeSemanticToolCall,
+  type CorpforgeSemanticToolDefinition,
+  type CorpforgeSemanticToolResult,
 } from "../../vendor/corpforge-runner/index.js";
 
-export interface CorpForgeRunnerSemanticBinding {
+export interface CorpforgeRunnerSemanticBinding {
   readonly companyId: string;
   readonly issueId: string;
   readonly runId: string;
@@ -43,7 +43,7 @@ const READ_OPERATION_IDS = [
   "list_documents",
   "read_document",
   "list_document_revisions",
-] as const satisfies readonly CorpForgeSemanticActionId[];
+] as const satisfies readonly CorpforgeSemanticActionId[];
 
 type BoundContext = {
   readonly run: typeof heartbeatRuns.$inferSelect;
@@ -64,8 +64,8 @@ function requiredString(value: unknown): string {
   return value;
 }
 
-function jsonValue(value: unknown): CorpForgeJsonValue {
-  return JSON.parse(JSON.stringify(value)) as CorpForgeJsonValue;
+function jsonValue(value: unknown): CorpforgeJsonValue {
+  return JSON.parse(JSON.stringify(value)) as CorpforgeJsonValue;
 }
 
 function activeAgentStatus(status: string): "active" | "inactive" {
@@ -79,15 +79,15 @@ function activeAgentStatus(status: string): "active" | "inactive" {
  * This first server slice binds only same-task read operations. A catalog
  * entry remains undiscoverable until a later PR adds its guarded binding.
  */
-export class CorpForgeRunnerSemanticAuthority {
+export class CorpforgeRunnerSemanticAuthority {
   readonly #db: Db;
-  readonly #binding: CorpForgeRunnerSemanticBinding;
-  readonly #dispatcher: CorpForgeSemanticDispatcher;
+  readonly #binding: CorpforgeRunnerSemanticBinding;
+  readonly #dispatcher: CorpforgeSemanticDispatcher;
 
-  constructor(db: Db, binding: CorpForgeRunnerSemanticBinding) {
+  constructor(db: Db, binding: CorpforgeRunnerSemanticBinding) {
     this.#db = db;
     this.#binding = structuredClone(binding);
-    this.#dispatcher = new CorpForgeSemanticDispatcher({
+    this.#dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: (runId) => this.#context(runId),
       bindings: READ_OPERATION_IDS.map((operationId) =>
         this.#readBinding(operationId),
@@ -96,24 +96,24 @@ export class CorpForgeRunnerSemanticAuthority {
   }
 
   listAlwaysAvailableTools(): Promise<
-    readonly CorpForgeSemanticToolDefinition[]
+    readonly CorpforgeSemanticToolDefinition[]
   > {
     return this.#dispatcher.listAlwaysAvailableTools(this.#binding.runId);
   }
 
   dispatch(
-    call: Omit<CorpForgeSemanticToolCall, "runId">,
-  ): Promise<CorpForgeSemanticToolResult> {
+    call: Omit<CorpforgeSemanticToolCall, "runId">,
+  ): Promise<CorpforgeSemanticToolResult> {
     return this.#dispatcher.dispatch({ ...call, runId: this.#binding.runId });
   }
 
-  authorizationRecords(): readonly CorpForgeSemanticAuthorizationRecord[] {
+  authorizationRecords(): readonly CorpforgeSemanticAuthorizationRecord[] {
     return this.#dispatcher.authorizationRecords();
   }
 
   #readBinding(
     operationId: (typeof READ_OPERATION_IDS)[number],
-  ): CorpForgeSemanticActionBinding {
+  ): CorpforgeSemanticActionBinding {
     return {
       operationId,
       execute: async (invocation) => {
@@ -300,7 +300,7 @@ export class CorpForgeRunnerSemanticAuthority {
     };
   }
 
-  async #context(requestedRunId: string): Promise<CorpForgeSemanticRunContext> {
+  async #context(requestedRunId: string): Promise<CorpforgeSemanticRunContext> {
     if (requestedRunId !== this.#binding.runId) {
       throw new Error("corpforge_runner_semantic_run_mismatch");
     }
@@ -323,7 +323,7 @@ export class CorpForgeRunnerSemanticAuthority {
         executionRunId: context.issue.executionRunId,
         status: context.issue.status,
         workMode: context.issue
-          .workMode as CorpForgeSemanticRunContext["activeTask"]["workMode"],
+          .workMode as CorpforgeSemanticRunContext["activeTask"]["workMode"],
       },
       delegatedClaims: [],
     };

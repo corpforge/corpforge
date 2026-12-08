@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { processExists } from "./controller-process-identity.js";
 
 const execFileAsync = promisify(execFile);
@@ -62,11 +62,11 @@ function sanitizeServiceKeySegment(value: string, fallback: string): string {
 }
 
 function getRuntimeServicesDir() {
-  return path.resolve(resolveCorpForgeInstanceRoot(), "runtime-services");
+  return path.resolve(resolveCorpforgeInstanceRoot(), "runtime-services");
 }
 
 function getRuntimeServiceLogsDir() {
-  return path.resolve(resolveCorpForgeInstanceRoot(), "runtime-service-logs");
+  return path.resolve(resolveCorpforgeInstanceRoot(), "runtime-service-logs");
 }
 
 export function resolveLocalServiceLogPath(serviceKey: string) {

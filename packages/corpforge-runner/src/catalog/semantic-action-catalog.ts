@@ -13,10 +13,10 @@ import { setTaskTitleAction } from "../protocol-actions/set-task-title.js";
 import { sendChatMessageAction } from "../protocol-actions/send-chat-message.js";
 import { reassignTaskAction } from "../protocol-actions/reassign-task.js";
 import type {
-  CorpForgeJsonSchema,
-  CorpForgeSemanticActionDescriptor,
-  CorpForgeSemanticActionId,
-  CorpForgeSemanticActionMode,
+  CorpforgeJsonSchema,
+  CorpforgeSemanticActionDescriptor,
+  CorpforgeSemanticActionId,
+  CorpforgeSemanticActionMode,
 } from "./semantic-action-types.js";
 import { createSkillAction } from "../protocol-actions/create-skill.js";
 import { searchApiAction } from "../protocol-actions/search-api.js";
@@ -30,7 +30,7 @@ const STANDARD_MODE = ["standard", "skill_test"] as const;
 const text = (
   description: string,
   maxLength = 20_000,
-): CorpForgeJsonSchema => ({
+): CorpforgeJsonSchema => ({
   type: "string",
   description,
   minLength: 1,
@@ -40,13 +40,13 @@ const text = (
 const nullableText = (
   description: string,
   maxLength = 20_000,
-): CorpForgeJsonSchema => ({
+): CorpforgeJsonSchema => ({
   type: ["string", "null"],
   description,
   maxLength,
 });
 
-const stringArray = (description: string): CorpForgeJsonSchema => ({
+const stringArray = (description: string): CorpforgeJsonSchema => ({
   type: "array",
   description,
   items: { type: "string", minLength: 1 },
@@ -55,16 +55,16 @@ const stringArray = (description: string): CorpForgeJsonSchema => ({
 });
 
 const object = (
-  properties: Readonly<Record<string, CorpForgeJsonSchema>> = {},
+  properties: Readonly<Record<string, CorpforgeJsonSchema>> = {},
   required: readonly string[] = [],
-): CorpForgeJsonSchema => ({
+): CorpforgeJsonSchema => ({
   type: "object",
   properties,
   required,
   additionalProperties: false,
 });
 
-const openObject: CorpForgeJsonSchema = {
+const openObject: CorpforgeJsonSchema = {
   type: "object",
   additionalProperties: true,
 };
@@ -91,19 +91,19 @@ const operationReceipt = object(
 );
 
 interface DescriptorInput {
-  readonly operationId: CorpForgeSemanticActionId;
+  readonly operationId: CorpforgeSemanticActionId;
   readonly title: string;
   readonly description: string;
   readonly placement?: "always" | "optional";
   readonly effect?: "read" | "write" | "governance";
   readonly requiredClaims?: readonly string[];
-  readonly allowedModes?: readonly CorpForgeSemanticActionMode[];
+  readonly allowedModes?: readonly CorpforgeSemanticActionMode[];
   readonly allowedRoles?: readonly string[];
-  readonly inputSchema?: CorpForgeJsonSchema;
-  readonly outputSchema?: CorpForgeJsonSchema;
+  readonly inputSchema?: CorpforgeJsonSchema;
+  readonly outputSchema?: CorpforgeJsonSchema;
 }
 
-function descriptor(input: DescriptorInput): CorpForgeSemanticActionDescriptor {
+function descriptor(input: DescriptorInput): CorpforgeSemanticActionDescriptor {
   return {
     schema: "corpforge.semantic-action.v1",
     operationId: input.operationId,
@@ -122,7 +122,7 @@ function descriptor(input: DescriptorInput): CorpForgeSemanticActionDescriptor {
   };
 }
 
-const descriptors: readonly CorpForgeSemanticActionDescriptor[] = [
+const descriptors: readonly CorpforgeSemanticActionDescriptor[] = [
   descriptor({ ...createSkillAction.live.descriptor, placement: "optional", effect: "write" }),
   ...[searchApiAction, callApiAction].map(action => descriptor({
     operationId: action.id,
@@ -669,11 +669,11 @@ export const CORPFORGE_SEMANTIC_ACTION_CATALOG = Object.freeze([
 
 export function corpforgeSemanticAction(
   operationId: string,
-): CorpForgeSemanticActionDescriptor | undefined {
-  return byId.get(operationId as CorpForgeSemanticActionId);
+): CorpforgeSemanticActionDescriptor | undefined {
+  return byId.get(operationId as CorpforgeSemanticActionId);
 }
 
-export function canonicalCorpForgeSemanticActionCatalog(): string {
+export function canonicalCorpforgeSemanticActionCatalog(): string {
   return `${JSON.stringify(sortKeys(CORPFORGE_SEMANTIC_ACTION_CATALOG), null, 2)}\n`;
 }
 

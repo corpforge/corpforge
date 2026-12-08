@@ -57,7 +57,7 @@ export function getConfigSchema(): AdapterConfigSchema {
         key: "stateDir",
         label: "ACP state directory",
         type: "text",
-        hint: "Optional ACP session state directory. Defaults to CorpForge-managed company/agent scoped storage.",
+        hint: "Optional ACP session state directory. Defaults to Corpforge-managed company/agent scoped storage.",
         meta: acpVisible,
       },
       {

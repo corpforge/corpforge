@@ -123,7 +123,7 @@ CorpForge plays two roles in the MCP graph, and confusing them is the most commo
 
 **Gateway mode** — CorpForge proxies tool calls from a CorpForge agent to an upstream MCP server (GitHub, Linear, a local stdio fixture, etc.). Every call goes through profile selection, policy evaluation, optional human approval, rate limiting, redaction, and audit. This is what the rest of this document covers.
 
-Operators usually mean *gateway* when they say "MCP access governance". For CorpForge-managed local adapter runs, CorpForge writes adapter MCP config that points at named gateway endpoints with short-lived scoped bearer tokens. Policies, approvals, and the audit log only exist for calls that enter gateway mode.
+Operators usually mean *gateway* when they say "MCP access governance". For Corpforge-managed local adapter runs, CorpForge writes adapter MCP config that points at named gateway endpoints with short-lived scoped bearer tokens. Policies, approvals, and the audit log only exist for calls that enter gateway mode.
 
 Native assigned-tool responses larger than 500,000 encoded bytes are saved after gateway
 validation and redaction. The provider receives a bounded asset reference and
@@ -145,7 +145,7 @@ and upstream tool identity; duplicate catalog entries also include their entry
 identity. Gateway metadata retains the original upstream name for dispatch,
 permissions, and audit. An alias never changes which connection executes a call.
 
-V1 does not claim host-wide MCP enforcement. If an unmanaged external client, hand-edited adapter config, or process outside the CorpForge-controlled workspace calls an upstream MCP server directly, CorpForge can warn about known overlapping config entries but cannot prevent or audit that bypass. Treat managed MCP config as a control-plane containment feature for CorpForge-launched agents, not as an endpoint firewall for the operator's whole machine.
+V1 does not claim host-wide MCP enforcement. If an unmanaged external client, hand-edited adapter config, or process outside the Corpforge-controlled workspace calls an upstream MCP server directly, CorpForge can warn about known overlapping config entries but cannot prevent or audit that bypass. Treat managed MCP config as a control-plane containment feature for Corpforge-launched agents, not as an endpoint firewall for the operator's whole machine.
 
 ## Managed connections
 
@@ -345,7 +345,7 @@ curl -fsS -X POST -H "Authorization: Bearer $BOARD_API_KEY" -H "Content-Type: ap
   -d '{ "companyId": "'"$COMPANY_ID"'" }' | jq '{id, status, resolvedAt, resolvedByUserId}'
 
 # Retry the original tool call with approvedActionRequestId (the agent does this).
-curl -fsS -X POST -H "X-CorpForge-Tool-Gateway-Token: $GATEWAY_TOKEN" -H "Content-Type: application/json" \
+curl -fsS -X POST -H "X-Corpforge-Tool-Gateway-Token: $GATEWAY_TOKEN" -H "Content-Type: application/json" \
   "$CORPFORGE_URL/api/tool-gateway/tools/call" \
   -d '{
     "tool": "create_item",
@@ -461,7 +461,7 @@ These are intentional gaps as of the MCP Access Governance v1 launch. Track or w
 | Policies | `GET\|POST /api/companies/:companyId/tools/policies`, `PATCH\|DELETE /api/companies/:companyId/tools/policies/:id` | Types: `allow`, `block`, `require_approval`, `rate_limit`, `trust_rule`. |
 | Policy dry-run | `POST /api/companies/:companyId/tools/policy/test` | Structured `{ companyId, actor, request, runContext? }` body; decision returned under `.decision`. |
 | Gateway sessions | `POST /api/tool-gateway/sessions`, `POST /api/tool-gateway/sessions/:sessionId/revoke` | Board callers must supply `companyId`, `agentId`, `runId` to create and `companyId` to revoke; agent JWTs auto-fill from the token. Revocation invalidates the session immediately and emits `tool_gateway.session_revoked` without logging the raw session token. |
-| Gateway calls | `POST /api/tool-gateway/tools/call` | `X-CorpForge-Tool-Gateway-Token` header; body uses `tool` + `parameters`. Approval-required calls respond `409` with `reasonCode: approval_required` and an `actionRequestId`; the agent retries with `approvedActionRequestId`. |
+| Gateway calls | `POST /api/tool-gateway/tools/call` | `X-Corpforge-Tool-Gateway-Token` header; body uses `tool` + `parameters`. Approval-required calls respond `409` with `reasonCode: approval_required` and an `actionRequestId`; the agent retries with `approvedActionRequestId`. |
 | Action requests | `POST /api/tool-gateway/action-requests/:id/approve` | Requires `companyId` (body or query). Listing is via the audit log: filter for `tool_gateway.approval_requested`. |
 | Trust rules | `POST /api/companies/:companyId/tools/action-requests/:id/trust-rule`, `POST /api/companies/:companyId/tools/trust-rules/:id/revoke` | Approval-derived allow policies. |
 | Runtime health | `GET /api/companies/:companyId/tools/runtime-health` | Alerts and metrics. Pair with [MCP-RUNTIME-OPERATIONS.md](./MCP-RUNTIME-OPERATIONS.md). |

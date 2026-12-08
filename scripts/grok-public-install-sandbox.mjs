@@ -312,7 +312,7 @@ export function installedDaemonProbeSource(outputRoot, consumerRoot, sourceRevis
     assert.ok(inside(output));
     const { defaultCapabilityRunnerdBinary } = await import(pathToFileURL(join(output, 'live/runnerd-codex-transport.js')).href);
     const { runnerBinaryTarget } = await import(pathToFileURL(join(output, 'live/runner-binary.js')).href);
-    const { parseCorpForgeRunnerdBuildMetadata } = await import(pathToFileURL(join(output, 'evals/runnerd-artifact.js')).href);
+    const { parseCorpforgeRunnerdBuildMetadata } = await import(pathToFileURL(join(output, 'evals/runnerd-artifact.js')).href);
     const { CORPFORGE_RUNNER_BUILD_METADATA: expected } = await import(pathToFileURL(join(output, 'evals/build-metadata.js')).href);
     const manifest = JSON.parse(readFileSync(join(output, 'bin/release-manifest.json'), 'utf8'));
     const targets = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'linux-arm64'];
@@ -330,7 +330,7 @@ export function installedDaemonProbeSource(outputRoot, consumerRoot, sourceRevis
     const target = process.platform + '-' + process.arch, selected = defaultCapabilityRunnerdBinary();
     assert.ok(inside(selected));
     assert.equal(realpathSync(selected), realpathSync(join(output, 'bin', manifest.platforms[target].path)), 'Production must select the packaged host daemon');
-    const metadata = parseCorpForgeRunnerdBuildMetadata(JSON.parse(execFileSync(selected, ['--build-metadata'], {
+    const metadata = parseCorpforgeRunnerdBuildMetadata(JSON.parse(execFileSync(selected, ['--build-metadata'], {
       timeout: 15000, maxBuffer: 64 * 1024, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_PATH: '' },
     })));
     assert.equal(metadata.binaryContractVersion, expected.contracts.runnerdArtifact);

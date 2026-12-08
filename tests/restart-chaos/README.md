@@ -513,7 +513,7 @@ With `--env daytona --storage s3`, each task's workspace is a remote workspace: 
 and restores it through the store, so the faults also hit workspace save, restore and copyback. R1
 (`--workspace-repo`) runs on Daytona only with `--storage s3`: the project points at the checkout's
 GitHub `origin` over https at its `origin/master` commit, so the sandbox clones the repository and its
-snapshots are CorpForge-sized. Its oracle reads the task's files through the board API, retrying for up
+snapshots are Corpforge-sized. Its oracle reads the task's files through the board API, retrying for up
 to 4 minutes while the closing save makes the workspace readable, and runs its commands on a local copy.
 
 ### Restart during a transfer (`--storage-trigger`)

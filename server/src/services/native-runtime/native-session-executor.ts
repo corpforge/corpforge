@@ -173,7 +173,7 @@ import type {
   NativeRuntimeContextSnapshot,
   NativeSession,
   NativeSessionBackend,
-  CorpForgeQuestionSet,
+  CorpforgeQuestionSet,
   PersistedNativeSession,
   PrpEvent,
   PrpStructuredRunResult,
@@ -203,7 +203,7 @@ import {
   inspectRetainedRunInstructions,
   inspectWarmRunTransition,
   parseNativeExecutionInput,
-  parseCorpForgeQuestionSet,
+  parseCorpforgeQuestionSet,
   resolveSourceCodexHome,
   readRunnerdArtifactBinding,
   retainedRunnerdMaintenanceIsIdle,
@@ -247,14 +247,14 @@ import {
   nativeRunFinalizations,
   nativeRunResults,
 } from "@corpforge/db";
-import { CorpForgeControlPlanePort } from "./corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { assertNativeRetainedSandboxBinding, deferNativeControllerRecovery, NativeControllerRecoveryWaitingError, readNativeControllerRecovery, resolveNativeControllerRecovery } from "./native-controller-recovery.js";
 import { redactRunnerApiPayloads } from "./runner-api-log-redaction.js";
 import { appendHeartbeatRunEvent } from "../heartbeat-run-events.js";
 import { createNativeCredentialUpdateOwner, appendNativeCredentialUpdate } from "./native-credential-updates.js";
 import { canonicalNativeJson, nativeSha256 } from "./canonical.js";
 import { lockSourceRecoveryCoordinators } from "./native-source-recovery-ownership.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { dispatchToolCallback, recoverToolCallback, type SemanticInputAdmission } from "../../vendor/corpforge-runner/index.js";
 import { createAssignedMcpTools, getAssignedMcpGateway } from "./assigned-mcp-tools.js";
 import { getNativeReviewAssignment, readNativeReviewAssignmentContext } from "./native-review-participant.js";
@@ -286,7 +286,7 @@ import { resolveNativeStagedAttachmentRecovery, type NativeStagedAttachmentRecov
 import { emitStartupReuse, environmentStartupReuse } from "@corpforge/adapter-utils/startup-reuse";
 import { persistActivity, publishActivity } from "../activity-log.js";
 import { commitNativeStatusDecision } from "./status-decision-committer.js";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { documentService } from "../documents.js";
 import { issueThreadInteractionService } from "../issue-thread-interactions.js";
 import { issueService } from "../issues.js";
@@ -298,7 +298,7 @@ import {
 import { conflict, HttpError } from "../../errors.js";
 import { redactSensitiveText } from "../../redaction.js";
 import { classifyRemoteConnectionError } from "../remote-connection-failure.js";
-import { resolveCorpForgeRunnerBinary, resolveCorpForgeRunnerBinaryAsync, resolveRemoteCorpForgeRunnerBinary, verifiedBundledRemoteRunnerBinary } from "./native-codex-runner.js";
+import { resolveCorpforgeRunnerBinary, resolveCorpforgeRunnerBinaryAsync, resolveRemoteCorpforgeRunnerBinary, verifiedBundledRemoteRunnerBinary } from "./native-codex-runner.js";
 import {
   createNativeRunTrace,
   isNativeRunRootHistoricalSpan,
@@ -1142,7 +1142,7 @@ type RuntimeQuestionFallback = {
     submitLabel?: string;
     supersedeOnUserComment: false;
     runtimeRequestId: string;
-    questionSet: CorpForgeQuestionSet;
+    questionSet: CorpforgeQuestionSet;
     questions: Array<{
       id: string;
       prompt: string;
@@ -1185,9 +1185,9 @@ export function runtimeQuestionFallbackFromEvent(
     typeof request.itemId !== "string"
   )
     return null;
-  let questionSet: CorpForgeQuestionSet;
+  let questionSet: CorpforgeQuestionSet;
   try {
-    questionSet = parseCorpForgeQuestionSet(request.input);
+    questionSet = parseCorpforgeQuestionSet(request.input);
   } catch {
     return null;
   }
@@ -1976,11 +1976,11 @@ export async function synchronizeCompletedProviderPlan(input: {
 
 class SessionAuthorityEpoch {
   readonly runId: string;
-  #authority: CorpForgeRunnerToolAuthority;
+  #authority: CorpforgeRunnerToolAuthority;
   #revoked = false;
   readonly #drainingRun?: { runId: string; capture?: (event: PrpEvent) => Promise<void> };
 
-  constructor(runId: string, authority: CorpForgeRunnerToolAuthority, private readonly toolTrace?: NativeToolTrace,
+  constructor(runId: string, authority: CorpforgeRunnerToolAuthority, private readonly toolTrace?: NativeToolTrace,
     private readonly onAccountingEvent?: (event: PrpEvent) => Promise<void>, previous?: SessionAuthorityEpoch) {
     this.runId = runId;
     this.#authority = authority;
@@ -2030,7 +2030,7 @@ class SessionAuthorityEpoch {
 
   /** Replay a durable receipt, or settle a callback a restart orphaned
    * (orphaned-tool-callback.ts). Never executes the tool again. */
-  async recover(call: Parameters<CorpForgeRunnerToolAuthority["recover"]>[0], admission?: SemanticInputAdmission) {
+  async recover(call: Parameters<CorpforgeRunnerToolAuthority["recover"]>[0], admission?: SemanticInputAdmission) {
     this.#assertCurrent();
     const result = await recoverToolCallback({ runId: this.runId, call, admission,
       recover: () => this.#authority.recover(call) });
@@ -2038,7 +2038,7 @@ class SessionAuthorityEpoch {
     return result;
   }
 
-  async execute(call: Parameters<CorpForgeRunnerToolAuthority["execute"]>[0]) {
+  async execute(call: Parameters<CorpforgeRunnerToolAuthority["execute"]>[0]) {
     this.#assertCurrent();
     return dispatchToolCallback(this.runId, call.callId, async () => this.toolTrace
       ? await this.toolTrace.execute(call, () => this.#authority.execute(call))
@@ -2217,7 +2217,7 @@ function runnerdStateBase(): string {
   return (
     process.env.CORPFORGE_RUNNER_STATE_DIR ??
     resolve(
-      resolveCorpForgeInstanceRoot(),
+      resolveCorpforgeInstanceRoot(),
       "runtime",
       "corpforge-runner",
       "durable-sessions",
@@ -5257,7 +5257,7 @@ async function verifyWarmTransitionRestart(input: {
     return deny();
   const root = scopedRunnerdStateRoot(input.execution);
   const snapshot = readWarmTransitionSnapshot(root);
-  const artifact = readRunnerdArtifactBinding(resolveCorpForgeRunnerBinary());
+  const artifact = readRunnerdArtifactBinding(resolveCorpforgeRunnerBinary());
   const controller = await currentNativeControllerIdentity();
   const binding = input.execution.binding;
   let finalAuthorityCheck: (() => boolean) | undefined;
@@ -5562,7 +5562,7 @@ async function verifyWarmTransitionRestart(input: {
       )
         return false;
       const selected = readRunnerdArtifactBinding(
-        resolveCorpForgeRunnerBinary(),
+        resolveCorpforgeRunnerBinary(),
       );
       if (
         selected.version !== artifact.version ||
@@ -7020,7 +7020,7 @@ export function nativeControllerMigrationDescriptor(execution: NativeExecutionIn
   }
   return {
     root: scopedRunnerdStateRoot(execution),
-    supervisorPath: resolve(resolveCorpForgeInstanceRoot(), "runtime", "corpforge-runner", "sessions",
+    supervisorPath: resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner", "sessions",
       `${createHash("sha256").update(nativeSessionScopeKey(execution)).digest("hex")}.json`),
     configDigest: nativeSessionConfigDigest(execution, "remote", undefined, recordedToolContractFingerprint),
   };
@@ -8097,7 +8097,7 @@ export function nativeHarnessBackupCursorConflict(input: {
 
 function nativeSessionCheckpointDirectory(): string {
   const directory = resolve(
-    resolveCorpForgeInstanceRoot(),
+    resolveCorpforgeInstanceRoot(),
     "runtime",
     "corpforge-runner",
     "sessions",
@@ -8140,7 +8140,7 @@ function legacyNativeSessionCheckpointPath(
 
 type ReleasedWarmRunner = { source: DurableRecoveryIdentity; taskId: string; scopeDigest: string };
 
-function releasedWarmScope(input: Parameters<typeof executeCorpForgeNativeSession>[0]): string {
+function releasedWarmScope(input: Parameters<typeof executeCorpforgeNativeSession>[0]): string {
   const target = input.runnerExecutionTarget;
   return nativeSha256({ companyId: input.execution.binding.companyId, agentId: input.execution.binding.agentId,
     environmentId: target?.kind === "remote" ? target.environmentId ?? null : null, workspace: nativeSessionWorkspaceScope(input.execution),
@@ -8149,7 +8149,7 @@ function releasedWarmScope(input: Parameters<typeof executeCorpForgeNativeSessio
     accountIdentity: input.managedAiAccountIdentity ?? null, credentialIdentity: input.managedAiCredentialIdentity ?? null });
 }
 
-function requireReleasedWarmScope(input: Parameters<typeof executeCorpForgeNativeSession>[0],
+function requireReleasedWarmScope(input: Parameters<typeof executeCorpforgeNativeSession>[0],
   proof: ReleasedWarmRunner | undefined, identity: unknown): DurableRecoveryIdentity {
   const target = input.runnerExecutionTarget;
   if (!proof || target?.kind !== "remote" || target.transport !== "sandbox" || !target.runnerTask
@@ -8226,12 +8226,12 @@ function persistWarmNativeCheckpoint(
   });
 }
 
-function needsCoreGitHubAccess(input: Pick<Parameters<typeof executeCorpForgeNativeSession>[0], "managedGitHub" | "runnerExecutionTarget">): boolean {
+function needsCoreGitHubAccess(input: Pick<Parameters<typeof executeCorpforgeNativeSession>[0], "managedGitHub" | "runnerExecutionTarget">): boolean {
   const target = input.runnerExecutionTarget;
   return Boolean(input.managedGitHub && !(target?.kind === "remote" && target.transport === "sandbox" && target.runnerTask));
 }
 
-function nativeProcessReuseKey(input: Parameters<typeof executeCorpForgeNativeSession>[0]): string | undefined {
+function nativeProcessReuseKey(input: Parameters<typeof executeCorpforgeNativeSession>[0]): string | undefined {
   const environment = input.runnerEnvironment;
   if (!input.managedGitHub && environment?.CORPFORGE_GITHUB_BROKER_TOKEN) return undefined;
   const schema = "corpforge.native-process-reuse.v2";
@@ -8250,7 +8250,7 @@ function nativeProcessReuseKey(input: Parameters<typeof executeCorpForgeNativeSe
   });
 }
 
-function canReuseNativeProcess(input: Parameters<typeof executeCorpForgeNativeSession>[0], processConfigDigest: unknown): boolean {
+function canReuseNativeProcess(input: Parameters<typeof executeCorpforgeNativeSession>[0], processConfigDigest: unknown): boolean {
   return input.refreshTools !== true && typeof processConfigDigest === "string" && processConfigDigest === nativeProcessReuseKey(input);
 }
 
@@ -9802,7 +9802,7 @@ export function resolveNativeCancellationStatus(input: {
   };
 }
 
-export async function executeCorpForgeNativeSession(input: {
+export async function executeCorpforgeNativeSession(input: {
   casesEnabled?: boolean;
   getFreshSessionHandoff?: () => Promise<string | null>;
   /** Retire a retained transport so recovery can replace provider tool declarations. */
@@ -9965,7 +9965,7 @@ export async function executeCorpForgeNativeSession(input: {
       throw new Error(input.execution.provider.kind === "muse" ? "muse_cloud_requires_managed_runner" : "dot_cloud_requires_managed_runner");
     }
     if (!input.useRunnerd) {
-      return await executeCorpForgeNativeSessionWithinScope(input, undefined, false, ownDiagnosticLease);
+      return await executeCorpforgeNativeSessionWithinScope(input, undefined, false, ownDiagnosticLease);
     }
     // The session scope is unaffected by appending server-staged attachment
     // descriptors. Claim it before any workspace scrub/write so a duplicate
@@ -9985,7 +9985,7 @@ export async function executeCorpForgeNativeSession(input: {
     await closingWarmNativeSessions.get(sessionScopeId);
 
     if (input.execution.schema === "corpforge.native-execution-input.v6" || input.execution.schema === "corpforge.native-execution-input.v8") {
-      return await executeCorpForgeNativeSessionWithinScope(input, undefined, false, ownDiagnosticLease);
+      return await executeCorpforgeNativeSessionWithinScope(input, undefined, false, ownDiagnosticLease);
     }
     if (input.restartRecovery?.kind === "reattach_remote_runner"
       && input.restartRecovery.runId === input.execution.binding.runId
@@ -9995,7 +9995,7 @@ export async function executeCorpForgeNativeSession(input: {
         eq(heartbeatRuns.agentId, input.execution.binding.agentId), eq(heartbeatRuns.nativeIssueId, input.execution.binding.issueId),
       )).limit(1);
       if (stoppedRun && await readClaimedNativeStopRecovery(input.db, stoppedRun, input.leaseOwner)) {
-        return await executeCorpForgeNativeSessionWithinScope(input, undefined, true, ownDiagnosticLease);
+        return await executeCorpforgeNativeSessionWithinScope(input, undefined, true, ownDiagnosticLease);
       }
     }
     const workspaceRoot = input.execution.workspace.cwd;
@@ -10053,8 +10053,8 @@ export async function executeCorpForgeNativeSession(input: {
     };
     const stageAttachments = () => createRunPreparationTiming(runId, "native.controller")("attachment_staging", prepareAttachments);
     return needsWarmRetirement
-      ? await executeCorpForgeNativeSessionWithinScope(input, stageAttachments, false, ownDiagnosticLease)
-      : await executeCorpForgeNativeSessionWithinScope(await stageAttachments(), undefined, false, ownDiagnosticLease);
+      ? await executeCorpforgeNativeSessionWithinScope(input, stageAttachments, false, ownDiagnosticLease)
+      : await executeCorpforgeNativeSessionWithinScope(await stageAttachments(), undefined, false, ownDiagnosticLease);
   } catch (error) {
     executionFailure = error;
     if (error instanceof NativeControllerRecoveryWaitingError) {
@@ -10163,9 +10163,9 @@ export async function executeCorpForgeNativeSession(input: {
   }
 }
 
-async function executeCorpForgeNativeSessionWithinScope(
-  input: Parameters<typeof executeCorpForgeNativeSession>[0],
-  prepareAfterClaim?: () => Promise<Parameters<typeof executeCorpForgeNativeSession>[0]>,
+async function executeCorpforgeNativeSessionWithinScope(
+  input: Parameters<typeof executeCorpforgeNativeSession>[0],
+  prepareAfterClaim?: () => Promise<Parameters<typeof executeCorpforgeNativeSession>[0]>,
   cleanupOnly = false,
   ownDiagnosticLease?: (lease: NativeDiagnosticLease) => void,
 ): Promise<AdapterExecutionResult> {
@@ -10174,16 +10174,16 @@ async function executeCorpForgeNativeSessionWithinScope(
   const runId = input.execution.binding.runId;
   const priorFlush = nativeRunRecoveryFlushers.get(runId);
   try {
-    return await executeCorpForgeNativeSessionAttempt(input, prepareAfterClaim, cleanupOnly, ownDiagnosticLease);
+    return await executeCorpforgeNativeSessionAttempt(input, prepareAfterClaim, cleanupOnly, ownDiagnosticLease);
   } finally {
     const current = nativeRunRecoveryFlushers.get(runId);
     if (current !== undefined && current !== priorFlush) nativeRunRecoveryFlushers.delete(runId);
   }
 }
 
-async function executeCorpForgeNativeSessionAttempt(
-  input: Parameters<typeof executeCorpForgeNativeSession>[0],
-  prepareAfterClaim?: () => Promise<Parameters<typeof executeCorpForgeNativeSession>[0]>,
+async function executeCorpforgeNativeSessionAttempt(
+  input: Parameters<typeof executeCorpforgeNativeSession>[0],
+  prepareAfterClaim?: () => Promise<Parameters<typeof executeCorpforgeNativeSession>[0]>,
   cleanupOnly = false,
   ownDiagnosticLease?: (lease: NativeDiagnosticLease) => void,
 ): Promise<AdapterExecutionResult> {
@@ -10958,7 +10958,7 @@ async function executeCorpForgeNativeSessionAttempt(
     configDigest: nativeSessionConfigDigest(input.execution, input.runnerExecutionTarget?.kind ?? "local"),
     processConfigDigest: nativeProcessReuseKey(input) ?? null,
   };
-  const controlPlane = new CorpForgeControlPlanePort(
+  const controlPlane = new CorpforgeControlPlanePort(
     input.db,
     {
       companyId: input.execution.binding.companyId,
@@ -11736,13 +11736,13 @@ async function executeCorpForgeNativeSessionAttempt(
                 opencodeEnvironment: resolveNativeProviderEnvironment(input.execution.provider, input.runnerEnvironment),
                 acpxEnvironment: resolveNativeProviderEnvironment(input.execution.provider, input.runnerEnvironment),
                 opencodeRuntimeDirectory: resolve(
-                  resolveCorpForgeInstanceRoot(),
+                  resolveCorpforgeInstanceRoot(),
                   "runtime",
                   "corpforge-runner",
                   "opencode",
                 ),
                 acpxRuntimeDirectory: resolve(
-                  resolveCorpForgeInstanceRoot(),
+                  resolveCorpforgeInstanceRoot(),
                   "runtime",
                   "corpforge-runner",
                   "acpx",
@@ -15027,7 +15027,7 @@ export async function createRunnerdBackend(input: {
   try {
     input.executionContext?.signal.throwIfAborted();
     let retainedTransition: VerifiedWarmTransitionBinding | undefined;
-    // executeCorpForgeNativeSession holds the full session-scope claim and
+    // executeCorpforgeNativeSession holds the full session-scope claim and
     // verifies/migrates the durable root before it acquires the coordinator
     // lease. Avoid reclassifying the same root after that path has marked its
     // retained warm owner busy for this run. Direct backend construction still
@@ -15085,7 +15085,7 @@ async function prepareRemoteExternalRunner({ input, target, runner, root, identi
   const muse = input.execution.provider.kind === "muse";
   const checkpointFile = muse ? "muse-provider-state.json" : "dot-provider-state.json";
   const checkpointSchema = muse ? "corpforge.runner.muse-provider-state.v1" : "corpforge.runner.dot-provider-state.v1";
-  const runnerBinary = input.runnerRemoteBinaryPath?.trim() || resolveCorpForgeRunnerBinary();
+  const runnerBinary = input.runnerRemoteBinaryPath?.trim() || resolveCorpforgeRunnerBinary();
   const remoteRoot = posix.join(target.remoteCwd, ".corpforge-runtime", "corpforge-runner");
   const remoteBinary = posix.join(remoteRoot, "bin", "corpforge-runnerd");
   const runnerStateDirectory = posix.join(remoteRoot, "sessions",
@@ -15283,7 +15283,7 @@ async function createRunnerdBackendWithinSessionClaim(
         eq(agents.id, input.execution.binding.agentId), eq(agents.companyId, input.execution.binding.companyId),
       )).limit(1).then(rows => rows[0]) : undefined;
   input.executionContext?.signal.throwIfAborted();
-  const authority = new CorpForgeRunnerToolAuthority(input.db, {
+  const authority = new CorpforgeRunnerToolAuthority(input.db, {
     apiUrl: resolveLocalRuntimeApiUrl(),
     casesEnabled: input.casesEnabled === true,
     ...(nativeReview ? { nativeReview } : {}),
@@ -15609,7 +15609,7 @@ async function createRunnerdBackendWithinSessionClaim(
     const recoveredProcess = input.restartRecovery?.kind === "reattach_existing_runner" ? input.restartRecovery.process : null;
     const externalExecution = input.execution;
     const externalOptions = {
-        stateDirectory: root, runnerBinary: remoteDot?.runnerBinary ?? resolveCorpForgeRunnerBinary(),
+        stateDirectory: root, runnerBinary: remoteDot?.runnerBinary ?? resolveCorpforgeRunnerBinary(),
         runnerArtifact: input.controllerPersistence?.runnerArtifact,
         runnerReconnectGraceMs: remoteDot ? REMOTE_RUNNER_RECONNECT_GRACE_MS : undefined,
         recoverSemanticToolInput: (call: { operationId: string; callId: string; input: unknown; admission: SemanticInputAdmission }) =>
@@ -15680,7 +15680,7 @@ async function createRunnerdBackendWithinSessionClaim(
     && input.controllerPersistence?.runnerArtifact !== undefined;
   const remoteClaude = remoteTarget !== null && input.execution.provider.kind === "acpx" && input.execution.provider.agent === "claude";
   const remoteClaudeRunnerBinary = remoteClaude && !adoptingPersistedRemoteRunner
-    ? await resolveRemoteCorpForgeRunnerBinary({ runner: remoteCommandRunner!, remoteCwd: remoteTarget!.remoteCwd, configuredPath: input.runnerRemoteBinaryPath })
+    ? await resolveRemoteCorpforgeRunnerBinary({ runner: remoteCommandRunner!, remoteCwd: remoteTarget!.remoteCwd, configuredPath: input.runnerRemoteBinaryPath })
     : null;
   const remoteClaudeTarget = remoteClaudeRunnerBinary ? await binaryTargetFromHeader(remoteClaudeRunnerBinary, runnerBinaryTarget) : null;
   const useBundledClaudePack = remoteClaude && !adoptingPersistedRemoteRunner && !input.runnerRemoteProviderPackPath?.trim();
@@ -15743,12 +15743,12 @@ async function createRunnerdBackendWithinSessionClaim(
   // The persisted admission owns a surviving runner's identity. Local release
   // files are launch inputs and may no longer exist on a replacement controller.
   const controllerRunnerBinary = adoptingPersistedRemoteRunner
-    ? input.runnerRemoteBinaryPath?.trim() || await resolveCorpForgeRunnerBinaryAsync()
+    ? input.runnerRemoteBinaryPath?.trim() || await resolveCorpforgeRunnerBinaryAsync()
     : targetMatchedCodexArtifact
-    ? await timeController("runner_binary", () => resolveRemoteCorpForgeRunnerBinary({ runner: remoteCommandRunner!, remoteCwd: remoteTarget.remoteCwd, configuredPath: input.runnerRemoteBinaryPath }))
+    ? await timeController("runner_binary", () => resolveRemoteCorpforgeRunnerBinary({ runner: remoteCommandRunner!, remoteCwd: remoteTarget.remoteCwd, configuredPath: input.runnerRemoteBinaryPath }))
     : remoteTarget
-    ? remoteClaudeRunnerBinary || input.runnerRemoteBinaryPath?.trim() || remotePiCompanion?.runnerBinary || (useBundledRemoteImageAssets ? await verifiedBundledRemoteRunnerBinary() : await resolveCorpForgeRunnerBinaryAsync())
-    : await resolveCorpForgeRunnerBinaryAsync();
+    ? remoteClaudeRunnerBinary || input.runnerRemoteBinaryPath?.trim() || remotePiCompanion?.runnerBinary || (useBundledRemoteImageAssets ? await verifiedBundledRemoteRunnerBinary() : await resolveCorpforgeRunnerBinaryAsync())
+    : await resolveCorpforgeRunnerBinaryAsync();
   const selectProviderPackAuthority = (reattach: boolean) => requiresRemoteProviderPack ? resolveRemoteProviderPackAuthority({
     stateDirectory: root,
     binding: { companyId: input.execution.binding.companyId, agentId: input.execution.binding.agentId,
@@ -17098,7 +17098,7 @@ async function createRunnerdBackendWithinSessionClaim(
     ? `acpx/acpx/${acpxRuntimeSessionDirectoryName(nativeSessionKey(input.execution))}/${credentialProvider}-home` : "codex-home";
   const credentialStore = credentialProvider && !preconfiguredHome ? createNativeCredentialStore({
     provider: credentialProvider,
-    localHome: acpxCredential ? resolve(resolveCorpForgeInstanceRoot(), "runtime", "corpforge-runner", credentialRelativeHome) : join(root, "codex-home"),
+    localHome: acpxCredential ? resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner", credentialRelativeHome) : join(root, "codex-home"),
     ...(remoteRunnerFilesystemRoot && remoteCommandRunner ? {
       remoteHome: posix.join(remoteRunnerFilesystemRoot, credentialRelativeHome), runner: remoteCommandRunner,
     } : {}),
@@ -17137,13 +17137,13 @@ async function createRunnerdBackendWithinSessionClaim(
     dynamicToolHandler: executeCurrentToolAuthority,
     acpxDynamicToolHandler: executeCurrentToolAuthority,
     opencodeRuntimeDirectory: resolve(
-      resolveCorpForgeInstanceRoot(),
+      resolveCorpforgeInstanceRoot(),
       "runtime",
       "corpforge-runner",
       "opencode",
     ),
     acpxRuntimeDirectory: resolve(
-      resolveCorpForgeInstanceRoot(),
+      resolveCorpforgeInstanceRoot(),
       "runtime",
       "corpforge-runner",
       "acpx",
@@ -17199,7 +17199,7 @@ async function createRunnerdBackendWithinSessionClaim(
               acpxRuntimeDirectory: remoteRunnerFilesystemRoot
                 ? posix.join(remoteRunnerFilesystemRoot, "acpx")
                 : resolve(
-                    resolveCorpForgeInstanceRoot(),
+                    resolveCorpforgeInstanceRoot(),
                     "runtime",
                     "corpforge-runner",
                     "acpx",
@@ -17484,7 +17484,7 @@ async function createRunnerdBackendWithinSessionClaim(
     }
     if (antigravityCredential?.home && antigravityCredential.credential && !boundManagedSessions.has(session)) {
       boundManagedSessions.add(session);
-      const runtimeHome = resolve(resolveCorpForgeInstanceRoot(), "runtime", "corpforge-runner", "acpx", "acpx",
+      const runtimeHome = resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner", "acpx", "acpx",
         acpxRuntimeSessionDirectoryName(nativeSessionKey(input.execution)), "antigravity-home");
       return bindAntigravityCredentialTurn(session, {
         managedHome: antigravityCredential.home, credential: antigravityCredential.credential, runtimeHome,

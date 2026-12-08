@@ -256,7 +256,7 @@ describe.skipIf(!databaseUrl).each(["permission", "lifecycle"] as const)("normal
       }
     });
     restoreVerify = () => observed.mockRestore();
-    const signal = await request(currentApp()).get("/api/muse/v1/signal").set("Host", host).set("X-CorpForge-Muse-Binding", paired.bindingId);
+    const signal = await request(currentApp()).get("/api/muse/v1/signal").set("Host", host).set("X-Corpforge-Muse-Binding", paired.bindingId);
     expect(signal.status).toBe(200); expect(signal.body.version).toBe(1); expect(signal.body.signal).toBeNull();
     const member = await accessService(owner).getMembership(companyId, "user", userId);
     if (!member) throw new Error("Missing normally authorized Muse operator membership");
@@ -369,7 +369,7 @@ describe.skipIf(!databaseUrl).each(["permission", "lifecycle"] as const)("normal
     expect(revoke.status).toBe(200);
     expect((await request(currentApp()).post("/api/muse/v1/queries").set("Host", host).set("Authorization", "Bearer " + accessToken)
       .send({ version: 1, query: "mailbox", after: 0 })).status).toBe(401);
-    expect((await request(currentApp()).get("/api/muse/v1/signal").set("Host", host).set("X-CorpForge-Muse-Binding", paired.bindingId)).status).toBe(410);
+    expect((await request(currentApp()).get("/api/muse/v1/signal").set("Host", host).set("X-Corpforge-Muse-Binding", paired.bindingId)).status).toBe(410);
     await instanceSettingsService(owner).updateExperimental({ enableMuse: false });
     stage = "revoked-and-disabled-quiet";
     const revokedDisabledQuiet = await quiet();

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { agentWakeupRequests, heartbeatRuns, issues } from "@corpforge/db";
 import { startRunnerApiTestServer } from "../../__tests__/helpers/runner-api-server.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 describe("native Studio test authorization", () => {
   let server: Awaited<ReturnType<typeof startRunnerApiTestServer>>;
@@ -25,7 +25,7 @@ describe("native Studio test authorization", () => {
     await server.db.update(heartbeatRuns).set({ contextSnapshot: {
       issueId: fixture.issueId, corpforgeAgentJwtScope: { kind: "skill_test", issueId: fixture.issueId },
     } }).where(eq(heartbeatRuns.id, fixture.runId));
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...fixture, workMode });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...fixture, workMode });
     const call = (tool: string, args: unknown = {}) => ({ tool, callId: randomUUID(), arguments: args });
     const before = await fixture.snapshot();
     const wakes = await server.db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.companyId, fixture.companyId));

@@ -8,8 +8,8 @@ import {
   resolveConfigPath,
 } from "../config/store.js";
 import {
-  findCorpForgeConfigKeyWarnings,
-  type CorpForgeConfig,
+  findCorpforgeConfigKeyWarnings,
+  type CorpforgeConfig,
 } from "../config/schema.js";
 import { ensureLocalSecretsKeyFile } from "../config/secrets-key.js";
 import { promptDatabase } from "../prompts/database.js";
@@ -22,9 +22,9 @@ import {
   resolveDefaultBackupDir,
   resolveDefaultEmbeddedPostgresDir,
   resolveDefaultLogsDir,
-  resolveCorpForgeInstanceId,
+  resolveCorpforgeInstanceId,
 } from "../config/home.js";
-import { printCorpForgeCliBanner } from "../utils/banner.js";
+import { printCorpforgeCliBanner } from "../utils/banner.js";
 
 type Section = "llm" | "database" | "logging" | "server" | "storage" | "secrets";
 
@@ -37,8 +37,8 @@ const SECTION_LABELS: Record<Section, string> = {
   secrets: "Secrets",
 };
 
-function defaultConfig(): CorpForgeConfig {
-  const instanceId = resolveCorpForgeInstanceId();
+function defaultConfig(): CorpforgeConfig {
+  const instanceId = resolveCorpforgeInstanceId();
   return {
     $meta: {
       version: 1,
@@ -85,7 +85,7 @@ export async function configure(opts: {
   config?: string;
   section?: string;
 }): Promise<void> {
-  printCorpForgeCliBanner();
+  printCorpforgeCliBanner();
   p.intro(pc.bgCyan(pc.black(" corpforge configure ")));
   const configPath = resolveConfigPath(opts.config);
 
@@ -96,11 +96,11 @@ export async function configure(opts: {
     return;
   }
 
-  let config: CorpForgeConfig;
+  let config: CorpforgeConfig;
   let invalidBackupPath: string | undefined;
   try {
     config = readConfig(opts.config) ?? defaultConfig();
-    for (const warning of findCorpForgeConfigKeyWarnings(config)) {
+    for (const warning of findCorpforgeConfigKeyWarnings(config)) {
       p.log.warn(`Unknown config key ${warning.path}; did you mean ${warning.suggestion}? It will be preserved.`);
     }
   } catch (err) {

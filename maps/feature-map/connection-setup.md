@@ -119,7 +119,7 @@ saved connection. Run a permitted read-only action with an eligible agent and
 verify its useful result. Try an ineligible agent and confirm denial. Repeat
 with a user who cannot install company-wide; the UI must not imply broad access.
 
-Notebook is internally gated by `enableCorpForgeNotebook` (default off, no settings toggle). Disabled instances hide setup/discovery and deny curated Notebook dispatch and publishing; local removal and grant revocation remain available.
+Notebook is internally gated by `enableCorpforgeNotebook` (default off, no settings toggle). Disabled instances hide setup/discovery and deny curated Notebook dispatch and publishing; local removal and grant revocation remain available.
 
 Availability is catalog metadata evaluated by shared connector checks. Notebook
 publication and file uploads stay in the Notebook service.

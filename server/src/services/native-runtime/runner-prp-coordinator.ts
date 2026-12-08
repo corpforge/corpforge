@@ -11,7 +11,7 @@ import {
 } from "@corpforge/db";
 import {
   DurablePrpControlPlane,
-  type CorpForgeSemanticToolDefinition,
+  type CorpforgeSemanticToolDefinition,
   type PrpStructuredRunResult,
   type PrpTerminalState,
 } from "../../vendor/corpforge-runner/index.js";
@@ -23,7 +23,7 @@ import {
   projectNativeRuntimeRequest,
   registerNativeQuestionCommandTarget,
 } from "./native-question-bridge.js";
-import { CorpForgeRunnerSemanticAuthority } from "./runner-semantic-authority.js";
+import { CorpforgeRunnerSemanticAuthority } from "./runner-semantic-authority.js";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -50,7 +50,7 @@ export interface PreparedRunnerPrpSession {
   readonly connectUrl: string;
   /** One-use secret. Pass it only through the runner's protected bootstrap channel. */
   readonly bootstrapTicket: string;
-  readonly semanticTools: readonly CorpForgeSemanticToolDefinition[];
+  readonly semanticTools: readonly CorpforgeSemanticToolDefinition[];
   queueCommand(
     type: string,
     payload?: Record<string, unknown>,
@@ -226,7 +226,7 @@ export function runnerPrpCoordinator(
       );
       if (!criterionIds) throw new Error("runner_prp_run_not_authorized");
 
-      const semanticAuthority = new CorpForgeRunnerSemanticAuthority(db, {
+      const semanticAuthority = new CorpforgeRunnerSemanticAuthority(db, {
         companyId: input.companyId,
         issueId: input.issueId,
         runId: input.runId,

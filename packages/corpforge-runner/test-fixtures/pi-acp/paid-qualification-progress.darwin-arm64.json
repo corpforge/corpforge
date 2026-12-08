@@ -744,7 +744,7 @@
     ],
     "terminalTurnObserved": false,
     "terminalUsageAvailable": false,
-    "realCorpForgeRequests": 0
+    "realCorpforgeRequests": 0
   },
   "verification": {
     "sharedReasoningProjection": {

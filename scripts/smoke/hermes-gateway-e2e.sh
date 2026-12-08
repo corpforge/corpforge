@@ -590,7 +590,7 @@ assert_fresh_container_state() {
 }
 
 probe_container_to_corpforge() {
-  log "probing container-to-CorpForge connectivity at ${CORPFORGE_API_URL_FOR_HERMES}/api/health"
+  log "probing container-to-Corpforge connectivity at ${CORPFORGE_API_URL_FOR_HERMES}/api/health"
   if ! docker exec "$HERMES_CONTAINER_NAME" curl -fsS --max-time 8 "${CORPFORGE_API_URL_FOR_HERMES%/}/api/health" > "${HERMES_SMOKE_DIAG_DIR}/container-corpforge-health.json"; then
     fail "Hermes container cannot reach CorpForge. Set CORPFORGE_API_URL_FOR_HERMES to a URL reachable from inside Docker, or keep HERMES_DOCKER_ADD_HOST=1 for Linux host.docker.internal."
   fi
@@ -795,7 +795,7 @@ patch_agent_instructions_with_claimed_key() {
   assert_status "200"
 
   local instructions patch_payload
-  instructions="For this smoke run only, call CorpForge at ${CORPFORGE_API_URL_FOR_HERMES}. Read /home/hermes/workspace/corpforge-claimed-api-key.json and use its token as CORPFORGE_API_KEY for CorpForge API requests. Do not reveal this key. When mutating CorpForge, include X-CorpForge-Run-Id with the current CorpForge run id when available."
+  instructions="For this smoke run only, call CorpForge at ${CORPFORGE_API_URL_FOR_HERMES}. Read /home/hermes/workspace/corpforge-claimed-api-key.json and use its token as CORPFORGE_API_KEY for CorpForge API requests. Do not reveal this key. When mutating CorpForge, include X-Corpforge-Run-Id with the current CorpForge run id when available."
   patch_payload="$(jq -c --arg instructions "$instructions" '
     {adapterConfig: ((.adapterConfig // {}) + {instructions: $instructions})}
   ' <<<"$RESPONSE_BODY")"

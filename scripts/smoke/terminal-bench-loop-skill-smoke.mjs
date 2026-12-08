@@ -110,7 +110,7 @@ function createApiClient({ apiUrl, apiKey, runId }) {
       headers["Content-Type"] = "application/json";
     }
     if (runId && method !== "GET") {
-      headers["X-CorpForge-Run-Id"] = runId;
+      headers["X-Corpforge-Run-Id"] = runId;
     }
 
     const response = await fetch(`${baseUrl}${path}`, {

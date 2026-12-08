@@ -11,7 +11,7 @@ const {
   restoreWorkspaceFromSshExecution,
   runSshCommand,
   syncDirectoryToSsh,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } = vi.hoisted(() => ({
   runChildProcess: vi.fn(async (_runId: string, _command: string, args: string[], _options?: { onLog?: (stream: "stdout" | "stderr", chunk: string) => Promise<void> }) => {
     if (args.includes("models")) {
@@ -53,7 +53,7 @@ const {
     exitCode: 0,
   })),
   syncDirectoryToSsh: vi.fn(async () => undefined),
-  startAdapterExecutionTargetCorpForgeBridge: vi.fn(async () => ({
+  startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => ({
     env: {
       CORPFORGE_API_URL: "http://127.0.0.1:4310",
       CORPFORGE_API_KEY: "bridge-token",
@@ -94,7 +94,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async () => {
   );
   return {
     ...actual,
-    startAdapterExecutionTargetCorpForgeBridge,
+    startAdapterExecutionTargetCorpforgeBridge,
   };
 });
 
@@ -301,7 +301,7 @@ describe("opencode remote execution", () => {
     expect(call?.[3].env.CORPFORGE_API_BRIDGE_MODE).toBe("queue_v1");
     expect(call?.[3].env.XDG_CONFIG_HOME).toBe(`${managedRemoteWorkspace}/.corpforge-runtime/opencode/xdgConfig`);
     expect(call?.[3].remoteExecution?.remoteCwd).toBe(managedRemoteWorkspace);
-    expect(startAdapterExecutionTargetCorpForgeBridge).toHaveBeenCalledTimes(1);
+    expect(startAdapterExecutionTargetCorpforgeBridge).toHaveBeenCalledTimes(1);
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledTimes(1);
   });
 
@@ -365,7 +365,7 @@ describe("opencode remote execution", () => {
 
     expect(runChildProcess).toHaveBeenCalledTimes(1);
     expect((runChildProcess.mock.calls[0]?.[2] as string[] | undefined) ?? []).toEqual(["models"]);
-    expect(startAdapterExecutionTargetCorpForgeBridge).not.toHaveBeenCalled();
+    expect(startAdapterExecutionTargetCorpforgeBridge).not.toHaveBeenCalled();
   });
 
   it("resumes matching remote sessions and preserves an explicit run directory", async () => {

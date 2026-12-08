@@ -7,10 +7,10 @@ import type {
 import type { NativeSessionCapabilities, NativeTurnControlCapabilities, NativeUserMessage } from "./types.js";
 import {
   CORPFORGE_RUNTIME_REQUEST_SCHEMA_V2,
-  parseCorpForgeQuestionResponse,
-  type CorpForgeQuestionResponse,
-  type CorpForgeQuestionSet,
-  type CorpForgeRuntimeRequestOrigin,
+  parseCorpforgeQuestionResponse,
+  type CorpforgeQuestionResponse,
+  type CorpforgeQuestionSet,
+  type CorpforgeRuntimeRequestOrigin,
 } from "./question-set.js";
 
 export * from "./question-set.js";
@@ -118,9 +118,9 @@ export interface HarnessRuntimeRequest {
   prompt: string;
   details: Record<string, unknown>;
   /** Provider-neutral presentation model for structured input requests. */
-  input?: CorpForgeQuestionSet;
+  input?: CorpforgeQuestionSet;
   /** Diagnostic origin only; provider response shapes never enter PRP. */
-  origin?: CorpForgeRuntimeRequestOrigin;
+  origin?: CorpforgeRuntimeRequestOrigin;
 }
 
 export type HarnessRuntimeRequestResolution =
@@ -135,7 +135,7 @@ export type HarnessRuntimeRequestResolution =
     }
   | {
       action: "submit";
-      response: CorpForgeQuestionResponse;
+      response: CorpforgeQuestionResponse;
     };
 
 export type HarnessRuntimeRequestAction =
@@ -203,7 +203,7 @@ function parseAnswers(
 export function parseHarnessRuntimeRequestResolution(
   requestKind: HarnessRuntimeRequestKind,
   value: unknown,
-  questionSet?: CorpForgeQuestionSet,
+  questionSet?: CorpforgeQuestionSet,
 ): HarnessRuntimeRequestResolution {
   const candidate = plainRecord(value) ?? {};
   const rawAction = candidate.action;
@@ -251,7 +251,7 @@ export function parseHarnessRuntimeRequestResolution(
     try {
       return {
         action,
-        response: parseCorpForgeQuestionResponse(
+        response: parseCorpforgeQuestionResponse(
           questionSet,
           candidate.response,
         ),
@@ -338,7 +338,7 @@ export type HarnessRuntimeRequestOutcome = {
   adapter?: string;
   requestType?: "input" | "permission";
   /** Canonical submitted answers retained for durable replay and audit UI. */
-  response?: CorpForgeQuestionResponse;
+  response?: CorpforgeQuestionResponse;
 };
 
 export function harnessRuntimeRequestOutcome(
@@ -349,7 +349,7 @@ export function harnessRuntimeRequestOutcome(
   outcome: {
     action?: HarnessRuntimeRequestAction | null;
     reason?: string | null;
-    response?: CorpForgeQuestionResponse | null;
+    response?: CorpforgeQuestionResponse | null;
   } = {},
 ): HarnessRuntimeRequestOutcome {
   return {

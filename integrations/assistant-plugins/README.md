@@ -33,7 +33,7 @@ flow; do not put agent keys or browser cookies into plugin manifests.
 ## Distribution
 
 Package `openai/corpforge/` and `claude/corpforge/` separately. Before publishing,
-build against the stable CorpForge-owned public endpoint and complete the
+build against the stable Corpforge-owned public endpoint and complete the
 provider's review metadata, branding, privacy/support links and live tests.
 Submit the Claude remote connector and workflow plugin separately, paired by
 server URL. OpenAI currently supports one connected MCP server per public

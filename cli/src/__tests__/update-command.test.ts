@@ -8,7 +8,7 @@ import { compareVersions, detectInstallMode, resolveUpdateRequest, rollbackManag
 
 let root: string;
 let previousHome: string | undefined;
-let previousCorpForgeHome: string | undefined;
+let previousCorpforgeHome: string | undefined;
 
 function record(payloadPath: string, version: string, channel: "latest" | "canary" | "pinned" = "latest"): InstallRecord {
   return { source: "npm", version, channel, payloadPath, installedAt: `2026-07-22T00:00:0${version}.000Z` };
@@ -22,7 +22,7 @@ function createPayload(payloadPath: string, version: string): string {
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-update-"));
   previousHome = process.env.HOME;
-  previousCorpForgeHome = process.env.CORPFORGE_HOME;
+  previousCorpforgeHome = process.env.CORPFORGE_HOME;
   process.env.HOME = path.join(root, "home");
   process.env.CORPFORGE_HOME = path.join(root, "corpforge");
 });
@@ -30,7 +30,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   if (previousHome === undefined) delete process.env.HOME; else process.env.HOME = previousHome;
-  if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+  if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = previousCorpforgeHome;
   fs.rmSync(root, { recursive: true, force: true });
   process.exitCode = undefined;
 });

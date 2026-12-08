@@ -43,7 +43,7 @@ The catalog should seed CorpForge setup metadata, but it is not a compatibility 
 
 ### What CorpForge must not delegate
 
-Chat SDK's subscription, queue, lock, and history abstractions are bot-building conveniences. CorpForge needs stronger durable delivery, task binding, actor authorization, audit, and outbox semantics. A CorpForge state adapter should implement the SDK contract on CorpForge-owned records while leaving CorpForge's delivery ledger authoritative.
+Chat SDK's subscription, queue, lock, and history abstractions are bot-building conveniences. CorpForge needs stronger durable delivery, task binding, actor authorization, audit, and outbox semantics. A CorpForge state adapter should implement the SDK contract on Corpforge-owned records while leaving CorpForge's delivery ledger authoritative.
 
 ### Thread topology and GitHub
 
@@ -120,7 +120,7 @@ The UI should not clone a wizard for every adapter or expose these patterns as o
 
 These findings produce a strict UI rule: if an operator cannot act on information during the current setup phase, omit it. Automatic credential storage, transport selection, capabilities, and successful checks belong outside onboarding.
 
-## Feature-to-CorpForge mapping
+## Feature-to-Corpforge mapping
 
 | Chat SDK feature           | CorpForge source/target               | Required guard                                       |
 | -------------------------- | ------------------------------------- | ---------------------------------------------------- |
@@ -137,4 +137,4 @@ These findings produce a strict UI rule: if an operator cannot act on informatio
 
 ## Resulting recommendation
 
-Adopt Chat SDK below a native CorpForge channel control plane. Reuse the current `/apps` catalog, connection wizard shell, single-agent selector, and connector-detail navigation. Onboarding asks only for purpose when ambiguous, the agent, and the provider invite/handoff; reviewed defaults create the endpoint, while Channels, Access, Behavior, Conversations, and Activity remain editable afterward. Implement chat adapters directly in CorpForge with a CorpForge-backed Chat SDK state adapter, durable ingress/outbox, provider-thread provisioning, explicit identity linking, sponsored restricted guests, and endpoint-bound issues. Begin with Slack, Teams, Discord, Telegram, and GitHub, but generate setup and capability UI from a reviewed adapter registry so every later adapter is an enablement exercise rather than an architectural fork.
+Adopt Chat SDK below a native CorpForge channel control plane. Reuse the current `/apps` catalog, connection wizard shell, single-agent selector, and connector-detail navigation. Onboarding asks only for purpose when ambiguous, the agent, and the provider invite/handoff; reviewed defaults create the endpoint, while Channels, Access, Behavior, Conversations, and Activity remain editable afterward. Implement chat adapters directly in CorpForge with a Corpforge-backed Chat SDK state adapter, durable ingress/outbox, provider-thread provisioning, explicit identity linking, sponsored restricted guests, and endpoint-bound issues. Begin with Slack, Teams, Discord, Telegram, and GitHub, but generate setup and capability UI from a reviewed adapter registry so every later adapter is an enablement exercise rather than an architectural fork.

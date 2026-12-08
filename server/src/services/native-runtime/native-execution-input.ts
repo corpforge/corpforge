@@ -1,5 +1,5 @@
-import type { CorpForgeTurnContext } from "@corpforge/adapter-utils/server-utils";
-import { resolveCorpForgeRunnerCursorMode, resolveCorpForgeRunnerPiThinkingLevel } from "@corpforge/adapter-utils";
+import type { CorpforgeTurnContext } from "@corpforge/adapter-utils/server-utils";
+import { resolveCorpforgeRunnerCursorMode, resolveCorpforgeRunnerPiThinkingLevel } from "@corpforge/adapter-utils";
 import { createHash } from "node:crypto";
 import { buildNativeContinuationPrompt } from "./native-continuation.js";
 import {
@@ -34,9 +34,9 @@ import {
   resolveQualifiedAcpxProfile,
 } from "../../vendor/corpforge-runner/index.js";
 import {
-  isCorpForgeExternalChatContractTurn,
-  isCorpForgeExternalChatQuestionResponseTurn,
-  selectCorpForgePromptSections,
+  isCorpforgeExternalChatContractTurn,
+  isCorpforgeExternalChatQuestionResponseTurn,
+  selectCorpforgePromptSections,
 } from "@corpforge/adapter-utils/server-utils";
 
 const NATIVE_GITHUB_ATTACHMENT_RECOVERY_GUIDANCE = [
@@ -148,8 +148,8 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
   if (input.issue.workMode !== "standard" && input.issue.workMode !== "planning" && input.issue.workMode !== "ask" && input.issue.workMode !== "skill_test") {
     throw new Error("native_execution_input_invalid: issue work mode must be standard, planning, ask, or skill_test");
   }
-  const mode = resolveCorpForgeRunnerCursorMode(input.provider, input.acpxAgent, input.acpxSessionMode);
-  const piThinkingLevel = resolveCorpForgeRunnerPiThinkingLevel(input.provider, input.acpxAgent, input.piThinkingLevel);
+  const mode = resolveCorpforgeRunnerCursorMode(input.provider, input.acpxAgent, input.acpxSessionMode);
+  const piThinkingLevel = resolveCorpforgeRunnerPiThinkingLevel(input.provider, input.acpxAgent, input.piThinkingLevel);
   const executionMode = input.executionMode
     ?? (input.issue.workMode === "planning" ? "plan" : "default");
   const acpxProfile = input.provider === "acpx"
@@ -211,7 +211,7 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
   const caseMarkdown = caseExecutionMarkdown(input.caseContext ?? null);
   const assignmentPrompt = caseMarkdown && !input.taskPrompt.includes(caseMarkdown)
     ? caseMarkdown + input.taskPrompt : input.taskPrompt;
-  const { taskContextNote, wakePrompt } = selectCorpForgePromptSections({
+  const { taskContextNote, wakePrompt } = selectCorpforgePromptSections({
     corpforgeTaskMarkdownAssignment: assignmentPrompt,
     corpforgeWake: bootstrapWakePayload,
     conversationMode: input.conversationMode,
@@ -221,8 +221,8 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
     nativeWakeReaderAvailable: true,
   });
   const externalChatTurn =
-    isCorpForgeExternalChatContractTurn(wakePayload) ||
-    isCorpForgeExternalChatQuestionResponseTurn(wakePayload);
+    isCorpforgeExternalChatContractTurn(wakePayload) ||
+    isCorpforgeExternalChatQuestionResponseTurn(wakePayload);
   const configuredGitHubSkillKeys = new Set(input.githubInstructionSkillKeys ?? []);
   const configuredGitHubSkills = externalChatTurn && wake?.externalChatProvider === "github"
     ? input.runtimeContext.skills.filter((skill) => configuredGitHubSkillKeys.has(skill.key))
@@ -407,7 +407,7 @@ function verifiedCompletionSources(
   sources: Array<{ id: string; source: NativeCompletionSource }>,
 ): Array<{ id: string; source: NativeCompletionSource }> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-  const context = value as Partial<CorpForgeTurnContext>;
+  const context = value as Partial<CorpforgeTurnContext>;
   if (context.version !== 1) return [];
   return sources.filter(({ source }) => {
     if (source.kind === "description") {

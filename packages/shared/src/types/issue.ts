@@ -1373,14 +1373,14 @@ export interface AskUserQuestionsQuestion {
  * mirrors `corpforge.question_set.v1` without making the shared package depend
  * on a particular runner implementation.
  */
-export interface CorpForgeQuestionSetOption {
+export interface CorpforgeQuestionSetOption {
   id: string;
   label: string;
   description?: string;
   recommended?: boolean;
 }
 
-export interface CorpForgeQuestionSetQuestion {
+export interface CorpforgeQuestionSetQuestion {
   id: string;
   header?: string;
   prompt: string;
@@ -1389,7 +1389,7 @@ export interface CorpForgeQuestionSetQuestion {
   answerMode: "single_select" | "multi_select" | "text";
   /** Editable starting text, never an implicit or submitted answer. Text mode only. */
   initialText?: string;
-  options?: CorpForgeQuestionSetOption[];
+  options?: CorpforgeQuestionSetOption[];
   customAnswer?: {
     enabled: true;
     label?: string;
@@ -1405,12 +1405,12 @@ export interface CorpForgeQuestionSetQuestion {
   };
 }
 
-export interface CorpForgeQuestionSetPayload {
+export interface CorpforgeQuestionSetPayload {
   schema: "corpforge.question_set.v1";
   title?: string;
   description?: string;
   submitLabel?: string;
-  questions: CorpForgeQuestionSetQuestion[];
+  questions: CorpforgeQuestionSetQuestion[];
 }
 
 export interface AskUserQuestionsPayload {
@@ -1420,7 +1420,7 @@ export interface AskUserQuestionsPayload {
   supersedeOnUserComment?: boolean;
   questions: AskUserQuestionsQuestion[];
   /** Exact presentation for a recovered harness request. */
-  questionSet?: CorpForgeQuestionSetPayload;
+  questionSet?: CorpforgeQuestionSetPayload;
   /** Correlates a recovered interaction with the live runtime request it replaces. */
   runtimeRequestId?: string | null;
 }

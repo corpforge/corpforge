@@ -21,7 +21,7 @@ import { cleanupExecutionWorkspaceArtifacts } from "./workspace-runtime.js";
 import { workspaceOperationService } from "./workspace-operations.js";
 import { isolatedRemoteSourcePath } from "./isolated-remote-workspace-source.js";
 import { managedSourcePaths } from "./git-workspace-restoration.js";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { mergeExecutionWorkspaceMetadataForPersistence } from "./heartbeat/workspaces.js";
 
 const execute = promisify(execFile);
@@ -48,7 +48,7 @@ async function manifest(base: string, prefix = ""): Promise<Array<{ path: string
 }
 async function fixture(options: { legacy?: boolean; verifiedCleanup?: boolean } = {}) {
   const companyId = randomUUID(), projectId = randomUUID(), projectWorkspaceId = randomUUID(), issueId = randomUUID(), workspaceId = randomUUID();
-  const seed = path.join(root, "seed"), original = path.join(resolveCorpForgeInstanceRoot(), "acceptance", "original", "main.git");
+  const seed = path.join(root, "seed"), original = path.join(resolveCorpforgeInstanceRoot(), "acceptance", "original", "main.git");
   await fs.mkdir(seed, { recursive: true }); await fs.mkdir(path.dirname(original), { recursive: true });
   await git(seed, "init", "-q", "--initial-branch=main");
   await fs.writeFile(path.join(seed, "README.md"), "preserve exact original bytes\n");

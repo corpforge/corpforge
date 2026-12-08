@@ -23,7 +23,7 @@ import {
   type CompanyImportTransferDeclaration,
 } from "@corpforge/shared/company-import-transfer";
 import { getTelemetryClient, trackCompanyImported } from "../../telemetry.js";
-import { ApiRequestError, type CorpForgeApiClient } from "../../client/http.js";
+import { ApiRequestError, type CorpforgeApiClient } from "../../client/http.js";
 import { openUrl } from "../../client/board-auth.js";
 import {
   binaryContentTypeByExtension,
@@ -217,9 +217,9 @@ function normalizePortablePath(filePath: string): string {
 function shouldIncludePortableFile(filePath: string): boolean {
   const baseName = path.basename(filePath);
   const isMarkdown = baseName.endsWith(".md");
-  const isCorpForgeYaml = baseName === ".corpforge.yaml" || baseName === ".corpforge.yml";
+  const isCorpforgeYaml = baseName === ".corpforge.yaml" || baseName === ".corpforge.yml";
   const contentType = binaryContentTypeByExtension[path.extname(baseName).toLowerCase()];
-  return isMarkdown || isCorpForgeYaml || Boolean(contentType) || isBlobStorePath(filePath);
+  return isMarkdown || isCorpforgeYaml || Boolean(contentType) || isBlobStorePath(filePath);
 }
 
 function findPortableExtensionPath(files: Record<string, CompanyPortabilityFileEntry>): string | null {
@@ -1146,7 +1146,7 @@ export async function resolveChunkedImportZip(
  * with the transfer id once the server holds every part.
  */
 export async function uploadCompanyImportTransfer(
-  api: Pick<CorpForgeApiClient, "post" | "putRaw">,
+  api: Pick<CorpforgeApiClient, "post" | "putRaw">,
   zipBytes: Uint8Array,
   opts: { onProgress?: (progress: ImportTransferUploadProgress) => void } = {},
 ): Promise<string> {

@@ -235,7 +235,7 @@ v4 runs, and it does not substitute CorpForge's existing execution agent adapter
 
 ## Viewer size and Storybook coverage
 
-The iframe fills the available panel height and width without a CorpForge-imposed
+The iframe fills the available panel height and width without a Corpforge-imposed
 aspect ratio. The provider streams an existing remote viewport, so scaling its
 viewer does not make the website switch responsive breakpoints.
 

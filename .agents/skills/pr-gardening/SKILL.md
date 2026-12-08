@@ -103,7 +103,7 @@ Every `needs_gardening` PR here was opened by this instance (Stage A guarantees 
 
 3. **Run the prepare skill.** Run `/prepare-corpforge-pr` for each PR, using the PR URL, branch, current head SHA, and the exact machine-detected `reasons[]` from `readiness.json`. If the user requests delegation, include those inputs in the assigned task. The prepare work must never merge, approve, or close the PR.
 
-4. **Leave the marker comment.** Comment on the originating issue with the marker above, the current head SHA, the copied `reasons[]`, the round counter, and a link to the current task or recorded result. For delegated work, link the assigned prepare task instead. Use `POST /api/issues/:issueId/comments` with `X-CorpForge-Run-Id`. Include `resume: true` when the issue is terminal so the comment creates a live continuation.
+4. **Leave the marker comment.** Comment on the originating issue with the marker above, the current head SHA, the copied `reasons[]`, the round counter, and a link to the current task or recorded result. For delegated work, link the assigned prepare task instead. Use `POST /api/issues/:issueId/comments` with `X-Corpforge-Run-Id`. Include `resume: true` when the issue is terminal so the comment creates a live continuation.
 
 Suggested body:
 
@@ -139,7 +139,7 @@ Inbox tidy-up: archived [PAP-310](/PAP/issues/PAP-310) from the responsible user
 This archive is audited and reversible; later issue activity may resurface the item.
 ```
 
-Use `POST /api/issues/:issueId/comments` and include `X-CorpForge-Run-Id` on both the archive and comment requests. In `--dry-run`, report the archive and marker comment that would have been written, but perform neither mutation.
+Use `POST /api/issues/:issueId/comments` and include `X-Corpforge-Run-Id` on both the archive and comment requests. In `--dry-run`, report the archive and marker comment that would have been written, but perform neither mutation.
 
 ## Stage E — Monitor to Termination
 

@@ -17,8 +17,8 @@ import { createRunnerProviderLaunch, runnerLaunchRequirementsDigest, canonicalNa
 import { materializeAsset } from "./runtime-context.js";
 import { spawnRunner } from "../../vendor/corpforge-runner/testing.js";
 import { describeEmbeddedPostgres, nativeRestartFixture, realProcessIt, fakeCodexAppServer, waitForCondition } from "../../__tests__/helpers/native-restart.js";
-import { executeCorpForgeNativeSession, closeIdleWarmNativeSessionsForRestart, readNativeSessionIdleWork, claimWarmNativeInstructionCopy } from "./native-session-executor.js";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { executeCorpforgeNativeSession, closeIdleWarmNativeSessionsForRestart, readNativeSessionIdleWork, claimWarmNativeInstructionCopy } from "./native-session-executor.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { environmentRuntimeService } from "../environment-runtime.js";
 import { environmentService } from "../environments.js";
 import { resolveEnvironmentExecutionTarget } from "../environment-execution-target.js";
@@ -243,7 +243,7 @@ describeEmbeddedPostgres("plugin Runner eviction through the Core execution entr
       return { kind: "accepted", taskId };
     };
     const supervisor = async () => {
-      const directory = join(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/sessions");
+      const directory = join(resolveCorpforgeInstanceRoot(), "runtime/corpforge-runner/sessions");
       for (const file of await readdir(directory)) {
         const envelope = JSON.parse(await readFile(join(directory, file), "utf8"));
         if (envelope.snapshot?.identity.sessionId === native.normalizedSessionId) return envelope;
@@ -271,7 +271,7 @@ describeEmbeddedPostgres("plugin Runner eviction through the Core execution entr
           runnerTask: (operation: unknown, options?: { executionContext?: unknown; expectedTaskId?: string }) => dispatch(leaseId, operation as PluginEnvironmentTaskOperation, options),
           sandboxLeaseAcquisition: { outcome: "created" as const, providerLeaseId: leaseId === leaseA ? taskA : taskB } };
       if (!target) throw new Error("Fixture execution target unavailable");
-      return executeCorpForgeNativeSession({ db, execution: current, runnerInstanceId: native.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
+      return executeCorpforgeNativeSession({ db, execution: current, runnerInstanceId: native.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
         runnerEnvironment: harness === "claude" ? { ANTHROPIC_API_KEY: "synthetic-fixture" } : {},
         ...(mode === "prepared copy" ? { instructionWorkingCopy: instructionCopy(current.binding.runId) } : {}),
         managedAiCredentialHome: home, managedAiCredentialIdentity: "fixture-revision", managedAiAccountIdentity: "fixture-account", turnTimeoutMs: 15_000,

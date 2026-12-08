@@ -13,7 +13,7 @@ import {
   routines,
 } from "@corpforge/db";
 import { eq, inArray } from "drizzle-orm";
-import { loadCorpForgeEnvFile } from "../config/env.js";
+import { loadCorpforgeEnvFile } from "../config/env.js";
 import { readConfig, resolveConfigPath } from "../config/store.js";
 
 type RoutinesDisableAllOptions = {
@@ -236,7 +236,7 @@ export async function disableAllRoutinesInConfig(
   options: Pick<RoutinesDisableAllOptions, "config" | "companyId">,
 ): Promise<DisableAllRoutinesResult> {
   const configPath = resolveConfigPath(options.config);
-  loadCorpForgeEnvFile(configPath);
+  loadCorpforgeEnvFile(configPath);
   const companyId =
     nonEmpty(options.companyId)
     ?? nonEmpty(process.env.CORPFORGE_COMPANY_ID)

@@ -13,7 +13,7 @@ import { startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres
 import { redactRegisteredSecretValues } from "../run-secret-redaction.js";
 import { nativeSha256 } from "./canonical.js";
 import { applyRunnerGoalPrpEvent } from "../runner-goals.js";
-import { CorpForgeControlPlanePort, type CorpForgeControlPlaneBinding } from "./corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort, type CorpforgeControlPlaneBinding } from "./corpforge-control-plane-port.js";
 import { nativeTaskSessionPublicationHandled, publishNativeTaskSessionInTransaction, NATIVE_TASK_SESSION_PUBLICATION_KEY,
   type NativeTaskSessionPublicationContext } from "./native-task-session-publication.js";
 
@@ -60,7 +60,7 @@ describe("accepted native task session publication", () => {
     await db.insert(nativeRunFinalizations).values({ runId, companyId, issueId, phase: "observed",
       controllerBootId: owner.bootId, controllerGeneration: owner.generation, leaseOwner: owner.leaseOwner,
       leaseExpiresAt: new Date(Date.now() + 60_000) });
-    const binding: CorpForgeControlPlaneBinding = { companyId, agentId, issueId, runId, sessionId,
+    const binding: CorpforgeControlPlaneBinding = { companyId, agentId, issueId, runId, sessionId,
       completionContractId: contractId, completionContractSha256: "publication-contract", sourceInstanceId: runner,
       controlPlaneSourceInstanceId: control };
     const context: NativeTaskSessionPublicationContext = { taskKey: issueId, adapterType: "codex_local",
@@ -68,9 +68,9 @@ describe("accepted native task session publication", () => {
     const snapshot: PersistedNativeSession = { backendKind: "mock", sessionId, identity: { companyId, agentId, issueId, runId, sessionId },
       providerSessionId: "provider-thread", activeTurnId: null, pendingRuntimeRequests: [], goal: null,
       semanticResult: CONTROL_PLANE_CONFORMANCE_RESULT, terminal: CONTROL_PLANE_CONFORMANCE_TERMINAL };
-    const port = new CorpForgeControlPlanePort(measured, binding, { taskSessionPublication: context, taskSessionPublicationOwner: owner });
+    const port = new CorpforgeControlPlanePort(measured, binding, { taskSessionPublication: context, taskSessionPublicationOwner: owner });
     await port.openRun({ ...CONTROL_PLANE_CONFORMANCE_OPEN, identity: snapshot.identity, sourceInstanceId: runner });
-    if (accepted) await new CorpForgeControlPlanePort(db, binding).completeRun({ result: CONTROL_PLANE_CONFORMANCE_RESULT,
+    if (accepted) await new CorpforgeControlPlanePort(db, binding).completeRun({ result: CONTROL_PLANE_CONFORMANCE_RESULT,
       terminal: CONTROL_PLANE_CONFORMANCE_TERMINAL, turnId: "publication-turn" });
     await db.insert(agentTaskSessions).values({ companyId, agentId, adapterType: context.adapterType, taskKey: issueId,
       goalSourceId: `${source === "runner" ? runner : control}:${runId}`, goalSourceCursor: 4 });
@@ -162,7 +162,7 @@ describe("accepted native task session publication", () => {
   it("does not hold the issue parent lock while a result replay waits for the status coordinator", async () => {
     const f = await fixture();
     let committed = 0;
-    const port = new CorpForgeControlPlanePort(db, f.binding, { nativeRecovery: { owner: f.owner,
+    const port = new CorpforgeControlPlanePort(db, f.binding, { nativeRecovery: { owner: f.owner,
       compatibility: { configDigest: nativeSha256("config"), processConfigDigest: null } },
       onResultCommitted: async () => { committed++; } });
     await port.openRun({ ...CONTROL_PLANE_CONFORMANCE_OPEN, identity: f.snapshot.identity, sourceInstanceId: f.binding.sourceInstanceId });
@@ -223,14 +223,14 @@ describe("accepted native task session publication", () => {
   it("keeps unsupported task keys and missing remote recovery headers outside handled publication", async () => {
     const f = await fixture();
     const context = { ...f.context, taskKey: "custom-task" };
-    const port = new CorpForgeControlPlanePort(measured, f.binding, { taskSessionPublication: context, taskSessionPublicationOwner: f.owner });
+    const port = new CorpforgeControlPlanePort(measured, f.binding, { taskSessionPublication: context, taskSessionPublicationOwner: f.owner });
     await port.openRun({ ...CONTROL_PLANE_CONFORMANCE_OPEN, identity: f.snapshot.identity, sourceInstanceId: f.binding.sourceInstanceId });
     await port.checkpointSession(f.snapshot);
     const { run, session } = await f.read();
     expect(session?.sessionParamsJson).toBeNull();
     expect(nativeTaskSessionPublicationHandled(run.runnerProfileJson, { ...f.binding, ...context })).toBe(false);
     const remote = await fixture();
-    const remotePort = new CorpForgeControlPlanePort(measured, remote.binding, { taskSessionPublication: remote.context,
+    const remotePort = new CorpforgeControlPlanePort(measured, remote.binding, { taskSessionPublication: remote.context,
       taskSessionPublicationOwner: remote.owner, nativeRecovery: { owner: remote.owner,
         compatibility: { configDigest: nativeSha256("config"), processConfigDigest: null } } });
     await remotePort.openRun({ ...CONTROL_PLANE_CONFORMANCE_OPEN, identity: remote.snapshot.identity, sourceInstanceId: remote.binding.sourceInstanceId });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createTestHarness } from "../src/testing.js";
-import type { CorpForgePluginManifestV1 } from "../src/types.js";
+import type { CorpforgePluginManifestV1 } from "../src/types.js";
 
 const manifest = {
   id: "corpforge.test-actions",
@@ -13,7 +13,7 @@ const manifest = {
   categories: ["automation"],
   capabilities: [],
   entrypoints: { worker: "./worker.js" },
-} satisfies CorpForgePluginManifestV1;
+} satisfies CorpforgePluginManifestV1;
 
 describe("createTestHarness action context", () => {
   it("passes immutable authenticated actor context and overrides caller company scope", async () => {

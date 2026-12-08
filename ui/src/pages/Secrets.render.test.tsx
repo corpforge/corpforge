@@ -211,7 +211,7 @@ function makeDiscoveryPreview(
     provider: "aws_secrets_manager",
     nextToken: null,
     sampledSecretCount: 2,
-    skippedForeignCorpForgeSampleCount: 0,
+    skippedForeignCorpforgeSampleCount: 0,
     warnings: [],
     candidates: [
       {
@@ -242,7 +242,7 @@ function makeDiscoveryPreview(
           hasKmsKey: true,
           sampleCount: 2,
           corpforgeManagedSampleCount: 0,
-          skippedForeignCorpForgeSampleCount: 0,
+          skippedForeignCorpforgeSampleCount: 0,
         },
         warnings: [],
       },
@@ -1002,7 +1002,7 @@ describe("Secrets page layout", () => {
           actionableMessage:
             "AWS managed secret creation needs secretsmanager:CreateSecret in the selected region for this provider vault.",
           safeAlternative:
-            "If the secret already exists in AWS, link it as an external reference instead of creating a CorpForge-managed value.",
+            "If the secret already exists in AWS, link it as an external reference instead of creating a Corpforge-managed value.",
         },
       }),
     );

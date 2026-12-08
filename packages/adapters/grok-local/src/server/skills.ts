@@ -6,8 +6,8 @@ import type {
 } from "@corpforge/adapter-utils";
 import {
   buildRuntimeMountedSkillSnapshot,
-  readCorpForgeRuntimeSkillEntries,
-  resolveLegacyCorpForgeDesiredSkillNames,
+  readCorpforgeRuntimeSkillEntries,
+  resolveLegacyCorpforgeDesiredSkillNames,
 } from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -15,8 +15,8 @@ const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 async function buildGrokSkillSnapshot(
   config: Record<string, unknown>,
 ): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   return buildRuntimeMountedSkillSnapshot({
     adapterType: "grok_local",
     availableEntries,

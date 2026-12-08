@@ -1,6 +1,6 @@
-import type { CorpForgeMcpConfig } from "./config.js";
+import type { CorpforgeMcpConfig } from "./config.js";
 
-export class CorpForgeApiError extends Error {
+export class CorpforgeApiError extends Error {
   readonly status: number;
   readonly method: string;
   readonly path: string;
@@ -14,7 +14,7 @@ export class CorpForgeApiError extends Error {
     message: string;
   }) {
     super(input.message);
-    this.name = "CorpForgeApiError";
+    this.name = "CorpforgeApiError";
     this.status = input.status;
     this.method = input.method;
     this.path = input.path;
@@ -48,8 +48,8 @@ async function parseResponseBody(response: Response): Promise<unknown> {
   }
 }
 
-export class CorpForgeApiClient {
-  constructor(private readonly config: CorpForgeMcpConfig) {}
+export class CorpforgeApiClient {
+  constructor(private readonly config: CorpforgeMcpConfig) {}
 
   get defaults() {
     return {
@@ -89,7 +89,7 @@ export class CorpForgeApiClient {
       headers["Content-Type"] = "application/json";
     }
     if ((options.includeRunId ?? isWriteMethod(method)) && this.config.runId) {
-      headers["X-CorpForge-Run-Id"] = this.config.runId;
+      headers["X-Corpforge-Run-Id"] = this.config.runId;
     }
 
     const response = await fetch(url, {
@@ -100,7 +100,7 @@ export class CorpForgeApiClient {
     const parsedBody = await parseResponseBody(response);
 
     if (!response.ok) {
-      throw new CorpForgeApiError({
+      throw new CorpforgeApiError({
         status: response.status,
         method: method.toUpperCase(),
         path,

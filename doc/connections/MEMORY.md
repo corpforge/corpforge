@@ -31,7 +31,7 @@ client registration/discovery. Zep advertises its authorization server at
 `https://api.getzep.com/v1/oauth`, with `graph:read graph:write` scopes.
 Supermemory advertises `https://api.supermemory.ai/api/auth`, with
 `openid profile email offline_access`. Neither requires CorpForge ID or a new
-CorpForge-hosted credential service.
+Corpforge-hosted credential service.
 
 Cognee does not advertise a hosted MCP endpoint. CorpForge bundles a narrow
 Cloud API bridge for `remember`, `recall`, and `forget`, matching the reviewed
@@ -60,7 +60,7 @@ config, manifests, logs, fixtures, or Storybook. Personal credentials stay on
 personal grants; organization credentials stay on the organization grant.
 The local stdio gateway projects only the approved template's environment keys.
 
-Provider resource selectors are not new CorpForge-enforced tenant filters. The
+Provider resource selectors are not new Corpforge-enforced tenant filters. The
 provider's key, OAuth consent, and ACLs determine its accessible data. Configure
 agent access and action policies accordingly; do not claim that a user ID,
 workspace name, dataset, or space argument by itself enforces isolation.

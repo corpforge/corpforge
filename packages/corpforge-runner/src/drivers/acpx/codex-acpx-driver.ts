@@ -2498,7 +2498,7 @@ function reportRetainedAcpxCleanupFailure(
     }),
     {
       code: "CORPFORGE_ACPX_RETAINED_CLEANUP_FAILURE",
-      type: "CorpForgeRunnerCleanupWarning",
+      type: "CorpforgeRunnerCleanupWarning",
     },
   );
 }

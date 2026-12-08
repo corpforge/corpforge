@@ -147,7 +147,7 @@ function renderYamlBlock(value: unknown, indentLevel: number): string[] {
   return [`${indent}${renderYamlScalar(value)}`];
 }
 
-function renderCorpForgeYaml(value: Record<string, unknown>): string {
+function renderCorpforgeYaml(value: Record<string, unknown>): string {
   return `${renderYamlBlock(value, 0).join("\n")}\n`;
 }
 
@@ -193,7 +193,7 @@ function buildSyntheticBundle(options: SyntheticBundleOptions): {
     };
   }
 
-  files[".corpforge.yaml"] = renderCorpForgeYaml({ schemaVersion: 7, tasks });
+  files[".corpforge.yaml"] = renderCorpforgeYaml({ schemaVersion: 7, tasks });
 
   return { rootPath: "batching-bench", files };
 }
@@ -223,7 +223,7 @@ function buildTouchedIssuesBundle(issueCount: number): {
     };
   }
 
-  files[".corpforge.yaml"] = renderCorpForgeYaml({ schemaVersion: 7, tasks });
+  files[".corpforge.yaml"] = renderCorpforgeYaml({ schemaVersion: 7, tasks });
   return { rootPath: "inbox-flood", files };
 }
 
@@ -430,7 +430,7 @@ describeEmbeddedPostgres("company import batches inserts", () => {
     files["tasks/a-child/TASK.md"] = taskFile("Child");
     files["tasks/m-grandchild/TASK.md"] = taskFile("Grandchild");
     files["tasks/z-parent/TASK.md"] = taskFile("Parent");
-    files[".corpforge.yaml"] = renderCorpForgeYaml({
+    files[".corpforge.yaml"] = renderCorpforgeYaml({
       schemaVersion: 7,
       tasks: {
         // The child slug sorts before its parent so the importer's
@@ -522,7 +522,7 @@ describeEmbeddedPostgres("company import batches inserts", () => {
     const files: Record<string, CompanyPortabilityFileEntry> = {};
     files["COMPANY.md"] = ['---', 'schema: "agentcompanies/v1"', 'name: "Legacy Shape Co"', '---', '', 'Synthetic import bundle.', ''].join("\n");
     files["tasks/legacy-task/TASK.md"] = ['---', 'name: "Legacy task"', "kind: task", '---', '', 'Legacy body.', ''].join("\n");
-    files[".corpforge.yaml"] = renderCorpForgeYaml({
+    files[".corpforge.yaml"] = renderCorpforgeYaml({
       schemaVersion: 6,
       tasks: {
         "legacy-task": {

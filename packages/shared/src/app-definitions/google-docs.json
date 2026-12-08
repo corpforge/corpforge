@@ -48,7 +48,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth for read-only Docs access.",
+      "whenToUse": "Use Corpforge-managed OAuth for read-only Docs access.",
       "defaults": {
         "serverUrl": "https://docsmcp.googleapis.com/mcp/v1",
         "scopesHint": [
@@ -121,7 +121,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth to read and update Docs.",
+      "whenToUse": "Use Corpforge-managed OAuth to read and update Docs.",
       "defaults": {
         "serverUrl": "https://docsmcp.googleapis.com/mcp/v1",
         "scopesHint": [

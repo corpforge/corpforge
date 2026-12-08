@@ -10,7 +10,7 @@ import {
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { runtimePublicOrigin } from "./cloud-runtime-identity.js";
 
 const IDENTITY_VERSION = 1;
@@ -29,7 +29,7 @@ type PendingEnrollment = {
   returnTo?: string;
 };
 
-export type CorpForgeCloudConnectorIdentity = {
+export type CorpforgeCloudConnectorIdentity = {
   version: 1;
   instanceId: string;
   environment: LocalConnectorEnvironment;
@@ -44,9 +44,9 @@ export type CorpForgeCloudConnectorIdentity = {
   enrolledAt?: string;
 };
 
-export type CorpForgeCloudConnectorEnrollmentStatus = {
+export type CorpforgeCloudConnectorEnrollmentStatus = {
   configured: boolean;
-  status: CorpForgeCloudConnectorIdentity["status"] | "not_configured" | "suspended" | "unverified";
+  status: CorpforgeCloudConnectorIdentity["status"] | "not_configured" | "suspended" | "unverified";
   brokerBaseUrl: string;
   instanceId: string | null;
   environment: LocalConnectorEnvironment;
@@ -56,10 +56,10 @@ export type CorpForgeCloudConnectorEnrollmentStatus = {
 };
 
 export function corpforgeCloudConnectorIdentityPath(): string {
-  return path.join(resolveCorpForgeInstanceRoot(), "secrets", ENROLLMENT_FILE);
+  return path.join(resolveCorpforgeInstanceRoot(), "secrets", ENROLLMENT_FILE);
 }
 
-export function loadCorpForgeCloudConnectorIdentity(): CorpForgeCloudConnectorIdentity | null {
+export function loadCorpforgeCloudConnectorIdentity(): CorpforgeCloudConnectorIdentity | null {
   const filePath = corpforgeCloudConnectorIdentityPath();
   if (!existsSync(filePath)) return null;
   try {
@@ -72,8 +72,8 @@ export function loadCorpForgeCloudConnectorIdentity(): CorpForgeCloudConnectorId
 
 export function corpforgeCloudConnectorEnrollmentStatus(
   env: NodeJS.ProcessEnv = process.env,
-): CorpForgeCloudConnectorEnrollmentStatus {
-  const identity = loadCorpForgeCloudConnectorIdentity();
+): CorpforgeCloudConnectorEnrollmentStatus {
+  const identity = loadCorpforgeCloudConnectorIdentity();
   const managedInstanceId = env.CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID?.trim();
   const managedSignPrivateKey = env.CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY?.trim();
   const managedSealPrivateKey = env.CORPFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY?.trim();
@@ -130,7 +130,7 @@ export function corpforgeCloudConnectorEnrollmentStatus(
   };
 }
 
-export async function startCorpForgeCloudConnectorEnrollment(input: {
+export async function startCorpforgeCloudConnectorEnrollment(input: {
   origin: string;
   label?: string;
   companyId?: string;
@@ -138,11 +138,11 @@ export async function startCorpForgeCloudConnectorEnrollment(input: {
   returnTo?: string;
   env?: NodeJS.ProcessEnv;
   request?: typeof fetch;
-}): Promise<CorpForgeCloudConnectorEnrollmentStatus> {
-  return withEnrollmentMutationLock(() => startCorpForgeCloudConnectorEnrollmentUnlocked(input));
+}): Promise<CorpforgeCloudConnectorEnrollmentStatus> {
+  return withEnrollmentMutationLock(() => startCorpforgeCloudConnectorEnrollmentUnlocked(input));
 }
 
-async function startCorpForgeCloudConnectorEnrollmentUnlocked(input: {
+async function startCorpforgeCloudConnectorEnrollmentUnlocked(input: {
   origin: string;
   label?: string;
   companyId?: string;
@@ -150,16 +150,16 @@ async function startCorpForgeCloudConnectorEnrollmentUnlocked(input: {
   returnTo?: string;
   env?: NodeJS.ProcessEnv;
   request?: typeof fetch;
-}): Promise<CorpForgeCloudConnectorEnrollmentStatus> {
+}): Promise<CorpforgeCloudConnectorEnrollmentStatus> {
   const env = input.env ?? process.env;
   const request = input.request ?? fetch;
   if (hasManagedConnectorIdentityOverride(env)) {
     throw new Error("CorpForge Cloud self-host enrollment is unavailable with managed identity configuration");
   }
   const origin = normalizeInstanceOrigin(input.origin);
-  const existingIdentity = loadCorpForgeCloudConnectorIdentity();
+  const existingIdentity = loadCorpforgeCloudConnectorIdentity();
   const target = connectorTarget(env, existingIdentity);
-  let identity: CorpForgeCloudConnectorIdentity;
+  let identity: CorpforgeCloudConnectorIdentity;
   if (!existingIdentity) {
     identity = createIdentity(env);
   } else if (!identityMatchesTarget(existingIdentity, target)) {
@@ -233,24 +233,24 @@ async function startCorpForgeCloudConnectorEnrollmentUnlocked(input: {
   };
 }
 
-export async function completeCorpForgeCloudConnectorEnrollment(input: {
+export async function completeCorpforgeCloudConnectorEnrollment(input: {
   enrollmentId: string;
   approvalCode: string;
   state: string;
   env?: NodeJS.ProcessEnv;
   request?: typeof fetch;
-}): Promise<CorpForgeCloudConnectorEnrollmentStatus> {
-  return withEnrollmentMutationLock(() => completeCorpForgeCloudConnectorEnrollmentUnlocked(input));
+}): Promise<CorpforgeCloudConnectorEnrollmentStatus> {
+  return withEnrollmentMutationLock(() => completeCorpforgeCloudConnectorEnrollmentUnlocked(input));
 }
 
-async function completeCorpForgeCloudConnectorEnrollmentUnlocked(input: {
+async function completeCorpforgeCloudConnectorEnrollmentUnlocked(input: {
   enrollmentId: string;
   approvalCode: string;
   state: string;
   env?: NodeJS.ProcessEnv;
   request?: typeof fetch;
-}): Promise<CorpForgeCloudConnectorEnrollmentStatus> {
-  const identity = loadCorpForgeCloudConnectorIdentity();
+}): Promise<CorpforgeCloudConnectorEnrollmentStatus> {
+  const identity = loadCorpforgeCloudConnectorIdentity();
   const pending = identity?.pending;
   if (hasManagedConnectorIdentityOverride(input.env ?? process.env)
     || !identity || !pending || identity.status !== "pending"
@@ -295,11 +295,11 @@ async function completeCorpForgeCloudConnectorEnrollmentUnlocked(input: {
   return corpforgeCloudConnectorEnrollmentStatus(input.env ?? process.env);
 }
 
-function createIdentity(env: NodeJS.ProcessEnv): CorpForgeCloudConnectorIdentity {
+function createIdentity(env: NodeJS.ProcessEnv): CorpforgeCloudConnectorIdentity {
   const signing = generateKeyPairSync("ed25519");
   const sealing = generateKeyPairSync("x25519");
   const { brokerBaseUrl, environment } = connectorTarget(env);
-  const identity: CorpForgeCloudConnectorIdentity = {
+  const identity: CorpforgeCloudConnectorIdentity = {
     version: IDENTITY_VERSION,
     instanceId: `inst_${randomUUID()}`,
     environment,
@@ -315,7 +315,7 @@ function createIdentity(env: NodeJS.ProcessEnv): CorpForgeCloudConnectorIdentity
   return identity;
 }
 
-function saveIdentity(identity: CorpForgeCloudConnectorIdentity): void {
+function saveIdentity(identity: CorpforgeCloudConnectorIdentity): void {
   const filePath = corpforgeCloudConnectorIdentityPath();
   const directory = path.dirname(filePath);
   mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -327,7 +327,7 @@ function saveIdentity(identity: CorpForgeCloudConnectorIdentity): void {
   chmodSync(filePath, 0o600);
 }
 
-function parseIdentity(value: unknown): CorpForgeCloudConnectorIdentity {
+function parseIdentity(value: unknown): CorpforgeCloudConnectorIdentity {
   if (!isRecord(value) || value.version !== IDENTITY_VERSION
     || typeof value.instanceId !== "string" || !value.instanceId.startsWith("inst_")
     || !isEnvironment(value.environment) || typeof value.brokerBaseUrl !== "string"
@@ -337,7 +337,7 @@ function parseIdentity(value: unknown): CorpForgeCloudConnectorIdentity {
     || !Array.isArray(value.origins) || !value.origins.every((origin) => typeof origin === "string")) {
     throw new Error("Invalid CorpForge Cloud connector identity");
   }
-  return value as CorpForgeCloudConnectorIdentity;
+  return value as CorpforgeCloudConnectorIdentity;
 }
 
 function connectorEnvironment(
@@ -365,8 +365,8 @@ function connectorEnvironment(
 
 function connectorTarget(
   env: NodeJS.ProcessEnv,
-  identity?: CorpForgeCloudConnectorIdentity | null,
-): Pick<CorpForgeCloudConnectorIdentity, "brokerBaseUrl" | "environment"> {
+  identity?: CorpforgeCloudConnectorIdentity | null,
+): Pick<CorpforgeCloudConnectorIdentity, "brokerBaseUrl" | "environment"> {
   const brokerOverride = env.CORPFORGE_CLOUD_CONNECTOR_BASE_URL?.trim() || undefined;
   const brokerBaseUrl = normalizeBrokerOrigin(
     brokerOverride ?? identity?.brokerBaseUrl ?? "https://my.corpforge.app",
@@ -378,8 +378,8 @@ function connectorTarget(
 }
 
 function identityMatchesTarget(
-  identity: CorpForgeCloudConnectorIdentity,
-  target: Pick<CorpForgeCloudConnectorIdentity, "brokerBaseUrl" | "environment">,
+  identity: CorpforgeCloudConnectorIdentity,
+  target: Pick<CorpforgeCloudConnectorIdentity, "brokerBaseUrl" | "environment">,
 ): boolean {
   return identity.brokerBaseUrl === target.brokerBaseUrl && identity.environment === target.environment;
 }

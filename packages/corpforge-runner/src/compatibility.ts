@@ -19,19 +19,19 @@ export const CORPFORGE_RUNNER_COMPATIBILITY = Object.freeze({
   evalCorpus: Object.freeze({ minimum: 1, maximum: 1 }),
 });
 
-export type CorpForgeRunnerCompatibilityComponent =
+export type CorpforgeRunnerCompatibilityComponent =
   keyof typeof CORPFORGE_RUNNER_COMPATIBILITY.components;
 
-export type CorpForgeRunnerCompatibilityIssueCode =
+export type CorpforgeRunnerCompatibilityIssueCode =
   | "component_version_mismatch"
   | "eval_corpus_version_unsupported"
   | "catalog_operation_unknown"
   | "provider_capabilities_missing"
   | "provider_operation_unsupported";
 
-export interface CorpForgeRunnerCompatibilityIssue {
-  readonly code: CorpForgeRunnerCompatibilityIssueCode;
-  readonly component?: CorpForgeRunnerCompatibilityComponent | "evalCorpus" | "provider";
+export interface CorpforgeRunnerCompatibilityIssue {
+  readonly code: CorpforgeRunnerCompatibilityIssueCode;
+  readonly component?: CorpforgeRunnerCompatibilityComponent | "evalCorpus" | "provider";
   readonly expected?: string;
   readonly received?: string;
   readonly operationId?: string;
@@ -39,33 +39,33 @@ export interface CorpForgeRunnerCompatibilityIssue {
   readonly message: string;
 }
 
-export interface CorpForgeProviderCompatibility {
+export interface CorpforgeProviderCompatibility {
   readonly id: string;
   readonly supportedOperationIds: readonly string[];
 }
 
-export interface CorpForgeRunnerCompatibilityRequirement {
+export interface CorpforgeRunnerCompatibilityRequirement {
   readonly consumer: string;
-  readonly components?: Partial<Readonly<Record<CorpForgeRunnerCompatibilityComponent, number>>>;
+  readonly components?: Partial<Readonly<Record<CorpforgeRunnerCompatibilityComponent, number>>>;
   readonly evalCorpusVersion?: number;
   readonly requiredOperationIds?: readonly string[];
-  readonly provider?: CorpForgeProviderCompatibility;
+  readonly provider?: CorpforgeProviderCompatibility;
 }
 
-export class CorpForgeRunnerCompatibilityError extends Error {
+export class CorpforgeRunnerCompatibilityError extends Error {
   readonly code = "corpforge_runner_incompatible" as const;
-  readonly issues: readonly CorpForgeRunnerCompatibilityIssue[];
+  readonly issues: readonly CorpforgeRunnerCompatibilityIssue[];
 
   constructor(
     readonly consumer: string,
-    issues: readonly CorpForgeRunnerCompatibilityIssue[],
+    issues: readonly CorpforgeRunnerCompatibilityIssue[],
   ) {
     super(
       `CorpForge runner compatibility check failed for ${consumer}: ${issues
         .map((issue) => `${issue.code}: ${issue.message}`)
         .join("; ")}`,
     );
-    this.name = "CorpForgeRunnerCompatibilityError";
+    this.name = "CorpforgeRunnerCompatibilityError";
     this.issues = Object.freeze(issues.map((issue) => Object.freeze({ ...issue })));
   }
 }
@@ -75,13 +75,13 @@ export class CorpForgeRunnerCompatibilityError extends Error {
  * eval bundles. Provider limitations are reported as stable compatibility
  * issues instead of being inferred from provider-specific failures later.
  */
-export function assertCorpForgeRunnerCompatibility(
-  requirement: CorpForgeRunnerCompatibilityRequirement,
+export function assertCorpforgeRunnerCompatibility(
+  requirement: CorpforgeRunnerCompatibilityRequirement,
 ): typeof CORPFORGE_RUNNER_COMPATIBILITY {
-  const issues: CorpForgeRunnerCompatibilityIssue[] = [];
+  const issues: CorpforgeRunnerCompatibilityIssue[] = [];
 
   for (const [component, received] of Object.entries(requirement.components ?? {}) as Array<
-    [CorpForgeRunnerCompatibilityComponent, number]
+    [CorpforgeRunnerCompatibilityComponent, number]
   >) {
     const expected = CORPFORGE_RUNNER_COMPATIBILITY.components[component];
     if (received !== expected) {
@@ -148,7 +148,7 @@ export function assertCorpForgeRunnerCompatibility(
   }
 
   if (issues.length > 0) {
-    throw new CorpForgeRunnerCompatibilityError(requirement.consumer, issues);
+    throw new CorpforgeRunnerCompatibilityError(requirement.consumer, issues);
   }
   return CORPFORGE_RUNNER_COMPATIBILITY;
 }

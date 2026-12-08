@@ -27,11 +27,11 @@ import type {
   AttentionItem,
 } from "@corpforge/shared";
 import type {
-  CorpForgeQuestionResponse,
-  CorpForgeQuestionSet,
+  CorpforgeQuestionResponse,
+  CorpforgeQuestionSet,
 } from "@corpforge/adapter-utils";
 
-export type { CorpForgeQuestionResponse, CorpForgeQuestionSet };
+export type { CorpforgeQuestionResponse, CorpforgeQuestionSet };
 
 export type TaskChatProviderActivityFamily =
   | "plan"
@@ -527,15 +527,15 @@ export interface TaskChatRuntimeRequestItem {
   prompt: string;
   choices: Array<{ key: string; label: string }>;
   fields: Array<{ name: string; label: string; placeholder: string | null }>;
-  questionSet?: CorpForgeQuestionSet | null;
+  questionSet?: CorpforgeQuestionSet | null;
   resolvedAction?: string | null;
-  response?: CorpForgeQuestionResponse | null;
+  response?: CorpforgeQuestionResponse | null;
 }
 
 export type TaskChatRuntimeRequestDecision =
   | { action: "accept" | "accept_for_session" | "decline" | "cancel" }
   | { action: "submit"; values: Record<string, string> }
-  | { action: "submit"; response: CorpForgeQuestionResponse };
+  | { action: "submit"; response: CorpforgeQuestionResponse };
 
 export interface TaskChatRunResultItem {
   id: string;

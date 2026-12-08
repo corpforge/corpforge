@@ -155,7 +155,7 @@ export async function readBoundedResponse(response: Response, maxBytes = RUNNER_
 
 /**
  * Page position reported by capped list routes (for example
- * GET /api/companies/{companyId}/issues) through X-CorpForge-Has-More and its
+ * GET /api/companies/{companyId}/issues) through X-Corpforge-Has-More and its
  * sibling headers. Agents never see response headers, so surface it beside the
  * data; otherwise a capped page reads as the complete list.
  */
@@ -189,7 +189,7 @@ export async function executeRunnerApi(input: RunnerApiCall, context: RunnerApiC
   const sensitiveResponse = runnerApiSensitiveResponse(operation.method, operation.path);
   const url = runnerApiUrl(operation, input, context, io.apiUrl);
   if (!io.token) throw new Error("CorpForge run authentication is unavailable");
-  const headers = new Headers({ Authorization: `Bearer ${io.token}`, "X-CorpForge-Run-Id": context.runId });
+  const headers = new Headers({ Authorization: `Bearer ${io.token}`, "X-Corpforge-Run-Id": context.runId });
   const textOffset = input.responseText?.offsetBytes ?? 0;
   const textLimit = input.responseText?.limitBytes
     ?? (input.responseText ? io.responseTextPageBytes : undefined) ?? RUNNER_API_INLINE_BYTES;

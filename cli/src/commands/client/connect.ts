@@ -4,7 +4,7 @@ import pc from "picocolors";
 import type { Agent, Company } from "@corpforge/shared";
 import { createAgentKeySchema, createBoardApiKeySchema } from "@corpforge/shared";
 import { loginBoardCli } from "../../client/board-auth.js";
-import { CorpForgeApiClient } from "../../client/http.js";
+import { CorpforgeApiClient } from "../../client/http.js";
 import { resolveProfile, readContext, setCurrentProfile, upsertProfile } from "../../client/context.js";
 import {
   addCommonClientOptions,
@@ -79,7 +79,7 @@ async function connectWizard(opts: ConnectOptions) {
     requestedCompanyId: opts.companyId ?? resolvedProfile.profile.companyId ?? null,
     command: "corpforge connect",
   });
-  const boardApi = new CorpForgeApiClient({ apiBase, apiKey: boardLogin.token });
+  const boardApi = new CorpforgeApiClient({ apiBase, apiKey: boardLogin.token });
   const companies = (await boardApi.get<Company[]>("/api/companies")) ?? [];
 
   const persona = await choosePersona(opts.persona);
@@ -157,7 +157,7 @@ async function connectWizard(opts: ConnectOptions) {
 }
 
 async function verifyHealth(apiBase: string): Promise<void> {
-  const api = new CorpForgeApiClient({ apiBase });
+  const api = new CorpforgeApiClient({ apiBase });
   await api.get("/api/health");
 }
 

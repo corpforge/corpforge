@@ -20,7 +20,7 @@ describe("release-content Cases contract", () => {
       "\"parentCaseId\"",
       "PUT /api/cases/:caseId/documents/body",
       "corpforge-release:vYYYY.MDD.P",
-      "X-CorpForge-Run-Id",
+      "X-Corpforge-Run-Id",
     ]) {
       expect(combined).toContain(required);
     }

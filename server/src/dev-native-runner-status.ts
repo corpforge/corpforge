@@ -6,7 +6,7 @@ import {
   nativeRunFinalizations,
 } from "@corpforge/db";
 import { resolveMigrationConnection } from "@corpforge/db/migration-runtime";
-import { localCorpForgeRunnerSupported } from "./lib/agent-runner-platform.js";
+import { localCorpforgeRunnerSupported } from "./lib/agent-runner-platform.js";
 
 import { instanceSettingsService } from "./services/instance-settings.js";
 
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
 
     console.log(
       JSON.stringify({
-        nativeRunnerRequired: localCorpForgeRunnerSupported()
+        nativeRunnerRequired: localCorpforgeRunnerSupported()
           || experimental.enableNativeRunner === true
           || experimental.enableOpenAiDot === true
           || persistedNativeRun,

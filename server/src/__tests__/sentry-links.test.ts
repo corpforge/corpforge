@@ -47,7 +47,7 @@ describe("Sentry navigation links", () => {
 
   it("removes the caller run credential from all outgoing Sentry request headers", async () => {
     const event = await addSentryRunLinks({ request: { headers: {
-      "X-CorpForge-Source-Run-Token": "private-source-credential", "content-type": "application/json",
+      "X-Corpforge-Source-Run-Token": "private-source-credential", "content-type": "application/json",
     } } });
     expect(event.request.headers).toEqual({ "content-type": "application/json" });
     expect(JSON.stringify(event)).not.toContain("private-source-credential");

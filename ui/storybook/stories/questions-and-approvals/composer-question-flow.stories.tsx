@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import type { CorpForgeQuestionResponse, CorpForgeQuestionSet } from "@corpforge/adapter-utils";
+import type { CorpforgeQuestionResponse, CorpforgeQuestionSet } from "@corpforge/adapter-utils";
 import { QuestionForm, QuestionResponseSummary } from "@/components/task-chat/QuestionForm";
 import { TaskChatComposer } from "@/components/task-chat/TaskChatComposer";
 import { Button } from "@/components/ui/button";
 
-const composerQuestions: CorpForgeQuestionSet = {
+const composerQuestions: CorpforgeQuestionSet = {
   schema: "corpforge.question_set.v1",
   title: "Express app — scope",
   questions: [
@@ -48,7 +48,7 @@ const composerQuestions: CorpForgeQuestionSet = {
 };
 
 function InteractiveComposerQuestions() {
-  const [response, setResponse] = useState<CorpForgeQuestionResponse | null>(null);
+  const [response, setResponse] = useState<CorpforgeQuestionResponse | null>(null);
   const [open, setOpen] = useState(true);
   const [reset, setReset] = useState(0);
   return (
@@ -131,8 +131,8 @@ export const AnswersSubmitted: Story = {
 
 
 function EditableDraftQuestion() {
-  const [response, setResponse] = useState<CorpForgeQuestionResponse | null>(null);
-  const questionSet: CorpForgeQuestionSet = { schema: "corpforge.question_set.v1", questions: [{
+  const [response, setResponse] = useState<CorpforgeQuestionResponse | null>(null);
+  const questionSet: CorpforgeQuestionSet = { schema: "corpforge.question_set.v1", questions: [{
     id: "draft", prompt: "Edit the release note", required: true, answerMode: "text",
     initialText: "Draft release note\n\nDescribe what changed and how it was verified.",
   }] };

@@ -8,7 +8,7 @@ import { createIssueThreadInteractionSchema } from "@corpforge/shared";
 import { issueThreadInteractionService } from "../services/issue-thread-interactions.js";
 import { documentService } from "../services/documents.js";
 import { resolveConfirmationFromComment } from "../services/confirmation-comment-resolution.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
 import { initializeRunIdentity } from "../services/run-identity.js";
 import { issueService } from "../services/issues.js";
@@ -64,7 +64,7 @@ describe.skipIf(!support.supported)("onboarding first-task execution admission",
     const before = await f.snapshot();
     const [beforeRun] = await server.db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
     const wakes: unknown[] = [];
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
     await expect(authority.execute({ tool: "create_task", callId: randomUUID(), arguments: {
       title: "Execute proposed work", idempotencyKey: "before-acceptance", status: "todo",
     } })).rejects.toThrow(/proposal.*accept/i);
@@ -118,7 +118,7 @@ describe.skipIf(!support.supported)("onboarding first-task execution admission",
     const f = await fixture();
     await accept(f, await proposal(f));
     const wakes: unknown[] = [];
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
     const before = await f.snapshot();
     const [beforeRun] = await server.db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
     const input = { title: "Approved artifact child", idempotencyKey: "first-task-handoff", status: "todo",
@@ -170,7 +170,7 @@ describe.skipIf(!support.supported)("onboarding first-task execution admission",
       else await server.db.update(issues).set({ originKind: "manual", description: "Ordinary task mentioning /first-task." }).where(eq(issues.id, f.issueId));
       const blockerId = onboarding ? f.blockerId : f.issueId;
       const wakes: unknown[] = [];
-      const authority = new CorpForgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
+      const authority = new CorpforgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
       const created = await authority.execute({ tool: "create_task", callId: randomUUID(), arguments: {
         title: "Work with a real prerequisite", idempotencyKey: "valid-blocker", status: "todo", blockedByTaskIds: [blockerId],
       } }) as { task: { id: string } };
@@ -199,7 +199,7 @@ describe.skipIf(!support.supported)("onboarding first-task execution admission",
       .find(value => value.createTask && value.setDependencies);
     if (!recipe) throw new Error("Missing shipped first-task handoff recipe");
     const wakes: unknown[] = [];
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
     await authority.execute({ tool: "set_dependencies", callId: randomUUID(), arguments: {
       idempotencyKey: "existing-prerequisite", blockedByTaskIds: [f.blockerId],
     } });
@@ -226,7 +226,7 @@ describe.skipIf(!support.supported)("onboarding first-task execution admission",
       status: "running", runtimeMode: "native", nativeIssueId: created.task.id,
       responsibleUserId: f.responsibleUserId, contextSnapshot: { issueId: created.task.id } });
     await server.db.update(issues).set({ status: "in_progress", executionRunId: childRunId }).where(eq(issues.id, created.task.id));
-    const childAuthority = new CorpForgeRunnerToolAuthority(server.db, { ...f, issueId: created.task.id, runId: childRunId });
+    const childAuthority = new CorpforgeRunnerToolAuthority(server.db, { ...f, issueId: created.task.id, runId: childRunId });
     const context = await childAuthority.execute({ tool: "get_task_context", callId: randomUUID(), arguments: {} }) as {
       activeTask: { description: string };
     };
@@ -294,7 +294,7 @@ describe.skipIf(!support.supported)("onboarding first-task execution admission",
     await server.db.update(issues).set({ status: "in_progress", executionRunId: childRunId }).where(eq(issues.id, created.task.id));
     await initializeRunIdentity(server.db, { companyId: f.companyId, runId: childRunId, issueId: created.task.id,
       responsibleUserId: f.responsibleUserId, cause: "instruction" });
-    const childAuthority = new CorpForgeRunnerToolAuthority(server.db, { ...f, issueId: created.task.id, runId: childRunId });
+    const childAuthority = new CorpforgeRunnerToolAuthority(server.db, { ...f, issueId: created.task.id, runId: childRunId });
     await issueService(server.db).checkout(created.task.id, f.agentId, ["in_progress"], childRunId);
     const token = createLocalAgentJwt(f.agentId, f.companyId, "corpforge_runner", childRunId, f.responsibleUserId)!;
     return { f, childId: created.task.id, childRunId, childAuthority, token };
@@ -747,7 +747,7 @@ describe.skipIf(!support.supported)("onboarding first-task execution admission",
     const p = await proposal(f);
     await accept(f, p);
     const wakes: unknown[] = [];
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...f, enqueueWakeup: async (...args) => { wakes.push(args); return null; } });
     const input = { tool: "create_task", callId: randomUUID(), arguments: { title: "Approved child", idempotencyKey: "owned", status: "todo" } };
     const first = await authority.execute(input);
     expect(wakes).toHaveLength(1);

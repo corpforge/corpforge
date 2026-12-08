@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runnerMatrix, runnerSuites } from "./catalog.js";
-import { buildCorpForgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
 import { parseRunnerSelectors, selectRunnerExecutions } from "./selectors.js";
 import { assertRunnerE2EPrerequisites } from "./prerequisites.js";
 
@@ -79,7 +79,7 @@ describe("Kimi Code explicit Product qualification", () => {
   it("removes ambient Kimi secrets and login-home aliases before starting the product server", () => {
     const source = { KIMI_API_KEY: "selected", KIMI_MODEL_API_KEY: "ambient-key", KIMI_CODE_HOME: "/ambient-login",
       KIMI_CODE_BASE_URL: "https://unselected.example", KIMI_MODEL_NAME: "unselected", KIMI_WEB_SEARCH_API_KEY: "other-secret" };
-    const server = buildCorpForgeServerEnvironment(source);
+    const server = buildCorpforgeServerEnvironment(source);
     for (const name of Object.keys(source)) expect(server[name]).toBeUndefined();
   });
 

@@ -13,7 +13,7 @@ import { instanceSettingsService } from "../services/instance-settings.js";
 import { normalizeIssueExecutionPolicy } from "../services/issue-execution-policy.js";
 import { readRequiredQualityReview } from "../services/required-quality-review.js";
 import { nativeCompletionFeedback } from "../services/native-runtime/native-completion-feedback.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import type { PrpStructuredRunResult } from "../vendor/corpforge-runner/index.js";
 
 // Issue writes and the `issues` row type take the policy as a plain JSON record.
@@ -269,7 +269,7 @@ const support = await getEmbeddedPostgresTestSupport();
     const f = await fixture(false), runId = randomUUID();
     await db.insert(heartbeatRuns).values({ id: runId, companyId: f.companyId, agentId: f.agentId, nativeIssueId: f.issueId, status: "running", runtimeMode: "native", contextSnapshot: { issueId: f.issueId } });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, f.issueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issueId, runId, workMode: "standard", enqueueWakeup: async () => null });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issueId, runId, workMode: "standard", enqueueWakeup: async () => null });
     const result = await authority.execute({ tool: "create_task", callId: "create", arguments: { idempotencyKey: "create", title: "Write approved blog", requiredQualityReview: requirement } }) as { task: { id: string } };
     const [child] = await db.select().from(issues).where(eq(issues.id, result.task.id));
     expect(child).toMatchObject({ reviewPolicy: null, executionPolicy: { requiredQualityReview: requirement } });
@@ -278,7 +278,7 @@ const support = await getEmbeddedPostgresTestSupport();
     const f = await fixture(), runId = randomUUID();
     await db.insert(heartbeatRuns).values({ id: runId, companyId: f.companyId, agentId: f.agentId, nativeIssueId: f.issueId, status: "running", runtimeMode: "native", contextSnapshot: { issueId: f.issueId } });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, f.issueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issueId, runId, workMode: "standard", enqueueWakeup: async () => null });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issueId, runId, workMode: "standard", enqueueWakeup: async () => null });
     const definition = authority.definitions().find(tool => tool.name === "request_human_input")!;
     const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, strict: false });
     const validate = ajv.compile(definition.inputSchema as object);

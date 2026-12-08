@@ -11,25 +11,25 @@ import {
   renderSystemdUnit,
 } from "../services/service-manager.js";
 import { resolveRestartExpectedVersion, withHotRestartLock } from "../commands/service.js";
-import type { CorpForgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import { buildLocalHealthUrl } from "../utils/health-url.js";
 
 const config = {
   server: { host: "127.0.0.1", port: 3100 },
-} as CorpForgeConfig;
+} as CorpforgeConfig;
 
-let previousCorpForgeHome: string | undefined;
+let previousCorpforgeHome: string | undefined;
 let previousServiceManaged: string | undefined;
 
 beforeEach(() => {
-  previousCorpForgeHome = process.env.CORPFORGE_HOME;
+  previousCorpforgeHome = process.env.CORPFORGE_HOME;
   previousServiceManaged = process.env.CORPFORGE_SERVICE_MANAGED;
   process.env.CORPFORGE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-service-restart-"));
 });
 
 afterEach(() => {
-  if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-  else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+  if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+  else process.env.CORPFORGE_HOME = previousCorpforgeHome;
   if (previousServiceManaged === undefined) delete process.env.CORPFORGE_SERVICE_MANAGED;
   else process.env.CORPFORGE_SERVICE_MANAGED = previousServiceManaged;
 });

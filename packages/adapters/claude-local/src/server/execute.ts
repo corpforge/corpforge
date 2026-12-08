@@ -14,7 +14,7 @@ import {
   adapterExecutionTargetSessionIdentity,
   adapterExecutionTargetSessionMatches,
   adapterExecutionTargetUsesManagedHome,
-  adapterExecutionTargetUsesCorpForgeBridge,
+  adapterExecutionTargetUsesCorpforgeBridge,
   describeAdapterExecutionTarget,
   ensureAdapterExecutionTargetCommandResolvable,
   ensureAdapterExecutionTargetRuntimeCommandInstalled,
@@ -25,7 +25,7 @@ import {
   resolveAdapterExecutionTargetTimeoutSec,
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } from "@corpforge/adapter-utils/execution-target";
 import {
   asString,
@@ -34,25 +34,25 @@ import {
   asStringArray,
   parseObject,
   parseJson,
-  applyCorpForgeWorkspaceEnv,
-  buildCorpForgeEnv,
-  isCorpForgeSkillSourceMissing,
-  readCorpForgeRuntimeSkillEntries,
-  readCorpForgeIssueWorkModeFromContext,
+  applyCorpforgeWorkspaceEnv,
+  buildCorpforgeEnv,
+  isCorpforgeSkillSourceMissing,
+  readCorpforgeRuntimeSkillEntries,
+  readCorpforgeIssueWorkModeFromContext,
   joinPromptSections,
   buildInvocationEnvForLogs,
   ensureAbsoluteDirectory,
   ensurePathInEnv,
   isForbiddenConfigEnvKey,
-  isCorpForgeRuntimeEnvKey,
-  refreshCorpForgeWorkspaceEnvForExecution,
+  isCorpforgeRuntimeEnvKey,
+  refreshCorpforgeWorkspaceEnvForExecution,
   renderTemplate,
   hydrateFreshSessionHandoff,
   selectInitialCommunicationGuidance,
-  selectCorpForgePromptSections,
-  isCorpForgeRecoveryWakePayload,
+  selectCorpforgePromptSections,
+  isCorpforgeRecoveryWakePayload,
   rewriteWorkspaceCwdEnvVarsForExecution,
-  shapeCorpForgeWorkspaceEnvForExecution,
+  shapeCorpforgeWorkspaceEnvForExecution,
   DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
 } from "@corpforge/adapter-utils/server-utils";
@@ -86,7 +86,7 @@ import {
   resolveManagedClaudeRuntimeStateDir,
   resolveRemoteClaudeToolShellPrefixPath,
   resolveSharedClaudeConfigDir,
-  writeCorpForgeClaudeMcpConfig,
+  writeCorpforgeClaudeMcpConfig,
 } from "./claude-config.js";
 import { buildPersonalConfigIsolationArgs } from "./personal-config-isolation.js";
 import {
@@ -213,7 +213,7 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
   const cwd = effectiveWorkspaceCwd || configuredCwd || process.cwd();
   const executionTargetIsRemote = adapterExecutionTargetIsRemote(executionTarget);
   let effectiveExecutionCwd = adapterExecutionTargetRemoteCwd(executionTarget, cwd);
-  const shapedWorkspaceEnv = shapeCorpForgeWorkspaceEnvForExecution({
+  const shapedWorkspaceEnv = shapeCorpforgeWorkspaceEnvForExecution({
     workspaceCwd: effectiveWorkspaceCwd,
     workspaceWorktreePath,
     workspaceHints,
@@ -223,7 +223,7 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
   await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
 
   const envConfig = parseObject(config.env);
-  const env: Record<string, string> = { ...buildCorpForgeEnv(agent, input.agentIdentity) };
+  const env: Record<string, string> = { ...buildCorpforgeEnv(agent, input.agentIdentity) };
   env.CORPFORGE_RUN_ID = runId;
 
   const wakeTaskId =
@@ -249,7 +249,7 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(context);
 
   if (wakeTaskId) {
     env.CORPFORGE_TASK_ID = wakeTaskId;
@@ -272,7 +272,7 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
   if (linkedIssueIds.length > 0) {
     env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
   }
-  applyCorpForgeWorkspaceEnv(env, {
+  applyCorpforgeWorkspaceEnv(env, {
     workspaceCwd: shapedWorkspaceEnv.workspaceCwd,
     workspaceSource,
     workspaceStrategy,
@@ -307,7 +307,7 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
     // never accepted from config — the harness-minted run token is the only
     // source. Other CORPFORGE_* keys CorpForge did not assign flow through.
     if (isForbiddenConfigEnvKey(key)) continue;
-    if (isCorpForgeRuntimeEnvKey(key) && key in env) continue;
+    if (isCorpforgeRuntimeEnvKey(key) && key in env) continue;
     env[key] = value;
   }
 
@@ -510,7 +510,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const modelEnv = executionTargetIsRemote ? env : effectiveEnv;
   const model = resolveClaudeModel(config.model, modelEnv);
   const billingType = resolveClaudeBillingType(effectiveEnv);
-  const claudeSkillEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const claudeSkillEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
   const desiredSkillNames = new Set(resolveClaudeDesiredSkillNames(config, claudeSkillEntries));
   // Keep per-run working-copy paths out of the content-addressed system prompt.
   // Resumed sessions retain that prompt, so refresh the location on every turn.
@@ -554,9 +554,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   // exist, so the bundle hasher would throw and fail the whole run over one
   // broken skill. Log each one instead so the cause lands in the run output.
   const desiredSkillEntries = claudeSkillEntries.filter((entry) => desiredSkillNames.has(entry.key));
-  const mountableSkillEntries = desiredSkillEntries.filter((entry) => !isCorpForgeSkillSourceMissing(entry));
+  const mountableSkillEntries = desiredSkillEntries.filter((entry) => !isCorpforgeSkillSourceMissing(entry));
   for (const entry of desiredSkillEntries) {
-    if (!isCorpForgeSkillSourceMissing(entry)) continue;
+    if (!isCorpforgeSkillSourceMissing(entry)) continue;
     await onLog(
       "stderr",
       `[corpforge] Warning: skill "${entry.key}" is enabled for this agent but its files are unavailable and it was not mounted${entry.missingDetail ? `: ${entry.missingDetail}` : "."}\n`,
@@ -577,7 +577,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     agent.companyId,
     agent.id,
   );
-  const localMcpConfigPath = await writeCorpForgeClaudeMcpConfig({
+  const localMcpConfigPath = await writeCorpforgeClaudeMcpConfig({
     stateDir: claudeRuntimeStateDir,
     runId,
     servers: runtimeMcpServers,
@@ -667,7 +667,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     effectiveExecutionCwd = preparedExecutionTargetRuntime.workspaceRemoteDir;
   }
   const runtimeExecutionTarget = overrideAdapterExecutionTargetRemoteCwd(executionTarget, effectiveExecutionCwd);
-  refreshCorpForgeWorkspaceEnvForExecution({
+  refreshCorpforgeWorkspaceEnvForExecution({
     env,
     envConfig: configEnv,
     workspaceCwd: effectiveWorkspaceCwd,
@@ -740,9 +740,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       loggedEnv.CLAUDE_CODE_SHELL_PREFIX = remoteToolShellPrefixPath;
     }
   }
-  let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpForgeBridge>> = null;
-  if (executionTargetIsRemote && adapterExecutionTargetUsesCorpForgeBridge(runtimeExecutionTarget)) {
-    corpforgeBridge = await startAdapterExecutionTargetCorpForgeBridge({
+  let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpforgeBridge>> = null;
+  if (executionTargetIsRemote && adapterExecutionTargetUsesCorpforgeBridge(runtimeExecutionTarget)) {
+    corpforgeBridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId,
       target: runtimeExecutionTarget,
       enableSandboxDuplexBridge: adapterExecutionTargetEnablesSandboxDuplexBridge(runtimeExecutionTarget),
@@ -906,12 +906,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       !resumeSessionId && bootstrapPromptTemplate.trim().length > 0
         ? renderTemplate(bootstrapPromptTemplate, templateData).trim()
         : "";
-    const { taskContextNote, wakePrompt } = selectCorpForgePromptSections(context, {
+    const { taskContextNote, wakePrompt } = selectCorpforgePromptSections(context, {
       resumedSession: Boolean(resumeSessionId),
       includeCommunicationGuidance: false,
     });
     const shouldUseResumeDeltaPrompt = Boolean(resumeSessionId) && wakePrompt.length > 0;
-    const renderedPrompt = shouldUseResumeDeltaPrompt || isCorpForgeRecoveryWakePayload(context.corpforgeWake)
+    const renderedPrompt = shouldUseResumeDeltaPrompt || isCorpforgeRecoveryWakePayload(context.corpforgeWake)
       ? ""
       : renderTemplate(promptTemplate, templateData);
     const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
@@ -950,7 +950,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     }
     if (runtimeMcpServers.length > 0) {
       commandNotes.push(
-        `Using ${runtimeMcpServers.length} CorpForge-managed MCP server(s) from strict config ${effectiveMcpConfigPath}.`,
+        `Using ${runtimeMcpServers.length} Corpforge-managed MCP server(s) from strict config ${effectiveMcpConfigPath}.`,
       );
     }
     if (onMeta) {

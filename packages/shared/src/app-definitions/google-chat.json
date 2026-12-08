@@ -48,7 +48,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth for read-only Chat access.",
+      "whenToUse": "Use Corpforge-managed OAuth for read-only Chat access.",
       "defaults": {
         "serverUrl": "https://chatmcp.googleapis.com/mcp/v1",
         "scopesHint": [
@@ -124,7 +124,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth to read Chat and send messages.",
+      "whenToUse": "Use Corpforge-managed OAuth to read Chat and send messages.",
       "defaults": {
         "serverUrl": "https://chatmcp.googleapis.com/mcp/v1",
         "scopesHint": [

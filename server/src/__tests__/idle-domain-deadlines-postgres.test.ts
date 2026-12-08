@@ -4,7 +4,7 @@ import { createOAuthRefreshLeases } from "../services/tool-access/oauth/refresh-
 import { createOAuthGrantRefresh } from "../services/tool-access/oauth/grant-refresh.js";
 import { secretService } from "../services/secrets.js";
 import { writeConnectionCredential } from "../services/connection-credentials.js";
-import type { CorpForgeCloudConnector } from "../services/corpforge-cloud-connector.js";
+import type { CorpforgeCloudConnector } from "../services/corpforge-cloud-connector.js";
 import { GITHUB_CONNECTOR_PROFILES } from "@corpforge/shared";
 import { promises as fs } from "node:fs";
 import os from "node:os";
@@ -382,17 +382,17 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     let failBindings = true, rotations = 0;
     const successfulBindings = new Map<string, { active: boolean; grantId: string }>();
     const connector = {
-      refresh: async (input: Parameters<CorpForgeCloudConnector["refresh"]>[0]) => {
+      refresh: async (input: Parameters<CorpforgeCloudConnector["refresh"]>[0]) => {
         rotations++; expect(input.refreshToken).toBe("saved-refresh"); expect(input.subject).toBe(owner);
         return { v: 1 as const, accessToken: "renewed-access", refreshToken: "renewed-refresh", tokenType: "Bearer", accessTokenExpiresAt: new Date(Date.now() + 8 * 3_600_000).toISOString(),
           refreshTokenExpiresAt: null, scopes: [...GITHUB_CONNECTOR_PROFILES["github.code"].scopes], subject: owner, companyId, instanceId: "fixture", environment: "test" as const, provider: "github" as const, profile: "github.code" };
       },
-      setWebhookBinding: async (input: Parameters<CorpForgeCloudConnector["setWebhookBinding"]>[0]) => {
+      setWebhookBinding: async (input: Parameters<CorpforgeCloudConnector["setWebhookBinding"]>[0]) => {
         expect(input.accessToken).toBe("renewed-access"); expect(input.companyId).toBe(companyId);
         if (failBindings) throw new Error("named Cloud binding provider unavailable");
         successfulBindings.set(input.id, { active: input.active, grantId: input.grantId });
       },
-    } as CorpForgeCloudConnector;
+    } as CorpforgeCloudConnector;
     const refresh = createOAuthGrantRefresh(db, { now: () => new Date(), store: credentials, leases, getConnectionRow: getConnection,
       currentCloudConnector: () => connector, exchangeOAuthToken: async () => { throw new Error("Direct OAuth must not run for managed GitHub"); } });
     const continuity = createGitHubGrantContinuity(db, { now: () => new Date(), currentCloudConnector: () => connector,

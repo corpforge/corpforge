@@ -126,7 +126,7 @@ export function createSettingsFixtures(
     "workflow.md":
       "# Delivery checklist\n\n1. Understand the user’s goal.\n2. Make a focused change.\n3. Verify the result.\n4. Explain what changed and how it was tested.\n",
     "references/product.md":
-      "# Product context\n\nCorpForge helps people coordinate teams of agents. Prefer simple workflows with visible progress.\n",
+      "# Product context\n\nCorpforge helps people coordinate teams of agents. Prefer simple workflows with visible progress.\n",
   };
   let bundleMode: "managed" | "external" = "managed";
   let entryFile = "AGENTS.md";

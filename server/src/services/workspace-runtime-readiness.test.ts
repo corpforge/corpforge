@@ -52,7 +52,7 @@ vi.mock("./local-service-supervisor.js", async (importOriginal) => {
   };
 });
 
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { resetRuntimeServicesForTests, startRuntimeServicesForWorkspaceControl } from "./workspace-runtime.js";
 
 let home: string | undefined;
@@ -95,7 +95,7 @@ it.each([
     expect(result).toBeInstanceOf(Error);
     expect(result!.message).toMatch(expected);
     expect(unhandled).toEqual([]);
-    const registry = await fs.readdir(path.join(resolveCorpForgeInstanceRoot(), "runtime-services")).catch(() => []);
+    const registry = await fs.readdir(path.join(resolveCorpforgeInstanceRoot(), "runtime-services")).catch(() => []);
     expect(registry.filter((name) => name.endsWith(".json"))).toEqual([]);
     if (hold === "registry") expect(boundary.child!.exitCode).toBe(1);
     if (hold === "log-close") expect(boundary.spawnErrors).toHaveLength(1);

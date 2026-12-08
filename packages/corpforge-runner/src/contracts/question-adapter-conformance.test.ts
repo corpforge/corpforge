@@ -10,9 +10,9 @@ import {
   runtimeRequestResponse,
 } from "../drivers/codex/codex-question-adapter.js";
 import {
-  parseCorpForgeQuestionResponse,
-  parseCorpForgeQuestionSet,
-  type CorpForgeQuestionSet,
+  parseCorpforgeQuestionResponse,
+  parseCorpforgeQuestionSet,
+  type CorpforgeQuestionSet,
 } from "./question-set.js";
 import type { HarnessRuntimeRequest } from "./harness-driver.js";
 
@@ -52,8 +52,8 @@ describe("question adapter conformance fixtures", () => {
     const acpxQuestionSet = normalizeAcpFormElicitation(
       acpx.nativeRequest.params as AcpElicitationRequest,
     )?.questionSet;
-    const codexExpected = parseCorpForgeQuestionSet(codex.canonicalQuestionSet);
-    const acpxExpected = parseCorpForgeQuestionSet(acpx.canonicalQuestionSet);
+    const codexExpected = parseCorpforgeQuestionSet(codex.canonicalQuestionSet);
+    const acpxExpected = parseCorpforgeQuestionSet(acpx.canonicalQuestionSet);
 
     expect(codexQuestionSet).toEqual(codexExpected);
     expect(acpxQuestionSet).toEqual(acpxExpected);
@@ -61,10 +61,10 @@ describe("question adapter conformance fixtures", () => {
       questionPresentation(codexExpected),
     );
     expect(
-      parseCorpForgeQuestionResponse(codexExpected, codex.canonicalResponse),
+      parseCorpforgeQuestionResponse(codexExpected, codex.canonicalResponse),
     ).toEqual(codex.canonicalResponse);
     expect(
-      parseCorpForgeQuestionResponse(acpxExpected, acpx.canonicalResponse),
+      parseCorpforgeQuestionResponse(acpxExpected, acpx.canonicalResponse),
     ).toEqual(acpx.canonicalResponse);
   });
 
@@ -97,14 +97,14 @@ describe("question adapter conformance fixtures", () => {
         method: String(codex.nativeRequest.method),
       },
     };
-    const codexResponse = parseCorpForgeQuestionResponse(
+    const codexResponse = parseCorpforgeQuestionResponse(
       codexQuestionSet,
       codex.canonicalResponse,
     );
     const normalizedAcpx = normalizeAcpFormElicitation(
       acpx.nativeRequest.params as AcpElicitationRequest,
     );
-    const acpxResponse = parseCorpForgeQuestionResponse(
+    const acpxResponse = parseCorpforgeQuestionResponse(
       normalizedAcpx!.questionSet,
       acpx.canonicalResponse,
     );
@@ -119,7 +119,7 @@ describe("question adapter conformance fixtures", () => {
   });
 });
 
-function questionPresentation(questionSet: CorpForgeQuestionSet): unknown {
+function questionPresentation(questionSet: CorpforgeQuestionSet): unknown {
   return {
     ...questionSet,
     questions: questionSet.questions.map(

@@ -59,7 +59,7 @@ interface StateEnvelope {
   value: unknown;
 }
 
-export interface CorpForgeChatSdkStateOptions extends ChatSdkStateScope {
+export interface CorpforgeChatSdkStateOptions extends ChatSdkStateScope {
   maxValueBytes?: number;
   now?: () => Date;
   persistence: ChatSdkStatePersistence;
@@ -115,14 +115,14 @@ function decodeEnvelope(
  * persistence. Instances are endpoint-scoped and never own or close the shared
  * database connection.
  */
-export class CorpForgeChatSdkStateAdapter implements StateAdapter {
+export class CorpforgeChatSdkStateAdapter implements StateAdapter {
   private readonly scope: ChatSdkStateScope;
   private readonly persistence: ChatSdkStatePersistence;
   private readonly now: () => Date;
   private readonly maxValueBytes: number;
   private connected = false;
 
-  constructor(options: CorpForgeChatSdkStateOptions) {
+  constructor(options: CorpforgeChatSdkStateOptions) {
     assertBoundedIdentifier(
       "companyId",
       options.companyId,
@@ -470,7 +470,7 @@ export class CorpForgeChatSdkStateAdapter implements StateAdapter {
   private ensureConnected(): void {
     if (!this.connected) {
       throw new Error(
-        "CorpForgeChatSdkStateAdapter is not connected. Call connect() first.",
+        "CorpforgeChatSdkStateAdapter is not connected. Call connect() first.",
       );
     }
   }
@@ -602,8 +602,8 @@ export class CorpForgeChatSdkStateAdapter implements StateAdapter {
   }
 }
 
-export function createCorpForgeChatSdkState(
-  options: CorpForgeChatSdkStateOptions,
-): CorpForgeChatSdkStateAdapter {
-  return new CorpForgeChatSdkStateAdapter(options);
+export function createCorpforgeChatSdkState(
+  options: CorpforgeChatSdkStateOptions,
+): CorpforgeChatSdkStateAdapter {
+  return new CorpforgeChatSdkStateAdapter(options);
 }

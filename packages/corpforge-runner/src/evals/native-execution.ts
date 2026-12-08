@@ -34,7 +34,7 @@ export interface NativeExecutionContentRef {
   [key: string]: unknown;
 }
 
-export interface CorpForgeNativeExecutionV1 {
+export interface CorpforgeNativeExecutionV1 {
   schema: typeof CORPFORGE_RUNNER_NATIVE_EXECUTION_SCHEMA;
   provenance: "seeded" | "replay" | "live";
   identity: {
@@ -109,7 +109,7 @@ export interface CorpForgeNativeExecutionV1 {
   [key: string]: unknown;
 }
 
-export class CorpForgeNativeExecutionError extends Error {
+export class CorpforgeNativeExecutionError extends Error {
   readonly code = "corpforge_native_execution_invalid" as const;
 
   constructor(
@@ -117,12 +117,12 @@ export class CorpForgeNativeExecutionError extends Error {
     readonly path: string,
   ) {
     super(`${path}: ${message}`);
-    this.name = "CorpForgeNativeExecutionError";
+    this.name = "CorpforgeNativeExecutionError";
   }
 }
 
 function fail(path: string, message: string): never {
-  throw new CorpForgeNativeExecutionError(message, path);
+  throw new CorpforgeNativeExecutionError(message, path);
 }
 
 function record(value: unknown, path: string): Record<string, unknown> {
@@ -200,9 +200,9 @@ function semanticEntry(
  * fields. Required identities, digests, event bindings, terminal consistency,
  * semantic-tool outcomes, usage, and transcript completeness fail closed.
  */
-export function parseCorpForgeNativeExecution(
+export function parseCorpforgeNativeExecution(
   value: unknown,
-): CorpForgeNativeExecutionV1 {
+): CorpforgeNativeExecutionV1 {
   const bundle = record(value, "bundle");
   if (bundle.schema !== CORPFORGE_RUNNER_NATIVE_EXECUTION_SCHEMA) {
     fail(
@@ -312,19 +312,19 @@ export function parseCorpForgeNativeExecution(
       "operationId",
       "eventId",
     ]);
-    return parsed as CorpForgeNativeExecutionV1["semanticTools"]["calls"][number];
+    return parsed as CorpforgeNativeExecutionV1["semanticTools"]["calls"][number];
   });
   const results = array(semanticTools.results, "bundle.semanticTools.results").map((entry, index) => {
     const path = `bundle.semanticTools.results[${index}]`;
     const parsed = semanticEntry(entry, path, ["callId", "operationId", "eventId", "outcome"]);
     if (!TOOL_OUTCOMES.has(parsed.outcome as string)) fail(`${path}.outcome`, "is unsupported");
-    return parsed as CorpForgeNativeExecutionV1["semanticTools"]["results"][number];
+    return parsed as CorpforgeNativeExecutionV1["semanticTools"]["results"][number];
   });
   const denials = array(semanticTools.denials, "bundle.semanticTools.denials").map((entry, index) => {
     const path = `bundle.semanticTools.denials[${index}]`;
     const parsed = semanticEntry(entry, path, ["callId", "code", "authorizationBoundary"]);
     parsed.retryable = boolean(parsed.retryable, `${path}.retryable`);
-    return parsed as CorpForgeNativeExecutionV1["semanticTools"]["denials"][number];
+    return parsed as CorpforgeNativeExecutionV1["semanticTools"]["denials"][number];
   });
   const callById = new Map(calls.map((call) => [call.callId, call]));
   if (callById.size !== calls.length) {
@@ -507,7 +507,7 @@ export function parseCorpForgeNativeExecution(
     artifactRoot,
     artifacts,
     failure,
-  } as CorpForgeNativeExecutionV1;
+  } as CorpforgeNativeExecutionV1;
 }
 
 function semanticToolEnvelope(
@@ -544,9 +544,9 @@ function semanticToolEnvelope(
   return envelope;
 }
 
-export async function loadCorpForgeNativeExecutionFixture(
+export async function loadCorpforgeNativeExecutionFixture(
   url: URL = corpforgeNativeExecutionFixtureUrl,
-): Promise<CorpForgeNativeExecutionV1> {
+): Promise<CorpforgeNativeExecutionV1> {
   const value = JSON.parse(await readFile(url, "utf8")) as unknown;
-  return parseCorpForgeNativeExecution(value);
+  return parseCorpforgeNativeExecution(value);
 }

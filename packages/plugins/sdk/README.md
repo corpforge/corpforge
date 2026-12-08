@@ -818,7 +818,7 @@ export function IssueLinearLink({ context }: PluginDetailTabProps) {
 
 #### `useHostNavigation()`
 
-Routes CorpForge-internal plugin links through the host router without a full document reload. Use `linkProps()` for anchors so the browser still gets a real `href` for copy-link, modifier-click, middle-click, and open-in-new-tab behavior.
+Routes Corpforge-internal plugin links through the host router without a full document reload. Use `linkProps()` for anchors so the browser still gets a real `href` for copy-link, modifier-click, middle-click, and open-in-new-tab behavior.
 
 ```tsx
 import { useHostNavigation } from "@corpforge/plugin-sdk/ui";
@@ -831,7 +831,7 @@ export function WikiSidebarLink() {
 
 `linkProps("/wiki")` resolves against the active company prefix, so in company `PAP` it renders `href="/PAP/wiki"`. Already-prefixed paths such as `/PAP/wiki` are not prefixed again. For button-style commands, call `hostNavigation.navigate("/issues/PAP-123")`.
 
-Avoid raw same-origin `href`s or `window.location.assign()` for CorpForge-internal navigation from plugin UI. Those bypass the host router and can reload the whole app. External links should keep normal anchors with `target="_blank"` and `rel="noopener noreferrer"` as appropriate.
+Avoid raw same-origin `href`s or `window.location.assign()` for Corpforge-internal navigation from plugin UI. Those bypass the host router and can reload the whole app. External links should keep normal anchors with `target="_blank"` and `rel="noopener noreferrer"` as appropriate.
 
 #### `usePluginStream<T>(channel, options?)`
 

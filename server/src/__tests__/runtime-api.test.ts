@@ -7,7 +7,7 @@ import {
   collectReachableInterfaceHosts,
   resolveLocalRuntimeApiUrl,
 } from "../runtime-api.js";
-import { createCorpForgeHttpServer } from "../http/server.js";
+import { createCorpforgeHttpServer } from "../http/server.js";
 import { registerRunnerPrpAuthority, runnerPrpWebSocketInternals } from "../realtime/runner-prp-ws.js";
 import type { DurablePrpControlPlane } from "../vendor/corpforge-runner/index.js";
 
@@ -32,7 +32,7 @@ describe("runtime API discovery", () => {
       port: 3218,
     };
     expect(choosePrimaryRuntimeApiUrl(input)).toBe("https://callbacks.example.test");
-    const server = createCorpForgeHttpServer((_req, response) => response.end("ready"), {
+    const server = createCorpforgeHttpServer((_req, response) => response.end("ready"), {
       apiUrl: chooseLocalRuntimeApiUrl(input),
     });
     const runId = "00000000-0000-4000-8000-000000000887";

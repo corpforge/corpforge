@@ -14,7 +14,7 @@
 import type { AcpRuntime, AcpRuntimeHandle } from "acpx/runtime";
 import type {
   AdapterExecutionTarget,
-  AdapterExecutionTargetCorpForgeBridgeHandle,
+  AdapterExecutionTargetCorpforgeBridgeHandle,
   AdapterExecutionTargetProcessSessionBridgeHandle,
   PreparedAdapterExecutionTargetRuntime,
 } from "@corpforge/adapter-utils/execution-target";
@@ -120,7 +120,7 @@ export interface StagingLeaseResource {
 export interface RunResourcePayloads {
   readonly acp_runtime: AcpRuntimeResource;
   readonly staged_runtime: StagedRuntimeResource;
-  readonly control_bridge: AdapterExecutionTargetCorpForgeBridgeHandle;
+  readonly control_bridge: AdapterExecutionTargetCorpforgeBridgeHandle;
   readonly agent_bridge: AdapterExecutionTargetProcessSessionBridgeHandle;
   readonly managed_home: ManagedHomeResource;
   readonly staging_lease: StagingLeaseResource;
@@ -345,7 +345,7 @@ export interface PlacedWorkspace {
 
 /** The transport handles the site started for the run. */
 export interface RunSiteTransport {
-  readonly controlBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null;
+  readonly controlBridge: AdapterExecutionTargetCorpforgeBridgeHandle | null;
   readonly agentBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null;
 }
 
@@ -426,7 +426,7 @@ export interface McpServerIdentity {
 }
 
 /** The CorpForge Claude settings the fingerprint reads. */
-export interface CorpForgeClaudeSettingsIdentity {
+export interface CorpforgeClaudeSettingsIdentity {
   readonly allow: readonly string[];
   readonly additionalDirectories: readonly string[];
   readonly defaultMode: string;
@@ -453,7 +453,7 @@ export interface SessionFingerprintIdentity {
   readonly additionalSourcesIdentity: Record<string, unknown>;
   readonly skillsIdentity: Record<string, unknown>;
   readonly skillPromptInstructions: string;
-  readonly corpforgeClaudeSettings: CorpForgeClaudeSettingsIdentity | null;
+  readonly corpforgeClaudeSettings: CorpforgeClaudeSettingsIdentity | null;
   readonly mcpServers: readonly McpServerIdentity[];
   readonly secretManifestHash: string;
   readonly adapterEnvHash: string;

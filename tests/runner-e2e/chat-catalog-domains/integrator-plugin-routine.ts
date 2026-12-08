@@ -4,7 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { Issue, IssueComment } from "../../../packages/shared/src/types/issue.js";
-import type { CorpForgePluginManifestV1, PluginManagedRoutineResolution, PluginRecord } from "../../../packages/shared/src/types/plugin.js";
+import type { CorpforgePluginManifestV1, PluginManagedRoutineResolution, PluginRecord } from "../../../packages/shared/src/types/plugin.js";
 import type { Routine, RoutineDetail, RoutineRevision } from "../../../packages/shared/src/types/routine.js";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
 import { expect } from "@playwright/test";
@@ -110,7 +110,7 @@ export const integratorPluginRoutineCases = [integratorDefinition("routines", "r
   const fixture = await createPreviewFixture(ctx); owned.set(ctx, { fixture });
   try {
     const p = await project(ctx, "Launch"); const worker = await fixtureWorker(ctx);
-    const manifest: CorpForgePluginManifestV1 = { id: fixture.key, apiVersion: 1, version: "0.1.0", displayName: "Daily Maintenance Eval", description: "Owned SDK-managed routine fixture", author: "CorpForge evaluation fixture", categories: ["automation"],
+    const manifest: CorpforgePluginManifestV1 = { id: fixture.key, apiVersion: 1, version: "0.1.0", displayName: "Daily Maintenance Eval", description: "Owned SDK-managed routine fixture", author: "CorpForge evaluation fixture", categories: ["automation"],
       capabilities: ["routines.managed", "api.routes.register"], entrypoints: { worker: "./dist/worker.js" },
       instanceConfigSchema: { type: "object", properties: { paused: { type: "boolean", title: "Pause maintenance" } }, required: ["paused"], additionalProperties: false },
       apiRoutes: [{ routeKey: "managed", method: "GET", path: "/managed", auth: "board", capability: "api.routes.register", companyResolution: { from: "query", key: "companyId" } }],

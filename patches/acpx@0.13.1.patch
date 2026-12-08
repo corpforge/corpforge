@@ -52,7 +52,7 @@ index d454fd7c5bf742b469be75eb8c3988b694a0ffaa..25d957b502a8680ff3e4d64356dc32bf
  		const parsed = parseTokenUsage(value);
  		if (parsed == null) return null;
 -		usage[key] = parsed;
-+		const receipt = parseCorpForgePiReceipt(asRecord$4(value)?.corpforge_pi);
++		const receipt = parseCorpforgePiReceipt(asRecord$4(value)?.corpforge_pi);
 +		usage[key] = receipt ? { ...parsed, corpforge_pi: receipt } : parsed;
  	}
  	return usage;
@@ -809,7 +809,7 @@ index d454fd7c5bf742b469be75eb8c3988b694a0ffaa..25d957b502a8680ff3e4d64356dc32bf
  	trimConversationForRuntime(conversation);
  	return acpx;
  }
-+function parseCorpForgePiReceipt(raw, costField = "cost_usd") {
++function parseCorpforgePiReceipt(raw, costField = "cost_usd") {
 +	const receipt = asRecord$4(raw);
 +	if (receipt?.provenance !== "assistant_message_receipts" && receipt?.provenance !== "assistant_message_and_compaction_receipts") return;
 +	const cost = receipt[costField];
@@ -820,7 +820,7 @@ index d454fd7c5bf742b469be75eb8c3988b694a0ffaa..25d957b502a8680ff3e4d64356dc32bf
  	const tokenUsage = sourceToTokenUsage(usage);
 -	if (!tokenUsage) return false;
 -	applyTokenUsage(conversation, tokenUsage, promptMessageId);
-+	const receipt = parseCorpForgePiReceipt(asRecord$4(asRecord$4(usage)?._meta)?.corpforgePi, "costUsd");
++	const receipt = parseCorpforgePiReceipt(asRecord$4(asRecord$4(usage)?._meta)?.corpforgePi, "costUsd");
 +	if (!tokenUsage && !receipt) return false;
 +	if (tokenUsage) applyTokenUsage(conversation, tokenUsage, promptMessageId);
 +	const userId = promptMessageId ?? lastUserMessageId(conversation);

@@ -1,4 +1,4 @@
-import { CORPFORGE_RUNNER_IDLE_TIMEOUT_DEFAULT_MS, resolveCorpForgeRunnerIdleTimeoutMs } from "@corpforge/adapter-utils";
+import { CORPFORGE_RUNNER_IDLE_TIMEOUT_DEFAULT_MS, resolveCorpforgeRunnerIdleTimeoutMs } from "@corpforge/adapter-utils";
 import type { NativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 import {
   defaultsRemoteSandboxRunToWarm, defaultsToWarmFollowUp, supportsManagedNativeWarmSession,
@@ -45,8 +45,8 @@ export function resolveHeartbeatNativeLifecyclePolicy(input: {
   // uses the window the environment view forwards to the provider: the
   // environment's, then the agent's.
   const agentPolicy: NativeLifecyclePolicy = agentMode === "warm"
-    ? { mode: "warm", idleTimeoutMs: explicit ? resolveCorpForgeRunnerIdleTimeoutMs(input.agentIdleTimeoutMs)
-      : remoteDefault ? resolveCorpForgeRunnerIdleTimeoutMs(input.remoteSandboxTarget?.idleTimeoutMs ?? input.agentIdleTimeoutMs)
+    ? { mode: "warm", idleTimeoutMs: explicit ? resolveCorpforgeRunnerIdleTimeoutMs(input.agentIdleTimeoutMs)
+      : remoteDefault ? resolveCorpforgeRunnerIdleTimeoutMs(input.remoteSandboxTarget?.idleTimeoutMs ?? input.agentIdleTimeoutMs)
         : CORPFORGE_RUNNER_IDLE_TIMEOUT_DEFAULT_MS }
     : { mode: "per_turn", idleTimeoutMs: null };
   const supportsManagedWarm = input.adapterType === "corpforge_runner" && (input.taskOwned ||

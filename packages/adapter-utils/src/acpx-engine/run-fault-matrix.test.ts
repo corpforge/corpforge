@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   prepareAdapterExecutionTargetRuntime,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
   startAdapterExecutionTargetProcessSessionBridge,
 } from "@corpforge/adapter-utils/execution-target";
 import { runChildProcess } from "../server-utils.js";
@@ -32,7 +32,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async (importActual) => {
   return {
     ...actual,
     prepareAdapterExecutionTargetRuntime: vi.fn(actual.prepareAdapterExecutionTargetRuntime),
-    startAdapterExecutionTargetCorpForgeBridge: vi.fn(actual.startAdapterExecutionTargetCorpForgeBridge),
+    startAdapterExecutionTargetCorpforgeBridge: vi.fn(actual.startAdapterExecutionTargetCorpforgeBridge),
     startAdapterExecutionTargetProcessSessionBridge: vi.fn(actual.startAdapterExecutionTargetProcessSessionBridge),
   };
 });
@@ -166,7 +166,7 @@ function stubBridges(options: { stopRejects?: boolean } = {}) {
   const controlStop = makeStop();
   const agentStop = makeStop();
   bridgeStops.push(controlStop, agentStop);
-  vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementation(async () => {
+  vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementation(async () => {
     return { env: {}, stop: controlStop } as never;
   });
   vi.mocked(startAdapterExecutionTargetProcessSessionBridge).mockImplementation(async () => {
@@ -336,7 +336,7 @@ describe("composed ACPX run fault matrix", () => {
     const { stateDir, localCwd, executionTarget } = await setupRemoteSandbox();
     const capture = captureDisposition();
     const stop = vi.fn(async () => {});
-    vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementationOnce(async () => {
+    vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementationOnce(async () => {
       throw new Error("corpforge bridge boom");
     });
     vi.mocked(startAdapterExecutionTargetProcessSessionBridge).mockImplementationOnce(

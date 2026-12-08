@@ -3,14 +3,14 @@ import type {
   HarnessRuntimeRequest,
   HarnessRuntimeRequestKind,
   HarnessRuntimeRequestResolution,
-  CorpForgeQuestion,
-  CorpForgeQuestionResponse,
-  CorpForgeQuestionSet,
+  CorpforgeQuestion,
+  CorpforgeQuestionResponse,
+  CorpforgeQuestionSet,
 } from "../../contracts/harness-driver.js";
 import {
   CORPFORGE_QUESTION_SET_SCHEMA,
   CORPFORGE_RUNTIME_REQUEST_SCHEMA_V2,
-  parseCorpForgeQuestionSet,
+  parseCorpforgeQuestionSet,
 } from "../../contracts/harness-driver.js";
 import { redactCodexDiagnostic } from "./app-server-transport.js";
 
@@ -33,7 +33,7 @@ export function createCodexQuestionResponseContext(): CodexQuestionResponseConte
 }
 
 interface NormalizedQuestionOptions {
-  options: NonNullable<CorpForgeQuestion["options"]>;
+  options: NonNullable<CorpforgeQuestion["options"]>;
   nativeValues: ReadonlyMap<string, unknown>;
 }
 
@@ -255,10 +255,10 @@ function jsonSchemaOptions(schema: Record<string, unknown>): NormalizedQuestionO
 }
 
 function retainNativeOptionValues(
-  questionSet: CorpForgeQuestionSet,
+  questionSet: CorpforgeQuestionSet,
   nativeValues: ReadonlyMap<string, ReadonlyMap<string, unknown>>,
   responseContext: CodexQuestionResponseContext,
-): CorpForgeQuestionSet {
+): CorpforgeQuestionSet {
   if (!NATIVE_OPTION_VALUES.has(responseContext)) {
     throw new Error("Codex question response context was not created by this adapter");
   }
@@ -271,8 +271,8 @@ export function normalizeCodexQuestionSet(
   method: string,
   params: Record<string, unknown>,
   responseContext: CodexQuestionResponseContext,
-): CorpForgeQuestionSet | null {
-  if (isAcpxCanonicalInputMethod(method)) return parseCorpForgeQuestionSet(params.questionSet);
+): CorpforgeQuestionSet | null {
+  if (isAcpxCanonicalInputMethod(method)) return parseCorpforgeQuestionSet(params.questionSet);
   if (method === "item/tool/requestUserInput" || method === "tool/requestUserInput") {
     if (!Array.isArray(params.questions) || params.questions.length === 0) return null;
     if (params.questions.length > 64) throw new Error("Codex question form exceeds 64 questions");
@@ -289,7 +289,7 @@ export function normalizeCodexQuestionSet(
       usedQuestionIds.add(id);
     }
     const nativeValues = new Map<string, ReadonlyMap<string, unknown>>();
-    const questions = params.questions.map((rawQuestion, index): CorpForgeQuestion => {
+    const questions = params.questions.map((rawQuestion, index): CorpforgeQuestion => {
       const question = record(rawQuestion);
       const normalizedOptions = codexOptions(question.options);
       let questionId = explicitQuestionIds[index];
@@ -348,7 +348,7 @@ export function normalizeCodexQuestionSet(
           : {}),
       };
     });
-    return retainNativeOptionValues(parseCorpForgeQuestionSet({
+    return retainNativeOptionValues(parseCorpforgeQuestionSet({
       schema: CORPFORGE_QUESTION_SET_SCHEMA,
       title: exactRedactedQuestionText(
         text(params.title, "Codex needs your input"),
@@ -378,7 +378,7 @@ export function normalizeCodexQuestionSet(
   const propertyEntries = Object.entries(properties);
   if (propertyEntries.length > 64) throw new Error("Codex question form exceeds 64 questions");
   const nativeValues = new Map<string, ReadonlyMap<string, unknown>>();
-  const questions = propertyEntries.map(([id, rawProperty]): CorpForgeQuestion => {
+  const questions = propertyEntries.map(([id, rawProperty]): CorpforgeQuestion => {
     const property = record(rawProperty);
     const propertyType = text(property.type);
     const itemSchema = record(property.items);
@@ -392,7 +392,7 @@ export function normalizeCodexQuestionSet(
     if (normalizedOptions.options.length > 0) {
       nativeValues.set(id, normalizedOptions.nativeValues);
     }
-    const answerMode: CorpForgeQuestion["answerMode"] = propertyType === "array" && normalizedOptions.options.length > 0
+    const answerMode: CorpforgeQuestion["answerMode"] = propertyType === "array" && normalizedOptions.options.length > 0
       ? "multi_select"
       : normalizedOptions.options.length > 0
         ? "single_select"
@@ -435,7 +435,7 @@ export function normalizeCodexQuestionSet(
     };
   });
   if (questions.length === 0) return null;
-  return retainNativeOptionValues(parseCorpForgeQuestionSet({
+  return retainNativeOptionValues(parseCorpforgeQuestionSet({
     schema: CORPFORGE_QUESTION_SET_SCHEMA,
     title: "A tool needs your input",
     ...(text(params.message).length > 0
@@ -479,7 +479,7 @@ export function runtimeRequestProtocolPayload(request: HarnessRuntimeRequest): R
 
 function canonicalCodexAnswers(
   request: HarnessRuntimeRequest,
-  response: CorpForgeQuestionResponse,
+  response: CorpforgeQuestionResponse,
   responseContext: CodexQuestionResponseContext,
 ): Record<string, { answers: string[] }> {
   const result: Record<string, { answers: string[] }> = {};
@@ -524,7 +524,7 @@ function jsonSchemaOptionValue(
 
 function canonicalElicitationContent(
   request: HarnessRuntimeRequest,
-  response: CorpForgeQuestionResponse,
+  response: CorpforgeQuestionResponse,
   responseContext: CodexQuestionResponseContext,
 ): Record<string, unknown> {
   const requestedSchema = record(request.details.requestedSchema ?? request.details.schema);

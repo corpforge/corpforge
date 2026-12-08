@@ -19,7 +19,7 @@ import {
 } from "../vendor/corpforge-runner/testing.js";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { reconcileNativeFinalizations } from "../services/native-runtime/native-finalization-reconciler.js";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 
 const external = resolveExternalTestDatabaseUrl("CORPFORGE_NATIVE_FINALIZATION_TEST_DATABASE_URL");
 
@@ -62,7 +62,7 @@ describe("native finalization retry budget after restart resumes", () => {
       runnerInstanceId: contractId, completionContractId: contractId,
       completionContractSha256: "native-retry-budget-contract", contextSnapshot: { issueId },
     });
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId, issueId, runId, agentId, sessionId: runId, completionContractId: contractId,
       completionContractSha256: "native-retry-budget-contract", sourceInstanceId: contractId,
       controlPlaneSourceInstanceId: "budget-control",

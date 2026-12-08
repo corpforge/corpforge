@@ -18,7 +18,7 @@ import { createRunnerdNativeSessionBackend } from "./codex-native-backend.js";
 import { inspectNativeCompletionSourceMetadata } from "../../../../tests/runner-e2e/native-completion-git-source.mjs";
 
 // This captures CorpForge's real runnerd RPC boundary with a scripted transport.
-// It measures complete CorpForge-supplied instruction/tool/message projections,
+// It measures complete Corpforge-supplied instruction/tool/message projections,
 // not provider-owned stock prompts, tokenization, billing or model behavior.
 const tools = CORPFORGE_SEMANTIC_ACTION_CATALOG
   .filter(tool => tool.placement === "always")

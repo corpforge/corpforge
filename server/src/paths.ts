@@ -24,13 +24,13 @@ function findConfigFileFromAncestors(startDir: string): string | null {
   return null;
 }
 
-export function resolveCorpForgeConfigPath(overridePath?: string): string {
+export function resolveCorpforgeConfigPath(overridePath?: string): string {
   if (overridePath) return path.resolve(overridePath);
   if (process.env.CORPFORGE_CONFIG) return path.resolve(process.env.CORPFORGE_CONFIG);
   if (isCloudManagedInstance()) return resolveDefaultConfigPath();
   return findConfigFileFromAncestors(process.cwd()) ?? resolveDefaultConfigPath();
 }
 
-export function resolveCorpForgeEnvPath(overrideConfigPath?: string): string {
-  return path.resolve(path.dirname(resolveCorpForgeConfigPath(overrideConfigPath)), CORPFORGE_ENV_FILENAME);
+export function resolveCorpforgeEnvPath(overrideConfigPath?: string): string {
+  return path.resolve(path.dirname(resolveCorpforgeConfigPath(overrideConfigPath)), CORPFORGE_ENV_FILENAME);
 }

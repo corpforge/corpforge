@@ -27,7 +27,7 @@ import { NativeSessionProtocolIntegrityError } from "../contracts/native-session
 import { createCapabilityRunnerdCodexTransport, createCapabilityRunnerdProviderEnvironment } from "../live/runnerd-codex-transport.js";
 import { ACPX_CREDENTIAL_BINDING_ENV, createAcpxSidecarHostEnvironment } from "../drivers/acpx/environment.js";
 import { validatePrpEvent } from "../protocol/replay-contract.js";
-import { digestCorpForgeSemanticContent } from "../semantic-tools/receipts.js";
+import { digestCorpforgeSemanticContent } from "../semantic-tools/receipts.js";
 import {
   DurablePrpControlPlane,
   decodeDurablePrpCheckpoint,
@@ -3592,14 +3592,14 @@ describe("DurablePrpControlPlane", () => {
         const input = { password: "fixture-before", safe: true };
         const event = semanticInputEvent(1, input);
         const semantic = (event.payload as any).payload.semantic_tool;
-        const redactedDigest = digestCorpForgeSemanticContent(input);
+        const redactedDigest = digestCorpforgeSemanticContent(input);
         expect(redactedDigest).not.toBe(semantic.content.digest);
         if (fault === "redacted_digest") semantic.content.digest = redactedDigest;
         if (fault === "forged_digest") semantic.content.digest = `sha256:${"0".repeat(64)}`;
         if (fault === "protected_field_tampering") {
           semantic.input = { ...input, password: "fixture-after" };
           // Redacted receipt hashes intentionally cannot prove byte integrity.
-          expect(digestCorpForgeSemanticContent(semantic.input)).toBe(redactedDigest);
+          expect(digestCorpforgeSemanticContent(semantic.input)).toBe(redactedDigest);
         }
         if (fault === "over_node_limit") semantic.input = { values: Array(10_001).fill(0) };
         if (fault === "over_depth_limit") {
@@ -5588,7 +5588,7 @@ describe("host-tool callback orphaned by a server restart", () => {
 
   // The server's recovery (SessionAuthorityEpoch.recover): replay a durable
   // receipt, else settle a callback whose owner is gone. These tools keep no
-  // receipt, so the authority returns null, as CorpForgeRunnerToolAuthority does.
+  // receipt, so the authority returns null, as CorpforgeRunnerToolAuthority does.
   const serverRecovery = (authorityRecover: () => Promise<{ result: unknown } | null> = async () => null) =>
     vi.fn((call: RecoveryCall) => recoverToolCallback({ runId: call.correlation.runId, admission: call.admission,
       call: { tool: call.operationId, callId: call.callId, arguments: call.input }, recover: authorityRecover }));

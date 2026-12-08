@@ -5,7 +5,7 @@ import { agents, agentWakeupRequests, caseAccessSources, caseDocuments, caseEven
 import { SYSTEM_ISSUE_DOCUMENT_KEYS } from "@corpforge/shared";
 import { startRunnerApiTestServer } from "../../__tests__/helpers/runner-api-server.js";
 import { instanceSettingsService } from "../instance-settings.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { createLocalAgentJwt } from "../../agent-auth-jwt.js";
 import { documentService } from "../documents.js";
 
@@ -28,7 +28,7 @@ describe("native case tools through authenticated production routes", () => {
     const [record] = await server.db.insert(cases).values({ companyId: f.companyId, caseNumber: 1,
       identifier: `C-${randomUUID()}`, caseType: "receipt", title: "Receipt case", summary: "Two items at $3",
       fields: { total: 6, obsolete: true }, workIssueId: f.issueId }).returning();
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true, workMode: mode });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true, workMode: mode });
     const call = (tool: string, input: Record<string, unknown> = {}, callId = randomUUID()) => authority.execute({ tool, callId, arguments: input });
     return { ...f, record: record!, authority, call };
   }
@@ -101,7 +101,7 @@ describe("native case tools through authenticated production routes", () => {
       workflows: await server.db.select().from(workflows).where(eq(workflows.companyId, f.companyId)),
     });
     const before = await snapshot();
-    const replacement = new CorpForgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true, workMode: "standard" });
+    const replacement = new CorpforgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true, workMode: "standard" });
     const recover = (arguments_: unknown = input) => replacement.recover({ tool, callId: "lost-provider-response", arguments: arguments_ });
     const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Recovery must not dispatch HTTP"));
     try {
@@ -115,7 +115,7 @@ describe("native case tools through authenticated production routes", () => {
         Object.fromEntries(Object.entries(receipts).map(([id, receipt]) => [id, { ...receipt, state: "pending" }])) } }).where(eq(heartbeatRuns.id, f.runId));
       expect(await recover()).toBeNull();
       await server.db.update(heartbeatRuns).set({ resultJson: completed }).where(eq(heartbeatRuns.id, f.runId));
-      const disabled = new CorpForgeRunnerToolAuthority(server.db, { ...f, casesEnabled: false, workMode: "standard" });
+      const disabled = new CorpforgeRunnerToolAuthority(server.db, { ...f, casesEnabled: false, workMode: "standard" });
       await expect(disabled.recover({ tool, callId: "lost-provider-response", arguments: input })).rejects.toThrow("Cases are disabled");
       await server.db.update(heartbeatRuns).set({ status: "cancelled" }).where(eq(heartbeatRuns.id, f.runId));
       await expect(recover()).rejects.toThrow("corpforge_runner_tool_binding_not_authorized");
@@ -274,7 +274,7 @@ describe("native case tools through authenticated production routes", () => {
       issueId: f.issueId, nativeIssueId: f.issueId, status: "running", runtimeMode: "native", contextSnapshot: { issueId: f.issueId } });
     await server.db.update(issues).set({ executionRunId: laterRunId }).where(eq(issues.id, f.issueId));
     await server.db.update(heartbeatRuns).set({ status: "succeeded" }).where(eq(heartbeatRuns.id, f.runId));
-    const later = new CorpForgeRunnerToolAuthority(server.db, { ...f, runId: laterRunId, casesEnabled: true, workMode: "standard" });
+    const later = new CorpforgeRunnerToolAuthority(server.db, { ...f, runId: laterRunId, casesEnabled: true, workMode: "standard" });
     expect(await later.execute({ tool: "create_case", callId: randomUUID(), arguments: input })).toMatchObject({ ...receipt, replayed: true });
     await expect(later.execute({ tool: "create_case", callId: randomUUID(), arguments: { ...input, workflow_document_text: "Changed routing" } }))
       .rejects.toThrow("Idempotency key was used for a different handoff");
@@ -322,7 +322,7 @@ describe("native case tools through authenticated production routes", () => {
     expect(f.authority.definitions().map(tool => tool.name)).not.toContain("call_api");
     // Reproduce the existing generic transport's >24KiB asset-only response.
     // The dedicated reader below must remain usable with generic API disabled.
-    const generic = new CorpForgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true, apiToolsEnabled: true });
+    const generic = new CorpforgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true, apiToolsEnabled: true });
     const baseline = await generic.execute({ tool: "call_api", callId: randomUUID(), arguments: {
       operationId: "GET /api/cases/{id}", pathParams: { id: f.record.id }, query: { includeDocumentBodies: false },
     } });
@@ -488,7 +488,7 @@ describe("native case tools through authenticated production routes", () => {
     expect(sameCase.status).toBe(200); await sameCase.body?.cancel();
     const otherRunCapture = await fetch(`${server.apiUrl}${saved.artifact.url}`, { headers: readerHeaders });
     expect(otherRunCapture.status).toBe(404); await otherRunCapture.body?.cancel();
-    const generic = new CorpForgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true, apiToolsEnabled: true });
+    const generic = new CorpforgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true, apiToolsEnabled: true });
     const genericRead = await generic.execute({ tool: "call_api", callId: randomUUID(), arguments: {
       operationId: "GET /api/cases/{id}", pathParams: { id: f.record.id },
     } }) as { artifact: { artifactId: string; url: string } };
@@ -508,10 +508,10 @@ describe("native case tools through authenticated production routes", () => {
       expect(other.authority.definitions().map(tool => tool.name)).not.toContain("read_case");
       await expect(other.call("read_case")).rejects.toThrow("mode_denied");
     }
-    const disabled = new CorpForgeRunnerToolAuthority(server.db, { ...f, casesEnabled: false });
+    const disabled = new CorpforgeRunnerToolAuthority(server.db, { ...f, casesEnabled: false });
     expect(disabled.definitions().map(tool => tool.name)).not.toContain("read_case");
     await expect(disabled.execute({ tool: "read_case", callId: randomUUID(), arguments: {} })).rejects.toThrow("Cases are disabled");
-    const review = new CorpForgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true,
+    const review = new CorpforgeRunnerToolAuthority(server.db, { ...f, casesEnabled: true,
       nativeReview: { nativeReviewInteractionId: randomUUID(), nativeReviewDecisionId: randomUUID() } });
     expect(review.definitions().map(tool => tool.name)).not.toContain("read_case");
     await expect(review.execute({ tool: "update_case", callId: randomUUID(), arguments: { idempotencyKey: "review", title: "No" } })).rejects.toThrow("may only inspect");

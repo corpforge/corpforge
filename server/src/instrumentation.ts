@@ -442,7 +442,7 @@ export function readGitCommit(): string | null {
  *   4. "unknown".
  * The build stamp wins over the environment variable, so a stale
  * `OTEL_SERVICE_VERSION` cannot mask the true built commit. `OTEL_SERVICE_VERSION`
- * is a CorpForge-specific variable, not an OpenTelemetry SDK variable, so
+ * is a Corpforge-specific variable, not an OpenTelemetry SDK variable, so
  * CorpForge controls this precedence.
  */
 export function resolveServiceVersion(

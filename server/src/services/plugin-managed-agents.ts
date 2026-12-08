@@ -12,7 +12,7 @@ import {
 } from "@corpforge/db";
 import type {
   Agent,
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginManagedAgentDeclaration,
   PluginManagedAgentResolution,
 } from "@corpforge/shared";
@@ -35,7 +35,7 @@ function managedAgentPauseReason(pluginKey: string) {
 interface PluginManagedAgentServiceOptions {
   pluginId: string;
   pluginKey: string;
-  manifest?: CorpForgePluginManifestV1 | null;
+  manifest?: CorpforgePluginManifestV1 | null;
   instructionTemplateVariables?: (companyId: string) => Promise<Record<string, string | null | undefined>>;
 }
 

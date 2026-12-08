@@ -1,7 +1,7 @@
 # Company agent observability
 
 Company Settings → General → Agent observability configures one company-owned
-OTLP destination for CorpForge-managed Codex, Claude Code and native OpenCode executions. Export
+OTLP destination for Corpforge-managed Codex, Claude Code and native OpenCode executions. Export
 is disabled by default. Choose Braintrust (US) or a custom HTTP(S) OTLP base URL;
 use your own collector when you need fan-out. Braintrust EU and self-hosted
 installations can use Custom OTLP with their required routing/authentication
@@ -91,7 +91,7 @@ observed; event delivery and task settlement do not wait for the receiver.
 
 Only board users with Manage connections permission can read or change this
 configuration. Agents cannot retrieve it through the settings API. The destination stores no credential
-values. Authentication headers live in one encrypted CorpForge-managed company
+values. Authentication headers live in one encrypted Corpforge-managed company
 secret, bound to the system consumer company-observability. Updates rotate that
 secret; removal uses the secret service to retire it. Braintrust project
 routing is derived from the current project ID, independently of the API key.

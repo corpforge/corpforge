@@ -19,7 +19,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { EventEmitter } from "node:events";
 import { createPluginToolDispatcher } from "../services/plugin-tool-dispatcher.js";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
@@ -27,7 +27,7 @@ import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 const PLUGIN_KEY = "acme.demo";
 const PLUGIN_DB_ID = "00000000-0000-4000-8000-000000000001";
 
-const MANIFEST: CorpForgePluginManifestV1 = {
+const MANIFEST: CorpforgePluginManifestV1 = {
   id: PLUGIN_KEY,
   apiVersion: 1,
   version: "1.0.0",
@@ -45,7 +45,7 @@ const MANIFEST: CorpForgePluginManifestV1 = {
       parametersSchema: { type: "object", properties: {} },
     },
   ],
-} as unknown as CorpForgePluginManifestV1;
+} as unknown as CorpforgePluginManifestV1;
 
 // ---------------------------------------------------------------------------
 // Test doubles
@@ -93,7 +93,7 @@ function createLifecycleManager(): EventEmitter {
 function createDbStub(plugin: {
   id: string;
   pluginKey: string;
-  manifestJson: CorpForgePluginManifestV1;
+  manifestJson: CorpforgePluginManifestV1;
 }): unknown {
   return {
     __plugins: [plugin],

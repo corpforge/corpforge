@@ -29,7 +29,7 @@ import {
 } from "./helpers/embedded-postgres.js";
 import { heartbeatService } from "../services/heartbeat.ts";
 import { normalizeIssueExecutionPolicy, parseIssueExecutionState } from "../services/issue-execution-policy.ts";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 // These process fixtures do not consume skills. Keep the real scheduler,
@@ -370,7 +370,7 @@ describeEmbeddedPostgres("issue monitor scheduler", () => {
       runtimeMode: "native", status: "running", contextSnapshot: { issueId } });
     await db.update(issues).set({ executionRunId: runId, executionPolicy: null, executionState: null,
       monitorNextCheckAt: null, monitorNotes: null, monitorScheduledBy: null }).where(eq(issues.id, issueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, issueId, agentId, runId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, issueId, agentId, runId });
     const monitor = { nextCheckAt: new Date(Date.now() + 60_000).toISOString(), notes: "Inspect pending CI." };
     const call = (arguments_: Record<string, unknown>) => authority.execute({
       tool: "set_task_monitor", callId: randomUUID(), arguments: arguments_,

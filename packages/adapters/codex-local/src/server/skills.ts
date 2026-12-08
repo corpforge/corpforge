@@ -6,9 +6,9 @@ import type {
 } from "@corpforge/adapter-utils";
 import {
   buildRuntimeMountedSkillSnapshot,
-  readCorpForgeRuntimeSkillEntries,
-  resolveLegacyCorpForgeDesiredSkillNames,
-  resolveCorpForgeDesiredSkillNames,
+  readCorpforgeRuntimeSkillEntries,
+  resolveLegacyCorpforgeDesiredSkillNames,
+  resolveCorpforgeDesiredSkillNames,
 } from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -17,10 +17,10 @@ async function buildCodexSkillSnapshot(
   config: Record<string, unknown>,
   adapterType: string,
 ): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
   const desiredSkills = adapterType === "corpforge_runner"
-    ? resolveCorpForgeDesiredSkillNames(config, availableEntries)
-    : resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+    ? resolveCorpforgeDesiredSkillNames(config, availableEntries)
+    : resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   return buildRuntimeMountedSkillSnapshot({
     adapterType,
     availableEntries,
@@ -44,5 +44,5 @@ export function resolveCodexDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string; required?: boolean }>,
 ) {
-  return resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
 }

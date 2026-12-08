@@ -8,7 +8,7 @@ import {
   asString,
   parseObject,
   ensurePathInEnv,
-  sanitizeInheritedCorpForgeEnv,
+  sanitizeInheritedCorpforgeEnv,
 } from "@corpforge/adapter-utils/server-utils";
 import {
   asStringArray,
@@ -129,7 +129,7 @@ export async function testEnvironment(
   for (const [key, value] of Object.entries(envConfig)) {
     if (typeof value === "string") env[key] = value;
   }
-  const runtimeEnv = normalizeEnv(ensurePathInEnv({ ...sanitizeInheritedCorpForgeEnv(process.env), ...env }));
+  const runtimeEnv = normalizeEnv(ensurePathInEnv({ ...sanitizeInheritedCorpforgeEnv(process.env), ...env }));
 
   const cwdInvalid = checks.some((check) => check.code === "pi_cwd_invalid");
   if (cwdInvalid) {

@@ -119,7 +119,7 @@ import type { NativeExecutionInput } from "../vendor/corpforge-runner/index.js";
 import { runningProcesses, type AdapterExecutionContext, type AdapterExecutionResult } from "../adapters/index.ts";
 import {
   resolveDefaultAgentWorkspaceDir,
-  resolveCorpForgeInstanceRoot,
+  resolveCorpforgeInstanceRoot,
 } from "../home-paths.js";
 import { buildNativeExecutionInput } from "../services/native-runtime/native-execution-input.js";
 import { nativeRuntimeContextFixture } from "../services/native-runtime/runtime-context.test-fixture.js";
@@ -159,9 +159,9 @@ const mockRetainedNativeCleanup = vi.hoisted(() =>
     typeof import("../services/native-runtime/native-session-executor.js").reconcileRetainedNativeSessionCleanup
   >(),
 );
-const mockExecuteCorpForgeNativeSession = vi.hoisted(() =>
+const mockExecuteCorpforgeNativeSession = vi.hoisted(() =>
   vi.fn<
-    typeof import("../services/native-runtime/native-session-executor.js").executeCorpForgeNativeSession
+    typeof import("../services/native-runtime/native-session-executor.js").executeCorpforgeNativeSession
   >(),
 );
 const mockAdapterExecute = vi.hoisted(() =>
@@ -196,15 +196,15 @@ vi.mock("../services/native-runtime/native-session-executor.js", async () => {
   mockRetainedNativeCleanup.mockImplementation(
     actual.reconcileRetainedNativeSessionCleanup,
   );
-  mockExecuteCorpForgeNativeSession.mockImplementation(
-    actual.executeCorpForgeNativeSession,
+  mockExecuteCorpforgeNativeSession.mockImplementation(
+    actual.executeCorpforgeNativeSession,
   );
   mockDetachNativeSessionsForRestart.mockImplementation(actual.detachNativeSessionsForRestart);
   mockCloseIdleWarmNativeSessionsForRestart.mockImplementation(actual.closeIdleWarmNativeSessionsForRestart);
   return {
     ...actual,
     reconcileRetainedNativeSessionCleanup: mockRetainedNativeCleanup,
-    executeCorpForgeNativeSession: mockExecuteCorpForgeNativeSession,
+    executeCorpforgeNativeSession: mockExecuteCorpforgeNativeSession,
     detachNativeSessionsForRestart: mockDetachNativeSessionsForRestart,
     closeIdleWarmNativeSessionsForRestart: mockCloseIdleWarmNativeSessionsForRestart,
   };
@@ -258,7 +258,7 @@ import {
   currentNativeControllerIdentity,
 } from "../services/native-runtime/native-restart-recovery.ts";
 import { claimNativeSessionResumptions } from "../services/native-runtime/native-finalization-reconciler.ts";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { finalizeNativeRun } from "../services/native-runtime/native-run-finalizer.js";
 import { recordNativeAttentionAssessment } from "../services/native-runtime/work-assessments.js";
 import { routeNativeAttention } from "../services/native-runtime/native-interaction-bridge.js";
@@ -2428,7 +2428,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     await db.update(heartbeatRuns).set({ nativeIssueId: issueId, nativeSessionId: runId,
       runnerInstanceId, completionContractId: contractId, completionContractSha256: contractSha,
     }).where(eq(heartbeatRuns.id, runId));
-    const makePort = (targetDb = db) => new CorpForgeControlPlanePort(targetDb, { companyId, issueId, runId, agentId, sessionId: runId,
+    const makePort = (targetDb = db) => new CorpforgeControlPlanePort(targetDb, { companyId, issueId, runId, agentId, sessionId: runId,
       completionContractId: contractId, completionContractSha256: contractSha,
       sourceInstanceId: runnerInstanceId, controlPlaneSourceInstanceId: `finalization-control-${runId}`,
     });
@@ -2491,7 +2491,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       expect(release).not.toHaveBeenCalled();
       expect(destroy).not.toHaveBeenCalled();
       expect(mockAdapterExecute).not.toHaveBeenCalled();
-      expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+      expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
       await waitForPendingRunFailureReports();
       expect(mockCaptureRunFailure).not.toHaveBeenCalled();
       await heartbeat.drainActiveRunExecutions();
@@ -2561,7 +2561,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       expect((await db.select().from(environmentLeases).where(eq(environmentLeases.id, f.leaseId)))[0].status).toBe("active");
       expect(releaseLease).not.toHaveBeenCalled();
       expect(mockAdapterExecute).not.toHaveBeenCalled();
-      expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+      expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
       await waitForPendingRunFailureReports();
       expect(mockCaptureRunFailure).not.toHaveBeenCalled();
     } finally {
@@ -2611,7 +2611,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     expect((await db.select().from(issueRecoveryActions).where(eq(issueRecoveryActions.id, hold.id)))[0])
       .toMatchObject({ status: "resolved", outcome: "restored" });
     expect(await db.select().from(nativeRunResults).where(eq(nativeRunResults.runId, f.runId))).toEqual(accepted);
-    expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+    expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
     expect(mockAdapterExecute).not.toHaveBeenCalled();
     await heartbeat.drainActiveRunExecutions();
   });
@@ -2703,7 +2703,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   it.each(["settled", "rejected", "late_callback", "provider_transport_failed"] as const)(
     "joins startup and reap retained cleanup, keeps recovery live, and drains its %s operation",
     async (outcome) => {
-      await withTempCorpForgeHome(async () => {
+      await withTempCorpforgeHome(async () => {
         const fixture = await seedRunFixture({ runtimeMode: "native" });
         const { companyId, agentId, issueId, runId } = fixture;
         const contractId = randomUUID();
@@ -2740,7 +2740,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
           .where(eq(heartbeatRuns.id, runId));
         // Use the real accepted-result/finalization path. Only physical cleanup
         // is held below; startup, candidate discovery, reaping and drain are real.
-        const port = new CorpForgeControlPlanePort(db, {
+        const port = new CorpforgeControlPlanePort(db, {
           companyId,
           issueId,
           runId,
@@ -2895,7 +2895,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
           });
           expect(heartbeat.getTaskDrainStatus().activeRuns).toBeGreaterThan(0);
           expect(mockAdapterExecute).not.toHaveBeenCalled();
-          expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+          expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
           release();
           if (outcome === "late_callback") {
             await vi.waitFor(() => expect(physicalCleanupFinished).toBe(true));
@@ -2913,7 +2913,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
           });
           expect(mockRetainedNativeCleanup).toHaveBeenCalledTimes(1);
           expect(mockAdapterExecute).not.toHaveBeenCalled();
-          expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+          expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
           expect(
             await db
               .select()
@@ -3735,7 +3735,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     ]);
   });
 
-  async function withTempCorpForgeHome<T>(
+  async function withTempCorpforgeHome<T>(
     fn: (home: string) => Promise<T>,
   ): Promise<T> {
     const home = await fs.mkdtemp(
@@ -3769,7 +3769,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   }
 
   it.each([false, true])("settles a failed saved native descriptor without inventing files when workspace access is disabled: %s", async withoutWorkspace => {
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       const f = await seedQueuedIssueRunFixture();
       await db.update(agents).set({ adapterType: "corpforge_runner",
         adapterConfig: { provider: "codex", model: "gpt-5.6-luna" },
@@ -3830,7 +3830,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   });
 
   it("fences native selection when cancellation wins during preparation", async () => {
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       const { agentId, issueId, runId } = await seedQueuedIssueRunFixture();
       await db.update(agents).set({ adapterType: "corpforge_runner",
         adapterConfig: { provider: "codex", model: "gpt-5.6-luna" },
@@ -3861,7 +3861,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   });
 
   it("does not dispatch when cancellation wins after native selection", async () => {
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       const { agentId, issueId, runId } = await seedQueuedIssueRunFixture();
       await db.update(agents).set({ adapterType: "corpforge_runner",
         adapterConfig: { provider: "codex", model: "gpt-5.6-luna" },
@@ -3893,10 +3893,10 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   });
 
   it.each(["projectless", "organization_only", "empty_source"] as const)("dispatches local native external chat inside the server-selected task root: %s", async placement => {
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       const { companyId, agentId, issueId, runId } =
         await seedQueuedIssueRunFixture();
-      await fs.mkdir(resolveCorpForgeInstanceRoot(), { recursive: true });
+      await fs.mkdir(resolveCorpforgeInstanceRoot(), { recursive: true });
       const projectId = placement === "projectless" ? null : randomUUID();
       if (projectId) {
         await db.insert(projects).values({ id: projectId, companyId, name: "Chat channel project default" });
@@ -3942,7 +3942,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       const input = nativeSessionBackendFactory.mock.calls[0]![0];
       expect(input.workspace.cwd).toBe(
         path.join(
-          await fs.realpath(resolveCorpForgeInstanceRoot()),
+          await fs.realpath(resolveCorpforgeInstanceRoot()),
           "isolated-workspaces",
           companyId,
           issueId,
@@ -3960,9 +3960,9 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   });
 
   it.each(["managed_isolated", "shared"] as const)("prepares a fresh native chat configured source safely: %s", async (mode) => {
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       const { companyId, agentId, issueId, runId } = await seedQueuedIssueRunFixture();
-      const instanceRoot = resolveCorpForgeInstanceRoot();
+      const instanceRoot = resolveCorpforgeInstanceRoot();
       await fs.mkdir(instanceRoot, { recursive: true });
       const cwd = path.join(instanceRoot, "source-repository");
       await fs.mkdir(cwd, { recursive: true });
@@ -4001,7 +4001,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   });
 
   it("carries the ordinary initial description provenance through native heartbeat assembly", async () => {
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       const { agentId, issueId, runId } = await seedQueuedIssueRunFixture();
       await db.update(agents).set({
         adapterType: "corpforge_runner",
@@ -4046,7 +4046,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   });
 
   it("holds admitted native chat with a legacy shared cwd without replacing input or releasing ownership", async () => {
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       const { companyId, agentId, issueId, runId } =
         await seedQueuedIssueRunFixture();
       const legacyCwd = resolveDefaultAgentWorkspaceDir(agentId);
@@ -4155,7 +4155,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       expect(mockAdapterExecute).not.toHaveBeenCalled();
       expect(mockTerminateLocalService).not.toHaveBeenCalled();
       await expect(
-        fs.stat(path.join(resolveCorpForgeInstanceRoot(), "chat-workspaces")),
+        fs.stat(path.join(resolveCorpforgeInstanceRoot(), "chat-workspaces")),
       ).rejects.toMatchObject({ code: "ENOENT" });
       expect(
         await db
@@ -4167,7 +4167,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   });
 
   it("checkpoints idle warm sessions even when no hot restart was requested", async () => {
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       mockCloseIdleWarmNativeSessionsForRestart.mockClear();
       const heartbeat = heartbeatService(db);
       await expect(heartbeat.prepareHotRestartShutdown("SIGTERM")).resolves.toMatchObject({ mode: "not_requested" });
@@ -4189,7 +4189,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       },
     });
 
-    await withTempCorpForgeHome(async () => {
+    await withTempCorpforgeHome(async () => {
       await writeHotRestartIntent({
         previousServerPid: process.pid,
         previousServerVersion: "old-version",
@@ -4255,7 +4255,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       },
     });
 
-    await withTempCorpForgeHome(async (home) => {
+    await withTempCorpforgeHome(async (home) => {
       await writeHotRestartIntent({
         previousServerPid: process.pid,
         previousServerVersion: "old-acp-version",
@@ -4399,7 +4399,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       },
     });
 
-    await withTempCorpForgeHome(async (home) => {
+    await withTempCorpforgeHome(async (home) => {
       await writeHotRestartIntent({
         previousServerPid: process.pid,
         previousServerVersion: "old-acp-persistence-failure-version",
@@ -4471,7 +4471,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       },
     });
 
-    await withTempCorpForgeHome(async (home) => {
+    await withTempCorpforgeHome(async (home) => {
       await writeHotRestartIntent({
         previousServerPid: process.pid,
         previousServerVersion: "old-mixed-version",
@@ -4555,7 +4555,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       processGroupId: null,
     });
 
-    await withTempCorpForgeHome(async (home) => {
+    await withTempCorpforgeHome(async (home) => {
       await writeHotRestartIntent({
         previousServerPid: process.pid,
         previousServerVersion: "old-home-root-version",
@@ -4623,7 +4623,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       processGroupId: null,
     });
 
-    await withTempCorpForgeHome(async (home) => {
+    await withTempCorpforgeHome(async (home) => {
       await writeHotRestartIntent({
         previousServerPid: process.pid,
         previousServerVersion: "missing-snapshot-version",
@@ -4660,7 +4660,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       processGroupId: null,
     });
 
-    await withTempCorpForgeHome(async (home) => {
+    await withTempCorpforgeHome(async (home) => {
       await writeHotRestartIntent({
         previousServerPid: process.pid,
         previousServerVersion: "preflight-race-version",
@@ -4786,7 +4786,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
         processStartedAt: new Date(observedProcessStartedAt!),
       });
 
-      await withTempCorpForgeHome(async (home) => {
+      await withTempCorpforgeHome(async (home) => {
         await writeHotRestartIntent({
           previousServerPid: process.pid,
           previousServerVersion: "old-version",
@@ -4851,7 +4851,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       },
     });
 
-    await withTempCorpForgeHome(async (home) => {
+    await withTempCorpforgeHome(async (home) => {
       const heartbeat = heartbeatService(db);
       await writeHotRestartIntent({
         previousServerPid: process.pid,
@@ -4925,7 +4925,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
         },
       });
 
-      await withTempCorpForgeHome(async () => {
+      await withTempCorpforgeHome(async () => {
         const heartbeat = heartbeatService(db);
         await writeHotRestartIntent({
           previousServerPid: process.pid,
@@ -13413,7 +13413,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
         errorCode: CHAT_CONTROL_RECOVERY_STOP_CODE,
       });
       expect(mockAdapterExecute).not.toHaveBeenCalled();
-      expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+      expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
       expect(
         (
           await db.select().from(issues).where(eq(issues.id, source.issueId))
@@ -13610,7 +13610,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       errorCode: CHAT_CONTROL_RECOVERY_STOP_CODE,
     });
     expect(mockAdapterExecute).not.toHaveBeenCalled();
-    expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+    expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
     expect(runningProcesses.size).toBe(0);
   });
 
@@ -13748,8 +13748,8 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   it.each(["required", "admitted", "historical"] as const)(
     "rechecks only unadmitted native bootstrap recovery after a committed close: %s",
     async (admission) => {
-      await withTempCorpForgeHome(async () => {
-        await fs.mkdir(resolveCorpForgeInstanceRoot(), { recursive: true });
+      await withTempCorpforgeHome(async () => {
+        await fs.mkdir(resolveCorpforgeInstanceRoot(), { recursive: true });
         const { source, child } = await seedPreparedChatRecovery(admission);
         const [prepared] = await db
           .select()
@@ -13790,8 +13790,8 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
   it.each(["admitted", "historical"] as const)(
     "does not acquire a new chat gate lock for protected native recovery: %s",
     async (admission) => {
-      await withTempCorpForgeHome(async () => {
-        await fs.mkdir(resolveCorpForgeInstanceRoot(), { recursive: true });
+      await withTempCorpforgeHome(async () => {
+        await fs.mkdir(resolveCorpforgeInstanceRoot(), { recursive: true });
         const { source, child } = await seedPreparedChatRecovery(admission);
         let release!: () => void;
         let locked: Promise<unknown> | undefined;
@@ -14943,7 +14943,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
         },
       })
       .where(eq(heartbeatRuns.id, runId));
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId,
       issueId,
       runId,
@@ -15297,7 +15297,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
             .where(eq(agentWakeupRequests.companyId, f.companyId)),
         ).toEqual([{ id: f.wakeupRequestId }]);
         expect(mockAdapterExecute).not.toHaveBeenCalled();
-        expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+        expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
       },
     );
 
@@ -15453,7 +15453,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
           ?.status,
       ).toBe("in_progress");
       expect(mockAdapterExecute).not.toHaveBeenCalled();
-      expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+      expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
     });
 
     it.each(["edited_source", "newer_request"] as const)(
@@ -15484,7 +15484,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
             ?.status,
         ).toBe("blocked");
         expect(mockAdapterExecute).not.toHaveBeenCalled();
-        expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+        expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
       },
     );
   });
@@ -16101,7 +16101,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
         runnerInstanceId,
       })
       .where(eq(heartbeatRuns.id, runId));
-    const port = new CorpForgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId,
       issueId,
       runId,
@@ -16731,11 +16731,11 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     expect(runs).toHaveLength(1);
   });
   describe("accepted Cursor planning boundaries", () => {
-  const nativeImplementation = mockExecuteCorpForgeNativeSession.getMockImplementation();
+  const nativeImplementation = mockExecuteCorpforgeNativeSession.getMockImplementation();
   beforeEach(() => {
-    mockExecuteCorpForgeNativeSession.mockImplementation(async () => { throw new Error("Accepted-plan tests must never execute a provider"); });
+    mockExecuteCorpforgeNativeSession.mockImplementation(async () => { throw new Error("Accepted-plan tests must never execute a provider"); });
   });
-  afterEach(() => { mockExecuteCorpForgeNativeSession.mockImplementation(nativeImplementation!); });
+  afterEach(() => { mockExecuteCorpforgeNativeSession.mockImplementation(nativeImplementation!); });
 
   async function seedAcceptedCursorPlanWait(semanticFinish = false, sourceSequenceOffset = 0) {
     const f = await seedStrandedIssueFixture({ status: "in_progress", runStatus: "succeeded", livenessState: "advanced" });
@@ -16767,7 +16767,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
     const answer = buildQuestionResponseDeliveryEnvelope(interaction as never);
     const [delivery] = await db.insert(issueQuestionResponseDeliveries).values({ companyId: f.companyId, issueId: f.issueId, interactionId,
       sourceRunId: f.runId, targetRunId: f.runId, correlationId: randomUUID(), status: "delivered", deliveryMode: "steered", acknowledgedAt: new Date(), payloadSha256: nativeSha256(answer) }).returning();
-    const port = new CorpForgeControlPlanePort(db, { companyId: f.companyId, issueId: f.issueId, runId: f.runId, agentId: f.agentId,
+    const port = new CorpforgeControlPlanePort(db, { companyId: f.companyId, issueId: f.issueId, runId: f.runId, agentId: f.agentId,
       sessionId: f.runId, completionContractId: contractId, completionContractSha256: contractSha, sourceInstanceId: instance, controlPlaneSourceInstanceId: `control-${f.runId}` });
     const events = [
       { eventType: "runtime_request.created", payload: { request: { schema: "corpforge.runtime_request.v2", requestKind: "runtime", requestId: "request", type: "input", status: "pending", turnId: "turn", itemId: "native-plan-tool", prompt: "Review plan",
@@ -16824,7 +16824,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       expect(await hasCommittedNativePlanWait(db, f)).toBe(true);
     } finally { resolver.mockRestore(); }
     expect(await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.companyId, f.companyId))).toHaveLength(1);
-    expect(mockAdapterExecute).not.toHaveBeenCalled(); expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+    expect(mockAdapterExecute).not.toHaveBeenCalled(); expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
   });
 
   it("retains an exact historical Cursor6 committed wait across more than 1000 ignored progress rows without allowing new unbound admission", async () => {
@@ -16908,7 +16908,7 @@ describeEmbeddedPostgres("heartbeat orphaned process recovery", () => {
       const [agent] = await db.select().from(agents).where(eq(agents.id, f.agentId));
       expect(agent!.adapterConfig.acpxSessionMode).toBe("plan");
       expect(await hasCommittedNativePlanWait(db, f)).toBe(false);
-      expect(mockExecuteCorpForgeNativeSession).not.toHaveBeenCalled();
+      expect(mockExecuteCorpforgeNativeSession).not.toHaveBeenCalled();
     } finally {
       await db.update(heartbeatRuns).set({ status: "cancelled", finishedAt: new Date() }).where(and(eq(heartbeatRuns.companyId, f.companyId), inArray(heartbeatRuns.status, ["running", "queued"])));
       await db.update(agentWakeupRequests).set({ status: "cancelled", finishedAt: new Date() }).where(and(eq(agentWakeupRequests.companyId, f.companyId), inArray(agentWakeupRequests.status, ["queued", "claimed"])));

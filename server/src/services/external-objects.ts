@@ -13,7 +13,7 @@ import {
   type ExternalObjectMentionSourceKind,
   type ExternalObjectStatusCategory,
   type ExternalObjectStatusTone,
-  type CorpForgePluginManifestV1,
+  type CorpforgePluginManifestV1,
 } from "@corpforge/shared";
 import { extractExternalObjectCanonicalUrls } from "@corpforge/shared/external-objects-server";
 import type { PluginExternalObjectRecordSnapshot, PluginExternalObjectResolveResult } from "@corpforge/plugin-sdk";
@@ -230,7 +230,7 @@ export function createExternalObjectResolverRegistry(resolvers: ExternalObjectRe
 }
 
 function manifestProvidesObject(
-  manifest: CorpForgePluginManifestV1,
+  manifest: CorpforgePluginManifestV1,
   object: Pick<ExternalObjectRecord, "providerKey" | "objectType">,
 ) {
   return (manifest.objectReferences ?? []).some(

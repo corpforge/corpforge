@@ -15,7 +15,7 @@ const {
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
   runAdapterExecutionTargetShellCommand,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } = vi.hoisted(() => ({
   ensureAdapterExecutionTargetCommandResolvable: vi.fn(async () => undefined),
   ensureAdapterExecutionTargetRuntimeCommandInstalled: vi.fn(async () => undefined),
@@ -45,7 +45,7 @@ const {
     pid: null,
     startedAt: new Date().toISOString(),
   })),
-  startAdapterExecutionTargetCorpForgeBridge: vi.fn(async () => null),
+  startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => null),
 }));
 
 vi.mock("@corpforge/adapter-utils/execution-target", async () => {
@@ -60,7 +60,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async () => {
     resolveAdapterExecutionTargetCommandForLogs,
     runAdapterExecutionTargetProcess,
     runAdapterExecutionTargetShellCommand,
-    startAdapterExecutionTargetCorpForgeBridge,
+    startAdapterExecutionTargetCorpforgeBridge,
   };
 });
 

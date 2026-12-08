@@ -4,8 +4,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { and, asc, eq, gt, gte, inArray, lte, sql } from "drizzle-orm";
 import { agents, companies, companySkills, companySkillVersions, type Db } from "@corpforge/db";
-import { readCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { readCorpforgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { noteSkillVersionCacheChange } from "./skill-version-retention-notifications.js";
 import { logger } from "../middleware/logger.js";
 import { allocatedBytes, ensureSkillCacheDirectory, hasRestorableSnapshot, lastUsedAt,
@@ -47,7 +47,7 @@ const versionSnapshotRemovals = new Map<string, Promise<unknown>>();
 const activeTrash = new Set<string>();
 
 export function resolveCompanySkillVersionsRoot(companyId: string) {
-  return path.resolve(resolveCorpForgeInstanceRoot(), "skills", companyId, VERSIONS_DIR);
+  return path.resolve(resolveCorpforgeInstanceRoot(), "skills", companyId, VERSIONS_DIR);
 }
 
 export function resolveSkillVersionSnapshotDir(companyId: string, skillId: string, versionId: string) {
@@ -235,7 +235,7 @@ export function skillVersionRetentionService(db: Db, defaults: SkillVersionPrune
       }
     }
     for (const agent of await db.select({ adapterConfig: agents.adapterConfig }).from(agents).where(eq(agents.companyId, companyId))) {
-      for (const entry of readCorpForgeSkillSyncPreference(agent.adapterConfig ?? {}).desiredSkillEntries) {
+      for (const entry of readCorpforgeSkillSyncPreference(agent.adapterConfig ?? {}).desiredSkillEntries) {
         if (entry.versionId) keep.add(entry.versionId);
       }
     }

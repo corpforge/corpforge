@@ -9,22 +9,22 @@ import {
   resolveDefaultSecretsKeyFilePath as resolveSharedDefaultSecretsKeyFilePath,
   resolveDefaultStorageDir as resolveSharedDefaultStorageDir,
   resolveHomeAwarePath,
-  resolveCorpForgeConfigPathForInstance,
-  resolveCorpForgeHomeDir,
-  resolveCorpForgeInstanceId,
-  resolveCorpForgeInstanceRoot,
+  resolveCorpforgeConfigPathForInstance,
+  resolveCorpforgeHomeDir,
+  resolveCorpforgeInstanceId,
+  resolveCorpforgeInstanceRoot,
 } from "@corpforge/shared/home-paths";
 
 export {
   expandHomePrefix,
   resolveHomeAwarePath,
-  resolveCorpForgeHomeDir,
-  resolveCorpForgeInstanceId,
-  resolveCorpForgeInstanceRoot,
+  resolveCorpforgeHomeDir,
+  resolveCorpforgeInstanceId,
+  resolveCorpforgeInstanceRoot,
 };
 
 export function resolveDefaultConfigPath(): string {
-  return resolveCorpForgeConfigPathForInstance();
+  return resolveCorpforgeConfigPathForInstance();
 }
 
 export function resolveDefaultEmbeddedPostgresDir(): string {
@@ -52,7 +52,7 @@ export function resolveDefaultAgentWorkspaceDir(agentId: string): string {
   if (!PATH_SEGMENT_RE.test(trimmed)) {
     throw new Error(`Invalid agent id for workspace path '${agentId}'.`);
   }
-  return path.resolve(resolveCorpForgeInstanceRoot(), "workspaces", trimmed);
+  return path.resolve(resolveCorpforgeInstanceRoot(), "workspaces", trimmed);
 }
 
 function sanitizeFriendlyPathSegment(value: string | null | undefined, fallback = "_default"): string {
@@ -85,7 +85,7 @@ export function resolveManagedProjectWorkspaceDir(input: {
     throw new Error("Managed project workspace path requires companyId and projectId.");
   }
   return path.resolve(
-    resolveCorpForgeInstanceRoot(),
+    resolveCorpforgeInstanceRoot(),
     "projects",
     sanitizeFriendlyPathSegment(companyId, "company"),
     sanitizeFriendlyPathSegment(projectId, "project"),

@@ -1,4 +1,4 @@
-import { assertCorpForgeRunnerBinaryConfiguration } from "../native-runtime/native-codex-runner.js";
+import { assertCorpforgeRunnerBinaryConfiguration } from "../native-runtime/native-codex-runner.js";
 import { readNativeWorkspaceMigration, migratedNativeExecutionCwd } from "../native-runtime/native-workspace-migration.js";
 import { resolveProviderApiPlacement } from "../native-runtime/provider-api-placement.js";
 import { readClaimedNativeStopRecovery } from "../native-runtime/native-cancellation-request.js";
@@ -8,7 +8,7 @@ import { measureRunTransaction } from "../execution-transaction-timing.js";
 import { measureRunPhase } from "../execution-preparation-timing.js";
 import {
   ConfigurationIncompleteFailure,
-  type buildCorpForgeWakePayload,
+  type buildCorpforgeWakePayload,
   type createHeartbeatRunPreparation,
 } from "./run-preparation.js";
 import { dotRunnerBroker } from "../dot-runner-broker.js";
@@ -64,8 +64,8 @@ import {
 import {
   assertAgentCoreProfileRecoveryBinding,
   assertManagedProfileRecoveryBinding,
-  projectCorpForgeRunnerTaskConfig,
-  resolveCorpForgeRunnerNativeProviderInput,
+  projectCorpforgeRunnerTaskConfig,
+  resolveCorpforgeRunnerNativeProviderInput,
 } from "../native-runtime/provider-profile.js";
 import { readRemoteCodexModelCliVersion } from "../native-runtime/codex-model-fallback.js";
 import {
@@ -84,7 +84,7 @@ import { CHAT_CONTROL_RECOVERY_ADMISSION_KEY } from "../chat-control-recovery-st
 import { NATIVE_PREPARATION_FENCING_VERSION } from "../native-runtime/native-active-runs.js";
 import type { issueService } from "../issues.js";
 import { buildPlanReviewContext } from "../plan-review-context.js";
-import { normalizeCorpForgeWakePayload, selectCorpForgeTaskMarkdown } from "@corpforge/adapter-utils/server-utils";
+import { normalizeCorpforgeWakePayload, selectCorpforgeTaskMarkdown } from "@corpforge/adapter-utils/server-utils";
 import type { ProviderResourceDisposition } from "../environment-runtime.js";
 import { stageNativeRuntimeSkillAssets, bindStagedNativeRuntimeSkillAssets } from "../native-runtime/runtime-skill-preservation.js";
 
@@ -111,7 +111,7 @@ export interface HeartbeatRuntimeSelectionInput {
     executionContinuation: Awaited<ReturnType<typeof buildExecutionContinuation>> | null;
     safeWakeComments: Parameters<typeof nativeCompletionRequestsWithSources>[0];
     safeWakeCommentContext: { id: string; body: string } | null;
-    corpforgeWakePayload: Awaited<ReturnType<typeof buildCorpForgeWakePayload>>;
+    corpforgeWakePayload: Awaited<ReturnType<typeof buildCorpforgeWakePayload>>;
     acceptedPlanContinuationWake: boolean;
   };
   session: {
@@ -334,7 +334,7 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
       && nativeRuntimeResolution.profile.backend !== "cursor_cloud_api"
       && nativeRuntimeResolution.profile.backend !== "claude_managed_agents_api"
       && nativeRuntimeResolution.profile.backend !== "aws_agentcore_harness_api") {
-      assertCorpForgeRunnerBinaryConfiguration();
+      assertCorpforgeRunnerBinaryConfiguration();
     }
     const nativeExecutionWorkspaceId =
       persistedNativeExecutionInput?.provider.kind === "cursor_cloud"
@@ -766,14 +766,14 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
         || nativeRuntimeResolution.profile.backend === "opencode_server"
         || (nativeRuntimeResolution.profile.backend === "acpx_runtime"
           && parseObject(agent.adapterConfig).acpxAgent === "copilot")
-        ? projectCorpForgeRunnerTaskConfig(
+        ? projectCorpforgeRunnerTaskConfig(
             nativeRuntimeResolution.profile.backend,
             agent.adapterConfig,
             issueAssigneeOverrides?.adapterConfig,
             managedAiRuntime ? readNonEmptyString(resolvedConfig.model) ?? undefined : undefined,
           )
         : agent.adapterConfig;
-      const requestedNativeProvider = resolveCorpForgeRunnerNativeProviderInput({
+      const requestedNativeProvider = resolveCorpforgeRunnerNativeProviderInput({
         companyId: agent.companyId,
         backend: nativeRuntimeResolution.profile.backend,
         adapterConfig: nativeProviderConfig, managedProfile, agentCoreProfile, dotBinding, museBinding,
@@ -786,7 +786,7 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
             remoteCodexNpmSpec: runtimeEnv.CORPFORGE_RUNNER_REMOTE_CODEX_NPM_SPEC,
           })) : null;
       const nativeProvider = codexCliVersion
-        ? resolveCorpForgeRunnerNativeProviderInput({
+        ? resolveCorpforgeRunnerNativeProviderInput({
             companyId: agent.companyId,
             backend: nativeRuntimeResolution.profile.backend,
             adapterConfig: nativeProviderConfig, codexCliVersion, managedProfile, agentCoreProfile, dotBinding, museBinding,
@@ -808,7 +808,7 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
               issue: nativeReviewRequest ? { ...issueRef, title: `Review: ${issueRef.title}`, description: nativeReviewRequest } : issueRef,
               taskPrompt: [
                 nativeReviewRequest ?? readNonEmptyString(
-                  selectCorpForgeTaskMarkdown(context, {
+                  selectCorpforgeTaskMarkdown(context, {
                     resumedSession: false,
                     includeCommunicationGuidance: false,
                   }),
@@ -829,7 +829,7 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
                 try {
                   const previousInput = parseNativeExecutionInput(parseObject(previousNativeRun.runnerProfileJson).nativeExecutionInput);
                   const previousTask = previousInput.task;
-                  const previousWake = normalizeCorpForgeWakePayload(parseObject(previousNativeRun.contextSnapshot).corpforgeWake);
+                  const previousWake = normalizeCorpforgeWakePayload(parseObject(previousNativeRun.contextSnapshot).corpforgeWake);
                   const githubReviewConfigurationKeys = previousWake?.githubReviewConfigurations.map((config) => config.key);
                   if (corpforgeWakePayload?.externalChatProvider || previousWake?.externalChatProvider) {
                     // External native inputs use a neutral task title. Compare

@@ -303,7 +303,7 @@ const DECLARED_EXPOSE = {
   type: "tailscale_https",
   hostname: "auto",
   publicPort: "same",
-  includeCorpForgeViteHmr: true,
+  includeCorpforgeViteHmr: true,
   failurePolicy: "fail_closed",
 } as const;
 
@@ -670,7 +670,7 @@ describe("loopback bind is forced on the guest, not merely requested (PAP-17256)
     expect(error!.message).toContain("--bind loopback");
   }, 20_000);
 
-  it("leaves a non-CorpForge service's --bind argument alone", async () => {
+  it("leaves a non-Corpforge service's --bind argument alone", async () => {
     // `--bind` means something entirely different to the HTTPS probe canaries
     // (`python3 -m http.server --bind 127.0.0.1`); rewriting it would break them.
     const { broker, calls } = createBroker();

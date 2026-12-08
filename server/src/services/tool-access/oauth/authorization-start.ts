@@ -14,7 +14,7 @@ import { companies, agents, connectionGrants, issueThreadInteractions, toolConne
 import type { ConnectionGrantKind, ToolOAuthStartResult } from "@corpforge/shared";
 import { getConnectableAppDefinition } from "@corpforge/shared";
 import { badRequest, conflict, forbidden, notFound, unprocessable } from "../../../errors.js";
-import { isCorpForgeCloudConnectorStrategy, type CorpForgeCloudConnector } from "../../corpforge-cloud-connector.js";
+import { isCorpforgeCloudConnectorStrategy, type CorpforgeCloudConnector } from "../../corpforge-cloud-connector.js";
 import { deriveVercelConnectSubject, vercelConnectCallbackUrl, VercelConnectClientError, type VercelConnectClient } from "../../vercel-connect.js";
 
 import type { ConnectionSetupPolicy } from "../connections/setup-policy.js";
@@ -29,7 +29,7 @@ type Dependencies = {
   getConnectionRow(idOrUid: string, companyId?: string): Promise<typeof toolConnections.$inferSelect>;
   setupPolicy: ConnectionSetupPolicy;
   fixedPersonalIdentityForReconnect: ReturnType<typeof createPersonalConnectionIdentity>;
-  currentCloudConnector: () => CorpForgeCloudConnector | null;
+  currentCloudConnector: () => CorpforgeCloudConnector | null;
   vercelConnect: VercelConnectClient | null;
   ensureOAuthClient: ReturnType<typeof createOAuthClientRegistration>;
   oauthEndpointsForConnection: ReturnType<typeof createOAuthDiscovery>["oauthEndpointsForConnection"];
@@ -341,7 +341,7 @@ export function createOAuthAuthorizationStart(db: Db, dependencies: Dependencies
     }
     if (
       galleryMethod &&
-      isCorpForgeCloudConnectorStrategy(galleryMethod.oauthStrategy)
+      isCorpforgeCloudConnectorStrategy(galleryMethod.oauthStrategy)
     ) {
       const connectorProfile = galleryMethod.connectorProfile;
       const managedProfile = managedConnectorProfile(connectorProfile);

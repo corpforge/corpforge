@@ -8,10 +8,10 @@ import {
   asNumber,
   asString,
   parseObject,
-  readCorpForgeIssueWorkModeFromContext,
-  selectCorpForgePromptSections,
-  isCorpForgeRecoveryWakePayload,
-  stringifyCorpForgeWakePayload,
+  readCorpforgeIssueWorkModeFromContext,
+  selectCorpforgePromptSections,
+  isCorpforgeRecoveryWakePayload,
+  stringifyCorpforgeWakePayload,
   corpforgeWakeCommentsArePromptOwned,
 } from "@corpforge/adapter-utils/server-utils";
 import {
@@ -341,7 +341,7 @@ function buildInput(ctx: AdapterExecutionContext, corpforgeApiUrl: string | null
   const resumedSession =
     (sessionKeyStrategy === "issue" || sessionKeyStrategy === "agent") &&
     Boolean(nonEmpty(ctx.runtime?.sessionId));
-  const { taskContextNote: taskMarkdown, wakePrompt } = selectCorpForgePromptSections(ctx.context, {
+  const { taskContextNote: taskMarkdown, wakePrompt } = selectCorpforgePromptSections(ctx.context, {
     resumedSession,
     // Hermes gateway owns the execution contract below; retain the old
     // gateway prompt shape and avoid adding a second contract on resume.
@@ -349,13 +349,13 @@ function buildInput(ctx: AdapterExecutionContext, corpforgeApiUrl: string | null
   });
   const wakePayloadJson = corpforgeWakeCommentsArePromptOwned(ctx.context)
     ? null
-    : stringifyCorpForgeWakePayload(ctx.context.corpforgeWake, {
+    : stringifyCorpforgeWakePayload(ctx.context.corpforgeWake, {
         omitIssueDescription: Boolean(taskMarkdown),
       });
   const sessionHandoff = nonEmpty(ctx.context.corpforgeSessionHandoffMarkdown);
-  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(ctx.context);
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(ctx.context);
   const lines = [
-    `You are ${ctx.agent.name}, an AI agent employee in a CorpForge-managed company.`,
+    `You are ${ctx.agent.name}, an AI agent employee in a Corpforge-managed company.`,
     "",
     "CorpForge runtime identity:",
     `- Agent ID: ${ctx.agent.id}`,
@@ -364,14 +364,14 @@ function buildInput(ctx: AdapterExecutionContext, corpforgeApiUrl: string | null
     ...(corpforgeApiUrl ? [`- CorpForge API URL: ${corpforgeApiUrl}`] : []),
     ...(issueWorkMode ? [`- Issue work mode: ${issueWorkMode}`] : []),
     "",
-    ...(ctx.context.conversationMode === true || isCorpForgeRecoveryWakePayload(ctx.context.corpforgeWake)
+    ...(ctx.context.conversationMode === true || isCorpforgeRecoveryWakePayload(ctx.context.corpforgeWake)
       ? []
       : [
           "Execution contract:",
           "- Take concrete action in this run when the task is actionable.",
           "- Do not stop at a plan unless the issue asks for planning only.",
           "- Leave durable progress and update the issue to a clear final disposition.",
-          "- Use X-CorpForge-Run-Id on mutating CorpForge API requests when a CorpForge API key is available.",
+          "- Use X-Corpforge-Run-Id on mutating CorpForge API requests when a CorpForge API key is available.",
           "",
         ]),
     wakePrompt,

@@ -20,7 +20,7 @@ type keys did not change during package consolidation.
 This adapter provides:
 
 - **8 inference providers** — Anthropic, OpenRouter, OpenAI, Nous, OpenAI Codex, ZAI, Kimi Coding, MiniMax
-- **Skills integration** — Scans both CorpForge-managed and Hermes-native skills (`~/.hermes/skills/`), with sync/list/resolve APIs
+- **Skills integration** — Scans both Corpforge-managed and Hermes-native skills (`~/.hermes/skills/`), with sync/list/resolve APIs
 - **Structured transcript parsing** — Raw Hermes stdout is parsed into typed `TranscriptEntry` objects so CorpForge renders proper tool cards with status icons and expand/collapse
 - **Rich post-processing** — Converts Hermes ASCII banners, setext headings, and `+--+` table borders into clean GFM markdown
 - **Comment-driven wakes** — Agents wake to respond to issue comments, not just task assignments
@@ -164,7 +164,7 @@ Hermes receives CorpForge runtime identity through environment variables:
 Prompts should reference those variables directly. Command output may redact
 secret values, so do not copy printed tokens into comments or config. Use
 `Authorization: Bearer $CORPFORGE_API_KEY` on CorpForge API requests and
-`X-CorpForge-Run-Id: $CORPFORGE_RUN_ID` on mutating issue requests. For
+`X-Corpforge-Run-Id: $CORPFORGE_RUN_ID` on mutating issue requests. For
 multiline comments or status updates, preserve newlines with a heredoc plus
 `jq --arg`.
 
@@ -353,7 +353,7 @@ billing, model behavior, or measured token savings.
 
 The adapter scans two skill sources and merges them:
 
-- **CorpForge-managed skills** — bundled with the adapter, togglable from the UI
+- **Corpforge-managed skills** — bundled with the adapter, togglable from the UI
 - **Hermes-native skills** — from `~/.hermes/skills/`, read-only, always loaded
 
 The `listSkills` / `syncSkills` APIs expose a unified snapshot so the

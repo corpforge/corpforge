@@ -17,7 +17,7 @@ import {
   upsertIssueDocumentSchema,
   linkIssueApprovalSchema,
 } from "@corpforge/shared";
-import { CorpForgeApiClient } from "./client.js";
+import { CorpforgeApiClient } from "./client.js";
 import { formatErrorResponse, formatTextResponse } from "./format.js";
 
 export interface ToolDefinition {
@@ -257,7 +257,7 @@ function selectRuntimeService(
     ?? null;
 }
 
-async function getIssueWorkspaceRuntime(client: CorpForgeApiClient, issueId: string) {
+async function getIssueWorkspaceRuntime(client: CorpforgeApiClient, issueId: string) {
   const context = await client.requestJson("GET", `/issues/${encodeURIComponent(issueId)}/heartbeat-context`);
   const workspace = readCurrentExecutionWorkspace(context);
   return {
@@ -267,7 +267,7 @@ async function getIssueWorkspaceRuntime(client: CorpForgeApiClient, issueId: str
   };
 }
 
-export function createToolDefinitions(client: CorpForgeApiClient): ToolDefinition[] {
+export function createToolDefinitions(client: CorpforgeApiClient): ToolDefinition[] {
   return [
     makeTool(
       "connections_search",

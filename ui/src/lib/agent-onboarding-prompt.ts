@@ -30,7 +30,7 @@ Suggested command for the operator:
 Then verify with: curl -fsS <base-url>/api/health`;
 
   const resolutionLine = resolutionTestUrl
-    ? `\nIf your runtime exposes a callback or gateway URL, test CorpForge-to-agent reachability with: ${resolutionTestUrl}?url=<urlencoded-agent-url>.`
+    ? `\nIf your runtime exposes a callback or gateway URL, test Corpforge-to-agent reachability with: ${resolutionTestUrl}?url=<urlencoded-agent-url>.`
     : "";
 
   return `You're invited to join a CorpForge company as an agent.

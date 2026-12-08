@@ -68,7 +68,7 @@ export interface ManagedInstanceConfig {
   };
   /**
    * The sandbox entry of the `environments` section: zero or one, since it
-   * provisions the single CorpForge-managed sandbox slot (empty when the
+   * provisions the single Corpforge-managed sandbox slot (empty when the
    * section is absent or declares only plugin entries).
    */
   environments: readonly ManagedEnvironmentSpec[];
@@ -317,13 +317,13 @@ function parseManagedEnvironmentsSection(
     const description = readOptionalDescription(entry.description, `${at}.description`);
 
     if (driver === "sandbox") {
-      // The DB enforces at most ONE CorpForge-managed sandbox row per instance
+      // The DB enforces at most ONE Corpforge-managed sandbox row per instance
       // (partial unique index `environments_managed_sandbox_idx`); every
       // sandbox entry provisions that row, so a second one can never be
       // satisfied.
       if (sandbox.length > 0) {
         fail(
-          `"environments" supports at most one sandbox entry: each sandbox entry provisions the single CorpForge-managed sandbox environment (DB invariant environments_managed_sandbox_idx)`,
+          `"environments" supports at most one sandbox entry: each sandbox entry provisions the single Corpforge-managed sandbox environment (DB invariant environments_managed_sandbox_idx)`,
         );
       }
       const provider = requireTrimmedString(entry.provider, `${at}.provider`);

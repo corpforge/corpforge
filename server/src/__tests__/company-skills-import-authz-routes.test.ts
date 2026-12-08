@@ -40,8 +40,8 @@ describeEmbeddedPostgres("company skill import authorization routes", () => {
   let corpforgeHome: string | null = null;
   const cleanupDirs = new Set<string>();
   const previousAgentJwtSecret = process.env.CORPFORGE_AGENT_JWT_SECRET;
-  const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-  const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+  const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+  const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
 
   beforeAll(async () => {
     process.env.CORPFORGE_AGENT_JWT_SECRET = "company-skills-import-authz-test-secret";
@@ -72,10 +72,10 @@ describeEmbeddedPostgres("company skill import authorization routes", () => {
     }
     if (previousAgentJwtSecret === undefined) delete process.env.CORPFORGE_AGENT_JWT_SECRET;
     else process.env.CORPFORGE_AGENT_JWT_SECRET = previousAgentJwtSecret;
-    if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-    else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-    if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-    else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+    if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+    if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+    else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
   });
 
   function authenticatedApp() {
@@ -186,7 +186,7 @@ describeEmbeddedPostgres("company skill import authorization routes", () => {
     const res = await request(authenticatedApp())
       .post(`/api/companies/${companyId}/skills/import`)
       .set("Authorization", `Bearer ${token}`)
-      .set("X-CorpForge-Run-Id", runId)
+      .set("X-Corpforge-Run-Id", runId)
       .send({ source: skillDir });
 
     expect(res.status, JSON.stringify(res.body)).toBe(201);

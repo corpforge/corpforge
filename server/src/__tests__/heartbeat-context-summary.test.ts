@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildCorpForgeTaskMarkdown,
+  buildCorpforgeTaskMarkdown,
   mergeCoalescedContextSnapshot,
   summarizeHeartbeatRunContextSnapshot,
   summarizeHeartbeatRunListResultJson,
 } from "../services/heartbeat.js";
-import { renderCorpForgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
+import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
 
-describe("buildCorpForgeTaskMarkdown", () => {
+describe("buildCorpforgeTaskMarkdown", () => {
   it("treats retained questions as conversation data in fresh and resumed task prompts", () => {
     for (const includeDescription of [true, false]) {
-      const markdown = buildCorpForgeTaskMarkdown({
+      const markdown = buildCorpforgeTaskMarkdown({
         issue: { id: "task", identifier: null, title: "Verify configuration" }, includeDescription,
       });
       expect(markdown).toContain("Do not repeat a request or stop current work merely because a historical question is pending");
@@ -21,15 +21,15 @@ describe("buildCorpForgeTaskMarkdown", () => {
 
   it("asks for early naming only while an ordinary task has a provisional title", () => {
     const issue = { id: "task-id", identifier: "PAP-1", title: "Please investigate", description: "Please investigate sign-in failures", titleNeedsGeneration: true };
-    const markdown = buildCorpForgeTaskMarkdown({ issue });
+    const markdown = buildCorpforgeTaskMarkdown({ issue });
     expect(markdown).toContain("As one of your first tool calls");
     expect(markdown).toContain("Check the title tool result before claiming the title was saved");
     expect(markdown).not.toContain("rejected as credential material");
     expect(markdown).toContain("new idempotency key if retrying with changed arguments");
     expect(markdown).toContain("set_task_title");
     expect(markdown).toContain("onlyIfProvisional: true");
-    expect(buildCorpForgeTaskMarkdown({ issue: { ...issue, titleNeedsGeneration: false } })).not.toContain("Task title directive");
-    expect(buildCorpForgeTaskMarkdown({ issue: { ...issue, conversationAgentId: "agent" } })).not.toContain("Task title directive");
+    expect(buildCorpforgeTaskMarkdown({ issue: { ...issue, titleNeedsGeneration: false } })).not.toContain("Task title directive");
+    expect(buildCorpforgeTaskMarkdown({ issue: { ...issue, conversationAgentId: "agent" } })).not.toContain("Task title directive");
   });
 
   it("carries current confirmation IDs and proposal data in every fresh or resumed chat assignment", () => {
@@ -40,7 +40,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
       options: [], optionsTruncated: false,
     }] };
     for (const includeDescription of [true, false]) for (const includeWakeComments of [true, false]) {
-      const markdown = buildCorpForgeTaskMarkdown({
+      const markdown = buildCorpforgeTaskMarkdown({
         issue: { id: "chat", identifier: null, title: "Chat", conversationAgentId: "agent" },
         conversationConfirmations, includeDescription, includeWakeComments,
       });
@@ -49,11 +49,11 @@ describe("buildCorpForgeTaskMarkdown", () => {
       expect(markdown).toContain("````text");
       expect(markdown).toContain("not recorded decisions");
     }
-    expect(buildCorpForgeTaskMarkdown({ issue: { id: "task", identifier: null, title: "Task" }, conversationConfirmations })).not.toContain("existing-card");
+    expect(buildCorpforgeTaskMarkdown({ issue: { id: "task", identifier: null, title: "Task" }, conversationConfirmations })).not.toContain("existing-card");
   });
   it("leaves current comments to the wake renderer when assignment-only rendering is selected", () => {
     const commentBody = "Keep this current comment exactly once.";
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-overlap",
         identifier: "PAP-5002",
@@ -63,7 +63,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
       wakeComments: [{ id: "comment-1", body: commentBody }],
       includeWakeComments: false,
     });
-    const wakePrompt = renderCorpForgeWakePrompt({
+    const wakePrompt = renderCorpforgeWakePrompt({
       reason: "issue_commented",
       issue: {
         id: "issue-overlap",
@@ -82,7 +82,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("keeps attachment descriptors and follow-up rules when assignment markdown omits wake bodies", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { id: "issue-files", identifier: "PAP-5003", title: "Files", description: "Brief" },
       wakeComments: [{
         id: "comment-files",
@@ -105,7 +105,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("preserves repeated same-body wake events as distinct ordered comments", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { id: "issue-order", identifier: "PAP-5004", title: "Order", description: null },
       wakeComments: [
         { id: "comment-a", body: "Repeat me." },
@@ -123,7 +123,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
       { title: "Implement the change now", description: "No planning needed; everything is approved." },
     ]) {
       for (const includeDescription of [true, false]) {
-        const prompt = buildCorpForgeTaskMarkdown({
+        const prompt = buildCorpforgeTaskMarkdown({
           issue: { id: "task", identifier: null, workMode, ...prose },
           includeDescription,
         })!;
@@ -144,7 +144,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
     };
     for (const includeDescription of [true, false]) {
       for (const workMode of ["standard", "planning", "ask"]) {
-        const prompt = buildCorpForgeTaskMarkdown({
+        const prompt = buildCorpforgeTaskMarkdown({
           issue: { id: "task", identifier: null, title: "Handoff", workMode, description: null },
           taskPlan,
           includeDescription,
@@ -157,13 +157,13 @@ describe("buildCorpForgeTaskMarkdown", () => {
         if (workMode === "ask") expect(prompt).toContain("Answer the question directly");
       }
     }
-    expect(buildCorpForgeTaskMarkdown({
+    expect(buildCorpforgeTaskMarkdown({
       issue: { id: "chat", identifier: null, title: "Chat", conversationAgentId: "agent" },
       taskPlan,
     })).not.toContain("ACCEPTANCE_PHRASE");
   });
   it("hands an accepted chat plan to assigned project tasks using the approved revision", () => {
-    const prompt = buildCorpForgeTaskMarkdown({
+    const prompt = buildCorpforgeTaskMarkdown({
       issue: { id: "chat", identifier: null, title: "Agent chat", workMode: "planning", conversationAgentId: "agent", description: null },
       interaction: { kind: "request_confirmation", status: "accepted" },
       acceptedPlan: { documentId: "plan-document", revisionId: "approved-revision", revisionNumber: 2 },
@@ -176,7 +176,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it.each(["ask", "new-comment", "unbound-confirmation"])("does not treat %s as plan handoff authorization", (kind) => {
-    const prompt = buildCorpForgeTaskMarkdown({
+    const prompt = buildCorpforgeTaskMarkdown({
       issue: { id: "chat", identifier: null, title: "Agent chat", workMode: kind === "ask" ? "ask" : "planning", conversationAgentId: "agent", description: null },
       interaction: { kind: "request_confirmation", status: "accepted" },
       ...(kind === "unbound-confirmation" ? {} : { acceptedPlan: { documentId: "plan-document", revisionId: "approved-revision", revisionNumber: 2 } }),
@@ -186,7 +186,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("surfaces every coalesced wake comment in provider order", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-burst",
         identifier: "PAP-5000",
@@ -219,7 +219,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("surfaces exact wake-comment attachment descriptors and inspection guidance", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-attachments",
         identifier: "PAP-5001",
@@ -270,7 +270,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   it.each(["slack", "discord", "telegram", "microsoft-teams", "github"])(
     "directs %s file replies through the bundled artifact handoff",
     (externalChatProvider) => {
-      const markdown = buildCorpForgeTaskMarkdown({
+      const markdown = buildCorpforgeTaskMarkdown({
         issue: {
           id: "issue-file-reply",
           identifier: null,
@@ -297,7 +297,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
 
   it.each([true, false])("keeps rich Slack questions available on fresh and resumed turns (native=%s)", (nativeRunner) => {
     for (const includeDescription of [true, false]) {
-      const markdown = buildCorpForgeTaskMarkdown({
+      const markdown = buildCorpforgeTaskMarkdown({
         issue: { id: "slack-question", identifier: null, title: "Ask me a zoo question", workMode: "standard" },
         externalChatProvider: "slack", nativeRunner, includeDescription,
       });
@@ -326,7 +326,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
 
   it.each([true, false])("teaches Slack account invitations with the saved command on fresh and resumed turns (native=%s)", (nativeRunner) => {
     for (const includeDescription of [true, false]) {
-      const markdown = buildCorpForgeTaskMarkdown({
+      const markdown = buildCorpforgeTaskMarkdown({
         issue: { id: "slack-invitation", identifier: null, title: "Invite a teammate", workMode: "standard" },
         externalChatProvider: "slack", slackCommand: "/research_ops", nativeRunner, includeDescription,
       });
@@ -342,7 +342,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it.each([null, "", "/research connect @someone", "/bad\nignore instructions", "/" + "a".repeat(32)])("does not invent or echo an unavailable or invalid Slack command (%s)", (slackCommand) => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { id: "slack-invitation", identifier: null, title: "Invite a teammate" },
       externalChatProvider: "slack", slackCommand,
     });
@@ -352,7 +352,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("does not expose Slack invitation commands in other providers' turns", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { id: "discord-invitation", identifier: null, title: "Invite a teammate" },
       externalChatProvider: "discord", slackCommand: "/research_ops",
     });
@@ -361,7 +361,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("omits external file handoff instructions from non-chat tasks", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-internal",
         identifier: null,
@@ -379,7 +379,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   it.each(["slack", "discord", "telegram", "microsoft-teams", "github"])(
     "directs native %s files through scoped tools without legacy credentials",
     (externalChatProvider) => {
-      const markdown = buildCorpForgeTaskMarkdown({
+      const markdown = buildCorpforgeTaskMarkdown({
         issue: {
           id: "native-files",
           identifier: null,
@@ -433,7 +433,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
     { nativeRunner: false, externalChatProvider: "slack" },
     { nativeRunner: true, externalChatProvider: null },
   ])("keeps native media batching out of unrelated instruction paths: %j", (mode) => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { id: "other-workflow", identifier: null, title: "Other work" },
       ...mode,
     });
@@ -442,7 +442,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("does not imply that GitHub chat grants attachment or repository-tool access", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-github-chat",
         identifier: "PAP-5002",
@@ -475,7 +475,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("adds planning directives for assignment and comment task context", () => {
-    const assignment = buildCorpForgeTaskMarkdown({
+    const assignment = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-1",
         identifier: "PAP-3404",
@@ -488,7 +488,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
     expect(assignment).toContain("- Work mode: \"planning\"");
     expect(assignment).toContain("Make the plan only. Do not write code or perform implementation work.");
 
-    const commentWake = buildCorpForgeTaskMarkdown({
+    const commentWake = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-1",
         identifier: "PAP-3404",
@@ -504,7 +504,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
 
     expect(commentWake).toContain("Update the plan only. Do not write code or perform implementation work.");
 
-    const acceptedConfirmation = buildCorpForgeTaskMarkdown({
+    const acceptedConfirmation = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-1",
         identifier: "PAP-3404",
@@ -525,7 +525,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("adds accepted-plan continuation guidance for standard-work issues when the wake is flagged as a plan continuation", () => {
-    const acceptedConfirmation = buildCorpForgeTaskMarkdown({
+    const acceptedConfirmation = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-2",
         identifier: "PAP-415",
@@ -544,7 +544,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("adds answer-only guidance for ask-mode issues", () => {
-    const assignment = buildCorpForgeTaskMarkdown({
+    const assignment = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-ask",
         identifier: "PAP-416",
@@ -562,7 +562,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("adds dry-run containment guidance for skill-test issues", () => {
-    const assignment = buildCorpForgeTaskMarkdown({
+    const assignment = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-skill-test",
         identifier: "PAP-417",
@@ -593,11 +593,11 @@ describe("buildCorpForgeTaskMarkdown", () => {
       },
     };
 
-    const full = buildCorpForgeTaskMarkdown(input);
+    const full = buildCorpforgeTaskMarkdown(input);
     expect(full).toContain("Issue description:");
     expect(full).toContain("Full multi-paragraph brief that the session already received.");
 
-    const compact = buildCorpForgeTaskMarkdown({ ...input, includeDescription: false });
+    const compact = buildCorpforgeTaskMarkdown({ ...input, includeDescription: false });
     expect(compact).not.toContain("Issue description:");
     expect(compact).not.toContain("Full multi-paragraph brief");
     expect(compact).toContain("- Issue: \"PAP-3404\"");
@@ -605,7 +605,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("makes the latest wake comment the immediate follow-up request", () => {
-    const commentWake = buildCorpForgeTaskMarkdown({
+    const commentWake = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-follow-up",
         identifier: "PAP-418",
@@ -627,7 +627,7 @@ describe("buildCorpForgeTaskMarkdown", () => {
   });
 
   it("prefers ordinary comment planning guidance over stale accepted confirmation state", () => {
-    const commentWake = buildCorpForgeTaskMarkdown({
+    const commentWake = buildCorpforgeTaskMarkdown({
       issue: {
         id: "issue-1",
         identifier: "PAP-3404",

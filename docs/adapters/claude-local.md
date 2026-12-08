@@ -129,7 +129,7 @@ that path before invoking Claude. The sandbox snapshot owns the credential for
 the run.
 
 This differs from [`codex_local`](/adapters/codex-local), where a
-CorpForge-managed sandbox run uploads a host-owned `CODEX_HOME/auth.json` and
+Corpforge-managed sandbox run uploads a host-owned `CODEX_HOME/auth.json` and
 therefore shadows any Codex login already present inside the sandbox image.
 
 ## Sandbox memory limits

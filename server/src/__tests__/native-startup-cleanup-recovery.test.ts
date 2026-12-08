@@ -4,7 +4,7 @@ import { DELIVERY_QUEUES } from "../services/delivery-work-notifications.js";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PluginEnvironmentTaskOperation } from "@corpforge/plugin-sdk";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -345,7 +345,7 @@ rl.on("line",line=>{const m=JSON.parse(line);
  else if(m.method==="shutdown"){send(m.id,{});setImmediate(()=>process.exit(0));}
 });
 `, { mode: 0o600 });
-    const manifest: CorpForgePluginManifestV1 = { id: "test.startup-cleanup", apiVersion: 1, version: "1.0.0",
+    const manifest: CorpforgePluginManifestV1 = { id: "test.startup-cleanup", apiVersion: 1, version: "1.0.0",
       displayName: "Cleanup fixture", description: "Cleanup fixture", author: "CorpForge", categories: ["automation"],
       capabilities: [], entrypoints: { worker: "worker.cjs" } };
     const manager = createPluginWorkerManager();

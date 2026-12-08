@@ -562,7 +562,7 @@ export async function buildExecutionContinuation(input: {
         status: row.status,
         result: row.result,
       })), ...await childReviewOutcomes(db, companyId, issueId, { type: "agent", agentId: input.agentId, companyId, onBehalfOfUserId: issue.responsibleUserId })],
-    // Low-trust evidence only: renderCorpForgeWakePrompt removes completedWork
+    // Low-trust evidence only: renderCorpforgeWakePrompt removes completedWork
     // from requestContext and encodes it in the fenced, non-authoritative
     // continuation-evidence section. It cannot supply objective or authority.
     completedWork: input.summary ??

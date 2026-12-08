@@ -47,7 +47,7 @@ import {
   stageNativeRunnerWakeAttachments,
 } from "./native-runner-file-handoff.js";
 import { validateNativeDeliverableEvidence } from "./native-deliverable-feedback.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 describe("native runner file handoff", () => {
   let temporary: Awaited<
@@ -128,7 +128,7 @@ describe("native runner file handoff", () => {
       readRemoteWorkspaceFile: (input: { contentRef: string; byteSize: number; sha256: string }) => Promise<Buffer>;
     }> = {},
   ) {
-    return new CorpForgeRunnerToolAuthority(db, {
+    return new CorpforgeRunnerToolAuthority(db, {
       companyId: overrides.companyId ?? companyId,
       agentId,
       issueId,
@@ -1154,7 +1154,7 @@ describe("native runner file handoff", () => {
         await realStorage.deleteObject(deleteCompanyId, objectKey);
       },
     };
-    const mismatchingAuthority = new CorpForgeRunnerToolAuthority(db, {
+    const mismatchingAuthority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1210,7 +1210,7 @@ describe("native runner file handoff", () => {
       FOR EACH ROW EXECUTE FUNCTION corpforge_test_fail_native_receipt()
     `);
     try {
-      const receiptFailureAuthority = new CorpForgeRunnerToolAuthority(db, {
+      const receiptFailureAuthority = new CorpforgeRunnerToolAuthority(db, {
         companyId,
         agentId,
         issueId,
@@ -1402,7 +1402,7 @@ describe("native runner file handoff", () => {
       await db.update(heartbeatRuns).set({ contextSnapshot: { issueId } }).where(eq(heartbeatRuns.id, nextRunId));
 
       // The replacement can verify and publish the existing bytes itself. No user action is needed.
-      const replacement = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId: nextRunId,
+      const replacement = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId: nextRunId,
         workspaceRoot, executionTargetKind: "local", storage: createStorageService(createLocalDiskStorageProvider(storageRoot)) });
       const current = await replacement.execute(callFor(`${key}.txt`, body, `${key}-verified`)) as { entityRefs: string[] };
       expect(current.entityRefs[0]).not.toBe(prior.entityRefs[0]);

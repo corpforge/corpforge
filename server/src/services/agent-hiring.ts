@@ -5,7 +5,7 @@ import { initializeDurableAgentFiles } from "./agent-file-durability.js";
 import { notifyAttentionRetentionWork } from "./retention-work-notifications.js";
 import { notifySkillVersionRetention, notifySkillVersionPinChange } from "./skill-version-retention-notifications.js";
 import { agentAppearanceSchema, randomAgentAppearance } from "@corpforge/shared";
-import { normalizeCorpForgeRunnerAdapterConfig } from "@corpforge/adapter-utils/server-utils";
+import { normalizeCorpforgeRunnerAdapterConfig } from "@corpforge/adapter-utils/server-utils";
 import { agents, toolConnectionInstalls, principalPermissionGrants, type Db } from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import { unprocessable } from "../errors.js";
@@ -58,7 +58,7 @@ export async function prepareAgentHire(db: Db, companyId: string, input: CreateA
   const rawAdapterConfig = isPlainRecord(data.adapterConfig)
     ? await secretService(db).normalizeAdapterConfigForPersistence(companyId, data.adapterConfig, { adapterType })
     : {};
-  const adapterConfig = normalizeCorpForgeRunnerAdapterConfig(adapterType, rawAdapterConfig);
+  const adapterConfig = normalizeCorpforgeRunnerAdapterConfig(adapterType, rawAdapterConfig);
   const profile = { adapterType, adapterConfig };
   const providerApiDraft = options?.setupOnly === true && isProviderApiSetupDraft(profile);
   const providerApi = providerApiDraft ? null : resolveProviderApiPlacement({ agent: profile });
@@ -124,7 +124,7 @@ export async function prepareAgentHireApproval(txDb: Db, existing: AgentHireReco
     const normalizedAdapterConfig = await secretService(txDb).normalizeAdapterConfigForPersistence(
       existing.companyId, patch.adapterConfig, { adapterType: (patch.adapterType ?? existing.adapterType) as string },
     );
-    patch.adapterConfig = normalizeCorpForgeRunnerAdapterConfig(
+    patch.adapterConfig = normalizeCorpforgeRunnerAdapterConfig(
       (patch.adapterType ?? existing.adapterType) as string,
       normalizedAdapterConfig,
     );
@@ -132,7 +132,7 @@ export async function prepareAgentHireApproval(txDb: Db, existing: AgentHireReco
     Object.prototype.hasOwnProperty.call(patch, "adapterType")
     && isPlainRecord(existing.adapterConfig)
   ) {
-    patch.adapterConfig = normalizeCorpForgeRunnerAdapterConfig(
+    patch.adapterConfig = normalizeCorpforgeRunnerAdapterConfig(
       patch.adapterType as string,
       existing.adapterConfig,
     );

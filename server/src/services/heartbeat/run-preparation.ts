@@ -114,8 +114,8 @@ import {
 import { redactSensitiveText } from "../../redaction.js";
 import { createRunSecretRedactionRegistry } from "../run-secret-redaction.js";
 import {
-  readCorpForgeSkillSyncPreference,
-  writeCorpForgeSkillSyncPreference,
+  readCorpforgeSkillSyncPreference,
+  writeCorpforgeSkillSyncPreference,
 } from "@corpforge/adapter-utils/server-utils";
 import {
   extractSkillMentionIds,
@@ -689,8 +689,8 @@ export function applyRunScopedMentionedSkillKeys(
   );
   if (normalizedSkillKeys.length === 0) return config;
 
-  const existingPreference = readCorpForgeSkillSyncPreference(config);
-  return writeCorpForgeSkillSyncPreference(config, [
+  const existingPreference = readCorpforgeSkillSyncPreference(config);
+  return writeCorpforgeSkillSyncPreference(config, [
     ...existingPreference.desiredSkillEntries,
     ...normalizedSkillKeys,
   ]);
@@ -865,7 +865,7 @@ type ManagedMcpGatewayRunConfig = {
   }>;
 };
 
-export function configuredCorpForgeApiBaseUrl(): string | null {
+export function configuredCorpforgeApiBaseUrl(): string | null {
   const configured = readNonEmptyString(process.env.CORPFORGE_API_URL);
   return configured
     ? configured.replace(/\/+$/, "").replace(/\/api$/, "")
@@ -873,7 +873,7 @@ export function configuredCorpForgeApiBaseUrl(): string | null {
 }
 
 export function corpforgeApiBaseUrl(): string {
-  const configured = configuredCorpForgeApiBaseUrl();
+  const configured = configuredCorpforgeApiBaseUrl();
   if (!configured) {
     throw new Error(
       "CORPFORGE_API_URL is required to deliver managed runtime MCP servers",
@@ -901,7 +901,7 @@ export async function revokeHeartbeatRunGatewayTokens(input: {
     );
 }
 
-export async function buildCorpForgeRuntimeMcpServers(input: {
+export async function buildCorpforgeRuntimeMcpServers(input: {
   db: Db;
   agent: Pick<typeof agents.$inferSelect, "id" | "companyId" | "name">;
   runId: string;
@@ -1251,7 +1251,7 @@ export function createAdapterRuntimeToolAccess(input: {
   // tests invoke heartbeat execution without booting an HTTP server, however;
   // in that context there is no reachable endpoint to advertise and runtime
   // tools should simply remain unavailable instead of failing the run.
-  const baseUrl = configuredCorpForgeApiBaseUrl();
+  const baseUrl = configuredCorpforgeApiBaseUrl();
   if (!baseUrl) return undefined;
   return Object.freeze({
     version: 1,
@@ -1528,7 +1528,7 @@ export async function createManagedMcpRunConfig(input: {
         subjectType: "heartbeat_run",
         subjectId: input.runId,
         clientLabel: `${input.agent.name} managed local adapter`,
-        ownerNote: `Short-lived CorpForge-managed MCP token for heartbeat run ${input.runId}.`,
+        ownerNote: `Short-lived Corpforge-managed MCP token for heartbeat run ${input.runId}.`,
         allowedActions: ["tools/list", "tools/call"],
         expiresAt,
       },
@@ -2281,7 +2281,7 @@ export async function readHeartbeatWakeComments(db: Db, companyId: string, issue
     );
 }
 
-export async function buildCorpForgeWakePayload(input: {
+export async function buildCorpforgeWakePayload(input: {
   db: Db;
   companyId: string;
   agentId?: string | null;

@@ -21,8 +21,8 @@ function artifact() {
     providerSessionId: "private-session-canary",
     snapshot: {
       networkEvidence: {
-        realCorpForgeRequests: 0,
-        childCorpForgeEnvironmentKeys: [],
+        realCorpforgeRequests: 0,
+        childCorpforgeEnvironmentKeys: [],
       },
     },
     issueThread: {
@@ -91,10 +91,10 @@ test("projects only isolated recorded messages and bounded tool facts", () => {
   validatePublicChatPayload(payload());
   for (const networkEvidence of [
     undefined,
-    { realCorpForgeRequests: 1, childCorpForgeEnvironmentKeys: [] },
+    { realCorpforgeRequests: 1, childCorpforgeEnvironmentKeys: [] },
     {
-      realCorpForgeRequests: 0,
-      childCorpForgeEnvironmentKeys: ["CORPFORGE_API_KEY"],
+      realCorpforgeRequests: 0,
+      childCorpforgeEnvironmentKeys: ["CORPFORGE_API_KEY"],
     },
   ]) {
     const source = artifact();

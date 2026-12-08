@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { CHAT_PRIVATE_INPUTS_ENV } from "./chat-private-inputs.js";
 import {
-  buildCorpForgeServerEnvironment,
+  buildCorpforgeServerEnvironment,
   buildRunnerE2EProcessEnvironment,
 } from "./harness-env.js";
 import {
@@ -190,9 +190,9 @@ it("scrubs ambient AWS and vault SDK config while preserving explicit unrelated 
     CORPFORGE_SECRETS_AWS_ENDPOINT: "https://unrelated.test",
     KEEP: "yes",
   };
-  expect(buildCorpForgeServerEnvironment(ambient)).toEqual({ KEEP: "yes" });
+  expect(buildCorpforgeServerEnvironment(ambient)).toEqual({ KEEP: "yes" });
   expect(
-    buildCorpForgeServerEnvironment(ambient, {
+    buildCorpforgeServerEnvironment(ambient, {
       AWS_ACCESS_KEY_ID: "explicit-selected",
     }).AWS_ACCESS_KEY_ID,
   ).toBe("explicit-selected");

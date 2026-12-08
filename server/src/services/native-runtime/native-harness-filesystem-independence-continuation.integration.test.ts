@@ -9,7 +9,7 @@ import { describeEmbeddedPostgres, nativeRestartFixture } from "../../__tests__/
 import { DurablePrpControlPlane, parseNativeExecutionInput, QUALIFIED_ACPX_PROFILES, QUALIFIED_ACPX_VERSION, type NativeSessionBackend, type PersistedNativeSession } from "../../vendor/corpforge-runner/index.js";
 import { createNativeControllerRecovery } from "./native-controller-recovery.js";
 import { nativeRunnerCheckpointWriter } from "./native-runner-checkpoint.js";
-import { createRunnerdBackend, executeCorpForgeNativeSession, nativeControllerMigrationDescriptor, scopedRunnerdStateRoot } from "./native-session-executor.js";
+import { createRunnerdBackend, executeCorpforgeNativeSession, nativeControllerMigrationDescriptor, scopedRunnerdStateRoot } from "./native-session-executor.js";
 import { nativeToolContractFingerprintForTarget, rebindNativeSessionCheckpoint } from "./native-session-resume.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { nativeRuntimeContextFixture } from "./runtime-context.test-fixture.js";
@@ -27,7 +27,7 @@ vi.mock("../../vendor/corpforge-runner/index.js", async importOriginal => ({
   bundledRemoteProviderPackManifestPath: () => remoteBoundary.packPath,
   bundledRemoteRunnerBinary: () => remoteBoundary.binaryPath,
 }));
-vi.mock("./corpforge-runner-tool-authority.js", () => ({ CorpForgeRunnerToolAuthority: class {
+vi.mock("./corpforge-runner-tool-authority.js", () => ({ CorpforgeRunnerToolAuthority: class {
   readonly binding = {};
   async definitions() { return []; }
   close() {}
@@ -91,7 +91,7 @@ describeEmbeddedPostgres("legacy harness continuation without provider-home file
         const fresh = vi.fn(async () => { throw new Error("fixture replacement observed before provider turn"); });
         const describe = vi.fn<NativeSessionBackend["descriptor"]>(async () => ({ kind: "runner", name: "controlled provider boundary", version: "fixture", capabilities: { resume: true, typedEvents: true, steering: false, interruption: true, structuredResult: true }, runtimeContextCapabilities: { instructions: "native", skills: "native", mcp: "native" } }));
         const backend: NativeSessionBackend = { descriptor: describe, recoverSession: recover, openSession: fresh, openReplacementSession: fresh };
-        const failure = await executeCorpForgeNativeSession({ db: f.db, execution: current, runnerInstanceId: native.runnerInstanceId, useRunnerd: true, backend, runnerExecutionTarget: { kind: "remote", transport: "sandbox", remoteCwd: runtimeRoot, environmentId: randomUUID(), leaseId: randomUUID(), providerKey: "fixture", reusableLeaseConfigured: true, runner: { execute: async () => { throw new Error("unexpected remote process execution"); } }, sandboxLeaseAcquisition: { outcome: "created", providerLeaseId: "new-fixture-sandbox" } } as never }).catch(error => error);
+        const failure = await executeCorpforgeNativeSession({ db: f.db, execution: current, runnerInstanceId: native.runnerInstanceId, useRunnerd: true, backend, runnerExecutionTarget: { kind: "remote", transport: "sandbox", remoteCwd: runtimeRoot, environmentId: randomUUID(), leaseId: randomUUID(), providerKey: "fixture", reusableLeaseConfigured: true, runner: { execute: async () => { throw new Error("unexpected remote process execution"); } }, sandboxLeaseAcquisition: { outcome: "created", providerLeaseId: "new-fixture-sandbox" } } as never }).catch(error => error);
         // A warm owner whose controller a restart replaced, on a newly created
         // sandbox, is retired like a per-turn owner and resumes the same way.
         expect(recover, String(failure)).toHaveBeenCalledOnce();

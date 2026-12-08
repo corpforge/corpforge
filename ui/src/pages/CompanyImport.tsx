@@ -42,7 +42,7 @@ import { Field, adapterLabels } from "../components/agent-config-primitives";
 import { getAdapterLabel } from "../adapters/adapter-display-registry";
 import { defaultCreateValues } from "../components/agent-config-defaults";
 import { getUIAdapter, listUIAdapters } from "../adapters";
-import { isCorpForgeRunnerProvider, CORPFORGE_RUNNER_PERMISSION_CAPABILITIES, type CreateConfigValues } from "@corpforge/adapter-utils";
+import { isCorpforgeRunnerProvider, CORPFORGE_RUNNER_PERMISSION_CAPABILITIES, type CreateConfigValues } from "@corpforge/adapter-utils";
 import { resolveCodexLocalCliPolicy } from "@corpforge/adapter-codex-local";
 import {
   type FileTreeNode,
@@ -1744,7 +1744,7 @@ export function CompanyImport() {
       if (configVals?.runner !== undefined) override.runner = configVals.runner;
       if (configVals && (selectedType !== agent.adapterChoice || adapterConfigEditedSlugs.has(agent.slug))) {
         const provider = configVals.adapterSchemaValues?.provider;
-        if (configVals.adapterType === "corpforge_runner" && provider !== undefined && !isCorpForgeRunnerProvider(provider)) {
+        if (configVals.adapterType === "corpforge_runner" && provider !== undefined && !isCorpforgeRunnerProvider(provider)) {
           throw new Error(`Unknown CorpForge Runner provider ${String(provider)}. Keep the package configuration or explicitly choose another harness.`);
         }
         if (selectedType === "openai_dot" && configVals.adapterSchemaValues?.allowUnmeteredProvider !== true) {

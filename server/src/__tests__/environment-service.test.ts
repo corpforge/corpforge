@@ -26,7 +26,7 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 import { environmentService } from "../services/environments.ts";
-import { attachCorpForgeSessionMetadataToSessionParams, buildEffectiveRunSessionConfigMetadata, resolveTaskSessionConfigFreshness } from "../services/heartbeat/workspaces.js";
+import { attachCorpforgeSessionMetadataToSessionParams, buildEffectiveRunSessionConfigMetadata, resolveTaskSessionConfigFreshness } from "../services/heartbeat/workspaces.js";
 
 const externalTestDatabaseUrl = process.env.CORPFORGE_TEST_DATABASE_URL;
 if (externalTestDatabaseUrl && !new URL(externalTestDatabaseUrl).pathname.endsWith("_test")) {
@@ -1097,7 +1097,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
 
       expect(adopted.id).toBe(existing?.id);
       expect(adopted.name).toBe("Tenant Local");
-      expect(adopted.metadata).toEqual({ owner: "operator", managedByCorpForge: true });
+      expect(adopted.metadata).toEqual({ owner: "operator", managedByCorpforge: true });
 
       // Re-ensuring an already-adopted row must not rewrite it.
       const adoptedRow = await db
@@ -1106,7 +1106,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
         .where(eq(environments.driver, "local"))
         .then((rows) => rows[0]);
       const reused = await svc.ensureLocalEnvironment(companyId);
-      expect(reused.metadata).toEqual({ owner: "operator", managedByCorpForge: true });
+      expect(reused.metadata).toEqual({ owner: "operator", managedByCorpforge: true });
       const reusedRow = await db
         .select()
         .from(environments)
@@ -1309,7 +1309,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
       environmentEnv: environment.envVars, projectEnv: null, routineEnv: null, runtimeSkills: [],
     });
     const before = await metadata({ ...created, updatedAt: revision });
-    const taskSessionParams = attachCorpForgeSessionMetadataToSessionParams({ sessionId: "saved-session" }, "model-a", before);
+    const taskSessionParams = attachCorpforgeSessionMetadataToSessionParams({ sessionId: "saved-session" }, "model-a", before);
     const reconciled = await svc.ensureManagedSandboxEnvironment({ ...input, name: "Managed sandbox",
       description: "New description", extraMetadata: { platformLabel: "new label" } });
     expect(reconciled.action).toBe("updated");
@@ -1344,7 +1344,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
     expect(created.name).toBe("Daytona");
     expect(created.config.provider).toBe("daytona");
     expect(created.config.target).toBe("us");
-    expect(created.metadata?.managedByCorpForge).toBe(true);
+    expect(created.metadata?.managedByCorpforge).toBe(true);
     expect(created.metadata?.managedSandboxProvider).toBe("daytona");
 
     // A stock update advances config and name in place, and a description
@@ -1831,7 +1831,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
       envVars: {},
       config: { provider: "daytona", target: "us" },
     });
-    expect(handMade.metadata?.managedByCorpForge).toBeUndefined();
+    expect(handMade.metadata?.managedByCorpforge).toBeUndefined();
 
     const reconciliation = await svc.ensureManagedSandboxEnvironment({
       companyId,
@@ -1846,7 +1846,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
     });
     expect(reconciliation.environment.id).toBe(handMade.id);
     expect(reconciliation.environment.config.target).toBe("us");
-    expect(reconciliation.environment.metadata?.managedByCorpForge).toBeUndefined();
+    expect(reconciliation.environment.metadata?.managedByCorpforge).toBeUndefined();
 
     const rows = await db
       .select()
@@ -1869,7 +1869,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
       envVars: {},
       config: { provider: "daytona", target: "us" },
     });
-    expect(handMade.metadata?.managedByCorpForge).toBeUndefined();
+    expect(handMade.metadata?.managedByCorpforge).toBeUndefined();
 
     const reconciliation = await svc.ensureManagedSandboxEnvironment({
       companyId,
@@ -1885,7 +1885,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
     });
     expect(reconciliation.environment.id).toBe(handMade.id);
     expect(reconciliation.environment.config.target).toBe("us");
-    expect(reconciliation.environment.metadata?.managedByCorpForge).toBeUndefined();
+    expect(reconciliation.environment.metadata?.managedByCorpforge).toBeUndefined();
 
     const rows = await db
       .select()
@@ -2001,13 +2001,13 @@ describeEmbeddedPostgres("environmentService leases", () => {
       driver: "sandbox",
       status: "active",
       config: { provider: "kubernetes" },
-      metadata: { managedByCorpForge: true, managedKubernetesSandbox: true },
+      metadata: { managedByCorpforge: true, managedKubernetesSandbox: true },
       createdAt: now,
       updatedAt: now,
     });
 
     // Partial unique index environments_company_managed_sandbox_idx rejects a
-    // second row matching driver='sandbox' AND managedByCorpForge=true for the
+    // second row matching driver='sandbox' AND managedByCorpforge=true for the
     // same company. This is the DB-level invariant that replaced the previous
     // application-side post-insert convergence loop.
     const secondInsert = db.insert(environments).values({
@@ -2015,7 +2015,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
       driver: "sandbox",
       status: "active",
       config: { provider: "kubernetes" },
-      metadata: { managedByCorpForge: true, managedKubernetesSandbox: true },
+      metadata: { managedByCorpforge: true, managedKubernetesSandbox: true },
       createdAt: new Date(now.getTime() + 1),
       updatedAt: new Date(now.getTime() + 1),
     });
@@ -2031,7 +2031,7 @@ describeEmbeddedPostgres("environmentService leases", () => {
     }
     expect(raisedConstraint).toBe("environments_managed_sandbox_idx");
 
-    // Index does NOT cover tenant-created sandbox rows (no managedByCorpForge
+    // Index does NOT cover tenant-created sandbox rows (no managedByCorpforge
     // marker) — operators must be able to keep multiple tenant sandbox envs.
     await db.insert(environments).values({
       name: "Tenant Sandbox",

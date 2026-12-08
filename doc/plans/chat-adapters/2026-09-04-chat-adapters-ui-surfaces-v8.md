@@ -102,7 +102,7 @@ Purpose: Choose the one agent represented by this connection.
 3. One selection is required.
 4. Continue begins provider setup.
 
-Rationale: This is the only shared CorpForge-specific setup decision.
+Rationale: This is the only shared Corpforge-specific setup decision.
 
 ### 13 · Connect a Slack app
 
@@ -295,7 +295,7 @@ Rationale: The final provider event is the verification.
 
 Purpose: Create the customer-owned bot and app, then paste the three identity values.
 
-1. The endpoint is the one CorpForge-specific value required by Microsoft.
+1. The endpoint is the one Corpforge-specific value required by Microsoft.
 2. Every instruction is a provider portal operation.
 3. The three identity fields are the minimum credentials CorpForge needs.
 4. Connect does not generate a Teams package or install link.

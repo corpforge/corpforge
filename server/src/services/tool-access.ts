@@ -148,7 +148,7 @@ import { gmailArchiveToolDescription } from "./gmail-archive-tool-policy.js";
 
 import { createToolRuntimeSupervisor } from "./tool-runtime-supervisor.js";
 
-import { appWithCorpForgeCloudConnectorAvailability, corpforgeCloudConnectorCapabilitiesFromEnv, createCorpForgeCloudConnector, isCorpForgeCloudConnectorStrategy, corpforgeCloudConnectorConfigFromEnv, type CorpForgeCloudConnector } from "./corpforge-cloud-connector.js";
+import { appWithCorpforgeCloudConnectorAvailability, corpforgeCloudConnectorCapabilitiesFromEnv, createCorpforgeCloudConnector, isCorpforgeCloudConnectorStrategy, corpforgeCloudConnectorConfigFromEnv, type CorpforgeCloudConnector } from "./corpforge-cloud-connector.js";
 import { createVercelConnectClient, deriveVercelConnectSubject, vercelConnectIntegrationStatus, type VercelConnectClient } from "./vercel-connect.js";
 
 type ToolAccessServiceOptions = {
@@ -167,9 +167,9 @@ type ToolAccessServiceOptions = {
   /** Smaller reviewed catalog for deterministic discovery fixtures. */
   composioAppToolkits?: readonly string[];
   /** Test seam for the centrally registered Gmail OAuth broker. */
-  corpforgeCloudConnector?: CorpForgeCloudConnector | null;
+  corpforgeCloudConnector?: CorpforgeCloudConnector | null;
   /** @deprecated Use corpforgeCloudConnector. */
-  corpforgeIdGmailConnector?: CorpForgeCloudConnector | null;
+  corpforgeIdGmailConnector?: CorpforgeCloudConnector | null;
   /** Test seam for Vercel Connect without live vendor traffic. */
   vercelConnectClient?: VercelConnectClient | null;
 };
@@ -761,23 +761,23 @@ export function toolAccessService(
     options.corpforgeCloudConnector !== undefined ||
     options.corpforgeIdGmailConnector !== undefined;
   let cachedCloudConnector = configuredCloudConnector ?? null;
-  const currentCloudConnector = (): CorpForgeCloudConnector | null => {
+  const currentCloudConnector = (): CorpforgeCloudConnector | null => {
     if (cachedCloudConnector || connectorWasProvided)
       return cachedCloudConnector;
     const config = corpforgeCloudConnectorConfigFromEnv();
     cachedCloudConnector = config
-      ? createCorpForgeCloudConnector({ config, now: () => now().getTime() })
+      ? createCorpforgeCloudConnector({ config, now: () => now().getTime() })
       : null;
     return cachedCloudConnector;
   };
   async function appForConnectionSetup(app: AppDefinition): Promise<AppDefinition> {
-    if (!app.methods.some((method) => isCorpForgeCloudConnectorStrategy(method.oauthStrategy))) {
+    if (!app.methods.some((method) => isCorpforgeCloudConnectorStrategy(method.oauthStrategy))) {
       return app;
     }
     const profiles = connectorWasProvided
       ? (await currentCloudConnector()?.getCapabilities() ?? [])
       : await corpforgeCloudConnectorCapabilitiesFromEnv();
-    return appWithCorpForgeCloudConnectorAvailability(app, profiles);
+    return appWithCorpforgeCloudConnectorAvailability(app, profiles);
   }
   const vercelConnect =
     options.vercelConnectClient === undefined
@@ -816,7 +816,7 @@ export function toolAccessService(
   const finishOAuthCatalogWithRecommendedDefaults = createOAuthCatalogCompletion(db, finishGalleryAppConnection);
   const startOAuth = createOAuthAuthorizationStart(db, { now, getConnectionRow, setupPolicy, fixedPersonalIdentityForReconnect, currentCloudConnector, vercelConnect, ensureOAuthClient, oauthEndpointsForConnection, assertOAuthEndpointUrl });
   const completeOAuthCallback = createDirectOAuthCallback(db, { now, getConnectionRow, state: oauthState, store: credentialStore, setupPolicy, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, checkConnectionHealth, ensureDefaultOrganizationGrant, oauthEndpointsForConnection, exchangeOAuthToken });
-  const completeCorpForgeCloudConnectorCallback = createCloudOAuthCallback(db, { now, getConnectionRow, state: oauthState, store: credentialStore, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, currentCloudConnector, syncGitHubGrantBindings });
+  const completeCorpforgeCloudConnectorCallback = createCloudOAuthCallback(db, { now, getConnectionRow, state: oauthState, store: credentialStore, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, currentCloudConnector, syncGitHubGrantBindings });
   const completeVercelConnectCallback = createVercelOAuthCallback(db, { now, getConnectionRow, state: oauthState, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, vercelConnect });
   const finalizeOAuthAccess = createOAuthAccessFinalization(db, { getConnectionRow, secrets, store: credentialStore, assertAgentsInCompany, finishGalleryAppConnection });
   const runtimeHealth = createToolRuntimeHealth(db, options, now, trustedRuntimeHost);
@@ -2161,7 +2161,7 @@ export function toolAccessService(
             : {}),
         }
       : { ...baseConfig, quarantineNewEntries: false, unverifiedServer: true };
-    if (method && isCorpForgeCloudConnectorStrategy(method.oauthStrategy)) {
+    if (method && isCorpforgeCloudConnectorStrategy(method.oauthStrategy)) {
       const connectorProfile = method.connectorProfile;
       const profile = managedConnectorProfile(connectorProfile);
       if (!profile)
@@ -2285,7 +2285,7 @@ export function toolAccessService(
         : requestedGrantKind === "agent"
           ? "per_agent"
           : "shared";
-    const connectionOwnership = isCorpForgeCloudConnectorStrategy(
+    const connectionOwnership = isCorpforgeCloudConnectorStrategy(
       method?.oauthStrategy,
     )
       ? "platform_shared"
@@ -3955,7 +3955,7 @@ export function toolAccessService(
 
     peekOAuthState,
 
-    completeCorpForgeCloudConnectorCallback,
+    completeCorpforgeCloudConnectorCallback,
 
     completeVercelConnectCallback,
 

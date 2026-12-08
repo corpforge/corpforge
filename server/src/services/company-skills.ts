@@ -45,10 +45,10 @@ import {
   issueThreadInteractions,
   issueWorkProducts,
 } from "@corpforge/db";
-import { readCorpForgeSkillSyncPreference, writeCorpForgeSkillSyncPreference, resolveCorpForgeDesiredSkillNames,
-  resolveLegacyCorpForgeDesiredSkillNames } from "@corpforge/adapter-utils/server-utils";
+import { readCorpforgeSkillSyncPreference, writeCorpforgeSkillSyncPreference, resolveCorpforgeDesiredSkillNames,
+  resolveLegacyCorpforgeDesiredSkillNames } from "@corpforge/adapter-utils/server-utils";
 import { REPOSITORY_CONTENT_DIR, repositorySkillProjection } from "./skill-repository-package.js";
-import type { CorpForgeDesiredSkillEntry, CorpForgeSkillEntry } from "@corpforge/adapter-utils/server-utils";
+import type { CorpforgeDesiredSkillEntry, CorpforgeSkillEntry } from "@corpforge/adapter-utils/server-utils";
 import type {
   AgentDesiredSkillEntry,
   CatalogSkill,
@@ -124,7 +124,7 @@ import {
   splitFrontmatterBlock,
   stringifyFrontmatter,
 } from "@corpforge/shared";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { ghFetch, gitHubApiBase, resolveRawGitHubUrl } from "./github-fetch.js";
 import { agentService } from "./agents.js";
@@ -1355,7 +1355,7 @@ function stableJsonEqual(left: unknown, right: unknown) {
   return JSON.stringify(stableJsonComparable(left)) === JSON.stringify(stableJsonComparable(right));
 }
 
-function isCorpForgeBundledSkillKey(key: string) {
+function isCorpforgeBundledSkillKey(key: string) {
   return key.startsWith("corpforge/corpforge/");
 }
 
@@ -1364,7 +1364,7 @@ function corpforgeBundledFolderCategory(key: string, metadata?: unknown) {
   if (keyParts[0] === "corpforge" && keyParts[1] === "bundled" && keyParts[2]) {
     return keyParts[2];
   }
-  if (isCorpForgeBundledSkillKey(key)) return "corpforge-core";
+  if (isCorpforgeBundledSkillKey(key)) return "corpforge-core";
   if (isPlainRecord(metadata) && asString(metadata.sourceKind) === "corpforge_bundled") {
     return "corpforge-core";
   }
@@ -1379,7 +1379,7 @@ function bundledFolderLabel(category: string) {
     .join(" ");
 }
 
-function stripDerivedCorpForgeBundledMetadata(key: string, metadata: unknown): unknown {
+function stripDerivedCorpforgeBundledMetadata(key: string, metadata: unknown): unknown {
   if (metadata === null || metadata === undefined) return {};
   const comparable = stableJsonComparable(metadata);
   if (!isPlainRecord(comparable)) return comparable;
@@ -1393,9 +1393,9 @@ function stripDerivedCorpForgeBundledMetadata(key: string, metadata: unknown): u
 
 function importedSkillMetadataEqual(existing: CompanySkill, values: ImportedSkillPersistValues) {
   const incomingMetadata = isPlainRecord(values.metadata) ? values.metadata : null;
-  if (isCorpForgeBundledSkillKey(values.key) && asString(incomingMetadata?.sourceKind) === "corpforge_bundled") {
-    return JSON.stringify(stripDerivedCorpForgeBundledMetadata(existing.key, existing.metadata))
-      === JSON.stringify(stripDerivedCorpForgeBundledMetadata(values.key, values.metadata));
+  if (isCorpforgeBundledSkillKey(values.key) && asString(incomingMetadata?.sourceKind) === "corpforge_bundled") {
+    return JSON.stringify(stripDerivedCorpforgeBundledMetadata(existing.key, existing.metadata))
+      === JSON.stringify(stripDerivedCorpforgeBundledMetadata(values.key, values.metadata));
   }
   return stableJsonEqual(existing.metadata ?? null, values.metadata);
 }
@@ -2254,7 +2254,7 @@ function resolveRequestedSkillKeysOrThrow(
   return Array.from(resolved);
 }
 
-function normalizeRequestedDesiredSkillSelection(value: string | AgentDesiredSkillEntry): CorpForgeDesiredSkillEntry {
+function normalizeRequestedDesiredSkillSelection(value: string | AgentDesiredSkillEntry): CorpforgeDesiredSkillEntry {
   if (typeof value === "string") {
     return { key: value.trim(), versionId: null };
   }
@@ -2290,7 +2290,7 @@ async function assertVersionMatchesSkill(
 
 export interface ResolvedRequestedSkillEntries {
   /** References that resolved to a company-library skill. */
-  resolved: CorpForgeDesiredSkillEntry[];
+  resolved: CorpforgeDesiredSkillEntry[];
   /**
    * References that could not be resolved to a company-library skill, returned
    * in first-seen order. Only populated when `tolerateUnknownReferences` is set;
@@ -2309,7 +2309,7 @@ async function resolveRequestedSkillEntriesOrThrow(
 ): Promise<ResolvedRequestedSkillEntries> {
   const missing = new Set<string>();
   const ambiguous = new Set<string>();
-  const resolved = new Map<string, CorpForgeDesiredSkillEntry>();
+  const resolved = new Map<string, CorpforgeDesiredSkillEntry>();
   const unresolved: string[] = [];
   const seenUnresolved = new Set<string>();
 
@@ -2369,7 +2369,7 @@ function resolveDesiredSkillKeys(
   skills: SkillReferenceTarget[],
   config: Record<string, unknown>,
 ) {
-  const preference = readCorpForgeSkillSyncPreference(config);
+  const preference = readCorpforgeSkillSyncPreference(config);
   return Array.from(new Set(
     preference.desiredSkills
       .map((reference) => resolveSkillReference(skills, reference).skill?.key ?? normalizeSkillKey(reference))
@@ -2381,8 +2381,8 @@ function resolveDesiredSkillEntries(
   skills: SkillReferenceTarget[],
   config: Record<string, unknown>,
 ) {
-  const preference = readCorpForgeSkillSyncPreference(config);
-  const out = new Map<string, CorpForgeDesiredSkillEntry>();
+  const preference = readCorpforgeSkillSyncPreference(config);
+  const out = new Map<string, CorpforgeDesiredSkillEntry>();
   for (const entry of preference.desiredSkillEntries) {
     const key = resolveSkillReference(skills, entry.key).skill?.key ?? normalizeSkillKey(entry.key);
     if (!key || out.has(key)) continue;
@@ -2446,18 +2446,18 @@ export async function findMissingLocalSkillIds(
 }
 
 function resolveManagedSkillsRoot(companyId: string) {
-  return path.resolve(resolveCorpForgeInstanceRoot(), "skills", companyId);
+  return path.resolve(resolveCorpforgeInstanceRoot(), "skills", companyId);
 }
 
 /**
- * A rename target must be a true CorpForge-managed local skill: a `local_path`
+ * A rename target must be a true Corpforge-managed local skill: a `local_path`
  * skill whose `managed_local` source directory lives directly under the
  * company managed-skills root (e.g. `<managedRoot>/<slug>`). This deliberately
  * excludes catalog (`__catalog__/...`), runtime (`__runtime__/...`) and other
  * reserved subtrees, project-scanned skills, unmanaged `local_path` skills, and
  * all remote source types, which keep their own identity/update semantics.
  */
-function isCorpForgeManagedRenameTarget(skill: CompanySkill): boolean {
+function isCorpforgeManagedRenameTarget(skill: CompanySkill): boolean {
   if (skill.sourceType !== "local_path") return false;
   if (getSkillMeta(skill).sourceKind !== "managed_local") return false;
   const skillDir = normalizeSkillDirectory(skill);
@@ -3163,7 +3163,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
     }
   }
 
-  async function reconcileCorpForgeSkillFolders(companyId: string) {
+  async function reconcileCorpforgeSkillFolders(companyId: string) {
     const shippedSkills = await db
       .select({
         id: companySkills.id,
@@ -3223,7 +3223,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
     for (const skill of skills) {
       if (skill.sourceType !== "local_path") continue;
       if (asString(skill.metadata?.sourceKind) === "managed_local") continue;
-      if (isCorpForgeBundledSkillKey(skill.key) || asString(skill.metadata?.sourceKind) === "corpforge_bundled") continue;
+      if (isCorpforgeBundledSkillKey(skill.key) || asString(skill.metadata?.sourceKind) === "corpforge_bundled") continue;
 
       if (!missingIds.has(skill.id)) {
         const metadata = getMissingSourceMarker(skill.metadata)
@@ -3296,7 +3296,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
       }
       const bundledSkills = await measureRunPhase("skills.inventory.bundled", () => ensureBundledSkills(companyId));
       await measureRunPhase("skills.inventory.releases", () => ensureBundledSkillReleases(companyId, bundledSkills));
-      await measureRunPhase("skills.inventory.folders", () => reconcileCorpForgeSkillFolders(companyId));
+      await measureRunPhase("skills.inventory.folders", () => reconcileCorpforgeSkillFolders(companyId));
       await measureRunPhase("skills.inventory.local_sources", () => reconcileLocalPathSkillSources(companyId));
     })();
 
@@ -3778,7 +3778,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
       });
       return { ...toCompanySkillVersion(saved.version), fileInventory: inventory };
     }
-    if (input.sourceVersionId) throw unprocessable("Only CorpForge-managed skills can restore a saved version.");
+    if (input.sourceVersionId) throw unprocessable("Only Corpforge-managed skills can restore a saved version.");
     const fileInventory = serializeVersionFileInventory(
       options.fileInventory ?? await collectVersionFileInventory(companyId, skill),
     );
@@ -4113,7 +4113,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
             : entry
         );
         const updated = await updateAgentConfigurationInTransaction(tx as unknown as Db, item.agentId, {
-          adapterConfig: writeCorpForgeSkillSyncPreference(adapterConfig, nextEntries),
+          adapterConfig: writeCorpforgeSkillSyncPreference(adapterConfig, nextEntries),
         }, { allowPendingApprovalConfigUpdate: true });
         if (!updated) throw notFound(`Agent not found for skill reassignment: ${item.agentId}`);
       }
@@ -4190,7 +4190,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
             if (!entries.some(entry => entry.key === base.key)) continue;
             const next = entries.map(entry => entry.key === base.key ? { ...entry, key: newKey } : entry);
             await updateAgentConfigurationInTransaction(tx as unknown as Db, row.id, {
-              adapterConfig: writeCorpForgeSkillSyncPreference(config, next),
+              adapterConfig: writeCorpforgeSkillSyncPreference(config, next),
             }, { allowPendingApprovalConfigUpdate: true });
             reassignments.push({ agentId: row.id, previousSkillKey: base.key, nextSkillKey: newKey });
           }
@@ -4206,9 +4206,9 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
     await removeRuntimeSkillCache(managedRoot, skillId, async () => {
       try {
         result = await withSkillFileMutation(companyId, skillId, async (skill, tx) => {
-          if (!isCorpForgeManagedRenameTarget(skill)) {
+          if (!isCorpforgeManagedRenameTarget(skill)) {
             throw unprocessable(
-              "Only CorpForge-managed skills can be renamed. Catalog, external, project-scanned, and unmanaged local skills are read-only.",
+              "Only Corpforge-managed skills can be renamed. Catalog, external, project-scanned, and unmanaged local skills are read-only.",
               { skillId: skill.id, sourceType: skill.sourceType, sourceKind: getSkillMeta(skill).sourceKind ?? null },
             );
           }
@@ -4322,7 +4322,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
                   ? { key: newKey, versionId: entry.versionId ?? null }
                   : entry);
               await updateAgentConfigurationInTransaction(tx as unknown as Db, item.agentId, {
-                adapterConfig: writeCorpForgeSkillSyncPreference(adapterConfig, nextEntries),
+                adapterConfig: writeCorpforgeSkillSyncPreference(adapterConfig, nextEntries),
               }, { allowPendingApprovalConfigUpdate: true });
             }
           } catch (error) {
@@ -5415,7 +5415,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
 
         const existingBundledBySlug = acceptedSkills.find((skill) => (
           skill.slug === nextSkill.slug
-          && (isCorpForgeBundledSkillKey(skill.key) || asString(skill.metadata?.sourceKind) === "corpforge_bundled")
+          && (isCorpforgeBundledSkillKey(skill.key) || asString(skill.metadata?.sourceKind) === "corpforge_bundled")
         )) ?? null;
         if (existingBundledBySlug) {
           candidates.push({
@@ -6095,24 +6095,24 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
   async function listRuntimeSkillEntries(
     companyId: string,
     options: RuntimeSkillEntryOptions = {},
-  ): Promise<CorpForgeSkillEntry[]> {
+  ): Promise<CorpforgeSkillEntry[]> {
     return withRuntimeSkillEntries(companyId, options, entries => entries);
   }
 
   async function withRuntimeSkillEntries<T>(
     companyId: string,
     options: RuntimeSkillEntryOptions,
-    consume: (entries: CorpForgeSkillEntry[]) => T | Promise<T>,
+    consume: (entries: CorpforgeSkillEntry[]) => T | Promise<T>,
   ): Promise<T> {
     if (options.onlyKeys?.size === 0 || (!options.onlyKeys && options.selectionConfig && !options.includeLegacy
-      && readCorpForgeSkillSyncPreference(options.selectionConfig).desiredSkills.length === 0)) {
+      && readCorpforgeSkillSyncPreference(options.selectionConfig).desiredSkills.length === 0)) {
       await options.selectVersions?.([]);
       return consume([]);
     }
     // Probe only the selected metadata. Public selections avoid scanning
     // unrelated source permissions; restricted selections still authorize now.
     const requested = options.onlyKeys ?? (options.selectionConfig && !options.includeLegacy
-      ? new Set(readCorpForgeSkillSyncPreference(options.selectionConfig).desiredSkills) : null);
+      ? new Set(readCorpforgeSkillSyncPreference(options.selectionConfig).desiredSkills) : null);
     const columns = { key: companySkills.key, slug: companySkills.slug, sourceLocator: companySkills.sourceLocator,
       sourceKind: sql<string>`${companySkills.metadata}->>'sourceKind'`, accessSourceId: companySkills.accessSourceId };
     let installed = requested?.size && visibility().canReadCompany(companyId) ? await db.select(columns)
@@ -6139,10 +6139,10 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
     companyId: string,
     options: RuntimeSkillEntryOptions,
     unrestrictedOnly = false,
-  ): Promise<CorpForgeSkillEntry[]> {
+  ): Promise<CorpforgeSkillEntry[]> {
     const references = !options.onlyKeys && options.selectionConfig ? await listReferenceTargets(companyId) : [];
     const selectedKeys = options.onlyKeys ?? (options.selectionConfig ? new Set(
-      (options.includeLegacy ? resolveLegacyCorpForgeDesiredSkillNames : resolveCorpForgeDesiredSkillNames)(
+      (options.includeLegacy ? resolveLegacyCorpforgeDesiredSkillNames : resolveCorpforgeDesiredSkillNames)(
         options.selectionConfig, references.map(skill => ({ key: skill.key, runtimeName: buildSkillRuntimeName(skill.key, skill.slug) }))),
     ) : undefined);
     let skills = await measureRunPhase("skills.rows", () => readFullSkillRows(companyId, selectedKeys, unrestrictedOnly));
@@ -6212,7 +6212,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
       } });
     }
     const admitted = await options.selectVersions?.(selected.map(item => item.selection));
-    const out: CorpForgeSkillEntry[] = [];
+    const out: CorpforgeSkillEntry[] = [];
     for (const { skill, selection, installedResolution } of selected) {
       if (admitted && !admitted.has(selection.key)) continue;
       const sourceResolution = installedResolution ?? await resolveRuntimeSkillSource(companyId, skill, {
@@ -7445,7 +7445,7 @@ export function companySkillService(db: Db, options: { actor?: AuthorizationActo
             if (skill.sourceType !== "managed") {
               await fs.rm(resolveRuntimeSkillMaterializedPath(companyId, skill), { recursive: true, force: true });
             }
-            if (isCorpForgeManagedRenameTarget(skill)) {
+            if (isCorpforgeManagedRenameTarget(skill)) {
               const source = normalizeSkillDirectory(skill)!;
               const stat = await fs.lstat(source).catch((error: NodeJS.ErrnoException) => {
                 if (error.code === "ENOENT") return null;

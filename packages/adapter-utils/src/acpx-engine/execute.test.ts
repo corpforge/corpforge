@@ -9,7 +9,7 @@ import type { AdapterExecutionContext, AdapterRuntimeMcpAccess } from "@corpforg
 import {
   DEFAULT_REMOTE_SANDBOX_ADAPTER_TIMEOUT_SEC,
   prepareAdapterExecutionTargetRuntime,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
   startAdapterExecutionTargetProcessSessionBridge,
 } from "@corpforge/adapter-utils/execution-target";
 
@@ -23,7 +23,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async (importActual) => {
   return {
     ...actual,
     prepareAdapterExecutionTargetRuntime: vi.fn(actual.prepareAdapterExecutionTargetRuntime),
-    startAdapterExecutionTargetCorpForgeBridge: vi.fn(actual.startAdapterExecutionTargetCorpForgeBridge),
+    startAdapterExecutionTargetCorpforgeBridge: vi.fn(actual.startAdapterExecutionTargetCorpforgeBridge),
     startAdapterExecutionTargetProcessSessionBridge: vi.fn(actual.startAdapterExecutionTargetProcessSessionBridge),
   };
 });
@@ -873,7 +873,7 @@ describe("shared ACPX engine runtime behavior", () => {
     expect(prompt).toContain('CORPFORGE_API_BASE="${CORPFORGE_API_URL%/}"; CORPFORGE_API_BASE="${CORPFORGE_API_BASE%/api}"');
     expect(prompt).toContain("$CORPFORGE_API_BASE/api/agents/me");
     expect(prompt).toContain("$CORPFORGE_API_BASE/api/issues/$CORPFORGE_TASK_ID");
-    expect(prompt).toContain("X-CorpForge-Run-Id");
+    expect(prompt).toContain("X-Corpforge-Run-Id");
     expect(prompt).not.toContain("$CORPFORGE_API_URL/api/");
     expect(prompt).not.toContain("/api/issues/{id}");
     expect(prompt).not.toContain("-d '{...}'");
@@ -1929,8 +1929,8 @@ describe("shared ACPX engine runtime behavior", () => {
     await fs.writeFile(managedAuth, "{\"stale\":true}", "utf8");
 
     const previousCodexHome = process.env.CODEX_HOME;
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     try {
       process.env.CODEX_HOME = sourceCodexHome;
       process.env.CORPFORGE_HOME = corpforgeHome;
@@ -1944,10 +1944,10 @@ describe("shared ACPX engine runtime behavior", () => {
     } finally {
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
     }
 
     const authStat = await fs.lstat(managedAuth);
@@ -2007,8 +2007,8 @@ describe("shared ACPX engine runtime behavior", () => {
   it("sets GROK_HOME for a Grok run from the company Grok home, and leaves CODEX_HOME unchanged for a Codex run", async () => {
     const root = await makeTempRoot();
     const corpforgeHome = path.join(root, "corpforge-home");
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     try {
       process.env.CORPFORGE_HOME = corpforgeHome;
       process.env.CORPFORGE_INSTANCE_ID = "default";
@@ -2044,10 +2044,10 @@ describe("shared ACPX engine runtime behavior", () => {
       expect(codexEnv.CODEX_HOME).toBe(codexHome);
       expect(codexEnv.GROK_HOME).toBeUndefined();
     } finally {
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
     }
   });
 
@@ -2948,7 +2948,7 @@ describe("shared ACPX engine runtime behavior", () => {
     }
   });
 
-  it("writes a CorpForge-managed .claude/settings.local.json for the claude agent so it can reach the CorpForge API", async () => {
+  it("writes a Corpforge-managed .claude/settings.local.json for the claude agent so it can reach the CorpForge API", async () => {
     const root = await makeTempRoot();
     const stateDir = path.join(root, "state");
     const cwd = path.join(root, "worktree");
@@ -2978,7 +2978,7 @@ describe("shared ACPX engine runtime behavior", () => {
     expect(additionalDirectories).toContain(path.join(root, "agent-home"));
 
     const note = (meta[0]?.commandNotes as string[] | undefined)?.find((entry) =>
-      entry.includes("CorpForge-managed Claude settings"),
+      entry.includes("Corpforge-managed Claude settings"),
     );
     expect(note).toBeTruthy();
   });
@@ -4241,7 +4241,7 @@ describe("ACPX engine remote sandbox staging seam (PR 1: workspace + cwd)", () =
     expect(stageArgs.installCommand ?? null).toBeNull();
 
     // Both bridges receive the real (non-null) runtimeRootDir from staging.
-    const corpforgeArgs = vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mock.calls[0]![0];
+    const corpforgeArgs = vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mock.calls[0]![0];
     const processArgs = vi.mocked(startAdapterExecutionTargetProcessSessionBridge).mock.calls[0]![0];
     expect(corpforgeArgs.runtimeRootDir).toBeTruthy();
     expect(processArgs.runtimeRootDir).toBeTruthy();
@@ -4381,7 +4381,7 @@ describe("ACPX engine remote sandbox staging seam (PR 1: workspace + cwd)", () =
     // with it — still resolves a live handle. The abandon path must stop that
     // handle so no started bridge leaks on partial failure.
     const stop = vi.fn(async () => {});
-    vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementationOnce(async () => {
+    vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementationOnce(async () => {
       throw new Error("corpforge bridge boom");
     });
     vi.mocked(startAdapterExecutionTargetProcessSessionBridge).mockImplementationOnce(
@@ -4499,7 +4499,7 @@ describe("ACPX engine remote sandbox staging seam (PR 1: workspace + cwd)", () =
     // A local (non-remote) run never crosses the staging seam or starts a
     // bridge, and session/new stays on the HOST cwd — byte-identical to today.
     expect(vi.mocked(prepareAdapterExecutionTargetRuntime)).not.toHaveBeenCalled();
-    expect(vi.mocked(startAdapterExecutionTargetCorpForgeBridge)).not.toHaveBeenCalled();
+    expect(vi.mocked(startAdapterExecutionTargetCorpforgeBridge)).not.toHaveBeenCalled();
     expect(vi.mocked(startAdapterExecutionTargetProcessSessionBridge)).not.toHaveBeenCalled();
     expect(sessionInputs[0]?.cwd).toBe(localCwd);
     expect(runtimeOptions[0]?.cwd).toBe(localCwd);
@@ -4773,7 +4773,7 @@ describe("ACPX engine Claude skill bundle staging (remote ACP lane)", () => {
     const stateDir = path.join(root, "state");
     await fs.mkdir(cwd, { recursive: true });
     const skill = await createSkill(path.join(root, "sources"), "corpforge--versioned", [
-      "---", "description: >-", "  Use for CorpForge-managed tasks", "  and durable task documents.",
+      "---", "description: >-", "  Use for Corpforge-managed tasks", "  and durable task documents.",
       "---", "PRIVATE_SKILL_BODY_RECIPE", "",
     ].join("\n"));
     const { meta, result } = await runExecutor({
@@ -4783,7 +4783,7 @@ describe("ACPX engine Claude skill bundle staging (remote ACP lane)", () => {
     const bundle = await onlyChildDir(path.join(stateDir, "runtime-skills", "claude"));
     const stagedFile = path.join(bundle, ".claude", "skills", skill.runtimeName, "SKILL.md");
     const prompt = String(meta[0]?.prompt ?? "");
-    expect(prompt).toContain(`- ${skill.runtimeName}: Use for CorpForge-managed tasks and durable task documents. (file: ${stagedFile})`);
+    expect(prompt).toContain(`- ${skill.runtimeName}: Use for Corpforge-managed tasks and durable task documents. (file: ${stagedFile})`);
     expect(prompt).not.toContain("PRIVATE_SKILL_BODY_RECIPE");
     expect(prompt).not.toContain(skill.source);
     expect(result.sessionParams?.skills).toMatchObject({ selectedSkills: [skill.runtimeName] });
@@ -4917,7 +4917,7 @@ describe("ACPX engine Claude skill bundle staging (remote ACP lane)", () => {
     const skillsRoot = path.join(localCwd, "skills");
     const review = await createSkill(skillsRoot, "review");
 
-    // A skill whose source is a symlink. `materializeCorpForgeSkillCopy`
+    // A skill whose source is a symlink. `materializeCorpforgeSkillCopy`
     // refuses a symlinked skill root, so this skill's copy fails while its
     // source still exists (it does not hit the separate missing-source
     // filter).
@@ -4995,7 +4995,7 @@ describe("ACPX engine Claude skill bundle staging (remote ACP lane)", () => {
     const review = await createSkill(skillsRoot, "review");
 
     // A skill root that is a real directory (so the copy itself does not
-    // throw), but whose `SKILL.md` is a symlink. `materializeCorpForgeSkillCopy`
+    // throw), but whose `SKILL.md` is a symlink. `materializeCorpforgeSkillCopy`
     // skips a symlinked file entry instead of copying it, so the staged
     // directory ends up with no `SKILL.md`.
     const linkedSkillMdTarget = path.join(skillsRoot, "linked-skill-md-target.md");
@@ -5627,7 +5627,7 @@ describe("ACPX engine remote session-lifecycle re-staging (PR 3: stage once / re
 
     // Run B resumes the same session and borrows the cached staged runtime, but a
     // bridge fails during bring-up.
-    vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementationOnce(async () => {
+    vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementationOnce(async () => {
       throw new Error("corpforge bridge boom");
     });
     await expect(
@@ -6910,7 +6910,7 @@ describe("ACPX engine run lifecycle corrections (F1: settle every failure after 
       const { stateDir, localCwd, executionTarget } = await setupRemoteSandbox();
       const corpforgeStop = vi.fn(async () => {});
       const processStop = vi.fn(async () => {});
-      vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementationOnce(
+      vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementationOnce(
         async () => ({ env: {}, stop: corpforgeStop }) as never,
       );
       vi.mocked(startAdapterExecutionTargetProcessSessionBridge).mockImplementationOnce(
@@ -7337,7 +7337,7 @@ describe("ACPX engine run lifecycle corrections (F3: one teardown error policy)"
   function stubBridges() {
     const corpforgeStops: Array<ReturnType<typeof vi.fn>> = [];
     const processStops: Array<ReturnType<typeof vi.fn>> = [];
-    vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementation(async () => {
+    vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementation(async () => {
       const stop = vi.fn(async () => {});
       corpforgeStops.push(stop);
       return { env: {}, stop } as never;
@@ -7415,7 +7415,7 @@ describe("ACPX engine run lifecycle corrections (F3: one teardown error policy)"
       const block = () => { entered(); return gate; };
       const scopes = new Map<symbol, string>();
       if (blockedPhase === "stop_transport") {
-        vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementation(async () => ({ env: {}, stop: block }) as never);
+        vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementation(async () => ({ env: {}, stop: block }) as never);
       }
       const execute = createAcpxEngineExecutor({
         createRuntime: () => ({
@@ -7515,7 +7515,7 @@ describe("ACPX engine run lifecycle corrections (F3: one teardown error policy)"
     // and the seam teardown, and read the still-held lease during the sync-back.
     const { stateDir, localCwd, executionTarget } = await setupRemoteSandbox();
     const order: string[] = [];
-    vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementation(async () => ({
+    vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementation(async () => ({
       env: {},
       stop: vi.fn(async () => {
         order.push("bridge-stop");
@@ -8175,7 +8175,7 @@ describe("ACPX engine sandbox bridge run-disposition seam (fail-closed)", () => 
     deps: Partial<AcpxEngineExecutorOptions> = {},
     processSessionBridge: Record<string, unknown> = {},
   ) {
-    vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementationOnce(
+    vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementationOnce(
       async () => handle as never,
     );
     vi.mocked(startAdapterExecutionTargetProcessSessionBridge).mockImplementationOnce(
@@ -9018,7 +9018,7 @@ describe("ACPX startup handshake guard and late-completion fence", () => {
       markOrderlyCompletion: () => {},
       stop: async () => {},
     };
-    vi.mocked(startAdapterExecutionTargetCorpForgeBridge).mockImplementationOnce(
+    vi.mocked(startAdapterExecutionTargetCorpforgeBridge).mockImplementationOnce(
       async () => bridgeHandle as never,
     );
     vi.mocked(startAdapterExecutionTargetProcessSessionBridge).mockImplementationOnce(

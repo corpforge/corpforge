@@ -47,7 +47,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed Google OAuth for read-only Gmail access.",
+      "whenToUse": "Use Corpforge-managed Google OAuth for read-only Gmail access.",
       "defaults": {
         "serverUrl": "https://gmailmcp.googleapis.com/mcp/v1",
         "scopesHint": [
@@ -120,7 +120,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed Google OAuth to read Gmail and create drafts.",
+      "whenToUse": "Use Corpforge-managed Google OAuth to read Gmail and create drafts.",
       "defaults": {
         "serverUrl": "https://gmailmcp.googleapis.com/mcp/v1",
         "scopesHint": [
@@ -197,7 +197,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed Google OAuth to read Gmail and archive threads.",
+      "whenToUse": "Use Corpforge-managed Google OAuth to read Gmail and archive threads.",
       "defaults": {
         "serverUrl": "https://gmailmcp.googleapis.com/mcp/v1",
         "scopesHint": [

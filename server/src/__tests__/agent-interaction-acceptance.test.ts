@@ -14,7 +14,7 @@ import { createApp } from "../app.js";
 import { createStorageService } from "../storage/service.js";
 import { createLocalDiskStorageProvider } from "../storage/local-disk-provider.js";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 
 const execute = promisify(execFile);
 
@@ -98,7 +98,7 @@ it("configures each control with the CLI against the assembled app and enforces 
       nativeIssueId: owned!.id, invocationSource: "assignment", triggerDetail: "system", contextSnapshot: { issueId: owned!.id } });
     await db.update(issues).set({ executionRunId: runId, status: "in_progress" }).where(eq(issues.id, owned!.id));
     let nativeWakes = 0;
-    const native = new CorpForgeRunnerToolAuthority(db, { companyId, agentId: sender, issueId: owned!.id, runId,
+    const native = new CorpforgeRunnerToolAuthority(db, { companyId, agentId: sender, issueId: owned!.id, runId,
       enqueueWakeup: async () => { nativeWakes++; return null; } });
     await expect(native.execute({ tool: "create_task", callId: randomUUID(), arguments: {
       idempotencyKey: randomUUID(), title: "Prohibited native delegation", assigneeActorId: recipient,

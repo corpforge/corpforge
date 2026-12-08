@@ -17,7 +17,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async (importOriginal) => (
     assetDirs: {}, restoreWorkspace: mocks.restore,
   })),
   readAdapterExecutionTargetHomeDir: vi.fn(async () => "/home/fixture"),
-  startAdapterExecutionTargetCorpForgeBridge: vi.fn(async () => ({ env: {}, stop: mocks.stop })),
+  startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => ({ env: {}, stop: mocks.stop })),
   runAdapterExecutionTargetProcess: mocks.process,
 }));
 import { execute } from "./execute.js";

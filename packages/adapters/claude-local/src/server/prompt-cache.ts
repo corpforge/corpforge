@@ -4,13 +4,13 @@ import path from "node:path";
 import { createHash, type Hash } from "node:crypto";
 import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
 import {
-  ensureCorpForgeSkillSymlink,
-  linkCorpForgeSkillWithFallback,
-  resolveCorpForgeInstanceRootForAdapter,
-  type CorpForgeSkillEntry,
+  ensureCorpforgeSkillSymlink,
+  linkCorpforgeSkillWithFallback,
+  resolveCorpforgeInstanceRootForAdapter,
+  type CorpforgeSkillEntry,
 } from "@corpforge/adapter-utils/server-utils";
 
-type SkillEntry = CorpForgeSkillEntry;
+type SkillEntry = CorpforgeSkillEntry;
 
 export interface ClaudePromptBundle {
   bundleKey: string;
@@ -27,7 +27,7 @@ function resolveManagedClaudePromptCacheRoot(
   env: NodeJS.ProcessEnv,
   companyId: string,
 ): string {
-  const instanceRoot = resolveCorpForgeInstanceRootForAdapter({
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
     homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
     instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
@@ -152,8 +152,8 @@ export async function prepareClaudePromptBundle(input: {
     try {
       // Windows without Developer Mode/elevation denies symlinks (EPERM). Fall back to a
       // junction or a copy instead of silently running without the skill, and say so in the log.
-      await ensureCorpForgeSkillSymlink(entry.source, target, async (linkSource, linkTarget) => {
-        await linkCorpForgeSkillWithFallback(linkSource, linkTarget, {
+      await ensureCorpforgeSkillSymlink(entry.source, target, async (linkSource, linkTarget) => {
+        await linkCorpforgeSkillWithFallback(linkSource, linkTarget, {
           onFallback: async ({ mode, error }) => {
             const code = (error as { code?: unknown } | null)?.code;
             await onLog(

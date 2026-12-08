@@ -42,14 +42,14 @@ const corpforgeServiceRecheckCorrection = "CorpForge answered this report, so it
 const CORPFORGE_SERVICE_RECHECK_LIMIT = 1_000;
 const corpforgeServiceRechecked = new Set<string>();
 
-function isCorpForgeServiceOutageBlocker(result: PrpStructuredRunResult) {
+function isCorpforgeServiceOutageBlocker(result: PrpStructuredRunResult) {
   const blocker = result.blocker;
   return result.reportedWorkDisposition === "blocked" && blocker?.owner.kind === "system"
     && blocker.reasonCode === "external_service_unavailable" && (blocker.owner.name ?? "").toLowerCase().includes("corpforge");
 }
 
 /** Once per run (per server process), so a real persistent failure still rests blocked. */
-function claimCorpForgeServiceRecheck(runId: string) {
+function claimCorpforgeServiceRecheck(runId: string) {
   if (corpforgeServiceRechecked.has(runId)) return false;
   if (corpforgeServiceRechecked.size >= CORPFORGE_SERVICE_RECHECK_LIMIT)
     corpforgeServiceRechecked.delete(corpforgeServiceRechecked.values().next().value!);
@@ -348,8 +348,8 @@ export async function nativeCompletionFeedback(
       throw new Error(repositoryYieldCorrection);
     }
   }
-  if (isCorpForgeServiceOutageBlocker(result) && issue.executionRunId === run.id && run.status === "running"
-      && claimCorpForgeServiceRecheck(run.id)) {
+  if (isCorpforgeServiceOutageBlocker(result) && issue.executionRunId === run.id && run.status === "running"
+      && claimCorpforgeServiceRecheck(run.id)) {
     throw new Error(corpforgeServiceRecheckCorrection);
   }
   if (result.reportedWorkDisposition === "yielded" && result.continuation?.kind === "monitor") {

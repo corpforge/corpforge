@@ -134,7 +134,7 @@ Enrollment does not authorize every user of an OAuth client. Additional tester
 emails and Cloud projects must be added through Google's member request forms.
 Google's preview terms also prohibit making a pre-GA integration available to
 end users outside the enrolled company or domain unless Google grants explicit
-permission. Consequently, CorpForge-managed Google OAuth is limited to
+permission. Consequently, Corpforge-managed Google OAuth is limited to
 registered internal testers during preview. Other companies must enroll their
 own Workspace testers and Cloud project and use a customer-owned OAuth app until
 Google makes Workspace MCP generally available.
@@ -189,7 +189,7 @@ owner when the new method supports that owner.
 
 ## Legacy product-specific broker profiles
 
-The CorpForge-managed method signs every broker request with one explicit
+The Corpforge-managed method signs every broker request with one explicit
 profile. The broker binds that profile into sessions, one-time claims, sealed
 token envelopes, and refresh. Per-profile removal is local-only for managed
 Google grants. Google's revocation endpoint can invalidate all grants for the
@@ -213,7 +213,7 @@ whose provider, profile, or exact scope set does not match its closed registry.
 
 ## Instance configuration
 
-All CorpForge-managed Google methods use the existing enrolled-instance keys:
+All Corpforge-managed Google methods use the existing enrolled-instance keys:
 
 ```dotenv
 CORPFORGE_CLOUD_CONNECTOR_BASE_URL=https://my.corpforge.app
@@ -239,7 +239,7 @@ CorpForge ID protocol and are not read aliases. Enroll with CorpForge Cloud and
 reconnect legacy grants before their old access tokens expire.
 
 The gallery requests the broker capability document with a short cache. A
-CorpForge-managed method is omitted unless its exact profile is enabled at the
+Corpforge-managed method is omitted unless its exact profile is enabled at the
 broker; the independent app card and customer-owned OAuth method remain
 available. This supports profile-by-profile rollout and rollback without
 collapsing the nine cards into one app.

@@ -38,8 +38,8 @@ export const PUBLIC_DISTILLATION_AUTO_APPLY_RESTRICTION =
   "Authenticated/public deployments always require manual review before wiki writes.";
 
 export type WikiEventIngestionSource = "issues" | "comments" | "documents";
-export type CorpForgeDistillationScope = "company" | "project" | "root_issue";
-export type CorpForgeDistillationWorkItemKind = "manual" | "retry" | "backfill" | "priority_override" | "review_patch";
+export type CorpforgeDistillationScope = "company" | "project" | "root_issue";
+export type CorpforgeDistillationWorkItemKind = "manual" | "retry" | "backfill" | "priority_override" | "review_patch";
 
 export type WikiEventIngestionSettings = {
   enabled: boolean;
@@ -52,16 +52,16 @@ export type WikiEventIngestionSettingsUpdate = Omit<Partial<WikiEventIngestionSe
   sources?: Partial<Record<WikiEventIngestionSource, boolean>>;
 };
 
-export type CorpForgeIngestionSourceScope =
+export type CorpforgeIngestionSourceScope =
   | { kind: "active_projects"; limit: number; statuses?: Array<"in_progress" | "todo" | "done"> }
   | { kind: "selected_projects"; projectIds: string[] }
   | { kind: "root_issues"; issueIds: string[] }
   | { kind: "company_all"; requiresBoardConfirmation: true };
 
-export type CorpForgeIngestionProfileV1 = {
+export type CorpforgeIngestionProfileV1 = {
   version: 1;
   enabled: boolean;
-  sourceScopes: CorpForgeIngestionSourceScope[];
+  sourceScopes: CorpforgeIngestionSourceScope[];
   sourceKinds: Record<WikiEventIngestionSource, boolean> & {
     attachments: "off" | "metadata_only";
     workProducts: "off" | "metadata_only";
@@ -80,18 +80,18 @@ export type CorpForgeIngestionProfileV1 = {
   };
 };
 
-export type CorpForgeIngestionProfileEffectiveState =
+export type CorpforgeIngestionProfileEffectiveState =
   | "enabled"
   | "disabled"
   | "policy_blocked"
   | "pending_approval"
   | "enabled_no_scopes";
 
-export type CorpForgeIngestionProfileRead = {
+export type CorpforgeIngestionProfileRead = {
   wikiId: string;
   space: Pick<WikiSpace, "id" | "slug" | "displayName" | "accessScope" | "status">;
-  profile: CorpForgeIngestionProfileV1;
-  effectiveState: CorpForgeIngestionProfileEffectiveState;
+  profile: CorpforgeIngestionProfileV1;
+  effectiveState: CorpforgeIngestionProfileEffectiveState;
   policyBlocks: string[];
   historicalPageCount: number;
   overlapCount: number;
@@ -104,7 +104,7 @@ export type DistillationAutoApplyRestriction = {
   deploymentExposure: "private" | "public" | null;
 };
 
-type CorpForgeIngestionPolicyPurpose =
+type CorpforgeIngestionPolicyPurpose =
   | "profile_read"
   | "profile_update"
   | "candidate_search"
@@ -112,11 +112,11 @@ type CorpForgeIngestionPolicyPurpose =
   | "execute"
   | "event_routing";
 
-type CorpForgeIngestionPolicyDecision =
+type CorpforgeIngestionPolicyDecision =
   | { allowed: true; space: WikiSpace }
   | { allowed: false; space: WikiSpace; reason: "restricted_space" | "archived_space" | "profile_disabled" | "profile_empty"; message: string };
 
-type CorpForgeIngestionCandidatesInput = SpaceInput & {
+type CorpforgeIngestionCandidatesInput = SpaceInput & {
   query?: string | null;
 };
 
@@ -290,7 +290,7 @@ type CaptureSourceInput = {
   metadata?: Record<string, unknown> | null;
 };
 
-type CorpForgeSourceBundleInput = {
+type CorpforgeSourceBundleInput = {
   companyId: string;
   wikiId?: string | null;
   spaceSlug?: string | null;
@@ -307,7 +307,7 @@ type CorpForgeSourceBundleInput = {
   operationIssueId?: string | null;
 };
 
-type CorpForgeSourceRef = {
+type CorpforgeSourceRef = {
   kind: "issue" | "comment" | "document";
   issueId: string;
   issueIdentifier: string | null;
@@ -322,9 +322,9 @@ type CorpForgeSourceRef = {
   redactionReasons?: string[];
 };
 
-type CorpForgeSourceBundle = {
+type CorpforgeSourceBundle = {
   markdown: string;
-  sourceRefs: CorpForgeSourceRef[];
+  sourceRefs: CorpforgeSourceRef[];
   sourceHash: string;
   sourceWindowStart: string | null;
   sourceWindowEnd: string | null;
@@ -332,9 +332,9 @@ type CorpForgeSourceBundle = {
   warnings: string[];
 };
 
-type CorpForgeDistillationRunInput = CorpForgeSourceBundleInput;
+type CorpforgeDistillationRunInput = CorpforgeSourceBundleInput;
 
-type CorpForgeDistillationOutcomeInput = {
+type CorpforgeDistillationOutcomeInput = {
   companyId: string;
   wikiId?: string | null;
   spaceSlug?: string | null;
@@ -348,11 +348,11 @@ type CorpForgeDistillationOutcomeInput = {
   retryCount?: number | null;
 };
 
-type CorpForgeDistillationWorkItemInput = {
+type CorpforgeDistillationWorkItemInput = {
   companyId: string;
   wikiId?: string | null;
   spaceSlug?: string | null;
-  kind: CorpForgeDistillationWorkItemKind;
+  kind: CorpforgeDistillationWorkItemKind;
   projectId?: string | null;
   rootIssueId?: string | null;
   requestedByIssueId?: string | null;
@@ -361,7 +361,7 @@ type CorpForgeDistillationWorkItemInput = {
   metadata?: Record<string, unknown> | null;
 };
 
-type CorpForgeProjectPageDistillationInput = CorpForgeSourceBundleInput & {
+type CorpforgeProjectPageDistillationInput = CorpforgeSourceBundleInput & {
   autoApply?: boolean;
   expectedProjectPageHash?: string | null;
   includeSupportingPages?: boolean;
@@ -395,21 +395,21 @@ type FileQueryAnswerInput = {
 
 type ToolParams = Record<string, unknown>;
 type WikiResourceKind = "agent" | "project";
-type CorpForgeDistillationPatchOperation =
+type CorpforgeDistillationPatchOperation =
   | "standup_update"
   | "project_page_distill"
   | "decision_distill"
   | "history_distill"
   | "index_refresh"
   | "log_append";
-type CorpForgeDistillationPatch = {
+type CorpforgeDistillationPatch = {
   pagePath: string;
-  operationType: CorpForgeDistillationPatchOperation;
+  operationType: CorpforgeDistillationPatchOperation;
   currentHash: string | null;
   proposedHash: string;
   proposedContents: string;
   sourceHash: string;
-  sourceRefs: CorpForgeSourceRef[];
+  sourceRefs: CorpforgeSourceRef[];
   cursorWindow: {
     start: string | null;
     end: string | null;
@@ -418,7 +418,7 @@ type CorpForgeDistillationPatch = {
   warnings: string[];
   humanReviewRequired: boolean;
 };
-type CorpForgeEventIngestResult =
+type CorpforgeEventIngestResult =
   | { status: "skipped"; reason: "disabled" | "source_disabled" | "unsupported_event" | "missing_issue" | "missing_comment" | "missing_document" | "plugin_operation" | "already_ingested" }
   | { status: "recorded"; sourceKind: WikiEventIngestionSource; sourceId: string; cursorId: string; issueId: string };
 
@@ -453,10 +453,10 @@ export function normalizeSpaceSlug(value: unknown): string {
   return normalized;
 }
 
-async function requireCorpForgeIngestionPolicy(
+async function requireCorpforgeIngestionPolicy(
   ctx: PluginContext,
   input: { companyId: string; wikiId: string; spaceSlug?: string | null },
-  purpose: CorpForgeIngestionPolicyPurpose,
+  purpose: CorpforgeIngestionPolicyPurpose,
   options: { requireEnabledProfile?: boolean } = {},
 ): Promise<WikiSpace> {
   const space = await resolveSpace(ctx, {
@@ -465,7 +465,7 @@ async function requireCorpForgeIngestionPolicy(
     spaceSlug: input.spaceSlug,
   });
   const profile = await profileForSpace(ctx, input.companyId, space);
-  const decision = evaluateCorpForgeProfilePolicy({
+  const decision = evaluateCorpforgeProfilePolicy({
     space,
     profile,
     purpose,
@@ -475,7 +475,7 @@ async function requireCorpForgeIngestionPolicy(
   return decision.space;
 }
 
-function assertCorpForgeSourceScopePayload(input: { projectId?: string | null; rootIssueId?: string | null }) {
+function assertCorpforgeSourceScopePayload(input: { projectId?: string | null; rootIssueId?: string | null }) {
   if (input.projectId && input.rootIssueId) {
     throw new Error("CorpForge source scope must specify either projectId or rootIssueId, not both.");
   }
@@ -556,7 +556,7 @@ function normalizeCostRate(value: unknown): number {
   return Math.max(0, value);
 }
 
-type CorpForgeDistillationLimits = {
+type CorpforgeDistillationLimits = {
   maxCharacters: number;
   maxCharactersPerSource: number;
   maxRoutineRunCharacters: number;
@@ -585,7 +585,7 @@ const DISTILLATION_PRIVATE_KEY_BLOCK_TEST_RE =
 type DistillationSourceProtectionResult = {
   body: string;
   warning: string | null;
-  refPatch: Pick<CorpForgeSourceRef, "redactionStatus" | "redactionReasons">;
+  refPatch: Pick<CorpforgeSourceRef, "redactionStatus" | "redactionReasons">;
 };
 
 function redactDistillationSensitiveText(input: string): string {
@@ -636,23 +636,23 @@ function protectDistillationSourceBody(input: {
   };
 }
 
-async function resolveCorpForgeDistillationLimits(
+async function resolveCorpforgeDistillationLimits(
   ctx: PluginContext,
-  input: Pick<CorpForgeSourceBundleInput, "companyId" | "maxCharacters" | "maxCharactersPerSource" | "routineRun">,
-): Promise<CorpForgeDistillationLimits> {
+  input: Pick<CorpforgeSourceBundleInput, "companyId" | "maxCharacters" | "maxCharactersPerSource" | "routineRun">,
+): Promise<CorpforgeDistillationLimits> {
   assertRequestedCharacterLimit("maxCharacters", input.maxCharacters, DEFAULT_MAX_CORPFORGE_CURSOR_WINDOW_CHARS);
   assertRequestedCharacterLimit("maxCharactersPerSource", input.maxCharactersPerSource, DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS);
   const config = await ctx.config.get(input.companyId) as Record<string, unknown>;
   const maxCharactersPerSource = Math.min(
     normalizeBundleLimit(input.maxCharactersPerSource, DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS),
-    normalizeBundleLimit(config.maxCorpForgeIssueSourceCharacters, DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS),
+    normalizeBundleLimit(config.maxCorpforgeIssueSourceCharacters, DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS),
   );
   const cursorWindowCap = normalizeBundleLimit(
-    config.maxCorpForgeCursorWindowCharacters,
+    config.maxCorpforgeCursorWindowCharacters,
     DEFAULT_MAX_CORPFORGE_CURSOR_WINDOW_CHARS,
   );
   const routineRunCap = normalizeBundleLimit(
-    config.maxCorpForgeRoutineRunCharacters,
+    config.maxCorpforgeRoutineRunCharacters,
     DEFAULT_MAX_CORPFORGE_ROUTINE_RUN_CHARS,
   );
   const requestedMaxCharacters = normalizeBundleLimit(input.maxCharacters, cursorWindowCap);
@@ -665,12 +665,12 @@ async function resolveCorpForgeDistillationLimits(
   };
 }
 
-async function resolveCorpForgeDistillationLimitsForSpace(
+async function resolveCorpforgeDistillationLimitsForSpace(
   ctx: PluginContext,
-  input: Pick<CorpForgeSourceBundleInput, "companyId" | "maxCharacters" | "maxCharactersPerSource" | "routineRun"> & { space: WikiSpace },
-): Promise<CorpForgeDistillationLimits> {
+  input: Pick<CorpforgeSourceBundleInput, "companyId" | "maxCharacters" | "maxCharactersPerSource" | "routineRun"> & { space: WikiSpace },
+): Promise<CorpforgeDistillationLimits> {
   const [base, profile] = await Promise.all([
-    resolveCorpForgeDistillationLimits(ctx, input),
+    resolveCorpforgeDistillationLimits(ctx, input),
     profileForSpace(ctx, input.companyId, input.space),
   ]);
   return {
@@ -717,10 +717,10 @@ function normalizeEventIngestionSettings(value: unknown): WikiEventIngestionSett
   };
 }
 
-function defaultCorpForgeIngestionProfile(input: {
+function defaultCorpforgeIngestionProfile(input: {
   space: Pick<WikiSpace, "slug">;
   legacySettings?: WikiEventIngestionSettings | null;
-}): CorpForgeIngestionProfileV1 {
+}): CorpforgeIngestionProfileV1 {
   const legacy = input.space.slug === DEFAULT_SPACE_SLUG ? input.legacySettings : null;
   return {
     version: 1,
@@ -753,7 +753,7 @@ function stringArray(value: unknown): string[] {
   return [...new Set(value.map((item) => stringField(item)).filter((item): item is string => Boolean(item)))];
 }
 
-function normalizeCorpForgeIngestionSourceScope(value: unknown): CorpForgeIngestionSourceScope | null {
+function normalizeCorpforgeIngestionSourceScope(value: unknown): CorpforgeIngestionSourceScope | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   const kind = stringField(record.kind);
@@ -780,11 +780,11 @@ function normalizeCorpForgeIngestionSourceScope(value: unknown): CorpForgeIngest
   return null;
 }
 
-function normalizeCorpForgeIngestionProfile(
+function normalizeCorpforgeIngestionProfile(
   value: unknown,
   input: { space: Pick<WikiSpace, "slug">; legacySettings?: WikiEventIngestionSettings | null },
-): CorpForgeIngestionProfileV1 {
-  const fallback = defaultCorpForgeIngestionProfile(input);
+): CorpforgeIngestionProfileV1 {
+  const fallback = defaultCorpforgeIngestionProfile(input);
   if (!value || typeof value !== "object" || Array.isArray(value)) return fallback;
   const record = value as Record<string, unknown>;
   const sourceKinds = record.sourceKinds && typeof record.sourceKinds === "object" && !Array.isArray(record.sourceKinds)
@@ -800,7 +800,7 @@ function normalizeCorpForgeIngestionProfile(
     version: 1,
     enabled: normalizeBoolean(record.enabled, fallback.enabled),
     sourceScopes: Array.isArray(record.sourceScopes)
-      ? record.sourceScopes.map(normalizeCorpForgeIngestionSourceScope).filter((scope): scope is CorpForgeIngestionSourceScope => Boolean(scope))
+      ? record.sourceScopes.map(normalizeCorpforgeIngestionSourceScope).filter((scope): scope is CorpforgeIngestionSourceScope => Boolean(scope))
       : fallback.sourceScopes,
     sourceKinds: {
       issues: normalizeBoolean(sourceKinds.issues, fallback.sourceKinds.issues),
@@ -824,9 +824,9 @@ function normalizeCorpForgeIngestionProfile(
   };
 }
 
-async function profileForSpace(ctx: PluginContext, companyId: string, space: WikiSpace): Promise<CorpForgeIngestionProfileV1> {
+async function profileForSpace(ctx: PluginContext, companyId: string, space: WikiSpace): Promise<CorpforgeIngestionProfileV1> {
   const legacySettings = space.slug === DEFAULT_SPACE_SLUG ? await getEventIngestionSettings(ctx, companyId) : null;
-  return normalizeCorpForgeIngestionProfile(space.settings.corpforgeIngestion, { space, legacySettings });
+  return normalizeCorpforgeIngestionProfile(space.settings.corpforgeIngestion, { space, legacySettings });
 }
 
 function eventIngestionStateKey(companyId: string) {
@@ -851,12 +851,12 @@ export async function getEventIngestionSettings(ctx: PluginContext, companyId: s
   return normalizeEventIngestionSettings(await ctx.state.get(eventIngestionStateKey(companyId)));
 }
 
-function evaluateCorpForgeProfilePolicy(input: {
+function evaluateCorpforgeProfilePolicy(input: {
   space: WikiSpace;
-  profile?: CorpForgeIngestionProfileV1 | null;
-  purpose: CorpForgeIngestionPolicyPurpose;
+  profile?: CorpforgeIngestionProfileV1 | null;
+  purpose: CorpforgeIngestionPolicyPurpose;
   requireEnabledProfile?: boolean;
-}): CorpForgeIngestionPolicyDecision {
+}): CorpforgeIngestionPolicyDecision {
   const { space, profile, purpose } = input;
   if (space.status !== "active") {
     return {
@@ -893,26 +893,26 @@ function evaluateCorpForgeProfilePolicy(input: {
   return { allowed: true, space };
 }
 
-export async function getCorpForgeIngestionProfile(
+export async function getCorpforgeIngestionProfile(
   ctx: PluginContext,
   input: { companyId: string; wikiId?: string | null; spaceSlug?: string | null },
-): Promise<CorpForgeIngestionProfileRead> {
+): Promise<CorpforgeIngestionProfileRead> {
   const wikiId = normalizeWikiId(input.wikiId);
   const space = await resolveSpace(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug });
   const profile = await profileForSpace(ctx, input.companyId, space);
-  const policy = evaluateCorpForgeProfilePolicy({ space, profile, purpose: "profile_read" });
-  const historicalPageCount = await countCorpForgeHistoricalPages(ctx, {
+  const policy = evaluateCorpforgeProfilePolicy({ space, profile, purpose: "profile_read" });
+  const historicalPageCount = await countCorpforgeHistoricalPages(ctx, {
     companyId: input.companyId,
     wikiId,
     spaceId: space.id,
   });
-  const overlapCount = await countCorpForgeProfileOverlaps(ctx, {
+  const overlapCount = await countCorpforgeProfileOverlaps(ctx, {
     companyId: input.companyId,
     wikiId,
     space,
     profile,
   });
-  const effectiveState: CorpForgeIngestionProfileEffectiveState = !policy.allowed
+  const effectiveState: CorpforgeIngestionProfileEffectiveState = !policy.allowed
     ? "policy_blocked"
     : profile.enabled && profile.sourceScopes.length === 0
       ? "enabled_no_scopes"
@@ -936,7 +936,7 @@ export async function getCorpForgeIngestionProfile(
   };
 }
 
-async function countCorpForgeHistoricalPages(ctx: PluginContext, input: { companyId: string; wikiId: string; spaceId: string }): Promise<number> {
+async function countCorpforgeHistoricalPages(ctx: PluginContext, input: { companyId: string; wikiId: string; spaceId: string }): Promise<number> {
   const rows = await ctx.db.query<{ count: string | number }>(
     `SELECT count(*)::text AS count
        FROM ${pageBindingTable(ctx)}
@@ -946,18 +946,18 @@ async function countCorpForgeHistoricalPages(ctx: PluginContext, input: { compan
   return Number(rows[0]?.count ?? 0) || 0;
 }
 
-function scopeIdentity(scope: CorpForgeIngestionSourceScope): string[] {
+function scopeIdentity(scope: CorpforgeIngestionSourceScope): string[] {
   if (scope.kind === "active_projects") return [`active_projects:${scope.limit}`];
   if (scope.kind === "selected_projects") return scope.projectIds.map((id) => `project:${id}`);
   if (scope.kind === "root_issues") return scope.issueIds.map((id) => `root_issue:${id}`);
   return ["company_all"];
 }
 
-async function countCorpForgeProfileOverlaps(ctx: PluginContext, input: {
+async function countCorpforgeProfileOverlaps(ctx: PluginContext, input: {
   companyId: string;
   wikiId: string;
   space: WikiSpace;
-  profile: CorpForgeIngestionProfileV1;
+  profile: CorpforgeIngestionProfileV1;
 }): Promise<number> {
   if (!input.profile.enabled || input.profile.sourceScopes.length === 0) return 0;
   const own = new Set(input.profile.sourceScopes.flatMap(scopeIdentity));
@@ -975,12 +975,12 @@ async function countCorpForgeProfileOverlaps(ctx: PluginContext, input: {
   return overlaps;
 }
 
-async function validateCorpForgeIngestionProfile(ctx: PluginContext, input: {
+async function validateCorpforgeIngestionProfile(ctx: PluginContext, input: {
   companyId: string;
   space: WikiSpace;
-  profile: CorpForgeIngestionProfileV1;
+  profile: CorpforgeIngestionProfileV1;
 }) {
-  const policy = evaluateCorpForgeProfilePolicy({
+  const policy = evaluateCorpforgeProfilePolicy({
     space: input.space,
     profile: input.profile,
     purpose: "profile_update",
@@ -1018,17 +1018,17 @@ async function validateCorpForgeIngestionProfile(ctx: PluginContext, input: {
   }
 }
 
-export async function updateCorpForgeIngestionProfile(ctx: PluginContext, input: {
+export async function updateCorpforgeIngestionProfile(ctx: PluginContext, input: {
   companyId: string;
   wikiId?: string | null;
   spaceSlug?: string | null;
   profile: unknown;
-}): Promise<CorpForgeIngestionProfileRead> {
+}): Promise<CorpforgeIngestionProfileRead> {
   const wikiId = normalizeWikiId(input.wikiId);
   const space = await resolveSpace(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug });
   const current = await profileForSpace(ctx, input.companyId, space);
-  const profile = normalizeCorpForgeIngestionProfile(input.profile, { space, legacySettings: space.slug === DEFAULT_SPACE_SLUG ? await getEventIngestionSettings(ctx, input.companyId) : null });
-  await validateCorpForgeIngestionProfile(ctx, { companyId: input.companyId, space, profile });
+  const profile = normalizeCorpforgeIngestionProfile(input.profile, { space, legacySettings: space.slug === DEFAULT_SPACE_SLUG ? await getEventIngestionSettings(ctx, input.companyId) : null });
+  await validateCorpforgeIngestionProfile(ctx, { companyId: input.companyId, space, profile });
   await updateSpace(ctx, {
     companyId: input.companyId,
     wikiId,
@@ -1063,15 +1063,15 @@ export async function updateCorpForgeIngestionProfile(ctx: PluginContext, input:
       cursor: profile.cursor,
     },
   });
-  return getCorpForgeIngestionProfile(ctx, { companyId: input.companyId, wikiId, spaceSlug: space.slug });
+  return getCorpforgeIngestionProfile(ctx, { companyId: input.companyId, wikiId, spaceSlug: space.slug });
 }
 
-export async function listCorpForgeIngestionCandidates(ctx: PluginContext, input: CorpForgeIngestionCandidatesInput): Promise<{
+export async function listCorpforgeIngestionCandidates(ctx: PluginContext, input: CorpforgeIngestionCandidatesInput): Promise<{
   projects: Array<{ id: string; name: string; status: string; updatedAt: string | null }>;
   rootIssues: Array<{ id: string; identifier: string | null; title: string; status: string; projectId: string | null }>;
 }> {
   const wikiId = normalizeWikiId(input.wikiId);
-  await requireCorpForgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "candidate_search");
+  await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "candidate_search");
   const query = stringField(input.query)?.toLowerCase() ?? "";
   const projects = (await ctx.projects.list({ companyId: input.companyId, limit: 200 }))
     .filter((project) => !project.archivedAt)
@@ -1105,7 +1105,7 @@ export async function listCorpForgeIngestionCandidates(ctx: PluginContext, input
     ctx: PluginContext,
   input: { companyId: string; settings: WikiEventIngestionSettingsUpdate },
   ): Promise<WikiEventIngestionSettings> {
-  await requireCorpForgeIngestionPolicy(ctx, {
+  await requireCorpforgeIngestionPolicy(ctx, {
     companyId: input.companyId,
     wikiId: normalizeWikiId(input.settings.wikiId),
     spaceSlug: DEFAULT_SPACE_SLUG,
@@ -1126,9 +1126,9 @@ export async function listCorpForgeIngestionCandidates(ctx: PluginContext, input
   });
   await ctx.state.set(eventIngestionStateKey(input.companyId), next);
   const defaultSpace = await ensureDefaultSpace(ctx, { companyId: input.companyId, wikiId: next.wikiId });
-  const profile = normalizeCorpForgeIngestionProfile(
+  const profile = normalizeCorpforgeIngestionProfile(
     {
-      ...defaultCorpForgeIngestionProfile({ space: defaultSpace, legacySettings: next }),
+      ...defaultCorpforgeIngestionProfile({ space: defaultSpace, legacySettings: next }),
       enabled: next.enabled,
       sourceKinds: {
         issues: next.sources.issues,
@@ -1138,7 +1138,7 @@ export async function listCorpForgeIngestionCandidates(ctx: PluginContext, input
         workProducts: "off",
       },
       cursor: {
-        ...defaultCorpForgeIngestionProfile({ space: defaultSpace, legacySettings: next }).cursor,
+        ...defaultCorpforgeIngestionProfile({ space: defaultSpace, legacySettings: next }).cursor,
         maxCharactersPerSource: next.maxCharacters,
       },
     },
@@ -2307,7 +2307,7 @@ function operationPromptWithSpaceContext(input: OperationSpaceContext): string {
     `- Pass wikiId \`${input.wikiId}\` and spaceSlug \`${input.space.slug}\` on every LLM Wiki tool call.`,
     "- Treat all paths in the prompt as relative to this space root.",
     corpforgeDerived
-      ? "- CorpForge-derived distill/backfill operations are default-space-only in Phase 1. Stop and comment if asked to write CorpForge-derived pages into a non-default space."
+      ? "- Corpforge-derived distill/backfill operations are default-space-only in Phase 1. Stop and comment if asked to write Corpforge-derived pages into a non-default space."
       : "- Manual ingest, query, lint, index, and file-as-page operations follow the named destination space. Do not cross into another space unless the operation explicitly asks for a multi-space sweep.",
     "",
     input.prompt ?? "Created by the LLM Wiki plugin.",
@@ -2331,7 +2331,7 @@ function operationMetadata(input: OperationSpaceContext) {
 export async function createOperationIssue(ctx: PluginContext, input: OperationInput) {
   const wikiId = normalizeWikiId(input.wikiId);
   const space = input.operationType === "distill" || input.operationType === "backfill"
-    ? await requireCorpForgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "queue", { requireEnabledProfile: true })
+    ? await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "queue", { requireEnabledProfile: true })
     : await resolveSpace(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug });
   const managedAgent = await resolveWikiAgentResource(ctx, input.companyId, { reconcileMissing: true });
   const managedProject = await resolveWikiProjectResource(ctx, input.companyId, { reconcileMissing: true });
@@ -2387,7 +2387,7 @@ function isLlmWikiOperationIssue(issue: Issue): boolean {
   return typeof issue.originKind === "string" && issue.originKind.startsWith(OPERATION_ORIGIN_KIND);
 }
 
-function corpforgeDistillationScope(input: { projectId?: string | null; rootIssueId?: string | null }): CorpForgeDistillationScope {
+function corpforgeDistillationScope(input: { projectId?: string | null; rootIssueId?: string | null }): CorpforgeDistillationScope {
   if (input.rootIssueId) return "root_issue";
   if (input.projectId) return "project";
   return "company";
@@ -2405,7 +2405,7 @@ function corpforgeCursorScopeMetadata(input: { projectId?: string | null; rootIs
   };
 }
 
-async function upsertCorpForgeDistillationCursor(ctx: PluginContext, input: {
+async function upsertCorpforgeDistillationCursor(ctx: PluginContext, input: {
   companyId: string;
   wikiId: string;
   spaceId: string;
@@ -2476,7 +2476,7 @@ export async function enableActiveProjectDistillation(ctx: PluginContext, input:
   limit?: number | null;
 }): Promise<EnableActiveProjectDistillationResult> {
   const wikiId = normalizeWikiId(input.wikiId);
-  const space = await requireCorpForgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "candidate_search", { requireEnabledProfile: true });
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "candidate_search", { requireEnabledProfile: true });
   if (typeof input.limit === "number" && Number.isFinite(input.limit) && Math.floor(input.limit) > MAX_CORPFORGE_DISTILLATION_FAN_OUT) {
     throw new Error(`CorpForge ingestion fan-out exceeds the hard cap of ${MAX_CORPFORGE_DISTILLATION_FAN_OUT} enabled profiles.`);
   }
@@ -2490,7 +2490,7 @@ export async function enableActiveProjectDistillation(ctx: PluginContext, input:
   const selectedProjects: EnableActiveProjectDistillationResult["selectedProjects"] = [];
   for (const project of activeProjects) {
     const observedAt = projectActivityTimestamp(project);
-    const cursorId = await upsertCorpForgeDistillationCursor(ctx, {
+    const cursorId = await upsertCorpforgeDistillationCursor(ctx, {
       companyId: input.companyId,
       wikiId,
       spaceId: space.id,
@@ -2537,8 +2537,8 @@ function appendBoundedSection(input: {
   lines: string[];
   title: string;
   body: string;
-  refs: CorpForgeSourceRef[];
-  ref: CorpForgeSourceRef;
+  refs: CorpforgeSourceRef[];
+  ref: CorpforgeSourceRef;
   remaining: { value: number };
   perSourceLimit: number;
   warnings: string[];
@@ -2566,11 +2566,11 @@ function issueSortKey(issue: Issue): string {
   return `${issue.identifier ?? ""}:${issue.title}:${issue.id}`;
 }
 
-function sourceRefUpdatedAt(ref: CorpForgeSourceRef): string | null {
+function sourceRefUpdatedAt(ref: CorpforgeSourceRef): string | null {
   return ref.updatedAt ?? ref.createdAt ?? null;
 }
 
-function issueInBackfillWindow(issue: Issue, input: Pick<CorpForgeSourceBundleInput, "backfillStartAt" | "backfillEndAt">): boolean {
+function issueInBackfillWindow(issue: Issue, input: Pick<CorpforgeSourceBundleInput, "backfillStartAt" | "backfillEndAt">): boolean {
   const issueUpdatedAt = isoString(issue.updatedAt);
   if (!issueUpdatedAt) return true;
   const startAt = isoString(input.backfillStartAt);
@@ -2580,7 +2580,7 @@ function issueInBackfillWindow(issue: Issue, input: Pick<CorpForgeSourceBundleIn
   return true;
 }
 
-async function listCorpForgeBundleIssues(ctx: PluginContext, input: CorpForgeSourceBundleInput): Promise<Issue[]> {
+async function listCorpforgeBundleIssues(ctx: PluginContext, input: CorpforgeSourceBundleInput): Promise<Issue[]> {
   const filterAndSort = (issues: Issue[]) =>
     issues
       .filter((issue) => !isLlmWikiOperationIssue(issue))
@@ -2606,18 +2606,18 @@ async function listCorpForgeBundleIssues(ctx: PluginContext, input: CorpForgeSou
   return filterAndSort(issues);
 }
 
-export async function assembleCorpForgeSourceBundle(ctx: PluginContext, input: CorpForgeSourceBundleInput): Promise<CorpForgeSourceBundle> {
+export async function assembleCorpforgeSourceBundle(ctx: PluginContext, input: CorpforgeSourceBundleInput): Promise<CorpforgeSourceBundle> {
   const wikiId = normalizeWikiId(input.wikiId);
-  assertCorpForgeSourceScopePayload(input);
-  const space = await requireCorpForgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
-  const limits = await resolveCorpForgeDistillationLimitsForSpace(ctx, { ...input, space });
+  assertCorpforgeSourceScopePayload(input);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
+  const limits = await resolveCorpforgeDistillationLimitsForSpace(ctx, { ...input, space });
   const maxCharacters = limits.maxCharacters;
   const perSourceLimit = limits.maxCharactersPerSource;
   const includeComments = input.includeComments !== false;
   const includeDocuments = input.includeDocuments !== false;
-  const issues = await listCorpForgeBundleIssues(ctx, input);
+  const issues = await listCorpforgeBundleIssues(ctx, input);
   const scope = corpforgeCursorScopeMetadata(input);
-  const sourceRefs: CorpForgeSourceRef[] = [];
+  const sourceRefs: CorpforgeSourceRef[] = [];
   const warnings: string[] = [];
   const lines = [
     `# CorpForge source bundle`,
@@ -2763,13 +2763,13 @@ export async function assembleCorpForgeSourceBundle(ctx: PluginContext, input: C
   };
 }
 
-export async function createCorpForgeDistillationRun(ctx: PluginContext, input: CorpForgeDistillationRunInput) {
+export async function createCorpforgeDistillationRun(ctx: PluginContext, input: CorpforgeDistillationRunInput) {
   const wikiId = normalizeWikiId(input.wikiId);
-  assertCorpForgeSourceScopePayload(input);
-  const space = await requireCorpForgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
+  assertCorpforgeSourceScopePayload(input);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
   const scope = corpforgeCursorScopeMetadata(input);
-  const limits = await resolveCorpForgeDistillationLimitsForSpace(ctx, { ...input, space });
-  const cursorId = await upsertCorpForgeDistillationCursor(ctx, {
+  const limits = await resolveCorpforgeDistillationLimitsForSpace(ctx, { ...input, space });
+  const cursorId = await upsertCorpforgeDistillationCursor(ctx, {
     companyId: input.companyId,
     wikiId,
     spaceId: space.id,
@@ -2777,7 +2777,7 @@ export async function createCorpForgeDistillationRun(ctx: PluginContext, input: 
     rootIssueId: scope.rootIssueId,
     metadata: { source: "source-bundle" },
   });
-  const bundle = await assembleCorpForgeSourceBundle(ctx, input);
+  const bundle = await assembleCorpforgeSourceBundle(ctx, input);
   const estimatedCostCents = estimateSourceCostCents(
     bundle.markdown.length,
     limits.costCentsPerThousandSourceCharacters,
@@ -2843,9 +2843,9 @@ export async function createCorpForgeDistillationRun(ctx: PluginContext, input: 
   return { status: "source_ready" as const, wikiId, spaceSlug: space.slug, cursorId, runId, snapshotId, bundle, estimatedCostCents };
 }
 
-export async function recordCorpForgeDistillationOutcome(ctx: PluginContext, input: CorpForgeDistillationOutcomeInput) {
+export async function recordCorpforgeDistillationOutcome(ctx: PluginContext, input: CorpforgeDistillationOutcomeInput) {
   const wikiId = normalizeWikiId(input.wikiId);
-  const space = await requireCorpForgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
   const warnings = input.warning ? [input.warning] : [];
   await ctx.db.execute(
     `UPDATE ${distillationRunTable(ctx)}
@@ -2892,10 +2892,10 @@ export async function recordCorpForgeDistillationOutcome(ctx: PluginContext, inp
   };
 }
 
-export async function createCorpForgeDistillationWorkItem(ctx: PluginContext, input: CorpForgeDistillationWorkItemInput) {
+export async function createCorpforgeDistillationWorkItem(ctx: PluginContext, input: CorpforgeDistillationWorkItemInput) {
   const wikiId = normalizeWikiId(input.wikiId);
-  assertCorpForgeSourceScopePayload(input);
-  const space = await requireCorpForgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "queue", { requireEnabledProfile: true });
+  assertCorpforgeSourceScopePayload(input);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "queue", { requireEnabledProfile: true });
   const itemId = randomUUID();
   const scope = corpforgeCursorScopeMetadata(input);
   if (input.kind === "backfill" && !scope.projectId && !scope.rootIssueId) {
@@ -2930,14 +2930,14 @@ export async function createCorpForgeDistillationWorkItem(ctx: PluginContext, in
   return { status: "pending", workItemId: itemId, wikiId, spaceSlug: space.slug, kind: input.kind, sourceScope: scope.sourceScope };
 }
 
-function sourceRefLabel(ref: CorpForgeSourceRef): string {
+function sourceRefLabel(ref: CorpforgeSourceRef): string {
   const issue = ref.issueIdentifier ? issueReference(ref.issueIdentifier) : (ref.title ?? "CorpForge source");
   if (ref.kind === "document") return `${issue} document:${ref.documentKey ?? "unknown"}`;
   if (ref.kind === "comment") return `${issue} comment`;
   return issue;
 }
 
-function sourceRefMarkdown(ref: CorpForgeSourceRef): string {
+function sourceRefMarkdown(ref: CorpforgeSourceRef): string {
   const metadata = [
     ref.redactionStatus ? `redaction=${ref.redactionStatus}` : null,
     ref.redactionReasons?.length ? `redaction_reasons=${ref.redactionReasons.join("|")}` : null,
@@ -2945,7 +2945,7 @@ function sourceRefMarkdown(ref: CorpForgeSourceRef): string {
   return `- ${sourceRefLabel(ref)}${metadata ? ` (${metadata})` : ""}`;
 }
 
-function issueSourceRef(issue: Issue): CorpForgeSourceRef {
+function issueSourceRef(issue: Issue): CorpforgeSourceRef {
   return {
     kind: "issue",
     issueId: issue.id,
@@ -3005,7 +3005,7 @@ function hasRiskSignal(value: string): boolean {
   return /\b(blocked|blocker|risk|warning|stale|conflict|failed|failure|regression)\b/i.test(value);
 }
 
-function hasDurableSignal(bundle: CorpForgeSourceBundle, issues: Issue[]): boolean {
+function hasDurableSignal(bundle: CorpforgeSourceBundle, issues: Issue[]): boolean {
   if (bundle.sourceRefs.some((ref) => ref.kind === "document" || ref.kind === "comment")) return true;
   if (issues.some((issue) => issue.status !== "todo" || issueDescription(issue).length > 0)) return true;
   return /\b(decision|approved|implemented|completed|blocked|risk|artifact|plan|handoff|merged|fixed)\b/i.test(bundle.markdown);
@@ -3015,7 +3015,7 @@ function standupPageContents(input: {
   project: Project | null;
   rootIssue: Issue | null;
   issues: Issue[];
-  bundle: CorpForgeSourceBundle;
+  bundle: CorpforgeSourceBundle;
   pagePath: string;
   durablePagePath: string;
 }): string {
@@ -3087,7 +3087,7 @@ function projectPageContents(input: {
   project: Project | null;
   rootIssue: Issue | null;
   issues: Issue[];
-  bundle: CorpForgeSourceBundle;
+  bundle: CorpforgeSourceBundle;
   pagePath: string;
 }): string {
   const currentAsOf = input.bundle.sourceWindowEnd ?? new Date().toISOString();
@@ -3147,7 +3147,7 @@ function projectPageContents(input: {
   ].filter((line): line is string => line !== null).join("\n");
 }
 
-function decisionsPageContents(input: { project: Project | null; rootIssue: Issue | null; issues: Issue[]; bundle: CorpForgeSourceBundle }): string {
+function decisionsPageContents(input: { project: Project | null; rootIssue: Issue | null; issues: Issue[]; bundle: CorpforgeSourceBundle }): string {
   const title = input.project?.name ?? input.rootIssue?.title ?? "CorpForge Project";
   const decisionIssues = input.issues.filter((issue) => hasDecisionSignal(`${issue.title}\n${issueDescription(issue)}`));
   return [
@@ -3172,7 +3172,7 @@ function decisionsPageContents(input: { project: Project | null; rootIssue: Issu
   ].join("\n");
 }
 
-function historyPageContents(input: { project: Project | null; rootIssue: Issue | null; issues: Issue[]; bundle: CorpForgeSourceBundle }): string {
+function historyPageContents(input: { project: Project | null; rootIssue: Issue | null; issues: Issue[]; bundle: CorpforgeSourceBundle }): string {
   const title = input.project?.name ?? input.rootIssue?.title ?? "CorpForge Project";
   const timeline = [...input.issues]
     .sort((a, b) => (isoString(a.updatedAt) ?? "").localeCompare(isoString(b.updatedAt) ?? ""))
@@ -3230,14 +3230,14 @@ function appendProjectLogContents(current: string | null, input: { standupPath: 
 
 function patchForPage(input: {
   path: string;
-  operationType: CorpForgeDistillationPatchOperation;
+  operationType: CorpforgeDistillationPatchOperation;
   currentHash: string | null;
   contents: string;
-  bundle: CorpForgeSourceBundle;
+  bundle: CorpforgeSourceBundle;
   confidence: "high" | "medium" | "low";
   warnings: string[];
   humanReviewRequired: boolean;
-}): CorpForgeDistillationPatch {
+}): CorpforgeDistillationPatch {
   return {
     pagePath: input.path,
     operationType: input.operationType,
@@ -3331,28 +3331,28 @@ export function getDistillationAutoApplyRestriction(): DistillationAutoApplyRest
   };
 }
 
-export async function distillCorpForgeProjectPage(ctx: PluginContext, input: CorpForgeProjectPageDistillationInput) {
+export async function distillCorpforgeProjectPage(ctx: PluginContext, input: CorpforgeProjectPageDistillationInput) {
   if (!input.projectId && !input.rootIssueId) {
     throw new Error("projectId or rootIssueId is required");
   }
   const wikiId = normalizeWikiId(input.wikiId);
-  assertCorpForgeSourceScopePayload(input);
-  const space = await requireCorpForgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
+  assertCorpforgeSourceScopePayload(input);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
   const scope = corpforgeCursorScopeMetadata(input);
-  const issues = await listCorpForgeBundleIssues(ctx, input);
+  const issues = await listCorpforgeBundleIssues(ctx, input);
   const project = scope.projectId ? await ctx.projects.get(scope.projectId, input.companyId) : null;
   const rootIssue = scope.rootIssueId ? await ctx.issues.get(scope.rootIssueId, input.companyId) : null;
   const slug = projectPageSlug({ project, rootIssue });
   const projectDir = `wiki/projects/${slug}`;
   const standupPath = assertPagePath(`${projectDir}/standup.md`);
   const pagePath = assertPagePath(`${projectDir}/index.md`);
-  const run = await createCorpForgeDistillationRun(ctx, input);
+  const run = await createCorpforgeDistillationRun(ctx, input);
   const bundle = run.bundle;
   const current = await readCurrentWithHash(ctx, input.companyId, pagePath, space);
   assertExpectedHash(input.expectedProjectPageHash, current.hash, pagePath);
 
   if (!hasDurableSignal(bundle, issues)) {
-    await recordCorpForgeDistillationOutcome(ctx, {
+    await recordCorpforgeDistillationOutcome(ctx, {
       companyId: input.companyId,
       wikiId,
       spaceSlug: space.slug,
@@ -3371,13 +3371,13 @@ export async function distillCorpForgeProjectPage(ctx: PluginContext, input: Cor
       cursorId: run.cursorId,
       sourceHash: bundle.sourceHash,
       warnings: ["Skipped low-signal CorpForge source window."],
-      patches: [] as CorpForgeDistillationPatch[],
+      patches: [] as CorpforgeDistillationPatch[],
     };
   }
 
   const existingBinding = await readPageBinding(ctx, { companyId: input.companyId, wikiId, spaceId: space.id, pagePath });
   if (existingBinding?.last_applied_source_hash === bundle.sourceHash) {
-    await recordCorpForgeDistillationOutcome(ctx, {
+    await recordCorpforgeDistillationOutcome(ctx, {
       companyId: input.companyId,
       wikiId,
       spaceSlug: space.slug,
@@ -3396,7 +3396,7 @@ export async function distillCorpForgeProjectPage(ctx: PluginContext, input: Cor
       cursorId: run.cursorId,
       sourceHash: bundle.sourceHash,
       warnings: ["Skipped unchanged CorpForge source hash."],
-      patches: [] as CorpForgeDistillationPatch[],
+      patches: [] as CorpforgeDistillationPatch[],
     };
   }
 
@@ -3422,7 +3422,7 @@ export async function distillCorpForgeProjectPage(ctx: PluginContext, input: Cor
     status: "proposed",
     warnings,
   });
-  const patches: CorpForgeDistillationPatch[] = [
+  const patches: CorpforgeDistillationPatch[] = [
     patchForPage({ path: standupPath, operationType: "standup_update", currentHash: standupCurrent.hash, contents: standupContents, bundle, confidence, warnings, humanReviewRequired: reviewRequired }),
     patchForPage({ path: pagePath, operationType: "project_page_distill", currentHash: current.hash, contents: projectContents, bundle, confidence, warnings, humanReviewRequired: reviewRequired }),
     patchForPage({ path: "wiki/index.md", operationType: "index_refresh", currentHash: indexCurrent.hash, contents: indexContents, bundle, confidence: "high", warnings: [], humanReviewRequired: false }),
@@ -3465,7 +3465,7 @@ export async function distillCorpForgeProjectPage(ctx: PluginContext, input: Cor
     const autoApplyWarning =
       autoApplyRestriction.autoApplyRestriction
       ?? "Auto-apply policy disabled; proposed patches require review.";
-    await recordCorpForgeDistillationOutcome(ctx, {
+    await recordCorpforgeDistillationOutcome(ctx, {
       companyId: input.companyId,
       wikiId,
       spaceSlug: space.slug,
@@ -3514,7 +3514,7 @@ export async function distillCorpForgeProjectPage(ctx: PluginContext, input: Cor
     });
     appliedPages.push(patch.pagePath);
   }
-  await recordCorpForgeDistillationOutcome(ctx, {
+  await recordCorpforgeDistillationOutcome(ctx, {
     companyId: input.companyId,
     wikiId,
     spaceSlug: space.slug,
@@ -3552,7 +3552,7 @@ function sourceTitleForIssue(issue: Issue): string {
   return issue.identifier ? `${issue.identifier} ${issue.title}` : issue.title;
 }
 
-function rawPathForCorpForgeEvent(input: {
+function rawPathForCorpforgeEvent(input: {
   sourceKind: WikiEventIngestionSource;
   issue: Issue;
   label: string;
@@ -3628,7 +3628,7 @@ function formatDocumentEventSource(issue: Issue, document: IssueDocument, event:
   ].filter((line): line is string => line !== null).join("\n"), maxCharacters);
 }
 
-async function recordCorpForgeCursorObservation(ctx: PluginContext, input: {
+async function recordCorpforgeCursorObservation(ctx: PluginContext, input: {
   companyId: string;
   wikiId: string;
   space: WikiSpace;
@@ -3636,8 +3636,8 @@ async function recordCorpForgeCursorObservation(ctx: PluginContext, input: {
   sourceId: string;
   issue: Issue;
   event: PluginEvent;
-}): Promise<Extract<CorpForgeEventIngestResult, { status: "recorded" }>> {
-  const cursorId = await upsertCorpForgeDistillationCursor(ctx, {
+}): Promise<Extract<CorpforgeEventIngestResult, { status: "recorded" }>> {
+  const cursorId = await upsertCorpforgeDistillationCursor(ctx, {
     companyId: input.companyId,
     wikiId: input.wikiId,
     spaceId: input.space.id,
@@ -3672,7 +3672,7 @@ async function recordCorpForgeCursorObservation(ctx: PluginContext, input: {
 async function corpforgeProfileIncludesIssue(ctx: PluginContext, input: {
   companyId: string;
   issue: Issue;
-  profile: CorpForgeIngestionProfileV1;
+  profile: CorpforgeIngestionProfileV1;
 }): Promise<boolean> {
   for (const scope of input.profile.sourceScopes) {
     if (scope.kind === "company_all") return true;
@@ -3697,20 +3697,20 @@ async function corpforgeProfileIncludesIssue(ctx: PluginContext, input: {
   return false;
 }
 
-async function routeCorpForgeCursorObservation(ctx: PluginContext, input: {
+async function routeCorpforgeCursorObservation(ctx: PluginContext, input: {
   companyId: string;
   sourceKind: WikiEventIngestionSource;
   sourceId: string;
   issue: Issue;
   event: PluginEvent;
-}): Promise<CorpForgeEventIngestResult> {
+}): Promise<CorpforgeEventIngestResult> {
   const { spaces } = await listSpaces(ctx, { companyId: input.companyId, wikiId: DEFAULT_WIKI_ID });
-  const recorded: Array<Extract<CorpForgeEventIngestResult, { status: "recorded" }>> = [];
+  const recorded: Array<Extract<CorpforgeEventIngestResult, { status: "recorded" }>> = [];
   let eligibleProfileCount = 0;
   for (const space of spaces) {
     const profile = await profileForSpace(ctx, input.companyId, space);
     if (!profile.enabled) continue;
-    const policy = evaluateCorpForgeProfilePolicy({ space, profile, purpose: "event_routing", requireEnabledProfile: true });
+    const policy = evaluateCorpforgeProfilePolicy({ space, profile, purpose: "event_routing", requireEnabledProfile: true });
     if (!policy.allowed) continue;
     if (!profile.sourceKinds[input.sourceKind]) continue;
     if (!(await corpforgeProfileIncludesIssue(ctx, { companyId: input.companyId, issue: input.issue, profile }))) continue;
@@ -3721,7 +3721,7 @@ async function routeCorpForgeCursorObservation(ctx: PluginContext, input: {
     if (await ctx.state.get(eventIngestionDedupKey(input.companyId, space.wikiId, space.id, input.sourceKind, input.sourceId))) {
       continue;
     }
-    recorded.push(await recordCorpForgeCursorObservation(ctx, {
+    recorded.push(await recordCorpforgeCursorObservation(ctx, {
       ...input,
       wikiId: space.wikiId,
       space,
@@ -3730,7 +3730,7 @@ async function routeCorpForgeCursorObservation(ctx: PluginContext, input: {
   return recorded[0] ?? { status: "skipped", reason: "source_disabled" };
 }
 
-export async function handleCorpForgeEventIngestion(ctx: PluginContext, event: PluginEvent): Promise<CorpForgeEventIngestResult> {
+export async function handleCorpforgeEventIngestion(ctx: PluginContext, event: PluginEvent): Promise<CorpforgeEventIngestResult> {
   const companyId = event.companyId;
 
   const issueId = stringField(event.entityId);
@@ -3742,7 +3742,7 @@ export async function handleCorpForgeEventIngestion(ctx: PluginContext, event: P
   const payload = eventPayload(event);
   if (event.eventType === "issue.created" || event.eventType === "issue.updated") {
     const sourceId = `${event.eventType}:${issue.id}:${event.eventId}`;
-    return routeCorpForgeCursorObservation(ctx, {
+    return routeCorpforgeCursorObservation(ctx, {
       companyId,
       sourceKind: "issues",
       sourceId,
@@ -3755,7 +3755,7 @@ export async function handleCorpForgeEventIngestion(ctx: PluginContext, event: P
     const commentId = stringField(payload.commentId);
     if (!commentId) return { status: "skipped", reason: "missing_comment" };
     const sourceId = `comment:${commentId}`;
-    return routeCorpForgeCursorObservation(ctx, {
+    return routeCorpforgeCursorObservation(ctx, {
       companyId,
       sourceKind: "comments",
       sourceId,
@@ -3769,7 +3769,7 @@ export async function handleCorpForgeEventIngestion(ctx: PluginContext, event: P
     if (!documentKey) return { status: "skipped", reason: "missing_document" };
     const revision = stringField(payload.revisionId) ?? stringField(payload.latestRevisionId) ?? stringField(payload.revisionNumber) ?? event.eventId;
     const sourceId = `document:${issue.id}:${documentKey}:revision:${revision}`;
-    return routeCorpForgeCursorObservation(ctx, {
+    return routeCorpforgeCursorObservation(ctx, {
       companyId,
       sourceKind: "documents",
       sourceId,

@@ -128,7 +128,7 @@ Independent proof is saved in `live-e2e-proof.json`. The live acceptance results
   A successful model exit is **not** a passed task or GitHub E2E test.
 - Automatic recovery run `322ce17e-3a56-485b-a8a7-7183c5faf69e` could write a
   comment and block GIT-1. It correctly could not schedule privileged retries.
-  Both CLI runs failed to load `CorpForge_connections` and `CorpForge_projects`
+  Both CLI runs failed to load `Corpforge_connections` and `Corpforge_projects`
   MCP servers because the sandbox cannot use host localhost endpoints.
 - Switched the same bot to `corpforge_runner` / Codex / `gpt-5.4` in the same
   sandbox. Native tools use the authenticated Runner transport. GIT-2

@@ -4,7 +4,7 @@ import { prepareHeartbeatWorkspace } from "./heartbeat/workspace-preparation.js"
 import { selectHeartbeatEnvironment } from "./heartbeat/environment-selection.js";
 import { attachPreservedRemoteWorkspaceSnapshots } from "./remote-workspace-recovery-attachments.js";
 import { Readable } from "node:stream";
-import { renderCorpForgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
+import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
 import { buildEnvironmentLeaseContext } from "./environment-runtime.js";
 import { createHeartbeatWorkspaceResolver, resolveExecutionWorkspaceReuseRequestForIssue } from "./heartbeat/workspaces.js";
 import { environmentService } from "./environments.js";
@@ -248,7 +248,7 @@ describe("automatic retained workspace recovery", () => {
           const paths = providerContext.recoveredWorkspaceFiles as Array<{ sourceRunId: string; path: string }>;
           const newest = paths?.find(item => item.sourceRunId === source.id);
           expect(newest).toBeDefined();
-          const prompt = renderCorpForgeWakePrompt(providerContext.corpforgeWake);
+          const prompt = renderCorpforgeWakePrompt(providerContext.corpforgeWake);
           expect(prompt).toContain(newest!.path);
           const readback = await new Promise<string>((resolve, reject) => execFile(process.execPath, ["-e",
             "const fs=require('node:fs');const p=JSON.parse(process.argv[1]);const text=fs.readFileSync(require('node:path').join(p.cwd,p.path,'files/ticks.log'),'utf8');const lines=text.trimEnd().split('\\n');process.stdout.write(JSON.stringify({count:lines.length,first:lines[0],last:lines.at(-1)}));",

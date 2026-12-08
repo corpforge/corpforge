@@ -20,7 +20,7 @@
  */
 
 import type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginToolDeclaration,
 } from "@corpforge/shared";
 import type { ToolRunContext, ToolResult, ExecuteToolParams } from "@corpforge/plugin-sdk";
@@ -115,7 +115,7 @@ export interface PluginToolRegistry {
    *   `workerManager.isRunning(pluginDbId)` call returns false and every tool
    *   dispatch fails with `worker for plugin X is not running`.
    */
-  registerPlugin(pluginId: string, manifest: CorpForgePluginManifestV1, pluginDbId: string): void;
+  registerPlugin(pluginId: string, manifest: CorpforgePluginManifestV1, pluginDbId: string): void;
 
   /**
    * Remove all tool registrations for a plugin.
@@ -298,7 +298,7 @@ export function createPluginToolRegistry(
   // -----------------------------------------------------------------------
 
   return {
-    registerPlugin(pluginId: string, manifest: CorpForgePluginManifestV1, pluginDbId: string): void {
+    registerPlugin(pluginId: string, manifest: CorpforgePluginManifestV1, pluginDbId: string): void {
       // Guard at the registry boundary so a missing UUID surfaces as an
       // explicit contract error instead of a downstream
       // `worker for plugin X is not running`.

@@ -11,7 +11,7 @@ vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
   executeNativeSession: provider.execute,
 }));
 
-import { executeCorpForgeNativeSession, NATIVE_PROVIDER_SESSION_CLOSED } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession, NATIVE_PROVIDER_SESSION_CLOSED } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { heartbeatService } from "../heartbeat.js";
@@ -73,7 +73,7 @@ describe("native turn start refused on a closed provider session", () => {
     await db.update(heartbeatRuns).set({ runnerProfileJson: { nativeExecutionInput: execution,
       sessionCheckpoint: { backendKind: "mock", providerSessionId: "claude-session" } } }).where(eq(heartbeatRuns.id, runId));
     provider.execute.mockReset().mockRejectedValue(failure);
-    await executeCorpForgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, backend: {
+    await executeCorpforgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, backend: {
       descriptor: async () => { throw new Error("Unexpected provider call"); },
       openSession: async () => { throw new Error("Unexpected provider call"); },
     } }).catch(() => undefined);

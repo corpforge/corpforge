@@ -3,7 +3,7 @@ import path from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import { heartbeatRuns, type Db } from "@corpforge/db";
 import { withDirectoryPublicationLock } from "@corpforge/adapter-utils/workspace-restore-merge";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { parseNativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 import { ensureSkillCacheDirectory, skillRunNeedsFilesSql } from "../skill-version-cache.js";
 import type { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
@@ -13,7 +13,7 @@ export const RUNTIME_ASSET_RETENTION_MS = 30 * 24 * 60 * 60_000;
 const TOUCH_MS = 60 * 60_000;
 const touched = new Map<string, number>();
 const observers = new Set<() => void>();
-const root = () => path.join(resolveCorpForgeInstanceRoot(), "runtime-context-assets");
+const root = () => path.join(resolveCorpforgeInstanceRoot(), "runtime-context-assets");
 function paths(digest: string) {
   if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error("Invalid runtime asset digest");
   return { bundle: path.join(root(), "bundles", digest), manifest: path.join(root(), "manifests", `${digest}.json`) };

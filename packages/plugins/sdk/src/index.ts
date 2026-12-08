@@ -98,7 +98,7 @@ export {
 // Plugin definition and lifecycle types
 export type {
   PluginDefinition,
-  CorpForgePlugin,
+  CorpforgePlugin,
   PluginHealthDiagnostics,
   PluginConfigChangeContext,
   PluginConfigValidationResult,
@@ -351,7 +351,7 @@ export type {
 // Plugin authors import manifest types from here so they have a single
 // dependency (@corpforge/plugin-sdk) for all plugin authoring needs.
 export type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginJobDeclaration,
   PluginWebhookDeclaration,
   PluginToolDeclaration,

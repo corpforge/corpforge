@@ -376,8 +376,8 @@ describe("openapi routes", () => {
     const spec = buildOpenApiSpec();
     const operation = spec.paths["/api/routine-triggers/public/{publicId}/fire"].post;
     expect(operation.parameters).toEqual(expect.arrayContaining([
-      expect.objectContaining({ in: "header", name: "X-CorpForge-Source-Run-Token", required: false }),
-      expect.objectContaining({ in: "header", name: "X-CorpForge-Idempotency-Scope", required: false }),
+      expect.objectContaining({ in: "header", name: "X-Corpforge-Source-Run-Token", required: false }),
+      expect.objectContaining({ in: "header", name: "X-Corpforge-Idempotency-Scope", required: false }),
     ]));
     for (const status of ["202", "400", "401", "404", "409", "415", "422"]) expect(operation.responses).toHaveProperty(status);
     expect(operation.requestBody.content).toHaveProperty("application/json");
@@ -580,7 +580,7 @@ describe("openapi routes", () => {
     const operation = path.post;
     expect(operation.security).toEqual([{ AgentBearerAuth: [] }]);
     expect(operation["x-corpforge-authorization"]).toEqual({ actor: "agent", heartbeatBound: true });
-    expect(operation.description).toContain("X-CorpForge-Run-Id");
+    expect(operation.description).toContain("X-Corpforge-Run-Id");
     const body = operation.requestBody.content["application/json"].schema;
     expect(body.additionalProperties).toBe(false);
     expect(Object.keys(body.properties).sort()).toEqual(["body", "idempotencyKey", "kind"]);

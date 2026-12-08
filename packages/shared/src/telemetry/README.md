@@ -19,7 +19,7 @@ Use these files when reviewing or changing telemetry code:
 
 | Contract item                                 | Public source                                                                            |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| First-party event names                       | `CorpForgeEventName` in `generated/corpforge-telemetry.ts`                               |
+| First-party event names                       | `CorpforgeEventName` in `generated/corpforge-telemetry.ts`                               |
 | Per-event dimensions and optionality          | `EventDimensionsMap` in `generated/corpforge-telemetry.ts`                               |
 | Enum descriptions for telemetry dimensions    | `CORPFORGE_ENUM_DESCRIPTIONS` in `generated/corpforge-telemetry.ts`                      |
 | Schema version and event envelope helpers     | `SCHEMA_VERSION`, `makeEvent()`, and `makeBatch()` in `generated/corpforge-telemetry.ts` |

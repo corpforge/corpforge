@@ -202,8 +202,8 @@ request using its own secret; an agent or board API key is not a substitute.
 | Mode | Headers and signature |
 |------|-----------------------|
 | `bearer` | `Authorization: Bearer <webhookSecret>` |
-| `hmac_sha256` | `X-CorpForge-Timestamp` (Unix seconds or milliseconds) and `X-CorpForge-Signature: sha256=<hex>`; HMAC-SHA256 over the timestamp string, a dot, and the exact body bytes |
-| `github_hmac` | `X-Hub-Signature-256: sha256=<hex>`; HMAC-SHA256 over the exact body bytes, without a timestamp. `X-CorpForge-Signature` is also accepted. Configure GitHub to send JSON. |
+| `hmac_sha256` | `X-Corpforge-Timestamp` (Unix seconds or milliseconds) and `X-Corpforge-Signature: sha256=<hex>`; HMAC-SHA256 over the timestamp string, a dot, and the exact body bytes |
+| `github_hmac` | `X-Hub-Signature-256: sha256=<hex>`; HMAC-SHA256 over the exact body bytes, without a timestamp. `X-Corpforge-Signature` is also accepted. Configure GitHub to send JSON. |
 | `none` | No signature. Anyone with the generated URL can fire the trigger; keep it private. |
 
 For a bearer trigger:
@@ -228,8 +228,8 @@ const response = await fetch(process.env.WEBHOOK_URL, {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "X-CorpForge-Timestamp": timestamp,
-    "X-CorpForge-Signature": `sha256=${signature}`,
+    "X-Corpforge-Timestamp": timestamp,
+    "X-Corpforge-Signature": `sha256=${signature}`,
   },
   body,
 });
@@ -269,7 +269,7 @@ execution controls still apply, including the isolated-worktree execution gate.
 The receiving routine and its run are recorded as the new task's direct origin.
 CorpForge can also retain the run that invoked the routine. Authenticated agent
 calls to the routine run API record a validated caller run. For an ordinary
-public webhook, optionally send `X-CorpForge-Source-Run-Token` containing a
+public webhook, optionally send `X-Corpforge-Source-Run-Token` containing a
 current, standard CorpForge run JWT from the same instance and company. The
 trigger still authenticates with its own secret. Invalid, expired, foreign, or
 stopped caller credentials return `401` before dispatch.
@@ -283,7 +283,7 @@ run retention; unresolved ancestry is unknown, never assumed independent.
 
 ### Routine-wide execution receipts
 
-Send `X-CorpForge-Idempotency-Scope: routine` with a stable `Idempotency-Key` to
+Send `X-Corpforge-Idempotency-Scope: routine` with a stable `Idempotency-Key` to
 deduplicate execution receipts across webhook triggers on one routine. The
 default is `trigger`. Keep the key and scope stable on retries. Routine scope
 uses a deterministic receipt identity, so deleting the original trigger does

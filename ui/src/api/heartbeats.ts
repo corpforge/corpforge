@@ -109,7 +109,7 @@ export type RuntimeRequestResolution =
   | { action: "accept" | "accept_for_session" | "decline" | "cancel" }
   | { action: "submit"; answers: Record<string, { answers: string[] }> }
   | { action: "submit"; content: Record<string, unknown> }
-  | { action: "submit"; response: import("@corpforge/adapter-utils").CorpForgeQuestionResponse };
+  | { action: "submit"; response: import("@corpforge/adapter-utils").CorpforgeQuestionResponse };
 
 export interface HeartbeatRunListOptions {
   latestFailuresOnly?: boolean;

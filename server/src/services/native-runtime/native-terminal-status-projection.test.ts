@@ -6,7 +6,7 @@ import { agents, companies, completionContracts, createDb, heartbeatRuns, issues
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { deliverExecutionStatuses } from "../execution-status-delivery.js";
 import { buildIssueMonitorTriggeredPatch, normalizeIssueExecutionPolicy } from "../issue-execution-policy.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { finalizeNativeRun } from "./native-run-finalizer.js";
 
 const support = await getEmbeddedPostgresTestSupport();
@@ -29,7 +29,7 @@ describe.skipIf(!support.supported)("native terminal status projection", () => {
     await db.insert(heartbeatRuns).values({ id: runId, companyId, agentId, nativeIssueId: issueId,
       runtimeMode: "native", status: "running", contextSnapshot: { issueId } });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, issueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
     await authority.execute({ tool: "set_task_monitor", callId: randomUUID(), arguments: {
       idempotencyKey: "saved-monitor", monitor: { nextCheckAt: new Date(Date.now() + 60_000).toISOString(), notes: "Check the saved result." },
     } });

@@ -1,20 +1,20 @@
-import type { CorpForgeSemanticActionDescriptor } from "../catalog/semantic-action-types.js";
+import type { CorpforgeSemanticActionDescriptor } from "../catalog/semantic-action-types.js";
 import type {
-  CorpForgeSemanticAuthorizationDecision,
-  CorpForgeSemanticAuthorizationPhase,
-  CorpForgeSemanticDenialCode,
-  CorpForgeSemanticRunContext,
+  CorpforgeSemanticAuthorizationDecision,
+  CorpforgeSemanticAuthorizationPhase,
+  CorpforgeSemanticDenialCode,
+  CorpforgeSemanticRunContext,
 } from "./types.js";
 
 const TERMINAL_TASK_STATES = new Set(["done", "cancelled", "canceled"]);
 
-export function decideCorpForgeSemanticAuthorization(
-  descriptor: CorpForgeSemanticActionDescriptor,
-  context: CorpForgeSemanticRunContext,
-  phase: CorpForgeSemanticAuthorizationPhase,
+export function decideCorpforgeSemanticAuthorization(
+  descriptor: CorpforgeSemanticActionDescriptor,
+  context: CorpforgeSemanticRunContext,
+  phase: CorpforgeSemanticAuthorizationPhase,
   requestedRunId: string,
   input?: unknown,
-): CorpForgeSemanticAuthorizationDecision {
+): CorpforgeSemanticAuthorizationDecision {
   if (!validAuthorityContext(context, requestedRunId)) {
     return {
       allowed: false,
@@ -35,9 +35,9 @@ export function decideCorpForgeSemanticAuthorization(
     effectiveClaims,
   } as const;
   const deny = (
-    code: CorpForgeSemanticDenialCode,
+    code: CorpforgeSemanticDenialCode,
     reason: string,
-  ): CorpForgeSemanticAuthorizationDecision => ({
+  ): CorpforgeSemanticAuthorizationDecision => ({
     ...base,
     allowed: false,
     code,
@@ -138,7 +138,7 @@ export function decideCorpForgeSemanticAuthorization(
 function validAuthorityContext(
   context: unknown,
   requestedRunId: string,
-): context is CorpForgeSemanticRunContext {
+): context is CorpforgeSemanticRunContext {
   if (
     !isRecord(context) ||
     !isRecord(context.actor) ||

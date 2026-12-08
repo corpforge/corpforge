@@ -36,9 +36,9 @@ export type {
   RegisteredPluginEventName,
 } from "./types.js";
 export type {
-  AnyCorpForgeTelemetryEvent,
+  AnyCorpforgeTelemetryEvent,
   EventDimensionsMap,
-  CorpForgeEventName,
+  CorpforgeEventName,
 } from "./generated/corpforge-telemetry.js";
 export { EVENT_RETENTION_CLASS, RETENTION_DAYS } from "./retention.js";
 export type { RetentionClass } from "./retention.js";

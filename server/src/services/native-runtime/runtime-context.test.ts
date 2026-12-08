@@ -5,7 +5,7 @@ import path from "node:path";
 import type { Db } from "@corpforge/db";
 import {
   CORPFORGE_OPERATIONAL_SKILL_KEY,
-  type CorpForgeSkillEntry,
+  type CorpforgeSkillEntry,
 } from "@corpforge/adapter-utils/server-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,7 +45,7 @@ import { withRunExecutionTiming } from "../execution-preparation-timing.js";
 import { buildNativeRuntimeContext, resolveNativeRuntimeMcpSnapshot } from "./runtime-context.js";
 
 const temporaryRoots: string[] = [];
-let previousCorpForgeHome: string | undefined;
+let previousCorpforgeHome: string | undefined;
 let previousInstanceId: string | undefined;
 
 async function makeTreeWritable(target: string): Promise<void> {
@@ -66,7 +66,7 @@ beforeEach(async () => {
   serviceMocks.readCommittedForRuntime.mockResolvedValue(null);
   serviceMocks.githubBotConnectionIdsForRun.mockResolvedValue(new Set());
   serviceMocks.spekoToolsForSession.mockResolvedValue([]);
-  previousCorpForgeHome = process.env.CORPFORGE_HOME;
+  previousCorpforgeHome = process.env.CORPFORGE_HOME;
   previousInstanceId = process.env.CORPFORGE_INSTANCE_ID;
   const root = await mkdtemp(path.join(tmpdir(), "corpforge-native-context-"));
   temporaryRoots.push(root);
@@ -90,8 +90,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-  else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+  if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+  else process.env.CORPFORGE_HOME = previousCorpforgeHome;
   if (previousInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
   else process.env.CORPFORGE_INSTANCE_ID = previousInstanceId;
   // A rejected Promise.all does not cancel the other materializers. Let their
@@ -272,7 +272,7 @@ describe("buildNativeRuntimeContext", () => {
     await writeFile(path.join(selectedRoot, "SKILL.md"), "# Reviewer\nUse the checklist.\n");
     await writeFile(path.join(selectedRoot, "references", "checklist.md"), "- Verify tests\n");
     await writeFile(path.join(unselectedRoot, "SKILL.md"), "# Not selected\n");
-    const entries: CorpForgeSkillEntry[] = [
+    const entries: CorpforgeSkillEntry[] = [
       { key: "company-1/reviewer", runtimeName: "reviewer", source: selectedRoot, versionId: "version-1" },
       { key: "company-1/unused", runtimeName: "unused", source: unselectedRoot, versionId: "version-2" },
     ];

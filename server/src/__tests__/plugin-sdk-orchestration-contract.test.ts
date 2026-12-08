@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import type { Issue, CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { Issue, CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { createTestHarness } from "../../../packages/plugins/sdk/src/testing.js";
 
-function manifest(capabilities: CorpForgePluginManifestV1["capabilities"]): CorpForgePluginManifestV1 {
+function manifest(capabilities: CorpforgePluginManifestV1["capabilities"]): CorpforgePluginManifestV1 {
   return {
     id: "corpforge.test-orchestration",
     apiVersion: 1,

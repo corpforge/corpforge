@@ -120,7 +120,7 @@ with an Authorization header, keeping the provider key out of the connection URL
 ([provider handshake](https://www.agentmail.to/docs/api-reference/websockets/websockets)). The service holds a
 renewable database lease, subscribes to the connected inbox, and reconnects with
 backoff. Webhook mode needs the configured public HTTPS webhook base URL. Setup
-registers a CorpForge-owned webhook. The raw request body is verified using Svix
+registers a Corpforge-owned webhook. The raw request body is verified using Svix
 before the inbox is admitted to the shared durable delivery queue.
 The API key needs inbox-scoped `webhook_create`, `webhook_read`, and
 `webhook_delete` permissions in addition to mail access. AgentMail's
@@ -167,7 +167,7 @@ Remote email images are not rendered. Attachments use CorpForge's content-type,
 size, company, and task bounds.
 
 An agent must own the inbox, be assigned the source task, and supply the running
-source task's `X-CorpForge-Run-Id` at acceptance. Board actions require company
+source task's `X-Corpforge-Run-Id` at acceptance. Board actions require company
 write access. Configured action policies apply to both. Authority is checked
 again when the durable send executes. A new conversation creates its child task
 and immutable send intent in one transaction before contacting AgentMail.

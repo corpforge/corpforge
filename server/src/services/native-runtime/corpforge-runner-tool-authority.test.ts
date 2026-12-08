@@ -3,7 +3,7 @@ import * as cloudIdentity from "../cloud-runtime-identity.js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { createCorpForgeHttpServer } from "../../http/server.js";
+import { createCorpforgeHttpServer } from "../../http/server.js";
 import { LOW_TRUST_REVIEW_PRESET, upsertIssueDocumentSchema } from "@corpforge/shared";
 import { and, eq, inArray } from "drizzle-orm";
 import {
@@ -29,8 +29,8 @@ import { startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres
 import { initializeRunIdentity, reserveSteeredIdentity, reconcileSteeredIdentity } from "../run-identity.js";
 import { documentService } from "../documents.js";
 import { issueService } from "../issues.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
-import { CorpForgeRunnerSemanticAuthority } from "./runner-semantic-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerSemanticAuthority } from "./runner-semantic-authority.js";
 import { createAssignedMcpTools } from "./assigned-mcp-tools.js";
 import type { ToolGatewayService } from "../tool-gateway.js";
 import { CURRENT_WAKE_COMMENTS_BINDING_SCHEMA, READ_CURRENT_WAKE_COMMENTS_TOOL_NAME } from "./current-wake-comments.js";
@@ -39,7 +39,7 @@ import { buildLowTrustSourceTrust, buildPromotedSourceTrust, LOW_TRUST_QUARANTIN
 import { CAPABILITY_SEMANTIC_TOOL_CATALOG, runnerCodexDynamicToolsFit } from "../../vendor/corpforge-runner/index.js";
 import { resolveLocalRuntimeApiUrl } from "../../runtime-api.js";
 
-describe("CorpForgeRunnerToolAuthority", () => {
+describe("CorpforgeRunnerToolAuthority", () => {
   const credentialDocumentBody = "Use a secret manager for credential handling.\nAuthorization: Bearer intentional-document-credential";
   let temporary: Awaited<
     ReturnType<typeof startRecoveryPostgres>
@@ -110,7 +110,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   it("routes call_api through the private controller instead of the public callback origin", async () => {
     const privateRequests: Array<{ path: string | undefined; authenticated: boolean }> = [];
     const callbackRequests: string[] = [];
-    const controller = createCorpForgeHttpServer((request, response) => {
+    const controller = createCorpforgeHttpServer((request, response) => {
       privateRequests.push({ path: request.url, authenticated: /^Bearer /.test(request.headers.authorization ?? "") });
       response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ workProducts: [] }));
     }, { apiUrl: "https://advertised.example.test" });
@@ -130,7 +130,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       vi.stubEnv("CORPFORGE_LISTEN_HOST", "127.0.0.1");
       vi.stubEnv("CORPFORGE_LISTEN_PORT", String(controllerAddress.port));
       vi.stubEnv("PORT", "3100");
-      const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId,
+      const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId,
         apiUrl: resolveLocalRuntimeApiUrl() });
       const result = await authority.execute({ tool: "call_api", callId: "private-controller-read", arguments: {
         operationId: "GET /api/issues/{id}/work-products", pathParams: { id: issueId },
@@ -152,7 +152,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       "corpforge/corpforge/slack", "corpforge/corpforge/browser-use-cloud", "custom/agentmail",
     ]));
     expect(connectorAssignments).toHaveLength(1);
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, connectorAssignments });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, connectorAssignments });
     expect(authority.definitions().some(tool => tool.name === "slack_history")).toBe(true);
     expect(authority.definitions().some(tool => String(tool.name).startsWith("agentmail_"))).toBe(false);
     await expect(authority.execute({ tool: "slack_history", callId: randomUUID(), arguments: { channel: "CEXAMPLE" } }))
@@ -163,7 +163,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
     const claudeId = "0cb62ac2-742d-442c-abb4-edfcc60defe4";
     await db.insert(agents).values({ id: claudeId, companyId, name: "Chaos claude", adapterType: "corpforge_runner",
       adapterConfig: { provider: "claude" }, runtimeConfig: {}, status: "active" });
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
     const spliced = "0cb62ac2-742d-442c-acc9-d21dd936e716";
     for (const call of [
       { tool: "create_task", callId: "t06-spliced-assignee", arguments: { idempotencyKey: "t06-spliced", title: "Part 2", assigneeActorId: spliced } },
@@ -188,7 +188,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   });
 
   it("advertises only real bindings and reads the bound task", async () => {
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -284,9 +284,9 @@ describe("CorpForgeRunnerToolAuthority", () => {
     // Codex thread/resume has no dynamicTools parameter: a resumed thread keeps
     // the catalog from its original thread/start. A truncated chat wake that
     // resumes a thread opened on an ordinary turn still needs both readers.
-    const ordinary = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+    const ordinary = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
     const chatBinding = { companyId, agentId, issueId, runId };
-    const truncatedChat = new CorpForgeRunnerToolAuthority(db, {
+    const truncatedChat = new CorpforgeRunnerToolAuthority(db, {
       ...chatBinding,
       currentWakeComments: {
         schema: CURRENT_WAKE_COMMENTS_BINDING_SCHEMA,
@@ -308,7 +308,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
 
   it("reads current tool authority without transferring saved profiles or output", async () => {
     const binding = { companyId, agentId, issueId, runId };
-    const authority = new CorpForgeRunnerToolAuthority(db, binding);
+    const authority = new CorpforgeRunnerToolAuthority(db, binding);
     const contextCall = { tool: "get_task_context", callId: "context-read-width", arguments: {} };
     const apiCall = { tool: "search_api", callId: "api-read-width", arguments: { query: "read task" } };
     const expectedContext = await authority.execute(contextCall);
@@ -326,7 +326,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
     const capture = createFullDatabaseResponseCapture({ start: now - 100, end: now + 59_000 }, event => events.push(event));
     installDatabaseResponseCapture(observed, { heartbeatRuns, issues, agents, companies }, capture);
     try {
-      const reader = new CorpForgeRunnerToolAuthority(observed, binding);
+      const reader = new CorpforgeRunnerToolAuthority(observed, binding);
       const context = await reader.execute(contextCall), api = await reader.execute(apiCall);
       expect(context).toEqual(expectedContext);
       expect(api).toEqual(expectedApi);
@@ -353,7 +353,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
 
   it("reads tool authority without transferring unused launch renderings or wake payloads", async () => {
     const binding = { companyId, agentId, issueId, runId };
-    const authority = new CorpForgeRunnerToolAuthority(db, binding);
+    const authority = new CorpforgeRunnerToolAuthority(db, binding);
     const contextCall = { tool: "get_task_context", callId: "launch-context-read", arguments: {} };
     const apiCall = { tool: "search_api", callId: "launch-api-read", arguments: { query: "read task" } };
     const expectedContext = await authority.execute(contextCall), expectedApi = await authority.execute(apiCall);
@@ -369,7 +369,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
     const capture = createFullDatabaseResponseCapture({ start: now - 100, end: now + 59_000 }, event => events.push(event));
     installDatabaseResponseCapture(observed, { heartbeatRuns, issues, agents, companies }, capture);
     try {
-      const reader = new CorpForgeRunnerToolAuthority(observed, binding);
+      const reader = new CorpforgeRunnerToolAuthority(observed, binding);
       const actualContext = await reader.execute(contextCall), actualApi = await reader.execute(apiCall);
       capture.flush();
       const reads = events.filter(event => event.table === "heartbeat_runs" && event.operation === "select");
@@ -390,7 +390,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   it("checks the current full wake before mail actions while ordinary tools omit its payload", async () => {
     const connectorAssignments = connectorRuntime.connectorToolDefinitionsForSkills(new Set(["corpforge/corpforge/agentmail"]));
     const name = connectorAssignments.flatMap(assignment => assignment.tools).find(tool => tool.name.startsWith("agentmail_"))!.name;
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, connectorAssignments });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, connectorAssignments });
     const [original] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, runId));
     const dispatch = vi.spyOn(connectorRuntime, "executeConnectorTool").mockResolvedValue({ outcome: "mail-dispatched" });
     const wake = {
@@ -443,8 +443,8 @@ describe("CorpForgeRunnerToolAuthority", () => {
         deletedAt: new Date(at.getTime() + 4000) },
     ]);
     try {
-      const tool = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
-      const semantic = new CorpForgeRunnerSemanticAuthority(db, { companyId, agentId, issueId, runId });
+      const tool = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+      const semantic = new CorpforgeRunnerSemanticAuthority(db, { companyId, agentId, issueId, runId });
       const histories = [
         async (limit: number) => tool.execute({ tool: "get_task_history", callId: `mixed-tool-history-${limit}`, arguments: { limit } }),
         async (limit: number) => {
@@ -504,7 +504,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
         // Relaxing the live task must not relabel the already-admitted reader run.
         await db.update(issues).set({ executionPolicy: null }).where(eq(issues.id, issueId));
       }
-      const semantic = new CorpForgeRunnerSemanticAuthority(db, { companyId, agentId, issueId, runId });
+      const semantic = new CorpforgeRunnerSemanticAuthority(db, { companyId, agentId, issueId, runId });
       const result = await semantic.dispatch({
         callId: `legacy-trust-history-${lowTrustReader}`, operationId: "get_task_history", input: { limit: 4 },
         correlation: { runId, normalizedSessionId: randomUUID(), turnId: "history", itemId: "history" },
@@ -539,7 +539,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       id, companyId, title: `Inventory pagination ${index}`,
       description: "synthetic-inventory-key", status: index < 200 ? "done" : "blocked",
     })));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
     const search = (arguments_: Record<string, unknown>) => authority.execute({
       tool: "search_tasks", callId: randomUUID(), arguments: { query: "synthetic-inventory-key", ...arguments_ },
     }) as Promise<{ tasks: Array<{ id: string }>; limit: number; returnedCount: number; hasMore: boolean; nextCursor: string | null }>;
@@ -566,7 +566,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
 
   it("returns public task URLs from the current claimed origin in context and search results", async () => {
     const origin = vi.spyOn(cloudIdentity, "runtimeCanonicalOrigin").mockReturnValue("https://board.example");
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
     try {
       expect(await authority.execute({ tool: "get_task_context", callId: "public-task-url", arguments: {} }))
         .toMatchObject({ activeTask: { id: issueId, url: `https://board.example/issues/${issueId}` } });
@@ -602,7 +602,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
         hiddenAt: new Date(), createdAt: new Date(Date.now() + 1000) })),
     ]);
     try {
-      const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+      const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
       const context = await authority.execute({ tool: "get_task_context", callId: "context-existing-children", arguments: {} });
       expect(context).toMatchObject({
         childTasks: expect.arrayContaining([
@@ -626,7 +626,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
     const previousCompanies =
       process.env.CORPFORGE_RUNNER_API_TOOLS_COMPANY_IDS;
     const createAuthority = () =>
-      new CorpForgeRunnerToolAuthority(db, {
+      new CorpforgeRunnerToolAuthority(db, {
         companyId,
         agentId,
         issueId,
@@ -706,7 +706,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       }),
     );
     try {
-      const authority = new CorpForgeRunnerToolAuthority(db, {
+      const authority = new CorpforgeRunnerToolAuthority(db, {
         companyId,
         agentId,
         issueId,
@@ -773,7 +773,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       return new Response(JSON.stringify(saved.document), { status: 200, headers: { "content-type": "application/json" } });
     });
     try {
-      const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId,
+      const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId,
         apiToolsEnabled: true, apiUrl: "http://runner-test.invalid" });
       const first = { tool: "write_task_document", callId: "cross-task-document-create", arguments: {
         taskId, key: "notes", title: "Notes", body: "# First revision", baseRevisionId: null,
@@ -800,7 +800,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   });
 
   it("advertises structured human input in ask mode", () => {
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -825,7 +825,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
         (tool) => tool.operationId === "request_human_input",
       )!;
       const originalSnapshot = structuredClone(original);
-      const authority = new CorpForgeRunnerToolAuthority(db, {
+      const authority = new CorpforgeRunnerToolAuthority(db, {
         companyId,
         agentId,
         issueId,
@@ -901,7 +901,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       .update(issues)
       .set({ executionRunId: binding.runId })
       .where(eq(issues.id, binding.issueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, binding);
+    const authority = new CorpforgeRunnerToolAuthority(db, binding);
     const advertised = authority
       .definitions()
       .find((tool) => tool.name === "request_human_input")!;
@@ -1026,7 +1026,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       linkedByAgentId: agentId,
     });
 
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1044,7 +1044,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   it("rejects Dot artifact publication from instance state before reading a file", async () => {
     const [actor] = await db.select().from(agents).where(eq(agents.id, agentId));
     await db.update(agents).set({ adapterConfig: { ...actor.adapterConfig, dotWorkspaceAccess: true } }).where(eq(agents.id, agentId));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId,
       dotRuntime: true, workspaceBridge: true, workspaceRoot: "/tmp/fixture-workspace" });
     try {
       for (const contentRef of [".corpforge/.env", "nested/.CoRpFoRgE/config.json"]) {
@@ -1068,9 +1068,9 @@ describe("CorpForgeRunnerToolAuthority", () => {
       gatewayPublicId: "fixture", bearerToken: "fixture-token",
     });
     const binding = { companyId, agentId, issueId, runId, workspaceRoot: "/tmp/fixture-workspace" };
-    const baseline = new CorpForgeRunnerToolAuthority(db, binding).definitions();
+    const baseline = new CorpforgeRunnerToolAuthority(db, binding).definitions();
     expect(runnerCodexDynamicToolsFit([...baseline, ...assignedMcpTools.definitions()])).toBe(false);
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...binding, assignedMcpTools });
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...binding, assignedMcpTools });
     const tools = authority.definitions();
     expect(runnerCodexDynamicToolsFit(tools)).toBe(true);
     expect(tools).toEqual(expect.arrayContaining(baseline));
@@ -1093,7 +1093,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   it("relays assigned MCP calls only while the native run still owns its task", async () => {
     const tool = { name: "app_mem0_recall", description: "Recall memory", inputSchema: { type: "object" } };
     const execute = vi.fn().mockResolvedValue({ content: "synthetic memory" });
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId, agentId, issueId, runId,
       assignedMcpTools: { definitions: () => [tool], has: (name) => name === tool.name, execute },
     });
@@ -1119,7 +1119,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   });
 
   it("does not advertise delegation tools during pre-acceptance planning", () => {
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1135,7 +1135,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   });
 
   it("writes progress through the real issue service and replays idempotently", async () => {
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1187,7 +1187,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   });
 
   it("creates checkbox interactions through the real interaction service", async () => {
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1245,7 +1245,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
 
   it("writes a real revisioned document and replays the mutation receipt", async () => {
     const body = credentialDocumentBody;
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1318,7 +1318,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
     // A restart can cut a write_document callback after the runner journaled
     // its input but before any result was saved. The revision and its receipt
     // commit in one transaction, so recovery can prove which side it is on.
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
     const notApplied = {
       tool: "write_document",
       callId: "orphaned-write-not-applied",
@@ -1386,7 +1386,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       "plan",
     );
     expect(plan).not.toBeNull();
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1494,7 +1494,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       });
       await db.update(issues).set({ executionRunId: childRunId }).where(eq(issues.id, childId));
       if (watchdog) await db.insert(issueWatchdogs).values({ companyId, issueId: childId, watchdogAgentId: agentId, status: watchdogStatus });
-      const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId: childId, runId: childRunId, workMode: "standard" });
+      const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId: childId, runId: childRunId, workMode: "standard" });
       const created = await authority.execute({
         tool: "create_task",
         callId: `depth-${childId}`,
@@ -1516,7 +1516,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
     await db.insert(issues).values({ id: outsideId, companyId, title: "Outside the watched subtree", status: "todo", workMode: "standard" });
     const [watchdogRun] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns)
       .where(eq(heartbeatRuns.nativeIssueId, watchdog.childId));
-    const scoped = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId: watchdog.childId, runId: watchdogRun!.id, workMode: "standard" });
+    const scoped = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId: watchdog.childId, runId: watchdogRun!.id, workMode: "standard" });
     await expect(scoped.execute({
       tool: "create_task", callId: "watchdog-outside",
       arguments: { idempotencyKey: "watchdog-outside", title: "Elsewhere", status: "backlog", parentTaskId: outsideId },
@@ -1541,7 +1541,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       id: openChildId, companyId, parentId: hiddenRootId, title: "Open child", status: "in_progress",
       workMode: "standard", assigneeAgentId: agentId, projectId, projectWorkspaceId: featureWorkspaceId,
     });
-    const named = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, workMode: "standard" });
+    const named = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId, workMode: "standard" });
     await expect(named.execute({
       tool: "create_task", callId: "hidden-root-named",
       arguments: { idempotencyKey: "hidden-root-named", title: "Under the open child", status: "backlog", parentTaskId: openChildId },
@@ -1553,7 +1553,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       invocationSource: "assignment", triggerDetail: "system", contextSnapshot: { issueId: openChildId },
     });
     await db.update(issues).set({ executionRunId: childRunId }).where(eq(issues.id, openChildId));
-    const fromChild = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId: openChildId, runId: childRunId, workMode: "standard" });
+    const fromChild = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId: openChildId, runId: childRunId, workMode: "standard" });
     const created = await fromChild.execute({
       tool: "create_task", callId: "hidden-root-default",
       arguments: { idempotencyKey: "hidden-root-default", title: "Default follow-up", status: "backlog" },
@@ -1578,7 +1578,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       invocationSource: "assignment", triggerDetail: "system", contextSnapshot: { issueId: conversationId },
     });
     await db.update(issues).set({ executionRunId: conversationRunId }).where(eq(issues.id, conversationId));
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId, agentId, issueId: conversationId, runId: conversationRunId, workMode: "standard",
     });
     const create = async (key: string, args: Record<string, unknown>) => await authority.execute({
@@ -1604,7 +1604,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
   it("creates ordinary children, preserves blockers, and deduplicates across runs", async () => {
     const wakes: Array<{ agentId: string; options: Record<string, unknown> }> =
       [];
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1726,7 +1726,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       .set({ executionRunId: nextRunId })
       .where(eq(issues.id, issueId));
     const retryWakes: Array<unknown> = [];
-    const retryAuthority = new CorpForgeRunnerToolAuthority(db, {
+    const retryAuthority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1861,7 +1861,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       .update(issues)
       .set({ executionRunId: guardedRunId })
       .where(eq(issues.id, guardedIssueId));
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId: guardedIssueId,
@@ -1933,7 +1933,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
     const [message] = await db.insert(issueComments).values({
       companyId, issueId, body: "New instruction", authorUserId: "person-b",
     }).returning();
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId, agentId, issueId, runId });
     const call = { tool: "create_task", callId: "identity-child", arguments: {
       idempotencyKey: "identity-child", title: "Keep the initiating identity",
       responsibleUserId: "forged-user", originIdentityContextId: "forged-context",
@@ -1963,7 +1963,7 @@ describe("CorpForgeRunnerToolAuthority", () => {
       .update(heartbeatRuns)
       .set({ status: "succeeded" })
       .where(eq(heartbeatRuns.id, runId));
-    const authority = new CorpForgeRunnerToolAuthority(db, {
+    const authority = new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,
@@ -1981,11 +1981,11 @@ describe("CorpForgeRunnerToolAuthority", () => {
 
 describe("deliverable tool location guidance", () => {
   const binding = { companyId: "company", agentId: "agent", issueId: "issue", runId: "run", workspaceRoot: "/task-workspace", apiToolsEnabled: false };
-  const db = new Proxy({} as ConstructorParameters<typeof CorpForgeRunnerToolAuthority>[0], {
+  const db = new Proxy({} as ConstructorParameters<typeof CorpforgeRunnerToolAuthority>[0], {
     get() { throw new Error("Tool definitions must not query the database"); },
   });
   it.each(["local", "remote"] as const)("directs %s workspace-only deliverables to the task cwd", (executionTargetKind) => {
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...binding, executionTargetKind,
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...binding, executionTargetKind,
       ...(executionTargetKind === "remote" ? { readRemoteWorkspaceFile: async () => Buffer.alloc(0) } : {}),
     });
     const tool = authority.definitions().find(tool => tool.name === "register_deliverable")!;
@@ -1995,7 +1995,7 @@ describe("deliverable tool location guidance", () => {
     expect(description).toContain("Create or copy");
   });
   it("preserves the granted-location reader contract", () => {
-    const authority = new CorpForgeRunnerToolAuthority(db, { ...binding, executionTargetKind: "remote", readRemoteTaskFile: async () => Buffer.alloc(0) });
+    const authority = new CorpforgeRunnerToolAuthority(db, { ...binding, executionTargetKind: "remote", readRemoteTaskFile: async () => Buffer.alloc(0) });
     const tool = authority.definitions().find(tool => tool.name === "register_deliverable")!;
     const description = (tool.inputSchema as { properties: { contentRef: { description: string } } }).properties.contentRef.description;
     expect(description).toContain("absolute within a location granted to this task");

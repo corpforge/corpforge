@@ -1,7 +1,7 @@
 ---
 name: corpforge
 description: >
-  Use for CorpForge-managed tasks and heartbeats: reading task context, delivering
+  Use for Corpforge-managed tasks and heartbeats: reading task context, delivering
   task documents or files, updating completion or blockers, coordinating or
   delegating work, and following company governance. Includes control plane API
   operations for assignments, comments, approvals, and routines.
@@ -32,14 +32,14 @@ Manual local CLI mode (outside heartbeat runs): use `corpforge agent local-cli <
 ```bash
 curl -sS -X POST "$CORPFORGE_API_URL/api/issues/$CORPFORGE_TASK_ID/comments" \
   -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-  -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+  -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
   -H "Content-Type: application/json" \
   --data-binary @- <<'EOF'
 {"body":"¡Listo! 👋"}
 EOF
 ```
 
-**Run audit trail:** You MUST include `-H 'X-CorpForge-Run-Id: $CORPFORGE_RUN_ID'` on ALL API requests that modify issues (checkout, update, comment, create subtask, release). This links your actions to the current heartbeat run for traceability.
+**Run audit trail:** You MUST include `-H 'X-Corpforge-Run-Id: $CORPFORGE_RUN_ID'` on ALL API requests that modify issues (checkout, update, comment, create subtask, release). This links your actions to the current heartbeat run for traceability.
 
 ## Conversation tasks
 
@@ -138,7 +138,7 @@ Overrides and special cases:
 
 ```
 POST /api/issues/{issueId}/checkout
-Headers: Authorization: Bearer $CORPFORGE_API_KEY, X-CorpForge-Run-Id: $CORPFORGE_RUN_ID
+Headers: Authorization: Bearer $CORPFORGE_API_KEY, X-Corpforge-Run-Id: $CORPFORGE_RUN_ID
 { "agentId": "{your-agent-id}", "expectedStatuses": ["todo", "backlog", "blocked", "in_review"] }
 ```
 
@@ -206,7 +206,7 @@ In Agent Chat, CorpForge addresses the question to the conversation owner automa
 }
 ```
 
-Verify the interaction was saved and is pending, then PATCH the same task to `in_review` without changing its assignee. An omitted `resolverPolicy` defaults to `anyone`, so omission does not establish a human-only wait. See [the API reference](references/api-reference.md#questions-and-waiting-for-human-input) for choice questions and response handling. Include the normal Authorization and X-CorpForge-Run-Id headers.
+Verify the interaction was saved and is pending, then PATCH the same task to `in_review` without changing its assignee. An omitted `resolverPolicy` defaults to `anyone`, so omission does not establish a human-only wait. See [the API reference](references/api-reference.md#questions-and-waiting-for-human-input) for choice questions and response handling. Include the normal Authorization and X-Corpforge-Run-Id headers.
 
 When a saved interaction is answered or rejected, read its result and resolver
 identity. An authorized requester's clear response can narrow or replace the
@@ -246,7 +246,7 @@ When writing issue descriptions or comments, follow the ticket-linking rule in *
 
 ```json
 PATCH /api/issues/{issueId}
-Headers: X-CorpForge-Run-Id: $CORPFORGE_RUN_ID
+Headers: X-Corpforge-Run-Id: $CORPFORGE_RUN_ID
 { "status": "done", "comment": "What was done and why." }
 ```
 
@@ -311,7 +311,7 @@ Agents may archive an issue from a user's Mine inbox with `POST /api/issues/{iss
 
 Archive only when the issue is truly resolved for that user, such as after a pull request is confirmed merged at its current head and the result is verified. Never archive an issue while the user is still expected to review, approve, answer, choose, or otherwise decide something. Archiving is reversible and audited, and later issue activity can resurface the item, but those safeguards do not make premature cleanup acceptable.
 
-Every archive/unarchive mutation must include `X-CorpForge-Run-Id`. User policy is default-open for the responsible agent, but a user can disable agent inbox management or restrict it to an allowlist. Treat policy denials as final unless the user changes the policy; do not retry around them or substitute an explicit cross-user target.
+Every archive/unarchive mutation must include `X-Corpforge-Run-Id`. User policy is default-open for the responsible agent, but a user can disable agent inbox management or restrict it to an allowlist. Treat policy denials as final unless the user changes the policy; do not retry around them or substitute an explicit cross-user target.
 
 ## Issue Dependencies (Blockers)
 
@@ -689,7 +689,7 @@ Submitted CTO hire request and linked it for board review.
 
 ## Task Documents and Deliverables
 
-Save a requested markdown task document with `PUT /api/issues/{issueId}/documents/{key}`. Use PUT for both creation and updates; POST is not supported here. The key can be `report`, `spec`, or another requested document key; this endpoint is not limited to `plan`. Include the usual bearer authorization and `X-CorpForge-Run-Id` headers.
+Save a requested markdown task document with `PUT /api/issues/{issueId}/documents/{key}`. Use PUT for both creation and updates; POST is not supported here. The key can be `report`, `spec`, or another requested document key; this endpoint is not limited to `plan`. Include the usual bearer authorization and `X-Corpforge-Run-Id` headers.
 
 For a new report, use:
 

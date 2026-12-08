@@ -29,15 +29,15 @@ import type {
 
 import {
   runChildProcess,
-  buildCorpForgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   renderTemplate,
   ensureAbsoluteDirectory,
   DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   joinPromptSections,
-  selectCorpForgePromptSections,
-  stringifyCorpForgeWakePayload,
-  isCorpForgeRecoveryWakePayload,
+  selectCorpforgePromptSections,
+  stringifyCorpforgeWakePayload,
+  isCorpforgeRecoveryWakePayload,
 } from "@corpforge/adapter-utils/server-utils";
 
 import {
@@ -52,7 +52,7 @@ import {
   detectModel,
   resolveProvider,
 } from "./detect-model.js";
-import { reconcileHermesCorpForgeSkills } from "./skills.js";
+import { reconcileHermesCorpforgeSkills } from "./skills.js";
 
 // ---------------------------------------------------------------------------
 // Config helpers
@@ -90,7 +90,7 @@ export function resolveHermesCommand(config: Record<string, unknown>): string {
 // ---------------------------------------------------------------------------
 
 const HERMES_RUNTIME_IDENTITY_TEMPLATE = [
-  'You are "{{agent.name}}", an AI agent employee in a CorpForge-managed company.',
+  'You are "{{agent.name}}", an AI agent employee in a Corpforge-managed company.',
   "",
   "CorpForge runtime identity:",
   "- Agent ID: {{agent.id}}",
@@ -107,7 +107,7 @@ const HERMES_SYSTEM_PROMPT_TEMPLATE = [
   "- Use `$CORPFORGE_API_URL`, `$CORPFORGE_API_KEY`, and `$CORPFORGE_RUN_ID`; do not hard-code local ports or copy secrets into comments.",
   "- Displayed command logs may redact secrets; rely on environment variables instead of printed token values.",
   "- Include `-H \"Authorization: Bearer $CORPFORGE_API_KEY\"` on API requests.",
-  "- Include `-H \"X-CorpForge-Run-Id: $CORPFORGE_RUN_ID\"` on mutating issue requests.",
+  "- Include `-H \"X-Corpforge-Run-Id: $CORPFORGE_RUN_ID\"` on mutating issue requests.",
   "- For multiline comments or status updates, preserve newlines with `jq --arg` or a heredoc-fed helper rather than hand-escaping JSON.",
   "",
   "Safe multiline update pattern:",
@@ -125,7 +125,7 @@ const HERMES_SYSTEM_PROMPT_TEMPLATE = [
   "jq -n --arg status done --arg comment \"$body\" '{status:$status, comment:$comment}' | \\",
   "  curl -sS -X PATCH \"$api/issues/$CORPFORGE_TASK_ID\" \\",
   "    -H \"Authorization: Bearer $CORPFORGE_API_KEY\" \\",
-  "    -H \"X-CorpForge-Run-Id: $CORPFORGE_RUN_ID\" \\",
+  "    -H \"X-Corpforge-Run-Id: $CORPFORGE_RUN_ID\" \\",
   "    -H \"Content-Type: application/json\" \\",
   "    --data-binary @-",
   "```",
@@ -172,7 +172,7 @@ export function buildPrompt(
     corpforgeApiUrl = corpforgeApiUrl.replace(/\/+$/, "") + "/api";
   }
 
-  const { taskContextNote: taskContextMarkdown, wakePrompt } = selectCorpForgePromptSections(context, {
+  const { taskContextNote: taskContextMarkdown, wakePrompt } = selectCorpforgePromptSections(context, {
     resumedSession: options.resumedSession === true,
     includeCommunicationGuidance: true,
   });
@@ -180,7 +180,7 @@ export function buildPrompt(
   // assembly uses the ownership-aware assignment variant below.
   const corpforgeTaskMarkdown = cfgString(context.corpforgeTaskMarkdown)?.trim() || "";
   const sessionHandoffMarkdown = cfgString(context.corpforgeSessionHandoffMarkdown)?.trim() || "";
-  const wakePayloadJson = stringifyCorpForgeWakePayload(context.corpforgeWake) || "";
+  const wakePayloadJson = stringifyCorpforgeWakePayload(context.corpforgeWake) || "";
 
   const vars: Record<string, unknown> = {
     agentId: ctx.agent?.id || "",
@@ -209,7 +209,7 @@ export function buildPrompt(
     corpforgeRunIdEnv: "CORPFORGE_RUN_ID",
   };
 
-  const rendered = template && !isCorpForgeRecoveryWakePayload(context.corpforgeWake)
+  const rendered = template && !isCorpforgeRecoveryWakePayload(context.corpforgeWake)
     ? renderTemplate(renderConditionalSections(template, vars), vars)
     : "";
   return joinPromptSections([
@@ -367,16 +367,16 @@ export async function execute(
   // library calls that did not opt into CorpForge runtime skills.
   if (Object.prototype.hasOwnProperty.call(config, "corpforgeRuntimeSkills")) {
     try {
-      const selectedSkills = await reconcileHermesCorpForgeSkills(config);
+      const selectedSkills = await reconcileHermesCorpforgeSkills(config);
       if (selectedSkills.length > 0) {
         await ctx.onLog(
           "stdout",
-          `[hermes] Reconciled ${selectedSkills.length} CorpForge-managed skill(s) into the Hermes skills home.\n`,
+          `[hermes] Reconciled ${selectedSkills.length} Corpforge-managed skill(s) into the Hermes skills home.\n`,
         );
       }
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
-      await ctx.onLog("stderr", `[hermes] Cannot start without the required CorpForge-managed skills: ${reason}\n`);
+      await ctx.onLog("stderr", `[hermes] Cannot start without the required Corpforge-managed skills: ${reason}\n`);
       throw err;
     }
   }
@@ -443,9 +443,9 @@ export async function execute(
   const userEnvForPrompt = config.env as Record<string, unknown> | undefined;
   const promptConfig: Record<string, unknown> = { ...config };
   if (!cfgString(promptConfig.corpforgeApiUrl) && userEnvForPrompt && typeof userEnvForPrompt === "object") {
-    const configuredCorpForgeApiUrl = cfgEnvString(userEnvForPrompt.CORPFORGE_API_URL);
-    if (configuredCorpForgeApiUrl) {
-      promptConfig.corpforgeApiUrl = configuredCorpForgeApiUrl;
+    const configuredCorpforgeApiUrl = cfgEnvString(userEnvForPrompt.CORPFORGE_API_URL);
+    if (configuredCorpforgeApiUrl) {
+      promptConfig.corpforgeApiUrl = configuredCorpforgeApiUrl;
     }
   }
 
@@ -500,7 +500,7 @@ export async function execute(
   const env: Record<string, string> = {
     ...(process.env as Record<string, string>),
     ...(userEnv && typeof userEnv === "object" ? userEnv : {}),
-    ...buildCorpForgeEnv(ctx.agent, ctx.agentIdentity),
+    ...buildCorpforgeEnv(ctx.agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
   };
 

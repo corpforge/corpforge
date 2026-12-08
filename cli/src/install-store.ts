@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { resolveCorpForgeHomeDir } from "./config/home.js";
+import { resolveCorpforgeHomeDir } from "./config/home.js";
 
 export const INSTALL_MANIFEST_VERSION = 1;
 export const MANAGED_SHIM_MARKER = "corpforge managed install shim v1";
@@ -71,7 +71,7 @@ export function resolveInstallStorePaths(options: {
   corpforgeHome?: string;
   homeDir?: string;
 } = {}): InstallStorePaths {
-  const corpforgeHome = path.resolve(options.corpforgeHome ?? resolveCorpForgeHomeDir());
+  const corpforgeHome = path.resolve(options.corpforgeHome ?? resolveCorpforgeHomeDir());
   const homeDir = path.resolve(options.homeDir ?? process.env.HOME ?? path.dirname(corpforgeHome));
   const cliRoot = path.join(corpforgeHome, "cli");
   return {

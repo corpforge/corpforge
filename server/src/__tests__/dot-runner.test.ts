@@ -29,11 +29,11 @@ import type { EventFetch } from "../services/public-mcp/event-webhooks.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
 import { canonicalNativeRuntimeContextDigest, type StrictCompletionContractInput } from "../vendor/corpforge-runner/index.js";
 import { createDotRunnerMcpTools, dotRunnerBroker } from "../services/dot-runner-broker.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { prepareNativeHeartbeatRun } from "../services/native-runtime/prepare-native-run.js";
 import { buildNativeExecutionInput } from "../services/native-runtime/native-execution-input.js";
 import { nativeRuntimeContextFixture } from "../services/native-runtime/runtime-context.test-fixture.js";
-import { executeCorpForgeNativeSession } from "../services/native-runtime/native-session-executor.js";
+import { executeCorpforgeNativeSession } from "../services/native-runtime/native-session-executor.js";
 import { registerAssignedMcpGateway } from "../services/native-runtime/assigned-mcp-tools.js";
 import type { ToolGatewayService } from "../services/tool-gateway.js";
 import { documentService } from "../services/documents.js";
@@ -1006,12 +1006,12 @@ describe("durable Dot Runner integration", () => {
       vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "fixture-cloud");
       try {
         for (const useRunnerd of [false, true]) {
-          await expect(executeCorpForgeNativeSession({ db, execution, runnerInstanceId: prepared.runnerInstanceId,
+          await expect(executeCorpforgeNativeSession({ db, execution, runnerInstanceId: prepared.runnerInstanceId,
             useRunnerd, turnTimeoutMs: 1000, onEvent: async () => {} }))
             .rejects.toThrow("dot_cloud_requires_managed_runner");
         }
       } finally { vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", ""); }
-      const resultPromise = executeCorpForgeNativeSession({ db, execution,
+      const resultPromise = executeCorpforgeNativeSession({ db, execution,
         ...(remote ? { runnerExecutionTarget: remote.target, runnerRemoteBinaryPath: remote.runnerBinary, runnerIngressAuthorized: true }
           : { dotWorkspaceRoot: root }),
         runnerInstanceId: prepared.runnerInstanceId,
@@ -1104,7 +1104,7 @@ describe("durable Dot Runner integration", () => {
             const documentDb = Object.assign(Object.create(tx), {
               transaction: async (effect: (database: typeof db) => Promise<unknown>) => effect(tx as unknown as typeof db),
             }) as typeof db;
-            const authority = new CorpForgeRunnerToolAuthority(documentDb, {
+            const authority = new CorpforgeRunnerToolAuthority(documentDb, {
               companyId: f.company.id, issueId: issue!.id, agentId: f.agent.id, runId: run!.id, firstPartyOnly: true,
             });
             try {

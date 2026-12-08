@@ -25,11 +25,11 @@ import {
   statusDecisionEffects,
   workAssessments,
 } from "@corpforge/db";
-import { renderCorpForgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
+import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import {
   attestReviewedExternalChatRun,
-  buildCorpForgeWakePayload,
+  buildCorpforgeWakePayload,
 } from "../services/heartbeat.js";
 import {
   listAuthorizedChatAttachments,
@@ -341,7 +341,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
       checkoutRunId: null,
       executionRunId: runId,
     });
-    const wake = await buildCorpForgeWakePayload({
+    const wake = await buildCorpforgeWakePayload({
       db,
       companyId,
       agentId,
@@ -355,7 +355,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
       externalChatExecutionBound: true,
       externalChatProvider: provider,
     });
-    const prompt = renderCorpForgeWakePrompt(wake);
+    const prompt = renderCorpforgeWakePrompt(wake);
     expect(prompt).toContain("not a checkout, approval");
     expect(prompt).toContain("task remains in review");
     expect(prompt).not.toContain("checked out the issue for this run");
@@ -766,7 +766,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
 
   it("binds closed historical/current readers without pretending checkout occurred", async () => {
     expect(await attest()).toBe(true);
-    const wake = await buildCorpForgeWakePayload({
+    const wake = await buildCorpforgeWakePayload({
       db,
       companyId,
       agentId,

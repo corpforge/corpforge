@@ -9,7 +9,7 @@ import { getDisabledAdapterTypes } from "./adapter-plugin-store.js";
 import { adapterSettingsService, effectiveDisabledAdapterTypes } from "./adapter-settings.js";
 import { listServerAdapters } from "../adapters/registry.js";
 import { isCloudManagedInstance } from "./cloud-instance.js";
-import { claudeRunnerUnsupportedSettings, CorpForgeRunnerProviderProfileError, resolveCorpForgeRunnerNativeProviderInput } from "./native-runtime/provider-profile.js";
+import { claudeRunnerUnsupportedSettings, CorpforgeRunnerProviderProfileError, resolveCorpforgeRunnerNativeProviderInput } from "./native-runtime/provider-profile.js";
 import { forbidden, unprocessable } from "../errors.js";
 import { runSshCommand } from "@corpforge/adapter-utils/ssh";
 import { parseEnvironmentDriverConfig, resolveEnvironmentDriverConfigForRuntime, resolveSandboxProviderSecretRefPaths } from "./environment-config.js";
@@ -278,18 +278,18 @@ function resolveAgentRunner(input: AgentRunnerSelection): { adapterType: string;
     }
     config = { ...config, provider: "cursor_cloud", lifecycleMode: "per_turn" };
     if (input.setupOnly && !config.model) return { adapterType: "corpforge_runner", adapterConfig: config };
-    try { resolveCorpForgeRunnerNativeProviderInput({ backend: "cursor_cloud_api", adapterConfig: config }); }
+    try { resolveCorpforgeRunnerNativeProviderInput({ backend: "cursor_cloud_api", adapterConfig: config }); }
     catch (error) {
-      if (error instanceof CorpForgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
+      if (error instanceof CorpforgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
       throw error;
     }
     return { adapterType: "corpforge_runner", adapterConfig: config };
   }
   if (harness === "grok_local") {
     config = resolveGrokRunnerConfig(config);
-    try { resolveCorpForgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config }); }
+    try { resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config }); }
     catch (error) {
-      if (error instanceof CorpForgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
+      if (error instanceof CorpforgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
       throw error;
     }
     return { adapterType: "corpforge_runner", adapterConfig: config };
@@ -298,9 +298,9 @@ function resolveAgentRunner(input: AgentRunnerSelection): { adapterType: string;
     config = resolvePiRunnerConfig(config);
     if (input.setupOnly && !config.model) return { adapterType: "corpforge_runner", adapterConfig: config };
     if (typeof config.model !== "string" || !/^[^/\s]+\/\S+$/.test(config.model)) throw unprocessable("Pi requires an explicit provider/model. Select a model before testing or hiring.", { code: "agent_runner_config_incompatible", fields: ["model"] });
-    try { resolveCorpForgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config }); }
+    try { resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config }); }
     catch (error) {
-      if (error instanceof CorpForgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
+      if (error instanceof CorpforgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
       throw error;
     }
     return { adapterType: "corpforge_runner", adapterConfig: config };
@@ -308,18 +308,18 @@ function resolveAgentRunner(input: AgentRunnerSelection): { adapterType: string;
   if (harness === "opencode_local") {
     config = resolveOpenCodeRunnerConfig(config);
     if (input.setupOnly && !config.model) return { adapterType: "corpforge_runner", adapterConfig: config };
-    try { resolveCorpForgeRunnerNativeProviderInput({ backend: "opencode_server", adapterConfig: config }); }
+    try { resolveCorpforgeRunnerNativeProviderInput({ backend: "opencode_server", adapterConfig: config }); }
     catch (error) {
-      if (error instanceof CorpForgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
+      if (error instanceof CorpforgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
       throw error;
     }
     return { adapterType: "corpforge_runner", adapterConfig: config };
   }
   if (harness === "claude_local") {
     config = resolveClaudeRunnerConfig(config);
-    try { resolveCorpForgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config }); }
+    try { resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config }); }
     catch (error) {
-      if (error instanceof CorpForgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
+      if (error instanceof CorpforgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
       throw error;
     }
     return { adapterType: "corpforge_runner", adapterConfig: config };
@@ -370,9 +370,9 @@ function resolveAgentRunner(input: AgentRunnerSelection): { adapterType: string;
   for (const key of ["engine", "command", "extraArgs", "args", "agentCommand", "mode", "nonInteractivePermissions", "stateDir", "warmHandleIdleMs", "dangerouslyBypassApprovalsAndSandbox", "dangerouslyBypassSandbox", "fastMode", "reasoningEffort", "effort"]) delete config[key];
   if (config.model !== undefined && typeof config.model !== "string") incompatible(["model"]);
   config = { ...config, provider: "codex", model: typeof config.model === "string" && config.model.trim() ? config.model.trim() : CORPFORGE_RUNNER_DEFAULT_MODELS.codex, codexPermissionMode: config.codexPermissionMode ?? "never", ...(config.lifecycleMode === undefined ? {} : { lifecycleMode: config.lifecycleMode }), ...(effort === undefined ? {} : { modelReasoningEffort: effort }) };
-  try { resolveCorpForgeRunnerNativeProviderInput({ backend: "codex_app_server", adapterConfig: config }); }
+  try { resolveCorpforgeRunnerNativeProviderInput({ backend: "codex_app_server", adapterConfig: config }); }
   catch (error) {
-    if (error instanceof CorpForgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
+    if (error instanceof CorpforgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
     throw error;
   }
   return { adapterType: "corpforge_runner", adapterConfig: config };
@@ -400,7 +400,7 @@ export async function resolveNewAgentRunnerForCompany(db: Db, companyId: string,
       const selected = resolveNewAgentRunner({ ...input, ...(useSetupDefault ? { runner: "corpforge" as const } : {}), target: localAgentRunnerTarget() });
       try { if (!input.setupOnly) resolveProviderApiPlacement({ agent: selected }); }
       catch (error) {
-        if (error instanceof CorpForgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
+        if (error instanceof CorpforgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
         throw error;
       }
       return { ...selected, defaultEnvironmentId: null };

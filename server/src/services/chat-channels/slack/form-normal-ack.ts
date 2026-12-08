@@ -1,10 +1,10 @@
 import type { Db } from "@corpforge/db";
-import type { CorpForgeCloudConnector } from "../../corpforge-cloud-connector.js";
+import type { CorpforgeCloudConnector } from "../../corpforge-cloud-connector.js";
 import { stageSlackFormNormalAck, acceptSlackFormAckReceipt } from "./form-ack-work.js";
 import { slackFormConnectorIdentity } from "./cloud-consumer.js";
 import { SlackCloudReceiptError } from "./cloud-event.js";
 
-export async function acknowledgeSlackFormDeliveries(db: Db, input: { connector: CorpForgeCloudConnector;
+export async function acknowledgeSlackFormDeliveries(db: Db, input: { connector: CorpforgeCloudConnector;
   values: { subject: string; companyId: string; leaseId: string; deliveryIds: string[] }; companies: ReadonlyMap<string, string> }): Promise<void> {
       const formIds = input.values.deliveryIds.filter(id => /^slack_form_[a-f0-9]{64}$/.test(id));
       const values = input.values;

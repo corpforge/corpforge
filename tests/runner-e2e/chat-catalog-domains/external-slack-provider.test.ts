@@ -44,7 +44,7 @@ function ingress() {
     conversationId: "conversation",
     issueId: "issue",
     humanCommentId: "comment",
-    linkedCorpForgeUserId: "human",
+    linkedCorpforgeUserId: "human",
     provider: {
       workspaceId: "TWORKSPACE",
       channelId: "CCHANNEL",

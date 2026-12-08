@@ -585,7 +585,7 @@ export async function prepareSlackFixture(
       throw new Error(
         "Setup blocker: supported Slack finish did not activate the actual endpoint",
       );
-    let linkedCorpForgeUserId: string | null = linked[0]!.corpforgeUserId;
+    let linkedCorpforgeUserId: string | null = linked[0]!.corpforgeUserId;
     const principalId = principal[0]!.principalId;
     if (options.unlinkBeforeCanonical) {
       await ctx.input.api.delete(
@@ -600,7 +600,7 @@ export async function prepareSlackFixture(
         throw new Error(
           "Public unlink did not revoke the exact qualified sender",
         );
-      linkedCorpForgeUserId = null;
+      linkedCorpforgeUserId = null;
     }
     return {
       binding,
@@ -619,8 +619,8 @@ export async function prepareSlackFixture(
         workspaceId: human.user.team_id,
         handle: human.user.name,
       },
-      get linkedCorpForgeUserId() {
-        return linkedCorpForgeUserId;
+      get linkedCorpforgeUserId() {
+        return linkedCorpforgeUserId;
       },
       async readPrincipal() {
         const rows = await ctx.input.api.get<Principal[]>(
@@ -647,8 +647,8 @@ export async function prepareSlackFixture(
           throw new Error(
             "Actual Slack principal has no current confirmed identity",
           );
-        linkedCorpForgeUserId = current[0]!.corpforgeUserId;
-        return linkedCorpForgeUserId!;
+        linkedCorpforgeUserId = current[0]!.corpforgeUserId;
+        return linkedCorpforgeUserId!;
       },
       async createDistractor(text: string) {
         return postRoot(text);
@@ -679,7 +679,7 @@ export async function prepareSlackFixture(
           throw new Error(
             "Slack ingress resolution escaped an owned actual root",
           );
-        if (!linkedCorpForgeUserId)
+        if (!linkedCorpforgeUserId)
           throw new Error(
             "Slack source cannot resolve before actual identity confirmation",
           );
@@ -710,7 +710,7 @@ export async function prepareSlackFixture(
           humanComments = comments.filter(
             (row) =>
               row.body === query &&
-              row.authorUserId === linkedCorpForgeUserId &&
+              row.authorUserId === linkedCorpforgeUserId &&
               row.metadata?.sourceChannel === "slack",
           );
         if (!humanComments.length)
@@ -723,7 +723,7 @@ export async function prepareSlackFixture(
           conversationId: conversation.id,
           issueId: conversation.issueId,
           humanCommentId: humanComments.at(-1)!.id,
-          linkedCorpForgeUserId: linkedCorpForgeUserId!,
+          linkedCorpforgeUserId: linkedCorpforgeUserId!,
           providerCalls,
           provider: {
             workspaceId: p.workspaceId!,

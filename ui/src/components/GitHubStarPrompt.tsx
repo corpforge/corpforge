@@ -10,7 +10,7 @@ import { useDialogState } from "@/context/DialogContext";
 import { useLocation } from "@/lib/router";
 import { queryKeys } from "@/lib/queryKeys";
 import { MODAL_SELECTOR, useModalOpen, useOnboardingInProgress } from "./AnnouncementWell";
-import { CorpForgeMark } from "./CorpForgeLockup";
+import { CorpforgeMark } from "./CorpforgeLockup";
 
 export const STAR_PROMPT_COMPLETED_TASKS = 5;
 export const STAR_PROMPT_SEEN_KEY = "corpforge.github-star-prompt.seen";
@@ -89,7 +89,7 @@ export function GitHubStarPrompt() {
       <DialogContent className="sm:max-w-md" data-testid="github-star-prompt">
         <DialogHeader className="items-center text-center sm:text-center">
           <div className="mb-2 flex size-14 items-center justify-center rounded-full border border-border bg-muted">
-            <CorpForgeMark decorative className="size-7" />
+            <CorpforgeMark decorative className="size-7" />
           </div>
           <DialogTitle>You completed {STAR_PROMPT_COMPLETED_TASKS} tasks!</DialogTitle>
           <DialogDescription className="max-w-xs">

@@ -8,7 +8,7 @@ async function makeTempDir(prefix: string): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
 }
 
-async function createCorpForgeRepoSkill(root: string, skillName: string) {
+async function createCorpforgeRepoSkill(root: string, skillName: string) {
   await fs.mkdir(path.join(root, "server"), { recursive: true });
   await fs.mkdir(path.join(root, "packages", "adapter-utils"), { recursive: true });
   await fs.mkdir(path.join(root, "skills", skillName), { recursive: true });
@@ -48,9 +48,9 @@ describe("codex local adapter skill injection", () => {
     cleanupDirs.add(oldRepo);
     cleanupDirs.add(skillsHome);
 
-    await createCorpForgeRepoSkill(currentRepo, "corpforge");
-    await createCorpForgeRepoSkill(currentRepo, "corpforge-create-agent");
-    await createCorpForgeRepoSkill(oldRepo, "corpforge");
+    await createCorpforgeRepoSkill(currentRepo, "corpforge");
+    await createCorpforgeRepoSkill(currentRepo, "corpforge-create-agent");
+    await createCorpforgeRepoSkill(oldRepo, "corpforge");
     await fs.symlink(path.join(oldRepo, "skills", "corpforge"), path.join(skillsHome, "corpforge"));
 
     const logs: Array<{ stream: "stdout" | "stderr"; chunk: string }> = [];
@@ -103,7 +103,7 @@ describe("codex local adapter skill injection", () => {
     cleanupDirs.add(customRoot);
     cleanupDirs.add(skillsHome);
 
-    await createCorpForgeRepoSkill(currentRepo, "corpforge");
+    await createCorpforgeRepoSkill(currentRepo, "corpforge");
     await createCustomSkill(customRoot, "corpforge");
     await fs.symlink(path.join(customRoot, "custom", "corpforge"), path.join(skillsHome, "corpforge"));
 
@@ -129,8 +129,8 @@ describe("codex local adapter skill injection", () => {
     cleanupDirs.add(oldRepo);
     cleanupDirs.add(skillsHome);
 
-    await createCorpForgeRepoSkill(currentRepo, "corpforge");
-    await createCorpForgeRepoSkill(oldRepo, "agent-browser");
+    await createCorpforgeRepoSkill(currentRepo, "corpforge");
+    await createCorpforgeRepoSkill(oldRepo, "agent-browser");
     const staleTarget = path.join(oldRepo, "skills", "agent-browser");
     await fs.symlink(staleTarget, path.join(skillsHome, "agent-browser"));
     await fs.rm(staleTarget, { recursive: true, force: true });
@@ -167,8 +167,8 @@ describe("codex local adapter skill injection", () => {
     cleanupDirs.add(currentRepo);
     cleanupDirs.add(skillsHome);
 
-    await createCorpForgeRepoSkill(currentRepo, "corpforge");
-    await createCorpForgeRepoSkill(currentRepo, "agent-browser");
+    await createCorpforgeRepoSkill(currentRepo, "corpforge");
+    await createCorpforgeRepoSkill(currentRepo, "agent-browser");
     await fs.symlink(
       path.join(currentRepo, "skills", "agent-browser"),
       path.join(skillsHome, "agent-browser"),

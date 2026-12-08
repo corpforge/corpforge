@@ -1481,8 +1481,8 @@ export const storybookSecretProviderDiscoveryPreview: SecretProviderConfigDiscov
   provider: "aws_secrets_manager",
   nextToken: null,
   sampledSecretCount: 6,
-  skippedForeignCorpForgeSampleCount: 1,
-  warnings: ["Skipped 1 CorpForge-managed AWS secret from a different deployment namespace."],
+  skippedForeignCorpforgeSampleCount: 1,
+  warnings: ["Skipped 1 Corpforge-managed AWS secret from a different deployment namespace."],
   candidates: [
     {
       provider: "aws_secrets_manager",
@@ -1512,7 +1512,7 @@ export const storybookSecretProviderDiscoveryPreview: SecretProviderConfigDiscov
         hasKmsKey: true,
         sampleCount: 5,
         corpforgeManagedSampleCount: 5,
-        skippedForeignCorpForgeSampleCount: 1,
+        skippedForeignCorpforgeSampleCount: 1,
       },
       warnings: [],
     },

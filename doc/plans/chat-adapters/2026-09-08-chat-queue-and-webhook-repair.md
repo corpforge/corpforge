@@ -6066,7 +6066,7 @@ rule; this is not a claim that all historical tasks were exempted. Resume was
 audited at 17:10:18.426. Six quarantined historical owners remain untouched.
 
 The untouched CHA-40 Board page now actually shows Open Telegram pointing to
-`https://t.me/MayaCorpForgeQA1234bot`. Independent database inspection confirms
+`https://t.me/MayaCorpforgeQA1234bot`. Independent database inspection confirms
 its stored historical URL is still `https://t.me/cryppadotta/162`; the successful
 projection was not manufactured by rewriting that conversation.
 

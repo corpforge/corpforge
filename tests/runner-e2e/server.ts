@@ -36,7 +36,7 @@ import { prepareSupervisorServerConfig } from "./server-config.js";
 import { installedReleaseEnvironment, installedReleaseLaunch } from "./installed-release.js";
 import {
   assertIsolatedServerEnvironment,
-  buildCorpForgeServerEnvironment,
+  buildCorpforgeServerEnvironment,
   runnerE2EServerControlPaths,
 } from "./harness-env.js";
 
@@ -83,7 +83,7 @@ if (publicOriginReceipt && process.env.CORPFORGE_RUNNER_E2E_PUBLIC_MCP !== "1") 
 for (const key of [PUBLIC_ORIGIN_RECEIPT_ENV, PUBLIC_ORIGIN_CONTROL_ENV, "CORPFORGE_PUBLIC_URL", "CORPFORGE_AUTH_PUBLIC_BASE_URL", "CORPFORGE_MANAGED_RUNTIME_PUBLIC_URL", "CORPFORGE_ALLOWED_HOSTNAMES"]) delete sourceEnvironment[key];
 const vaultEnvironment = await readSelectedVaultServerEnvironment({ executionIds, temporaryRoot, backendOrigin: `http://127.0.0.1:${port}`, env: process.env });
 const teamCatalogEnvironment = await teamRuntimeCatalogServerEnvironment({ executionIds, temporaryRoot, repositoryRoot });
-const serverEnvironment = buildCorpForgeServerEnvironment(installedRelease
+const serverEnvironment = buildCorpforgeServerEnvironment(installedRelease
   ? installedReleaseEnvironment(sourceEnvironment, repositoryRoot, path.join(temporaryRoot, "provider-bin"))
   : sourceEnvironment, {
   NODE_ENV: "test",
@@ -529,7 +529,7 @@ try {
 } catch (error) {
   exitCode = 1;
   const message = error instanceof Error ? error.message : String(error);
-  appendLog(`\nCorpForge E2E server supervisor failed: ${message}\n`);
+  appendLog(`\nCorpforge E2E server supervisor failed: ${message}\n`);
   if (activeRestartRequestId) {
     try {
       await writeRestartAck(activeRestartRequestId, "failed", message);

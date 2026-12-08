@@ -12,7 +12,7 @@ import { buildNativeExecutionInput } from "../../services/native-runtime/native-
 import { buildNativeCompletionContract } from "../../services/native-runtime/completion-contracts.js";
 import { nativeRuntimeContextFixture } from "../../services/native-runtime/runtime-context.test-fixture.js";
 import { materializeAsset } from "../../services/native-runtime/runtime-context.js";
-import { executeCorpForgeNativeSession } from "../../services/native-runtime/native-session-executor.js";
+import { executeCorpforgeNativeSession } from "../../services/native-runtime/native-session-executor.js";
 import { reconcileNativeFinalizations } from "../../services/native-runtime/native-finalization-reconciler.js";
 import { canonicalNativeRuntimeContextDigest, createNativeSessionBackend, createRunnerdCodexTransport, defaultCapabilityRunnerdBinary } from "../../vendor/corpforge-runner/index.js";
 import { registerLocalRuntimeApiServer } from "../../runtime-api.js";
@@ -117,7 +117,7 @@ export async function completeHistoricalListenerSuccessor(input: { db: Db; runId
   const backend = createNativeSessionBackend(execution, { runnerInstanceId: native.runnerInstanceId,
     environment: { CODEX_HOME: home, PATH: process.env.PATH }, codexTransportFactory: () => bundle.transport });
   try {
-    expect(await executeCorpForgeNativeSession({ db: input.db, execution, backend, useRunnerd: true,
+    expect(await executeCorpforgeNativeSession({ db: input.db, execution, backend, useRunnerd: true,
       runnerInstanceId: native.runnerInstanceId, turnTimeoutMs: 15_000 })).toMatchObject({ exitCode: 0, timedOut: false });
     await workspace.finalize();
     await reconcileNativeFinalizations(input.db, [scheduled.id]);

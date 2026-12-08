@@ -84,7 +84,7 @@ Core fields:
 ACP fields (only when engine="acp"):
 - agentCommand (string, optional): override for the Claude ACP server command; defaults to the package-local claude-agent-acp binary
 - mode (string, optional, default "persistent"): ACP session mode ("persistent" or "oneshot")
-- stateDir (string, optional): ACP session state directory; defaults to CorpForge-managed company/agent scoped storage
+- stateDir (string, optional): ACP session state directory; defaults to Corpforge-managed company/agent scoped storage
 - nonInteractivePermissions (string, optional, default "deny"): fallback when the ACP agent asks for input outside an interactive session
 - warmHandleIdleMs (number, optional, default 0): keep the ACP process warm for this many ms after a successful run
 - stalledToolTimeoutSec (number, optional, default 1800): end the turn as failed ("acpx_tool_stalled") when a pending tool call gets no ACP update for this many seconds; 0 disables it. The default stays at least 15 minutes above MCP_TOOL_TIMEOUT and BASH_MAX_TIMEOUT_MS
@@ -98,7 +98,7 @@ Notes:
 - Claude Sonnet 5.5 uses model ID \`claude-sonnet-5-5\` and requires Claude Code v2.1.284 or later.
 - filesystemScope and networkScope are spawn-level confinement and are orthogonal to Claude permission flags. Both require Bubblewrap on the host and explicit engine="cli"; default or explicit ACP is rejected because ACP confinement is not yet supported. networkScope="allowlist" injects HTTP_PROXY/HTTPS_PROXY for the CLI while its private network namespace blocks direct sockets, so every required provider/API hostname must be listed explicitly.
 - The Claude ACP lane requires Node >=24.11.0 and @agentclientprotocol/claude-agent-acp to be installed with this adapter package. Missing prerequisites fail both default and explicit ACP runs with an actionable setup error; the adapter never switches engines automatically.
-- For ACP runs, model selection is passed through ANTHROPIC_MODEL at ACP server startup; CorpForge-managed Claude permissions and ephemeral skill materialization are handled by the shared ACP engine.
+- For ACP runs, model selection is passed through ANTHROPIC_MODEL at ACP server startup; Corpforge-managed Claude permissions and ephemeral skill materialization are handled by the shared ACP engine.
 - Local ACP runs use the installed Claude Code: CLAUDE_CODE_EXECUTABLE (agent env or server env), else "command" (default "claude") on PATH. Without one they use the executable built into the Claude Agent SDK.
 - Without ANTHROPIC_API_KEY, the model picker shows the models that the installed Claude Code reports, cached for one day (Refresh queries again; run "claude update" to get new models). If it reports none, the picker uses the public models.dev catalog (CORPFORGE_CLAUDE_MODELS_CATALOG_URL overrides its URL), then the built-in list, and retries after five minutes. CORPFORGE_ADAPTER_MODELS still replaces the whole list.
 - When CorpForge realizes a workspace/runtime for a run, it injects CORPFORGE_WORKSPACE_* and CORPFORGE_RUNTIME_* env vars for agent-side tooling.

@@ -507,8 +507,8 @@ function nonEmpty(value: string | undefined): string | null {
  * would follow the symlink) before any caller treats it as the lock root.
  */
 async function resolveDirectoryMergeLockRoot(env: NodeJS.ProcessEnv = process.env): Promise<string> {
-  const { resolveCorpForgeInstanceRootForAdapter } = await import("./server-utils.js");
-  const instanceRoot = resolveCorpForgeInstanceRootForAdapter({
+  const { resolveCorpforgeInstanceRootForAdapter } = await import("./server-utils.js");
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
     homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
     instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,

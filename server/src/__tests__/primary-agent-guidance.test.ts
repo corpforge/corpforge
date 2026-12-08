@@ -52,5 +52,5 @@ it("keeps personal preference calls on the agent identity and preserves the boar
   expect(request).toHaveBeenCalledOnce();
   const headers = new Headers(request.mock.calls[0]![1]?.headers);
   expect(headers.get("Authorization")).toBe("Bearer synthetic-agent-only");
-  expect(headers.get("X-CorpForge-Run-Id")).toBe(runId);
+  expect(headers.get("X-Corpforge-Run-Id")).toBe(runId);
 });

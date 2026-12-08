@@ -31,10 +31,10 @@ function schemaBooleanFlagKeys(): string[] {
 
 describe("INSTANCE_FEATURE_CATALOG", () => {
   it("keeps Notebook a managed rollout disabled for Cloud and self-hosted instances", () => {
-    expect(INSTANCE_FEATURE_CATALOG.enableCorpForgeNotebook).toMatchObject({
+    expect(INSTANCE_FEATURE_CATALOG.enableCorpforgeNotebook).toMatchObject({
       tier: "managed", cloudDefault: false, selfHostedDefault: false,
     });
-    expect(buildFeatureCatalogArtifact("2026.1020.0").features.enableCorpForgeNotebook).toEqual({ tier: "managed" });
+    expect(buildFeatureCatalogArtifact("2026.1020.0").features.enableCorpforgeNotebook).toEqual({ tier: "managed" });
   });
   it("covers exactly the boolean flag keys of the experimental settings schema", () => {
     expect([...INSTANCE_FEATURE_KEYS]).toEqual(schemaBooleanFlagKeys());

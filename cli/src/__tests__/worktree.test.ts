@@ -66,7 +66,7 @@ import {
   rewriteLocalUrlPort,
   sanitizeWorktreeInstanceId,
 } from "../commands/worktree-lib.js";
-import type { CorpForgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import {
   EMBEDDED_POSTGRES_TEST_TIMEOUT_MS,
   getEmbeddedPostgresTestSupport,
@@ -225,7 +225,7 @@ afterEach(() => {
   }
 });
 
-function buildSourceConfig(): CorpForgeConfig {
+function buildSourceConfig(): CorpforgeConfig {
   return {
     $meta: {
       version: 1,
@@ -290,8 +290,8 @@ function writeSeedConfigFiles(
   targetConfigPath: string,
   targetRoot: string,
   targetPaths: ReturnType<typeof resolveWorktreeLocalPaths>,
-  sourceConfig: CorpForgeConfig,
-  targetConfig: CorpForgeConfig,
+  sourceConfig: CorpforgeConfig,
+  targetConfig: CorpforgeConfig,
 ): void {
   fs.mkdirSync(path.dirname(sourceConfigPath), { recursive: true });
   fs.mkdirSync(path.dirname(targetConfigPath), { recursive: true });
@@ -630,7 +630,7 @@ describe("worktree helpers", () => {
     try {
       const configPath = path.join(tempRoot, "config.json");
       const sourceConfig = buildSourceConfig();
-      const config: CorpForgeConfig = {
+      const config: CorpforgeConfig = {
         ...sourceConfig,
         database: {
           ...sourceConfig.database,
@@ -1600,7 +1600,7 @@ describe("worktree helpers", () => {
       });
 
       const targetConfigPath = path.join(worktreeRoot, ".corpforge", "config.json");
-      const targetConfig = JSON.parse(fs.readFileSync(targetConfigPath, "utf8")) as CorpForgeConfig;
+      const targetConfig = JSON.parse(fs.readFileSync(targetConfigPath, "utf8")) as CorpforgeConfig;
       expect(readWorktreeSeedManifest(targetConfigPath)).toMatchObject({
         state: "verified",
         phase: "complete",
@@ -1789,7 +1789,7 @@ describe("worktree helpers", () => {
 
       const targetConfig = JSON.parse(
         fs.readFileSync(path.join(worktreeRoot, ".corpforge", "config.json"), "utf8"),
-      ) as CorpForgeConfig;
+      ) as CorpforgeConfig;
       const manifestText = fs.readFileSync(
         path.join(worktreeRoot, ".corpforge", "seed-manifest.json"),
         "utf8",
@@ -1976,7 +1976,7 @@ describe("worktree helpers", () => {
     const repoRoot = path.join(tempRoot, "repo");
     const localConfigPath = path.join(repoRoot, ".corpforge", "config.json");
     const originalCwd = process.cwd();
-    const originalCorpForgeConfig = process.env.CORPFORGE_CONFIG;
+    const originalCorpforgeConfig = process.env.CORPFORGE_CONFIG;
 
     try {
       fs.mkdirSync(path.dirname(localConfigPath), { recursive: true });
@@ -1987,10 +1987,10 @@ describe("worktree helpers", () => {
       expect(fs.realpathSync(resolveSourceConfigPath({}))).toBe(fs.realpathSync(localConfigPath));
     } finally {
       process.chdir(originalCwd);
-      if (originalCorpForgeConfig === undefined) {
+      if (originalCorpforgeConfig === undefined) {
         delete process.env.CORPFORGE_CONFIG;
       } else {
-        process.env.CORPFORGE_CONFIG = originalCorpForgeConfig;
+        process.env.CORPFORGE_CONFIG = originalCorpforgeConfig;
       }
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }
@@ -2001,7 +2001,7 @@ describe("worktree helpers", () => {
     const sourceConfigPath = path.join(tempRoot, "source", "config.json");
     const targetRoot = path.join(tempRoot, "target");
     const originalCwd = process.cwd();
-    const originalCorpForgeConfig = process.env.CORPFORGE_CONFIG;
+    const originalCorpforgeConfig = process.env.CORPFORGE_CONFIG;
 
     try {
       fs.mkdirSync(path.dirname(sourceConfigPath), { recursive: true });
@@ -2015,10 +2015,10 @@ describe("worktree helpers", () => {
       );
     } finally {
       process.chdir(originalCwd);
-      if (originalCorpForgeConfig === undefined) {
+      if (originalCorpforgeConfig === undefined) {
         delete process.env.CORPFORGE_CONFIG;
       } else {
-        process.env.CORPFORGE_CONFIG = originalCorpForgeConfig;
+        process.env.CORPFORGE_CONFIG = originalCorpforgeConfig;
       }
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }
@@ -2114,7 +2114,7 @@ describe("worktree helpers", () => {
       instanceId: "default",
     });
     const originalCwd = process.cwd();
-    const originalCorpForgeConfig = process.env.CORPFORGE_CONFIG;
+    const originalCorpforgeConfig = process.env.CORPFORGE_CONFIG;
     const currentDatabaseReservation = await reserveTestPort();
     const currentDatabasePort = currentDatabaseReservation.port;
     const sourceDb = await startEmbeddedPostgresTestDatabase("corpforge-worktree-reseed-source-");
@@ -2193,10 +2193,10 @@ describe("worktree helpers", () => {
     } finally {
       await currentDatabaseReservation.release();
       process.chdir(originalCwd);
-      if (originalCorpForgeConfig === undefined) {
+      if (originalCorpforgeConfig === undefined) {
         delete process.env.CORPFORGE_CONFIG;
       } else {
-        process.env.CORPFORGE_CONFIG = originalCorpForgeConfig;
+        process.env.CORPFORGE_CONFIG = originalCorpforgeConfig;
       }
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }
@@ -2219,7 +2219,7 @@ describe("worktree helpers", () => {
       instanceId: "default",
     });
     const originalCwd = process.cwd();
-    const originalCorpForgeConfig = process.env.CORPFORGE_CONFIG;
+    const originalCorpforgeConfig = process.env.CORPFORGE_CONFIG;
 
     try {
       fs.mkdirSync(path.dirname(currentPaths.configPath), { recursive: true });
@@ -2248,7 +2248,7 @@ describe("worktree helpers", () => {
             keyFilePath: sourcePaths.secretsKeyFilePath,
           },
         },
-      } as CorpForgeConfig;
+      } as CorpforgeConfig;
 
       fs.writeFileSync(currentPaths.configPath, JSON.stringify(currentConfig, null, 2), "utf8");
       fs.writeFileSync(currentPaths.envPath, `CORPFORGE_HOME=${homeDir}\nCORPFORGE_INSTANCE_ID=${currentInstanceId}\n`, "utf8");
@@ -2274,10 +2274,10 @@ describe("worktree helpers", () => {
       expect(restoredMarker).toBe("keep me");
     } finally {
       process.chdir(originalCwd);
-      if (originalCorpForgeConfig === undefined) {
+      if (originalCorpforgeConfig === undefined) {
         delete process.env.CORPFORGE_CONFIG;
       } else {
-        process.env.CORPFORGE_CONFIG = originalCorpForgeConfig;
+        process.env.CORPFORGE_CONFIG = originalCorpforgeConfig;
       }
       fs.rmSync(tempRoot, { recursive: true, force: true });
     }

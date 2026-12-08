@@ -124,7 +124,7 @@ const support = await getEmbeddedPostgresTestSupport();
       driver: "plugin",
       status: "active",
       config: { pluginKey: PLUGIN_KEY, driverKey: "tasks", driverConfig: { normalized: true } },
-      metadata: { managedByCorpForge: true, managedPluginEnvironment: MARKER },
+      metadata: { managedByCorpforge: true, managedPluginEnvironment: MARKER },
     });
     expect(call).toHaveBeenCalledWith(pluginId, "environmentValidateConfig", { driverKey: "tasks", config: {} });
     expect(await db.select().from(activityLog)).toHaveLength(1);
@@ -156,7 +156,7 @@ const support = await getEmbeddedPostgresTestSupport();
     expect(rows[0]).toMatchObject({
       id: handMade!.id,
       name: "Remote Host",
-      metadata: { note: "made by hand", managedByCorpForge: true, managedPluginEnvironment: MARKER },
+      metadata: { note: "made by hand", managedByCorpforge: true, managedPluginEnvironment: MARKER },
     });
     const [kept] = await db.select().from(agents).where(eq(agents.id, agentId));
     expect(kept!.defaultEnvironmentId).toBe(handMade!.id);
@@ -166,7 +166,7 @@ const support = await getEmbeddedPostgresTestSupport();
     const first = await ensure();
     // What the route's marker-clear request stores.
     await db.update(environments)
-      .set({ metadata: { managedByCorpForge: null, managedPluginEnvironment: null } })
+      .set({ metadata: { managedByCorpforge: null, managedPluginEnvironment: null } })
       .where(eq(environments.id, first.environment.id));
 
     const again = await ensure();
@@ -230,7 +230,7 @@ const support = await getEmbeddedPostgresTestSupport();
       const first = await boot();
       expect(first).toMatchObject({ ensured: 1, added: 1, failed: 0 });
       const [row] = await pluginRows();
-      expect(row).toMatchObject({ name: "Remote Host", status: "active", metadata: { managedByCorpForge: true, managedPluginEnvironment: MARKER } });
+      expect(row).toMatchObject({ name: "Remote Host", status: "active", metadata: { managedByCorpforge: true, managedPluginEnvironment: MARKER } });
 
       const second = await boot();
       expect(second).toMatchObject({ ensured: 1, added: 0, unchanged: 1 });
@@ -272,7 +272,7 @@ const support = await getEmbeddedPostgresTestSupport();
     const sandboxRow = async () => {
       const [row] = await db.insert(environments).values({
         name: "Managed Sandbox", driver: "sandbox", status: "active", config: { provider: "daytona" },
-        metadata: { managedByCorpForge: true, managedSandboxProvider: "daytona" },
+        metadata: { managedByCorpforge: true, managedSandboxProvider: "daytona" },
       }).returning();
       return row!.id;
     };

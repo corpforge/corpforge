@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { resolveCorpForgeInstanceRoot } from "../../server/src/home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../server/src/home-paths.js";
 import { pollUntil, type RunnerApi } from "./api.js";
 import { sendChatMessage, readChatOutputDocument, collectChatRunEvidence, type ChatFlowInput, type ChatRun } from "./chat-flow.js";
 import { arm as armDocumentGate, clear as clearDocumentGate, release as releaseDocumentGate, waitUntilHeld } from "./context-comment-gate.js";
@@ -147,7 +147,7 @@ export async function runChatCompletionUpdate(context: {
   // isolated task directory. Agent homes and unconfigured project roots are
   // outside the provider sandbox, so each wait resolves from the run's cwd.
   const taskDirectory = (issueId: string) => {
-    const directory = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", f.company.id, issueId);
+    const directory = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.company.id, issueId);
     const relative = path.relative(path.dirname(input.workspacePath), directory);
     if (relative.startsWith("..") || path.isAbsolute(relative)) throw new Error("Completion fixture escaped isolated instance");
     return directory;

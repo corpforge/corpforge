@@ -4,7 +4,7 @@ import { mkdir,writeFile,readFile,rename } from "node:fs/promises";
 import path from "node:path";
 import { expect } from "@playwright/test";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
-import type { PluginRecord,CorpForgePluginManifestV1 } from "../../../packages/shared/src/types/plugin.js";
+import type { PluginRecord,CorpforgePluginManifestV1 } from "../../../packages/shared/src/types/plugin.js";
 import { pluginManifestV1Schema } from "../../../packages/shared/src/validators/plugin.js";
 import { createPreviewFixture,previewFixtureManifest } from "./external-plugin-fixture.js";
 import { definition,root,checks,externalObservation,observeExternal,verifyRenderedReply } from "./external-support.js";
@@ -15,8 +15,8 @@ interface Receipt {companyId:string;agentId:string;runId:string;projectId:string
 interface Fixture {close:()=>Promise<void>;artifactPath:string;unavailablePath:string}
 const fixtures=new WeakMap<ChatCatalogContext,Fixture>();
 const hash=(bytes:string|Buffer)=>createHash("sha256").update(bytes).digest("hex");
-export function previewToolManifest(key:string):CorpForgePluginManifestV1{
- const base=previewFixtureManifest(key);const manifest:CorpForgePluginManifestV1={...base,capabilities:["api.routes.register","agent.tools.register","ui.page.register"],entrypoints:{worker:"./dist/worker.js",ui:"./dist/ui"},instanceConfigSchema:undefined,jobs:undefined,ui:{slots:[{type:"page",id:"website-preview",displayName:"Synthetic website preview",exportName:"WebsitePreview",routePath:`preview-${key.replace(/[^a-z0-9-]/g,"-").slice(-24)}`}]}};pluginManifestV1Schema.parse(manifest);return manifest;
+export function previewToolManifest(key:string):CorpforgePluginManifestV1{
+ const base=previewFixtureManifest(key);const manifest:CorpforgePluginManifestV1={...base,capabilities:["api.routes.register","agent.tools.register","ui.page.register"],entrypoints:{worker:"./dist/worker.js",ui:"./dist/ui"},instanceConfigSchema:undefined,jobs:undefined,ui:{slots:[{type:"page",id:"website-preview",displayName:"Synthetic website preview",exportName:"WebsitePreview",routePath:`preview-${key.replace(/[^a-z0-9-]/g,"-").slice(-24)}`}]}};pluginManifestV1Schema.parse(manifest);return manifest;
 }
 function previewLink(links:string[],origin:string,prefix:unknown,route:unknown){return links.find(link=>{try{const url=new URL(link,origin);return url.origin===origin&&url.pathname===`/${prefix}/${route}`;}catch{return false;}});}
 /** The repeat phase must describe this attempt, rather than reuse the prior view. */

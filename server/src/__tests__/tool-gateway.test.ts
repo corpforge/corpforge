@@ -45,7 +45,7 @@ import {
   userSecretDeclarations,
   userSecretDefinitions,
 } from "@corpforge/db";
-import { buildCorpForgeRuntimeMcpServers } from "../services/heartbeat.js";
+import { buildCorpforgeRuntimeMcpServers } from "../services/heartbeat.js";
 import { resolveNativeRuntimeMcpSnapshot } from "../services/native-runtime/runtime-context.js";
 import type { PluginToolDispatcher } from "../services/plugin-tool-dispatcher.js";
 import { mcpGatewayProtocolRoutes, toolGatewayRoutes } from "../routes/tool-gateway.js";
@@ -2700,7 +2700,7 @@ rl.on("line", (line) => {
       });
       const snapshot = await resolveNativeRuntimeMcpSnapshot({ db, agent, runId: run.id });
       expect(snapshot.bindingId).toBe(`native-mcp:${run.id}`);
-      const runtime = await buildCorpForgeRuntimeMcpServers({ db, agent, runId: run.id, expectedAssignmentDigest: snapshot.digest });
+      const runtime = await buildCorpforgeRuntimeMcpServers({ db, agent, runId: run.id, expectedAssignmentDigest: snapshot.digest });
       expect(runtime).toHaveLength(1);
       // Startup and tool discovery never contact the provider or ask Carol to sign in.
       expect(fake.requests).toHaveLength(0);

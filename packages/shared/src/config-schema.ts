@@ -189,7 +189,7 @@ export const corpforgeConfigSchema = z
     }
   });
 
-export type CorpForgeConfig = z.infer<typeof corpforgeConfigSchema>;
+export type CorpforgeConfig = z.infer<typeof corpforgeConfigSchema>;
 export type LlmConfig = z.infer<typeof llmConfigSchema>;
 export type DatabaseConfig = z.infer<typeof databaseConfigSchema>;
 export type LoggingConfig = z.infer<typeof loggingConfigSchema>;
@@ -256,15 +256,15 @@ function mergeUnknownConfigKeys(
  * Known optional keys that are absent from the update stay absent, so callers can
  * intentionally clear values such as llm.apiKey or auth.publicBaseUrl.
  */
-export function mergeCorpForgeConfig(
-  source: CorpForgeConfig,
-  update: CorpForgeConfig,
-): CorpForgeConfig {
+export function mergeCorpforgeConfig(
+  source: CorpforgeConfig,
+  update: CorpforgeConfig,
+): CorpforgeConfig {
   return mergeUnknownConfigKeys(
     source as Record<string, unknown>,
     update as Record<string, unknown>,
     corpforgeConfigSchema,
-  ) as CorpForgeConfig;
+  ) as CorpforgeConfig;
 }
 
 export type ConfigKeyWarning = {
@@ -341,7 +341,7 @@ function collectConfigKeyWarnings(
 }
 
 /** Returns likely misspellings among retained extension keys without modifying them. */
-export function findCorpForgeConfigKeyWarnings(config: unknown): ConfigKeyWarning[] {
+export function findCorpforgeConfigKeyWarnings(config: unknown): ConfigKeyWarning[] {
   if (!isRecord(config)) return [];
   const warnings: ConfigKeyWarning[] = [];
   collectConfigKeyWarnings(config, corpforgeConfigSchema, "", warnings);

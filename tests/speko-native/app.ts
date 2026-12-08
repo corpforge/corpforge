@@ -143,8 +143,8 @@ async function writeEvidence() {
 await writeEvidence();
 const evidenceTimer = setInterval(() => { void writeEvidence().catch((error) => console.error("Evidence snapshot failed:", error.message)); }, 2000);
 evidenceTimer.unref();
-const { createCorpForgeHttpServer } = await import("../../server/src/http/server.js");
-const server = createCorpForgeHttpServer(app, { apiUrl: origin });
+const { createCorpforgeHttpServer } = await import("../../server/src/http/server.js");
+const server = createCorpforgeHttpServer(app, { apiUrl: origin });
 server.listen(port, "127.0.0.1");
 const { setupLiveEventsWebSocketServer } = await import("../../server/src/realtime/live-events-ws.js");
 const liveEvents = setupLiveEventsWebSocketServer(server, db, { deploymentMode, ...(auth ? { resolveSessionFromHeaders: (headers: Headers) => authModule.resolveBetterAuthSessionFromHeaders(auth, headers) } : {}) });

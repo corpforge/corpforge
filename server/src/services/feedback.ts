@@ -19,7 +19,7 @@ import {
   issueDocuments,
   issues,
 } from "@corpforge/db";
-import { readCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
+import { readCorpforgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import { claudeConfigDir, parseClaudeStreamJson } from "@corpforge/adapter-claude-local/server";
 import { codexHomeDir, parseCodexJsonl } from "@corpforge/adapter-codex-local/server";
 import { parseOpenCodeJsonl } from "@corpforge/adapter-opencode-local/server";
@@ -37,7 +37,7 @@ import {
   type FeedbackTraceTargetSummary,
   type FeedbackVoteValue,
 } from "@corpforge/shared";
-import { resolveHomeAwarePath, resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveHomeAwarePath, resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { notFound, unprocessable } from "../errors.js";
 import { agentInstructionsBundleMode, agentInstructionsService } from "./agent-instructions.js";
 import {
@@ -400,7 +400,7 @@ async function buildCodexTraceFiles(input: {
   }
 
   const managedRoot = path.join(
-    resolveCorpForgeInstanceRoot(),
+    resolveCorpforgeInstanceRoot(),
     "companies",
     input.companyId,
     "codex-home",
@@ -1124,7 +1124,7 @@ async function buildAgentContext(
 
   const adapterConfig = asRecord(agent.adapterConfig) ?? {};
   const runtimeConfig = asRecord(agent.runtimeConfig) ?? {};
-  const desiredSkillRefs = uniqueNonEmpty(readCorpForgeSkillSyncPreference(adapterConfig).desiredSkills).slice(0, MAX_SKILLS);
+  const desiredSkillRefs = uniqueNonEmpty(readCorpforgeSkillSyncPreference(adapterConfig).desiredSkills).slice(0, MAX_SKILLS);
   const availableSkills = desiredSkillRefs.length === 0
     ? []
     : await db

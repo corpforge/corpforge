@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { parseCorpForgeQuestionResponse } from "@corpforge/corpforge-runner";
+import { parseCorpforgeQuestionResponse } from "@corpforge/corpforge-runner";
 import { buildMuseSetupInstruction, museReceiverAssets } from "../services/muse-setup.js";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi } from "vitest";
@@ -39,19 +39,19 @@ describe("Muse canonical multi-select compatibility", () => {
 
   it.each([64, 65, 128])("accepts all %s canonical selections without losing another question", count => {
     const value = response(Array.from({ length: count }, (_, index) => `choice-${index}`));
-    expect(parseCorpForgeQuestionResponse(questionSet, value)).toEqual(value);
+    expect(parseCorpforgeQuestionResponse(questionSet, value)).toEqual(value);
     expect(clientValid(value)).toBe(true);
   });
 
   it("retains duplicate and overflow rejection and canonical option-membership authority", () => {
     for (const selected of [Array.from({ length: 129 }, (_, index) => `choice-${index}`), ["choice-0", "choice-0"]]) {
       const value = response(selected);
-      expect(() => parseCorpForgeQuestionResponse(questionSet, value)).toThrow();
+      expect(() => parseCorpforgeQuestionResponse(questionSet, value)).toThrow();
       expect(clientValid(value)).toBe(false);
     }
     const unknown = response(["unknown-choice"]);
     expect(clientValid(unknown)).toBe(true); // Local journal validation has no persisted question set.
-    expect(() => parseCorpForgeQuestionResponse(questionSet, unknown)).toThrow(/unknown option/);
+    expect(() => parseCorpforgeQuestionResponse(questionSet, unknown)).toThrow(/unknown option/);
   });
 });
 

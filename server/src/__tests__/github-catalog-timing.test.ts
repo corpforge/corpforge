@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { writeConnectionCredential } from "../services/connection-credentials.js";
 import { syncConnectionCredentialBindings } from "../services/connection-credential-bindings.js";
 import { withRunExecutionTiming } from "../services/execution-preparation-timing.js";
-import type { CorpForgeCloudConnector } from "../services/corpforge-cloud-connector.js";
+import type { CorpforgeCloudConnector } from "../services/corpforge-cloud-connector.js";
 import { toolAccessService } from "../services/tool-access.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 
@@ -74,7 +74,7 @@ const support = databaseUrl ? { supported: true } : await getEmbeddedPostgresTes
     const webhook = vi.fn(async () => trace.getTracer("catalog-fixture").startActiveSpan("fixture.webhook", async span => {
       await Promise.resolve(); span.end();
     }));
-    const connector = { setWebhookBinding: webhook } as unknown as CorpForgeCloudConnector;
+    const connector = { setWebhookBinding: webhook } as unknown as CorpforgeCloudConnector;
     const service = toolAccessService(db, { corpforgeCloudConnector: connector });
     expect(await service.githubReadHeaders(company.id, connection.id, userId)).toEqual({ Authorization: `Bearer ${token}` });
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async url =>

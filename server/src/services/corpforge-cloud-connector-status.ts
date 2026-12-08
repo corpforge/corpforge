@@ -1,22 +1,22 @@
 import {
   corpforgeCloudConnectorEnrollmentStatus,
-  type CorpForgeCloudConnectorEnrollmentStatus,
+  type CorpforgeCloudConnectorEnrollmentStatus,
 } from "./corpforge-cloud-connector-enrollment.js";
 import {
-  createCorpForgeCloudConnector,
+  createCorpforgeCloudConnector,
   corpforgeCloudConnectorConfigFromEnv,
 } from "./corpforge-cloud-connector.js";
 
-export async function reconcileCorpForgeCloudConnectorEnrollmentStatus(
+export async function reconcileCorpforgeCloudConnectorEnrollmentStatus(
   env: NodeJS.ProcessEnv = process.env,
   request: typeof fetch = fetch,
-): Promise<CorpForgeCloudConnectorEnrollmentStatus> {
+): Promise<CorpforgeCloudConnectorEnrollmentStatus> {
   const local = corpforgeCloudConnectorEnrollmentStatus(env);
   if (!local.configured) return local;
   const config = corpforgeCloudConnectorConfigFromEnv(env);
   if (!config) return { ...local, configured: false, status: "not_configured" };
   try {
-    const status = await createCorpForgeCloudConnector({ config, request }).getInstanceStatus();
+    const status = await createCorpforgeCloudConnector({ config, request }).getInstanceStatus();
     if (status === "active") return { ...local, configured: true, status: "active" };
     if (status === "suspended") return { ...local, configured: false, status: "suspended" };
     return { ...local, configured: false, status: "not_configured" };

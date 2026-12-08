@@ -9,9 +9,9 @@ pages, reader policies, deployments, and its resource-specific OAuth grants.
 ## Connection and rollout
 
 The curated connection uses `https://notebook.corpforge.app/mcp`. It is hidden
-behind the default-off `enableCorpForgeNotebook` flag, with no Settings toggle,
+behind the default-off `enableCorpforgeNotebook` flag, with no Settings toggle,
 including developer mode. Operators can enable it through managed configuration
-(`features.enableCorpForgeNotebook: true`); self-hosted operators can use the
+(`features.enableCorpforgeNotebook: true`); self-hosted operators can use the
 existing instance experimental-settings API. Cloud tenants cannot self-enable
 this hidden flag, including through staging tenant opt-ins.
 

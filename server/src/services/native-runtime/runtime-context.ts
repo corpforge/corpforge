@@ -13,11 +13,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { companySkillVersions, heartbeatRuns, type Db } from "@corpforge/db";
-import type { CorpForgeSkillEntry } from "@corpforge/adapter-utils/server-utils";
+import type { CorpforgeSkillEntry } from "@corpforge/adapter-utils/server-utils";
 import { isToolConnectionAttentionHealth } from "@corpforge/shared";
 import {
   CORPFORGE_OPERATIONAL_SKILL_KEY,
-  resolveCorpForgeDesiredSkillNames,
+  resolveCorpforgeDesiredSkillNames,
 } from "@corpforge/adapter-utils/server-utils";
 import {
   NATIVE_RUNTIME_ASSET_SCHEMA,
@@ -29,7 +29,7 @@ import {
   type NativeRuntimeAssetReference,
   type NativeRuntimeContextSnapshot,
 } from "../../vendor/corpforge-runner/index.js";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { agentInstructionsService, agentInstructionsBundleMode } from "../agent-instructions.js";
 import { agentInstructionRevisionService } from "../agent-instruction-revisions.js";
 import { toolAccessService } from "../tool-access.js";
@@ -106,7 +106,7 @@ export async function materializeAsset(files: AssetFile[]): Promise<NativeRuntim
     return { sorted, manifestFiles, totalBytes, assetDigest, manifestText, manifestDigest };
   });
   return withRuntimeAssetUse(assetDigest, async function publishOrReuse(locked): Promise<NativeRuntimeAssetReference> {
-    const assetsRoot = path.join(resolveCorpForgeInstanceRoot(), "runtime-context-assets");
+    const assetsRoot = path.join(resolveCorpforgeInstanceRoot(), "runtime-context-assets");
     const rootPath = path.join(assetsRoot, "bundles", assetDigest);
     const manifestPath = path.join(assetsRoot, "manifests", `${assetDigest}.json`);
     const existing = await measureRunPhase("runtime_context.asset_cache", () => fs.readFile(manifestPath, "utf8").catch(() => null));
@@ -245,8 +245,8 @@ export async function rehydratePinnedSkillAssets(
   return { ...context, skills };
 }
 
-export async function materializeSelectedSkills(runtimeConfig: Record<string, unknown>, entries: CorpForgeSkillEntry[], omitLegacy: boolean) {
-  const desiredKeys = resolveCorpForgeDesiredSkillNames(runtimeConfig, entries).filter(
+export async function materializeSelectedSkills(runtimeConfig: Record<string, unknown>, entries: CorpforgeSkillEntry[], omitLegacy: boolean) {
+  const desiredKeys = resolveCorpforgeDesiredSkillNames(runtimeConfig, entries).filter(
     (key) => !omitLegacy || key !== CORPFORGE_OPERATIONAL_SKILL_KEY,
   );
   const byKey = new Map(entries.map((entry) => [entry.key, entry]));
@@ -318,7 +318,7 @@ export async function resolveNativeRuntimeMcpSnapshot(input: { db: Db; agent: Pi
   return { assignmentSetId: `sha256:${assignmentDigest}`, digest: assignmentDigest, bindingId: assignment.connections.length ? `native-mcp:${input.runId}` : null };
 }
 
-export async function buildNativeRuntimeContext(input: { db: Db; agent: RuntimeAgent; runId: string; runtimeConfig: Record<string, unknown>; runtimeSkillEntries: CorpForgeSkillEntry[]; instructionWorkingCopy?: { rootPath: string; entryPath: string; kind?: "agent_files" } }): Promise<NativeRuntimeContextSnapshot> {
+export async function buildNativeRuntimeContext(input: { db: Db; agent: RuntimeAgent; runId: string; runtimeConfig: Record<string, unknown>; runtimeSkillEntries: CorpforgeSkillEntry[]; instructionWorkingCopy?: { rootPath: string; entryPath: string; kind?: "agent_files" } }): Promise<NativeRuntimeContextSnapshot> {
   const preconfigured = input.runtimeConfig.homeMode === "preconfigured";
   const emptyMcpDigest = sha256("preconfigured");
   const [instructions, skills, mcp] = await Promise.all([

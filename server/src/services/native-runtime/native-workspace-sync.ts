@@ -35,7 +35,7 @@ import type {
   WorkspaceInboundMode,
 } from "@corpforge/adapter-utils/sandbox-managed-runtime";
 import { assertWorkspaceManifestDiskSpace, isPathManifest, manifestFileSha256, readManifestRecords, type PathManifest, type WorkspacePaths } from "@corpforge/adapter-utils/workspace-manifest";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { parseObject } from "../../adapters/utils.js";
 import type { NativeRestartRecoveryClaim } from "./native-restart-recovery.js";
 
@@ -155,7 +155,7 @@ function requireSafeSegment(value: string, label: string): string {
 }
 
 export function nativeWorkspaceSyncStateRoot(): string {
-  return path.join(resolveCorpForgeInstanceRoot(), STATE_ROOT_NAME);
+  return path.join(resolveCorpforgeInstanceRoot(), STATE_ROOT_NAME);
 }
 
 function descriptorDirectory(runId: string): string {
@@ -1013,7 +1013,7 @@ export async function prepareNativeWorkspaceSync(input: {
       acquisition,
       hasPriorStamp: priorStamp !== null,
     });
-    const seedCacheCompanyDirectory = path.join(resolveCorpForgeInstanceRoot(), STATE_ROOT_NAME, "generations", requireSafeSegment(input.companyId, "company_id"));
+    const seedCacheCompanyDirectory = path.join(resolveCorpforgeInstanceRoot(), STATE_ROOT_NAME, "generations", requireSafeSegment(input.companyId, "company_id"));
     const seedCacheDirectory = path.join(seedCacheCompanyDirectory, "shared-v1");
     runtime = await prepareRuntime({
       runId: input.runId,

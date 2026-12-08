@@ -228,7 +228,7 @@ the operative ingress route.
 ### Telegram credential incident and containment
 
 - The signed-in Telegram browser reached the official BotFather conversation
-  for the existing test bot `@MayaCorpForgeQA0905Bot`.
+  for the existing test bot `@MayaCorpforgeQA0905Bot`.
 - The agent incorrectly copied a message's concatenated DOM text, appending two
   timestamp digits to the token. CorpForge rejected the resulting setup request.
   The HTTP failure logger then recorded the raw submitted credential object.

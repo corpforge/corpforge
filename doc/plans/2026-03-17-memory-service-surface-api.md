@@ -452,7 +452,7 @@ The lesson from AWS is to support clean mapping into provider-specific models, n
 
 ## What CorpForge Should Persist
 
-CorpForge should not mirror the full provider memory corpus into Postgres unless the provider is a CorpForge-managed local provider.
+CorpForge should not mirror the full provider memory corpus into Postgres unless the provider is a Corpforge-managed local provider.
 
 CorpForge core should persist:
 

@@ -30,7 +30,7 @@ the Smoke Lab — a private box is a private box. Every smoke-lab service method
 `403 {"error":"Smoke lab is only available on private (non-public) deployments"}`
 (or `404 Smoke lab is disabled` when the flag is off).
 
-**The shared dev worktree service works as-is now.** The CorpForge-managed dev
+**The shared dev worktree service works as-is now.** The Corpforge-managed dev
 service (`pnpm dev`, `CORPFORGE_DEPLOYMENT_MODE=authenticated` + `NODE_ENV=production`,
 e.g. `http://corpforge-dev:45439`) is private, so it can run the Smoke Lab directly —
 just turn the flag on. (Historically it was blocked because the gate required

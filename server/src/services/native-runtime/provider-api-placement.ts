@@ -2,7 +2,7 @@ import { parseObject } from "../../adapters/utils.js";
 import { unprocessable } from "../../errors.js";
 import { isExecutionForcedToKubernetes, type ExecutionPolicy } from "../execution-allowlist.js";
 import { parseNativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
-import { resolveCorpForgeRunnerNativeProviderInput } from "./provider-profile.js";
+import { resolveCorpforgeRunnerNativeProviderInput } from "./provider-profile.js";
 
 export interface ProviderApiPlacement {
   kind: "provider_api";
@@ -55,6 +55,6 @@ export function resolveProviderApiPlacement(input: {
   const config = parseObject(input.agent.adapterConfig);
   if (input.agent.adapterType !== "corpforge_runner" || config.provider !== "cursor_cloud") return null;
   // Validate the provider's complete launch contract before granting placement.
-  resolveCorpForgeRunnerNativeProviderInput({ backend: "cursor_cloud_api", adapterConfig: config });
+  resolveCorpforgeRunnerNativeProviderInput({ backend: "cursor_cloud_api", adapterConfig: config });
   return { kind: "provider_api", provider: "cursor_cloud", controller: "corpforge" };
 }

@@ -9,7 +9,7 @@ import { NativeSessionCloseUnrecoverableError, executeNativeSession, parseNative
 import { describeEmbeddedPostgres, nativeRestartFixture, processAlive, realProcessIt, waitForCondition } from "../../__tests__/helpers/native-restart.js";
 import { buildNativeExecutionInput } from "./native-execution-input.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
-import { executeCorpForgeNativeSession, scopedRunnerdStateRoot } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession, scopedRunnerdStateRoot } from "./native-session-executor.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { materializeAsset } from "./runtime-context.js";
 import { nativeRuntimeContextFixture } from "./runtime-context.test-fixture.js";
@@ -89,7 +89,7 @@ describeEmbeddedPostgres("Retry after a turn start cut off once Codex recorded t
           bundles.push(bundle);
           return bundle.transport;
         } });
-      return { root, outcome: executeCorpForgeNativeSession({ db, execution: runExecution, backend, useRunnerd: true,
+      return { root, outcome: executeCorpforgeNativeSession({ db, execution: runExecution, backend, useRunnerd: true,
         runnerInstanceId, turnTimeoutMs: 15_000 }) };
     };
     const kill = (pid: number | null) => {

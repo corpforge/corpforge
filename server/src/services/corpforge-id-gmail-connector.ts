@@ -9,18 +9,18 @@ export {
   GMAIL_CONNECTOR_SCOPES,
   GMAIL_MCP_URL,
   GOOGLE_WORKSPACE_CONNECTOR_PROFILES,
-  CorpForgeCloudConnectorError as CorpForgeIdConnectorError,
-  createCorpForgeCloudConnector as createCorpForgeIdGmailConnector,
+  CorpforgeCloudConnectorError as CorpforgeIdConnectorError,
+  createCorpforgeCloudConnector as createCorpforgeIdGmailConnector,
   corpforgeCloudConnectorCapabilitiesFromEnv as corpforgeIdGoogleConnectorCapabilitiesFromEnv,
   corpforgeCloudConnectorConfigFromEnv as corpforgeIdGmailConnectorConfigFromEnv,
 } from "./corpforge-cloud-connector.js";
 
 export type {
-  CorpForgeCloudConnector as CorpForgeIdGmailConnector,
-  CorpForgeCloudConnector as CorpForgeIdGoogleWorkspaceConnector,
-  CorpForgeCloudConnectorConfig as CorpForgeIdGmailConnectorConfig,
-  CorpForgeCloudConnectorEnvironment as CorpForgeIdConnectorEnvironment,
-  CorpForgeCloudConnectorOperation as CorpForgeIdConnectorOperation,
+  CorpforgeCloudConnector as CorpforgeIdGmailConnector,
+  CorpforgeCloudConnector as CorpforgeIdGoogleWorkspaceConnector,
+  CorpforgeCloudConnectorConfig as CorpforgeIdGmailConnectorConfig,
+  CorpforgeCloudConnectorEnvironment as CorpforgeIdConnectorEnvironment,
+  CorpforgeCloudConnectorOperation as CorpforgeIdConnectorOperation,
   SealedGmailCredentials,
   SealedGoogleWorkspaceCredentials,
 } from "./corpforge-cloud-connector.js";

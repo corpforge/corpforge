@@ -81,7 +81,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
   let db!: ReturnType<typeof createDb>;
   let svc!: Awaited<ReturnType<typeof createService>>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
-  let oldCorpForgeHome: string | undefined;
+  let oldCorpforgeHome: string | undefined;
   const cleanupDirs = new Set<string>();
 
   async function createService() {
@@ -101,7 +101,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
   }
 
   beforeAll(async () => {
-    oldCorpForgeHome = process.env.CORPFORGE_HOME;
+    oldCorpforgeHome = process.env.CORPFORGE_HOME;
     tempDb = await startEmbeddedPostgresTestDatabase("corpforge-company-skills-catalog-");
     db = createDb(tempDb.connectionString);
     svc = await createService();
@@ -140,8 +140,8 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
   });
 
   afterAll(async () => {
-    if (oldCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-    else process.env.CORPFORGE_HOME = oldCorpForgeHome;
+    if (oldCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = oldCorpforgeHome;
     await tempDb?.cleanup();
   });
 

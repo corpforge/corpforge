@@ -902,7 +902,7 @@ recorded lab unless `--force` is also supplied.
 | `check:semantic-contracts`                              | Verify the provider-neutral semantic tool contract is current.                                                                              |
 | `trace:live-runner`                                     | Run the real runnerd/Codex semantic loop against the mock control plane.                                                                    |
 | `demo:scenarios`                                        | Start the Capability scenario explorer over the mock control plane on `127.0.0.1:4183`.                                                     |
-| `console:issue-thread`                                  | Start the CorpForge-style issue thread on `127.0.0.1:4184`.                                                                                 |
+| `console:issue-thread`                                  | Start the Corpforge-style issue thread on `127.0.0.1:4184`.                                                                                 |
 | `test:scenarios`                                        | Run the scenario index, run-artifact, parity, explorer component, and route tests.                                                          |
 | `test:browser:scenarios`                                | Exercise both the scenario explorer and issue-thread browser contracts.                                                                     |
 | `browser:dev`                                           | Start the standalone live/replay browser devtool.                                                                                           |

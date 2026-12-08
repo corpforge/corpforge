@@ -26,10 +26,10 @@ vi.mock("@corpforge/adapter-utils/server-utils", async () => {
   );
   return {
     ...actual,
-    resolveCorpForgeInstanceRootForAdapter: (...args: unknown[]) => {
+    resolveCorpforgeInstanceRootForAdapter: (...args: unknown[]) => {
       if (resolveInstanceRoot.throwError) throw resolveInstanceRoot.throwError;
       return (
-        actual.resolveCorpForgeInstanceRootForAdapter as (...a: unknown[]) => string
+        actual.resolveCorpforgeInstanceRootForAdapter as (...a: unknown[]) => string
       )(...args);
     },
   };

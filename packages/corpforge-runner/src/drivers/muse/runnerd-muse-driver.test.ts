@@ -17,7 +17,7 @@ import { executeNativeSession } from "../../native-session-runtime.js";
 import type { NativeSession } from "../../contracts/native-session-backend.js";
 import type { ControlPlanePort } from "../../contracts/control-plane-port.js";
 import type { PrpEvent } from "../../protocol/replay-contract.js";
-import { digestCorpForgeSemanticContent } from "../../semantic-tools/receipts.js";
+import { digestCorpforgeSemanticContent } from "../../semantic-tools/receipts.js";
 function execution(root: string): NativeExecutionInputV8 {
   const companyId = randomUUID(), agentId = randomUUID();
   const digest = "0".repeat(64);
@@ -127,7 +127,7 @@ it("uses the native request, exact question command ID and durable answer receip
     await session.resolveRuntimeRequest!({ commandId, requestId, turnId: options.identity.turnId, resolution: { action: "submit", response } });
     expect(commandSpy).toHaveBeenCalledWith("request.resolve", { requestId, response }, commandId, true);
     await vi.waitFor(() => expect(deliveries).toHaveLength(1), { timeout: 10000 });
-    const inputDigest = digestCorpForgeSemanticContent({ requestId, turnId: options.identity.turnId, response });
+    const inputDigest = digestCorpforgeSemanticContent({ requestId, turnId: options.identity.turnId, response });
     expect(deliveries[0]!.payload).toMatchObject({ requestId, turnId: options.identity.turnId, response, inputDigest });
     expect(session.pendingRuntimeRequests!()).toEqual([]);
     expect(session.handoffRuntimeRequest!(handoff).result).toBe("already_settled");
@@ -212,7 +212,7 @@ it("bounds default Muse question answer command IDs at the native queue boundary
       else { expect(commandId).toMatch(/^muse_resolve_\.[a-f0-9]{64}$/); expect(commandId).toHaveLength(78); }
       commandIds.push(commandId);
       await vi.waitFor(() => expect(deliveries).toHaveLength(index + 1), { timeout: 10000 });
-      const inputDigest = digestCorpForgeSemanticContent({ requestId, turnId: options.identity.turnId, response });
+      const inputDigest = digestCorpforgeSemanticContent({ requestId, turnId: options.identity.turnId, response });
       expect(deliveries[index]!.payload).toMatchObject({ requestId, turnId: options.identity.turnId, response, inputDigest });
       expect(session.pendingRuntimeRequests!()).toEqual([]);
       const snapshot = await session.snapshot();
@@ -381,7 +381,7 @@ it("keeps the exact Muse question and assignment alive past the native live wind
     const resolved = events.find(event => event.eventType === "runtime_request.resolved")!;
     expect(resolved.payload).toMatchObject({ requestId, turnId: identity.turnId, action: "submit", response });
     await vi.waitFor(() => expect(deliveries).toHaveLength(1), { timeout: 10000 });
-    const inputDigest = digestCorpForgeSemanticContent({ requestId, turnId: identity.turnId, response });
+    const inputDigest = digestCorpforgeSemanticContent({ requestId, turnId: identity.turnId, response });
     const consume = operation("consume_input", { requestId, inputDigest });
     stage = "answer-ingestion";
     await send!(consume);

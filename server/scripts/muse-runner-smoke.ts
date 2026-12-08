@@ -12,7 +12,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { digestCorpForgeSemanticContent } from "../src/vendor/corpforge-runner/index.js";
+import { digestCorpforgeSemanticContent } from "../src/vendor/corpforge-runner/index.js";
 
 type Json = Record<string, unknown>;
 function object(value: unknown): Json {
@@ -104,7 +104,7 @@ async function until<T>(name: string, read: () => Promise<T>, predicate: (value:
 }
 async function signal() {
   await http("/api/muse/v1/signal", "GET", undefined, undefined, false,
-    { "X-CorpForge-Muse-Binding": string(credentials?.bindingId) });
+    { "X-Corpforge-Muse-Binding": string(credentials?.bindingId) });
   detectorRequests++;
 }
 async function assignment(): Promise<Json> {
@@ -258,7 +258,7 @@ try {
     answers: [{ questionId: "environment", optionIds: ["test"] }] })); assert.equal(answered.status, "answered");
   const input = await until("durable answer input", () => query({ query: "input.pending", assignmentId: first.assignmentId, nativeRequestId }), value => typeof value.inputDigest === "string");
   assert.equal(input.requestId, nativeRequestId); assert.equal(input.turnId, object(first.binding).turnId);
-  assert.equal(input.inputDigest, digestCorpForgeSemanticContent({ requestId: nativeRequestId, turnId: input.turnId, response: input.response }));
+  assert.equal(input.inputDigest, digestCorpforgeSemanticContent({ requestId: nativeRequestId, turnId: input.turnId, response: input.response }));
   const resolvedEvent = await until("durable native answer resolution", async () =>
     rows(await board(`/api/heartbeat-runs/${runIds[0]}/events?limit=1000`)).find(row => {
       if (row.eventType !== "runtime_request.resolved") return false;

@@ -3,13 +3,13 @@
 Status: accepted Phase 5 policy
 Date: 2026-05-06
 Owner: Security engineering
-Scope: CorpForge-derived ingestion into the LLM Wiki before any asset or work-product content indexing ships
+Scope: Corpforge-derived ingestion into the LLM Wiki before any asset or work-product content indexing ships
 
 ## Decision
 
 Phase 5 remains **fail-closed** for CorpForge assets and work products.
 
-- CorpForge-derived **text extraction is allowed only** for issue titles/descriptions, issue comments, and issue documents.
+- Corpforge-derived **text extraction is allowed only** for issue titles/descriptions, issue comments, and issue documents.
 - CorpForge **assets/attachments** and **issue work products** are **metadata-only** in Phase 5.
 - **Linked summaries** and **content extraction** for assets/work products are **not approved** in Phase 5.
 - No implementation may fetch `/api/assets/:id/content`, dereference a work-product `url`, scrape preview pages, or embed binary/blob content into source bundles or source snapshots.
@@ -18,7 +18,7 @@ This keeps the secure path easier than the insecure one and avoids broadening th
 
 ## Allowed Source Kinds
 
-These source kinds may contribute body text to CorpForge-derived source bundles:
+These source kinds may contribute body text to Corpforge-derived source bundles:
 
 | Source kind | Allowed body fields | Reason |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Disallowed in Phase 5:
 
 No MIME allowlist is approved for asset content extraction in Phase 5 because **no asset body extraction is approved at all**.
 
-- Every asset MIME type is treated as opaque for CorpForge-derived indexing.
+- Every asset MIME type is treated as opaque for Corpforge-derived indexing.
 - Existing upload limits remain storage concerns, not ingestion approvals.
 - Work-product destinations are also opaque regardless of MIME type or size.
 
@@ -106,7 +106,7 @@ Human review **is required**, with a separate security sign-off issue, before en
 - work-product URL fetching
 - linked summaries generated from asset/work-product content
 - storing raw blob links or raw remote URLs in wiki source material
-- non-default-space routing for CorpForge-derived asset/work-product references
+- non-default-space routing for Corpforge-derived asset/work-product references
 
 ## Security Rationale
 

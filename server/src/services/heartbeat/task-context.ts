@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Db, agents, agentTaskSessions, heartbeatRuns } from "@corpforge/db";
 import { FAST_RESPONSE_AGENT_GUIDANCE, fastResponseHistoryBody } from "@corpforge/shared";
-import type { CorpForgeTurnContext } from "@corpforge/adapter-utils/server-utils";
+import type { CorpforgeTurnContext } from "@corpforge/adapter-utils/server-utils";
 import { parseObject } from "../../adapters/utils.js";
 import { isConversation } from "../agent-conversations.js";
 import { chatCompletionInstruction } from "../chat-completion-delivery.js";
@@ -15,8 +15,8 @@ import { getTaskPlanContext } from "../task-plan-context.js";
 import { caseExecutionMarkdown, getCaseExecutionContext } from "../case-context.js";
 import type { TrustPresetResolution } from "../trust-preset-resolver.js";
 import { liveVoiceExecutionGuidance } from "../voice/voice-execution-guidance.js";
-import { buildCorpForgeWakePayload, ConfigurationIncompleteFailure, readHeartbeatWakeComments, CORPFORGE_WAKE_PAYLOAD_KEY, type createHeartbeatRunPreparation } from "./run-preparation.js";
-import { buildCorpForgeTaskMarkdown } from "./task-markdown.js";
+import { buildCorpforgeWakePayload, ConfigurationIncompleteFailure, readHeartbeatWakeComments, CORPFORGE_WAKE_PAYLOAD_KEY, type createHeartbeatRunPreparation } from "./run-preparation.js";
+import { buildCorpforgeTaskMarkdown } from "./task-markdown.js";
 import { deriveCommentId, extractWakeCommentIds } from "../../modules/run-dispatch/index.js";
 import { workspacePreferenceService } from "../workspace-preferences.js";
 
@@ -147,7 +147,7 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
         })
       : null;
   context.executionContinuation = executionContinuation;
-  const corpforgeWakePayload = await buildCorpForgeWakePayload({
+  const corpforgeWakePayload = await buildCorpforgeWakePayload({
     db,
     companyId: agent.companyId,
     agentId: agent.id,
@@ -318,18 +318,18 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
   if (workflowCase) context.corpforgeCase = workflowCase;
   else delete context.corpforgeCase;
   const assignmentPrefix = liveVoiceTaskPrefix + caseExecutionMarkdown(workflowCase);
-  let taskMarkdown = assignmentPrefix + buildCorpForgeTaskMarkdown({ ...taskMarkdownInput, taskPlan }) + chatCompletionInstruction(context);
-  let taskMarkdownAssignment = assignmentPrefix + buildCorpForgeTaskMarkdown({
+  let taskMarkdown = assignmentPrefix + buildCorpforgeTaskMarkdown({ ...taskMarkdownInput, taskPlan }) + chatCompletionInstruction(context);
+  let taskMarkdownAssignment = assignmentPrefix + buildCorpforgeTaskMarkdown({
     ...taskMarkdownInput,
     taskPlan,
     includeWakeComments: false,
   }) + chatCompletionInstruction(context);
-  const taskMarkdownCompact = assignmentPrefix + buildCorpForgeTaskMarkdown({
+  const taskMarkdownCompact = assignmentPrefix + buildCorpforgeTaskMarkdown({
     ...taskMarkdownInput,
     taskPlan,
     includeDescription: false,
   }) + chatCompletionInstruction(context);
-  const taskMarkdownAssignmentCompact = assignmentPrefix + buildCorpForgeTaskMarkdown({
+  const taskMarkdownAssignmentCompact = assignmentPrefix + buildCorpforgeTaskMarkdown({
     ...taskMarkdownInput,
     taskPlan,
     includeDescription: false,
@@ -433,7 +433,7 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
           revision: digest(comment.body),
         })),
       },
-    } satisfies CorpForgeTurnContext;
+    } satisfies CorpforgeTurnContext;
   } else {
     delete context.corpforgeTurnContext;
   }

@@ -10,10 +10,10 @@ import { FixtureRegistry } from "./fixture-registry.js";
 import { classifyFailure, shouldRetryFailure } from "./failure-classifier.js";
 import {
   assertIsolatedServerEnvironment,
-  buildCorpForgeServerEnvironment,
+  buildCorpforgeServerEnvironment,
   buildRunnerE2EProcessEnvironment,
-  resolveCorpForgeRemoteRunnerBinaryForHarness,
-  resolveCorpForgeRunnerBinaryForHarness,
+  resolveCorpforgeRemoteRunnerBinaryForHarness,
+  resolveCorpforgeRunnerBinaryForHarness,
   runnerE2EServerControlPaths,
 } from "./harness-env.js";
 import { runnerExecutionById, runnerMatrix } from "./catalog.js";
@@ -132,7 +132,7 @@ describe("runner E2E local binary resolution", () => {
 
   it("uses the debug runner binary built by the E2E workflow", () => {
     expect(
-      resolveCorpForgeRunnerBinaryForHarness(
+      resolveCorpforgeRunnerBinaryForHarness(
         [localNativeExecution],
         "/repository",
         undefined,
@@ -148,7 +148,7 @@ describe("runner E2E local binary resolution", () => {
 
   it("preserves an explicit runner binary override", () => {
     expect(
-      resolveCorpForgeRunnerBinaryForHarness(
+      resolveCorpforgeRunnerBinaryForHarness(
         [localNativeExecution],
         "/repository",
         "/custom/corpforge-runnerd",
@@ -158,7 +158,7 @@ describe("runner E2E local binary resolution", () => {
   });
 
   it("uses and stages the same build-once binary for remote native cells", () => {
-    const runnerBinary = resolveCorpForgeRunnerBinaryForHarness(
+    const runnerBinary = resolveCorpforgeRunnerBinaryForHarness(
       [remoteNativeExecution],
       "/repository",
       undefined,
@@ -171,7 +171,7 @@ describe("runner E2E local binary resolution", () => {
       ),
     );
     expect(
-      resolveCorpForgeRemoteRunnerBinaryForHarness(
+      resolveCorpforgeRemoteRunnerBinaryForHarness(
         [remoteNativeExecution],
         runnerBinary,
         undefined,
@@ -180,7 +180,7 @@ describe("runner E2E local binary resolution", () => {
       ),
     ).toBe(runnerBinary);
     expect(
-      resolveCorpForgeRemoteRunnerBinaryForHarness(
+      resolveCorpforgeRemoteRunnerBinaryForHarness(
         [localNativeExecution],
         runnerBinary,
         undefined,
@@ -189,7 +189,7 @@ describe("runner E2E local binary resolution", () => {
       ),
     ).toBeUndefined();
     expect(
-      resolveCorpForgeRemoteRunnerBinaryForHarness(
+      resolveCorpforgeRemoteRunnerBinaryForHarness(
         [remoteNativeExecution],
         runnerBinary,
         undefined,
@@ -197,17 +197,17 @@ describe("runner E2E local binary resolution", () => {
       ),
     ).toBeUndefined();
     expect(
-      resolveCorpForgeRemoteRunnerBinaryForHarness(
+      resolveCorpforgeRemoteRunnerBinaryForHarness(
         [remoteNativeExecution],
         runnerBinary,
         "/cross-compiled/corpforge-runnerd",
         "darwin",
       ),
     ).toBe("/cross-compiled/corpforge-runnerd");
-    expect(resolveCorpForgeRemoteRunnerBinaryForHarness(
+    expect(resolveCorpforgeRemoteRunnerBinaryForHarness(
       [remoteNativeExecution], runnerBinary, undefined, "linux", "arm64",
     )).toBeUndefined();
-    expect(resolveCorpForgeRemoteRunnerBinaryForHarness(
+    expect(resolveCorpforgeRemoteRunnerBinaryForHarness(
       [remoteNativeExecution], runnerBinary, "/cross-compiled/linux-x64-runnerd", "linux", "arm64",
     )).toBe("/cross-compiled/linux-x64-runnerd");
   });
@@ -252,7 +252,7 @@ describe("runner E2E provider environment", () => {
     for (const execution of runnerMatrix) {
       const source = { CORPFORGE_ANNOUNCEMENTS_ENABLED: "true" };
       const env = buildRunnerE2EProcessEnvironment(source, [execution]);
-      expect(buildCorpForgeServerEnvironment(env).CORPFORGE_ANNOUNCEMENTS_ENABLED).toBe(execution.suite.id === "chat-features" && execution.task.id === CHAT_ANNOUNCEMENT_SCENARIO ? "true" : "false");
+      expect(buildCorpforgeServerEnvironment(env).CORPFORGE_ANNOUNCEMENTS_ENABLED).toBe(execution.suite.id === "chat-features" && execution.task.id === CHAT_ANNOUNCEMENT_SCENARIO ? "true" : "false");
       expect(source.CORPFORGE_ANNOUNCEMENTS_ENABLED).toBe("true");
     }
   });
@@ -926,7 +926,7 @@ describe("runner E2E server isolation", () => {
   });
 
   it("strips database and paid-provider credentials from the CorpForge process", () => {
-    const env = buildCorpForgeServerEnvironment(
+    const env = buildCorpforgeServerEnvironment(
       {
         PATH: "/bin",
         DATABASE_URL: "postgres://existing",

@@ -168,7 +168,7 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
     cloudDefault: false,
     selfHostedDefault: false,
   },
-  enableCorpForgeNotebook: {
+  enableCorpforgeNotebook: {
     title: "CorpForge Notebook",
     description: "Allow CorpForge Notebook connections and publishing through an explicitly enabled instance rollout.",
     tier: "managed",
@@ -286,7 +286,7 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
   enableBuiltInAgents: {
     title: "Built-in Agents",
     description:
-      "Show CorpForge-managed built-in agent surfaces, including roster badges, the Built-in agents tab, and setup controls.",
+      "Show Corpforge-managed built-in agent surfaces, including roster badges, the Built-in agents tab, and setup controls.",
     tier: "managed",
     cloudDefault: false,
     selfHostedDefault: false,
@@ -345,7 +345,7 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
     cloudDefault: false,
     selfHostedDefault: false,
   },
-  enableCorpForgeDeveloperMode: {
+  enableCorpforgeDeveloperMode: {
     title: "CorpForge Developer Mode",
     description:
       "Show internal CorpForge maintainer tools and observability links, including Honeycomb trace queries on run pages.",

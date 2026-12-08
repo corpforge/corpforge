@@ -14,7 +14,7 @@ import { execute as executeLegacy } from "@corpforge/adapter-codex-local/server"
 import { startRunnerApiTestServer } from "../src/__tests__/helpers/runner-api-server.js";
 import { createLocalAgentJwt } from "../src/agent-auth-jwt.js";
 import { prepareNativeHeartbeatRun } from "../src/services/native-runtime/prepare-native-run.js";
-import { executeCorpForgeNativeSession } from "../src/services/native-runtime/native-session-executor.js";
+import { executeCorpforgeNativeSession } from "../src/services/native-runtime/native-session-executor.js";
 import { buildNativeExecutionInput } from "../src/services/native-runtime/native-execution-input.js";
 import { buildNativeRuntimeContext } from "../src/services/native-runtime/runtime-context.js";
 import { ensureNativeCompletionContract } from "../src/services/native-runtime/completion-contracts.js";
@@ -92,7 +92,7 @@ try {
         });
         await server.db.update(heartbeatRuns).set({ runnerProfileJson: { nativeExecutionInput: execution } }).where(eq(heartbeatRuns.id, f.runId));
         await server.db.insert(nativeRunFinalizations).values({ companyId: f.companyId, issueId: f.issueId, runId: f.runId, phase: "observed" });
-        result = await executeCorpForgeNativeSession({
+        result = await executeCorpforgeNativeSession({
           db: server.db, execution, runnerInstanceId: native.runnerInstanceId, turnTimeoutMs: 180_000,
           runnerEnvironment: { ...process.env, CODEX_HOME: codexHome }, useRunnerd: true, onLog,
           runnerExecutionTarget: remote?.target, runnerIngressAuthorized: Boolean(remote),

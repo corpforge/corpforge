@@ -180,7 +180,7 @@ Do not break production work to exercise the alert. Test notifications may bypas
 alert filters, so do not send or redeliver one to an active repair routine merely
 to check connectivity.
 
-## Carry provenance across a CorpForge-to-CorpForge webhook
+## Carry provenance across a Corpforge-to-Corpforge webhook
 
 An external webhook starts a new receiving-routine origin. The server cannot
 infer a CorpForge caller from arbitrary JSON or a plain run-ID header.
@@ -191,10 +191,10 @@ and company, send its current standard run JWT in the optional source header:
 ```sh
 curl --fail-with-body "$WEBHOOK_URL" \
   -H "Authorization: Bearer $WEBHOOK_SECRET" \
-  -H "X-CorpForge-Source-Run-Token: $CORPFORGE_API_KEY" \
+  -H "X-Corpforge-Source-Run-Token: $CORPFORGE_API_KEY" \
   -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: build-123' \
-  -H 'X-CorpForge-Idempotency-Scope: routine' \
+  -H 'X-Corpforge-Idempotency-Scope: routine' \
   --data-binary '{"event":"build.failed","build_id":"123"}'
 ```
 

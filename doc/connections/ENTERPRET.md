@@ -280,7 +280,7 @@ above also carried `mcp:write`.
   `ownershipModes` must reflect what the provider advertises rather than the
   `method()` helper's `["customer", "dcr"]` default.
 
-- oauthStrategy and connectorProfile: not used. This is not a CorpForge-managed
+- oauthStrategy and connectorProfile: not used. This is not a Corpforge-managed
   OAuth provider.
 - capabilityProfile and variants: not needed.
 - tenantFields and extensionFields: none. There is no tenant identifier to

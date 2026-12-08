@@ -11,7 +11,7 @@ const {
   restoreWorkspaceFromSshExecution,
   runSshCommand,
   syncDirectoryToSsh,
-  startAdapterExecutionTargetCorpForgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } = vi.hoisted(() => ({
   runChildProcess: vi.fn(async () => ({
     exitCode: 0,
@@ -41,7 +41,7 @@ const {
     exitCode: 0,
   })),
   syncDirectoryToSsh: vi.fn(async () => undefined),
-  startAdapterExecutionTargetCorpForgeBridge: vi.fn(async () => ({
+  startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => ({
     env: {
       CORPFORGE_API_URL: "http://127.0.0.1:4310",
       CORPFORGE_API_KEY: "bridge-token",
@@ -82,7 +82,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async () => {
   );
   return {
     ...actual,
-    startAdapterExecutionTargetCorpForgeBridge,
+    startAdapterExecutionTargetCorpforgeBridge,
   };
 });
 
@@ -227,7 +227,7 @@ describe("gemini remote execution", () => {
     expect(call?.[3].env.NO_BROWSER).toBe("1");
     expect(call?.[3].env).not.toHaveProperty("NO_COLOR");
     expect(call?.[3].remoteExecution?.remoteCwd).toBe(managedRemoteWorkspace);
-    expect(startAdapterExecutionTargetCorpForgeBridge).toHaveBeenCalledTimes(1);
+    expect(startAdapterExecutionTargetCorpforgeBridge).toHaveBeenCalledTimes(1);
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledTimes(1);
   });
 

@@ -50,7 +50,7 @@ interface ApiClientOptions {
   recoverAuth?: (input: RecoverAuthInput) => Promise<string | null>;
 }
 
-export class CorpForgeApiClient {
+export class CorpforgeApiClient {
   readonly apiBase: string;
   apiKey?: string;
   readonly runId?: string;

@@ -161,7 +161,7 @@ existing vault-backed connections automatically; source migration needs a later
 atomic revoke-and-rollback workflow.
 
 Vercel webhook triggers, generic REST/OpenAPI execution, connector inventory
-synchronization, CorpForge-hosted relay services, and Vercel's experimental
+synchronization, Corpforge-hosted relay services, and Vercel's experimental
 installation API are outside V1.
 
 Vercel bills Connect by token requests. Link operators to Vercel's live

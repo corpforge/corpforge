@@ -16,7 +16,7 @@ import {
   type DiscordAdapterConfig,
 } from "@chat-adapter/discord";
 import type { SlackAdapterConfig } from "@chat-adapter/slack";
-import { CorpForgeSlackAdapter } from "./chat-channels/slack/adapter.js";
+import { CorpforgeSlackAdapter } from "./chat-channels/slack/adapter.js";
 import { verifySlackSignature } from "@chat-adapter/slack/webhook";
 import { slackCloudAcceptedAt } from "./chat-channels/slack/cloud-event.js";
 import {
@@ -119,7 +119,7 @@ import {
   type GitHubAttachmentCommentRequest,
 } from "./chat-github-attachments.js";
 import {
-  createCorpForgeChatSdkState,
+  createCorpforgeChatSdkState,
   type ChatSdkStatePersistence,
 } from "./chat-sdk-state.js";
 
@@ -1384,7 +1384,7 @@ function createProviderAdapter(
           timeout: SLACK_WEB_API_TIMEOUT_MS,
         },
       };
-      const adapter = new CorpForgeSlackAdapter(adapterConfig);
+      const adapter = new CorpforgeSlackAdapter(adapterConfig);
       (
         adapter as unknown as SlackAdapterInternals
       ).corpforgeFileUploadReceiptContext = new AsyncLocalStorage<
@@ -2182,7 +2182,7 @@ export class ChatSdkEndpointRuntime {
         processUpdate(update, webhookOptions);
       };
     }
-    const durableState = createCorpForgeChatSdkState({
+    const durableState = createCorpforgeChatSdkState({
       companyId: options.companyId,
       endpointId: options.endpointId,
       persistence: options.persistence,

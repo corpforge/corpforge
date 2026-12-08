@@ -5,14 +5,14 @@ import {
   CORPFORGE_RUNNER_BUILD_METADATA,
   CORPFORGE_RUNNER_EVAL_INTEGRATION_SCHEMA,
 } from "./build-metadata.js";
-import type { CorpForgeRunnerdBuildMetadata } from "./runnerd-artifact.js";
+import type { CorpforgeRunnerdBuildMetadata } from "./runnerd-artifact.js";
 
 export type RequiredHarnessDriverCapability = Exclude<
   keyof NativeSessionCapabilities,
   "unsupported"
 >;
 
-export type CorpForgeRunnerEvalCompatibilityIssueCode =
+export type CorpforgeRunnerEvalCompatibilityIssueCode =
   | "package_version_mismatch"
   | "binary_package_version_mismatch"
   | "binary_contract_version_mismatch"
@@ -25,18 +25,18 @@ export type CorpForgeRunnerEvalCompatibilityIssueCode =
   | "driver_protocol_version_mismatch"
   | "driver_capability_unsupported";
 
-export interface CorpForgeRunnerEvalCompatibilityIssue {
-  code: CorpForgeRunnerEvalCompatibilityIssueCode;
+export interface CorpforgeRunnerEvalCompatibilityIssue {
+  code: CorpforgeRunnerEvalCompatibilityIssueCode;
   component: "package" | "binary" | "nativeExecution" | "prp" | "catalog" | "driver";
   expected: string;
   received: string;
   message: string;
 }
 
-export interface CorpForgeRunnerEvalCompatibilityRequirement {
+export interface CorpforgeRunnerEvalCompatibilityRequirement {
   consumer: string;
   packageVersion: string;
-  runnerd: CorpForgeRunnerdBuildMetadata;
+  runnerd: CorpforgeRunnerdBuildMetadata;
   nativeExecutionVersion: number;
   prp: { minimumVersion: number; maximumVersion: number };
   catalog: { version: number; sha256: string };
@@ -47,7 +47,7 @@ export interface CorpForgeRunnerEvalCompatibilityRequirement {
   };
 }
 
-export interface CorpForgeRunnerEvalCompatibilityReceipt {
+export interface CorpforgeRunnerEvalCompatibilityReceipt {
   schema: typeof CORPFORGE_RUNNER_EVAL_INTEGRATION_SCHEMA;
   consumer: string;
   packageVersion: string;
@@ -58,19 +58,19 @@ export interface CorpForgeRunnerEvalCompatibilityReceipt {
   driverVersion: string;
 }
 
-export class CorpForgeRunnerEvalCompatibilityError extends Error {
+export class CorpforgeRunnerEvalCompatibilityError extends Error {
   readonly code = "corpforge_runner_eval_incompatible" as const;
 
   constructor(
     readonly consumer: string,
-    readonly issues: readonly CorpForgeRunnerEvalCompatibilityIssue[],
+    readonly issues: readonly CorpforgeRunnerEvalCompatibilityIssue[],
   ) {
     super(
       `CorpForge runner eval compatibility check failed for ${consumer}: ${issues
         .map((issue) => `${issue.code}: ${issue.message}`)
         .join("; ")}`,
     );
-    this.name = "CorpForgeRunnerEvalCompatibilityError";
+    this.name = "CorpforgeRunnerEvalCompatibilityError";
     this.issues = Object.freeze(issues.map((issue) => Object.freeze({ ...issue })));
   }
 }
@@ -80,14 +80,14 @@ export class CorpForgeRunnerEvalCompatibilityError extends Error {
  * Every independently versioned input is checked and all mismatches are
  * returned together so remediation is actionable.
  */
-export function assertCorpForgeRunnerEvalCompatibility(
-  requirement: CorpForgeRunnerEvalCompatibilityRequirement,
-): CorpForgeRunnerEvalCompatibilityReceipt {
+export function assertCorpforgeRunnerEvalCompatibility(
+  requirement: CorpforgeRunnerEvalCompatibilityRequirement,
+): CorpforgeRunnerEvalCompatibilityReceipt {
   const expected = CORPFORGE_RUNNER_BUILD_METADATA;
-  const issues: CorpForgeRunnerEvalCompatibilityIssue[] = [];
+  const issues: CorpforgeRunnerEvalCompatibilityIssue[] = [];
   const issue = (
-    code: CorpForgeRunnerEvalCompatibilityIssueCode,
-    component: CorpForgeRunnerEvalCompatibilityIssue["component"],
+    code: CorpforgeRunnerEvalCompatibilityIssueCode,
+    component: CorpforgeRunnerEvalCompatibilityIssue["component"],
     expectedValue: string | number,
     receivedValue: string | number,
     message: string,
@@ -228,7 +228,7 @@ export function assertCorpForgeRunnerEvalCompatibility(
   }
 
   if (issues.length > 0) {
-    throw new CorpForgeRunnerEvalCompatibilityError(requirement.consumer, issues);
+    throw new CorpforgeRunnerEvalCompatibilityError(requirement.consumer, issues);
   }
 
   return {

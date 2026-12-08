@@ -1,16 +1,16 @@
 import { CORPFORGE_SEMANTIC_ACTION_CATALOG } from "../catalog/semantic-action-catalog.js";
 import type {
-  CorpForgeSemanticActionDescriptor,
-  CorpForgeSemanticActionId,
+  CorpforgeSemanticActionDescriptor,
+  CorpforgeSemanticActionId,
 } from "../catalog/semantic-action-types.js";
-import { decideCorpForgeSemanticAuthorization } from "./authorization.js";
+import { decideCorpforgeSemanticAuthorization } from "./authorization.js";
 import type {
-  CorpForgeSemanticDiscoveryResult,
-  CorpForgeSemanticRunContext,
-  CorpForgeSemanticToolDefinition,
+  CorpforgeSemanticDiscoveryResult,
+  CorpforgeSemanticRunContext,
+  CorpforgeSemanticToolDefinition,
 } from "./types.js";
 
-const NAMESPACE: Readonly<Record<CorpForgeSemanticActionId, string>> =
+const NAMESPACE: Readonly<Record<CorpforgeSemanticActionId, string>> =
   Object.freeze({
     set_task_title: "active_task",
     send_chat_message: "active_task",
@@ -53,28 +53,28 @@ const NAMESPACE: Readonly<Record<CorpForgeSemanticActionId, string>> =
   });
 
 export function corpforgeSemanticActionNamespace(
-  operationId: CorpForgeSemanticActionId,
+  operationId: CorpforgeSemanticActionId,
 ): string {
   return NAMESPACE[operationId];
 }
 
-export function projectCorpForgeSemanticTools(input: {
+export function projectCorpforgeSemanticTools(input: {
   readonly runId: string;
-  readonly context: CorpForgeSemanticRunContext;
-  readonly boundOperationIds: ReadonlySet<CorpForgeSemanticActionId>;
-  readonly placement?: CorpForgeSemanticActionDescriptor["placement"];
-}): readonly CorpForgeSemanticToolDefinition[] {
+  readonly context: CorpforgeSemanticRunContext;
+  readonly boundOperationIds: ReadonlySet<CorpforgeSemanticActionId>;
+  readonly placement?: CorpforgeSemanticActionDescriptor["placement"];
+}): readonly CorpforgeSemanticToolDefinition[] {
   return deepFreeze(authorizedBoundDescriptors(input).map(toToolDefinition));
 }
 
-export function discoverCorpForgeSemanticTools(input: {
+export function discoverCorpforgeSemanticTools(input: {
   readonly runId: string;
-  readonly context: CorpForgeSemanticRunContext;
-  readonly boundOperationIds: ReadonlySet<CorpForgeSemanticActionId>;
+  readonly context: CorpforgeSemanticRunContext;
+  readonly boundOperationIds: ReadonlySet<CorpforgeSemanticActionId>;
   readonly query: string;
   readonly namespace?: string;
   readonly limit?: number;
-}): CorpForgeSemanticDiscoveryResult {
+}): CorpforgeSemanticDiscoveryResult {
   const normalized = input.query.trim().toLowerCase();
   if (normalized.length === 0 || normalized.length > 500) {
     throw new Error("semantic_discovery_query_invalid");
@@ -118,24 +118,24 @@ export function discoverCorpForgeSemanticTools(input: {
   });
 }
 
-export function toCorpForgeSemanticToolDefinition(
-  descriptor: CorpForgeSemanticActionDescriptor,
-): CorpForgeSemanticToolDefinition {
+export function toCorpforgeSemanticToolDefinition(
+  descriptor: CorpforgeSemanticActionDescriptor,
+): CorpforgeSemanticToolDefinition {
   return deepFreeze(toToolDefinition(descriptor));
 }
 
 function authorizedBoundDescriptors(input: {
   readonly runId: string;
-  readonly context: CorpForgeSemanticRunContext;
-  readonly boundOperationIds: ReadonlySet<CorpForgeSemanticActionId>;
-  readonly placement?: CorpForgeSemanticActionDescriptor["placement"];
-}): CorpForgeSemanticActionDescriptor[] {
+  readonly context: CorpforgeSemanticRunContext;
+  readonly boundOperationIds: ReadonlySet<CorpforgeSemanticActionId>;
+  readonly placement?: CorpforgeSemanticActionDescriptor["placement"];
+}): CorpforgeSemanticActionDescriptor[] {
   return CORPFORGE_SEMANTIC_ACTION_CATALOG.filter(
     (descriptor) =>
       input.boundOperationIds.has(descriptor.operationId) &&
       (input.placement === undefined ||
         descriptor.placement === input.placement) &&
-      decideCorpForgeSemanticAuthorization(
+      decideCorpforgeSemanticAuthorization(
         descriptor,
         input.context,
         "exposure",
@@ -145,7 +145,7 @@ function authorizedBoundDescriptors(input: {
 }
 
 function scoreDescriptor(
-  descriptor: CorpForgeSemanticActionDescriptor,
+  descriptor: CorpforgeSemanticActionDescriptor,
   query: string,
   tokens: readonly string[],
 ): number {
@@ -163,8 +163,8 @@ function scoreDescriptor(
 }
 
 function toToolDefinition(
-  descriptor: CorpForgeSemanticActionDescriptor,
-): CorpForgeSemanticToolDefinition {
+  descriptor: CorpforgeSemanticActionDescriptor,
+): CorpforgeSemanticToolDefinition {
   return {
     name: descriptor.operationId,
     description: descriptor.description,

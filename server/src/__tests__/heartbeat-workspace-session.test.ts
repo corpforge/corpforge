@@ -41,7 +41,7 @@ import {
   stripWorkspaceRuntimeFromExecutionRunConfig,
   shouldResetTaskSessionForModelChange,
   stripConfiguredModelFromSessionParams,
-  stripCorpForgeSessionMetadataFromSessionParams,
+  stripCorpforgeSessionMetadataFromSessionParams,
   normalizeSessionParams,
   isTaskSessionCredentialCompatible,
   shouldResetTaskSessionForWake,
@@ -2836,10 +2836,10 @@ describe("stripConfiguredModelFromSessionParams", () => {
   });
 });
 
-describe("stripCorpForgeSessionMetadataFromSessionParams", () => {
+describe("stripCorpforgeSessionMetadataFromSessionParams", () => {
   it("removes all internal CorpForge session metadata before adapter invocation", () => {
     expect(
-      stripCorpForgeSessionMetadataFromSessionParams({
+      stripCorpforgeSessionMetadataFromSessionParams({
         sessionId: "thread-1",
         cwd: "/tmp/project",
         corpforgeAiCredentialIdentity: "grant:user:generation",
@@ -3329,7 +3329,7 @@ describe("prioritizeProjectWorkspaceCandidatesForRun", () => {
 });
 
 describe("parseSessionCompactionPolicy", () => {
-  it("disables CorpForge-managed rotation by default for codex and claude local", () => {
+  it("disables Corpforge-managed rotation by default for codex and claude local", () => {
     expect(parseSessionCompactionPolicy(buildAgent("codex_local"))).toEqual({
       enabled: true,
       maxSessionRuns: 0,

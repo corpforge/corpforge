@@ -134,7 +134,7 @@ open a second PR for the same connection accidentally.
    - tool inventory, action risk, resource filters, account/tier/pricing
      constraints, administrator setup, and validation needs;
    - exact service involvement and system boundaries in CorpForge.
-4. Ground every CorpForge-surface claim in the maintained surface map and
+4. Ground every Corpforge-surface claim in the maintained surface map and
    current App code. Reconcile before creating, update required indexes/logs,
    and preserve lineage, timestamps, immutable slugs, and absorbing phases as
    required by the research contract.

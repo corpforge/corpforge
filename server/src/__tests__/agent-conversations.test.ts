@@ -38,7 +38,7 @@ import { documentService } from "../services/documents.js";
 import { getTaskPlanContext } from "../services/task-plan-context.js";
 import { terminalizeLegacyExecution, LEGACY_RECOVERY_CAUSE } from "../services/legacy-execution-recovery.js";
 import { settleUnrecoverableExecutions } from "../services/execution-recovery-resolution.js";
-import { renderCorpForgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
+import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
 import { instanceSettingsService } from "../services/instance-settings.js";
 import {
   AGENT_CHAT_DIRECTIVE,
@@ -55,8 +55,8 @@ import { classifyIssueGraphLiveness } from "../services/recovery/issue-graph-liv
 import { NATIVE_STATUS_ARBITER_POLICY_VERSION } from "../services/native-runtime/status-arbiter.js";
 import { runningProcesses } from "../adapters/index.js";
 import {
-  buildCorpForgeTaskMarkdown,
-  buildCorpForgeWakePayload,
+  buildCorpforgeTaskMarkdown,
+  buildCorpforgeWakePayload,
   heartbeatService,
 } from "../services/heartbeat.js";
 
@@ -416,7 +416,7 @@ import {
       expect(
         await conversationReplay(db, companyId, issue.id, next.id),
       ).not.toContain("Old session");
-      const payload = await buildCorpForgeWakePayload({
+      const payload = await buildCorpforgeWakePayload({
         db, companyId,
         contextSnapshot: { issueId: issue.id, conversationMode: true, wakeCommentId: next.id },
         continuationSummary: { key: "summary", title: null, body: "Old session summary", updatedAt: new Date() },
@@ -451,25 +451,25 @@ import {
       const input = { db, companyId, issueSummary: { ...issue, workMode: "planning" },
         contextSnapshot: { issueId: issue.id, conversationMode: true, interactionId: interaction!.id,
           interactionKind: "request_confirmation", interactionStatus: "rejected" } };
-      const payload = await buildCorpForgeWakePayload(input);
+      const payload = await buildCorpforgeWakePayload(input);
       expect(payload?.planReviewContext?.interaction).toMatchObject({
         status: "rejected", acceptedTargetRevision: null,
         result: { outcome: "rejected", reason: "Include CHAT_REVIEW_MARKER in the revised plan." },
       });
       for (const resumedSession of [false, true]) {
-        const prompt = renderCorpForgeWakePrompt(payload, { resumedSession });
+        const prompt = renderCorpforgeWakePrompt(payload, { resumedSession });
         expect(prompt).toContain("request_confirmation rejected");
         expect(prompt).toContain("Include CHAT_REVIEW_MARKER in the revised plan.");
         expect(prompt).toContain("not approval to implement or hand off execution tasks");
         expect(prompt).not.toContain("- accepted target:");
       }
-      const later = await buildCorpForgeWakePayload({ ...input,
+      const later = await buildCorpforgeWakePayload({ ...input,
         contextSnapshot: { issueId: issue.id, conversationMode: true } });
       expect(later?.planReviewContext).toBeNull();
       // An unrelated confirmation must not cause old plan context to be replayed.
       await db.update(issueThreadInteractions).set({ payload: { version: 1, prompt: "Proceed?" } })
         .where(eq(issueThreadInteractions.id, interaction!.id));
-      expect((await buildCorpForgeWakePayload(input))?.planReviewContext).toBeNull();
+      expect((await buildCorpforgeWakePayload(input))?.planReviewContext).toBeNull();
     });
     it("includes an initial handoff plan in the first execution prompt and pins approved revisions", async () => {
       const task = await issueService(db).create(companyId, {
@@ -482,7 +482,7 @@ import {
       expect(task.description).toBeNull();
       expect(initial?.body).toContain("HANDOFF_ACCEPTANCE_PHRASE");
       for (const includeDescription of [true, false]) {
-        const prompt = buildCorpForgeTaskMarkdown({
+        const prompt = buildCorpforgeTaskMarkdown({
           issue: task,
           taskPlan: initial,
           includeDescription,
@@ -990,7 +990,7 @@ describe("chat prompt policy", () => {
   it("tells chat to link the profile of an agent it acted on without turning the link into a wake mention", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("link its profile at /<prefix>/agents/<urlKey or id>");
     expect(AGENT_CHAT_DIRECTIVE).toContain("use agent:// only when you intend to notify that agent");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("/<prefix>/agents/<urlKey or id>");
   });
 
@@ -1008,7 +1008,7 @@ describe("chat prompt policy", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("The web app has no teams catalog page, so do not link one");
     expect(AGENT_CHAT_DIRECTIVE).toContain("corpforge teams install <team id> --company-id <companyId>");
     expect(AGENT_CHAT_DIRECTIVE).toContain("When you recommend a team, name its roles (agentSlugs), every required skill (requiredSkills, by its ref) and every configuration input (envInputs)");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("GET /api/teams/catalog");
   });
 
@@ -1019,7 +1019,7 @@ describe("chat prompt policy", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("Write the CorpForge address as <your CorpForge URL>");
     expect(AGENT_CHAT_DIRECTIVE).toContain("npx corpforge run cancel <runId> stops a queued or running one (board users only)");
     expect(AGENT_CHAT_DIRECTIVE).toContain("a command whose output is piped cannot open the sign-in prompt");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("npx corpforge issue document:get <task id or identifier> <key> --json | jq -r .body > <file name>");
   });
 
@@ -1042,14 +1042,14 @@ describe("chat prompt policy", () => {
   it("tells chat to link the agent profile page that holds a control, including the unlisted API keys page", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("/<prefix>/agents/<urlKey or id>/api-keys for API keys");
     expect(AGENT_CHAT_DIRECTIVE).toContain("The API keys page is not in the profile's navigation");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("/<prefix>/agents/<urlKey or id>/api-keys");
   });
 
   it("says how to read the company link prefix from a task identifier so agent links are not guessed", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("The company prefix is the part of a task identifier before its final hyphen and number: for task RUN-1 the prefix is RUN.");
     expect(AGENT_CHAT_DIRECTIVE).toContain("Never build a prefix from the company name");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("for task RUN-1 the prefix is RUN");
   });
 
@@ -1059,7 +1059,7 @@ describe("chat prompt policy", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("do not change task statuses or assignees, cancel runs, pause agents, or create tasks or routines to resume it later");
     expect(AGENT_CHAT_DIRECTIVE).toContain("CorpForge has no scheduled resume");
     expect(AGENT_CHAT_DIRECTIVE).toContain("[<identifier>](/<prefix>/issues/<identifier>)");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: "RUN-1", title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("then Pause subtree");
   });
 
@@ -1067,7 +1067,7 @@ describe("chat prompt policy", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("matches several records you can access and nothing in the conversation selects one, ask which one before changing any of them");
     expect(AGENT_CHAT_DIRECTIVE).toContain("link each candidate");
     expect(AGENT_CHAT_DIRECTIVE).toContain("Do not pick the first match, change every match");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("ask which one before changing any of them");
   });
 
@@ -1093,7 +1093,7 @@ describe("chat prompt policy", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("use id only from responses that return the run itself, such as GET /api/heartbeat-runs/{runId}");
     expect(AGENT_CHAT_DIRECTIVE).not.toContain("returned agentId and id");
     expect(AGENT_CHAT_DIRECTIVE).toContain("read the agent and name it rather than showing a raw ID");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("/<prefix>/agents/<agentId>/runs/<runId>");
   });
 
@@ -1103,7 +1103,7 @@ describe("chat prompt policy", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("agent profiles, projects) uses that same prefix");
     expect(AGENT_CHAT_DIRECTIVE).toContain("For a project, link /<prefix>/projects/<projectId>.");
     expect(AGENT_CHAT_DIRECTIVE).toContain("When a tool result gives a record's href, such as a project or a workspace, link that href; a workspace without an href has no page on this instance");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("/<prefix>/projects/<projectId>");
   });
 
@@ -1112,14 +1112,14 @@ describe("chat prompt policy", () => {
     expect(AGENT_CHAT_DIRECTIVE).not.toContain("Developer labs, such as");
     expect(AGENT_CHAT_DIRECTIVE).toContain("the design guide and the ux-lab pages, are registered in every build");
     expect(AGENT_CHAT_DIRECTIVE).toContain("running pnpm dev in their own CorpForge checkout and visiting /<prefix>/dev/task-chat-lab");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("/<prefix>/dev/task-chat-lab");
   });
 
   it("routes a person's own profile change to their profile settings instead of an agent write", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("only they can change them in their profile settings at /<prefix>/company/settings/instance/profile");
     expect(AGENT_CHAT_DIRECTIVE).toContain("link that page instead of attempting the change");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("/<prefix>/company/settings/instance/profile");
   });
 
@@ -1128,7 +1128,7 @@ describe("chat prompt policy", () => {
     expect(AGENT_CHAT_DIRECTIVE).toContain("a lookup that is not found does not mean the task does not exist");
     expect(AGENT_CHAT_DIRECTIVE).toContain("the person can switch to its company and open a chat there");
     expect(AGENT_CHAT_DIRECTIVE).toContain("Link the task at /<its prefix>/issues/<identifier>, taking the prefix from the identifier the person gave");
-    const prompt = buildCorpForgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
+    const prompt = buildCorpforgeTaskMarkdown({ issue: { id: "chat", identifier: null, title: "Chat", workMode: "ask", conversationAgentId: "agent" } });
     expect(prompt).toContain("/<its prefix>/issues/<identifier>");
   });
   it("treats a same-company task the agent cannot find as possibly private instead of searching for a way in", () => {
@@ -1152,7 +1152,7 @@ describe("chat prompt policy", () => {
   });
 
   it.each([true, false])("preserves rejected-plan changes in task markdown (includeDescription=%s)", (includeDescription) => {
-    const prompt = buildCorpForgeTaskMarkdown({
+    const prompt = buildCorpforgeTaskMarkdown({
       issue: { id: "chat", identifier: null, title: "Chat", workMode: "planning", conversationAgentId: "agent" },
       interaction: { kind: "request_confirmation", status: "rejected" },
       planReview: { status: "rejected", reason: "Add CHAT_REVIEW_MARKER and a validation step." },
@@ -1172,7 +1172,7 @@ describe("chat prompt policy", () => {
   it.each(["standard", "ask", "planning"])(
     "keeps handoff instructions in %s, including accepted plans and resumes",
     (workMode) => {
-      const prompt = buildCorpForgeTaskMarkdown({
+      const prompt = buildCorpforgeTaskMarkdown({
         issue: {
           id: "chat",
           identifier: null,

@@ -28,7 +28,7 @@ const support = await getEmbeddedPostgresTestSupport();
       driver: "sandbox",
       status: "active",
       config: { provider: "daytona" },
-      metadata: { managedByCorpForge: true, managedSandboxProvider: "daytona" },
+      metadata: { managedByCorpforge: true, managedSandboxProvider: "daytona" },
     }).returning();
     sandboxId = sandbox!.id;
   });

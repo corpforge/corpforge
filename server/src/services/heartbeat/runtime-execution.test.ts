@@ -21,7 +21,7 @@ import { createAdapterExecutionControl } from "../adapter-execution-control.js";
 import { executionWorkspaceService } from "../execution-workspaces.js";
 import { workspaceOperationService } from "../workspace-operations.js";
 import { instanceSettingsService } from "../instance-settings.js";
-import { executeCorpForgeNativeSession, NativeCancellationPendingRecoveryError, NativeControllerDetachedForRestartError, nativeSessionFailureSourceCode, nativeSessionFailureDisposition } from "../native-runtime/native-session-executor.js";
+import { executeCorpforgeNativeSession, NativeCancellationPendingRecoveryError, NativeControllerDetachedForRestartError, nativeSessionFailureSourceCode, nativeSessionFailureDisposition } from "../native-runtime/native-session-executor.js";
 import { NativeRunnerOwnershipUnverifiedError } from "../native-runtime/native-runner-ownership.js";
 import { NativeWorkspaceFinalizationBusyError, NativeWorkspaceFinalizationOwnershipLostError } from "../native-runtime/native-workspace-finalization-ownership.js";
 import { resolveHeartbeatNativeRuntimeMode } from "../native-runtime/runtime-mode.js";
@@ -46,11 +46,11 @@ vi.mock("../../vendor/corpforge-runner/index.js", async original => ({
 // and gateway delivery are external boundaries; browser acceptance covers their wiring.
 vi.mock("../native-runtime/native-session-executor.js", async original => ({
   ...await original<typeof import("../native-runtime/native-session-executor.js")>(),
-  executeCorpForgeNativeSession: vi.fn(),
+  executeCorpforgeNativeSession: vi.fn(),
 }));
 vi.mock("./run-preparation.js", async original => ({
   ...await original<typeof import("./run-preparation.js")>(),
-  buildCorpForgeRuntimeMcpServers: vi.fn(async () => []),
+  buildCorpforgeRuntimeMcpServers: vi.fn(async () => []),
   createAdapterRuntimeToolAccess: vi.fn(() => null),
   createManagedMcpRunConfig: vi.fn(async () => null),
   revokeHeartbeatRunGatewayTokens: vi.fn(async () => {}),
@@ -71,7 +71,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
   beforeEach(async () => {
     await db.execute(sql`truncate table companies restart identity cascade`);
     vi.clearAllMocks();
-    vi.mocked(executeCorpForgeNativeSession).mockResolvedValue({ exitCode: 0, signal: null, timedOut: false });
+    vi.mocked(executeCorpforgeNativeSession).mockResolvedValue({ exitCode: 0, signal: null, timedOut: false });
   });
 
   async function fixture(native = false, provider: "codex" | "grok_bot" | "openai_dot" = "codex") {
@@ -234,8 +234,8 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
       const events: unknown[] = [];
       let controlError: unknown;
       const actual = await vi.importActual<typeof import("../native-runtime/native-session-executor.js")>("../native-runtime/native-session-executor.js");
-      vi.mocked(executeCorpForgeNativeSession).mockImplementationOnce(async options => {
-        try { return await actual.executeCorpForgeNativeSession({ ...options, useRunnerd: false,
+      vi.mocked(executeCorpforgeNativeSession).mockImplementationOnce(async options => {
+        try { return await actual.executeCorpforgeNativeSession({ ...options, useRunnerd: false,
           backend: { descriptor: async () => { throw new Error("Unexpected provider call"); }, openSession: async () => { throw new Error("Unexpected provider call"); } },
           onEvent: async event => {
             events.push(event);
@@ -318,7 +318,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
       throw new NativeSessionCloseUnrecoverableError({ runnerSuspended: false, providerDrained: true }, true);
     });
     const actual = await vi.importActual<typeof import("../native-runtime/native-session-executor.js")>("../native-runtime/native-session-executor.js");
-    vi.mocked(executeCorpForgeNativeSession).mockImplementationOnce(async options => actual.executeCorpForgeNativeSession({ ...options, useRunnerd: false,
+    vi.mocked(executeCorpforgeNativeSession).mockImplementationOnce(async options => actual.executeCorpforgeNativeSession({ ...options, useRunnerd: false,
       backend: { descriptor: async () => { throw new Error("Unexpected provider call"); }, openSession: async () => { throw new Error("Unexpected provider call"); } } }));
 
     if (scenario === "terminal-unreadable") {
@@ -388,7 +388,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
       throw new Error("fixture must fail with ENOENT");
     });
     const actual = await vi.importActual<typeof import("../native-runtime/native-session-executor.js")>("../native-runtime/native-session-executor.js");
-    vi.mocked(executeCorpForgeNativeSession).mockImplementationOnce(async options => actual.executeCorpForgeNativeSession({ ...options, useRunnerd: false,
+    vi.mocked(executeCorpforgeNativeSession).mockImplementationOnce(async options => actual.executeCorpforgeNativeSession({ ...options, useRunnerd: false,
       backend: { descriptor: async () => { throw new Error("Unexpected provider call"); }, openSession: async () => { throw new Error("Unexpected provider call"); } } }));
 
     await expect(executeHeartbeatRuntime(db, input)).rejects.toMatchObject({ message: "native_session_lease_lost", diagnostic: { category: "io_not_found" } });
@@ -412,7 +412,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     const acquired = vi.fn(async () => undefined);
     input.runtime.runOptions.onNativeExecutionLeaseAcquired = acquired;
     await executeHeartbeatRuntime(db, input);
-    expect(executeCorpForgeNativeSession).toHaveBeenCalledWith(expect.objectContaining({ onExecutionLeaseAcquired: acquired }));
+    expect(executeCorpforgeNativeSession).toHaveBeenCalledWith(expect.objectContaining({ onExecutionLeaseAcquired: acquired }));
     // Preparation is still protected until the native executor claims its lease.
     expect(acquired).not.toHaveBeenCalled();
   });
@@ -422,7 +422,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     input.control.dispatchResolvedInteractionContinuationWithAtomicGate = async () => ({ dispatched: false });
     expect(await executeHeartbeatRuntime(db, input)).toEqual({ dispatched: false });
     expect(adapter.execute).not.toHaveBeenCalled();
-    expect(executeCorpForgeNativeSession).not.toHaveBeenCalled();
+    expect(executeCorpforgeNativeSession).not.toHaveBeenCalled();
     expect(input.effects.onNativeDispatchStarted).not.toHaveBeenCalled();
     expect(input.effects.onLegacyAdapterEntered).not.toHaveBeenCalled();
     expect(await finalizations()).toHaveLength(0);
@@ -485,7 +485,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     [new NativeWorkspaceFinalizationOwnershipLostError(), "onNativeWorkspaceFinalizeScheduled"],
   ] as const)("transfers recovery ownership for %s before cleanup", async (error, effect) => {
     const { input } = await fixture(true);
-    vi.mocked(executeCorpForgeNativeSession).mockRejectedValueOnce(error);
+    vi.mocked(executeCorpforgeNativeSession).mockRejectedValueOnce(error);
     input.instructions.releaseInstructionCopy = vi.fn(async () => {
       if (effect) expect(input.effects[effect]).toHaveBeenCalledOnce();
     });
@@ -501,7 +501,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
 
   it("dispatches native execution with the selected session and persists its usage", async () => {
     const { input, adapter, run } = await fixture(true);
-    vi.mocked(executeCorpForgeNativeSession).mockImplementationOnce(async native => {
+    vi.mocked(executeCorpforgeNativeSession).mockImplementationOnce(async native => {
       expect(native.execution).toBe(input.runtime.nativeExecution);
       expect(native.runnerInstanceId).toBe(input.runtime.nativeRunnerInstanceId);
       await native.onUsage?.({ usage: { inputTokens: 7, outputTokens: 3 }, complete: true });
@@ -522,7 +522,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     await db.insert(budgetPolicies).values({ companyId: run.companyId, scopeType: "agent", scopeId: input.agent.id,
       metric: "billed_cents", windowKind: "lifetime", amount: 100, notifyEnabled: false });
     let exact: string | undefined;
-    vi.mocked(executeCorpForgeNativeSession).mockImplementationOnce(async native => {
+    vi.mocked(executeCorpforgeNativeSession).mockImplementationOnce(async native => {
       expect(native.onUsage).toBeUndefined();
       const delivery = await createNativeUsageDelivery(db, { companyId: run.companyId, runId: run.id,
         runnerInstanceId: native.runnerInstanceId, provider: native.execution.provider,
@@ -575,7 +575,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     await db.update(heartbeatRuns).set({ nativeIssueId: input.task.issueId }).where(eq(heartbeatRuns.id, run.id));
     await db.insert(nativeRunFinalizations).values({ companyId: run.companyId, issueId: input.task.issueId!, runId: run.id, phase: "retryable_failure" });
     const error = new Error("session connection lost");
-    vi.mocked(executeCorpForgeNativeSession).mockRejectedValueOnce(error);
+    vi.mocked(executeCorpforgeNativeSession).mockRejectedValueOnce(error);
     await expect(executeHeartbeatRuntime(db, input)).rejects.toMatchObject({
       name: "NativeSessionResumeScheduledError", original: error,
     });
@@ -589,7 +589,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     await db.update(heartbeatRuns).set({ nativeIssueId: input.task.issueId }).where(eq(heartbeatRuns.id, run.id));
     await db.insert(nativeRunFinalizations).values({ companyId: run.companyId, issueId: input.task.issueId!, runId: run.id, phase: "retryable_failure" });
     const error = new Error('native_session_recovery_failed: Error: PRP command run.attach failed: {"result":{"message":"run.attach requires a settled Codex provider session: active_turn"}}');
-    vi.mocked(executeCorpForgeNativeSession).mockRejectedValueOnce(error);
+    vi.mocked(executeCorpforgeNativeSession).mockRejectedValueOnce(error);
     await expect(executeHeartbeatRuntime(db, input)).rejects.toMatchObject({ name: "NativeSessionResumeScheduledError", original: error });
     expect(input.output.onLog).toHaveBeenCalledWith("stderr", expect.stringContaining("doc/execution-semantics.md#session-settlement-after-a-run"));
     expect(input.output.onLog).toHaveBeenCalledWith("stderr", expect.stringContaining("run.attach requires a settled Codex provider session: active_turn"));
@@ -599,7 +599,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
   it("preserves the retained sandbox while native admission waits for its current owner", async () => {
     const { input } = await fixture(true);
     const error = new NativeControllerRecoveryWaitingError(new Date(Date.now() + 60_000));
-    vi.mocked(executeCorpForgeNativeSession).mockRejectedValueOnce(error);
+    vi.mocked(executeCorpforgeNativeSession).mockRejectedValueOnce(error);
     await expect(executeHeartbeatRuntime(db, input)).rejects.toMatchObject({
       name: "NativeSessionResumeScheduledError", original: error,
     });
@@ -666,21 +666,21 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
     const exporter = new InMemorySpanExporter();
     const provider = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter })] });
     expect(trace.setGlobalTracerProvider(provider)).toBe(true);
-    let release!: (result: Awaited<ReturnType<typeof executeCorpForgeNativeSession>>) => void;
-    const providerResult = new Promise<Awaited<ReturnType<typeof executeCorpForgeNativeSession>>>(resolve => { release = resolve; });
+    let release!: (result: Awaited<ReturnType<typeof executeCorpforgeNativeSession>>) => void;
+    const providerResult = new Promise<Awaited<ReturnType<typeof executeCorpforgeNativeSession>>>(resolve => { release = resolve; });
     const providerWork = async () => {
       const result = await providerResult;
       await createRunPreparationTiming(run.id, "native.controller")("coordinator_release", async () => {});
       return result;
     };
-    if (native) vi.mocked(executeCorpForgeNativeSession).mockImplementationOnce(providerWork);
+    if (native) vi.mocked(executeCorpforgeNativeSession).mockImplementationOnce(providerWork);
     else adapter.execute.mockImplementationOnce(providerWork);
     const running = withRunExecutionTiming(run.id, () => executeHeartbeatRuntime(db, input));
     try {
       await vi.waitFor(() => {
         expect(exporter.getFinishedSpans().filter(span => span.name === "execution.dispatch_admission")).toHaveLength(1);
       }, { timeout: 5_000 });
-      expect(native ? executeCorpForgeNativeSession : adapter.execute).toHaveBeenCalledOnce();
+      expect(native ? executeCorpforgeNativeSession : adapter.execute).toHaveBeenCalledOnce();
       expect(exporter.getFinishedSpans().find(span => span.name === "task.execution_attempt")).toBeUndefined();
       expect(await finalizations()).toHaveLength(0);
       release({ exitCode: 0, signal: null, timedOut: false });
@@ -710,7 +710,7 @@ describe.skipIf(!support.supported)("heartbeat runtime execution boundary", () =
       restoreWorkspace: vi.fn(), cleanup: vi.fn(),
     };
     const error = new Error("runner_remote_process_identity_unavailable");
-    vi.mocked(executeCorpForgeNativeSession).mockRejectedValueOnce(error);
+    vi.mocked(executeCorpforgeNativeSession).mockRejectedValueOnce(error);
     input.instructions.releaseInstructionCopy = vi.fn(async () => {
       if (provider === "codex") expect(input.effects.onProviderResourceDisposition).toHaveBeenCalledWith("stop_and_retain");
       else expect(input.effects.onProviderResourceDisposition).not.toHaveBeenCalledWith("stop_and_retain");

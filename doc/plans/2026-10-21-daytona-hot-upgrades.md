@@ -562,7 +562,7 @@ transactions and fourteen changed rows, with zero streaming or idle SQL.
 `create_project` stores its committed result identity in the existing
 `project.created` activity receipt, scoped to company, actor, source task and
 idempotency key. Recovery asks the normal authenticated project creation route
-for that receipt with `X-CorpForge-Receipt-Only: true`. The route retains its
+for that receipt with `X-Corpforge-Receipt-Only: true`. The route retains its
 normal parsed input, fingerprint validation and access checks. It checks current
 run authority again after acquiring the receipt lock. A matching receipt returns
 the existing project. An absent receipt returns HTTP 204 before any project or

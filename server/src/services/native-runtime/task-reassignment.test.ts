@@ -4,7 +4,7 @@ import { eq, and } from "drizzle-orm";
 import { activityLog, agents, authUsers, companyMemberships, companies, createDb, heartbeatRuns, issues, issueComments } from "@corpforge/db";
 import { startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres.js";
 import { issueService } from "../issues.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 describe("runner task reassignment", () => {
   let temporary: Awaited<ReturnType<typeof startRecoveryPostgres>>;
@@ -31,7 +31,7 @@ describe("runner task reassignment", () => {
     const enqueueWakeup = vi.fn().mockResolvedValue({ id: randomUUID() });
     const stopTaskForReassignment = vi.fn().mockResolvedValue(undefined);
     const binding = { companyId, agentId, issueId, runId, enqueueWakeup, stopTaskForReassignment };
-    const authority = new CorpForgeRunnerToolAuthority(db, binding);
+    const authority = new CorpforgeRunnerToolAuthority(db, binding);
     const call = { tool: "reassign_task", callId: "handoff", arguments: { taskId: targetId, assigneeActorId: nextId, expectedAssigneeActorId: agentId, expectedStatusVersion: 0, reason: "Engineer owns implementation; retain the existing plan.", idempotencyKey: "handoff" } };
     const target = async () => (await db.select().from(issues).where(eq(issues.id, targetId)))[0]!;
     return { companyId, agentId, nextId, issueId, targetId, runId, authority, binding, call, target, enqueueWakeup, stopTaskForReassignment };
@@ -80,7 +80,7 @@ describe("runner task reassignment", () => {
     const replacement = randomUUID();
     await db.insert(heartbeatRuns).values({ id: replacement, companyId: f.companyId, agentId: f.agentId, nativeIssueId: f.issueId, runtimeMode: "native", status: "running", invocationSource: "assignment", triggerDetail: "system" });
     await db.update(issues).set({ executionRunId: replacement }).where(eq(issues.id, f.issueId));
-    await expect(new CorpForgeRunnerToolAuthority(db, { ...f.binding, runId: replacement }).execute(f.call)).resolves.toEqual(receipt);
+    await expect(new CorpforgeRunnerToolAuthority(db, { ...f.binding, runId: replacement }).execute(f.call)).resolves.toEqual(receipt);
     expect((await f.target()).statusVersion).toBe(1);
   });
 

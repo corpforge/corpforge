@@ -13,7 +13,7 @@ import { handoffCaseAction } from "../protocol-actions/handoff-case.js";
 
 import {
   CORPFORGE_SEMANTIC_ACTION_CATALOG,
-  canonicalCorpForgeSemanticActionCatalog,
+  canonicalCorpforgeSemanticActionCatalog,
   corpforgeSemanticAction,
 } from "./semantic-action-catalog.js";
 
@@ -232,7 +232,7 @@ describe("semantic action catalog", () => {
       "utf8",
     );
 
-    expect(generated).toBe(canonicalCorpForgeSemanticActionCatalog());
+    expect(generated).toBe(canonicalCorpforgeSemanticActionCatalog());
   });
 
   it("does not carry executable authorization or binding hooks", () => {

@@ -1,4 +1,4 @@
-import { STORAGE_PROVIDERS, type CorpForgeConfig, type StorageProvider } from "@corpforge/shared";
+import { STORAGE_PROVIDERS, type CorpforgeConfig, type StorageProvider } from "@corpforge/shared";
 import { readConfigFile } from "../config-file.js";
 import { resolveDefaultStorageDir, resolveHomeAwarePath } from "../home-paths.js";
 
@@ -13,7 +13,7 @@ export interface StorageConfig {
 }
 
 export function loadStorageConfig(
-  fileConfig: CorpForgeConfig | null = readConfigFile(),
+  fileConfig: CorpforgeConfig | null = readConfigFile(),
   env: NodeJS.ProcessEnv = process.env,
 ): StorageConfig {
   const storage = fileConfig?.storage;

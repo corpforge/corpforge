@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 import {
   CORPFORGE_QUESTION_RESPONSE_SCHEMA,
   CORPFORGE_QUESTION_SET_SCHEMA,
-  parseCorpForgeQuestionResponse,
-  parseCorpForgeQuestionSet,
-  type CorpForgeQuestionSet,
+  parseCorpforgeQuestionResponse,
+  parseCorpforgeQuestionSet,
+  type CorpforgeQuestionSet,
 } from "./question-set.js";
 
-const questionSet: CorpForgeQuestionSet = {
+const questionSet: CorpforgeQuestionSet = {
   schema: CORPFORGE_QUESTION_SET_SCHEMA,
   title: "Release input",
   questions: [
@@ -37,8 +37,8 @@ const questionSet: CorpForgeQuestionSet = {
 
 describe("CorpForge question-set contract", () => {
   it("round-trips the portable presentation model", () => {
-    expect(parseCorpForgeQuestionSet(questionSet)).toEqual(questionSet);
-    expect(parseCorpForgeQuestionResponse(questionSet, {
+    expect(parseCorpforgeQuestionSet(questionSet)).toEqual(questionSet);
+    expect(parseCorpforgeQuestionResponse(questionSet, {
       schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA,
       answers: {
         environment: { selectedOptionIds: ["staging"] },
@@ -56,15 +56,15 @@ describe("CorpForge question-set contract", () => {
   it("preserves bounded initial text only as presentation, including empty text", () => {
     for (const initialText of ["", "  Draft\n漢字\n", "a".repeat(100_000)]) {
       const input = { schema: CORPFORGE_QUESTION_SET_SCHEMA, questions: [{ id: "draft", prompt: "Edit", required: true, answerMode: "text", initialText }] };
-      expect(parseCorpForgeQuestionSet(input)).toEqual(input);
-      expect(() => parseCorpForgeQuestionResponse(input, { schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA, answers: {} })).toThrow(/required/);
+      expect(parseCorpforgeQuestionSet(input)).toEqual(input);
+      expect(() => parseCorpforgeQuestionResponse(input, { schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA, answers: {} })).toThrow(/required/);
     }
     for (const initialText of [null, 1, "a".repeat(100_001), "a".repeat(100_000) + "😀"]) {
-      expect(() => parseCorpForgeQuestionSet({ ...questionSet, questions: [{ ...questionSet.questions[1], initialText }] })).toThrow(/initialText/);
+      expect(() => parseCorpforgeQuestionSet({ ...questionSet, questions: [{ ...questionSet.questions[1], initialText }] })).toThrow(/initialText/);
     }
-    expect(() => parseCorpForgeQuestionSet({ ...questionSet, questions: [{ ...questionSet.questions[0], initialText: "staging" }] })).toThrow(/only text/);
+    expect(() => parseCorpforgeQuestionSet({ ...questionSet, questions: [{ ...questionSet.questions[0], initialText: "staging" }] })).toThrow(/only text/);
     const input = { ...questionSet, questions: [{ ...questionSet.questions[1], initialText: "21" }] };
-    expect(() => parseCorpForgeQuestionResponse(input, { schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA, answers: { replicas: { text: "21" } } })).toThrow(/at most 20/);
+    expect(() => parseCorpforgeQuestionResponse(input, { schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA, answers: { replicas: { text: "21" } } })).toThrow(/at most 20/);
   });
 
   it("matches the published Unicode code-point draft limit within the wire byte cap", () => {
@@ -76,27 +76,27 @@ describe("CorpForge question-set contract", () => {
       expect(initialText.length).toBe(codePoints + 1);
       expect(validate(input)).toBe(codePoints === 100_000);
       if (codePoints === 100_000) {
-        expect(parseCorpForgeQuestionSet(input)).toEqual(input);
-        expect(() => parseCorpForgeQuestionResponse(input, { schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA, answers: { draft: { text: initialText } } })).toThrow();
+        expect(parseCorpforgeQuestionSet(input)).toEqual(input);
+        expect(() => parseCorpforgeQuestionResponse(input, { schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA, answers: { draft: { text: initialText } } })).toThrow();
       } else {
-        expect(() => parseCorpForgeQuestionSet(input)).toThrow(/Unicode code points/);
+        expect(() => parseCorpforgeQuestionSet(input)).toThrow(/Unicode code points/);
       }
     }
   });
 
   it("rejects missing, unknown, and provider-shaped answers", () => {
-    expect(() => parseCorpForgeQuestionResponse(questionSet, {
+    expect(() => parseCorpforgeQuestionResponse(questionSet, {
       schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA,
       answers: { environment: { selectedOptionIds: ["unknown"] }, replicas: { text: "3" } },
     })).toThrow(/unknown option/);
-    expect(() => parseCorpForgeQuestionResponse(questionSet, {
+    expect(() => parseCorpforgeQuestionResponse(questionSet, {
       schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA,
       answers: { environment: { selectedOptionIds: ["staging"] } },
     })).toThrow(/replicas.*required/);
-    expect(() => parseCorpForgeQuestionResponse(questionSet, {
+    expect(() => parseCorpforgeQuestionResponse(questionSet, {
       answers: { environment: { answers: ["Staging"] } },
     })).toThrow(/corpforge.question_response.v1/);
-    expect(() => parseCorpForgeQuestionResponse(questionSet, {
+    expect(() => parseCorpforgeQuestionResponse(questionSet, {
       schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA,
       answers: {
         environment: { answers: ["Staging"] },
@@ -106,14 +106,14 @@ describe("CorpForge question-set contract", () => {
   });
 
   it("applies typed numeric validation before an adapter sees the answer", () => {
-    expect(() => parseCorpForgeQuestionResponse(questionSet, {
+    expect(() => parseCorpforgeQuestionResponse(questionSet, {
       schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA,
       answers: {
         environment: { customText: "Canary" },
         replicas: { text: "3.5" },
       },
     })).toThrow(/valid integer/);
-    expect(() => parseCorpForgeQuestionResponse(questionSet, {
+    expect(() => parseCorpforgeQuestionResponse(questionSet, {
       schema: CORPFORGE_QUESTION_RESPONSE_SCHEMA,
       answers: {
         environment: { customText: "Canary" },

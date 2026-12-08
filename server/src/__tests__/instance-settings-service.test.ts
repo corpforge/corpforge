@@ -66,15 +66,15 @@ describe("instance settings service", () => {
   });
   it("keeps Notebook off for legacy or invalid settings and round-trips explicit operator choices", () => {
     for (const stored of [undefined, null, {}, { enableApps: true },
-      { enableCorpForgeNotebook: "true" }, { enableCorpForgeNotebook: 1 },
-      { enableCorpForgeNotebook: true, enableCases: "invalid" }]) {
-      expect(normalizeExperimentalSettings(stored).enableCorpForgeNotebook).toBe(false);
+      { enableCorpforgeNotebook: "true" }, { enableCorpforgeNotebook: 1 },
+      { enableCorpforgeNotebook: true, enableCases: "invalid" }]) {
+      expect(normalizeExperimentalSettings(stored).enableCorpforgeNotebook).toBe(false);
     }
-    const enabled = applyExperimentalSettingsPatch({}, { enableCorpForgeNotebook: true });
+    const enabled = applyExperimentalSettingsPatch({}, { enableCorpforgeNotebook: true });
     const restored = normalizeExperimentalSettings(JSON.parse(JSON.stringify(enabled)));
-    expect(restored).toMatchObject({ enableCorpForgeNotebook: true, enableMemoryConnectors: false });
-    const disabled = applyExperimentalSettingsPatch(restored, { enableCorpForgeNotebook: false });
-    expect(normalizeExperimentalSettings(JSON.parse(JSON.stringify(disabled))).enableCorpForgeNotebook).toBe(false);
+    expect(restored).toMatchObject({ enableCorpforgeNotebook: true, enableMemoryConnectors: false });
+    const disabled = applyExperimentalSettingsPatch(restored, { enableCorpforgeNotebook: false });
+    expect(normalizeExperimentalSettings(JSON.parse(JSON.stringify(disabled))).enableCorpforgeNotebook).toBe(false);
   });
   it("keeps OpenAI Dot opt-in and persists its setting independently of its prerequisites", () => {
     expect(normalizeExperimentalSettings({}).enableOpenAiDot).toBe(false);
@@ -110,7 +110,7 @@ describe("instance settings service", () => {
       enableBuiltInAgents: true,
       enableGoalsSidebarLink: true,
       enableServerInfoDebugView: true,
-      enableCorpForgeDeveloperMode: true,
+      enableCorpforgeDeveloperMode: true,
       autoRestartDevServerWhenIdle: true,
       enableWorkspaceBranchReconcileForward: true,
       enableWorkspaceDirtyQuarantineRepair: false,
@@ -138,7 +138,7 @@ describe("instance settings service", () => {
       enableChatConnectors: false,
       enableGitHubReviewBots: false,
       enableMemoryConnectors: false,
-      enableCorpForgeNotebook: false,
+      enableCorpforgeNotebook: false,
       enableGoogleWorkspaceConnector: false,
       enableConferenceRoomChat: false,
       enableClassicTaskInterface: false,
@@ -156,7 +156,7 @@ describe("instance settings service", () => {
       enableFastResponses: false,
       enableGoalsSidebarLink: true,
       enableServerInfoDebugView: true,
-      enableCorpForgeDeveloperMode: true,
+      enableCorpforgeDeveloperMode: true,
       enableSimplifiedEnglishInteractions: false,
       enableFirstTaskPlanProposal: false,
       autoRestartDevServerWhenIdle: true,
@@ -246,12 +246,12 @@ describe("instance settings service", () => {
     ).toBe(false);
   });
 
-  it("defaults enableCorpForgeDeveloperMode to false for empty and legacy settings", () => {
-    expect(normalizeExperimentalSettings(undefined).enableCorpForgeDeveloperMode).toBe(false);
-    expect(normalizeExperimentalSettings({}).enableCorpForgeDeveloperMode).toBe(false);
+  it("defaults enableCorpforgeDeveloperMode to false for empty and legacy settings", () => {
+    expect(normalizeExperimentalSettings(undefined).enableCorpforgeDeveloperMode).toBe(false);
+    expect(normalizeExperimentalSettings({}).enableCorpforgeDeveloperMode).toBe(false);
     expect(
       normalizeExperimentalSettings({ enableServerInfoDebugView: true })
-        .enableCorpForgeDeveloperMode,
+        .enableCorpforgeDeveloperMode,
     ).toBe(false);
   });
 

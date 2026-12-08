@@ -63,9 +63,9 @@ export function publicChatView(artifact, evalCase) {
   // Only the dedicated mock eval boundary can publish recorded conversation.
   // Early infrastructure failures still receive a viewer with an honest notice.
   const isolated =
-    network?.realCorpForgeRequests === 0 &&
-    Array.isArray(network?.childCorpForgeEnvironmentKeys) &&
-    network.childCorpForgeEnvironmentKeys.length === 0;
+    network?.realCorpforgeRequests === 0 &&
+    Array.isArray(network?.childCorpforgeEnvironmentKeys) &&
+    network.childCorpforgeEnvironmentKeys.length === 0;
   const source =
     isolated &&
     artifact.issueThread?.schema === "corpforge.capability.issue-thread-view.v1"

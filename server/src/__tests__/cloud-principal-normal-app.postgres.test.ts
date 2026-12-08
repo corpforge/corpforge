@@ -82,7 +82,7 @@ describe.skipIf(!url)("normal App signed original-principal HTTP hop with actual
     const [runtime,principal,resolver,memory,provisioner,fake,stores,secretStore,providers,service,routing,identity,assistantStore]=await Promise.all([
       load("runtime/runtime-identity-assertion.js"),load("assistant-mcp/dot-principal.js"),load("assistant-mcp/client-resolver.js"),load("provisioner/memory.js"),load("provisioner/provisioner.js"),load("providers/fake.js"),load("connections/store.js"),load("providers/neon.js"),load("connections/providers.js"),load("service/app.js"),load("routing/router.js"),load("identity/tenant-company.js"),load("assistant-mcp/store.js"),
     ]);
-    makeClient=principal.createDotPrincipalClient;projectTenant=resolver.dotPrincipalTenantFromBinding;CloudStackRouter=routing.CloudStackRouter;metadataCompany=identity.tenantCorpForgeCompanyIdForStack;
+    makeClient=principal.createDotPrincipalClient;projectTenant=resolver.dotPrincipalTenantFromBinding;CloudStackRouter=routing.CloudStackRouter;metadataCompany=identity.tenantCorpforgeCompanyIdForStack;
     home=await mkdtemp(path.join(tmpdir(),"dot-principal-hop-"));vi.stubEnv("CORPFORGE_HOME",home);vi.stubEnv("CORPFORGE_CONFIG",path.join(home,"runtime-config.json"));vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY",randomBytes(32).toString("base64"));
     const control=generateKeyPairSync("ed25519"),sign=generateKeyPairSync("ed25519"),seal=generateKeyPairSync("x25519"),kid="principal-hop-current";
     const publicJwks=JSON.stringify({keys:[{...control.publicKey.export({format:"jwk"}),kid,alg:"EdDSA",use:"sig"}]});

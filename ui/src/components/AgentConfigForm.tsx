@@ -186,7 +186,7 @@ export function supportsAdapterModelRefresh(adapterType: string): boolean {
   return adapterType === "claude_local" || adapterType === "codex_local" || adapterType === "corpforge_runner" || adapterType === "opencode_local";
 }
 
-export function resolveCorpForgeRunnerTransitionModel(
+export function resolveCorpforgeRunnerTransitionModel(
   previousAdapterType: string,
   previousModel: unknown,
 ): string {
@@ -1893,7 +1893,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                               ? DEFAULT_CURSOR_LOCAL_MODEL
                             : external ? ""
                             : t === "corpforge_runner"
-                              ? resolveCorpForgeRunnerTransitionModel(adapterType, config.model)
+                              ? resolveCorpforgeRunnerTransitionModel(adapterType, config.model)
                               : "",
                         effort: "",
                         modelReasoningEffort: "",

@@ -7,14 +7,14 @@ import pc from "picocolors";
 import { bootstrapCeoInvite } from "./auth-bootstrap-ceo.js";
 import { onboard } from "./onboard.js";
 import { doctor } from "./doctor.js";
-import { loadCorpForgeEnvFile } from "../config/env.js";
+import { loadCorpforgeEnvFile } from "../config/env.js";
 import { configExists, resolveConfigPath } from "../config/store.js";
-import type { CorpForgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import { readConfig } from "../config/store.js";
 import {
   describeLocalInstancePaths,
-  resolveCorpForgeHomeDir,
-  resolveCorpForgeInstanceId,
+  resolveCorpforgeHomeDir,
+  resolveCorpforgeInstanceId,
 } from "../config/home.js";
 import { assertForegroundRunAllowed } from "../services/service-manager.js";
 import { removeRuntimeInfoForPid, writeRuntimeInfo } from "../runtime-info.js";
@@ -47,13 +47,13 @@ export interface StartedServer {
 }
 
 export async function runCommand(opts: RunOptions): Promise<void> {
-  const instanceId = resolveCorpForgeInstanceId(opts.instance);
+  const instanceId = resolveCorpforgeInstanceId(opts.instance);
   process.env.CORPFORGE_INSTANCE_ID = instanceId;
   if (!opts.skipServiceManagerCheck) {
     await assertForegroundRunAllowed(instanceId, opts.force);
   }
 
-  const homeDir = resolveCorpForgeHomeDir();
+  const homeDir = resolveCorpforgeHomeDir();
   fs.mkdirSync(homeDir, { recursive: true });
 
   const paths = describeLocalInstancePaths(instanceId);
@@ -61,7 +61,7 @@ export async function runCommand(opts: RunOptions): Promise<void> {
 
   const configPath = resolveConfigPath(opts.config);
   process.env.CORPFORGE_CONFIG = configPath;
-  loadCorpForgeEnvFile(configPath);
+  loadCorpforgeEnvFile(configPath);
   await printUpdateNotice(configPath);
 
   p.intro(pc.bgCyan(pc.black(` ${opts.introLabel ?? "corpforge run"} `)));
@@ -142,7 +142,7 @@ export async function runCommand(opts: RunOptions): Promise<void> {
 }
 
 function resolveBootstrapInviteBaseUrl(
-  config: CorpForgeConfig,
+  config: CorpforgeConfig,
   startedServer: StartedServer,
 ): string {
   const explicitBaseUrl =
@@ -254,7 +254,7 @@ async function importServerEntry(): Promise<StartedServer> {
   }
 }
 
-function shouldGenerateBootstrapInviteAfterStart(config: CorpForgeConfig): boolean {
+function shouldGenerateBootstrapInviteAfterStart(config: CorpforgeConfig): boolean {
   return config.server.deploymentMode === "authenticated" && config.database.mode === "embedded-postgres";
 }
 

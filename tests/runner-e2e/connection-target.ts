@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import type { APIRequestContext } from "@playwright/test";
 import { reserveRunnerE2EServerPort } from "./ports.js";
-import { resolveCorpForgeRunnerBinaryForHarness } from "./harness-env.js";
+import { resolveCorpforgeRunnerBinaryForHarness } from "./harness-env.js";
 import { runnerE2ETypeScriptProcessArgs } from "./web-server-command.js";
 import { ConnectionBlock, ConnectionFailure, targetOrigin, type ConnectionConfig } from "./connection-config.js";
 import type { MatrixExecution } from "./types.js";
@@ -91,7 +91,7 @@ export async function startConnectionTarget(config: ConnectionConfig, executions
     Object.assign(env, {
       CORPFORGE_HOME: home, CORPFORGE_INSTANCE_ID: instance, CORPFORGE_CONFIG: path.join(home, "instances", instance, "config.json"),
       CORPFORGE_RUNNER_E2E_TEMP_ROOT: root, CORPFORGE_RUNNER_E2E_PORT: String(port), CORPFORGE_RUNNER_E2E_SERVER_LOG: path.join(root, "server.log"),
-      CORPFORGE_RUNNER_BINARY: resolveCorpForgeRunnerBinaryForHarness(executions, repositoryRoot),
+      CORPFORGE_RUNNER_BINARY: resolveCorpforgeRunnerBinaryForHarness(executions, repositoryRoot),
       CORPFORGE_VITE_CACHE_DIR: path.join(root, "vite-cache"), CORPFORGE_ANNOUNCEMENTS_ENABLED: "false",
       CORPFORGE_AGENT_JWT_SECRET: randomBytes(48).toString("hex"), CORPFORGE_DECISION_SIGNING_SECRET: randomBytes(48).toString("hex"),
       CORPFORGE_TOOL_ACTION_SIGNING_SECRET: randomBytes(48).toString("hex"), BETTER_AUTH_SECRET: randomBytes(48).toString("hex"),

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { corpforgeRunnerTransitionConfig } from "./corpforge-runner-permissions.js";
-import { normalizeCorpForgeRunnerAdapterConfig } from "./server-utils.js";
+import { normalizeCorpforgeRunnerAdapterConfig } from "./server-utils.js";
 
-const normalize = (config: Record<string, unknown>) => normalizeCorpForgeRunnerAdapterConfig("corpforge_runner", config);
+const normalize = (config: Record<string, unknown>) => normalizeCorpforgeRunnerAdapterConfig("corpforge_runner", config);
 
 describe("native runner lifecycle default on configuration writes", () => {
   it("stores no lifecycle for providers that follow the product default", () => {

@@ -116,7 +116,7 @@ vi.mock("../../realtime/runner-prp-ws.js", () => ({
   registerRunnerPrpAuthority: seam.register,
 }));
 vi.mock("./corpforge-runner-tool-authority.js", () => ({
-  CorpForgeRunnerToolAuthority: class {
+  CorpforgeRunnerToolAuthority: class {
     definitions() {
       return Promise.resolve([]);
     }

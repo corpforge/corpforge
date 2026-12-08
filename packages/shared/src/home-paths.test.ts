@@ -8,8 +8,8 @@ import {
   resolveDefaultLogsDir,
   resolveDefaultSecretsKeyFilePath,
   resolveDefaultStorageDir,
-  resolveCorpForgeConfigPathForInstance,
-  resolveCorpForgeInstanceRoot,
+  resolveCorpforgeConfigPathForInstance,
+  resolveCorpforgeInstanceRoot,
 } from "./home-paths.js";
 
 const ORIGINAL_ENV = { ...process.env };
@@ -25,8 +25,8 @@ describe("home path resolution", () => {
     delete process.env.CORPFORGE_INSTANCE_ID;
 
     const instanceRoot = path.join(home, "instances", "default");
-    expect(resolveCorpForgeInstanceRoot()).toBe(instanceRoot);
-    expect(resolveCorpForgeConfigPathForInstance()).toBe(path.join(instanceRoot, "config.json"));
+    expect(resolveCorpforgeInstanceRoot()).toBe(instanceRoot);
+    expect(resolveCorpforgeConfigPathForInstance()).toBe(path.join(instanceRoot, "config.json"));
     expect(resolveDefaultEmbeddedPostgresDir()).toBe(path.join(instanceRoot, "db"));
     expect(resolveDefaultBackupDir()).toBe(path.join(instanceRoot, "data", "backups"));
     expect(resolveDefaultLogsDir()).toBe(path.join(instanceRoot, "logs"));

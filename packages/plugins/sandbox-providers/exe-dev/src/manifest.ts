@@ -1,9 +1,9 @@
-import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
 const PLUGIN_ID = "corpforge.exe-dev-sandbox-provider";
 const PLUGIN_VERSION = "0.1.2";
 
-const manifest: CorpForgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: PLUGIN_VERSION,

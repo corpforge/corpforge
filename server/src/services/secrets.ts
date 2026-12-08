@@ -507,7 +507,7 @@ function safeRemoteProviderErrorDetails(
         details.actionableMessage =
           "Ensure the CorpForge server runtime can resolve valid AWS credentials, then grant them secretsmanager:CreateSecret in the selected region for this provider vault. If the vault config uses a KMS key, those credentials also need KMS write permissions for that key.";
         details.safeAlternative =
-          "If the secret already exists in AWS, link it as an external reference instead of creating a CorpForge-managed value.";
+          "If the secret already exists in AWS, link it as an external reference instead of creating a Corpforge-managed value.";
       } else if (context.operation === "secret.rotate") {
         details.requiredCapability = "secretsmanager:PutSecretValue";
         details.actionableMessage =

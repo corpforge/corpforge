@@ -1,4 +1,4 @@
-import { readCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
+import { readCorpforgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import { promises as fs } from "node:fs";
 import { and, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { companySkillRepositorySnapshots as snapshots, companySkillVersions as versions,
@@ -93,7 +93,7 @@ export function skillPackageWork(db: Db, storage?: StorageService) {
             if (current) return;
             const pinned = new Set<string>();
             for (const agent of await tx.select({ config: agents.adapterConfig }).from(agents).where(eq(agents.companyId, row.companyId))) {
-              for (const entry of readCorpForgeSkillSyncPreference(agent.config ?? {}).desiredSkillEntries) if (entry.versionId) pinned.add(entry.versionId);
+              for (const entry of readCorpforgeSkillSyncPreference(agent.config ?? {}).desiredSkillEntries) if (entry.versionId) pinned.add(entry.versionId);
             }
             const { versions: active } = await protectedVersions(tx as unknown as Db, row.companyId);
             if (!active || referenced.some(version => active.has(version.id) || pinned.has(version.id))) return;

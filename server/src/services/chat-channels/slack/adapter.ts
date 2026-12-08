@@ -7,7 +7,7 @@ import { SlackAdapter } from "@chat-adapter/slack";
 import type { AdapterPostableMessage, LinkPreview, RawMessage } from "chat";
 import { slackSelectionMessage } from "./cards.js";
 
-export class CorpForgeSlackAdapter extends SlackAdapter {
+export class CorpforgeSlackAdapter extends SlackAdapter {
   override async openModal(triggerId: string, modal: ModalElement, contextId?: string): Promise<{ viewId: string }> {
     const current = slackFormOpenContext();
     if (!current) {

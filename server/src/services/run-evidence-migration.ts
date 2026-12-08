@@ -10,7 +10,7 @@ import {
   type Db,
 } from "@corpforge/db";
 import { offlineMigrationExecutionWhere } from "./offline-migration-execution.js";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { createObjectByteJournal } from "./object-byte-journal.js";
 import {
   createProviderTraceObjectStore,
@@ -360,7 +360,7 @@ export async function migrateRunEvidence(
       if (!/^[a-f0-9-]+\.ndjson$/.test(filename)) throw new Error("invalid_legacy_trace_ref");
       const file = path.join(
         process.env.PROVIDER_TRACE_BASE_PATH ||
-          path.join(resolveCorpForgeInstanceRoot(), "data", "provider-traces"),
+          path.join(resolveCorpforgeInstanceRoot(), "data", "provider-traces"),
         filename,
       );
       for (const sidecar of [file, `${file}.rehydration`]) {

@@ -3,7 +3,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { executionWorkspaces, executionWorkspaceSnapshots, heartbeatRuns, workspaceOperations, type Db } from "@corpforge/db";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { adapterExecutionControls } from "./adapter-execution-control.js";
 import { assertCurrentWorkspaceSourceHeld, managedProjectSourceIdentity, withWorkspaceSourceLocks } from "./workspace-source-lock.js";
 import { readWorkspaceGitSourceRoots } from "./workspace-git-source-roots.js";
@@ -68,7 +68,7 @@ export type WorkspaceSourceScope = {
 
 export async function requiresOnlineOrdinarySource(workspace: Workspace): Promise<boolean> {
   if (workspace.providerType !== "local_fs" || workspace.repoUrl || workspace.branchName) return false;
-  const instance = await physicalPath(resolveCorpForgeInstanceRoot());
+  const instance = await physicalPath(resolveCorpforgeInstanceRoot());
   for (const cwd of localWorkspaceSourcePaths(workspace)) {
     const root = await physicalPath(cwd);
     const parts = path.relative(instance, root).split(path.sep);
@@ -88,7 +88,7 @@ export async function requiresOnlineOrdinarySource(workspace: Workspace): Promis
 export async function inspectOnlineOrdinarySource(db: ReadDb, workspace: Workspace): Promise<Omit<WorkspaceSourceScope, "importedChildren"> | null> {
   if (!workspace.cwd || workspace.providerType !== "local_fs" || workspace.repoUrl || workspace.branchName) return null;
   const root = await physicalPath(workspace.cwd);
-  const instance = await physicalPath(resolveCorpForgeInstanceRoot());
+  const instance = await physicalPath(resolveCorpforgeInstanceRoot());
   const parts = path.relative(instance, root).split(path.sep);
   const isolated = workspace.sourceIssueId && ["isolated_workspace", "shared_workspace"].includes(workspace.mode)
     && parts[1] === workspace.companyId && parts[2] === workspace.sourceIssueId

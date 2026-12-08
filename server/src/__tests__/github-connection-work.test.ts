@@ -10,7 +10,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { applyPendingMigrations, agents, companies, activityLog, companySecrets, connectionEventDeliveries, connectionGrants, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, resourceLifecycleEvents, toolApplications, toolConnections } from "@corpforge/db";
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 import { createGitHubGrantContinuity, githubGrantContinuityDeadline, githubContinuityRevision } from "../services/tool-access/github-grant-continuity.js";
-import { createCorpForgeCloudConnector } from "../services/corpforge-cloud-connector.js";
+import { createCorpforgeCloudConnector } from "../services/corpforge-cloud-connector.js";
 import { githubConnectionEventService } from "../services/github-connection-events.js";
 import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
 import { registerGitHubConnectionContinuityWork, registerGitHubConnectionEventWork } from "../services/github-connection-work.js";
@@ -129,7 +129,7 @@ describeDatabase("GitHub coordinator with PostgreSQL and controlled Cloud HTTP (
         userId: "42", login: "octocat", installationCount: ids.length, repositoryCount: 1, repositorySelection: "all", installationIds: ids,
         installationOwnerLogins: ["octocat"], accessRevision: randomUUID(), lastAccessRefreshAt: new Date().toISOString(), webhookHealth: "healthy",
       } } }).returning();
-    const connector = createCorpForgeCloudConnector({ config: { baseUrl: origin, instanceId: "instance", environment: "test",
+    const connector = createCorpforgeCloudConnector({ config: { baseUrl: origin, instanceId: "instance", environment: "test",
       signPrivateKey: signing.privateKey.export({ format: "jwk" }).d!, sealPrivateKey: sealing.privateKey.export({ format: "jwk" }).d! } });
     type Dependencies = Parameters<typeof createGitHubGrantContinuity>[1];
     const dependencies: Dependencies = {

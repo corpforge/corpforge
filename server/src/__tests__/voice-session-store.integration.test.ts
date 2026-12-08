@@ -38,7 +38,7 @@ import type { SpekoToolEnvelope } from "../services/voice/speko-protocol.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 
 import { liveVoiceExecutionGuidance } from "../services/voice/voice-execution-guidance.js";
-import { buildCorpForgeRuntimeMcpServers } from "../services/heartbeat.js";
+import { buildCorpforgeRuntimeMcpServers } from "../services/heartbeat.js";
 import { createToolGatewayService } from "../services/tool-gateway.js";
 import { initializeRunIdentity } from "../services/run-identity.js";
 import { syncSpekoVoiceTools, spekoToolsForSession, executeSpekoVoiceTool } from "../services/voice/speko-agent-tools.js";
@@ -2314,7 +2314,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     const previousUrl = process.env.CORPFORGE_API_URL;
     process.env.CORPFORGE_API_URL = "http://127.0.0.1:3100";
     try {
-      const servers = await buildCorpForgeRuntimeMcpServers({ db, agent: { id: f.agentId, companyId: f.companyId, name: "Phone tool agent" }, runId: f.runId });
+      const servers = await buildCorpforgeRuntimeMcpServers({ db, agent: { id: f.agentId, companyId: f.companyId, name: "Phone tool agent" }, runId: f.runId });
       expect(servers).toHaveLength(1);
       expect(servers[0]).toMatchObject({ url: expect.stringContaining("/mcp/gateways/") });
     } finally { if (previousUrl === undefined) delete process.env.CORPFORGE_API_URL; else process.env.CORPFORGE_API_URL = previousUrl; }

@@ -7,7 +7,7 @@ import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { agentTaskSessions, companySkillRepositorySnapshots, companySkillVersions, environmentLeases,
   heartbeatRuns, issues, nativeHarnessBackups, nativeRunnerCheckpoints, nativeRunFinalizations, type Db } from "@corpforge/db";
 import type { StorageService } from "../../storage/types.js";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { adapterExecutionControls } from "../adapter-execution-control.js";
 import { logActivity, publishActivity, type ActivityPublication } from "../activity-log.js";
 import { hasRemoteTerminationReceipt, resolveRemoteTerminationLease } from "../remote-execution-termination.js";
@@ -541,7 +541,7 @@ async function captureWebEvidence(facts: Awaited<ReturnType<typeof databaseFacts
     return names.sort();
   };
   const stat = (path: string) => lstat(path).catch((error: NodeJS.ErrnoException) => { if (error.code === "ENOENT") return null; throw error; });
-  const rootStat = await stat(root), instance = await lstat(resolveCorpForgeInstanceRoot());
+  const rootStat = await stat(root), instance = await lstat(resolveCorpforgeInstanceRoot());
   const read = async (file: string, s: Stats) => {
     const key = `${s.dev}:${s.ino}`;
     if (!s.isFile() || s.nlink !== 1 || inodes.has(key) || s.dev !== instance.dev || s.uid !== instance.uid
@@ -609,7 +609,7 @@ async function captureWebEvidence(facts: Awaited<ReturnType<typeof databaseFacts
   for (const skill of skills) {
     if (seen.has(skill.bundleDigest)) continue; seen.add(skill.bundleDigest);
     if (!/^[a-f0-9]{64}$/.test(skill.bundleDigest)) fail();
-    const path = join(resolveCorpForgeInstanceRoot(), "runtime-context-assets/manifests", `${skill.bundleDigest}.json`), s = await lstat(path);
+    const path = join(resolveCorpforgeInstanceRoot(), "runtime-context-assets/manifests", `${skill.bundleDigest}.json`), s = await lstat(path);
     const content = await read(path, s);
     runtimeFiles({ bundle: { digest: skill.bundleDigest, manifestDigest: skill.manifestDigest, fileCount: skill.fileCount, totalBytes: skill.totalBytes } }, content.toString("utf8"));
     entries.push({ path: `web-manifests/${skill.bundleDigest}.json`, type: "file", mode: s.mode & 0o777, content });

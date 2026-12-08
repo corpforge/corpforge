@@ -3,7 +3,7 @@ import { registerSlackCloudEnrollmentOwner } from "./cloud-enrollment.js";
 import type { Db } from "@corpforge/db";
 import { afterEach, expect, it, vi } from "vitest";
 import { githubConnectionEventService } from "../../github-connection-events.js";
-import type { CorpForgeCloudConnector } from "../../corpforge-cloud-connector.js";
+import type { CorpforgeCloudConnector } from "../../corpforge-cloud-connector.js";
 import { registerSlackCloudEventIngress } from "./cloud-ingress.js";
 import { SlackCloudReceiptError, type SlackCloudEvent } from "./cloud-event.js";
 
@@ -23,7 +23,7 @@ function fixture(handler: (event: SlackCloudEvent) => Promise<void>, pendingEnro
     acknowledgeEvents: vi.fn(async () => 1), eventWakeVersion: () => 1 as const };
   const unregister = registerSlackCloudEventIngress(db, handler);
   let time = Date.now();
-  const service = githubConnectionEventService(db, { connector: connector as unknown as CorpForgeCloudConnector, now: () => new Date(time) });
+  const service = githubConnectionEventService(db, { connector: connector as unknown as CorpforgeCloudConnector, now: () => new Date(time) });
   return { db, service, connector, unregister, event, time: () => time, advance: (ms: number) => { time += ms; } };
 }
 

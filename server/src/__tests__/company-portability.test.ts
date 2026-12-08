@@ -6195,8 +6195,8 @@ describe("company portability", () => {
     expect(agentSvc.create).toHaveBeenCalledWith("company-1", expect.objectContaining({ adapterType: "corpforge_runner", adapterConfig: expect.objectContaining({ provider: "openai_dot", allowUnmeteredProvider: true }) }), { createdByUserId: "user-1" });
     const createdConfig = agentSvc.create.mock.calls[0]![1].adapterConfig;
     expect(createdConfig.dotBindingId).toBeUndefined();
-    const { resolveCorpForgeRunnerProviderProfile } = await import("../services/native-runtime/provider-profile.js");
-    expect(() => resolveCorpForgeRunnerProviderProfile(createdConfig)).toThrow(expect.objectContaining({ code: "corpforge_runner_dot_config_invalid" }));
+    const { resolveCorpforgeRunnerProviderProfile } = await import("../services/native-runtime/provider-profile.js");
+    expect(() => resolveCorpforgeRunnerProviderProfile(createdConfig)).toThrow(expect.objectContaining({ code: "corpforge_runner_dot_config_invalid" }));
   });
 
   it("imports qualified Grok without the experimental flag and preserves its model and effort", async () => {

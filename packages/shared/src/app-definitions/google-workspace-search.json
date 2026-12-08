@@ -47,7 +47,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth for cross-product Workspace search.",
+      "whenToUse": "Use Corpforge-managed OAuth for cross-product Workspace search.",
       "defaults": {
         "serverUrl": "https://workspacemcp.googleapis.com/mcp/v1",
         "scopesHint": [

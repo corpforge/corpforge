@@ -37,7 +37,7 @@ export async function installSandboxToolMemoryPreference(configDir: string): Pro
     await preparePluginDirectory(configDir, pluginDir);
     const scriptUrl = `../${path.basename(supportDir)}/bash-env.sh`;
     await fs.writeFile(partialPath, `import { fileURLToPath } from "node:url";
-export const CorpForgeSandboxToolMemory = async () => ({
+export const CorpforgeSandboxToolMemory = async () => ({
   "shell.env": async (_input, output) => {
     if (process.platform !== "linux" || "BASH_ENV" in process.env || "BASH_ENV" in output.env) return;
     output.env.BASH_ENV = fileURLToPath(new URL(${JSON.stringify(scriptUrl)}, import.meta.url));

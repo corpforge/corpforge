@@ -29,7 +29,7 @@ import {
   routines,
   routineTriggers,
 } from "@corpforge/db";
-import { readCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
+import { readCorpforgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -747,7 +747,7 @@ describeEmbeddedPostgres("built-in agents", () => {
       key: "corpforge/bundled/corpforge-operations/reflection-coach",
       slug: "reflection-coach",
     });
-    expect(readCorpForgeSkillSyncPreference(state.agent!.adapterConfig as Record<string, unknown>).desiredSkills).toContain(
+    expect(readCorpforgeSkillSyncPreference(state.agent!.adapterConfig as Record<string, unknown>).desiredSkills).toContain(
       "corpforge/bundled/corpforge-operations/reflection-coach",
     );
 
@@ -1365,7 +1365,7 @@ describeEmbeddedPostgres("built-in agents", () => {
       key: "corpforge/bundled/corpforge-operations/reflection-coach",
       slug: "reflection-coach",
     });
-    expect(readCorpForgeSkillSyncPreference(state.agent!.adapterConfig).desiredSkills).toContain(skill!.key);
+    expect(readCorpforgeSkillSyncPreference(state.agent!.adapterConfig).desiredSkills).toContain(skill!.key);
 
     const [routine] = await db.select().from(routines).where(eq(routines.companyId, companyId));
     expect(routine).toMatchObject({
@@ -1436,7 +1436,7 @@ describeEmbeddedPostgres("built-in agents", () => {
       key: "corpforge/bundled/corpforge-operations/summarize-status",
       slug: "summarize-status",
     });
-    expect(readCorpForgeSkillSyncPreference(state.agent!.adapterConfig).desiredSkills).toContain(skill!.key);
+    expect(readCorpforgeSkillSyncPreference(state.agent!.adapterConfig).desiredSkills).toContain(skill!.key);
 
     const [routine] = await db
       .select()

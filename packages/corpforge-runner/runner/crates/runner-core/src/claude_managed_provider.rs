@@ -2458,7 +2458,7 @@ fn reconcile_managed_session(
                 )?;
             }
             Err(LocalRunnerError::invalid(
-                "Anthropic session reconciliation removed duplicate CorpForge-owned sessions",
+                "Anthropic session reconciliation removed duplicate Corpforge-owned sessions",
             ))
         }
     }

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import type { AdapterRuntimeMcpServer } from "@corpforge/adapter-utils";
 import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
-import { buildCorpForgeTaskMarkdown } from "../services/heartbeat.js";
+import { buildCorpforgeTaskMarkdown } from "../services/heartbeat.js";
 import {
   claudeCommandSupportsEffortFlag,
   claudeSessionCwdMatchesExecutionTarget,
@@ -364,7 +364,7 @@ describe("claude execute", () => {
   it("passes real assignment markdown and ordered current events once through the CLI", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-claude-context-owner-"));
     const { workspace, commandPath, capturePath, restore } = await setupExecuteEnv(root);
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { id: "issue-1", identifier: "PAP-901", title: "Repeat phrase Repeat phrase", description: "Repeat phrase Repeat phrase" },
       wakeComments: [
         { id: "comment-a", body: "Same event body." },
@@ -372,7 +372,7 @@ describe("claude execute", () => {
       ],
       includeWakeComments: false,
     });
-    const historicalMarkdown = buildCorpForgeTaskMarkdown({
+    const historicalMarkdown = buildCorpforgeTaskMarkdown({
       issue: { id: "issue-1", identifier: "PAP-901", title: "Repeat phrase Repeat phrase", description: "Repeat phrase Repeat phrase" },
       wakeComments: [
         { id: "comment-a", body: "Same event body." },
@@ -1246,8 +1246,8 @@ describe("claude execute", () => {
     await writeFakeClaudeCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     process.env.HOME = root;
     process.env.CORPFORGE_HOME = corpforgeHome;
     delete process.env.CORPFORGE_INSTANCE_ID;
@@ -1419,10 +1419,10 @@ describe("claude execute", () => {
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
       await fs.rm(root, { recursive: true, force: true });
     }
   });
@@ -1516,8 +1516,8 @@ describe("claude execute", () => {
     await writeFakeClaudeCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
     process.env.HOME = root;
     process.env.CORPFORGE_HOME = corpforgeHome;
     delete process.env.CORPFORGE_INSTANCE_ID;
@@ -1601,10 +1601,10 @@ describe("claude execute", () => {
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
       await fs.rm(root, { recursive: true, force: true });
     }
   }, 15_000);

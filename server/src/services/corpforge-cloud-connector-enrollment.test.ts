@@ -4,14 +4,14 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  completeCorpForgeCloudConnectorEnrollment,
-  loadCorpForgeCloudConnectorIdentity,
+  completeCorpforgeCloudConnectorEnrollment,
+  loadCorpforgeCloudConnectorIdentity,
   corpforgeCloudConnectorEnrollmentStatus,
   corpforgeCloudConnectorIdentityPath,
-  startCorpForgeCloudConnectorEnrollment,
+  startCorpforgeCloudConnectorEnrollment,
 } from "./corpforge-cloud-connector-enrollment.js";
 import { corpforgeCloudConnectorConfigFromEnv } from "./corpforge-cloud-connector.js";
-import { reconcileCorpForgeCloudConnectorEnrollmentStatus } from "./corpforge-cloud-connector-status.js";
+import { reconcileCorpforgeCloudConnectorEnrollmentStatus } from "./corpforge-cloud-connector-status.js";
 
 describe("CorpForge Cloud self-host enrollment", () => {
   let root = "";
@@ -50,20 +50,20 @@ describe("CorpForge Cloud self-host enrollment", () => {
       const token = String(body.request);
       const claims = JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString("utf8")) as Record<string, unknown>;
       expect(claims).toMatchObject({
-        iss: loadCorpForgeCloudConnectorIdentity()?.instanceId,
+        iss: loadCorpforgeCloudConnectorIdentity()?.instanceId,
         aud: "https://my.example.test/v1/connector/enrollment-claims",
         env: "development",
         op: "enroll",
       });
       expect(typeof claims.ah).toBe("string");
       return Response.json({
-        id: loadCorpForgeCloudConnectorIdentity()?.instanceId,
+        id: loadCorpforgeCloudConnectorIdentity()?.instanceId,
         environment: "development",
         origins: ["https://private.example.test"],
       });
     });
 
-    const pending = await startCorpForgeCloudConnectorEnrollment({
+    const pending = await startCorpforgeCloudConnectorEnrollment({
       origin: "https://private.example.test",
       env: {
         CORPFORGE_CLOUD_CONNECTOR_BASE_URL: "https://my.example.test",
@@ -77,15 +77,15 @@ describe("CorpForge Cloud self-host enrollment", () => {
     expect(statSync(corpforgeCloudConnectorIdentityPath()).mode & 0o777).toBe(0o600);
     expect(readFileSync(corpforgeCloudConnectorIdentityPath(), "utf8")).not.toContain("approval-code");
 
-    await expect(completeCorpForgeCloudConnectorEnrollment({
+    await expect(completeCorpforgeCloudConnectorEnrollment({
       enrollmentId: "enroll-test",
       approvalCode: "approval-code",
       state: "wrong-state",
       request: request as typeof fetch,
     })).rejects.toThrow(/Invalid or expired/);
 
-    const state = loadCorpForgeCloudConnectorIdentity()?.pending?.returnState;
-    const active = await completeCorpForgeCloudConnectorEnrollment({
+    const state = loadCorpforgeCloudConnectorIdentity()?.pending?.returnState;
+    const active = await completeCorpforgeCloudConnectorEnrollment({
       enrollmentId: "enroll-test",
       approvalCode: "approval-code",
       state: state!,
@@ -100,7 +100,7 @@ describe("CorpForge Cloud self-host enrollment", () => {
       expect(String(input)).toBe("https://my.example.test/v1/connector/instance-status");
       return Response.json({ active: false, status: "suspended" });
     });
-    await expect(reconcileCorpForgeCloudConnectorEnrollmentStatus({}, statusRequest as typeof fetch)).resolves.toMatchObject({
+    await expect(reconcileCorpforgeCloudConnectorEnrollmentStatus({}, statusRequest as typeof fetch)).resolves.toMatchObject({
       configured: false,
       status: "suspended",
       instanceId: active.instanceId,
@@ -108,7 +108,7 @@ describe("CorpForge Cloud self-host enrollment", () => {
   });
 
   it("rejects non-loopback plain HTTP destinations before creating keys", async () => {
-    await expect(startCorpForgeCloudConnectorEnrollment({
+    await expect(startCorpforgeCloudConnectorEnrollment({
       origin: "http://private.example.test",
       request: vi.fn() as typeof fetch,
     })).rejects.toThrow(/requires HTTPS/);
@@ -122,7 +122,7 @@ describe("CorpForge Cloud self-host enrollment", () => {
     "https://my.example.test/connections/enroll?id=enroll-test#fragment",
     "https://user@my.example.test/connections/enroll?id=enroll-test",
   ])("rejects an imprecise broker verification destination: %s", async (verificationUrl) => {
-    await expect(startCorpForgeCloudConnectorEnrollment({
+    await expect(startCorpforgeCloudConnectorEnrollment({
       origin: "https://private.example.test",
       env: {
         CORPFORGE_CLOUD_CONNECTOR_BASE_URL: "https://my.example.test",
@@ -160,25 +160,25 @@ describe("CorpForge Cloud self-host enrollment", () => {
       request: request as typeof fetch,
     };
 
-    const first = startCorpForgeCloudConnectorEnrollment(values);
+    const first = startCorpforgeCloudConnectorEnrollment(values);
     await vi.waitFor(() => expect(request).toHaveBeenCalledOnce());
-    const second = startCorpForgeCloudConnectorEnrollment(values);
+    const second = startCorpforgeCloudConnectorEnrollment(values);
     releaseBroker();
 
     const [firstStatus, secondStatus] = await Promise.all([first, second]);
     expect(request).toHaveBeenCalledOnce();
     expect(firstStatus).toMatchObject({ status: "pending", verificationUrl: expect.stringContaining("enroll-shared") });
     expect(secondStatus).toEqual(firstStatus);
-    expect(loadCorpForgeCloudConnectorIdentity()?.pending).toMatchObject({
+    expect(loadCorpforgeCloudConnectorIdentity()?.pending).toMatchObject({
       enrollmentId: "enroll-shared",
       companyId: "company-test",
       initiatedBy: "user:admin-test",
     });
-    await expect(startCorpForgeCloudConnectorEnrollment({
+    await expect(startCorpforgeCloudConnectorEnrollment({
       ...values,
       initiatedBy: "user:another-admin",
     })).rejects.toThrow(/another administrator/);
-    await expect(startCorpForgeCloudConnectorEnrollment({
+    await expect(startCorpforgeCloudConnectorEnrollment({
       ...values,
       companyId: "another-company",
     })).rejects.toThrow(/another company/);
@@ -215,12 +215,12 @@ describe("CorpForge Cloud self-host enrollment", () => {
       }
       const claims = JSON.parse(Buffer.from(body.request.split(".")[1], "base64url").toString("utf8"));
       expect(claims).toMatchObject({ env: "test", aud: "https://test.corpforge.app/v1/connector/enrollment-claims" });
-      return Response.json({ id: loadCorpForgeCloudConnectorIdentity()!.instanceId, environment: "test", origins: [origin] });
+      return Response.json({ id: loadCorpforgeCloudConnectorIdentity()!.instanceId, environment: "test", origins: [origin] });
     });
     const env = { CORPFORGE_CLOUD_CONNECTOR_BASE_URL: "https://test.corpforge.app" };
-    await startCorpForgeCloudConnectorEnrollment({ origin, env, request: request as typeof fetch });
-    const pending = loadCorpForgeCloudConnectorIdentity()!;
-    await completeCorpForgeCloudConnectorEnrollment({ enrollmentId: "enroll-test", approvalCode: "approval-code", state: pending.pending!.returnState, env, request: request as typeof fetch });
+    await startCorpforgeCloudConnectorEnrollment({ origin, env, request: request as typeof fetch });
+    const pending = loadCorpforgeCloudConnectorIdentity()!;
+    await completeCorpforgeCloudConnectorEnrollment({ enrollmentId: "enroll-test", approvalCode: "approval-code", state: pending.pending!.returnState, env, request: request as typeof fetch });
     expect(corpforgeCloudConnectorConfigFromEnv(env)).toMatchObject({ environment: "test", baseUrl: "https://test.corpforge.app", instanceId: pending.instanceId });
   });
 
@@ -231,12 +231,12 @@ describe("CorpForge Cloud self-host enrollment", () => {
       verificationUrl: "https://my.corpforge.app/connections/enroll?id=enroll-production",
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
     }, { status: 201 }));
-    await startCorpForgeCloudConnectorEnrollment({
+    await startCorpforgeCloudConnectorEnrollment({
       origin,
       env: { CORPFORGE_CLOUD_CONNECTOR_BASE_URL: "https://my.corpforge.app" },
       request: productionRequest as typeof fetch,
     });
-    const productionIdentity = loadCorpForgeCloudConnectorIdentity()!;
+    const productionIdentity = loadCorpforgeCloudConnectorIdentity()!;
 
     expect(corpforgeCloudConnectorEnrollmentStatus({
       CORPFORGE_CLOUD_CONNECTOR_BASE_URL: "https://my-staging.corpforge.app",
@@ -258,12 +258,12 @@ describe("CorpForge Cloud self-host enrollment", () => {
         expiresAt: new Date(Date.now() + 60_000).toISOString(),
       }, { status: 201 });
     });
-    const stagingStatus = await startCorpForgeCloudConnectorEnrollment({
+    const stagingStatus = await startCorpforgeCloudConnectorEnrollment({
       origin,
       env: { CORPFORGE_CLOUD_CONNECTOR_BASE_URL: "https://my-staging.corpforge.app" },
       request: stagingRequest as typeof fetch,
     });
-    const stagingIdentity = loadCorpForgeCloudConnectorIdentity()!;
+    const stagingIdentity = loadCorpforgeCloudConnectorIdentity()!;
 
     expect(stagingStatus).toMatchObject({
       status: "pending",
@@ -292,16 +292,16 @@ describe("CorpForge Cloud self-host enrollment", () => {
         }, { status: 201 });
       }
       return Response.json({
-        id: loadCorpForgeCloudConnectorIdentity()?.instanceId,
+        id: loadCorpforgeCloudConnectorIdentity()?.instanceId,
         environment: "production",
         origins: [origin],
       });
     });
-    await startCorpForgeCloudConnectorEnrollment({ origin, env: productionEnv, request: request as typeof fetch });
-    const pending = loadCorpForgeCloudConnectorIdentity()!;
+    await startCorpforgeCloudConnectorEnrollment({ origin, env: productionEnv, request: request as typeof fetch });
+    const pending = loadCorpforgeCloudConnectorIdentity()!;
     const changedTargetRequest = vi.fn();
 
-    await expect(completeCorpForgeCloudConnectorEnrollment({
+    await expect(completeCorpforgeCloudConnectorEnrollment({
       enrollmentId: "enroll-production",
       approvalCode: "approval-code",
       state: pending.pending!.returnState,
@@ -313,27 +313,27 @@ describe("CorpForge Cloud self-host enrollment", () => {
     })).rejects.toThrow(/Invalid or expired/);
     expect(changedTargetRequest).not.toHaveBeenCalled();
 
-    await completeCorpForgeCloudConnectorEnrollment({
+    await completeCorpforgeCloudConnectorEnrollment({
       enrollmentId: "enroll-production",
       approvalCode: "approval-code",
       state: pending.pending!.returnState,
       env: productionEnv,
       request: request as typeof fetch,
     });
-    const activeIdentity = loadCorpForgeCloudConnectorIdentity()!;
+    const activeIdentity = loadCorpforgeCloudConnectorIdentity()!;
     const activeSwitchRequest = vi.fn();
     const stagingEnv = {
       CORPFORGE_CLOUD_CONNECTOR_BASE_URL: "https://my-staging.corpforge.app",
       CORPFORGE_CLOUD_CONNECTOR_ENVIRONMENT: "staging",
     };
 
-    await expect(startCorpForgeCloudConnectorEnrollment({
+    await expect(startCorpforgeCloudConnectorEnrollment({
       origin,
       env: stagingEnv,
       request: activeSwitchRequest as typeof fetch,
     })).rejects.toThrow(/another target/);
     expect(activeSwitchRequest).not.toHaveBeenCalled();
-    expect(loadCorpForgeCloudConnectorIdentity()).toEqual(activeIdentity);
+    expect(loadCorpforgeCloudConnectorIdentity()).toEqual(activeIdentity);
     expect(corpforgeCloudConnectorConfigFromEnv(stagingEnv)).toBeNull();
   });
 
@@ -352,21 +352,21 @@ describe("CorpForge Cloud self-host enrollment", () => {
         }, { status: 201 });
       }
       return Response.json({
-        id: loadCorpForgeCloudConnectorIdentity()?.instanceId,
+        id: loadCorpforgeCloudConnectorIdentity()?.instanceId,
         environment: "production",
         origins: [origin],
       });
     });
-    await startCorpForgeCloudConnectorEnrollment({ origin, env: productionEnv, request: request as typeof fetch });
-    const pending = loadCorpForgeCloudConnectorIdentity()!;
-    await completeCorpForgeCloudConnectorEnrollment({
+    await startCorpforgeCloudConnectorEnrollment({ origin, env: productionEnv, request: request as typeof fetch });
+    const pending = loadCorpforgeCloudConnectorIdentity()!;
+    await completeCorpforgeCloudConnectorEnrollment({
       enrollmentId: "enroll-production",
       approvalCode: "approval-code",
       state: pending.pending!.returnState,
       env: productionEnv,
       request: request as typeof fetch,
     });
-    const localIdentity = loadCorpForgeCloudConnectorIdentity()!;
+    const localIdentity = loadCorpforgeCloudConnectorIdentity()!;
 
     const managedEnv = {
       CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID: "managed-staging-instance",
@@ -391,7 +391,7 @@ describe("CorpForge Cloud self-host enrollment", () => {
       signPrivateKey: "managed-signing-key",
       sealPrivateKey: "managed-sealing-key",
     });
-    expect(loadCorpForgeCloudConnectorIdentity()).toEqual(localIdentity);
+    expect(loadCorpforgeCloudConnectorIdentity()).toEqual(localIdentity);
 
     for (const omitted of [
       "CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID",
@@ -408,7 +408,7 @@ describe("CorpForge Cloud self-host enrollment", () => {
         environment: "staging",
       });
       expect(() => corpforgeCloudConnectorConfigFromEnv(partialManagedEnv)).toThrow(/incomplete/);
-      expect(loadCorpForgeCloudConnectorIdentity()).toEqual(localIdentity);
+      expect(loadCorpforgeCloudConnectorIdentity()).toEqual(localIdentity);
     }
 
     expect(corpforgeCloudConnectorConfigFromEnv(productionEnv)).toMatchObject({
@@ -458,12 +458,12 @@ describe("CorpForge Cloud self-host enrollment", () => {
       verificationUrl: "https://my-staging.corpforge.app/connections/enroll?id=enroll-local",
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
     }, { status: 201 }));
-    await startCorpForgeCloudConnectorEnrollment({
+    await startCorpforgeCloudConnectorEnrollment({
       origin,
       env: localEnv,
       request: enrollmentRequest as typeof fetch,
     });
-    const pendingIdentity = loadCorpForgeCloudConnectorIdentity()!;
+    const pendingIdentity = loadCorpforgeCloudConnectorIdentity()!;
     const managedEnv = {
       ...localEnv,
       CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID: "managed-staging-instance",
@@ -472,12 +472,12 @@ describe("CorpForge Cloud self-host enrollment", () => {
     };
     const managedRequest = vi.fn();
 
-    await expect(startCorpForgeCloudConnectorEnrollment({
+    await expect(startCorpforgeCloudConnectorEnrollment({
       origin,
       env: managedEnv,
       request: managedRequest as typeof fetch,
     })).rejects.toThrow(/unavailable with managed identity/);
-    await expect(completeCorpForgeCloudConnectorEnrollment({
+    await expect(completeCorpforgeCloudConnectorEnrollment({
       enrollmentId: "enroll-local",
       approvalCode: "approval-code",
       state: pendingIdentity.pending!.returnState,
@@ -485,7 +485,7 @@ describe("CorpForge Cloud self-host enrollment", () => {
       request: managedRequest as typeof fetch,
     })).rejects.toThrow(/Invalid or expired/);
     expect(managedRequest).not.toHaveBeenCalled();
-    expect(loadCorpForgeCloudConnectorIdentity()).toEqual(pendingIdentity);
+    expect(loadCorpforgeCloudConnectorIdentity()).toEqual(pendingIdentity);
   });
 
   it("does not treat legacy CorpForge ID keys as a Cloud enrollment", () => {

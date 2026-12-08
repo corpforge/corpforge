@@ -1,7 +1,7 @@
 /**
  * Wire and domain types for the least-privilege Tailscale HTTPS host broker.
  *
- * The broker's only capability is adding and removing CorpForge-owned,
+ * The broker's only capability is adding and removing Corpforge-owned,
  * same-number HTTPS-to-loopback listeners. It never gains general Tailscale
  * administration. See PAP-17049 (plan) and PAP-17050 (threat-model verdict).
  *

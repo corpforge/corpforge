@@ -41,7 +41,7 @@ const apiBase = apiUrl.replace(/\/$/, "").replace(/\/api$/, "");
 const headers = {
   Authorization: `Bearer ${apiKey}`,
   "Content-Type": "application/json",
-  ...(process.env.CORPFORGE_RUN_ID ? { "X-CorpForge-Run-Id": process.env.CORPFORGE_RUN_ID } : {}),
+  ...(process.env.CORPFORGE_RUN_ID ? { "X-Corpforge-Run-Id": process.env.CORPFORGE_RUN_ID } : {}),
 };
 
 let failed = false;

@@ -6,12 +6,12 @@ scripts); estos cambios se harán **después**. Las referencias a archivos son d
 (`master`, commit `6dd8611a2f`).
 
 ## 1. Skills en Windows: fallback cuando falla el symlink  ← anotado a petición del usuario
-- **Problema:** `ensureCorpForgeSkillSymlink` (`packages/adapters/claude-local/src/server/prompt-cache.ts`) crea
+- **Problema:** `ensureCorpforgeSkillSymlink` (`packages/adapters/claude-local/src/server/prompt-cache.ts`) crea
   un symlink por skill en el directorio que se pasa a Claude con `--add-dir`. En Windows sin Modo desarrollador
   ni administrador da `EPERM`; el error solo va al log del run y el agente arranca **sin las skills de la
   compañía** (sin `corpforge`, `complain`, `corpforge-board`…), sin que nadie lo vea.
 - **Cambio propuesto:** al fallar el symlink, usar una **junction** (`fs.symlinkSync(src, dst, "junction")`
-  funciona sin privilegios) o **copiar** la carpeta. La vía ACP ya copia (`materializeCorpForgeSkillCopy`).
+  funciona sin privilegios) o **copiar** la carpeta. La vía ACP ya copia (`materializeCorpforgeSkillCopy`).
   Además, que el fallo sea **visible**: aviso en la UI/estado del run o check en la verificación del agente.
 - **HECHO en la rama `fix/skill-symlink-fallback`** (commit `d9ad22089e`, fork `corpforge/corpforge`): symlink → junction
   (Windows) → copia, con aviso en el log del run; arregla también pi-local, hermes y ACP. Falta revisar/abrir PR si se quiere.

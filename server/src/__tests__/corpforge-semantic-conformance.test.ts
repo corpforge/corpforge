@@ -12,9 +12,9 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 import {
-  CorpForgeProductionSemanticConformanceAdapter,
-  seedCorpForgeSemanticConformance,
-  type CorpForgeSemanticConformanceIds,
+  CorpforgeProductionSemanticConformanceAdapter,
+  seedCorpforgeSemanticConformance,
+  type CorpforgeSemanticConformanceIds,
 } from "./helpers/corpforge-semantic-conformance.js";
 
 vi.hoisted(() => {
@@ -36,7 +36,7 @@ describeEmbedded("CorpForge semantic mock/production conformance", () => {
   let mock: Awaited<ReturnType<typeof CapabilityMockSemanticConformanceAdapter.create>> | null = null;
 
   const base = CAPABILITY_SEMANTIC_CONFORMANCE_IDS;
-  const ids: CorpForgeSemanticConformanceIds = {
+  const ids: CorpforgeSemanticConformanceIds = {
     companyId: base.companyId,
     actorId: base.actorId,
     foreignCompanyId: "20000000-0000-4000-8000-000000000002",
@@ -62,7 +62,7 @@ describeEmbedded("CorpForge semantic mock/production conformance", () => {
   beforeAll(async () => {
     temporary = await startEmbeddedPostgresTestDatabase("corpforge-semantic-conformance-");
     const db = createDb(temporary.connectionString);
-    await seedCorpForgeSemanticConformance(db, ids);
+    await seedCorpforgeSemanticConformance(db, ids);
     mock = await CapabilityMockSemanticConformanceAdapter.create();
   }, 30_000);
 
@@ -73,7 +73,7 @@ describeEmbedded("CorpForge semantic mock/production conformance", () => {
 
   it("matches authorization, state, audit, retry, document, continuation, and terminal semantics", async () => {
     if (!temporary || !mock) throw new Error("semantic_conformance_fixture_not_started");
-    const production = await CorpForgeProductionSemanticConformanceAdapter.create(
+    const production = await CorpforgeProductionSemanticConformanceAdapter.create(
       createDb(temporary.connectionString),
       ids,
     );

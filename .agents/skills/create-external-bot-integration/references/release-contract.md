@@ -27,7 +27,7 @@ Ordinary entry point and target users:
 Release targets: self-hosted / Cloud / both:
 Transport outward / return channel / provider evidence:
 CorpForge acting identity and company/agent mapping:
-CorpForge-originated work acceptance journey:
+Corpforge-originated work acceptance journey:
 Bot-originated idle work acceptance journey:
 Native tools policy:
 Required CorpForge capabilities / explicitly deferred capabilities:

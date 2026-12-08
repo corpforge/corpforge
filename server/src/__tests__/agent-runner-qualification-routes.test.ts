@@ -146,7 +146,7 @@ describe.skipIf(!support.supported)("agent-scoped runner qualification", () => {
   });
   it.each(["instance", "managed", "kubernetes"])("resolves the %s computer with the same policy as runner saving", async mode => {
     await db.update(agents).set({ defaultEnvironmentId: null }).where(eq(agents.id, agentId));
-    await db.update(environments).set({ metadata: { managedByCorpForge: true, managedKubernetesSandbox: mode === "kubernetes" },
+    await db.update(environments).set({ metadata: { managedByCorpforge: true, managedKubernetesSandbox: mode === "kubernetes" },
       ...(mode === "kubernetes" ? { config: { provider: "kubernetes" } } : {}) }).where(eq(environments.id, environmentId));
     await db.insert(instanceSettings).values({ defaultEnvironmentId: mode === "instance" ? environmentId : null,
       experimental: { enableManagedSandboxOnly: mode === "managed" }, general: { executionMode: mode === "kubernetes" ? "kubernetes" : "local" } });

@@ -7,9 +7,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mirrorPreviewSdk } from "./external-plugin-sdk-mirror.js";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
-import type { CorpForgePluginManifestV1 } from "../../../packages/shared/src/types/plugin.js";
+import type { CorpforgePluginManifestV1 } from "../../../packages/shared/src/types/plugin.js";
 
-export function previewFixtureManifest(key: string): CorpForgePluginManifestV1 {
+export function previewFixtureManifest(key: string): CorpforgePluginManifestV1 {
   return { id: key, apiVersion: 1, version: "0.1.0", displayName: "Website Preview Eval", description: "Disposable synthetic website preview fixture", author: "CorpForge evaluation fixture", categories: ["ui", "automation"],
     capabilities: ["api.routes.register", "agent.tools.register", "jobs.schedule", "secrets.read-ref"], entrypoints: { worker: "./dist/worker.js" },
     instanceConfigSchema: { type: "object", properties: { apiKey: { type: "string", title: "Preview credential", format: "secret-ref" } }, required: ["apiKey"], additionalProperties: false },

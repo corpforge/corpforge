@@ -236,7 +236,7 @@ Recommended rules:
 4. Task labels become default command names.
 5. `dependsOn` is preserved as metadata, not silently flattened into hidden behavior.
 
-CorpForge-specific metadata can live in a namespaced field on the imported task definition, for example:
+Corpforge-specific metadata can live in a namespaced field on the imported task definition, for example:
 
 ```json
 {

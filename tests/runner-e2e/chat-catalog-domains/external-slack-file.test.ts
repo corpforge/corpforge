@@ -19,7 +19,7 @@ function valid() {
     conversationId: "conversation",
     issueId: "source",
     humanCommentId: "human1",
-    linkedCorpForgeUserId: "person",
+    linkedCorpforgeUserId: "person",
     providerCalls: 6,
     provider: {
       workspaceId: "T123",

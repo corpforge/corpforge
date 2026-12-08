@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   createDiscordCommandRegistration,
-  discordCorpForgeCommandDefinition,
+  discordCorpforgeCommandDefinition,
   parseDiscordCommandRegistration,
   reconcileDiscordCommandRegistration,
   type DiscordCommandRegistration,
@@ -46,7 +46,7 @@ function fixture() {
     if (method === "GET") return json(commands);
     expect(stored.phase).toBe("attempted");
     const body = JSON.parse(String(init?.body));
-    expect(body).toEqual(discordCorpForgeCommandDefinition(stored.ownerId));
+    expect(body).toEqual(discordCorpforgeCommandDefinition(stored.ownerId));
     expect(["POST", "PATCH"]).toContain(method);
     if (method === "PATCH")
       expect(String(url).endsWith(`/${commandId}`)).toBe(true);
@@ -113,7 +113,7 @@ describe("Discord owned native-command registration", () => {
   async function priorCopyFixture() {
     const f = fixture();
     await reconcileDiscordCommandRegistration(f.options());
-    const prior = discordCorpForgeCommandDefinition(f.stored.ownerId);
+    const prior = discordCorpforgeCommandDefinition(f.stored.ownerId);
     prior.options[2]!.description = "Close the current CorpForge task";
     if (f.stored.phase !== "registered") throw new Error("Missing receipt");
     f.stored = {
@@ -154,7 +154,7 @@ describe("Discord owned native-command registration", () => {
     expect(f.commands[0]).toEqual(f.unrelated);
     expect(f.commands[1]).toMatchObject({
       id: commandId,
-      ...discordCorpForgeCommandDefinition(f.stored.ownerId),
+      ...discordCorpforgeCommandDefinition(f.stored.ownerId),
     });
   });
 
@@ -241,7 +241,7 @@ describe("Discord owned native-command registration", () => {
   });
 
   it("describes closing a conversation without claiming to close the CorpForge task", () => {
-    const definition = discordCorpForgeCommandDefinition(
+    const definition = discordCorpforgeCommandDefinition(
       createDiscordCommandRegistration(scope).ownerId,
     );
     expect(
@@ -274,7 +274,7 @@ describe("Discord owned native-command registration", () => {
     const f = fixture();
     f.commands = [
       {
-        ...discordCorpForgeCommandDefinition("b".repeat(32)),
+        ...discordCorpforgeCommandDefinition("b".repeat(32)),
         id: commandId,
         application_id: scope.applicationId,
         version,
@@ -404,7 +404,7 @@ describe("Discord owned native-command registration", () => {
     ).resolves.toMatchObject({ kind: "unknown" });
     expect(f.order).toEqual(["GET"]);
     f.commands[1] = {
-      ...discordCorpForgeCommandDefinition(f.stored.ownerId),
+      ...discordCorpforgeCommandDefinition(f.stored.ownerId),
       id: "678901234567890123",
       application_id: scope.applicationId,
       version,
@@ -487,7 +487,7 @@ describe("Discord owned native-command registration", () => {
 
   it("enforces Discord command limits without deleting customer commands", async () => {
     const f = fixture();
-    const body = discordCorpForgeCommandDefinition(f.stored.ownerId);
+    const body = discordCorpforgeCommandDefinition(f.stored.ownerId);
     expect(body.name.length).toBeLessThanOrEqual(32);
     expect(body.description.length).toBeLessThanOrEqual(100);
     expect(body.options).toHaveLength(3);
@@ -588,7 +588,7 @@ describe("Discord owned native-command registration", () => {
     const f = fixture();
     f.commands = [
       {
-        ...discordCorpForgeCommandDefinition(f.stored.ownerId),
+        ...discordCorpforgeCommandDefinition(f.stored.ownerId),
         id: commandId,
         application_id: scope.applicationId,
         version,

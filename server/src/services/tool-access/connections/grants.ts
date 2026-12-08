@@ -10,7 +10,7 @@ import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
 import { agents, connectionGrantMembers, connectionGrantDelegations, connectionGrants, authUsers, companyMemberships, toolAccessAuditEvents, toolConnections } from "@corpforge/db";
 import { badRequest, conflict, forbidden, notFound, unprocessable } from "../../../errors.js";
-import { isCorpForgeCloudConnectorStrategy } from "../../corpforge-cloud-connector.js";
+import { isCorpforgeCloudConnectorStrategy } from "../../corpforge-cloud-connector.js";
 import { vercelTokenRequest, type VercelConnectClient } from "../../vercel-connect.js";
 
 import type { createConnectionCredentialValidation } from "./credential-validation.js";
@@ -528,10 +528,10 @@ replaceConnectionGrantMembers: async (
           }
         }
       } else if (
-        isCorpForgeCloudConnectorStrategy(oauthConfig(connection).strategy)
+        isCorpforgeCloudConnectorStrategy(oauthConfig(connection).strategy)
       ) {
         // Google revocation is client-wide for a user. The managed Workspace
-        // profiles intentionally share one CorpForge-owned client, so revoking
+        // profiles intentionally share one Corpforge-owned client, so revoking
         // one token here could invalidate unrelated Gmail, Drive, and Calendar
         // grants. A per-profile removal is therefore local-only. A future
         // provider-level disconnect must warn that it removes every profile.

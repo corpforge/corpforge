@@ -11,7 +11,7 @@ import { createToolGatewayService } from "../services/tool-gateway.js";
 import { summarizeToolValue } from "../services/tool-content-guards.js";
 import { connectionIntentService } from "../services/connection-intents.js";
 import { resolveNativeRuntimeMcpSnapshot } from "../services/native-runtime/runtime-context.js";
-import { buildCorpForgeRuntimeMcpServers } from "../services/heartbeat/run-preparation.js";
+import { buildCorpforgeRuntimeMcpServers } from "../services/heartbeat/run-preparation.js";
 import { createAssignedMcpTools } from "../services/native-runtime/assigned-mcp-tools.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 
@@ -220,7 +220,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
       }, actor);
       const snapshot = await resolveNativeRuntimeMcpSnapshot({ db, agent: f.agent, runId: f.run.id });
       expect(snapshot.bindingId).not.toBeNull();
-      const servers = await buildCorpForgeRuntimeMcpServers({ db, agent: f.agent, runId: f.run.id,
+      const servers = await buildCorpforgeRuntimeMcpServers({ db, agent: f.agent, runId: f.run.id,
         expectedAssignmentDigest: snapshot.digest });
       expect(servers).toHaveLength(1);
       const assigned = await createAssignedMcpTools({ gateway: f.gateway,
@@ -243,7 +243,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
         expect(await intents.usableConnectionForAgent({ companyId: f.company.id, agentId: f.agent.id,
           responsibleUserId: actor.actorId, serviceSlug: provider.slug })).toBeNull();
         expect((await resolveNativeRuntimeMcpSnapshot({ db, agent: f.agent, runId: f.run.id })).bindingId).toBeNull();
-        expect(await buildCorpForgeRuntimeMcpServers({ db, agent: f.agent, runId: f.run.id })).toEqual([]);
+        expect(await buildCorpforgeRuntimeMcpServers({ db, agent: f.agent, runId: f.run.id })).toEqual([]);
       }
       expect(f.request).not.toHaveBeenCalled();
     });

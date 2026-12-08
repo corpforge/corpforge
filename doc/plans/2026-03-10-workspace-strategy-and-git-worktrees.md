@@ -899,7 +899,7 @@ The important point is that `git_worktree` is a strategy value for adapters that
 
 ### Workspace runtime services
 
-Do not model this as a CorpForge-specific `devServer` flag.
+Do not model this as a Corpforge-specific `devServer` flag.
 
 Instead, model it as a generic list of workspace-attached runtime services.
 
@@ -1115,7 +1115,7 @@ Acceptance:
 
 - adapter config can express `project_primary` and `git_worktree`
 - config remains optional and backwards-compatible
-- runtime services are expressed generically, not as CorpForge-only dev-server flags
+- runtime services are expressed generically, not as Corpforge-only dev-server flags
 
 ## Phase 2: Resolve Execution Workspace in Heartbeat
 
@@ -1298,7 +1298,7 @@ This should likely take the form of a local operator bootstrap flow, not a weake
 
 1. Ship the shared config contract and no-op-compatible heartbeat changes first.
 2. Pilot with `codexcoder` and `claudecoder` only.
-3. Test against CorpForge-on-CorpForge workflows first.
+3. Test against Corpforge-on-Corpforge workflows first.
 4. Keep `project_primary` as the default for all existing agents.
 5. Add UI exposure and cleanup only after the core runtime path is stable.
 
@@ -1310,7 +1310,7 @@ This should likely take the form of a local operator bootstrap flow, not a weake
 4. The same model works for both `codex_local` and `claude_local` without forcing a tool-specific abstraction into core.
 5. Remote adapters can consume the same execution workspace intent without requiring host-local filesystem access.
 6. Session continuity remains correct because each adapter resumes relative to its realized execution workspace.
-7. Workspace runtime services are modeled generically, not as CorpForge-specific dev-server toggles.
+7. Workspace runtime services are modeled generically, not as Corpforge-specific dev-server toggles.
 8. Board users can see branch/path/URL information for worktree-backed or remotely isolated runs.
 9. Service reuse and shutdown are deterministic and policy-driven.
 10. Cleanup is conservative by default.

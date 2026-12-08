@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as runner from "../../vendor/corpforge-runner/index.js";
 
-import type { CorpForgeSemanticToolDefinition } from "../../vendor/corpforge-runner/index.js";
+import type { CorpforgeSemanticToolDefinition } from "../../vendor/corpforge-runner/index.js";
 import {
   buildNativeRunnerArguments,
   buildNativeRunnerPreparePayload,
-  resolveCorpForgeRunnerBinary,
-  assertCorpForgeRunnerBinaryConfiguration,
-  resolveRemoteCorpForgeRunnerBinary,
+  resolveCorpforgeRunnerBinary,
+  assertCorpforgeRunnerBinaryConfiguration,
+  resolveRemoteCorpforgeRunnerBinary,
 } from "./native-codex-runner.js";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
@@ -22,9 +22,9 @@ describe("installed runner selection", () => {
     try {
       await writeFile(binary, "test executable", { mode: 0o700 });
       const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinary").mockReturnValue(binary);
-      expect(resolveCorpForgeRunnerBinary("")).toBe(binary);
+      expect(resolveCorpforgeRunnerBinary("")).toBe(binary);
       expect(select).toHaveBeenCalledOnce();
-      expect(resolveCorpForgeRunnerBinary(join(root, "missing"))).toBe(binary);
+      expect(resolveCorpforgeRunnerBinary(join(root, "missing"))).toBe(binary);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -38,9 +38,9 @@ describe("installed runner selection", () => {
       const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinary").mockImplementation(() => {
         throw new Error("must not inspect package when override is usable");
       });
-      expect(resolveCorpForgeRunnerBinary(binary)).toBe(binary);
+      expect(resolveCorpforgeRunnerBinary(binary)).toBe(binary);
       expect(select).not.toHaveBeenCalled();
-      expect(() => resolveCorpForgeRunnerBinary("relative-runnerd")).toThrow("absolute path");
+      expect(() => resolveCorpforgeRunnerBinary("relative-runnerd")).toThrow("absolute path");
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -68,7 +68,7 @@ describe("selected remote daemon target", () => {
       await writeFile(binary, header(`${platform}-${architecture}`));
       const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinaryAsync").mockResolvedValue(binary);
       const target = remote(`${os}\n${arch}\n`);
-      expect(await resolveRemoteCorpForgeRunnerBinary({ runner: target, remoteCwd: "/selected-workspace" })).toBe(binary);
+      expect(await resolveRemoteCorpforgeRunnerBinary({ runner: target, remoteCwd: "/selected-workspace" })).toBe(binary);
       expect(select).toHaveBeenCalledExactlyOnceWith(platform, architecture);
       expect(target.execute).toHaveBeenCalledExactlyOnceWith({ command: "sh", args: ["-c", "uname -s; uname -m"], cwd: "/selected-workspace", bypassSession: true, timeoutMs: 10_000 });
     } finally { await rm(root, { recursive: true, force: true }); }
@@ -85,7 +85,7 @@ describe("selected remote daemon target", () => {
         vi.stubEnv("CORPFORGE_RUNNER_BINARY", controllerBinary);
         const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinaryAsync").mockResolvedValue(binary);
         const target = remote(`Linux\n${targetArch === "arm64" ? "aarch64" : "x86_64"}\n`);
-        expect(await resolveRemoteCorpForgeRunnerBinary({ runner: target, remoteCwd: "/sandbox-workspace" })).toBe(binary);
+        expect(await resolveRemoteCorpforgeRunnerBinary({ runner: target, remoteCwd: "/sandbox-workspace" })).toBe(binary);
         expect(select).toHaveBeenCalledExactlyOnceWith("linux", targetArch);
         expect(target.execute).toHaveBeenCalledExactlyOnceWith({ command: "sh", args: ["-c", "uname -s; uname -m"], cwd: "/sandbox-workspace", bypassSession: true, timeoutMs: 10_000 });
       } finally { await rm(root, { recursive: true, force: true }); }
@@ -102,7 +102,7 @@ describe("selected remote daemon target", () => {
         vi.stubEnv("CORPFORGE_RUNNER_BINARY", fresh);
         const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinaryAsync").mockResolvedValue(stale);
         const target = remote(`${platform === "linux" ? "Linux" : "Darwin"}\n${architecture === "arm64" ? "arm64" : "x86_64"}\n`);
-        expect(await resolveRemoteCorpForgeRunnerBinary({ runner: target, remoteCwd: "/workspace" })).toBe(fresh);
+        expect(await resolveRemoteCorpforgeRunnerBinary({ runner: target, remoteCwd: "/workspace" })).toBe(fresh);
         expect(select).not.toHaveBeenCalled();
       } finally { await rm(root, { recursive: true, force: true }); }
     },
@@ -116,7 +116,7 @@ describe("selected remote daemon target", () => {
       await writeFile(fallback, header("linux-x64"), { mode: 0o700 });
       vi.stubEnv("CORPFORGE_RUNNER_BINARY", scenario === "relative" ? "relative-runnerd" : override);
       vi.spyOn(runner, "defaultCapabilityRunnerdBinaryAsync").mockResolvedValue(fallback);
-      const request = resolveRemoteCorpForgeRunnerBinary({ runner: remote("Linux\nx86_64\n"), remoteCwd: "/workspace" });
+      const request = resolveRemoteCorpforgeRunnerBinary({ runner: remote("Linux\nx86_64\n"), remoteCwd: "/workspace" });
       if (scenario === "missing") expect(await request).toBe(fallback);
       else await expect(request).rejects.toThrow(scenario === "relative" ? "CORPFORGE_RUNNER_BINARY must be an absolute path" : "runner_remote_artifact_platform_mismatch");
     } finally { await rm(root, { recursive: true, force: true }); }
@@ -129,7 +129,7 @@ describe("selected remote daemon target", () => {
       const binary = join(root, "linux-runnerd");
       await writeFile(binary, header("linux-arm64"));
       const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinaryAsync").mockResolvedValue(binary);
-      expect(await resolveRemoteCorpForgeRunnerBinary({ runner: remote("Linux\naarch64\n"), remoteCwd: "/workspace" })).toBe(binary);
+      expect(await resolveRemoteCorpforgeRunnerBinary({ runner: remote("Linux\naarch64\n"), remoteCwd: "/workspace" })).toBe(binary);
       expect(select).toHaveBeenCalledExactlyOnceWith("linux", "arm64");
     } finally { await rm(root, { recursive: true, force: true }); }
   });
@@ -141,7 +141,7 @@ describe("selected remote daemon target", () => {
       vi.stubEnv("CORPFORGE_RUNNER_BINARY", "invalid-relative-controller-override");
       if (scenario !== "missing") await writeFile(binary, scenario === "malformed" ? Buffer.alloc(64) : header(scenario === "matching" ? "linux-arm64" : "linux-x64"));
       const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinaryAsync");
-      const request = resolveRemoteCorpForgeRunnerBinary({ runner: remote("Linux\naarch64\n"), remoteCwd: "/workspace", configuredPath: binary });
+      const request = resolveRemoteCorpforgeRunnerBinary({ runner: remote("Linux\naarch64\n"), remoteCwd: "/workspace", configuredPath: binary });
       if (scenario === "matching") expect(await request).toBe(binary);
       else await expect(request).rejects.toThrow(scenario === "missing" ? "runner_remote_artifact_unavailable" : "runner_remote_artifact_platform_mismatch");
       expect(select).not.toHaveBeenCalled();
@@ -149,7 +149,7 @@ describe("selected remote daemon target", () => {
   });
   it("keeps missing package targets actionable without a controller or legacy fallback", async () => {
     const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinaryAsync").mockRejectedValue(new Error("runner_remote_artifact_unavailable: install the matching release"));
-    await expect(resolveRemoteCorpForgeRunnerBinary({ runner: remote("Linux\naarch64\n"), remoteCwd: "/workspace" })).rejects.toThrow("runner_remote_artifact_unavailable");
+    await expect(resolveRemoteCorpforgeRunnerBinary({ runner: remote("Linux\naarch64\n"), remoteCwd: "/workspace" })).rejects.toThrow("runner_remote_artifact_unavailable");
     expect(select).toHaveBeenCalledExactlyOnceWith("linux", "arm64");
   });
   it.each([
@@ -157,7 +157,7 @@ describe("selected remote daemon target", () => {
     ["Linux\nriscv64\n", {}], ["FreeBSD\nx86_64\n", {}], ["", {}],
   ])("fails a missing, failed or unsupported platform probe (%s)", async (stdout, overrides) => {
     const select = vi.spyOn(runner, "defaultCapabilityRunnerdBinaryAsync");
-    await expect(resolveRemoteCorpForgeRunnerBinary({ runner: remote(stdout as string, overrides), remoteCwd: "/workspace" })).rejects.toThrow("runner_remote_artifact_platform_mismatch");
+    await expect(resolveRemoteCorpforgeRunnerBinary({ runner: remote(stdout as string, overrides), remoteCwd: "/workspace" })).rejects.toThrow("runner_remote_artifact_platform_mismatch");
     expect(select).not.toHaveBeenCalled();
   });
 });
@@ -182,7 +182,7 @@ describe("buildNativeRunnerArguments", () => {
   });
 });
 
-const tool: CorpForgeSemanticToolDefinition = {
+const tool: CorpforgeSemanticToolDefinition = {
   name: "get_task_context",
   description: "Read the active task context.",
   inputSchema: { type: "object" },
@@ -228,10 +228,10 @@ describe("buildNativeRunnerPreparePayload", () => {
 });
 
 it("validates only local Runner configuration without requiring or probing an artifact", () => {
-  expect(() => assertCorpForgeRunnerBinaryConfiguration("relative-runnerd")).toThrow("CORPFORGE_RUNNER_BINARY must be an absolute path");
+  expect(() => assertCorpforgeRunnerBinaryConfiguration("relative-runnerd")).toThrow("CORPFORGE_RUNNER_BINARY must be an absolute path");
   vi.stubEnv("CORPFORGE_RUNNER_BINARY", "relative-controller-runnerd");
-  expect(() => assertCorpForgeRunnerBinaryConfiguration()).toThrow("CORPFORGE_RUNNER_BINARY must be an absolute path");
-  expect(() => resolveCorpForgeRunnerBinary()).toThrow("CORPFORGE_RUNNER_BINARY must be an absolute path");
-  expect(() => assertCorpForgeRunnerBinaryConfiguration("")).not.toThrow();
-  expect(() => assertCorpForgeRunnerBinaryConfiguration(join(tmpdir(), "not-present-configuration-only-runnerd"))).not.toThrow();
+  expect(() => assertCorpforgeRunnerBinaryConfiguration()).toThrow("CORPFORGE_RUNNER_BINARY must be an absolute path");
+  expect(() => resolveCorpforgeRunnerBinary()).toThrow("CORPFORGE_RUNNER_BINARY must be an absolute path");
+  expect(() => assertCorpforgeRunnerBinaryConfiguration("")).not.toThrow();
+  expect(() => assertCorpforgeRunnerBinaryConfiguration(join(tmpdir(), "not-present-configuration-only-runnerd"))).not.toThrow();
 });

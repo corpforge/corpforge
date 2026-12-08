@@ -243,8 +243,8 @@ export function InstanceExperimentalSettings() {
   const enableGoalsSidebarLink = experimentalQuery.data?.enableGoalsSidebarLink === true;
   const enableCases = experimentalQuery.data?.enableCases === true;
   const enableServerInfoDebugView = experimentalQuery.data?.enableServerInfoDebugView === true;
-  const enableCorpForgeDeveloperMode =
-    experimentalQuery.data?.enableCorpForgeDeveloperMode === true;
+  const enableCorpforgeDeveloperMode =
+    experimentalQuery.data?.enableCorpforgeDeveloperMode === true;
   const enableSimplifiedEnglishInteractions =
     experimentalQuery.data?.enableSimplifiedEnglishInteractions === true;
   const enableFirstTaskPlanProposal =
@@ -256,7 +256,7 @@ export function InstanceExperimentalSettings() {
   const showDeveloperSection = showWorktreeRunExecution || ([
     "autoRestartDevServerWhenIdle",
     "enableManagedSandboxOnly",
-    "enableCorpForgeDeveloperMode",
+    "enableCorpforgeDeveloperMode",
     "enableServerInfoDebugView",
     "enableSmokeLab",
     "enableIssuePlanDecompositions",
@@ -333,7 +333,7 @@ export function InstanceExperimentalSettings() {
 
         <ExperimentalToggleCard
           title="Built-in Agents"
-          description="Show CorpForge-managed built-in agent surfaces, including built-in roster badges, the Built-in agents tab, and built-in agent setup controls."
+          description="Show Corpforge-managed built-in agent surfaces, including built-in roster badges, the Built-in agents tab, and built-in agent setup controls."
           checked={enableBuiltInAgents}
           onCheckedChange={(checked) => toggleMutation.mutate({ enableBuiltInAgents: checked })}
           disabled={toggleMutation.isPending}
@@ -671,13 +671,13 @@ export function InstanceExperimentalSettings() {
           <ExperimentalToggleCard
             title="CorpForge Developer Mode"
             description="Show internal CorpForge maintainer tools and observability links, including Honeycomb trace queries on run pages."
-            checked={enableCorpForgeDeveloperMode}
+            checked={enableCorpforgeDeveloperMode}
             onCheckedChange={(checked) =>
-              toggleMutation.mutate({ enableCorpForgeDeveloperMode: checked })
+              toggleMutation.mutate({ enableCorpforgeDeveloperMode: checked })
             }
             disabled={toggleMutation.isPending}
-            settingKey="enableCorpForgeDeveloperMode"
-            managed={managedKeys.enableCorpForgeDeveloperMode}
+            settingKey="enableCorpforgeDeveloperMode"
+            managed={managedKeys.enableCorpforgeDeveloperMode}
             ariaLabel="Toggle CorpForge developer mode experimental setting"
           />
 

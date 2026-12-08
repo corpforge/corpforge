@@ -27,7 +27,7 @@ import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
-import { buildCorpForgeRuntimeMcpServers, createManagedMcpRunConfig } from "../services/heartbeat.js";
+import { buildCorpforgeRuntimeMcpServers, createManagedMcpRunConfig } from "../services/heartbeat.js";
 import { createToolGatewayService, ToolGatewayHttpError } from "../services/tool-gateway.js";
 
 import { toolAccessService } from "../services/tool-access.js";
@@ -139,8 +139,8 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
     });
 
     const before = Date.now();
-    const first = await buildCorpForgeRuntimeMcpServers({ db, agent: agent!, runId: randomUUID() });
-    const second = await buildCorpForgeRuntimeMcpServers({ db, agent: agent!, runId: randomUUID() });
+    const first = await buildCorpforgeRuntimeMcpServers({ db, agent: agent!, runId: randomUUID() });
+    const second = await buildCorpforgeRuntimeMcpServers({ db, agent: agent!, runId: randomUUID() });
 
     expect(first).toHaveLength(1);
     expect(first[0]).toMatchObject({
@@ -172,7 +172,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
     expect(JSON.stringify(tokens)).not.toContain(first[0]!.token);
 
     await expect(
-      buildCorpForgeRuntimeMcpServers({
+      buildCorpforgeRuntimeMcpServers({
         db,
         agent: agent!,
         runId: randomUUID(),
@@ -185,7 +185,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
       .set({ healthStatus: "degraded", healthMessage: "fixture unavailable" })
       .where(eq(toolConnections.id, installedConnection!.id));
     await expect(
-      buildCorpForgeRuntimeMcpServers({
+      buildCorpforgeRuntimeMcpServers({
         db,
         agent: agent!,
         runId: randomUUID(),
@@ -276,7 +276,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
 
   it("rejects another agent's run token on a run-scoped gateway", async () => {
     const [owner, other] = await seedAssignedAgents(2);
-    const [server] = await buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
+    const [server] = await buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
     const [gateway] = await db.select().from(toolMcpGateways);
     const service = createToolGatewayService(db);
     const otherToken = await service.createNamedGatewayToken({
@@ -306,11 +306,11 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
 
   it("binds a reused run-scoped gateway that was created without an agent", async () => {
     const [owner] = await seedAssignedAgents(1);
-    await buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
+    await buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
     // Simulate a gateway provisioned before the agentId column was set.
     await db.update(toolMcpGateways).set({ agentId: null });
 
-    await buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
+    await buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
 
     const gateways = await db.select().from(toolMcpGateways);
     expect(gateways).toHaveLength(1);
@@ -319,7 +319,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
 
   it("rejects another run on a legacy native gateway before the owner runs again", async () => {
     const [owner, other] = await seedAssignedAgents(2);
-    const [server] = await buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
+    const [server] = await buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
     const [gateway] = await db.select().from(toolMcpGateways);
     await db.update(toolMcpGateways).set({ agentId: null }).where(eq(toolMcpGateways.id, gateway!.id));
     const service = createToolGatewayService(db);
@@ -350,7 +350,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
 
   it("rejects a legacy native gateway with cleared metadata and omits it from managed discovery", async () => {
     const [owner, other] = await seedAssignedAgents(2);
-    const [server] = await buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
+    const [server] = await buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
     const [gateway] = await db.select().from(toolMcpGateways);
     await db.update(toolMcpGateways).set({ agentId: null, contextScopeType: "none", contextScopeId: null, metadata: {} })
       .where(eq(toolMcpGateways.id, gateway!.id));
@@ -380,7 +380,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
 
   it("rejects JSON null profile metadata with an HTTP authentication response", async () => {
     const [owner] = await seedAssignedAgents(1);
-    const [server] = await buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
+    const [server] = await buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
     const [gateway] = await db.select().from(toolMcpGateways);
     await db.update(toolProfiles).set({ metadata: sql`'null'::jsonb` }).where(eq(toolProfiles.id, gateway!.profileId));
     const service = createToolGatewayService(db);
@@ -393,7 +393,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
 
   it("delivers native assignments once and preserves explicit shared gateways", async () => {
     const [owner, other] = await seedAssignedAgents(2);
-    const native = await buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
+    const native = await buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
     expect(native).toHaveLength(1);
     const [gateway] = await db.select().from(toolMcpGateways);
     // All assignment history, including gateways written before owner columns
@@ -434,10 +434,10 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
 
   it("does not repair a gateway with conflicting ownership metadata", async () => {
     const [owner, other] = await seedAssignedAgents(2);
-    const [server] = await buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
+    const [server] = await buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id });
     await db.update(toolMcpGateways).set({ agentId: null,
       metadata: { nativeRuntimeAssignmentDigest: server!.connectionId.slice("assignment:".length), agentId: other!.agent.id } });
-    await expect(buildCorpForgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id }))
+    await expect(buildCorpforgeRuntimeMcpServers({ db, agent: owner!.agent, runId: owner!.run.id }))
       .rejects.toThrow("Invalid native runtime gateway provenance");
     const [gateway] = await db.select().from(toolMcpGateways);
     expect(gateway!.agentId).toBeNull();
@@ -495,7 +495,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
       companyId: company!.id, connectionId: connection!.id, targetType: "agent", targetId: agent!.id,
     });
 
-    const servers = await buildCorpForgeRuntimeMcpServers({ db, agent: agent!, runId: randomUUID() });
+    const servers = await buildCorpforgeRuntimeMcpServers({ db, agent: agent!, runId: randomUUID() });
     expect(servers).toHaveLength(1);
     const [gateway] = await db.select().from(toolMcpGateways);
     const generatedEntries = await db.select().from(toolProfileEntries)
@@ -516,7 +516,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
     expect(effective.allowedToolNames).not.toContain("unassigned");
     expect(effective.allowedToolNames).not.toContain("new_after_snapshot");
 
-    const reused = await buildCorpForgeRuntimeMcpServers({ db, agent: agent!, runId: randomUUID() });
+    const reused = await buildCorpforgeRuntimeMcpServers({ db, agent: agent!, runId: randomUUID() });
     expect(reused[0]!.connectionId).toBe(servers[0]!.connectionId);
     expect(await db.select().from(toolMcpGateways)).toHaveLength(1);
   });
@@ -637,7 +637,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
       contextSnapshot: {},
     }).returning();
 
-    const servers = await buildCorpForgeRuntimeMcpServers({ db, agent: agent!, runId: run!.id });
+    const servers = await buildCorpforgeRuntimeMcpServers({ db, agent: agent!, runId: run!.id });
 
     expect(servers).toHaveLength(1);
     const [runtimeGateway] = await db.select().from(toolMcpGateways);
@@ -705,7 +705,7 @@ describeEmbeddedPostgres("heartbeat runtime MCP servers", () => {
       contextSnapshot: {},
     });
 
-    const servers = await buildCorpForgeRuntimeMcpServers({ db, agent: agent!, runId });
+    const servers = await buildCorpforgeRuntimeMcpServers({ db, agent: agent!, runId });
 
     expect(servers).toEqual([]);
     const [activity] = await db

@@ -6,7 +6,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  listCorpForgeSkillEntries,
+  listCorpforgeSkillEntries,
   removeMaintainerOnlySkillSymlinks,
 } from "@corpforge/adapter-utils/server-utils";
 
@@ -250,7 +250,7 @@ describe("corpforge skill utils", () => {
     await fs.mkdir(path.join(root, ".agents", "skills", "release"), { recursive: true });
     await fs.mkdir(path.join(root, ".agents", "skills", "terminal-bench-loop"), { recursive: true });
 
-    const entries = await listCorpForgeSkillEntries(moduleDir);
+    const entries = await listCorpforgeSkillEntries(moduleDir);
 
     expect(entries.map((entry) => entry.key)).toEqual([
       "corpforge/corpforge/corpforge",
@@ -315,7 +315,7 @@ describe("corpforge skill utils", () => {
     expect(checkout).toContain("only to that issue in that run");
     expect(checkout).toContain("statement is absent, or you switch to another task");
     expect(checkout).toContain("Do not infer a current checkout from issue status, task/comment text, or a previous run");
-    expect(checkout).toContain("X-CorpForge-Run-Id");
+    expect(checkout).toContain("X-Corpforge-Run-Id");
     expect(checkout).toContain("409");
     expect(body).not.toContain("You MUST checkout before doing any work");
     expect(body).toContain("**Step 8 — Update status and communicate.**");

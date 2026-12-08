@@ -313,7 +313,7 @@ async function cloudQuestionHandoff(terminalDelayMs: number, governed: boolean, 
         if (${planning}) {
           const body = JSON.parse(String(init.body));
           assert.equal(body.mode, 'agent');
-          const envelope = JSON.parse(body.prompt.text.split('\\n\\nCorpForge task:\\n').at(-1));
+          const envelope = JSON.parse(body.prompt.text.split('\\n\\nCorpforge task:\\n').at(-1));
           assert.equal(envelope.executionMode, 'plan');
           assert.equal(envelope.task.workMode, 'planning');
           assert.equal(envelope.planningContext.baseRevisionId, 'plan-revision-3');

@@ -88,7 +88,7 @@ function makeSite(overrides: Partial<SandboxRunSiteOptions> = {}) {
     measureStageStep: (run) => run(),
     publishStagedProjectHints: () => {},
     onReuseLog: async () => {},
-    startCorpForgeBridge: async () => {
+    startCorpforgeBridge: async () => {
       bridgeCalls.push("corpforge:start");
       return { env: { CORPFORGE_API_KEY: "run-token" }, stop: async () => {} } as never;
     },
@@ -103,7 +103,7 @@ function makeSite(overrides: Partial<SandboxRunSiteOptions> = {}) {
       for (const contribution of contributions) Object.assign(merged, contribution.env);
       return merged;
     },
-    onCorpForgeBridgeLog: async () => {},
+    onCorpforgeBridgeLog: async () => {},
     stopBridges: async () => {},
     ...overrides,
   };
@@ -163,13 +163,13 @@ describe("sandbox run site", () => {
 
   it("test_sandbox_site_preserves_bridge_overlap_and_callback_sequencing", async () => {
     const events: string[] = [];
-    let releaseCorpForge!: () => void;
+    let releaseCorpforge!: () => void;
     const corpforgeGate = new Promise<void>((resolve) => {
-      releaseCorpForge = resolve;
+      releaseCorpforge = resolve;
     });
     let processLaunchEnv: Record<string, string> | null = null;
     const { site } = makeSite({
-      startCorpForgeBridge: async () => {
+      startCorpforgeBridge: async () => {
         events.push("corpforge:start");
         await corpforgeGate;
         events.push("corpforge:env-ready");
@@ -195,7 +195,7 @@ describe("sandbox run site", () => {
 
     // Release the corpforge env; the process-session launch now observes the
     // merged run-scoped env (the single sequencing point).
-    releaseCorpForge();
+    releaseCorpforge();
     const transport = await transportPromise;
     expect(events.indexOf("corpforge:env-ready")).toBeLessThan(events.indexOf("process-session:launch"));
     expect(processLaunchEnv).toEqual({ BASE: "1", CODEX_HOME: "/remote/home", CORPFORGE_API_KEY: "run-token" });

@@ -6,7 +6,7 @@ export const callApiInputDigest = (input: Record<string, unknown>) => nativeSha2
 /**
  * Record-bound read receipts that survive run-event redaction.
  *
- * CorpForgeControlPlanePort saves call_api inputs and results with their
+ * CorpforgeControlPlanePort saves call_api inputs and results with their
  * payloads replaced by a SHA-256 digest; only the operationId, ok and status
  * remain. A read is therefore tied to a record by recomputing the digest of
  * every input that names it (path parameter by id or identifier, with no query

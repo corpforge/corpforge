@@ -1,4 +1,4 @@
-"""CorpForge-owned admission for the pinned Antigravity 1.4.3 native runtime.
+"""Corpforge-owned admission for the pinned Antigravity 1.4.3 native runtime.
 
 Loaded inside Google's hermetic distribution. No credentials or prompt content
 are persisted in receipts. Native creation must acknowledge the exact config

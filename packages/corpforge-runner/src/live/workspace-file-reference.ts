@@ -4,7 +4,7 @@ import { basename, extname, isAbsolute, relative, resolve, sep } from "node:path
 
 export const CORPFORGE_WORKSPACE_FILE_REFERENCE_SCHEMA = "corpforge.workspace.file_reference.v1" as const;
 
-export interface CorpForgeWorkspaceFileReference {
+export interface CorpforgeWorkspaceFileReference {
   schema: typeof CORPFORGE_WORKSPACE_FILE_REFERENCE_SCHEMA;
   referenceId: string;
   source: "harness_reported" | "runner_verified";
@@ -21,7 +21,7 @@ export interface CorpForgeWorkspaceFileReference {
 const MAX_REFERENCES = 32;
 const MAX_LINE_NUMBER = 1_000_000;
 
-function media(path: string): Pick<CorpForgeWorkspaceFileReference, "mediaType" | "presentation"> {
+function media(path: string): Pick<CorpforgeWorkspaceFileReference, "mediaType" | "presentation"> {
   const extension = extname(path).toLowerCase();
   if ([".md", ".mdx", ".txt", ".rst"].includes(extension)) {
     return { mediaType: extension === ".md" || extension === ".mdx" ? "text/markdown" : "text/plain", presentation: "document" };
@@ -82,10 +82,10 @@ export function corpforgeWorkspaceFileReferencesFromText(
   workspace: string,
   assistantText: string,
   turnId: string,
-  source: CorpForgeWorkspaceFileReference["source"] = "harness_reported",
-): CorpForgeWorkspaceFileReference[] {
+  source: CorpforgeWorkspaceFileReference["source"] = "harness_reported",
+): CorpforgeWorkspaceFileReference[] {
   const root = resolve(workspace);
-  const references: CorpForgeWorkspaceFileReference[] = [];
+  const references: CorpforgeWorkspaceFileReference[] = [];
   const seen = new Set<string>();
   const links = assistantText.matchAll(/\[([^\]]+)]\((<[^>]+>|[^)\s]+)(?:\s+["'][^"']*["'])?\)/g);
   for (const match of links) {
@@ -114,18 +114,18 @@ export function corpforgeWorkspaceFileReferencesFromText(
   return references;
 }
 
-export async function discoverCorpForgeWorkspaceFileReferences(
+export async function discoverCorpforgeWorkspaceFileReferences(
   workspace: string,
   assistantText: string,
   turnId: string,
-): Promise<CorpForgeWorkspaceFileReference[]> {
+): Promise<CorpforgeWorkspaceFileReference[]> {
   let canonicalRoot: string;
   try { canonicalRoot = await realpath(workspace); } catch { return []; }
   // Resolve references from the same canonical root used for the containment
   // check. Do not consult a caller-controlled workspace symlink again after
   // canonicalizing it above.
   const references = corpforgeWorkspaceFileReferencesFromText(canonicalRoot, assistantText, turnId, "runner_verified");
-  const verified: CorpForgeWorkspaceFileReference[] = [];
+  const verified: CorpforgeWorkspaceFileReference[] = [];
   for (const reference of references) {
     let canonicalPath: string;
     try { canonicalPath = await realpath(resolve(canonicalRoot, reference.path)); } catch { continue; }

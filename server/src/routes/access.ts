@@ -195,7 +195,7 @@ function isSafeSkillName(skillName: string): boolean {
 }
 
 /** Resolve the CorpForge repo skills directory (built-in / managed skills). */
-function resolveCorpForgeSkillsDir(): string | null {
+function resolveCorpforgeSkillsDir(): string | null {
   const moduleDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(moduleDir, "../../skills"),         // published
@@ -234,7 +234,7 @@ function parseSkillFrontmatter(markdown: string): { description: string } {
 interface AvailableSkill {
   name: string;
   description: string;
-  isCorpForgeManaged: boolean;
+  isCorpforgeManaged: boolean;
 }
 
 /** Discover all available Claude Code skills from CLAUDE_HOME or ~/.claude. */
@@ -248,9 +248,9 @@ function resolveClaudeSkillsDir(): string {
 
 function listAvailableSkills(): AvailableSkill[] {
   const claudeSkillsDir = resolveClaudeSkillsDir();
-  const corpforgeSkillsDir = resolveCorpForgeSkillsDir();
+  const corpforgeSkillsDir = resolveCorpforgeSkillsDir();
 
-  // Build set of CorpForge-managed skill names
+  // Build set of Corpforge-managed skill names
   const corpforgeSkillNames = new Set<string>();
   if (corpforgeSkillsDir) {
     try {
@@ -276,7 +276,7 @@ function listAvailableSkills(): AvailableSkill[] {
       skills.push({
         name: entry.name,
         description,
-        isCorpForgeManaged: corpforgeSkillNames.has(entry.name),
+        isCorpforgeManaged: corpforgeSkillNames.has(entry.name),
       });
     }
   } catch { /* Claude skills directory doesn't exist */ }
@@ -295,7 +295,7 @@ function listAvailableSkills(): AvailableSkill[] {
         skills.push({
           name: entry.name,
           description,
-          isCorpForgeManaged: true,
+          isCorpforgeManaged: true,
         });
       }
     } catch { /* skip CorpForge skills directory */ }
@@ -559,8 +559,8 @@ export function buildJoinDefaultsPayloadForAccept(input: {
     : ({} as Record<string, unknown>);
 
   if (!nonEmptyTrimmedString(merged.corpforgeApiUrl)) {
-    const legacyCorpForgeApiUrl = nonEmptyTrimmedString(input.corpforgeApiUrl);
-    if (legacyCorpForgeApiUrl) merged.corpforgeApiUrl = legacyCorpForgeApiUrl;
+    const legacyCorpforgeApiUrl = nonEmptyTrimmedString(input.corpforgeApiUrl);
+    if (legacyCorpforgeApiUrl) merged.corpforgeApiUrl = legacyCorpforgeApiUrl;
   }
   const mergedHeaders = normalizeHeaderMap(merged.headers) ?? {};
 
@@ -1046,35 +1046,35 @@ export function normalizeAgentDefaultsForJoin(input: {
     }
   }
 
-  const rawCorpForgeApiUrl =
+  const rawCorpforgeApiUrl =
     typeof defaults.corpforgeApiUrl === "string"
       ? defaults.corpforgeApiUrl.trim()
       : "";
-  if (rawCorpForgeApiUrl) {
+  if (rawCorpforgeApiUrl) {
     try {
-      const parsedCorpForgeApiUrl = new URL(rawCorpForgeApiUrl);
+      const parsedCorpforgeApiUrl = new URL(rawCorpforgeApiUrl);
       if (
-        parsedCorpForgeApiUrl.protocol !== "http:" &&
-        parsedCorpForgeApiUrl.protocol !== "https:"
+        parsedCorpforgeApiUrl.protocol !== "http:" &&
+        parsedCorpforgeApiUrl.protocol !== "https:"
       ) {
         diagnostics.push({
           code: "openclaw_gateway_corpforge_api_url_protocol",
           level: "warn",
-          message: `corpforgeApiUrl must use http:// or https:// (got ${parsedCorpForgeApiUrl.protocol}).`
+          message: `corpforgeApiUrl must use http:// or https:// (got ${parsedCorpforgeApiUrl.protocol}).`
         });
       } else {
-        normalized.corpforgeApiUrl = parsedCorpForgeApiUrl.toString();
+        normalized.corpforgeApiUrl = parsedCorpforgeApiUrl.toString();
         diagnostics.push({
           code: "openclaw_gateway_corpforge_api_url_configured",
           level: "info",
-          message: `corpforgeApiUrl set to ${parsedCorpForgeApiUrl.toString()}`
+          message: `corpforgeApiUrl set to ${parsedCorpforgeApiUrl.toString()}`
         });
       }
     } catch {
       diagnostics.push({
         code: "openclaw_gateway_corpforge_api_url_invalid",
         level: "warn",
-        message: `Invalid corpforgeApiUrl: ${rawCorpForgeApiUrl}`
+        message: `Invalid corpforgeApiUrl: ${rawCorpforgeApiUrl}`
       });
     }
   }

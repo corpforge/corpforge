@@ -6,7 +6,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { activityLog, agentFileRoots, agentInstructionHeads, agents, fileStorageDb, type Db } from "@corpforge/db";
 import { instructionPath, assertInstructionPathSafe, instructionBytes, readInstructionBytes } from "./agent-instruction-files.js";
 import { notFound, unprocessable } from "../errors.js";
-import { resolveHomeAwarePath, resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveHomeAwarePath, resolveCorpforgeInstanceRoot } from "../home-paths.js";
 
 const ENTRY_FILE_DEFAULT = "AGENTS.md";
 const MODE_KEY = "instructionsBundleMode";
@@ -150,7 +150,7 @@ function resolvePathWithinRoot(rootPath: string, relativePath: string): string {
 
 export function resolveManagedInstructionsRoot(agent: AgentLike): string {
   return path.resolve(
-    resolveCorpForgeInstanceRoot(),
+    resolveCorpforgeInstanceRoot(),
     "companies",
     agent.companyId,
     "agents",

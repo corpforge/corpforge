@@ -133,7 +133,7 @@ Inline colored dots: running (cyan, animate-pulse), active (green), paused (yell
 Three tiers:
 
 1. **shadcn/ui primitives** (`ui/src/components/ui/`) — Button, Card, Input, Badge, Dialog, Tabs, etc. Do not modify these directly; extend via composition.
-2. **Custom composites** (`ui/src/components/`) — StatusBadge, EntityRow, MetricCard, etc. These capture CorpForge-specific design language.
+2. **Custom composites** (`ui/src/components/`) — StatusBadge, EntityRow, MetricCard, etc. These capture Corpforge-specific design language.
 3. **Page components** (`ui/src/pages/`) — Compose primitives and composites into full views.
 
 **See [references/component-index.md](references/component-index.md) for the complete component inventory with usage guidance.**

@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   describeLocalInstancePaths,
   expandHomePrefix,
-  resolveCorpForgeHomeDir,
-  resolveCorpForgeInstanceId,
+  resolveCorpforgeHomeDir,
+  resolveCorpforgeInstanceId,
 } from "../config/home.js";
 
 const ORIGINAL_ENV = { ...process.env };
@@ -30,13 +30,13 @@ describe("home path resolution", () => {
   it("supports CORPFORGE_HOME and explicit instance ids", () => {
     process.env.CORPFORGE_HOME = "~/corpforge-home";
 
-    const home = resolveCorpForgeHomeDir();
+    const home = resolveCorpforgeHomeDir();
     expect(home).toBe(path.resolve(os.homedir(), "corpforge-home"));
-    expect(resolveCorpForgeInstanceId("dev_1")).toBe("dev_1");
+    expect(resolveCorpforgeInstanceId("dev_1")).toBe("dev_1");
   });
 
   it("rejects invalid instance ids", () => {
-    expect(() => resolveCorpForgeInstanceId("bad/id")).toThrow(/Invalid CORPFORGE_INSTANCE_ID/);
+    expect(() => resolveCorpforgeInstanceId("bad/id")).toThrow(/Invalid CORPFORGE_INSTANCE_ID/);
   });
 
   it("expands ~ prefixes", () => {

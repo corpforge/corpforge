@@ -7,7 +7,7 @@ import type {
   AskUserQuestionsAnswer,
   AskUserQuestionsInteraction,
   AskUserQuestionsQuestion,
-  CorpForgeQuestionSetQuestion,
+  CorpforgeQuestionSetQuestion,
 } from "@corpforge/shared";
 import {
   Modal,
@@ -205,7 +205,7 @@ function canonicalQuestion(
 function questionSetQuestion(
   interaction: AskUserQuestionsInteraction,
   questionId: string,
-): CorpForgeQuestionSetQuestion | null {
+): CorpforgeQuestionSetQuestion | null {
   return (
     interaction.payload.questionSet?.questions.find(
       (question) => question.id === questionId,

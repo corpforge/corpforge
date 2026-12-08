@@ -86,7 +86,7 @@ These differences are exactly why CorpForge needs a layered contract instead of 
 CorpForge should support both:
 
 - provider-managed extraction
-- CorpForge-managed extraction with provider-managed storage / retrieval
+- Corpforge-managed extraction with provider-managed storage / retrieval
 
 ### 2. What is the source of truth?
 
@@ -112,7 +112,7 @@ CorpForge should make plain search the minimum contract and richer outputs optio
 
 CorpForge needs both direct request/response operations and background maintenance hooks.
 
-## CorpForge-Specific Takeaways
+## Corpforge-Specific Takeaways
 
 ### CorpForge should own these concerns
 

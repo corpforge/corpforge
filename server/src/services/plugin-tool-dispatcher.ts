@@ -24,7 +24,7 @@
 
 import type { Db } from "@corpforge/db";
 import type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginRecord,
 } from "@corpforge/shared";
 import type { ToolRunContext, ToolResult } from "@corpforge/plugin-sdk";
@@ -160,7 +160,7 @@ export interface PluginToolDispatcher {
    */
   registerPluginTools(
     pluginKey: string,
-    manifest: CorpForgePluginManifestV1,
+    manifest: CorpforgePluginManifestV1,
     pluginDbId: string,
   ): void;
 
@@ -434,7 +434,7 @@ export function createPluginToolDispatcher(
 
     registerPluginTools(
       pluginKey: string,
-      manifest: CorpForgePluginManifestV1,
+      manifest: CorpforgePluginManifestV1,
       pluginDbId: string,
     ): void {
       registry.registerPlugin(pluginKey, manifest, pluginDbId);

@@ -34,7 +34,7 @@ assert(state?.cardId && Number.isSafeInteger(state.revision) && state.revision >
 async function api(method, route, body) {
   const response = await fetch(new URL('/api' + route, base), {
     method, signal: AbortSignal.timeout(10_000),
-    headers: { Authorization: `Bearer ${token}`, 'X-CorpForge-Run-Id': runId, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${token}`, 'X-Corpforge-Run-Id': runId, 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   assert(response.ok, `Authorized status writer API ${method} returned ${response.status}`);

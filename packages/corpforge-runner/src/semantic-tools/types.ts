@@ -4,12 +4,12 @@ import type {
   CapabilityRunContext,
 } from "../mock-core/capability-control-plane-types.js";
 import type {
-  CorpForgeJsonSchema,
-  CorpForgeJsonValue,
-  CorpForgeSemanticActionDescriptor,
-  CorpForgeSemanticActionEffect,
-  CorpForgeSemanticActionId,
-  CorpForgeSemanticActionMode,
+  CorpforgeJsonSchema,
+  CorpforgeJsonValue,
+  CorpforgeSemanticActionDescriptor,
+  CorpforgeSemanticActionEffect,
+  CorpforgeSemanticActionId,
+  CorpforgeSemanticActionMode,
 } from "../catalog/semantic-action-types.js";
 import type { PrpSemanticToolEnvelope } from "../protocol/replay-contract.js";
 
@@ -221,7 +221,7 @@ export type CapabilitySemanticToolResult =
   | CapabilitySemanticToolSuccess
   | CapabilitySemanticToolDenial;
 
-export interface CorpForgeSemanticRunContext {
+export interface CorpforgeSemanticRunContext {
   readonly runId: string;
   readonly companyId: string;
   readonly actor: {
@@ -237,45 +237,45 @@ export interface CorpForgeSemanticRunContext {
     readonly assigneeActorId: string | null;
     readonly executionRunId: string | null;
     readonly status: string;
-    readonly workMode: CorpForgeSemanticActionMode;
+    readonly workMode: CorpforgeSemanticActionMode;
   };
   /** Claims explicitly delegated to this run. Actor claims can only narrow them. */
   readonly delegatedClaims: readonly string[];
   readonly policy?: {
-    readonly deniedOperationIds?: readonly CorpForgeSemanticActionId[];
+    readonly deniedOperationIds?: readonly CorpforgeSemanticActionId[];
     readonly allowedInteractionKinds?: readonly string[];
   };
 }
 
-export type CorpForgeSemanticContextProvider = (
+export type CorpforgeSemanticContextProvider = (
   runId: string,
-) => CorpForgeSemanticRunContext | Promise<CorpForgeSemanticRunContext>;
+) => CorpforgeSemanticRunContext | Promise<CorpforgeSemanticRunContext>;
 
-export interface CorpForgeSemanticToolDefinition {
-  readonly name: CorpForgeSemanticActionId;
+export interface CorpforgeSemanticToolDefinition {
+  readonly name: CorpforgeSemanticActionId;
   readonly description: string;
-  readonly inputSchema: CorpForgeJsonSchema;
-  readonly outputSchema: CorpForgeJsonSchema;
+  readonly inputSchema: CorpforgeJsonSchema;
+  readonly outputSchema: CorpforgeJsonSchema;
   readonly annotations: {
     readonly semanticContract: "corpforge.semantic-action.v1";
     readonly version: 1;
-    readonly placement: CorpForgeSemanticActionDescriptor["placement"];
-    readonly effect: CorpForgeSemanticActionEffect;
+    readonly placement: CorpforgeSemanticActionDescriptor["placement"];
+    readonly effect: CorpforgeSemanticActionEffect;
     readonly requiredClaims: readonly string[];
   };
 }
 
-export interface CorpForgeSemanticDiscoveryResult {
+export interface CorpforgeSemanticDiscoveryResult {
   readonly schema: "corpforge.semantic-discovery.v1";
   readonly query: string;
   readonly namespace: string | null;
-  readonly operations: readonly CorpForgeSemanticToolDefinition[];
+  readonly operations: readonly CorpforgeSemanticToolDefinition[];
   readonly truncated: boolean;
 }
 
-export type CorpForgeSemanticAuthorizationPhase = "exposure" | "invocation";
+export type CorpforgeSemanticAuthorizationPhase = "exposure" | "invocation";
 
-export type CorpForgeSemanticDenialCode =
+export type CorpforgeSemanticDenialCode =
   | "operation_absent"
   | "authority_context_invalid"
   | "run_mismatch"
@@ -298,16 +298,16 @@ export type CorpForgeSemanticDenialCode =
   | "binding_failed"
   | "binding_output_invalid";
 
-export interface CorpForgeSemanticAuthorizationDecision {
+export interface CorpforgeSemanticAuthorizationDecision {
   readonly allowed: boolean;
-  readonly phase: CorpForgeSemanticAuthorizationPhase;
-  readonly operationId: CorpForgeSemanticActionId;
-  readonly code: "allowed" | CorpForgeSemanticDenialCode;
+  readonly phase: CorpforgeSemanticAuthorizationPhase;
+  readonly operationId: CorpforgeSemanticActionId;
+  readonly code: "allowed" | CorpforgeSemanticDenialCode;
   readonly reason: string;
   readonly effectiveClaims: readonly string[];
 }
 
-export interface CorpForgeSemanticAuthorizationRecord extends CorpForgeSemanticAuthorizationDecision {
+export interface CorpforgeSemanticAuthorizationRecord extends CorpforgeSemanticAuthorizationDecision {
   readonly schema: "corpforge.semantic-authorization-record.v1";
   readonly id: string;
   readonly runId: string;
@@ -319,7 +319,7 @@ export interface CorpForgeSemanticAuthorizationRecord extends CorpForgeSemanticA
   readonly operationReceiptId: string | null;
 }
 
-export interface CorpForgeSemanticSafeReference {
+export interface CorpforgeSemanticSafeReference {
   readonly kind:
     | "task"
     | "document_revision"
@@ -335,32 +335,32 @@ export interface CorpForgeSemanticSafeReference {
   readonly id: string;
 }
 
-export interface CorpForgeSemanticBindingResult {
-  readonly value: CorpForgeJsonValue;
+export interface CorpforgeSemanticBindingResult {
+  readonly value: CorpforgeJsonValue;
   readonly code?: string;
   readonly stateRevision?: number;
-  readonly references?: readonly CorpForgeSemanticSafeReference[];
+  readonly references?: readonly CorpforgeSemanticSafeReference[];
   readonly auditReceiptId?: string;
 }
 
-export interface CorpForgeAuthorizedSemanticInvocation {
+export interface CorpforgeAuthorizedSemanticInvocation {
   readonly runId: string;
   readonly companyId: string;
   readonly actorId: string;
   readonly taskId: string;
   readonly callId: string;
-  readonly operationId: CorpForgeSemanticActionId;
-  readonly input: Readonly<Record<string, CorpForgeJsonValue>>;
+  readonly operationId: CorpforgeSemanticActionId;
+  readonly input: Readonly<Record<string, CorpforgeJsonValue>>;
 }
 
-export interface CorpForgeSemanticActionBinding {
-  readonly operationId: CorpForgeSemanticActionId;
+export interface CorpforgeSemanticActionBinding {
+  readonly operationId: CorpforgeSemanticActionId;
   execute(
-    invocation: CorpForgeAuthorizedSemanticInvocation,
-  ): CorpForgeSemanticBindingResult | Promise<CorpForgeSemanticBindingResult>;
+    invocation: CorpforgeAuthorizedSemanticInvocation,
+  ): CorpforgeSemanticBindingResult | Promise<CorpforgeSemanticBindingResult>;
 }
 
-export interface CorpForgeSemanticCorrelation {
+export interface CorpforgeSemanticCorrelation {
   readonly runId: string;
   readonly normalizedSessionId: string;
   readonly turnId: string;
@@ -368,30 +368,30 @@ export interface CorpForgeSemanticCorrelation {
   readonly requestId?: string;
 }
 
-export interface CorpForgeSemanticToolCall {
+export interface CorpforgeSemanticToolCall {
   readonly runId: string;
   readonly callId: string;
   readonly operationId: string;
-  readonly correlation: CorpForgeSemanticCorrelation;
+  readonly correlation: CorpforgeSemanticCorrelation;
   readonly input: unknown;
 }
 
-export interface CorpForgeSemanticStoredOutcome {
-  readonly operationId: CorpForgeSemanticActionId;
+export interface CorpforgeSemanticStoredOutcome {
+  readonly operationId: CorpforgeSemanticActionId;
   readonly inputDigest: string;
   readonly operationReceiptId: string;
-  readonly value: CorpForgeJsonValue;
+  readonly value: CorpforgeJsonValue;
   readonly code: string;
   readonly stateRevision?: number;
-  readonly references: readonly CorpForgeSemanticSafeReference[];
+  readonly references: readonly CorpforgeSemanticSafeReference[];
   readonly auditReceiptId?: string;
 }
 
-export type CorpForgeSemanticIdempotencyClaim =
+export type CorpforgeSemanticIdempotencyClaim =
   | { readonly kind: "claimed"; readonly token: string }
   | {
       readonly kind: "duplicate";
-      readonly outcome: CorpForgeSemanticStoredOutcome;
+      readonly outcome: CorpforgeSemanticStoredOutcome;
     }
   | { readonly kind: "conflict" }
   | { readonly kind: "in_progress" };
@@ -404,30 +404,30 @@ export type CorpForgeSemanticIdempotencyClaim =
  * transient failure. A store without an independent recovery path cannot be
  * used to expose mutation actions.
  */
-export interface CorpForgeSemanticIdempotencyStore {
+export interface CorpforgeSemanticIdempotencyStore {
   claim(input: {
     readonly scope: string;
-    readonly operationId: CorpForgeSemanticActionId;
+    readonly operationId: CorpforgeSemanticActionId;
     readonly inputDigest: string;
   }):
-    | CorpForgeSemanticIdempotencyClaim
-    | Promise<CorpForgeSemanticIdempotencyClaim>;
+    | CorpforgeSemanticIdempotencyClaim
+    | Promise<CorpforgeSemanticIdempotencyClaim>;
   complete(
     token: string,
-    outcome: CorpForgeSemanticStoredOutcome,
+    outcome: CorpforgeSemanticStoredOutcome,
   ): void | Promise<void>;
   recover(
     token: string,
-    outcome: CorpForgeSemanticStoredOutcome,
+    outcome: CorpforgeSemanticStoredOutcome,
   ): void | Promise<void>;
   release(token: string): void | Promise<void>;
 }
 
-export interface CorpForgeSemanticToolSuccess {
+export interface CorpforgeSemanticToolSuccess {
   readonly ok: true;
-  readonly operationId: CorpForgeSemanticActionId;
+  readonly operationId: CorpforgeSemanticActionId;
   readonly callId: string;
-  readonly value: CorpForgeJsonValue;
+  readonly value: CorpforgeJsonValue;
   readonly code: string;
   readonly duplicate: boolean;
   readonly stateRevision?: number;
@@ -435,12 +435,12 @@ export interface CorpForgeSemanticToolSuccess {
   readonly resultReceipt: PrpSemanticToolEnvelope;
 }
 
-export interface CorpForgeSemanticToolDenial {
+export interface CorpforgeSemanticToolDenial {
   readonly ok: false;
   readonly operationId: string;
   readonly callId: string;
   readonly error: {
-    readonly code: CorpForgeSemanticDenialCode;
+    readonly code: CorpforgeSemanticDenialCode;
     readonly message: string;
     readonly retryable: boolean;
   };
@@ -448,5 +448,5 @@ export interface CorpForgeSemanticToolDenial {
   readonly resultReceipt: PrpSemanticToolEnvelope | null;
 }
 
-export type CorpForgeSemanticToolResult =
-  CorpForgeSemanticToolSuccess | CorpForgeSemanticToolDenial;
+export type CorpforgeSemanticToolResult =
+  CorpforgeSemanticToolSuccess | CorpforgeSemanticToolDenial;

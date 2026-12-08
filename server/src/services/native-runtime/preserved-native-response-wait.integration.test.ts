@@ -27,7 +27,7 @@ import { readPublishedGitHubReviewCompletionContinuation, resolveExternalChatRes
 import { finalizeNativeRun } from "./native-run-finalizer.js";
 import { recordNativeWorkspaceFinalizationFailure } from "./native-workspace-finalizer.js";
 import { prepareNativeWorkspaceSync } from "./native-workspace-sync.js";
-import { CorpForgeControlPlanePort } from "./corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { readPreservedNativeResultFinalization } from "./preserved-native-result-finalization.js";
 import { pendingNativeRecoveryNotices, resolveCommittedNativeRecoveryNotices } from "./native-recovery-notices.js";
 import { reconcileNativeFinalizations } from "./native-finalization-reconciler.js";
@@ -134,7 +134,7 @@ describe("preserved native response wait", () => {
     expect(await resolveExternalChatResponseWaitAuthorization({ db, binding: f.binding })).toBe("authorized");
     const binding = { ...f.binding, sessionId: f.runId, completionContractId: contractId,
       completionContractSha256: contractId, sourceInstanceId, controlPlaneSourceInstanceId: "preserved-wait-test" };
-    await new CorpForgeControlPlanePort(db, binding).completeRun({
+    await new CorpforgeControlPlanePort(db, binding).completeRun({
       result: { ...CONTROL_PLANE_CONFORMANCE_RESULT, reportedWorkDisposition: "yielded", continuation: continuation! },
       terminal: { ...CONTROL_PLANE_CONFORMANCE_TERMINAL, reportedWorkDisposition: "yielded" },
       callerResultId: `${f.runId}:result` });

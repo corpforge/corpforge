@@ -2970,7 +2970,7 @@ function RunDetail({ run: initialRun, agentRouteId, adapterType, adapterConfig }
     queryFn: () => instanceSettingsApi.getExperimental(),
   });
   const corpforgeDeveloperMode =
-    experimentalSettings?.enableCorpForgeDeveloperMode === true;
+    experimentalSettings?.enableCorpforgeDeveloperMode === true;
   const canRerunWithProviderTrace = canUseProviderTrace && supportsRawProviderTrace(adapterType, adapterConfig);
   const { data: providerTraceRows } = useQuery({
     queryKey: queryKeys.providerTraceMetadata(run.companyId, [run.id]),
@@ -3161,7 +3161,7 @@ function RunDetail({ run: initialRun, agentRouteId, adapterType, adapterConfig }
           break-glass handlers as the task detail page. */}
       <RunWorkspaceRecoverySurface run={run} />
       <AiConnectionPoolRunDetails context={run.contextSnapshot} />
-      {grokWork && <p className="text-sm text-muted-foreground">Runs in Grok Bot. Usage not reported. Stopping this session revokes CorpForge authority; remote execution may continue. Open the Grok Bot desktop app to inspect it. This view contains CorpForge-reported activity.</p>}
+      {grokWork && <p className="text-sm text-muted-foreground">Runs in Grok Bot. Usage not reported. Stopping this session revokes CorpForge authority; remote execution may continue. Open the Grok Bot desktop app to inspect it. This view contains Corpforge-reported activity.</p>}
       {/* Run summary card */}
       <div className="border border-border rounded-lg overflow-hidden">
         <div className="flex flex-col sm:flex-row">

@@ -21,7 +21,7 @@ The required setup path in this runbook is deliberately the path the current bra
 | Provider        | Required executable setup                                                                                                | Non-shipped convenience                        |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
 | Slack           | Customer-owned Slack app created from CorpForge's manifest; Bot User OAuth Token and Signing Secret entered once         | Managed **Add to Slack** OAuth installation    |
-| GitHub          | Customer-owned GitHub App; CorpForge-generated webhook secret copied to GitHub, then App ID and private key entered once | GitHub App Manifest create-and-return exchange |
+| GitHub          | Customer-owned GitHub App; Corpforge-generated webhook secret copied to GitHub, then App ID and private key entered once | GitHub App Manifest create-and-return exchange |
 | Discord         | Customer-owned Discord bot; bot token, Application ID, and Server ID entered once; direct Gateway transport              | None                                           |
 | Microsoft Teams | Customer-owned single-tenant Entra app, Azure Bot, and Teams app; client ID, tenant ID, and client secret entered once   | None                                           |
 | Telegram        | BotFather bot token entered once                                                                                         | None                                           |
@@ -90,7 +90,7 @@ evidence; it is not the whole current install workflow.
 
 - **Evidence baseline:** committed revision `a534e07a6` pins the current evidence ledger. Its implementation parent `83018c688` contains the Discord log-redaction and setup-copy corrections. Parent merge `da8f83d6c9befe7bf958f6d9cf12a95fc7e59e88` passed the five-provider deterministic browser suite plus the focused merged-build live checks described below; `83018c688` then passed the 42-test Discord adapter/runtime subset, the 34-test Discord/OpenAPI/UI contract subset, and server/UI typechecks. Working-tree fixes made after this checkpoint remain deterministic evidence until the combined suite and relevant provider scenario are rerun.
 - **Slack:** broad live evidence covers one-root/one-thread/one-task behavior, DM answer continuation, ordered follow-ups, exact final presentation, reaction add/remove, lifecycle edits/deletes, files, pause/resume, disabled-resource recovery, and one identity revocation/relink sequence. On the merged build, exact responses `SLACK-MERGED-C-0906` and `SLACK-MERGED-D-0906` passed on healthy ingress, while delayed-event recovery delivered `SLACK-MERGED-A-0906` and `SLACK-MERGED-B-0906` in order after tunnel rotation. Revocation created low-trust quarantined task `CHA-88` and failed closed without inheriting linked authority; after relinking and starting a fresh generation, `CHA-89` reached `done` with exact `SLACK-LINK-RESTORED-0906`. The retest also showed that Slack's Events API, Interactivity, and slash-command callback URLs can drift independently: updating only two left the command on an expired URL until it was repaired. It is not a complete S1–S7 pass; the rest of the governance matrix, injected ambiguous delivery, reinstall, and cleanup remain incomplete.
-- **Telegram:** broad live evidence covers private chat, group/topic isolation, FIFO/bursts, commands, edits/reactions, documents, native confirmation continuation, and exact once-only final presentation. After rotating the expired test tunnel on the merged build, a fresh task returned exact `TELEGRAM-MERGED-A-0906` once and edited its working placeholder in place. A later code audit found that URL-changing reconnects could ask Telegram to drop queued updates; the working-tree fix preserves provider backlog on every reconnect and drops stale pre-CorpForge updates only during initial setup. That repair has focused deterministic coverage but has not yet been proved with a real queued-update outage. It is not a complete TG1–TG6 pass; identity governance, media boundaries, rate-limit recovery, token rotation, and cleanup remain incomplete.
+- **Telegram:** broad live evidence covers private chat, group/topic isolation, FIFO/bursts, commands, edits/reactions, documents, native confirmation continuation, and exact once-only final presentation. After rotating the expired test tunnel on the merged build, a fresh task returned exact `TELEGRAM-MERGED-A-0906` once and edited its working placeholder in place. A later code audit found that URL-changing reconnects could ask Telegram to drop queued updates; the working-tree fix preserves provider backlog on every reconnect and drops stale pre-Corpforge updates only during initial setup. That repair has focused deterministic coverage but has not yet been proved with a real queued-update outage. It is not a complete TG1–TG6 pass; identity governance, media boundaries, rate-limit recovery, token rotation, and cleanup remain incomplete.
 - **GitHub:** current-source live setup remains blocked at GitHub's six-digit sudo-mode MFA prompt. Historical provider evidence is retained separately and is not current-source qualification.
 - **Microsoft Teams:** live setup remains blocked before credentials by the need for a Microsoft 365 work/school tenant with Entra, Azure Bot, custom-app, and possibly tenant-admin authority. The signed-in personal Teams account is insufficient.
 - **Discord:** the native Gateway implementation and deterministic/fresh-database tests exist, but the latest provider attempt remains blocked at the Eigenjoy account login/QR or passkey gate before application creation, installation in the authorized `Clawd` server, credential entry, or any DC1–DC7 event. See the [Discord result](./2026-09-06-discord-live-qualification-result.md).
@@ -148,7 +148,7 @@ The required v1 journeys stay in the browser. If CorpForge later ships a product
 
 A mock pass cannot replace the live-provider pass. A live-provider pass also does not replace signature, idempotency, company-boundary, or failure-injection tests below the browser layer.
 
-Before opening a real provider, I run the deterministic CorpForge-side browser case for that provider:
+Before opening a real provider, I run the deterministic Corpforge-side browser case for that provider:
 
 ```sh
 pnpm exec playwright test \
@@ -437,7 +437,7 @@ visibility setting is never presented as runtime pause or removal.
     restart, and Activity must require explicit resolution of the uncertain
     part. These protocol checks do not replace inspecting the live rendering.
 
-**Pass:** every supported native feature is used. Questions and confirmations follow the adapter's documented text/link/private fallback when native controls are unavailable; richer governance interactions remain CorpForge-only. Inputs apply once, queued turns retain order, edits/deletes and reactions remain auditable, reactions are never interpreted as authority, and retry does not duplicate task state or provider output.
+**Pass:** every supported native feature is used. Questions and confirmations follow the adapter's documented text/link/private fallback when native controls are unavailable; richer governance interactions remain Corpforge-only. Inputs apply once, queued turns retain order, edits/deletes and reactions remain auditable, reactions are never interpreted as authority, and retry does not duplicate task state or provider output.
 
 ### C7 — Management surfaces
 
@@ -657,7 +657,7 @@ GitHub documents [anonymous access for public uploads and repository-gated priva
 
 Run before stable release and after identity, Teams manifest, or permission changes:
 
-1. In CorpForge, perform C1 and select Microsoft Teams. Keep **Connect Maya to Microsoft Teams** open and copy the displayed CorpForge messaging endpoint. Follow the on-screen **Microsoft portal field map** and use **Copy manifest settings** as the CorpForge-specific manifest reference.
+1. In CorpForge, perform C1 and select Microsoft Teams. Keep **Connect Maya to Microsoft Teams** open and copy the displayed CorpForge messaging endpoint. Follow the on-screen **Microsoft portal field map** and use **Copy manifest settings** as the Corpforge-specific manifest reference.
    Confirm the setup screen explicitly says that a Microsoft 365 work or school organization is required, that `teams.live.com` personal/free accounts are unsupported, and that this release is commercial-cloud-only.
 2. In the sandbox tenant's Microsoft Entra admin center, create a **single-tenant** app registration. Record its Application (client) ID and Directory (tenant) ID, create one client secret, and keep the secret value available only for immediate entry.
 3. In Azure, create an **Azure Bot** using that existing Application ID and the single-tenant identity type. Set its messaging endpoint to CorpForge's displayed URL and enable its Microsoft Teams channel.
@@ -1110,7 +1110,7 @@ A provider is release-ready only when all are true:
 - [ ] Normal first-time setup passed through the real provider UI.
 - [ ] Every setup mode actually shipped and promised for that provider passed; conditional unshipped modes are recorded as non-blocking.
 - [ ] Requested provider permissions matched the pinned least-privilege contract.
-- [ ] Provider-available versus CorpForge-enabled reach passed, including the disabled-resource negative case.
+- [ ] Provider-available versus Corpforge-enabled reach passed, including the disabled-resource negative case.
 - [ ] Linked, revoked, allowed-unlinked, unlinked-disabled, and governance-denied cases passed.
 - [ ] Native conversation boundaries produced exactly one task each.
 - [ ] Follow-ups, new conversations, DMs/linear generations, and existing-thread/object behavior matched the platform contract.

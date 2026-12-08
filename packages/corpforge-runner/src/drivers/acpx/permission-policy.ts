@@ -27,7 +27,7 @@ const AUTOMATIC_CORPFORGE_WORKFLOW_ACTIONS = new Set([
 ]);
 
 /** Exact SDK rules for the run's runner-owned CorpForge MCP connection. */
-export function claudeCorpForgePermissionRules(
+export function claudeCorpforgePermissionRules(
   tools: readonly Readonly<Record<string, unknown>>[],
   mode: NativeAcpxPermissionMode,
 ): string[] {

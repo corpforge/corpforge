@@ -55,9 +55,9 @@ import type {
   HarnessRuntimeRequest,
   HarnessRuntimeRequestHandoff,
   HarnessRuntimeRequestResolution,
-  CorpForgeQuestion,
-  CorpForgeQuestionResponse,
-  CorpForgeQuestionSet,
+  CorpforgeQuestion,
+  CorpforgeQuestionResponse,
+  CorpforgeQuestionSet,
 } from "../../contracts/harness-driver.js";
 import {
   CORPFORGE_QUESTION_SET_SCHEMA,
@@ -65,7 +65,7 @@ import {
   harnessRuntimeInputExpiredOutcome,
   harnessRuntimeRequestOutcome,
   parseHarnessRuntimeRequestResolution,
-  parseCorpForgeQuestionSet,
+  parseCorpforgeQuestionSet,
 } from "../../contracts/harness-driver.js";
 import type {
   NativeSessionCapabilities,
@@ -536,7 +536,7 @@ class OpenCodeHarnessSession implements HarnessSession {
     {
       request: HarnessRuntimeRequest;
       nativeQuestions: Record<string, unknown>[];
-      submittedResponse?: CorpForgeQuestionResponse;
+      submittedResponse?: CorpforgeQuestionResponse;
       submittedAction?: "accept" | "accept_for_session" | "decline" | "cancel";
       settling?: boolean;
     }
@@ -1405,7 +1405,7 @@ class OpenCodeHarnessSession implements HarnessSession {
       return;
     }
     if (this.#pendingRuntimeRequests.has(requestId)) return;
-    let input: CorpForgeQuestionSet;
+    let input: CorpforgeQuestionSet;
     try {
       input = normalizeOpenCodeQuestionSet(nativeQuestions, properties);
     } catch {
@@ -2841,9 +2841,9 @@ async function startRuntime(input: {
 export function normalizeOpenCodeQuestionSet(
   nativeQuestions: Record<string, unknown>[],
   metadata: Record<string, unknown> = {},
-): CorpForgeQuestionSet {
+): CorpforgeQuestionSet {
   const questions = nativeQuestions.map(
-    (question, index): CorpForgeQuestion => {
+    (question, index): CorpforgeQuestion => {
       const options = (Array.isArray(question.options) ? question.options : [])
         .map(record)
         .slice(0, 128)
@@ -2890,7 +2890,7 @@ export function normalizeOpenCodeQuestionSet(
       };
     },
   );
-  return parseCorpForgeQuestionSet({
+  return parseCorpforgeQuestionSet({
     schema: CORPFORGE_QUESTION_SET_SCHEMA,
     title: text(metadata.title, "OpenCode needs your input").slice(0, 1_000),
     ...(text(metadata.description)
@@ -2906,7 +2906,7 @@ function openCodeAnswers(
     request: HarnessRuntimeRequest;
     nativeQuestions: Record<string, unknown>[];
   },
-  response: CorpForgeQuestionResponse,
+  response: CorpforgeQuestionResponse,
 ): string[][] {
   return pending.nativeQuestions.map((nativeQuestion, index) => {
     const questionId = openCodeQuestionId(nativeQuestion, index);

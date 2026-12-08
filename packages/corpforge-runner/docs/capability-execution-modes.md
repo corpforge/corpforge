@@ -9,7 +9,7 @@ another.
 
 | Actor | What it is in Capability | What it is **not** |
 | --- | --- | --- |
-| **Real Codex** | A real Codex app-server session driving the turn loop. The agent has no CorpForge skill; it sees only the semantic tools the scenario exposes. | Not a scripted stand-in, and not a CorpForge-aware agent. |
+| **Real Codex** | A real Codex app-server session driving the turn loop. The agent has no CorpForge skill; it sees only the semantic tools the scenario exposes. | Not a scripted stand-in, and not a Corpforge-aware agent. |
 | **Real runnerd** | The real package-local `corpforge-runnerd` binary. It owns the Codex child process group and proxies newline-delimited JSON-RPC over stdio. | Not an in-process fake and not the production CorpForge runtime. |
 | **Mock CorpForge** | The deterministic in-process `ControlPlanePort` adapter. It holds every issue, comment, document, interaction, approval, and audit record as mock state. | Not the CorpForge control plane, database, or API. No request leaves the process for a CorpForge service. |
 

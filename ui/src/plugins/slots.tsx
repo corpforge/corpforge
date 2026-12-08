@@ -347,7 +347,7 @@ function getShimBlobUrl(specifier: "react" | "react-dom" | "react-dom/client" | 
       source = `
         const SDK = globalThis.__corpforgePluginBridge__?.sdkUi ?? {};
         function missing(name) {
-          return function MissingCorpForgeSdkUiComponent() {
+          return function MissingCorpforgeSdkUiComponent() {
             throw new Error('CorpForge plugin UI runtime is not initialized for "' + name + '". Ensure the host loaded the plugin bridge before rendering this UI module.');
           };
         }

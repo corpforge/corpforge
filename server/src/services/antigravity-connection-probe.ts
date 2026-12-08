@@ -7,7 +7,7 @@ import { NativeEnvironmentProbeCleanupError, probeNativeRunnerEnvironment, resol
 import { logger } from "../middleware/logger.js";
 import { resolveAntigravityCandidateAdmission } from "./native-runtime/acpx-qualification.js";
 import { antigravityCredentialTurn, prepareAntigravityRunnerCredentials } from "./native-runtime/antigravity-runner-credentials.js";
-import { resolveCorpForgeRunnerBinary } from "./native-runtime/native-codex-runner.js";
+import { resolveCorpforgeRunnerBinary } from "./native-runtime/native-codex-runner.js";
 
 const TRANSPORT_KEYS = ["PATH", "LANG", "LANGUAGE", "TZ", "TMPDIR", "TEMP", "TMP", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"];
 
@@ -59,7 +59,7 @@ export async function testAntigravityConnection(context: AdapterEnvironmentTestC
   try {
     await mkdir(acpxRuntimeDirectory, { mode: 0o700 });
     nativeHome = join(await resolveAcpxRuntimeRoot(acpxRuntimeDirectory, normalizedSessionId), "antigravity-home");
-    runnerBinary = resolveCorpForgeRunnerBinary();
+    runnerBinary = resolveCorpforgeRunnerBinary();
   } catch (error) {
     await rm(runtimeDirectory, { recursive: true, force: true });
     throw error;

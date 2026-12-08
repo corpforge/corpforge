@@ -10,12 +10,12 @@ First-party CorpForge sandbox-provider plugin for Kubernetes.
 
 1. A Kubernetes cluster running k8s 1.27+
 2. [`kubernetes-sigs/agent-sandbox`](https://github.com/kubernetes-sigs/agent-sandbox) controller installed in the cluster (alpha — installs the `sandboxes.agents.x-k8s.io/v1alpha1` CRD and controller)
-3. CorpForge-server running with access to the cluster (in-cluster via `inCluster: true` or external via `kubeconfig`)
+3. Corpforge-server running with access to the cluster (in-cluster via `inCluster: true` or external via `kubeconfig`)
 
 ### For `job` backend (stable fallback)
 
 1. A Kubernetes cluster running k8s 1.27+
-2. CorpForge-server with cluster access — no additional controllers or CRDs required
+2. Corpforge-server with cluster access — no additional controllers or CRDs required
 
 ## Installation
 

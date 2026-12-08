@@ -43,7 +43,7 @@
  * - `usePluginData(key, params)` — fetch data from the worker's `getData` handler
  * - `usePluginAction(key)` — get a callable that invokes the worker's `performAction` handler
  * - `useHostContext()` — read the current active company, project, entity, and user IDs
- * - `useHostNavigation()` — navigate CorpForge-internal links through the host router
+ * - `useHostNavigation()` — navigate Corpforge-internal links through the host router
  * - `useHostLocation()` — observe the current host pathname/search/hash for URL-driven UI
  * - `usePluginStream(channel)` — subscribe to real-time SSE events from the worker
  */

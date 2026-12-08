@@ -4,7 +4,7 @@ import { pipeline } from "node:stream/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { addAbortSignal } from "node:stream";
 import { notFound } from "../errors.js";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { createS3StorageProvider } from "../storage/s3-provider.js";
 import type { StorageProvider } from "../storage/types.js";
 import type { ObjectJournalIOPriority } from "./object-byte-journal.js";
@@ -562,7 +562,7 @@ let cachedStore: RunLogStore | null = null;
 
 export function getRunLogStore() {
   if (cachedStore) return cachedStore;
-  const basePath = process.env.RUN_LOG_BASE_PATH ?? path.resolve(resolveCorpForgeInstanceRoot(), "data", "run-logs");
+  const basePath = process.env.RUN_LOG_BASE_PATH ?? path.resolve(resolveCorpforgeInstanceRoot(), "data", "run-logs");
   const local = createDurableRunLogStore({ basePath, s3: resolveRunLogS3() });
   const s3 = resolveRunEvidenceStorage();
   const external = s3 ? createObjectRunLogStore({
@@ -618,7 +618,7 @@ export async function flushInFlightRunLogMirrors(): Promise<void> {
 
 
 export async function openLegacyRunLogForMigration(logRef: string, options: { requireCanonicalLocalFile?: boolean } = {}) {
-  const basePath = process.env.RUN_LOG_BASE_PATH ?? path.resolve(resolveCorpForgeInstanceRoot(), "data", "run-logs");
+  const basePath = process.env.RUN_LOG_BASE_PATH ?? path.resolve(resolveCorpforgeInstanceRoot(), "data", "run-logs");
   const base = options.requireCanonicalLocalFile ? await fs.realpath(basePath) : basePath;
   const file = resolveWithin(base, logRef);
   if (options.requireCanonicalLocalFile) {

@@ -3,7 +3,7 @@ import { eq, sql, type SQL } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb, plugins, type Db } from "@corpforge/db";
 import { createFullDatabaseResponseCapture, installDatabaseResponseCapture } from "./helpers/full-database-response-capture.js";
-import type { CorpForgePluginManifestV1, PluginEnvironmentDriverDeclaration } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1, PluginEnvironmentDriverDeclaration } from "@corpforge/shared";
 import { resolvePluginSandboxProviderConfigSchema, resolvePluginSandboxProviderDriverByKey } from "../services/plugin-environment-driver.js";
 import { resolveEnvironmentDriverConfigForRuntime, resolveSandboxProviderSecretRefPaths } from "../services/environment-config.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
@@ -18,7 +18,7 @@ describe.skipIf(!support.supported)("sandbox provider schema reads", () => {
   const driver = (driverKey = key, configSchema: unknown = { type: "object" }) => ({
     driverKey, kind: "sandbox_provider", displayName: "Schema fixture", configSchema,
   }) as PluginEnvironmentDriverDeclaration;
-  const manifest = (id: string, declarations: PluginEnvironmentDriverDeclaration[]): CorpForgePluginManifestV1 => ({
+  const manifest = (id: string, declarations: PluginEnvironmentDriverDeclaration[]): CorpforgePluginManifestV1 => ({
     id: `test.schema.${id}`, apiVersion: 1, version: "1.0.0", displayName: "Schema fixture",
     description: "Fixture", author: "Test", categories: ["automation"],
     capabilities: ["environment.drivers.register"], entrypoints: { worker: "worker.js" }, environmentDrivers: declarations,

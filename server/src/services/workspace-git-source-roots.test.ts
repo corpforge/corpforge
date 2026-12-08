@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readWorkspaceGitSourceRoots } from "./workspace-git-source-roots.js";
 import { workspaceSourceIdentities } from "./workspace-source-lock.js";
 import { localWorkspaceSourcePaths } from "./execution-workspace-source-roots.js";
-import { resolveManagedProjectWorkspaceDir, resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveManagedProjectWorkspaceDir, resolveCorpforgeInstanceRoot } from "../home-paths.js";
 const execute = promisify(execFile);
 let root: string;
 const git = async (cwd: string, ...args: string[]) => execute("git", ["-c", `core.hooksPath=${os.devNull}`, "-C", cwd, ...args], {
@@ -106,7 +106,7 @@ describe("Git physical source roots", () => {
   it.each([false, true])("maps a managed linked source and its service subdirectory to both physical owners (%s)", async nested => {
     vi.stubEnv("CORPFORGE_HOME", root);
     const companyId = randomUUID(), projectId = randomUUID(), sourceIssueId = randomUUID();
-    const source = await repository(path.relative(root, path.join(resolveCorpForgeInstanceRoot(),
+    const source = await repository(path.relative(root, path.join(resolveCorpforgeInstanceRoot(),
       "isolated-repository-sources", companyId, sourceIssueId, "checkout")));
     const cwd = path.join(resolveManagedProjectWorkspaceDir({ companyId, projectId }), ".corpforge", "worktrees", "task");
     await fs.mkdir(path.dirname(cwd), { recursive: true });
@@ -120,7 +120,7 @@ describe("Git physical source roots", () => {
   it("rejects a physical Git source owned by another company", async () => {
     vi.stubEnv("CORPFORGE_HOME", root);
     const companyId = randomUUID(), foreignCompanyId = randomUUID();
-    const source = await repository(path.relative(root, path.join(resolveCorpForgeInstanceRoot(),
+    const source = await repository(path.relative(root, path.join(resolveCorpforgeInstanceRoot(),
       "isolated-repository-sources", foreignCompanyId, randomUUID(), "checkout")));
     const cwd = resolveManagedProjectWorkspaceDir({ companyId, projectId: randomUUID() });
     await fs.mkdir(path.dirname(cwd), { recursive: true });

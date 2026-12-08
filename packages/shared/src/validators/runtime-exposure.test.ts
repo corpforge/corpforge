@@ -104,8 +104,8 @@ describe("resolveDeclaredRuntimeExposureConfig", () => {
 
   it("honors an explicit sub-field override", () => {
     expect(
-      resolveDeclaredRuntimeExposureConfig({ type: "tailscale_https", includeCorpForgeViteHmr: false }),
-    ).toEqual({ ...DEFAULT_TAILSCALE_HTTPS_EXPOSURE, includeCorpForgeViteHmr: false });
+      resolveDeclaredRuntimeExposureConfig({ type: "tailscale_https", includeCorpforgeViteHmr: false }),
+    ).toEqual({ ...DEFAULT_TAILSCALE_HTTPS_EXPOSURE, includeCorpforgeViteHmr: false });
   });
 
   it("still rejects smuggled fields and invalid sub-field values", () => {

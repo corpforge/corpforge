@@ -36,7 +36,7 @@ import { isDeepStrictEqual, promisify } from "node:util";
 import type { Db } from "@corpforge/db";
 import { PLUGIN_RPC_ERROR_CODES } from "@corpforge/plugin-sdk";
 import type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginLauncherDeclaration,
   PluginRecord,
   PluginUiSlotDeclaration,
@@ -153,7 +153,7 @@ const SANDBOX_PROVIDER_CREDENTIAL_ENV_PASSTHROUGH: Record<
 };
 
 export function buildPluginWorkerEnv(input: {
-  manifest: Pick<CorpForgePluginManifestV1, "capabilities"> & {
+  manifest: Pick<CorpforgePluginManifestV1, "capabilities"> & {
     environmentDrivers?: ReadonlyArray<{ driverKey: string }>;
   };
   packageName?: string;
@@ -219,7 +219,7 @@ export interface DiscoveredPlugin {
   /** Source that found this package. */
   source: PluginSource;
   /** The parsed and validated manifest if available, null if discovery-only. */
-  manifest: CorpForgePluginManifestV1 | null;
+  manifest: CorpforgePluginManifestV1 | null;
 }
 
 /**
@@ -264,7 +264,7 @@ type LocalPluginBuildCommand = {
   cwd: string;
 };
 
-function getDeclaredPageRoutePaths(manifest: CorpForgePluginManifestV1): string[] {
+function getDeclaredPageRoutePaths(manifest: CorpforgePluginManifestV1): string[] {
   return (manifest.ui?.slots ?? [])
     .filter((slot): slot is PluginUiSlotDeclaration => slot.type === "page" && typeof slot.routePath === "string" && slot.routePath.length > 0)
     .map((slot) => slot.routePath!);
@@ -286,9 +286,9 @@ export interface PluginLoaderOptions {
     packageRoot: string;
     /** Persisted source path, even when package resolution used a fallback. */
     installedPackagePath?: string | null;
-    manifest?: CorpForgePluginManifestV1;
+    manifest?: CorpforgePluginManifestV1;
     /** Persisted grants, supplied before a runtime manifest refresh is saved. */
-    previousManifest?: CorpForgePluginManifestV1;
+    previousManifest?: CorpforgePluginManifestV1;
   }) => void;
   /**
    * Path to the local plugin directory to scan.
@@ -388,7 +388,7 @@ export interface PluginRuntimeServices {
    * events.emit, config.get). Each plugin gets its own set of handlers
    * scoped to its capabilities and plugin ID.
    */
-  buildHostHandlers: (pluginId: string, manifest: CorpForgePluginManifestV1) => WorkerToHostHandlers;
+  buildHostHandlers: (pluginId: string, manifest: CorpforgePluginManifestV1) => WorkerToHostHandlers;
   /**
    * Host instance information passed to the worker during initialization.
    * Includes the instance ID and host version.
@@ -525,7 +525,7 @@ export interface PluginLoader {
    *
    * @see PLUGIN_SPEC.md §10 — Package Contract
    */
-  loadManifest(packagePath: string): Promise<CorpForgePluginManifestV1 | null>;
+  loadManifest(packagePath: string): Promise<CorpforgePluginManifestV1 | null>;
 
   /**
    * Install a plugin package and register it in the database.
@@ -558,8 +558,8 @@ export interface PluginLoader {
    * @see PLUGIN_SPEC.md §25.3 — Upgrade Lifecycle
    */
   upgradePlugin(pluginId: string, options: Omit<PluginInstallOptions, "installDir">): Promise<{
-    oldManifest: CorpForgePluginManifestV1;
-    newManifest: CorpForgePluginManifestV1;
+    oldManifest: CorpforgePluginManifestV1;
+    newManifest: CorpforgePluginManifestV1;
     discovered: DiscoveredPlugin;
   }>;
 
@@ -1066,8 +1066,8 @@ function compareSemver(left: string, right: string): number {
   return 0;
 }
 
-function getMinimumHostVersion(manifest: CorpForgePluginManifestV1): string | undefined {
-  return manifest.minimumHostVersion ?? manifest.minimumCorpForgeVersion;
+function getMinimumHostVersion(manifest: CorpforgePluginManifestV1): string | undefined {
+  return manifest.minimumHostVersion ?? manifest.minimumCorpforgeVersion;
 }
 
 /**
@@ -1078,7 +1078,7 @@ function getMinimumHostVersion(manifest: CorpForgePluginManifestV1): string | un
  * `launchers` field and the preferred `ui.launchers` field.
  */
 export function getPluginUiContributionMetadata(
-  manifest: CorpForgePluginManifestV1,
+  manifest: CorpforgePluginManifestV1,
 ): PluginUiContributionMetadata | null {
   const slots = manifest.ui?.slots ?? [];
   const launchers = [
@@ -1176,7 +1176,7 @@ export function pluginLoader(
   const log = logger.child({ service: "plugin-loader" });
   const hostVersion = runtimeServices?.instanceInfo.hostVersion;
 
-  async function assertPageRoutePathsAvailable(manifest: CorpForgePluginManifestV1): Promise<void> {
+  async function assertPageRoutePathsAvailable(manifest: CorpforgePluginManifestV1): Promise<void> {
     const requestedRoutePaths = getDeclaredPageRoutePaths(manifest);
     if (requestedRoutePaths.length === 0) return;
 
@@ -1188,7 +1188,7 @@ export function pluginLoader(
     const installedPlugins = await registry.listInstalled();
     for (const plugin of installedPlugins) {
       if (plugin.pluginKey === manifest.id) continue;
-      const installedManifest = plugin.manifestJson as CorpForgePluginManifestV1 | null;
+      const installedManifest = plugin.manifestJson as CorpforgePluginManifestV1 | null;
       if (!installedManifest) continue;
       const installedRoutePaths = new Set(getDeclaredPageRoutePaths(installedManifest));
       const conflictingRoute = requestedRoutePaths.find((routePath) => installedRoutePaths.has(routePath));
@@ -1363,7 +1363,7 @@ export function pluginLoader(
    */
   async function loadManifestFromPath(
     manifestPath: string,
-  ): Promise<CorpForgePluginManifestV1> {
+  ): Promise<CorpforgePluginManifestV1> {
     let raw: unknown;
 
     try {
@@ -1385,7 +1385,7 @@ export function pluginLoader(
 
   async function loadManifestFromPackageRoot(
     packageRoot: string,
-  ): Promise<CorpForgePluginManifestV1 | null> {
+  ): Promise<CorpforgePluginManifestV1 | null> {
     const pkgJson = await readPackageJson(packageRoot);
     if (!pkgJson) return null;
 
@@ -1445,10 +1445,10 @@ export function pluginLoader(
     const version = typeof pkgJson["version"] === "string" ? pkgJson["version"] : "0.0.0";
 
     // Determine if this is a plugin package at all
-    const hasCorpForgePlugin = "corpforgePlugin" in pkgJson;
+    const hasCorpforgePlugin = "corpforgePlugin" in pkgJson;
     const nameMatchesConvention = isPluginPackageName(packageName);
 
-    if (!hasCorpForgePlugin && !nameMatchesConvention) {
+    if (!hasCorpforgePlugin && !nameMatchesConvention) {
       return null;
     }
 
@@ -1719,16 +1719,16 @@ export function pluginLoader(
     // loadManifest
     // -----------------------------------------------------------------------
 
-    async loadManifest(packagePath: string): Promise<CorpForgePluginManifestV1 | null> {
+    async loadManifest(packagePath: string): Promise<CorpforgePluginManifestV1 | null> {
       assertPackageActivation?.({ packageRoot: packagePath });
       const pkgJson = await readPackageJson(packagePath);
       if (!pkgJson) return null;
 
-      const hasCorpForgePlugin = "corpforgePlugin" in pkgJson;
+      const hasCorpforgePlugin = "corpforgePlugin" in pkgJson;
       const packageName = typeof pkgJson["name"] === "string" ? pkgJson["name"] : "";
       const nameMatchesConvention = isPluginPackageName(packageName);
 
-      if (!hasCorpForgePlugin && !nameMatchesConvention) {
+      if (!hasCorpforgePlugin && !nameMatchesConvention) {
         return null;
       }
 
@@ -1812,8 +1812,8 @@ export function pluginLoader(
       pluginId: string,
       upgradeOptions: Omit<PluginInstallOptions, "installDir">,
     ): Promise<{
-      oldManifest: CorpForgePluginManifestV1;
-      newManifest: CorpForgePluginManifestV1;
+      oldManifest: CorpforgePluginManifestV1;
+      newManifest: CorpforgePluginManifestV1;
       discovered: DiscoveredPlugin;
     }> {
       const plugin = await registry.getById(pluginId);

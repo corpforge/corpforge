@@ -34,8 +34,8 @@ Keep these credentials distinct:
   `CORPFORGE_API_KEY` when it calls CorpForge.
 
 Do not reuse the Hermes gateway key as the CorpForge agent key. The Hermes
-gateway key authenticates CorpForge-to-Hermes traffic; the claimed CorpForge key
-authenticates Hermes-to-CorpForge traffic.
+gateway key authenticates Corpforge-to-Hermes traffic; the claimed CorpForge key
+authenticates Hermes-to-Corpforge traffic.
 
 ## Start Hermes Gateway
 

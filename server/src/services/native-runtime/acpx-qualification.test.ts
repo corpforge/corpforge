@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { ACPX_QUALIFICATION_ENV, ANTIGRAVITY_CANDIDATE_ADMISSION_ENV, resolveAcpxQualification, resolveKimiCandidateAdmission } from "./acpx-qualification.js";
 import { QUALIFIED_ACPX_PROFILES, KIMI_DISTRIBUTION_CLOSURE_SHA256 } from "../../vendor/corpforge-runner/index.js";
 import type { NativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
-import { resolveCorpForgeRunnerProviderProfile, resolveCorpForgeRunnerNativeProviderInput } from "./provider-profile.js";
+import { resolveCorpforgeRunnerProviderProfile, resolveCorpforgeRunnerNativeProviderInput } from "./provider-profile.js";
 
 const provider = { kind: "acpx", agent: "copilot", model: "exact-model", permissionMode: "approve-all" } as Extract<NativeExecutionInput["provider"], { kind: "acpx" }>;
 const authorize = (value: unknown) => ({ [ACPX_QUALIFICATION_ENV]: JSON.stringify(value) });
@@ -17,10 +17,10 @@ describe("host ACPX qualification admission", () => {
     expect(QUALIFIED_ACPX_PROFILES.kimi.agentProfileVersion).toBe(17);
     expect(QUALIFIED_ACPX_PROFILES.kimi.qualificationStatus).not.toBe("pending");
     expect(resolveKimiCandidateAdmission({ companyId: "candidate-company", model: config.model })).toBeUndefined();
-    expect(resolveCorpForgeRunnerProviderProfile(config, { companyId: "candidate-company" })).toMatchObject(config);
-    expect(resolveCorpForgeRunnerNativeProviderInput({ companyId: "candidate-company", backend: "acpx_runtime", adapterConfig: config }))
+    expect(resolveCorpforgeRunnerProviderProfile(config, { companyId: "candidate-company" })).toMatchObject(config);
+    expect(resolveCorpforgeRunnerNativeProviderInput({ companyId: "candidate-company", backend: "acpx_runtime", adapterConfig: config }))
       .toMatchObject({ ...config, acpxPermissionMode: "approve-all" });
-    expect(() => resolveCorpForgeRunnerProviderProfile({ ...config, model: "" }))
+    expect(() => resolveCorpforgeRunnerProviderProfile({ ...config, model: "" }))
       .toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_model_required" }));
   });
 
@@ -29,8 +29,8 @@ describe("host ACPX qualification admission", () => {
       vi.stubEnv(ACPX_QUALIFICATION_ENV, host);
       const config = { provider: "acpx", acpxAgent: "antigravity", model: "exact-model",
         env: { [ACPX_QUALIFICATION_ENV]: JSON.stringify([{ agent: "antigravity", model: "exact-model" }]) } };
-      for (const resolve of [() => resolveCorpForgeRunnerProviderProfile(config),
-        () => resolveCorpForgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config })]) {
+      for (const resolve of [() => resolveCorpforgeRunnerProviderProfile(config),
+        () => resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config })]) {
         expect(resolve).toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_agent_unavailable" }));
         expect(resolve).toThrow("Google Antigravity is awaiting native Runner acceptance");
       }
@@ -41,13 +41,13 @@ describe("host ACPX qualification admission", () => {
     const config = { provider: "acpx", acpxAgent: "pi", model: "openrouter/deepseek/deepseek-v4-flash-0731" };
     for (const authorization of [undefined, "malformed unrelated candidate authorization"]) {
       vi.stubEnv(ACPX_QUALIFICATION_ENV, authorization);
-      expect(resolveCorpForgeRunnerProviderProfile(config)).toMatchObject(config);
+      expect(resolveCorpforgeRunnerProviderProfile(config)).toMatchObject(config);
       for (const acpxPermissionMode of [undefined, "approve-all", "approve-corpforge", "approve-reads", "deny-all"]) {
-        expect(resolveCorpForgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: { ...config, acpxPermissionMode } }))
+        expect(resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: { ...config, acpxPermissionMode } }))
           .toMatchObject({ ...config, acpxPermissionMode: acpxPermissionMode ?? "approve-all" });
       }
       for (const model of [undefined, ""]) {
-        expect(() => resolveCorpForgeRunnerProviderProfile({ ...config, model }))
+        expect(() => resolveCorpforgeRunnerProviderProfile({ ...config, model }))
           .toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_model_required" }));
       }
     }
@@ -62,20 +62,20 @@ describe("host ACPX qualification admission", () => {
   it("admits Cursor through ordinary configuration and ignores unrelated qualification authority", () => {
     const config = { provider: "acpx", acpxAgent: "cursor", model: "exact-cursor-model" };
     vi.stubEnv(ACPX_QUALIFICATION_ENV, JSON.stringify([{ agent: "pi", model: "pi-model" }]));
-    expect(resolveCorpForgeRunnerProviderProfile(config)).toMatchObject({ acpxAgent: "cursor", model: config.model });
-    expect(resolveCorpForgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config })).toMatchObject({ acpxAgent: "cursor", model: config.model });
+    expect(resolveCorpforgeRunnerProviderProfile(config)).toMatchObject({ acpxAgent: "cursor", model: config.model });
+    expect(resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config })).toMatchObject({ acpxAgent: "cursor", model: config.model });
     expect(resolveAcpxQualification({ ...provider, agent: "cursor" } as typeof provider, authorize([]))).toBeUndefined();
-    expect(() => resolveCorpForgeRunnerProviderProfile({ ...config, model: "" })).toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_model_required" }));
+    expect(() => resolveCorpforgeRunnerProviderProfile({ ...config, model: "" })).toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_model_required" }));
   });
   it.each([undefined, "malformed", JSON.stringify([{agent:"pi",model:"pi-model"}])])("admits ordinary Copilot without host overrides (%s)", host => {
     vi.stubEnv(ACPX_QUALIFICATION_ENV,host);
     const config={provider:"acpx",acpxAgent:"copilot",model:"gpt-5.6-luna"};
-    expect(resolveCorpForgeRunnerProviderProfile(config)).toMatchObject({acpxAgent:"copilot",model:config.model});
-    expect(resolveCorpForgeRunnerNativeProviderInput({backend:"acpx_runtime",adapterConfig:config})).toMatchObject({acpxAgent:"copilot",model:config.model});
+    expect(resolveCorpforgeRunnerProviderProfile(config)).toMatchObject({acpxAgent:"copilot",model:config.model});
+    expect(resolveCorpforgeRunnerNativeProviderInput({backend:"acpx_runtime",adapterConfig:config})).toMatchObject({acpxAgent:"copilot",model:config.model});
     expect(resolveAcpxQualification({...provider,model:config.model},{})).toBe("copilot");
   });
   it.each(["", " ", "auto", "default"])("refuses implicit Copilot model %s",model=>{
-    expect(()=>resolveCorpForgeRunnerProviderProfile({provider:"acpx",acpxAgent:"copilot",model})).toThrow(expect.objectContaining({code:"corpforge_runner_acpx_model_required"}));
+    expect(()=>resolveCorpforgeRunnerProviderProfile({provider:"acpx",acpxAgent:"copilot",model})).toThrow(expect.objectContaining({code:"corpforge_runner_acpx_model_required"}));
     expect(()=>resolveAcpxQualification({...provider,model},{})).toThrow("explicit available model");
   });
   it("does not alter existing qualified providers", () => {
@@ -83,20 +83,20 @@ describe("host ACPX qualification admission", () => {
   });
   it.each(["claude", "codex", "grok", "cursor", "pi"])("keeps %s model selection open to native verification", (acpxAgent) => {
     const adapterConfig = { provider: "acpx", acpxAgent, model: "explicit-new-model" };
-    expect(resolveCorpForgeRunnerProviderProfile(adapterConfig))
+    expect(resolveCorpforgeRunnerProviderProfile(adapterConfig))
       .toMatchObject({ acpxAgent, model: "explicit-new-model" });
-    expect(resolveCorpForgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig }))
+    expect(resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig }))
       .toMatchObject({ acpxAgent, model: "explicit-new-model" });
   });
   it("requires an explicit Codex ACP selection", () => {
     for (const model of [undefined, "", " "]) {
-      expect(() => resolveCorpForgeRunnerProviderProfile({ provider: "acpx", acpxAgent: "codex", model }))
+      expect(() => resolveCorpforgeRunnerProviderProfile({ provider: "acpx", acpxAgent: "codex", model }))
         .toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_model_unqualified" }));
     }
   });
   it("preserves product defaults separately from qualification examples", () => {
     for (const [acpxAgent, model] of [["claude", "claude-opus-5-5"], ["grok", "grok-4.7"]]) {
-      expect(resolveCorpForgeRunnerProviderProfile({ provider: "acpx", acpxAgent }))
+      expect(resolveCorpforgeRunnerProviderProfile({ provider: "acpx", acpxAgent }))
         .toMatchObject({ acpxAgent, model });
     }
   });
@@ -109,8 +109,8 @@ describe("host ACPX qualification admission", () => {
 
 it.each([undefined, "off", "low", "high", "max"] as const)("validates saved Pi thinking %s and projects it explicitly", piThinkingLevel => {
   const adapterConfig = { provider: "acpx", acpxAgent: "pi", model: "openrouter/deepseek/deepseek-v4-flash-0731", piThinkingLevel };
-  expect(resolveCorpForgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig })).toMatchObject({ piThinkingLevel: piThinkingLevel ?? "low" });
-  for (const alias of ["medium", "minimal", "xhigh"]) expect(() => resolveCorpForgeRunnerProviderProfile({ ...adapterConfig, piThinkingLevel: alias })).toThrow(expect.objectContaining({ code: "corpforge_runner_pi_thinking_invalid" }));
+  expect(resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig })).toMatchObject({ piThinkingLevel: piThinkingLevel ?? "low" });
+  for (const alias of ["medium", "minimal", "xhigh"]) expect(() => resolveCorpforgeRunnerProviderProfile({ ...adapterConfig, piThinkingLevel: alias })).toThrow(expect.objectContaining({ code: "corpforge_runner_pi_thinking_invalid" }));
 });
 
 function kimiAdmission(platform: "darwin" | "linux", architecture: "arm64" | "x64") {

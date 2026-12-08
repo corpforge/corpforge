@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ensureCodexSkillsInjected, listCodexSkills } from "@corpforge/adapter-codex-local/server";
 import { listClaudeSkills } from "@corpforge/adapter-claude-local/server";
-import { readCorpForgeRuntimeSkillEntries, resolveLegacyCorpForgeDesiredSkillNames } from "@corpforge/adapter-utils/server-utils";
+import { readCorpforgeRuntimeSkillEntries, resolveLegacyCorpforgeDesiredSkillNames } from "@corpforge/adapter-utils/server-utils";
 import { prepareClaudePromptBundle } from "../../../packages/adapters/claude-local/src/server/prompt-cache.js";
 import { stageCodexHomeForSync } from "../../../packages/adapters/codex-local/src/server/codex-home.js";
 
@@ -30,8 +30,8 @@ describe("default feedback skill delivery", () => {
     const root = await mkdtemp(join(tmpdir(), "corpforge-commentary-skills-"));
     cleanup.push(root);
     vi.stubEnv("CORPFORGE_HOME", root);
-    const entries = await readCorpForgeRuntimeSkillEntries({}, import.meta.dirname, [fileURLToPath(new URL("../../../skills", import.meta.url))]);
-    const desiredSkillNames = resolveLegacyCorpForgeDesiredSkillNames({}, entries);
+    const entries = await readCorpforgeRuntimeSkillEntries({}, import.meta.dirname, [fileURLToPath(new URL("../../../skills", import.meta.url))]);
+    const desiredSkillNames = resolveLegacyCorpforgeDesiredSkillNames({}, entries);
     const selected = entries.filter(e => desiredSkillNames.includes(e.key));
     const codexHome = join(root, "codex");
     await ensureCodexSkillsInjected(async () => {}, { skillsHome: join(codexHome, "skills"), skillsEntries: entries, desiredSkillNames });
@@ -46,7 +46,7 @@ describe("default feedback skill delivery", () => {
     }
     // Runtime policy removes entries before default selection; never resurrect them.
     const restricted = entries.filter(e => e.key === keys[0]);
-    expect(resolveLegacyCorpForgeDesiredSkillNames({}, restricted)).toEqual([keys[0]]);
-    expect(await readCorpForgeRuntimeSkillEntries({ corpforgeRuntimeSkills: [] }, import.meta.dirname)).toEqual([]);
+    expect(resolveLegacyCorpforgeDesiredSkillNames({}, restricted)).toEqual([keys[0]]);
+    expect(await readCorpforgeRuntimeSkillEntries({ corpforgeRuntimeSkills: [] }, import.meta.dirname)).toEqual([]);
   });
 });

@@ -32,9 +32,9 @@ import {
 } from "./chat-github-webhook-config.js";
 import { githubChatManagementService } from "./chat-github-management.js";
 import {
-  createCorpForgeCloudConnector,
+  createCorpforgeCloudConnector,
   corpforgeCloudConnectorConfigFromEnv,
-  type CorpForgeCloudConnector,
+  type CorpforgeCloudConnector,
 } from "./corpforge-cloud-connector.js";
 import { corpforgeCloudConnectorEnrollmentStatus } from "./corpforge-cloud-connector-enrollment.js";
 import { pollGitHubBotCloudSetupEvents } from "./chat-github-cloud-ingress.js";
@@ -72,7 +72,7 @@ export function githubChatWizardService(
   options: {
     origin: () => string | null;
     fetch?: typeof fetch;
-    connector?: () => CorpForgeCloudConnector | null;
+    connector?: () => CorpforgeCloudConnector | null;
     startDirect: (
       endpointId: string,
       userId: string,
@@ -127,7 +127,7 @@ export function githubChatWizardService(
     (() => {
       const config = corpforgeCloudConnectorConfigFromEnv();
       return config
-        ? createCorpForgeCloudConnector({ config, request: fetchImpl })
+        ? createCorpforgeCloudConnector({ config, request: fetchImpl })
         : null;
     });
   const pending = new Map<string, Promise<GitHubAppWizardState>>();

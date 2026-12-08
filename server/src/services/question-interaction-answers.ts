@@ -1,14 +1,14 @@
-import type { AskUserQuestionsAnswer, AskUserQuestionsPayload, CorpForgeQuestionSetPayload } from "@corpforge/shared";
-import { parseCorpForgeQuestionResponse, type CorpForgeQuestionResponse } from "../vendor/corpforge-runner/index.js";
+import type { AskUserQuestionsAnswer, AskUserQuestionsPayload, CorpforgeQuestionSetPayload } from "@corpforge/shared";
+import { parseCorpforgeQuestionResponse, type CorpforgeQuestionResponse } from "../vendor/corpforge-runner/index.js";
 import { validateQuestionPatterns } from "./question-pattern-validation.js";
 
 function prepareQuestionInteractionAnswers(
-  questionSet: CorpForgeQuestionSetPayload,
+  questionSet: CorpforgeQuestionSetPayload,
   answers: readonly AskUserQuestionsAnswer[],
   storageQuestions: AskUserQuestionsPayload["questions"],
 ) {
   const answerByQuestionId = new Map(answers.map((answer) => [answer.questionId, answer]));
-  const response: CorpForgeQuestionResponse = {
+  const response: CorpforgeQuestionResponse = {
     schema: "corpforge.question_response.v1",
     answers: {},
   };
@@ -55,7 +55,7 @@ function prepareQuestionInteractionAnswers(
       return { ...question, textValidation };
     }),
   };
-  const parsed = parseCorpForgeQuestionResponse(withoutPatterns, response);
+  const parsed = parseCorpforgeQuestionResponse(withoutPatterns, response);
   const checks = answerableQuestionSet.questions.flatMap((question) => {
     const pattern = question.textValidation?.pattern;
     const answer = parsed.answers[question.id];
@@ -67,10 +67,10 @@ function prepareQuestionInteractionAnswers(
 
 /** Validate untrusted answers before persistence, including bounded patterns. */
 export async function parseQuestionInteractionAnswers(
-  questionSet: CorpForgeQuestionSetPayload,
+  questionSet: CorpforgeQuestionSetPayload,
   answers: readonly AskUserQuestionsAnswer[],
   storageQuestions: AskUserQuestionsPayload["questions"],
-): Promise<CorpForgeQuestionResponse> {
+): Promise<CorpforgeQuestionResponse> {
   const { parsed, checks } = prepareQuestionInteractionAnswers(questionSet, answers, storageQuestions);
   await validateQuestionPatterns(checks);
   return parsed;
@@ -78,9 +78,9 @@ export async function parseQuestionInteractionAnswers(
 
 /** Saved answers already passed pattern validation; delivery must not depend on worker capacity. */
 export function parseSavedQuestionInteractionAnswers(
-  questionSet: CorpForgeQuestionSetPayload,
+  questionSet: CorpforgeQuestionSetPayload,
   answers: readonly AskUserQuestionsAnswer[],
   storageQuestions: AskUserQuestionsPayload["questions"],
-): CorpForgeQuestionResponse {
+): CorpforgeQuestionResponse {
   return prepareQuestionInteractionAnswers(questionSet, answers, storageQuestions).parsed;
 }

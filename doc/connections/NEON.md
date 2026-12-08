@@ -23,7 +23,7 @@ This curated connection is the polished route: it provides branding, optional
 project pinning and read-only controls, field validation, and tailored
 guidance. None of it is *required* to reach Neon's server. Neon can also be
 connected generically from **Connect your own MCP server** by pasting
-`https://mcp.neon.tech/mcp`, with no CorpForge-specific code involved. See
+`https://mcp.neon.tech/mcp`, with no Corpforge-specific code involved. See
 [Connecting any remote MCP server](./GENERIC-REMOTE-MCP.md).
 
 ## Service involvement
@@ -31,7 +31,7 @@ connected generically from **Connect your own MCP server** by pasting
 Neon hosts both the MCP resource and its OAuth authorization service on the
 same origin. CorpForge discovers the OAuth endpoints, dynamically registers the
 client, stores returned credentials as secret references, and handles the
-callback at `/api/tools/oauth/callback`. No CorpForge-operated vendor relay is
+callback at `/api/tools/oauth/callback`. No Corpforge-operated vendor relay is
 involved; cloud and self-hosted instances use the same path.
 
 ```mermaid

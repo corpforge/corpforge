@@ -23,7 +23,7 @@ Adapter: grok_local
 Use when:
 - You want CorpForge to run the native Grok Build CLI locally on the host machine
 - You want resumable Grok sessions across heartbeats via \`--resume\`
-- You want CorpForge-managed instructions and skills staged into the execution workspace using Grok's native discovery paths (\`Agents.md\` and \`.claude/skills\`)
+- You want Corpforge-managed instructions and skills staged into the execution workspace using Grok's native discovery paths (\`Agents.md\` and \`.claude/skills\`)
 
 Don't use when:
 - You need a webhook-style external invocation (use http or openclaw_gateway)

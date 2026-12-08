@@ -11,7 +11,7 @@ import { issueService } from "../services/issues.js";
 import { activityService } from "../services/activity.js";
 import { recordAcceptedChatHandoff } from "../services/chat-completion-delivery.js";
 import { conversationReplay, deliverConversationComments, undeliveredConversationComments } from "../services/agent-conversations.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { CROSS_ISSUE_INFLUENCE_LIMIT } from "../services/cross-issue-influence-limit.js";
 import { startRunnerApiTestServer } from "./helpers/runner-api-server.js";
 import { recoveryPostgresSupport as support } from "./helpers/recovery-postgres.js";
@@ -257,7 +257,7 @@ import { recoveryPostgresSupport as support } from "./helpers/recovery-postgres.
       runtimeMode: "native", nativeIssueId: receipt.conversationId, responsibleUserId: f.responsibleUserId,
       contextSnapshot: { issueId: receipt.conversationId, conversationSessionGeneration: 0 } });
     await server.db.update(issues).set({ executionRunId: chatRunId, conversationState: "active" }).where(eq(issues.id, receipt.conversationId));
-    const chat = new CorpForgeRunnerToolAuthority(server.db, { companyId: f.companyId, agentId: f.agentId,
+    const chat = new CorpforgeRunnerToolAuthority(server.db, { companyId: f.companyId, agentId: f.agentId,
       issueId: receipt.conversationId, runId: chatRunId, apiUrl: server.apiUrl, apiToolsEnabled: false });
     let unlock!: () => void, ready!: (pid: number) => void;
     const locked = new Promise<number>(resolve => { ready = resolve; });

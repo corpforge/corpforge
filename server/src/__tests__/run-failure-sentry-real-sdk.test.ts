@@ -137,7 +137,7 @@ describe.skipIf(!sentryPackage)("run failure context with the real Sentry SDK", 
       errorCode: "process_lost", errorMessage: "Provider process lost" });
     captureTaskInterruptionFailure({ companyId, agentId, taskId, runId, agentAdapter: "process", runStatus: "succeeded", intentId: "sdk-provenance" });
     Sentry.captureEvent({ message: "Unrelated request failure", request: { headers: {
-      "X-CorpForge-Source-Run-Token": "private-provenance-credential", "content-type": "application/json",
+      "X-Corpforge-Source-Run-Token": "private-provenance-credential", "content-type": "application/json",
     } } });
     await Sentry.flush(2000);
     const failures = events.filter(event => (event.tags as Record<string, string> | undefined)?.event_kind === "run_failure");
@@ -187,7 +187,7 @@ describe.skipIf(!sentryPackage)("run failure context with the real Sentry SDK", 
         assetDirs: {}, restoreWorkspace: restore,
       })),
       readAdapterExecutionTargetHomeDir: vi.fn(async () => "/home/fixture"),
-      startAdapterExecutionTargetCorpForgeBridge: vi.fn(async () => ({ env: {}, stop })),
+      startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => ({ env: {}, stop })),
       runAdapterExecutionTargetProcess: runProcess,
     }));
     vi.resetModules();

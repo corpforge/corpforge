@@ -1,16 +1,16 @@
 import { mkdtempSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { BUNDLED_PLUGIN_CATALOG, resolveBundledPluginInstalls } from "../../services/bundled-plugins.js";
 import { distributionBundleDigest, readDistributionPluginCatalog } from "../../services/distribution-plugin-catalog.js";
 import { derivePluginDatabaseNamespace } from "../../services/plugin-database.js";
 import { createBundledPluginPackageResolver } from "../../services/bundled-plugin-package.js";
 
-export function bundledImageFixture(manifestOverrides: Partial<CorpForgePluginManifestV1> = {}) {
+export function bundledImageFixture(manifestOverrides: Partial<CorpforgePluginManifestV1> = {}) {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "bundled-image-")));
   const packageRoot = path.join(root, "distribution", "fixture");
-  const manifest: CorpForgePluginManifestV1 = {
+  const manifest: CorpforgePluginManifestV1 = {
     id: "corpforge.image-fixture", apiVersion: 1, version: "1.0.0", displayName: "Image Fixture",
     description: "Image package relocation fixture", author: "CorpForge", categories: ["automation"], capabilities: ["issues.read"],
     entrypoints: { worker: "dist/worker.js", ui: "dist/ui" }, ...manifestOverrides,

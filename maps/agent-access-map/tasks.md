@@ -86,7 +86,7 @@ Evidence: `source-only` — reviewed at `3bbc2104b65caf9f7763938a01260a5673e12f7
 
 Verification: `not-run` — Compare human/agent/routine/channel tasks, list/compact/full filters and ID pagination without duplicates or inaccessible rows. Reject invalid boolean/date/sort/limit and agent human-only/task-bridge query. Preserve failed/429 result visibly. Request native limit 200 with more than 200 matches and follow nextCursor to exhaustion; require all accessible IDs without duplicates and accurate page metadata.
 
-Native verification: disposable PostgreSQL integration through the run-bound `CorpForgeRunnerToolAuthority.execute` entry point covers 205 persisted tasks, 200+5 pages, terminal/empty results, status filters, cursor validation, foreign-company exclusion and Muse readability before pagination. This does not establish deployed recovery or REST verification.
+Native verification: disposable PostgreSQL integration through the run-bound `CorpforgeRunnerToolAuthority.execute` entry point covers 205 persisted tasks, 200+5 pages, terminal/empty results, status filters, cursor validation, foreign-company exclusion and Muse readability before pagination. This does not establish deployed recovery or REST verification.
 
 Gaps: One-page CLI local match is not a complete company-search substitute. Native pagination is not a snapshot across concurrent changes.
 

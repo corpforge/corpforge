@@ -5,7 +5,7 @@ import { activityLog, agents, companyMemberships, heartbeatRuns, issues, issueTh
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
 import { documentService } from "../services/documents.js";
 import { initializeRunIdentity } from "../services/run-identity.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { recoveryPostgresSupport as support } from "./helpers/recovery-postgres.js";
 import { startRunnerApiTestServer } from "./helpers/runner-api-server.js";
 
@@ -80,7 +80,7 @@ describe.skipIf(!support.supported)("onboarding approval producer/consumer contr
     await server.db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, f.issueId));
     await initializeRunIdentity(server.db, { companyId: f.companyId, runId, issueId: f.issueId,
       responsibleUserId: f.responsibleUserId!, cause: "instruction" });
-    return { ...f, runId, authority: new CorpForgeRunnerToolAuthority(server.db, { ...f, runId }) };
+    return { ...f, runId, authority: new CorpforgeRunnerToolAuthority(server.db, { ...f, runId }) };
   };
 
   for (const kind of ["confirmation", "checkbox"] as const) {
@@ -123,7 +123,7 @@ describe.skipIf(!support.supported)("onboarding approval producer/consumer contr
           const created = await f.authority.execute(nativeInput) as { task: { id: string }; scheduledWakeIds: string[] };
           childId = created.task.id;
           expect(created.scheduledWakeIds).toEqual([`created-child:${childId}`]);
-          const reconnected = new CorpForgeRunnerToolAuthority(server.db, f);
+          const reconnected = new CorpforgeRunnerToolAuthority(server.db, f);
           expect(await reconnected.execute({ ...nativeInput, callId: randomUUID() })).toEqual(created);
         } else {
           childId = await post();

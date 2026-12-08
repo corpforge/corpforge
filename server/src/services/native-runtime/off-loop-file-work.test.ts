@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { resolveRemoteCorpForgeRunnerBinary } from "./native-codex-runner.js";
+import { resolveRemoteCorpforgeRunnerBinary } from "./native-codex-runner.js";
 import { stageRemoteRunnerDirectory, syncRemoteRunnerDirectoryOut } from "./native-session-executor.js";
 import {
   binaryTargetFromHeader,
@@ -83,7 +83,7 @@ describe.skipIf(process.platform === "win32")("run-path file work stays off the 
 
     let resolved = "";
     const gap = await longestTimerGapDuring(async () => {
-      resolved = await resolveRemoteCorpForgeRunnerBinary({ runner: runner as never, remoteCwd: "/workspace", configuredPath: binary });
+      resolved = await resolveRemoteCorpforgeRunnerBinary({ runner: runner as never, remoteCwd: "/workspace", configuredPath: binary });
     });
     writer.kill();
 

@@ -100,7 +100,7 @@ describe("Scenario chat deployment boundary", () => {
 
     for (const [path, source] of closure) {
       expect(source, path).not.toMatch(/\bimport\s*\(/);
-      expect(source, path).not.toMatch(/CorpForgeControlPlanePort|CORPFORGE_API_(?:URL|KEY)|@corpforge\/db/);
+      expect(source, path).not.toMatch(/CorpforgeControlPlanePort|CORPFORGE_API_(?:URL|KEY)|@corpforge\/db/);
       for (const specifier of importSpecifiers(source)) {
         expect(specifier, `${path} imports outside the standalone boundary`).not.toMatch(
           /^(?:server|ui|cli)(?:\/|$)|^@corpforge\/(?!corpforge-runner(?:\/|$))/,

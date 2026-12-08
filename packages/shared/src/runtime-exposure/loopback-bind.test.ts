@@ -4,7 +4,7 @@ import {
   RUNTIME_EXPOSURE_BIND_HOST,
   commandSelectsBindMode,
   forceLoopbackBindInCommand,
-  isCorpForgeDevRunnerCommand,
+  isCorpforgeDevRunnerCommand,
   rewriteUrlHostToLoopback,
 } from "./loopback-bind.js";
 
@@ -38,7 +38,7 @@ describe("forceLoopbackBindInCommand", () => {
   });
 
   it("keeps the legacy lan aliases so dev-service detection still matches", () => {
-    // `isCorpForgeDevRuntimeService` matches `--tailscale-auth` as a substring;
+    // `isCorpforgeDevRuntimeService` matches `--tailscale-auth` as a substring;
     // an explicit `--bind` already beats the alias in every dev-runner version.
     expect(forceLoopbackBindInCommand("pnpm dev:once --tailscale-auth")).toBe(
       "pnpm dev:once --tailscale-auth --bind loopback",
@@ -87,24 +87,24 @@ describe("commandSelectsBindMode", () => {
   });
 });
 
-describe("isCorpForgeDevRunnerCommand", () => {
+describe("isCorpforgeDevRunnerCommand", () => {
   it("matches the real managed dev commands", () => {
-    expect(isCorpForgeDevRunnerCommand("pnpm dev --bind lan")).toBe(true);
-    expect(isCorpForgeDevRunnerCommand("pnpm dev")).toBe(true);
-    expect(isCorpForgeDevRunnerCommand("pnpm dev:once --tailscale-auth")).toBe(true);
-    expect(isCorpForgeDevRunnerCommand("pnpm dev:watch")).toBe(true);
-    expect(isCorpForgeDevRunnerCommand("npm run dev --bind lan")).toBe(true);
-    expect(isCorpForgeDevRunnerCommand("yarn dev")).toBe(true);
-    expect(isCorpForgeDevRunnerCommand("node /tmp/x/dev-runner.mjs --bind lan")).toBe(true);
-    expect(isCorpForgeDevRunnerCommand("tsx ../scripts/dev-runner.ts watch")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("pnpm dev --bind lan")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("pnpm dev")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("pnpm dev:once --tailscale-auth")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("pnpm dev:watch")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("npm run dev --bind lan")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("yarn dev")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("node /tmp/x/dev-runner.mjs --bind lan")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("tsx ../scripts/dev-runner.ts watch")).toBe(true);
   });
 
   it("does not match unrelated commands that merely use --bind", () => {
-    expect(isCorpForgeDevRunnerCommand('python3 -m http.server "$PORT" --bind 127.0.0.1')).toBe(false);
-    expect(isCorpForgeDevRunnerCommand("node -e 'listen()'")).toBe(false);
-    expect(isCorpForgeDevRunnerCommand("pnpm build")).toBe(false);
-    expect(isCorpForgeDevRunnerCommand("pnpm develop")).toBe(false);
-    expect(isCorpForgeDevRunnerCommand("./my-dev-runnerish --bind lan")).toBe(false);
+    expect(isCorpforgeDevRunnerCommand('python3 -m http.server "$PORT" --bind 127.0.0.1')).toBe(false);
+    expect(isCorpforgeDevRunnerCommand("node -e 'listen()'")).toBe(false);
+    expect(isCorpforgeDevRunnerCommand("pnpm build")).toBe(false);
+    expect(isCorpforgeDevRunnerCommand("pnpm develop")).toBe(false);
+    expect(isCorpforgeDevRunnerCommand("./my-dev-runnerish --bind lan")).toBe(false);
   });
 });
 

@@ -1,10 +1,10 @@
 import * as p from "@clack/prompts";
 import type { SecretProvider } from "@corpforge/shared";
 import type { SecretsConfig } from "../config/schema.js";
-import { resolveDefaultSecretsKeyFilePath, resolveCorpForgeInstanceId } from "../config/home.js";
+import { resolveDefaultSecretsKeyFilePath, resolveCorpforgeInstanceId } from "../config/home.js";
 
 function defaultKeyFilePath(): string {
-  return resolveDefaultSecretsKeyFilePath(resolveCorpForgeInstanceId());
+  return resolveDefaultSecretsKeyFilePath(resolveCorpforgeInstanceId());
 }
 
 export function defaultSecretsConfig(): SecretsConfig {

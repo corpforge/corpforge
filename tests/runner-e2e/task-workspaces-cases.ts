@@ -23,7 +23,7 @@ export function taskWorkspacePrompt(nonce: string, turn: 1 | 2 | 3, native: bool
   const inspect = native ? "Use get_workspace to inspect your admitted task workspace."
     : "GET /api/issues/$CORPFORGE_TASK_ID/workspace through the authenticated public API to inspect your task workspace.";
   const api = native ? "Use the real CorpForge semantic tools."
-    : 'Use the injected CORPFORGE_API_URL, CORPFORGE_API_KEY and CORPFORGE_RUN_ID for the public API. Normalize API_ORIGIN="${CORPFORGE_API_URL%/}"; API_ORIGIN="${API_ORIGIN%/api}". Include Authorization: Bearer and X-CorpForge-Run-Id on API requests. Never print credentials.';
+    : 'Use the injected CORPFORGE_API_URL, CORPFORGE_API_KEY and CORPFORGE_RUN_ID for the public API. Normalize API_ORIGIN="${CORPFORGE_API_URL%/}"; API_ORIGIN="${API_ORIGIN%/api}". Include Authorization: Bearer and X-Corpforge-Run-Id on API requests. Never print credentials.';
   const content = turn === 1 ? [
     "This is the first of three separately requested steps. Do only this step now; a later user message will request the next step.",
     inspect,

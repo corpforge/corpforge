@@ -1,12 +1,12 @@
 import {
   buildAdapterEnvConfig,
-  isCorpForgeRunnerProvider,
+  isCorpforgeRunnerProvider,
   normalizeLegacyRunnerProvider,
-  resolveCorpForgeRunnerModel,
-  resolveCorpForgeRunnerIdleTimeoutMs,
-  resolveCorpForgeRunnerPermissionMode,
-  resolveCorpForgeRunnerCursorMode,
-  resolveCorpForgeRunnerPiThinkingLevel,
+  resolveCorpforgeRunnerModel,
+  resolveCorpforgeRunnerIdleTimeoutMs,
+  resolveCorpforgeRunnerPermissionMode,
+  resolveCorpforgeRunnerCursorMode,
+  resolveCorpforgeRunnerPiThinkingLevel,
   CORPFORGE_RUNNER_ACPX_PROFILES,
   type CreateConfigValues,
 } from "@corpforge/adapter-utils";
@@ -73,7 +73,7 @@ export function buildCodexLocalConfig(v: CreateConfigValues): Record<string, unk
 }
 
 /** Build a provider profile accepted by the experimental Rust runner. */
-export function buildCorpForgeRunnerConfig(v: CreateConfigValues, context?: {
+export function buildCorpforgeRunnerConfig(v: CreateConfigValues, context?: {
   candidateHarnesses?: readonly { agent: "antigravity"; model: string }[];
 }): Record<string, unknown> {
   const config = buildCodexLocalConfig(v);
@@ -100,7 +100,7 @@ export function buildCorpForgeRunnerConfig(v: CreateConfigValues, context?: {
     delete schemaValues[unsupportedKey];
   }
   const providerCandidate = schemaValues.provider;
-  const provider = isCorpForgeRunnerProvider(providerCandidate)
+  const provider = isCorpforgeRunnerProvider(providerCandidate)
     ? providerCandidate
     : "codex";
   if (provider === "muse") {
@@ -131,8 +131,8 @@ export function buildCorpForgeRunnerConfig(v: CreateConfigValues, context?: {
     throw new Error(`${selectedAcpxProfile.label} is not enabled for production`);
   }
   const acpxAgent = selectedAcpxProfile?.value ?? "claude";
-  const cursorMode = resolveCorpForgeRunnerCursorMode(provider, acpxAgent, schemaValues.acpxSessionMode);
-  const piThinkingLevel = resolveCorpForgeRunnerPiThinkingLevel(provider, acpxAgent, schemaValues.piThinkingLevel);
+  const cursorMode = resolveCorpforgeRunnerCursorMode(provider, acpxAgent, schemaValues.acpxSessionMode);
+  const piThinkingLevel = resolveCorpforgeRunnerPiThinkingLevel(provider, acpxAgent, schemaValues.piThinkingLevel);
 
   const schemaModel = typeof schemaValues.model === "string"
     ? schemaValues.model.trim()
@@ -200,7 +200,7 @@ export function buildCorpForgeRunnerConfig(v: CreateConfigValues, context?: {
   const lifecycleMode = lifecycleCandidate === "warm" || lifecycleCandidate === "per_turn" ? lifecycleCandidate : undefined;
   const configuredIdleTimeoutMs =
     v.corpforgeRunnerIdleTimeoutMs ?? schemaValues.idleTimeoutMs;
-  const idleTimeoutMs = resolveCorpForgeRunnerIdleTimeoutMs(
+  const idleTimeoutMs = resolveCorpforgeRunnerIdleTimeoutMs(
     configuredIdleTimeoutMs,
   );
   const configuredCodexPermissionMode =
@@ -266,16 +266,16 @@ export function buildCorpForgeRunnerConfig(v: CreateConfigValues, context?: {
     ...schemaValues,
     provider,
     ...(provider === "codex"
-      ? { model: resolveCorpForgeRunnerModel("codex", config.model),
+      ? { model: resolveCorpforgeRunnerModel("codex", config.model),
           ...(v.search === false ? { search: false } : {}),
           ...(configuredEffort ? { modelReasoningEffort: configuredEffort } : {}) }
       : {}),
     codexPermissionMode: "never",
-    opencodePermissionMode: resolveCorpForgeRunnerPermissionMode(
+    opencodePermissionMode: resolveCorpforgeRunnerPermissionMode(
       "opencode",
       v.adapterSchemaValues?.opencodePermissionMode,
     ),
-    acpxPermissionMode: resolveCorpForgeRunnerPermissionMode(
+    acpxPermissionMode: resolveCorpforgeRunnerPermissionMode(
       "acpx",
       v.adapterSchemaValues?.acpxPermissionMode,
     ),
@@ -292,7 +292,7 @@ export function buildCorpForgeRunnerConfig(v: CreateConfigValues, context?: {
           ...(acpxAgent === "claude" && configuredEffort ? { modelReasoningEffort: configuredEffort } : {}),
           ...(cursorMode === undefined ? {} : { acpxSessionMode: cursorMode }),
           ...(piThinkingLevel === undefined ? {} : { piThinkingLevel }),
-          model: configuredModel || schemaModel || (acpxAgent === "grok" ? "grok-4.7" : resolveCorpForgeRunnerModel("acpx", undefined)),
+          model: configuredModel || schemaModel || (acpxAgent === "grok" ? "grok-4.7" : resolveCorpforgeRunnerModel("acpx", undefined)),
         }
       : {}),
     ...(provider === "claude_managed"

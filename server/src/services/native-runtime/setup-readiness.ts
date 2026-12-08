@@ -7,10 +7,10 @@ import { copyBackCodexAuth } from "@corpforge/adapter-codex-local/server";
 import type { AdapterEnvironmentTestContext, AdapterEnvironmentTestResult } from "@corpforge/adapter-utils";
 import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "@corpforge/shared";
 import { NativeEnvironmentProbeCleanupError, probeNativeRunnerEnvironment, resolveSourceCodexHome } from "../../vendor/corpforge-runner/index.js";
-import { resolveCorpForgeRunnerBinary, resolveRemoteCorpForgeRunnerBinary } from "./native-codex-runner.js";
+import { resolveCorpforgeRunnerBinary, resolveRemoteCorpforgeRunnerBinary } from "./native-codex-runner.js";
 import { readLocalAiCredentialFile } from "../local-ai-credential-file.js";
 import { createNativeSshCommandRunner } from "./native-ssh-command-runner.js";
-import { resolveCorpForgeRunnerTransport } from "@corpforge/adapter-utils/runner-connectivity";
+import { resolveCorpforgeRunnerTransport } from "@corpforge/adapter-utils/runner-connectivity";
 import { createNativeRunnerExecutionDriver } from "./native-runner-execution-driver.js";
 
 
@@ -100,7 +100,7 @@ async function probeRemoteNativeCodex(options: {
   const id = crypto.randomUUID();
   const runnerInstanceId = `setup-${id}`;
   const ingress = target.transport === "sandbox" && target.effectiveCapabilities?.runnerWebSocketIngress === true;
-  const outbound = !ingress ? await resolveCorpForgeRunnerTransport({ target, runId: id, localConnectUrl: "ws://127.0.0.1/unused",
+  const outbound = !ingress ? await resolveCorpforgeRunnerTransport({ target, runId: id, localConnectUrl: "ws://127.0.0.1/unused",
     runnerPublicUrl: process.env.CORPFORGE_RUNNER_PUBLIC_URL?.trim() || null,
     runnerCaBundlePath: process.env.CORPFORGE_RUNNER_CA_BUNDLE_PATH?.trim() || null, runnerIngressAuthorized: true }) : null;
   if (outbound && outbound.mode !== "direct_outbound") throw new Error("runner_transport_ineligible: expected outbound native transport");
@@ -113,7 +113,7 @@ async function probeRemoteNativeCodex(options: {
   const remoteCodexNpmSpec = process.env.CORPFORGE_RUNNER_REMOTE_CODEX_NPM_SPEC?.trim() || null;
   const remoteCodexBinary = remoteCodexNpmSpec ? posix.join(remoteRoot, "harnesses", "codex", "node_modules", ".bin", "codex") : posix.join(remoteRoot, "bin", "codex");
   const explicitRunner = process.env.CORPFORGE_RUNNER_REMOTE_BINARY_PATH?.trim() || null;
-  const controllerRunnerBinary = await resolveRemoteCorpForgeRunnerBinary({ runner, remoteCwd: target.remoteCwd, configuredPath: explicitRunner });
+  const controllerRunnerBinary = await resolveRemoteCorpforgeRunnerBinary({ runner, remoteCwd: target.remoteCwd, configuredPath: explicitRunner });
   const artifacts = createRemoteNativeArtifactPreparation({ target, runner, remoteBinary, controllerRunnerBinary, remoteRuntimeRoot: remoteRoot, remoteCodexBinary,
     targetPlatformArtifactVerified: true,
     runnerRemoteBinaryPath: explicitRunner, runnerRemoteCodexPath: process.env.CORPFORGE_RUNNER_REMOTE_CODEX_PATH?.trim(), runnerRemoteCodexNpmSpec: remoteCodexNpmSpec, model: options.model });
@@ -234,7 +234,7 @@ export async function testNativeRunnerAuthentication(context: AdapterEnvironment
       receipt = await probeRemoteNativeCodex({ context, model, environment, sourceCodexHome: sourceCodexHome ?? "", credentialRefreshAuthPath, sourceAuthJson, timeoutMs,
         ...(typeof effort === "string" && effort ? { reasoningEffort: effort } : {}) });
     } else {
-      const runnerBinary = resolveCorpForgeRunnerBinary();
+      const runnerBinary = resolveCorpforgeRunnerBinary();
       runtimeDirectory = await realpath(await mkdtemp(join(tmpdir(), "corpforge-native-setup-")));
       receipt = await probePreparedNativeRuntime(runtimeDirectory, async () => {
         const probeSourceCodexHome = await prepareProbeCodexSource(runtimeDirectory!, sourceCodexHome ?? "", sourceAuthJson);

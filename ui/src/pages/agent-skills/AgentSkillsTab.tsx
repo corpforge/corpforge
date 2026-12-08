@@ -29,7 +29,7 @@ import { buildAgentSkillSourceMeta } from "./agent-skill-source";
 import { AgentSkillReleasePicker, releaseShortLabel } from "./AgentSkillReleasePicker";
 
 const MATERIALIZATION_NOTE =
-  "Enabled skills are materialized into the stable CorpForge-managed prompt bundle on the agent's next run.";
+  "Enabled skills are materialized into the stable Corpforge-managed prompt bundle on the agent's next run.";
 
 /** Company skill key of the CorpForge core skill that carries beta releases. */
 const CORPFORGE_CORE_SKILL_KEY = "corpforge/corpforge/corpforge";
@@ -349,11 +349,11 @@ export function AgentSkillsTab({ agent, companyId }: { agent: Agent; companyId?:
     // Historical assignments stay interactive so the user can remove them.
     // The server rejects new assignments and omits stale ones from native
     // runtime context, so disabling an enabled row would only trap stale data.
-    const legacyCorpForgeBlocked = agent.adapterType === "corpforge_runner"
+    const legacyCorpforgeBlocked = agent.adapterType === "corpforge_runner"
       && variant === "available"
       && row.key === CORPFORGE_CORE_SKILL_KEY;
-    const rowDisabled = unsupported || legacyCorpForgeBlocked;
-    const rowDisabledReason = legacyCorpForgeBlocked
+    const rowDisabled = unsupported || legacyCorpforgeBlocked;
+    const rowDisabledReason = legacyCorpforgeBlocked
       ? "CorpForge Runner uses native semantic coordination and cannot attach the legacy CorpForge operational skill."
       : unsupportedMessage;
     const showReleasePicker =

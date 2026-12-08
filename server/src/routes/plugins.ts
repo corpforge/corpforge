@@ -41,7 +41,7 @@ import {
 import type {
   PluginApiRouteDeclaration,
   PluginStatus,
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginBridgeErrorCode,
   PluginLauncherRenderContextSnapshot,
 } from "@corpforge/shared";
@@ -112,9 +112,9 @@ function assertPluginManagementVisible() {
 }
 
 /** UI slot declaration extracted from plugin manifest */
-type PluginUiSlotDeclaration = NonNullable<NonNullable<CorpForgePluginManifestV1["ui"]>["slots"]>[number];
+type PluginUiSlotDeclaration = NonNullable<NonNullable<CorpforgePluginManifestV1["ui"]>["slots"]>[number];
 /** Launcher declaration extracted from plugin manifest */
-type PluginLauncherDeclaration = NonNullable<CorpForgePluginManifestV1["launchers"]>[number];
+type PluginLauncherDeclaration = NonNullable<CorpforgePluginManifestV1["launchers"]>[number];
 
 /**
  * Normalized UI contribution for frontend slot host consumption.

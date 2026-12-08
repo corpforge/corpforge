@@ -40,7 +40,7 @@ export async function projectEnvironmentOptions(db: Db, companyId: string, actor
   if (forcedKubernetes) {
     preferred = environments.find(environment => environment.driver === "sandbox" && environment.metadata?.managedKubernetesSandbox === true);
   } else if (managedOnly && (!preferred || preferred.driver === "local")) {
-    preferred = environments.find(environment => environment.driver === "sandbox" && environment.metadata?.managedByCorpForge === true);
+    preferred = environments.find(environment => environment.driver === "sandbox" && environment.metadata?.managedByCorpforge === true);
   }
 
   const groups: ProjectEnvironmentOptions["groups"] = [];

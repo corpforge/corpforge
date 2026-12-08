@@ -311,13 +311,13 @@ describe("Cursor Cloud native driver", () => {
     expect(prompt).toContain("do not need CorpForge REST credentials in the Cloud VM");
     expect(prompt).toContain("unrelated inherited dashboard MCP namespaces");
     for (const tool of ["request_human_input", "corpforge_finish", "corpforge_block"]) expect(prompt).toContain(tool);
-    expect(prompt.endsWith(`\n\nCorpForge task:\n${task}`)).toBe(true);
+    expect(prompt.endsWith(`\n\nCorpforge task:\n${task}`)).toBe(true);
     expect(requests[0]!.body.prompt.text.startsWith(instructions)).toBe(true);
     if (phase === "follow-up") expect(prompt).not.toContain(instructions);
     expect(prompt).not.toContain(f.options.relay.token);
     const checkpointPath = join(f.root, (await readdir(f.root)).find(name => /^checkpoint-.*\.json$/.test(name))!);
     const checkpoint = JSON.parse(await readFile(checkpointPath, "utf8"));
-    expect(checkpoint.instructionsDigest).toBe(cursorCloudDigest(requests[0]!.body.prompt.text.slice(0, -`\n\nCorpForge task:\n${task}`.length)));
+    expect(checkpoint.instructionsDigest).toBe(cursorCloudDigest(requests[0]!.body.prompt.text.slice(0, -`\n\nCorpforge task:\n${task}`.length)));
     const { prompt: submittedPrompt, model, mode, mcpServers } = sent.body;
     expect(checkpoint.requestDigest).toBe(cursorCloudDigest(semanticCanonicalJson({ prompt: submittedPrompt, model, mode, mcpServers })));
   });
@@ -659,7 +659,7 @@ describe("Cursor Cloud native driver", () => {
     await acknowledgeTerminal(restored);
     await restored.startTurn({ message: { role: "user", text: "Follow up" } });
     await waitFor(() => f.peer.createRun.mock.calls.length === 1);
-    expect(f.peer.request?.prompt.text).toMatch(/^Updated assigned instructions and skill bundle\.[\s\S]*\n\nCorpForge task:\nFollow up$/);
+    expect(f.peer.request?.prompt.text).toMatch(/^Updated assigned instructions and skill bundle\.[\s\S]*\n\nCorpforge task:\nFollow up$/);
     expect(f.peer.createAgent).toHaveBeenCalledTimes(1);
     const activeSnapshot = await restored.snapshot(); await restored.detachControllerForRestart!();
     await expect(new CursorCloudDriver(f.options).recoverSession(activeSnapshot)).rejects.toThrow("instructions changed");
@@ -668,7 +668,7 @@ describe("Cursor Cloud native driver", () => {
     await acknowledgeTerminal(final);
     await final.startTurn({ message: { role: "user", text: "One more task" } });
     await waitFor(() => f.peer.createRun.mock.calls.length === 2);
-    expect(f.peer.request?.prompt.text).toMatch(/\n\nCorpForge task:\nOne more task$/);
+    expect(f.peer.request?.prompt.text).toMatch(/\n\nCorpforge task:\nOne more task$/);
     expect(f.peer.request?.prompt.text).not.toContain(revised.instructions);
   });
 
@@ -679,7 +679,7 @@ describe("Cursor Cloud native driver", () => {
     expect((await f.session.read?.())?.effectiveModelAcknowledged).toBe(false);
     await f.session.startTurn({ message: { role: "user", text: "Task one" } }); await f.peer.created.promise;
     await waitFor(() => f.events.some(event => event.eventType === "item.delta"));
-    expect(f.peer.request).toMatchObject({ model: { id: "explicit-model" }, prompt: { text: expect.stringMatching(/^Follow these exact instructions\.[\s\S]*\n\nCorpForge task:\nTask one$/) }, mcpServers: [{ url: "https://relay.example.test/mcp", headers: { Authorization: "Bearer private-relay-token" } }] });
+    expect(f.peer.request).toMatchObject({ model: { id: "explicit-model" }, prompt: { text: expect.stringMatching(/^Follow these exact instructions\.[\s\S]*\n\nCorpforge task:\nTask one$/) }, mcpServers: [{ url: "https://relay.example.test/mcp", headers: { Authorization: "Bearer private-relay-token" } }] });
     expect(f.peer.request).not.toHaveProperty("schema");
     const identity = f.events.filter(event => event.payload.code === "cursor_cloud_remote_identity").map(event => JSON.parse(String(event.payload.message))).find(value => value.runId !== null);
     expect(identity).toEqual({ schema: "corpforge.cursor-cloud.remote-identity.v1", provider: "cursor_cloud", agentId: f.peer.native!.agentId, runId, ownerRunId: "corpforge-run", normalizedSessionId: "session", phase: "running" });
@@ -691,7 +691,7 @@ describe("Cursor Cloud native driver", () => {
     await acknowledgeTerminal(f.session);
     await f.session.startTurn({ message: { role: "user", text: "Task two" } });
     await waitFor(() => f.peer.createRun.mock.calls.length === 1);
-    expect(f.peer.request?.prompt.text).toMatch(/\n\nCorpForge task:\nTask two$/); expect(f.peer.request?.prompt.text).not.toContain(f.options.instructions); expect(f.peer.createAgent).toHaveBeenCalledTimes(1);
+    expect(f.peer.request?.prompt.text).toMatch(/\n\nCorpforge task:\nTask two$/); expect(f.peer.request?.prompt.text).not.toContain(f.options.instructions); expect(f.peer.createAgent).toHaveBeenCalledTimes(1);
   });
 
   it("delivers the full admitted semantic response through the real Unix MCP bridge, rejects unknown/late calls", async () => {

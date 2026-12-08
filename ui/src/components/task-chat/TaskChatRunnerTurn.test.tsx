@@ -1198,7 +1198,7 @@ describe("TaskChatRunnerTurn", () => {
       },
     ]);
     render([
-      { id: "t1", kind: "tool", name: "CorpForge_finish", status: "completed" },
+      { id: "t1", kind: "tool", name: "Corpforge_finish", status: "completed" },
     ]);
 
     expect(
@@ -1262,7 +1262,7 @@ describe("TaskChatRunnerTurn", () => {
       {
         id: "tool",
         kind: "tool",
-        name: "CorpForge_finish",
+        name: "Corpforge_finish",
         rawName: "corpforge_finish",
         target: "reportedWorkDisposition: done",
         status: "completed",
@@ -1281,7 +1281,7 @@ describe("TaskChatRunnerTurn", () => {
       },
     ]);
 
-    expect(container.textContent).not.toContain("CorpForge_finish");
+    expect(container.textContent).not.toContain("Corpforge_finish");
     expect(container.textContent).toContain("Interrupted");
     expect(container.textContent).not.toContain("Session started");
     expect(container.textContent).not.toContain("Turn started");

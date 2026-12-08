@@ -1,4 +1,4 @@
-export interface CorpForgeMcpConfig {
+export interface CorpforgeMcpConfig {
   apiUrl: string;
   apiKey: string;
   companyId: string | null;
@@ -19,7 +19,7 @@ export function normalizeApiUrl(apiUrl: string): string {
   return trimmed.endsWith("/api") ? trimmed : `${trimmed}/api`;
 }
 
-export function readConfigFromEnv(env: NodeJS.ProcessEnv = process.env): CorpForgeMcpConfig {
+export function readConfigFromEnv(env: NodeJS.ProcessEnv = process.env): CorpforgeMcpConfig {
   const apiUrl = nonEmpty(env.CORPFORGE_API_URL);
   if (!apiUrl) {
     throw new Error("Missing CORPFORGE_API_URL");

@@ -692,7 +692,7 @@ export function routineRoutes(
     }
     const idempotencyScope = req.header("x-corpforge-idempotency-scope");
     if (idempotencyScope != null && idempotencyScope !== "trigger" && idempotencyScope !== "routine") {
-      throw badRequest("X-CorpForge-Idempotency-Scope must be trigger or routine");
+      throw badRequest("X-Corpforge-Idempotency-Scope must be trigger or routine");
     }
     const result = await svc.firePublicTrigger(req.params.publicId as string, {
       sourceRunToken: req.header("x-corpforge-source-run-token"),

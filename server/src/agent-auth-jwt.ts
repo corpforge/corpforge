@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { normalizeAgentApiKeyScope, type AgentApiKeyScope } from "@corpforge/shared";
-import { resolveCorpForgeInstanceId } from "./home-paths.js";
+import { resolveCorpforgeInstanceId } from "./home-paths.js";
 
 interface JwtHeader {
   alg: string;
@@ -57,7 +57,7 @@ function jwtConfig() {
     // name) even though it deliberately shares CORPFORGE_AGENT_JWT_SECRET with
     // the source instance. Folding this into the signing-key derivation is what
     // prevents a fork-minted token from authenticating against the live plane.
-    instanceId: resolveCorpForgeInstanceId(),
+    instanceId: resolveCorpforgeInstanceId(),
     disableLegacyFallback: parseBooleanEnv(process.env.CORPFORGE_AGENT_JWT_DISABLE_LEGACY_FALLBACK),
   };
 }

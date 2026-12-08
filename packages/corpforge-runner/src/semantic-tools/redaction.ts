@@ -1,17 +1,17 @@
 import type { CapabilityJsonValue } from "../mock-core/capability-control-plane-types.js";
-import type { CorpForgeJsonValue } from "../catalog/semantic-action-types.js";
+import type { CorpforgeJsonValue } from "../catalog/semantic-action-types.js";
 
 export const CAPABILITY_REDACTED = "[REDACTED]";
 
 export function redactSemanticValue(value: unknown, key = ""): CapabilityJsonValue {
   if (key.length === 0) {
-    return redactCorpForgeSemanticValue(value) as CapabilityJsonValue;
+    return redactCorpforgeSemanticValue(value) as CapabilityJsonValue;
   }
-  const wrapped = redactCorpForgeSemanticValue({ [key]: value });
+  const wrapped = redactCorpforgeSemanticValue({ [key]: value });
   if (typeof wrapped !== "object" || wrapped === null || Array.isArray(wrapped)) {
     return CAPABILITY_REDACTED;
   }
-  const object = wrapped as { readonly [entryKey: string]: CorpForgeJsonValue };
+  const object = wrapped as { readonly [entryKey: string]: CorpforgeJsonValue };
   return (object[key] ?? CAPABILITY_REDACTED) as CapabilityJsonValue;
 }
 
@@ -33,26 +33,26 @@ const CORPFORGE_MAX_STRING_LENGTH = 200_000;
 export const CORPFORGE_SEMANTIC_REDACTED = "[REDACTED]";
 export const CORPFORGE_SEMANTIC_TRUNCATED = "[TRUNCATED]";
 
-export interface CorpForgeSemanticValueSafety {
+export interface CorpforgeSemanticValueSafety {
   readonly containsProtectedData: boolean;
   readonly withinBounds: boolean;
 }
 
-export function inspectCorpForgeSemanticValue(
+export function inspectCorpforgeSemanticValue(
   value: unknown,
-): CorpForgeSemanticValueSafety {
+): CorpforgeSemanticValueSafety {
   return inspectValueSafety(value, true);
 }
 
 /** Validate transport bounds without inspecting credential content. */
-export function isCorpForgeSemanticValueWithinBounds(value: unknown): boolean {
+export function isCorpforgeSemanticValueWithinBounds(value: unknown): boolean {
   return inspectValueSafety(value, false).withinBounds;
 }
 
 function inspectValueSafety(
   value: unknown,
   detectCredentials: boolean,
-): CorpForgeSemanticValueSafety {
+): CorpforgeSemanticValueSafety {
   const state = { nodes: 0, protected: false, withinBounds: true, detectCredentials };
   inspect(value, "", 0, state, new Set<object>());
   return Object.freeze({
@@ -61,9 +61,9 @@ function inspectValueSafety(
   });
 }
 
-export function redactCorpForgeSemanticValue(
+export function redactCorpforgeSemanticValue(
   value: unknown,
-): CorpForgeJsonValue {
+): CorpforgeJsonValue {
   const state = { nodes: 0 };
   return redact(value, "", 0, state, new Set<object>());
 }
@@ -143,7 +143,7 @@ function redact(
   depth: number,
   state: { nodes: number },
   ancestors: Set<object>,
-): CorpForgeJsonValue {
+): CorpforgeJsonValue {
   state.nodes += 1;
   if (state.nodes > CORPFORGE_MAX_NODES || depth > CORPFORGE_MAX_DEPTH) {
     return CORPFORGE_SEMANTIC_TRUNCATED;
@@ -185,7 +185,7 @@ function redact(
           ] as const,
       );
     ancestors.delete(value);
-    const result: Record<string, CorpForgeJsonValue> =
+    const result: Record<string, CorpforgeJsonValue> =
       Object.fromEntries(entries);
     if (Object.keys(value).length > CORPFORGE_MAX_OBJECT_KEYS) {
       result.__corpforge_truncated__ = CORPFORGE_SEMANTIC_TRUNCATED;

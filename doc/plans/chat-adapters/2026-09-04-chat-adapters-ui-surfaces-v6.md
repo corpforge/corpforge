@@ -101,7 +101,7 @@ Purpose: Choose the one agent represented by this connection.
 3. One selection is required.
 4. Continue begins provider setup.
 
-Rationale: This is the only shared CorpForge-specific setup decision.
+Rationale: This is the only shared Corpforge-specific setup decision.
 
 ### 13 · Add Maya to Slack
 
@@ -195,7 +195,7 @@ Rationale: Access remains provider-specific and outside onboarding.
 
 ### 27 · Slack conversations
 
-Purpose: Native conversation-to-CorpForge task bindings.
+Purpose: Native conversation-to-Corpforge task bindings.
 
 1. Each row names the provider-native conversation boundary and its single CorpForge issue.
 2. Participants, assigned agent, state, and last activity make live bindings scannable.
@@ -321,7 +321,7 @@ Rationale: Access remains provider-specific and outside onboarding.
 
 ### 31 · GitHub conversations
 
-Purpose: Native conversation-to-CorpForge task bindings.
+Purpose: Native conversation-to-Corpforge task bindings.
 
 1. Each row names the provider-native conversation boundary and its single CorpForge issue.
 2. Participants, assigned agent, state, and last activity make live bindings scannable.
@@ -447,7 +447,7 @@ Rationale: Access remains provider-specific and outside onboarding.
 
 ### 35 · Microsoft Teams conversations
 
-Purpose: Native conversation-to-CorpForge task bindings.
+Purpose: Native conversation-to-Corpforge task bindings.
 
 1. Each row names the provider-native conversation boundary and its single CorpForge issue.
 2. Participants, assigned agent, state, and last activity make live bindings scannable.
@@ -542,7 +542,7 @@ Rationale: Access remains provider-specific and outside onboarding.
 
 ### 39 · Telegram conversations
 
-Purpose: Native conversation-to-CorpForge task bindings.
+Purpose: Native conversation-to-Corpforge task bindings.
 
 1. Each row names the provider-native conversation boundary and its single CorpForge issue.
 2. Participants, assigned agent, state, and last activity make live bindings scannable.

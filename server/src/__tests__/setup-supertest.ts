@@ -27,13 +27,13 @@ type SupertestTestConstructor = {
 process.env.CORPFORGE_TEST_HOST_HOME ??= process.env.CORPFORGE_HOME?.trim() || path.join(os.homedir(), ".corpforge");
 
 // Receipt-spool recovery must never scan a developer's instance during tests.
-const { home: corpforgeTestHome, cleanup: cleanupCorpForgeTestHome } = createIsolatedTestHome();
+const { home: corpforgeTestHome, cleanup: cleanupCorpforgeTestHome } = createIsolatedTestHome();
 process.env.CORPFORGE_HOME = corpforgeTestHome;
 process.env.CORPFORGE_CONFIG = path.join(corpforgeTestHome, "config.json");
 process.env.CORPFORGE_INSTANCE_ID = `vt-${process.pid}`;
 // Setup-file afterAll hooks run before suites drain asynchronous heartbeats.
 // Cleanup at worker exit, after all suite teardown, avoids deleting live state.
-process.once("exit", cleanupCorpForgeTestHome);
+process.once("exit", cleanupCorpforgeTestHome);
 
 const require = createRequire(import.meta.url);
 const SupertestTest = require("supertest/lib/test.js") as SupertestTestConstructor;

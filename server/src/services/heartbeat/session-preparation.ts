@@ -14,7 +14,7 @@ import {
 import {
   buildEffectiveRunSessionConfigMetadata, readConfigFingerprintFromSessionParams,
   readConfiguredModelFromAdapterConfig, resolveTaskSessionConfigFreshness,
-  stripCorpForgeSessionMetadataFromSessionParams, type EffectiveRunSessionConfigMetadata,
+  stripCorpforgeSessionMetadataFromSessionParams, type EffectiveRunSessionConfigMetadata,
 } from "./workspaces.js";
 import type { HeartbeatWorkspacePreparationInput, prepareHeartbeatWorkspace } from "./workspace-preparation.js";
 import type { prepareHeartbeatTaskContext } from "./task-context.js";
@@ -218,7 +218,7 @@ export async function prepareHeartbeatSession(db: Db, input: HeartbeatSessionPre
       : null) ??
     normalizeResumeParamsForAdapter(
       agent.adapterType,
-      stripCorpForgeSessionMetadataFromSessionParams(
+      stripCorpforgeSessionMetadataFromSessionParams(
         sessionCodec.deserialize(
           taskSessionForRun?.sessionParamsJson ?? null,
         ),
@@ -299,7 +299,7 @@ export async function resolveHeartbeatAdapterSession(input: HeartbeatAdapterSess
     readNonEmptyString(runtimeSessionParams?.sessionId) ??
     runtimeSessionFallback;
   let runtimeSessionParamsForAdapter = normalizeSessionParams(
-    stripCorpForgeSessionMetadataFromSessionParams(runtimeSessionParams),
+    stripCorpforgeSessionMetadataFromSessionParams(runtimeSessionParams),
   );
 
   const sessionCompaction = await evaluateSessionCompaction({

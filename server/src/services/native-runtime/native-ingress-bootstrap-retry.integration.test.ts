@@ -16,7 +16,7 @@ import { canonicalNativeRuntimeContextDigest, createNativeSessionBackend, create
   type RunnerProcessHandle } from "../../vendor/corpforge-runner/index.js";
 import { nativeRestartFixture, describeEmbeddedPostgres, stopOwnedProcessGroup } from "../../__tests__/helpers/native-restart.js";
 import { canonicalNativeJson, nativeSha256 } from "./canonical.js";
-import { executeCorpForgeNativeSession, nativeSessionWorkspaceScope, resolveNativeBilling } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession, nativeSessionWorkspaceScope, resolveNativeBilling } from "./native-session-executor.js";
 import { createNativeRunnerExecutionDriver } from "./native-runner-execution-driver.js";
 import { claimNativeSessionResumptions, reconcileNativeFinalizations } from "./native-finalization-reconciler.js";
 import { currentNativeControllerIdentity } from "./native-restart-recovery.js";
@@ -220,7 +220,7 @@ describeEmbeddedPostgres("native ingress bootstrap retry through the real Runner
         bundles.push(bundle); return bundle.transport;
       },
     });
-    const execute = (leaseOwner?: string) => executeCorpForgeNativeSession({ db, execution,
+    const execute = (leaseOwner?: string) => executeCorpforgeNativeSession({ db, execution,
       runnerInstanceId: native.runnerInstanceId, useRunnerd: true, runnerExecutionTarget: target,
       backend: backend(), leaseOwner, turnTimeoutMs: 15_000 });
     try {

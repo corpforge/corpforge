@@ -1,16 +1,16 @@
 // GENERATED — DO NOT EDIT.
 
-export interface CorpForgeAgentCreatedDimensions {
+export interface CorpforgeAgentCreatedDimensions {
 agent_id: string
 agent_role: ("ceo" | "cto" | "cmo" | "cfo" | "security" | "engineer" | "designer" | "pm" | "qa" | "devops" | "researcher" | "general" | "other")
 }
 
-export interface CorpForgeAgentFirstHeartbeatDimensions {
+export interface CorpforgeAgentFirstHeartbeatDimensions {
 agent_id: string
 agent_role: ("ceo" | "cto" | "cmo" | "cfo" | "security" | "engineer" | "designer" | "pm" | "qa" | "devops" | "researcher" | "general" | "other")
 }
 
-export interface CorpForgeAgentTaskCompletedDimensions {
+export interface CorpforgeAgentTaskCompletedDimensions {
 adapter_type: ("process" | "http" | "acpx_local" | "claude_local" | "codex_local" | "cursor_cloud" | "gemini_local" | "hermes_gateway" | "hermes_local" | "opencode_local" | "pi_local" | "cursor" | "openclaw_gateway" | "grok_local" | "kimi_local" | "other")
 agent_id: string
 agent_role: ("ceo" | "cto" | "cmo" | "cfo" | "security" | "engineer" | "designer" | "pm" | "qa" | "devops" | "researcher" | "general" | "other")
@@ -18,7 +18,7 @@ model?: string
 task_id?: string
 }
 
-export interface CorpForgeAgentTaskRunDimensions {
+export interface CorpforgeAgentTaskRunDimensions {
 adapter_type?: ("process" | "http" | "acpx_local" | "claude_local" | "codex_local" | "cursor_cloud" | "gemini_local" | "hermes_gateway" | "hermes_local" | "opencode_local" | "pi_local" | "cursor" | "openclaw_gateway" | "grok_local" | "kimi_local" | "other")
 agent_id: string
 agent_role?: ("ceo" | "cto" | "cmo" | "cfo" | "security" | "engineer" | "designer" | "pm" | "qa" | "devops" | "researcher" | "general" | "other")
@@ -31,13 +31,13 @@ cached_tokens?: number
 task_id?: string
 }
 
-export interface CorpForgeCompanyImportedDimensions {
+export interface CorpforgeCompanyImportedDimensions {
 source_type: ("local_path" | "github" | "url" | "catalog" | "skills_sh" | "unknown")
 source_ref?: string
 source_ref_hashed?: boolean
 }
 
-export interface CorpForgeConnectionCreatedDimensions {
+export interface CorpforgeConnectionCreatedDimensions {
 auth_kind: ("oauth" | "api_key" | "none")
 connector_key: string
 enabled: boolean
@@ -46,7 +46,7 @@ status: ("draft" | "active" | "disabled" | "archived")
 transport: ("mcp_remote" | "rest_api" | "local_stdio")
 }
 
-export interface CorpForgeConnectionInvokedDimensions {
+export interface CorpforgeConnectionInvokedDimensions {
 connector_key: string
 duration_seconds?: number
 origin: ("setup_test" | "agent" | "user" | "system" | "plugin")
@@ -54,7 +54,7 @@ status: ("succeeded" | "failed" | "denied" | "cancelled" | "timed_out" | "rate_l
 transport: ("mcp_remote" | "rest_api" | "local_stdio")
 }
 
-export interface CorpForgeConnectionUpdatedDimensions {
+export interface CorpforgeConnectionUpdatedDimensions {
 auth_kind: ("oauth" | "api_key" | "none")
 change_source: ("api" | "gallery" | "oauth_callback" | "credential_refresh" | "archive" | "example")
 connector_key: string
@@ -65,28 +65,28 @@ status: ("draft" | "active" | "disabled" | "archived")
 transport: ("mcp_remote" | "rest_api" | "local_stdio")
 }
 
-export interface CorpForgeErrorHandlerCrashDimensions {
+export interface CorpforgeErrorHandlerCrashDimensions {
 error_code: string
 }
 
-export interface CorpForgeGoalCreatedDimensions {
+export interface CorpforgeGoalCreatedDimensions {
 goal_level: ("company" | "team" | "agent" | "task" | "other")
 }
 
-export interface CorpForgeInstallCompletedDimensions {
+export interface CorpforgeInstallCompletedDimensions {
 adapter_type: ("process" | "http" | "acpx_local" | "claude_local" | "codex_local" | "cursor_cloud" | "gemini_local" | "hermes_gateway" | "hermes_local" | "opencode_local" | "pi_local" | "cursor" | "openclaw_gateway" | "grok_local" | "kimi_local" | "other")
 }
 
-export interface CorpForgeInstallStartedDimensions {
+export interface CorpforgeInstallStartedDimensions {
 
 }
 
-export interface CorpForgeInteractionCreatedDimensions {
+export interface CorpforgeInteractionCreatedDimensions {
 interaction_kind: ("suggest_tasks" | "ask_user_questions" | "request_confirmation" | "request_checkbox_confirmation" | "request_item_verdicts" | "other")
 used_deprecated_resolver_policy_alias: boolean
 }
 
-export interface CorpForgeInteractionResolvedDimensions {
+export interface CorpforgeInteractionResolvedDimensions {
 interaction_kind: ("suggest_tasks" | "ask_user_questions" | "request_confirmation" | "request_checkbox_confirmation" | "request_item_verdicts" | "other")
 status: ("accepted" | "rejected" | "answered" | "cancelled" | "expired" | "failed" | "other")
 resolution_reason?: ("accepted" | "rejected" | "stale_target" | "superseded_by_comment" | "superseded_by_newer_request" | "expired" | "cancelled" | "skipped" | "other")
@@ -109,29 +109,29 @@ source_run_id?: string
 legacy_inherited_restriction: boolean
 }
 
-export interface CorpForgeProjectCreatedDimensions {
+export interface CorpforgeProjectCreatedDimensions {
 
 }
 
-export interface CorpForgeRoutineCreatedDimensions {
+export interface CorpforgeRoutineCreatedDimensions {
 
 }
 
-export interface CorpForgeRoutineRunDimensions {
+export interface CorpforgeRoutineRunDimensions {
 source: ("schedule" | "manual" | "api" | "webhook" | "other")
 status: ("received" | "coalesced" | "skipped" | "issue_created" | "completed" | "failed" | "other")
 }
 
-export interface CorpForgeServerStartedDimensions {
+export interface CorpforgeServerStartedDimensions {
 os_platform: ("aix" | "android" | "darwin" | "freebsd" | "haiku" | "linux" | "openbsd" | "sunos" | "win32" | "cygwin" | "netbsd" | "other")
 }
 
-export interface CorpForgeSkillImportedDimensions {
+export interface CorpforgeSkillImportedDimensions {
 source_type: ("local_path" | "github" | "url" | "catalog" | "skills_sh" | "unknown")
 skill_ref?: string
 }
 
-export type CorpForgeEventName =
+export type CorpforgeEventName =
   | "agent.created"
   | "agent.first_heartbeat"
   | "agent.task_completed"
@@ -153,25 +153,25 @@ export type CorpForgeEventName =
   | "skill.imported";
 
 export interface EventDimensionsMap {
-  "agent.created": CorpForgeAgentCreatedDimensions;
-  "agent.first_heartbeat": CorpForgeAgentFirstHeartbeatDimensions;
-  "agent.task_completed": CorpForgeAgentTaskCompletedDimensions;
-  "agent.task_run": CorpForgeAgentTaskRunDimensions;
-  "company.imported": CorpForgeCompanyImportedDimensions;
-  "connection.created": CorpForgeConnectionCreatedDimensions;
-  "connection.invoked": CorpForgeConnectionInvokedDimensions;
-  "connection.updated": CorpForgeConnectionUpdatedDimensions;
-  "error.handler_crash": CorpForgeErrorHandlerCrashDimensions;
-  "goal.created": CorpForgeGoalCreatedDimensions;
-  "install.completed": CorpForgeInstallCompletedDimensions;
-  "install.started": CorpForgeInstallStartedDimensions;
-  "interaction.created": CorpForgeInteractionCreatedDimensions;
-  "interaction.resolved": CorpForgeInteractionResolvedDimensions;
-  "project.created": CorpForgeProjectCreatedDimensions;
-  "routine.created": CorpForgeRoutineCreatedDimensions;
-  "routine.run": CorpForgeRoutineRunDimensions;
-  "server.started": CorpForgeServerStartedDimensions;
-  "skill.imported": CorpForgeSkillImportedDimensions;
+  "agent.created": CorpforgeAgentCreatedDimensions;
+  "agent.first_heartbeat": CorpforgeAgentFirstHeartbeatDimensions;
+  "agent.task_completed": CorpforgeAgentTaskCompletedDimensions;
+  "agent.task_run": CorpforgeAgentTaskRunDimensions;
+  "company.imported": CorpforgeCompanyImportedDimensions;
+  "connection.created": CorpforgeConnectionCreatedDimensions;
+  "connection.invoked": CorpforgeConnectionInvokedDimensions;
+  "connection.updated": CorpforgeConnectionUpdatedDimensions;
+  "error.handler_crash": CorpforgeErrorHandlerCrashDimensions;
+  "goal.created": CorpforgeGoalCreatedDimensions;
+  "install.completed": CorpforgeInstallCompletedDimensions;
+  "install.started": CorpforgeInstallStartedDimensions;
+  "interaction.created": CorpforgeInteractionCreatedDimensions;
+  "interaction.resolved": CorpforgeInteractionResolvedDimensions;
+  "project.created": CorpforgeProjectCreatedDimensions;
+  "routine.created": CorpforgeRoutineCreatedDimensions;
+  "routine.run": CorpforgeRoutineRunDimensions;
+  "server.started": CorpforgeServerStartedDimensions;
+  "skill.imported": CorpforgeSkillImportedDimensions;
 }
 
 export const CORPFORGE_EVENTS = {
@@ -550,17 +550,17 @@ export const CORPFORGE_ENUM_DESCRIPTIONS = {
 
 export const SCHEMA_VERSION = "1" as const;
 
-export interface CorpForgeTelemetryEvent<K extends CorpForgeEventName = CorpForgeEventName> {
+export interface CorpforgeTelemetryEvent<K extends CorpforgeEventName = CorpforgeEventName> {
 name: K
 occurredAt: string
 dimensions: EventDimensionsMap[K]
 }
 
-export type AnyCorpForgeTelemetryEvent = {
-  [K in CorpForgeEventName]: CorpForgeTelemetryEvent<K>
-}[CorpForgeEventName];
+export type AnyCorpforgeTelemetryEvent = {
+  [K in CorpforgeEventName]: CorpforgeTelemetryEvent<K>
+}[CorpforgeEventName];
 
-export interface CorpForgeTelemetryBatch {
+export interface CorpforgeTelemetryBatch {
 app: "corpforge"
 schemaVersion: typeof SCHEMA_VERSION
 installId: string
@@ -571,20 +571,20 @@ installId: string
  * appear. Ingest documents this shape but does not strictly enforce PEP 440.
  */
 version?: string
-events: AnyCorpForgeTelemetryEvent[]
+events: AnyCorpforgeTelemetryEvent[]
 }
 
-export function makeEvent<K extends CorpForgeEventName>(
+export function makeEvent<K extends CorpforgeEventName>(
   name: K,
   dimensions: EventDimensionsMap[K],
   occurredAt: string
-): CorpForgeTelemetryEvent<K> {
+): CorpforgeTelemetryEvent<K> {
   return { name, occurredAt, dimensions };
 }
 
 export function makeBatch(
   installId: string,
-  events: readonly AnyCorpForgeTelemetryEvent[],
+  events: readonly AnyCorpforgeTelemetryEvent[],
   /**
    * Optional client application build version. CorpForge clients report PEP 440
    * local versions such as <nearest-tag>+<commits-since-tag>.git.<abbrev-sha>;
@@ -592,7 +592,7 @@ export function makeBatch(
    * appear. Ingest documents this shape but does not strictly enforce PEP 440.
    */
   version?: string
-): CorpForgeTelemetryBatch {
+): CorpforgeTelemetryBatch {
   return {
     app: "corpforge",
     schemaVersion: SCHEMA_VERSION,

@@ -22,13 +22,13 @@ If `currentExecutionWorkspace` is `null`, the issue does not currently have a re
 
 ## Control Services
 
-Prefer CorpForge-managed runtime service controls over manual `pnpm dev &` or ad-hoc background processes. These endpoints keep service state, URLs, logs, and ownership visible to other agents and the board.
+Prefer Corpforge-managed runtime service controls over manual `pnpm dev &` or ad-hoc background processes. These endpoints keep service state, URLs, logs, and ownership visible to other agents and the board.
 
 ```sh
 # Start all configured services; waits for configured readiness checks.
 curl -sS -X POST \
   -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-  -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+  -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
   -H "Content-Type: application/json" \
   "$CORPFORGE_API_URL/api/execution-workspaces/<workspace-id>/runtime-services/start" \
   -d '{}'
@@ -36,7 +36,7 @@ curl -sS -X POST \
 # Restart all configured services.
 curl -sS -X POST \
   -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-  -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+  -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
   -H "Content-Type: application/json" \
   "$CORPFORGE_API_URL/api/execution-workspaces/<workspace-id>/runtime-services/restart" \
   -d '{}'
@@ -44,7 +44,7 @@ curl -sS -X POST \
 # Stop all running services.
 curl -sS -X POST \
   -H "Authorization: Bearer $CORPFORGE_API_KEY" \
-  -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" \
+  -H "X-Corpforge-Run-Id: $CORPFORGE_RUN_ID" \
   -H "Content-Type: application/json" \
   "$CORPFORGE_API_URL/api/execution-workspaces/<workspace-id>/runtime-services/stop" \
   -d '{}'

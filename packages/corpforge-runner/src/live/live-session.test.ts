@@ -801,8 +801,8 @@ describe("Capability live runnerd and Codex session", () => {
     // Test the file-change evidence, not whether a loaded CI worker scans the
     // fixture within the production admission deadline. Keep both snapshots
     // real; make only the already-captured baseline immediately available.
-    const baseline = await workspaceDiff.captureCorpForgeWorkspace(root);
-    const capture = vi.spyOn(workspaceDiff, "captureCorpForgeWorkspace")
+    const baseline = await workspaceDiff.captureCorpforgeWorkspace(root);
+    const capture = vi.spyOn(workspaceDiff, "captureCorpforgeWorkspace")
       .mockResolvedValueOnce(baseline);
     try {
       const result = await session.sendMessage("edit the workspace");
@@ -1189,8 +1189,8 @@ describe("Capability live runnerd and Codex session", () => {
     expect(first.snapshot.evidence.some((entry) => entry.kind === "tool_call")).toBe(true);
     expect(first.snapshot.evidence.some((entry) => entry.kind === "tool_result")).toBe(true);
     expect(first.snapshot.networkEvidence).toEqual({
-      realCorpForgeRequests: 0,
-      childCorpForgeEnvironmentKeys: [],
+      realCorpforgeRequests: 0,
+      childCorpforgeEnvironmentKeys: [],
     });
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();

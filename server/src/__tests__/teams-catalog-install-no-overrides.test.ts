@@ -30,10 +30,10 @@ describeEmbeddedPostgres("teams catalog install with no caller adapter overrides
   let db!: ReturnType<typeof createDb>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
   let tempHome: string | null = null;
-  let oldCorpForgeHome: string | undefined;
+  let oldCorpforgeHome: string | undefined;
 
   beforeAll(async () => {
-    oldCorpForgeHome = process.env.CORPFORGE_HOME;
+    oldCorpforgeHome = process.env.CORPFORGE_HOME;
     tempHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-teams-catalog-no-overrides-"));
     process.env.CORPFORGE_HOME = tempHome;
     tempDb = await startEmbeddedPostgresTestDatabase("corpforge-teams-catalog-no-overrides-");
@@ -41,8 +41,8 @@ describeEmbeddedPostgres("teams catalog install with no caller adapter overrides
   }, 20_000);
 
   afterAll(async () => {
-    if (oldCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-    else process.env.CORPFORGE_HOME = oldCorpForgeHome;
+    if (oldCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = oldCorpforgeHome;
     if (tempHome) await fs.rm(tempHome, { recursive: true, force: true });
     await tempDb?.cleanup();
   });

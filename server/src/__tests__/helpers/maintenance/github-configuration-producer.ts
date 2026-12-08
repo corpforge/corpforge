@@ -7,7 +7,7 @@ import { createOAuthCredentialStore } from '../../../services/tool-access/oauth/
 import { createOAuthRefreshLeases } from '../../../services/tool-access/oauth/refresh-leases.js';
 import { createOAuthGrantRefresh } from '../../../services/tool-access/oauth/grant-refresh.js';
 import { createGitHubGrantContinuity } from '../../../services/tool-access/github-grant-continuity.js';
-import { createCorpForgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from '../../../services/corpforge-cloud-connector.js';
+import { createCorpforgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from '../../../services/corpforge-cloud-connector.js';
 
 /** Bootstrap the named OAuth consent boundary, then use real vault, binding and continuity owners. */
 export async function prepareGitHubConfiguration(db: Db, companyId: string) {
@@ -33,7 +33,7 @@ export async function settleGitHubConfiguration(db: Db, input: { connectionId: s
   const [grant] = await db.select().from(connectionGrants).where(eq(connectionGrants.id, input.grantId));
   const config = corpforgeCloudConnectorConfigFromEnv();
   if (!config) throw new Error('Owned qualification connector is not configured');
-  const connector = createCorpForgeCloudConnector({ config });
+  const connector = createCorpforgeCloudConnector({ config });
   const credentials = createOAuthCredentialStore(db, secretService(db));
   const leases = createOAuthRefreshLeases(db, () => new Date(), getConnection, credentials.getOAuthGrantRow);
   const refresh = createOAuthGrantRefresh(db, { now: () => new Date(), store: credentials, leases, getConnectionRow: getConnection,

@@ -23,7 +23,7 @@ import * as workspaceArchive from "./remote-workspace-snapshot-archive.js";
 import { captureTaskDirectorySnapshot, removeTaskDirectoryTree } from "./isolated-task-directory-snapshot.js";
 import { captureRestorePoint, sealRestorePoint } from "./git-restore-point.js";
 import type { TaskDirectoryRestorePointRef } from "./isolated-task-directory-retention.js";
-import { resolveManagedProjectWorkspaceDir, resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveManagedProjectWorkspaceDir, resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { cleanupExecutionWorkspaceArtifacts } from "./workspace-runtime.js";
 import { workspaceOperationService } from "./workspace-operations.js";
 import { resumeNativeWorkspaceSync } from "./native-runtime/native-workspace-sync.js";
@@ -105,7 +105,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   async function queuedFixture() {
     const original = await seed();
     vi.stubEnv("CORPFORGE_HOME", await fs.realpath(root));
-    const cwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", original.companyId, original.issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", original.companyId, original.issueId);
     await fs.mkdir(path.dirname(cwd), { recursive: true }); await fs.rename(original.cwd, cwd);
     await db.update(executionWorkspaces).set({ cwd, providerRef: cwd }).where(eq(executionWorkspaces.id, original.workspaceId));
     return { ...original, cwd };
@@ -1474,7 +1474,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     let f = await seed();
     if (location === "canonical") {
       vi.stubEnv("CORPFORGE_HOME", await fs.realpath(root));
-      const cwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", f.companyId, f.issueId);
+      const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, f.issueId);
       await fs.mkdir(path.dirname(cwd), { recursive: true });
       await fs.rename(f.cwd, cwd);
       await db.update(executionWorkspaces).set({ cwd, providerRef: cwd }).where(eq(executionWorkspaces.id, f.workspaceId));
@@ -1665,7 +1665,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   async function nestedGitWrapperFixture(relative = ".review/repository") {
     const original = await seed();
     vi.stubEnv("CORPFORGE_HOME", await fs.realpath(root));
-    const cwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", original.companyId, original.issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", original.companyId, original.issueId);
     await fs.mkdir(path.dirname(cwd), { recursive: true }); await fs.rename(original.cwd, cwd);
     await db.update(executionWorkspaces).set({ cwd, providerRef: cwd }).where(eq(executionWorkspaces.id, original.workspaceId));
     const f = { ...original, cwd }, nested = path.join(cwd, relative);
@@ -1726,7 +1726,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it.each(["linked", "alternate", "alternate-linked-wrapper"])("fences a nested Git wrapper's shared %s source before journal creation", async mode => {
     const { f, nested } = await nestedGitWrapperFixture();
     const [sourceIssue] = await db.insert(issues).values({ companyId: f.companyId, title: "Shared Git source" }).returning();
-    const source = path.join(resolveCorpForgeInstanceRoot(), "isolated-repository-sources", f.companyId, sourceIssue!.id, "checkout");
+    const source = path.join(resolveCorpforgeInstanceRoot(), "isolated-repository-sources", f.companyId, sourceIssue!.id, "checkout");
     await fs.mkdir(source, { recursive: true }); await fs.writeFile(path.join(source, "source.txt"), "shared source\n");
     await git(source, "init", "-q", "-b", "main"); await git(source, "add", "."); await git(source, "commit", "-qm", "shared source");
     const sourceWorkspaceId = randomUUID();
@@ -1740,7 +1740,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     if (mode === "alternate-linked-wrapper") {
       const [writer] = await db.insert(issues).values({ companyId: f.companyId, title: "Linked source writer" }).returning();
       writerIssueId = writer!.id;
-      const writerWorkspaceId = randomUUID(), writerCwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", f.companyId, writerIssueId);
+      const writerWorkspaceId = randomUUID(), writerCwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, writerIssueId);
       await fs.mkdir(writerCwd, { recursive: true }); await git(source, "worktree", "add", "--detach", path.join(writerCwd, "nested"));
       await db.insert(executionWorkspaces).values({ id: writerWorkspaceId, companyId: f.companyId, sourceIssueId: writerIssueId,
         name: "Linked writer wrapper", mode: "isolated_workspace", strategyType: "project_primary", providerType: "local_fs", cwd: writerCwd, providerRef: writerCwd });
@@ -1761,7 +1761,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true })).rejects.toThrow("workspace_source_busy");
       expect(await db.select().from(workspaceOperations)).toHaveLength(0);
       const [other] = await db.insert(issues).values({ companyId: f.companyId, title: "Unrelated workspace" }).returning();
-      const otherId = randomUUID(), otherCwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", f.companyId, other!.id);
+      const otherId = randomUUID(), otherCwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, other!.id);
       await fs.mkdir(otherCwd, { recursive: true }); await fs.writeFile(path.join(otherCwd, "other.txt"), "unrelated work\n");
       await db.insert(executionWorkspaces).values({ id: otherId, companyId: f.companyId, sourceIssueId: other!.id,
         name: "Unrelated workspace", mode: "isolated_workspace", strategyType: "project_primary", providerType: "local_fs", cwd: otherCwd, providerRef: otherCwd });
@@ -1797,7 +1797,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const companyId = foreign ? randomUUID() : f.companyId, issueId = randomUUID(), workspaceId = randomUUID();
     if (foreign) await db.insert(companies).values({ id: companyId, name: "Foreign company", issuePrefix: "OTHER" });
     await db.insert(issues).values({ id: issueId, companyId, title: "Nested linked alias" });
-    const cwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", companyId, issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", companyId, issueId);
     await fs.mkdir(cwd, { recursive: true });
     await git(nested, "worktree", "add", "-b", "hidden-alias", path.join(cwd, "nested"));
     await db.insert(executionWorkspaces).values({ id: workspaceId, companyId, sourceIssueId: issueId,
@@ -1826,7 +1826,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   async function importedLinkedFixture() {
     const { f, nested } = await nestedGitWrapperFixture(), issueId = randomUUID(), workspaceId = randomUUID();
     await db.insert(issues).values({ id: issueId, companyId: f.companyId, title: "Imported linked workspace" });
-    const cwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId);
     await git(nested, "worktree", "add", "-b", "imported-linked", cwd);
     await db.insert(executionWorkspaces).values({ id: workspaceId, companyId: f.companyId, sourceIssueId: issueId,
       name: "Imported linked workspace", mode: "isolated_workspace", strategyType: "git_worktree", providerType: "git_worktree", cwd, providerRef: cwd });
@@ -1877,7 +1877,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it.each(["unregistered", "backlink", "pointer", "symlink-backlink"])("refuses a nested Git wrapper with an unproven linked %s", async mode => {
     const { f, nested } = await nestedGitWrapperFixture(), issueId = randomUUID();
     await db.insert(issues).values({ id: issueId, companyId: f.companyId, title: "Linked wrapper" });
-    const cwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId), alias = path.join(cwd, "nested");
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId), alias = path.join(cwd, "nested");
     await fs.mkdir(cwd, { recursive: true }); await git(nested, "worktree", "add", "-b", "linked-proof", alias);
     if (mode !== "unregistered") await db.insert(executionWorkspaces).values({ companyId: f.companyId, sourceIssueId: issueId,
       name: "Linked wrapper", mode: "isolated_workspace", strategyType: "project_primary", providerType: "local_fs", cwd, providerRef: cwd });
@@ -1893,7 +1893,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it("revalidates the linked Git listing before publishing a nested wrapper", async () => {
     const { f, nested } = await nestedGitWrapperFixture(), issueId = randomUUID();
     await db.insert(issues).values({ id: issueId, companyId: f.companyId, title: "Linked wrapper" });
-    const cwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId);
     await fs.mkdir(cwd, { recursive: true }); await git(nested, "worktree", "add", "--detach", path.join(cwd, "first"));
     await db.insert(executionWorkspaces).values({ companyId: f.companyId, sourceIssueId: issueId, name: "Linked wrapper",
       mode: "isolated_workspace", strategyType: "project_primary", providerType: "local_fs", cwd, providerRef: cwd });
@@ -1930,7 +1930,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it("imports dirty unpushed Git work and restores it after the original folder disappears", async () => {
     let f = await seed();
     vi.stubEnv("CORPFORGE_HOME", await fs.realpath(root));
-    const cwd = path.join(resolveCorpForgeInstanceRoot(), "isolated-workspaces", f.companyId, f.issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, f.issueId);
     await fs.mkdir(path.dirname(cwd), { recursive: true }); await fs.rename(f.cwd, cwd);
     await db.update(executionWorkspaces).set({ cwd, providerRef: cwd }).where(eq(executionWorkspaces.id, f.workspaceId));
     f = { ...f, cwd };

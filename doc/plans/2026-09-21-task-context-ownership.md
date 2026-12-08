@@ -30,7 +30,7 @@ match. A revision is evidence for the exact source body used to assemble the
 run context; it is not an authorization token. Current event rendering keeps
 its trust, author, attachment, omission, ordering, and follow-up rules.
 
-`buildCorpForgeTaskMarkdown` defaults to its historical behavior for standalone
+`buildCorpforgeTaskMarkdown` defaults to its historical behavior for standalone
 callers. Heartbeat full and compact assignment markdown selects assignment-only
 rendering, while the structured wake prompt owns current comment bodies. Missing
 ownership metadata uses the legacy wake behavior, which preserves third-party
@@ -84,7 +84,7 @@ persisted schema and completion context until they reach a terminal state.
 
 ## Maintained harness selection repair (2026-09-22)
 
-`selectCorpForgePromptSections` selects assignment and wake sections together.
+`selectCorpforgePromptSections` selects assignment and wake sections together.
 Legacy CLI, ACP, cloud and gateway adapters use it. The native input builder uses
 it for the full bootstrap. The native runner keeps its existing prepared input
 and verified continuation rules. It does not import application adapter utilities.

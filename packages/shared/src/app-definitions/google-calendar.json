@@ -47,7 +47,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth for read-only Calendar access.",
+      "whenToUse": "Use Corpforge-managed OAuth for read-only Calendar access.",
       "defaults": {
         "serverUrl": "https://calendarmcp.googleapis.com/mcp/v1",
         "scopesHint": [
@@ -124,7 +124,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth to read and manage Calendar events.",
+      "whenToUse": "Use Corpforge-managed OAuth to read and manage Calendar events.",
       "defaults": {
         "serverUrl": "https://calendarmcp.googleapis.com/mcp/v1",
         "scopesHint": [

@@ -3,7 +3,7 @@ import path from "node:path";
 import * as p from "@clack/prompts";
 import type { Command } from "commander";
 import { readConfig, resolveConfigPath } from "../config/store.js";
-import { resolveCorpForgeInstanceId, resolveCorpForgeInstanceRoot } from "../config/home.js";
+import { resolveCorpforgeInstanceId, resolveCorpforgeInstanceRoot } from "../config/home.js";
 import { detectServiceManager, type ServiceManager, type ServiceStatus } from "../services/service-manager.js";
 import { ensureServiceShim } from "../onboard-service.js";
 import { buildLocalHealthUrl } from "../utils/health-url.js";
@@ -60,7 +60,7 @@ export async function withHotRestartLock<T>(
   callback: () => Promise<T>,
   options: { timeoutMs?: number; pollMs?: number; isProcessAlive?: (pid: number) => boolean } = {},
 ): Promise<T> {
-  const instanceRoot = resolveCorpForgeInstanceRoot(instanceId);
+  const instanceRoot = resolveCorpforgeInstanceRoot(instanceId);
   const lockPath = path.join(instanceRoot, "hot-restart.lock");
   const token = `${process.pid}:${Date.now()}:${Math.random().toString(16).slice(2)}`;
   const deadline = Date.now() + (options.timeoutMs ?? 120_000);
@@ -120,7 +120,7 @@ export async function withHotRestartLock<T>(
 async function writeHotRestartIntent(status: ServiceStatus, instanceId: string, drainRequired: boolean): Promise<{ requestedAt: string }> {
   if (!status.pid) throw new Error(`Cannot restart ${status.serviceName}: supervisor did not report a server pid.`);
   const health = await probeHealth(instanceId);
-  const instanceRoot = resolveCorpForgeInstanceRoot(instanceId);
+  const instanceRoot = resolveCorpforgeInstanceRoot(instanceId);
   const requestedAt = new Date().toISOString();
   await fs.mkdir(instanceRoot, { recursive: true });
   await fs.rm(path.join(instanceRoot, "hot-restart-report.json"), { force: true });
@@ -136,7 +136,7 @@ async function writeHotRestartIntent(status: ServiceStatus, instanceId: string, 
 }
 
 async function waitForRestartReport(instanceId: string, requestedAt: string, timeoutMs = 10_000): Promise<unknown | null> {
-  const reportPath = path.join(resolveCorpForgeInstanceRoot(instanceId), "hot-restart-report.json");
+  const reportPath = path.join(resolveCorpforgeInstanceRoot(instanceId), "hot-restart-report.json");
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -151,7 +151,7 @@ async function waitForRestartReport(instanceId: string, requestedAt: string, tim
 }
 
 export async function restartManagedService(input: { instanceId?: string; expectedVersion?: string | null; waitForDrain?: boolean } = {}): Promise<{ status: ServiceStatus; health: HealthResult; report: unknown | null }> {
-  const instanceId = resolveCorpForgeInstanceId(input.instanceId);
+  const instanceId = resolveCorpforgeInstanceId(input.instanceId);
   return withHotRestartLock(instanceId, async () => {
     const detection = await detectServiceManager({ instanceId });
     if (!detection.supported) throw new Error(detection.reason);
@@ -218,7 +218,7 @@ export function registerServiceCommands(program: Command): void {
 
   common(service.command("status").description("Show supervisor and health status")).action(async (opts) => {
     const manager = await resolveManager(opts); if (!manager) return;
-    const instanceId = resolveCorpForgeInstanceId(opts.instance);
+    const instanceId = resolveCorpforgeInstanceId(opts.instance);
     output({ ...await manager.status(), health: await probeHealth(instanceId) }, opts.json);
   });
 

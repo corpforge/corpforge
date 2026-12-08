@@ -4,7 +4,7 @@ import pc from "picocolors";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { createDb, instanceUserRoles, invites } from "@corpforge/db";
 import { inferBindModeFromHost } from "@corpforge/shared";
-import { loadCorpForgeEnvFile } from "../config/env.js";
+import { loadCorpforgeEnvFile } from "../config/env.js";
 import { readConfig, resolveConfigPath } from "../config/store.js";
 
 function hashToken(token: string) {
@@ -59,7 +59,7 @@ export async function bootstrapCeoInvite(opts: {
   dbUrl?: string;
 }) {
   const configPath = resolveConfigPath(opts.config);
-  loadCorpForgeEnvFile(configPath);
+  loadCorpforgeEnvFile(configPath);
   const config = readConfig(configPath);
   if (!config) {
     p.log.error(`No config found at ${configPath}. Run ${pc.cyan("corpforge onboard")} first.`);

@@ -255,7 +255,7 @@ const teamsSetup = {
         ["Back", "Returns to the primary customer-owned credential setup."],
       ],
       annotations: [
-        "The endpoint is the one CorpForge-specific value required by Microsoft.",
+        "The endpoint is the one Corpforge-specific value required by Microsoft.",
         "Every instruction is a provider portal operation.",
         "The three identity fields are the minimum credentials CorpForge needs.",
         "Connect does not generate a Teams package or install link.",

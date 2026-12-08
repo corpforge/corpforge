@@ -5,7 +5,7 @@ description: Create, comment on, update, and list CorpForge tasks from Hermes us
 
 # CorpForge Task Bridge
 
-Use this skill when a Hermes-originated request needs to create or update CorpForge work directly. This is the Hermes-to-CorpForge direction, separate from CorpForge waking Hermes through the `hermes_local` or `hermes_gateway` adapter.
+Use this skill when a Hermes-originated request needs to create or update CorpForge work directly. This is the Hermes-to-Corpforge direction, separate from CorpForge waking Hermes through the `hermes_local` or `hermes_gateway` adapter.
 
 ## Required Environment
 
@@ -19,7 +19,7 @@ Optional:
 - `CORPFORGE_API_KEY` - fallback env var for older profiles; it must still contain a `task_bridge` scoped key, never a full agent key.
 - `CORPFORGE_COMPANY_ID` - skips one identity lookup when set.
 - `CORPFORGE_AGENT_ID` - skips one identity lookup when set.
-- `CORPFORGE_RUN_ID` - sent as `X-CorpForge-Run-Id` on mutating requests when Hermes is running inside a CorpForge heartbeat.
+- `CORPFORGE_RUN_ID` - sent as `X-Corpforge-Run-Id` on mutating requests when Hermes is running inside a CorpForge heartbeat.
 
 Never print or paste API keys. The helper reads credentials from environment variables and only prints response summaries. Do not put a normal claimed agent API key in an internet-facing Hermes runtime; normal keys can use broad same-company CorpForge routes.
 

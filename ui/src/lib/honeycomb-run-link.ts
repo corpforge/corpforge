@@ -3,7 +3,7 @@ const HONEYCOMB_QUERY_URL =
 
 export const HONEYCOMB_RUN_HASH_ATTRIBUTE = "corpforge.task.run.run_id";
 
-export async function hashCorpForgeRunId(
+export async function hashCorpforgeRunId(
   runId: string,
   subtle: SubtleCrypto = globalThis.crypto.subtle,
 ): Promise<string> {
@@ -43,5 +43,5 @@ export async function buildHoneycombRunUrl(
   runId: string,
   subtle: SubtleCrypto = globalThis.crypto.subtle,
 ): Promise<string> {
-  return buildHoneycombRunQueryUrl(await hashCorpForgeRunId(runId, subtle));
+  return buildHoneycombRunQueryUrl(await hashCorpforgeRunId(runId, subtle));
 }

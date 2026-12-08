@@ -98,7 +98,7 @@ One detail: Jira already exists in CorpForge’s catalog, so it should take the 
 
 `connection_request` already returns an `instruction`; add the same pattern to `connections_search`.
 
-For aggregator results, return a CorpForge-authored instruction such as:
+For aggregator results, return a Corpforge-authored instruction such as:
 
 > No built-in connection matches this service. Ask the user to choose Composio or Arcade using `ask_user_questions`. Explain that these are external services, list Composio first, and include “None for now.” Wait for their answer before requesting the selected connection. Do not claim the underlying app is connected yet.
 

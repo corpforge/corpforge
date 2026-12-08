@@ -115,7 +115,7 @@ command with an authorized environment-backed credential and `--no-browser`.
 Record its printed data directory, URL, runtime PID and commit before driving;
 never use a fake credential to claim provider verification.
 
-For CorpForge-managed reusable services, follow
+For Corpforge-managed reusable services, follow
 [dev-workspace run/verify/fix](../corpforge-dev-workspace-run-verify-fix/SKILL.md)
 instead of launching a second server. Its cloned-data/login requirements differ
 from this empty local instance.
@@ -192,7 +192,7 @@ One passing sub-feature does not certify the entire feature family or other
 surfaces. A full maintenance pass must exercise every mapped feature or report
 incomplete coverage.
 
-For CorpForge-assigned work, attach important proof through
+For Corpforge-assigned work, attach important proof through
 [the artifact workflow](../../../doc/AGENT-ARTIFACTS.md). Keep runtime results in
 the evidence directory or issue, not in the map. The generated
 `maps/generated/coverage.json` lists page references, not live test health.

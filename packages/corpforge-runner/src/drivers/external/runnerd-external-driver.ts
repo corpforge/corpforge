@@ -12,7 +12,7 @@ import type { DurableRecoveryIdentity } from "../../contracts/durable-recovery.j
 import { authorizedToolSetForProvider, defaultCapabilityRunnerdBinary, readRunnerdArtifactBinding, type CapabilityRunnerdCodexTransportOptions } from "../../live/runnerd-codex-transport.js";
 import { codexSemanticToolSpecs } from "../codex/codex-driver-values.js";
 import { nativeSystemInstructions } from "../../backends/runtime-context.js";
-import { parseCorpForgeQuestionSet } from "../../contracts/question-set.js";
+import { parseCorpforgeQuestionSet } from "../../contracts/question-set.js";
 import type { CodexNativeSessionBackendOptions } from "../../backends/codex-native-backend.js";
 
 export interface RunnerdExternalDriverOptions {
@@ -329,7 +329,7 @@ class RunnerdExternalSession implements HarnessSession {
       return [{ requestId: request.requestId, requestKind: "user_input" as const, method: "request_user_input",
         turnId: this.options.identity.turnId, itemId: this.options.identity.itemId,
         status: "pending" as const, prompt: String(request.prompt ?? "Muse requests user input."), details: {},
-        input: parseCorpForgeQuestionSet(request.input), origin: { adapter: this.codec.revision, provider: this.codec.provider, method: "request_user_input" } }];
+        input: parseCorpforgeQuestionSet(request.input), origin: { adapter: this.codec.revision, provider: this.codec.provider, method: "request_user_input" } }];
     });
   }
   async resolveRuntimeRequest(input: { commandId?: string; requestId: string; turnId: string; resolution: HarnessRuntimeRequestResolution }): Promise<void> {

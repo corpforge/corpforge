@@ -56,7 +56,7 @@ import { applyConnectorSkills, resolveConnectorAssignments, annotateConnectorSki
 import { getExecutionBlocker } from "../services/execution-blocker.js";
 import { canRetryStoppedRun } from "../services/cancelled-native-startup.js";
 import { getNativeReviewAssignment, readNativeReviewAssignmentContext, type NativeReviewAssignmentContext } from "../services/native-runtime/native-review-participant.js";
-import { corpforgeRunnerTransitionConfig, normalizeLegacyRunnerProvider, isCorpForgeRunnerProvider, CORPFORGE_RUNNER_ACPX_PROFILES } from "@corpforge/adapter-utils";
+import { corpforgeRunnerTransitionConfig, normalizeLegacyRunnerProvider, isCorpforgeRunnerProvider, CORPFORGE_RUNNER_ACPX_PROFILES } from "@corpforge/adapter-utils";
 import { applyMcpReasoningEffort } from "../services/public-mcp/agent-config.js";
 import { executionProjectionForRun, executionProjectionsForRuns } from "../services/execution-projection.js";
 import { issueRunPresenceService } from "../services/issue-run-presence.js";
@@ -107,12 +107,12 @@ import {
 } from "@corpforge/shared";
 import {
   isForbiddenConfigEnvKey,
-  normalizeCorpForgeRunnerAdapterConfig,
+  normalizeCorpforgeRunnerAdapterConfig,
   CORPFORGE_OPERATIONAL_SKILL_KEY,
   parseObject,
-  resolveCorpForgeInstanceRootForAdapter,
-  readCorpForgeSkillSyncPreference,
-  writeCorpForgeSkillSyncPreference,
+  resolveCorpforgeInstanceRootForAdapter,
+  readCorpforgeSkillSyncPreference,
+  writeCorpforgeSkillSyncPreference,
 } from "@corpforge/adapter-utils/server-utils";
 import { trackAgentCreated } from "@corpforge/shared/telemetry";
 import { validate } from "../middleware/validate.js";
@@ -309,10 +309,10 @@ import {
   redactHeartbeatRunListRow,
 } from "../services/heartbeat-run-privacy.js";
 import {
-  CorpForgeRunnerProviderProfileError,
-  resolveCorpForgeRunnerProviderProfile,
-  validateCorpForgeRunnerDotConfig,
-  validateCorpForgeRunnerGrokConfig,
+  CorpforgeRunnerProviderProfileError,
+  resolveCorpforgeRunnerProviderProfile,
+  validateCorpforgeRunnerDotConfig,
+  validateCorpforgeRunnerGrokConfig,
 } from "../services/native-runtime/provider-profile.js";
 import { managedAgentProfileService } from "../services/managed-agent-profiles.js";
 import { remoteAgentProfileService } from "../services/remote-agent-profiles.js";
@@ -1931,7 +1931,7 @@ export function agentRoutes(
     );
   }
 
-  async function assertFreshCorpForgeRunnerProvider(
+  async function assertFreshCorpforgeRunnerProvider(
     companyId: string,
     adapterType: string,
     adapterConfig: Record<string, unknown>,
@@ -1940,16 +1940,16 @@ export function agentRoutes(
     let profile;
     try {
       if (adapterConfig.provider === "grok_bot") {
-        validateCorpForgeRunnerGrokConfig(adapterConfig, false);
+        validateCorpforgeRunnerGrokConfig(adapterConfig, false);
         return;
       }
       if (adapterConfig.provider === "openai_dot") {
-        validateCorpForgeRunnerDotConfig(adapterConfig, false);
+        validateCorpforgeRunnerDotConfig(adapterConfig, false);
         return;
       }
-      profile = resolveCorpForgeRunnerProviderProfile(adapterConfig, { companyId });
+      profile = resolveCorpforgeRunnerProviderProfile(adapterConfig, { companyId });
     } catch (error) {
-      if (error instanceof CorpForgeRunnerProviderProfileError) {
+      if (error instanceof CorpforgeRunnerProviderProfileError) {
         throw unprocessable(error.message, { code: error.code });
       }
       throw error;
@@ -1968,7 +1968,7 @@ export function agentRoutes(
     }
   }
 
-  function resolveCorpForgeRunnerAdapterTransition(input: {
+  function resolveCorpforgeRunnerAdapterTransition(input: {
     previousAdapterType: string;
     nextAdapterType: string;
     previousAdapterConfig: Record<string, unknown>;
@@ -1986,7 +1986,7 @@ export function agentRoutes(
     if (input.nextAdapterConfig.provider === "cursor_cloud" && input.previousAdapterType !== "cursor_cloud") return input.nextAdapterConfig;
     const defaults = corpforgeRunnerTransitionConfig(input.previousAdapterType, input.previousAdapterConfig.model, input.nextAdapterConfig.provider);
     if (!["claude_local", "codex_local", "opencode_local", "pi_local", "grok_local"].includes(input.previousAdapterType)
-      && !isCorpForgeRunnerProvider(input.nextAdapterConfig.provider)) {
+      && !isCorpforgeRunnerProvider(input.nextAdapterConfig.provider)) {
       throw unprocessable("Select a CorpForge Runner provider before converting this agent.");
     }
     const next = { ...defaults, ...input.nextAdapterConfig };
@@ -2240,7 +2240,7 @@ export function agentRoutes(
         ? { ...input.constraintAdapterConfig, ...normalizedAdapterConfig }
         : normalizedAdapterConfig,
     );
-    return normalizeCorpForgeRunnerAdapterConfig(
+    return normalizeCorpforgeRunnerAdapterConfig(
       input.adapterType ?? "",
       normalizedAdapterConfig,
     );
@@ -2263,7 +2263,7 @@ export function agentRoutes(
   }
 
   function codexLocalAgentHome(companyId: string, agentId: string): string {
-    const instanceRoot = resolveCorpForgeInstanceRootForAdapter({
+    const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
       homeDir: asNonEmptyString(process.env.CORPFORGE_HOME) ?? undefined,
       instanceId: asNonEmptyString(process.env.CORPFORGE_INSTANCE_ID) ?? undefined,
       env: process.env,
@@ -2388,7 +2388,7 @@ export function agentRoutes(
   ): Record<string, unknown> {
     const next = { ...adapterConfig };
     if (adapterType === "corpforge_runner") {
-      return normalizeCorpForgeRunnerAdapterConfig(adapterType, next);
+      return normalizeCorpforgeRunnerAdapterConfig(adapterType, next);
     }
     if (adapterType === "codex_local") {
       const hasBypassFlag =
@@ -2423,7 +2423,7 @@ export function agentRoutes(
     adapterConfig: Record<string, unknown>,
   ) {
     if (adapterType === "corpforge_runner") {
-      await assertFreshCorpForgeRunnerProvider(companyId, adapterType, adapterConfig);
+      await assertFreshCorpforgeRunnerProvider(companyId, adapterType, adapterConfig);
       return;
     }
     if (adapterType !== "opencode_local") return;
@@ -2766,7 +2766,7 @@ export function agentRoutes(
   }
 
   function withAssignedSkillVersions(snapshot: AgentSkillSnapshot, adapterConfig: Record<string, unknown>): AgentSkillSnapshot {
-    const assignments = new Map(readCorpForgeSkillSyncPreference(adapterConfig).desiredSkillEntries
+    const assignments = new Map(readCorpforgeSkillSyncPreference(adapterConfig).desiredSkillEntries
       .map(entry => [entry.key, entry.versionId]));
     return {
       ...snapshot,
@@ -2855,7 +2855,7 @@ export function agentRoutes(
       materializeMissing?: boolean;
     } = {},
   ) {
-    const preference = readCorpForgeSkillSyncPreference(config);
+    const preference = readCorpforgeSkillSyncPreference(config);
     const betaSkillsEnabled = (await instanceSettings.getExperimental()).enableBetaSkills === true;
     const runtimeSkillEntries = await companySkills.listRuntimeSkillEntries(companyId, {
       materializeMissing: options.materializeMissing
@@ -2905,7 +2905,7 @@ export function agentRoutes(
       (entry, index, entries) => entries.findIndex((candidate) => candidate.key === entry.key) === index,
     );
 
-    const currentPreference = readCorpForgeSkillSyncPreference(adapterConfig);
+    const currentPreference = readCorpforgeSkillSyncPreference(adapterConfig);
     const { resolved: resolvedCurrentSkillEntries, unresolved: unresolvedCurrentSkillKeys } =
       currentPreference.desiredSkillEntries.length > 0
         ? await companySkills.resolveRequestedSkillEntries(
@@ -2945,7 +2945,7 @@ export function agentRoutes(
     });
 
     return {
-      adapterConfig: writeCorpForgeSkillSyncPreference(adapterConfig, desiredSkillEntries),
+      adapterConfig: writeCorpforgeSkillSyncPreference(adapterConfig, desiredSkillEntries),
       desiredSkills,
       desiredSkillEntries,
       runtimeSkillEntries,
@@ -3170,7 +3170,7 @@ export function agentRoutes(
       res.json(await listOpenRouterModels(refresh));
       return;
     }
-    if (type === "corpforge_runner" && provider && !isCorpForgeRunnerProvider(provider)) {
+    if (type === "corpforge_runner" && provider && !isCorpforgeRunnerProvider(provider)) {
       throw unprocessable("Unknown CorpForge Runner provider");
     }
     const modelAdapterType = type === "corpforge_runner"
@@ -3357,7 +3357,7 @@ export function agentRoutes(
             ? { ...inputAdapterConfig, provider: "cursor_cloud" } : inputAdapterConfig,
         } });
       } catch (error) {
-        if (error instanceof CorpForgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
+        if (error instanceof CorpforgeRunnerProviderProfileError) throw unprocessable(error.message, { code: error.code });
         throw error;
       }
       if (providerApiTest) assertProviderApiPlacementPolicy(await instanceSettings.getGeneral());
@@ -3898,7 +3898,7 @@ export function agentRoutes(
 
     const adapter = findActiveServerAdapter(agent.adapterType);
     if (!adapter?.listSkills) {
-      const preference = readCorpForgeSkillSyncPreference(
+      const preference = readCorpforgeSkillSyncPreference(
         agent.adapterConfig as Record<string, unknown>,
       );
       const desiredSkillEntries = preference.desiredSkillEntries.filter(
@@ -3992,7 +3992,7 @@ export function agentRoutes(
             companyId: updated.companyId,
             adapterType: updated.adapterType,
             config: manualSkillConfig,
-          }, readCorpForgeSkillSyncPreference(manualSkillConfig).desiredSkills)
+          }, readCorpforgeSkillSyncPreference(manualSkillConfig).desiredSkills)
         : adapter?.listSkills
           ? await adapter.listSkills({
               agentId: updated.id,
@@ -4385,7 +4385,7 @@ export function agentRoutes(
       rollbackAdapterType !== existing.adapterType ||
       rollbackAdapterType === "corpforge_runner"
     ) {
-      await assertFreshCorpForgeRunnerProvider(
+      await assertFreshCorpforgeRunnerProvider(
         existing.companyId,
         rollbackAdapterType,
         rollbackAdapterConfig,
@@ -4534,7 +4534,7 @@ export function agentRoutes(
         if (!approval && setupAgent.status === "pending_approval") {
           const adapterConfig = redactEventPayload(setupAgent.adapterConfig) ?? {};
           const runtimeConfig = redactEventPayload(setupAgent.runtimeConfig) ?? {};
-          const desiredSkills = readCorpForgeSkillSyncPreference(setupAgent.adapterConfig).desiredSkills;
+          const desiredSkills = readCorpforgeSkillSyncPreference(setupAgent.adapterConfig).desiredSkills;
           approval = await approvalsSvc.create(companyId, {
             type: "hire_agent", requestedByAgentId: null, requestedByUserId: req.actor.userId ?? null,
             status: "pending", payload: {
@@ -4592,7 +4592,7 @@ export function agentRoutes(
     hireInput.adapterType = await assertSelectableAdapterType(hireInput.adapterType, hireInput.adapterConfig, companyId);
     const rawHireAdapterConfig = (hireInput.adapterConfig ?? {}) as Record<string, unknown>;
     assertProviderTraceSettingTransition(req, hireInput.runtimeConfig);
-    await assertFreshCorpForgeRunnerProvider(
+    await assertFreshCorpforgeRunnerProvider(
       companyId,
       hireInput.adapterType,
       rawHireAdapterConfig,
@@ -4923,7 +4923,7 @@ export function agentRoutes(
     createInput.adapterType = await assertSelectableAdapterType(createInput.adapterType, createInput.adapterConfig, companyId);
     const rawCreateAdapterConfig = (createInput.adapterConfig ?? {}) as Record<string, unknown>;
     assertProviderTraceSettingTransition(req, createInput.runtimeConfig);
-    if (!setupId) await assertFreshCorpForgeRunnerProvider(
+    if (!setupId) await assertFreshCorpforgeRunnerProvider(
       companyId,
       createInput.adapterType,
       rawCreateAdapterConfig,
@@ -5712,7 +5712,7 @@ export function agentRoutes(
           existingAdapterConfig,
           rawEffectiveAdapterConfig,
         );
-        rawEffectiveAdapterConfig = resolveCorpForgeRunnerAdapterTransition({
+        rawEffectiveAdapterConfig = resolveCorpforgeRunnerAdapterTransition({
           previousAdapterType: existing.adapterType,
           nextAdapterType: requestedAdapterType,
           previousAdapterConfig: existingAdapterConfig,
@@ -5720,7 +5720,7 @@ export function agentRoutes(
         });
       }
       if (requestedAdapterType === "corpforge_runner") {
-        rawEffectiveAdapterConfig = normalizeCorpForgeRunnerAdapterConfig(requestedAdapterType, rawEffectiveAdapterConfig);
+        rawEffectiveAdapterConfig = normalizeCorpforgeRunnerAdapterConfig(requestedAdapterType, rawEffectiveAdapterConfig);
         if (agentHarnessType(requestedAdapterType, rawEffectiveAdapterConfig) === "claude_local") {
           const normalized = normalizeClaudeRunnerOptions(rawEffectiveAdapterConfig);
           configurationWarnings.push(...normalized.warnings.filter(warning => !configurationWarnings.some(existing => existing.field === warning.field)));
@@ -5755,7 +5755,7 @@ export function agentRoutes(
           (requestedAdapterConfig !== null ||
             rawEffectiveAdapterConfig.provider !== existingRunnerProvider))
       )) {
-        await assertFreshCorpForgeRunnerProvider(
+        await assertFreshCorpforgeRunnerProvider(
           existing.companyId,
           requestedAdapterType,
           rawEffectiveAdapterConfig,

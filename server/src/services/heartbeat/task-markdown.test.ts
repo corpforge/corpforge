@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildCorpForgeTaskMarkdown } from "./task-markdown.js";
+import { buildCorpforgeTaskMarkdown } from "./task-markdown.js";
 
 const issue = {
   id: "task-1",
@@ -10,7 +10,7 @@ const issue = {
 
 describe("heartbeat task markdown rendering", () => {
   it.each([true, false])("keeps native task clarification in the current task on full and resumed assignments (description=%s)", (includeDescription) => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { ...issue, description: "Write a blog post about our launch." },
       nativeRunner: true,
       includeDescription,
@@ -30,7 +30,7 @@ describe("heartbeat task markdown rendering", () => {
   });
 
   it("preserves execution of a clear accepted plan without imposing clarification", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { ...issue, workMode: "planning" },
       nativeRunner: true,
       acceptedPlanContinuation: true,
@@ -49,34 +49,34 @@ describe("heartbeat task markdown rendering", () => {
     { nativeRunner: true, coordinatorWorkspace: false, conversationAgentId: "coordinator" },
     { nativeRunner: true, coordinatorWorkspace: true, conversationAgentId: "coordinator" },
   ])("does not add native task clarification to adapter or standing-chat assignments: %j", ({ conversationAgentId, ...input }) => {
-    expect(buildCorpForgeTaskMarkdown({ issue: { ...issue, conversationAgentId }, ...input }))
+    expect(buildCorpforgeTaskMarkdown({ issue: { ...issue, conversationAgentId }, ...input }))
       .not.toContain("Task clarification directive:");
   });
 
   it("shows inferred task proposals only for opted-in native conversations while preserving explicit creation", () => {
     const issue = { id: "chat", identifier: null, title: "Chat", conversationAgentId: "coordinator" };
-    const classic = buildCorpForgeTaskMarkdown({ issue, nativeRunner: true });
+    const classic = buildCorpforgeTaskMarkdown({ issue, nativeRunner: true });
     expect(classic).not.toContain("Coordinator task proposals:");
-    const optedIn = buildCorpForgeTaskMarkdown({ issue, nativeRunner: true, coordinatorWorkspace: true });
+    const optedIn = buildCorpforgeTaskMarkdown({ issue, nativeRunner: true, coordinatorWorkspace: true });
     expect(optedIn).toContain('interactionKind: "suggest_tasks"');
     expect(optedIn).toContain("acceptance creates the task atomically");
     expect(optedIn).toContain("If the user explicitly authorized task creation, use create_task directly");
-    expect(buildCorpForgeTaskMarkdown({ issue, nativeRunner: false, coordinatorWorkspace: true }))
+    expect(buildCorpforgeTaskMarkdown({ issue, nativeRunner: false, coordinatorWorkspace: true }))
       .not.toContain("Coordinator task proposals:");
   });
   it("tells a standing chat about the Conference Room only while the experiment is enabled", () => {
     const chat = { id: "chat", identifier: "RUN-1", title: "Chat", conversationAgentId: "ceo" };
-    const enabled = buildCorpForgeTaskMarkdown({ issue: chat, nativeRunner: true, conferenceRoomEnabled: true });
+    const enabled = buildCorpforgeTaskMarkdown({ issue: chat, nativeRunner: true, conferenceRoomEnabled: true });
     expect(enabled).toContain("Conference Room:");
     expect(enabled).toContain("[Open the Conference Room](/<prefix>/board-chat)");
     expect(enabled).toContain("does not carry over this conversation's history");
-    expect(buildCorpForgeTaskMarkdown({ issue: chat, nativeRunner: true })).not.toContain("board-chat");
-    expect(buildCorpForgeTaskMarkdown({ issue: { ...chat, conversationAgentId: null }, nativeRunner: true, conferenceRoomEnabled: true }))
+    expect(buildCorpforgeTaskMarkdown({ issue: chat, nativeRunner: true })).not.toContain("board-chat");
+    expect(buildCorpforgeTaskMarkdown({ issue: { ...chat, conversationAgentId: null }, nativeRunner: true, conferenceRoomEnabled: true }))
       .not.toContain("board-chat");
   });
   it("tells a standing chat what a status card is, how to create and refresh one, and to reply now with its link, only while the experiment is enabled", () => {
     const chat = { id: "chat", identifier: "RUN-1", title: "Chat", conversationAgentId: "ceo" };
-    const enabled = buildCorpForgeTaskMarkdown({ issue: chat, nativeRunner: true, statusCardsEnabled: true })!;
+    const enabled = buildCorpforgeTaskMarkdown({ issue: chat, nativeRunner: true, statusCardsEnabled: true })!;
     expect(enabled).toContain("Status Cards:");
     expect(enabled).toContain("A status card is a saved CorpForge feature, not a document or comment");
     expect(enabled).toContain("POST /api/companies/{companyId}/status-cards");
@@ -89,26 +89,26 @@ describe("heartbeat task markdown rendering", () => {
     expect(enabled).toContain("Status page at /<prefix>/status (");
     expect(app).toMatch(/path="status"\s+element=\{<StatusCardsExperimentalGate>/);
     expect(app).toMatch(/path="status\/:cardId"\s+element=\{<StatusCardsExperimentalGate>/);
-    expect(buildCorpForgeTaskMarkdown({ issue: chat, nativeRunner: true })).not.toContain("Status Cards:");
-    expect(buildCorpForgeTaskMarkdown({ issue: { ...chat, conversationAgentId: null }, nativeRunner: true, statusCardsEnabled: true }))
+    expect(buildCorpforgeTaskMarkdown({ issue: chat, nativeRunner: true })).not.toContain("Status Cards:");
+    expect(buildCorpforgeTaskMarkdown({ issue: { ...chat, conversationAgentId: null }, nativeRunner: true, statusCardsEnabled: true }))
       .not.toContain("Status Cards:");
   });
   it("tells a standing chat to link a case's page by its identifier, only while the Cases experiment is enabled", () => {
     const chat = { id: "chat", identifier: "RUN-1", title: "Chat", conversationAgentId: "ceo" };
-    const enabled = buildCorpForgeTaskMarkdown({ issue: chat, nativeRunner: true, casesEnabled: true })!;
+    const enabled = buildCorpforgeTaskMarkdown({ issue: chat, nativeRunner: true, casesEnabled: true })!;
     expect(enabled).toContain("Cases:");
     expect(enabled).toContain("/<prefix>/cases/<case identifier>");
     expect(enabled).toContain("[RUN-C1](/<prefix>/cases/RUN-C1)");
     // The named page is the board's real route.
     const app = readFileSync(new URL("../../../../ui/src/App.tsx", import.meta.url), "utf8");
     expect(app).toMatch(/path="cases\/:caseIdentifier"/);
-    expect(buildCorpForgeTaskMarkdown({ issue: chat, nativeRunner: true })).not.toContain("Cases:");
-    expect(buildCorpForgeTaskMarkdown({ issue: { ...chat, conversationAgentId: null }, nativeRunner: true, casesEnabled: true }))
+    expect(buildCorpforgeTaskMarkdown({ issue: chat, nativeRunner: true })).not.toContain("Cases:");
+    expect(buildCorpforgeTaskMarkdown({ issue: { ...chat, conversationAgentId: null }, nativeRunner: true, casesEnabled: true }))
       .not.toContain("Cases:");
   });
   it("returns null without a task or a nonempty wake comment", () => {
-    expect(buildCorpForgeTaskMarkdown({ issue: null })).toBeNull();
-    expect(buildCorpForgeTaskMarkdown({
+    expect(buildCorpforgeTaskMarkdown({ issue: null })).toBeNull();
+    expect(buildCorpforgeTaskMarkdown({
       issue: null,
       wakeComments: [{ id: "empty", body: " \n " }],
     })).toBeNull();
@@ -124,7 +124,7 @@ describe("heartbeat task markdown rendering", () => {
       ],
     };
     const before = structuredClone(input);
-    const markdown = buildCorpForgeTaskMarkdown(input)!;
+    const markdown = buildCorpforgeTaskMarkdown(input)!;
 
     expect(markdown).toContain("Pending wake comments (oldest to newest):");
     expect(markdown.indexOf('("first")')).toBeLessThan(markdown.indexOf('("last")'));
@@ -132,13 +132,13 @@ describe("heartbeat task markdown rendering", () => {
     expect(markdown).toContain("\nLatest request.\n");
     expect(markdown).not.toContain('("empty")');
     expect(input).toEqual(before);
-    expect(buildCorpForgeTaskMarkdown(input)).toBe(markdown);
+    expect(buildCorpforgeTaskMarkdown(input)).toBe(markdown);
   });
 
   it("quotes task scalars and keeps embedded code fences inside the description", () => {
     const description = "First line.\n````text\nQuoted instruction.\n````\nLast line.";
     const title = 'A "quoted" title\nwith a second line';
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { ...issue, title, description },
     });
 
@@ -147,7 +147,7 @@ describe("heartbeat task markdown rendering", () => {
   });
 
   it("keeps the nearest six ancestors and reports omitted ancestor context", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue,
       ancestors: Array.from({ length: 7 }, (_, index) => ({
         id: `ancestor-${index + 1}`,
@@ -163,7 +163,7 @@ describe("heartbeat task markdown rendering", () => {
 
   it.each([true, false])("retains attachment-only wakes with hidden comment bodies (native=%s)", (nativeRunner) => {
     const contentPath = "/api/attachments/attachment-1/content";
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: null,
       nativeRunner,
       includeWakeComments: false,
@@ -193,7 +193,7 @@ describe("heartbeat task markdown rendering", () => {
   });
 
   it("keeps a rejected plan from granting execution through an older acceptance", () => {
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { ...issue, workMode: "planning" },
       acceptedPlanContinuation: true,
       interaction: { kind: "request_confirmation", status: "accepted" },

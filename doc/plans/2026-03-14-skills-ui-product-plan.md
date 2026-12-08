@@ -213,7 +213,7 @@ Future:
 
 V1 requirement:
 
-- importing from a `skills.sh`-compatible source should work without requiring a CorpForge-specific package layout
+- importing from a `skills.sh`-compatible source should work without requiring a Corpforge-specific package layout
 
 #### C. Skill detail drawer or page
 
@@ -471,14 +471,14 @@ Import behavior:
 
 - importing a company package with `SKILL.md` content should create or update company skills
 - agent attachments should primarily come from `AGENTS.md` shortname associations
-- `.corpforge.yaml` may add CorpForge-specific fidelity, but should not replace the base shortname association model
+- `.corpforge.yaml` may add Corpforge-specific fidelity, but should not replace the base shortname association model
 - referenced third-party skills should keep provenance visible
 
 Export behavior:
 
 - exporting a company should include company-managed skills when selected
 - `AGENTS.md` should emit skill associations by shortname or slug
-- `.corpforge.yaml` may add CorpForge-specific skill fidelity later if needed, but should not be required for ordinary agent-to-skill association
+- `.corpforge.yaml` may add Corpforge-specific skill fidelity later if needed, but should not be required for ordinary agent-to-skill association
 - adapter-only external skills should not be silently exported as managed company skills
 
 ## 9.1 Import workflows
@@ -710,7 +710,7 @@ Goals:
 2. Treating unsupported adapters as broken rather than unmanaged will make the product feel inconsistent.
 3. Mixing external adapter-discovered skills with company-managed skills without clear labels will erode trust.
 4. If company skill records do not exist, import/export and UI will remain loosely coupled and round-trip fidelity will stay weak.
-5. If agent skill associations are path-based instead of shortname-based, the format will feel too technical and too CorpForge-specific.
+5. If agent skill associations are path-based instead of shortname-based, the format will feel too technical and too Corpforge-specific.
 
 ## 16. Recommendation
 

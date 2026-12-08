@@ -2,11 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
-import type { CorpForgeConfig } from "./config/schema.js";
+import type { CorpforgeConfig } from "./config/schema.js";
 import { openUrl } from "./client/board-auth.js";
 import { installCommand, runCommandWithDiagnostics, smokePayload } from "./commands/install.js";
-import { resolveCorpForgeInstanceId } from "./config/home.js";
-import { readRuntimeInfo, type CorpForgeRuntimeInfo } from "./runtime-info.js";
+import { resolveCorpforgeInstanceId } from "./config/home.js";
+import { readRuntimeInfo, type CorpforgeRuntimeInfo } from "./runtime-info.js";
 import {
   readInstallManifest,
   resolveInstallStorePaths,
@@ -29,13 +29,13 @@ export type OnboardServiceOptions = {
 
 type EnsureShimResult = { ok: boolean; installedNow: boolean; reason?: string };
 type OnboardServiceDashboardConfig = {
-  auth: Pick<CorpForgeConfig["auth"], "baseUrlMode" | "publicBaseUrl">;
-  server: Pick<CorpForgeConfig["server"], "host" | "port">;
+  auth: Pick<CorpforgeConfig["auth"], "baseUrlMode" | "publicBaseUrl">;
+  server: Pick<CorpforgeConfig["server"], "host" | "port">;
 };
 
 type OnboardServiceDashboardDependencies = {
   isInteractive: () => boolean;
-  waitUntilReady: () => Promise<CorpForgeRuntimeInfo | null>;
+  waitUntilReady: () => Promise<CorpforgeRuntimeInfo | null>;
   openDashboard: (url: string) => Promise<boolean>;
   info: (message: string) => void;
   success: (message: string) => void;
@@ -47,8 +47,8 @@ function envDisablesBrowser(value = process.env.CORPFORGE_NO_BROWSER): boolean {
   return normalized === "1" || normalized === "true" || normalized === "yes";
 }
 
-async function waitUntilDashboardReady(timeoutMs = 60_000): Promise<CorpForgeRuntimeInfo | null> {
-  const instanceId = resolveCorpForgeInstanceId();
+async function waitUntilDashboardReady(timeoutMs = 60_000): Promise<CorpforgeRuntimeInfo | null> {
+  const instanceId = resolveCorpforgeInstanceId();
   const detection = await detectServiceManager({ instanceId });
   if (!detection.supported) return null;
   const deadline = Date.now() + timeoutMs;
@@ -82,7 +82,7 @@ const defaultDashboardDependencies: OnboardServiceDashboardDependencies = {
 
 export function resolveOnboardServiceDashboardUrl(
   config: OnboardServiceDashboardConfig,
-  runtime?: Pick<CorpForgeRuntimeInfo, "dashboardUrl"> | null,
+  runtime?: Pick<CorpforgeRuntimeInfo, "dashboardUrl"> | null,
 ): string {
   if (runtime?.dashboardUrl.trim()) return runtime.dashboardUrl.trim().replace(/\/+$/, "");
   if (config.auth.baseUrlMode === "explicit" && config.auth.publicBaseUrl?.trim()) {
@@ -240,7 +240,7 @@ export async function handleOnboardService(
     return false;
   }
 
-  const instanceId = resolveCorpForgeInstanceId();
+  const instanceId = resolveCorpforgeInstanceId();
   const detection = await deps.detect(instanceId);
   if (!detection.supported) {
     if (explicitlyRequested) deps.warn(detection.reason);

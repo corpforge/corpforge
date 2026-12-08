@@ -81,9 +81,9 @@ async function main(): Promise<void> {
         revision !== null && first.assistantText.includes(String(revision)),
       resumedResponseUsesTypedResult:
         revision !== null && second.assistantText.includes(String(revision)),
-      noRealCorpForgeRequest: beforeShutdown.networkEvidence.realCorpForgeRequests === 0,
-      noCorpForgeAuthorityInChild:
-        beforeShutdown.networkEvidence.childCorpForgeEnvironmentKeys.length === 0,
+      noRealCorpforgeRequest: beforeShutdown.networkEvidence.realCorpforgeRequests === 0,
+      noCorpforgeAuthorityInChild:
+        beforeShutdown.networkEvidence.childCorpforgeEnvironmentKeys.length === 0,
       authorityCleared: afterShutdown.authority.active === false,
       runnerExited: afterShutdown.process?.runnerExited === true,
     };

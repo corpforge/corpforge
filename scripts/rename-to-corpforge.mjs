@@ -12,7 +12,7 @@
 //   2. the first org/CLI name (old name + "ai")  -> corpforge, case kept
 //   3. any old name in any letter case           -> corpforge, case kept
 //      letter by letter (all names have nine letters, so columns stay aligned).
-//      The capitalized form is written CorpForge.
+//      A standalone capitalized word is written CorpForge.
 // The lucide-react icon that shares the first name stays as it is in code.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
@@ -44,8 +44,7 @@ function keepCase(source, target) {
     const c = source[i] ?? source[source.length - 1];
     out += c === c.toUpperCase() && c !== c.toLowerCase() ? target[i].toUpperCase() : target[i];
   }
-  // The brand is written "CorpForge" where the old name was capitalized.
-  return /^[A-Z][a-z]+$/.test(source) ? "CorpForge" : out;
+  return out;
 }
 
 export function mapText(text) {
@@ -59,7 +58,13 @@ export function mapText(text) {
   text = text
     .replace(repoRe, NEW_REPO)
     .replace(orgRe, (m) => keepCase(m.slice(0, OLD.length), NEW))
-    .replace(nameRe, (m) => keepCase(m, NEW));
+    .replace(nameRe, (m, offset, whole) => {
+      const mapped = keepCase(m, NEW);
+      // Only a standalone word gets the brand spelling. Inside an identifier a
+      // second capital would split it (serde would read "corp-forge").
+      const around = (whole[offset - 1] ?? " ") + (whole[offset + m.length] ?? " ");
+      return mapped === "Corpforge" && !/[A-Za-z0-9_-]/.test(around) ? "CorpForge" : mapped;
+    });
   if (protectedIcon) text = text.split(ICON_MARK).join(ICON);
   return text;
 }

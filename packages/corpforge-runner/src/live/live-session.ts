@@ -51,14 +51,14 @@ import {
   type CapabilityRunnerdProcessEvidence,
 } from "./runnerd-codex-transport.js";
 import {
-  captureCorpForgeWorkspace,
-  diffCorpForgeWorkspace,
-  type CorpForgeWorkspaceDiff,
-  type CorpForgeWorkspaceSnapshot,
+  captureCorpforgeWorkspace,
+  diffCorpforgeWorkspace,
+  type CorpforgeWorkspaceDiff,
+  type CorpforgeWorkspaceSnapshot,
 } from "./workspace-diff.js";
 import {
-  discoverCorpForgeWorkspaceFileReferences,
-  type CorpForgeWorkspaceFileReference,
+  discoverCorpforgeWorkspaceFileReferences,
+  type CorpforgeWorkspaceFileReference,
 } from "./workspace-file-reference.js";
 
 const LIVE_SESSION_SCHEMA = "corpforge.capability.live-session.v1" as const;
@@ -234,13 +234,13 @@ export interface CapabilityLiveStateRevision {
 export interface CapabilityLiveWorkspaceDiffEntry {
   turnId: string;
   at: string;
-  diff: CorpForgeWorkspaceDiff;
+  diff: CorpforgeWorkspaceDiff;
 }
 
 export interface CapabilityLiveWorkspaceFileReferenceEntry {
   turnId: string;
   at: string;
-  reference: CorpForgeWorkspaceFileReference;
+  reference: CorpforgeWorkspaceFileReference;
 }
 
 export interface RecordCapabilityLiveUsageInput {
@@ -280,8 +280,8 @@ export interface CapabilityLiveSessionSnapshot {
   authorizationRecords: CapabilitySemanticAuthorizationRecord[];
   process: CapabilityRunnerdProcessEvidence | null;
   networkEvidence: {
-    realCorpForgeRequests: 0;
-    childCorpForgeEnvironmentKeys: string[];
+    realCorpforgeRequests: 0;
+    childCorpforgeEnvironmentKeys: string[];
   };
   /** Governed worker attempts. A resumed worker is a new attempt, never a rewrite. */
   attempts?: CapabilityLiveAttemptSnapshot[];
@@ -464,12 +464,12 @@ const CAPABILITY_ADMISSION_SHUTDOWN_DEADLINE_MS = 1_000;
 
 async function captureWorkspaceBaselineBeforeAdmission(
   workingDirectory: string,
-): Promise<CorpForgeWorkspaceSnapshot | null> {
+): Promise<CorpforgeWorkspaceSnapshot | null> {
   const controller = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | null = null;
   try {
     return await Promise.race([
-      captureCorpForgeWorkspace(workingDirectory, { signal: controller.signal }),
+      captureCorpforgeWorkspace(workingDirectory, { signal: controller.signal }),
       new Promise<null>((resolveTimeout) => {
         timeout = setTimeout(() => {
           resolveTimeout(null);
@@ -1443,8 +1443,8 @@ export class CapabilityLiveSession {
       authorizationRecords: structuredClone(records),
       process: this.#processEvidence === null ? null : structuredClone(this.#processEvidence),
       networkEvidence: {
-        realCorpForgeRequests: 0,
-        childCorpForgeEnvironmentKeys: childKeys.filter((key) => key.startsWith("CORPFORGE_")),
+        realCorpforgeRequests: 0,
+        childCorpforgeEnvironmentKeys: childKeys.filter((key) => key.startsWith("CORPFORGE_")),
       },
       attempts: structuredClone(this.#attempts),
       currentAttemptId: this.#currentAttemptId,
@@ -1578,7 +1578,7 @@ export class CapabilityLiveSession {
       // turns inside this capability session's existing governed run. This is
       // distinct from reusing the provider under a different PRP authority.
     }
-    let workspaceBefore: CorpForgeWorkspaceSnapshot | null = null;
+    let workspaceBefore: CorpforgeWorkspaceSnapshot | null = null;
     try {
       workspaceBefore = await workspaceBeforePromise;
     } catch (error) {
@@ -1688,7 +1688,7 @@ export class CapabilityLiveSession {
       this.#releaseTurnAdmission(admission);
       result = await terminal;
     }
-    const workspaceFileReferences = await discoverCorpForgeWorkspaceFileReferences(
+    const workspaceFileReferences = await discoverCorpforgeWorkspaceFileReferences(
       this.#config.workingDirectory,
       result.assistantText,
       result.turnId,
@@ -1705,9 +1705,9 @@ export class CapabilityLiveSession {
     }
     const workspaceDiff = workspaceBefore === null
       ? null
-      : diffCorpForgeWorkspace(
+      : diffCorpforgeWorkspace(
           workspaceBefore,
-          await captureCorpForgeWorkspace(this.#config.workingDirectory),
+          await captureCorpforgeWorkspace(this.#config.workingDirectory),
           `${this.id}:${result.turnId}:workspace`,
         );
     if (workspaceDiff !== null) {

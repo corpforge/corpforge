@@ -100,7 +100,7 @@ let NEXT_HMR_PORT: number;
  * The real, unredirected CorpForge home directory. `beforeEach` later points
  * `CORPFORGE_HOME` at a throwaway temp dir for the suite under test, so this
  * must be read before that happens. Mirrors the default in
- * `resolveCorpForgeHomeDir`.
+ * `resolveCorpforgeHomeDir`.
  */
 const REAL_CORPFORGE_HOME = process.env.CORPFORGE_TEST_HOST_HOME?.trim()
   || process.env.CORPFORGE_HOME?.trim()
@@ -263,7 +263,7 @@ const DECLARED_EXPOSE = {
   type: "tailscale_https",
   hostname: "auto",
   publicPort: "same",
-  includeCorpForgeViteHmr: true,
+  includeCorpforgeViteHmr: true,
   failurePolicy: "fail_closed",
 } as const;
 
@@ -288,7 +288,7 @@ const GUEST_COMMAND =
     let db: Db;
     let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
     let previousHttpsMode: string | undefined;
-    let previousCorpForgeHome: string | undefined;
+    let previousCorpforgeHome: string | undefined;
     let previousInstanceId: string | undefined;
     /**
      * An EMPTY workspace root, never the repo checkout.
@@ -322,7 +322,7 @@ const GUEST_COMMAND =
       // Redirect the local-service registry into a throwaway instance. Without
       // this the suite would write runtime-service records into the real
       // CorpForge instance on this host and could confuse a live server.
-      previousCorpForgeHome = process.env.CORPFORGE_HOME;
+      previousCorpforgeHome = process.env.CORPFORGE_HOME;
       previousInstanceId = process.env.CORPFORGE_INSTANCE_ID;
       process.env.CORPFORGE_HOME = corpforgeHome;
       process.env.CORPFORGE_INSTANCE_ID = `pap17419-${randomUUID()}`;
@@ -337,8 +337,8 @@ const GUEST_COMMAND =
     afterEach(async () => {
       // Terminate first, while the suite's fake broker is still installed.
       await resetRuntimeServicesForTests({ terminateProcesses: true });
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
       if (previousInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
       else process.env.CORPFORGE_INSTANCE_ID = previousInstanceId;
       await fs.rm(workspaceRoot, { recursive: true, force: true });

@@ -149,7 +149,7 @@ export function gradeSlackFile(value: unknown, supportedOnly = false) {
       t.input.byteSize === Buffer.byteLength(brief) &&
       input?.issueId === t.source.issueId &&
       input.issueCommentId === t.source.humanCommentId &&
-      input.createdByUserId === t.source.linkedCorpForgeUserId &&
+      input.createdByUserId === t.source.linkedCorpforgeUserId &&
       input.sha256 === t.input.hash &&
       input.byteSize === t.input.byteSize &&
       t.actualBriefRead,

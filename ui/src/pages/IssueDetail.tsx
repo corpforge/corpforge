@@ -1550,7 +1550,7 @@ const IssueDetailChatTab = memo(function IssueDetailChatTab({
       resolveIssueActiveRun({ status: issueStatus, executionRunId }, activeRun, liveRuns),
     [activeRun, executionRunId, issueStatus, liveRuns],
   );
-  const assigneeUsesCorpForgeRunner = Boolean(
+  const assigneeUsesCorpforgeRunner = Boolean(
     issueAssigneeAgentId &&
     agentMap.get(issueAssigneeAgentId)?.adapterType === "corpforge_runner",
   );
@@ -2198,7 +2198,7 @@ const IssueDetailChatTab = memo(function IssueDetailChatTab({
     });
     const fallbackProtocol =
       liveRuntimeRun?.adapterType === "corpforge_runner" ||
-      (!liveRuntimeRun && assigneeUsesCorpForgeRunner)
+      (!liveRuntimeRun && assigneeUsesCorpforgeRunner)
         ? "corpforge_runner_v1"
         : "legacy";
     return mergePendingIssueQueuedComments({
@@ -2214,7 +2214,7 @@ const IssueDetailChatTab = memo(function IssueDetailChatTab({
     discardedQueuedCommentIds,
     issueId,
     liveRuntimeRun,
-    assigneeUsesCorpForgeRunner,
+    assigneeUsesCorpforgeRunner,
     locallyQueuedCommentRunIds,
     queuedCommentQueueEnabled,
   ]);

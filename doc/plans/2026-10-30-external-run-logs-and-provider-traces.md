@@ -513,7 +513,7 @@ claim live-provider or fleet evidence from deterministic fixtures.
   The native Postgres package initially lacked its postinstall-created library
   symlinks; its standard hydration helper repaired that local test prerequisite.
 - Native pending-tail qualification passed with the real Rust recovery fixture,
-  `CorpForgeControlPlanePort`, production recorder, real Postgres and Moto. A
+  `CorpforgeControlPlanePort`, production recorder, real Postgres and Moto. A
   received ACK released 32 records from the Runner while S3's source cursor was
   still zero. After `SIGKILL` and deletion of the old controller directory, B
   exported all 64 records once while the same Runner PID continued. Snapshot and

@@ -14,7 +14,7 @@ vi.mock("@corpforge/adapter-utils/execution-target", async () => {
   );
   return {
     ...actual,
-    startAdapterExecutionTargetCorpForgeBridge: async () => null,
+    startAdapterExecutionTargetCorpforgeBridge: async () => null,
   };
 });
 

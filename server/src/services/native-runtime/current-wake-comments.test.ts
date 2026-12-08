@@ -17,7 +17,7 @@ import {
   readCurrentWakeComments,
   resolveCurrentWakeCommentsBinding,
 } from "./current-wake-comments.js";
-import { buildCorpForgeTaskMarkdown } from "../heartbeat.js";
+import { buildCorpforgeTaskMarkdown } from "../heartbeat.js";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -306,7 +306,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
     );
     expect(JSON.stringify(page)).not.toContain("credential_token");
     expect(
-      buildCorpForgeTaskMarkdown({
+      buildCorpforgeTaskMarkdown({
         issue: {
           id: seeded.issueId,
           identifier: "WAKE-1",

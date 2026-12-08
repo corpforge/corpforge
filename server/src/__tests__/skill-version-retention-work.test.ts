@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { installDatabaseWorkSignals } from "../../../packages/db/src/work-signals.js";
 import { afterEach, expect, it, vi } from "vitest";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
 import { noteSkillVersionCacheChange } from "../services/skill-version-retention-notifications.js";
 import { registerSkillVersionRetentionWork } from "../services/skill-version-retention-work.js";
@@ -43,7 +43,7 @@ it("keeps an expired cache change eligible when its own paged scan finishes", as
   worker = registerSkillVersionRetentionWork(coordinator, service, () => true);
   await worker.ready;
   expect(prune).toHaveBeenCalledOnce();
-  noteSkillVersionCacheChange(path.join(resolveCorpForgeInstanceRoot(), "skills", companyId,
+  noteSkillVersionCacheChange(path.join(resolveCorpforgeInstanceRoot(), "skills", companyId,
     "__versions__", randomUUID(), randomUUID()), { source: "access" });
   await vi.advanceTimersByTimeAsync(1_000);
   await vi.advanceTimersByTimeAsync(1_000);

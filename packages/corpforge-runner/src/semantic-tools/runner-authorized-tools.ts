@@ -1,32 +1,32 @@
 import { createHash } from "node:crypto";
 
-import type { CorpForgeJsonSchema } from "../catalog/semantic-action-types.js";
-import type { CorpForgeSemanticToolDefinition } from "./types.js";
+import type { CorpforgeJsonSchema } from "../catalog/semantic-action-types.js";
+import type { CorpforgeSemanticToolDefinition } from "./types.js";
 
 export const CORPFORGE_RUNNER_AUTHORIZED_TOOLS_SCHEMA =
   "corpforge.runner.authorized-tools.v1" as const;
 
-export interface CorpForgeRunnerAuthorizedTool {
+export interface CorpforgeRunnerAuthorizedTool {
   readonly operationId: string;
   readonly version: 1;
   readonly description: string;
-  readonly inputSchema: CorpForgeJsonSchema;
-  readonly responseSchema: CorpForgeJsonSchema;
+  readonly inputSchema: CorpforgeJsonSchema;
+  readonly responseSchema: CorpforgeJsonSchema;
 }
 
-export interface CorpForgeRunnerAuthorizedToolSet {
+export interface CorpforgeRunnerAuthorizedToolSet {
   readonly schema: typeof CORPFORGE_RUNNER_AUTHORIZED_TOOLS_SCHEMA;
   readonly schemaVersion: 1;
   readonly catalogDigest: string;
-  readonly operations: readonly CorpForgeRunnerAuthorizedTool[];
+  readonly operations: readonly CorpforgeRunnerAuthorizedTool[];
 }
 
-export function createCorpForgeRunnerAuthorizedToolSet(
-  definitions: readonly CorpForgeSemanticToolDefinition[],
-): CorpForgeRunnerAuthorizedToolSet {
+export function createCorpforgeRunnerAuthorizedToolSet(
+  definitions: readonly CorpforgeSemanticToolDefinition[],
+): CorpforgeRunnerAuthorizedToolSet {
   const names = new Set<string>();
   const operations = definitions
-    .map((definition): CorpForgeRunnerAuthorizedTool => {
+    .map((definition): CorpforgeRunnerAuthorizedTool => {
       if (definition.annotations.version !== 1 || names.has(definition.name)) {
         throw new Error("corpforge_runner_authorized_tools_invalid");
       }
@@ -64,7 +64,7 @@ function deepFreeze<T>(value: T): T {
 }
 
 function digestOperations(
-  operations: readonly CorpForgeRunnerAuthorizedTool[],
+  operations: readonly CorpforgeRunnerAuthorizedTool[],
 ): string {
   return `sha256:${createHash("sha256")
     .update(canonicalJson(operations))

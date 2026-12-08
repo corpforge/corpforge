@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
 
 import type { PrpSemanticToolEnvelope } from "../protocol/replay-contract.js";
-import { redactCorpForgeSemanticValue } from "./redaction.js";
+import { redactCorpforgeSemanticValue } from "./redaction.js";
 import type {
-  CorpForgeSemanticCorrelation,
-  CorpForgeSemanticDenialCode,
-  CorpForgeSemanticSafeReference,
+  CorpforgeSemanticCorrelation,
+  CorpforgeSemanticDenialCode,
+  CorpforgeSemanticSafeReference,
 } from "./types.js";
 
-export type CorpForgeSemanticAuthorizationBoundary =
+export type CorpforgeSemanticAuthorizationBoundary =
   | "company"
   | "actor"
   | "active_task"
@@ -17,31 +17,31 @@ export type CorpForgeSemanticAuthorizationBoundary =
   | "lock"
   | "revision";
 
-export type CorpForgeSemanticToolOutcome =
+export type CorpforgeSemanticToolOutcome =
   "succeeded" | "denied" | "conflict" | "duplicate" | "unavailable" | "failed";
 
 interface SemanticReceiptBase {
   readonly operationId: string;
   readonly callId: string;
-  readonly correlation: CorpForgeSemanticCorrelation;
+  readonly correlation: CorpforgeSemanticCorrelation;
   readonly idempotencyKey?: string | null;
   readonly content: unknown;
-  readonly references?: readonly CorpForgeSemanticSafeReference[];
+  readonly references?: readonly CorpforgeSemanticSafeReference[];
   readonly redacted?: boolean;
 }
 
 interface SemanticResultReceiptInput extends SemanticReceiptBase {
-  readonly outcome: CorpForgeSemanticToolOutcome;
+  readonly outcome: CorpforgeSemanticToolOutcome;
   readonly code: string;
   readonly retryable: boolean;
-  readonly authorizationBoundary: CorpForgeSemanticAuthorizationBoundary;
+  readonly authorizationBoundary: CorpforgeSemanticAuthorizationBoundary;
   readonly operationReceiptId?: string;
   readonly auditReceiptId?: string;
   readonly currentRevision?: number | string;
   readonly duplicateOfReceiptId?: string;
 }
 
-export function createCorpForgeSemanticInputReceipt(
+export function createCorpforgeSemanticInputReceipt(
   input: SemanticReceiptBase,
 ): PrpSemanticToolEnvelope {
   return {
@@ -56,7 +56,7 @@ export function createCorpForgeSemanticInputReceipt(
   } as PrpSemanticToolEnvelope;
 }
 
-export function createCorpForgeSemanticResultReceipt(
+export function createCorpforgeSemanticResultReceipt(
   input: SemanticResultReceiptInput,
 ): PrpSemanticToolEnvelope {
   const operationReceiptId =
@@ -87,14 +87,14 @@ export function createCorpForgeSemanticResultReceipt(
   } as PrpSemanticToolEnvelope;
 }
 
-export function digestCorpForgeSemanticContent(value: unknown): string {
-  const safeValue = redactCorpForgeSemanticValue(value);
+export function digestCorpforgeSemanticContent(value: unknown): string {
+  const safeValue = redactCorpforgeSemanticValue(value);
   return `sha256:${createHash("sha256").update(canonicalJson(safeValue)).digest("hex")}`;
 }
 
 export function corpforgeSemanticAuthorizationBoundary(
   code: string,
-): CorpForgeSemanticAuthorizationBoundary {
+): CorpforgeSemanticAuthorizationBoundary {
   if (code.includes("company")) return "company";
   if (code.includes("actor") || code.includes("role")) return "actor";
   if (code.includes("claim") || code.includes("absent")) return "grant";
@@ -118,7 +118,7 @@ export function corpforgeSemanticOutcome(input: {
   readonly ok: boolean;
   readonly code: string;
   readonly duplicate?: boolean;
-}): CorpForgeSemanticToolOutcome {
+}): CorpforgeSemanticToolOutcome {
   if (input.ok) return input.duplicate === true ? "duplicate" : "succeeded";
   if (input.code.includes("conflict")) return "conflict";
   if (input.code === "operation_absent") return "unavailable";
@@ -128,7 +128,7 @@ export function corpforgeSemanticOutcome(input: {
   return "denied";
 }
 
-export function isCorpForgeSemanticStableId(value: string): boolean {
+export function isCorpforgeSemanticStableId(value: string): boolean {
   return (
     value.length >= 1 &&
     value.length <= 240 &&
@@ -136,11 +136,11 @@ export function isCorpForgeSemanticStableId(value: string): boolean {
   );
 }
 
-export function normalizeCorpForgeSemanticReferences(
-  references: readonly CorpForgeSemanticSafeReference[] | undefined,
-): readonly CorpForgeSemanticSafeReference[] {
+export function normalizeCorpforgeSemanticReferences(
+  references: readonly CorpforgeSemanticSafeReference[] | undefined,
+): readonly CorpforgeSemanticSafeReference[] {
   if (!Array.isArray(references)) return Object.freeze([]);
-  const allowedKinds = new Set<CorpForgeSemanticSafeReference["kind"]>([
+  const allowedKinds = new Set<CorpforgeSemanticSafeReference["kind"]>([
     "task",
     "document_revision",
     "interaction",
@@ -153,13 +153,13 @@ export function normalizeCorpForgeSemanticReferences(
     "audit",
     "operation",
   ]);
-  const unique = new Map<string, CorpForgeSemanticSafeReference>();
+  const unique = new Map<string, CorpforgeSemanticSafeReference>();
   for (const reference of references.slice(0, 200)) {
     if (
       typeof reference === "object" &&
       reference !== null &&
       allowedKinds.has(reference.kind) &&
-      isCorpForgeSemanticStableId(reference.id)
+      isCorpforgeSemanticStableId(reference.id)
     ) {
       unique.set(`${reference.kind}:${reference.id}`, {
         kind: reference.kind,
@@ -172,9 +172,9 @@ export function normalizeCorpForgeSemanticReferences(
 
 function safeContent(input: SemanticReceiptBase) {
   return {
-    digest: digestCorpForgeSemanticContent(input.content),
+    digest: digestCorpforgeSemanticContent(input.content),
     redactionDisposition: input.redacted === true ? "redacted" : "digest_only",
-    references: [...normalizeCorpForgeSemanticReferences(input.references)],
+    references: [...normalizeCorpforgeSemanticReferences(input.references)],
   };
 }
 
@@ -198,6 +198,6 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-export function denialRetryable(code: CorpForgeSemanticDenialCode): boolean {
+export function denialRetryable(code: CorpforgeSemanticDenialCode): boolean {
   return code === "idempotency_in_progress" || code === "binding_failed";
 }

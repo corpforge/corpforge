@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   HONEYCOMB_RUN_HASH_ATTRIBUTE,
   buildHoneycombRunQueryUrl,
-  hashCorpForgeRunId,
+  hashCorpforgeRunId,
 } from "./honeycomb-run-link";
 
 describe("Honeycomb run links", () => {
   it("uses the same 12-character SHA-256 run hash as the tracer", async () => {
     await expect(
-      hashCorpForgeRunId("abc", webcrypto.subtle as unknown as SubtleCrypto),
+      hashCorpforgeRunId("abc", webcrypto.subtle as unknown as SubtleCrypto),
     ).resolves.toBe("ba7816bf8f01");
   });
 

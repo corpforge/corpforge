@@ -309,7 +309,7 @@ remain in v1 only when old consumers can safely ignore them.
 PRP is one independently versioned component of the runner bundle. Catalog,
 runner-client, control-plane-adapter, testkit, and eval-corpus compatibility is
 declared by `CORPFORGE_RUNNER_COMPATIBILITY` and checked before execution by
-`assertCorpForgeRunnerCompatibility`. A mismatch fails with
+`assertCorpforgeRunnerCompatibility`. A mismatch fails with
 `corpforge_runner_incompatible` and stable per-issue codes; a provider-specific
 tool error is not a compatibility negotiation mechanism.
 
@@ -319,7 +319,7 @@ component rules and clean-consumer packaging gate.
 ## Evals integration negotiation
 
 The packed `./evals` entry point adds a stricter execution preflight for the
-App/Evals join. `assertCorpForgeRunnerEvalCompatibility` requires simultaneous
+App/Evals join. `assertCorpforgeRunnerEvalCompatibility` requires simultaneous
 agreement on package semver, runnerd build metadata, a common PRP version,
 semantic catalog version and SHA-256 digest, harness-driver contract and
 required capabilities, and the native-execution version. It reports
@@ -328,7 +328,7 @@ mismatch and must run before launching a provider.
 
 runnerd itself reports `corpforge-runner/runnerd-build-metadata/v1` from
 `--build-metadata`. The consumer passes its path and expected content digest to
-`resolveCorpForgeRunnerdArtifact`; implicit PATH or source-tree discovery is
+`resolveCorpforgeRunnerdArtifact`; implicit PATH or source-tree discovery is
 not part of the contract. Native attempt output is
 `corpforge-runner/native-execution/v1`, whose parser accepts unknown additive
 fields but rejects unknown required versions and inconsistent terminal,

@@ -264,7 +264,7 @@ a connector-specific task lifecycle.
 A connected conversation must carry every user-question form, including requests
 shown above the CorpForge composer and questions from the runtime. Follow the
 [chat channel contract](./CONNECTOR-PLAYBOOK.md#chat-channel-connectors) for the
-complete inventory, native-response versus CorpForge-handoff decision, current
+complete inventory, native-response versus Corpforge-handoff decision, current
 authorization, and resolution/continuation behavior. Show the actual question
 and useful context in the channel; a title and **Respond** button alone do not
 satisfy that contract. Unsupported native controls need an explicit, usable

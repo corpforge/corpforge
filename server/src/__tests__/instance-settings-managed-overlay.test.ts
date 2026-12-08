@@ -88,37 +88,37 @@ describe("instanceSettingsService managed overlay", () => {
   it.each(["team.staging.corpforge.app", "team.corpforge.app"])(
     "enables private Notebook through managed config without changing stored opt-out on %s",
     async (primaryHost) => {
-      const row = settingsRow({ enableCorpForgeNotebook: false });
+      const row = settingsRow({ enableCorpforgeNotebook: false });
       const { db, persistedSets } = stubDb(row);
       const service = instanceSettingsService(db, { runtimeEnv: {
         CORPFORGE_PRIMARY_HOST: primaryHost,
         ...managedEnv(JSON.stringify({
           v: 1, mode: "cloud", catalogVersion: "test",
-          features: { enableCorpForgeNotebook: true }, plugins: { autoInstall: [] },
+          features: { enableCorpforgeNotebook: true }, plugins: { autoInstall: [] },
         })),
       } });
       expect(await service.getExperimental()).toMatchObject({
-        enableCorpForgeNotebook: true,
-        managedKeys: { enableCorpForgeNotebook: { managed: true, managedBy: "corpforge-cloud" } },
+        enableCorpforgeNotebook: true,
+        managedKeys: { enableCorpforgeNotebook: { managed: true, managedBy: "corpforge-cloud" } },
       });
-      expect((await service.get()).experimental.enableCorpForgeNotebook).toBe(true);
+      expect((await service.get()).experimental.enableCorpforgeNotebook).toBe(true);
       expect(persistedSets).toHaveLength(0);
-      expect(row.experimental).toEqual({ enableCorpForgeNotebook: false });
-      expect((await instanceSettingsService(db, { runtimeEnv: {} }).getExperimental()).enableCorpForgeNotebook).toBe(false);
+      expect(row.experimental).toEqual({ enableCorpforgeNotebook: false });
+      expect((await instanceSettingsService(db, { runtimeEnv: {} }).getExperimental()).enableCorpforgeNotebook).toBe(false);
     },
   );
 
   it("persists an explicit self-hosted Notebook opt-in and disable across service recreation", async () => {
     const row = settingsRow({});
     const { db, persistedSets } = stubDb(row);
-    expect((await instanceSettingsService(db, { runtimeEnv: {} }).getExperimental()).enableCorpForgeNotebook).toBe(false);
+    expect((await instanceSettingsService(db, { runtimeEnv: {} }).getExperimental()).enableCorpforgeNotebook).toBe(false);
     for (const enabled of [true, false]) {
       const service = instanceSettingsService(db, { runtimeEnv: {} });
-      const updated = await service.updateExperimental({ enableCorpForgeNotebook: enabled });
+      const updated = await service.updateExperimental({ enableCorpforgeNotebook: enabled });
       Object.assign(row, persistedSets.at(-1));
-      expect(updated.experimental.enableCorpForgeNotebook).toBe(enabled);
-      expect((row.experimental as Record<string, unknown>).enableCorpForgeNotebook).toBe(enabled);
-      expect((await instanceSettingsService(db, { runtimeEnv: {} }).getExperimental()).enableCorpForgeNotebook).toBe(enabled);
+      expect(updated.experimental.enableCorpforgeNotebook).toBe(enabled);
+      expect((row.experimental as Record<string, unknown>).enableCorpforgeNotebook).toBe(enabled);
+      expect((await instanceSettingsService(db, { runtimeEnv: {} }).getExperimental()).enableCorpforgeNotebook).toBe(enabled);
     }
   });
 

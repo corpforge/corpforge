@@ -22,16 +22,16 @@ import {
 const digest = "a".repeat(64);
 
 describe("native workspace sync durable metadata", () => {
-  const originalCorpForgeHome = process.env.CORPFORGE_HOME;
-  const originalCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+  const originalCorpforgeHome = process.env.CORPFORGE_HOME;
+  const originalCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
   const cleanupDirs: string[] = [];
 
   afterEach(async () => {
-    if (originalCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-    else process.env.CORPFORGE_HOME = originalCorpForgeHome;
-    if (originalCorpForgeInstanceId === undefined)
+    if (originalCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = originalCorpforgeHome;
+    if (originalCorpforgeInstanceId === undefined)
       delete process.env.CORPFORGE_INSTANCE_ID;
-    else process.env.CORPFORGE_INSTANCE_ID = originalCorpForgeInstanceId;
+    else process.env.CORPFORGE_INSTANCE_ID = originalCorpforgeInstanceId;
     await Promise.all(
       cleanupDirs
         .splice(0)

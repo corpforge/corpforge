@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 import { DEFAULT_AGENT_INSTRUCTION_FILES, DEFAULT_AGENT_INSTRUCTIONS } from "./templates.js";
 
 export const PLUGIN_ID = "corpforge.plugin-llm-wiki";
@@ -48,7 +48,7 @@ export const WIKI_MANAGED_SKILL_CANONICAL_KEYS = WIKI_MANAGED_SKILL_KEYS.map(can
 const CURSOR_WINDOW_ROUTINE_DESCRIPTION = `Process bounded CorpForge issue-history windows into the LLM Wiki.
 
 Run procedure:
-Target space: default (slug: default). CorpForge-derived indexing currently writes only into the default space, so this routine never sweeps other spaces. Per-space CorpForge ingestion profiles are a later phase; until they ship, treat any prompt to operate on a non-default space here as a bug and stop.
+Target space: default (slug: default). Corpforge-derived indexing currently writes only into the default space, so this routine never sweeps other spaces. Per-space CorpForge ingestion profiles are a later phase; until they ship, treat any prompt to operate on a non-default space here as a bug and stop.
 1. Resolve the configured wiki root, then read the default space AGENTS.md, wiki/index.md, and the recent entries in wiki/log.md.
 2. Review recent CorpForge issue, comment, and document activity for non-plugin-operation work. Skip LLM Wiki operation issues so routine output does not feed back into itself.
 3. Synthesize CorpForge project state into wiki/projects/<slug>/standup.md for the executive current-state view, then durable project or root-issue knowledge into focused pages under wiki/projects/<slug>/index.md, wiki/concepts/, or wiki/synthesis/. Keep transient run logs out of durable pages unless they change the project's state or decisions.
@@ -59,7 +59,7 @@ Target space: default (slug: default). CorpForge-derived indexing currently writ
 const NIGHTLY_LINT_ROUTINE_DESCRIPTION = `Lint the LLM Wiki for structure, provenance, and stale synthesis.
 
 Run procedure:
-Target space: default (slug: default). CorpForge-derived indexing currently writes only into the default space, so this routine never sweeps other spaces. Per-space CorpForge ingestion profiles are a later phase; until they ship, treat any prompt to operate on a non-default space here as a bug and stop.
+Target space: default (slug: default). Corpforge-derived indexing currently writes only into the default space, so this routine never sweeps other spaces. Per-space CorpForge ingestion profiles are a later phase; until they ship, treat any prompt to operate on a non-default space here as a bug and stop.
 1. Resolve the configured wiki root, then read the default space AGENTS.md, wiki/index.md, wiki/log.md, and the current page list.
 2. Check for orphan pages, missing backlinks, stale source provenance, weak citations, duplicate concepts, contradictory claims, and index/log drift.
 3. Inspect the relevant wiki pages and raw sources before changing content. Do not invent missing provenance.
@@ -70,7 +70,7 @@ Target space: default (slug: default). CorpForge-derived indexing currently writ
 const INDEX_REFRESH_ROUTINE_DESCRIPTION = `Refresh the LLM Wiki navigation and change log.
 
 Run procedure:
-Target space: default (slug: default). CorpForge-derived indexing currently writes only into the default space, so this routine never sweeps other spaces. Per-space CorpForge ingestion profiles are a later phase; until they ship, treat any prompt to operate on a non-default space here as a bug and stop.
+Target space: default (slug: default). Corpforge-derived indexing currently writes only into the default space, so this routine never sweeps other spaces. Per-space CorpForge ingestion profiles are a later phase; until they ship, treat any prompt to operate on a non-default space here as a bug and stop.
 1. Resolve the configured wiki root, then read the default space AGENTS.md, wiki/index.md, wiki/log.md, and the current page list.
 2. Rebuild wiki/index.md so it lists current wiki pages by category with concise summaries and valid wikilinks, and attaches wiki/projects/<slug>/standup.md links to matching project entries.
 3. Verify recently changed wiki pages and project standups are present in the index and that removed or renamed pages no longer appear.
@@ -78,7 +78,7 @@ Target space: default (slug: default). CorpForge-derived indexing currently writ
 5. Append a wiki/log.md entry with the index refresh time, page counts by category, and any unresolved indexing problems.
 6. Close the routine issue with the index changes and any follow-up needed.`;
 
-const manifest: CorpForgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: "0.1.0",

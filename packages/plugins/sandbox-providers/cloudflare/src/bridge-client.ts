@@ -53,9 +53,9 @@ function buildHeaders(config: CloudflareDriverConfig, extra: BridgeClientHeaders
   const headers = new Headers();
   headers.set("Authorization", `Bearer ${config.bridgeAuthToken}`);
   headers.set("Content-Type", "application/json");
-  if (extra.environmentId) headers.set("X-CorpForge-Environment-Id", extra.environmentId);
-  if (extra.runId) headers.set("X-CorpForge-Run-Id", extra.runId);
-  if (extra.issueId) headers.set("X-CorpForge-Issue-Id", extra.issueId);
+  if (extra.environmentId) headers.set("X-Corpforge-Environment-Id", extra.environmentId);
+  if (extra.runId) headers.set("X-Corpforge-Run-Id", extra.runId);
+  if (extra.issueId) headers.set("X-Corpforge-Issue-Id", extra.issueId);
   return headers;
 }
 

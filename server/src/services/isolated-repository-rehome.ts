@@ -25,7 +25,7 @@ import { loadGitRestorePoint } from "./git-restore-point-storage.js";
 import { nestedWorktreeBranchPrefix, readLinkedNestedCheckout, repairMovedNestedRepositoryWorktree, withNestedRepositoryBaseLock } from "./nested-repository-worktrees.js";
 import { getStorageService } from "../storage/index.js";
 import { createIssueGitRemoteAuthProvider } from "./git-credentials.js";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 
 const execFile = promisify(execFileCallback);
 const SHA = /^[0-9a-f]{40}$/;
@@ -721,7 +721,7 @@ async function sourceDirectories(parent: string) {
 }
 
 export async function sweepOrphanedIsolatedRepositorySources(db: Db, options: { dryRun?: boolean; signal?: AbortSignal; after?: string | null; limit?: number } = {}) {
-  const root = path.join(resolveCorpForgeInstanceRoot(), "isolated-repository-sources");
+  const root = path.join(resolveCorpforgeInstanceRoot(), "isolated-repository-sources");
   const results: OrphanedIsolatedSourceResult[] = [];
   const limit = options.limit ?? 8;
   let inspected = 0;

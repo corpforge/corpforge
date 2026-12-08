@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   ensureAgentJwtSecret,
   ensureToolActionSigningSecret,
-  mergeCorpForgeEnvEntries,
+  mergeCorpforgeEnvEntries,
   readAgentJwtSecretFromEnv,
-  readCorpForgeEnvEntries,
+  readCorpforgeEnvEntries,
   resolveAgentJwtEnvFile,
 } from "../config/env.js";
 import { agentJwtSecretCheck } from "../checks/agent-jwt-secret-check.js";
@@ -50,7 +50,7 @@ describe("agent jwt env helpers", () => {
 
     expect(result.created).toBe(true);
     expect(result.secret).toHaveLength(64);
-    const entries = readCorpForgeEnvEntries(resolveAgentJwtEnvFile(configPath));
+    const entries = readCorpforgeEnvEntries(resolveAgentJwtEnvFile(configPath));
     expect(entries.CORPFORGE_TOOL_ACTION_SIGNING_SECRET).toBe(result.secret);
     expect(entries.CORPFORGE_AGENT_JWT_SECRET).toBeUndefined();
   });
@@ -78,7 +78,7 @@ describe("agent jwt env helpers", () => {
     const configPath = tempConfigPath();
     const envPath = resolveAgentJwtEnvFile(configPath);
 
-    mergeCorpForgeEnvEntries(
+    mergeCorpforgeEnvEntries(
       {
         CORPFORGE_WORKTREE_COLOR: "#439edb",
       },
@@ -87,7 +87,7 @@ describe("agent jwt env helpers", () => {
 
     const contents = fs.readFileSync(envPath, "utf-8");
     expect(contents).toContain('CORPFORGE_WORKTREE_COLOR="#439edb"');
-    expect(readCorpForgeEnvEntries(envPath).CORPFORGE_WORKTREE_COLOR).toBe("#439edb");
+    expect(readCorpforgeEnvEntries(envPath).CORPFORGE_WORKTREE_COLOR).toBe("#439edb");
   });
 
   it("preserves operator content and CRLF while updating only managed entries", () => {
@@ -105,7 +105,7 @@ describe("agent jwt env helpers", () => {
     ].join("\r\n");
     fs.writeFileSync(envPath, original, { mode: 0o600 });
 
-    mergeCorpForgeEnvEntries(
+    mergeCorpforgeEnvEntries(
       {
         CORPFORGE_HOME: "/new path",
         CORPFORGE_DUPLICATE: "current",
@@ -142,7 +142,7 @@ describe("agent jwt env helpers", () => {
     fs.writeFileSync(envPath, original, { mode: 0o600 });
     const previousInode = fs.statSync(envPath).ino;
 
-    mergeCorpForgeEnvEntries({ CORPFORGE_HOME: "/same path" }, envPath);
+    mergeCorpforgeEnvEntries({ CORPFORGE_HOME: "/same path" }, envPath);
 
     expect(fs.readFileSync(envPath, "utf8")).toBe(original);
     expect(fs.statSync(envPath).ino).toBe(previousInode);

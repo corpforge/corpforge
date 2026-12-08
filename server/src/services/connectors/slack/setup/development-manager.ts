@@ -1,10 +1,10 @@
 import { readFileSync, statSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { SLACK_MANAGER_SCOPES } from "@corpforge/shared";
-import type { CorpForgeCloudConnector, SealedConnectorCredentials } from "../../../corpforge-cloud-connector.js";
+import type { CorpforgeCloudConnector, SealedConnectorCredentials } from "../../../corpforge-cloud-connector.js";
 import { createSlackSetupClient, object, providerFailure } from "./provider-client.js";
 
-export type SlackManagerClient = Pick<CorpForgeCloudConnector,
+export type SlackManagerClient = Pick<CorpforgeCloudConnector,
   "getSlackManagerAppId" | "startAuthorization" | "claim" | "refresh" | "revoke"
 > & { authorizationMode?: "code" };
 

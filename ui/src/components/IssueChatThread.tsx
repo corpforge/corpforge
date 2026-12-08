@@ -63,9 +63,9 @@ import { findUIAdapter } from "../adapters/registry";
 import { useLiveRunTranscripts } from "./transcript/useLiveRunTranscripts";
 import { useSecondTick } from "../hooks/useSecondTick";
 import {
-  useCorpForgeIssueRuntime,
-  type CorpForgeIssueRuntimeReassignment,
-} from "../hooks/useCorpForgeIssueRuntime";
+  useCorpforgeIssueRuntime,
+  type CorpforgeIssueRuntimeReassignment,
+} from "../hooks/useCorpforgeIssueRuntime";
 import { useOptionalToastActions } from "../context/ToastContext";
 import { copyTextToClipboard } from "../lib/clipboard";
 import {
@@ -1088,7 +1088,7 @@ function toValidIsoString(
 
 function parseReassignment(
   target: string,
-): CorpForgeIssueRuntimeReassignment | null {
+): CorpforgeIssueRuntimeReassignment | null {
   if (!target || target === "__none__") {
     return { assigneeAgentId: null, assigneeUserId: null };
   }
@@ -6242,7 +6242,7 @@ export function IssueChatThread({
     },
     [onAdd, beginSubmission, rejectSubmission],
   );
-  const runtime = useCorpForgeIssueRuntime({
+  const runtime = useCorpforgeIssueRuntime({
     messages,
     isRunning,
     onSend: ({ body, reopen, reassignment, attachmentIds }) =>

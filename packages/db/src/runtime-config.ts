@@ -3,8 +3,8 @@ import path from "node:path";
 import {
   expandHomePrefix,
   resolveDefaultEmbeddedPostgresDir,
-  resolveCorpForgeConfigPathForInstance,
-  resolveCorpForgeEnvPathForConfig,
+  resolveCorpforgeConfigPathForInstance,
+  resolveCorpforgeEnvPathForConfig,
 } from "@corpforge/shared/home-paths";
 
 const CONFIG_BASENAME = "config.json";
@@ -54,15 +54,15 @@ function findConfigFileFromAncestors(startDir: string): string | null {
   }
 }
 
-function resolveCorpForgeConfigPath(): string {
+function resolveCorpforgeConfigPath(): string {
   if (process.env.CORPFORGE_CONFIG?.trim()) {
     return path.resolve(process.env.CORPFORGE_CONFIG.trim());
   }
-  return findConfigFileFromAncestors(process.cwd()) ?? resolveCorpForgeConfigPathForInstance();
+  return findConfigFileFromAncestors(process.cwd()) ?? resolveCorpforgeConfigPathForInstance();
 }
 
-function resolveCorpForgeEnvPath(configPath: string): string {
-  return resolveCorpForgeEnvPathForConfig(configPath);
+function resolveCorpforgeEnvPath(configPath: string): string {
+  return resolveCorpforgeEnvPathForConfig(configPath);
 }
 
 function parseEnvFile(contents: string): Record<string, string> {
@@ -182,8 +182,8 @@ function readConfig(configPath: string): PartialConfig | null {
 }
 
 export function resolveDatabaseTarget(): ResolvedDatabaseTarget {
-  const configPath = resolveCorpForgeConfigPath();
-  const envPath = resolveCorpForgeEnvPath(configPath);
+  const configPath = resolveCorpforgeConfigPath();
+  const envPath = resolveCorpforgeEnvPath(configPath);
   const envEntries = readEnvEntries(envPath);
 
   const envUrl = process.env.DATABASE_URL?.trim();

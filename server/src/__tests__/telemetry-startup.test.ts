@@ -14,7 +14,7 @@ vi.mock("@corpforge/shared/telemetry", async (importOriginal) => ({
   ...await importOriginal<typeof import("@corpforge/shared/telemetry")>(),
   loadOrCreateState: stateFactory,
 }));
-vi.mock("../home-paths.js", () => ({ resolveCorpForgeInstanceRoot: () => "/unused-test-instance" }));
+vi.mock("../home-paths.js", () => ({ resolveCorpforgeInstanceRoot: () => "/unused-test-instance" }));
 vi.mock("../version.js", () => ({ serverVersion: "0.0.0-test" }));
 
 describe("server telemetry startup", () => {

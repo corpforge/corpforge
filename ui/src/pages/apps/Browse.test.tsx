@@ -432,7 +432,7 @@ describe("Connectors landing page", () => {
   it("defaults to CorpForge with five chips, expands search to All, and retains explicit source scope", async () => {
     aggregatorCatalogMock.push(indexedApp("Remote App", ["composio"]));
     await renderBrowse(false);
-    expect(container.querySelector('[aria-label="App filters"]')?.textContent).toBe("CorpForgeComposioArcadeInstalledAll");
+    expect(container.querySelector('[aria-label="App filters"]')?.textContent).toBe("CorpforgeComposioArcadeInstalledAll");
     expect(container.querySelector('[data-app-slug="remote-app"]')).toBeNull();
     await search("Remote App");
     expect(container.querySelector('[aria-checked="true"]')?.textContent).toBe("All");
@@ -1164,10 +1164,10 @@ describe("Connectors landing page", () => {
     const client = await renderBrowse();
     expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).toBeNull();
     expect(container.querySelector('[data-app-slug="notion"]')).not.toBeNull();
-    await act(() => { client.setQueryData(queryKeys.instance.experimentalSettings, { enableCorpForgeNotebook: true }); });
+    await act(() => { client.setQueryData(queryKeys.instance.experimentalSettings, { enableCorpforgeNotebook: true }); });
     await flushReact();
     expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).not.toBeNull();
-    await act(() => { client.setQueryData(queryKeys.instance.experimentalSettings, { enableCorpForgeNotebook: false }); });
+    await act(() => { client.setQueryData(queryKeys.instance.experimentalSettings, { enableCorpforgeNotebook: false }); });
     await flushReact();
     expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).toBeNull();
   });
@@ -1180,14 +1180,14 @@ describe("Connectors landing page", () => {
   });
 
   it("hides Notebook when a settings refresh fails with a cached opt-in", async () => {
-    experimentalMock.mockResolvedValue({ enableCorpForgeNotebook: true });
+    experimentalMock.mockResolvedValue({ enableCorpforgeNotebook: true });
     listGalleryMock.mockResolvedValue({ apps: [getAppStoreDefinition("corpforge-notebook")] });
     const client = await renderBrowse();
     expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).not.toBeNull();
     experimentalMock.mockRejectedValue(new Error("Settings unavailable"));
     await act(async () => { await client.invalidateQueries({ queryKey: queryKeys.instance.experimentalSettings }); });
     await flushReact();
-    expect(client.getQueryData(queryKeys.instance.experimentalSettings)).toEqual({ enableCorpForgeNotebook: true });
+    expect(client.getQueryData(queryKeys.instance.experimentalSettings)).toEqual({ enableCorpforgeNotebook: true });
     expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).toBeNull();
   });
 

@@ -38,7 +38,7 @@ async function readVerifiedBuildMetadata(
   }
 }
 
-export interface CorpForgeRunnerdBuildMetadata {
+export interface CorpforgeRunnerdBuildMetadata {
   schema: typeof CORPFORGE_RUNNERD_BUILD_METADATA_SCHEMA;
   binaryName: "corpforge-runnerd";
   packageName: "@corpforge/corpforge-runner";
@@ -53,14 +53,14 @@ export interface CorpForgeRunnerdBuildMetadata {
   };
 }
 
-export interface CorpForgeRunnerdArtifact {
+export interface CorpforgeRunnerdArtifact {
   executablePath: string;
   sha256: string;
   byteSize: number;
-  buildMetadata: CorpForgeRunnerdBuildMetadata;
+  buildMetadata: CorpforgeRunnerdBuildMetadata;
 }
 
-export class CorpForgeRunnerdArtifactError extends Error {
+export class CorpforgeRunnerdArtifactError extends Error {
   readonly code = "corpforge_runnerd_artifact_invalid" as const;
 
   constructor(
@@ -73,50 +73,50 @@ export class CorpForgeRunnerdArtifactError extends Error {
       | "metadata_invalid",
   ) {
     super(message);
-    this.name = "CorpForgeRunnerdArtifactError";
+    this.name = "CorpforgeRunnerdArtifactError";
   }
 }
 
 function record(value: unknown, path: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new CorpForgeRunnerdArtifactError(`${path} must be an object`, "metadata_invalid");
+    throw new CorpforgeRunnerdArtifactError(`${path} must be an object`, "metadata_invalid");
   }
   return value as Record<string, unknown>;
 }
 
 function text(value: unknown, path: string): string {
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new CorpForgeRunnerdArtifactError(`${path} must be a non-empty string`, "metadata_invalid");
+    throw new CorpforgeRunnerdArtifactError(`${path} must be a non-empty string`, "metadata_invalid");
   }
   return value;
 }
 
 function version(value: unknown, path: string): number {
   if (!Number.isSafeInteger(value) || (value as number) < 1) {
-    throw new CorpForgeRunnerdArtifactError(`${path} must be a positive integer`, "metadata_invalid");
+    throw new CorpforgeRunnerdArtifactError(`${path} must be a positive integer`, "metadata_invalid");
   }
   return value as number;
 }
 
 /** Parse the runnerd response without accepting a look-alike binary. */
-export function parseCorpForgeRunnerdBuildMetadata(
+export function parseCorpforgeRunnerdBuildMetadata(
   value: unknown,
-): CorpForgeRunnerdBuildMetadata {
+): CorpforgeRunnerdBuildMetadata {
   const metadata = record(value, "runnerd build metadata");
   if (metadata.schema !== CORPFORGE_RUNNERD_BUILD_METADATA_SCHEMA) {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       `runnerd metadata schema ${String(metadata.schema)} is unsupported; expected ${CORPFORGE_RUNNERD_BUILD_METADATA_SCHEMA}`,
       "metadata_invalid",
     );
   }
   if (metadata.binaryName !== "corpforge-runnerd") {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       `runnerd metadata names unexpected binary ${String(metadata.binaryName)}`,
       "metadata_invalid",
     );
   }
   if (metadata.packageName !== CORPFORGE_RUNNER_BUILD_METADATA.package.name) {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       `runnerd metadata names unexpected package ${String(metadata.packageName)}`,
       "metadata_invalid",
     );
@@ -131,7 +131,7 @@ export function parseCorpForgeRunnerdBuildMetadata(
     "runnerd build metadata.prp.maximumVersion",
   );
   if (minimumVersion > maximumVersion) {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       "runnerd build metadata.prp minimumVersion must not exceed maximumVersion",
       "metadata_invalid",
     );
@@ -166,13 +166,13 @@ export function parseCorpForgeRunnerdBuildMetadata(
  * and read version metadata from that exact executable. This never searches
  * PATH or the App source tree.
  */
-export async function resolveCorpForgeRunnerdArtifact(input: {
+export async function resolveCorpforgeRunnerdArtifact(input: {
   executablePath: string;
   expectedSha256: string;
   metadataTimeoutMs?: number;
-}): Promise<CorpForgeRunnerdArtifact> {
+}): Promise<CorpforgeRunnerdArtifact> {
   if (!SHA256_PATTERN.test(input.expectedSha256)) {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       "expectedSha256 must use the sha256:<64 lowercase hex> form",
       "digest_invalid",
     );
@@ -187,7 +187,7 @@ export async function resolveCorpForgeRunnerdArtifact(input: {
     if (!fileStat.isFile()) throw new Error("path is not a file");
     bytes = await readFile(executablePath);
   } catch (error) {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       `runnerd artifact ${input.executablePath} is unavailable: ${error instanceof Error ? error.message : String(error)}`,
       "path_invalid",
     );
@@ -195,7 +195,7 @@ export async function resolveCorpForgeRunnerdArtifact(input: {
 
   const observedSha256 = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
   if (observedSha256 !== input.expectedSha256) {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       `runnerd artifact digest mismatch: expected ${input.expectedSha256}, observed ${observedSha256}`,
       "digest_mismatch",
     );
@@ -205,7 +205,7 @@ export async function resolveCorpForgeRunnerdArtifact(input: {
   try {
     stdout = await readVerifiedBuildMetadata(bytes, input.metadataTimeoutMs ?? 5_000);
   } catch (error) {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       `runnerd artifact did not return build metadata: ${error instanceof Error ? error.message : String(error)}`,
       "metadata_unavailable",
     );
@@ -215,7 +215,7 @@ export async function resolveCorpForgeRunnerdArtifact(input: {
   try {
     parsed = JSON.parse(stdout) as unknown;
   } catch (error) {
-    throw new CorpForgeRunnerdArtifactError(
+    throw new CorpforgeRunnerdArtifactError(
       `runnerd build metadata is not JSON: ${error instanceof Error ? error.message : String(error)}`,
       "metadata_invalid",
     );
@@ -225,6 +225,6 @@ export async function resolveCorpForgeRunnerdArtifact(input: {
     executablePath,
     sha256: observedSha256,
     byteSize: bytes.byteLength,
-    buildMetadata: parseCorpForgeRunnerdBuildMetadata(parsed),
+    buildMetadata: parseCorpforgeRunnerdBuildMetadata(parsed),
   };
 }

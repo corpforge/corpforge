@@ -12,7 +12,7 @@ import { DELIVERY_QUEUES } from "../services/delivery-work-notifications.js";
 import { nativeChatProgressWork } from "../services/chat-native-progress-work.js";
 import { appendHeartbeatRunEvent } from "../services/heartbeat-run-events.js";
 import { NativeRunCoordinatorStore } from "../services/native-runtime/native-run-coordinator-store.js";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import type { PrpEvent } from "../vendor/corpforge-runner/index.js";
 import { idleWorkSnapshot } from "../services/task-admission.js";
 
@@ -161,7 +161,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
       eventType: "item.completed", priority: 1, emittedAt: new Date().toISOString(), payload: {},
     };
     const append = (client: typeof db) => (kind === "port"
-      ? new CorpForgeControlPlanePort(client, binding)
+      ? new CorpforgeControlPlanePort(client, binding)
       : new NativeRunCoordinatorStore(client, binding)).appendEvent(source);
     await start(); await settle(); await quiet();
     await expect(db.transaction(async tx => {

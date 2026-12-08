@@ -7,7 +7,7 @@ import {
   readConfig,
   writeConfig,
 } from "../config/store.js";
-import { corpforgeConfigSchema, type CorpForgeConfig } from "../config/schema.js";
+import { corpforgeConfigSchema, type CorpforgeConfig } from "../config/schema.js";
 
 const roots: string[] = [];
 
@@ -24,7 +24,7 @@ function createConfigPath(): string {
   return path.join(root, "config.json");
 }
 
-function defaultConfig(): CorpForgeConfig {
+function defaultConfig(): CorpforgeConfig {
   return corpforgeConfigSchema.parse({
     $meta: {
       version: 1,
@@ -60,7 +60,7 @@ describe("config store", () => {
     const { topLevelExtension: _topLevelExtension, ...knownConfig } = source;
     const { serverExtension: _serverExtension, ...knownServer } = source.server;
     const { driverExtension: _driverExtension, ...knownLocalDisk } = source.storage.localDisk;
-    const update: CorpForgeConfig = {
+    const update: CorpforgeConfig = {
       ...knownConfig,
       server: {
         ...knownServer,

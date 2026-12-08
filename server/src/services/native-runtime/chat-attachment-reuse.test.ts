@@ -43,7 +43,7 @@ import {
   resolveExternalChatResponseWaitAuthorization,
   type ChatAttachmentReuseSource,
 } from "./chat-attachment-reuse.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { validateNativeDeliverableEvidence } from "./native-deliverable-feedback.js";
 
 describe("native same-conversation chat attachment reuse", () => {
@@ -302,7 +302,7 @@ describe("native same-conversation chat attachment reuse", () => {
   });
 
   function authority() {
-    return new CorpForgeRunnerToolAuthority(db, {
+    return new CorpforgeRunnerToolAuthority(db, {
       companyId,
       agentId,
       issueId,

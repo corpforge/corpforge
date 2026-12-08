@@ -32,7 +32,7 @@ export interface RuntimeExposureConfig {
   /** Only "same" is supported; the public port equals the loopback app port. */
   publicPort: "same";
   /** Provision the CorpForge Vite HMR companion listener alongside the app. */
-  includeCorpForgeViteHmr: boolean;
+  includeCorpforgeViteHmr: boolean;
   failurePolicy: RuntimeExposureFailurePolicy;
 }
 

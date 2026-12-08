@@ -22,7 +22,7 @@ import {
   plugins,
   principalPermissionGrants,
 } from "@corpforge/db";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -51,7 +51,7 @@ function issuePrefix(id: string) {
   return `T${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
-function manifest(): CorpForgePluginManifestV1 {
+function manifest(): CorpforgePluginManifestV1 {
   return {
     id: "corpforge.managed-agents-test",
     apiVersion: 1,
@@ -79,7 +79,7 @@ function manifest(): CorpForgePluginManifestV1 {
   };
 }
 
-function pausedManifest(): CorpForgePluginManifestV1 {
+function pausedManifest(): CorpforgePluginManifestV1 {
   const pluginManifest = manifest();
   pluginManifest.agents![0] = {
     ...pluginManifest.agents![0]!,
@@ -132,7 +132,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
     await tempDb?.cleanup();
   });
 
-  async function seedCompanyAndPlugin(options: { requireApproval?: boolean; manifest?: CorpForgePluginManifestV1 } = {}) {
+  async function seedCompanyAndPlugin(options: { requireApproval?: boolean; manifest?: CorpforgePluginManifestV1 } = {}) {
     const companyId = randomUUID();
     const pluginId = randomUUID();
     const pluginManifest = options.manifest ?? manifest();

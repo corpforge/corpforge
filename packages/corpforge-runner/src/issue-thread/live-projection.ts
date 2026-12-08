@@ -624,18 +624,18 @@ function networkGuardRecord(
   snapshot: CapabilityLiveSessionSnapshot,
   state: CapabilityFixtureState | null,
 ): CapabilityEvidenceControlPlaneRecord {
-  const { realCorpForgeRequests, childCorpForgeEnvironmentKeys } = snapshot.networkEvidence;
+  const { realCorpforgeRequests, childCorpforgeEnvironmentKeys } = snapshot.networkEvidence;
   return {
     id: `network-guard-${snapshot.sessionId}`,
     turnId: "turn-0",
     category: "session",
-    outcome: realCorpForgeRequests === 0 ? "no_real_corpforge_request" : "real_corpforge_request",
+    outcome: realCorpforgeRequests === 0 ? "no_real_corpforge_request" : "real_corpforge_request",
     reason:
-      `Real CorpForge API requests: ${realCorpForgeRequests}. ` +
+      `Real CorpForge API requests: ${realCorpforgeRequests}. ` +
       `Child CORPFORGE_* environment keys: ${
-        childCorpForgeEnvironmentKeys.length === 0
+        childCorpforgeEnvironmentKeys.length === 0
           ? "none"
-          : childCorpForgeEnvironmentKeys.join(", ")
+          : childCorpforgeEnvironmentKeys.join(", ")
       }.`,
     stateRevision: state?.revision ?? 0,
     threadAnchorId: null,

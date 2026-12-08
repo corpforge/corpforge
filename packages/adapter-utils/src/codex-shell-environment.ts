@@ -11,7 +11,7 @@ const IDENTITY_KEYS = ["CORPFORGE_AGENT_KEY_ID", "CORPFORGE_AGENT_PUBLIC_KEY", "
 const GITHUB_LAUNCHER_KEYS = ["CORPFORGE_GITHUB_BROKER_TOKEN", "CORPFORGE_GITHUB_BRIDGE_TOKEN"];
 
 /** Only resolved adapter configuration can opt a service secret into shell access.
- * The launch environment here is CorpForge-built, never ambient process.env.
+ * The launch environment here is Corpforge-built, never ambient process.env.
  * Return names only: values must stay out of provider config and argv.
  */
 export function codexShellEnvironmentKeys(

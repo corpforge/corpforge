@@ -443,7 +443,7 @@ export const workloadDefinitions: Record<WorkloadId, WorkloadDefinition> = {
       commands: [
         { name: "node_test", argv: nonce => [process.execPath, "--test", r1Test(nonce)] },
         { name: "slug", argv: nonce => [process.execPath, "--input-type=module", "-e",
-          `import { chaosSlug } from "./${r1Module(nonce)}"; console.log(JSON.stringify(["Hello Chaos World", "  R1 -- CorpForge__Chaos 2026! "].map(chaosSlug)));`] },
+          `import { chaosSlug } from "./${r1Module(nonce)}"; console.log(JSON.stringify(["Hello Chaos World", "  R1 -- Corpforge__Chaos 2026! "].map(chaosSlug)));`] },
       ],
     },
     grade(nonce, artifacts) {

@@ -13,7 +13,7 @@ import {
   pluginWebhookDeliveries,
 } from "@corpforge/db";
 import type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginStatus,
   InstallPlugin,
   UpdatePluginStatus,
@@ -33,7 +33,7 @@ import type {
 import { conflict, notFound } from "../errors.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 
-function sameBundledPluginRegistration(existing: typeof plugins.$inferSelect, packageName: string, manifest: CorpForgePluginManifestV1): boolean {
+function sameBundledPluginRegistration(existing: typeof plugins.$inferSelect, packageName: string, manifest: CorpforgePluginManifestV1): boolean {
   return existing.pluginKey === manifest.id && existing.packageName === packageName && existing.version === manifest.version && isDeepStrictEqual(existing.manifestJson, manifest);
 }
 
@@ -154,7 +154,7 @@ export function pluginRegistryService(db: Db) {
      * manifest from the package.  This method persists the plugin row and
      * assigns the next install order.
      */
-    install: async (input: InstallPlugin, manifest: CorpForgePluginManifestV1, options: { idempotent?: boolean } = {}) => {
+    install: async (input: InstallPlugin, manifest: CorpforgePluginManifestV1, options: { idempotent?: boolean } = {}) => {
       const existing = await getByKey(manifest.id);
       if (existing) {
         if (existing.status !== "uninstalled") {
@@ -226,7 +226,7 @@ export function pluginRegistryService(db: Db) {
         packagePath?: string;
         status?: "upgrade_pending";
         version?: string;
-        manifest?: CorpForgePluginManifestV1;
+        manifest?: CorpforgePluginManifestV1;
       },
     ) => {
       const plugin = await getById(id);

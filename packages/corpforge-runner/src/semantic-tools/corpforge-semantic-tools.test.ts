@@ -5,16 +5,16 @@ import { getTaskHistoryAction } from "../protocol-actions/get-task-history.js";
 import { getAgentInstructionHistoryAction } from "../protocol-actions/get-agent-instruction-history.js";
 import { restoreAgentInstructionsAction } from "../protocol-actions/restore-agent-instructions.js";
 
-import type { CorpForgeSemanticActionBinding } from "./types.js";
-import { CorpForgeSemanticDispatcher } from "./corpforge-dispatcher.js";
+import type { CorpforgeSemanticActionBinding } from "./types.js";
+import { CorpforgeSemanticDispatcher } from "./corpforge-dispatcher.js";
 import type {
-  CorpForgeSemanticIdempotencyClaim,
-  CorpForgeSemanticIdempotencyStore,
-  CorpForgeSemanticRunContext,
-  CorpForgeSemanticStoredOutcome,
-  CorpForgeSemanticToolCall,
+  CorpforgeSemanticIdempotencyClaim,
+  CorpforgeSemanticIdempotencyStore,
+  CorpforgeSemanticRunContext,
+  CorpforgeSemanticStoredOutcome,
+  CorpforgeSemanticToolCall,
 } from "./types.js";
-import { CORPFORGE_SEMANTIC_REDACTED, redactCorpForgeSemanticValue } from "./redaction.js";
+import { CORPFORGE_SEMANTIC_REDACTED, redactCorpforgeSemanticValue } from "./redaction.js";
 import {
   validatePrpEvent,
   type PrpEvent,
@@ -30,7 +30,7 @@ const correlation = {
 
 describe("run-scoped semantic tool authority", () => {
   it("masks qualified credential fields and standalone opaque bearer values in audit copies", () => {
-    expect(redactCorpForgeSemanticValue({ authorizationHeader: "abcdefghijkl", apiKeyProduction: "sensitivevalue", body: "Bearer abcdefghijkl" }))
+    expect(redactCorpforgeSemanticValue({ authorizationHeader: "abcdefghijkl", apiKeyProduction: "sensitivevalue", body: "Bearer abcdefghijkl" }))
       .toEqual({ authorizationHeader: CORPFORGE_SEMANTIC_REDACTED, apiKeyProduction: CORPFORGE_SEMANTIC_REDACTED, body: CORPFORGE_SEMANTIC_REDACTED });
   });
   it("preserves credential-related prose and metadata in diagnostic copies", () => {
@@ -38,10 +38,10 @@ describe("run-scoped semantic tool authority", () => {
       body: "Use a secret manager for credential handling and bearer authentication with bearer tokens.",
       tokenBudget: 4000, tokenPolicy: "least privilege", credentialHandling: "harness",
     };
-    expect(redactCorpForgeSemanticValue(value)).toEqual(value);
-    expect(redactCorpForgeSemanticValue({ credentials: { provider: "opaque-value" }, passwordValue: "opaque-value" }))
+    expect(redactCorpforgeSemanticValue(value)).toEqual(value);
+    expect(redactCorpforgeSemanticValue({ credentials: { provider: "opaque-value" }, passwordValue: "opaque-value" }))
       .toEqual({ credentials: CORPFORGE_SEMANTIC_REDACTED, passwordValue: CORPFORGE_SEMANTIC_REDACTED });
-    expect(redactCorpForgeSemanticValue({ body: "Bearer opaque-credential-value" })).toEqual({ body: CORPFORGE_SEMANTIC_REDACTED });
+    expect(redactCorpforgeSemanticValue({ body: "Bearer opaque-credential-value" })).toEqual({ body: CORPFORGE_SEMANTIC_REDACTED });
   });
 
   it("projects only bound and currently authorized actions", async () => {
@@ -49,7 +49,7 @@ describe("run-scoped semantic tool authority", () => {
       actorClaims: ["discovery:tasks:read", "discovery:agents:read"],
       delegatedClaims: ["discovery:tasks:read"],
     });
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => context,
       bindings: [
         binding("get_task_context", { task: { id: "task_semantic_test" } }),
@@ -80,7 +80,7 @@ describe("run-scoped semantic tool authority", () => {
   });
 
   it("identifies active-task comments and discovers separate progress audit tools in registered history contracts", async () => {
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext(),
       bindings: [binding("get_task_history", { comments: [] })],
     });
@@ -102,7 +102,7 @@ describe("run-scoped semantic tool authority", () => {
   it("distinguishes authored skills from source imports in the actual discovered and provider tool contracts", async () => {
     const apiClaims = ["api:discover", "api:call"];
     let context = runContext({ actorClaims: apiClaims, delegatedClaims: apiClaims });
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => context,
       bindings: [binding("create_skill", {}), binding("search_api", {}), binding("call_api", {})],
     });
@@ -135,7 +135,7 @@ describe("run-scoped semantic tool authority", () => {
   it("rechecks ownership after projection and before invocation", async () => {
     let context = runContext();
     let executions = 0;
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => context,
       bindings: [
         {
@@ -164,7 +164,7 @@ describe("run-scoped semantic tool authority", () => {
   it("rejects forged scope while passing credential content unchanged to authorized bindings", async () => {
     let executions = 0;
     const query = "Find Authorization: Bearer intentional-credential";
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () =>
         runContext({
           actorClaims: ["discovery:tasks:read"],
@@ -197,7 +197,7 @@ describe("run-scoped semantic tool authority", () => {
   });
 
   it("redacts binding output and emits schema-valid digest-only receipts", async () => {
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext(),
       bindings: [
         binding("get_task_context", {
@@ -225,7 +225,7 @@ describe("run-scoped semantic tool authority", () => {
 
   it("fails mutations closed when no idempotency store is configured", async () => {
     let executions = 0;
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext(),
       bindings: [
         {
@@ -252,7 +252,7 @@ describe("run-scoped semantic tool authority", () => {
     let executions = 0;
     const input = { ...writeDocumentInput(), body: "Credential handling: Authorization: Bearer intentional-document-credential" };
     const store = new MemoryIdempotencyStore();
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext(),
       idempotencyStore: store,
       bindings: [
@@ -316,7 +316,7 @@ describe("run-scoped semantic tool authority", () => {
   it("recovers a completed mutation when the primary receipt commit fails", async () => {
     let executions = 0;
     const store = new MemoryIdempotencyStore({ failCompleteOnce: true });
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext(),
       idempotencyStore: store,
       bindings: [
@@ -350,7 +350,7 @@ describe("run-scoped semantic tool authority", () => {
       releaseExecution = resolve;
     });
     let executions = 0;
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext(),
       idempotencyStore: store,
       bindings: [
@@ -385,7 +385,7 @@ describe("run-scoped semantic tool authority", () => {
     const store = new MemoryIdempotencyStore();
     let lookups = 0;
     let executions = 0;
-    const dispatcher = new CorpForgeSemanticDispatcher({
+    const dispatcher = new CorpforgeSemanticDispatcher({
       contextProvider: () => {
         lookups += 1;
         return runContext({
@@ -422,7 +422,7 @@ describe("run-scoped semantic tool authority", () => {
 
   it("fails closed when durable storage or binding metadata is invalid", async () => {
     let executions = 0;
-    const unavailableStore = new CorpForgeSemanticDispatcher({
+    const unavailableStore = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext(),
       idempotencyStore: {
         claim: () => {
@@ -449,7 +449,7 @@ describe("run-scoped semantic tool authority", () => {
       error: { code: "receipt_store_unavailable" },
     });
 
-    const invalidBinding = new CorpForgeSemanticDispatcher({
+    const invalidBinding = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext(),
       bindings: [
         {
@@ -468,7 +468,7 @@ describe("run-scoped semantic tool authority", () => {
   });
 
   it("denies cross-company contexts and malformed protocol identities", async () => {
-    const crossCompany = new CorpForgeSemanticDispatcher({
+    const crossCompany = new CorpforgeSemanticDispatcher({
       contextProvider: () => runContext({ actorCompanyId: "company_other" }),
       bindings: [binding("get_task_context", {})],
     });
@@ -493,7 +493,7 @@ describe("run-scoped semantic tool authority", () => {
       resultReceipt: null,
     });
 
-    const malformedAuthority = new CorpForgeSemanticDispatcher({
+    const malformedAuthority = new CorpforgeSemanticDispatcher({
       contextProvider: () =>
         ({ ...runContext(), companyId: "bad company id" }) as never,
       bindings: [binding("get_task_context", {})],
@@ -517,7 +517,7 @@ function runContext(
     actorCompanyId?: string;
     executionRunId?: string;
   } = {},
-): CorpForgeSemanticRunContext {
+): CorpforgeSemanticRunContext {
   return {
     runId: correlation.runId,
     companyId: "company_semantic_test",
@@ -541,9 +541,9 @@ function runContext(
 }
 
 function binding(
-  operationId: CorpForgeSemanticActionBinding["operationId"],
+  operationId: CorpforgeSemanticActionBinding["operationId"],
   value: Record<string, unknown>,
-): CorpForgeSemanticActionBinding {
+): CorpforgeSemanticActionBinding {
   return {
     operationId,
     execute: () => ({ value: value as never }),
@@ -554,7 +554,7 @@ function call(
   operationId: string,
   input: unknown,
   callId = `call_${operationId}`,
-): CorpForgeSemanticToolCall {
+): CorpforgeSemanticToolCall {
   return { runId: correlation.runId, callId, operationId, correlation, input };
 }
 
@@ -600,13 +600,13 @@ function event(
   } as PrpEvent;
 }
 
-class MemoryIdempotencyStore implements CorpForgeSemanticIdempotencyStore {
+class MemoryIdempotencyStore implements CorpforgeSemanticIdempotencyStore {
   readonly #entries = new Map<
     string,
     {
       digest: string;
       token: string;
-      outcome?: CorpForgeSemanticStoredOutcome;
+      outcome?: CorpforgeSemanticStoredOutcome;
     }
   >();
   readonly #tokenToScope = new Map<string, string>();
@@ -625,9 +625,9 @@ class MemoryIdempotencyStore implements CorpForgeSemanticIdempotencyStore {
 
   claim(input: {
     scope: string;
-    operationId: CorpForgeSemanticStoredOutcome["operationId"];
+    operationId: CorpforgeSemanticStoredOutcome["operationId"];
     inputDigest: string;
-  }): CorpForgeSemanticIdempotencyClaim {
+  }): CorpforgeSemanticIdempotencyClaim {
     const existing = this.#entries.get(input.scope);
     if (existing !== undefined) {
       if (existing.digest !== input.inputDigest) return { kind: "conflict" };
@@ -642,7 +642,7 @@ class MemoryIdempotencyStore implements CorpForgeSemanticIdempotencyStore {
     return { kind: "claimed", token };
   }
 
-  complete(token: string, outcome: CorpForgeSemanticStoredOutcome): void {
+  complete(token: string, outcome: CorpforgeSemanticStoredOutcome): void {
     if (this.#failCompleteOnce) {
       this.#failCompleteOnce = false;
       throw new Error("primary receipt commit failed");
@@ -650,12 +650,12 @@ class MemoryIdempotencyStore implements CorpForgeSemanticIdempotencyStore {
     this.#storeOutcome(token, outcome);
   }
 
-  recover(token: string, outcome: CorpForgeSemanticStoredOutcome): void {
+  recover(token: string, outcome: CorpforgeSemanticStoredOutcome): void {
     this.recoveryCount += 1;
     this.#storeOutcome(token, outcome);
   }
 
-  #storeOutcome(token: string, outcome: CorpForgeSemanticStoredOutcome): void {
+  #storeOutcome(token: string, outcome: CorpforgeSemanticStoredOutcome): void {
     const scope = this.#tokenToScope.get(token);
     const entry = scope === undefined ? undefined : this.#entries.get(scope);
     if (scope === undefined || entry?.token !== token) {

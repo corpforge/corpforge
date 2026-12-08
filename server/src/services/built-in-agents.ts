@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readCorpForgeSkillSyncPreference, writeCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
+import { readCorpforgeSkillSyncPreference, writeCorpforgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import { and, desc, eq, ne } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
 import { activityLog, agents, builtInManagedResources, companies, issueThreadInteractions, issues, routines, routineTriggers, fileStorageDb } from "@corpforge/db";
@@ -1199,12 +1199,12 @@ export function builtInAgentService(db: Db) {
   }
 
   async function syncBundledSkillToAgent(agent: Agent, skill: CompanySkill) {
-    const desired = readCorpForgeSkillSyncPreference(agent.adapterConfig as Record<string, unknown>).desiredSkillEntries;
+    const desired = readCorpforgeSkillSyncPreference(agent.adapterConfig as Record<string, unknown>).desiredSkillEntries;
     const nextDesired = [
       ...desired.filter((entry) => entry.key !== skill.key),
       { key: skill.key, versionId: skill.currentVersionId ?? null },
     ];
-    const adapterConfig = writeCorpForgeSkillSyncPreference(agent.adapterConfig as Record<string, unknown>, nextDesired);
+    const adapterConfig = writeCorpforgeSkillSyncPreference(agent.adapterConfig as Record<string, unknown>, nextDesired);
     const updated = await agentSvc.update(agent.id, { adapterConfig }, {
       allowBuiltInAgentMetadata: true,
       recordRevision: { source: "built-in-bundle:skill-sync" },

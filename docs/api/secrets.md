@@ -412,7 +412,7 @@ Candidate statuses:
 
 Conflict types are `exact_reference`, `name`, `key`, and
 `provider_guardrail`. AWS refs under CorpForge's own managed namespace are
-blocked as external references; use the CorpForge-managed secret flow for those
+blocked as external references; use the Corpforge-managed secret flow for those
 resources instead.
 
 ### Import Selected Remote References

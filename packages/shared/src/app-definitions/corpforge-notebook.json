@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "slug": "corpforge-notebook",
-  "experimentalFeatureKey": "enableCorpForgeNotebook",
+  "experimentalFeatureKey": "enableCorpforgeNotebook",
   "name": "CorpForge Notebook",
   "description": "Publish, find, and share reports, files, and interactive pages with your CorpForge Cloud account.",
   "categories": [

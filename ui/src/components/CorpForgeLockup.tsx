@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-interface CorpForgeLockupProps extends Omit<SVGProps<SVGSVGElement>, "children"> {
+interface CorpforgeLockupProps extends Omit<SVGProps<SVGSVGElement>, "children"> {
   decorative?: boolean;
   title?: string;
 }
@@ -18,12 +18,12 @@ const CORPFORGE_MARK_PATH =
  *
  * Size it with a height class (`h-5 w-auto`); width follows the aspect.
  */
-export function CorpForgeLockup({
+export function CorpforgeLockup({
   decorative = false,
   title = "CorpForge",
   className,
   ...rest
-}: CorpForgeLockupProps) {
+}: CorpforgeLockupProps) {
   return (
     <svg
       {...rest}
@@ -50,12 +50,12 @@ export function CorpForgeLockup({
 }
 
 /** The mark alone, cropped square from the same geometry as the lockup. */
-export function CorpForgeMark({
+export function CorpforgeMark({
   decorative = false,
   title = "CorpForge",
   className,
   ...rest
-}: CorpForgeLockupProps) {
+}: CorpforgeLockupProps) {
   return (
     <svg
       {...rest}

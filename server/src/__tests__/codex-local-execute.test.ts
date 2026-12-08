@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
 import { execute } from "@corpforge/adapter-codex-local/server";
-import { buildCorpForgeTaskMarkdown } from "../services/heartbeat.js";
+import { buildCorpforgeTaskMarkdown } from "../services/heartbeat.js";
 import { AGENT_CHAT_DIRECTIVE } from "../services/agent-conversations.js";
 
 async function writeFakeCodexCommand(commandPath: string): Promise<void> {
@@ -119,7 +119,7 @@ function createLocalSandboxRunner() {
 }
 
 describe("codex execute", () => {
-  it("uses a CorpForge-managed CODEX_HOME outside worktree mode while preserving shared auth and config", async () => {
+  it("uses a Corpforge-managed CODEX_HOME outside worktree mode while preserving shared auth and config", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-default-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
@@ -141,9 +141,9 @@ describe("codex execute", () => {
     await writeFakeCodexCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
-    const previousCorpForgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
     const previousCodexHome = process.env.CODEX_HOME;
     process.env.HOME = root;
     process.env.CORPFORGE_HOME = corpforgeHome;
@@ -203,18 +203,18 @@ describe("codex execute", () => {
       expect(logs).toContainEqual(
         expect.objectContaining({
           stream: "stdout",
-          chunk: expect.stringContaining("Using CorpForge-managed Codex home"),
+          chunk: expect.stringContaining("Using Corpforge-managed Codex home"),
         }),
       );
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
-      if (previousCorpForgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
-      else process.env.CORPFORGE_IN_WORKTREE = previousCorpForgeInWorktree;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
+      if (previousCorpforgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
+      else process.env.CORPFORGE_IN_WORKTREE = previousCorpforgeInWorktree;
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
       await fs.rm(root, { recursive: true, force: true });
@@ -253,9 +253,9 @@ describe("codex execute", () => {
     await writeFakeCodexCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeApiUrl = process.env.CORPFORGE_API_URL;
-    const previousCorpForgeRuntimeApiUrl = process.env.CORPFORGE_RUNTIME_API_URL;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeApiUrl = process.env.CORPFORGE_API_URL;
+    const previousCorpforgeRuntimeApiUrl = process.env.CORPFORGE_RUNTIME_API_URL;
     const previousCodexHome = process.env.CODEX_HOME;
     process.env.HOME = root;
     process.env.CORPFORGE_HOME = corpforgeHome;
@@ -326,12 +326,12 @@ describe("codex execute", () => {
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeApiUrl === undefined) delete process.env.CORPFORGE_API_URL;
-      else process.env.CORPFORGE_API_URL = previousCorpForgeApiUrl;
-      if (previousCorpForgeRuntimeApiUrl === undefined) delete process.env.CORPFORGE_RUNTIME_API_URL;
-      else process.env.CORPFORGE_RUNTIME_API_URL = previousCorpForgeRuntimeApiUrl;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeApiUrl === undefined) delete process.env.CORPFORGE_API_URL;
+      else process.env.CORPFORGE_API_URL = previousCorpforgeApiUrl;
+      if (previousCorpforgeRuntimeApiUrl === undefined) delete process.env.CORPFORGE_RUNTIME_API_URL;
+      else process.env.CORPFORGE_RUNTIME_API_URL = previousCorpforgeRuntimeApiUrl;
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
       await fs.rm(root, { recursive: true, force: true });
@@ -666,7 +666,7 @@ describe("codex execute", () => {
     const capturePath = path.join(root, "capture.json");
     await fs.mkdir(workspace, { recursive: true });
     await writeFakeCodexCommand(commandPath);
-    const markdown = buildCorpForgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { id: "issue-1", identifier: "PAP-900", title: "Repeat phrase Repeat phrase", description: "Repeat phrase Repeat phrase" },
       wakeComments: [
         { id: "comment-a", body: "Same event body." },
@@ -674,7 +674,7 @@ describe("codex execute", () => {
       ],
       includeWakeComments: false,
     });
-    const historicalMarkdown = buildCorpForgeTaskMarkdown({
+    const historicalMarkdown = buildCorpforgeTaskMarkdown({
       issue: { id: "issue-1", identifier: "PAP-900", title: "Repeat phrase Repeat phrase", description: "Repeat phrase Repeat phrase" },
       wakeComments: [
         { id: "comment-a", body: "Same event body." },
@@ -1338,7 +1338,7 @@ process.exit(1);
     await seedSharedCodexAuth(root);
 
     const policy = conversationMode
-      ? buildCorpForgeTaskMarkdown({
+      ? buildCorpforgeTaskMarkdown({
           issue: { id: "issue-1", identifier: null, title: "Chat", workMode: "planning", conversationAgentId: "agent-1" },
           interaction: { kind: "request_confirmation", status: "rejected" },
           planReview: { status: "rejected", reason: "Revise the final note." },
@@ -1485,9 +1485,9 @@ process.exit(1);
     await writeFakeCodexCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
-    const previousCorpForgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
     const previousCodexHome = process.env.CODEX_HOME;
     process.env.HOME = root;
     process.env.CORPFORGE_HOME = corpforgeHome;
@@ -1568,12 +1568,12 @@ process.exit(1);
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
-      if (previousCorpForgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
-      else process.env.CORPFORGE_IN_WORKTREE = previousCorpForgeInWorktree;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
+      if (previousCorpforgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
+      else process.env.CORPFORGE_IN_WORKTREE = previousCorpforgeInWorktree;
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
       await fs.rm(root, { recursive: true, force: true });
@@ -1776,9 +1776,9 @@ process.exit(1);
     await writeFakeCodexCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
-    const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
-    const previousCorpForgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
     const previousCodexHome = process.env.CODEX_HOME;
     process.env.HOME = root;
     process.env.CORPFORGE_HOME = corpforgeHome;
@@ -1830,12 +1830,12 @@ process.exit(1);
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
-      if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-      else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
-      if (previousCorpForgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
-      else process.env.CORPFORGE_IN_WORKTREE = previousCorpForgeInWorktree;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
+      if (previousCorpforgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
+      else process.env.CORPFORGE_IN_WORKTREE = previousCorpforgeInWorktree;
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
       await fs.rm(root, { recursive: true, force: true });

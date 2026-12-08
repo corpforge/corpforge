@@ -71,5 +71,5 @@ it("preserves the actual agent credential and source-policy denial returned by t
   expect(request).toHaveBeenCalledOnce();
   const headers = new Headers(request.mock.calls[0]![1]?.headers);
   expect(headers.get("Authorization")).toBe("Bearer synthetic-agent-only");
-  expect(headers.get("X-CorpForge-Run-Id")).toBe(context.runId);
+  expect(headers.get("X-Corpforge-Run-Id")).toBe(context.runId);
 });

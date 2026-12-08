@@ -5,7 +5,7 @@ import { withSkillVersionCacheLock } from "../services/skill-version-cache.js";
 import { skillPackageStore } from "../services/skill-package-store.js";
 import { removeRuntimeAssetTree } from "../services/native-runtime/runtime-asset-retention.js";
 import { eq } from "drizzle-orm";
-import { writeCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
+import { writeCorpforgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import { materializeSelectedSkills, rehydratePinnedSkillAssets } from "../services/native-runtime/runtime-context.js";
 import { nativeRuntimeContextFixture } from "../services/native-runtime/runtime-context.test-fixture.js";
 import { randomUUID } from "node:crypto";
@@ -353,7 +353,7 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
         return new Set([skill.key]);
       },
     }, async entries => { expect(persisted).toBe(true); return entries; });
-    const config = writeCorpForgeSkillSyncPreference({}, [{ key: skill.key, versionId: skill.currentVersionId }]);
+    const config = writeCorpforgeSkillSyncPreference({}, [{ key: skill.key, versionId: skill.currentVersionId }]);
     const selected = await materializeSelectedSkills(config, entries, false);
     const context = { ...nativeRuntimeContextFixture(), skills: selected };
     const originalHome = process.env.CORPFORGE_HOME!;

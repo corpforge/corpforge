@@ -7,7 +7,7 @@ const {
   ensureAdapterExecutionTargetCommandResolvable,
   ensureAdapterExecutionTargetRuntimeCommandInstalled,
   executeGeminiAcp,
-  readCorpForgeRuntimeSkillEntries,
+  readCorpforgeRuntimeSkillEntries,
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
 } = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const {
   executeGeminiAcp: vi.fn(async () => {
     throw new Error('Transform failed with 1 error: execute.ts:818:0: ERROR: Unexpected "<<"');
   }),
-  readCorpForgeRuntimeSkillEntries: vi.fn(async () => []),
+  readCorpforgeRuntimeSkillEntries: vi.fn(async () => []),
   resolveAdapterExecutionTargetCommandForLogs: vi.fn(async () => "gemini"),
   runAdapterExecutionTargetProcess: vi.fn(async () => ({
     exitCode: 0,
@@ -66,7 +66,7 @@ vi.mock("@corpforge/adapter-utils/server-utils", async () => {
   );
   return {
     ...actual,
-    readCorpForgeRuntimeSkillEntries,
+    readCorpforgeRuntimeSkillEntries,
   };
 });
 

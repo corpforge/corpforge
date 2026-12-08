@@ -23,7 +23,7 @@
 
 import type {
   AdapterExecutionTarget,
-  AdapterExecutionTargetCorpForgeBridgeHandle,
+  AdapterExecutionTargetCorpforgeBridgeHandle,
   AdapterExecutionTargetProcessSessionBridgeHandle,
   AdapterManagedRuntimeAsset,
   PreparedAdapterExecutionTargetRuntime,
@@ -134,9 +134,9 @@ export interface SandboxRunSiteOptions {
   readonly onReuseLog: () => Promise<void>;
 
   /** Start the host-side corpforge callback bridge. */
-  readonly startCorpForgeBridge: (
+  readonly startCorpforgeBridge: (
     runtimeRootDir: string | null,
-  ) => Promise<AdapterExecutionTargetCorpForgeBridgeHandle | null>;
+  ) => Promise<AdapterExecutionTargetCorpforgeBridgeHandle | null>;
   /** Start the host-side process-session bridge with a deferred launch env. */
   readonly startProcessSessionBridge: (input: {
     runtimeRootDir: string | null;
@@ -150,11 +150,11 @@ export interface SandboxRunSiteOptions {
    * a contribution; the site calls this capability at the sequencing point.
    */
   readonly finalizeLaunchEnv: (contributions: readonly LaunchEnvironmentContribution[]) => Record<string, string>;
-  readonly onCorpForgeBridgeLog: () => Promise<void>;
+  readonly onCorpforgeBridgeLog: () => Promise<void>;
 
   /** Stop both bridges and run the managed-home copy-back on teardown. */
   readonly stopBridges: (input: {
-    controlBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null;
+    controlBridge: AdapterExecutionTargetCorpforgeBridgeHandle | null;
     agentBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null;
   }) => Promise<void>;
 }
@@ -182,7 +182,7 @@ export interface SandboxRunSite {
    * rethrows a partial-bring-up failure, so an abandon path can stop the bridge
    * that started when its sibling threw.
    */
-  readonly controlBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null;
+  readonly controlBridge: AdapterExecutionTargetCorpforgeBridgeHandle | null;
   /** The process-session bridge the run started, or null before `startTransport`. */
   readonly agentBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null;
   /**
@@ -216,7 +216,7 @@ export function createSandboxRunSite(options: SandboxRunSiteOptions): SandboxRun
   // a run keeps its lease across its whole lifetime.
   let leaseRelease: (() => void) | null = null;
   let staged: StagedWorkspace | null = null;
-  let controlBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null = null;
+  let controlBridge: AdapterExecutionTargetCorpforgeBridgeHandle | null = null;
   let agentBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null = null;
 
   return {
@@ -337,7 +337,7 @@ export function createSandboxRunSite(options: SandboxRunSiteOptions): SandboxRun
       // process-session bridge awaits right before its launch.
       const stagedRootDir = staged?.stagedRuntime.runtimeRootDir ?? null;
       const corpforgeStart = options.measureBridgeStep("bridge.corpforge", () =>
-        options.startCorpForgeBridge(stagedRootDir),
+        options.startCorpforgeBridge(stagedRootDir),
       );
       // The single sequencing point (corpforge env → process-session launch),
       // memoized so the merge runs exactly once whether the process-session bridge
@@ -354,7 +354,7 @@ export function createSandboxRunSite(options: SandboxRunSiteOptions): SandboxRun
           const contributions: LaunchEnvironmentContribution[] = [];
           if (corpforge) {
             contributions.push({ scope: "run", env: corpforge.env } as unknown as RunScopedContribution);
-            await options.onCorpForgeBridgeLog();
+            await options.onCorpforgeBridgeLog();
           }
           launchEnv = options.finalizeLaunchEnv(contributions);
           return launchEnv;
@@ -415,7 +415,7 @@ export function createSandboxRunSite(options: SandboxRunSiteOptions): SandboxRun
       return staged;
     },
 
-    get controlBridge(): AdapterExecutionTargetCorpForgeBridgeHandle | null {
+    get controlBridge(): AdapterExecutionTargetCorpforgeBridgeHandle | null {
       return controlBridge;
     },
 

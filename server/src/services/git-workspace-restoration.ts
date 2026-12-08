@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFile as execFileCallback } from "node:child_process";
 import { createHash } from "node:crypto";
-import { resolveManagedProjectWorkspaceDir, resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveManagedProjectWorkspaceDir, resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { materializeManagedProjectWorkspace, RepositoryRefNotFoundError, readManagedRepositoryPreparationFailure } from "./managed-repository-checkout.js";
 import { readGitConnectionFailure } from "./git-connection-failure.js";
 import { promisify } from "node:util";
@@ -76,7 +76,7 @@ export async function verifiedGitCacheSource(workspace: Workspace, sourcePath: s
  * certify the files or restore-point contents of an isolated task checkout. */
 export async function verifiedManagedGitObjectSource(workspace: Workspace, sourcePath: string) {
   if (!managedSourcePaths(workspace).includes(sourcePath)) throw new GitCacheRestorationFailure();
-  const root = resolveCorpForgeInstanceRoot();
+  const root = resolveCorpforgeInstanceRoot();
   const actual = await fs.realpath(sourcePath);
   if (actual !== path.join(await fs.realpath(root), path.relative(root, sourcePath))) throw new GitCacheRestorationFailure();
   const storage = await fs.lstat(path.join(actual, ".git"));
@@ -786,7 +786,7 @@ export async function restoreGitCacheBase(workspace: Workspace, recipe: GitCache
       throw error;
     });
     if (!present && recipe.sourceKind === "managed_project") {
-      const root = resolveCorpForgeInstanceRoot();
+      const root = resolveCorpforgeInstanceRoot();
       let parent = await fs.realpath(root);
       for (const segment of path.relative(root, path.dirname(recipe.sourcePath)).split(path.sep)) {
         parent = path.join(parent, segment);

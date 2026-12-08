@@ -341,7 +341,7 @@ function applyDocumentFixups(document: any): any {
       scheme: "bearer",
       bearerFormat: "Agent API Key or Agent JWT",
       description:
-        "Agent API key or CorpForge-issued local agent JWT presented in the Authorization bearer header.",
+        "Agent API key or Corpforge-issued local agent JWT presented in the Authorization bearer header.",
     },
   };
   document.security = AUTHENTICATED_SECURITY;

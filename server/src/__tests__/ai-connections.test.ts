@@ -596,7 +596,7 @@ describe("managed AI connections", () => {
     const [row] = await service.quotaAccounts(companyId, owner);
     const [before] = await db.select({ adapterType: agents.adapterType, adapterConfig: agents.adapterConfig }).from(agents).where(eq(agents.id, agentId));
     const runnerBinary = path.join(home, "fixture-runnerd");
-    const resolveBinary = vi.spyOn(nativeCodexRunner, "resolveCorpForgeRunnerBinary").mockReturnValue(runnerBinary);
+    const resolveBinary = vi.spyOn(nativeCodexRunner, "resolveCorpforgeRunnerBinary").mockReturnValue(runnerBinary);
     const probe = vi.spyOn(runnerProbe, "probeNativeRunnerEnvironment").mockImplementation(async input => {
       expect(input.transportOptions?.runnerBinary).toBe(runnerBinary);
       expect(input.transportOptions?.sourceCodexHome).toContain("/provider");
@@ -642,7 +642,7 @@ describe("managed AI connections", () => {
       await original.onCodexCredentialRefresh!(path.join(original.runtimeDirectory, "codex-home", "auth.json"));
       await original.onCleanupConfirmed!();
     });
-    const binary = vi.spyOn(nativeCodexRunner, "resolveCorpForgeRunnerBinary").mockReturnValue(path.join(home, "fixture-runnerd"));
+    const binary = vi.spyOn(nativeCodexRunner, "resolveCorpforgeRunnerBinary").mockReturnValue(path.join(home, "fixture-runnerd"));
     const probe = vi.spyOn(runnerProbe, "probeNativeRunnerEnvironment").mockImplementationOnce(async options => {
       original = options; directories.push(options.runtimeDirectory);
       await fs.mkdir(path.join(options.runtimeDirectory, "codex-home"), { mode: 0o700 });

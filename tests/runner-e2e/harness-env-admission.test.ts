@@ -27,11 +27,11 @@ it("retains exact, explicit admission when a future profile is pending", async (
 });
 
 it("strips ambient candidate startup records and never authorizes pending Kimi through the old model allowlist", async () => {
-  const { buildRunnerE2EProcessEnvironment, buildCorpForgeServerEnvironment } = await import("./harness-env.js");
+  const { buildRunnerE2EProcessEnvironment, buildCorpforgeServerEnvironment } = await import("./harness-env.js");
   const kimi = runnerMatrix.find(row => row.suite.id === "kimi-qualification")!;
   const ambient = { CORPFORGE_ACPX_CANDIDATE_ADMISSION: "forged", CORPFORGE_RUNNER_ACPX_QUALIFICATION: "forged" };
   const env = buildRunnerE2EProcessEnvironment(ambient, [kimi]);
   expect(env.CORPFORGE_ACPX_CANDIDATE_ADMISSION).toBeUndefined();
   expect(env.CORPFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
-  expect(buildCorpForgeServerEnvironment(ambient).CORPFORGE_ACPX_CANDIDATE_ADMISSION).toBeUndefined();
+  expect(buildCorpforgeServerEnvironment(ambient).CORPFORGE_ACPX_CANDIDATE_ADMISSION).toBeUndefined();
 });

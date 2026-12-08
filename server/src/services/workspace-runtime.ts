@@ -413,7 +413,7 @@ export function setWorkspaceRuntimeExposureDepsForTests(deps: WorkspaceRuntimeEx
 /**
  * Deployment-level switch for the automatic default (PAP-17158).
  *
- *  - `auto` (default): eligible CorpForge-managed worktree runtimes get
+ *  - `auto` (default): eligible Corpforge-managed worktree runtimes get
  *    `tailscale_https` without any project template or UI caller supplying an
  *    exposure block, provided the host broker is available.
  *  - `off`: no automatic default. Explicit opt-ins still work.
@@ -433,7 +433,7 @@ export function resolveManagedRuntimeHttpsMode(): ManagedRuntimeHttpsMode {
 /**
  * Whether a service would be defaulted to HTTPS if it declared nothing.
  *
- * Intentionally narrow: only the CorpForge-managed dev runtime. Unmanaged and
+ * Intentionally narrow: only the Corpforge-managed dev runtime. Unmanaged and
  * custom external services are left exactly as they are, because the broker
  * only publishes allowlisted loopback ports it can prove CorpForge owns and we
  * do not want to relocate a service somebody else addresses by port.
@@ -449,7 +449,7 @@ function isManagedHttpsDefaultCandidate(input: {
   serviceName: string;
   command: string | null;
 }): boolean {
-  return isCorpForgeDevRuntimeService(input);
+  return isCorpforgeDevRuntimeService(input);
 }
 
 export type ResolvedRuntimeServiceExposure = {
@@ -502,7 +502,7 @@ async function resolveRuntimeServiceExposure(input: {
  *
  * Reads the service name and command straight off the raw config entry rather
  * than resolving the full reuse identity: templates never rewrite a service
- * name, and the substrings `isCorpForgeDevRuntimeService` matches survive
+ * name, and the substrings `isCorpforgeDevRuntimeService` matches survive
  * rendering, so this agrees with the per-service decision made during spawn.
  */
 async function anyRuntimeServiceUsesHttpsExposure(
@@ -4822,7 +4822,7 @@ async function detectPersistedExposureReservationDrift(input: {
   });
 }
 
-/** CorpForge-owned Serve mappings, or null when the broker cannot be read. */
+/** Corpforge-owned Serve mappings, or null when the broker cannot be read. */
 async function readBrokerExposureMappings(): Promise<BrokerMappingSnapshot[] | null> {
   try {
     const owned = await workspaceRuntimeExposureDeps.broker.list();
@@ -5604,7 +5604,7 @@ async function waitForAllocatedPortBind(input: {
   throw new Error(`Runtime service did not bind allocated port ${input.port} before timeout`);
 }
 
-function isCorpForgeDevRuntimeService(input: { serviceName?: string | null; command?: string | null }) {
+function isCorpforgeDevRuntimeService(input: { serviceName?: string | null; command?: string | null }) {
   const serviceName = (input.serviceName ?? "").trim().toLowerCase();
   const command = (input.command ?? "").trim().toLowerCase();
   return (
@@ -5681,14 +5681,14 @@ function trustedRuntimeHostnameBoundary(
  * Resolve the low-priority public URL hint injected into a managed CorpForge dev
  * service. Explicit operator origin settings are deliberately left untouched.
  */
-export function resolveManagedCorpForgeRuntimePublicOrigin(input: {
+export function resolveManagedCorpforgeRuntimePublicOrigin(input: {
   serviceName: string;
   command: string;
   environment: Record<string, string>;
   exposedUrl: string | null;
   exposedUrlTemplate?: string | null;
 }) {
-  if (!isCorpForgeDevRuntimeService(input)) return null;
+  if (!isCorpforgeDevRuntimeService(input)) return null;
   if (EXPLICIT_RUNTIME_ORIGIN_ENV_KEYS.some((key) => input.environment[key]?.trim())) return null;
   if (!input.exposedUrl) {
     throw managedRuntimeOriginError(input.serviceName, "the managed service does not report an exposed URL");
@@ -5763,7 +5763,7 @@ function resolveRuntimeServiceHealthUrl(
   url: string | null,
   input?: { serviceName?: string | null; command?: string | null },
 ) {
-  if (!url || !isCorpForgeDevRuntimeService(input ?? {})) return url;
+  if (!url || !isCorpforgeDevRuntimeService(input ?? {})) return url;
   try {
     const parsed = new URL(url);
     if (parsed.pathname === "/" || parsed.pathname === "") {
@@ -5813,7 +5813,7 @@ async function probeManagedWorkspaceRuntimeReadiness(
   healthUrl: string,
   input: RuntimeServiceHealthProbeInput,
 ): Promise<boolean | null> {
-  if (!isCorpForgeDevRuntimeService(input)) return null;
+  if (!isCorpforgeDevRuntimeService(input)) return null;
   const identity = resolveManagedWorkspaceIdentity({
     workspaceCwd: input.cwd ?? null,
     executionWorkspaceId: input.executionWorkspaceId ?? null,
@@ -5847,7 +5847,7 @@ async function isRuntimeServiceUrlHealthy(
   url: string | null,
   input?: RuntimeServiceHealthProbeInput,
 ) {
-  const localProbeUrl = input?.provider === "local_process" && input.port && isCorpForgeDevRuntimeService(input)
+  const localProbeUrl = input?.provider === "local_process" && input.port && isCorpforgeDevRuntimeService(input)
     ? `http://127.0.0.1:${input.port}`
     : null;
   const probeUrl = localProbeUrl ?? url;
@@ -5861,7 +5861,7 @@ async function isRuntimeServiceUrlHealthy(
   try {
     const response = await fetch(healthUrl, { signal: AbortSignal.timeout(2_000) });
     if (!response.ok) return false;
-    if (!isCorpForgeDevRuntimeService(input ?? {})) return true;
+    if (!isCorpforgeDevRuntimeService(input ?? {})) return true;
     const payload = await response.json().catch(() => null) as { status?: unknown } | null;
     return payload?.status === "ok";
   } catch {
@@ -6549,10 +6549,10 @@ async function spawnLocalRuntimeService(input: StartLocalRuntimeServiceInput): P
   // this default. Otherwise, leave the value unset so dev-runner keeps its
   // built-UI safeguard. Keep every explicit service/adapter value.
   const uiDevMiddlewareHasTransport =
-    !exposureConfig || exposureConfig.includeCorpForgeViteHmr;
+    !exposureConfig || exposureConfig.includeCorpforgeViteHmr;
   if (
     uiDevMiddlewareHasTransport
-    && isCorpForgeDevRuntimeService({ serviceName, command })
+    && isCorpforgeDevRuntimeService({ serviceName, command })
   ) {
     env.CORPFORGE_UI_DEV_MIDDLEWARE ??= "true";
   }
@@ -6565,7 +6565,7 @@ async function spawnLocalRuntimeService(input: StartLocalRuntimeServiceInput): P
   // the CorpForge dev runtime whether or not it is HTTPS-exposed, because the
   // password-independent login handoff and the protected readiness probe are
   // both needed for a plain-HTTP loopback workspace too (PAP-17572).
-  const managedWorkspaceIdentity = isCorpForgeDevRuntimeService({ serviceName, command })
+  const managedWorkspaceIdentity = isCorpforgeDevRuntimeService({ serviceName, command })
     ? resolveManagedWorkspaceIdentity({
         workspaceCwd: input.workspace.cwd,
         executionWorkspaceId: input.executionWorkspaceId ?? null,
@@ -6604,7 +6604,7 @@ async function spawnLocalRuntimeService(input: StartLocalRuntimeServiceInput): P
   let url = exposureConfig ? null : backendUrl;
   const readinessUrlTemplate = asString(readiness.urlTemplate, "");
   const readinessUrl = readinessUrlTemplate ? renderTemplate(readinessUrlTemplate, templateData) : null;
-  const managedRuntimePublicOrigin = resolveManagedCorpForgeRuntimePublicOrigin({
+  const managedRuntimePublicOrigin = resolveManagedCorpforgeRuntimePublicOrigin({
     serviceName,
     command,
     // Includes the trusted public origin injected above for managed HTTPS
@@ -6878,7 +6878,7 @@ async function spawnLocalRuntimeService(input: StartLocalRuntimeServiceInput): P
     ? exposureConfig
       ? [
           port,
-          ...(exposureConfig.includeCorpForgeViteHmr ? [deriveViteHmrPort(port)] : []),
+          ...(exposureConfig.includeCorpforgeViteHmr ? [deriveViteHmrPort(port)] : []),
         ]
       : canAllocateFixedPort
         ? [port]
@@ -6998,7 +6998,7 @@ async function spawnLocalRuntimeService(input: StartLocalRuntimeServiceInput): P
     // bounded retries.
     const exposureAssignedPorts: number[] =
       exposureConfig && port
-        ? [port, ...(exposureConfig.includeCorpForgeViteHmr ? [deriveViteHmrPort(port)] : [])]
+        ? [port, ...(exposureConfig.includeCorpforgeViteHmr ? [deriveViteHmrPort(port)] : [])]
         : [];
     const collisionText = `${failureMessage}\n${serviceOutputExcerpt}`;
     const exposureNamedPorts = exposureAssignedPorts.filter((candidate) =>

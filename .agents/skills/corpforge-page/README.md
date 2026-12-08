@@ -1,7 +1,7 @@
 # CorpForge Page Skill
 
-`corpforge-page` publishes static page directories to a CorpForge-controlled S3
-bucket served through CloudFront. It is the durable CorpForge-owned replacement
+`corpforge-page` publishes static page directories to a Corpforge-controlled S3
+bucket served through CloudFront. It is the durable Corpforge-owned replacement
 for quick `here.now`-style page sharing.
 
 The v1 security posture is:
@@ -436,7 +436,7 @@ Attach it:
 aws iam put-user-policy \
   --profile "$AWS_PROFILE" \
   --user-name "$UPLOADER_USER" \
-  --policy-name CorpForgePagePublisher \
+  --policy-name CorpforgePagePublisher \
   --policy-document file://corpforge-page-uploader-policy.json
 ```
 

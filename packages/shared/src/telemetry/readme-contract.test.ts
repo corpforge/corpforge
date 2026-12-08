@@ -13,7 +13,7 @@ describe("telemetry README contract", () => {
     expect(generatedTelemetry.makeEvent).toBeTypeOf("function");
     expect(generatedTelemetry.makeBatch).toBeTypeOf("function");
     expect(readme).toContain("`SCHEMA_VERSION`, `makeEvent()`, and `makeBatch()`");
-    expect(readme).not.toContain("createCorpForgeTelemetryEvent");
-    expect(readme).not.toContain("createCorpForgeTelemetryEnvelope");
+    expect(readme).not.toContain("createCorpforgeTelemetryEvent");
+    expect(readme).not.toContain("createCorpforgeTelemetryEnvelope");
   });
 });

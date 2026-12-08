@@ -235,7 +235,7 @@ ingestion, poll a documented status/read path with a bounded deadline (proposed
 amount then declare the model wrong. For Honcho, first prove raw message retrieval;
 inferred conclusions are a separate, slower capability.
 
-Use the existing Product E2E runner for through-CorpForge evidence; follow
+Use the existing Product E2E runner for through-Corpforge evidence; follow
 `add-product-e2e-eval` and `corpforge-evals` when implementing. Use a fixture MCP
 server in ordinary CI. Account-bound runs are opt-in; the fixture suite proves
 CorpForge behavior, not provider availability. Existing promptfoo response-text

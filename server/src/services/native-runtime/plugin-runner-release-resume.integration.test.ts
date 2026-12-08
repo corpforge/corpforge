@@ -17,14 +17,14 @@ import { createRunnerProviderLaunch, runnerLaunchRequirementsDigest, canonicalNa
 import { materializeAsset } from "./runtime-context.js";
 import { spawnRunner } from "../../vendor/corpforge-runner/testing.js";
 import { describeEmbeddedPostgres, nativeRestartFixture, realProcessIt, fakeCodexAppServer, waitForCondition } from "../../__tests__/helpers/native-restart.js";
-import { executeCorpForgeNativeSession, cancelNativeSession, closeIdleWarmNativeSessionsForRestart, readNativeSessionIdleWork } from "./native-session-executor.js";
-import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
+import { executeCorpforgeNativeSession, cancelNativeSession, closeIdleWarmNativeSessionsForRestart, readNativeSessionIdleWork } from "./native-session-executor.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import * as remoteWarmRecovery from "./remote-warm-session-recovery.js";
 import { reconcileNativeFinalizations } from "./native-finalization-reconciler.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { nativeRuntimeContextFixture } from "./runtime-context.test-fixture.js";
 import { PROCESS_START_REQUESTED } from "../native-local-process-stop.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 const { createPrivateHostControlFixture } = await import(new URL("../../../../packages/corpforge-runner/test/support/private-host-control.ts", import.meta.url).href) as {
   createPrivateHostControlFixture(): {
@@ -128,8 +128,8 @@ describeEmbeddedPostgres("plugin Runner release/resume through the Core executio
     const releases: DurableRecoveryIdentity[] = [], claims: DurableRecoveryIdentity[] = [];
     const operationsDuringClaim: string[] = [];
     let claimHeld = false, holdPreparationFor: string | undefined, claimedDuringPreparation = false;
-    const toolDefinitions = CorpForgeRunnerToolAuthority.prototype.definitions;
-    const preparation = vi.spyOn(CorpForgeRunnerToolAuthority.prototype, "definitions").mockImplementation(function (this: CorpForgeRunnerToolAuthority) {
+    const toolDefinitions = CorpforgeRunnerToolAuthority.prototype.definitions;
+    const preparation = vi.spyOn(CorpforgeRunnerToolAuthority.prototype, "definitions").mockImplementation(function (this: CorpforgeRunnerToolAuthority) {
       const definitions = toolDefinitions.call(this);
       if (holdPreparationFor === undefined || this.binding.runId !== holdPreparationFor) return definitions;
       holdPreparationFor = undefined;
@@ -223,7 +223,7 @@ describeEmbeddedPostgres("plugin Runner release/resume through the Core executio
       return { kind: "accepted", taskId };
     };
     const supervisor = async () => {
-      const directory = join(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/sessions");
+      const directory = join(resolveCorpforgeInstanceRoot(), "runtime/corpforge-runner/sessions");
       for (const file of await readdir(directory)) {
         const envelope = JSON.parse(await readFile(join(directory, file), "utf8"));
         if (envelope.snapshot?.identity.sessionId === native.normalizedSessionId) return envelope;
@@ -234,7 +234,7 @@ describeEmbeddedPostgres("plugin Runner release/resume through the Core executio
     const execute = async (current: typeof execution, leaseId: string) => {
       await db.update(heartbeatRuns).set({ runnerProfileJson: { nativeExecutionInput: current }, runnerInstanceId: native.runnerInstanceId, completionContractId: contract!.id, completionContractSha256: contract!.canonicalSha256, nativeSessionId: current.session.normalizedSessionId })
         .where(eq(heartbeatRuns.id, current.binding.runId));
-      return executeCorpForgeNativeSession({ db, execution: current, runnerInstanceId: native.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
+      return executeCorpforgeNativeSession({ db, execution: current, runnerInstanceId: native.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
         runnerEnvironment: { ...(harness === "claude" ? { ANTHROPIC_API_KEY: "synthetic-fixture" } : {}),
           ...(managedGitHub ? { CORPFORGE_GITHUB_BROKER_URL: brokerUrl, CORPFORGE_GITHUB_BROKER_TOKEN: brokerToken(current.binding.runId) } : {}) },
         managedGitHub,

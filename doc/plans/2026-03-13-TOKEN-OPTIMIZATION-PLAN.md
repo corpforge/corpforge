@@ -123,7 +123,7 @@ Important `codex_local` nuance:
 - Codex does not read skills directly from the active worktree.
 - CorpForge discovers repo skills from the current checkout, then symlinks them into `$CODEX_HOME/skills` or `~/.codex/skills`.
 - If an existing CorpForge skill symlink already points at another live checkout, the current implementation skips it instead of repointing it.
-- This can leave Codex using stale skill content from a different worktree even after CorpForge-side skill changes land.
+- This can leave Codex using stale skill content from a different worktree even after Corpforge-side skill changes land.
 - That is both a correctness risk and a token-analysis risk, because runtime behavior may not reflect the instructions in the checkout being tested.
 
 Current repo skill sizes:
@@ -157,7 +157,7 @@ This should happen first.
 
 - Store both:
   - raw adapter-reported usage
-  - CorpForge-normalized per-run usage
+  - Corpforge-normalized per-run usage
 - For sessioned adapters, compute normalized deltas against prior usage for the same persisted session.
 - Add explicit fields for:
   - `sessionReused`
@@ -317,7 +317,7 @@ Even when reuse is desirable, some sessions become too expensive to keep alive i
 - Expose active skill set in agent config and run metadata.
 - For `codex_local`, either:
   - run with a worktree-specific `CODEX_HOME`, or
-  - treat CorpForge-owned Codex skill symlinks as repairable when they point at a different checkout
+  - treat Corpforge-owned Codex skill symlinks as repairable when they point at a different checkout
 
 ### Why
 

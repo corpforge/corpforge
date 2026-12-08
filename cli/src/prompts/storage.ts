@@ -1,9 +1,9 @@
 import * as p from "@clack/prompts";
 import type { StorageConfig } from "../config/schema.js";
-import { resolveDefaultStorageDir, resolveCorpForgeInstanceId } from "../config/home.js";
+import { resolveDefaultStorageDir, resolveCorpforgeInstanceId } from "../config/home.js";
 
 function defaultStorageBaseDir(): string {
-  return resolveDefaultStorageDir(resolveCorpForgeInstanceId());
+  return resolveDefaultStorageDir(resolveCorpforgeInstanceId());
 }
 
 export function defaultStorageConfig(): StorageConfig {

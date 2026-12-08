@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { announcementManifestSchema, isAnnouncementEligible } from "../../packages/shared/src/announcements.js";
 import { runnerExecutionById } from "./catalog.js";
 import { CHAT_ANNOUNCEMENT_FEED_URL, CHAT_ANNOUNCEMENT_MANIFEST, CHAT_ANNOUNCEMENT_SCENARIO } from "./chat-announcement-fixture.js";
-import { buildCorpForgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
 import type { ChatCatalogContext } from "./chat-catalog-contract.js";
 import { navigationBoundaryIdentityCases } from "./chat-catalog-domains/identity-navigation-boundaries.js";
 
@@ -12,7 +12,7 @@ describe("singleton announcement fixture admission", () => {
   it("the actual process and server boundaries admit only the selected public staging feed", () => {
     const source = { CORPFORGE_ANNOUNCEMENTS_ENABLED: "false", CORPFORGE_ANNOUNCEMENTS_FEED_URL: "https://ambient.invalid/private-feed" };
     const process = buildRunnerE2EProcessEnvironment(source, [selected]);
-    const server = buildCorpForgeServerEnvironment(process);
+    const server = buildCorpforgeServerEnvironment(process);
     expect(server.CORPFORGE_ANNOUNCEMENTS_ENABLED).toBe("true");
     expect(server.CORPFORGE_ANNOUNCEMENTS_FEED_URL).toBe(CHAT_ANNOUNCEMENT_FEED_URL);
     expect(source.CORPFORGE_ANNOUNCEMENTS_FEED_URL).toBe("https://ambient.invalid/private-feed");
@@ -24,13 +24,13 @@ describe("singleton announcement fixture admission", () => {
   it.each(["unrelated", "mixed", "empty", "wrong suite"])("keeps announcements disabled for %s selections", selection => {
     const executions = selection === "unrelated" ? [unrelated] : selection === "mixed" ? [selected, unrelated] : selection === "wrong suite" ? [{ ...selected, suite: { ...selected.suite, id: "other" } }] : [];
     const process = buildRunnerE2EProcessEnvironment({ CORPFORGE_ANNOUNCEMENTS_ENABLED: "true" }, executions);
-    expect(buildCorpForgeServerEnvironment(process).CORPFORGE_ANNOUNCEMENTS_ENABLED).toBe("false");
+    expect(buildCorpforgeServerEnvironment(process).CORPFORGE_ANNOUNCEMENTS_ENABLED).toBe("false");
   });
   it("uses a valid public synthetic publication without expiry or product-version tricks", () => {
     const manifest = announcementManifestSchema.parse(CHAT_ANNOUNCEMENT_MANIFEST);
     expect(manifest.announcement).not.toBeNull();
     expect(isAnnouncementEligible(manifest.announcement!, "2026.1017.0", Date.parse("2026-11-03T00:00:00Z"))).toBe(true);
-    expect(manifest.announcement).not.toHaveProperty("minimumCorpForgeVersion");
+    expect(manifest.announcement).not.toHaveProperty("minimumCorpforgeVersion");
     expect(manifest.announcement).not.toHaveProperty("expiresAt");
     expect(manifest.announcement!.primaryAction).toEqual({ kind: "route", label: "Explore your projects", path: "/projects" });
   });

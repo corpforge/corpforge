@@ -26,22 +26,22 @@ import {
   asString,
   asStringArray,
   buildInvocationEnvForLogs,
-  buildCorpForgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   ensureAbsoluteDirectory,
   ensurePathInEnv,
   joinPromptSections,
-  materializeCorpForgeSkillCopy,
+  materializeCorpforgeSkillCopy,
   parseObject,
-  readCorpForgeIssueWorkModeFromContext,
-  readCorpForgeRuntimeSkillEntries,
+  readCorpforgeIssueWorkModeFromContext,
+  readCorpforgeRuntimeSkillEntries,
   renderTemplate,
   hydrateFreshSessionHandoff,
-  selectCorpForgePromptSections,
+  selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
-  isCorpForgeRecoveryWakePayload,
-  resolveLegacyCorpForgeDesiredSkillNames,
-  refreshCorpForgeWorkspaceEnvForExecution,
+  isCorpforgeRecoveryWakePayload,
+  resolveLegacyCorpforgeDesiredSkillNames,
+  refreshCorpforgeWorkspaceEnvForExecution,
   DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
   CORPFORGE_API_BODY_RULE,
@@ -67,7 +67,7 @@ function hasNonEmptyEnvValue(env: Record<string, string | undefined>, key: strin
   return typeof raw === "string" && raw.trim().length > 0;
 }
 
-function renderCorpForgeEnvNote(env: Record<string, string>): string {
+function renderCorpforgeEnvNote(env: Record<string, string>): string {
   const corpforgeKeys = Object.keys(env)
     .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
@@ -86,7 +86,7 @@ function renderApiAccessNote(env: Record<string, string>): string {
   return [
     "CorpForge API access note:",
     "Use shell commands with curl to make CorpForge API requests when needed.",
-    "Include X-CorpForge-Run-Id on mutating requests.",
+    "Include X-Corpforge-Run-Id on mutating requests.",
     CORPFORGE_API_BODY_RULE,
     "",
     "",
@@ -173,7 +173,7 @@ async function stageGrokProjectAssets(input: {
         );
         continue;
       }
-      await materializeCorpForgeSkillCopy(skill.source, target);
+      await materializeCorpforgeSkillCopy(skill.source, target);
       ensureCleanupDir(target);
       stagedSkillsCount += 1;
     }
@@ -294,8 +294,8 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
   let effectiveExecutionCwd = adapterExecutionTargetRemoteCwd(executionTarget, cwd);
   await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
 
-  const grokSkillEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredGrokSkillNames = resolveLegacyCorpForgeDesiredSkillNames(config, grokSkillEntries);
+  const grokSkillEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredGrokSkillNames = resolveLegacyCorpforgeDesiredSkillNames(config, grokSkillEntries);
   const instructionsFilePath = asString(config.instructionsFilePath, "").trim();
   const stagedAssets = await stageGrokProjectAssets({
     cwd,
@@ -313,7 +313,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
   const executeTurn = async (): Promise<AdapterExecutionResult> => {
     const envConfig = parseObject(config.env);
     const env: Record<string, string> = {
-      ...buildCorpForgeEnv(agent, ctx.agentIdentity),
+      ...buildCorpforgeEnv(agent, ctx.agentIdentity),
       ...buildRuntimeToolsEnv(ctx.runtimeTools),
     };
     env.CORPFORGE_RUN_ID = runId;
@@ -340,7 +340,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
     const linkedIssueIds = Array.isArray(context.issueIds)
       ? context.issueIds.filter((value: unknown): value is string => typeof value === "string" && value.trim().length > 0)
       : [];
-    const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
+    const issueWorkMode = readCorpforgeIssueWorkModeFromContext(context);
     if (wakeTaskId) env.CORPFORGE_TASK_ID = wakeTaskId;
     if (issueWorkMode) env.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
     if (wakeReason) env.CORPFORGE_WAKE_REASON = wakeReason;
@@ -348,7 +348,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
     if (approvalId) env.CORPFORGE_APPROVAL_ID = approvalId;
     if (approvalStatus) env.CORPFORGE_APPROVAL_STATUS = approvalStatus;
     if (linkedIssueIds.length > 0) env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
-    refreshCorpForgeWorkspaceEnvForExecution({
+    refreshCorpforgeWorkspaceEnvForExecution({
       env,
       envConfig,
       workspaceCwd: effectiveWorkspaceCwd,
@@ -457,7 +457,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
       restoreRemoteWorkspace = () =>
         preparedExecutionTargetRuntime.restoreWorkspace((line) => onLog("stdout", line));
       effectiveExecutionCwd = preparedExecutionTargetRuntime.workspaceRemoteDir ?? effectiveExecutionCwd;
-      refreshCorpForgeWorkspaceEnvForExecution({
+      refreshCorpforgeWorkspaceEnvForExecution({
         env,
         envConfig,
         workspaceCwd: effectiveWorkspaceCwd,
@@ -550,7 +550,7 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
       context,
     };
     const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
-    const corpforgeEnvNote = renderCorpForgeEnvNote(env);
+    const corpforgeEnvNote = renderCorpforgeEnvNote(env);
     const apiAccessNote = renderApiAccessNote(env);
 
     const buildArgs = (resumeSessionId: string | null, prompt: string) => {
@@ -576,13 +576,13 @@ async function executeTurn(ctx: AdapterExecutionContext): Promise<AdapterExecuti
     const runAttempt = async (resumeSessionId: string | null) => {
     await hydrateFreshSessionHandoff(ctx, { resumedSession: Boolean(resumeSessionId) });
       ctx.signal?.throwIfAborted();
-      const attemptSections = selectCorpForgePromptSections(context, {
+      const attemptSections = selectCorpforgePromptSections(context, {
         resumedSession: Boolean(resumeSessionId),
         includeCommunicationGuidance: false,
       });
       const attemptWakePrompt = attemptSections.wakePrompt;
       const attemptRenderedPrompt = Boolean(resumeSessionId) && attemptWakePrompt.length > 0
-        || isCorpForgeRecoveryWakePayload(context.corpforgeWake)
+        || isCorpforgeRecoveryWakePayload(context.corpforgeWake)
         ? ""
         : renderTemplate(promptTemplate, templateData);
       const attemptBasePrompt = joinPromptSections([

@@ -136,7 +136,7 @@ describe("openclaw_gateway execute dispatch boundary", () => {
     expect(websocketState.messages).toHaveLength(1);
     const prompt = websocketState.messages[0]!;
     expect(prompt).toContain(directive);
-    expect(prompt).toContain("X-CorpForge-Run-Id");
+    expect(prompt).toContain("X-Corpforge-Run-Id");
     expect(prompt).not.toContain("Execution contract:");
     expect(prompt).not.toContain("Create child issues");
     expect(prompt).not.toContain('"status":"done"');

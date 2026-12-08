@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { afterEach, expect, it, vi } from "vitest";
 import { EvalAttemptTrace, evalBraintrustConfig, exportBraintrustAttemptParent, finalizeEvalAttemptTrace } from "./braintrust.js";
 import { RunnerApi } from "./api.js";
-import { buildCorpForgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
 import { setupLiveFixtures } from "./live-fixtures.js";
 import { runnerMatrix } from "./catalog.js";
 import { buildProviderObservabilityLaunch } from "../../packages/adapter-utils/src/agent-observability.js";
@@ -20,14 +20,14 @@ it("requires explicit export routing and keeps ingestion credentials out of serv
   expect(evalBraintrustConfig({ BRAINTRUST_API_KEY: config.apiKey })).toBeUndefined();
   expect(() => evalBraintrustConfig({ CORPFORGE_E2E_BRAINTRUST_PROJECT_ID: projectId })).toThrow("API key");
   expect(() => evalBraintrustConfig({ CORPFORGE_E2E_BRAINTRUST_PROJECT_ID: "bad", BRAINTRUST_API_KEY: config.apiKey })).toThrow("UUID");
-  expect(buildCorpForgeServerEnvironment({ BRAINTRUST_API_KEY: config.apiKey, BRAINTRUST_OTHER_KEY: "private", KEEP: "yes" })).toEqual({ KEEP: "yes" });
+  expect(buildCorpforgeServerEnvironment({ BRAINTRUST_API_KEY: config.apiKey, BRAINTRUST_OTHER_KEY: "private", KEEP: "yes" })).toEqual({ KEEP: "yes" });
 });
 
 it("accepts only explicit loopback relay destinations and strips inherited relay endpoints", async () => {
   const endpointBaseUrl = "http://127.0.0.1:43123/otel";
   const env = { CORPFORGE_E2E_BRAINTRUST_PROJECT_ID: projectId, BRAINTRUST_API_KEY: "attempt-token", CORPFORGE_E2E_OTLP_RELAY_URL: endpointBaseUrl };
   expect(evalBraintrustConfig(env)).toEqual({ projectId, apiKey: "attempt-token", endpointBaseUrl });
-  expect(buildCorpForgeServerEnvironment(env).CORPFORGE_E2E_OTLP_RELAY_URL).toBeUndefined();
+  expect(buildCorpforgeServerEnvironment(env).CORPFORGE_E2E_OTLP_RELAY_URL).toBeUndefined();
   expect(buildRunnerE2EProcessEnvironment(env, []).CORPFORGE_E2E_OTLP_RELAY_URL).toBeUndefined();
   for (const invalid of ["https://foreign.invalid/otel", "http://127.0.0.1:43123/otel?key=secret", "http://localhost:43123/otel", "http://127.0.0.1:99999/otel"]) {
     expect(() => evalBraintrustConfig({ ...env, CORPFORGE_E2E_OTLP_RELAY_URL: invalid })).toThrow();
@@ -219,5 +219,5 @@ it("binds remote OTLP to the explicitly assigned eval gateway origin", () => {
     CORPFORGE_E2E_REMOTE_GATEWAY_ORIGIN: origin, CORPFORGE_E2E_OTLP_RELAY_URL: `${origin}/otel` };
   expect(evalBraintrustConfig(env)).toMatchObject({ remoteOrigin: origin, endpointBaseUrl: `${origin}/otel` });
   expect(() => evalBraintrustConfig({ ...env, CORPFORGE_E2E_OTLP_RELAY_URL: "https://different-eval.trycloudflare.com/otel" })).toThrow();
-  expect(buildCorpForgeServerEnvironment(env).CORPFORGE_E2E_REMOTE_GATEWAY_ORIGIN).toBeUndefined();
+  expect(buildCorpforgeServerEnvironment(env).CORPFORGE_E2E_REMOTE_GATEWAY_ORIGIN).toBeUndefined();
 });

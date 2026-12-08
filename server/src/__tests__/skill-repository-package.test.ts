@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { materializeCorpForgeSkillCopy } from '@corpforge/adapter-utils/server-utils';
+import { materializeCorpforgeSkillCopy } from '@corpforge/adapter-utils/server-utils';
 import { repositorySkillProjection } from '../services/skill-repository-package.js';
 import { skillPackageManifest } from '../services/skill-package-files.js';
 import { snapshotFile, skillFileBytes } from '../services/skill-snapshot.js';
@@ -24,7 +24,7 @@ describe('repository skill delivery', () => {
         const target = path.join(source, file.path); await fs.mkdir(path.dirname(target), { recursive: true });
         await fs.writeFile(target, skillFileBytes(file), { mode: file.executable ? 0o755 : 0o644 });
       }
-      await materializeCorpForgeSkillCopy(source, sandbox);
+      await materializeCorpforgeSkillCopy(source, sandbox);
       await fs.rm(source, { recursive: true });
       const entrypoint = await fs.readFile(path.join(sandbox, 'SKILL.md'), 'utf8');
       expect(entrypoint).toContain('disable-model-invocation: true');

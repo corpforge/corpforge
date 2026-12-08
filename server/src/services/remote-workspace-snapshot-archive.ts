@@ -348,7 +348,7 @@ export async function workspaceArchive(input: {
   };
   const gitStatePath = async (repo: string, name: string) => (await git(repo, ["rev-parse", "--path-format=absolute", "--git-path", name])).trim();
   // The checks of `git fsck --full --no-dangling` without its single-threaded
-  // re-hash of every packed object, which took ~20 s for a CorpForge-sized
+  // re-hash of every packed object, which took ~20 s for a Corpforge-sized
   // history on every save. Connectivity proves every reachable object (refs,
   // index, saved Git state) is present; each loose object must hash to its
   // name; index-pack --verify hashes every packed object on several threads.

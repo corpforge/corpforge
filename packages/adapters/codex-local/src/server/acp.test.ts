@@ -83,8 +83,8 @@ type FakeRuntimeTurn = {
 
 const tempRoots: string[] = [];
 const originalNodeVersion = process.version;
-const originalCorpForgeHome = process.env.CORPFORGE_HOME;
-const originalCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+const originalCorpforgeHome = process.env.CORPFORGE_HOME;
+const originalCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
 const originalCodexHome = process.env.CODEX_HOME;
 const originalOpenAiApiKey = process.env.OPENAI_API_KEY;
 
@@ -131,10 +131,10 @@ function setNodeVersion(version: string): void {
 
 afterEach(async () => {
   setNodeVersion(originalNodeVersion);
-  if (originalCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
-  else process.env.CORPFORGE_HOME = originalCorpForgeHome;
-  if (originalCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
-  else process.env.CORPFORGE_INSTANCE_ID = originalCorpForgeInstanceId;
+  if (originalCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+  else process.env.CORPFORGE_HOME = originalCorpforgeHome;
+  if (originalCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+  else process.env.CORPFORGE_INSTANCE_ID = originalCorpforgeInstanceId;
   if (originalCodexHome === undefined) delete process.env.CODEX_HOME;
   else process.env.CODEX_HOME = originalCodexHome;
   if (originalOpenAiApiKey === undefined) delete process.env.OPENAI_API_KEY;

@@ -13,14 +13,14 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 import {
-  createCorpForgeCloudConnector,
-  invalidateCorpForgeCloudConnectorCapabilities,
+  createCorpforgeCloudConnector,
+  invalidateCorpforgeCloudConnectorCapabilities,
   GMAIL_CONNECTOR_SCOPES,
   GOOGLE_WORKSPACE_CONNECTOR_PROFILES,
   corpforgeCloudConnectorCapabilitiesFromEnv,
   corpforgeCloudConnectorConfigFromEnv,
-  CorpForgeCloudConnectorError,
-  type CorpForgeCloudConnectorConfig,
+  CorpforgeCloudConnectorError,
+  type CorpforgeCloudConnectorConfig,
 } from "./corpforge-cloud-connector.js";
 
 import { parseSlackFormFinalizedReceipt } from "./chat-channels/slack/ack-receipt.js";
@@ -56,7 +56,7 @@ function config() {
       environment: "staging",
       signPrivateKey: rawPrivateKey(signing.privateKey),
       sealPrivateKey: rawPrivateKey(sealing.privateKey),
-    } satisfies CorpForgeCloudConnectorConfig,
+    } satisfies CorpforgeCloudConnectorConfig,
     sealPublicKey: sealing.publicKey,
   };
 }
@@ -69,7 +69,7 @@ describe("CorpForge Cloud connector", () => {
       accessTokenExpiresAt: null, refreshTokenExpiresAt: null, scopes, subject, companyId, instanceId,
       environment: keys.config.environment, provider: "google", profile: "workspace.all" };
     let sealed = seal(credentials, keys.sealPublicKey, "initial", keys.config, "workspace.all");
-    const connector = createCorpForgeCloudConnector({ config: keys.config,
+    const connector = createCorpforgeCloudConnector({ config: keys.config,
       request: vi.fn(async () => Response.json({ sealed })) as typeof fetch });
     await expect(connector.claim({ subject, companyId, profile: "workspace.all", claimId: "test-claim", redemptionId: "test-state" })).resolves.toEqual(credentials);
     sealed = seal(credentials, keys.sealPublicKey, "access", keys.config, "workspace.all");
@@ -82,7 +82,7 @@ describe("CorpForge Cloud connector", () => {
       await expect(connector.refresh({ subject, companyId, profile: "workspace.all", refreshToken: "test-refresh" })).rejects.toMatchObject({ code: "REAUTHORIZATION_REQUIRED" });
     }
     sealed = seal({ ...credentials, scopes: undefined }, keys.sealPublicKey, "access", keys.config, "workspace.all");
-    await expect(connector.refresh({ subject, companyId, profile: "workspace.all", refreshToken: "test-refresh" })).rejects.toBeInstanceOf(CorpForgeCloudConnectorError);
+    await expect(connector.refresh({ subject, companyId, profile: "workspace.all", refreshToken: "test-refresh" })).rejects.toBeInstanceOf(CorpforgeCloudConnectorError);
   });
   it("accepts a managed test identity and rejects other environments at its broker", () => {
     const identity = config().config;
@@ -103,7 +103,7 @@ describe("CorpForge Cloud connector", () => {
   });
 
   async function rejection(response: Response) {
-    const connector = createCorpForgeCloudConnector({
+    const connector = createCorpforgeCloudConnector({
       config: config().config,
       request: vi.fn(async () => response) as typeof fetch,
     });
@@ -128,7 +128,7 @@ describe("CorpForge Cloud connector", () => {
       error: "RETURN_ORIGIN_NOT_ENROLLED",
       message: "DO_NOT_REPORT private-state access-secret https://private.example.test",
     }, { status: 400 }));
-    expect(error).toBeInstanceOf(CorpForgeCloudConnectorError);
+    expect(error).toBeInstanceOf(CorpforgeCloudConnectorError);
     expect(error).toMatchObject({
       code: "CONNECTOR_REQUEST_FAILED", status: 400,
       message: "CorpForge Cloud connector rejected the request (operation=session, status=400, reason=RETURN_ORIGIN_NOT_ENROLLED)",
@@ -150,7 +150,7 @@ describe("CorpForge Cloud connector", () => {
   });
 
   it("asks for reconnection when the provider rejects a refresh grant", async () => {
-    const connector = createCorpForgeCloudConnector({
+    const connector = createCorpforgeCloudConnector({
       config: config().config,
       request: vi.fn(async () => Response.json(refreshReauthorizationContract.body, {
         status: refreshReauthorizationContract.status,
@@ -159,7 +159,7 @@ describe("CorpForge Cloud connector", () => {
     const error = await connector.refresh({
       subject, companyId, profile: "gmail.read", refreshToken: "refresh-secret",
     }).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(CorpForgeCloudConnectorError);
+    expect(error).toBeInstanceOf(CorpforgeCloudConnectorError);
     expect(error).toMatchObject({
       code: "REAUTHORIZATION_REQUIRED", status: 409,
       message: "CorpForge Cloud connector rejected the request (operation=refresh, status=409, reason=PROVIDER_REAUTHORIZATION_REQUIRED)",
@@ -222,14 +222,14 @@ describe("CorpForge Cloud connector", () => {
       .mockResolvedValueOnce(Response.json({ status: "pending", active: false }))
       .mockImplementationOnce(() => new Promise<Response>((resolve) => { completeOldRequest = resolve; }))
       .mockResolvedValue(Response.json({ status: "active", active: true, profiles: ["gmail.read"] }));
-    invalidateCorpForgeCloudConnectorCapabilities();
+    invalidateCorpforgeCloudConnectorCapabilities();
     try {
       await expect(corpforgeCloudConnectorCapabilitiesFromEnv(env)).resolves.toEqual([]);
       await expect(corpforgeCloudConnectorCapabilitiesFromEnv(env)).resolves.toEqual([]);
       expect(request).toHaveBeenCalledTimes(1);
-      invalidateCorpForgeCloudConnectorCapabilities();
+      invalidateCorpforgeCloudConnectorCapabilities();
       const oldRequest = corpforgeCloudConnectorCapabilitiesFromEnv(env);
-      invalidateCorpForgeCloudConnectorCapabilities();
+      invalidateCorpforgeCloudConnectorCapabilities();
       await expect(corpforgeCloudConnectorCapabilitiesFromEnv(env)).resolves.toEqual(["gmail.read"]);
       completeOldRequest(Response.json({ status: "pending", active: false }));
       await expect(oldRequest).resolves.toEqual([]);
@@ -237,7 +237,7 @@ describe("CorpForge Cloud connector", () => {
       expect(request).toHaveBeenCalledTimes(3);
     } finally {
       request.mockRestore();
-      invalidateCorpForgeCloudConnectorCapabilities();
+      invalidateCorpforgeCloudConnectorCapabilities();
     }
   });
 
@@ -252,7 +252,7 @@ describe("CorpForge Cloud connector", () => {
       expect(claims.scp).toEqual(scopes);
       return Response.json({ confirmationUrl: "https://my.example.test/connections/confirm?session=chat", expiresAt: "2099-01-01T00:00:00Z" });
     });
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
     await connector.startAuthorization({ subject, companyId, profile,
       returnUri: "https://corpforge.example.test/api/tools/oauth/cloud-connector/callback", returnState: "chat-state" });
     expect(request).toHaveBeenCalledOnce();
@@ -267,7 +267,7 @@ describe("CorpForge Cloud connector", () => {
       expect(claims).toMatchObject({ prf: "workspace.all", scp: scopes });
       return Response.json({ confirmationUrl: "https://my.example.test/connections/confirm?session=workspace", expiresAt: "2099-01-01T00:00:00Z" });
     });
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
     await connector.startAuthorization({ subject, companyId, profile: "workspace.all", scopes,
       returnUri: "https://corpforge.example.test/api/tools/oauth/cloud-connector/callback", returnState: "workspace-state" });
     expect(request).toHaveBeenCalledOnce();
@@ -305,7 +305,7 @@ describe("CorpForge Cloud connector", () => {
         expiresAt: "2026-08-21T20:00:00.000Z",
       }, { status: 201 });
     });
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
 
     await expect(connector.startAuthorization({
       subject,
@@ -323,7 +323,7 @@ describe("CorpForge Cloud connector", () => {
 
   it("prefers a validated HTTPS provider URL over the legacy confirmation URL", async () => {
     const keys = config();
-    const connector = createCorpForgeCloudConnector({
+    const connector = createCorpforgeCloudConnector({
       config: keys.config,
       request: vi.fn(async () => Response.json({
         confirmationUrl: "https://my.example.test/connections/confirm?session=broker-state",
@@ -349,7 +349,7 @@ describe("CorpForge Cloud connector", () => {
     ["https://app.asana.com/other", false],
   ])("validates Asana's exact v2 authorization endpoint %s", async (authorizationUrl, accepted) => {
     const keys = config();
-    const connector = createCorpForgeCloudConnector({ config: keys.config,
+    const connector = createCorpforgeCloudConnector({ config: keys.config,
       request: vi.fn(async (_url, init) => {
         const body = JSON.parse(String(init?.body));
         const claims = JSON.parse(Buffer.from(body.request.split(".")[1], "base64url").toString("utf8"));
@@ -366,7 +366,7 @@ describe("CorpForge Cloud connector", () => {
 
   it("accepts the fixed Google authorization endpoint for Google profiles", async () => {
     const keys = config();
-    const connector = createCorpForgeCloudConnector({
+    const connector = createCorpforgeCloudConnector({
       config: keys.config,
       request: vi.fn(async () => Response.json({
         confirmationUrl: "https://my.example.test/connections/confirm?session=broker-state",
@@ -396,7 +396,7 @@ describe("CorpForge Cloud connector", () => {
     ["not a URL", "not-a-url"],
   ])("rejects a malformed direct provider URL: %s", async (_label, authorizationUrl) => {
     const keys = config();
-    const connector = createCorpForgeCloudConnector({
+    const connector = createCorpforgeCloudConnector({
       config: keys.config,
       request: vi.fn(async () => Response.json({
         confirmationUrl: "https://my.example.test/connections/confirm?session=broker-state",
@@ -431,7 +431,7 @@ describe("CorpForge Cloud connector", () => {
       expect(claims.sh).toBe(createHash("sha256").update(body.binding).digest("base64url"));
       return Response.json({ active: true, installationId: "42" });
     });
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
 
     await expect(connector.setWebhookBinding({
       subject,
@@ -457,7 +457,7 @@ describe("CorpForge Cloud connector", () => {
 
   it("keeps legacy session responses compatible and rejects malformed handoff descriptors", async () => {
     const keys = config();
-    const legacy = createCorpForgeCloudConnector({
+    const legacy = createCorpforgeCloudConnector({
       config: keys.config,
       request: vi.fn(async () => Response.json({
         confirmationUrl: "https://my.example.test/connections/confirm?session=broker-state",
@@ -471,7 +471,7 @@ describe("CorpForge Cloud connector", () => {
       returnState: "state-legacy",
     })).resolves.not.toHaveProperty("handoff");
 
-    const malformed = createCorpForgeCloudConnector({
+    const malformed = createCorpforgeCloudConnector({
       config: keys.config,
       request: vi.fn(async () => Response.json({
         confirmationUrl: "https://my.example.test/connections/confirm?session=broker-state",
@@ -493,7 +493,7 @@ describe("CorpForge Cloud connector", () => {
       scopes: [...SLACK_MANAGER_SCOPES], subject, companyId, instanceId, environment: "staging", provider: "slack", profile: "slack.manager",
       slackManager: { appId: "AMANAGER", workspaceId: "TWORKSPACE", workspaceName: "CorpForge", userId: "UOWNER" } };
     const sealed = seal(credentials, keys.sealPublicKey, "initial", keys.config, "slack.manager");
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: vi.fn(async () => Response.json({ claimId: "claim", scopes: [...SLACK_MANAGER_SCOPES], sealed })) as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: vi.fn(async () => Response.json({ claimId: "claim", scopes: [...SLACK_MANAGER_SCOPES], sealed })) as typeof fetch });
     await expect(connector.claim({ subject, companyId, profile: "slack.manager", claimId: "claim", redemptionId: "manager-state" })).resolves.toEqual(credentials);
     await expect(connector.claim({ subject: "another-user", companyId, profile: "slack.manager", claimId: "claim", redemptionId: "manager-state" })).rejects.toThrow();
   });
@@ -520,7 +520,7 @@ describe("CorpForge Cloud connector", () => {
       scopes: [...GMAIL_CONNECTOR_SCOPES],
       sealed,
     }));
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
 
     await expect(connector.claim({
       subject,
@@ -557,7 +557,7 @@ describe("CorpForge Cloud connector", () => {
       expect(claims.rid).toBe("local-oauth-state-drive");
       return Response.json({ claimId: "clm_drive", scopes: credentials.scopes, sealed });
     });
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
 
     await expect(connector.claim({
       subject,
@@ -592,7 +592,7 @@ describe("CorpForge Cloud connector", () => {
         slackEvents: { version: 1 },
       });
     });
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
     await expect(connector.getCapabilities()).resolves.toEqual(["gmail.read", "drive.write"]);
     await expect(connector.slackEventsAvailable()).resolves.toBe(true);
   });
@@ -606,7 +606,7 @@ describe("CorpForge Cloud connector", () => {
       new Response("detail must not escape", { status: 403 }),
     ];
     for (const response of responses) {
-      const connector = createCorpForgeCloudConnector({
+      const connector = createCorpforgeCloudConnector({
         config: keys.config,
         request: vi.fn(async () => response) as typeof fetch,
       });
@@ -633,14 +633,14 @@ describe("CorpForge Cloud connector", () => {
       expect(claims).not.toHaveProperty("scp");
       return Response.json({ active: true, status: "active" });
     });
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
 
     await expect(connector.getInstanceStatus()).resolves.toBe("active");
   });
 
   it("treats an unknown Cloud enrollment as removed without exposing Cloud detail", async () => {
     const keys = config();
-    const connector = createCorpForgeCloudConnector({
+    const connector = createCorpforgeCloudConnector({
       config: keys.config,
       request: vi.fn(async () => new Response("unknown instance detail", { status: 401 })) as typeof fetch,
     });
@@ -653,10 +653,10 @@ describe("CorpForge Cloud connector", () => {
     const request = vi.fn(async () => new Response(JSON.stringify({
       error: "provider rejected access-secret refresh-secret",
     }), { status: 502 }));
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
 
     const error = await connector.refresh({ subject, companyId, refreshToken: "refresh-secret" }).catch((caught) => caught);
-    expect(error).toBeInstanceOf(CorpForgeCloudConnectorError);
+    expect(error).toBeInstanceOf(CorpforgeCloudConnectorError);
     expect(String(error)).not.toContain("access-secret");
     expect(String(error)).not.toContain("refresh-secret");
     expect(request).toHaveBeenCalledOnce();
@@ -704,7 +704,7 @@ function seal(
   payload: unknown,
   recipientPublicKey: KeyObject,
   purpose: "initial" | "access" | "events",
-  configValue: CorpForgeCloudConnectorConfig,
+  configValue: CorpforgeCloudConnectorConfig,
   profile: keyof typeof GOOGLE_WORKSPACE_CONNECTOR_PROFILES | "slack.manager" | "slack.events.v1" | "github.bot" | "github.code",
 ) {
   const provider = profile.startsWith("github.") ? "github" : profile.startsWith("slack.") ? "slack" : "google";
@@ -749,7 +749,7 @@ function seal(
 
 describe("dedicated App gateway delivery", () => {
   it.each([1, 2])("requires the stack-owned setup protocol version (%s)", async version => {
-    const connector = createCorpForgeCloudConnector({ config: config().config, request: vi.fn(async () => Response.json({active:true,githubApps:{version}})) as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: config().config, request: vi.fn(async () => Response.json({active:true,githubApps:{version}})) as typeof fetch });
     expect(await connector.githubAppsAvailable()).toBe(version === 2);
   });
   it("decrypts opaque webhook bytes sealed before Cloud storage", async () => {
@@ -758,7 +758,7 @@ describe("dedicated App gateway delivery", () => {
     const packet = { v:1,instanceId,environment:"staging",registrationId:"route-a",rawBody,headers:{"x-github-event":"issue_comment","x-github-delivery":"delivery-a","x-hub-signature-256":"signature"} };
     const inner = seal(packet,keys.sealPublicKey,"events",keys.config,"github.bot");
     const outer = seal({v:1,instanceId,environment:"staging",leaseId:"lease-a",events:[{id:"transport-a",provider:"github",event:"gateway_delivery",payload:{githubApp:{registrationId:"route-a",sealed:inner}},bindingIds:["github-app:route-a"]}]},keys.sealPublicKey,"events",keys.config,"github.code");
-    const connector = createCorpForgeCloudConnector({config:keys.config,request:vi.fn(async()=>Response.json({leaseId:"lease-a",sealed:outer})) as typeof fetch});
+    const connector = createCorpforgeCloudConnector({config:keys.config,request:vi.fn(async()=>Response.json({leaseId:"lease-a",sealed:outer})) as typeof fetch});
     expect((await connector.leaseEvents({subject,companyId}))?.events[0].payload.githubApp).toEqual(packet);
     expect(JSON.stringify(inner)).not.toContain("private comment");
   });
@@ -766,7 +766,7 @@ describe("dedicated App gateway delivery", () => {
     const keys = config();
     const inner = seal({v:1,instanceId,environment:"staging",registrationId:"route-b"},keys.sealPublicKey,"events",keys.config,"github.bot");
     const outer = seal({v:1,instanceId,environment:"staging",leaseId:"lease-a",events:[{id:"transport-a",provider:"github",event:"gateway_delivery",payload:{githubApp:{registrationId:"route-a",sealed:inner}},bindingIds:["github-app:route-a"]}]},keys.sealPublicKey,"events",keys.config,"github.code");
-    const connector=createCorpForgeCloudConnector({config:keys.config,request:vi.fn(async()=>Response.json({leaseId:"lease-a",sealed:outer})) as typeof fetch});
+    const connector=createCorpforgeCloudConnector({config:keys.config,request:vi.fn(async()=>Response.json({leaseId:"lease-a",sealed:outer})) as typeof fetch});
     await expect(connector.leaseEvents({subject,companyId})).resolves.toMatchObject({
       leaseId: "lease-a", events: [], failedEventIds: ["transport-a"],
     });
@@ -776,9 +776,9 @@ describe("dedicated App gateway delivery", () => {
     const keys = config();
     const outer = seal({ v: 1, instanceId, environment: "staging", leaseId: "lease-a", events: [] },
       failure === "ciphertext" ? config().sealPublicKey : keys.sealPublicKey, "events", keys.config, "github.code");
-    const connector = createCorpForgeCloudConnector({ config: keys.config,
+    const connector = createCorpforgeCloudConnector({ config: keys.config,
       request: vi.fn(async () => Response.json({ leaseId: failure === "lease" ? "other-lease" : "lease-a", sealed: outer })) as typeof fetch });
-    await expect(connector.leaseEvents({ subject, companyId })).rejects.toBeInstanceOf(CorpForgeCloudConnectorError);
+    await expect(connector.leaseEvents({ subject, companyId })).rejects.toBeInstanceOf(CorpforgeCloudConnectorError);
   });
 
   it("isolates a stale-key event while decrypting healthy siblings and legacy events", async () => {
@@ -792,7 +792,7 @@ describe("dedicated App gateway delivery", () => {
       event("healthy", seal(packet, keys.sealPublicKey, "events", keys.config, "github.bot")),
       { id: "legacy", provider: "github", event: "installation", payload: {}, bindingIds: [] },
     ] }, keys.sealPublicKey, "events", keys.config, "github.code");
-    const connector = createCorpForgeCloudConnector({ config: keys.config,
+    const connector = createCorpforgeCloudConnector({ config: keys.config,
       request: vi.fn(async () => Response.json({ leaseId: "lease-a", sealed: outer })) as typeof fetch });
     const result = await connector.leaseEvents({ subject, companyId });
     expect(result?.failedEventIds).toEqual(["stale"]);
@@ -816,7 +816,7 @@ describe("sealed Slack event connector transport", () => {
       { id: "receipt-slack", provider: "slack", event: "event_callback", createdAt, installationId: bindingId,
         bindingIds: [bindingId], payload: { slackEvent: { bindingId, sealed: inner } } },
     ] }, keys.sealPublicKey, "events", keys.config, "github.code");
-    const connector = createCorpForgeCloudConnector({ config: keys.config,
+    const connector = createCorpforgeCloudConnector({ config: keys.config,
       request: vi.fn(async () => Response.json({ leaseId: "lease-slack", sealed: outer })) as typeof fetch });
     const result = await connector.leaseEvents({ subject, companyId });
     expect(result?.failedEventIds).toBeUndefined();
@@ -843,7 +843,7 @@ describe("sealed Slack event connector transport", () => {
       const outer = seal({ v: 1, instanceId, environment: "staging", leaseId: "lease-slack", events: [
         event("bad", bad), event("healthy", seal(packet, keys.sealPublicKey, "events", keys.config, "slack.events.v1")),
       ] }, keys.sealPublicKey, "events", keys.config, "github.code");
-      const connector = createCorpForgeCloudConnector({ config: keys.config,
+      const connector = createCorpforgeCloudConnector({ config: keys.config,
         request: vi.fn(async () => Response.json({ leaseId: "lease-slack", sealed: outer })) as typeof fetch });
       await expect(connector.leaseEvents({ subject, companyId })).resolves.toMatchObject({
         leaseId: "lease-slack", failedEventIds: ["bad"], events: [{ id: "healthy", payload: { slackEvent: packet } }],
@@ -855,7 +855,7 @@ describe("sealed Slack event connector transport", () => {
     const enrollment = { active, endpointId: "endpoint", runtimeGeneration: 7 };
     const enrolled = { version: 1, bindingId: "enrolled" }, retired = { version: 1, runtimeGeneration: 7 };
     const request = vi.fn(async () => Response.json({ enrollment: enrolled, retirement: retired }));
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: request as typeof fetch });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: request as typeof fetch });
     await expect(connector.slackEventEnrollment({ subject, companyId, enrollment })).resolves.toEqual(active ? enrolled : retired);
     expect(request).toHaveBeenCalledOnce();
     const [url, init] = request.mock.calls[0] as unknown as [string | URL, RequestInit];
@@ -890,7 +890,7 @@ describe("Slack form normal connector terminal reply contracts", () => {
       operations.push(JSON.parse(body.operation));
       return Response.json({ slackForm: reply });
     });
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request });
     const refresh = { kind: "receipt", binding: { instanceId }, operationId: canonical.operationId, refreshAckReceipt: true };
     await expect(connector.slackFormOperation({ subject, companyId, operation: refresh })).resolves.toEqual({ ackReceiptJws: compactJws });
     const digest = "d".repeat(64);
@@ -903,17 +903,17 @@ describe("Slack form normal connector terminal reply contracts", () => {
   });
   it("does not confuse refresh, release, acceptance or sealed operation responses", async () => {
     const keys = config(); let reply: unknown;
-    const connector = createCorpForgeCloudConnector({ config: keys.config, request: vi.fn<typeof fetch>(async () => Response.json({ slackForm: reply })) });
+    const connector = createCorpforgeCloudConnector({ config: keys.config, request: vi.fn<typeof fetch>(async () => Response.json({ slackForm: reply })) });
     const call = (operation: Record<string, unknown>) => connector.slackFormOperation({ subject, companyId, operation: { kind: "receipt", ...operation } });
     for (const invalid of [{ releasedAckDigest: "d".repeat(64) }, { ackReceiptJws: "missing.signature" },
       { ackReceiptJws: "a.b.c", extra: true }, { acceptedReceiptDigest: "d".repeat(64), needsTerminalOriginal: false }, { sealed: {} }]) {
-      reply = invalid; await expect(call({ refreshAckReceipt: true })).rejects.toBeInstanceOf(CorpForgeCloudConnectorError);
+      reply = invalid; await expect(call({ refreshAckReceipt: true })).rejects.toBeInstanceOf(CorpforgeCloudConnectorError);
     }
     for (const invalid of [{ ackReceiptJws: "a.b.c" }, { releasedAckDigest: "invalid" }, { releasedAckDigest: "d".repeat(64), extra: true }]) {
-      reply = invalid; await expect(call({ releaseAckFact: true })).rejects.toBeInstanceOf(CorpForgeCloudConnectorError);
+      reply = invalid; await expect(call({ releaseAckFact: true })).rejects.toBeInstanceOf(CorpforgeCloudConnectorError);
     }
     reply = { releasedAckDigest: "d".repeat(64) };
-    await expect(call({ acceptedAckReceipt: "a.b.c" })).rejects.toBeInstanceOf(CorpForgeCloudConnectorError);
-    await expect(call({})).rejects.toBeInstanceOf(CorpForgeCloudConnectorError);
+    await expect(call({ acceptedAckReceipt: "a.b.c" })).rejects.toBeInstanceOf(CorpforgeCloudConnectorError);
+    await expect(call({})).rejects.toBeInstanceOf(CorpforgeCloudConnectorError);
   });
 });

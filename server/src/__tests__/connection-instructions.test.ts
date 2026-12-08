@@ -11,7 +11,7 @@ import { createToolGatewayService } from "../services/tool-gateway.js";
 import { toolDiscoveryScheduler } from "../services/tool-discovery-scheduler.js";
 import { toolAccessService, projectedConnectionToolArguments, projectedConnectionToolInputSchema } from "../services/tool-access.js";
 import { composeConnectionInstructions, prepareConnectionInstructionDelivery } from "../services/connection-instructions.js";
-import { renderCorpForgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
+import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
 import { canonicalNativeRuntimeContextDigest, parseNativeRuntimeContext } from "../vendor/corpforge-runner/index.js";
 import { nativeRuntimeContextFixture } from "../services/native-runtime/runtime-context.test-fixture.js";
 import { execute as executeProcess } from "../adapters/process/execute.js";
@@ -139,7 +139,7 @@ async function createRemoteMcpToolFixture(db: ReturnType<typeof createDb>, compa
     const snapshot = config.corpforgeConnectionInstructions as { text: string; digest: string };
     expect(snapshot.text).toContain(paragraph);
     expect(snapshot.text).not.toContain("forged");
-    expect(renderCorpForgeWakePrompt(context.corpforgeWake)).toContain(paragraph);
+    expect(renderCorpforgeWakePrompt(context.corpforgeWake)).toContain(paragraph);
     const runtimeContext = { ...nativeRuntimeContextFixture(), connectionInstructions: snapshot };
     runtimeContext.aggregateDigest = canonicalNativeRuntimeContextDigest(runtimeContext);
     const parsed = parseNativeRuntimeContext(runtimeContext);
@@ -189,7 +189,7 @@ async function createRemoteMcpToolFixture(db: ReturnType<typeof createDb>, compa
     const context: Record<string, unknown> = { connectionInstructions: first, corpforgeWake: { connectionInstructions: first } };
     const config = await prepareConnectionInstructionDelivery({ resolve: f.resolve, context, config: { corpforgeConnectionInstructions: first }, native: false });
     expect(config.corpforgeConnectionInstructions).toBeNull();
-    expect(renderCorpForgeWakePrompt(context.corpforgeWake)).not.toContain(paragraph);
+    expect(renderCorpforgeWakePrompt(context.corpforgeWake)).not.toContain(paragraph);
   });
 
   it("follows assignment, action policy, grant revocation, and company boundaries", async () => {

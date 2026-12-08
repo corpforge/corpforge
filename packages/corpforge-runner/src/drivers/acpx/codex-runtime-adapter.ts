@@ -390,7 +390,7 @@ export async function openQualifiedAcpxRuntime(
         ? ["/corpforge-verified/grok", "agent", "stdio"]
         : [options.profile.agent === "claude" ? "/corpforge-verified/claude-agent-acp" : VERIFIED_COMMAND_SENTINEL] },
     }),
-    // ACPX does not know the CorpForge-specific mode. Exact SDK rules allow
+    // ACPX does not know the Corpforge-specific mode. Exact SDK rules allow
     // admitted actions; all remaining requests keep its closed read policy.
     permissionMode: options.permissionMode === "approve-corpforge"
       ? "approve-reads"
@@ -2355,7 +2355,7 @@ function requireIdentity(handle: AcpRuntimeHandle): AcpxRuntimePortIdentity {
     backendSessionId,
     // ACPX agents do not all advertise a distinct native thread identity.
     // In that case the backend ID is the real ACP protocol session, so retain
-    // it explicitly rather than inventing a CorpForge-owned identifier.
+    // it explicitly rather than inventing a Corpforge-owned identifier.
     agentSessionId:
       nonEmptyRuntimeIdentity(handle.agentSessionId) ?? backendSessionId,
   };

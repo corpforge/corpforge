@@ -428,7 +428,7 @@ fails the gate.
   in-browser demo run.
 - No parity “re-judging” in the UI: the Parity tab renders 7E output; it
   never recomputes assertions.
-- No live-CorpForge or ACPX affordances; the future binding boundary stays a
+- No live-Corpforge or ACPX affordances; the future binding boundary stays a
   docs note, not a UI surface.
 
 ## 11. Revisions recorded during 7F implementation

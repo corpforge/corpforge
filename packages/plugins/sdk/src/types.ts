@@ -10,7 +10,7 @@
  */
 
 import type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginStateScopeKind,
   PluginEventType,
   PluginEntityQuery,
@@ -64,7 +64,7 @@ import type { PluginPerformActionContext } from "./protocol.js";
 // ---------------------------------------------------------------------------
 
 export type {
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginEntityQuery,
   PluginJobDeclaration,
   PluginWebhookDeclaration,
@@ -2209,7 +2209,7 @@ export interface PluginDuplexChannelClient {
  */
 export interface PluginContext {
   /** The plugin's manifest as validated at install time. */
-  manifest: CorpForgePluginManifestV1;
+  manifest: CorpforgePluginManifestV1;
 
   /** Read resolved operator configuration. */
   config: PluginConfigClient;

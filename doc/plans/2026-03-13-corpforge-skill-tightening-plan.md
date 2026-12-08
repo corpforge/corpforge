@@ -180,7 +180,7 @@ Do not change this loading policy without validation.
 
 ## Success Criteria
 
-- materially lower first-run input tokens for CorpForge-coordinated agents
+- materially lower first-run input tokens for Corpforge-coordinated agents
 - no regression in checkout discipline, issue updates, blocked handling, or delegation
 - no increase in malformed API usage or ownership mistakes
 - agents still complete rare workflows correctly when explicitly asked

@@ -133,7 +133,7 @@ retains a bounded set of safe HTTPS destinations in the normalized task text,
 but deliberately does not fetch or store those provider-hosted bytes. GitHub's
 [anonymized-URL rules](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-anonymized-urls)
 also mean the URL itself can be a capability, so it remains ordinary external
-text rather than being republished as a CorpForge-owned attachment.
+text rather than being republished as a Corpforge-owned attachment.
 
 The inverse direction is also link-only. The GitHub App issue-comment and
 pull-review-comment APIs accept a Markdown body, but expose no attachment-byte
@@ -202,7 +202,7 @@ The evidence boundary is unchanged but is now quantified more precisely:
 - The archived endpoint `4e87c64e-7d0b-497d-85d2-6eb8820340fc` is genuine historical transport proof. One GitHub issue mapped to one CorpForge task; two inbound issue comments were recorded; an exact webhook redelivery folded into the existing delivery; and six outbound publications reached GitHub in one attempt each.
 - The repository used for that historical proof was deleted during its authorized cleanup. Its former provider URL now returns HTTP 404, so it cannot be opened as current visual evidence and must not be cited as proof of the present source revision.
 - Four agent runs in that historical task failed closed because the principal was unlinked and the instance had no low-trust isolation environment. That is a CorpForge governance boundary, not a GitHub transport failure, and it must not be presented as successful agent execution.
-- The current draft endpoint whose id begins `a31` contains only a CorpForge-generated webhook secret. It has no verified GitHub App identity, private key, installation, repository, signed ping, conversation, or task.
+- The current draft endpoint whose id begins `a31` contains only a Corpforge-generated webhook secret. It has no verified GitHub App identity, private key, installation, repository, signed ping, conversation, or task.
 - Current setup is stopped at GitHub's **Confirm access** MFA challenge. That is an external account gate, not an implementation defect. Current-source live qualification cannot resume until the account owner completes that challenge and creates/installs the disposable App.
 
 ### Release decision at this checkpoint
@@ -237,7 +237,7 @@ The signed setup-ping path also accepts a correctly signed GitHub `ping` before 
 The branch includes the following GitHub safety and concurrency behavior. These are code and local-test observations, not live GitHub qualification:
 
 1. **Immutable App identity:** CorpForge binds the endpoint to the numeric App registration identity returned by GitHub, separately from the operator-entered App ID used to sign the App JWT. Reconnect and first-setup recovery from `attention` both revalidate an already claimed identity; credentials for a different App are rejected with `chat_bot_identity_changed`, including after a crash between identity claim and secret persistence.
-2. **Signed setup-ping state and UI gating:** only a `ping` whose `X-Hub-Signature-256` validates against the current CorpForge-generated webhook secret sets `webhookVerifiedAt`. Missing or invalid signatures return HTTP 401. The setup UI polls this safe timestamp, displays waiting/verified state, and keeps **Connect and verify** disabled until the signed ping has arrived.
+2. **Signed setup-ping state and UI gating:** only a `ping` whose `X-Hub-Signature-256` validates against the current Corpforge-generated webhook secret sets `webhookVerifiedAt`. Missing or invalid signatures return HTTP 401. The setup UI polls this safe timestamp, displays waiting/verified state, and keeps **Connect and verify** disabled until the signed ping has arrived.
 3. **Fail-closed secret rotation:** generating a replacement webhook secret clears the prior verification timestamp, removes the active runtime, degrades/disables the connection, and returns setup to the provider-update step. Reconnect remains blocked until GitHub sends a correctly signed ping using the new secret. Concurrent rotation/reconnect paths are serialized so stale credentials cannot overwrite the rotated secret.
 4. **Atomic first-resource admission:** the first addressed setup repository is admitted inside the endpoint's serialized transaction. Concurrent root mentions from two initially disabled repositories can enable only one repository and create only its one conversation/task; the other repository remains disabled rather than racing through the first-resource exception.
 5. **Runtime singleflight:** concurrent webhooks that arrive while a configured GitHub runtime is cold share one initialization promise. CorpForge installs one runtime and both requests proceed through it instead of racing duplicate adapter instances.

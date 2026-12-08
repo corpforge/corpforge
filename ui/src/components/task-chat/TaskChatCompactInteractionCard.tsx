@@ -25,8 +25,8 @@ import {
 } from "lucide-react";
 import type { IssueDocument } from "@corpforge/shared";
 import type {
-  CorpForgeQuestionResponse,
-  CorpForgeQuestionSet,
+  CorpforgeQuestionResponse,
+  CorpforgeQuestionSet,
 } from "@corpforge/adapter-utils";
 import { InteractionPreparationNotice } from "@/components/InteractionPreparationNotice";
 import { IssueThreadInteractionCard } from "@/components/IssueThreadInteractionCard";
@@ -684,7 +684,7 @@ function ReceiptDisclosure({
 
 function questionSetForInteraction(
   interaction: AskUserQuestionsInteraction,
-): CorpForgeQuestionSet {
+): CorpforgeQuestionSet {
   if (interaction.payload.questionSet) return interaction.payload.questionSet;
   return {
     schema: "corpforge.question_set.v1",
@@ -730,8 +730,8 @@ function questionSetForInteraction(
 
 function questionResponseForInteraction(
   interaction: AskUserQuestionsInteraction,
-  questionSet: CorpForgeQuestionSet,
-): CorpForgeQuestionResponse | null {
+  questionSet: CorpforgeQuestionSet,
+): CorpforgeQuestionResponse | null {
   if (!interaction.result?.answers) return null;
   return {
     schema: "corpforge.question_response.v1",

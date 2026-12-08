@@ -311,7 +311,7 @@ export interface RunnerPrpOutboundHandle {
 }
 
 /**
- * Keep a CorpForge-originated provider-ingress WebSocket attached to one PRP
+ * Keep a Corpforge-originated provider-ingress WebSocket attached to one PRP
  * authority. Authentication is the readiness signal; HTTP success alone is not.
  */
 export function connectRunnerPrpIngress(input: {

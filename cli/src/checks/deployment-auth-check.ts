@@ -1,8 +1,8 @@
 import { inferBindModeFromHost } from "@corpforge/shared";
-import type { CorpForgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import type { CheckResult } from "./index.js";
 
-export function deploymentAuthCheck(config: CorpForgeConfig): CheckResult {
+export function deploymentAuthCheck(config: CorpforgeConfig): CheckResult {
   const mode = config.server.deploymentMode;
   const exposure = config.server.exposure;
   const auth = config.auth;

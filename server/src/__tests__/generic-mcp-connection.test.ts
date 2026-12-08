@@ -395,7 +395,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
     for (const restore of restoreCatalogEndpoints.splice(0)) restore();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
-    await instanceSettingsService(db).updateExperimental({ enableCorpForgeNotebook: false });
+    await instanceSettingsService(db).updateExperimental({ enableCorpforgeNotebook: false });
     await db.delete(toolCallEvents);
     await db.delete(toolInvocations);
     await db.delete(toolActionRequests);
@@ -459,7 +459,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
 
   async function notebookContextFixture() {
     const settings = instanceSettingsService(db);
-    await settings.updateExperimental({ enableCorpForgeNotebook: true });
+    await settings.updateExperimental({ enableCorpforgeNotebook: true });
     useNotebookFixtureEndpoint();
     const fixture = installMcpOAuthFixture({ auth: "oauth", notebookAccount: { id: "cloud-owner", email: "owner@example.test", emailVerified: true },
       tools: [{ name: "notebook_get_account", annotations: { readOnlyHint: true } }],
@@ -503,7 +503,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
     if (marker === "missing") delete config.sourceTemplateKey;
     else config.sourceTemplateKey = "fireflies";
     await f.service.updateConnection(f.connected.connectionId, { config });
-    await f.settings.updateExperimental({ enableCorpForgeNotebook: false });
+    await f.settings.updateExperimental({ enableCorpforgeNotebook: false });
     const calls = f.fixture.requests.length, secretAccess = await db.select().from(secretAccessEvents);
     await expect(f.context("resources/list")).resolves.toEqual({ resources: [] });
     await expect(f.context("prompts/list")).resolves.toEqual({ prompts: [] });
@@ -525,7 +525,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
       const service = actualService(...args);
       return { ...service, async getExperimental() {
         const settings = await service.getExperimental();
-        if (++settingsReads === 1) await f.settings.updateExperimental({ enableCorpForgeNotebook: false });
+        if (++settingsReads === 1) await f.settings.updateExperimental({ enableCorpforgeNotebook: false });
         return settings;
       } };
     });
@@ -538,7 +538,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
 
   it.each(["missing", "relabelled"])("keeps Notebook setup internal after %s markers, denying pending OAuth and finalization while allowing removal", async marker => {
     const company = await createCompany(db), settings = instanceSettingsService(db);
-    await settings.updateExperimental({ enableCorpForgeNotebook: false });
+    await settings.updateExperimental({ enableCorpforgeNotebook: false });
     const service = toolAccessService(db, { corpforgeCloudConnector: null });
     const actor = { actorType: "user" as const, actorId: "board-user" };
     const app = createRouteApp(db);
@@ -552,7 +552,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
     } }), actor)).rejects.toMatchObject({ status: 403, details: { code: "connector_disabled" } });
     expect(await db.select().from(toolConnections).where(eq(toolConnections.companyId, company.id))).toEqual([]);
     expect(await db.select().from(companySecrets).where(eq(companySecrets.companyId, company.id))).toEqual([]);
-    await settings.updateExperimental({ enableCorpForgeNotebook: true });
+    await settings.updateExperimental({ enableCorpforgeNotebook: true });
     useNotebookFixtureEndpoint();
     const fixture = installMcpOAuthFixture({ auth: "oauth", notebookAccount: { id: "cloud-owner", email: "owner@example.test", emailVerified: true } });
     const enabledGallery = await request(app).get(`/api/companies/${company.id}/tools/gallery`).expect(200);
@@ -564,7 +564,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
     delete config.sourceTemplateKey;
     if (marker === "relabelled") config.sourceTemplateKey = "custom-mcp";
     await service.updateConnection(connected.connectionId, { config });
-    await settings.updateExperimental({ enableCorpForgeNotebook: false });
+    await settings.updateExperimental({ enableCorpforgeNotebook: false });
     await expect(service.completeOAuthCallback({ state: new URL(start.authorizationUrl).searchParams.get("state")!,
       code: fixture.issueAuthorizationCode(start.authorizationUrl), iss: ISSUER, redirectUri: REDIRECT_URI, actor }))
       .rejects.toMatchObject({ status: 403, details: { code: "connector_disabled" } });
@@ -581,7 +581,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
   });
 
   it("connects Notebook with personal OAuth and preserves policies across ordinary rotation, reconnect, and local removal", async () => {
-    await instanceSettingsService(db).updateExperimental({ enableCorpForgeNotebook: true });
+    await instanceSettingsService(db).updateExperimental({ enableCorpforgeNotebook: true });
     useNotebookFixtureEndpoint();
     const scopes = ["notebook:read", "notebook:write", "notebook:share", "notebook:delete"];
     const fixture = installMcpOAuthFixture({ auth: "oauth", scopes, rotateRefreshTokens: true,
@@ -673,7 +673,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
     await db.update(connectionGrants).set({ providerTenant: { ...currentGrant!.providerTenant, oauth: {
       ...currentGrant!.providerTenant?.oauth, accessTokenExpiresAt: new Date(0).toISOString(),
     } } }).where(eq(connectionGrants.id, grant!.id));
-    await instanceSettingsService(db).updateExperimental({ enableCorpForgeNotebook: false });
+    await instanceSettingsService(db).updateExperimental({ enableCorpforgeNotebook: false });
     const callsBeforeDisabledDispatch = fixture.requestsTo("/mcp").length;
     expect(await gateway.listToolsForNamedGateway({ gatewayPublicId: named.gatewayPublicId, bearerToken: token.token })).toEqual([]);
     await expect(gateway.executeTool({ gatewayPublicId: named.gatewayPublicId, sessionToken: token.token, tool: publish.name, parameters: {} })).rejects.toMatchObject({ reasonCode: "tool_not_found" });
@@ -699,7 +699,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
     expect(removedGrant).toMatchObject({ status: "revoked", credentialSecretRefs: [] });
     expect(await db.select().from(companySecrets).where(inArray(companySecrets.id, currentGrant!.credentialSecretRefs.map(ref => ref.secretId)))).toEqual([]);
     expect(fixture.requestsTo("/oauth/revoke")).toEqual([]);
-    await instanceSettingsService(db).updateExperimental({ enableCorpForgeNotebook: true });
+    await instanceSettingsService(db).updateExperimental({ enableCorpforgeNotebook: true });
     await service.connectGalleryApp(company.id, { galleryKey: "corpforge-notebook", applicationId: connected.application.id }, actor);
     await authorize();
     expect(fixture.requestsTo("/oauth/revoke")).toEqual([]);
@@ -707,7 +707,7 @@ describeEmbeddedPostgres("generic remote MCP connections", () => {
   });
 
   it("reconnects Notebook after a lost rotating refresh response requires new authorization", async () => {
-    await instanceSettingsService(db).updateExperimental({ enableCorpForgeNotebook: true });
+    await instanceSettingsService(db).updateExperimental({ enableCorpforgeNotebook: true });
     useNotebookFixtureEndpoint();
     const fixture = installMcpOAuthFixture({ auth: "oauth", rotateRefreshTokens: true, dropFirstRefreshResponse: true,
       notebookAccount: { id: "cloud-owner", email: "owner@example.test", emailVerified: true } });

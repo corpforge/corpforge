@@ -26,7 +26,7 @@ import { heartbeatService } from "../services/heartbeat.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
 import { claimNativeRestartRecoveries, classifyNativeRunnerRecoveryEvidence, currentNativeControllerIdentity } from "../services/native-runtime/native-restart-recovery.js";
 import type { NativeSessionBackend } from "@corpforge/corpforge-runner";
-import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { CONTROL_PLANE_CONFORMANCE_OPEN, CONTROL_PLANE_CONFORMANCE_RESULT, CONTROL_PLANE_CONFORMANCE_TERMINAL } from "../vendor/corpforge-runner/testing.js";
 import { describeEmbeddedPostgres, nativeRestartFixture } from "./helpers/native-restart.js";
 import { currentControllerBootId, currentProcessSpaceHash } from "../services/controller-process-identity.js";
@@ -461,7 +461,7 @@ describeEmbeddedPostgres("heartbeat native recovery interrupted by graceful shut
     const [prepared] = await f.db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
     const identity = { companyId: fixture.current.companyId, issueId: f.issueId, runId: f.runId,
       agentId: fixture.current.agentId, sessionId: prepared.nativeSessionId! };
-    const port = new CorpForgeControlPlanePort(f.db, {
+    const port = new CorpforgeControlPlanePort(f.db, {
       ...identity,
       completionContractId: prepared.completionContractId!,
       completionContractSha256: prepared.completionContractSha256!,
@@ -1345,7 +1345,7 @@ describeEmbeddedPostgres("heartbeat native recovery interrupted by graceful shut
       const [run] = await f.db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
       const identity = { companyId: fixture.current.companyId, issueId: f.issueId, runId: f.runId,
         agentId: fixture.current.agentId, sessionId: run.nativeSessionId! };
-      const port = new CorpForgeControlPlanePort(f.db, { ...identity, completionContractId: contract.id,
+      const port = new CorpforgeControlPlanePort(f.db, { ...identity, completionContractId: contract.id,
         completionContractSha256: contract.canonicalSha256, sourceInstanceId: run.runnerInstanceId!,
         controlPlaneSourceInstanceId: `accepted-after-attention:${f.runId}` });
       await port.openRun({ ...CONTROL_PLANE_CONFORMANCE_OPEN, identity, sourceInstanceId: run.runnerInstanceId! });

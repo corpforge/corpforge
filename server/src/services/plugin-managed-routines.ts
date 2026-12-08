@@ -28,7 +28,7 @@ const MANAGED_ROUTINE_RESOURCE_KIND = "routine";
 interface PluginManagedRoutineServiceOptions {
   pluginId: string;
   pluginKey: string;
-  manifest?: import("@corpforge/shared").CorpForgePluginManifestV1 | null;
+  manifest?: import("@corpforge/shared").CorpforgePluginManifestV1 | null;
   pluginWorkerManager?: PluginWorkerManager;
 }
 

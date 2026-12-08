@@ -64,7 +64,7 @@ export interface ExposureOwnerIdentity {
 export type ExposureReservationSource =
   /** This process is running the runtime that owns the pair. */
   | "in_memory_runtime"
-  /** The broker reports a live CorpForge-owned Serve mapping on the port. */
+  /** The broker reports a live Corpforge-owned Serve mapping on the port. */
   | "broker_mapping"
   /** A persisted row still claims an exposure that is not `removed`. */
   | "persisted_exposure"
@@ -129,7 +129,7 @@ export interface InMemoryExposureSnapshot {
   ports: ReadonlyArray<number>;
 }
 
-/** One CorpForge-owned listener as reported by the broker's `list()`. */
+/** One Corpforge-owned listener as reported by the broker's `list()`. */
 export interface BrokerMappingSnapshot {
   runtimeId: string;
   port: number;

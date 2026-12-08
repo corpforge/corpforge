@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { activityLog, agentCommentary, agents, companies, createDb, heartbeatRuns, issueComments, issues } from "@corpforge/db";
 import { startRecoveryPostgres } from "../../__tests__/helpers/recovery-postgres.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 describe("tool receipt recovery through the mutation owner", () => {
   let temporary: Awaited<ReturnType<typeof startRecoveryPostgres>>;
@@ -27,7 +27,7 @@ describe("tool receipt recovery through the mutation owner", () => {
     const enqueueWakeup = vi.fn().mockResolvedValue(null);
     const stopTaskForReassignment = vi.fn().mockResolvedValue(undefined);
     const binding = { companyId, agentId, issueId, runId, enqueueWakeup, stopTaskForReassignment, syncIssueExternalObjects: vi.fn().mockResolvedValue(undefined) };
-    const replacement = () => new CorpForgeRunnerToolAuthority(db, binding);
+    const replacement = () => new CorpforgeRunnerToolAuthority(db, binding);
     const effects = async () => ({
       activity: await db.select().from(activityLog).where(eq(activityLog.companyId, companyId)),
       comments: await db.select().from(issueComments).where(eq(issueComments.companyId, companyId)),

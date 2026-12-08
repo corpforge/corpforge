@@ -349,7 +349,7 @@ Suggested `package.json` keys:
 Normative manifest shape:
 
 ```ts
-export interface CorpForgePluginManifestV1 {
+export interface CorpforgePluginManifestV1 {
   id: string;
   apiVersion: 1;
   version: string;
@@ -359,7 +359,7 @@ export interface CorpForgePluginManifestV1 {
   categories: Array<"connector" | "workspace" | "automation" | "ui">;
   minimumHostVersion?: string;
   /** @deprecated Use `minimumHostVersion` instead. Retained for backwards compatibility. */
-  minimumCorpForgeVersion?: string;
+  minimumCorpforgeVersion?: string;
   capabilities: string[];
   entrypoints: {
     worker: string;
@@ -439,7 +439,7 @@ Rules:
 - `id` must be globally unique
 - `id` should normally equal the npm package name
 - `apiVersion` must match the host-supported plugin API version
-- `minimumHostVersion` is preferred, with `minimumCorpForgeVersion` retained for
+- `minimumHostVersion` is preferred, with `minimumCorpforgeVersion` retained for
   backwards compatibility
 - `capabilities` must be static and install-time visible
 - config schema must be JSON Schema compatible
@@ -787,13 +787,13 @@ Scoped API routes:
 
 ```ts
 /** Top-level helper for defining a plugin with type checking */
-export function definePlugin(definition: PluginDefinition): CorpForgePlugin;
+export function definePlugin(definition: PluginDefinition): CorpforgePlugin;
 
 /** Re-exported from Zod for config schema definitions */
 export { z } from "zod";
 
 export interface PluginContext {
-  manifest: CorpForgePluginManifestV1;
+  manifest: CorpforgePluginManifestV1;
   config: {
     get(companyId: string): Promise<Record<string, unknown>>;
   };
@@ -1127,7 +1127,7 @@ The SDK includes a `ui` subpath export that plugin frontends import. This subpat
 Plugins are encouraged but not required to use the shared components. A plugin may render entirely custom UI as long as it communicates through the bridge.
 
 `useHostNavigation()` is the supported way for plugin UI to navigate to
-CorpForge-internal pages. It exposes `resolveHref(to)`, `navigate(to,
+Corpforge-internal pages. It exposes `resolveHref(to)`, `navigate(to,
 options?)`, and `linkProps(to, options?)`. Plugin links should prefer
 `linkProps()` so anchors keep real `href` values for copy-link, modifier-click,
 middle-click, and open-in-new-tab behavior while plain left-clicks route through

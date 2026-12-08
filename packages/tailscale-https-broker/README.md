@@ -1,6 +1,6 @@
 # CorpForge Tailscale HTTPS broker
 
-Least-privilege host broker that manages **only** CorpForge-owned, tailnet-only,
+Least-privilege host broker that manages **only** Corpforge-owned, tailnet-only,
 same-number HTTPS-to-loopback listeners for managed branch runtimes.
 
 It exists so the CorpForge app/agent account never gains Tailscale operator
@@ -18,7 +18,7 @@ route are unchanged:
     "type": "tailscale_https",
     "hostname": "auto",
     "publicPort": "same",
-    "includeCorpForgeViteHmr": true,
+    "includeCorpforgeViteHmr": true,
     "failurePolicy": "fail_closed"
   }
 }
@@ -151,7 +151,7 @@ Tailscale-operator service account distinct from the CorpForge app account.
    | `BROKER_NODE_IDENTITY` | yes | — | hostname + boot id; a change forces quarantine + operator reconciliation |
    | `BROKER_SERVICE_UID` | yes | — | UID of the CorpForge **app** account allowed to connect |
    | `BROKER_SERVICE_GID` | yes | — | GID of the dedicated socket group (caller's primary GID) |
-   | `BROKER_RUNTIME_UID` | yes | — | UID that owns CorpForge-managed runtime processes (normally the CorpForge app service account); only its loopback listeners are eligible |
+   | `BROKER_RUNTIME_UID` | yes | — | UID that owns Corpforge-managed runtime processes (normally the CorpForge app service account); only its loopback listeners are eligible |
    | `BROKER_TAILSCALE_BIN` | no | `/usr/bin/tailscale` | absolute path to the Tailscale CLI |
    | `BROKER_SOCKET_PATH` | no | `/run/corpforge-tailscale-broker/broker.sock` | Unix socket path |
    | `BROKER_REGISTRY_PATH` | no | `/var/lib/corpforge-tailscale-broker/registry.json` | root-owned `0600` ownership registry |

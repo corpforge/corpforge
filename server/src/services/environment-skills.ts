@@ -1,6 +1,6 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { companySkills, pluginCompanySettings, pluginManagedResources, plugins, type Db } from "@corpforge/db";
-import { readCorpForgeSkillSyncPreference, resolveCorpForgeDesiredSkillNames, writeCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
+import { readCorpforgeSkillSyncPreference, resolveCorpforgeDesiredSkillNames, writeCorpforgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import { unprocessable } from "../errors.js";
 import { buildSkillRuntimeName } from "./company-skills.js";
 import { pluginManagedSkillService } from "./plugin-managed-skills.js";
@@ -37,7 +37,7 @@ export async function environmentSkillConfig(db: Db, companyId: string,
     if (!result.skill) throw unprocessable("Environment skill is unavailable");
     selected.set(key, result.skill.key);
   }
-  const preference = readCorpForgeSkillSyncPreference(config);
+  const preference = readCorpforgeSkillSyncPreference(config);
   const explicit = new Set(preference.desiredSkillEntries.map(entry => entry.key));
   const skillKeys = keys.flatMap(key => selected.has(key) ? [selected.get(key)!] : []);
   const candidates = await db.select({ key: companySkills.key, slug: companySkills.slug, name: companySkills.name })
@@ -46,7 +46,7 @@ export async function environmentSkillConfig(db: Db, companyId: string,
         inArray(sql<string>`lower(${companySkills.slug})`, [...explicit].map(key => key.toLowerCase().split("/").at(-1)!.replace(/--[a-f0-9]{10}$/, ""))))));
   const names = candidates.map(skill => ({ key: skill.key, runtimeName: buildSkillRuntimeName(skill.key, skill.slug) }));
   const entries = preference.desiredSkillEntries.map(entry => ({ ...entry,
-    key: resolveCorpForgeDesiredSkillNames(writeCorpForgeSkillSyncPreference({}, [entry]), names)[0] ?? entry.key,
+    key: resolveCorpforgeDesiredSkillNames(writeCorpforgeSkillSyncPreference({}, [entry]), names)[0] ?? entry.key,
   }));
   const selectedKeys = new Set(entries.map(entry => entry.key));
   const required = candidates.filter(skill => skillKeys.includes(skill.key));
@@ -56,7 +56,7 @@ export async function environmentSkillConfig(db: Db, companyId: string,
     return winner ? [{ key: skill.key, shadowedBy: winner.key }] : [];
   });
   const shadowed = new Set(shadowedSkills.map(skill => skill.key));
-  return { config: writeCorpForgeSkillSyncPreference(config, [
+  return { config: writeCorpforgeSkillSyncPreference(config, [
     ...entries.filter(entry => !shadowed.has(entry.key)),
     ...skillKeys.filter(key => !selectedKeys.has(key))]), skillKeys,
     ...(shadowedSkills.length ? { shadowedSkills } : {}),

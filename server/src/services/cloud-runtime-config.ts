@@ -4,7 +4,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { instanceSettings, type Db } from "@corpforge/db";
 import { corpforgeConfigSchema } from "@corpforge/shared";
-import { resolveCorpForgeConfigPathForInstance } from "@corpforge/shared/home-paths";
+import { resolveCorpforgeConfigPathForInstance } from "@corpforge/shared/home-paths";
 import { validateManagedCloudStoragePrerequisites } from "../managed-cloud-prerequisites.js";
 import { loadStorageConfig } from "../storage/config.js";
 import { isCloudManagedInstance, type CloudInstanceEnv } from "./cloud-instance.js";
@@ -59,7 +59,7 @@ export function cloudRuntimeConfigService(db: CloudRuntimeConfigDb) {
 export function legacyCloudRuntimeConfigPath(env: CloudInstanceEnv = process.env): string {
   return env.CORPFORGE_CONFIG
     ? path.resolve(env.CORPFORGE_CONFIG)
-    : resolveCorpForgeConfigPathForInstance({ homeDir: env.CORPFORGE_HOME, instanceId: env.CORPFORGE_INSTANCE_ID });
+    : resolveCorpforgeConfigPathForInstance({ homeDir: env.CORPFORGE_HOME, instanceId: env.CORPFORGE_INSTANCE_ID });
 }
 
 export async function readLegacyCloudRuntimeConfig(env: CloudInstanceEnv = process.env): Promise<CloudRuntimeConfig | null> {

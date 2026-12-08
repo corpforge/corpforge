@@ -294,7 +294,7 @@ Rules:
 
 - `SKILL.md` should follow the Agent Skills spec
 - CorpForge must not require extra top-level fields for skill validity
-- CorpForge-specific extensions must live under `metadata.corpforge` or `metadata.sources`
+- Corpforge-specific extensions must live under `metadata.corpforge` or `metadata.sources`
 - a skill directory may include `scripts/`, `references/`, and `assets/` exactly as the Agent Skills ecosystem expects
 - tools implementing this spec should treat `skills.sh` compatibility as a first-class goal rather than inventing a parallel skill format
 
@@ -433,7 +433,7 @@ Example uses:
 - budgets
 - approval policies
 - project execution workspace policies
-- issue/task CorpForge-only metadata
+- issue/task Corpforge-only metadata
 
 Rules:
 
@@ -541,9 +541,9 @@ CorpForge can map this spec to its runtime model like this:
   - `SKILL.md` -> imported skill package
   - `sources[]` -> provenance and pinned upstream refs
 - CorpForge extension:
-  - `.corpforge.yaml` -> adapter config, runtime config, env input declarations, permissions, budgets, routine triggers, and other CorpForge-specific fidelity
+  - `.corpforge.yaml` -> adapter config, runtime config, env input declarations, permissions, budgets, routine triggers, and other Corpforge-specific fidelity
 
-Inline CorpForge-only metadata that must live inside a shared markdown file should use:
+Inline Corpforge-only metadata that must live inside a shared markdown file should use:
 
 - `metadata.corpforge`
 

@@ -6,7 +6,7 @@ import { environmentLeases, executionWorkspaceRestorePoints, executionWorkspaces
   projectWorkspaces, withDedicatedDbConnection, workspaceRuntimeServices, type Db } from "@corpforge/db";
 import type { StoredSecretVersionMaterial } from "../secrets/types.js";
 import type { StorageService } from "../storage/types.js";
-import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { openRestorePoint, sealRestorePoint, verifyRestorePointPayloadCandidate } from "./git-restore-point.js";
 import { notifyGitRestorePointWork } from "./git-restore-point-ledger.js";
 import { abandonGitRestorePoint, activateGitRestorePoints, readRestorePointObject, storeSealedRestorePoint } from "./git-restore-point-storage.js";
@@ -95,7 +95,7 @@ export function isRetryableTaskDirectorySkip(reason: string | null) {
 }
 
 async function instanceRoot() {
-  return fs.realpath(resolveCorpForgeInstanceRoot()).catch(() => null);
+  return fs.realpath(resolveCorpforgeInstanceRoot()).catch(() => null);
 }
 
 export async function isolatedTaskDirectoriesRoot() {

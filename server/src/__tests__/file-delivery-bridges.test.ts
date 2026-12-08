@@ -5,11 +5,11 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { agents, heartbeatRuns, issueAttachments, issueComments, issues, issueWorkProducts } from "@corpforge/db";
-import { startAdapterExecutionTargetCorpForgeBridge, type AdapterSandboxExecutionTarget } from "@corpforge/adapter-utils/execution-target";
+import { startAdapterExecutionTargetCorpforgeBridge, type AdapterSandboxExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 import type { CommandManagedRuntimeRunner } from "@corpforge/adapter-utils/command-managed-runtime";
 import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
-import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { readVerifiedRemoteWorkspaceFile } from "../services/native-runtime/remote-deliverable-file.js";
 import { startFileDeliveryDaytona } from "./helpers/file-delivery-daytona.js";
 import { startRunnerApiTestServer } from "./helpers/runner-api-server.js";
@@ -93,7 +93,7 @@ describe(`durable file delivery (${liveDaytona ? "Daytona" : "local processes"})
         duplexCommandStream: true, runnerWebSocketIngress: false,
       },
     };
-    const bridge = await startAdapterExecutionTargetCorpForgeBridge({
+    const bridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId: fixture.runId, target, runtimeRootDir: path.join(remote.workspace, ".runtime"),
       adapterKey: "codex", hostApiToken: token, hostApiUrl: server.apiUrl,
       enableSandboxDuplexBridge: duplex,
@@ -141,7 +141,7 @@ describe(`durable file delivery (${liveDaytona ? "Daytona" : "local processes"})
   it("registers native files with API tools disabled and returns durable download receipts", async () => {
     const fixture = await server.fixture({ apiToolsEnabled: false });
     const remote = await execution(fixture.workspace);
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...fixture,
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...fixture,
       workspaceRoot: remote.workspace, executionTargetKind: liveDaytona ? "remote" : "local",
       readRemoteWorkspaceFile: liveDaytona ? request => readVerifiedRemoteWorkspaceFile({ ...request, runner: remote.runner, workspaceRoot: remote.workspace }) : undefined,
     });

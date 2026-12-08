@@ -8,7 +8,7 @@ import {
   buildRuntimeExposureHealthUrl,
   buildRuntimeExposureUrl,
   deriveViteHmrPort,
-  deriveCorpForgeViteHmrPort,
+  deriveCorpforgeViteHmrPort,
   isAllowedRuntimeExposurePort,
   isRuntimeExposureAppPort,
   isRuntimeExposureHmrPort,
@@ -51,10 +51,10 @@ describe("runtime exposure port policy", () => {
   });
 
   it("shares the generic CorpForge HMR derivation with high-port overflow fallback", () => {
-    expect(deriveCorpForgeViteHmrPort(3_100)).toBe(13_100);
-    expect(deriveCorpForgeViteHmrPort(55_535)).toBe(65_535);
-    expect(deriveCorpForgeViteHmrPort(55_536)).toBe(45_536);
-    expect(() => deriveCorpForgeViteHmrPort(0)).toThrow(/valid TCP port/);
+    expect(deriveCorpforgeViteHmrPort(3_100)).toBe(13_100);
+    expect(deriveCorpforgeViteHmrPort(55_535)).toBe(65_535);
+    expect(deriveCorpforgeViteHmrPort(55_536)).toBe(45_536);
+    expect(() => deriveCorpforgeViteHmrPort(0)).toThrow(/valid TCP port/);
   });
 
   it("builds https URLs on the non-standard port", () => {

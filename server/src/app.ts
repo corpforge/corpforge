@@ -67,7 +67,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Db } from "@corpforge/db";
 import {
-  deriveCorpForgeViteHmrPort,
+  deriveCorpforgeViteHmrPort,
   type DeploymentExposure,
   type DeploymentMode,
 } from "@corpforge/shared";
@@ -282,7 +282,7 @@ export function isDatabaseConnectionUnavailableError(err: unknown): boolean {
 }
 
 export function resolveViteHmrPort(serverPort: number): number {
-  return deriveCorpForgeViteHmrPort(serverPort);
+  return deriveCorpforgeViteHmrPort(serverPort);
 }
 
 export function resolveViteHmrHost(bindHost: string): string | undefined {

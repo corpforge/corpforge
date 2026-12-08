@@ -4,7 +4,7 @@ import { chatEndpoints, chatSlackManagerGrants, chatSlackRegistrations, companyS
 import { SLACK_MANAGER_SCOPES, type SlackSetupOptions as SetupChoices } from "@corpforge/shared";
 import { conflict, forbidden } from "../../../../errors.js";
 import { getCloudRuntimeIdentity } from "../../../cloud-runtime-identity.js";
-import { createCorpForgeCloudConnector, corpforgeCloudConnectorConfigFromEnv, type SealedConnectorCredentials } from "../../../corpforge-cloud-connector.js";
+import { createCorpforgeCloudConnector, corpforgeCloudConnectorConfigFromEnv, type SealedConnectorCredentials } from "../../../corpforge-cloud-connector.js";
 import { instanceSettingsService } from "../../../instance-settings.js";
 import { accessService } from "../../../access.js";
 import { secretService } from "../../../secrets.js";
@@ -26,7 +26,7 @@ export function createSlackManagerGrants(store: SlackRegistrationStore) {
     // Open-source instances never contact a hosted service to discover this path.
     if (!getCloudRuntimeIdentity() || process.env.CORPFORGE_SLACK_MANAGED_SETUP_ENABLED !== "true") return null;
     const config = corpforgeCloudConnectorConfigFromEnv();
-    return config ? createCorpForgeCloudConnector({ config }) : null;
+    return config ? createCorpforgeCloudConnector({ config }) : null;
   }
   async function access(companyId: string, actor: SlackSetupActor, database: Database = db) {
     if (!(await instanceSettingsService(database as typeof db).getExperimental()).enableChatConnectors) throw forbidden("Chat connectors are disabled");

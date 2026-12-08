@@ -58,8 +58,8 @@ import { connectionsSearchInputSchema, connectionRequestInputSchema, CONNECTION_
 import { createHash, randomUUID } from "node:crypto";
 import { corpforgeChatFilePreparationDelivery } from "@corpforge/adapter-utils/chat-file-delivery";
 import {
-  isCorpForgeExternalChatContractTurn,
-  normalizeCorpForgeWakePayload,
+  isCorpforgeExternalChatContractTurn,
+  normalizeCorpforgeWakePayload,
 } from "@corpforge/adapter-utils/server-utils";
 import { runnerApiToolsEnabled } from "./runner-api-rollout.js";
 import { openRunnerApiWorkspaceFile } from "./runner-api-files.js";
@@ -341,7 +341,7 @@ function hireAgentResult(value: unknown, provider: unknown) {
   return { ...apiToolResult(value), ...(provider === "openai_dot" ? { setupRequired: "This creates a separate CorpForge Dot agent. Its operator must pair a separate OpenAI Dot before it can run. The existing Dot binding and workspace permission are never inherited." } : {}) };
 }
 
-export class CorpForgeRunnerToolAuthority {
+export class CorpforgeRunnerToolAuthority {
   #taskAttachmentCache = new TaskAttachmentReadCache();
   #skillLibraryCache = new SkillLibraryReadCache();
   close() { this.#taskAttachmentCache.close(); this.#skillLibraryCache.close(); }
@@ -442,7 +442,7 @@ export class CorpForgeRunnerToolAuthority {
     return this.binding.museRuntime ? all.filter(definition => MUSE_NATIVE_OPERATIONS.has(String(definition.name))) : all;
   }
 
-  async recover(call: Parameters<CorpForgeRunnerToolAuthority["execute"]>[0]): Promise<{ result: unknown; isError?: boolean } | null> {
+  async recover(call: Parameters<CorpforgeRunnerToolAuthority["execute"]>[0]): Promise<{ result: unknown; isError?: boolean } | null> {
     await this.#assertToolScope(call.tool);
     if (!this.binding.museRuntime) await this.binding.assertBridgeAuthority?.();
     const context = await this.#boundContext({ tool: call.tool });
@@ -581,7 +581,7 @@ export class CorpForgeRunnerToolAuthority {
     }
   }
 
-  async #recoverRead(call: Parameters<CorpForgeRunnerToolAuthority["execute"]>[0]) {
+  async #recoverRead(call: Parameters<CorpforgeRunnerToolAuthority["execute"]>[0]) {
     try {
       return { result: await this.execute(call) };
     } catch (error) {
@@ -736,7 +736,7 @@ export class CorpForgeRunnerToolAuthority {
       if (!(this.binding.connectorAssignments ?? []).some((assignment) => assignment.tools.some((tool) => tool.name === call.tool))) throw forbidden("Connector tool is not available to this run");
       const { run } = await this.#boundContext({ tool: call.tool, includeChatWake: call.tool.startsWith("agentmail_") });
       const snapshot = record(run.contextSnapshot);
-      if (call.tool.startsWith("agentmail_") && (isCorpForgeExternalChatContractTurn(snapshot.corpforgeWake) || String(snapshot.source ?? "").startsWith("chat:") || snapshot.corpforgeExternalChatQuestionResponse)) throw forbidden("Restricted chat runs cannot use email actions");
+      if (call.tool.startsWith("agentmail_") && (isCorpforgeExternalChatContractTurn(snapshot.corpforgeWake) || String(snapshot.source ?? "").startsWith("chat:") || snapshot.corpforgeExternalChatQuestionResponse)) throw forbidden("Restricted chat runs cannot use email actions");
       return executeConnectorTool(this.db, this.binding, call.tool, call.arguments);
     }
     if (RUNTIME_CONNECTION_TOOL_DEFINITIONS.some((tool) => tool.name === call.tool)) {
@@ -1828,7 +1828,7 @@ export class CorpForgeRunnerToolAuthority {
     // wakes and request-changes continuation have one implementation.
     const response = await fetch(`${apiUrl.replace(/\/$/, "")}/api/issues/${this.binding.issueId}/interactions/${review.interaction.id}/${input.decision}`, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(30_000),
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-CorpForge-Run-Id": this.binding.runId },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Corpforge-Run-Id": this.binding.runId },
       body: JSON.stringify(input.decision === "reject" ? { reason } : {}),
     });
     if (!response.ok) throw new Error(`Review decision was not accepted (${response.status}): ${(await response.text()).slice(0, 2_000)}`);
@@ -3044,10 +3044,10 @@ export class CorpForgeRunnerToolAuthority {
           operationId === REUSE_CHAT_ATTACHMENT_TOOL_NAME;
         const snapshot = record(context.run.contextSnapshot);
         const wake = snapshot.corpforgeWake;
-        const normalized = normalizeCorpForgeWakePayload(wake);
+        const normalized = normalizeCorpforgeWakePayload(wake);
         let provider =
           normalized?.issue?.id === this.binding.issueId &&
-          isCorpForgeExternalChatContractTurn(wake)
+          isCorpforgeExternalChatContractTurn(wake)
             ? normalized.externalChatProvider
             : null;
         if (

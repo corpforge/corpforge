@@ -14,7 +14,7 @@ import {
   environments,
   plugins,
 } from "@corpforge/db";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import {
   environmentCustomImageService,
@@ -71,7 +71,7 @@ function pluginManifest() {
         configSchema: { type: "object" },
       },
     ],
-  } satisfies CorpForgePluginManifestV1;
+  } satisfies CorpforgePluginManifestV1;
 }
 
 const ALL_CUSTOM_IMAGE_WORKER_METHODS = [
@@ -1264,7 +1264,7 @@ function secretPluginManifest() {
         },
       },
     ],
-  } satisfies CorpForgePluginManifestV1;
+  } satisfies CorpforgePluginManifestV1;
 }
 
 function invalidIdentityPluginManifest() {
@@ -1294,7 +1294,7 @@ function invalidIdentityPluginManifest() {
         configSchema: { type: "object" },
       },
     ],
-  } satisfies CorpForgePluginManifestV1;
+  } satisfies CorpforgePluginManifestV1;
 }
 
 function prototypeKeyIdentityPluginManifest() {
@@ -1325,7 +1325,7 @@ function prototypeKeyIdentityPluginManifest() {
         configSchema: { type: "object" },
       },
     ],
-  } satisfies CorpForgePluginManifestV1;
+  } satisfies CorpforgePluginManifestV1;
 }
 
 describeEmbeddedPostgres("environmentCustomImageService relink", () => {

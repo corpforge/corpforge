@@ -3486,7 +3486,7 @@ describeEmbeddedPostgres("secretService", () => {
       provider: "aws_secrets_manager",
       nextToken: null,
       sampledSecretCount: 1,
-      skippedForeignCorpForgeSampleCount: 0,
+      skippedForeignCorpforgeSampleCount: 0,
       candidates: [
         {
           provider: "aws_secrets_manager",
@@ -3512,7 +3512,7 @@ describeEmbeddedPostgres("secretService", () => {
             hasKmsKey: false,
             sampleCount: 1,
             corpforgeManagedSampleCount: 0,
-            skippedForeignCorpForgeSampleCount: 0,
+            skippedForeignCorpforgeSampleCount: 0,
           },
           warnings: [],
         },
@@ -3847,7 +3847,7 @@ describeEmbeddedPostgres("secretService", () => {
     expect(JSON.stringify(result.results[0]?.reason)).not.toContain("123456789012");
   });
 
-  it("rejects CorpForge-managed AWS namespace refs during preview and import commit", async () => {
+  it("rejects Corpforge-managed AWS namespace refs during preview and import commit", async () => {
     const companyId = await seedCompany();
     const svc = secretService(db);
     const awsVault = await svc.createProviderConfig(companyId, awsVaultInput());
@@ -3903,7 +3903,7 @@ describeEmbeddedPostgres("secretService", () => {
       errorCount: 1,
       results: [expect.objectContaining({ status: "error" })],
     });
-    expect(result.results[0]?.reason).toMatch(/CorpForge-managed namespace/i);
+    expect(result.results[0]?.reason).toMatch(/Corpforge-managed namespace/i);
     const imported = await db.select().from(companySecrets).where(eq(companySecrets.key, "foreign-managed-secret"));
     expect(imported).toHaveLength(0);
   });

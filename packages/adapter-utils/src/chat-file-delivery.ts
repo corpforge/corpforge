@@ -1,4 +1,4 @@
-export interface CorpForgeChatFilePreparationDelivery {
+export interface CorpforgeChatFilePreparationDelivery {
   readonly provider:
     "slack" | "github" | "discord" | "microsoft-teams" | "telegram" | "imessage-photon" | "speko" | null;
   readonly mode: "provider_attachment" | "corpforge_task_only" | "unknown";
@@ -10,7 +10,7 @@ export interface CorpForgeChatFilePreparationDelivery {
 /** Describe the transport contract, never a delivery receipt or new authority. */
 export function corpforgeChatFilePreparationDelivery(
   authenticatedProvider: unknown,
-): CorpForgeChatFilePreparationDelivery {
+): CorpforgeChatFilePreparationDelivery {
   const common = {
     preparationState: "prepared" as const,
     providerDeliveryConfirmed: false as const,

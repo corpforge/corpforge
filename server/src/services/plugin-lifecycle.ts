@@ -40,7 +40,7 @@ import type { Db } from "@corpforge/db";
 import type {
   PluginStatus,
   PluginRecord,
-  CorpForgePluginManifestV1,
+  CorpforgePluginManifestV1,
 } from "@corpforge/shared";
 import { pluginRegistryService } from "./plugin-registry.js";
 import { pluginLoader, type PluginLoader } from "./plugin-loader.js";

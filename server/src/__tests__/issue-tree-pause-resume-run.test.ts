@@ -39,7 +39,7 @@ vi.mock("../services/heartbeat/run-preparation.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/heartbeat/run-preparation.js")>();
   return {
     ...actual,
-    buildCorpForgeRuntimeMcpServers: async (input: Parameters<typeof actual.buildCorpForgeRuntimeMcpServers>[0]) => {
+    buildCorpforgeRuntimeMcpServers: async (input: Parameters<typeof actual.buildCorpforgeRuntimeMcpServers>[0]) => {
       if (preparationGate.blockNext) {
         preparationGate.blockNext = false;
         preparationGate.blockedRunId = input.runId;
@@ -48,7 +48,7 @@ vi.mock("../services/heartbeat/run-preparation.js", async (importOriginal) => {
           preparationGate.reached?.();
         });
       }
-      return actual.buildCorpForgeRuntimeMcpServers(input);
+      return actual.buildCorpforgeRuntimeMcpServers(input);
     },
   };
 });

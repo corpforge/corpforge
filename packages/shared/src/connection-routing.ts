@@ -1,6 +1,6 @@
 import type {
   AskUserQuestionsQuestion,
-  CorpForgeQuestionSetPayload,
+  CorpforgeQuestionSetPayload,
   ConnectionSearchResultItem,
 } from "./types/index.js";
 import {
@@ -340,7 +340,7 @@ export function aggregatorProviderQuestion(
 }
 
 /** Native question form, preserving the exact saved-answer authorization contract. */
-export function aggregatorProviderQuestionSet(question: AskUserQuestionsQuestion): CorpForgeQuestionSetPayload {
+export function aggregatorProviderQuestionSet(question: AskUserQuestionsQuestion): CorpforgeQuestionSetPayload {
   return {
     schema: "corpforge.question_set.v1",
     questions: [{

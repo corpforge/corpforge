@@ -11,7 +11,7 @@ import { instanceSettingsService } from "./instance-settings.js";
 import { logActivity } from "./activity-log.js";
 import { forbidden, notFound, conflict, unprocessable } from "../errors.js";
 import type { PluginWorkerManager } from "./plugin-worker-manager.js";
-import { resolveCorpForgeRunnerProviderProfile, resolveCorpForgeRunnerNativeProviderInput } from "./native-runtime/provider-profile.js";
+import { resolveCorpforgeRunnerProviderProfile, resolveCorpforgeRunnerNativeProviderInput } from "./native-runtime/provider-profile.js";
 
 const usageCache = new Map<string, { expires: number; value: AiConnectionUsage }>();
 const usageInFlight = new Map<string, Promise<AiConnectionUsage | undefined>>();
@@ -41,8 +41,8 @@ export function poolMemberRuntimeConfig(member: AiConnectionPoolMember, adapterT
   const validate = () => {
     if (!isAiConnectionCompatible(member.binding, adapterType, config.model, config.provider, config.acpxAgent)) throw unprocessable("Pool member is incompatible with this harness");
     if (adapterType === "corpforge_runner") {
-      const resolved = resolveCorpForgeRunnerProviderProfile(config);
-      resolveCorpForgeRunnerNativeProviderInput({ backend: resolved.backend, adapterConfig: config });
+      const resolved = resolveCorpforgeRunnerProviderProfile(config);
+      resolveCorpforgeRunnerNativeProviderInput({ backend: resolved.backend, adapterConfig: config });
     }
   };
   validate();

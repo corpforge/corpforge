@@ -8,7 +8,7 @@ import { retainSlackFormOpeningProof } from "../services/chat-channels/slack/for
 import { readSlackFormRetainedConsumer } from "../services/chat-channels/slack/cloud-consumer.js";
 import { parseSlackFormAckWork, transferSlackFormAckReceipt } from "../services/chat-channels/slack/form-ack-work.js";
 import { parseSlackFormFinalizedReceipt, slackFormFinalizedReceiptDigest } from "../services/chat-channels/slack/ack-receipt.js";
-import { createCorpForgeCloudConnector } from "../services/corpforge-cloud-connector.js";
+import { createCorpforgeCloudConnector } from "../services/corpforge-cloud-connector.js";
 import { githubConnectionEventService } from "../services/github-connection-events.js";
 import { createHash, createHmac, generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
@@ -432,7 +432,7 @@ if (process.env.SLACK_GATE_EXPECT_PRELOAD === "1" && !external) throw new Error(
     const signing = generateKeyPairSync("ed25519"), sealing = generateKeyPairSync("x25519");
     const signPrivateKey = signing.privateKey.export({ format: "jwk" }).d, sealPrivateKey = sealing.privateKey.export({ format: "jwk" }).d;
     if (!signPrivateKey || !sealPrivateKey) throw new Error("normal controlled connector private keys absent");
-    const connector = createCorpForgeCloudConnector({ config: { baseUrl: "https://broker.example.test", instanceId: identity.instanceId,
+    const connector = createCorpforgeCloudConnector({ config: { baseUrl: "https://broker.example.test", instanceId: identity.instanceId,
       environment: identity.environment, signPrivateKey, sealPrivateKey }, request: async () => { throw new Error("Unexpected external connector request"); } });
     const lease = vi.spyOn(connector, "leaseEvents").mockResolvedValue(null);
     expect((await readSlackFormRetainedConsumer(db, connector)).owner).toMatchObject({ companyId, requiresDelivery: false });

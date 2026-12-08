@@ -8,10 +8,10 @@ import type {
 } from "@corpforge/adapter-utils";
 import {
   buildPersistentSkillSnapshot,
-  ensureCorpForgeSkillSymlink,
-  readCorpForgeRuntimeSkillEntries,
+  ensureCorpforgeSkillSymlink,
+  readCorpforgeRuntimeSkillEntries,
   readInstalledSkillTargets,
-  resolveLegacyCorpForgeDesiredSkillNames,
+  resolveLegacyCorpforgeDesiredSkillNames,
 } from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -31,8 +31,8 @@ export function resolveGeminiSkillsHome(config: Record<string, unknown>) {
 }
 
 async function buildGeminiSkillSnapshot(config: Record<string, unknown>): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   const skillsHome = resolveGeminiSkillsHome(config);
   const installed = await readInstalledSkillTargets(skillsHome);
   return buildPersistentSkillSnapshot({
@@ -56,9 +56,9 @@ export async function syncGeminiSkills(
   ctx: AdapterSkillContext,
   desiredSkills: string[],
 ): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCorpForgeRuntimeSkillEntries(ctx.config, __moduleDir);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(ctx.config, __moduleDir);
   const desiredSet = new Set([
-    ...resolveLegacyCorpForgeDesiredSkillNames({}, availableEntries),
+    ...resolveLegacyCorpforgeDesiredSkillNames({}, availableEntries),
     ...desiredSkills,
   ]);
   const skillsHome = resolveGeminiSkillsHome(ctx.config);
@@ -69,7 +69,7 @@ export async function syncGeminiSkills(
   for (const available of availableEntries) {
     if (!desiredSet.has(available.key)) continue;
     const target = path.join(skillsHome, available.runtimeName);
-    await ensureCorpForgeSkillSymlink(available.source, target);
+    await ensureCorpforgeSkillSymlink(available.source, target);
   }
 
   for (const [name, installedEntry] of installed.entries()) {
@@ -87,5 +87,5 @@ export function resolveGeminiDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string }>,
 ) {
-  return resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
 }

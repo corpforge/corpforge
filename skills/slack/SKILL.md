@@ -15,7 +15,7 @@ If several are available, pass the chosen resource ID as `endpointId`.
 
 For CLI/sandbox runtimes, POST the same strict arguments to
 `$CORPFORGE_API_URL/api/companies/$CORPFORGE_COMPANY_ID/slack/tasks/$CORPFORGE_TASK_ID/tools`
-with `Authorization: Bearer $CORPFORGE_API_KEY`, `X-CorpForge-Run-Id: $CORPFORGE_RUN_ID`
+with `Authorization: Bearer $CORPFORGE_API_KEY`, `X-Corpforge-Run-Id: $CORPFORGE_RUN_ID`
 and JSON `{ "endpointId": "<assigned resource id>", "tool": "slack_history", "arguments": { "channel": "C..." } }`.
 Read the adjacent `TOOLS.json` file for every operation’s exact argument schema.
 Never print credentials. Native and HTTP calls share validation and authorization.

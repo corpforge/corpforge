@@ -12,6 +12,6 @@ export function GrokBotWorkSummary({ companyId, agentId }: { companyId: string; 
     {data?.currentTask && <Link className="underline" to={`/issues/${data.currentTask.id}`}>{data.currentTask.identifier}: {data.currentTask.title}</Link>}
     <p className="text-muted-foreground">Queued tasks: {data?.queuedTaskCount ?? "Checking…"}</p>
     <p className="text-muted-foreground">Last contact: {routine?.lastContactAt ? new Date(routine.lastContactAt).toLocaleString() : "Not observed"}</p>
-    <p className="text-xs text-muted-foreground">Shows CorpForge-reported activity. Open the Grok Bot desktop app to inspect the Bot’s complete activity.</p>
+    <p className="text-xs text-muted-foreground">Shows Corpforge-reported activity. Open the Grok Bot desktop app to inspect the Bot’s complete activity.</p>
   </div>;
 }

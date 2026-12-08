@@ -21,7 +21,7 @@ import {
 } from "@corpforge/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { stageNativeRunnerAttachmentBytes } from "./native-runner-file-handoff.js";
 import {
   findNativeChatWorkspaceScope,
@@ -203,7 +203,7 @@ describe("native external chat workspace boundary", () => {
         readFile(path.join(rootB, stages[0]!.workspaceRelativePath)),
       ).rejects.toMatchObject({ code: "ENOENT" });
       await writeFile(path.join(rootA, "private-output.txt"), body);
-      const authority = new CorpForgeRunnerToolAuthority(db, {
+      const authority = new CorpforgeRunnerToolAuthority(db, {
         companyId,
         agentId,
         issueId: issueB,

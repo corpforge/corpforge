@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { assets, runnerApiResponseReservations } from "@corpforge/db";
 import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
 import { startRunnerApiTestServer } from "../../__tests__/helpers/runner-api-server.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 describe("authorized read artifacts through real routes and storage", () => {
   let server: Awaited<ReturnType<typeof startRunnerApiTestServer>>;
@@ -22,7 +22,7 @@ describe("authorized read artifacts through real routes and storage", () => {
 
   it.each([200, 204])("returns an explicit empty HTTP %s receipt without storage or quota reservations", async status => {
     const fixture = await server.fixture();
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...fixture, storage: server.storage, workspaceRoot: fixture.workspace });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...fixture, storage: server.storage, workspaceRoot: fixture.workspace });
     const before = await server.db.select().from(assets).where(eq(assets.companyId, fixture.companyId));
     // Inject only the upstream empty response; storage and reservation writes
     // remain real so production's empty-file rejection cannot be hidden.
@@ -40,7 +40,7 @@ describe("authorized read artifacts through real routes and storage", () => {
 
   it("preserves exact HTTP bytes in the immutable asset and downloaded helper input", async () => {
     const fixture = await server.fixture();
-    const authority = new CorpForgeRunnerToolAuthority(server.db, { ...fixture, workspaceRoot: fixture.workspace });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...fixture, workspaceRoot: fixture.workspace });
     const execute = (tool: string, args: object) => authority.execute({ tool, callId: randomUUID(), arguments: args }) as Promise<any>;
     const body = '# Evidence\n\né🧭 "quoted" \\escaped\n```json\n{"empty":[]}\n```';
     await execute("call_api", { operationId: "PUT /api/issues/{id}/documents/{key}", pathParams: { id: fixture.issueId, key: "evidence" }, body: { title: "Evidence", format: "markdown", body, baseRevisionId: null } });

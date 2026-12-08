@@ -49,7 +49,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth for read-only Sheets access.",
+      "whenToUse": "Use Corpforge-managed OAuth for read-only Sheets access.",
       "defaults": {
         "serverUrl": "https://sheetsmcp.googleapis.com/mcp/v1",
         "scopesHint": [
@@ -122,7 +122,7 @@
       "ownershipModes": [
         "platform_shared"
       ],
-      "whenToUse": "Use CorpForge-managed OAuth to read and update Sheets.",
+      "whenToUse": "Use Corpforge-managed OAuth to read and update Sheets.",
       "defaults": {
         "serverUrl": "https://sheetsmcp.googleapis.com/mcp/v1",
         "scopesHint": [

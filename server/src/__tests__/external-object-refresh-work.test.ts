@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { activityLog, approvals, applyPendingMigrations, databaseWorkPending, budgetIncidents, budgetPolicies, companies, costEvents, createDb, externalObjects, externalObjectMentions, issues, issueComments, plugins } from "@corpforge/db";
 import { externalObjectService, type ExternalObjectResolveResult } from "../services/external-objects.js";
-import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import { issueService } from "../services/issues.js";
 import { documentService } from "../services/documents.js";
@@ -230,7 +230,7 @@ const active: ExternalObjectResolveResult = { ok: true, snapshot: {
 
   it("activates a newly ready plugin and fences a result after company permission is withdrawn", async () => {
     clock(); const registry = pluginRegistryService(db);
-    const manifest: CorpForgePluginManifestV1 = {
+    const manifest: CorpforgePluginManifestV1 = {
       id: `corpforge.refresh-${randomUUID()}`, apiVersion: 1, version: "1.0.0", displayName: "Refresh fixture",
       description: "Simulated external object provider", author: "CorpForge", categories: ["connector"],
       capabilities: ["external.objects.detect", "external.objects.read"], entrypoints: { worker: "worker.js" },
@@ -269,7 +269,7 @@ const active: ExternalObjectResolveResult = { ok: true, snapshot: {
   it.each(["company setting", "status", "uninstall", "manifest", "other company"] as const)(
     "revalidates the selected plugin after %s changes even while the built-in fallback remains available", async change => {
       clock(); const registry = pluginRegistryService(db);
-      const manifest: CorpForgePluginManifestV1 = {
+      const manifest: CorpforgePluginManifestV1 = {
         id: `corpforge.selected-${randomUUID()}`, apiVersion: 1, version: "1.0.0", displayName: "Selected provider",
         description: "Selected resolver fixture", author: "CorpForge", categories: ["connector"],
         capabilities: ["external.objects.detect", "external.objects.read"], entrypoints: { worker: "worker.js" },

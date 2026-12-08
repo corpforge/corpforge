@@ -69,7 +69,7 @@
   "profiles": {
     "steady": {
       "schema": "corpforge.normal-recovery-load/v1",
-      "scope": "Paired baseline/candidate, including real CorpForgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
+      "scope": "Paired baseline/candidate, including real CorpforgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
       "hardware": {
         "postgresCpuLimit": 2,
         "postgresMemoryLimitMiB": 1536,
@@ -962,7 +962,7 @@
     },
     "burst": {
       "schema": "corpforge.normal-recovery-load/v1",
-      "scope": "Paired baseline/candidate, including real CorpForgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
+      "scope": "Paired baseline/candidate, including real CorpforgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
       "hardware": {
         "postgresCpuLimit": 2,
         "postgresMemoryLimitMiB": 1536,
@@ -1855,7 +1855,7 @@
     },
     "overlap-burst": {
       "schema": "corpforge.normal-recovery-load/v1",
-      "scope": "Two logical servers in one client process, 150 controllers each, separate request/liveness/checkpoint pools at unchanged caps; same aggregate aligned-burst workload. Component overlap capacity only; no takeover latency or provider reattachment claim. Includes real CorpForgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
+      "scope": "Two logical servers in one client process, 150 controllers each, separate request/liveness/checkpoint pools at unchanged caps; same aggregate aligned-burst workload. Component overlap capacity only; no takeover latency or provider reattachment claim. Includes real CorpforgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
       "hardware": {
         "logicalServers": 2,
         "postgresCpuLimit": 2,
@@ -2163,7 +2163,7 @@
     },
     "overlap-abba": {
       "schema": "corpforge.normal-recovery-load/v1",
-      "scope": "Two logical servers in one client process, 150 controllers each, separate request/liveness/checkpoint pools at unchanged caps; same aggregate aligned-burst workload. Matched baseline/candidate ABBA pool-overlap component qualification; no takeover latency or provider reattachment claim. Includes real CorpForgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
+      "scope": "Two logical servers in one client process, 150 controllers each, separate request/liveness/checkpoint pools at unchanged caps; same aggregate aligned-burst workload. Matched baseline/candidate ABBA pool-overlap component qualification; no takeover latency or provider reattachment claim. Includes real CorpforgeControlPlanePort snapshot persistence on every control checkpoint. Database/control-plane component stress; real production checkpoint writer and natural remote lease timers. Same synthetic DB request load. Not full HTTP, harness or hosted capacity qualification.",
       "hardware": {
         "logicalServers": 2,
         "postgresCpuLimit": 2,

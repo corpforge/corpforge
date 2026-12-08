@@ -5,7 +5,7 @@ const {
   ensureAdapterExecutionTargetRuntimeCommandInstalled,
   executeCodexAcp,
   prepareCodexRuntimeConfig,
-  readCorpForgeRuntimeSkillEntries,
+  readCorpforgeRuntimeSkillEntries,
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
   tempCodexHome,
@@ -16,7 +16,7 @@ const {
     throw new Error('Transform failed with 1 error: execute.ts:818:0: ERROR: Unexpected "<<"');
   }),
   prepareCodexRuntimeConfig: vi.fn(async () => ({ cleanup: vi.fn(async () => undefined), notes: [] })),
-  readCorpForgeRuntimeSkillEntries: vi.fn(async () => []),
+  readCorpforgeRuntimeSkillEntries: vi.fn(async () => []),
   resolveAdapterExecutionTargetCommandForLogs: vi.fn(async () => "codex"),
   runAdapterExecutionTargetProcess: vi.fn(async () => ({
     exitCode: 0,
@@ -69,7 +69,7 @@ vi.mock("@corpforge/adapter-utils/server-utils", async () => {
   );
   return {
     ...actual,
-    readCorpForgeRuntimeSkillEntries,
+    readCorpforgeRuntimeSkillEntries,
   };
 });
 

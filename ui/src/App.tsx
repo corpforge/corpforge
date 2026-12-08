@@ -21,7 +21,7 @@ import { OnboardingWizardVariant } from "./components/OnboardingWizardVariant";
 import { CloudAccessGate } from "./components/CloudAccessGate";
 import { ConnectionStatusBanner } from "./components/ConnectionStatusBanner";
 import { ShellConfigurationGate } from "./components/ShellConfigurationGate";
-import { CorpForgeLoading } from "./components/AnimatedCorpForgeIcon";
+import { CorpforgeLoading } from "./components/AnimatedCorpforgeIcon";
 import { AGENT_FILTER_TABS } from "./lib/agent-filter-tabs";
 import { useCombinedInboxTasksEnabled } from "./hooks/useCombinedInboxTasksEnabled";
 import { ChatConnectorsExperimentalGate } from "./components/ChatConnectorsExperimentalGate";
@@ -48,7 +48,7 @@ const BoardClaimPage = lazy(() => import("./pages/BoardClaim").then((module) => 
 const CliAuthPage = lazy(() => import("./pages/CliAuth").then((module) => ({ default: module.CliAuthPage })));
 const InviteLandingPage = lazy(() => import("./pages/InviteLanding").then((module) => ({ default: module.InviteLandingPage })));
 const ChatIdentityConfirm = lazy(() => import("./pages/apps/chat/ChatIdentityConfirm").then((module) => ({ default: module.ChatIdentityConfirm })));
-const CorpForgeCloudOAuthHandoffPage = lazy(() => import("./pages/apps/CorpForgeCloudOAuthHandoff").then((module) => ({ default: module.CorpForgeCloudOAuthHandoffPage })));
+const CorpforgeCloudOAuthHandoffPage = lazy(() => import("./pages/apps/CorpforgeCloudOAuthHandoff").then((module) => ({ default: module.CorpforgeCloudOAuthHandoffPage })));
 const McpConnectPage = lazy(() => import("./pages/McpConnect").then((module) => ({ default: module.McpConnectPage })));
 const McpDevicePage = lazy(() => import("./pages/McpConnect").then((module) => ({ default: module.McpDevicePage })));
 const AssistantConnectionsPage = lazy(() => import("./pages/McpConnect").then((module) => ({ default: module.AssistantConnectionsPage })));
@@ -142,7 +142,7 @@ const ProductionCompanyActivity = lazy(() => import("./pages/audit/CompanyActivi
 const ProductionOrgChart = lazy(() => import("./pages/OrgChart.production").then((module) => ({ default: module.OrgChart })));
 
 function ProductionSurface({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<CorpForgeLoading />}>{children}</Suspense>;
+  return <Suspense fallback={<CorpforgeLoading />}>{children}</Suspense>;
 }
 
 function boardRoutes(streamlinedUiEnabled: boolean, combinedInboxTasksEnabled: boolean) {
@@ -179,7 +179,7 @@ function boardRoutes(streamlinedUiEnabled: boolean, combinedInboxTasksEnabled: b
         <Route
           path="company/export/*"
           element={(
-            <Suspense fallback={<CorpForgeLoading />}>
+            <Suspense fallback={<CorpforgeLoading />}>
               <CompanyExport />
             </Suspense>
           )}
@@ -509,7 +509,7 @@ function LegacySettingsRedirect() {
   const { hidden: hiddenSettings } = useHiddenSettings();
 
   if (loading) {
-    return <CorpForgeLoading />;
+    return <CorpforgeLoading />;
   }
 
   const targetCompany =
@@ -648,7 +648,7 @@ function CompanyRootRedirect() {
   const location = useLocation();
 
   if (loading) {
-    return <CorpForgeLoading />;
+    return <CorpforgeLoading />;
   }
 
   const targetCompany = selectedCompany ?? companies[0] ?? null;
@@ -693,7 +693,7 @@ function UnprefixedBoardRedirect() {
   const { companies, selectedCompany, loading } = useCompany();
 
   if (loading) {
-    return <CorpForgeLoading />;
+    return <CorpforgeLoading />;
   }
 
   const targetCompany = selectedCompany ?? companies[0] ?? null;
@@ -778,8 +778,8 @@ export function App() {
   return (
     <>
       <ConnectionStatusBanner />
-      <Suspense fallback={<CorpForgeLoading />}><Routes>
-        <Route path="oauth-handoff" element={<CorpForgeCloudOAuthHandoffPage />} />
+      <Suspense fallback={<CorpforgeLoading />}><Routes>
+        <Route path="oauth-handoff" element={<CorpforgeCloudOAuthHandoffPage />} />
         <Route path="auth" element={<AuthPage />} />
         <Route path="board-claim/:token" element={<BoardClaimPage />} />
         <Route path="mcp-connect/:id" element={<McpConnectPage />} />

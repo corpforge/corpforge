@@ -7,7 +7,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GitShallowMetadataError } from "./git-workspace-sync.js";
-import { resolveCorpForgeInstanceRootForAdapter } from "./server-utils.js";
+import { resolveCorpforgeInstanceRootForAdapter } from "./server-utils.js";
 import {
   captureDirectorySnapshot,
   directorySnapshotSha256,
@@ -348,7 +348,7 @@ describe("workspace restore merge", () => {
     let previousHome: string | undefined;
     let previousInstanceId: string | undefined;
 
-    function useTempCorpForgeHome(homeDir: string, instanceId: string): void {
+    function useTempCorpforgeHome(homeDir: string, instanceId: string): void {
       previousHome = process.env.CORPFORGE_HOME;
       previousInstanceId = process.env.CORPFORGE_INSTANCE_ID;
       process.env.CORPFORGE_HOME = homeDir;
@@ -369,7 +369,7 @@ describe("workspace restore merge", () => {
       async () => {
         const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-restore-merge-"));
         cleanupDirs.push(rootDir);
-        useTempCorpForgeHome(path.join(rootDir, "corpforge-home"), "test-instance");
+        useTempCorpforgeHome(path.join(rootDir, "corpforge-home"), "test-instance");
 
         // The old lock sat beside the target, so it needed mkdir rights in the
         // target's parent. The new lock root lives under CORPFORGE_HOME instead,
@@ -401,7 +401,7 @@ describe("workspace restore merge", () => {
         const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-restore-merge-"));
         cleanupDirs.push(rootDir);
         const corpforgeHome = path.join(rootDir, "corpforge-home");
-        useTempCorpForgeHome(corpforgeHome, "test-instance");
+        useTempCorpforgeHome(corpforgeHome, "test-instance");
 
         const targetDir = path.join(rootDir, "target");
         const aliasDir = path.join(rootDir, "target-alias");
@@ -431,7 +431,7 @@ describe("workspace restore merge", () => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-restore-merge-"));
       cleanupDirs.push(rootDir);
       const corpforgeHome = path.join(rootDir, "corpforge-home");
-      useTempCorpForgeHome(corpforgeHome, "test-instance");
+      useTempCorpforgeHome(corpforgeHome, "test-instance");
 
       const locksDir = path.join(corpforgeHome, "instances", "test-instance", "locks");
       const decoyDir = path.join(rootDir, "decoy");
@@ -451,7 +451,7 @@ describe("workspace restore merge", () => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-restore-merge-"));
       cleanupDirs.push(rootDir);
       const corpforgeHome = path.join(rootDir, "corpforge-home");
-      useTempCorpForgeHome(corpforgeHome, "test-instance");
+      useTempCorpforgeHome(corpforgeHome, "test-instance");
 
       const locksDir = path.join(corpforgeHome, "instances", "test-instance", "locks");
       await mkdir(locksDir, { recursive: true });
@@ -469,7 +469,7 @@ describe("workspace restore merge", () => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-restore-merge-"));
       cleanupDirs.push(rootDir);
       const corpforgeHome = path.join(rootDir, "corpforge-home");
-      useTempCorpForgeHome(corpforgeHome, "test-instance");
+      useTempCorpforgeHome(corpforgeHome, "test-instance");
 
       const targetDir = path.join(rootDir, "target");
       await mkdir(targetDir, { recursive: true });
@@ -504,7 +504,7 @@ describe("workspace restore merge", () => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-restore-merge-"));
       cleanupDirs.push(rootDir);
       const corpforgeHome = path.join(rootDir, "corpforge-home");
-      useTempCorpForgeHome(corpforgeHome, "test-instance");
+      useTempCorpforgeHome(corpforgeHome, "test-instance");
 
       const targetDir = path.join(rootDir, "target");
       await mkdir(targetDir, { recursive: true });
@@ -527,7 +527,7 @@ describe("workspace restore merge", () => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-restore-merge-"));
       cleanupDirs.push(rootDir);
       const corpforgeHome = path.join(rootDir, "corpforge-home");
-      useTempCorpForgeHome(corpforgeHome, "test-instance");
+      useTempCorpforgeHome(corpforgeHome, "test-instance");
 
       const targetDir = path.join(rootDir, "target");
       await mkdir(targetDir, { recursive: true });
@@ -579,7 +579,7 @@ describe("workspace restore merge", () => {
     it("reports a known live holder without releasing it when a contender times out", async () => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-lock-holder-"));
       cleanupDirs.push(rootDir);
-      useTempCorpForgeHome(path.join(rootDir, "home"), "test-instance");
+      useTempCorpforgeHome(path.join(rootDir, "home"), "test-instance");
       const targetDir = path.join(rootDir, "target");
       await mkdir(targetDir);
       const lockRoot = path.join(rootDir, "home", "instances", "test-instance", "locks", "directory-merge");
@@ -604,7 +604,7 @@ describe("workspace restore merge", () => {
     it("delivers the timeout when the diagnostic owner read stalls and ignores its late rejection", async () => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-lock-read-stall-"));
       cleanupDirs.push(rootDir);
-      useTempCorpForgeHome(path.join(rootDir, "home"), "test-instance");
+      useTempCorpforgeHome(path.join(rootDir, "home"), "test-instance");
       const targetDir = path.join(rootDir, "target");
       await mkdir(targetDir);
       const contender = vi.fn();
@@ -656,7 +656,7 @@ describe("workspace restore merge", () => {
     ])("distinguishes $label in the diagnostic read", async ({ raw, code, ownerState }) => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-lock-read-state-"));
       cleanupDirs.push(rootDir);
-      useTempCorpForgeHome(path.join(rootDir, "home"), "test-instance");
+      useTempCorpforgeHome(path.join(rootDir, "home"), "test-instance");
       const targetDir = path.join(rootDir, "target");
       await mkdir(targetDir);
       const contender = vi.fn();
@@ -687,7 +687,7 @@ describe("workspace restore merge", () => {
     it("reports an owner older than this process without reclaiming a live PID", async () => {
       const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-lock-older-owner-"));
       cleanupDirs.push(rootDir);
-      useTempCorpForgeHome(path.join(rootDir, "home"), "test-instance");
+      useTempCorpforgeHome(path.join(rootDir, "home"), "test-instance");
       const targetDir = path.join(rootDir, "target");
       await mkdir(targetDir);
       const lockKey = createHash("sha256").update(await realpath(targetDir)).digest("hex");
@@ -717,7 +717,7 @@ describe("workspace restore merge", () => {
       async () => {
         const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-restore-merge-"));
         cleanupDirs.push(rootDir);
-        useTempCorpForgeHome(path.join(rootDir, "corpforge-home"), "test-instance");
+        useTempCorpforgeHome(path.join(rootDir, "corpforge-home"), "test-instance");
 
         const targetDir = path.join(rootDir, "target");
         const aliasDir = path.join(rootDir, "target-alias");
@@ -799,7 +799,7 @@ describe("workspace restore merge", () => {
 
       // Resolved with no `env` argument, so it reads `process.env` exactly the way
       // the real instance root does — unaffected by the explicit `env` above.
-      const realInstanceRoot = resolveCorpForgeInstanceRootForAdapter();
+      const realInstanceRoot = resolveCorpforgeInstanceRootForAdapter();
       const realLockPath = path.join(realInstanceRoot, "locks", "directory-merge", `${lockKey}.lock`);
 
       await withDirectoryMergeLock(targetDir, async () => undefined, env);
@@ -824,7 +824,7 @@ describe("workspace restore merge", () => {
 
         // The independent, no-caller-env resolution of "CORPFORGE_HOME set,
         // CORPFORGE_INSTANCE_ID unset" — the expected default instance id.
-        const expectedInstanceRoot = resolveCorpForgeInstanceRootForAdapter({ homeDir: explicitHome, env: {} });
+        const expectedInstanceRoot = resolveCorpforgeInstanceRootForAdapter({ homeDir: explicitHome, env: {} });
         const expectedLockRootDir = path.join(expectedInstanceRoot, "locks", "directory-merge");
         const wrongInstanceLockRootDir = path.join(explicitHome, "instances", "wrong-instance", "locks", "directory-merge");
 
@@ -856,7 +856,7 @@ describe("workspace restore merge", () => {
 
         // The independent, no-caller-env resolution of "neither variable set" —
         // the expected fallback root under the mocked home directory.
-        const expectedInstanceRoot = resolveCorpForgeInstanceRootForAdapter({ env: {} });
+        const expectedInstanceRoot = resolveCorpforgeInstanceRootForAdapter({ env: {} });
         const expectedLockRootDir = path.join(expectedInstanceRoot, "locks", "directory-merge");
 
         await withDirectoryMergeLock(targetDir, async () => undefined, {});

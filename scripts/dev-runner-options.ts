@@ -2,8 +2,8 @@ import path from "node:path";
 import {
   DEFAULT_CORPFORGE_INSTANCE_ID,
   expandHomePrefix,
-  resolveCorpForgeConfigPathForInstance,
-  resolveCorpForgeInstanceId,
+  resolveCorpforgeConfigPathForInstance,
+  resolveCorpforgeInstanceId,
 } from "../packages/shared/src/home-paths.ts";
 
 export interface AppliedDevRunnerOptions {
@@ -57,11 +57,11 @@ export function applyDevRunnerOptions(
 
   env.CORPFORGE_HOME = dataDir;
   if (!hasExplicitConfig) {
-    const instanceId = resolveCorpForgeInstanceId(
+    const instanceId = resolveCorpforgeInstanceId(
       env.CORPFORGE_INSTANCE_ID ?? DEFAULT_CORPFORGE_INSTANCE_ID,
     );
     env.CORPFORGE_INSTANCE_ID = instanceId;
-    env.CORPFORGE_CONFIG = resolveCorpForgeConfigPathForInstance({
+    env.CORPFORGE_CONFIG = resolveCorpforgeConfigPathForInstance({
       homeDir: dataDir,
       instanceId,
     });

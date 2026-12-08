@@ -6,7 +6,7 @@ import { agents, approvals, authUsers, companies, companyMemberships, createDb, 
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { approvalReadSqlCondition, authorizationService, canActorReadIssuePrivacy, issueReadSqlCondition, projectReadSqlCondition, type AuthorizationActor } from "../authorization.js";
 import { claimQueuedNativeReviewRun } from "./native-review-dispatch.js";
-import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 import { documentService } from "../documents.js";
 import { buildLowTrustSourceTrust, buildPromotedSourceTrust, LOW_TRUST_QUARANTINED_BODY } from "../source-trust.js";
 
@@ -36,7 +36,7 @@ describe("Muse native visibility intersection", () => {
       invocationSource: "assignment", contextSnapshot: { issueId: f.issue.id, executionPolicy } });
     await db.update(issues).set({ status: "in_progress", executionRunId: runId, executionPolicy: null }).where(eq(issues.id, f.issue.id));
     await db.insert(issueAccessGrants).values({ issueId: f.issue.id, subjectType: "user", subjectId: f.authorizer, source: "explicit" });
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId,
       issueId: f.issue.id, runId, museRuntime: true, externalAuthorizingUserId: f.authorizer,
       assertBridgeAuthority: async () => {} });
     return { ...f, runId, authority };
@@ -125,7 +125,7 @@ describe("Muse native visibility intersection", () => {
   it("preserves ordinary unrestricted native task search results",async()=>{
     const f=await taskReadBoundaryFixture(false);
     await db.update(agents).set({adapterConfig:{provider:"codex"}}).where(eq(agents.id,f.agentId));
-    const authority=new CorpForgeRunnerToolAuthority(db,{companyId:f.companyId,agentId:f.agentId,issueId:f.issue.id,runId:f.runId});
+    const authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.companyId,agentId:f.agentId,issueId:f.issue.id,runId:f.runId});
     expect(await authority.execute({tool:"search_tasks",callId:"ordinary-search",arguments:{query:"MUSE_READ_SCOPE",limit:10}})).toMatchObject({tasks:expect.arrayContaining([{...f.allowed},{...f.outside}].map(task=>expect.objectContaining({id:task.id,title:task.title,description:task.description})))});
   });
 
@@ -321,7 +321,7 @@ describe("Muse native visibility intersection", () => {
     for (const tool of ["read_document", "list_documents", "list_document_revisions", "get_task_context"]) {
       await expect(f.authority.execute({ tool, callId: tool, arguments: { key: "report" } })).rejects.toThrow("no longer available");
     }
-    const foreign = new CorpForgeRunnerToolAuthority(db, { companyId: randomUUID(), agentId: f.agentId,
+    const foreign = new CorpforgeRunnerToolAuthority(db, { companyId: randomUUID(), agentId: f.agentId,
       issueId: f.issue.id, runId: f.runId, museRuntime: true, externalAuthorizingUserId: f.authorizer,
       assertBridgeAuthority: async () => {} });
     await expect(foreign.execute({ tool: "read_document", callId: "foreign", arguments: { key: "report" } }))
@@ -362,7 +362,7 @@ describe("Muse native visibility intersection", () => {
     await db.insert(issueAccessGrants).values({ issueId: f.issue.id, subjectType: "user", subjectId: f.authorizer, source: "explicit" });
     const [hidden] = await db.insert(issues).values({ companyId: f.companyId, title: "Another private task", visibility: "private",
       assigneeAgentId: f.agentId, responsibleUserId: f.responsible }).returning();
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issue.id, runId,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issue.id, runId,
       museRuntime: true, externalAuthorizingUserId: f.authorizer, assertBridgeAuthority: async () => {} });
     const result = await authority.execute({ tool: "search_tasks", callId: "search", arguments: { limit: 10 } });
     expect(result).toMatchObject({ tasks: [{ id: f.issue.id }] });
@@ -390,7 +390,7 @@ describe("Muse native visibility intersection", () => {
     // Instance-wide elevation must not become permission granted to Muse.
     await db.insert(instanceUserRoles).values({ userId: f.authorizer, role: "instance_admin" });
     const enqueueWakeup = vi.fn(async () => null);
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issue.id, runId,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issue.id, runId,
       museRuntime: true, externalAuthorizingUserId: f.authorizer, assertBridgeAuthority: async () => {}, enqueueWakeup });
     const call = { tool, callId: "authorizer-scope", arguments: tool === "create_task"
       ? { idempotencyKey: "scope", title: "Protected child", assigneeActorId: protectedAgent.id }
@@ -427,7 +427,7 @@ describe("Muse native visibility intersection", () => {
     await db.insert(heartbeatRuns).values({ id: runId, companyId: f.companyId, agentId: f.agentId, nativeIssueId: f.issue.id,
       responsibleUserId: f.responsible, status: "running", runtimeMode: "native", invocationSource: "assignment" });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, f.issue.id));
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issue.id, runId,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issue.id, runId,
       museRuntime: true, externalAuthorizingUserId: f.authorizer, assertBridgeAuthority: async () => {} });
     const call = { tool: "write_document", callId: "viewer-write", arguments: { key: "report", title: "Report", body: "Must not be written", baseRevisionId: null, idempotencyKey: "viewer-write" } };
     await expect(authority.execute(call)).rejects.toThrow("Authorizing user is not authorized for issue:mutate");
@@ -454,7 +454,7 @@ describe("Muse native visibility intersection", () => {
 
   it("advertises only first-party tools for Muse and rejects missing authorizer authority", async () => {
     const f = await fixture();
-    const authority = new CorpForgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issue.id, runId: randomUUID(), museRuntime: true, apiToolsEnabled: true, workspaceBridge: true });
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.agentId, issueId: f.issue.id, runId: randomUUID(), museRuntime: true, apiToolsEnabled: true, workspaceBridge: true });
     const names = authority.definitions().map(tool => tool.name);
     expect(names).toContain("get_identity"); expect(names).toContain("get_task_context"); expect(names).toContain("write_document");
     for (const excluded of ["search_api", "call_api", "request_human_input", "connections_search", "workspace_command", "read_workspace_file", "register_deliverable", "get_workspace", "list_workspaces", "select_workspace", "prepare_repository"]) expect(names).not.toContain(excluded);

@@ -19,8 +19,8 @@ import {
   type TestDriveHarness,
 } from "../commands/test-drive.js";
 import type { RunOptions, StartedServer } from "../commands/run.js";
-import type { CorpForgeConfig } from "../config/schema.js";
-import { CorpForgeApiClient } from "../client/http.js";
+import type { CorpforgeConfig } from "../config/schema.js";
+import { CorpforgeApiClient } from "../client/http.js";
 
 const ORIGINAL_ENV = { ...process.env };
 const cleanupDirectories: string[] = [];
@@ -184,7 +184,7 @@ describe("test-drive data isolation", () => {
   it("rejects an explicitly reused PostgreSQL configuration", () => {
     const externalConfig = {
       database: { mode: "postgres" },
-    } as CorpForgeConfig;
+    } as CorpforgeConfig;
     expect(() => assertTestDriveDatabaseIsolation(
       "/tmp/reused/config.json",
       {},
@@ -195,7 +195,7 @@ describe("test-drive data isolation", () => {
   it("accepts an embedded configuration", () => {
     const embeddedConfig = {
       database: { mode: "embedded-postgres" },
-    } as CorpForgeConfig;
+    } as CorpforgeConfig;
     expect(() => assertTestDriveDatabaseIsolation(
       "/tmp/reused/config.json",
       {},
@@ -504,7 +504,7 @@ describe("test-drive foreground lifecycle", () => {
 
     await testDriveCommand({ dataDir: "/tmp/test-drive-public-callback" }, {
       run: async options => options.afterStart?.(publicServer),
-      createApi: apiBase => new CorpForgeApiClient({ apiBase }),
+      createApi: apiBase => new CorpforgeApiClient({ apiBase }),
       openBrowser,
     });
 

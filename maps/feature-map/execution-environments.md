@@ -52,7 +52,7 @@ the live lease and cleanup is confirmed. Inspect `platformQualificationRecorded`
 and its diagnostic in the probe result: connection success alone does not mean
 the image has native runtime qualification.
 
-CorpForge-managed Cloud images use the current platform-selected image without
+Corpforge-managed Cloud images use the current platform-selected image without
 a saved qualification prerequisite when the active Cloud configuration provisions
 the sandbox provider. Custom environments and active captured custom images
 retain qualification requirements.

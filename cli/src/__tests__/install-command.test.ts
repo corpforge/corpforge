@@ -14,7 +14,7 @@ import {
   runCommandWithDiagnostics,
 } from "../commands/install.js";
 import { uninstallCommand } from "../commands/uninstall.js";
-import { resolveCorpForgeInstanceId } from "../config/home.js";
+import { resolveCorpforgeInstanceId } from "../config/home.js";
 import {
   INSTALL_MANIFEST_VERSION,
   flipCurrentAtomic,
@@ -308,7 +308,7 @@ describe("managed install commands", () => {
       ".config",
       "systemd",
       "user",
-      systemdServiceName(resolveCorpForgeInstanceId()),
+      systemdServiceName(resolveCorpforgeInstanceId()),
     );
     fs.mkdirSync(path.dirname(unitPath), { recursive: true });
     fs.writeFileSync(unitPath, "unit");

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { CorpForgeSemanticToolDefinition } from "./types.js";
-import { createCorpForgeRunnerAuthorizedToolSet } from "./runner-authorized-tools.js";
+import type { CorpforgeSemanticToolDefinition } from "./types.js";
+import { createCorpforgeRunnerAuthorizedToolSet } from "./runner-authorized-tools.js";
 
 function definition(
   name: "get_task_context" | "get_task_history",
-): CorpForgeSemanticToolDefinition {
+): CorpforgeSemanticToolDefinition {
   return {
     name,
     description:
@@ -26,7 +26,7 @@ function definition(
 
 describe("runner authorized tool projection", () => {
   it("matches the Rust catalog digest vector", () => {
-    const set = createCorpForgeRunnerAuthorizedToolSet([
+    const set = createCorpforgeRunnerAuthorizedToolSet([
       definition("get_task_context"),
     ]);
 
@@ -47,7 +47,7 @@ describe("runner authorized tool projection", () => {
 
   it("matches Rust number canonicalization at JavaScript's decimal boundary", () => {
     const base = definition("get_task_context");
-    const set = createCorpForgeRunnerAuthorizedToolSet([
+    const set = createCorpforgeRunnerAuthorizedToolSet([
       {
         ...base,
         inputSchema: {
@@ -66,18 +66,18 @@ describe("runner authorized tool projection", () => {
   });
 
   it("uses operation identity order and rejects duplicates", () => {
-    const reverse = createCorpForgeRunnerAuthorizedToolSet([
+    const reverse = createCorpforgeRunnerAuthorizedToolSet([
       definition("get_task_history"),
       definition("get_task_context"),
     ]);
-    const ordered = createCorpForgeRunnerAuthorizedToolSet([
+    const ordered = createCorpforgeRunnerAuthorizedToolSet([
       definition("get_task_context"),
       definition("get_task_history"),
     ]);
 
     expect(reverse).toEqual(ordered);
     expect(() =>
-      createCorpForgeRunnerAuthorizedToolSet([
+      createCorpforgeRunnerAuthorizedToolSet([
         definition("get_task_context"),
         definition("get_task_context"),
       ]),

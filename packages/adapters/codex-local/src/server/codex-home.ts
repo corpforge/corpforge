@@ -5,7 +5,7 @@ import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
 import type { SandboxManagedRuntimeAssetProvision } from "@corpforge/adapter-utils/sandbox-managed-runtime";
 import { shellQuote } from "@corpforge/adapter-utils/ssh";
 import { buildCodexAuthInboundProvision, CODEX_AUTH_MERGE_EXTRACT_SCRIPT_NAME } from "./codex-auth-merge-scripts.js";
-import { resolveCorpForgeInstanceRootForAdapter } from "@corpforge/adapter-utils/server-utils";
+import { resolveCorpforgeInstanceRootForAdapter } from "@corpforge/adapter-utils/server-utils";
 import { isCodexAuthCachePath, readSubscriptionAccountId } from "./codex-auth-cache.js";
 
 const TRUTHY_ENV_RE = /^(1|true|yes|on)$/i;
@@ -170,7 +170,7 @@ export function resolveManagedCodexHomeDir(
   env: NodeJS.ProcessEnv,
   companyId?: string,
 ): string {
-  const instanceRoot = resolveCorpForgeInstanceRootForAdapter({
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
     homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
     instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
@@ -181,7 +181,7 @@ export function resolveManagedCodexHomeDir(
 }
 
 /**
- * True when `homePath` lives under the CorpForge-managed company tree
+ * True when `homePath` lives under the Corpforge-managed company tree
  * (`<instanceRoot>/companies/<companyId>/...`). This covers both the shared
  * company `codex-home` and the per-agent `agents/<agentId>/codex-home` set by
  * the server-side isolation guard. A path outside that tree is a genuine
@@ -193,7 +193,7 @@ export function isManagedCodexHomePath(
   homePath: string,
 ): boolean {
   if (!companyId) return false;
-  const instanceRoot = resolveCorpForgeInstanceRootForAdapter({
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
     homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
     instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
@@ -271,10 +271,10 @@ export async function ensureSymlink(target: string, source: string): Promise<voi
     // single-use, so a stale copy fails with refresh_token_reused on the next
     // run (#5028). Replace the regular file with a symlink so the CLI follows
     // the live source. Safe to delete: target is always under the
-    // CorpForge-managed company home, never the user's real ~/.codex.
+    // Corpforge-managed company home, never the user's real ~/.codex.
     // Directories are left alone — `fs.unlink` would throw EISDIR on Unix
     // (and behave inconsistently on Windows). A directory at this path is not
-    // a CorpForge-written stale copy and warrants operator inspection rather
+    // a Corpforge-written stale copy and warrants operator inspection rather
     // than silent removal.
     if (existing.isDirectory()) return;
     await fs.unlink(target);
@@ -348,7 +348,7 @@ function buildManagedMcpBlock(input: {
     usedNames.add(managedName);
     if (directOverlap) {
       warnings.push(
-        `Found unmanaged Codex MCP server "${gateway.name}" overlapping a CorpForge-governed gateway; leaving the direct entry in place and adding managed gateway "${managedName}". CorpForge cannot enforce policies for that direct entry.`,
+        `Found unmanaged Codex MCP server "${gateway.name}" overlapping a Corpforge-governed gateway; leaving the direct entry in place and adding managed gateway "${managedName}". CorpForge cannot enforce policies for that direct entry.`,
       );
     }
     const url = new URL(gateway.endpointPath, input.apiBaseUrl).toString();
@@ -498,7 +498,7 @@ async function stageContainedSubtree(
  * leaving `0644` documents and `0755` scripts group/other-readable in the staged
  * asset; here skill files retain only their executable flag, with owner-only access.
  *
- * `sourceDir`'s *direct* children are the CorpForge-injected skill symlinks that
+ * `sourceDir`'s *direct* children are the Corpforge-injected skill symlinks that
  * intentionally point into a shared skill store *outside* `CODEX_HOME/skills/`,
  * so each child is allowed to resolve anywhere — and when it resolves to a
  * directory it becomes the containment root for its own subtree. Everything
@@ -644,7 +644,7 @@ export async function stageCodexHomeForSync(
 }
 
 /**
- * Seeds auth/config into an explicit CorpForge-managed `targetHome`. Symlinks
+ * Seeds auth/config into an explicit Corpforge-managed `targetHome`. Symlinks
  * `auth.json` from the shared source home (so ChatGPT-subscription credentials
  * stay live and single-use refresh tokens are not copied), copies the static
  * shared config files, and — when an API key is supplied — writes an API-key
@@ -792,7 +792,7 @@ export async function seedManagedCodexHome(
 
     await onLog(
       "stdout",
-      `[corpforge] Using ${isWorktreeMode(env) ? "worktree-isolated" : "CorpForge-managed"} Codex home "${targetHome}" (seeded from "${sourceHome}").\n`,
+      `[corpforge] Using ${isWorktreeMode(env) ? "worktree-isolated" : "Corpforge-managed"} Codex home "${targetHome}" (seeded from "${sourceHome}").\n`,
     );
   }
 

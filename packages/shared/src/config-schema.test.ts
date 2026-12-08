@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  findCorpForgeConfigKeyWarnings,
-  mergeCorpForgeConfig,
+  findCorpforgeConfigKeyWarnings,
+  mergeCorpforgeConfig,
   corpforgeConfigSchema,
 } from "./config-schema.js";
 
@@ -108,7 +108,7 @@ describe("corpforge config schema", () => {
       },
     });
 
-    const merged = mergeCorpForgeConfig(source, update);
+    const merged = mergeCorpforgeConfig(source, update);
 
     expect(merged.server.port).toBe(3200);
     expect(merged.server.serverExtension).toBe("keep");
@@ -118,7 +118,7 @@ describe("corpforge config schema", () => {
   });
 
   it("warns about likely misspellings while leaving arbitrary extensions alone", () => {
-    expect(findCorpForgeConfigKeyWarnings({
+    expect(findCorpforgeConfigKeyWarnings({
       servr: {},
       server: {
         ports: 3100,
