@@ -76,6 +76,7 @@ import {
   type DuplexObservabilityRecorder,
   type DuplexObservabilitySpanRecord,
 } from "./duplex-observability.js";
+import { localShellInvocation } from "./test-support/local-shell.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -245,11 +246,11 @@ describe("sandbox adapter execution targets", () => {
         onSpawn?: (meta: { pid: number; startedAt: string }) => Promise<void>;
       }) => {
         counter += 1;
-        const command = input.command === "bash" ? "/bin/bash" : input.command;
-        return runChildProcess(`sandbox-run-${counter}`, command, input.args ?? [], {
+        const shell = localShellInvocation(input);
+        return runChildProcess(`sandbox-run-${counter}`, shell.command, shell.args, {
           cwd: input.cwd ?? process.cwd(),
           env: input.env ?? {},
-          stdin: input.stdin,
+          stdin: shell.stdin,
           timeoutSec: Math.max(1, Math.ceil((input.timeoutMs ?? 30_000) / 1000)),
           graceSec: 5,
           onLog: input.onLog ?? (async () => {}),
