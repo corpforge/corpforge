@@ -165,7 +165,9 @@ try {
       pending = [0, 1, 2].map(() => capture(tx.unsafe("select pg_sleep(30)")));
       started.resolve(row.pid);
       const errors = await Promise.all(pending);
-      assert.ok(errors.every((error) => ["57P01", "CONNECTION_CLOSED"].includes(error.code)));
+      // Windows resets the socket of a terminated backend, so queued work can fail with ECONNRESET there.
+      const disconnectCodes = ["57P01", "CONNECTION_CLOSED", ...(process.platform === "win32" ? ["ECONNRESET"] : [])];
+      assert.ok(errors.every((error) => disconnectCodes.includes(error.code)));
     };
     const reserved = mode === "reserve-queue" ? await sql.reserve() : null;
     const task = reserved ? work(reserved) : capture(sql.begin(work));
