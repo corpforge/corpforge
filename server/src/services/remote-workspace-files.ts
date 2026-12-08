@@ -8,9 +8,9 @@ import { promisify } from "node:util";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { and, eq } from "drizzle-orm";
-import { environments, environmentLeases, executionWorkspaces, type Db } from "@paperclipai/db";
-import type { Environment, EnvironmentLease, WorkspaceFileListMode, WorkspaceFileSource } from "@paperclipai/shared";
-import { readRemoteWorkspaceAuthority } from "@paperclipai/shared";
+import { environments, environmentLeases, executionWorkspaces, type Db } from "@crewforge/db";
+import type { Environment, EnvironmentLease, WorkspaceFileListMode, WorkspaceFileSource } from "@crewforge/shared";
+import { readRemoteWorkspaceAuthority } from "@crewforge/shared";
 import { HttpError, notFound, unprocessable } from "../errors.js";
 import type { EnvironmentRuntimeService } from "./environment-runtime.js";
 import { hasRemoteTerminationReceipt } from "./remote-execution-termination.js";
@@ -91,7 +91,7 @@ const { createHash } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const input = JSON.parse(process.argv[1]);
-const denied = new Set(['.git','.paperclip','.paperclip-runtime','node_modules','.pnpm-store','.yarn','.cache','.turbo','.next','.vite','.vercel','dist','build','coverage','runtime-services','.runtime']);
+const denied = new Set(['.git','.crewforge','.crewforge-runtime','node_modules','.pnpm-store','.yarn','.cache','.turbo','.next','.vite','.vercel','dist','build','coverage','runtime-services','.runtime']);
 const fail = code => { const error = new Error(code); error.code = code; throw error; };
 const deniedPath = relative => {
   const parts = relative.toLowerCase().split('/');
@@ -266,7 +266,7 @@ class ArchiveReadFailure extends Error {
   constructor(readonly code: string) { super(code); }
 }
 
-const ARCHIVE_DENIED_NAMES = new Set([".git", ".paperclip", ".paperclip-runtime", "node_modules", ".pnpm-store", ".yarn", ".cache",
+const ARCHIVE_DENIED_NAMES = new Set([".git", ".crewforge", ".crewforge-runtime", "node_modules", ".pnpm-store", ".yarn", ".cache",
   ".turbo", ".next", ".vite", ".vercel", "dist", "build", "coverage", "runtime-services", ".runtime"]);
 const ARCHIVE_LIST_SKIPPED = new Set(["ENOENT", "ENOTDIR", "denied_path", "symlink_denied", "not_regular_file"]);
 const archiveFail = (code: string): never => { throw new ArchiveReadFailure(code); };
@@ -414,7 +414,7 @@ async function archiveDownload(archive: SavedWorkspaceArchive, relativePath: str
     finally { release(); }
   };
   try {
-    directory = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-saved-file-"));
+    directory = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-saved-file-"));
     const file = path.join(directory, "file");
     await pipeline(await archive.read(entry, 0, entry.size, signal), createWriteStream(file, { flags: "wx", mode: 0o600 }),
       ...(signal ? [{ signal }] : []));
@@ -571,7 +571,7 @@ export function createRemoteWorkspaceFiles(db: Db, options: RemoteWorkspaceFileO
           const file = path.join(root, ...relativePath.split("/"));
           return { stream: createReadStream(file), byteSize: expected.byteSize!, cleanup: async () => {} };
         }
-        const directory = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-workspace-file-"));
+        const directory = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-workspace-file-"));
         const cleanup = async () => { await fs.rm(directory, { recursive: true, force: true }); };
         try {
           await options.environmentRuntime!.syncOut({ environment: environment!, lease: lease!, operations: [{

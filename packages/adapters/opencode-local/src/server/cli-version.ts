@@ -1,4 +1,4 @@
-import { runChildProcess } from "@paperclipai/adapter-utils/server-utils";
+import { runChildProcess } from "@crewforge/adapter-utils/server-utils";
 
 export type OpenCodeCliVersion = {
   version: string;

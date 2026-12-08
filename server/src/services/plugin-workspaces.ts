@@ -13,11 +13,11 @@ import {
   projects,
   projectWorkspaces,
   type Db,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   readWorkspaceProviderBinding,
   type WorkspaceProviderBinding,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import {
   parseWorkspaceProviderResult,
   workspaceProviderOperationSchema,
@@ -25,7 +25,7 @@ import {
   type PluginWorkspaceRecoveryPullRequest,
   type PluginWorkspaceParams,
   type PluginFreshWorkspace,
-} from "@paperclipai/plugin-sdk";
+} from "@crewforge/plugin-sdk";
 import type { PluginWorkerManager } from "./plugin-worker-manager.js";
 import { notifyTerminalWorkspaceWork } from "./terminal-workspace-work.js";
 import { withExecutionWorkspaceLifecycleLock } from "./execution-workspace-lifecycle-lock.js";
@@ -198,7 +198,7 @@ export async function preparePluginWorkspace(
     mode: string;
     strategy: string;
     selectedProviderPluginId?: string | null;
-    environment?: Pick<import("@paperclipai/shared").Environment, "driver" | "config" | "name"> | null;
+    environment?: Pick<import("@crewforge/shared").Environment, "driver" | "config" | "name"> | null;
     branchMode?: "create" | "existing";
     branchName?: string | null;
     baseRef?: string | null;

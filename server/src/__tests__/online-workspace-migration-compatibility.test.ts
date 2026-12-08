@@ -2,11 +2,10 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { activityLog, companies, createDb, executionWorkspaceSnapshots, executionWorkspaces,
-  issues, projects, workspaceOperations, type Db } from "@paperclipai/db";
+  issues, projects, workspaceOperations, type Db } from "@crewforge/db";
 import { resolveManagedProjectWorkspaceDir } from "../home-paths.js";
 import { onlineWorkspaceMigrationReceipt, runOnlineWorkspaceMigration, type OnlineWorkspaceMigrationRequest } from "../maintenance/online-workspace-migration.js";
 import { createLocalDiskStorageProvider } from "../storage/local-disk-provider.js";
@@ -16,7 +15,7 @@ import { migrateRemoteWorkspace } from "../services/remote-workspace-migration.j
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 
 type OldProtocol = Pick<typeof import("../services/workspace-source-lock.js"), "withWorkspaceSourceLocks">
-  & Pick<typeof import("@paperclipai/shared"), "readRemoteWorkspaceAuthority">
+  & Pick<typeof import("@crewforge/shared"), "readRemoteWorkspaceAuthority">
   & Pick<typeof import("../services/remote-workspace-snapshot-storage.js"), "getWorkspaceSnapshot" | "loadWorkspaceSnapshotArchive">
   & Pick<typeof import("../services/remote-workspace-snapshot-archive.js"), "restoreRemoteWorkspaceArchive">;
 const support = await getEmbeddedPostgresTestSupport();
@@ -33,9 +32,9 @@ describe.skipIf(!support.supported)("versioned online migration compatibility wi
     expect(provenance.sourceFiles["server/src/services/workspace-source-lock.ts"])
       .toBe("f01502b1432e896a922fbf0b3526d15b1a987f785afe89c3e8992d05a21c8040");
     expect(Object.keys(provenance.sourceFiles)).toHaveLength(15);
-    expect(provenance.bundleSha256).toBe("b668e53a48c6b8cd6c3ce6a8d935144fdedb74de43970607e740f3bfd45bb218");
+    expect(provenance.bundleSha256).toBe("73cf4c4c30728a6516e986c93b0d12b1fd1ce844712621e9eead8ea4d083015f");
     expect(createHash("sha256").update(await fs.readFile(fixture)).digest("hex")).toBe(provenance.bundleSha256);
-    old = await import(pathToFileURL(fixture.pathname).href) as OldProtocol;
+    old = await import(fixture.href) as OldProtocol;
     database = await startEmbeddedPostgresTestDatabase("online-migration-compatibility-");
     db = createDb(database.connectionString, { maxConnections: 1 });
     await db.execute(sql`set client_min_messages = warning`);
@@ -43,8 +42,8 @@ describe.skipIf(!support.supported)("versioned online migration compatibility wi
   afterAll(async () => { await db?.$client.end({ timeout: 1 }); await database?.cleanup(); });
   beforeEach(async () => {
     home = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "online-migration-compatibility-")));
-    vi.stubEnv("PAPERCLIP_HOME", home);
-    vi.stubEnv("PAPERCLIP_SECRETS_MASTER_KEY", "61".repeat(32));
+    vi.stubEnv("CREWFORGE_HOME", home);
+    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "61".repeat(32));
     const disk = createLocalDiskStorageProvider(path.join(home, "controlled-s3-backend"));
     storage = createStorageService({ ...disk, id: "s3" });
   });
@@ -68,7 +67,7 @@ describe.skipIf(!support.supported)("versioned online migration compatibility wi
     return { companyId, projectId: project.id, workspaceId: workspace.id, cwd };
   }
   function request(f: Awaited<ReturnType<typeof fixture>>, extra: Partial<OnlineWorkspaceMigrationRequest> = {}): OnlineWorkspaceMigrationRequest {
-    return { schema: "paperclip.online-workspace-migration.v1", toolCommit: "1".repeat(40), toolRoot: path.join(home, "versioned-tool"),
+    return { schema: "crewforge.online-workspace-migration.v1", toolCommit: "1".repeat(40), toolRoot: path.join(home, "versioned-tool"),
       source: { commit: oldCommit, deploymentId: "11111111-1111-4111-8111-111111111111" }, companyId: f.companyId,
       workspaceIds: [f.workspaceId], mode: "single", deadlineMs: 60_000, concurrency: 1, ...extra };
   }
@@ -83,7 +82,8 @@ describe.skipIf(!support.supported)("versioned online migration compatibility wi
       await old.loadWorkspaceSnapshotArchive({ storage, reference, targetPath: archivePath });
       await old.restoreRemoteWorkspaceArchive({ archivePath, targetDir, expectedManifestDigest: reference.manifestDigest });
       expect(await fs.readFile(path.join(targetDir, "saved.txt"), "utf8")).toBe(expected);
-      expect((await fs.stat(path.join(targetDir, "saved.txt"))).mode & 0o777).toBe(0o640);
+      // Windows has no POSIX permission bits to restore.
+      if (process.platform !== "win32") expect((await fs.stat(path.join(targetDir, "saved.txt"))).mode & 0o777).toBe(0o640);
     } finally { await fs.rename(parked, f.cwd); }
     expect((await workspace(f.workspaceId)).metadata?.retainedHistory).toBe("do not rewrite");
   }
@@ -163,7 +163,7 @@ describe.skipIf(!support.supported)("versioned online migration compatibility wi
     expect(operation.metadata?.nestedWorkspaceScope).toMatchObject({ version: 1, state: state === "pending" ? "pending" : "fixed" });
     expect(snapshot.status).toBe(state);
     const before = await workspace(f.workspaceId);
-    expect(before.metadata?.remoteWorkspaceMigration).toMatchObject({ schema: "paperclip.remote-workspace-migration.v1", operationId: operation.id });
+    expect(before.metadata?.remoteWorkspaceMigration).toMatchObject({ schema: "crewforge.remote-workspace-migration.v1", operationId: operation.id });
     expect(old.readRemoteWorkspaceAuthority(before.metadata)).toBeNull();
     await expect(apply(request(f, { mode: "resume", operationId: operation.id, snapshotId: snapshot.id }))).resolves.toMatchObject({ applied: true, snapshotId: snapshot.id });
     expect((await db.select().from(workspaceOperations)).map(o => o.id)).toEqual([operation.id]);

@@ -136,8 +136,8 @@ latency guarantee.
 
 `AWS_POST_MERGE_CI_ENABLED=true` routes cloud source verification and
 exact-master migrator preparation to the
-`paperclip-post-merge` runner group. The separate Fleet label is
-`runs-on/fleet=paperclip-post-merge-x64/env=public-ci`. The protected fleet uses
+`crewforge-post-merge` runner group. The separate Fleet label is
+`runs-on/fleet=crewforge-post-merge-x64/env=public-ci`. The protected fleet uses
 separate 8-vCPU, 32-GiB Spot workers that launch only when jobs arrive. Its
 job ceiling and public PR capacity are managed independently. There are no
 hot or stopped pools. Quota ceilings do not reserve hardware; measure cold
@@ -167,7 +167,7 @@ source checks, and npm integrity checks are unchanged.
 
 ## Retired AWS cloud build routing
 
-`AWS_CLOUD_BUILDS_ENABLED` and the `paperclip-cloud-build` runner group no longer
+`AWS_CLOUD_BUILDS_ENABLED` and the `crewforge-cloud-build` runner group no longer
 route a public image job after this retirement. This source change does not
 delete runner groups, Fleets, credentials, registry images, or cache tags. Review
 shared infrastructure ownership separately before removing those resources.
@@ -175,9 +175,9 @@ shared infrastructure ownership separately before removing those resources.
 ## Protected standard-image builders
 
 `CORE_RELEASE_AWS_ENABLED=true` routes canonical master image jobs to native
-`paperclip-core-image-x64` and `paperclip-core-image-arm64` fleets. Each has two
+`crewforge-core-image-x64` and `crewforge-core-image-arm64` fleets. Each has two
 32-vCPU / 128-GiB Spot slots, for four large image jobs in total. Workers
-launch for jobs and terminate afterward; no idle pool is maintained. The `paperclip-core-release` runner group permits only
+launch for jobs and terminate afterward; no idle pool is maintained. The `crewforge-core-release` runner group permits only
 Core's `docker.yml@refs/heads/master`. PRs, branches, and tag releases keep their
 existing GitHub-hosted placement. Disable the switch and rerun the whole image
 workflow to restore hosted placement.
@@ -217,7 +217,7 @@ dependencies only for canonical master pushes that verify the event's exact SHA.
 The `release-typecheck-v2` cache is separate from Runner verification because
 those jobs compile different profiles. The pinned toolchain is selected before
 cache lookup, and the cache action receives the Runner crate through the same
-checkout-independent `$HOME/paperclip-runner-rust` path as the Runner lanes
+checkout-independent `$HOME/crewforge-runner-rust` path as the Runner lanes
 (see `RELEASE-AUTOMATION-SETUP.md`). Workspace crates and installed cargo
 binaries are excluded, and all typechecks still execute. A missing or
 invalidated cache triggers compilation.
@@ -248,7 +248,7 @@ The repository cache storage ceiling is managed in GitHub Settings, separately
 from this workflow. Check it with:
 
 ```sh
-gh api repos/paperclipai/paperclip/actions/cache/storage-limit
+gh api repos/enrik-0/crewforge/actions/cache/storage-limit
 ```
 
 Increasing the repository limit above 10 GB can require an organization owner to
@@ -262,7 +262,7 @@ After deploying this correction, remove any existing empty default-branch entry
 for the current lockfile key. List cache IDs, branches, and archive sizes first:
 
 ```sh
-gh api --paginate 'repos/paperclipai/paperclip/actions/caches?ref=refs/heads/master&key=node-cache-Linux-x64-pnpm-&per_page=100' \
+gh api --paginate 'repos/enrik-0/crewforge/actions/caches?ref=refs/heads/master&key=node-cache-Linux-x64-pnpm-&per_page=100' \
   --jq '.actions_caches[] | {id, ref, key, size_in_bytes}'
 ```
 
@@ -274,13 +274,13 @@ an entry on another branch untouched, and does nothing if the old ID is absent:
 ```sh
 bad_cache_id=7559920987
 bad_cache_key=node-cache-Linux-x64-pnpm-c3096ecb02a34aaa9782baaadafcb731510e1dba10dd661618c3a2ee91e58fa5
-entries="$(gh api --paginate --slurp 'repos/paperclipai/paperclip/actions/caches?ref=refs/heads/master&per_page=100')"
+entries="$(gh api --paginate --slurp 'repos/enrik-0/crewforge/actions/caches?ref=refs/heads/master&per_page=100')"
 if printf '%s\n' "$entries" | jq -e --argjson id "$bad_cache_id" --arg key "$bad_cache_key" '
   [.[].actions_caches[] | select(.id == $id)] |
   length == 1 and .[0].ref == "refs/heads/master" and
   .[0].key == $key and .[0].size_in_bytes == 216
 ' >/dev/null; then
-  gh api --method DELETE "repos/paperclipai/paperclip/actions/caches/$bad_cache_id"
+  gh api --method DELETE "repos/enrik-0/crewforge/actions/caches/$bad_cache_id"
 fi
 ```
 

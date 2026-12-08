@@ -4,7 +4,7 @@ import { gradeAppTest } from "./external-app-test.js";
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 export function authorizedTestObservation() {
-  const marker = "Synthetic sample page unit-492", requestId = "paperclip-tool-synthetic-unit";
+  const marker = "Synthetic sample page unit-492", requestId = "crewforge-tool-synthetic-unit";
   // Independently reproduce the gateway's stable normalized MCP result, not the
   // raw provider response below. This synthetic fixture follows the public owner.
   const result = JSON.stringify({ content: marker, data: {

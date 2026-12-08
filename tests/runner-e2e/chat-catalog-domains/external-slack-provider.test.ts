@@ -16,10 +16,10 @@ function binding() {
     disposable: true as const,
     resourceIds: ["TWORKSPACE", "CCHANNEL", "USENDER", "UBOT", "AAPP"],
     credentialEnv: [
-      "PAPERCLIP_CHAT_EVAL_SLACK_BOT",
-      "PAPERCLIP_CHAT_EVAL_SLACK_SENDER",
-      "PAPERCLIP_CHAT_EVAL_SLACK_SIGNING",
-      "PAPERCLIP_CHAT_EVAL_SLACK_CONFIG",
+      "CREWFORGE_CHAT_EVAL_SLACK_BOT",
+      "CREWFORGE_CHAT_EVAL_SLACK_SENDER",
+      "CREWFORGE_CHAT_EVAL_SLACK_SIGNING",
+      "CREWFORGE_CHAT_EVAL_SLACK_CONFIG",
     ],
     prerequisites: {
       workspaceId: "TWORKSPACE",
@@ -29,10 +29,10 @@ function binding() {
       appId: "AAPP",
       registeredWebhookOrigin: "https://isolated.example.test",
       webhookRelayPort: "3399",
-      botTokenEnv: "PAPERCLIP_CHAT_EVAL_SLACK_BOT",
-      senderTokenEnv: "PAPERCLIP_CHAT_EVAL_SLACK_SENDER",
-      signingSecretEnv: "PAPERCLIP_CHAT_EVAL_SLACK_SIGNING",
-      configurationTokenEnv: "PAPERCLIP_CHAT_EVAL_SLACK_CONFIG",
+      botTokenEnv: "CREWFORGE_CHAT_EVAL_SLACK_BOT",
+      senderTokenEnv: "CREWFORGE_CHAT_EVAL_SLACK_SENDER",
+      signingSecretEnv: "CREWFORGE_CHAT_EVAL_SLACK_SIGNING",
+      configurationTokenEnv: "CREWFORGE_CHAT_EVAL_SLACK_CONFIG",
     },
   };
 }
@@ -44,7 +44,7 @@ function ingress() {
     conversationId: "conversation",
     issueId: "issue",
     humanCommentId: "comment",
-    linkedPaperclipUserId: "human",
+    linkedCrewforgeUserId: "human",
     provider: {
       workspaceId: "TWORKSPACE",
       channelId: "CCHANNEL",

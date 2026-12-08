@@ -151,7 +151,7 @@ describe("UTF-8 request bodies", () => {
   });
 
   it("stores a comment sent from a UTF-8 file exactly as written", async () => {
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-utf8-"));
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-utf8-"));
     try {
       await fs.writeFile(path.join(directory, "body.json"), JSON.stringify({ body: TEXT }));
       await bash(`cd "$DIR" && ${curl} --data-binary @body.json "$URL"`, {

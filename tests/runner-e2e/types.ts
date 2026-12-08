@@ -193,7 +193,7 @@ export interface RunnerTaskFixture {
     optionLabel: string;
     expectedMarker: string;
   };
-  /** Restart the isolated Paperclip server after the waiting turn settles. */
+  /** Restart the isolated Crewforge server after the waiting turn settles. */
   restartServerBeforeQuestionAnswer?: boolean;
   toolReviewDecision?: "approve" | "decline" | "always" | "restart";
   buildPlanMarkers?(nonce: string): {
@@ -259,7 +259,7 @@ export type RunnerE2ECostStatus =
 
 export interface RunnerE2ERuntimeUsage {
   provider: RunnerEnvironmentId;
-  /** Sum of the selected Paperclip heartbeat-run spans. */
+  /** Sum of the selected Crewforge heartbeat-run spans. */
   agentRunDurationMs: number | null;
   /** Sum of provider lease windows when the environment exposes leases. */
   leaseDurationMs: number | null;
@@ -307,7 +307,7 @@ export interface RunnerE2EBillingSummary {
 export interface RunnerE2EResult {
   /** Explicit optional owned Linux/arm64 Docker PG18.6 environment identity. */
   databaseIdentity?: ReturnType<typeof import("./docker-postgres.js").publicDockerDatabaseIdentity>;
-  schema: "paperclip.runner-e2e.result/v1" | "paperclip.runner-e2e.result/v2";
+  schema: "crewforge.runner-e2e.result/v1" | "crewforge.runner-e2e.result/v2";
   accountingIdentity?: { campaignId: string; attemptId: string };
   executionId: string;
   suiteId?: string;
@@ -457,7 +457,7 @@ export interface RunnerE2ECampaignAccounting {
 }
 
 export interface RunnerE2ECampaign {
-  schema: "paperclip.runner-e2e.campaign/v2";
+  schema: "crewforge.runner-e2e.campaign/v2";
   campaignId: string;
   generatedAt: string;
   source: {
@@ -528,7 +528,7 @@ export interface RunnerE2EHistoryCampaign {
 }
 
 export interface RunnerE2EHistoryIndex {
-  schema: "paperclip.runner-e2e.history/v1";
+  schema: "crewforge.runner-e2e.history/v1";
   updatedAt: string;
   latestCampaignId: string | null;
   latestGreenCampaignId: string | null;

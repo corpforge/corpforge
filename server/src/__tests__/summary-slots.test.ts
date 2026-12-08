@@ -14,7 +14,7 @@ import {
   projectWorkspaces,
   projects,
   summarySlots,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -41,7 +41,7 @@ describeEmbeddedPostgres("summary slot service", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("paperclip-summary-slots-");
+    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-summary-slots-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -67,7 +67,7 @@ describeEmbeddedPostgres("summary slot service", () => {
     const companyId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Paperclip",
+      name: "Crewforge",
       issuePrefix: issuePrefix(companyId),
       defaultResponsibleUserId: "responsible-user",
     });
@@ -76,7 +76,7 @@ describeEmbeddedPostgres("summary slot service", () => {
 
   async function seedProject(companyId: string) {
     const projectId = randomUUID();
-    await db.insert(projects).values({ id: projectId, companyId, name: "Paperclip App" });
+    await db.insert(projects).values({ id: projectId, companyId, name: "Crewforge App" });
     return projectId;
   }
 

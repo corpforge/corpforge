@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, companies, createDb, environmentLeases, environments } from "@paperclipai/db";
+import { agents, companies, createDb, environmentLeases, environments } from "@crewforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { currentControllerProcessStamp, currentProcessSpaceHash } from "../services/controller-process-identity.js";
 import { ENVIRONMENT_LEASE_CONTROLLER_KEY } from "../services/environment-lease-controller.js";
@@ -32,11 +32,11 @@ suite("environment lease owner stamps (login/probe lease, teardown claim)", () =
   let environmentId = "";
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("paperclip-environment-lease-owner-stamps-");
+    temporary = await startEmbeddedPostgresTestDatabase("crewforge-environment-lease-owner-stamps-");
     db = createDb(temporary.connectionString);
     companyId = randomUUID();
     environmentId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Paperclip", issuePrefix: "ELS",
+    await db.insert(companies).values({ id: companyId, name: "Crewforge", issuePrefix: "ELS",
       requireBoardApprovalForNewAgents: false });
     await db.insert(agents).values({ id: randomUUID(), companyId, name: "Coder", role: "engineer", status: "idle",
       adapterType: "codex_local", adapterConfig: {}, runtimeConfig: {}, permissions: {} });

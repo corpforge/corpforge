@@ -13,7 +13,7 @@ WITH added AS (
     AND agent.lifecycle_state IN ('ready', 'pausing', 'paused', 'resuming')
     AND NOT (agent.lifecycle_holds ? 'setup')
     AND agent.pause_reason IS DISTINCT FROM 'setup'
-    AND agent.metadata->'paperclipBuiltInAgent' IS NULL
+    AND agent.metadata->'crewforgeBuiltInAgent' IS NULL
     AND COALESCE(agent.permissions->>'trustPreset', 'standard') = 'standard'
     AND COALESCE(agent.permissions->'authorizationPolicy'->>'trustPreset', 'standard') = 'standard'
     AND agent.permissions->'reviewPreset'->>'id' IS DISTINCT FROM 'low_trust_review'

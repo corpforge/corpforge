@@ -1,12 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { agentRuntimeState, agents } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
+import { agentRuntimeState, agents } from "@crewforge/db";
 import {
   PROVIDER_RATE_LIMITS_STATE_KEY,
   mergeProviderRateLimitSnapshots,
   providerRateLimitSnapshotFromNotice,
   readProviderRateLimits,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import { publishLiveEvent } from "./live-events.js";
 
 /**

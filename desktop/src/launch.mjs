@@ -45,7 +45,7 @@ export function handleLaunch({ argv, packaged = false, requestLock, quit, exit, 
     return "defer";
   }
   if (argv.includes("--quit")) {
-    log("[desktop] --quit: no running Paperclip Desktop instance to stop\n");
+    log("[desktop] --quit: no running Crewforge Desktop instance to stop\n");
     exit(EXIT_NO_RUNNING_INSTANCE);
     return "exit";
   }

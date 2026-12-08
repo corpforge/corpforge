@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ExecutionContinuationEnvelope } from "@paperclipai/shared";
+import type { ExecutionContinuationEnvelope } from "@crewforge/shared";
 
 /** Credential-free semantic input shared by actual adapter-boundary tests. */
 export function createPromptContextFixture() {
@@ -35,16 +35,16 @@ export function createPromptContextFixture() {
     coverage: { kind: "full_task_history", throughCommentId: "comment-scope", summaryThroughCommentId: null },
   };
   return {
-    paperclipTaskMarkdownAssignment: `## Owned assignment\n\n${description}\n\nPlan revision: approved-revision-2`,
-    paperclipTaskMarkdownAssignmentCompact: "## Compact assignment\n\nPlan revision: approved-revision-2",
-    paperclipTaskCommunicationGuidance: "Explain the next step before starting work.",
-    paperclipTurnContext: {
+    crewforgeTaskMarkdownAssignment: `## Owned assignment\n\n${description}\n\nPlan revision: approved-revision-2`,
+    crewforgeTaskMarkdownAssignmentCompact: "## Compact assignment\n\nPlan revision: approved-revision-2",
+    crewforgeTaskCommunicationGuidance: "Explain the next step before starting work.",
+    crewforgeTurnContext: {
       version: 1,
       assignment: { owner: "task_markdown", description: { id: "issue-1", revision } },
       events: { owner: "wake_prompt", comments: messages.map(({ id, updatedAt }) => ({ id, revision: updatedAt })) },
     },
     executionContinuation,
-    paperclipWake: {
+    crewforgeWake: {
       reason: "issue_commented",
       issue: { id: "issue-1", identifier: "PAP-1", title: "Release ledger", description, status: "in_progress", workMode: "standard" },
       comments: messages,

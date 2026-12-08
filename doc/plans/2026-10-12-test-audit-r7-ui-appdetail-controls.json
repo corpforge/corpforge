@@ -95,9 +95,9 @@
   "priorUiProofUnchanged": {
     "commit": "81cd7ab0ca0bdc55ea0927bc44fcf6e764a530ed",
     "reportSha256": "896b9928af85a4c7d588dfca93484980aadb238bd79d8142e671c62f0b191fa8",
-    "controlsSha256": "0d445f6f066032f2d9cd724525a8d7d2290246cbfeee1f6ab4b44818467af2a7"
+    "controlsSha256": "8caca0b06eba056f62071d6254516ab1de52b73b10818e30f5be05f55f26e9e8"
   },
-  "ciInclusion": "@paperclipai/ui project in general-workspaces-a; complete file remains included; no routing changes",
+  "ciInclusion": "@crewforge/ui project in general-workspaces-a; complete file remains included; no routing changes",
   "netCombinedTestLinesRemoved": 371,
   "combinedRegisteredInvocationsRemoved": 2
 }

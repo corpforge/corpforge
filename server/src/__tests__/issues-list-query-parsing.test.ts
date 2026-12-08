@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { expect, it } from "vitest";
-import { issues } from "@paperclipai/db";
+import { issues } from "@crewforge/db";
 import { issueRoutes } from "../routes/issues.js";
 import {
   describeEmbeddedPostgres,
@@ -12,13 +12,13 @@ import {
 } from "./helpers/route-test-harness.js";
 
 /**
- * Regression coverage for https://github.com/paperclipai/paperclip/issues/4628.
+ * Regression coverage for https://github.com/enrik-0/crewforge/issues/4628.
  * Express's `qs` parser hands the list route either a string or an array for
  * `?status=`, and the route normalizes both shapes.
  */
 
 describeEmbeddedPostgres("issue list status query parsing", () => {
-  const ctx = useEmbeddedPostgres("paperclip-issues-list-query-parsing-", {
+  const ctx = useEmbeddedPostgres("crewforge-issues-list-query-parsing-", {
     resetEach: resetCompanyIssueFixtures,
   });
 
@@ -91,27 +91,27 @@ describeEmbeddedPostgres("issue list status query parsing", () => {
 
     const first = await request(app).get(`${base}&limit=2`).expect(200);
     expect(first.body).toHaveLength(2);
-    expect(first.headers["x-paperclip-has-more"]).toBe("true");
-    expect(first.headers["x-paperclip-limit"]).toBe("2");
-    expect(first.headers["x-paperclip-next-offset"]).toBe("2");
-    expect(first.headers["x-paperclip-next-after-id"]).toBe(ids[1]);
+    expect(first.headers["x-crewforge-has-more"]).toBe("true");
+    expect(first.headers["x-crewforge-limit"]).toBe("2");
+    expect(first.headers["x-crewforge-next-offset"]).toBe("2");
+    expect(first.headers["x-crewforge-next-after-id"]).toBe(ids[1]);
 
-    const byCursor = await request(app).get(`${base}&limit=2&afterId=${first.headers["x-paperclip-next-after-id"]}`).expect(200);
+    const byCursor = await request(app).get(`${base}&limit=2&afterId=${first.headers["x-crewforge-next-after-id"]}`).expect(200);
     expect(byCursor.body.map((issue: { id: string }) => issue.id)).toEqual(ids.slice(2, 4));
-    expect(byCursor.headers["x-paperclip-has-more"]).toBe("true");
-    expect(byCursor.headers["x-paperclip-next-offset"]).toBeUndefined();
-    expect(byCursor.headers["x-paperclip-next-after-id"]).toBe(ids[3]);
+    expect(byCursor.headers["x-crewforge-has-more"]).toBe("true");
+    expect(byCursor.headers["x-crewforge-next-offset"]).toBeUndefined();
+    expect(byCursor.headers["x-crewforge-next-after-id"]).toBe(ids[3]);
 
     const last = await request(app).get(`${base}&limit=2&offset=4`).expect(200);
     expect(last.body.map((issue: { id: string }) => issue.id)).toEqual([ids[4]]);
-    expect(last.headers["x-paperclip-has-more"]).toBe("false");
-    expect(last.headers["x-paperclip-next-offset"]).toBeUndefined();
-    expect(last.headers["x-paperclip-next-after-id"]).toBeUndefined();
+    expect(last.headers["x-crewforge-has-more"]).toBe("false");
+    expect(last.headers["x-crewforge-next-offset"]).toBeUndefined();
+    expect(last.headers["x-crewforge-next-after-id"]).toBeUndefined();
 
     const exact = await request(app).get(`${base}&limit=5`).expect(200);
     expect(exact.body).toHaveLength(5);
-    expect(exact.headers["x-paperclip-has-more"]).toBe("false");
-    expect(exact.headers["x-paperclip-next-offset"]).toBeUndefined();
+    expect(exact.headers["x-crewforge-has-more"]).toBe("false");
+    expect(exact.headers["x-crewforge-next-offset"]).toBeUndefined();
   });
 
   it("pages one-child-per-parent lists by offset, not an id cursor", async () => {
@@ -127,9 +127,9 @@ describeEmbeddedPostgres("issue list status query parsing", () => {
       .get(`/api/companies/${companyId}/issues?view=index&parentIds=${parentIds.join(",")}&oneChildPerParent=true&sortField=id&sortDir=asc&limit=1`)
       .expect(200);
     expect(res.body).toHaveLength(1);
-    expect(res.headers["x-paperclip-has-more"]).toBe("true");
-    expect(res.headers["x-paperclip-next-offset"]).toBe("1");
-    expect(res.headers["x-paperclip-next-after-id"]).toBeUndefined();
+    expect(res.headers["x-crewforge-has-more"]).toBe("true");
+    expect(res.headers["x-crewforge-next-offset"]).toBe("1");
+    expect(res.headers["x-crewforge-next-after-id"]).toBeUndefined();
   });
 
   it("keeps the default response an array and marks a full-default page as capped", async () => {
@@ -140,8 +140,8 @@ describeEmbeddedPostgres("issue list status query parsing", () => {
       .expect(200);
     expect(Array.isArray(res.body)).toBe(true);
     expect(res.body).toHaveLength(500);
-    expect(res.headers["x-paperclip-has-more"]).toBe("true");
-    expect(res.headers["x-paperclip-next-offset"]).toBe("500");
+    expect(res.headers["x-crewforge-has-more"]).toBe("true");
+    expect(res.headers["x-crewforge-next-offset"]).toBe("500");
   });
 
 });

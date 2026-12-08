@@ -17,12 +17,12 @@ import {
   eq,
 } from "drizzle-orm";
 
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 
 import {
   chatPublications,
   chatTeamsFileTransfers,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 
 import {
   teamsFileTransferService,

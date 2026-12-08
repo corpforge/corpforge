@@ -21,7 +21,7 @@
     {
       "file": "ui/src/pages/InviteLanding.test.tsx",
       "originalSha": "2283067e52a3409f4c1a21e017e273649989559e7013a0d1442ebea268989bdd",
-      "candidateSha": "84ab29d3d382710df5d39d8e6d84fb2cf916d10e2470e6432d54ac2875a55153",
+      "candidateSha": "c958a2942742510958453c18de168cc81afac16fc93efcb312f529e6edebcabb",
       "expansions": 18,
       "wholeProgramAstEqualOutsideMigration": true,
       "migration": null,
@@ -310,7 +310,7 @@
         "status": "failed",
         "jsonSha256": "a0cdaa7f1233d4f88d6abd92f61984343f41b27e2723b8ce28b16a8c97624366",
         "logSha256": "83b0ab380a65c7f9ec69f8ec36132dbafb6ef9cc2c4df220b20415144244eab3",
-        "intendedFailure": "AssertionError: expected 'Skip to Main ContentPaperclipCompany \u2026' to contain 'Company settings sidebar'"
+        "intendedFailure": "AssertionError: expected 'Skip to Main ContentCrewforgeCompany \u2026' to contain 'Company settings sidebar'"
       }
     }
   ],

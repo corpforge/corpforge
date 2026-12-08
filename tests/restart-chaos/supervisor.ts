@@ -1,5 +1,5 @@
 /**
- * Owns one isolated Paperclip control plane and injects K faults.
+ * Owns one isolated Crewforge control plane and injects K faults.
  *
  * Reuses the runner-e2e process code instead of copying it: the config seed
  * (server-config.ts), port reservation (ports.ts), environment isolation
@@ -24,8 +24,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { prepareControllerDatabase } from "../runner-e2e/controller-database.js";
 import { CONTROLLER_READY_BY_MS, replaceController, type ControllerOutageReceipt } from "../runner-e2e/controller-outage.js";
 import {
-  assertIsolatedServerEnvironment, buildPaperclipServerEnvironment, buildRunnerE2EProcessEnvironment,
-  resolvePaperclipRunnerBinaryForHarness,
+  assertIsolatedServerEnvironment, buildCrewforgeServerEnvironment, buildRunnerE2EProcessEnvironment,
+  resolveCrewforgeRunnerBinaryForHarness,
 } from "../runner-e2e/harness-env.js";
 import { reserveRunnerE2EServerPort } from "../runner-e2e/ports.js";
 import { createRunnerE2ETemporaryRoot, prepareRunnerE2EServerConfig } from "../runner-e2e/server-config.js";
@@ -68,20 +68,20 @@ export function crashLoopShouldFire(target: (typeof CRASH_LOOP_TARGETS)[number],
 }
 
 /**
- * Agents reach the server at PAPERCLIP_API_URL. An explicit value wins over the URL the server
- * derives from its public URL (a developer's .paperclip/.env or shell can name a tailnet origin
+ * Agents reach the server at CREWFORGE_API_URL. An explicit value wins over the URL the server
+ * derives from its public URL (a developer's .crewforge/.env or shell can name a tailnet origin
  * that serves a different instance). Pin this wave's own loopback origin so an agent's key for
  * the temporary instance is only ever sent to that instance.
  */
-export function waveServerUrlEnvironment(port: number): { PAPERCLIP_API_URL: string } {
-  return { PAPERCLIP_API_URL: `http://127.0.0.1:${port}` };
+export function waveServerUrlEnvironment(port: number): { CREWFORGE_API_URL: string } {
+  return { CREWFORGE_API_URL: `http://127.0.0.1:${port}` };
 }
 
 export interface SupervisorPaths { temporaryRoot: string; home: string; configPath: string; serverLogPath: string }
 
 /**
  * Crash-point suite: every server spawn reads its armed point from the control
- * file at each hit (PAPERCLIP_CRASH_POINT_CONTROL), so one booted server serves
+ * file at each hit (CREWFORGE_CRASH_POINT_CONTROL), so one booted server serves
  * many points. The supervisor writes "<token> <name>[:<nth>]" to arm a point
  * and empties the file to disarm, including before a crash's replacement starts.
  */
@@ -109,14 +109,14 @@ const secret = () => randomBytes(48).toString("base64url");
 async function prepareProviderPath(repositoryRoot: string, temporaryRoot: string, inherited: string | undefined) {
   const toolBin = path.join(temporaryRoot, "provider-bin");
   await mkdir(toolBin, { recursive: true });
-  const runnerRequire = createRequire(path.join(repositoryRoot, "packages/paperclip-runner/package.json"));
+  const runnerRequire = createRequire(path.join(repositoryRoot, "packages/crewforge-runner/package.json"));
   const codexAcp = runnerRequire.resolve("@agentclientprotocol/codex-acp/package.json");
   const codexPackage = createRequire(codexAcp).resolve("@openai/codex/package.json");
   const manifest = JSON.parse(await readFile(codexPackage, "utf8")) as { bin?: string | Record<string, string> };
   const codexBin = typeof manifest.bin === "string" ? manifest.bin : manifest.bin?.codex;
   if (!codexBin) throw new Error("Pinned Codex executable not found");
   await symlink(path.resolve(path.dirname(codexPackage), codexBin), path.join(toolBin, "codex"));
-  return [toolBin, path.join(repositoryRoot, "packages/paperclip-runner/node_modules/.bin"), inherited].filter(Boolean).join(path.delimiter);
+  return [toolBin, path.join(repositoryRoot, "packages/crewforge-runner/node_modules/.bin"), inherited].filter(Boolean).join(path.delimiter);
 }
 
 export class ChaosSupervisor {
@@ -163,8 +163,8 @@ export class ChaosSupervisor {
    */
   redeployEvidence: ((faultId: string, phase: "stopped" | "before_start") => Promise<void>) | null = null;
   /** Wave secrets, kept across a K14 switch as an in-place upgrade keeps its configuration. */
-  private readonly secrets = { PAPERCLIP_AGENT_JWT_SECRET: secret(), PAPERCLIP_DECISION_SIGNING_SECRET: secret(),
-    PAPERCLIP_TOOL_ACTION_SIGNING_SECRET: secret(), BETTER_AUTH_SECRET: secret() };
+  private readonly secrets = { CREWFORGE_AGENT_JWT_SECRET: secret(), CREWFORGE_DECISION_SIGNING_SECRET: secret(),
+    CREWFORGE_TOOL_ACTION_SIGNING_SECRET: secret(), BETTER_AUTH_SECRET: secret() };
 
   private constructor(readonly repositoryRoot: string, readonly port: number, readonly paths: SupervisorPaths,
     private readonly timeline: Timeline, upgradeFrom: string | null, redeployWaveId: string | null) {
@@ -226,7 +226,7 @@ export class ChaosSupervisor {
   private async prepareServerEnvironment(root: string): Promise<void> {
     const { temporaryRoot, home, configPath } = this.paths;
     const extraEnvironment = this.extraEnvironment;
-    const runnerBinary = resolvePaperclipRunnerBinaryForHarness(
+    const runnerBinary = resolveCrewforgeRunnerBinaryForHarness(
       [{ profile: { generation: "native" } } as unknown as MatrixExecution], root);
     // One provider PATH per checkout: the older build keeps its own pinned Codex.
     const providerRoot = root === this.repositoryRoot ? temporaryRoot : path.join(temporaryRoot, "upgrade-from");
@@ -234,43 +234,43 @@ export class ChaosSupervisor {
     const source = {
       ...buildRunnerE2EProcessEnvironment(process.env, []),
       PATH: await prepareProviderPath(root, providerRoot, process.env.PATH),
-      PAPERCLIP_RUNNER_E2E_EXECUTION_IDS: "[]",
-      PAPERCLIP_RUNNER_BINARY: runnerBinary,
-      PAPERCLIP_VITE_CACHE_DIR: path.join(temporaryRoot, "vite-cache"),
+      CREWFORGE_RUNNER_E2E_EXECUTION_IDS: "[]",
+      CREWFORGE_RUNNER_BINARY: runnerBinary,
+      CREWFORGE_VITE_CACHE_DIR: path.join(temporaryRoot, "vite-cache"),
     };
     const overrides = {
       NODE_ENV: "test", PORT: String(this.port), XDG_CACHE_HOME: path.join(temporaryRoot, "xdg-cache"),
-      PAPERCLIP_HOME: home, PAPERCLIP_CONFIG: configPath, PAPERCLIP_INSTANCE_ID: "default",
+      CREWFORGE_HOME: home, CREWFORGE_CONFIG: configPath, CREWFORGE_INSTANCE_ID: "default",
       ...this.secrets,
-      PAPERCLIP_BIND: "loopback", PAPERCLIP_BIND_HOST: "127.0.0.1", PAPERCLIP_DEPLOYMENT_MODE: "local_trusted",
-      PAPERCLIP_DEPLOYMENT_EXPOSURE: "private", SERVE_UI: "true", PAPERCLIP_STORAGE_PROVIDER: "local_disk",
-      PAPERCLIP_STORAGE_LOCAL_DIR: path.join(temporaryRoot, "storage"), PAPERCLIP_SECRETS_PROVIDER: "local_encrypted",
-      PAPERCLIP_SECRETS_STRICT_MODE: "true", PAPERCLIP_DB_BACKUP_ENABLED: "false",
-      PAPERCLIP_DB_BACKUP_DIR: path.join(temporaryRoot, "backups"), PAPERCLIP_OPEN_ON_LISTEN: "false",
-      // The server loads a .paperclip/.env found above its cwd without overriding
+      CREWFORGE_BIND: "loopback", CREWFORGE_BIND_HOST: "127.0.0.1", CREWFORGE_DEPLOYMENT_MODE: "local_trusted",
+      CREWFORGE_DEPLOYMENT_EXPOSURE: "private", SERVE_UI: "true", CREWFORGE_STORAGE_PROVIDER: "local_disk",
+      CREWFORGE_STORAGE_LOCAL_DIR: path.join(temporaryRoot, "storage"), CREWFORGE_SECRETS_PROVIDER: "local_encrypted",
+      CREWFORGE_SECRETS_STRICT_MODE: "true", CREWFORGE_DB_BACKUP_ENABLED: "false",
+      CREWFORGE_DB_BACKUP_DIR: path.join(temporaryRoot, "backups"), CREWFORGE_OPEN_ON_LISTEN: "false",
+      // The server loads a .crewforge/.env found above its cwd without overriding
       // set values. A worktree-initialized checkout's file sets
-      // PAPERCLIP_IN_WORKTREE=true, which suppresses all scheduling: no run starts.
-      PAPERCLIP_IN_WORKTREE: "false",
+      // CREWFORGE_IN_WORKTREE=true, which suppresses all scheduling: no run starts.
+      CREWFORGE_IN_WORKTREE: "false",
       ...waveServerUrlEnvironment(this.port),
       ...extraEnvironment,
       // K15: the generation's emulated host name and Railway deployment identity; the volume is the instance home.
       ...(this.redeploy ? redeployEnvironment(this.redeploy.identity, home) : {}),
     };
-    const environment = buildPaperclipServerEnvironment(source, overrides);
-    const workspaceStorage = extraEnvironment.PAPERCLIP_STORAGE_PROVIDER === "s3"
-      ? Object.fromEntries(Object.entries(extraEnvironment).filter(([key]) => key.startsWith("PAPERCLIP_STORAGE_"))) : undefined;
-    assertIsolatedServerEnvironment(environment, { temporaryRoot, paperclipHome: home, configPath, ...(workspaceStorage ? { workspaceStorage } : {}) });
+    const environment = buildCrewforgeServerEnvironment(source, overrides);
+    const workspaceStorage = extraEnvironment.CREWFORGE_STORAGE_PROVIDER === "s3"
+      ? Object.fromEntries(Object.entries(extraEnvironment).filter(([key]) => key.startsWith("CREWFORGE_STORAGE_"))) : undefined;
+    assertIsolatedServerEnvironment(environment, { temporaryRoot, crewforgeHome: home, configPath, ...(workspaceStorage ? { workspaceStorage } : {}) });
     this.environment = Object.fromEntries(Object.entries(environment).filter((entry): entry is [string, string] => entry[1] !== undefined));
     await prepareSourceServerDependencies(root, this.environment, false);
   }
 
   private async spawnServer(): Promise<ChildProcess> {
-    if (this.shuttingDown) throw new Error("Refusing to start Paperclip during harness shutdown");
+    if (this.shuttingDown) throw new Error("Refusing to start Crewforge during harness shutdown");
     const root = this.serverRoot;
     const entry = path.join(root, "tests/runner-e2e/server-entry.ts");
     const control = this.crashPointControl;
-    const env = control ? { ...this.environment, PAPERCLIP_CRASH_POINT_CONTROL: control.controlPath,
-      PAPERCLIP_CRASH_POINT_RECEIPT: control.receiptPath } : this.environment;
+    const env = control ? { ...this.environment, CREWFORGE_CRASH_POINT_CONTROL: control.controlPath,
+      CREWFORGE_CRASH_POINT_RECEIPT: control.receiptPath } : this.environment;
     const args = runnerE2ETypeScriptProcessArgs(root, entry, ["onboard", "--yes", "--run"]);
     // K15 waves: the emulated host name of the serving deploy generation (redeploy.ts).
     const child = spawn(process.execPath, this.redeploy ? redeployNodeArgs(args) : args,
@@ -327,7 +327,7 @@ export class ChaosSupervisor {
     const deadline = Date.now() + HEALTH_TIMEOUT_MS;
     while (Date.now() < deadline) {
       if (this.shuttingDown) throw new Error("Harness shutdown interrupted startup");
-      if (this.exited(child)) throw new Error(`Paperclip server exited during startup (code=${child.exitCode} signal=${child.signalCode})`);
+      if (this.exited(child)) throw new Error(`Crewforge server exited during startup (code=${child.exitCode} signal=${child.signalCode})`);
       if (phases) {
         const phase = await this.readPhase(baseUrl);
         if (phase !== phases[phases.length - 1]?.phase) phases.push({ phase, at: Date.now() });
@@ -339,7 +339,7 @@ export class ChaosSupervisor {
       } catch { /* still booting */ }
       await delay(250);
     }
-    throw new Error(`Paperclip server did not become healthy within ${HEALTH_TIMEOUT_MS}ms`);
+    throw new Error(`Crewforge server did not become healthy within ${HEALTH_TIMEOUT_MS}ms`);
   }
 
   private async waitForHealthToStop(): Promise<void> {
@@ -349,7 +349,7 @@ export class ChaosSupervisor {
       catch { return; }
       await delay(100);
     }
-    throw new Error("Old Paperclip server stayed healthy after stop");
+    throw new Error("Old Crewforge server stayed healthy after stop");
   }
 
   /** Records starting → recovering → ready from /api/ready (liveness gate). */
@@ -367,7 +367,7 @@ export class ChaosSupervisor {
       }
       await delay(250);
     }
-    throw new Error(`Paperclip did not report ready within ${READY_TIMEOUT_MS}ms`);
+    throw new Error(`Crewforge did not report ready within ${READY_TIMEOUT_MS}ms`);
   }
 
   /** Crash-point suite: run every spawn (from `start` on) with runtime arming. */
@@ -470,7 +470,7 @@ export class ChaosSupervisor {
     this.timeline.add("fault_started", { faultId: receipt.faultId, fault: kind, signal: receipt.signal, loadAvg1m: receipt.loadAvg1m, holdMs, requestedBy, previousPid: previous?.pid });
     this.log.write(`\n[restart-chaos] ${receipt.faultId} ${kind} ${receipt.signal} hold=${holdMs}ms requestedBy=${requestedBy} at ${new Date().toISOString()}\n`);
     try {
-      if (!previous?.pid || this.exited(previous)) throw new Error("No live Paperclip server to fault");
+      if (!previous?.pid || this.exited(previous)) throw new Error("No live Crewforge server to fault");
       let outage: ControllerOutageReceipt | undefined;
       if (kind === "TM1" || kind === "TM2") await this.freeze(kind, previous, holdMs, receipt);
       else if (isMultiServerFault(kind)) await this.multiServer(kind, previous, holdMs, receipt);
@@ -792,7 +792,7 @@ export class ChaosSupervisor {
     const deadline = Date.now() + READY_TIMEOUT_MS;
     while (Date.now() < deadline) {
       if (this.shuttingDown) throw new Error("Harness shutdown interrupted the crash loop");
-      if (this.exited(child)) throw new Error(`Paperclip server exited during the crash loop (code=${child.exitCode} signal=${child.signalCode})`);
+      if (this.exited(child)) throw new Error(`Crewforge server exited during the crash loop (code=${child.exitCode} signal=${child.signalCode})`);
       const phase = await this.readPhase();
       if (phase !== phases[phases.length - 1]?.phase) phases.push({ phase, at: Date.now() });
       if (crashLoopShouldFire(target, phase)) return phase;

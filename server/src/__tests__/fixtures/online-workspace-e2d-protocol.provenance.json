@@ -18,7 +18,7 @@
     "server/src/errors.ts": "b9919cbf75bb358fa8724bb44db62edc3ae32dcb53a2870ce03615a93ade5144",
     "server/src/services/environment-lease-handoff.ts": "5d4bbba4d619e1608d04861b380a48fa7f4da0a0dce83b7b14ce61ecde38d787"
   },
-  "bundleSha256": "b668e53a48c6b8cd6c3ce6a8d935144fdedb74de43970607e740f3bfd45bb218",
+  "bundleSha256": "73cf4c4c30728a6516e986c93b0d12b1fd1ce844712621e9eead8ea4d083015f",
   "compiler": {
     "name": "esbuild",
     "version": "0.28.2",
@@ -30,8 +30,8 @@
     "virtualModuleSideEffects": false
   },
   "externalImports": [
-    "@paperclipai/db",
-    "@paperclipai/shared/home-paths",
+    "@crewforge/db",
+    "@crewforge/shared/home-paths",
     "drizzle-orm",
     "node:async_hooks",
     "node:crypto",

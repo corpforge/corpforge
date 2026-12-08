@@ -1,4 +1,4 @@
-import { agents, type Db } from "@paperclipai/db";
+import { agents, type Db } from "@crewforge/db";
 import { and, eq } from "drizzle-orm";
 import { badRequest, forbidden, notFound } from "../errors.js";
 import { assertEnvironmentSelectionForCompany } from "./environment-selection.js";
@@ -26,7 +26,7 @@ export async function assertLoginEnvironmentTarget(db: Db, input: {
   const [agent] = await db.select().from(agents).where(and(eq(agents.id, input.agentId), eq(agents.companyId, input.companyId))).limit(1);
   if (!agent || agent.companyId !== input.companyId) throw notFound("Agent not found");
   const inherited = agent.defaultEnvironmentId ?? (await instanceSettingsService(db).get()).defaultEnvironmentId;
-  if (inherited !== environment.id || agent.adapterType !== "paperclip_runner" || !["ready", "verifying"].includes(agent.lifecycleState)) {
+  if (inherited !== environment.id || agent.adapterType !== "crewforge_runner" || !["ready", "verifying"].includes(agent.lifecycleState)) {
     throw badRequest("The selected agent computer is not available for sign-in.", { code: "login_agent_unavailable" });
   }
   return environment;

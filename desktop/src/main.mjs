@@ -13,8 +13,8 @@ const desktopDir = path.join(srcDir, "..");
 const LOG_TAIL_CHARS = 6000;
 const LOG_ROTATE_BYTES = 5 * 1024 * 1024;
 
-app.setName("Paperclip Desktop");
-if (process.platform === "win32") app.setAppUserModelId("ai.paperclip.desktop");
+app.setName("Crewforge Desktop");
+if (process.platform === "win32") app.setAppUserModelId("ai.crewforge.desktop");
 
 const config = resolveDesktopConfig({
   env: process.env,
@@ -87,7 +87,7 @@ function noUiPage() {
   return {
     title: "El servidor encontrado no muestra la interfaz",
     detail:
-      `Hay un servidor de Paperclip en ${serverUrl}, pero funciona solo como API: no tiene la interfaz compilada ` +
+      `Hay un servidor de Crewforge en ${serverUrl}, pero funciona solo como API: no tiene la interfaz compilada ` +
       "ni el middleware de Vite. La app se ha conectado a él y no lo detendrá al salir. " +
       'Opciones: detén ese servidor y usa "Reiniciar servidor" en el icono de la bandeja para que la app arranque el ' +
       'suyo; arráncalo de nuevo con la interfaz (por ejemplo, con "pnpm dev"); o usa "Abrir la API en el navegador".',
@@ -118,7 +118,7 @@ function createWindow() {
     minWidth: 720,
     minHeight: 480,
     show: false,
-    title: "Paperclip",
+    title: "Crewforge",
     icon: config.iconPath ?? undefined,
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -144,7 +144,7 @@ function createWindow() {
     if (!trayHintShown && tray && process.platform === "win32") {
       trayHintShown = true;
       tray.displayBalloon({
-        title: "Paperclip sigue en marcha",
+        title: "Crewforge sigue en marcha",
         content: "Los agentes continúan trabajando. Usa el icono de la bandeja para abrir o salir.",
       });
     }
@@ -172,7 +172,7 @@ function noticeUpdateReady(version) {
   if (updateNoticeVersion === version || !tray || process.platform !== "win32") return;
   updateNoticeVersion = version;
   tray.displayBalloon({
-    title: `Paperclip ${version} está listo`,
+    title: `Crewforge ${version} está listo`,
     content: 'Elige "Reiniciar para actualizar" en el icono de la bandeja, o se instalará al salir.',
   });
 }
@@ -207,7 +207,7 @@ async function startUpdater() {
 function buildTrayMenu() {
   const loginItem = app.getLoginItemSettings(loginItemOptions());
   return Menu.buildFromTemplate([
-    { label: "Abrir Paperclip", click: showWindow },
+    { label: "Abrir Crewforge", click: showWindow },
     {
       label: serverUi || serverUrl === null ? "Abrir en el navegador" : "Abrir la API en el navegador",
       enabled: serverUrl !== null,
@@ -241,8 +241,8 @@ function refreshTray() {
   tray.setContextMenu(buildTrayMenu());
   tray.setToolTip(
     serverUrl
-      ? `Paperclip — ${serverUrl}${serverOwned ? "" : " (servidor externo)"}${serverUi ? "" : " (sin interfaz)"}`
-      : "Paperclip — sin servidor",
+      ? `Crewforge — ${serverUrl}${serverOwned ? "" : " (servidor externo)"}${serverUi ? "" : " (sin interfaz)"}`
+      : "Crewforge — sin servidor",
   );
 }
 
@@ -261,7 +261,7 @@ async function startServer() {
   serverUi = false;
   refreshTray();
   showStatus({
-    title: "Iniciando Paperclip…",
+    title: "Iniciando Crewforge…",
     detail: "Arrancando el servidor local. La primera vez puede tardar un par de minutos.",
     busy: true,
   });
@@ -276,7 +276,7 @@ async function startServer() {
       serverUi = false;
       refreshTray();
       showStatus({
-        title: "El servidor de Paperclip se ha detenido",
+        title: "El servidor de Crewforge se ha detenido",
         detail: `Salió de forma inesperada (código ${formatExitCode(code)}, señal ${signal ?? "ninguna"}). Usa "Reiniciar servidor" en el icono de la bandeja.`,
         log: logTail,
       });
@@ -298,7 +298,7 @@ async function startServer() {
     appendLog(`[desktop] server start failed: ${error?.message ?? error}\n`);
     refreshTray();
     showStatus({
-      title: "No se pudo iniciar Paperclip",
+      title: "No se pudo iniciar Crewforge",
       detail: error?.message ?? String(error),
       log: logTail,
     });
@@ -328,7 +328,7 @@ function startApp({ hidden }) {
     // running agents and the embedded database are closed cleanly.
     event.preventDefault();
     showStatus({
-      title: "Cerrando Paperclip…",
+      title: "Cerrando Crewforge…",
       detail: "Deteniendo el servidor de forma ordenada.",
       busy: true,
     });

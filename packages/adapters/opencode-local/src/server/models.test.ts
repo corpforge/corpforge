@@ -1,7 +1,7 @@
 import path from "node:path";
 import os from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as serverUtils from "@paperclipai/adapter-utils/server-utils";
+import * as serverUtils from "@crewforge/adapter-utils/server-utils";
 import {
   discoverOpenCodeModels,
   ensureOpenCodeModelConfiguredAndAvailable,
@@ -14,7 +14,7 @@ import { resetOpenCodeCliVersionCacheForTests } from "./cli-version.js";
 
 describe("openCode models", () => {
   afterEach(() => {
-    delete process.env.PAPERCLIP_OPENCODE_COMMAND;
+    delete process.env.CREWFORGE_OPENCODE_COMMAND;
     delete process.env.OPENCODE_ALLOW_ALL_MODELS;
     resetOpenCodeModelsCacheForTests();
     resetOpenCodeCliVersionCacheForTests();
@@ -23,8 +23,8 @@ describe("openCode models", () => {
   });
 
   it("returns an empty list when discovery command is unavailable", async () => {
-    process.env.PAPERCLIP_OPENCODE_COMMAND =
-      "__paperclip_missing_opencode_command__";
+    process.env.CREWFORGE_OPENCODE_COMMAND =
+      "__crewforge_missing_opencode_command__";
     await expect(listOpenCodeModels()).resolves.toEqual([]);
   });
 
@@ -50,8 +50,8 @@ describe("openCode models", () => {
   });
 
   it("proceeds with the configured model when discovery cannot run (probe is best-effort, never fatal)", async () => {
-    process.env.PAPERCLIP_OPENCODE_COMMAND =
-      "__paperclip_missing_opencode_command__";
+    process.env.CREWFORGE_OPENCODE_COMMAND =
+      "__crewforge_missing_opencode_command__";
     await expect(
       ensureOpenCodeModelConfiguredAndAvailable({
         model: "openai/gpt-5",
@@ -60,8 +60,8 @@ describe("openCode models", () => {
   });
 
   it("skips the availability check when OPENCODE_ALLOW_ALL_MODELS is set in the run env", async () => {
-    process.env.PAPERCLIP_OPENCODE_COMMAND =
-      "__paperclip_missing_opencode_command__";
+    process.env.CREWFORGE_OPENCODE_COMMAND =
+      "__crewforge_missing_opencode_command__";
     await expect(
       ensureOpenCodeModelConfiguredAndAvailable({
         model: "anthropic/tensorix/deepseek/deepseek-chat-v3.1",
@@ -76,8 +76,8 @@ describe("openCode models", () => {
   });
 
   it("honours OPENCODE_ALLOW_ALL_MODELS from the process env", async () => {
-    process.env.PAPERCLIP_OPENCODE_COMMAND =
-      "__paperclip_missing_opencode_command__";
+    process.env.CREWFORGE_OPENCODE_COMMAND =
+      "__crewforge_missing_opencode_command__";
     process.env.OPENCODE_ALLOW_ALL_MODELS = "1";
     await expect(
       ensureOpenCodeModelConfiguredAndAvailable({
@@ -347,7 +347,7 @@ describe("openCode models", () => {
       spy.mock.calls.filter((call) => call[2][0] === "models");
 
     it("lists models with the agent's command and env, not the server's", async () => {
-      process.env.PAPERCLIP_OPENCODE_COMMAND = "server-opencode";
+      process.env.CREWFORGE_OPENCODE_COMMAND = "server-opencode";
       const spy = mockCli("1.18.32", "openai/gpt-5\n");
 
       await expect(

@@ -11,8 +11,8 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@paperclipai\/paperclip-runner$/,
-        replacement: resolve(root, "packages/paperclip-runner/src/index.ts"),
+        find: /^@crewforge\/crewforge-runner$/,
+        replacement: resolve(root, "packages/crewforge-runner/src/index.ts"),
       },
     ],
   },

@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { heartbeatRuns } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
+import { heartbeatRuns } from "@crewforge/db";
 import { REDACTED_EVENT_VALUE } from "../redaction.js";
 import { getSecretProvider } from "../secrets/provider-registry.js";
 import type { StoredSecretVersionMaterial } from "../secrets/types.js";
 import { credentialAccessConnectionNameSql } from "./credential-access-visibility.js";
-import { readRunFailureCause, withoutSqlStatementText } from "@paperclipai/shared";
+import { readRunFailureCause, withoutSqlStatementText } from "@crewforge/shared";
 
 /**
  * A run row's `error` without SQL statement text. Rows saved before run errors
@@ -21,9 +21,9 @@ function withoutSqlRunError<T>(value: T): T {
   return error === record.error ? value : { ...record, error } as T;
 }
 
-const REGISTRY_KEY = "paperclipSecretRedactions";
+const REGISTRY_KEY = "crewforgeSecretRedactions";
 // Project only the registry: run contexts can contain megabytes of prompt data.
-const registrySnapshot = sql`jsonb_build_object('paperclipSecretRedactions', ${heartbeatRuns.contextSnapshot} -> 'paperclipSecretRedactions')`;
+const registrySnapshot = sql`jsonb_build_object('crewforgeSecretRedactions', ${heartbeatRuns.contextSnapshot} -> 'crewforgeSecretRedactions')`;
 
 type RegistryEntry = {
   fingerprintSha256: string;
@@ -102,7 +102,7 @@ export function createRunSecretRedactionRegistry(db: Db) {
         eq(heartbeatRuns.companyId, companyId),
         or(
           sql`${heartbeatRuns.contextSnapshot} ->> 'issueId' = ${issueId}`,
-          sql`${heartbeatRuns.contextSnapshot} -> 'paperclipIssue' ->> 'id' = ${issueId}`,
+          sql`${heartbeatRuns.contextSnapshot} -> 'crewforgeIssue' ->> 'id' = ${issueId}`,
         ),
       ));
     return valuesForRuns(rows);

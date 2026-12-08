@@ -5,11 +5,11 @@ import { OBSIDIAN_VAULT_TOOLS } from "./obsidian-vault-tools.generated.js";
 
 /**
  * Obsidian has no hosted API: a vault is a folder of Markdown files on the
- * runtime host. Paperclip reaches it through the pinned `@bitbonsai/mcpvault`
+ * runtime host. Crewforge reaches it through the pinned `@bitbonsai/mcpvault`
  * stdio server, which reads the folder directly. Each connection names its own
  * vault, so one company can connect several.
  */
-export const OBSIDIAN_VAULT_TEMPLATE_ID = "paperclip.obsidian-vault";
+export const OBSIDIAN_VAULT_TEMPLATE_ID = "crewforge.obsidian-vault";
 export const OBSIDIAN_VAULT_APP_SLUG = "obsidian";
 const MCP_PACKAGE = "@bitbonsai/mcpvault";
 
@@ -55,7 +55,7 @@ export function readObsidianVaultSettings(connectionConfig: unknown): ObsidianVa
   try { isDirectory = existsSync(vaultPath) && statSync(vaultPath).isDirectory(); } catch { isDirectory = false; }
   if (!isDirectory) {
     throw new ObsidianVaultConfigError(
-      "Paperclip cannot find that folder on the computer that runs it. Check the path of the vault.", "obsidian_vault_path_not_found");
+      "Crewforge cannot find that folder on the computer that runs it. Check the path of the vault.", "obsidian_vault_path_not_found");
   }
   return { vaultPath, readOnly: methodConfig.readOnly === true || methodConfig.readOnly === "true" };
 }
@@ -74,7 +74,7 @@ function mcpServerEntry(): string {
     if (path.dirname(dir) === dir) break;
   }
   if (!manifestPath) {
-    throw new ObsidianVaultConfigError("The Obsidian MCP server is not installed with Paperclip.", "obsidian_mcp_server_missing");
+    throw new ObsidianVaultConfigError("The Obsidian MCP server is not installed with Crewforge.", "obsidian_mcp_server_missing");
   }
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { bin?: string | Record<string, string>; main?: string };
   const bin = typeof manifest.bin === "string" ? manifest.bin : Object.values(manifest.bin ?? {})[0];

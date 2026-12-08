@@ -24,36 +24,36 @@ import {
   issueThreadInteractions,
   issues,
   type Db,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   normalizePrpResultSignals,
   type PrpStructuredRunResult,
-} from "../../vendor/paperclip-runner/index.js";
+} from "../../vendor/crewforge-runner/index.js";
 
-const repositoryYieldCorrection = 'This task has a saved repository preparation for its next admission. This is routine setup, not a blocker. Call paperclip_finish with reportedWorkDisposition="yielded" and omit continuation (or use null); Paperclip will select the saved workspace continuation. Preserve the completed work and explain what remains. Do not repeat setup, set a timer, or ask the user to restart.';
+const repositoryYieldCorrection = 'This task has a saved repository preparation for its next admission. This is routine setup, not a blocker. Call crewforge_finish with reportedWorkDisposition="yielded" and omit continuation (or use null); Crewforge will select the saved workspace continuation. Preserve the completed work and explain what remains. Do not repeat setup, set a timer, or ask the user to restart.';
 
-// A Paperclip stall or restart leaves the agent's Paperclip tool calls
+// A Crewforge stall or restart leaves the agent's Crewforge tool calls
 // unanswered until the server is back; they then return together. The agent can
 // read that silence as an outage and report it as a blocker. This report reached
 // the server and is being answered, which is the server's own proof that its
 // control plane is reachable now. Ask once per run to re-check with fresh
-// Paperclip calls instead of resting the task blocked on a past stall.
-const paperclipServiceRecheckCorrection = "Paperclip answered this report, so its control plane is reachable now. Paperclip tool calls that did not return earlier were most likely delayed by a Paperclip restart or pause, and their results may have arrived since. Do not report this as a blocker. Re-read the current Paperclip state (for example read_document) before writing again; when a write is still needed, repeat it with the same idempotencyKey so it cannot apply twice. Then continue the task and report its real outcome. Report blocked only if a fresh Paperclip call fails now.";
-const PAPERCLIP_SERVICE_RECHECK_LIMIT = 1_000;
-const paperclipServiceRechecked = new Set<string>();
+// Crewforge calls instead of resting the task blocked on a past stall.
+const crewforgeServiceRecheckCorrection = "Crewforge answered this report, so its control plane is reachable now. Crewforge tool calls that did not return earlier were most likely delayed by a Crewforge restart or pause, and their results may have arrived since. Do not report this as a blocker. Re-read the current Crewforge state (for example read_document) before writing again; when a write is still needed, repeat it with the same idempotencyKey so it cannot apply twice. Then continue the task and report its real outcome. Report blocked only if a fresh Crewforge call fails now.";
+const CREWFORGE_SERVICE_RECHECK_LIMIT = 1_000;
+const crewforgeServiceRechecked = new Set<string>();
 
-function isPaperclipServiceOutageBlocker(result: PrpStructuredRunResult) {
+function isCrewforgeServiceOutageBlocker(result: PrpStructuredRunResult) {
   const blocker = result.blocker;
   return result.reportedWorkDisposition === "blocked" && blocker?.owner.kind === "system"
-    && blocker.reasonCode === "external_service_unavailable" && (blocker.owner.name ?? "").toLowerCase().includes("paperclip");
+    && blocker.reasonCode === "external_service_unavailable" && (blocker.owner.name ?? "").toLowerCase().includes("crewforge");
 }
 
 /** Once per run (per server process), so a real persistent failure still rests blocked. */
-function claimPaperclipServiceRecheck(runId: string) {
-  if (paperclipServiceRechecked.has(runId)) return false;
-  if (paperclipServiceRechecked.size >= PAPERCLIP_SERVICE_RECHECK_LIMIT)
-    paperclipServiceRechecked.delete(paperclipServiceRechecked.values().next().value!);
-  paperclipServiceRechecked.add(runId);
+function claimCrewforgeServiceRecheck(runId: string) {
+  if (crewforgeServiceRechecked.has(runId)) return false;
+  if (crewforgeServiceRechecked.size >= CREWFORGE_SERVICE_RECHECK_LIMIT)
+    crewforgeServiceRechecked.delete(crewforgeServiceRechecked.values().next().value!);
+  crewforgeServiceRechecked.add(runId);
   return true;
 }
 
@@ -126,10 +126,10 @@ export async function nativeCompletionFeedback(
       contextSnapshot: reviewContext, allowResolvedByRunId: run.id,
     });
     if (review?.interaction.status === "pending" && result.reportedWorkDisposition !== "blocked") {
-      throw new Error("Resolve your assigned review with resolve_review before finishing. If you cannot review the work, report the concrete blocker with paperclip_block.");
+      throw new Error("Resolve your assigned review with resolve_review before finishing. If you cannot review the work, report the concrete blocker with crewforge_block.");
     }
     return review?.interaction.status === "pending"
-      ? "Review blocker recorded. Paperclip will preserve the task and record the reviewer recovery action."
+      ? "Review blocker recorded. Crewforge will preserve the task and record the reviewer recovery action."
       : "Review report accepted. The recorded review decision controls task completion; this report cannot override it.";
   }
   // Bind feedback to this run, not the first contract from a reused session or
@@ -196,8 +196,8 @@ export async function nativeCompletionFeedback(
     // would leave the stage pending with nobody left to decide it.
     const stageType = typeof stage.currentStageType === "string" ? stage.currentStageType : "review";
     throw new Error(`You are the active ${stageType} participant on this task. A finish report does not record your ${stageType} decision, so this report was not accepted. ` +
-      `To approve, record the decision first with paperclip_call_api operationId "PATCH /api/issues/{id}" for this task and {"status":"done","comment":"<your decision and the evidence you checked>"}, then report this run with paperclip_finish. ` +
-      "To request changes, or if you cannot decide, report the required changes or the concrete blocker with paperclip_block.");
+      `To approve, record the decision first with crewforge_call_api operationId "PATCH /api/issues/{id}" for this task and {"status":"done","comment":"<your decision and the evidence you checked>"}, then report this run with crewforge_finish. ` +
+      "To request changes, or if you cannot decide, report the required changes or the concrete blocker with crewforge_block.");
   }
   if (["done", "cancelled"].includes(issue.status)) {
     return `Report accepted; task is already ${issue.status}. This report will not reopen it.`;
@@ -304,7 +304,7 @@ export async function nativeCompletionFeedback(
         throw new Error(`The referenced tool-action approval is already resolved (${card.id}). Read its persisted interaction result and continue from that decision. Do not repeat the service call or request approval again.`);
       }
       if (card.status === "pending" && signals.actionableAttentionRequests.some(request => request.kind === "approval" && request.ownerClass === "human")) {
-        throw new Error(`This tool action already has an approval card (${card.id}). Wait on that existing interaction with a yielded response_wake report and no duplicate approval attentionRequest. Paperclip will resume from its decision; do not create a completion review or repeat the service call.`);
+        throw new Error(`This tool action already has an approval card (${card.id}). Wait on that existing interaction with a yielded response_wake report and no duplicate approval attentionRequest. Crewforge will resume from its decision; do not create a completion review or repeat the service call.`);
       }
     }
   }
@@ -348,12 +348,12 @@ export async function nativeCompletionFeedback(
       throw new Error(repositoryYieldCorrection);
     }
   }
-  if (isPaperclipServiceOutageBlocker(result) && issue.executionRunId === run.id && run.status === "running"
-      && claimPaperclipServiceRecheck(run.id)) {
-    throw new Error(paperclipServiceRecheckCorrection);
+  if (isCrewforgeServiceOutageBlocker(result) && issue.executionRunId === run.id && run.status === "running"
+      && claimCrewforgeServiceRecheck(run.id)) {
+    throw new Error(crewforgeServiceRecheckCorrection);
   }
   if (result.reportedWorkDisposition === "yielded" && result.continuation?.kind === "monitor") {
-    return `Monitor wait accepted. The task remains active and Paperclip will wake its assignee at or after ${issue.monitorNextCheckAt!.toISOString()} with issue_monitor_due. End this turn; do not poll or mark the task done.`;
+    return `Monitor wait accepted. The task remains active and Crewforge will wake its assignee at or after ${issue.monitorNextCheckAt!.toISOString()} with issue_monitor_due. End this turn; do not poll or mark the task done.`;
   }
   if (
     !isConversation(issue) &&
@@ -386,7 +386,7 @@ export async function nativeCompletionFeedback(
     signals.actionableAttentionRequests.length === 0
   ) {
     throw new Error(
-      "needs_review requires a concrete decision and a named reviewer in attentionRequests. Continue unfinished work or checks; report done when complete. Paperclip will not create an automatic completion approval.",
+      "needs_review requires a concrete decision and a named reviewer in attentionRequests. Continue unfinished work or checks; report done when complete. Crewforge will not create an automatic completion approval.",
     );
   }
   for (const request of signals.actionableAttentionRequests) {
@@ -410,5 +410,5 @@ export async function nativeCompletionFeedback(
   const links = await savedDocumentLinks(db, run, issue);
   const documentGuidance = links.length
     ? ` When compatible with the requested response format, include these clickable links to this run's saved documents in your final response: ${links.join(" ")}` : "";
-  return "Completion report accepted. Task status will be committed after this turn and workspace finalization finish. Follow the user's explicitly requested final-response format, including an exact response when requested. Otherwise describe the completed work and any explicitly requested reviewer action. Do not claim an approval is needed unless one was requested. When compatible with the requested response format, present any created or updated Paperclip resources you cite as usable Markdown links [name](href), using resourceLinks or resource hrefs actually returned by tools, not only backtick-wrapped paths. Do not guess routes or invent links when no resource href was returned." + documentGuidance;
+  return "Completion report accepted. Task status will be committed after this turn and workspace finalization finish. Follow the user's explicitly requested final-response format, including an exact response when requested. Otherwise describe the completed work and any explicitly requested reviewer action. Do not claim an approval is needed unless one was requested. When compatible with the requested response format, present any created or updated Crewforge resources you cite as usable Markdown links [name](href), using resourceLinks or resource hrefs actually returned by tools, not only backtick-wrapped paths. Do not guess routes or invent links when no resource href was returned." + documentGuidance;
 }

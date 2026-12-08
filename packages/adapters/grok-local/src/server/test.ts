@@ -1,16 +1,16 @@
-import { HELLO_PROBE_PROMPT } from "@paperclipai/adapter-utils/server-utils";
+import { HELLO_PROBE_PROMPT } from "@crewforge/adapter-utils/server-utils";
 import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
   AdapterEnvironmentTestResult,
-} from "@paperclipai/adapter-utils";
+} from "@crewforge/adapter-utils";
 import {
   asNumber,
   asString,
   asStringArray,
   ensurePathInEnv,
   parseObject,
-} from "@paperclipai/adapter-utils/server-utils";
+} from "@crewforge/adapter-utils/server-utils";
 import {
   describeAdapterExecutionTarget,
   prepareAdapterExecutionTargetRuntime,
@@ -19,7 +19,7 @@ import {
   isAdapterExecutionTargetUnavailableError,
   resolveAdapterExecutionTargetCwd,
   runAdapterExecutionTargetProcess,
-} from "@paperclipai/adapter-utils/execution-target";
+} from "@crewforge/adapter-utils/execution-target";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -27,7 +27,7 @@ import { stageGrokHomeForSync } from "./grok-home.js";
 import { copyBackGrokAuth } from "./grok-auth-copyback.js";
 import { DEFAULT_GROK_LOCAL_MODEL } from "../index.js";
 import { parseGrokJsonl } from "./parse.js";
-import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "@paperclipai/shared";
+import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "@crewforge/shared";
 
 export interface GrokModelsProbe {
   authenticated: boolean;
@@ -168,7 +168,7 @@ export async function testEnvironment(
         // draw. Handing it the remote path as `workspaceLocalDir` made the
         // host-side ignore scan fail on a directory that does not exist.
         runtimeWorkspaceLocalDir = await mkdtemp(
-          path.join(os.tmpdir(), `paperclip-grok-envtest-${runId}-`),
+          path.join(os.tmpdir(), `crewforge-grok-envtest-${runId}-`),
         );
         const prepared = await prepareAdapterExecutionTargetRuntime({
           runId, target, adapterKey: "grok",

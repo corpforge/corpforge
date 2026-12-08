@@ -1,14 +1,14 @@
 {
-  "name": "@paperclipai/db",
+  "name": "@crewforge/db",
   "version": "0.3.1",
   "license": "MIT",
-  "homepage": "https://github.com/paperclipai/paperclip",
+  "homepage": "https://github.com/enrik-0/crewforge",
   "bugs": {
-    "url": "https://github.com/paperclipai/paperclip/issues"
+    "url": "https://github.com/enrik-0/crewforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/paperclipai/paperclip",
+    "url": "https://github.com/enrik-0/crewforge",
     "directory": "packages/db"
   },
   "type": "module",
@@ -45,10 +45,10 @@
     "generate": "pnpm run check:migrations && pnpm run clean && tsc -p tsconfig.json && drizzle-kit generate && pnpm run prune:snapshots",
     "prune:snapshots": "node ../../scripts/fsx.mjs prune \"src/migrations/meta/*_snapshot.json\" --keep 5",
     "migrate": "pnpm run check:migrations && tsx src/migrate.ts",
-    "seed": "pnpm --filter @paperclipai/server exec tsx scripts/seed.ts"
+    "seed": "pnpm --filter @crewforge/server exec tsx scripts/seed.ts"
   },
   "dependencies": {
-    "@paperclipai/shared": "workspace:*",
+    "@crewforge/shared": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "embedded-postgres": "^18.1.0-beta.16",
     "postgres": "^3.4.9"

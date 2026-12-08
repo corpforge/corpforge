@@ -1,0 +1,23 @@
+[Unit]
+Description=Crewforge AI Agent Orchestrator
+Requires=crewforge-db.service
+After=crewforge-db.service
+
+[Container]
+Image=crewforge-local
+ContainerName=crewforge
+Pod=crewforge.pod
+Volume=%h/.local/share/crewforge:/crewforge:Z
+Environment=HOST=0.0.0.0
+Environment=CREWFORGE_HOME=/crewforge
+Environment=CREWFORGE_DEPLOYMENT_MODE=authenticated
+Environment=CREWFORGE_DEPLOYMENT_EXPOSURE=private
+Environment=CREWFORGE_PUBLIC_URL=http://localhost:3100
+EnvironmentFile=%h/.config/containers/systemd/crewforge.env
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

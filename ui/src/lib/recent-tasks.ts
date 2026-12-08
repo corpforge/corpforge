@@ -1,8 +1,8 @@
-import type { Issue, IssueStatus, IssueSummary } from "@paperclipai/shared";
+import type { Issue, IssueStatus, IssueSummary } from "@crewforge/shared";
 
-export const RECENT_TASKS_UPDATED_EVENT = "paperclip:recent-tasks-updated";
-const STORAGE_PREFIX = "paperclip.recentTasks.v2:";
-const LEGACY_STORAGE_PREFIX = "paperclip.recentTasks:";
+export const RECENT_TASKS_UPDATED_EVENT = "crewforge:recent-tasks-updated";
+const STORAGE_PREFIX = "crewforge.recentTasks.v2:";
+const LEGACY_STORAGE_PREFIX = "crewforge.recentTasks:";
 
 export interface RecentTaskEntry {
   id: string;

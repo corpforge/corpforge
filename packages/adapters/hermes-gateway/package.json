@@ -1,21 +1,21 @@
 {
-  "name": "@paperclipai/adapter-hermes-gateway",
+  "name": "@crewforge/adapter-hermes-gateway",
   "version": "0.1.0",
-  "description": "Deprecated compatibility shim for Hermes Gateway; use @paperclipai/hermes-paperclip-adapter/gateway",
+  "description": "Deprecated compatibility shim for Hermes Gateway; use @crewforge/hermes-crewforge-adapter/gateway",
   "type": "module",
   "license": "MIT",
-  "author": "Paperclip",
+  "author": "Crewforge",
   "repository": {
     "type": "git",
-    "url": "https://github.com/paperclipai/paperclip",
+    "url": "https://github.com/enrik-0/crewforge",
     "directory": "packages/adapters/hermes-gateway"
   },
   "bugs": {
-    "url": "https://github.com/paperclipai/paperclip/issues"
+    "url": "https://github.com/enrik-0/crewforge/issues"
   },
-  "homepage": "https://github.com/paperclipai/paperclip/tree/master/packages/adapters/hermes#readme",
+  "homepage": "https://github.com/enrik-0/crewforge/tree/master/packages/adapters/hermes#readme",
   "keywords": [
-    "paperclip",
+    "crewforge",
     "hermes",
     "gateway",
     "adapter",
@@ -28,7 +28,7 @@
     "./cli": "./src/cli/index.ts",
     "./ui-parser": "./ui-parser.cjs"
   },
-  "paperclip": {
+  "crewforge": {
     "adapterUiParser": "1.0.0"
   },
   "publishConfig": {
@@ -67,7 +67,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@paperclipai/hermes-paperclip-adapter": "workspace:*"
+    "@crewforge/hermes-crewforge-adapter": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

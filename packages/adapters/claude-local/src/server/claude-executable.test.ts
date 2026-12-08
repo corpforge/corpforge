@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const engine = vi.hoisted(() => ({ configs: [] as Record<string, unknown>[] }));
-vi.mock("@paperclipai/adapter-utils/acpx-engine/execute", () => ({
+vi.mock("@crewforge/adapter-utils/acpx-engine/execute", () => ({
   createAcpxEngineExecutor: () => async (ctx: { config: Record<string, unknown> }) => {
     engine.configs.push(ctx.config);
     return { exitCode: 0, signal: null, timedOut: false };
@@ -20,7 +20,7 @@ const binaryName = isWindows ? "claude.exe" : "claude";
 let root: string;
 
 beforeEach(async () => {
-  root = await mkdtemp(path.join(os.tmpdir(), "paperclip-claude-exe-"));
+  root = await mkdtemp(path.join(os.tmpdir(), "crewforge-claude-exe-"));
   engine.configs.length = 0;
 });
 

@@ -52,7 +52,7 @@ vi.mock("./local-service-supervisor.js", async (importOriginal) => {
   };
 });
 
-import { resolvePaperclipInstanceRoot } from "../home-paths.js";
+import { resolveCrewforgeInstanceRoot } from "../home-paths.js";
 import { resetRuntimeServicesForTests, startRuntimeServicesForWorkspaceControl } from "./workspace-runtime.js";
 
 let home: string | undefined;
@@ -64,13 +64,13 @@ afterEach(async () => {
 
 it.each([
   { hold: "registry" as const, shell: "/bin/sh", expected: /exited before readiness.*code 1/ },
-  { hold: "log-close" as const, shell: "paperclip-missing-readiness-shell", expected: /ENOENT/ },
+  { hold: "log-close" as const, shell: "crewforge-missing-readiness-shell", expected: /ENOENT/ },
 ])("keeps $hold child failure observed and reports the original startup error", async ({ hold, shell, expected }) => {
   boundary.hold = hold;
   boundary.spawnErrors = [];
-  home = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-readiness-"));
-  vi.stubEnv("PAPERCLIP_HOME", home);
-  vi.stubEnv("PAPERCLIP_MANAGED_RUNTIME_HTTPS", "off");
+  home = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-readiness-"));
+  vi.stubEnv("CREWFORGE_HOME", home);
+  vi.stubEnv("CREWFORGE_MANAGED_RUNTIME_HTTPS", "off");
   vi.stubEnv("SHELL", shell);
   const unhandled: unknown[] = [];
   const observe = (error: unknown) => { unhandled.push(error); };
@@ -78,7 +78,7 @@ it.each([
   try {
     const result = await startRuntimeServicesForWorkspaceControl({
       invocationId: "readiness-rejection-test",
-      actor: { id: null, name: "Paperclip", companyId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" },
+      actor: { id: null, name: "Crewforge", companyId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" },
       issue: null,
       workspace: {
         baseCwd: home, cwd: home, source: "project_primary", projectId: null,
@@ -95,7 +95,7 @@ it.each([
     expect(result).toBeInstanceOf(Error);
     expect(result!.message).toMatch(expected);
     expect(unhandled).toEqual([]);
-    const registry = await fs.readdir(path.join(resolvePaperclipInstanceRoot(), "runtime-services")).catch(() => []);
+    const registry = await fs.readdir(path.join(resolveCrewforgeInstanceRoot(), "runtime-services")).catch(() => []);
     expect(registry.filter((name) => name.endsWith(".json"))).toEqual([]);
     if (hold === "registry") expect(boundary.child!.exitCode).toBe(1);
     if (hold === "log-close") expect(boundary.spawnErrors).toHaveLength(1);

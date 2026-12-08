@@ -1,7 +1,7 @@
 import { measureRunTransaction } from "./execution-transaction-timing.js";
 import { prepareRemoteWorkspaceRepository, saveRemoteWorkspace, readRemoteWorkspaceAuthority } from "./remote-workspaces.js";
-import type { AdapterExecutionTarget } from "@paperclipai/adapter-utils/execution-target";
-import type { EnvironmentLease } from "@paperclipai/shared";
+import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { EnvironmentLease } from "@crewforge/shared";
 import { beginRunPhase, measureRunPhase } from "./execution-preparation-timing.js";
 import { createHash, randomUUID } from "node:crypto";
 import { execFile as execFileCallback } from "node:child_process";
@@ -10,11 +10,11 @@ import fs from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import path from "node:path";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import { activityLog, agents, heartbeatRuns, projects, projectWorkspaces, executionWorkspaceRepositories, executionWorkspaces, issues, type Db } from "@paperclipai/db";
-import { prepareWorkspaceRepositorySchema, type PrepareWorkspaceRepository, type ProjectRepository } from "@paperclipai/shared";
-import { withDirectoryPublicationLock } from "@paperclipai/adapter-utils/workspace-restore-merge";
+import { activityLog, agents, heartbeatRuns, projects, projectWorkspaces, executionWorkspaceRepositories, executionWorkspaces, issues, type Db } from "@crewforge/db";
+import { prepareWorkspaceRepositorySchema, type PrepareWorkspaceRepository, type ProjectRepository } from "@crewforge/shared";
+import { withDirectoryPublicationLock } from "@crewforge/adapter-utils/workspace-restore-merge";
 import { conflict, forbidden, notFound } from "../errors.js";
-import { parseNativeExecutionInput } from "../vendor/paperclip-runner/index.js";
+import { parseNativeExecutionInput } from "../vendor/crewforge-runner/index.js";
 import { assertTaskWorkspaceExecutionAccess, assertTaskWorkspaceSourceProjectAccess } from "./task-workspace-access.js";
 import { authorizationService, issueReadSqlCondition, type AuthorizationActor } from "./authorization.js";
 import { taskWorkspaceSelectableCondition } from "./task-workspace-selection.js";
@@ -103,7 +103,7 @@ export function resolveTaskRepository(request: PrepareWorkspaceRepository["repos
 }
 
 export function taskRepositoryRelativePath(identity: string) {
-  return `.paperclip-repositories/task-repo-${createHash("sha256").update(identity).digest("hex").slice(0, 24)}`;
+  return `.crewforge-repositories/task-repo-${createHash("sha256").update(identity).digest("hex").slice(0, 24)}`;
 }
 
 export function assertRepositoryRetryMatches(row: Pick<RepositoryRow, "repositoryIdentity" | "requestedRef">, identity: string, ref: string) {
@@ -489,12 +489,12 @@ export function executionWorkspaceRepositoryService(db: Db) {
       return resolveAcquisitionSource(row.catalogRepositoryId ? { kind: "catalog", id: row.catalogRepositoryId } : { kind: "url", url: row.repoUrl }, available, acquisitionRestricted);
     });
     const stagingParent = await measureRunPhase("workspace.repository.fs_prepare", async () => {
-      const repositoryRoot = path.join(root, ".paperclip-repositories");
+      const repositoryRoot = path.join(root, ".crewforge-repositories");
       if (!acquisitionRestricted) await fs.mkdir(repositoryRoot, { recursive: true });
       if ((await fs.lstat(repositoryRoot)).isSymbolicLink() || await fs.realpath(repositoryRoot) !== repositoryRoot) throw conflict("Repository directory escapes the task workspace");
       let stagingParent = root;
       if (!acquisitionRestricted) {
-        for (const name of [".paperclip-runtime", "repository-staging"]) {
+        for (const name of [".crewforge-runtime", "repository-staging"]) {
           stagingParent = path.join(stagingParent, name);
           await fs.mkdir(stagingParent, { mode: 0o700 }).catch((error: NodeJS.ErrnoException) => {
             if (error.code !== "EEXIST") throw error;
@@ -559,7 +559,7 @@ export function executionWorkspaceRepositoryService(db: Db) {
           if (!claimed) throw conflict("Repository preparation receipt changed during admission");
         }
         try {
-          const ownershipPath = path.join(cwd, ".git", "paperclip-workspace-owner.json");
+          const ownershipPath = path.join(cwd, ".git", "crewforge-workspace-owner.json");
           const readOwnership = () => measureRunPhase("workspace.repository.ownership_read", async () => {
             const handle = await fs.open(ownershipPath, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK).catch(() => null);
             if (!handle) return null;
@@ -593,7 +593,7 @@ export function executionWorkspaceRepositoryService(db: Db) {
                 }
                 const pinnedCommit = await measureRunPhase("workspace.repository.git_commit", async () =>
                   (await execFile("git", ["-C", cloneCwd, "rev-parse", "HEAD"], { timeout: 30_000 })).stdout.trim());
-                await measureRunPhase("workspace.repository.ownership_write", () => fs.writeFile(path.join(cloneCwd, ".git", "paperclip-workspace-owner.json"), JSON.stringify({ version: 1, repositoryId: row.id, pinnedCommit }), { flag: "wx", mode: 0o600 }));
+                await measureRunPhase("workspace.repository.ownership_write", () => fs.writeFile(path.join(cloneCwd, ".git", "crewforge-workspace-owner.json"), JSON.stringify({ version: 1, repositoryId: row.id, pinnedCommit }), { flag: "wx", mode: 0o600 }));
               },
             }));
             if (result.warning) throw conflict(result.warning);
@@ -622,7 +622,7 @@ export function executionWorkspaceRepositoryService(db: Db) {
               if (!metadata.isDirectory() || metadata.isSymbolicLink() || await fs.realpath(gitDir) !== gitDir) {
                 throw conflict("Repository Git metadata escapes the managed checkout");
               }
-              const temporaryOwnershipPath = path.join(gitDir, `.paperclip-workspace-owner-${randomUUID()}.tmp`);
+              const temporaryOwnershipPath = path.join(gitDir, `.crewforge-workspace-owner-${randomUUID()}.tmp`);
               try {
                 await fs.writeFile(temporaryOwnershipPath, JSON.stringify({ version: 1, repositoryId: row.id, pinnedCommit }), { flag: "wx", mode: 0o600 });
                 // Keep bounded ownership lookup attached to a receipt for this root,

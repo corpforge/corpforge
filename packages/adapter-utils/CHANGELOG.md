@@ -1,10 +1,10 @@
-# @paperclipai/adapter-utils
+# @crewforge/adapter-utils
 
 ## Unreleased
 
 ### Patch Changes
 
-- Allow the Paperclip host to route adapter sandbox-sync full-tree Git enumeration through its process-wide bounded scheduler.
+- Allow the Crewforge host to route adapter sandbox-sync full-tree Git enumeration through its process-wide bounded scheduler.
 
 ## 0.3.1
 

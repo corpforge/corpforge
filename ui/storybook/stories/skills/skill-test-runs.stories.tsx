@@ -21,7 +21,7 @@ const meta = {
   parameters: {
     layout: "fullscreen",
     initialEntries: ["/PAP/skills/studio/skill-gap"],
-    paperclip: {
+    crewforge: {
       "capabilities": [
         "skills/testing"
       ],

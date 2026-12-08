@@ -156,7 +156,7 @@ it("requires a trusted successful model tool result containing the exact separat
     protocolSchemaVersion: 2,
     payload: {
       prpEvent: {
-        schema: "paperclip.prp.event.v2",
+        schema: "crewforge.prp.event.v2",
         schemaVersion: 2,
         sourceKind: "runner",
         payload,

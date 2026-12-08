@@ -29,7 +29,7 @@ import {
   externalThreadIdentityCondition,
 } from "../chat-control-chronology.js";
 
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 
 import {
   chatConversations,
@@ -37,11 +37,11 @@ import {
   chatEndpointResources,
   chatMessageLinks,
   chatPublications,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import type {
   ChatEventKind,
   ChatProvider,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 
 import { logger } from "../../middleware/logger.js";
 

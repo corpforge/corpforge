@@ -98,7 +98,7 @@ export function splitTranscriptAtAnchors(
  * The live parent row's nesting rule (PAP-354, narrowed by PAP-361): only tool
  * calls, provider-supplied reasoning summaries, and usage readouts nest inside
  * the expandable live turn. The classic parent-row surface may flatten a live
- * interstitial into its status line; the Paperclip Runner task surface instead
+ * interstitial into its status line; the Crewforge Runner task surface instead
  * projects commentary as durable chronological phase boundaries. The run's
  * final reply is resolved separately into the turn's durable response slot or
  * its posted comment bubble. Markers, statuses and interaction cards stay in
@@ -185,7 +185,7 @@ const TARGET_MAX = 96;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Argument keys that name one Paperclip task by its id. */
+/** Argument keys that name one Crewforge task by its id. */
 const TASK_REF_KEYS = ["taskId", "task_id", "issueId", "issue_id"] as const;
 
 /** A raw id is an internal handle, never something a person reads. */
@@ -1208,8 +1208,8 @@ export function transcriptToTaskChatItems(
       }
       case "result": {
         if (
-          entry.subtype !== "paperclip_runner_usage" &&
-          entry.subtype !== "paperclip_runner_session_usage"
+          entry.subtype !== "crewforge_runner_usage" &&
+          entry.subtype !== "crewforge_runner_session_usage"
         )
           break;
         const inputTokens = entry.inputTokens || 0;
@@ -1217,7 +1217,7 @@ export function transcriptToTaskChatItems(
         items.push({
           id: `${runId}:usage:${i}`,
           kind: "usage",
-          ...(entry.subtype === "paperclip_runner_session_usage"
+          ...(entry.subtype === "crewforge_runner_session_usage"
             ? {
                 label: "Provider session total",
                 detail:
@@ -1393,12 +1393,12 @@ export function omitProgressRepeatedByResponseAcrossSegments(
 }
 
 /**
- * Keep the paperclip runner's expanded activity history focused on work the
+ * Keep the crewforge runner's expanded activity history focused on work the
  * user can act on. The normalized transcript remains lossless; this is only a
  * presentation filter for the new-runner turn surface. Legacy adapters keep
  * their existing lifecycle and usage rows.
  */
-export function paperclipRunnerHistoryItems(
+export function crewforgeRunnerHistoryItems(
   parsed: readonly TaskChatItem[],
 ): TaskChatItem[] {
   return parsed.filter((item) => {
@@ -1413,7 +1413,7 @@ export function paperclipRunnerHistoryItems(
 }
 
 /**
- * Semantic rows for the Paperclip runner's Codex-style activity disclosure.
+ * Semantic rows for the Crewforge runner's Codex-style activity disclosure.
  *
  * This is intentionally narrower than the stored transcript and the runner
  * inspector: it keeps work a person can understand or act on while excluding
@@ -1421,7 +1421,7 @@ export function paperclipRunnerHistoryItems(
  * response. Logical provider/tool lifecycles have already been coalesced by
  * `transcriptToTaskChatItems`, so each returned item is one visible "thing".
  */
-export function paperclipRunnerActivityItems(
+export function crewforgeRunnerActivityItems(
   parsed: readonly TaskChatItem[],
 ): TaskChatItem[] {
   const hasAggregateWorkspaceChange = parsed.some(
@@ -1444,7 +1444,7 @@ export function paperclipRunnerActivityItems(
           (normalizedName === "file_change" || normalizedName === "filechange")
         )
           return false;
-        return normalizedName !== "paperclip_finish";
+        return normalizedName !== "crewforge_finish";
       }
       case "marker":
         return item.variant === "interrupted" || item.variant === "context_compacted";
@@ -1454,7 +1454,7 @@ export function paperclipRunnerActivityItems(
         if (
           item.surface === "provider_activity" &&
           item.family === "tool_execution" &&
-          providerItemDetail(item, "Name") === "paperclip_finish"
+          providerItemDetail(item, "Name") === "crewforge_finish"
         ) return false;
         if (
           hasAggregateWorkspaceChange &&
@@ -1491,12 +1491,12 @@ export function paperclipRunnerActivityItems(
 }
 
 /**
- * Ordered input for the Paperclip Runner task-turn timeline. This keeps the
+ * Ordered input for the Crewforge Runner task-turn timeline. This keeps the
  * semantic activity filter above, but retains runtime-request lifecycles so
  * the shared projector can use each request as a phase boundary and place its
  * terminal receipt at the request's first-seen position.
  */
-export function paperclipRunnerTimelineItems(
+export function crewforgeRunnerTimelineItems(
   allParsed: readonly TaskChatItem[],
 ): TaskChatItem[] {
   // Decide retry recovery on the full transcript: the final answer that
@@ -1509,7 +1509,7 @@ export function paperclipRunnerTimelineItems(
       : item,
   );
   const activityIds = new Set(
-    paperclipRunnerActivityItems(parsed).map((item) => item.id),
+    crewforgeRunnerActivityItems(parsed).map((item) => item.id),
   );
   return parsed.filter(
     (item) =>
@@ -1524,7 +1524,7 @@ export function paperclipRunnerTimelineItems(
  * A response-wake can answer now while deliberately leaving the task open.
  * Its marker is derived by the native event projector, never from final prose.
  */
-export function paperclipRunnerAcceptedResponseWake(
+export function crewforgeRunnerAcceptedResponseWake(
   parsed: readonly TaskChatItem[],
   runId: string | undefined,
 ): TaskChatRunResultItem | undefined {
@@ -1571,7 +1571,7 @@ export function isYieldedWaitStub(
 }
 
 /** Resolve a terminal reply without presenting ordinary yielded waits as answers. */
-export function paperclipRunnerFinalResponse(
+export function crewforgeRunnerFinalResponse(
   parsed: readonly TaskChatItem[],
   options?: {
     runId?: string;
@@ -1598,7 +1598,7 @@ export function paperclipRunnerFinalResponse(
     const accepted =
       options?.allowFallback === false
         ? undefined
-        : paperclipRunnerAcceptedResponseWake(parsed, options?.runId);
+        : crewforgeRunnerAcceptedResponseWake(parsed, options?.runId);
     if (accepted) {
       return {
         id: `${accepted.id}:final-response`,
@@ -1899,15 +1899,15 @@ function phaseSummary(
               ? "Searched available tools"
               : `Searched available tools ${count} times`;
           break;
-        case "paperclip_read":
+        case "crewforge_read":
           text =
             count === 1
-              ? "Read from Paperclip"
-              : `Read from Paperclip ${count} times`;
+              ? "Read from Crewforge"
+              : `Read from Crewforge ${count} times`;
           break;
         case "task_operation":
           text =
-            count === 1 ? "Used Paperclip" : `Used Paperclip ${count} times`;
+            count === 1 ? "Used Crewforge" : `Used Crewforge ${count} times`;
           break;
         default:
           text = count === 1 ? "Used a tool" : `Used ${count} tools`;
@@ -2294,7 +2294,7 @@ export function buildTurnSummary(
       else if (entry.changeType === "remove") removed += 1;
     } else if (
       entry.kind === "result" &&
-      entry.subtype !== "paperclip_runner_session_usage"
+      entry.subtype !== "crewforge_runner_session_usage"
     ) {
       // Session-cumulative measurements remain visible in the expanded
       // transcript, but they can include earlier runs. Only run-scoped usage

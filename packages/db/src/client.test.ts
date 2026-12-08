@@ -23,8 +23,8 @@ import {
 
 const cleanups: Array<() => Promise<void>> = [];
 const historyExternalVariables = {
-  master0346: ["PAPERCLIP_DB_HISTORY_MASTER_REFERENCE_URL", "PAPERCLIP_DB_HISTORY_MASTER_TARGET_URL"],
-  muse0348: ["PAPERCLIP_DB_HISTORY_MUSE_REFERENCE_URL", "PAPERCLIP_DB_HISTORY_MUSE_TARGET_URL"],
+  master0346: ["CREWFORGE_DB_HISTORY_MASTER_REFERENCE_URL", "CREWFORGE_DB_HISTORY_MASTER_TARGET_URL"],
+  muse0348: ["CREWFORGE_DB_HISTORY_MUSE_REFERENCE_URL", "CREWFORGE_DB_HISTORY_MUSE_TARGET_URL"],
 } as const;
 const anyHistoryExternal = Object.values(historyExternalVariables).flat().some(name => process.env[name]);
 const historyExternal = anyHistoryExternal ? Object.fromEntries(Object.entries(historyExternalVariables).map(([baseline, names]) => {
@@ -44,7 +44,7 @@ const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : 
 
 async function createTempDatabase(): Promise<string> {
   if (historyExternal) throw new Error("Explicit retained-history mode permits only its two selected migration cases");
-  const db = await startEmbeddedPostgresTestDatabase("paperclip-db-client-");
+  const db = await startEmbeddedPostgresTestDatabase("crewforge-db-client-");
   cleanups.push(db.cleanup);
   return db.connectionString;
 }
@@ -138,21 +138,21 @@ describeEmbeddedPostgres("createDb pool defaults", () => {
     const [self] = await db.$client`select application_name from pg_stat_activity where pid = pg_backend_pid()`;
     expect(self?.application_name).toBe(DEFAULT_DATABASE_APPLICATION_NAME);
 
-    const shortLived = createDb(url, { applicationName: "paperclip-idle-test", idleTimeoutSeconds: 1 });
+    const shortLived = createDb(url, { applicationName: "crewforge-idle-test", idleTimeoutSeconds: 1 });
     cleanups.push(async () => {
       await shortLived.$client.end({ timeout: 1 });
     });
     await shortLived.$client`select 1`;
-    expect(await backendsNamed("paperclip-idle-test")).toBe(1);
+    expect(await backendsNamed("crewforge-idle-test")).toBe(1);
 
     // The driver closes the idle connection after `idle_timeout`; without the
     // option (the driver default) the backend would stay until the process
     // exits. Wait past the timeout, then poll PostgreSQL's own view.
     const deadline = Date.now() + 10_000;
-    let remaining = await backendsNamed("paperclip-idle-test");
+    let remaining = await backendsNamed("crewforge-idle-test");
     while (remaining > 0 && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 250));
-      remaining = await backendsNamed("paperclip-idle-test");
+      remaining = await backendsNamed("crewforge-idle-test");
     }
     expect(remaining).toBe(0);
   }, 30_000);
@@ -189,12 +189,12 @@ describeEmbeddedPostgres("resetPostgresDatabase", () => {
 type MergedHistoryEntry = { idx: number; version: string; when: number; tag: string; breakpoints: boolean };
 const mergedMasterTail = [
   { file: "0344_wide_blue_marvel.sql", when: 1791930226792, hash: "2df2e0b867f9ed65eb931b342e7f31fe8c59901da3108466c069b68cb3892f16" },
-  { file: "0345_luxuriant_carmella_unuscione.sql", when: 1791978393174, hash: "d1b360d9e6acf060a67e91b5d6dc3952f9804da3d512c7097a928b30360f6426" },
+  { file: "0345_luxuriant_carmella_unuscione.sql", when: 1791978393174, hash: "3dd40dfca9af13233e4bac30360bc84393058143f4e4c43881d90a76949fc4bc" },
   { file: "0346_cloudy_whiplash.sql", when: 1791989860950, hash: "a77d0b71eb96b4de14bbc60f5e5f00043bffacc09905ffc782f5f0cb818c4252" },
 ] as const;
 const canonicalMasterTail = [
-  { file: "0347_flippant_imperial_guard.sql", when: 1792100545989, hash: "e159aba238be8e27e16adec236adee0febe29191ff1b4cf9cbb8d254910f4f8f" },
-  { file: "0348_agent_skill_runtime_hooks.sql", when: 1792101163248, hash: "22115f83622ba83f2f494a4637f3ce404afbdf8717a5dea106421223e64d0b93" },
+  { file: "0347_flippant_imperial_guard.sql", when: 1792100545989, hash: "f414944565935165acf8bb74a8d1f9fab2d91537754e7b6e3cf6f5e7b1a223ab" },
+  { file: "0348_agent_skill_runtime_hooks.sql", when: 1792101163248, hash: "e1ae7e8920a8419a8524365ec5a8015cfb597553952fa6c8d2da050389a73b76" },
 ] as const;
 const mergedMuseTail = [
   { file: "0349_oval_dragon_lord.sql", oldFile: "0344_perpetual_eternity.sql", when: 1791904391794, hash: "5c422698d40da1d6cdc587134553e371f7c807ce9617e07d7ff77eb05810ae49" },
@@ -261,7 +261,7 @@ describeEmbeddedPostgres("merged Muse migration histories", () => {
     const [company] = await sql`INSERT INTO companies (name, issue_prefix) VALUES ('Retained migration company', 'MRG') RETURNING id`;
     const [agent] = await sql`
       INSERT INTO agents (company_id, name, adapter_type, adapter_config)
-      VALUES (${company.id}, 'Retained Muse', 'paperclip_runner', '{"provider":"muse"}'::jsonb) RETURNING id
+      VALUES (${company.id}, 'Retained Muse', 'crewforge_runner', '{"provider":"muse"}'::jsonb) RETURNING id
     `;
     const [task] = await sql`
       INSERT INTO issues (company_id, title, assignee_agent_id)
@@ -270,13 +270,13 @@ describeEmbeddedPostgres("merged Muse migration histories", () => {
     const [run] = await sql`
       INSERT INTO heartbeat_runs (company_id, agent_id, invocation_source, trigger_detail, status, runtime_mode, native_issue_id, context_snapshot)
       VALUES (${company.id}, ${agent.id}, 'assignment', 'system', 'failed', 'native', ${task.id},
-        ${JSON.stringify({ paperclipIssue: { id: task.id }, issueId: task.id })}::jsonb) RETURNING id
+        ${JSON.stringify({ crewforgeIssue: { id: task.id }, issueId: task.id })}::jsonb) RETURNING id
     `;
     await sql`INSERT INTO "user" (id, name, email, created_at, updated_at) VALUES (${userId}, 'Migration operator', ${`${userId}@example.test`}, now(), now())`;
     await sql`INSERT INTO mcp_oauth_clients (id, name, redirect_uris) VALUES (${clientId}, 'Synthetic migration client', '["https://example.test/callback"]'::jsonb)`;
     const [grant] = await sql`
       INSERT INTO mcp_oauth_grants (company_id, user_id, client_id, resource, purpose, agent_id, scopes)
-      VALUES (${company.id}, ${userId}, ${clientId}, 'https://example.test/api/muse/v1', 'agent', ${agent.id}, '["paperclip:agent","offline_access"]'::jsonb) RETURNING id
+      VALUES (${company.id}, ${userId}, ${clientId}, 'https://example.test/api/muse/v1', 'agent', ${agent.id}, '["crewforge:agent","offline_access"]'::jsonb) RETURNING id
     `;
     const [binding] = withMuse ? await sql`
       INSERT INTO muse_agent_bindings (company_id, agent_id, operator_id, grant_id, status)
@@ -311,7 +311,7 @@ describeEmbeddedPostgres("merged Muse migration histories", () => {
         entry, file: `${entry.tag}.sql`, when: entry.when, hash: await migrationHash(`${entry.tag}.sql`),
       })));
       const prefixIdentity = common.map(({ entry, hash }) => [entry.idx, entry.version, entry.when, entry.tag, entry.breakpoints, hash]);
-      expect(createHash("sha256").update(JSON.stringify(prefixIdentity)).digest("hex")).toBe("18063d01d91c172c556ee0bc7e84eaa35dc7c4b00b07e817c471cdf392393454");
+      expect(createHash("sha256").update(JSON.stringify(prefixIdentity)).digest("hex")).toBe("741e38ef7fbc8e423f86d39042ff292528270773dcde78b48462915620db9967");
       for (const entry of [...mergedMasterTail, ...canonicalMasterTail]) {
         expect(await migrationHash(entry.file)).toBe(entry.hash);
         expect(journal.entries.find(candidate => `${candidate.tag}.sql` === entry.file)?.when).toBe(entry.when);
@@ -364,7 +364,7 @@ describeEmbeddedPostgres("merged Muse migration histories", () => {
         SELECT c.relname, i.indisvalid, i.indisready, pg_get_indexdef(c.oid) AS definition
         FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public' AND c.relname IN (
-          'heartbeat_runs_company_ctx_paperclip_issue_created_idx', 'heartbeat_runs_company_origin_issue_idx', 'grok_dispatch_assignment_kind_idx'
+          'heartbeat_runs_company_ctx_crewforge_issue_created_idx', 'heartbeat_runs_company_origin_issue_idx', 'grok_dispatch_assignment_kind_idx'
         ) ORDER BY c.relname
       `;
       expect(indexes).toHaveLength(3);
@@ -398,7 +398,7 @@ describeEmbeddedPostgres("applyPendingMigrations", () => {
     await ensurePostgresDatabase(clusterUrl.toString(), databaseName);
     clusterUrl.pathname = "/" + databaseName;
     const connectionString = clusterUrl.toString();
-    const prefixFolder = await fs.promises.mkdtemp(join(tmpdir(), "paperclip-migration-prefix-"));
+    const prefixFolder = await fs.promises.mkdtemp(join(tmpdir(), "crewforge-migration-prefix-"));
     cleanups.push(() => fs.promises.rm(prefixFolder, { recursive: true, force: true }));
     await fs.promises.mkdir(join(prefixFolder, "meta"));
     const journal = JSON.parse(await fs.promises.readFile(new URL("./migrations/meta/_journal.json", import.meta.url), "utf8"));
@@ -1744,7 +1744,7 @@ describeEmbeddedPostgres("applyPendingMigrations", () => {
       legacyUrl.pathname = "/native_legacy";
       const connectionString = legacyUrl.href;
       cleanups.push(() => closeRegisteredClients(connectionString));
-      const directory = await fs.promises.mkdtemp(join(tmpdir(), "paperclip-native-prior-migrations-"));
+      const directory = await fs.promises.mkdtemp(join(tmpdir(), "crewforge-native-prior-migrations-"));
       cleanups.push(() => fs.promises.rm(directory, { recursive: true, force: true }));
       const migrationsRoot = new URL("./migrations/", import.meta.url);
       const journal = JSON.parse(await fs.promises.readFile(new URL("meta/_journal.json", migrationsRoot), "utf8"));
@@ -1924,7 +1924,7 @@ describeEmbeddedPostgres("applyPendingMigrations", () => {
             risk, completion_authority, incomplete_criteria_policy, contract_json,
             canonical_sha256, created_by_actor_type, created_by_actor_id
           ) VALUES (
-            ${companyId}, ${otherIssueId}, 1, 'paperclip.completion-contract.v1',
+            ${companyId}, ${otherIssueId}, 1, 'crewforge.completion-contract.v1',
             'policy-v1', 'low', 'server', 'review', ${JSON.stringify({ criteria: [] })}::jsonb,
             'cross-company-contract-sha', 'system', 'migration-test'
           )
@@ -1936,7 +1936,7 @@ describeEmbeddedPostgres("applyPendingMigrations", () => {
             risk, completion_authority, incomplete_criteria_policy, contract_json,
             canonical_sha256, created_by_actor_type, created_by_actor_id
           ) VALUES (
-            ${contractId}, ${companyId}, ${issueId}, 1, 'paperclip.completion-contract.v1',
+            ${contractId}, ${companyId}, ${issueId}, 1, 'crewforge.completion-contract.v1',
             'policy-v1', 'low', 'server', 'review', ${JSON.stringify({ criteria: [] })}::jsonb,
             'contract-sha', 'system', 'migration-test'
           )
@@ -1948,7 +1948,7 @@ describeEmbeddedPostgres("applyPendingMigrations", () => {
             canonical_sha256, created_by_actor_type, created_by_actor_id
           ) VALUES (
             ${otherContractId}, ${otherCompanyId}, ${otherIssueId}, 1,
-            'paperclip.completion-contract.v1', 'policy-v1', 'low', 'server', 'review',
+            'crewforge.completion-contract.v1', 'policy-v1', 'low', 'server', 'review',
             ${JSON.stringify({ criteria: [] })}::jsonb, 'other-contract-sha',
             'system', 'migration-test'
           )
@@ -2156,7 +2156,7 @@ describeEmbeddedPostgres("applyPendingMigrations", () => {
             (
               SELECT count(*)::int
               FROM pg_trigger
-              WHERE tgname = 'paperclip_issue_status_version_trigger'
+              WHERE tgname = 'crewforge_issue_status_version_trigger'
                 AND NOT tgisinternal
             ) AS trigger_count,
             (
@@ -2192,7 +2192,7 @@ describeEmbeddedPostgres("applyPendingMigrations", () => {
         expect(await replaySql`SELECT status_version::int FROM issues WHERE id = ${issueId}`)
           .toEqual([{ status_version: 3 }]);
         expect(await replaySql`SELECT count(*)::int AS count FROM pg_trigger
-          WHERE tgname = 'paperclip_issue_assignment_version_trigger' AND NOT tgisinternal`)
+          WHERE tgname = 'crewforge_issue_assignment_version_trigger' AND NOT tgisinternal`)
           .toEqual([{ count: 1 }]);
         await replaySql`UPDATE issues SET assignee_user_id = null WHERE id = ${issueId}`;
         expect(await replaySql`SELECT status_version::int FROM issues WHERE id = ${issueId}`)

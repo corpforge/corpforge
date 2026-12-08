@@ -1,32 +1,32 @@
-# Paperclip MCP Server
+# Crewforge MCP Server
 
-Model Context Protocol server for Paperclip.
+Model Context Protocol server for Crewforge.
 
-This package is a thin MCP wrapper over the existing Paperclip REST API. It does
+This package is a thin MCP wrapper over the existing Crewforge REST API. It does
 not talk to the database directly and it does not reimplement business logic.
 
 ## Authentication
 
 The server reads its configuration from environment variables:
 
-- `PAPERCLIP_API_URL` - Paperclip base URL, for example `http://localhost:3100`
-- `PAPERCLIP_API_KEY` - bearer token used for `/api` requests
-- `PAPERCLIP_COMPANY_ID` - optional default company for company-scoped tools
-- `PAPERCLIP_AGENT_ID` - optional default agent for checkout helpers
-- `PAPERCLIP_RUN_ID` - optional run id forwarded on mutating requests
+- `CREWFORGE_API_URL` - Crewforge base URL, for example `http://localhost:3100`
+- `CREWFORGE_API_KEY` - bearer token used for `/api` requests
+- `CREWFORGE_COMPANY_ID` - optional default company for company-scoped tools
+- `CREWFORGE_AGENT_ID` - optional default agent for checkout helpers
+- `CREWFORGE_RUN_ID` - optional run id forwarded on mutating requests
 
-Inside an active heartbeat, Paperclip also injects `PAPERCLIP_RUNTIME_TOOLS_*` variables. They enable the run-scoped `connections_search` and `connection_request` tools and expire with the run.
+Inside an active heartbeat, Crewforge also injects `CREWFORGE_RUNTIME_TOOLS_*` variables. They enable the run-scoped `connections_search` and `connection_request` tools and expire with the run.
 
 ## Usage
 
 ```sh
-npx -y @paperclipai/mcp-server
+npx -y @crewforge/mcp-server
 ```
 
 Or locally in this repo:
 
 ```sh
-pnpm --filter @paperclipai/mcp-server build
+pnpm --filter @crewforge/mcp-server build
 node packages/mcp-server/dist/stdio.js
 ```
 
@@ -39,52 +39,52 @@ Run-scoped connection tools:
 
 Read tools:
 
-- `paperclipMe`
-- `paperclipInboxLite`
-- `paperclipListAgents`
-- `paperclipGetAgent`
-- `paperclipListIssues`
-- `paperclipGetIssue`
-- `paperclipGetHeartbeatContext`
-- `paperclipListComments`
-- `paperclipGetComment`
-- `paperclipListIssueApprovals`
-- `paperclipListDocuments`
-- `paperclipGetDocument`
-- `paperclipListDocumentRevisions`
-- `paperclipListProjects`
-- `paperclipGetProject`
-- `paperclipGetIssueWorkspaceRuntime`
-- `paperclipWaitForIssueWorkspaceService`
-- `paperclipListGoals`
-- `paperclipGetGoal`
-- `paperclipListApprovals`
-- `paperclipGetApproval`
-- `paperclipGetApprovalIssues`
-- `paperclipListApprovalComments`
+- `crewforgeMe`
+- `crewforgeInboxLite`
+- `crewforgeListAgents`
+- `crewforgeGetAgent`
+- `crewforgeListIssues`
+- `crewforgeGetIssue`
+- `crewforgeGetHeartbeatContext`
+- `crewforgeListComments`
+- `crewforgeGetComment`
+- `crewforgeListIssueApprovals`
+- `crewforgeListDocuments`
+- `crewforgeGetDocument`
+- `crewforgeListDocumentRevisions`
+- `crewforgeListProjects`
+- `crewforgeGetProject`
+- `crewforgeGetIssueWorkspaceRuntime`
+- `crewforgeWaitForIssueWorkspaceService`
+- `crewforgeListGoals`
+- `crewforgeGetGoal`
+- `crewforgeListApprovals`
+- `crewforgeGetApproval`
+- `crewforgeGetApprovalIssues`
+- `crewforgeListApprovalComments`
 
 Write tools:
 
-- `paperclipCreateIssue`
-- `paperclipUpdateIssue`
-- `paperclipCheckoutIssue`
-- `paperclipReleaseIssue`
-- `paperclipAddComment`
-- `paperclipSuggestTasks`
-- `paperclipAskUserQuestions`
-- `paperclipRequestConfirmation`
-- `paperclipUpsertIssueDocument`
-- `paperclipRestoreIssueDocumentRevision`
-- `paperclipControlIssueWorkspaceServices`
-- `paperclipCreateApproval`
-- `paperclipLinkIssueApproval`
-- `paperclipUnlinkIssueApproval`
-- `paperclipApprovalDecision`
-- `paperclipAddApprovalComment`
+- `crewforgeCreateIssue`
+- `crewforgeUpdateIssue`
+- `crewforgeCheckoutIssue`
+- `crewforgeReleaseIssue`
+- `crewforgeAddComment`
+- `crewforgeSuggestTasks`
+- `crewforgeAskUserQuestions`
+- `crewforgeRequestConfirmation`
+- `crewforgeUpsertIssueDocument`
+- `crewforgeRestoreIssueDocumentRevision`
+- `crewforgeControlIssueWorkspaceServices`
+- `crewforgeCreateApproval`
+- `crewforgeLinkIssueApproval`
+- `crewforgeUnlinkIssueApproval`
+- `crewforgeApprovalDecision`
+- `crewforgeAddApprovalComment`
 
 Escape hatch:
 
-- `paperclipApiRequest`
+- `crewforgeApiRequest`
 
-`paperclipApiRequest` is limited to paths under `/api` and JSON bodies. It is
+`crewforgeApiRequest` is limited to paths under `/api` and JSON bodies. It is
 meant for endpoints that do not yet have a dedicated MCP tool.

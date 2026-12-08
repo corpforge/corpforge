@@ -9,7 +9,7 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 export const MINIO_RELEASE = "RELEASE.2025-04-22T22-12-26Z";
-export const DEFAULT_MINIO_BINARY = path.join(os.homedir(), ".cache", "paperclip", "tools", "minio", "minio");
+export const DEFAULT_MINIO_BINARY = path.join(os.homedir(), ".cache", "crewforge", "tools", "minio", "minio");
 
 export function minioBinary(environment: NodeJS.ProcessEnv = process.env): string | null {
   const candidate = environment.RESTART_CHAOS_MINIO_BIN || DEFAULT_MINIO_BINARY;
@@ -67,12 +67,12 @@ export interface ObjectStore {
 export function objectStoreServerEnvironment(store: Pick<ObjectStore, "bucket" | "region" | "accessKeyId" | "secretAccessKey">,
   endpoint: string, prefix: string): Record<string, string> {
   return {
-    PAPERCLIP_STORAGE_PROVIDER: "s3",
-    PAPERCLIP_STORAGE_S3_BUCKET: store.bucket,
-    PAPERCLIP_STORAGE_S3_REGION: store.region,
-    PAPERCLIP_STORAGE_S3_ENDPOINT: endpoint,
-    PAPERCLIP_STORAGE_S3_FORCE_PATH_STYLE: "true",
-    PAPERCLIP_STORAGE_S3_PREFIX: prefix,
+    CREWFORGE_STORAGE_PROVIDER: "s3",
+    CREWFORGE_STORAGE_S3_BUCKET: store.bucket,
+    CREWFORGE_STORAGE_S3_REGION: store.region,
+    CREWFORGE_STORAGE_S3_ENDPOINT: endpoint,
+    CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE: "true",
+    CREWFORGE_STORAGE_S3_PREFIX: prefix,
     AWS_ACCESS_KEY_ID: store.accessKeyId,
     AWS_SECRET_ACCESS_KEY: store.secretAccessKey,
     AWS_SESSION_TOKEN: "",

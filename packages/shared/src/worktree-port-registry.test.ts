@@ -14,7 +14,7 @@ import {
 const temporaryRoots: string[] = [];
 
 function makeTemporaryRoot(): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "paperclip-port-registry-lock-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-port-registry-lock-"));
   temporaryRoots.push(root);
   return root;
 }
@@ -286,8 +286,8 @@ describe("worktree port registry lock", () => {
 
   it("replaces the registry file while another thread holds it open", () => {
     const homeDir = makeTemporaryRoot();
-    const firstConfigPath = path.join(homeDir, "first", ".paperclip", "config.json");
-    const secondConfigPath = path.join(homeDir, "second", ".paperclip", "config.json");
+    const firstConfigPath = path.join(homeDir, "first", ".crewforge", "config.json");
+    const secondConfigPath = path.join(homeDir, "second", ".crewforge", "config.json");
     for (const configPath of [firstConfigPath, secondConfigPath]) {
       fs.mkdirSync(path.dirname(configPath), { recursive: true });
       fs.writeFileSync(configPath, "{}\n");

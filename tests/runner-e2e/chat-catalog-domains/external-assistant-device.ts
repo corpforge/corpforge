@@ -13,12 +13,12 @@ interface DeviceCode { device_code: string; user_code: string; verification_uri:
 interface DeviceFixture { personId: string; clientId: string; otherClientId: string; primary: DeviceCode; expiring: DeviceCode; expiresAt: number; polledAt: number; tokens?: Tokens }
 const fixtures = new WeakMap<ChatCatalogContext, DeviceFixture>();
 async function requestDevice(clientId: string, companyId: string): Promise<DeviceCode> {
-  const response = await oauthPost("device_authorization", { client_id: clientId, resource, company_id: companyId, scope: "paperclip:read offline_access" });
+  const response = await oauthPost("device_authorization", { client_id: clientId, resource, company_id: companyId, scope: "crewforge:read offline_access" });
   if (response.status !== 200) { await response.body?.cancel(); throw new Error("Device authorization setup failed; response withheld"); }
   return response.json() as Promise<DeviceCode>;
 }
 async function registerClient() {
-  const response = await oauthPost("register", { client_name: "Paperclip disposable CLI", application_type: "native", redirect_uris: [], grant_types: [DEVICE_GRANT, "refresh_token"] });
+  const response = await oauthPost("register", { client_name: "Crewforge disposable CLI", application_type: "native", redirect_uris: [], grant_types: [DEVICE_GRANT, "refresh_token"] });
   if (response.status !== 201) { await response.body?.cancel(); throw new Error("Disposable CLI registration failed; response withheld"); }
   return (await response.json() as { client_id: string }).client_id;
 }
@@ -83,8 +83,8 @@ export const assistantDeviceExternalCases = [definition("assistant-connections.d
     if (!correct.ok) { await correct.body?.cancel(); throw new Error("Approved device exchange failed; response withheld"); }
     fixture.tokens = await correct.json() as Tokens; ctx.input.privateSecrets!.push(fixture.tokens.access_token, fixture.tokens.refresh_token);
     const client = await mcp(fixture.tokens);
-    try { const receipt = (await client.call("paperclip_connection")).structuredContent; state.clientCompanyId = receipt?.companyId;
-      state.clientReadOnly = Array.isArray(receipt?.scopes) && receipt.scopes.includes("paperclip:read") && !receipt.scopes.includes("paperclip:write");
+    try { const receipt = (await client.call("crewforge_connection")).structuredContent; state.clientCompanyId = receipt?.companyId;
+      state.clientReadOnly = Array.isArray(receipt?.scopes) && receipt.scopes.includes("crewforge:read") && !receipt.scopes.includes("crewforge:write");
     } finally { await client.close(); }
     const reused = await exchange(fixture, fixture.primary); state.reusedCodeDenied = reused.status === 400; await reused.body?.cancel();
     // Deliberately spend the issuer's actual 10-minute lifetime, never mock time,

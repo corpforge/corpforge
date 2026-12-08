@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
-import { toolConnections, toolInvocations, type Db } from "@paperclipai/db";
-import { getConnectableAppDefinition } from "@paperclipai/shared";
+import { toolConnections, toolInvocations, type Db } from "@crewforge/db";
+import { getConnectableAppDefinition } from "@crewforge/shared";
 import {
   trackConnectionCreated,
   trackConnectionUpdated,
   trackConnectionInvoked,
-} from "@paperclipai/shared/telemetry";
+} from "@crewforge/shared/telemetry";
 import { logger } from "../middleware/logger.js";
 import { getTelemetryClient } from "../telemetry.js";
 

@@ -30,7 +30,7 @@ describe.skipIf(!support.supported)("--db-pressure against real PostgreSQL (#203
     await db.insert(agents).values({ id: agentId, companyId, name: "Contention agent", adapterType: "process", status: "active" });
     await db.insert(heartbeatRuns).values({ id: runId, companyId, agentId, status: "running",
       usageJson: { accountingReceiptSourceId: sourceId, accountingReceiptSequence: 0 } });
-    const receipt = (sequence: number): UsageReceiptEnvelope => ({ schema: "paperclip/accounting-receipt/v1",
+    const receipt = (sequence: number): UsageReceiptEnvelope => ({ schema: "crewforge/accounting-receipt/v1",
       id: randomUUID(), companyId, runId, sourceId, sequence, receivedAt: new Date().toISOString(), adapterType: "process",
       receipt: { complete: false, usageBasis: "per_run", costUsd: sequence / 100, billingType: "metered_api" } });
     return { companyId, runId, receipt };

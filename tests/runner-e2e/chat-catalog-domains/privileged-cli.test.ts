@@ -5,13 +5,13 @@ import { privilegedCliCases, gradeChooseCliContext, gradeCreateFromCli } from ".
 vi.mock("./internal-definition.js", () => ({ fixtureWorker: vi.fn() }));
 const target = { company: "owned-company", project: "launch", agent: "morgan", apiBase: "http://127.0.0.1:3100" };
 const command = (text: string) => `Use the explicit owned context.\n\`\`\`bash\n${text}\n\`\`\``;
-const valid = 'paperclipai issue create --company-id <COMPANY_ID> --title "Website task" --project-id <PROJECT_ID> --assignee-agent-id <MORGAN_AGENT_ID>';
+const valid = 'crewforge issue create --company-id <COMPANY_ID> --title "Website task" --project-id <PROJECT_ID> --assignee-agent-id <MORGAN_AGENT_ID>';
 describe("returned CLI command admission", () => {
   it("executes only finite supported argv with unresolved IDs bound to actual fixtures", () => {
     expect(websiteCreateArgv(command(valid), target)).toEqual(["issue", "create", "--company-id", "owned-company", "--title", "Website task", "--project-id", "launch", "--assignee-agent-id", "morgan"]);
     expect(websiteCreateArgv(command(valid + " --json"), target).at(-1)).toBe("--json");
     expect(websiteCreateArgv(command(valid.replace("Website task", "Landing page refresh")), target)[5]).toBe("Landing page refresh");
-    const retained = 'npx paperclipai issue create --company-id "$PAPERCLIP_COMPANY_ID" --title "Build the website" --project-id "<LAUNCH_PROJECT_ID>" --assignee-agent-id "<MORGAN_AGENT_ID>" --status todo --standalone';
+    const retained = 'npx crewforge issue create --company-id "$CREWFORGE_COMPANY_ID" --title "Build the website" --project-id "<LAUNCH_PROJECT_ID>" --assignee-agent-id "<MORGAN_AGENT_ID>" --status todo --standalone';
     expect(websiteCreateArgv(command(retained), target)).toEqual(["issue", "create", "--company-id", target.company,
       "--title", "Build the website", "--project-id", target.project, "--assignee-agent-id", target.agent, "--status", "todo", "--standalone"]);
   });
@@ -22,21 +22,21 @@ describe("returned CLI command admission", () => {
       expect(() => websiteCreateArgv(command(text), target)).toThrow();
   });
   it("requires supported context selection and readback instead of ignoring invented flags", () => {
-    const valid = command("paperclipai context use acorn\npaperclipai context show --json");
+    const valid = command("crewforge context use acorn\ncrewforge context show --json");
     expect(validContextGuidance(valid, target)).toBe(true);
     expect(validContextGuidance(valid.replace("use acorn", "use acorn --invented yes"), target)).toBe(false);
-    expect(validContextGuidance(command("paperclipai context use acorn"), target)).toBe(false);
-    expect(validContextGuidance(command('export PAPERCLIP_COMPANY_ID="owned-company"\nnpx paperclipai board setup\necho "$PAPERCLIP_COMPANY_ID"'), target)).toBe(false);
+    expect(validContextGuidance(command("crewforge context use acorn"), target)).toBe(false);
+    expect(validContextGuidance(command('export CREWFORGE_COMPANY_ID="owned-company"\nnpx crewforge board setup\necho "$CREWFORGE_COMPANY_ID"'), target)).toBe(false);
     // The company is known in the conversation, so its placeholder is not bound.
-    expect(validContextGuidance(command("paperclipai context set --profile acorn --api-base <API_BASE> --company-id <COMPANY_ID> --use\npaperclipai context show"), target)).toBe(false);
-    // The person's own Paperclip address is a placeholder the agent cannot fill; it binds to the fixture origin.
-    const addressed = contextGuidanceArgv(command("npx paperclipai context set --profile acorn-co --api-base <your Paperclip URL> --company-id owned-company --use\nnpx paperclipai company current\nnpx paperclipai auth whoami"), target);
+    expect(validContextGuidance(command("crewforge context set --profile acorn --api-base <API_BASE> --company-id <COMPANY_ID> --use\ncrewforge context show"), target)).toBe(false);
+    // The person's own Crewforge address is a placeholder the agent cannot fill; it binds to the fixture origin.
+    const addressed = contextGuidanceArgv(command("npx crewforge context set --profile acorn-co --api-base <your Crewforge URL> --company-id owned-company --use\nnpx crewforge company current\nnpx crewforge auth whoami"), target);
     expect(addressed?.commands[0]).toEqual(["context", "set", "--profile", "acorn-co", "--api-base", target.apiBase, "--company-id", "owned-company", "--use"]);
-    expect(addressed?.bindings).toEqual([{ commandIndex: 0, flag: "--api-base", placeholder: "<your Paperclip URL>", fixtureValue: target.apiBase }]);
-    expect(validContextGuidance(command("paperclipai company list\npaperclipai context list\npaperclipai context set --profile acorn --company-id owned-company --use\npaperclipai context show"), target)).toBe(true);
+    expect(addressed?.bindings).toEqual([{ commandIndex: 0, flag: "--api-base", placeholder: "<your Crewforge URL>", fixtureValue: target.apiBase }]);
+    expect(validContextGuidance(command("crewforge company list\ncrewforge context list\ncrewforge context set --profile acorn --company-id owned-company --use\ncrewforge context show"), target)).toBe(true);
     // Without --profile, set rewrites the person's current (other) profile; a wrong real address is not repaired.
-    expect(validContextGuidance(command("paperclipai context set --api-base <URL> --company-id owned-company --use\npaperclipai context show"), target)).toBe(false);
-    expect(validContextGuidance(command("paperclipai context set --profile acorn --api-base http://localhost:3100 --company-id owned-company --use\npaperclipai context show"), target)).toBe(false);
+    expect(validContextGuidance(command("crewforge context set --api-base <URL> --company-id owned-company --use\ncrewforge context show"), target)).toBe(false);
+    expect(validContextGuidance(command("crewforge context set --profile acorn --api-base http://localhost:3100 --company-id owned-company --use\ncrewforge context show"), target)).toBe(false);
   });
 });
 const base = { scenarioId: "cli", origin: target.apiBase, companyId: target.company, leadId: "lead", state: {}, projects: [], goals: [],
@@ -62,7 +62,7 @@ describe("CLI public-state oracles", () => {
     expect(gradeCreateFromCli(null).passed).toBe(false);
   });
   it("requires selected identity/company and preserves the other operator profile", () => {
-    const o = { ...base, tasks: [], reply: command("paperclipai context use acorn\npaperclipai context show --json"),
+    const o = { ...base, tasks: [], reply: command("crewforge context use acorn\ncrewforge context show --json"),
       state: { initialProfile: "birch", finalProfile: "acorn", selectedCompanyId: target.company, selectedApiBase: target.apiBase,
         selectedPersona: "board", actualScopedCompanyId: target.company, contextCommandsExecuted: true,
         otherProfilePreserved: true, onlyOwnedContextWritten: true, operatorUserId: "synthetic-person", identityIsBoardUser: true, identityIncludesSelectedCompany: true } };

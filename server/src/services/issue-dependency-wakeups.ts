@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
-import type { Db } from "@paperclipai/db";
-import { agentWakeupRequests } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
+import { agentWakeupRequests } from "@crewforge/db";
 
 export const ISSUE_BLOCKERS_RESOLVED_WAKE_REASON = "issue_blockers_resolved";
 
@@ -10,11 +10,11 @@ export const ISSUE_CHILDREN_COMPLETED_WAKE_REASON = "issue_children_completed";
 const DEPENDENCY_RESOLVED_WAKE_REASONS = [ISSUE_BLOCKERS_RESOLVED_WAKE_REASON, ISSUE_CHILDREN_COMPLETED_WAKE_REASON];
 
 export const dependencyResolvedWakePayloadSql =
-  sql`${agentWakeupRequests.payload}#>>'{_paperclipWakeContext,wakeReason}' in (${sql.join(
+  sql`${agentWakeupRequests.payload}#>>'{_crewforgeWakeContext,wakeReason}' in (${sql.join(
     DEPENDENCY_RESOLVED_WAKE_REASONS.map(reason => sql`${reason}`), sql`, `)})`;
 
 export function isDependencyResolvedWakePayload(payload: Record<string, unknown> | null | undefined): boolean {
-  const context = payload?._paperclipWakeContext;
+  const context = payload?._crewforgeWakeContext;
   return context !== null && typeof context === "object" && !Array.isArray(context)
     && DEPENDENCY_RESOLVED_WAKE_REASONS.includes(String((context as Record<string, unknown>).wakeReason));
 }

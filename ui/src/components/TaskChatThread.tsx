@@ -9,10 +9,10 @@ import {
   scheduleIssueDetailPaintMeasure,
   recordIssueDetailReadiness,
 } from "@/lib/issue-detail-performance";
-import { hasWorkspaceRestoreFailure } from "@paperclipai/shared";
+import { hasWorkspaceRestoreFailure } from "@crewforge/shared";
 import { workspaceRestoreMarkerDetail } from "@/lib/workspace-restore-marker";
 import { credentialAccessNotice } from "@/lib/credential-access-notice";
-import type { ActivityEvent, Issue, IssueQueuedCommentQueue, TaskBrowser } from "@paperclipai/shared";
+import type { ActivityEvent, Issue, IssueQueuedCommentQueue, TaskBrowser } from "@crewforge/shared";
 import { useProjectCreatedItems } from "@/hooks/useProjectCreatedItems";
 import { skillCreatedItems } from "@/components/task-chat/skill-created-items";
 import { taskCreatedItems } from "@/components/task-chat/task-created-items";
@@ -21,7 +21,7 @@ import { useConnectivity } from "@/lib/connectivity";
 import { CoordinatorChatHandoffStatus, CoordinatorChatTaskHandoff, standaloneChatHandoffs, useCoordinatorChatTaskHandoffs, useLiveChatHandoffIds } from "@/components/coordinator/CoordinatorChatTaskHandoffs";
 import { CoordinatorChatReceiptStatus, useCoordinatorChatDecisionReceipts } from "@/components/coordinator/CoordinatorChatDecisionReceipts";
 import { CoordinatorChatQuestionStatus, useCoordinatorChatPendingQuestions } from "@/components/coordinator/CoordinatorChatPendingQuestions";
-import { requiresExecutionReconciliation } from "@paperclipai/shared";
+import { requiresExecutionReconciliation } from "@crewforge/shared";
 import { TaskChatExpansionState } from "@/components/task-chat/expansion-state";
 import { TaskChatScrollReady, taskChatHashAnchor, useTaskChatScrollNavigation } from "@/components/task-chat/scroll-navigation";
 import {
@@ -64,9 +64,9 @@ import {
   isTerminalRunStatus,
   embedPlanDocumentAtWriteBoundary,
   omitProgressRepeatedByResponseAcrossSegments,
-  paperclipRunnerFinalResponse,
-  paperclipRunnerAcceptedResponseWake,
-  paperclipRunnerTimelineItems,
+  crewforgeRunnerFinalResponse,
+  crewforgeRunnerAcceptedResponseWake,
+  crewforgeRunnerTimelineItems,
   prependIssueBrief,
   settledCompactionMarkers,
   settledRunChildren,
@@ -112,7 +112,7 @@ import type {
   FeedbackVoteValue,
   IssueDocument,
   IssueThreadInteraction,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import {
   TaskChatThreadView,
   taskChatContentKey,
@@ -288,7 +288,7 @@ export function shouldRepeatTaskChatBlockers(items: TaskChatItem[]): boolean {
   return conversationItems.length >= LONG_THREAD_BLOCKER_REPEAT_COUNT;
 }
 
-function isNativePaperclipRunnerRun(
+function isNativeCrewforgeRunnerRun(
   run:
     | {
         adapterType?: string | null;
@@ -298,7 +298,7 @@ function isNativePaperclipRunnerRun(
     | undefined,
 ): boolean {
   return (
-    run?.runtimeMode === "native" && run.adapterType === "paperclip_runner"
+    run?.runtimeMode === "native" && run.adapterType === "crewforge_runner"
   );
 }
 const LEGACY_WITHHELD_RUN_COMMENT =
@@ -323,7 +323,7 @@ function acceptedSemanticResult(
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
       continue;
     const result = candidate as Record<string, unknown>;
-    if (result.schema !== "paperclip.run_result.v1") continue;
+    if (result.schema !== "crewforge.run_result.v1") continue;
     return result;
   }
   return null;
@@ -352,7 +352,7 @@ function presentationDecisionCommentId(
   if (!decision || typeof decision !== "object" || Array.isArray(decision))
     return undefined;
   const record = decision as Record<string, unknown>;
-  if (record.schema !== "paperclip.run_presentation_decision.v1")
+  if (record.schema !== "crewforge.run_presentation_decision.v1")
     return undefined;
   return typeof record.commentId === "string" && record.commentId.trim()
     ? record.commentId
@@ -437,7 +437,7 @@ function resolvedWithoutUserFacingResponse(value: unknown): boolean {
     typeof decision === "object" &&
     !Array.isArray(decision) &&
     (decision as Record<string, unknown>).schema ===
-      "paperclip.run_presentation_decision.v1" &&
+      "crewforge.run_presentation_decision.v1" &&
     (decision as Record<string, unknown>).chosenSource === "none",
   );
 }
@@ -724,7 +724,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       state: null,
       targetRunId: null,
       revision: "empty",
-      protocol: "paperclip_runner_v1",
+      protocol: "crewforge_runner_v1",
       steeringDisposition: "temporarily_unavailable",
       entries: [],
     }),
@@ -1160,23 +1160,23 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     });
   }, [liveRun]);
 
-  const heldPaperclipRunnerRunId =
-    liveRun && isNativePaperclipRunnerRun(liveRun)
+  const heldCrewforgeRunnerRunId =
+    liveRun && isNativeCrewforgeRunnerRun(liveRun)
       ? liveRun.id
       : settlingRun &&
-          isNativePaperclipRunnerRun(
+          isNativeCrewforgeRunnerRun(
             runs.find((run) => run.id === settlingRun.id),
           )
         ? settlingRun.id
         : null;
-  const heldPaperclipRunnerStartedAtMs =
-    liveRun && heldPaperclipRunnerRunId === liveRun.id
+  const heldCrewforgeRunnerStartedAtMs =
+    liveRun && heldCrewforgeRunnerRunId === liveRun.id
       ? ((liveRun.startedAt ? toMs(liveRun.startedAt) : null) ??
         toMs(liveRun.createdAt))
       : (settlingRun?.startedAtMs ?? null);
-  const heldPaperclipRunnerFinalText = useMemo(() => {
-    if (!heldPaperclipRunnerRunId) return null;
-    const entries = transcriptByRun.get(heldPaperclipRunnerRunId) ?? [];
+  const heldCrewforgeRunnerFinalText = useMemo(() => {
+    if (!heldCrewforgeRunnerRunId) return null;
+    const entries = transcriptByRun.get(heldCrewforgeRunnerRunId) ?? [];
     for (let index = entries.length - 1; index >= 0; index -= 1) {
       const entry = entries[index];
       if (
@@ -1188,7 +1188,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       }
     }
     return null;
-  }, [heldPaperclipRunnerRunId, transcriptByRun]);
+  }, [heldCrewforgeRunnerRunId, transcriptByRun]);
 
   // Runs observed non-terminal while mounted: their turns ANIMATE the fold when
   // they settle. Runs already terminal at mount collapse instantly.
@@ -1208,7 +1208,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       if (comment.deletedAt || !comment.runId || !comment.id) continue;
       map.set(comment.runId, comment.id);
     }
-    // A settled Paperclip turn normally attaches to its durable final reply.
+    // A settled Crewforge turn normally attaches to its durable final reply.
     // Same-turn steering splits that causal interval into timestamped segments,
     // so each segment must stay unanchored and interleave around the injected
     // human bubble through the chronological assembler.
@@ -1273,7 +1273,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       if (!interaction.sourceRunId) return false;
       const sourceRun = candidates.get(interaction.sourceRunId);
       return (
-        isNativePaperclipRunnerRun(sourceRun) &&
+        isNativeCrewforgeRunnerRun(sourceRun) &&
         interactionTargetsPlanRevision(interaction, planDocument)
       );
     });
@@ -1281,7 +1281,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
 
     const documentAtMs = toMs(planDocument.updatedAt);
     const matchingRuns = [...candidates.values()].filter((run) => {
-      if (!isNativePaperclipRunnerRun(run)) return false;
+      if (!isNativeCrewforgeRunnerRun(run)) return false;
       if (
         planDocument.updatedByAgentId &&
         run.agentId &&
@@ -1342,12 +1342,12 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       // Keep a just-persisted duplicate out of the backbone until the complete
       // canonical bubble + Worked header can replace that lane atomically.
       if (
-        heldPaperclipRunnerRunId &&
+        heldCrewforgeRunnerRunId &&
         isRunnerResponseComment({
           comment,
-          runId: heldPaperclipRunnerRunId,
-          runStartedAtMs: heldPaperclipRunnerStartedAtMs,
-          finalText: heldPaperclipRunnerFinalText,
+          runId: heldCrewforgeRunnerRunId,
+          runStartedAtMs: heldCrewforgeRunnerStartedAtMs,
+          finalText: heldCrewforgeRunnerFinalText,
         })
       )
         return;
@@ -1555,9 +1555,9 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     liveRuns,
     planDocument,
     planDocumentSourceRunId,
-    heldPaperclipRunnerRunId,
-    heldPaperclipRunnerStartedAtMs,
-    heldPaperclipRunnerFinalText,
+    heldCrewforgeRunnerRunId,
+    heldCrewforgeRunnerStartedAtMs,
+    heldCrewforgeRunnerFinalText,
     queuedCommentIds,
   ]);
 
@@ -1601,7 +1601,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     const anchorsByRun = new Map<string, number[]>();
     for (const [runId, window] of windows) {
       if (
-        isNativePaperclipRunnerRun(window) ||
+        isNativeCrewforgeRunnerRun(window) ||
         !Number.isFinite(window.startMs)
       ) {
         continue;
@@ -1762,7 +1762,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       const sourceAcceptedResponseWake =
         source.status === "succeeded" &&
         !sourceHasAttentionCard &&
-        paperclipRunnerAcceptedResponseWake(parsedSource, source.id);
+        crewforgeRunnerAcceptedResponseWake(parsedSource, source.id);
       const sourceYielded =
         (acceptedSemanticResultDisposition(meta?.resultJson) === "yielded" ||
           entries.some(
@@ -1770,8 +1770,8 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               entry.kind === "run_result" && entry.disposition === "yielded",
           )) &&
         !sourceAcceptedResponseWake;
-      const sourceIsPaperclipRunner = isNativePaperclipRunnerRun(source);
-      const sourceAllowSummaryFallback = !sourceIsPaperclipRunner ||
+      const sourceIsCrewforgeRunner = isNativeCrewforgeRunnerRun(source);
+      const sourceAllowSummaryFallback = !sourceIsCrewforgeRunner ||
         terminalHydratedRunIds.has(source.id) ||
         entries.some((entry) => entry.kind === "run_terminal");
       const decidedCommentId = presentationDecisionCommentId(meta?.resultJson);
@@ -1805,8 +1805,8 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       // yielded (explaining the question card it posted, say) is. It streamed
       // into view live, so the settled turn keeps it in place.
       const sourceYieldedResponse =
-        sourceIsPaperclipRunner && sourceYielded && !sourceHasPresentationComment
-          ? paperclipRunnerFinalResponse(parsedSource, {
+        sourceIsCrewforgeRunner && sourceYielded && !sourceHasPresentationComment
+          ? crewforgeRunnerFinalResponse(parsedSource, {
               runId: source.id,
               agentName: meta?.agentName,
               allowFallback: false,
@@ -1815,7 +1815,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
             })
           : undefined;
       const sourceHasNativeResponse =
-        sourceIsPaperclipRunner &&
+        sourceIsCrewforgeRunner &&
         (Boolean(sourceYieldedResponse) || !sourceYielded) &&
         (sourceHasPresentationComment || Boolean(sourceYieldedResponse) ||
           Boolean(acceptedSummary) ||
@@ -1827,7 +1827,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               (entry.kind === "run_result" && Boolean(entry.summary.trim())),
           ));
       const sourceHasNativeStop =
-        sourceIsPaperclipRunner &&
+        sourceIsCrewforgeRunner &&
         (source.status === "failed" ||
           source.status === "timed_out" ||
           source.status === "cancelled" ||
@@ -1864,7 +1864,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
             : source.status === "interrupted"
               ? `The run was interrupted${responseBoundary}.`
               : code === "native_provider_runtime_missing"
-                ? "The selected provider runtime is missing a required package. Reinstall or rebuild Paperclip with its bundled provider dependencies, restart the server, then test the agent's runtime before retrying."
+                ? "The selected provider runtime is missing a required package. Reinstall or rebuild Crewforge with its bundled provider dependencies, restart the server, then test the agent's runtime before retrying."
               : code === "native_provider_approval_required"
                 ? "This operation requires approval, but this runner has no interactive approval handler. Review the operation and update the agent's permission setting before retrying."
                 : code === "native_provider_model_rejected"
@@ -1915,7 +1915,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       }
       // A failed run still needs its own retry target when it produced output
       // or a final comment. Otherwise the thread keeps retrying an older run.
-      const sourceHasLegacyStop = !sourceIsPaperclipRunner && (
+      const sourceHasLegacyStop = !sourceIsCrewforgeRunner && (
         source.status === "failed" || source.status === "timed_out" ||
         (source.status === "cancelled" && entries.length === 0)
       );
@@ -1980,13 +1980,13 @@ export function TaskChatThread(props: TaskChatThreadProps) {
         });
       }
       if (entries.length === 0) {
-        if (sourceIsPaperclipRunner && sourceYielded) {
+        if (sourceIsCrewforgeRunner && sourceYielded) {
           settledRunIds.add(source.id);
           continue;
         }
-        if (sourceIsPaperclipRunner && !sourceAllowSummaryFallback) continue;
+        if (sourceIsCrewforgeRunner && !sourceAllowSummaryFallback) continue;
         if (
-          isNativePaperclipRunnerRun(source) &&
+          isNativeCrewforgeRunnerRun(source) &&
           sourceAllowSummaryFallback &&
           acceptedSummary &&
           !sourceHasPresentationComment
@@ -2021,7 +2021,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               standaloneHeader: true,
               animateFold: liveSeenRef.current.has(source.id),
               items: [],
-              finalResponse: paperclipRunnerFinalResponse([], {
+              finalResponse: crewforgeRunnerFinalResponse([], {
                 runId: source.id,
                 agentName: meta?.agentName,
                 fallbackSummary: acceptedSummary,
@@ -2087,7 +2087,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       const startSlotMs = startSlotRaw
         ? toMs(startSlotRaw)
         : Number.POSITIVE_INFINITY;
-      const timelineAnchors = sourceIsPaperclipRunner
+      const timelineAnchors = sourceIsCrewforgeRunner
         ? (steeringAnchorsByRun.get(source.id) ?? [])
         : (legacyTimelineAnchorsByRun.get(source.id) ?? []);
       const segments = splitTranscriptAtAnchors(
@@ -2115,24 +2115,24 @@ export function TaskChatThread(props: TaskChatThreadProps) {
           // Historical turns drop provider notices, but a failed MCP start
           // still explains that run's answer, so take it before the filter.
           mcpStartupFailures: partitionRunHealthItems(parsed).failures,
-          timelineItems: sourceIsPaperclipRunner
-            ? paperclipRunnerTimelineItems(visibleActivity)
+          timelineItems: sourceIsCrewforgeRunner
+            ? crewforgeRunnerTimelineItems(visibleActivity)
             : visibleActivity,
         };
       });
       const sourceResponseText =
-        sourceIsPaperclipRunner && sourceYielded
+        sourceIsCrewforgeRunner && sourceYielded
           ? sourceYieldedResponse?.text
-          : sourceIsPaperclipRunner
+          : sourceIsCrewforgeRunner
           ? (sourcePresentationText ??
-            paperclipRunnerFinalResponse(parsedSource, {
+            crewforgeRunnerFinalResponse(parsedSource, {
               runId: source.id,
               agentName: meta?.agentName,
               fallbackSummary: acceptedSummary,
               allowFallback: sourceAllowSummaryFallback,
             })?.text)
           : undefined;
-      const timelineItemsBySegment = sourceIsPaperclipRunner
+      const timelineItemsBySegment = sourceIsCrewforgeRunner
         ? omitProgressRepeatedByResponseAcrossSegments(
             projectedSegments.map(({ timelineItems }) => timelineItems),
             sourceResponseText,
@@ -2158,19 +2158,19 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       };
       const yieldedResponseSegmentIndex = sourceYieldedResponse
         ? projectedSegments.findLastIndex(({ parsed }) =>
-            Boolean(paperclipRunnerFinalResponse(parsed, yieldedOptions)))
+            Boolean(crewforgeRunnerFinalResponse(parsed, yieldedOptions)))
         : -1;
       const settledSegmentFinalResponse = (
         segmentIndex: number,
         parsed: readonly TaskChatItem[],
       ): TaskChatMessageItem | undefined => {
-        if (!sourceIsPaperclipRunner) return undefined;
+        if (!sourceIsCrewforgeRunner) return undefined;
         const lastSegment = segmentIndex === lastPopulatedSegmentIndex;
         if (sourceYielded) {
           if (!sourceYieldedResponse) return undefined;
           if (yieldedResponseSegmentIndex === -1) return lastSegment ? sourceYieldedResponse : undefined;
           return segmentIndex === yieldedResponseSegmentIndex
-            ? paperclipRunnerFinalResponse(parsed, yieldedOptions)
+            ? crewforgeRunnerFinalResponse(parsed, yieldedOptions)
             : undefined;
         }
         if (sourceHasPresentationComment) return undefined;
@@ -2178,10 +2178,10 @@ export function TaskChatThread(props: TaskChatThreadProps) {
         // whole-run proof and render its answer exactly once.
         if (sourceAcceptedResponseWake) {
           return lastSegment
-            ? paperclipRunnerFinalResponse(parsedSource, { runId: source.id, agentName: meta?.agentName })
+            ? crewforgeRunnerFinalResponse(parsedSource, { runId: source.id, agentName: meta?.agentName })
             : undefined;
         }
-        return paperclipRunnerFinalResponse(parsed, {
+        return crewforgeRunnerFinalResponse(parsed, {
           runId: source.id,
           agentName: meta?.agentName,
           fallbackSummary: lastSegment ? acceptedSummary : undefined,
@@ -2198,7 +2198,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
         };
         const children = settledRunChildren(runHealth.rest);
         // A compaction-only run is fully shown by its divider.
-        if (children.length === 0 && !finalResponse && (!sourceIsPaperclipRunner || compactionMarkers.length > 0)) {
+        if (children.length === 0 && !finalResponse && (!sourceIsCrewforgeRunner || compactionMarkers.length > 0)) {
           if (compactionMarkers.length > 0) settledRunIds.add(source.id);
           continue;
         }
@@ -2236,8 +2236,8 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               agentIcon: meta?.agentId
               ? agentMap?.get(meta.agentId)?.icon
               : undefined,
-            standaloneHeader: sourceIsPaperclipRunner,
-            continuedAfterSteering: sourceIsPaperclipRunner && segmentIndex > 0,
+            standaloneHeader: sourceIsCrewforgeRunner,
+            continuedAfterSteering: sourceIsCrewforgeRunner && segmentIndex > 0,
             animateFold: liveSeenRef.current.has(source.id),
             items: children,
             ...(runHealth.failures.length > 0 ? { mcpStartupFailures: runHealth.failures } : {}),
@@ -2249,7 +2249,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
           },
           anchorCommentId: segmented
             ? null
-            : sourceIsPaperclipRunner
+            : sourceIsCrewforgeRunner
               ? sourceHasPresentationComment
                 ? sourcePresentationCommentId
                 : null
@@ -2268,7 +2268,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     // settled ids and projection makes the terminal handoff structurally
     // identical instead of moving one unsplit live turn around the steer.
     if (liveRun) {
-      const timelineAnchors = isNativePaperclipRunnerRun(liveRun)
+      const timelineAnchors = isNativeCrewforgeRunnerRun(liveRun)
         ? (steeringAnchorsByRun.get(liveRun.id) ?? [])
         : (legacyTimelineAnchorsByRun.get(liveRun.id) ?? []);
       if (timelineAnchors.length > 0) {
@@ -2296,8 +2296,8 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               ? embedPlanDocumentAtWriteBoundary(parsedTranscript, planTurnItem)
               : parsedTranscript;
           const runHealth = partitionRunHealthItems(
-            isNativePaperclipRunnerRun(liveRun)
-              ? paperclipRunnerTimelineItems(parsed)
+            isNativeCrewforgeRunnerRun(liveRun)
+              ? crewforgeRunnerTimelineItems(parsed)
               : parsed,
           );
           const children = settledRunChildren(runHealth.rest);
@@ -2333,9 +2333,9 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               agentIcon: liveRun.agentId
                 ? agentMap?.get(liveRun.agentId)?.icon
                 : undefined,
-              standaloneHeader: isNativePaperclipRunnerRun(liveRun),
+              standaloneHeader: isNativeCrewforgeRunnerRun(liveRun),
               continuedAfterSteering:
-                isNativePaperclipRunnerRun(liveRun) && segmentIndex > 0,
+                isNativeCrewforgeRunnerRun(liveRun) && segmentIndex > 0,
               items: children,
               ...(runHealth.failures.length > 0 ? { mcpStartupFailures: runHealth.failures } : {}),
               summary: buildTurnSummary(segment.entries, {
@@ -2436,19 +2436,19 @@ export function TaskChatThread(props: TaskChatThreadProps) {
   // tail never lingers indefinitely.
   const settlingRunSource =
     settlingRun != null ? runs.find((run) => run.id === settlingRun.id) : undefined;
-  const settlingIsPaperclipRunner =
-    settlingRun != null && isNativePaperclipRunnerRun(settlingRunSource);
+  const settlingIsCrewforgeRunner =
+    settlingRun != null && isNativeCrewforgeRunnerRun(settlingRunSource);
   // A stopped turn posts no reply, so its settled turn is already complete.
   const settlingRunStopped = settlingRunSource?.status === "cancelled";
   const settlingHasComment =
     settlingRun != null &&
     comments.some((comment) =>
-      settlingIsPaperclipRunner
+      settlingIsCrewforgeRunner
         ? isRunnerResponseComment({
             comment,
             runId: settlingRun.id,
             runStartedAtMs: settlingRun.startedAtMs,
-            finalText: heldPaperclipRunnerFinalText,
+            finalText: heldCrewforgeRunnerFinalText,
           })
         : comment.runId === settlingRun.id && !comment.deletedAt,
     );
@@ -2462,7 +2462,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     );
   const settledRunRendered =
     settlingRun != null &&
-    (settlingIsPaperclipRunner
+    (settlingIsCrewforgeRunner
       ? settledRunIds.has(settlingRun.id) &&
         (settlingHasComment ||
           settlingHasDurableInteraction ||
@@ -2512,9 +2512,9 @@ export function TaskChatThread(props: TaskChatThreadProps) {
   const tailRunSource = tailRunId
     ? runs.find((run) => run.id === tailRunId)
     : undefined;
-  const paperclipRunnerTail = isNativePaperclipRunnerRun(tailRunSource);
-  const paperclipRunnerTailAwaitingContinuation = Boolean(
-    paperclipRunnerTail &&
+  const crewforgeRunnerTail = isNativeCrewforgeRunnerRun(tailRunSource);
+  const crewforgeRunnerTailAwaitingContinuation = Boolean(
+    crewforgeRunnerTail &&
     (acceptedSemanticResultDisposition(
       tailRunId ? linkedRunMetaById.get(tailRunId)?.resultJson : null,
     ) === "yielded" ||
@@ -2534,7 +2534,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     !logsAreInitiallyHydrating,
   );
   const tailTimelineAnchors = tailRunId
-    ? paperclipRunnerTail
+    ? crewforgeRunnerTail
       ? (steeringAnchorsByRun.get(tailRunId) ?? [])
       : (legacyTimelineAnchorsByRun.get(tailRunId) ?? [])
     : [];
@@ -2867,7 +2867,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     selectedPendingInputKeyRef.current = selectedPendingInput?.key ?? null;
   }, [selectedPendingInput?.key]);
   const interactionDraftKey = selectedPendingInput
-    ? `paperclip:task-input:${issueId ?? "unknown"}:${selectedPendingInput.key}`
+    ? `crewforge:task-input:${issueId ?? "unknown"}:${selectedPendingInput.key}`
     : undefined;
   const openPendingTakeover = useCallback(() => {
     inputSelectionVersionRef.current += 1;
@@ -3231,7 +3231,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
   // selectBudgetedTranscriptRuns for the live, steered and settled rules.
   const budgetedTranscriptRuns = selectBudgetedTranscriptRuns(pendingTranscriptRuns, {
     compactDeferral: compactTranscriptDeferral,
-    hasTimelineAnchors: (run) => ((isNativePaperclipRunnerRun(run)
+    hasTimelineAnchors: (run) => ((isNativeCrewforgeRunnerRun(run)
       ? steeringAnchorsByRun.get(run.id)
       : legacyTimelineAnchorsByRun.get(run.id))?.length ?? 0) > 0,
   });
@@ -3486,13 +3486,13 @@ export function TaskChatThread(props: TaskChatThreadProps) {
                                     preparationLabel={optimisticRunnerStartup && submissionTakingLonger ? "Taking longer than usual…" : undefined}
                                     startedAtMs={tailStartedAtMs}
                                     finishedAtMs={tailFinishedAtMs}
-                                    continuedAfterSteering={paperclipRunnerTail && tailTimelineAnchors.length > 0}
-                                    statusContent={tailRunSource?.adapterType !== "paperclip_runner" && !optimisticRunnerStartup ? (
+                                    continuedAfterSteering={crewforgeRunnerTail && tailTimelineAnchors.length > 0}
+                                    statusContent={tailRunSource?.adapterType !== "crewforge_runner" && !optimisticRunnerStartup ? (
                                       <TaskChatLiveRunPill status={tailStatus} execution={liveRun?.id === tailRunId ? liveRun.execution : null}
                                         startedAtMs={tailStartedAtMs} finishedAtMs={tailFinishedAtMs} toolSummary={tailToolSummary} />
                                     ) : undefined}
                                   />
-                                  {tailRunSource?.adapterType === "paperclip_runner" ||
+                                  {tailRunSource?.adapterType === "crewforge_runner" ||
                                   optimisticRunnerStartup ? (
                                     <TaskChatRunnerTurn
                                       showHeader={false}
@@ -3507,7 +3507,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
                                       agent={tailAgent ?? (tailAgentId ? { id: tailAgentId } : undefined)}
                                       items={tailItems}
                                       preparationLabel={optimisticRunnerStartup && submissionTakingLonger ? "Taking longer than usual…" : undefined}
-                                      allowSummaryFallback={!paperclipRunnerTail ||
+                                      allowSummaryFallback={!crewforgeRunnerTail ||
                                         terminalHydratedRunIds.has(tailRunId ?? "") ||
                                         tailEntries.some((entry) => entry.kind === "run_terminal")}
                                       status={
@@ -3519,13 +3519,13 @@ export function TaskChatThread(props: TaskChatThreadProps) {
                                       finishedAtMs={tailFinishedAtMs}
                                       activityUnavailable={tailActivityUnavailable}
                                       awaitingContinuation={
-                                        paperclipRunnerTailAwaitingContinuation
+                                        crewforgeRunnerTailAwaitingContinuation
                                       }
                                       waitSummary={acceptedSemanticResultSummary(
                                         tailRunId ? linkedRunMetaById.get(tailRunId)?.resultJson : null,
                                       )}
                                       continuedAfterSteering={
-                                        paperclipRunnerTail &&
+                                        crewforgeRunnerTail &&
                                         tailTimelineAnchors.length > 0
                                       }
                                       onRuntimeRequestDecision={

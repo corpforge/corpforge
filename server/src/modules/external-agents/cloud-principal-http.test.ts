@@ -63,7 +63,7 @@ function fixture(ownerPresent = true) {
       resource: body.canonicalVerifiedResource,
       purpose: "agent",
       agentId: null,
-      scopes: ["paperclip:agent"],
+      scopes: ["crewforge:agent"],
       revokedAt: null,
       revocationRevision: 0,
       revocationIndexReceipt: null,
@@ -148,9 +148,9 @@ function fixture(ownerPresent = true) {
 }
 beforeEach(() => {
   resetCloudControlReplayFenceForTests();
-  vi.stubEnv("PAPERCLIP_CLOUD_STACK_ID", "stack");
+  vi.stubEnv("CREWFORGE_CLOUD_STACK_ID", "stack");
   vi.stubEnv(
-    "PAPERCLIP_CLOUD_RUNTIME_IDENTITY_JWKS",
+    "CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS",
     JSON.stringify({
       keys: [
         {
@@ -215,7 +215,7 @@ describe("Dot private principal HTTP+real crypto UNIT; controlled OAuth/identity
   });
   it("keeps the closed request tuple digest stable", () => {
     expect(dotPrincipalControlDigest(body)).toBe(
-      "2c5172a91664f7df7d35b734cf8f355c51d2dde70eddcf15f4225673af3b88f5",
+      "81bce813f32aeffa7b7ffaab09145ec1278dfa68fb23309d5fda4c83a50ade7f",
     );
   });
   it("returns minimal unpaired projection once, with unchanged none actor and no bearer echo", async () => {

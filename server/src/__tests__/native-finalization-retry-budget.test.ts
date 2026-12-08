@@ -11,17 +11,17 @@ import {
   nativeRunFinalizations,
   nativeRunResults,
   workspaceOperations,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   CONTROL_PLANE_CONFORMANCE_OPEN,
   CONTROL_PLANE_CONFORMANCE_RESULT,
   CONTROL_PLANE_CONFORMANCE_TERMINAL,
-} from "../vendor/paperclip-runner/testing.js";
+} from "../vendor/crewforge-runner/testing.js";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { reconcileNativeFinalizations } from "../services/native-runtime/native-finalization-reconciler.js";
-import { PaperclipControlPlanePort } from "../services/native-runtime/paperclip-control-plane-port.js";
+import { CrewforgeControlPlanePort } from "../services/native-runtime/crewforge-control-plane-port.js";
 
-const external = resolveExternalTestDatabaseUrl("PAPERCLIP_NATIVE_FINALIZATION_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CREWFORGE_NATIVE_FINALIZATION_TEST_DATABASE_URL");
 
 // Restart chaos w-20261110T044338-s20385/t03: three restarts resumed the run
 // (provider attempt 3), the resumed turn's result was accepted, and the first
@@ -38,7 +38,7 @@ describe("native finalization retry budget after restart resumes", () => {
   const runId = "72100000-0000-4000-8000-000000000005";
 
   beforeAll(async () => {
-    if (!external) temporary = await startEmbeddedPostgresTestDatabase("paperclip-native-retry-budget-");
+    if (!external) temporary = await startEmbeddedPostgresTestDatabase("crewforge-native-retry-budget-");
     db = createDb(external ?? temporary.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Native retry budget", issuePrefix: "NRB" });
     await db.insert(agents).values({ id: agentId, companyId, name: "Budget agent", adapterType: "codex_local", status: "running" });
@@ -48,7 +48,7 @@ describe("native finalization retry budget after restart resumes", () => {
     });
     await db.insert(completionContracts).values({
       id: contractId, companyId, issueId, revision: 1,
-      schemaVersion: "paperclip.completion-contract.v1", policyVersion: "phase6-v1", risk: "standard",
+      schemaVersion: "crewforge.completion-contract.v1", policyVersion: "phase6-v1", risk: "standard",
       completionAuthority: "server_arbiter", incompleteCriteriaPolicy: "preserve_non_terminal",
       contractJson: {
         revision: "phase6-v1", objective: "Finalize after three resumes",
@@ -62,7 +62,7 @@ describe("native finalization retry budget after restart resumes", () => {
       runnerInstanceId: contractId, completionContractId: contractId,
       completionContractSha256: "native-retry-budget-contract", contextSnapshot: { issueId },
     });
-    const port = new PaperclipControlPlanePort(db, {
+    const port = new CrewforgeControlPlanePort(db, {
       companyId, issueId, runId, agentId, sessionId: runId, completionContractId: contractId,
       completionContractSha256: "native-retry-budget-contract", sourceInstanceId: contractId,
       controlPlaneSourceInstanceId: "budget-control",

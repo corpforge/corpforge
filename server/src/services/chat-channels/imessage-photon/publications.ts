@@ -13,18 +13,18 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import {
   chatActions,
   chatEndpointResources,
   chatMessageLinks,
   heartbeatRuns,
   issueThreadInteractions,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import type {
   ChatEndpointSetupState,
   SafeChatPublicationPayload,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 
 import {
   type ChatSdkRuntime,

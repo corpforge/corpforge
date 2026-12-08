@@ -10,7 +10,7 @@ describe("remote text file sync", () => {
   // `sha256sum <path>` starts its output with "\" when the path has a backslash,
   // as every Windows path does, so the hash never matched.
   it("verifies a file whose path contains a backslash", async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "paperclip-sync-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "crewforge-sync-"));
     const runner: CommandManagedRuntimeRunner = {
       execute: (input) => runChildProcess("remote-text-sync-test", input.command, input.args ?? [], {
         cwd: input.cwd ?? root, env: input.env ?? {}, stdin: input.stdin,

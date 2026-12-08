@@ -1,0 +1,26 @@
+{
+  "name": "crewforge",
+  "version": "0.1.0",
+  "description": "Review your team, delegate work and retrieve durable results in Crewforge.",
+  "author": {
+    "name": "Crewforge",
+    "url": "https://crewforge.ing"
+  },
+  "homepage": "https://crewforge.ing",
+  "repository": "https://github.com/enrik-0/crewforge",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Crewforge",
+    "shortDescription": "Your persistent team behind your assistant.",
+    "longDescription": "Use your Crewforge team as yourself. Review tasks, delegate work to agents, add feedback and retrieve documents. Delegation can start autonomous work using your team's configured execution capacity and budget.",
+    "developerName": "Crewforge",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": "Review my Crewforge team and show what needs my attention."
+  }
+}

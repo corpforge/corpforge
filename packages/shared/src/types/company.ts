@@ -29,7 +29,7 @@ export interface Company {
   defaultResponsibleUserId: string | null;
   requireBoardApprovalForNewAgents: boolean;
   interactionResolverGovernance: InteractionResolverGovernance;
-  /** Weekly windows in which Paperclip may start work on its own; null sets no limit. */
+  /** Weekly windows in which Crewforge may start work on its own; null sets no limit. */
   activitySchedule: CompanyActivitySchedule | null;
   feedbackDataSharingEnabled: boolean;
   feedbackDataSharingConsentAt: Date | null;

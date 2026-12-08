@@ -71,13 +71,13 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import {
   ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY,
   type HeartbeatRunStatusPhase,
   type RequestConfirmationResult,
   type RunLivenessState,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import {
   agents,
   agentRuntimeState,
@@ -99,7 +99,7 @@ import {
   issueWorkProducts,
   routines,
   workspaceOperations,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import { logger } from "../../middleware/logger.js";
 import { publishLiveEvent } from "../live-events.js";
 import {
@@ -184,11 +184,11 @@ import {
 } from "../../redaction.js";
 import {
   type RuntimeStatusUpdate,
-} from "@paperclipai/adapter-utils";
+} from "@crewforge/adapter-utils";
 import {
   UNMANAGED_BACKGROUND_TASK_LIVENESS_REASON,
   UNMANAGED_BACKGROUND_TASK_STOP_REASON,
-} from "@paperclipai/adapter-utils/server-utils";
+} from "@crewforge/adapter-utils/server-utils";
 import {
   clearHeartbeatRunRuntimeStatus,
   getHeartbeatRunRuntimeStatus,
@@ -698,7 +698,7 @@ function preserveNativeExecutionObligationsSql(incoming: Record<string, unknown>
     and ${projected}->'executionRecovery'->>'providerWorkStarted' = 'false'
     then ${projected} - 'executionRecovery' else ${projected} end` : projected;
   return sql`case when ${heartbeatRuns.runtimeMode} = 'native'
-    and ${heartbeatRuns.resultJson}->'nativeCancellation'->>'schema' = 'paperclip.native-cancellation.v1'
+    and ${heartbeatRuns.resultJson}->'nativeCancellation'->>'schema' = 'crewforge.native-cancellation.v1'
     and ${heartbeatRuns.resultJson}->'nativeCancellation'->>'scope' = 'run'
     and ${heartbeatRuns.resultJson}->'nativeCancellation'->>'reasonCode' = 'cancellation_run_only'
     and ${heartbeatRuns.resultJson}->'nativeCancellation'->>'runId' = ${heartbeatRuns.id}::text
@@ -1892,8 +1892,8 @@ export function createHeartbeatLifecycle(db: Db, dependencies: HeartbeatLifecycl
                 sql`(
                 ${agentWakeupRequests.payload} ->> 'issueId' = ${issue.id}
                 or ${agentWakeupRequests.payload} ->> 'taskId' = ${issue.id}
-                or ${agentWakeupRequests.payload} -> '_paperclipWakeContext' ->> 'issueId' = ${issue.id}
-                or ${agentWakeupRequests.payload} -> '_paperclipWakeContext' ->> 'taskId' = ${issue.id}
+                or ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'issueId' = ${issue.id}
+                or ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'taskId' = ${issue.id}
               )`,
               ),
             )

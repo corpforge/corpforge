@@ -12,11 +12,11 @@ describe("local adapter settings compatibility", () => {
   let directory: string;
   beforeEach(() => {
     directory = fs.mkdtempSync(path.join(os.tmpdir(), "adapter-settings-local-"));
-    vi.stubEnv("PAPERCLIP_HOME", directory);
-    vi.stubEnv("PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN", undefined);
-    vi.stubEnv("PAPERCLIP_MANAGED_CONFIG", undefined);
-    vi.stubEnv("PAPERCLIP_ADAPTERS", undefined);
-    vi.stubEnv("PAPERCLIP_ADAPTERS_FILE", undefined);
+    vi.stubEnv("CREWFORGE_HOME", directory);
+    vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", undefined);
+    vi.stubEnv("CREWFORGE_MANAGED_CONFIG", undefined);
+    vi.stubEnv("CREWFORGE_ADAPTERS", undefined);
+    vi.stubEnv("CREWFORGE_ADAPTERS_FILE", undefined);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -39,7 +39,7 @@ describe("local adapter settings compatibility", () => {
     setAdapterDisabled("codex_local", true);
     const file = path.join(directory, "operator-adapters.json");
     fs.writeFileSync(file, JSON.stringify([{ adapterType: "codex_local", enabled: true }]));
-    const env = { PAPERCLIP_ADAPTERS_FILE: file };
+    const env = { CREWFORGE_ADAPTERS_FILE: file };
     parseAdapterRegistryEnv(env);
     const read = vi.spyOn(fs, "readFileSync");
     const service = adapterSettingsService(undefined, { runtimeEnv: env });

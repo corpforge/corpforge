@@ -12,14 +12,14 @@ import {
   instanceUserRoles,
   issues,
   principalPermissionGrants,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 import { cloudActorHeaderSourceFromHeaders, resolveCloudTenantActor } from "../middleware/auth.js";
 
-const external = resolveExternalTestDatabaseUrl("PAPERCLIP_CLOUD_PROVISIONING_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CREWFORGE_CLOUD_PROVISIONING_TEST_DATABASE_URL");
 const embeddedPostgresSupport = external ? { supported: true, reason: undefined } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -33,13 +33,13 @@ const SERVER_TOKEN = "test-server-token";
 
 function tenantHeaders(input: { stackId: string; userId: string; companyName?: string }) {
   const headers: Record<string, string> = {
-    "x-paperclip-cloud-tenant-token": SERVER_TOKEN,
-    "x-paperclip-cloud-user-id": input.userId,
-    "x-paperclip-cloud-user-email": `${input.userId}@example.com`,
-    "x-paperclip-cloud-stack-id": input.stackId,
-    "x-paperclip-cloud-stack-role": "owner",
+    "x-crewforge-cloud-tenant-token": SERVER_TOKEN,
+    "x-crewforge-cloud-user-id": input.userId,
+    "x-crewforge-cloud-user-email": `${input.userId}@example.com`,
+    "x-crewforge-cloud-stack-id": input.stackId,
+    "x-crewforge-cloud-stack-role": "owner",
   };
-  if (input.companyName) headers["x-paperclip-cloud-paperclip-company-name"] = input.companyName;
+  if (input.companyName) headers["x-crewforge-cloud-crewforge-company-name"] = input.companyName;
   return cloudActorHeaderSourceFromHeaders(headers);
 }
 
@@ -53,7 +53,7 @@ function legacyProvisionedPrefix(stackId: string) {
 }
 
 function legacyProvisionedDescription(stackId: string) {
-  return `Provisioned by Paperclip Cloud for stack ${stackId}.`;
+  return `Provisioned by Crewforge Cloud for stack ${stackId}.`;
 }
 
 describeEmbeddedPostgres("cloud tenant company provisioning", () => {
@@ -61,16 +61,16 @@ describeEmbeddedPostgres("cloud tenant company provisioning", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("paperclip-tenant-provisioning-");
+    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("crewforge-tenant-provisioning-");
     db = createDb(external ?? tempDb!.connectionString);
   }, 20_000);
 
   beforeEach(() => {
-    process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN = SERVER_TOKEN;
+    process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = SERVER_TOKEN;
   });
 
   afterEach(async () => {
-    delete process.env.PAPERCLIP_CLOUD_TENANT_SERVER_TOKEN;
+    delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
     await db.delete(activityLog);
     await db.delete(principalPermissionGrants);
     await db.delete(companyMemberships);
@@ -131,7 +131,7 @@ describeEmbeddedPostgres("cloud tenant company provisioning", () => {
     it("derives the prefix from the humanized stack slug when no company name header is sent", async () => {
       const actor = await resolveCloudTenantActor(
         db,
-        tenantHeaders({ stackId: "paperclip-stack-borealis", userId: "user-claim-2" }),
+        tenantHeaders({ stackId: "crewforge-stack-borealis", userId: "user-claim-2" }),
       );
 
       const companyId = actor!.companyIds![0]!;

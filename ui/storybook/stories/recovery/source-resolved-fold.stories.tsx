@@ -54,11 +54,11 @@ function DefaultPanel() {
 }
 
 const meta = {
-  id: "paperclip-source-resolved-fold",
-  title: "Projects and execution/Recovery/Paperclip/Source-resolved Fold",
+  id: "crewforge-source-resolved-fold",
+  title: "Projects and execution/Recovery/Crewforge/Source-resolved Fold",
   component: DefaultPanel,
   parameters: { layout: "fullscreen",
-    paperclip: {
+    crewforge: {
       "capabilities": [
         "recovery/diagnosis",
         "recovery/source-action"

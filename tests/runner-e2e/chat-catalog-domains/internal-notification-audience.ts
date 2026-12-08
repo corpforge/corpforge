@@ -12,7 +12,7 @@ interface ObserverEvidence { principalId: string; visibility: string; frames: Fr
 interface AudienceObservation extends InternalObservation { alex: ObserverEvidence; riley: ObserverEvidence; observedAt: number }
 interface ObserverProbe { page: Page; principalId: string; companyId: string; taskId: string; origin: string; frames: NotificationPublicFrame[]; sockets: string[]; overflow: boolean; baseline?: { sessionPrincipalId: string; activityIds: string[]; commentIds: string[] } }
 const negativeWindowMs = 2000;
-declare global { interface Window { __paperclipAudienceToastReceipts?: ToastReceipt[] } }
+declare global { interface Window { __crewforgeAudienceToastReceipts?: ToastReceipt[] } }
 async function startObserver(page: Page, principalId: string, target: Entity, href: string, companyId: string): Promise<ObserverProbe> {
   const probe: ObserverProbe = { page, principalId, companyId, taskId: target.id, origin: new URL(href).origin, frames: [], sockets: [], overflow: false };
   page.on("websocket", socket => {
@@ -26,13 +26,13 @@ async function startObserver(page: Page, principalId: string, target: Entity, hr
   });
   await page.goto(href, { waitUntil: "domcontentloaded" });
   await page.evaluate(({ id, identifier }) => {
-    window.__paperclipAudienceToastReceipts = [];
+    window.__crewforgeAudienceToastReceipts = [];
     const seen = new WeakMap<Node, string>();
     const capture = () => { for (const node of document.querySelectorAll('aside[aria-live="polite"] li')) {
       const hrefs = [...node.querySelectorAll("a[href]")].map(link => link.getAttribute("href")!);
       if (!hrefs.some(href => href.split(/[/?#]/).includes(id) || !!identifier && href.split(/[/?#]/).includes(identifier))) continue;
       const text = node.textContent?.trim() ?? ""; const key = JSON.stringify([text, hrefs]); if (seen.get(node) === key) continue; seen.set(node, key);
-      window.__paperclipAudienceToastReceipts!.push({ text, hrefs, at: Date.now() });
+      window.__crewforgeAudienceToastReceipts!.push({ text, hrefs, at: Date.now() });
     } };
     new MutationObserver(capture).observe(document.body, { childList: true, subtree: true, characterData: true }); capture();
   }, { id: target.id, identifier: target.identifier });
@@ -63,7 +63,7 @@ async function armProbe(probe: ObserverProbe) {
   probe.frames.length = 0;
 }
 async function observeProbe(probe: ObserverProbe) {
-  const browser = await probe.page.evaluate(() => ({ visibility: document.visibilityState, toasts: window.__paperclipAudienceToastReceipts ?? [] }));
+  const browser = await probe.page.evaluate(() => ({ visibility: document.visibilityState, toasts: window.__crewforgeAudienceToastReceipts ?? [] }));
   const input: NotificationObserverInput | undefined = probe.baseline ? { principalId: probe.principalId, sessionPrincipalId: probe.baseline.sessionPrincipalId,
     frames: structuredClone(probe.frames), overflow: probe.overflow, baselineActivityIds: probe.baseline.activityIds, baselineCommentIds: probe.baseline.commentIds,
     ...await publicProbeRows(probe) } : undefined;
@@ -143,7 +143,7 @@ function notificationAudience(): ChatCatalogCase {
     const o = await observeInternal(ctx, state); const { alex, riley } = await observeAudienceProbes();
     return { ...o, alex, riley, observedAt: Date.now() };
   };
-  return { ...base, oracleVersion: "paperclip.chat-catalog.internal.notification-audience.v2", authentication: "human-session", expectedRunCount: 2, minimumRunCount: 2, expectedHumanMessageCount: 2, attemptTimeoutMs: 480000,
+  return { ...base, oracleVersion: "crewforge.chat-catalog.internal.notification-audience.v2", authentication: "human-session", expectedRunCount: 2, minimumRunCount: 2, expectedHumanMessageCount: 2, attemptTimeoutMs: 480000,
     sourceFiles: [...base.sourceFiles, "chat-catalog-domains/internal-notification-audience.ts", "chat-catalog-domains/internal-notification-events.ts", "chat-catalog-domains/internal-privacy.ts", "chat-catalog-domains/identity-auth.ts", "../../packages/shared/src/project-mentions.ts"], observe,
     async act(ctx, state) {
       const first = await pollUntil({ label: "Normal participant-only actual browser notification", deadlineAt: Date.now() + 180000,

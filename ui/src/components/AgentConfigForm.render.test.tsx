@@ -6,8 +6,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Agent, Environment, UserSecretDefinition } from "@paperclipai/shared";
-import { getEnvironmentCapabilities } from "@paperclipai/shared";
+import type { Agent, Environment, UserSecretDefinition } from "@crewforge/shared";
+import { getEnvironmentCapabilities } from "@crewforge/shared";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "../context/ToastContext";
 import { AgentConfigForm, AdapterLoginPanel, ModelDropdown, subtractPersistedOverlay, type AdapterLoginDescriptor } from "./AgentConfigForm";
@@ -19,8 +19,8 @@ import { ApiError } from "../api/client";
 import { aiConnectionsApi } from "../api/ai-connections";
 import { CodexLocalConfigFields } from "../adapters/codex-local/config-fields";
 import type { AdapterConfigFieldsProps } from "../adapters/types";
-import { buildClaudeLocalConfig } from "@paperclipai/adapter-claude-local/ui";
-import { DEFAULT_CODEX_LOCAL_MODEL } from "@paperclipai/adapter-codex-local";
+import { buildClaudeLocalConfig } from "@crewforge/adapter-claude-local/ui";
+import { DEFAULT_CODEX_LOCAL_MODEL } from "@crewforge/adapter-codex-local";
 import { ConfigurationTab } from "../pages/AgentDetail";
 import { ConfigurationTab as ClassicConfigurationTab } from "../pages/AgentDetail.production";
 
@@ -86,7 +86,7 @@ vi.mock("../api/grokBot", () => ({
   },
 }));
 
-const mockAdaptersApi = vi.hoisted(() => ({ list: vi.fn(async () => [{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "legacy" }]) }));
+const mockAdaptersApi = vi.hoisted(() => ({ list: vi.fn(async () => [{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "legacy" }]) }));
 vi.mock("../api/adapters", () => ({ adaptersApi: mockAdaptersApi }));
 
 vi.mock("../api/environments", () => ({
@@ -107,9 +107,9 @@ vi.mock("../lib/clipboard", () => ({
 
 vi.mock("../context/CompanyContext", () => ({
   useCompany: () => ({
-    companies: [{ id: "company-1", name: "Paperclip", issuePrefix: "CO" }],
+    companies: [{ id: "company-1", name: "Crewforge", issuePrefix: "CO" }],
     selectedCompanyId: "company-1",
-    selectedCompany: { id: "company-1", name: "Paperclip", issuePrefix: "CO" },
+    selectedCompany: { id: "company-1", name: "Crewforge", issuePrefix: "CO" },
     selectionSource: "bootstrap",
     loading: false,
     error: null,
@@ -127,7 +127,7 @@ vi.mock("../adapters", () => ({
     // adapter, so a test can assert the plumbing without rendering a real
     // adapter's fields.
     ConfigFields: (props: AdapterConfigFieldsProps) => {
-      if (type === "paperclip_runner") return <CodexLocalConfigFields {...props} />;
+      if (type === "crewforge_runner") return <CodexLocalConfigFields {...props} />;
       const { adapterType, hideInstructionsFile, managedSandboxOnly } = props;
       return adapterType === "hermes_gateway"
         ? <div data-testid="hermes-gateway-config-fields">Hermes Gateway fields</div>
@@ -646,8 +646,8 @@ async function flushUntil(check: () => boolean, timeoutMs = 4000) {
 describe("AgentConfigForm environment selector", () => {
   let roots: Root[] = [];
 
-  it.each(["paperclip", "legacy"] as const)("uses the resolved %s Claude form to preserve the correct turn limit", async defaultRunner => {
-    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: defaultRunner === "paperclip" ? ["paperclip", "legacy"] : ["legacy"], defaultRunner }]);
+  it.each(["crewforge", "legacy"] as const)("uses the resolved %s Claude form to preserve the correct turn limit", async defaultRunner => {
+    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: defaultRunner === "crewforge" ? ["crewforge", "legacy"] : ["legacy"], defaultRunner }]);
     try {
       const values = { ...defaultCreateValues, adapterType: "claude_local", runner: "auto" as const };
       const result = await renderCreateForm([], values);
@@ -660,12 +660,12 @@ describe("AgentConfigForm environment selector", () => {
       if (defaultRunner === "legacy") expect(config.maxTurnsPerRun).toBe(1000);
       else expect(config).not.toHaveProperty("maxTurnsPerRun");
       expect(config).not.toHaveProperty("resolvedRunner");
-    } finally { mockAdaptersApi.list.mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "legacy" }]); }
+    } finally { mockAdaptersApi.list.mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "legacy" }]); }
   });
 
 
   it("carries a selected native Claude permission through the ordinary creation builder", async () => {
-    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: ["paperclip", "legacy"], defaultRunner: "paperclip" }]);
+    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: ["crewforge", "legacy"], defaultRunner: "crewforge" }]);
     try {
       const values = { ...defaultCreateValues, adapterType: "claude_local", runner: "auto" as const };
       const result = await renderCreateForm([], values);
@@ -676,7 +676,7 @@ describe("AgentConfigForm environment selector", () => {
       await clickElement(deny);
       const resolved = result.onChange.mock.calls.reduce((current, [patch]) => ({ ...current, ...patch }), values);
       expect(buildClaudeLocalConfig(resolved)).toMatchObject({ acpxPermissionMode: "deny-all" });
-    } finally { mockAdaptersApi.list.mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "legacy" }]); }
+    } finally { mockAdaptersApi.list.mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "legacy" }]); }
   });
 
   it("keeps an explicit Codex draft policy until a harness reset clears it", async () => {
@@ -712,8 +712,8 @@ describe("AgentConfigForm environment selector", () => {
     }
   });
 
-  it.each(["codex_local", "paperclip_runner"])("keeps a saved %s runner during unrelated edits", async adapterType => {
-    const adapterConfig = { model: "gpt-5.6-sol", ...(adapterType === "paperclip_runner" ? { provider: "codex", reasoningEffort: "high" } : { modelReasoningEffort: "high" }) };
+  it.each(["codex_local", "crewforge_runner"])("keeps a saved %s runner during unrelated edits", async adapterType => {
+    const adapterConfig = { model: "gpt-5.6-sol", ...(adapterType === "crewforge_runner" ? { provider: "codex", reasoningEffort: "high" } : { modelReasoningEffort: "high" }) };
     const result = await renderForm([], { adapterType, adapterConfig }, { showAdapterTypeField: true });
     roots.push(result.root);
     expect(result.container.querySelector('[aria-label="Harness"]')?.textContent).toContain("Codex");
@@ -736,13 +736,13 @@ describe("AgentConfigForm environment selector", () => {
     { harness: "codex_local", label: "Codex", profile: { provider: "codex" } },
     { harness: "opencode_local", label: "OpenCode", profile: { provider: "opencode" } },
   ])("uses only Harness to choose $label for new and saved native agents", async ({ harness, label, profile }) => {
-    mockAdaptersApi.list.mockResolvedValue([{ type: harness, supportedRunners: ["paperclip", "legacy"], defaultRunner: "paperclip" }]);
+    mockAdaptersApi.list.mockResolvedValue([{ type: harness, supportedRunners: ["crewforge", "legacy"], defaultRunner: "crewforge" }]);
     const created = await renderCreateForm([], { adapterType: harness, runner: "auto" });
     roots.push(created.root);
     expect(created.container.querySelector('[aria-label="ACP agent"]')).toBeNull();
     if (harness === "pi_local") expect(created.container.querySelector('[aria-label="Pi thinking level"]')).not.toBeNull();
 
-    const edited = await renderForm([], { adapterType: "paperclip_runner", adapterConfig: profile }, { showAdapterTypeField: true });
+    const edited = await renderForm([], { adapterType: "crewforge_runner", adapterConfig: profile }, { showAdapterTypeField: true });
     roots.push(edited.root);
     expect(edited.container.querySelector('[aria-label="Harness"]')?.textContent).toContain(label);
     expect(edited.container.querySelector('[aria-label="ACP agent"]')).toBeNull();
@@ -776,24 +776,24 @@ describe("AgentConfigForm environment selector", () => {
   });
 
   it.each(["codex_local", "claude_local", "grok_local"])("upgrades a saved %s in one click with pending edits", async adapterType => {
-    mockAdaptersApi.list.mockResolvedValueOnce([{ type: adapterType, supportedRunners: ["legacy", "paperclip"], defaultRunner: "paperclip" }]);
+    mockAdaptersApi.list.mockResolvedValueOnce([{ type: adapterType, supportedRunners: ["legacy", "crewforge"], defaultRunner: "crewforge" }]);
     const result = await renderForm([], { adapterType, adapterConfig: { model: "existing-model", effort: "high" } });
     roots.push(result.root);
-    expect(result.container.textContent).toContain("Upgrade to Paperclip Runner");
+    expect(result.container.textContent).toContain("Upgrade to Crewforge Runner");
     await act(async () => setInputValue(result.container.querySelector<HTMLInputElement>('[placeholder="Agent name"]')!, "Renamed agent"));
     await flushReact();
     await clickByText(result.container, "Upgrade runner");
-    expect(result.onSave).toHaveBeenCalledWith({ name: "Renamed agent", runner: "paperclip" });
+    expect(result.onSave).toHaveBeenCalledWith({ name: "Renamed agent", runner: "crewforge" });
   });
 
-  it.each(["paperclip_runner", "gemini_local"])("does not offer an upgrade for %s", async adapterType => {
+  it.each(["crewforge_runner", "gemini_local"])("does not offer an upgrade for %s", async adapterType => {
     const result = await renderForm([], { adapterType });
     roots.push(result.root);
     expect(result.container.textContent).not.toContain("Upgrade runner");
   });
 
   it("includes an uncommitted environment variable draft in an upgrade", async () => {
-    mockAdaptersApi.list.mockResolvedValueOnce([{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "paperclip" }]);
+    mockAdaptersApi.list.mockResolvedValueOnce([{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "crewforge" }]);
     const result = await renderForm([], { adapterConfig: { model: "gpt-5.4" } }, { environmentVariablesPlacement: "configuration" });
     roots.push(result.root);
     await clickByText(result.container, "Add variable");
@@ -803,26 +803,26 @@ describe("AgentConfigForm environment selector", () => {
     });
     await flushReact();
     await clickByText(result.container, "Upgrade runner");
-    expect(result.onSave).toHaveBeenCalledWith(expect.objectContaining({ runner: "paperclip", replaceAdapterConfig: true,
+    expect(result.onSave).toHaveBeenCalledWith(expect.objectContaining({ runner: "crewforge", replaceAdapterConfig: true,
       adapterConfig: { model: "gpt-5.4", env: { MIGRATION_MARKER: { type: "plain", value: "kept" } } },
     }));
   });
 
   it("keeps failed upgrades editable and allows retry", async () => {
-    mockAdaptersApi.list.mockResolvedValueOnce([{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "paperclip" }]);
+    mockAdaptersApi.list.mockResolvedValueOnce([{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "crewforge" }]);
     const result = await renderForm([]);
     roots.push(result.root);
-    result.onSave.mockRejectedValueOnce(new Error("Paperclip Runner cannot honor these settings: extraArgs."));
+    result.onSave.mockRejectedValueOnce(new Error("Crewforge Runner cannot honor these settings: extraArgs."));
     await clickByText(result.container, "Upgrade runner");
     expect(result.container.querySelector('[role="alert"]')?.textContent).toContain("extraArgs");
-    expect(result.onSave).toHaveBeenLastCalledWith({ runner: "paperclip" });
+    expect(result.onSave).toHaveBeenLastCalledWith({ runner: "crewforge" });
     await clickByText(result.container, "Upgrade runner");
     expect(result.onSave).toHaveBeenCalledTimes(2);
     expect(result.container.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("does not show an earlier agent's upgrade result after navigation", async () => {
-    mockAdaptersApi.list.mockResolvedValueOnce([{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "paperclip" }]);
+    mockAdaptersApi.list.mockResolvedValueOnce([{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "crewforge" }]);
     let finishUpgrade!: () => void;
     let changeAgent!: () => void;
     const save = vi.fn(() => new Promise<void>(resolve => { finishUpgrade = resolve; }));
@@ -841,37 +841,37 @@ describe("AgentConfigForm environment selector", () => {
     await act(async () => changeAgent());
     await act(async () => finishUpgrade());
     await flushReact();
-    expect(container.textContent).not.toContain("Upgraded to Paperclip Runner.");
+    expect(container.textContent).not.toContain("Upgraded to Crewforge Runner.");
     expect(findButton(container, "Upgrade runner")).toBeDefined();
   });
 
-  it("switches a saved legacy Claude agent to Paperclip Runner on a Runner-only environment", async () => {
-    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: ["paperclip"], defaultRunner: "paperclip" }]);
+  it("switches a saved legacy Claude agent to Crewforge Runner on a Runner-only environment", async () => {
+    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: ["crewforge"], defaultRunner: "crewforge" }]);
     try {
       const result = await renderForm([], { adapterType: "claude_local", adapterConfig: { model: "claude-opus-5-5" } });
       roots.push(result.root);
       expect(result.container.querySelector('[aria-label="Runner"]')).toBeNull();
       expect(result.container.querySelector('[data-config-section="configuration"]')?.textContent).not.toContain("Advanced");
       await clickByText(result.container, "Save");
-      expect(result.onSave).toHaveBeenCalledWith(expect.objectContaining({ runner: "paperclip" }));
-    } finally { mockAdaptersApi.list.mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "legacy" }]); }
+      expect(result.onSave).toHaveBeenCalledWith(expect.objectContaining({ runner: "crewforge" }));
+    } finally { mockAdaptersApi.list.mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "legacy" }]); }
   });
 
-  it("switches a new agent's Legacy choice to Paperclip Runner on a Runner-only environment", async () => {
-    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: ["paperclip"], defaultRunner: "paperclip" }]);
+  it("switches a new agent's Legacy choice to Crewforge Runner on a Runner-only environment", async () => {
+    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: ["crewforge"], defaultRunner: "crewforge" }]);
     try {
       const result = await renderCreateForm([], { ...defaultCreateValues, adapterType: "claude_local", runner: "legacy" });
       roots.push(result.root);
-      expect(result.onChange).toHaveBeenCalledWith({ runner: "paperclip" });
-    } finally { mockAdaptersApi.list.mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "legacy" }]); }
+      expect(result.onChange).toHaveBeenCalledWith({ runner: "crewforge" });
+    } finally { mockAdaptersApi.list.mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "legacy" }]); }
   });
 
   it.each(["explicit", "instance", "managed", "env-draft"])("qualifies a saved Daytona Claude agent and upgrades with its legacy turn limit (%s environment)", async mode => {
-    const environment = makeEnvironment({ id: "daytona-computer", name: "Paperclip Sandbox", driver: "sandbox", status: "active",
-      config: { provider: "daytona", snapshot: "managed-snapshot" }, metadata: { managedByPaperclip: true } });
+    const environment = makeEnvironment({ id: "daytona-computer", name: "Crewforge Sandbox", driver: "sandbox", status: "active",
+      config: { provider: "daytona", snapshot: "managed-snapshot" }, metadata: { managedByCrewforge: true } });
     const inventory = (qualified: boolean) => [
-      { type: "claude_local", supportedRunners: qualified ? ["paperclip", "legacy"] : ["legacy"], defaultRunner: qualified ? "paperclip" : "legacy" },
-      { type: "paperclip_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" },
+      { type: "claude_local", supportedRunners: qualified ? ["crewforge", "legacy"] : ["legacy"], defaultRunner: qualified ? "crewforge" : "legacy" },
+      { type: "crewforge_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" },
     ];
     mockAdaptersApi.list.mockResolvedValue(inventory(false));
     mockAgentsApi.qualifyRunner.mockImplementation(async () => {
@@ -884,7 +884,7 @@ describe("AgentConfigForm environment selector", () => {
       adapterConfig: { model: "claude-opus-5-5", effort: "high", maxTurnsPerRun: 1000, dangerouslySkipPermissions: true } },
       { environmentVariablesPlacement: "configuration" });
     roots.push(result.root);
-    expect(result.container.textContent).toContain("Upgrade to Paperclip Runner");
+    expect(result.container.textContent).toContain("Upgrade to Crewforge Runner");
     expect(result.container.textContent).toContain("Max turns per run");
     expect(mockAgentsApi.qualifyRunner).not.toHaveBeenCalled();
     if (mode === "env-draft") {
@@ -898,17 +898,17 @@ describe("AgentConfigForm environment selector", () => {
     await clickByText(result.container, "Upgrade runner");
     expect(mockAgentsApi.qualifyRunner).toHaveBeenCalledWith("agent-1", environment.id, "company-1");
     expect(result.onSave).toHaveBeenCalledWith(mode === "env-draft" ? expect.objectContaining({
-      runner: "paperclip", replaceAdapterConfig: true,
+      runner: "crewforge", replaceAdapterConfig: true,
       adapterConfig: expect.objectContaining({ env: { MIGRATION_MARKER: { type: "plain", value: "kept" } } }),
-    }) : { runner: "paperclip" });
+    }) : { runner: "crewforge" });
   });
 
   it.each([false, true])("requires saving a changed computer before upgrading (qualified: %s)", async qualified => {
     const environments = ["saved-computer", "draft-computer"].map(id => makeEnvironment({ id, driver: "sandbox", status: "active",
       config: { provider: "daytona", snapshot: "managed-snapshot" } }));
     mockAdaptersApi.list.mockResolvedValue([
-      { type: "claude_local", supportedRunners: qualified ? ["paperclip", "legacy"] : ["legacy"], defaultRunner: qualified ? "paperclip" : "legacy" },
-      { type: "paperclip_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" },
+      { type: "claude_local", supportedRunners: qualified ? ["crewforge", "legacy"] : ["legacy"], defaultRunner: qualified ? "crewforge" : "legacy" },
+      { type: "crewforge_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" },
     ]);
     const result = await renderForm(environments, { adapterType: "claude_local", defaultEnvironmentId: "saved-computer" });
     roots.push(result.root);
@@ -925,9 +925,9 @@ describe("AgentConfigForm environment selector", () => {
   });
 
   it.each(["probe", "unsupported", "settings-changed"])("does not save after Daytona %s", async failure => {
-    const environment = makeEnvironment({ id: "daytona-computer", name: "Paperclip Sandbox", driver: "sandbox", status: "active",
+    const environment = makeEnvironment({ id: "daytona-computer", name: "Crewforge Sandbox", driver: "sandbox", status: "active",
       config: { provider: "daytona", snapshot: "managed-snapshot" } });
-    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: ["legacy"], defaultRunner: "legacy" }, { type: "paperclip_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" }]);
+    mockAdaptersApi.list.mockResolvedValue([{ type: "claude_local", supportedRunners: ["legacy"], defaultRunner: "legacy" }, { type: "crewforge_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" }]);
     let finish!: () => void;
     mockAgentsApi.qualifyRunner.mockImplementation(() => new Promise(resolve => { finish = () => resolve({ ok: failure !== "probe",
       summary: "Could not verify this computer", details: { platformQualificationRecorded: failure !== "probe", leaseId: "lease" } }); }));
@@ -948,8 +948,8 @@ describe("AgentConfigForm environment selector", () => {
     const kubernetes = makeEnvironment({ id: "forced-kubernetes", driver: "sandbox", config: { provider: "kubernetes", image: `example.test/runner@sha256:${"a".repeat(64)}` } });
     mockInstanceSettingsApi.getGeneral.mockResolvedValue({ executionMode: "kubernetes" });
     const inventory = (qualified: boolean) => [
-      { type: "claude_local", supportedRunners: qualified ? ["paperclip", "legacy"] : ["legacy"], defaultRunner: qualified ? "paperclip" : "legacy" },
-      { type: "paperclip_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" },
+      { type: "claude_local", supportedRunners: qualified ? ["crewforge", "legacy"] : ["legacy"], defaultRunner: qualified ? "crewforge" : "legacy" },
+      { type: "crewforge_runner", supportedRunners: ["legacy"], defaultRunner: "legacy" },
     ];
     mockAdaptersApi.list.mockResolvedValue(inventory(false));
     mockAgentsApi.qualifyRunner.mockImplementation(async () => {
@@ -964,7 +964,7 @@ describe("AgentConfigForm environment selector", () => {
       await clickByText(result.container, "Upgrade runner");
       expect(mockAgentsApi.qualifyRunner).toHaveBeenCalledWith("agent-1", kubernetes.id, "company-1");
       expect(mockAdaptersApi.list).toHaveBeenLastCalledWith({ companyId: "company-1", environmentId: kubernetes.id });
-      expect(result.onSave).toHaveBeenCalledWith({ runner: "paperclip" });
+      expect(result.onSave).toHaveBeenCalledWith({ runner: "crewforge" });
     } else {
       expect(findButton(result.container, "Upgrade runner")).toBeUndefined();
       expect(mockAgentsApi.qualifyRunner).not.toHaveBeenCalled();
@@ -979,7 +979,7 @@ describe("AgentConfigForm environment selector", () => {
   });
 
   it("explains ignored options already saved on a native Claude agent", async () => {
-    const result = await renderForm([], { adapterType: "paperclip_runner", adapterConfig: {
+    const result = await renderForm([], { adapterType: "crewforge_runner", adapterConfig: {
       provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5", maxTurnsPerRun: 1000,
     } });
     roots.push(result.root);
@@ -987,14 +987,14 @@ describe("AgentConfigForm environment selector", () => {
     expect(result.container.textContent).toContain("is ignored. The agent can still run.");
   });
 
-  it.each(["cursor_cloud", "paperclip_runner"])("does not offer unsupported thinking effort for saved Cursor Cloud on %s", async adapterType => {
+  it.each(["cursor_cloud", "crewforge_runner"])("does not offer unsupported thinking effort for saved Cursor Cloud on %s", async adapterType => {
     const result = await renderForm([], { adapterType, adapterConfig: {
-      ...(adapterType === "paperclip_runner" ? { provider: "cursor_cloud", lifecycleMode: "per_turn" } : {}),
+      ...(adapterType === "crewforge_runner" ? { provider: "cursor_cloud", lifecycleMode: "per_turn" } : {}),
       model: "caller-model", repoUrl: "https://github.com/acme/repo",
     } });
     roots.push(result.root);
     expect(result.container.querySelector('[aria-label="Thinking effort"]')).toBeNull();
-    if (adapterType === "paperclip_runner") {
+    if (adapterType === "crewforge_runner") {
       expect(result.container.querySelector('[aria-label="Model"]')).not.toBeNull();
       expect(result.container.textContent).toContain("Experimental");
     }
@@ -1002,7 +1002,7 @@ describe("AgentConfigForm environment selector", () => {
 
   it.each(["codex", "claude", "grok"].flatMap(harness => ["modelReasoningEffort", "reasoningEffort", "effort"].map(key => ({ harness, key }))))("hydrates saved effort and clears explicit Auto for $harness ($key)", async ({ harness, key }) => {
     const profile = harness === "codex" ? { provider: "codex", model: "gpt-5.6-sol" } : { provider: "acpx", acpxAgent: harness, model: harness === "grok" ? "grok-4.7" : "claude-opus-5-5" };
-    const result = await renderForm([], { adapterType: "paperclip_runner", adapterConfig: { ...profile, [key]: "high" } });
+    const result = await renderForm([], { adapterType: "crewforge_runner", adapterConfig: { ...profile, [key]: "high" } });
     roots.push(result.root);
     const effort = result.container.querySelector('[aria-label="Thinking effort"]');
     expect(effort?.textContent).toContain("High");
@@ -1015,10 +1015,10 @@ describe("AgentConfigForm environment selector", () => {
     for (const alias of ["modelReasoningEffort", "reasoningEffort", "effort"]) expect(saved.adapterConfig).not.toHaveProperty(alias);
   });
 
-  it.each(["codex_local", "paperclip_runner"])("changes and clears the environment without changing a saved %s runner or account", async adapterType => {
+  it.each(["codex_local", "crewforge_runner"])("changes and clears the environment without changing a saved %s runner or account", async adapterType => {
     const adapterConfig = {
       model: "gpt-5.6-sol",
-      ...(adapterType === "paperclip_runner" ? { provider: "codex", reasoningEffort: "high" } : { modelReasoningEffort: "high" }),
+      ...(adapterType === "crewforge_runner" ? { provider: "codex", reasoningEffort: "high" } : { modelReasoningEffort: "high" }),
       env: { CODEX_HOME: { type: "secret_ref", secretId: "codex-account" } },
     };
     const result = await renderForm([
@@ -1048,7 +1048,7 @@ describe("AgentConfigForm environment selector", () => {
 
   it.each(["codex", "claude"])("hides empty Advanced settings for the saved native %s harness", async harness => {
     const profile = harness === "codex" ? { provider: "codex" } : { provider: "acpx", acpxAgent: "claude" };
-    const result = await renderForm([], { adapterType: "paperclip_runner", adapterConfig: { ...profile, model: "saved-model" } });
+    const result = await renderForm([], { adapterType: "crewforge_runner", adapterConfig: { ...profile, model: "saved-model" } });
     roots.push(result.root);
     const configuration = result.container.querySelector('[data-config-section="configuration"]')!;
     expect(configuration.textContent).not.toContain("Advanced");
@@ -1060,14 +1060,14 @@ describe("AgentConfigForm environment selector", () => {
     const result = await renderForm([], { adapterType: "claude_local", adapterConfig: { model: "claude-sonnet-5" } }, { showAdapterTypeField: true });
     roots.push(result.root);
     await clickElement(result.container.querySelector('[aria-label="Harness"]'));
-    const option = [...document.querySelectorAll('[role="option"]')].find(element => element.getAttribute("data-value") === "paperclip_runner");
+    const option = [...document.querySelectorAll('[role="option"]')].find(element => element.getAttribute("data-value") === "crewforge_runner");
     expect(Boolean(option)).toBe(enabled);
     if (!enabled) return;
     expect(document.body.textContent).toContain("Advanced");
     await clickElement(option);
     await clickByText(result.container, "Save");
     expect(result.onSave).toHaveBeenCalledWith(expect.objectContaining({
-      adapterType: "paperclip_runner",
+      adapterType: "crewforge_runner",
       adapterConfig: expect.objectContaining({ provider: "acpx", acpxAgent: "claude" }),
     }));
     expect(result.onSave.mock.calls[0][0].runner).toBeUndefined();
@@ -1075,7 +1075,7 @@ describe("AgentConfigForm environment selector", () => {
 
   it("preserves Claude's saved runner without runner or legacy command controls when the experimental gate is off", async () => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableNativeRunner: false });
-    const result = await renderForm([], { adapterType: "paperclip_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5", modelReasoningEffort: "high" } }, { showAdapterTypeField: true });
+    const result = await renderForm([], { adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5", modelReasoningEffort: "high" } }, { showAdapterTypeField: true });
     roots.push(result.root);
     expect(result.container.querySelector('[aria-label="Harness"]')?.textContent).toContain("Claude");
     expect(result.container.querySelector('[data-config-section="configuration"]')?.textContent).not.toContain("Advanced");
@@ -1091,7 +1091,7 @@ describe("AgentConfigForm environment selector", () => {
 
   it.each([{ provider: "opencode", model: "openrouter/anthropic/claude-sonnet-4.6" }, { provider: "acpx", acpxAgent: "pi", model: "openrouter/anthropic/claude-sonnet-4.6", piThinkingLevel: "max", acpxPermissionMode: "approve-reads", lifecycleMode: "warm" }, { provider: "unknown-provider" }])("preserves saved native $provider configuration with the experimental gate off", async adapterConfig => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableNativeRunner: false });
-    const result = await renderForm([], { adapterType: "paperclip_runner", adapterConfig }, { showAdapterTypeField: true });
+    const result = await renderForm([], { adapterType: "crewforge_runner", adapterConfig }, { showAdapterTypeField: true });
     roots.push(result.root);
     if (adapterConfig.provider === "opencode" || adapterConfig.acpxAgent === "pi") {
       expect(result.container.querySelector('[aria-label="Harness"]')?.textContent).toContain(adapterConfig.provider === "opencode" ? "OpenCode" : "Pi");
@@ -1112,7 +1112,7 @@ describe("AgentConfigForm environment selector", () => {
   beforeEach(() => {
     mockEnvironmentsApi.probe.mockReset();
     mockAgentsApi.qualifyRunner.mockReset();
-    mockAdaptersApi.list.mockReset().mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "legacy" }]);
+    mockAdaptersApi.list.mockReset().mockResolvedValue([{ type: "codex_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "legacy" }]);
     mockAgentsApi.adapterModels.mockResolvedValue([]);
     mockAgentsApi.detectModel.mockResolvedValue(null);
     mockAgentsApi.list.mockResolvedValue([]);
@@ -1204,7 +1204,7 @@ describe("AgentConfigForm environment selector", () => {
 
   it.each([false, true])("uses Grok connection verification without native controls (compact: %s)", async compactTestFeedback => {
     const result = await renderForm([], {
-      adapterType: "paperclip_runner",
+      adapterType: "crewforge_runner",
       adapterConfig: { provider: "grok_bot", cwd: "/old/local/path", model: "old-model" },
     }, { showAdapterTypeField: true, showAdapterTestEnvironmentButton: true, compactTestFeedback });
     roots.push(result.root);
@@ -1277,7 +1277,7 @@ describe("AgentConfigForm environment selector", () => {
     });
     try {
       const result = await renderForm([], {
-        adapterType: "paperclip_runner",
+        adapterType: "crewforge_runner",
         adapterConfig: { provider: "opencode", model: "openrouter/anthropic/claude-sonnet-4.6" },
         runtimeConfig: { aiConnection: { mode: "responsible_user", provider: "openrouter", method: "api_key" } },
       }, { showAdapterTypeField: true });
@@ -1300,8 +1300,8 @@ describe("AgentConfigForm environment selector", () => {
     }
   });
 
-  it.each(["grok_local", "paperclip_runner"])("saves Grok 4.7 reasoning effort using the runtime key on %s", async adapterType => {
-    const result = await renderForm([], { adapterType, adapterConfig: { ...(adapterType === "paperclip_runner" ? { provider: "acpx", acpxAgent: "grok" } : {}), model: "grok-4.7", reasoningEffort: "high" } });
+  it.each(["grok_local", "crewforge_runner"])("saves Grok 4.7 reasoning effort using the runtime key on %s", async adapterType => {
+    const result = await renderForm([], { adapterType, adapterConfig: { ...(adapterType === "crewforge_runner" ? { provider: "acpx", acpxAgent: "grok" } : {}), model: "grok-4.7", reasoningEffort: "high" } });
     roots.push(result.root);
     const effort = [...result.container.querySelectorAll("button")].find(button => button.textContent?.trim() === "High")!;
     expect(effort).toBeTruthy();
@@ -1332,25 +1332,25 @@ describe("AgentConfigForm environment selector", () => {
   it.each([null, "saved-computer"])("tests native Cursor Cloud without a Computer when the saved target is %s", async defaultEnvironmentId => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableEnvironments: true, enableManagedSandboxOnly: true });
     mockInstanceSettingsApi.get.mockResolvedValue({ defaultEnvironmentId: "instance-computer" });
-    mockAdaptersApi.list.mockResolvedValue([{ type: "cursor_cloud", supportedRunners: ["paperclip", "legacy"], defaultRunner: "legacy" }]);
+    mockAdaptersApi.list.mockResolvedValue([{ type: "cursor_cloud", supportedRunners: ["crewforge", "legacy"], defaultRunner: "legacy" }]);
     const result = await renderForm([], {
-      adapterType: "paperclip_runner", defaultEnvironmentId,
+      adapterType: "crewforge_runner", defaultEnvironmentId,
       adapterConfig: { provider: "cursor_cloud", model: "claude-sonnet-4-5", repoUrl: "https://github.com/example/qualification" },
     }, { showAdapterTestEnvironmentButton: true });
     roots.push(result.root);
 
     expect(result.container.querySelector('[aria-label="Environment override"]')).toBeNull();
     await runTest(result.container);
-    expect(mockAgentsApi.testEnvironment).toHaveBeenCalledExactlyOnceWith("company-1", "paperclip_runner", expect.objectContaining({ environmentId: null, agentId: "agent-1" }));
+    expect(mockAgentsApi.testEnvironment).toHaveBeenCalledExactlyOnceWith("company-1", "crewforge_runner", expect.objectContaining({ environmentId: null, agentId: "agent-1" }));
     expect(mockAgentsApi.qualifyRunner).not.toHaveBeenCalled();
     expect(mockEnvironmentsApi.probe).not.toHaveBeenCalled();
   });
 
   it("clears a Computer inherited by a new native Cursor Cloud draft", async () => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableEnvironments: true, enableManagedSandboxOnly: true });
-    mockAdaptersApi.list.mockResolvedValue([{ type: "cursor_cloud", supportedRunners: ["paperclip", "legacy"], defaultRunner: "legacy" }]);
+    mockAdaptersApi.list.mockResolvedValue([{ type: "cursor_cloud", supportedRunners: ["crewforge", "legacy"], defaultRunner: "legacy" }]);
     const result = await renderCreateForm([], {
-      adapterType: "paperclip_runner", runner: "paperclip", defaultEnvironmentId: "previous-computer",
+      adapterType: "crewforge_runner", runner: "crewforge", defaultEnvironmentId: "previous-computer",
       adapterSchemaValues: { provider: "cursor_cloud", model: "claude-sonnet-4-5" },
     });
     roots.push(result.root);
@@ -1360,7 +1360,7 @@ describe("AgentConfigForm environment selector", () => {
 
   it("tests the native default explicitly when creating Cursor Cloud with automatic runner selection", async () => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableEnvironments: true, enableManagedSandboxOnly: true });
-    mockAdaptersApi.list.mockResolvedValue([{ type: "cursor_cloud", supportedRunners: ["paperclip"], defaultRunner: "paperclip" }]);
+    mockAdaptersApi.list.mockResolvedValue([{ type: "cursor_cloud", supportedRunners: ["crewforge"], defaultRunner: "crewforge" }]);
     const result = await renderCreateForm([], {
       adapterType: "cursor_cloud", runner: "auto", model: "claude-sonnet-4-5",
       adapterSchemaValues: { provider: "cursor_cloud", repoUrl: "https://github.com/example/qualification" },
@@ -1368,17 +1368,17 @@ describe("AgentConfigForm environment selector", () => {
     roots.push(result.root);
     await runTest(result.container);
     expect(mockAgentsApi.testEnvironment).toHaveBeenCalledExactlyOnceWith("company-1", "cursor_cloud", expect.objectContaining({
-      environmentId: null, runner: "paperclip",
+      environmentId: null, runner: "crewforge",
     }));
   });
 
   it("requests the native Kimi model catalog while preserving an explicit saved model", async () => {
     mockAgentsApi.adapterModels.mockResolvedValue([]);
     const result = await renderForm([], {
-      adapterType: "paperclip_runner", adapterConfig: { provider: "acpx", acpxAgent: "kimi", model: "explicit-kimi-model" },
+      adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "kimi", model: "explicit-kimi-model" },
     });
     roots.push(result.root);
-    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledWith("company-1", "paperclip_runner", expect.objectContaining({ provider: "acpx", acpxAgent: "kimi" })));
+    await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledWith("company-1", "crewforge_runner", expect.objectContaining({ provider: "acpx", acpxAgent: "kimi" })));
     expect(result.container.textContent).toContain("explicit-kimi-model");
   });
 
@@ -1391,14 +1391,14 @@ describe("AgentConfigForm environment selector", () => {
     mockAgentsApi.adapterModels.mockResolvedValue([{ id: "google-exact-model", label: "My Google model" }]);
     try {
       const result = await renderForm([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })], {
-        adapterType: "paperclip_runner", adapterConfig: { provider: "acpx", acpxAgent: "antigravity", model: "google-exact-model" }, runtimeConfig: { aiConnection: binding },
+        adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "antigravity", model: "google-exact-model" }, runtimeConfig: { aiConnection: binding },
       });
       roots.push(result.root);
-      await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledWith("company-1", "paperclip_runner", expect.objectContaining({
+      await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledWith("company-1", "crewforge_runner", expect.objectContaining({
         provider: "acpx", acpxAgent: "antigravity", aiConnection: binding, agentId: "agent-1",
       })));
       expect(result.container.textContent).toContain("My Google model");
-      expect(mockAgentsApi.adapterModels.mock.calls.every(call => call[1] === "paperclip_runner" && call[2]?.acpxAgent === "antigravity")).toBe(true);
+      expect(mockAgentsApi.adapterModels.mock.calls.every(call => call[1] === "crewforge_runner" && call[2]?.acpxAgent === "antigravity")).toBe(true);
       await clickByText(result.container, "My Google model");
       const search = document.body.querySelector<HTMLInputElement>('[placeholder="Search models... (type to create)"]');
       expect(search).not.toBeNull();
@@ -1421,7 +1421,7 @@ describe("AgentConfigForm environment selector", () => {
       .mockResolvedValue([{ id: "gpt-5.6-luna", label: "New token model" }]);
     try {
       const result = await renderForm([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })], {
-        adapterType: "paperclip_runner", adapterConfig: { provider: "acpx", acpxAgent: "copilot", model: "gpt-5.6-luna" }, runtimeConfig: { aiConnection: binding },
+        adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "copilot", model: "gpt-5.6-luna" }, runtimeConfig: { aiConnection: binding },
       });
       roots.push(result.root);
       await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1));
@@ -1433,7 +1433,7 @@ describe("AgentConfigForm environment selector", () => {
       await clickByText(document.body, "Connect");
       await vi.waitFor(() => expect(reconnect).toHaveBeenCalledWith("company-1", expect.objectContaining({ provider: "github", connectionId: account.id, apiKey: "github_pat_test_reconnect" })));
       await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(2));
-      expect(mockAgentsApi.adapterModels).toHaveBeenLastCalledWith("company-1", "paperclip_runner", expect.objectContaining({ provider: "acpx", acpxAgent: "copilot", aiConnection: binding }));
+      expect(mockAgentsApi.adapterModels).toHaveBeenLastCalledWith("company-1", "crewforge_runner", expect.objectContaining({ provider: "acpx", acpxAgent: "copilot", aiConnection: binding }));
       await flushReact();
       expect(result.container.textContent).toContain("New token model");
     } finally { accountList.mockRestore(); reconnect.mockRestore(); }
@@ -1525,7 +1525,7 @@ describe("AgentConfigForm environment selector", () => {
     const result = await renderForm(
       [makeEnvironment({ id: "local-1", name: "Local", driver: "local" })],
       {
-        adapterType: "paperclip_runner",
+        adapterType: "crewforge_runner",
         adapterConfig: {
           provider: "acpx", acpxAgent: "claude",
           model: "claude-opus-5-5",
@@ -1589,9 +1589,9 @@ describe("AgentConfigForm environment selector", () => {
   });
 
   it.each([
-    { variant: "current", adapterType: "paperclip_runner" },
+    { variant: "current", adapterType: "crewforge_runner" },
     { variant: "current", adapterType: "claude_local" },
-    { variant: "classic", adapterType: "paperclip_runner" },
+    { variant: "classic", adapterType: "crewforge_runner" },
     { variant: "classic", adapterType: "claude_local" },
   ])("shows saved $adapterType environment credentials on the $variant agent Secrets page", async ({ variant, adapterType }) => {
     mockEnvironmentsApi.list.mockResolvedValue([]);
@@ -1685,7 +1685,7 @@ describe("AgentConfigForm environment selector", () => {
     expect(selector?.textContent).toContain("Fake Sandbox · sandbox");
   });
 
-  it.each(["Paperclip Sandbox", "Paperclip Computer", "Custom managed environment"])("labels the platform-managed instance default %s by its configured name", async (name) => {
+  it.each(["Crewforge Sandbox", "Crewforge Computer", "Custom managed environment"])("labels the platform-managed instance default %s by its configured name", async (name) => {
     mockInstanceSettingsApi.get.mockResolvedValue({ defaultEnvironmentId: "managed-1" });
     const result = await renderForm([
       makeEnvironment({
@@ -1693,7 +1693,7 @@ describe("AgentConfigForm environment selector", () => {
         name,
         driver: "sandbox",
         config: { provider: "daytona" },
-        metadata: { managedByPaperclip: true },
+        metadata: { managedByCrewforge: true },
       }),
     ]);
     roots.push(result.root);
@@ -1706,7 +1706,7 @@ describe("AgentConfigForm environment selector", () => {
     expect(selector?.textContent).not.toContain("· sandbox");
   });
 
-  it("uses Paperclip Sandbox while the managed default environment is unavailable", async () => {
+  it("uses Crewforge Sandbox while the managed default environment is unavailable", async () => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableEnvironments: true, enableManagedSandboxOnly: true });
     mockInstanceSettingsApi.get.mockResolvedValue({ defaultEnvironmentId: null });
     const result = await renderForm([
@@ -1715,8 +1715,8 @@ describe("AgentConfigForm environment selector", () => {
     roots.push(result.root);
 
     const selector = await environmentOptions(result.container);
-    expect(selector?.textContent).toContain("Default: Paperclip Sandbox");
-    expect(selector?.textContent).not.toContain("Paperclip Computer");
+    expect(selector?.textContent).toContain("Default: Crewforge Sandbox");
+    expect(selector?.textContent).not.toContain("Crewforge Computer");
   });
 
   it("renders non-local adapter config fields in the Adapter card", async () => {
@@ -1797,9 +1797,9 @@ describe("AgentConfigForm environment selector", () => {
     });
     mockAgentsApi.testEnvironment.mockImplementation(async () => {
       order.push("runtime");
-      return { adapterType: "paperclip_runner", status: "pass", checks: [], testedAt: new Date(0).toISOString() };
+      return { adapterType: "crewforge_runner", status: "pass", checks: [], testedAt: new Date(0).toISOString() };
     });
-    const result = await renderForm([computer], { adapterType: "paperclip_runner", defaultEnvironmentId: computer.id,
+    const result = await renderForm([computer], { adapterType: "crewforge_runner", defaultEnvironmentId: computer.id,
       adapterConfig: { provider: "opencode", model: "example/model" } }, { showAdapterTestEnvironmentButton: true });
     roots.push(result.root);
     await runTest(result.container);
@@ -1810,18 +1810,18 @@ describe("AgentConfigForm environment selector", () => {
 
   it("tests an available managed runner directly without a separate qualification request", async () => {
     const computer = makeEnvironment({ id: "managed-computer", driver: "sandbox", status: "active",
-      config: { provider: "daytona", snapshot: "replacement-snapshot" }, metadata: { managedByPaperclip: true } });
+      config: { provider: "daytona", snapshot: "replacement-snapshot" }, metadata: { managedByCrewforge: true } });
     mockAdaptersApi.list.mockResolvedValue([
-      { type: "opencode_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "paperclip" },
-      { type: "paperclip_runner", supportedRunners: ["paperclip"], defaultRunner: "paperclip" },
+      { type: "opencode_local", supportedRunners: ["legacy", "crewforge"], defaultRunner: "crewforge" },
+      { type: "crewforge_runner", supportedRunners: ["crewforge"], defaultRunner: "crewforge" },
     ]);
     mockAgentsApi.qualifyRunner.mockRejectedValue(new Error("Separate qualification is unavailable."));
-    const result = await renderForm([computer], { adapterType: "paperclip_runner", defaultEnvironmentId: computer.id,
+    const result = await renderForm([computer], { adapterType: "crewforge_runner", defaultEnvironmentId: computer.id,
       adapterConfig: { provider: "opencode", model: "example/model" } }, { showAdapterTestEnvironmentButton: true });
     roots.push(result.root);
     await runTest(result.container);
     expect(mockAgentsApi.qualifyRunner).not.toHaveBeenCalled();
-    expect(mockAgentsApi.testEnvironment).toHaveBeenCalledWith("company-1", "paperclip_runner",
+    expect(mockAgentsApi.testEnvironment).toHaveBeenCalledWith("company-1", "crewforge_runner",
       expect.objectContaining({ environmentId: computer.id }));
   });
 
@@ -1830,7 +1830,7 @@ describe("AgentConfigForm environment selector", () => {
       config: { provider: "daytona", snapshot: "managed-snapshot" } });
     mockAgentsApi.qualifyRunner.mockResolvedValue({ ok: state !== "failed", driver: "sandbox", summary: "Computer test failed.",
       details: { platformQualificationRecorded: false } });
-    const result = await renderForm([computer], { adapterType: "paperclip_runner", defaultEnvironmentId: computer.id,
+    const result = await renderForm([computer], { adapterType: "crewforge_runner", defaultEnvironmentId: computer.id,
       adapterConfig: { provider: "opencode" } }, { showAdapterTestEnvironmentButton: true });
     roots.push(result.root);
     await runTest(result.container);
@@ -1843,7 +1843,7 @@ describe("AgentConfigForm environment selector", () => {
     const computer = makeEnvironment({ id: "saved-computer", driver: "sandbox", status: "active",
       config: { provider: "daytona", snapshot: "managed-snapshot" } });
     mockAgentsApi.qualifyRunner.mockResolvedValue({ ok: true, driver: "sandbox", details: { platformQualificationRecorded: true } });
-    const result = await renderForm([computer], { adapterType: "paperclip_runner", defaultEnvironmentId: computer.id,
+    const result = await renderForm([computer], { adapterType: "crewforge_runner", defaultEnvironmentId: computer.id,
       adapterConfig: { provider: provider === "pool" ? "opencode" : provider },
       ...(provider === "pool" ? { runtimeConfig: { aiConnection: { mode: "router", connectionId: "a8d3a9a3-9866-49d8-93d6-c497ae090d05" } } } : {}) },
       { showAdapterTestEnvironmentButton: true, compactTestFeedback: true });
@@ -1860,7 +1860,7 @@ describe("AgentConfigForm environment selector", () => {
     mockAgentsApi.qualifyRunner.mockImplementation(() => new Promise(resolve => {
       finish = () => resolve({ ok: true, driver: "sandbox", details: { platformQualificationRecorded: true } });
     }));
-    const result = await renderForm([computer], { adapterType: "paperclip_runner", defaultEnvironmentId: computer.id,
+    const result = await renderForm([computer], { adapterType: "crewforge_runner", defaultEnvironmentId: computer.id,
       adapterConfig: { provider: "opencode" } }, { showAdapterTestEnvironmentButton: true });
     roots.push(result.root);
     await runTest(result.container);
@@ -1875,7 +1875,7 @@ describe("AgentConfigForm environment selector", () => {
   it("does not qualify a draft computer through the native runtime Test", async () => {
     const computers = ["saved-computer", "draft-computer"].map(id => makeEnvironment({ id, driver: "sandbox", status: "active",
       config: { provider: "daytona", snapshot: "managed-snapshot" } }));
-    const result = await renderForm(computers, { adapterType: "paperclip_runner", defaultEnvironmentId: computers[0]!.id,
+    const result = await renderForm(computers, { adapterType: "crewforge_runner", defaultEnvironmentId: computers[0]!.id,
       adapterConfig: { provider: "opencode" } }, { showAdapterTestEnvironmentButton: true });
     roots.push(result.root);
     await selectEnvironment(result.container, computers[1]!.id);
@@ -2051,7 +2051,7 @@ describe("AgentConfigForm environment selector", () => {
     expect(document.body.textContent).not.toContain("default-model");
   });
 
-  it("keeps the page's list for a Paperclip runner agent on the OpenCode harness", async () => {
+  it("keeps the page's list for a Crewforge runner agent on the OpenCode harness", async () => {
     mockAgentsApi.adapterModels.mockImplementation(() => new Promise(() => {}));
     mockEnvironmentsApi.list.mockResolvedValue([makeEnvironment({ id: "local-1", name: "Local", driver: "local" })]);
     const container = document.createElement("div");
@@ -2062,7 +2062,7 @@ describe("AgentConfigForm environment selector", () => {
       renderFormView(root, createFormQueryClient(),
         <AgentConfigForm mode="edit" onSave={vi.fn()} hidePromptTemplate showAdapterTypeField={false}
           adapterModels={[{ id: "runner/page-model", label: "runner/page-model" }]}
-          agent={makeAgent({ adapterType: "paperclip_runner", adapterConfig: { provider: "opencode", model: "opencode/big-pickle" } })} />);
+          agent={makeAgent({ adapterType: "crewforge_runner", adapterConfig: { provider: "opencode", model: "opencode/big-pickle" } })} />);
     });
     await vi.waitFor(() => expect(mockAgentsApi.adapterModels).toHaveBeenCalledWith(
       "company-1", "opencode_local", expect.anything()));
@@ -2288,13 +2288,13 @@ describe("AgentConfigForm environment selector", () => {
     ["auth_required", false], ["auth_required", true], ["failed", false],
   ] as const)("gates native Codex sandbox login on the shared auth check (%s, %s)", async (diagnostic, authentication) => {
     mockAgentsApi.testEnvironment.mockResolvedValue({
-      adapterType: "paperclip_runner", status: "fail", testedAt: new Date(0).toISOString(),
+      adapterType: "crewforge_runner", status: "fail", testedAt: new Date(0).toISOString(),
       checks: [
         { code: `codex_hello_probe_${diagnostic}`, level: "error", message: "Native Codex setup failed." },
         ...(authentication ? [{ code: "adapter_auth_missing", level: "error", message: "The selected Codex account needs authentication." }] : []),
       ],
     });
-    const result = await renderCodexSandbox({ adapterType: "paperclip_runner", adapterConfig: { provider: "codex" } });
+    const result = await renderCodexSandbox({ adapterType: "crewforge_runner", adapterConfig: { provider: "codex" } });
     roots.push(result.root);
     expect(findButton(result.container, "Sign in")).toBeFalsy();
     await runTest(result.container);
@@ -2561,7 +2561,7 @@ describe("AgentConfigForm environment selector", () => {
           name: "Managed",
           driver: "sandbox",
           config: { provider: "daytona" },
-          metadata: { managedByPaperclip: true },
+          metadata: { managedByCrewforge: true },
         }),
       ],
       { adapterType: "claude_local", defaultEnvironmentId: null },
@@ -3621,7 +3621,7 @@ describe("AgentConfigForm environment selector", () => {
       description: null,
       status: "active",
       provider: "local_encrypted",
-      managedMode: "paperclip_managed",
+      managedMode: "crewforge_managed",
       providerConfigId: null,
       providerMetadata: null,
       usageGuidance: null,
@@ -4373,7 +4373,7 @@ describe("AgentConfigForm environment selector", () => {
     expect(mockAgentsApi.adapterModels).toHaveBeenCalledTimes(1);
 
     mockAgentsApi.adapterModels.mockRejectedValue(
-      new ApiError("Paperclip is restarting.", 503, { error: "tenant_app_unavailable" }),
+      new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }),
     );
     await act(async () => {
       await queryClient.invalidateQueries();
@@ -4381,7 +4381,7 @@ describe("AgentConfigForm environment selector", () => {
     await flushUntil(() => mockAgentsApi.adapterModels.mock.calls.length > 1);
 
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Paperclip is restarting.");
+    expect(container.textContent).not.toContain("Crewforge is restarting.");
     expect(container.textContent).not.toContain("tenant_app_unavailable");
     expect(container.textContent).not.toContain("Loading models…");
 

@@ -8,7 +8,7 @@ import { createEditor, $createParagraphNode, $createTextNode, $createLineBreakNo
 import { registerRichText } from "@lexical/rich-text";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { buildIssueReferenceHref, buildProjectMentionHref, buildRoutineMentionHref, buildSkillMentionHref } from "@paperclipai/shared";
+import { buildIssueReferenceHref, buildProjectMentionHref, buildRoutineMentionHref, buildSkillMentionHref } from "@crewforge/shared";
 import {
   computeMentionMenuPosition,
   findClosestAutocompleteAnchor,
@@ -1574,12 +1574,12 @@ describe("MarkdownEditor", () => {
   });
 
   it("keeps mention queries active across spaces", () => {
-    expect(findMentionMatch("Ping @Paperclip App", "Ping @Paperclip App".length)).toEqual({
+    expect(findMentionMatch("Ping @Crewforge App", "Ping @Crewforge App".length)).toEqual({
       trigger: "mention",
       marker: "@",
-      query: "Paperclip App",
+      query: "Crewforge App",
       atPos: 5,
-      endPos: "Ping @Paperclip App".length,
+      endPos: "Ping @Crewforge App".length,
     });
   });
 
@@ -1739,20 +1739,21 @@ describe("MarkdownEditor", () => {
       {
         id: "project:project-123",
         kind: "project" as const,
-        name: "Paperclip App",
+        name: "Crewforge App",
         projectId: "project-123",
         projectColor: "#336699",
       },
     ],
-    matchText = "Paperclip App",
+    matchText = "Crewforge App",
     onSubmit?: () => void,
+    typedQuery = "@Cre",
   ): Promise<{ option: HTMLButtonElement; root: ReturnType<typeof createRoot>; menu: HTMLElement }> {
     const root = createRoot(container);
 
     await act(async () => {
       root.render(
         <MarkdownEditor
-          value="@Pap"
+          value={typedQuery}
           onChange={handleChange}
           mentions={mentions}
           onSubmit={onSubmit}
@@ -1770,7 +1771,7 @@ describe("MarkdownEditor", () => {
 
     const selection = window.getSelection();
     const range = document.createRange();
-    range.setStart(textNode!, "@Pap".length);
+    range.setStart(textNode!, typedQuery.length);
     range.collapse(true);
     selection?.removeAllRanges();
     selection?.addRange(range);
@@ -1816,7 +1817,7 @@ describe("MarkdownEditor", () => {
     });
 
     expect(handleChange).toHaveBeenCalledWith(
-      `[@Paperclip App](${buildProjectMentionHref("project-123", "#336699")}) `,
+      `[@Crewforge App](${buildProjectMentionHref("project-123", "#336699")}) `,
     );
 
     await act(async () => {
@@ -1838,6 +1839,8 @@ describe("MarkdownEditor", () => {
         },
       ],
       "PAP-102",
+      undefined,
+      "@PAP",
     );
     const point = { clientX: 100, clientY: 50 };
 
@@ -1871,6 +1874,8 @@ describe("MarkdownEditor", () => {
         },
       ],
       "PAP-102",
+      undefined,
+      "@PAP",
     );
 
     expect(option.textContent).toContain("PAP-102");
@@ -1886,7 +1891,7 @@ describe("MarkdownEditor", () => {
     const handleChange = vi.fn();
     const { option, root } = await openMentionMenuFor(handleChange);
 
-    const menu = option.closest("[data-paperclip-floating-ui]");
+    const menu = option.closest("[data-crewforge-floating-ui]");
     expect(menu).toBeTruthy();
     expect(menu?.className).toContain("pointer-events-auto");
 
@@ -1917,7 +1922,7 @@ describe("MarkdownEditor", () => {
     const mentions = Array.from({ length: 12 }, (_, index) => ({
       id: `project:project-${index}`,
       kind: "project" as const,
-      name: `Paperclip App ${index}`,
+      name: `Crewforge App ${index}`,
       projectId: `project-${index}`,
       projectColor: "#336699",
     }));
@@ -1945,7 +1950,7 @@ describe("MarkdownEditor", () => {
     const mentions = Array.from({ length: 12 }, (_, index) => ({
       id: `project:project-${index}`,
       kind: "project" as const,
-      name: `Paperclip App ${index}`,
+      name: `Crewforge App ${index}`,
       projectId: `project-${index}`,
       projectColor: "#336699",
     }));
@@ -1955,7 +1960,7 @@ describe("MarkdownEditor", () => {
         <Dialog open>
           <DialogContent>
             <DialogTitle>Create task</DialogTitle>
-            <MarkdownEditor value="@Pap" onChange={() => {}} mentions={mentions} />
+            <MarkdownEditor value="@Cre" onChange={() => {}} mentions={mentions} />
           </DialogContent>
         </Dialog>,
       );
@@ -1968,7 +1973,7 @@ describe("MarkdownEditor", () => {
 
     const selection = window.getSelection();
     const range = document.createRange();
-    range.setStart(textNode!, "@Pap".length);
+    range.setStart(textNode!, "@Cre".length);
     range.collapse(true);
     selection?.removeAllRanges();
     selection?.addRange(range);
@@ -2003,7 +2008,7 @@ describe("MarkdownEditor", () => {
     const mentions = Array.from({ length: 60 }, (_, index) => ({
       id: `project:project-${index}`,
       kind: "project" as const,
-      name: `Paperclip App ${index}`,
+      name: `Crewforge App ${index}`,
       projectId: `project-${index}`,
       projectColor: "#336699",
     }));
@@ -2029,7 +2034,7 @@ describe("MarkdownEditor", () => {
     const mentions = Array.from({ length: 12 }, (_, index) => ({
       id: `project:project-${index}`,
       kind: "project" as const,
-      name: `Paperclip App ${index}`,
+      name: `Crewforge App ${index}`,
       projectId: `project-${index}`,
       projectColor: "#336699",
     }));

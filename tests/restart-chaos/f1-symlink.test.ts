@@ -45,7 +45,7 @@ describe("F1: absolute symlink kept in the repository workspace", () => {
     expect(WORKLOAD_TRIGGERS.F1).toEqual(["time"]);
     const defaults = parseCommand(["--seed", "1"]);
     expect(defaults.mode === "wave" && defaults.options.workloads).not.toContain("F1");
-    const parsed = parseCommand(["--env", "daytona", "--daytona-image", `ghcr.io/paperclipai/paperclip-daytona-runner@sha256:${"b".repeat(64)}`,
+    const parsed = parseCommand(["--env", "daytona", "--daytona-image", `ghcr.io/crewforge/crewforge-daytona-runner@sha256:${"b".repeat(64)}`,
       "--workloads", "F1", "--faults", "K2,K15", "--adapters", "codex", "--tasks", "2", "--seed", "3"]);
     if (parsed.mode !== "wave") throw new Error("expected a wave");
     expect(planTasks(parsed.options).map(task => task.workload)).toEqual(["F1", "F1"]);

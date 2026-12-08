@@ -7,7 +7,7 @@ import { join } from "node:path";
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, approvals, companies, companyMemberships, createDb, connectionGrants, heartbeatRuns, issues, toolActionRequests, toolCatalogEntries, toolConnections, toolOauthStates, toolPolicies } from "@paperclipai/db";
+import { agents, approvals, companies, companyMemberships, createDb, connectionGrants, heartbeatRuns, issues, toolActionRequests, toolCatalogEntries, toolConnections, toolOauthStates, toolPolicies } from "@crewforge/db";
 import { and, eq } from "drizzle-orm";
 import { toolAccessService } from "../services/tool-access.js";
 import { toolAccessRoutes } from "../routes/tool-access.js";
@@ -28,10 +28,10 @@ describe("tool OAuth over local HTTP", () => {
 
   beforeAll(async () => {
     keyDir = await mkdtemp(join(tmpdir(), "tool-oauth-protocol-"));
-    vi.stubEnv("PAPERCLIP_SECRETS_MASTER_KEY_FILE", join(keyDir, "key"));
-    vi.stubEnv("PAPERCLIP_PUBLIC_URL", "http://127.0.0.1:3100");
-    vi.stubEnv("PAPERCLIP_TOOL_OAUTH_CLIENT_ID", "");
-    vi.stubEnv("PAPERCLIP_TOOL_OAUTH_CLIENT_SECRET", "");
+    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY_FILE", join(keyDir, "key"));
+    vi.stubEnv("CREWFORGE_PUBLIC_URL", "http://127.0.0.1:3100");
+    vi.stubEnv("CREWFORGE_TOOL_OAUTH_CLIENT_ID", "");
+    vi.stubEnv("CREWFORGE_TOOL_OAUTH_CLIENT_SECRET", "");
     fixture = await startEmbeddedPostgresTestDatabase("tool-oauth-protocol-");
     db = createDb(fixture.connectionString);
   });
@@ -136,7 +136,7 @@ describe("tool OAuth over local HTTP", () => {
         req.actor = { type: "board", userId, source: "local_implicit", isInstanceAdmin: true };
         next();
       });
-      app.use("/api", toolAccessRoutes(db, { deploymentMode: "local_trusted", deploymentExposure: "private", paperclipCloudConnector: null }));
+      app.use("/api", toolAccessRoutes(db, { deploymentMode: "local_trusted", deploymentExposure: "private", crewforgeCloudConnector: null }));
       app.use(errorHandler);
 
       const connected = await request(app).post(`/api/companies/${company.id}/tools/apps/connect`)
@@ -194,7 +194,7 @@ describe("tool OAuth over local HTTP", () => {
         responsibleUserId: userId, cause: "instruction" });
       await db.insert(toolPolicies).values({ companyId: company.id, name: "Review OAuth actions",
         policyType: "require_approval", selectors: { connectionId: connection.id } });
-      const options = { deploymentMode: "local_trusted" as const, deploymentExposure: "private" as const, paperclipCloudConnector: null };
+      const options = { deploymentMode: "local_trusted" as const, deploymentExposure: "private" as const, crewforgeCloudConnector: null };
       const first = toolAccessService(db, options);
       const second = toolAccessService(db, options);
       const signingSecret = "oauth-protocol-approval-signing-secret";
@@ -207,7 +207,7 @@ describe("tool OAuth over local HTTP", () => {
       const reviewActions = ["after refresh", "tomorrow", "connection repair", "changed authorization", "withdrawn formal approval", "expired authorization"];
       for (const action of reviewActions) {
         await expect(gateway.executeTool({ sessionToken: session.token, tool: tool.name,
-          parameters: { action, sharingPolicy: { mode: "domain", domain: "paperclip.ing" } } })).rejects.toMatchObject({ reasonCode: "approval_required" });
+          parameters: { action, sharingPolicy: { mode: "domain", domain: "crewforge.ing" } } })).rejects.toMatchObject({ reasonCode: "approval_required" });
       }
       const savedActions = await db.select().from(toolActionRequests).where(eq(toolActionRequests.issueId, issue.id));
       expect(savedActions).toHaveLength(reviewActions.length);
@@ -346,7 +346,7 @@ describe("tool OAuth over local HTTP", () => {
       expect(executions.map(call => JSON.parse(call.body).params.arguments.action).sort())
         .toEqual(["after refresh", "connection repair", "tomorrow"]);
       for (const execution of executions) expect(JSON.parse(execution.body).params.arguments.sharingPolicy)
-        .toEqual({ mode: "domain", domain: "paperclip.ing" });
+        .toEqual({ mode: "domain", domain: "crewforge.ing" });
     } finally {
       provider.closeAllConnections();
       await new Promise<void>((resolve, reject) => provider.close((error) => error ? reject(error) : resolve()));

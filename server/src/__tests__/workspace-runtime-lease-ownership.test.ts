@@ -11,7 +11,7 @@ import {
   heartbeatRuns,
   issues,
   projects,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import {
   createOwnershipReportState,
@@ -44,7 +44,7 @@ describeEmbeddedPostgres("execution workspace runtime lease ownership", () => {
   let agentId: string;
 
   beforeAll(async () => {
-    database = await startEmbeddedPostgresTestDatabase("paperclip-runtime-lease-ownership-");
+    database = await startEmbeddedPostgresTestDatabase("crewforge-runtime-lease-ownership-");
     db = createDb(database.connectionString);
   }, 60_000);
   afterAll(async () => {

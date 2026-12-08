@@ -3,7 +3,7 @@ import { and, eq, like } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   agents, agentWakeupRequests, budgetIncidents, budgetPolicies, budgetResumeClaims, companies, createDb, heartbeatRuns, issues,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import { budgetService } from "./budgets.js";
 import { heartbeatService } from "./heartbeat.js";
 import { HttpError } from "../errors.js";
@@ -31,7 +31,7 @@ describe.skipIf(!support.supported)("resuming after a budget hard stop", () => {
 
   beforeAll(async () => {
     await import("./agent-lifecycle.js");
-    tempDb = await startEmbeddedPostgresTestDatabase("paperclip-budget-resume-continuation-");
+    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-budget-resume-continuation-");
     db = createDb(tempDb.connectionString);
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
   afterAll(async () => {

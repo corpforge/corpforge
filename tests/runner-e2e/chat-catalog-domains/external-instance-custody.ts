@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
 import type {
-  PaperclipPluginManifestV1,
+  CrewforgePluginManifestV1,
   PluginRecord,
 } from "../../../packages/shared/src/types/plugin.js";
 import { pollUntil } from "../api.js";
@@ -23,14 +23,14 @@ export interface CustodyState {
   ownerAgentId: string;
   receipts: CustodyReceipt[];
 }
-export function custodyManifest(key: string): PaperclipPluginManifestV1 {
+export function custodyManifest(key: string): CrewforgePluginManifestV1 {
   return {
     id: key,
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Owned instance custody fixture",
     description: "Disposable agent lifecycle custody boundary",
-    author: "Paperclip evaluation fixture",
+    author: "Crewforge evaluation fixture",
     categories: ["automation"],
     capabilities: ["agents.lifecycle.manage", "api.routes.register"],
     agentLifecycle: true,

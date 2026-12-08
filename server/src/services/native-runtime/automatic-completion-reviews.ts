@@ -14,7 +14,7 @@ import {
   statusDecisions,
   workAssessments,
   type Db,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   persistActivity,
   publishActivity,

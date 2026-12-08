@@ -1,4 +1,4 @@
-import type { NativeSession } from "../../vendor/paperclip-runner/index.js";
+import type { NativeSession } from "../../vendor/crewforge-runner/index.js";
 
 type CredentialTurn = {
   /** Legacy turn copy-back; event-backed bindings need no per-turn read. */

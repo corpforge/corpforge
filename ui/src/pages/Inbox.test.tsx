@@ -6,7 +6,7 @@ import type { ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Approval, CompactIssue, HeartbeatRun, InboxMineSnapshot, Issue } from "@paperclipai/shared";
+import type { Approval, CompactIssue, HeartbeatRun, InboxMineSnapshot, Issue } from "@crewforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CompanyJoinRequest } from "../api/access";
 import { ApiError } from "../api/client";
@@ -571,7 +571,7 @@ describe("Inbox toolbar", () => {
 
   it("keeps archive hover actions and swipe targets on every unread non-task Mine row", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:group-by", "none");
+    localStorage.setItem("crewforge:inbox:group-by", "none");
     apiMocks.approvalsList.mockResolvedValue([createApproval()]);
     setFailureRuns([createFailedRun()]);
     apiMocks.joinRequestsList.mockResolvedValue([createJoinRequest()]);
@@ -624,7 +624,7 @@ describe("Inbox toolbar", () => {
 
   it("restores folded and unfolded sub-tasks across remounts", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    const storageKey = "paperclip:inbox:collapsed-parents:company-1";
+    const storageKey = "crewforge:inbox:collapsed-parents:company-1";
     localStorage.removeItem(storageKey);
 
     const parent = createIssue({
@@ -774,7 +774,7 @@ describe("Inbox toolbar", () => {
 
   it("explains that live-run filtering is different from active task statuses", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:filters:company-1", JSON.stringify({
+    localStorage.setItem("crewforge:inbox:filters:company-1", JSON.stringify({
       allCategoryFilter: "everything",
       allApprovalFilter: "all",
       issueFilters: { liveOnly: true },
@@ -795,7 +795,7 @@ describe("Inbox toolbar", () => {
     expect(container.querySelector('[data-testid="inbox-filter-scope-feedback"]')?.textContent)
       .toBe("Live runs only — tasks currently connected to an agent run.");
     const migrated = JSON.parse(
-      localStorage.getItem("paperclip:task-collection:v1:company-1:inbox") ?? "null",
+      localStorage.getItem("crewforge:task-collection:v1:company-1:inbox") ?? "null",
     ) as { companyId?: string; collectionKey?: string } | null;
     expect(migrated).toMatchObject({ companyId: "company-1", collectionKey: "inbox" });
 
@@ -882,7 +882,7 @@ describe("Inbox toolbar", () => {
 
   it("shows the resolved isolated workspace name in canonical task metadata", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
+    localStorage.setItem("crewforge:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
     apiMocks.experimentalSettings.mockResolvedValue({ enableIsolatedWorkspaces: true });
     apiMocks.executionWorkspaceSummaries.mockResolvedValue([{
       id: "execution-workspace-1",
@@ -936,7 +936,7 @@ describe("Inbox toolbar", () => {
 
   it("scans a realistic Mine list for workspace ids once per data change, not per render", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:issue-columns", JSON.stringify(["status", "id", "updated"]));
+    localStorage.setItem("crewforge:inbox:issue-columns", JSON.stringify(["status", "id", "updated"]));
     apiMocks.experimentalSettings.mockResolvedValue({ enableIsolatedWorkspaces: true });
     const base = new Date("2026-03-11T00:00:00.000Z").getTime();
     const issues = Array.from({ length: 100 }, (_, index) => createIssue({
@@ -980,8 +980,8 @@ describe("Inbox toolbar", () => {
 
   it("rows reveal while the workspace read is pending when no workspace column or grouping is active", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:issue-columns", JSON.stringify(["status", "id", "updated"]));
-    localStorage.setItem("paperclip:inbox:group-by", "none");
+    localStorage.setItem("crewforge:inbox:issue-columns", JSON.stringify(["status", "id", "updated"]));
+    localStorage.setItem("crewforge:inbox:group-by", "none");
     apiMocks.experimentalSettings.mockResolvedValue({ enableIsolatedWorkspaces: true });
     apiMocks.executionWorkspaceSummaries.mockReturnValue(new Promise(() => {}));
     setIssueRows([createIssue({
@@ -1010,7 +1010,7 @@ describe("Inbox toolbar", () => {
 
   it("keeps a new view hidden while previous workspace summaries stand in for its ids", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
+    localStorage.setItem("crewforge:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
     apiMocks.experimentalSettings.mockResolvedValue({ enableIsolatedWorkspaces: true });
     mineFixture = { ...mineFixture, issues: [createIssue({ id: "issue-mine", identifier: "PAP-6001", title: "Mine view task", executionWorkspaceId: "execution-workspace-1" })] };
     apiMocks.issuesList.mockResolvedValue([
@@ -1051,7 +1051,7 @@ describe("Inbox toolbar", () => {
 
   it("reveals another company's rows that reference no workspaces after a workspace view loaded", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
+    localStorage.setItem("crewforge:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
     apiMocks.experimentalSettings.mockResolvedValue({ enableIsolatedWorkspaces: true });
     setIssueRows([createIssue({ id: "issue-first", identifier: "PAP-7001", title: "First company task", executionWorkspaceId: "execution-workspace-1" })]);
     apiMocks.executionWorkspaceSummaries.mockResolvedValue([
@@ -1078,7 +1078,7 @@ describe("Inbox toolbar", () => {
 
   it("keeps rows hidden until referenced workspaces load when the Workspace column is shown", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
+    localStorage.setItem("crewforge:inbox:issue-columns", JSON.stringify(["status", "id", "workspace", "updated"]));
     apiMocks.experimentalSettings.mockResolvedValue({ enableIsolatedWorkspaces: true });
     let resolveWorkspaces: (value: unknown) => void = () => {};
     apiMocks.executionWorkspaceSummaries.mockReturnValue(new Promise((resolve) => { resolveWorkspaces = resolve; }));
@@ -1368,7 +1368,7 @@ describe("Inbox toolbar", () => {
 
   it("cannot reuse another account's private parent caption in a cached Mine fallback", async () => {
     routerMock.location.pathname = "/inbox/mine";
-    localStorage.setItem("paperclip:inbox:nesting", "false");
+    localStorage.setItem("crewforge:inbox:nesting", "false");
     localStorage.setItem(taskCollectionPreferencesStorageKey({ companyId: "company-1", collectionKey: "inbox" }), JSON.stringify({
       version: 1, companyId: "company-1", collectionKey: "inbox", columns: ["parent"], viewState: {},
     }));
@@ -1476,7 +1476,7 @@ describe("Inbox toolbar", () => {
 
   it("discards old parent context when a refreshed index supplies the parent", async () => {
     routerMock.location.pathname = "/inbox/recent";
-    localStorage.setItem("paperclip:inbox:nesting", "false");
+    localStorage.setItem("crewforge:inbox:nesting", "false");
     localStorage.setItem(taskCollectionPreferencesStorageKey({ companyId: "company-1", collectionKey: "inbox" }), JSON.stringify({
       version: 1, companyId: "company-1", collectionKey: "inbox", columns: ["parent"], viewState: {},
     }));
@@ -1943,7 +1943,7 @@ describe("Inbox toolbar", () => {
 
     it("waits for the user directory when rows are grouped by assignee", async () => {
       routerMock.location.pathname = "/inbox/mine";
-      localStorage.setItem("paperclip:inbox:group-by", "assignee");
+      localStorage.setItem("crewforge:inbox:group-by", "assignee");
       twoRows();
       let resolveDirectory: (value: unknown) => void = () => {};
       apiMocks.userDirectoryList.mockReturnValue(new Promise((resolve) => { resolveDirectory = resolve; }));
@@ -2455,8 +2455,8 @@ describe("FailedRunInboxRow", () => {
 
   it.each(["working", "failed"] as const)("shows saved-work shutdown guidance while %s without Retry", state => {
     const root = createRoot(container);
-    const message = state === "working" ? "Your work is saved. Paperclip is finishing shutdown."
-      : "Paperclip couldn’t confirm shutdown. Your work is saved; continuation is paused.";
+    const message = state === "working" ? "Your work is saved. Crewforge is finishing shutdown."
+      : "Crewforge couldn’t confirm shutdown. Your work is saved; continuation is paused.";
     const issue = createIssue({ interruption: { intentId: "saved-input", responsibility: "system", state,
       nextRetryAt: null, canRetry: false, userAction: null, sourceRunIds: ["run-1"], observedRunId: "run-1",
       retryWait: { reason: "governed_wait_settlement", message } } });

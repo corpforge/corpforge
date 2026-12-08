@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
-import type { AdapterExecutionTarget } from "@paperclipai/adapter-utils/execution-target";
-import { resolvePaperclipRunnerTransport, type PaperclipRunnerTransport } from "@paperclipai/adapter-utils/runner-connectivity";
-import type { RunnerExecutionDriver } from "../../vendor/paperclip-runner/index.js";
+import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import { resolveCrewforgeRunnerTransport, type CrewforgeRunnerTransport } from "@crewforge/adapter-utils/runner-connectivity";
+import type { RunnerExecutionDriver } from "../../vendor/crewforge-runner/index.js";
 import { registerRunnerPrpAuthority } from "../../realtime/runner-prp-ws.js";
 import { connectRunnerPrpIngress } from "../../realtime/runner-prp-outbound.js";
 import type { NativeRunTrace } from "./native-run-trace.js";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import { nativeRunnerCheckpointRegistration } from "./native-runner-checkpoint.js";
-import { readEnvironmentRunnerIngressFailure, type PluginEnvironmentRunnerIngressFailure } from "@paperclipai/plugin-sdk";
+import { readEnvironmentRunnerIngressFailure, type PluginEnvironmentRunnerIngressFailure } from "@crewforge/plugin-sdk";
 
 export class NativeRunnerIngressAcquisitionError extends Error {
   constructor(readonly failure: PluginEnvironmentRunnerIngressFailure) {
@@ -73,8 +73,8 @@ export function resolveRemoteRunnerTransportMode(input: {
 type RemotePreparation = Pick<NativeRunnerExecutionDriverInput,
   "target" | "runnerIngressAuthorized" | "runnerPublicUrl" | "runnerCaBundlePath" | "prepareRemote"> & { runId: string };
 
-async function resolveOutboundTransport(input: RemotePreparation): Promise<PaperclipRunnerTransport> {
-  const transport = await resolvePaperclipRunnerTransport({ target: input.target, runId: input.runId,
+async function resolveOutboundTransport(input: RemotePreparation): Promise<CrewforgeRunnerTransport> {
+  const transport = await resolveCrewforgeRunnerTransport({ target: input.target, runId: input.runId,
     localConnectUrl: "ws://127.0.0.1/unused", runnerPublicUrl: input.runnerPublicUrl,
     runnerCaBundlePath: input.runnerCaBundlePath, runnerIngressAuthorized: input.runnerIngressAuthorized === true });
   if (transport.mode === "direct_outbound" && transport.caBundlePath && !existsSync(transport.caBundlePath)) {
@@ -139,7 +139,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
             });
             await input.onLog?.(
               "stderr",
-              "[paperclip-runner] transport mode=local_loopback state=connecting\n",
+              "[crewforge-runner] transport mode=local_loopback state=connecting\n",
             );
             const registration = await measureNativeRunnerSpan(
               input.trace,
@@ -164,7 +164,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
             target: input.target,
             runnerIngressAuthorized: input.runnerIngressAuthorized === true,
           });
-          let transport: PaperclipRunnerTransport;
+          let transport: CrewforgeRunnerTransport;
           if (requiredMode === "dial_wss") {
             // Validate eligibility before staging any artifact.
             transport = await measureNativeRunnerSpan(
@@ -190,7 +190,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
                 input.trace,
                 "runner.ingress.acquire",
                 () =>
-                  resolvePaperclipRunnerTransport({
+                  resolveCrewforgeRunnerTransport({
                     target: input.target,
                     runId: attachmentIdentity?.runId ?? input.binding.runId,
                     localConnectUrl: "ws://127.0.0.1/unused",
@@ -216,14 +216,14 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
               mode: transport.mode,
               connectionOwner:
                 transport.mode === "provider_ingress"
-                  ? "paperclip"
+                  ? "crewforge"
                   : "runnerd",
             },
           });
 
           await input.onLog?.(
             "stderr",
-            `[paperclip-runner] transport mode=${transport.mode} state=connecting\n`,
+            `[crewforge-runner] transport mode=${transport.mode} state=connecting\n`,
           );
 
           if (transport.mode === "direct_outbound") {
@@ -289,7 +289,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
                     onStateChange: (state, failureCode) => {
                       void input.onLog?.(
                         "stderr",
-                        `[paperclip-runner] transport mode=provider_ingress state=${state}${failureCode ? ` failure=${failureCode}` : ""}\n`,
+                        `[crewforge-runner] transport mode=provider_ingress state=${state}${failureCode ? ` failure=${failureCode}` : ""}\n`,
                       );
                     },
                   });

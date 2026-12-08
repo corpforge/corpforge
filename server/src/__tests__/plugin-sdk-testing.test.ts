@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Issue, PaperclipPluginManifestV1 } from "@paperclipai/shared";
-import { createTestHarness } from "@paperclipai/plugin-sdk/testing";
+import type { Issue, CrewforgePluginManifestV1 } from "@crewforge/shared";
+import { createTestHarness } from "@crewforge/plugin-sdk/testing";
 
 function seededIssue(input: Partial<Issue> & Pick<Issue, "id" | "companyId" | "title">): Issue {
   const now = new Date();
@@ -43,13 +43,13 @@ function seededIssue(input: Partial<Issue> & Pick<Issue, "id" | "companyId" | "t
 
 describe("plugin SDK test harness", () => {
   it("rejects project snapshot requests that the host would deny", async () => {
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-project-snapshots",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-project-snapshots",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Project Snapshots",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: ["projects.read", "project.workspaces.read", "projects.instance-secrets"],
       entrypoints: { worker: "./dist/worker.js" },
@@ -64,13 +64,13 @@ describe("plugin SDK test harness", () => {
   });
 
   it("returns scoped execution workspace metadata with the read capability", async () => {
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-execution-workspace-metadata",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-execution-workspace-metadata",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Execution Workspace Metadata",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: ["execution.workspaces.read"],
       entrypoints: { worker: "./dist/worker.js" },
@@ -82,8 +82,8 @@ describe("plugin SDK test harness", () => {
         companyId: "company-1",
         projectId: "project-1",
         projectWorkspaceId: "project-workspace-1",
-        path: "/tmp/paperclip-test",
-        cwd: "/tmp/paperclip-test",
+        path: "/tmp/crewforge-test",
+        cwd: "/tmp/crewforge-test",
         repoUrl: "https://example.com/repo.git",
         baseRef: "main",
         branchName: "feature/test",
@@ -94,7 +94,7 @@ describe("plugin SDK test harness", () => {
 
     await expect(harness.ctx.executionWorkspaces.get("workspace-1", "company-1")).resolves.toMatchObject({
       id: "workspace-1",
-      cwd: "/tmp/paperclip-test",
+      cwd: "/tmp/crewforge-test",
       branchName: "feature/test",
       providerMetadata: { sandboxId: "sandbox-1" },
     });
@@ -102,13 +102,13 @@ describe("plugin SDK test harness", () => {
   });
 
   it("requires execution.workspaces.read before returning workspace metadata", async () => {
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-missing-execution-workspace-read",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-missing-execution-workspace-read",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Missing Workspace Read Capability",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: [],
       entrypoints: { worker: "./dist/worker.js" },
@@ -121,13 +121,13 @@ describe("plugin SDK test harness", () => {
   });
 
   it("requires skills.managed capability before resetting a missing declaration", async () => {
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-missing-managed-skill-capability",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-missing-managed-skill-capability",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Missing Managed Skill Capability",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: [],
       entrypoints: { worker: "./dist/worker.js" },
@@ -144,13 +144,13 @@ describe("plugin SDK test harness", () => {
   });
 
   it("requires access and authorization capabilities for permission SDK calls", async () => {
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-missing-access-authz-capability",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-missing-access-authz-capability",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Missing Access Capability",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: [],
       entrypoints: { worker: "./dist/worker.js" },
@@ -169,13 +169,13 @@ describe("plugin SDK test harness", () => {
   });
 
   it("returns tombstone-safe deleted comments from the in-memory issue helper", async () => {
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-comment-redaction",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-comment-redaction",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Comment Redaction",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: ["issue.comments.read"],
       entrypoints: { worker: "./dist/worker.js" },
@@ -222,13 +222,13 @@ describe("plugin SDK test harness", () => {
   });
 
   it("rejects a human-attributed comment when the actorUserId is not an active member", async () => {
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-human-attributed-comment-unverified",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-human-attributed-comment-unverified",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Human-Attributed Comment (unverified)",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: ["issue.comments.create", "issue.comments.create_human_attributed"],
       entrypoints: { worker: "./dist/worker.js" },
@@ -267,13 +267,13 @@ describe("plugin SDK test harness", () => {
     // LOOA-648: the harness mirrors the host's viewer write-bar so a plugin's
     // own test suite cannot pass an attribution production rejects. A viewer is
     // an active member but read-only in the web app.
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-human-attributed-comment-viewer",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-human-attributed-comment-viewer",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Human-Attributed Comment (viewer)",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: ["issue.comments.create", "issue.comments.create_human_attributed"],
       entrypoints: { worker: "./dist/worker.js" },
@@ -306,13 +306,13 @@ describe("plugin SDK test harness", () => {
   });
 
   it("attributes a comment to an active human member for a verified actorUserId", async () => {
-    const manifest: PaperclipPluginManifestV1 = {
-      id: "paperclip.test-human-attributed-comment-verified",
+    const manifest: CrewforgePluginManifestV1 = {
+      id: "crewforge.test-human-attributed-comment-verified",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Human-Attributed Comment (verified)",
       description: "Test plugin",
-      author: "Paperclip",
+      author: "Crewforge",
       categories: ["automation"],
       capabilities: ["issue.comments.create", "issue.comments.create_human_attributed"],
       entrypoints: { worker: "./dist/worker.js" },

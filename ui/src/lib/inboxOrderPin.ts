@@ -1,4 +1,4 @@
-import type { Issue } from "@paperclipai/shared";
+import type { Issue } from "@crewforge/shared";
 import {
   getInboxWorkItemKey,
   type InboxGroupedSection,

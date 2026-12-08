@@ -18,10 +18,10 @@ export interface PrivateIdentityReceipt { processIsolation: true; testRunnerAtta
 /** Request/state files are outside artifacts, mode0600, removed even on failure.
  * No private value enters Test APIs, argv, environment, stdout or error text. */
 export async function privateIdentityBrowser(input: PrivateIdentityOperation, callbacks: { storageState?(file: string): Promise<void>; company?(id: string): void; connection?(companyId: string, connectionId: string, grantId: string): void } = {}): Promise<PrivateIdentityReceipt> {
-  const directory = await mkdtemp(path.join(tmpdir(), "paperclip-identity-private-"));
+  const directory = await mkdtemp(path.join(tmpdir(), "crewforge-identity-private-"));
   try {
-    const request = path.join(directory, "request.json"); const channel = process.env.PAPERCLIP_PLAYWRIGHT_CHANNEL;
-    await writeFile(request, JSON.stringify({ ...input, executablePath: process.env.PAPERCLIP_RUNNER_E2E_CHROMIUM_EXECUTABLE ?? (channel ? undefined : chromium.executablePath()), channel }), { mode: 0o600 });
+    const request = path.join(directory, "request.json"); const channel = process.env.CREWFORGE_PLAYWRIGHT_CHANNEL;
+    await writeFile(request, JSON.stringify({ ...input, executablePath: process.env.CREWFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE ?? (channel ? undefined : chromium.executablePath()), channel }), { mode: 0o600 });
     const worker = fileURLToPath(new URL("./identity-private-browser-worker.ts", import.meta.url));
     const loader = fileURLToPath(new URL("../../../server/node_modules/tsx/dist/loader.mjs", import.meta.url));
     let output: string;

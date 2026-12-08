@@ -7,8 +7,8 @@ import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { activityLog, agents, companies, createDb, environmentLeases, environments, heartbeatRuns, nativeRunFinalizations, executionWorkspaceSnapshots, executionWorkspaceRestorePoints, executionWorkspaces, issues, projects, projectWorkspaces, workspaceOperations, type Db } from "@paperclipai/db";
-import { readRemoteWorkspaceAuthority } from "@paperclipai/shared";
+import { activityLog, agents, companies, createDb, environmentLeases, environments, heartbeatRuns, nativeRunFinalizations, executionWorkspaceSnapshots, executionWorkspaceRestorePoints, executionWorkspaces, issues, projects, projectWorkspaces, workspaceOperations, type Db } from "@crewforge/db";
+import { readRemoteWorkspaceAuthority } from "@crewforge/shared";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../__tests__/helpers/embedded-postgres.js";
 import { resolveManagedProjectWorkspaceDir } from "../home-paths.js";
 import { createLocalDiskStorageProvider } from "../storage/local-disk-provider.js";
@@ -38,7 +38,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
   afterAll(async () => { await db?.$client.end({ timeout: 1 }); await database?.cleanup(); });
   beforeEach(async () => {
     home = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "pc-workspace-cohort-")));
-    vi.stubEnv("PAPERCLIP_HOME", home); vi.stubEnv("PAPERCLIP_SECRETS_MASTER_KEY", "61".repeat(32));
+    vi.stubEnv("CREWFORGE_HOME", home); vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "61".repeat(32));
     storage = createStorageService(createLocalDiskStorageProvider(path.join(home, "objects")));
   });
   afterEach(async () => {
@@ -61,7 +61,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
     const repoUrl = "https://example.invalid/cohort.git"; await git(root, "remote", "add", "origin", repoUrl);
     const members = [];
     for (const name of ["base", "one", "two", ...Array.from({ length: leafCount - 2 }, (_, index) => `leaf-${index}`)]) {
-      const cwd = name === "base" ? root : path.join(root, ".paperclip", "worktrees", name);
+      const cwd = name === "base" ? root : path.join(root, ".crewforge", "worktrees", name);
       if (name !== "base") await git(root, "worktree", "add", "-qb", name, cwd);
       const [issue] = await db.insert(issues).values({ companyId, projectId, title: name }).returning();
       const [workspace] = await db.insert(executionWorkspaces).values({ companyId, projectId, sourceIssueId: issue.id, name,
@@ -92,10 +92,10 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
   }
   async function recoverable(f: Awaited<ReturnType<typeof fixture>>) {
     const workspace = f.leaves[0], runId = randomUUID(), leaseId = randomUUID(), providerLeaseId = randomUUID();
-    const [agent] = await db.insert(agents).values({ companyId: f.companyId, name: "Held recovery", adapterType: "paperclip_runner" }).returning();
+    const [agent] = await db.insert(agents).values({ companyId: f.companyId, name: "Held recovery", adapterType: "crewforge_runner" }).returning();
     const [environment] = await db.insert(environments).values({ name: runId, driver: "daytona" }).returning();
     await db.insert(heartbeatRuns).values({ id: runId, companyId: f.companyId, agentId: agent.id, nativeIssueId: workspace.sourceIssueId,
-      runtimeMode: "native", status: "failed", runnerProfileJson: { nativeWorkspaceSync: { schema: "paperclip.native-workspace-sync/v3",
+      runtimeMode: "native", status: "failed", runnerProfileJson: { nativeWorkspaceSync: { schema: "crewforge.native-workspace-sync/v3",
         state: "prepared", workspaceId: workspace.id, leaseId, providerLeaseId, remoteCwd: "/workspaces/held",
         descriptorSha256: "12".repeat(32), baselineSha256: "34".repeat(32), resourceDisposition: "keep_running" } } });
     await db.insert(environmentLeases).values({ id: leaseId, companyId: f.companyId, issueId: workspace.sourceIssueId,
@@ -157,7 +157,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
     }
   }, 60_000);
   it("releases completed parent payload before a held peer and retains the committed child reference without rechecking its bytes", async () => {
-    const f = await fixture(), parent = f.leaves[0], cwd = path.join(parent.cwd!, ".paperclip", "worktrees", "nested");
+    const f = await fixture(), parent = f.leaves[0], cwd = path.join(parent.cwd!, ".crewforge", "worktrees", "nested");
     await git(f.root, "worktree", "add", "-qb", "nested", cwd);
     const [childIssue, aliasIssue] = await db.insert(issues).values([
       { companyId: f.companyId, projectId: f.projectId, title: "Nested child" },
@@ -227,7 +227,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
     await expect(fs.lstat(path.dirname(captured.mock.calls[0][0].archivePath))).rejects.toMatchObject({ code: "ENOENT" });
   }, 60_000);
   it.each(["unchanged", "changed"] as const)("retains committed child metadata across parallel aliases without downloads or recaptures (%s child bytes)", async mode => {
-    const f = await fixture(), parent = f.leaves[0], cwd = path.join(parent.cwd!, ".paperclip", "worktrees", "nested");
+    const f = await fixture(), parent = f.leaves[0], cwd = path.join(parent.cwd!, ".crewforge", "worktrees", "nested");
     await git(f.root, "worktree", "add", "-qb", "nested", cwd);
     const [childIssue, aliasIssue] = await db.insert(issues).values([
       { companyId: f.companyId, projectId: f.projectId, title: "Nested child" },
@@ -343,7 +343,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
       supersedeExpiredRemoteWorkspaceMigrationCohort({ db, companyId: f.companyId, cohort,
         expiredWorkspaceIds, signal: AbortSignal.timeout(60_000), ...options });
     const [missingProof] = await db.select().from(executionWorkspaces).where(eq(executionWorkspaces.id, expiredWorkspaceIds[0]));
-    const withoutRestorePoint = { ...(missingProof.metadata!.gitCacheRestoration as Record<string, unknown>), schema: "paperclip.git-cache-restoration.v1" };
+    const withoutRestorePoint = { ...(missingProof.metadata!.gitCacheRestoration as Record<string, unknown>), schema: "crewforge.git-cache-restoration.v1" };
     delete (withoutRestorePoint as Record<string, unknown>).restorePoint;
     await db.update(executionWorkspaces).set({ metadata: { ...missingProof.metadata, gitCacheRestoration: withoutRestorePoint } })
       .where(eq(executionWorkspaces.id, missingProof.id));
@@ -354,7 +354,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
     await db.update(executionWorkspaces).set({ metadata: missingProof.metadata }).where(eq(executionWorkspaces.id, missingProof.id));
     const [authorityRow] = await db.select().from(executionWorkspaces).where(eq(executionWorkspaces.id, cohort.members[2].workspaceId));
     await db.update(executionWorkspaces).set({ metadata: { ...authorityRow.metadata, remoteWorkspace: {
-      schema: "paperclip.remote-workspace.v1", epoch: 1, source: initialOperations[0].metadata!.source,
+      schema: "crewforge.remote-workspace.v1", epoch: 1, source: initialOperations[0].metadata!.source,
       snapshotId: oldSnapshots.find(row => row.status === "uploaded")!.id, writerRunId: null, location: null, dirty: false } } })
       .where(eq(executionWorkspaces.id, authorityRow.id));
     await expect(compensate()).rejects.toThrow("online_workspace_source_scope_unproven");
@@ -399,7 +399,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
     await expect(compensate()).resolves.toMatchObject({ ...receipt, replayed: true });
     const failed = await db.select().from(workspaceOperations);
     for (const operation of failed) expect(operation).toMatchObject({ status: "failed", metadata: {
-      ...oldOperations.find(row => row.id === operation.id)!.metadata, lastFailure: { schema: "paperclip.remote-workspace-migration-supersession.v1",
+      ...oldOperations.find(row => row.id === operation.id)!.metadata, lastFailure: { schema: "crewforge.remote-workspace-migration-supersession.v1",
         code: "source_expired_during_import", cohortId: cohort.id, supersessionId: receipt.supersessionId } } });
     expect(await db.select().from(executionWorkspaceSnapshots)).toEqual(oldSnapshots);
     expect(await db.select().from(issues)).toEqual(tasks); expect(await db.select().from(heartbeatRuns)).toEqual(runs);
@@ -564,7 +564,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
       const archivePath = path.join(home, `${id}.pcws`), targetDir = path.join(home, `${id}-scope`);
       await loadWorkspaceSnapshotArchive({ storage, reference: ref, targetPath: archivePath });
       await restoreRemoteWorkspaceArchive({ archivePath, targetDir, expectedManifestDigest: ref.manifestDigest });
-      const childPath = path.join(targetDir, ".paperclip", "worktrees", "one", "saved.txt");
+      const childPath = path.join(targetDir, ".crewforge", "worktrees", "one", "saved.txt");
       if (id === legacy.executionWorkspaceId) expect(await fs.readFile(childPath, "utf8")).toBe("one dirty tracked work\n");
       else await expect(fs.lstat(childPath)).rejects.toMatchObject({ code: "ENOENT" });
     }
@@ -621,7 +621,7 @@ describe.skipIf(!support.supported)("bounded workspace cohort migration", () => 
     await assertLocal(f);
   });
   it("resumes the same uploaded cohort after an archived companion is independently migrated", async () => {
-    const f = await fixture("cohort"), held = await recoverable(f), cwd = path.join(f.root, ".paperclip", "worktrees", "retired"), closedAt = new Date();
+    const f = await fixture("cohort"), held = await recoverable(f), cwd = path.join(f.root, ".crewforge", "worktrees", "retired"), closedAt = new Date();
     await git(f.root, "worktree", "add", "-qb", "retired", cwd);
     await git(f.root, "worktree", "remove", cwd);
     const receipt = await git(f.root, "branch", "-d", "retired");

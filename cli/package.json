@@ -1,13 +1,13 @@
 {
-  "name": "paperclipai",
+  "name": "crewforge",
   "version": "0.3.1",
-  "description": "Paperclip CLI — orchestrate AI agent teams to run a business",
+  "description": "Crewforge CLI — orchestrate AI agent teams to run a business",
   "type": "module",
   "bin": {
-    "paperclipai": "./dist/index.js"
+    "crewforge": "./dist/index.js"
   },
   "keywords": [
-    "paperclip",
+    "crewforge",
     "ai",
     "agents",
     "orchestration",
@@ -16,12 +16,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/paperclipai/paperclip",
+    "url": "https://github.com/enrik-0/crewforge",
     "directory": "cli"
   },
-  "homepage": "https://github.com/paperclipai/paperclip",
+  "homepage": "https://github.com/enrik-0/crewforge",
   "bugs": {
-    "url": "https://github.com/paperclipai/paperclip/issues"
+    "url": "https://github.com/enrik-0/crewforge/issues"
   },
   "files": [
     "dist"
@@ -37,21 +37,21 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.7.0",
-    "@paperclipai/adapter-claude-local": "workspace:*",
-    "@paperclipai/adapter-codex-local": "workspace:*",
-    "@paperclipai/adapter-cursor-cloud": "workspace:*",
-    "@paperclipai/adapter-cursor-local": "workspace:*",
-    "@paperclipai/adapter-gemini-local": "workspace:*",
-    "@paperclipai/adapter-grok-local": "workspace:*",
-    "@paperclipai/adapter-kimi-local": "workspace:*",
-    "@paperclipai/adapter-opencode-local": "workspace:*",
-    "@paperclipai/adapter-pi-local": "workspace:*",
-    "@paperclipai/adapter-openclaw-gateway": "workspace:*",
-    "@paperclipai/adapter-utils": "workspace:*",
-    "@paperclipai/db": "workspace:*",
-    "@paperclipai/server": "workspace:*",
-    "@paperclipai/shared": "workspace:*",
-    "@paperclipai/hermes-paperclip-adapter": "workspace:*",
+    "@crewforge/adapter-claude-local": "workspace:*",
+    "@crewforge/adapter-codex-local": "workspace:*",
+    "@crewforge/adapter-cursor-cloud": "workspace:*",
+    "@crewforge/adapter-cursor-local": "workspace:*",
+    "@crewforge/adapter-gemini-local": "workspace:*",
+    "@crewforge/adapter-grok-local": "workspace:*",
+    "@crewforge/adapter-kimi-local": "workspace:*",
+    "@crewforge/adapter-opencode-local": "workspace:*",
+    "@crewforge/adapter-pi-local": "workspace:*",
+    "@crewforge/adapter-openclaw-gateway": "workspace:*",
+    "@crewforge/adapter-utils": "workspace:*",
+    "@crewforge/db": "workspace:*",
+    "@crewforge/server": "workspace:*",
+    "@crewforge/shared": "workspace:*",
+    "@crewforge/hermes-crewforge-adapter": "workspace:*",
     "drizzle-orm": "0.45.2",
     "dotenv": "^17.4.2",
     "commander": "^15.0.0",

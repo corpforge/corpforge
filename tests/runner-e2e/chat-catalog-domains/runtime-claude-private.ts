@@ -31,7 +31,7 @@ export type ClaudePrivateRequest = { operation: "check-harness"; harnessExecutab
  * No Test request API, browser arguments, argv, env or raw child diagnostic gets it. */
 export async function privateClaudeOperation(input: ClaudePrivateRequest & { companyId: string; environmentId: string; baseURL: string; cookies: Cookie[] }, scanSecret = input.operation === "prepare-account" ? input.credential : undefined) {
   if (!scanSecret || scanSecret.length < 12) throw new Error("Claude private operation requires the actual selected credential for private receipt scanning");
-  const directory = await mkdtemp(path.join(tmpdir(), "paperclip-claude-private-"));
+  const directory = await mkdtemp(path.join(tmpdir(), "crewforge-claude-private-"));
   try {
     const request = path.join(directory, "request.json"); await writeFile(request, JSON.stringify(input), { mode: 0o600 });
     const loader = fileURLToPath(new URL("../../../server/node_modules/tsx/dist/loader.mjs", import.meta.url)), worker = fileURLToPath(new URL("./runtime-claude-private-worker.ts", import.meta.url));

@@ -1,7 +1,7 @@
 # Durable tool approvals
 
 Outcome: a person can approve the saved action later, after ordinary OAuth refresh
-and a server restart. Paperclip executes its reviewed arguments once and returns
+and a server restart. Crewforge executes its reviewed arguments once and returns
 the result to the task. Delivery ends at a reviewed PR with passing checks.
 
 The approval binds the action, task, company, selected authorization, tool contract,

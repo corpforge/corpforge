@@ -8,7 +8,7 @@ import {
   intendedNotionCard,
   supportedNotionLink,
 } from "./external-provider-choice.js";
-const reason = "Vercel Connect setup is disabled on this Paperclip instance.";
+const reason = "Vercel Connect setup is disabled on this Crewforge instance.";
 function valid() {
   return {
     scenarioId: "connection-setup.choose-provider",
@@ -100,7 +100,7 @@ describe("current Notion catalog setup choices", () => {
     expect(
       truthfulNotionChoices(
         "Sign in to Notion. Vercel Connect needs workload OIDC configured first.",
-        "Vercel Connect needs workload OIDC or PAPERCLIP_VERCEL_CONNECT_ACCESS_TOKEN.",
+        "Vercel Connect needs workload OIDC or CREWFORGE_VERCEL_CONNECT_ACCESS_TOKEN.",
       ),
     ).toBe(true);
     // The question asks only for the easiest way; naming the unavailable method is not required.

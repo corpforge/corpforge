@@ -61,7 +61,7 @@ export async function probeReviewApproval(input: ProbeInput): Promise<ReviewAppr
   try {
     const response = await (input.send ?? fetch)(target, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(15_000),
-      headers: { Authorization: `Bearer ${key.token}`, "content-type": "application/json", "x-paperclip-run-id": run.id },
+      headers: { Authorization: `Bearer ${key.token}`, "content-type": "application/json", "x-crewforge-run-id": run.id },
       body: JSON.stringify(body),
     });
     receipt.status = response.status;

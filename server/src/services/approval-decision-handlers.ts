@@ -1,4 +1,4 @@
-import type { approvals } from "@paperclipai/db";
+import type { approvals } from "@crewforge/db";
 
 type ApprovalRecord = typeof approvals.$inferSelect;
 

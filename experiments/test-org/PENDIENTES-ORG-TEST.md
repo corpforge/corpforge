@@ -1,13 +1,13 @@
 # Cambios pendientes en la organización `test`
 
-Cambios de **configuración, instrucciones, proceso o producto** (no tocan el código de Paperclip).
-Los cambios de código están en `PENDIENTES-PAPERCLIP.md`. La numeración (#) remite a `E2E-REVIEW.md`.
+Cambios de **configuración, instrucciones, proceso o producto** (no tocan el código de Crewforge).
+Los cambios de código están en `PENDIENTES-CREWFORGE.md`. La numeración (#) remite a `E2E-REVIEW.md`.
 
 ## Instrucciones y proceso de los agentes
 - **Liberar el backlog** (#7): el CTO (o el autor) debe crear/pasar a `todo` las tareas siguientes cuando sus
   dependencias estén integradas. Ya se añadió una frase al CTO ("Mantener el flujo"); no bastó sin un evento.
 - **Preguntas entre agentes** (#8): con una tarea asignada o un bloqueo con responsable, no por comentario (el
-  comentario no despierta a otros agentes: es el diseño actual de Paperclip).
+  comentario no despierta a otros agentes: es el diseño actual de Crewforge).
 - **Asignar siempre** las tareas que se crean (#9), p. ej. la aprobación del CTO (TES-73 salió sin asignado).
 - **Puerta de aprobación de `PRODUCT.md`** (#13): decidir si CTO, DevOps y QA esperan a que el board la apruebe.
 - **Documentos aprobados deben llegar a `main`** (#14): `docs/PRUEBAS.md` sigue solo en la rama `docs/TES-6…`; Seguridad
@@ -26,14 +26,14 @@ Los cambios de código están en `PENDIENTES-PAPERCLIP.md`. La numeración (#) r
   DevOps; limpiar las 7 carpetas `D:\proyectos\wt-*`/`qa-tes65`/`test-software-tes13` y devolver el workspace a `main`.
 - **Cuello de botella de Backend**: `maxConcurrentRuns: 1` con muchas ejecuciones encoladas; valorar subirlo.
 - **Investigar por qué QA recibe 3 de las 7 skills** asignadas.
-- **Rodeos actuales a retirar** cuando se arregle Paperclip: `CLAUDE_CONFIG_DIR` + `--append-system-prompt` + bump de
+- **Rodeos actuales a retirar** cuando se arregle Crewforge: `CLAUDE_CONFIG_DIR` + `--append-system-prompt` + bump de
   `graceSec` (sonda), `start-dev.ps1` (arranque en Windows), `maxTurnsPerRun: 0` (el `PATCH` fusiona).
 
 ## Procedimiento operativo mientras tanto
 - Tras un fallo por límite de uso, devolver a `todo` las tareas que queden `blocked` sin bloqueo real (de una en una).
-- Los commits nuevos llevarán el `Co-Authored-By: Paperclip` hasta cambiar la skill (ver PENDIENTES-PAPERCLIP 1b).
+- Los commits nuevos llevarán el `Co-Authored-By: Crewforge` hasta cambiar la skill (ver PENDIENTES-CREWFORGE 1b).
 
-## Tareas de UX por crear en Paperclip (revisión en Chrome de la noche del 12-13/11; el servidor estaba parado)
+## Tareas de UX por crear en Crewforge (revisión en Chrome de la noche del 12-13/11; el servidor estaba parado)
 Proyecto `Software`, como lo haría un usuario (una por punto, con la idea, sin explicar el flujo):
 1. El primer miembro aparece marcado por defecto como participante del gasto.
 2. El mensaje de error de duplicado de miembro persiste y el campo conserva el texto rechazado.
@@ -46,7 +46,7 @@ Proyecto `Software`, como lo haría un usuario (una por punto, con la idea, sin 
 ## Fase pendiente
 - **Filial de vídeo** (no ejecutada): arrancar el servidor sin UI y dar al CEO solo la idea; `ffmpeg` ya está instalado. No
   aprobar ninguna publicación real (no hay canal).
-- Residuo de tests en tu carpeta personal: `C:\Users\villa\.paperclip\` (1 archivo, creado por los tests de claude-local);
+- Residuo de tests en tu carpeta personal: `C:\Users\villa\.crewforge\` (1 archivo, creado por los tests de claude-local);
   se puede borrar a mano.
 
 ## Resultado de la filial de vídeo (13/11) y pendientes que dejó

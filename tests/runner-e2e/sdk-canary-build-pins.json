@@ -1,9 +1,9 @@
 {
-  "schema": "paperclip.sdk-canary-build-pins/v1",
+  "schema": "crewforge.sdk-canary-build-pins/v1",
   "authenticatedMetadataSha256": "56e130cadb510a7bbbfc9aea2386a655d83ad7a13e84a326e1019ad856f2068c",
   "frozenInputManifestSha256": "88980780c834e4bcc186eac46eb5cde8a63b77d36242f56192dffe0885d547aa",
   "copiedInputManifestSha256": "19a20f8e78cd0d07fcb56390b5ac2cb8945e73b8659f4a98beeca83f6976373b",
-  "helperSha256": "4e8c21ea34550b5308009cbc4cebfebfa99d1c728b641600964bde5237f372ae",
+  "helperSha256": "2633e4b816732ac0930aad520f7d7e03ad0e941408aefb6061e2a6d1deb0ec62",
   "lockSha256": "c7f23021335b60da0cff1dd4c75cf8b948333ef3165d7d1703eb79a589edb798",
   "compilerPackageSha256": "3722b30210616a13a3213ded11575ba6b2dbab10c32a5ef67afca8513e27017e",
   "publicInputsFileSha256": "4330369fd34812273db11762c82ce4c427bae2353991eae354e7923e229b4a4a",

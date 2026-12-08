@@ -18,8 +18,8 @@ import {
   heartbeatRuns,
   issues,
   nativeRunFinalizations,
-} from "@paperclipai/db";
-import type { NativeExecutionInputV1 } from "@paperclipai/paperclip-runner";
+} from "@crewforge/db";
+import type { NativeExecutionInputV1 } from "@crewforge/crewforge-runner";
 import { describe, expect, it, vi } from "vitest";
 import { nativeSha256 } from "./canonical.js";
 import {
@@ -34,15 +34,15 @@ import {
 
 // These are captured from the actual private runner in the package's fresh
 // controller/runner loss-window test, not hand-authored protocol receipts.
-// Generate with PAPERCLIP_ATTACH_TRANSITION_FIXTURE_DIRECTORY, then explicitly
-// supply that directory and a fresh migrated PAPERCLIP_TEST_DATABASE_URL here.
+// Generate with CREWFORGE_ATTACH_TRANSITION_FIXTURE_DIRECTORY, then explicitly
+// supply that directory and a fresh migrated CREWFORGE_TEST_DATABASE_URL here.
 // The post-admission backend is mocked: this qualifies classifier→server route
 // admission, not a second provider execution or end-to-end restart.
 const fixtureDirectory =
-  process.env.PAPERCLIP_WARM_TRANSITION_FIXTURE_DIRECTORY;
+  process.env.CREWFORGE_WARM_TRANSITION_FIXTURE_DIRECTORY;
 const managedFixtureDirectory =
-  process.env.PAPERCLIP_WARM_TRANSITION_MANAGED_FIXTURE_DIRECTORY;
-const databaseUrl = process.env.PAPERCLIP_TEST_DATABASE_URL;
+  process.env.CREWFORGE_WARM_TRANSITION_MANAGED_FIXTURE_DIRECTORY;
+const databaseUrl = process.env.CREWFORGE_TEST_DATABASE_URL;
 const generated =
   fixtureDirectory && databaseUrl ? describe : describe.skip;
 
@@ -105,9 +105,9 @@ const seam = vi.hoisted(() => ({
     }),
   ),
 }));
-vi.mock("../../vendor/paperclip-runner/index.js", async (original) => ({
+vi.mock("../../vendor/crewforge-runner/index.js", async (original) => ({
   ...(await original<
-    typeof import("../../vendor/paperclip-runner/index.js")
+    typeof import("../../vendor/crewforge-runner/index.js")
   >()),
   createNativeSessionBackend: seam.backend,
   createRunnerdCodexTransport: seam.transport,
@@ -115,8 +115,8 @@ vi.mock("../../vendor/paperclip-runner/index.js", async (original) => ({
 vi.mock("../../realtime/runner-prp-ws.js", () => ({
   registerRunnerPrpAuthority: seam.register,
 }));
-vi.mock("./paperclip-runner-tool-authority.js", () => ({
-  PaperclipRunnerToolAuthority: class {
+vi.mock("./crewforge-runner-tool-authority.js", () => ({
+  CrewforgeRunnerToolAuthority: class {
     definitions() {
       return Promise.resolve([]);
     }
@@ -128,7 +128,7 @@ vi.mock("./current-wake-comments.js", async importOriginal => ({
   assertCurrentWakeCommentsRead: async () => undefined,
 }));
 import { createRunnerdBackend } from "./native-session-executor.js";
-import { readRunnerdArtifactBinding } from "../../vendor/paperclip-runner/index.js";
+import { readRunnerdArtifactBinding } from "../../vendor/crewforge-runner/index.js";
 
 function executionFor(
   fixture: Fixture,
@@ -141,7 +141,7 @@ function executionFor(
   const transient =
     fixture.oldIdentity.environmentLeaseId === fixture.oldIdentity.runId;
   return {
-    schema: "paperclip.native-execution-input.v1",
+    schema: "crewforge.native-execution-input.v1",
     provider: { kind: "codex", model: null },
     binding: {
       companyId,
@@ -174,7 +174,7 @@ function executionFor(
     completionContract: {
       id: randomUUID(),
       sha256: "fixture",
-      schemaVersion: "paperclip.completion-contract.v1",
+      schemaVersion: "crewforge.completion-contract.v1",
       contract: {
         revision: "1",
         objective: "Retain exact handoff",
@@ -260,7 +260,7 @@ generated(
           "utf8",
         ),
       ) as Fixture;
-      expect(fixture.schema).toBe("paperclip.test.warm-transition-fixture.v1");
+      expect(fixture.schema).toBe("crewforge.test.warm-transition-fixture.v1");
       // A later rebuild at the same path must fail here, never rewrite the receipt.
       expect(readRunnerdArtifactBinding(fixture.artifact.path)).toEqual({
         version: fixture.artifact.version,
@@ -276,8 +276,8 @@ generated(
       ).toBe(true);
       const directory = await mkdtemp(join(tmpdir(), "native-warm-admission-"));
       const oldEnvironment = {
-        state: process.env.PAPERCLIP_RUNNER_STATE_DIR,
-        binary: process.env.PAPERCLIP_RUNNER_BINARY,
+        state: process.env.CREWFORGE_RUNNER_STATE_DIR,
+        binary: process.env.CREWFORGE_RUNNER_BINARY,
       };
       const db = createDb(databaseUrl!);
       const companyId = randomUUID();
@@ -288,8 +288,8 @@ generated(
       let releaseLock: (() => void) | undefined;
       let lockHolder: Promise<void> | undefined;
       try {
-        process.env.PAPERCLIP_RUNNER_STATE_DIR = directory;
-        process.env.PAPERCLIP_RUNNER_BINARY = fixture.artifact.path;
+        process.env.CREWFORGE_RUNNER_STATE_DIR = directory;
+        process.env.CREWFORGE_RUNNER_BINARY = fixture.artifact.path;
         const priorExecution = executionFor(
           fixture,
           companyId,
@@ -307,7 +307,7 @@ generated(
         const transient =
           fixture.oldIdentity.environmentLeaseId === fixture.oldIdentity.runId;
         const stateKey = nativeSha256({
-          schema: "paperclip.native-session-scope.v2",
+          schema: "crewforge.native-session-scope.v2",
           companyId,
           agentId,
           workspace: transient
@@ -348,7 +348,7 @@ generated(
           name: "Fixture owner",
           role: "engineer",
           status: "active",
-          adapterType: "paperclip_runner",
+          adapterType: "crewforge_runner",
           adapterConfig: {},
           runtimeConfig: {},
           permissions: {},
@@ -515,7 +515,7 @@ generated(
           await writeFile(
             join(root, "cleanup-activation.json"),
             JSON.stringify({
-              schema: "paperclip.native_cleanup_activation.v1",
+              schema: "crewforge.native_cleanup_activation.v1",
               companyId,
               issueId,
               runId: fixture.oldIdentity.runId,
@@ -581,7 +581,7 @@ generated(
             ]),
           );
           await chmod(alternative, 0o700);
-          process.env.PAPERCLIP_RUNNER_BINARY = alternative;
+          process.env.CREWFORGE_RUNNER_BINARY = alternative;
         }
         if (fault === "bootstrap_claim")
           claim = { ...claim, kind: "bootstrap_incomplete" };
@@ -732,7 +732,7 @@ generated(
                 await writeFile(
                   join(root, "cleanup-activation.json"),
                   JSON.stringify({
-                    schema: "paperclip.native_cleanup_activation.v1",
+                    schema: "crewforge.native_cleanup_activation.v1",
                     companyId,
                     issueId,
                     runId: fixture.oldIdentity.runId,
@@ -841,11 +841,11 @@ generated(
         } finally {
           await db.$client.end({ timeout: 1 });
           if (oldEnvironment.state === undefined)
-            delete process.env.PAPERCLIP_RUNNER_STATE_DIR;
-          else process.env.PAPERCLIP_RUNNER_STATE_DIR = oldEnvironment.state;
+            delete process.env.CREWFORGE_RUNNER_STATE_DIR;
+          else process.env.CREWFORGE_RUNNER_STATE_DIR = oldEnvironment.state;
           if (oldEnvironment.binary === undefined)
-            delete process.env.PAPERCLIP_RUNNER_BINARY;
-          else process.env.PAPERCLIP_RUNNER_BINARY = oldEnvironment.binary;
+            delete process.env.CREWFORGE_RUNNER_BINARY;
+          else process.env.CREWFORGE_RUNNER_BINARY = oldEnvironment.binary;
           await rm(directory, { recursive: true, force: true });
         }
       }

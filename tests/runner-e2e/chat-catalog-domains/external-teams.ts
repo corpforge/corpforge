@@ -88,7 +88,7 @@ export const teamExternalCases = ["find-team", "preview-install"].map(id => defi
   },
   // The reply is the result: the catalog has no web page to open from it.
   async verifyResult(ctx, _state, value) { await verifyRenderedReply(ctx, value); },
-  oracleVersion: "paperclip.chat-catalog.team-discovery.v3",
+  oracleVersion: "crewforge.chat-catalog.team-discovery.v3",
   sourceFiles: ["chat-catalog-domains/external-support.ts", "chat-catalog-domains/internal-support.ts", "chat-catalog-domains/external-teams.ts",
     "chat-scenarios/teams.yaml", "run-observations.ts"],
 }));

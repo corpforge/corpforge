@@ -22,7 +22,7 @@
  *
  *   git show <base>:server/src/services/heartbeat-run-events.ts \
  *     > server/src/services/heartbeat-run-events.baseline.ts
- *   pnpm --filter @paperclipai/server exec tsx ../scripts/benchmark-run-event-checkpoint-lock.ts
+ *   pnpm --filter @crewforge/server exec tsx ../scripts/benchmark-run-event-checkpoint-lock.ts
  *
  * Optional: EVENTS (default 400 per pass), PASSES (4), HOLD_MS (5), EVENT_KIB (2), SERIAL (0).
  * Delete the baseline copy afterwards.
@@ -45,7 +45,7 @@ const baseline = await import(baselinePath) as typeof candidate;
 const size = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
 const EVENTS = size("EVENTS", 400), PASSES = size("PASSES", 4), HOLD_MS = size("HOLD_MS", 5), EVENT_KIB = size("EVENT_KIB", 2);
 const SERIAL = process.env.SERIAL === "1";
-process.env.PAPERCLIP_SECRETS_MASTER_KEY ??= randomBytes(32).toString("base64");
+process.env.CREWFORGE_SECRETS_MASTER_KEY ??= randomBytes(32).toString("base64");
 
 const keepAlive = setInterval(() => {}, 1_000);
 const temporary = await startEmbeddedPostgresTestDatabase("run-event-checkpoint-lock-");

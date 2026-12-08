@@ -9,9 +9,9 @@ export function braintrustGatewayRequestParent(projectId: string, requestId: str
   return Buffer.concat([Buffer.from([4, 2, 0]), Buffer.from(JSON.stringify({
     object_id: projectId,
     propagated_event: { metadata: {
-      paperclip_eval_request_id: requestId, paperclip_eval_campaign_id: campaignId,
-      paperclip_eval_execution_id: identity.executionId, paperclip_eval_attempt_id: identity.attemptId,
-      paperclip_eval_phase: identity.phase,
+      crewforge_eval_request_id: requestId, crewforge_eval_campaign_id: campaignId,
+      crewforge_eval_execution_id: identity.executionId, crewforge_eval_attempt_id: identity.attemptId,
+      crewforge_eval_phase: identity.phase,
     } },
   }))]).toString("base64");
 }

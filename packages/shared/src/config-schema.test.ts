@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  findPaperclipConfigKeyWarnings,
-  mergePaperclipConfig,
-  paperclipConfigSchema,
+  findCrewforgeConfigKeyWarnings,
+  mergeCrewforgeConfig,
+  crewforgeConfigSchema,
 } from "./config-schema.js";
 
-describe("paperclip config schema", () => {
+describe("crewforge config schema", () => {
   it("defaults omitted runtime paths to legacy instance-root locations", () => {
-    const parsed = paperclipConfigSchema.parse({
+    const parsed = crewforgeConfigSchema.parse({
       $meta: {
         version: 1,
         updatedAt: "2026-05-10T00:00:00.000Z",
@@ -22,15 +22,15 @@ describe("paperclip config schema", () => {
       server: {},
     });
 
-    expect(parsed.database.embeddedPostgresDataDir).toBe("~/.paperclip/instances/default/db");
-    expect(parsed.database.backup.dir).toBe("~/.paperclip/instances/default/data/backups");
-    expect(parsed.logging.logDir).toBe("~/.paperclip/instances/default/logs");
-    expect(parsed.storage.localDisk.baseDir).toBe("~/.paperclip/instances/default/data/storage");
-    expect(parsed.secrets.localEncrypted.keyFilePath).toBe("~/.paperclip/instances/default/secrets/master.key");
+    expect(parsed.database.embeddedPostgresDataDir).toBe("~/.crewforge/instances/default/db");
+    expect(parsed.database.backup.dir).toBe("~/.crewforge/instances/default/data/backups");
+    expect(parsed.logging.logDir).toBe("~/.crewforge/instances/default/logs");
+    expect(parsed.storage.localDisk.baseDir).toBe("~/.crewforge/instances/default/data/storage");
+    expect(parsed.secrets.localEncrypted.keyFilePath).toBe("~/.crewforge/instances/default/secrets/master.key");
   });
 
   it("retains extension keys at the top level and every nested config boundary", () => {
-    const parsed = paperclipConfigSchema.parse({
+    const parsed = crewforgeConfigSchema.parse({
       $meta: {
         version: 1,
         updatedAt: "2026-05-10T00:00:00.000Z",
@@ -81,7 +81,7 @@ describe("paperclip config schema", () => {
   });
 
   it("merges retained extensions without resurrecting removed known fields", () => {
-    const source = paperclipConfigSchema.parse({
+    const source = crewforgeConfigSchema.parse({
       $meta: {
         version: 1,
         updatedAt: "2026-05-10T00:00:00.000Z",
@@ -97,7 +97,7 @@ describe("paperclip config schema", () => {
       server: { port: 3100, serverExtension: "keep" },
       topLevelExtension: "keep",
     });
-    const update = paperclipConfigSchema.parse({
+    const update = crewforgeConfigSchema.parse({
       ...source,
       llm: {
         provider: "openai",
@@ -108,7 +108,7 @@ describe("paperclip config schema", () => {
       },
     });
 
-    const merged = mergePaperclipConfig(source, update);
+    const merged = mergeCrewforgeConfig(source, update);
 
     expect(merged.server.port).toBe(3200);
     expect(merged.server.serverExtension).toBe("keep");
@@ -118,7 +118,7 @@ describe("paperclip config schema", () => {
   });
 
   it("warns about likely misspellings while leaving arbitrary extensions alone", () => {
-    expect(findPaperclipConfigKeyWarnings({
+    expect(findCrewforgeConfigKeyWarnings({
       servr: {},
       server: {
         ports: 3100,

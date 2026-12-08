@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { classifyStockInstructionManual, readStockInstructionVariant } from "./stock-harness-instruction-variant.mjs";
 
-const reduced = "You are an agent in a Paperclip company.\n";
+const reduced = "You are an agent in a Crewforge company.\n";
 const historicalBytes = readFileSync(new URL("./fixtures/stock-harness/historical-default-agents.md", import.meta.url));
 const historical = historicalBytes.toString("utf8");
-const historicalSha256 = "e4d2375d722602cd744403292d99f6e6c9b7e8014d9cdfa6f9811ace03428e5f";
+const historicalSha256 = "90ba88051bb778108cc718811be0e3e111a9da8f81d6c606e34ba36a422de034";
 
 afterEach(() => vi.unstubAllEnvs());
 describe("closed stock harness instruction variants", () => {
@@ -39,8 +39,8 @@ describe("closed stock harness instruction variants", () => {
     const source = readFileSync(new URL("../../server/src/onboarding-assets/default/AGENTS.md", import.meta.url), "utf8");
     const expected = classifyStockInstructionManual(source);
     for (const label of ["historical", "reduced", "unknown"]) {
-      vi.stubEnv("PAPERCLIP_STOCK_HARNESS_VARIANT", label);
-      vi.stubEnv("PAPERCLIP_RUNNER_E2E_SOURCE_REF", `refs/heads/${label}`);
+      vi.stubEnv("CREWFORGE_STOCK_HARNESS_VARIANT", label);
+      vi.stubEnv("CREWFORGE_RUNNER_E2E_SOURCE_REF", `refs/heads/${label}`);
       vi.stubEnv("GITHUB_HEAD_REF", label);
       expect(readStockInstructionVariant()).toEqual(expected);
     }

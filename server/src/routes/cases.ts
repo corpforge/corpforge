@@ -23,7 +23,7 @@ import { loadAgentCaseDocument, projectAgentCaseRead } from "../services/case-ag
 import multer from "multer";
 import { z } from "zod";
 import { and, asc, desc, eq, getTableColumns, ilike, inArray, isNull, or, sql } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 import {
   agents,
   assets,
@@ -40,13 +40,13 @@ import {
   issues,
   labels,
   projects,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   createDocumentAnnotationCommentSchema,
   createDocumentAnnotationThreadSchema,
   updateDocumentAnnotationThreadSchema,
   isUuidLike,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import { formatAttachmentSize, MAX_ATTACHMENT_BYTES, normalizeContentType } from "../attachment-types.js";
 import { HttpError, badRequest, conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { validate } from "../middleware/validate.js";
@@ -57,7 +57,7 @@ import { authorizationService, issueReadSqlCondition, type AuthorizationActor } 
 import { assertActorCanReadCase, assertActorCanWriteCase, caseReadSqlCondition, filterCasesForActor, retainCaseAccessSource } from "../services/case-access.js";
 import { enrichCaseWork } from "../services/case-work-summary.js";
 import { listIssueStatusBlockerAttention } from "../services/issue-status-presentation.js";
-import type { IssueBlockerAttention } from "@paperclipai/shared";
+import type { IssueBlockerAttention } from "@crewforge/shared";
 import { listCaseTaskDocuments } from "../services/case-task-documents.js";
 import { authorizeCaseCreation, authorizeCaseMutation } from "../services/case-mutation-authorization.js";
 import { assertCaseStatusWriteAuthority } from "../services/case-handoffs.js";
@@ -85,17 +85,17 @@ async function assertCasesEnabled(db: Db) {
 }
 
 async function lockCaseUpsertKey(db: CaseRouteDb, input: { companyId: string; caseType: string; key: string | null | undefined }) {
-  const lockKey = `paperclip:case-upsert:${input.companyId}:${input.caseType}:${input.key ?? "<null>"}`;
+  const lockKey = `crewforge:case-upsert:${input.companyId}:${input.caseType}:${input.key ?? "<null>"}`;
   await db.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
 }
 
 async function lockCaseDocumentKey(db: CaseRouteDb, input: { companyId: string; caseId: string; key: string }) {
-  const lockKey = `paperclip:case-document:${input.companyId}:${input.caseId}:${input.key}`;
+  const lockKey = `crewforge:case-document:${input.companyId}:${input.caseId}:${input.key}`;
   await db.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
 }
 
 async function lockCaseLabels(db: CaseRouteDb, input: { companyId: string; caseId: string }) {
-  const lockKey = `paperclip:case-labels:${input.companyId}:${input.caseId}`;
+  const lockKey = `crewforge:case-labels:${input.companyId}:${input.caseId}`;
   await db.execute(sql`select pg_advisory_xact_lock(hashtext(${lockKey}))`);
 }
 
@@ -394,7 +394,7 @@ async function autoLinkRunIssue(db: CaseRouteDb, input: {
 }
 
 async function nextCaseIdentity(db: CaseRouteDb, companyId: string) {
-  await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`paperclip:cases:${companyId}`}))`);
+  await db.execute(sql`select pg_advisory_xact_lock(hashtext(${`crewforge:cases:${companyId}`}))`);
   const [company] = await db
     .select({ issuePrefix: companies.issuePrefix })
     .from(companies)

@@ -10,7 +10,7 @@ import { FAULT_SIGNAL } from "./supervisor.js";
 import type { WavePlan } from "./types.js";
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-5[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const IMAGE = `ghcr.io/paperclipai/paperclip-daytona-runner@sha256:${"a".repeat(64)}`;
+const IMAGE = `ghcr.io/crewforge/crewforge-daytona-runner@sha256:${"a".repeat(64)}`;
 
 describe("K15 redeploy identity", () => {
   it("keeps the service and volume and changes the host and deployment on every generation", () => {

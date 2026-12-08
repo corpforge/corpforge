@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { eq } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { authUsers } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
+import { authUsers } from "@crewforge/db";
 import {
   authSessionSchema,
   currentUserProfileSchema,
   updateCurrentUserProfileSchema,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import { unauthorized } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { resolveSentryDsns } from "../sentry-dsn.js";
@@ -56,7 +56,7 @@ export function authRoutes(db: Db) {
     res.setHeader("Cache-Control", "private, no-store");
     const session = authSessionSchema.parse({
       session: {
-        id: `paperclip:${req.actor.source ?? "none"}:${req.actor.userId}`,
+        id: `crewforge:${req.actor.source ?? "none"}:${req.actor.userId}`,
         userId: req.actor.userId,
       },
       user,

@@ -31,8 +31,8 @@ Production/test restore occurs in finally and is byte/hash-verified. Restored fu
 ## Hashes and integrated stack
 
 - Original test SHA256: 6925e2b73d52a02ada9457122a2d2262237b937028840443a4aaf38a8f2a2291
-- Proven candidate test SHA256: 653f85a7b4933e2db534155f3cfbdde1599e0c063b973d490125f58832b7b222
-- Original/restored promotion production SHA256: aa21740457ceef46e6cddf76dc640f1ed9056e16337ca8ed6def8a2b046e1543
+- Proven candidate test SHA256: 9ef176c2df631f6f257f93db246c45487da40c598defa2a312191c4275eb977b
+- Original/restored promotion production SHA256: 128e77636e6f4cc1bbfcfb5fc70f9a10b03e3dbaae43323098bf3472a6ebfecc
 
 All four proven shard/provisioning/Codex/Grok patches pass git apply --check and apply together without conflict on exact #16106. Integrated Grok owner passes 29/29 with all four patches present; integrated-receipt.json pins their test hashes and report digest. All four tests restore to exact #16106 bytes afterwards. Other three owners are not claimed rerun in that combined state.
 

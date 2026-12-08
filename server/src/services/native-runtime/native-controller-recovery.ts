@@ -1,8 +1,8 @@
 import { posix } from "node:path";
 import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
-import { environmentLeases, heartbeatRuns, issues, nativeRunFinalizations, nativeRunnerCheckpoints, type Db } from "@paperclipai/db";
-import type { AdapterExecutionTarget } from "@paperclipai/adapter-utils/execution-target";
-import { captureLegacyDurablePrpCheckpoint, parseNativeExecutionInput, type DurablePrpCheckpoint, type PersistedNativeSession } from "../../vendor/paperclip-runner/index.js";
+import { environmentLeases, heartbeatRuns, issues, nativeRunFinalizations, nativeRunnerCheckpoints, type Db } from "@crewforge/db";
+import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import { captureLegacyDurablePrpCheckpoint, parseNativeExecutionInput, type DurablePrpCheckpoint, type PersistedNativeSession } from "../../vendor/crewforge-runner/index.js";
 import { notifyNativeFinalizationWork } from "../native-finalization-notifications.js";
 import { readRunCancellation } from "../run-cancellation.js";
 import { nativeSha256 } from "./canonical.js";
@@ -15,7 +15,7 @@ export const NATIVE_CONTROLLER_RECOVERY_MAX_BYTES = 4 * 1024;
 
 /** Private run-profile metadata. No credentials or controller-local paths. */
 export interface NativeControllerRecovery {
-  schema: "paperclip.native-controller-recovery.v1";
+  schema: "crewforge.native-controller-recovery.v1";
   snapshotSha256: string;
   configDigest: string;
   processConfigDigest: string | null;
@@ -34,7 +34,7 @@ export function createNativeControllerRecovery(
   checkpoint: NativeControllerRecovery["checkpoint"],
 ): NativeControllerRecovery {
   const value: NativeControllerRecovery = {
-    schema: "paperclip.native-controller-recovery.v1",
+    schema: "crewforge.native-controller-recovery.v1",
     snapshotSha256: nativeSha256(snapshot),
     configDigest: compatibility.configDigest,
     processConfigDigest: compatibility.processConfigDigest,
@@ -53,7 +53,7 @@ function record(value: unknown): Record<string, unknown> {
 export function readNativeControllerRecovery(value: unknown, snapshot: unknown): NativeControllerRecovery | null {
   const envelope = record(value), checkpoint = record(envelope.checkpoint);
   if (Buffer.byteLength(JSON.stringify(value) ?? "null") > NATIVE_CONTROLLER_RECOVERY_MAX_BYTES
-    || envelope.schema !== "paperclip.native-controller-recovery.v1"
+    || envelope.schema !== "crewforge.native-controller-recovery.v1"
     || typeof envelope.snapshotSha256 !== "string" || envelope.snapshotSha256 !== nativeSha256(snapshot)
     || typeof envelope.configDigest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(envelope.configDigest)
     || !(envelope.processConfigDigest === null || (typeof envelope.processConfigDigest === "string" && /^[a-f0-9]{64}$/.test(envelope.processConfigDigest)))
@@ -126,7 +126,7 @@ export async function deferNativeControllerRecovery(db: Db, input: {
  * recorded. A workspace can move to a new allocation of the SAME sandbox: its
  * prior epoch was abandoned, so the last save was restored into a fresh root
  * named for the new lease. Both roots are canonical siblings under the
- * sandbox's `.paperclip-workspaces` and carry the same execution-workspace ID.
+ * sandbox's `.crewforge-workspaces` and carry the same execution-workspace ID.
  * Anything else (another workspace, another parent, a non-canonical path) is
  * not the retained allocation and stays refused. */
 function sameSandboxWorkspaceAllocation(recorded: string, current: string): boolean {
@@ -134,7 +134,7 @@ function sameSandboxWorkspaceAllocation(recorded: string, current: string): bool
   const canonical = (path: string) => posix.isAbsolute(path) && posix.normalize(path) === path && !path.endsWith("/");
   if (!canonical(recorded) || !canonical(current)) return false;
   const parent = posix.dirname(recorded);
-  if (posix.basename(parent) !== ".paperclip-workspaces" || posix.dirname(current) !== parent) return false;
+  if (posix.basename(parent) !== ".crewforge-workspaces" || posix.dirname(current) !== parent) return false;
   const workspace = WORKSPACE_ALLOCATION.exec(posix.basename(recorded))?.[1];
   return Boolean(workspace && WORKSPACE_ALLOCATION.exec(posix.basename(current))?.[1] === workspace);
 }
@@ -222,7 +222,7 @@ export async function resolveNativeControllerRecovery(db: Db, input: {
     || identity.issueId !== input.issueId || identity.runId !== source.id || identity.sessionId !== input.normalizedSessionId) {
     return { kind: "missing_evidence", reason: "snapshot_binding" };
   }
-  if (record(profile.nativeControllerRecovery).schema !== "paperclip.native-controller-recovery.v1") {
+  if (record(profile.nativeControllerRecovery).schema !== "crewforge.native-controller-recovery.v1") {
     return { kind: "unsupported", reason: "metadata_format" };
   }
   const metadata = readNativeControllerRecovery(profile.nativeControllerRecovery, snapshot);
@@ -257,7 +257,7 @@ export async function importNativeControllerRecovery(db: Db, input: {
   if (input.offline && input.legacyCheckpoint) throw new Error("Conflicting native controller migration authority");
   const legacy = input.offline ?? input.legacyCheckpoint;
   const supervisor = record(input.supervisor);
-  if (input.supervisor !== undefined && (supervisor.schema !== "paperclip.native-session-supervisor.v1" || supervisor.configDigest !== input.expectedConfigDigest)) {
+  if (input.supervisor !== undefined && (supervisor.schema !== "crewforge.native-session-supervisor.v1" || supervisor.configDigest !== input.expectedConfigDigest)) {
     return { kind: "unsupported", reason: "supervisor_compatibility" };
   }
   return db.transaction(async tx => {

@@ -1,0 +1,26 @@
+[Unit]
+Description=Crewforge Tailscale HTTPS broker
+After=tailscaled.service
+Requires=tailscaled.service
+
+[Service]
+Type=simple
+User=crewforge-tsbroker
+Group=crewforge-tsbroker-sock
+EnvironmentFile=/etc/crewforge/tailscale-https-broker.env
+ExecStart=/usr/bin/node /opt/crewforge/packages/tailscale-https-broker/dist/main.js
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RuntimeDirectory=crewforge-tailscale-broker
+RuntimeDirectoryMode=0750
+StateDirectory=crewforge-tailscale-broker
+StateDirectoryMode=0700
+LogsDirectory=crewforge-tailscale-broker
+LogsDirectoryMode=0700
+ReadWritePaths=/run/crewforge-tailscale-broker /var/lib/crewforge-tailscale-broker /var/log/crewforge-tailscale-broker
+
+[Install]
+WantedBy=multi-user.target

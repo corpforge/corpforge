@@ -101,8 +101,8 @@ describe("scheduler determinism", () => {
     expect(daytonaR1.options).toMatchObject({ env: "daytona", storage: "s3", workloads: ["R1"] });
     expect(daytonaR1.options).toMatchObject({ workspaceGitUrl: "https://github.com/acme/widget.git", workspaceCommit: masterCommit });
     rmSync(repo, { recursive: true, force: true });
-    expect(publicGitHubUrl("git@github.com:paperclipai/paperclip.git")).toBe("https://github.com/paperclipai/paperclip.git");
-    expect(publicGitHubUrl("https://github.com/paperclipai/paperclip")).toBe("https://github.com/paperclipai/paperclip.git");
+    expect(publicGitHubUrl("git@github.com:enrik-0/crewforge.git")).toBe("https://github.com/enrik-0/crewforge.git");
+    expect(publicGitHubUrl("https://github.com/enrik-0/crewforge")).toBe("https://github.com/enrik-0/crewforge.git");
     expect(() => publicGitHubUrl("/Users/me/repo")).toThrow(/GitHub origin/);
     expect(() => parseCommand(["--k4-hold-max-seconds", "601"])).toThrow(/between 120 and 600/);
     expect(() => parseCommand(["--replay", "w-20261106T101112-s42/t03", "--k4-hold-max-seconds", "400"])).toThrow(/do not combine/);
@@ -249,7 +249,7 @@ describe("CLI parsing", () => {
 });
 
 describe("Daytona options", () => {
-  const image = `ghcr.io/paperclipai/paperclip-daytona-runner@sha256:${"a".repeat(64)}`;
+  const image = `ghcr.io/crewforge/crewforge-daytona-runner@sha256:${"a".repeat(64)}`;
   it("defaults to 4 vCPU sandboxes, excludes B5, and keeps the image in the plan", () => {
     const parsed = parseCommand(["--env", "daytona", "--daytona-image", image, "--concurrency", "10"]);
     expect(parsed).toMatchObject({ mode: "wave", options: { daytonaImage: image, daytonaCpu: 4, concurrency: 10 } });

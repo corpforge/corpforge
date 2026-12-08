@@ -6,7 +6,7 @@ import {
   type CompanyActivitySchedule,
   type InteractionResolverGovernance,
   type IssueThreadInteractionKind,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import { ActivityHoursSettings } from "../components/ActivityHoursSettings";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";

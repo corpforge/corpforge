@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { HeartbeatRunEvent } from "@paperclipai/shared";
+import type { HeartbeatRunEvent } from "@crewforge/shared";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -29,7 +29,7 @@ function event(seq: number, eventType: string, payload: Record<string, unknown>)
     message: null,
     payload: {
       prpEvent: {
-        schema: "paperclip.prp.event.v1",
+        schema: "crewforge.prp.event.v1",
         sourceEventId: `event-${seq}`,
         sourceSeq: seq,
         sourceInstanceId: "runner-1",
@@ -50,7 +50,7 @@ function event(seq: number, eventType: string, payload: Record<string, unknown>)
 /** The runner's mapping of a failed Codex mcpServer/startupStatus/updated. */
 function mcpFailure(seq: number, server: string, reason: string) {
   return event(seq, "provider.notice.recorded", {
-    schema: "paperclip.provider.notice.v1",
+    schema: "crewforge.provider.notice.v1",
     noticeId: `mcp-startup:${server}`,
     severity: "warning",
     category: "mcp_server_startup_failed",
@@ -94,15 +94,15 @@ describe("run health banner", () => {
 
   it("lifts a failed MCP start out of the timeline into one banner under the header", () => {
     render([
-      mcpFailure(1, "paperclip", "program not found: paperclip-mcp"),
+      mcpFailure(1, "crewforge", "program not found: crewforge-mcp"),
       event(2, "provider.notice.recorded", {
-        schema: "paperclip.provider.notice.v1", noticeId: "other", severity: "warning",
+        schema: "crewforge.provider.notice.v1", noticeId: "other", severity: "warning",
         category: "auth", scope: "session", recoverable: true, userActionable: true, summary: "Sign in again",
       }),
     ]);
     const banners = container.querySelectorAll('[data-testid="task-chat-run-health-banner"]');
     expect(banners).toHaveLength(1);
-    expect(banners[0].textContent).toBe("paperclip MCP server failed to start: program not found: paperclip-mcp");
+    expect(banners[0].textContent).toBe("crewforge MCP server failed to start: program not found: crewforge-mcp");
     const inline = container.querySelectorAll('[data-activity-family="provider_notice"]');
     expect([...inline].map((row) => row.textContent)).toEqual([expect.stringContaining("Sign in again")]);
     const header = container.querySelector('[data-testid="task-chat-runner-identity-row"]');

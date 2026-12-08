@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Crea o sincroniza la compañía "test" (software + filial de vídeo) en una instancia local de Paperclip.
+// Crea o sincroniza la compañía "test" (software + filial de vídeo) en una instancia local de Crewforge.
 // Es idempotente: se puede ejecutar de nuevo y solo crea lo que falte y actualiza las instrucciones.
 // No asigna tareas: ningún agente se ejecuta hasta que alguien les dé trabajo.
 //
@@ -10,7 +10,7 @@ import path from "node:path";
 import os from "node:os";
 import { COMMON, ROLES, GOALS } from "./roles.mjs";
 
-const API = (process.env.PAPERCLIP_API ?? "http://localhost:3100").replace(/\/$/, "") + "/api";
+const API = (process.env.CREWFORGE_API ?? "http://localhost:3100").replace(/\/$/, "") + "/api";
 const DATA = process.env.TEST_ORG_DATA ?? "D:/proyectos/test-org-data";
 const SOFTWARE_DIR = process.env.TEST_SOFTWARE_DIR ?? "D:/proyectos/test-software";
 const VIDEO_DIR = process.env.TEST_VIDEO_DIR ?? "D:/proyectos/test-video";
@@ -33,7 +33,7 @@ async function call(method, route, body) {
 const list = (x) => (Array.isArray(x) ? x : x?.items ?? []);
 const instructionsFor = (r) => `${COMMON}\n---\n\n${r.doc}\n`;
 
-// En Windows la sonda de verificación de Paperclip lanza `claude` con un entorno vacío:
+// En Windows la sonda de verificación de Crewforge lanza `claude` con un entorno vacío:
 //  - CLAUDE_CONFIG_DIR (permitida por la sonda) le indica dónde está el login de Claude;
 //  - --append-system-prompt evita que responda "¡Hola!" en vez de "hello" y falle la sonda.
 const buildAdapterConfig = (r) => ({

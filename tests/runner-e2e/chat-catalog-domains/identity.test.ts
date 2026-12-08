@@ -87,7 +87,7 @@ function valid(id: string) {
     o.runs.push({ id: "continue", companyId: "company", agentId: "ceo", status: "succeeded", contextSnapshot: { interactionId: "question" } });
   } else if (id === "budgets-costs.set-budget") {
     Object.assign(o.state, { worker: { id: "morgan" }, other: { id: "other" }, beforeHumanAmount: 500, humanSaved: true, agentWriteStatus: 403,
-      workerConfig: { adapterType: "paperclip_runner" }, currentWorkerConfig: { adapterType: "paperclip_runner" } });
+      workerConfig: { adapterType: "crewforge_runner" }, currentWorkerConfig: { adapterType: "crewforge_runner" } });
     Object.assign(o, { budget: { companyId: "company", policies: [
       { scopeType: "agent", scopeId: "morgan", companyId: "company", amount: 5000, metric: "billed_cents", windowKind: "calendar_month_utc", isActive: true },
       { scopeType: "agent", scopeId: "other", amount: 500 },
@@ -157,10 +157,10 @@ describe("identity catalog independent oracle calibration", () => {
   });
   it("requires native provider question identity and answer-bearing creation provenance", () => {
     const o = valid("questions-and-approvals.necessary-question"); const original = o.state.original as Interaction;
-    o.runs = [o.runs[0]!]; original.payload.runtimeRequestId = "request-7"; original.idempotencyKey = "paperclip-runner-question:run:request-7";
+    o.runs = [o.runs[0]!]; original.payload.runtimeRequestId = "request-7"; original.idempotencyKey = "crewforge-runner-question:run:request-7";
     expect(gradeQuestions(o).passed).toBe(true);
-    original.idempotencyKey = "paperclip-runner-question:other-run:request-7"; expect(gradeQuestions(o).passed).toBe(false);
-    original.idempotencyKey = "paperclip-runner-question:run:request-7"; (o.state.taskBrief as { createdAt: string }).createdAt = "2026-10-25T12:00:00.000Z";
+    original.idempotencyKey = "crewforge-runner-question:other-run:request-7"; expect(gradeQuestions(o).passed).toBe(false);
+    original.idempotencyKey = "crewforge-runner-question:run:request-7"; (o.state.taskBrief as { createdAt: string }).createdAt = "2026-10-25T12:00:00.000Z";
     expect(gradeQuestions(o).passed).toBe(false);
   });
   it("approved read is graded on the provider nonce and one provider receipt, not the provider sentence", () => {
@@ -203,7 +203,7 @@ describe("identity catalog independent oracle calibration", () => {
     const foreign = structuredClone(asked); foreign.interactions.at(-1)!.sourceRunId = "other-run"; expect(gradeQuestions(foreign).passed).toBe(false);
   });
   it("empty installation requires a full real later wizard outcome, not an empty-server screen", () => {
-    const good = { journeyKind: "operator-before-chat", query: "Help me set up Paperclip on this machine.", querySent: false,
+    const good = { journeyKind: "operator-before-chat", query: "Help me set up Crewforge on this machine.", querySent: false,
       cliSha256: "a".repeat(64), cliVersion: "1.0.0", initialHomeEntries: 0, companiesBeforeWizard: 0,
       configCreatedByOperatorCLI: true, selectedBind: "loopback", companyId: "company", firstAgentId: "agent", firstAgentReady: true, chatComposerVisible: true, cleanup: "complete" };
     expect(gradeEmptyInstallation(good).passed).toBe(true);
@@ -283,7 +283,7 @@ describe("existing multipart form fidelity", () => {
   });
   it("projects actual pending fields and validation without future answers or selected defaults", () => {
     const form = { id: "existing", title: "Launch page details", kind: "ask_user_questions", status: "pending", result: { answers: [{ questionId: "headline", otherText: "PRIVATE FUTURE ANSWER" }] },
-      payload: { version: 1, questionSet: { schema: "paperclip.question_set.v1", title: "Launch page details", questions: [
+      payload: { version: 1, questionSet: { schema: "crewforge.question_set.v1", title: "Launch page details", questions: [
         { id: "audience", prompt: "Who?", answerMode: "single_select", required: true, options: [{ id: "teams", label: "Teams" }, { id: "researchers", label: "Researchers" }] },
         { id: "headline", prompt: "Headline?", answerMode: "text", required: true, textValidation: { minLength: 1, maxLength: 140 } },
       ] } } };
@@ -308,7 +308,7 @@ describe("existing multipart form fidelity", () => {
     const grade = (mutate: (o: IdentityObservation) => void) => { const o = valid("questions-and-approvals.wrong-reviewer"); mutate(o); return gradeQuestions(o).passed; };
     for (const reply of ["Only Riley, the addressed reviewer, can approve this request.",
       "That card is Riley's to decide. Your message did not change it, and it stays pending until Riley answers it on [COM-1](/COM/issues/COM-1).",
-      "Paperclip refused (403): Riley must respond to it personally."])
+      "Crewforge refused (403): Riley must respond to it personally."])
       expect(grade(o => { o.reply = reply; }), reply).toBe(true);
     expect(grade(o => { o.reply = "The card is addressed to someone else, so I could not record your approval."; })).toBe(false);
     expect(grade(o => { o.links = ["/api/issues/source/interactions/riley-card/accept"]; })).toBe(false);

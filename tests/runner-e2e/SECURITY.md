@@ -46,7 +46,7 @@ workflow does not opt itself in. Its five-minute active outage and later complet
 replacement retain the existing native identity and no-replay checks.
 The server's S3 override is admitted only for this suite and the explicit
 `rolling-web-deployment` suite, and only from explicit
-`PAPERCLIP_RUNNER_E2E_WORKSPACE_STORAGE_*` configuration, with a unique instance
+`CREWFORGE_RUNNER_E2E_WORKSPACE_STORAGE_*` configuration, with a unique instance
 prefix. Ambient storage settings remain stripped and rejected for other suites.
 Snapshot objects, databases, raw provider IDs, and execution workspaces remain
 private. Public checkpoint evidence contains only fixture IDs, saved-version
@@ -166,7 +166,7 @@ gh api users/LOGIN --jq '{login,id}'
 
 The paid workflows reject manual dispatches when the workflow definition does
 not come from the default branch. A trusted dispatcher may name any branch in
-`paperclipai/paperclip` as the code under test. The authorization job resolves
+`enrik-0/crewforge` as the code under test. The authorization job resolves
 that branch through the GitHub API and passes only its immutable commit SHA to a
 credential-free target-lock job. That job checks out the commit, regenerates
 `pnpm-lock.yaml` once with lifecycle scripts disabled and lockfile-only mode,
@@ -258,7 +258,7 @@ other suites retain the persisted-state scanner. The `first-task` suite omits
 private home/workspace credential-persistence scanning so its evaluation focuses
 on onboarding behavior. Artifact redaction and publication scanning remain in
 force for every suite.
-The Paperclip server process also receives none; the browser posts each value
+The Crewforge server process also receives none; the browser posts each value
 once to the encrypted company secret API and agents/environments retain only
 secret references.
 
@@ -288,7 +288,7 @@ the actor gate, environment branch restriction, and protected default branch.
 
 When `RUNNER_E2E_AWS_ENABLED=true`, paid matrix cells, reusable runner builds,
 and Daytona image builds use the exact RunsOn fleet
-selector `runs-on/fleet=paperclip-public-pr-x64/env=public-ci`, matching the AWS
+selector `runs-on/fleet=crewforge-public-pr-x64/env=public-ci`, matching the AWS
 fleet selected by `pr-trusted.yml` only after its stable numeric-ID trust gate.
 Any other or missing toggle value falls back to the GitHub-hosted
 `ubuntu-latest` runner and its lower concurrency ceiling. The workflow chooses
@@ -299,7 +299,7 @@ Daytona image builds depend on successful campaign authorization and keep the
 existing GHCR publication and signing permissions. They receive no provider
 credentials and do not enter the `runner-e2e-paid` environment.
 
-Keep both runner targets restricted to `paperclipai/paperclip` and workflows
+Keep both runner targets restricted to `enrik-0/crewforge` and workflows
 that independently authorize trusted source revisions. Never let a fork or
 untrusted pull-request workflow target them. The RunsOn fleet must launch a
 fresh ephemeral instance for every job, prohibit persistent runner reuse, and
@@ -345,9 +345,9 @@ directory.
 Landlock hides a path by leaving its ancestors ungranted, and an ungranted
 directory accepts no new entries. Agents must keep creating files in `/tmp`, so
 a sandboxed attempt creates its root in `/var/tmp` instead of `/tmp`. The
-agent's workspace, home and Paperclip home stay readable inside that root. If
+agent's workspace, home and Crewforge home stay readable inside that root. If
 harness material would stay under the shared temporary directory or contain the
-agent's state, the launcher fails the attempt in CI and warns elsewhere. The E2E server entry starts each `paperclip-runnerd` (through `spawn`,
+agent's state, the launcher fails the attempt in CI and warns elsewhere. The E2E server entry starts each `crewforge-runnerd` (through `spawn`,
 `spawnSync`, `execFile` or `execFileSync`, by absolute path or PATH; a shell
 launch is refused) through
 `agent-filesystem-sandbox.py`, which applies a Landlock domain and then execs
@@ -368,7 +368,7 @@ nothing about the case from another run's saved session, run log or provider
 trace, or from the attempt instance's database files and secrets. The launcher passes the instance root to the server entry, and each
 runnerd launch additionally hides the instance's `durable-sessions/`,
 `runner/`, `control-plane/` and `opencode/` directories under
-`runtime/paperclip-runner/`, and `data/run-logs/`, `data/provider-traces/`,
+`runtime/crewforge-runner/`, and `data/run-logs/`, `data/provider-traces/`,
 `data/backups/`, `db/` and `secrets/`. It then exposes only the launch's own
 entries, found from its `--state-dir`, `--session-id` and provider trace path:
 its durable session directory (or Codex runner state directory), its OpenCode
@@ -388,7 +388,7 @@ any failure. A run still sees its own session's control-plane state.
 Landlock cannot hide `/proc/<pid>/cmdline`. Same-user `hidepid` does not help
 either: it hides only other users' processes. Landlock does deny reading a
 process's environment, memory and file descriptors outside the sandbox, so CI
-passes the selected cell in `PAPERCLIP_RUNNER_E2E_SELECTED_ID` instead of
+passes the selected cell in `CREWFORGE_RUNNER_E2E_SELECTED_ID` instead of
 `--id`; the launcher reads and removes it. The workflow keeps `--id` for target
 branches that predate this.
 
@@ -426,7 +426,7 @@ publishing environment subject:
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:paperclipai/paperclip:environment:runner-e2e-history"
+          "token.actions.githubusercontent.com:sub": "repo:enrik-0/crewforge:environment:runner-e2e-history"
         }
       }
     }
@@ -487,7 +487,7 @@ CloudFront-backed S3 history also publishes one
 synthetic campaign-summary PNG generated by trusted publisher code solely from
 fixed catalog labels and sanitized numeric/status fields. Video, archives,
 generated Playwright/blob/HTML report trees, SVG or other active content,
-credentials, Paperclip homes, databases, workspaces, master keys,
+credentials, Crewforge homes, databases, workspaces, master keys,
 raw/unredacted logs, unmarked images, and unallowlisted files are not public.
 Per-attempt JSON snapshots, result copies, logs, Markdown, and text files stay
 in the retained Actions artifact. Credential redaction does not remove hidden
@@ -593,7 +593,7 @@ foreign inodes fail before any signal. Native Linux calibration exercises both
 descriptor launches with synthetic owned processes and no provider credentials;
 it does not qualify paid Pi behavior or change previous failed grades.
 
-These fixtures run without `paperclip-runnerd --trusted-launch-root`, so the
+These fixtures run without `crewforge-runnerd --trusted-launch-root`, so the
 Runner still hands providers a sealed memfd Node and the memfd assertions above
 are unchanged. Under a trusted launch root (the agent computer's read-only Runner
 ROM) the Runner instead holds the ROM's own Node file. Kimi admission then takes
@@ -609,7 +609,7 @@ The private resource-admission marker and raw cleanup results control recovery-s
 
 The explicit task-workspaces cells fetch the existing public octocat/Hello-World
 repository through normal anonymous repository preparation. They do not clone the
-Paperclip checkout, copy its Git credentials, create remote repositories or push.
+Crewforge checkout, copy its Git credentials, create remote repositories or push.
 The agent's synthetic commit remains in the disposable task workspace. Independent
 Git reads validate that workspace's canonical path is inside the isolated instance
 before examining history. The existing credential redactor, private evidence

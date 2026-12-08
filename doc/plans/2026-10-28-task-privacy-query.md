@@ -48,7 +48,7 @@ moved after pagination.
 Run the real service benchmark with a pinned source baseline:
 
 ```sh
-pnpm --filter @paperclipai/server exec tsx scripts/benchmark-task-privacy.ts \
+pnpm --filter @crewforge/server exec tsx scripts/benchmark-task-privacy.ts \
   --baseline-ref=71b448b9cb841e6fa18fe883585430c5081245da \
   --evidence-dir=/tmp/task-privacy-proof
 ```
@@ -172,7 +172,7 @@ In the dense JIT-on ranking plan, recursive task inspections fall 720,000→0 an
 
 The first lateral-only draft estimated 101 ancestry rows. The final arm estimates 11, matching the one-node-per-generation contract. Both badge phases and all list enrichment statements are retained. This proves no hosted latency, CPU-capacity, or rollout claim. The local serial service savings are 568.22ms for the dense default-JIT badge and 184.89ms for the list. Request latency can recover only the affected serial work on its actual critical path; there is no correlated hosted request proof here.
 
-Measured production source SHA-256: `a99faf974070a35f2786c92407e023c668c1f7b99b6604f6281c89bce089b1a8`. Baseline and treatment share the same index catalog, database, `issues.ts` hash `702674a98b82579078e9b4516e4a61c2043199fd89c1c2eb24c20d48cb3f8dde`, and participation-helper hash `9260d27bb3653aaaff6052cfc57a5877ed55069ee9cc7906458939899cd26173`.
+Measured production source SHA-256: `a99faf974070a35f2786c92407e023c668c1f7b99b6604f6281c89bce089b1a8`. Baseline and treatment share the same index catalog, database, `issues.ts` hash `702674a98b82579078e9b4516e4a61c2043199fd89c1c2eb24c20d48cb3f8dde`, and participation-helper hash `4b65c5a58018910efae4c50c7781c20fb1b6e33d711ad86928a528b69144407a`.
 
 ## Verification status
 
@@ -181,7 +181,7 @@ The final-runtime focused PostgreSQL 17 run passed 44/44 tests across the dedica
 Workspace typecheck and full build passed before replay. The full local
 `pnpm test:run` attempt completed 940 native executor cases with 16 database
 bootstrap failures, then was stopped with exit 143. An independent empty native
-`initdb` failed with `semget` semaphore exhaustion before Paperclip schema or SQL
+`initdb` failed with `semget` semaphore exhaustion before Crewforge schema or SQL
 ran. This is a failed/incomplete local full-suite result, not a pass. A focused
 Docker PostgreSQL retry and exact-head CI results are recorded in the PR.
 

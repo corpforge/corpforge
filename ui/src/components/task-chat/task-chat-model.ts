@@ -25,13 +25,13 @@ import type {
   DecisionHistoryItem,
   ConversationTaskHandoff,
   AttentionItem,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import type {
-  PaperclipQuestionResponse,
-  PaperclipQuestionSet,
-} from "@paperclipai/adapter-utils";
+  CrewforgeQuestionResponse,
+  CrewforgeQuestionSet,
+} from "@crewforge/adapter-utils";
 
-export type { PaperclipQuestionResponse, PaperclipQuestionSet };
+export type { CrewforgeQuestionResponse, CrewforgeQuestionSet };
 
 export type TaskChatProviderActivityFamily =
   | "plan"
@@ -527,15 +527,15 @@ export interface TaskChatRuntimeRequestItem {
   prompt: string;
   choices: Array<{ key: string; label: string }>;
   fields: Array<{ name: string; label: string; placeholder: string | null }>;
-  questionSet?: PaperclipQuestionSet | null;
+  questionSet?: CrewforgeQuestionSet | null;
   resolvedAction?: string | null;
-  response?: PaperclipQuestionResponse | null;
+  response?: CrewforgeQuestionResponse | null;
 }
 
 export type TaskChatRuntimeRequestDecision =
   | { action: "accept" | "accept_for_session" | "decline" | "cancel" }
   | { action: "submit"; values: Record<string, string> }
-  | { action: "submit"; response: PaperclipQuestionResponse };
+  | { action: "submit"; response: CrewforgeQuestionResponse };
 
 export interface TaskChatRunResultItem {
   id: string;
@@ -640,7 +640,7 @@ export interface TaskChatTurnItem {
   standaloneHeader?: boolean;
   /** This segment resumes the same native run after a steering input. */
   continuedAfterSteering?: boolean;
-  /** Durable response shown after the ordered Paperclip Runner timeline. */
+  /** Durable response shown after the ordered Crewforge Runner timeline. */
   finalResponse?: TaskChatMessageItem;
   /** MCP servers the harness could not start for this run (run-health banner). */
   mcpStartupFailures?: TaskChatMcpStartupFailure[];

@@ -1,5 +1,5 @@
 /** Explicit infrastructure-only operation. Importing or typechecking never
- * starts Docker, a database, Paperclip, a scenario, a model or a native run. */
+ * starts Docker, a database, Crewforge, a scenario, a model or a native run. */
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -31,13 +31,13 @@ export async function runOwnedDockerInfrastructureHealth() {
   try {
     database = await startOwnedDockerDatabase({ temporaryRoot: root, privateSecrets: secrets });
     phase = "normal-source-onboarding-migrations";
-    const port = await reserveRunnerE2EServerPort(), home = path.join(root, "paperclip-home"), instance = `runner-e2e-docker-health-${randomBytes(6).toString("hex")}`;
+    const port = await reserveRunnerE2EServerPort(), home = path.join(root, "crewforge-home"), instance = `runner-e2e-docker-health-${randomBytes(6).toString("hex")}`;
     const configPath = path.join(home, "instances", instance, "config.json");
     const env: NodeJS.ProcessEnv = Object.fromEntries(["PATH", "HOME", "TMPDIR", "DOCKER_CONFIG", "DOCKER_CONTEXT", "DOCKER_HOST"].filter(key => process.env[key]).map(key => [key, process.env[key]]));
-    Object.assign(env, { NODE_ENV: "test", DO_NOT_TRACK: "1", PAPERCLIP_HOME: home, PAPERCLIP_CONFIG: configPath, PAPERCLIP_INSTANCE_ID: instance,
-      PAPERCLIP_RUNNER_E2E_SOURCE_SHA: source.sha, PAPERCLIP_RUNNER_E2E_TEMP_ROOT: root, PAPERCLIP_RUNNER_E2E_PORT: String(port), PAPERCLIP_RUNNER_E2E_EXECUTION_IDS: "[]", PAPERCLIP_RUNNER_E2E_SERVER_LOG: path.join(privateDir, "supervisor.log"),
+    Object.assign(env, { NODE_ENV: "test", DO_NOT_TRACK: "1", CREWFORGE_HOME: home, CREWFORGE_CONFIG: configPath, CREWFORGE_INSTANCE_ID: instance,
+      CREWFORGE_RUNNER_E2E_SOURCE_SHA: source.sha, CREWFORGE_RUNNER_E2E_TEMP_ROOT: root, CREWFORGE_RUNNER_E2E_PORT: String(port), CREWFORGE_RUNNER_E2E_EXECUTION_IDS: "[]", CREWFORGE_RUNNER_E2E_SERVER_LOG: path.join(privateDir, "supervisor.log"),
       [DATABASE_LANE_ENV]: "owned-docker-postgres", [DOCKER_DATABASE_ENV]: database.filename });
-    for (const name of ["PAPERCLIP_AGENT_JWT_SECRET", "PAPERCLIP_DECISION_SIGNING_SECRET", "PAPERCLIP_TOOL_ACTION_SIGNING_SECRET", "BETTER_AUTH_SECRET"]) { const value = randomBytes(48).toString("hex"); secrets.push(value); env[name] = value; }
+    for (const name of ["CREWFORGE_AGENT_JWT_SECRET", "CREWFORGE_DECISION_SIGNING_SECRET", "CREWFORGE_TOOL_ACTION_SIGNING_SECRET", "BETTER_AUTH_SECRET"]) { const value = randomBytes(48).toString("hex"); secrets.push(value); env[name] = value; }
     child = spawn(process.execPath, runnerE2ETypeScriptProcessArgs(repositoryRoot, path.join(repositoryRoot, "tests/runner-e2e/server.ts")), { cwd: repositoryRoot, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     let spawnFailure = false; child.on("error", () => { spawnFailure = true; });
     owner = createProcessTreeOwner(child); await owner.observe(); observation = setInterval(() => { void owner!.observe().catch(() => {}); }, 100);

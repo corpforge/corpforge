@@ -1,5 +1,5 @@
-import type { TranscriptEntry } from "@paperclipai/adapter-utils";
-import { parseAcpxStdoutLine } from "@paperclipai/adapter-utils/acpx-engine/ui";
+import type { TranscriptEntry } from "@crewforge/adapter-utils";
+import { parseAcpxStdoutLine } from "@crewforge/adapter-utils/acpx-engine/ui";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;

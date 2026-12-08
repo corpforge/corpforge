@@ -3,7 +3,7 @@
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CompanyActivitySchedule } from "@paperclipai/shared";
+import type { CompanyActivitySchedule } from "@crewforge/shared";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ActivityHoursSettings } from "./ActivityHoursSettings";
 

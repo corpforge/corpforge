@@ -19,19 +19,19 @@ const VIEWPORTS = [
 
 const STORIES = [
   {
-    id: "paperclip-source-issue-recovery--recovery-action-card-states",
+    id: "crewforge-source-issue-recovery--recovery-action-card-states",
     label: "card-states",
   },
   {
-    id: "paperclip-source-issue-recovery--inbox-row-chips",
+    id: "crewforge-source-issue-recovery--inbox-row-chips",
     label: "inbox-rows",
   },
   {
-    id: "paperclip-source-issue-recovery--blocker-notice-recovery-indicators",
+    id: "crewforge-source-issue-recovery--blocker-notice-recovery-indicators",
     label: "blocker-notice",
   },
   {
-    id: "paperclip-source-issue-recovery--active-run-panel-recovery-chips",
+    id: "crewforge-source-issue-recovery--active-run-panel-recovery-chips",
     label: "active-run-panel",
   },
 ];

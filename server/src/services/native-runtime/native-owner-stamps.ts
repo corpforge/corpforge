@@ -1,4 +1,4 @@
-import type { heartbeatRuns, nativeRunFinalizations } from "@paperclipai/db";
+import type { heartbeatRuns, nativeRunFinalizations } from "@crewforge/db";
 import type { LocalOwnerStamp } from "../owner-proof.js";
 
 /**

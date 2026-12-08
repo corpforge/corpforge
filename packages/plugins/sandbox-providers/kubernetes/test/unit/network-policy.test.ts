@@ -7,16 +7,16 @@ const buildNetworkPolicyManifests = (input: BuildNetworkPolicyInput) =>
 
 describe("buildNetworkPolicyManifests", () => {
   const baseInput = {
-    namespace: "paperclip-acme",
-    paperclipServerNamespace: "paperclip",
+    namespace: "crewforge-acme",
+    crewforgeServerNamespace: "crewforge",
     egressAllowCidrs: [] as string[],
   };
 
   it("produces a deny-all + egress allow pair", () => {
     const manifests = buildNetworkPolicyManifests(baseInput);
     expect(manifests).toHaveLength(2);
-    expect(manifests[0].metadata.name).toBe("paperclip-deny-all");
-    expect(manifests[1].metadata.name).toBe("paperclip-egress-allow");
+    expect(manifests[0].metadata.name).toBe("crewforge-deny-all");
+    expect(manifests[1].metadata.name).toBe("crewforge-egress-allow");
   });
 
   it("deny-all has no ingress/egress rules and applies to all pods", () => {
@@ -27,17 +27,17 @@ describe("buildNetworkPolicyManifests", () => {
     expect(denyAll.spec.egress).toBeUndefined();
   });
 
-  it("egress allow includes kube-dns and paperclip-server callback", () => {
+  it("egress allow includes kube-dns and crewforge-server callback", () => {
     const [, egress] = buildNetworkPolicyManifests(baseInput);
     const rules = egress.spec.egress;
     const dnsRule = rules.find((r: { ports?: { protocol: string; port: number }[] }) =>
       r.ports?.some((p) => p.port === 53),
     );
     expect(dnsRule).toBeDefined();
-    const paperclipRule = rules.find((r: { to: { namespaceSelector?: { matchLabels?: Record<string, string> } }[] }) =>
-      r.to.some((t) => t.namespaceSelector?.matchLabels?.["kubernetes.io/metadata.name"] === "paperclip"),
+    const crewforgeRule = rules.find((r: { to: { namespaceSelector?: { matchLabels?: Record<string, string> } }[] }) =>
+      r.to.some((t) => t.namespaceSelector?.matchLabels?.["kubernetes.io/metadata.name"] === "crewforge"),
     );
-    expect(paperclipRule).toBeDefined();
+    expect(crewforgeRule).toBeDefined();
   });
 
   it("includes user-supplied CIDRs in egress allow", () => {
@@ -48,10 +48,10 @@ describe("buildNetworkPolicyManifests", () => {
     expect(cidrRule).toBeDefined();
   });
 
-  it("uses paperclip-server pod label selector for callback ingress to paperclip ns", () => {
+  it("uses crewforge-server pod label selector for callback ingress to crewforge ns", () => {
     const [, egress] = buildNetworkPolicyManifests(baseInput);
     const callbackRule = egress.spec.egress.find((r: { to: { podSelector?: { matchLabels?: Record<string, string> } }[] }) =>
-      r.to.some((t) => t.podSelector?.matchLabels?.app === "paperclip-server"),
+      r.to.some((t) => t.podSelector?.matchLabels?.app === "crewforge-server"),
     );
     expect(callbackRule).toBeDefined();
     expect(callbackRule!.ports![0].port).toBe(3100);
@@ -101,7 +101,7 @@ describe("buildNetworkPolicyManifests", () => {
     const [, egress] = buildNetworkPolicyManifests({
       ...baseInput,
       name: "pc-run-egress",
-      podSelector: { "paperclip.io/run-id": "run-123" },
+      podSelector: { "crewforge.io/run-id": "run-123" },
       includeBaseRules: false,
       egressAllowFqdns: ["github.com", "pypi.org"],
       ownerReferences: [{ apiVersion: "batch/v1", kind: "Job", name: "pc-run", uid: "uid-1" }],
@@ -109,7 +109,7 @@ describe("buildNetworkPolicyManifests", () => {
 
     expect(egress.metadata.name).toBe("pc-run-egress");
     expect(egress.metadata.ownerReferences).toHaveLength(1);
-    expect(egress.spec.podSelector.matchLabels).toEqual({ "paperclip.io/run-id": "run-123" });
+    expect(egress.spec.podSelector.matchLabels).toEqual({ "crewforge.io/run-id": "run-123" });
     expect(egress.spec.egress).toHaveLength(1);
     expect(egress.spec.egress[0].to[0].ipBlock?.cidr).toBe("0.0.0.0/0");
   });

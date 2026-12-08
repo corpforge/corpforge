@@ -10,7 +10,7 @@ import {
   issueComments,
   issueThreadInteractions,
   issues,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 
 import { readUnreadSteeredMessages } from "./unread-steered-messages.js";
 import { queuedInteractionSteeringBody } from "../queued-interaction-response.js";
@@ -27,7 +27,7 @@ describeEmbeddedPostgres("unread steered messages", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("paperclip-unread-steered-");
+    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-unread-steered-");
     db = createDb(tempDb.connectionString);
   }, 120_000);
 
@@ -50,10 +50,10 @@ describeEmbeddedPostgres("unread steered messages", () => {
     const agentId = randomUUID();
     const runId = randomUUID();
     const prefix = `S${companyId.replaceAll("-", "").slice(0, 6)}`;
-    await db.insert(companies).values({ id: companyId, name: "Paperclip", issuePrefix: prefix, requireBoardApprovalForNewAgents: false });
+    await db.insert(companies).values({ id: companyId, name: "Crewforge", issuePrefix: prefix, requireBoardApprovalForNewAgents: false });
     await db.insert(agents).values({
       id: agentId, companyId, name: "Codex", role: "engineer", status: "running",
-      adapterType: "paperclip_runner", adapterConfig: {}, runtimeConfig: {}, permissions: {},
+      adapterType: "crewforge_runner", adapterConfig: {}, runtimeConfig: {}, permissions: {},
     });
     const issueId = await seedIssue(companyId, agentId, 1, prefix);
     const otherIssueId = await seedIssue(companyId, agentId, 2, prefix);

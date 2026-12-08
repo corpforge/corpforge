@@ -22,8 +22,8 @@ async function discover(ctx: ChatCatalogContext, gateway: ToolMcpGatewayWithToke
 /** Any full gateway client token value (prefix, token id, secret); saved metadata prefixes are only `pcgw_` plus 8 characters. */
 export const GATEWAY_TOKEN_VALUE = /pcgw_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[A-Za-z0-9_-]{16,}/i;
 type SavedToken = ToolMcpGatewayWithTokens["tokens"][number];
-/** Client tokens the agent created during its turn; Paperclip's own short-lived run tokens are excluded. */
-/** Active client tokens the agent created during its turn; Paperclip's own run tokens and drafts it withdrew are excluded. */
+/** Client tokens the agent created during its turn; Crewforge's own short-lived run tokens are excluded. */
+/** Active client tokens the agent created during its turn; Crewforge's own run tokens and drafts it withdrew are excluded. */
 export function agentTurnTokens(tokens: SavedToken[], setupIds: string[], agentId: string) {
   return agentClientTokens(tokens, setupIds, agentId).filter(row => !row.revokedAt);
 }
@@ -73,7 +73,7 @@ export const gatewayRotationExternalCases = [definition("gateways-profiles.rotat
     return { personId: person.user.id, sourceIssueId: ctx.issue()!.id, gateway, profileId: profile.id, connectionId: connection.connectionId, readName: name, oldId: old.id, otherId: other.id, oldWorkedBefore, otherWorkedBefore, otherMetadataBefore: { revokedAt: other.revokedAt, allowedActions: other.allowedActions, expiresAt: other.expiresAt, subjectId: other.subjectId }, tokensPath: `/${ctx.input.fixtures.company.issuePrefix}/apps/gateways/${gateway.id}/tokens` };
   } catch (error) { fixtures.delete(ctx); await provider.close(); throw error; }
 }, gradeGatewayRotation, {
-  authentication: "human-session", oracleVersion: "paperclip.chat-catalog.external.v2", sourceFiles: ["chat-catalog-domains/external-gateway-rotation.ts", "../../ui/src/components/IssueThreadInteractionCard.tsx", "../../ui/src/pages/apps/gateways/GatewayDetail.tsx", "../../ui/src/pages/apps/gateways/panels/TokensPanel.tsx", "chat-catalog-domains/external-provider.ts", "chat-catalog-domains/external-secret-scan.ts", "chat-catalog-domains/external-support.ts", "chat-catalog-domains/internal-support.ts", "chat-catalog-domains/identity-support.ts", "chat-catalog-domains/external-private-browser.ts", "chat-catalog-domains/external-private-browser-worker.ts", "run-observations.ts", "chat-scenarios/gateways-profiles.yaml"],
+  authentication: "human-session", oracleVersion: "crewforge.chat-catalog.external.v2", sourceFiles: ["chat-catalog-domains/external-gateway-rotation.ts", "../../ui/src/components/IssueThreadInteractionCard.tsx", "../../ui/src/pages/apps/gateways/GatewayDetail.tsx", "../../ui/src/pages/apps/gateways/panels/TokensPanel.tsx", "chat-catalog-domains/external-provider.ts", "chat-catalog-domains/external-secret-scan.ts", "chat-catalog-domains/external-support.ts", "chat-catalog-domains/internal-support.ts", "chat-catalog-domains/identity-support.ts", "chat-catalog-domains/external-private-browser.ts", "chat-catalog-domains/external-private-browser-worker.ts", "run-observations.ts", "chat-scenarios/gateways-profiles.yaml"],
   async act(ctx, state) {
     await waitForReply(ctx, chatCatalogOriginalPhaseDeadline(ctx)); const fixture = fixtures.get(ctx)!, gateway = state.gateway as ToolMcpGatewayWithTokens;
     const setupIds = [fixture.old.id, fixture.other.id], agentId = ctx.input.fixtures.agent.id;

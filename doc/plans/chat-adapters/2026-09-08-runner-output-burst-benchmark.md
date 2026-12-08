@@ -50,9 +50,9 @@ can overlap, so they must not be added together as independent serial costs.
 
 Implementation and fixture:
 
-- `packages/paperclip-runner/src/live/runnerd-final-output-burst.benchmark.test.ts`
-- `packages/paperclip-runner/test/fixtures/fake-final-burst-codex-app-server.mjs`
-- Production change: `packages/paperclip-runner/runner/crates/runner-core/src/durable/runner.rs`, `poll_executor_events`.
+- `packages/crewforge-runner/src/live/runnerd-final-output-burst.benchmark.test.ts`
+- `packages/crewforge-runner/test/fixtures/fake-final-burst-codex-app-server.mjs`
+- Production change: `packages/crewforge-runner/runner/crates/runner-core/src/durable/runner.rs`, `poll_executor_events`.
 
 Measured binary SHA-256 digests:
 
@@ -60,15 +60,15 @@ Measured binary SHA-256 digests:
 - Candidate: `8a61219d5b492b8bdff55600d25a8da818e5f66b095e68fbac40a8a9e7013370`
 
 The baseline is retained locally at
-`/tmp/paperclip-final-burst-cargo.YoIBsw/baseline-paperclip-runnerd`; the candidate
-is `/tmp/paperclip-final-burst-cargo.YoIBsw/release/paperclip-runnerd`.
+`/tmp/crewforge-final-burst-cargo.YoIBsw/baseline-crewforge-runnerd`; the candidate
+is `/tmp/crewforge-final-burst-cargo.YoIBsw/release/crewforge-runnerd`.
 These temporary binaries are not repository artifacts. The candidate used the
 optimized release profile in this isolated Cargo target, never the live target
 or staging script. The live staged binary retained the baseline digest after
 the comparison.
 
 Exact local evidence filenames, under the ignored
-`.paperclip-runtime/chat-adapters-live/runner-output-burst-benchmark-20260908/`:
+`.crewforge-runtime/chat-adapters-live/runner-output-burst-benchmark-20260908/`:
 
 - `baseline.metrics.jsonl`: selected closed metric fields exported from captured
   `FINAL_BURST_BENCHMARK` stdout, execution session `62858`, 9/9 passed.
@@ -78,14 +78,14 @@ Exact local evidence filenames, under the ignored
 These are metric exports, **not full shell/Vitest logs**. Full Vitest results
 were captured by the execution tool: baseline 103.48 s, candidate 83.97 s.
 
-Run from `packages/paperclip-runner`:
+Run from `packages/crewforge-runner`:
 
 ```sh
-PAPERCLIP_FINAL_BURST_BENCHMARK=1 PAPERCLIP_FINAL_BURST_REPETITIONS=3 PAPERCLIP_FINAL_BURST_BINARY=/tmp/paperclip-final-burst-cargo.YoIBsw/baseline-paperclip-runnerd pnpm exec vitest run src/live/runnerd-final-output-burst.benchmark.test.ts
-PAPERCLIP_FINAL_BURST_BENCHMARK=1 PAPERCLIP_FINAL_BURST_REPETITIONS=3 PAPERCLIP_FINAL_BURST_BINARY=/tmp/paperclip-final-burst-cargo.YoIBsw/release/paperclip-runnerd pnpm exec vitest run src/live/runnerd-final-output-burst.benchmark.test.ts
+CREWFORGE_FINAL_BURST_BENCHMARK=1 CREWFORGE_FINAL_BURST_REPETITIONS=3 CREWFORGE_FINAL_BURST_BINARY=/tmp/crewforge-final-burst-cargo.YoIBsw/baseline-crewforge-runnerd pnpm exec vitest run src/live/runnerd-final-output-burst.benchmark.test.ts
+CREWFORGE_FINAL_BURST_BENCHMARK=1 CREWFORGE_FINAL_BURST_REPETITIONS=3 CREWFORGE_FINAL_BURST_BINARY=/tmp/crewforge-final-burst-cargo.YoIBsw/release/crewforge-runnerd pnpm exec vitest run src/live/runnerd-final-output-burst.benchmark.test.ts
 ```
 
-Without `PAPERCLIP_FINAL_BURST_BINARY`, the test selects the existing staged
+Without `CREWFORGE_FINAL_BURST_BINARY`, the test selects the existing staged
 runner (or the existing debug runner if none is staged). It never builds one.
 Every invocation copies the selected binary into a private fixture directory,
 checks its SHA before and after, and uses an explicit empty Codex home and no
@@ -121,8 +121,8 @@ blocker. Runner no-emit TypeScript checking, fixture syntax, formatting, and
 files; actual benchmark executions provide the test-path verification.
 
 ```sh
-cargo test --manifest-path runner/Cargo.toml --locked --offline --target-dir /tmp/paperclip-final-burst-cargo.YoIBsw -j 2 -p paperclip-runner-core --lib durable::runner::tests
-cargo test --manifest-path runner/Cargo.toml --locked --offline --target-dir /tmp/paperclip-final-burst-cargo.YoIBsw -j 2 -p paperclip-runner-core --lib -- --test-threads=2
+cargo test --manifest-path runner/Cargo.toml --locked --offline --target-dir /tmp/crewforge-final-burst-cargo.YoIBsw -j 2 -p crewforge-runner-core --lib durable::runner::tests
+cargo test --manifest-path runner/Cargo.toml --locked --offline --target-dir /tmp/crewforge-final-burst-cargo.YoIBsw -j 2 -p crewforge-runner-core --lib -- --test-threads=2
 node node_modules/typescript/bin/tsc -p tsconfig.json --noEmit
 ```
 

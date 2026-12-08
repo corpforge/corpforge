@@ -1,5 +1,5 @@
-import { toolApplications } from "@paperclipai/db";
-import type { ToolApplication } from "@paperclipai/shared";
+import { toolApplications } from "@crewforge/db";
+import type { ToolApplication } from "@crewforge/shared";
 
 export function toApplication(
   row: typeof toolApplications.$inferSelect,

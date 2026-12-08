@@ -10,7 +10,7 @@ const ENV_KEYS = [
   "ANTHROPIC_API_KEY",
   "CLAUDE_CODE_USE_BEDROCK",
   "ANTHROPIC_BEDROCK_BASE_URL",
-  "PAPERCLIP_CLAUDE_MODELS_CATALOG_URL",
+  "CREWFORGE_CLAUDE_MODELS_CATALOG_URL",
 ] as const;
 
 const ids = (models: { id: string }[]) => models.map((model) => model.id);

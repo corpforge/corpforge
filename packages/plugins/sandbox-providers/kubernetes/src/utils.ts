@@ -2,7 +2,7 @@ import { createHash, randomInt } from "node:crypto";
 
 const ULID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
 
-// Namespace names are capped at 63 chars (RFC 1123). The default "paperclip-"
+// Namespace names are capped at 63 chars (RFC 1123). The default "crewforge-"
 // prefix leaves 53 for the slug, which fits a full 36-char UUID untruncated.
 const MAX_SLUG_LENGTH = 53;
 
@@ -50,12 +50,12 @@ export interface LabelsInput {
   adapterType: string;
 }
 
-export function paperclipLabels(input: LabelsInput): Record<string, string> {
+export function crewforgeLabels(input: LabelsInput): Record<string, string> {
   return {
-    "paperclip.io/run-id": input.runId,
-    "paperclip.io/agent-id": input.agentId,
-    "paperclip.io/company-id": input.companyId,
-    "paperclip.io/adapter": input.adapterType,
-    "paperclip.io/managed-by": "paperclip-k8s-plugin",
+    "crewforge.io/run-id": input.runId,
+    "crewforge.io/agent-id": input.agentId,
+    "crewforge.io/company-id": input.companyId,
+    "crewforge.io/adapter": input.adapterType,
+    "crewforge.io/managed-by": "crewforge-k8s-plugin",
   };
 }

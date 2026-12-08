@@ -5,8 +5,8 @@ import { CHAT_OPENCODE_MODEL } from "./chat-runtime-profile.js";
 const key = "synthetic-credential-never-retained";
 const input = () => ({ executionId: "chat-setup-health.runner-opencode.local.setup-only", provider: "opencode", model: CHAT_OPENCODE_MODEL,
   credential: key, platform: "linux", secrets: [] as string[], now: Date.parse("2026-10-27T00:00:00Z"), env: {
-    GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: "paperclipai/paperclip", GITHUB_REF: "refs/heads/master",
-    GITHUB_WORKFLOW_REF: "paperclipai/paperclip/.github/workflows/runner-full-stack-e2e.yml@refs/heads/master" } });
+    GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: "enrik-0/crewforge", GITHUB_REF: "refs/heads/master",
+    GITHUB_WORKFLOW_REF: "enrik-0/crewforge/.github/workflows/runner-full-stack-e2e.yml@refs/heads/master" } });
 const valid = { data: { is_free_tier: false, usage: 123.45, limit: 150, limit_remaining: 26.55, expires_at: null,
   label: key, creator_user_id: "private-person-id", workspace_id: "private-workspace-id" } };
 it("registers before exactly one fixed read-only request and retains closed recognition facts", async () => {
@@ -18,7 +18,7 @@ it("registers before exactly one fixed read-only request and retains closed reco
   });
   const receipt = await checkSetupHealthCredential({ ...i, fetch });
   expect(fetch).toHaveBeenCalledTimes(1);
-  expect(receipt).toEqual({ schema: "paperclip.setup-health-credential/v1", code: "recognized", httpStatus: 200, recognized: true, expired: false, budgetAvailable: true });
+  expect(receipt).toEqual({ schema: "crewforge.setup-health-credential/v1", code: "recognized", httpStatus: 200, recognized: true, expired: false, budgetAvailable: true });
   expect(JSON.stringify(receipt)).not.toMatch(/synthetic|private-|123\.45|26\.55|150|label|workspace/);
 });
 it.each([401, 403, 429, 500])("does not parse or retain HTTP%s body and never retries", async status => {

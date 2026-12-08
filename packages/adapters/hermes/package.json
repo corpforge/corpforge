@@ -1,21 +1,21 @@
 {
-  "name": "@paperclipai/hermes-paperclip-adapter",
+  "name": "@crewforge/hermes-crewforge-adapter",
   "version": "0.3.1",
-  "description": "Paperclip adapters for Hermes Agent local CLI and Hermes Gateway HTTP/SSE runs",
+  "description": "Crewforge adapters for Hermes Agent local CLI and Hermes Gateway HTTP/SSE runs",
   "type": "module",
   "license": "MIT",
-  "author": "Paperclip",
+  "author": "Crewforge",
   "repository": {
     "type": "git",
-    "url": "https://github.com/paperclipai/paperclip",
+    "url": "https://github.com/enrik-0/crewforge",
     "directory": "packages/adapters/hermes"
   },
   "bugs": {
-    "url": "https://github.com/paperclipai/paperclip/issues"
+    "url": "https://github.com/enrik-0/crewforge/issues"
   },
-  "homepage": "https://github.com/paperclipai/paperclip/tree/master/packages/adapters/hermes#readme",
+  "homepage": "https://github.com/enrik-0/crewforge/tree/master/packages/adapters/hermes#readme",
   "keywords": [
-    "paperclip",
+    "crewforge",
     "hermes",
     "hermes-agent",
     "ai-agent",
@@ -34,7 +34,7 @@
     "./gateway/cli": "./src/gateway/cli/index.ts",
     "./gateway/ui-parser": "./gateway-ui-parser.cjs"
   },
-  "paperclip": {
+  "crewforge": {
     "adapterUiParser": "1.0.0"
   },
   "publishConfig": {
@@ -99,7 +99,7 @@
     "clean": "node ../../../scripts/fsx.mjs rm dist"
   },
   "dependencies": {
-    "@paperclipai/adapter-utils": "workspace:*",
+    "@crewforge/adapter-utils": "workspace:*",
     "picocolors": "^1.1.1"
   },
   "devDependencies": {

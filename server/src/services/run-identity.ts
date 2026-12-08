@@ -9,11 +9,11 @@ import {
   issues,
   runIdentityContexts,
   type Db,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import { conflict, forbidden } from "../errors.js";
 import { notifyChatRunMilestones } from "./chat-run-milestone-notifications.js";
 import { boundRunIssueId, boundRunIssueIdSql, runTaskContextColumn } from "./run-task-binding.js";
-import { isUuidLike } from "@paperclipai/shared";
+import { isUuidLike } from "@crewforge/shared";
 import { queuedCommentIdsFromRunContext, queuedCommentIdsFromWakePayload } from "./issue-queued-comment-queue.js";
 import { queuedInteractionId } from "./queued-interaction-response.js";
 
@@ -505,7 +505,7 @@ export const runIdentityTaskFields = {
     then jsonb_build_object('issueId', ${heartbeatRuns.contextSnapshot}->'issueId',
       'taskId', ${heartbeatRuns.contextSnapshot}->'taskId',
       'conversationSessionGeneration', ${heartbeatRuns.contextSnapshot}->'conversationSessionGeneration',
-      'paperclipSkillTest', ${heartbeatRuns.contextSnapshot}->'paperclipSkillTest') else null end`,
+      'crewforgeSkillTest', ${heartbeatRuns.contextSnapshot}->'crewforgeSkillTest') else null end`,
 };
 
 export const runIdentityBrokerFields = {
@@ -515,11 +515,11 @@ export const runIdentityBrokerFields = {
       'projectId', ${heartbeatRuns.contextSnapshot}->'projectId', 'routineId', ${heartbeatRuns.contextSnapshot}->'routineId',
       'responsibleUserId', ${heartbeatRuns.contextSnapshot}->'responsibleUserId',
       'responsible_user_id', ${heartbeatRuns.contextSnapshot}->'responsible_user_id',
-      'paperclipIssue', case when jsonb_typeof(${heartbeatRuns.contextSnapshot}->'paperclipIssue') = 'object'
-        then jsonb_build_object('id', ${heartbeatRuns.contextSnapshot}->'paperclipIssue'->'id',
-          'projectId', ${heartbeatRuns.contextSnapshot}->'paperclipIssue'->'projectId',
-          'responsibleUserId', ${heartbeatRuns.contextSnapshot}->'paperclipIssue'->'responsibleUserId',
-          'responsible_user_id', ${heartbeatRuns.contextSnapshot}->'paperclipIssue'->'responsible_user_id') else null end)
+      'crewforgeIssue', case when jsonb_typeof(${heartbeatRuns.contextSnapshot}->'crewforgeIssue') = 'object'
+        then jsonb_build_object('id', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'id',
+          'projectId', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'projectId',
+          'responsibleUserId', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'responsibleUserId',
+          'responsible_user_id', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'responsible_user_id') else null end)
     else null end`,
 };
 

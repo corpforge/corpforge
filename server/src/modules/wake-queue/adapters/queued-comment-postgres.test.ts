@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { Db } from "@paperclipai/db";
-import { activityLog, agentWakeupRequests, agents, companies, createDb, heartbeatRuns, issueComments, issues } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
+import { activityLog, agentWakeupRequests, agents, companies, createDb, heartbeatRuns, issueComments, issues } from "@crewforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -11,7 +11,7 @@ import { resolveExternalTestDatabaseUrl } from "../../../__tests__/helpers/exter
 import { createQueuedCommentIssueLockWriter } from "./queued-comment-postgres.js";
 import type { QueuedCommentQueuePostgresAdapterDeps } from "./queued-comment-postgres.js";
 import { QueuedCommentMutationError } from "../application/queued-comment-use-cases.js";
-import { buildAgentMentionHref } from "@paperclipai/shared";
+import { buildAgentMentionHref } from "@crewforge/shared";
 
 // Proves the same two properties the release-half adapter test proves for
 // this module's other transaction: the one company the caller names in
@@ -21,7 +21,7 @@ import { buildAgentMentionHref } from "@paperclipai/shared";
 // leaving a partial write. The decision branching itself is proven against
 // plain facts in `domain/policy.test.ts`; the use-case orchestration is
 // proven against a mocked port in `application/queued-comment-use-cases.test.ts`.
-const external = resolveExternalTestDatabaseUrl("PAPERCLIP_QUEUED_COMMENT_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CREWFORGE_QUEUED_COMMENT_TEST_DATABASE_URL");
 const embeddedPostgresSupport = external ? { supported: true, reason: undefined } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -42,7 +42,7 @@ describeEmbeddedPostgres("queued-comment postgres adapter", () => {
   };
 
   beforeAll(async () => {
-    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("paperclip-queued-comment-postgres-adapter-");
+    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("crewforge-queued-comment-postgres-adapter-");
     db = createDb(external ?? tempDb!.connectionString);
   }, 20_000);
 
@@ -67,7 +67,7 @@ describeEmbeddedPostgres("queued-comment postgres adapter", () => {
     const companyId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Paperclip",
+      name: "Crewforge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
       defaultResponsibleUserId: "responsible-user",
@@ -133,7 +133,7 @@ describeEmbeddedPostgres("queued-comment postgres adapter", () => {
       requestedByActorType: "user",
       payload: {
         issueId: input.issueId,
-        _paperclipWakeContext: { wakeCommentIds: input.commentIds },
+        _crewforgeWakeContext: { wakeCommentIds: input.commentIds },
       },
     });
     return id;
@@ -157,7 +157,7 @@ describeEmbeddedPostgres("queued-comment postgres adapter", () => {
       .rejects.toMatchObject({ status: 403, details: expect.objectContaining({ permission: "canReceiveCommentsFromAgents" }) });
     expect((await db.select().from(issueComments).where(eq(issueComments.id, commentId)))[0]?.body).toBe("queued message");
     expect((await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.id, wakeId)))[0]?.payload)
-      .toMatchObject({ _paperclipWakeContext: { wakeCommentIds: [commentId] } });
+      .toMatchObject({ _crewforgeWakeContext: { wakeCommentIds: [commentId] } });
     await issueLock.withLockedQueue({ ...input, actor: { ...input.actor, actorType: "user", actorId: "user-1", agentId: null } },
       async (_locked, tx) => tx.updateCommentBody({ issueId, commentId, body: "Human edit", updatedAt: new Date() }));
     expect((await db.select().from(issueComments).where(eq(issueComments.id, commentId)))[0]?.body).toBe("Human edit");
@@ -331,9 +331,9 @@ describeEmbeddedPostgres("queued-comment postgres adapter", () => {
   // port type allows it (`runtimeMode: string | null`), so this test builds
   // the fact directly instead of through a database row, to keep this
   // branch of the shared steering rule under a regression test.
-  it("answers the steering question for a deferred paperclip_runner queue whose active run has no persisted runtime mode yet", async () => {
+  it("answers the steering question for a deferred crewforge_runner queue whose active run has no persisted runtime mode yet", async () => {
     const companyId = await seedCompany();
-    const agentId = await seedAgent({ companyId, adapterType: "paperclip_runner" });
+    const agentId = await seedAgent({ companyId, adapterType: "crewforge_runner" });
     const issueId = await seedIssue({ companyId, assigneeAgentId: agentId });
     const commentId = await seedComment({ companyId, issueId, authorUserId: "user-1" });
     const wakeId = await seedDeferredWake({ companyId, agentId, issueId, commentIds: [commentId] });
@@ -358,7 +358,7 @@ describeEmbeddedPostgres("queued-comment postgres adapter", () => {
       },
     );
 
-    expect(queue.protocol).toBe("paperclip_runner_v1");
+    expect(queue.protocol).toBe("crewforge_runner_v1");
     expect(queue.steeringDisposition).toBe("temporarily_unavailable");
   });
 });

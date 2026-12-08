@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * A company's activity hours: the weekly windows in which Paperclip may start
+ * A company's activity hours: the weekly windows in which Crewforge may start
  * work on its own. Outside them, work waits for the next window.
  */
 

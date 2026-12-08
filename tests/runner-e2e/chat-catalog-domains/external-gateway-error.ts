@@ -356,7 +356,7 @@ export const gatewayErrorExternalCases = [
       minimumRunCount: 3,
       expectedHumanMessageCount: 1,
       attemptTimeoutMs: 660000,
-      oracleVersion: "paperclip.chat-catalog.gateway-public-receipt.v2",
+      oracleVersion: "crewforge.chat-catalog.gateway-public-receipt.v2",
       sourceFiles: [
         "chat-catalog-domains/gateway-public-receipt.ts",
         "chat-catalog-domains/external-gateway-error.ts",

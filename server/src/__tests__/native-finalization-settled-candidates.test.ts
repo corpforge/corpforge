@@ -9,7 +9,7 @@ import {
   issues,
   nativeRunFinalizations,
   statusDecisionEffects,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -51,7 +51,7 @@ describeEmbeddedPostgres("native finalization candidate selection", () => {
   let issueId: string;
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("paperclip-native-settled-candidates-");
+    temporary = await startEmbeddedPostgresTestDatabase("crewforge-native-settled-candidates-");
     db = createDb(temporary.connectionString);
   }, 30_000);
 

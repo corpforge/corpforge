@@ -5,17 +5,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { completionContracts, heartbeatRuns, issues, nativeRunFinalizations } from "@paperclipai/db";
-import type { NativeExecutionInputV1 } from "@paperclipai/paperclip-runner";
+import { completionContracts, heartbeatRuns, issues, nativeRunFinalizations } from "@crewforge/db";
+import type { NativeExecutionInputV1 } from "@crewforge/crewforge-runner";
 import { createLocalDiskStorageProvider } from "../../storage/local-disk-provider.js";
 import { createStorageService } from "../../storage/service.js";
 import { describeEmbeddedPostgres, nativeRestartFixture } from "../../__tests__/helpers/native-restart.js";
-import { CONTROL_PLANE_CONFORMANCE_RESULT } from "../../vendor/paperclip-runner/testing.js";
-import { defaultCapabilityRunnerdBinary } from "../../vendor/paperclip-runner/index.js";
+import { CONTROL_PLANE_CONFORMANCE_RESULT } from "../../vendor/crewforge-runner/testing.js";
+import { defaultCapabilityRunnerdBinary } from "../../vendor/crewforge-runner/index.js";
 
-type ProviderTransport = ReturnType<NonNullable<NonNullable<Parameters<typeof import("../../vendor/paperclip-runner/index.js").createNativeSessionBackend>[1]>["codexTransportFactory"]>>;
-const { FakeCodexTransport } = await import(new URL("../../../../packages/paperclip-runner/src/drivers/codex/codex-app-server-driver.test-support.ts", import.meta.url).href) as { FakeCodexTransport: new () => ProviderTransport };
-const { runnerdRecoveryInternals } = await import(new URL("../../../../packages/paperclip-runner/src/live/runnerd-codex-transport.ts", import.meta.url).href) as {
+type ProviderTransport = ReturnType<NonNullable<NonNullable<Parameters<typeof import("../../vendor/crewforge-runner/index.js").createNativeSessionBackend>[1]>["codexTransportFactory"]>>;
+const { FakeCodexTransport } = await import(new URL("../../../../packages/crewforge-runner/src/drivers/codex/codex-app-server-driver.test-support.ts", import.meta.url).href) as { FakeCodexTransport: new () => ProviderTransport };
+const { runnerdRecoveryInternals } = await import(new URL("../../../../packages/crewforge-runner/src/live/runnerd-codex-transport.ts", import.meta.url).href) as {
   runnerdRecoveryInternals: { releaseRunnerProcessOwnership(input: { runnerSettled: boolean; checkpoint: typeof state.checkpoint;
     release: () => Promise<void>; forceKill: () => Promise<void> }): Promise<void> };
 };
@@ -32,15 +32,15 @@ vi.mock("./native-runner-execution-driver.js", async original => {
     return actual.createNativeRunnerExecutionDriver(input);
   } };
 });
-vi.mock("../../vendor/paperclip-runner/index.js", async original => {
-  const actual = await original<typeof import("../../vendor/paperclip-runner/index.js")>();
+vi.mock("../../vendor/crewforge-runner/index.js", async original => {
+  const actual = await original<typeof import("../../vendor/crewforge-runner/index.js")>();
   return { ...actual, executeNativeSession: state.execute,
     createNativeSessionBackend: (input: Parameters<typeof actual.createNativeSessionBackend>[0], options: Parameters<typeof actual.createNativeSessionBackend>[1]) => {
       options?.codexTransportFactory?.();
       return actual.createNativeSessionBackend(input, { ...options, codexTransportFactory: () => state.transport as ProviderTransport });
     } };
 });
-import { closeWarmNativeSessionsForEnvironment, detachNativeSessionsForRestart, executePaperclipNativeSession, NativeControllerDetachedForRestartError } from "./native-session-executor.js";
+import { closeWarmNativeSessionsForEnvironment, detachNativeSessionsForRestart, executeCrewforgeNativeSession, NativeControllerDetachedForRestartError } from "./native-session-executor.js";
 import * as executionLease from "./native-execution-lease.js";
 import { finalizeNativeRun } from "./native-run-finalizer.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
@@ -53,20 +53,20 @@ describeEmbeddedPostgres("managed warm checkpoint ownership", () => {
   beforeAll(async () => { root = await mkdtemp(join(tmpdir(), "warm-checkpoint-owner-")); });
   afterAll(async () => { state.storage = null; await rm(root, { recursive: true, force: true }); });
 
-  // These turns start the compiled paperclip-runnerd; without a Rust build there is none.
+  // These turns start the compiled crewforge-runnerd; without a Rust build there is none.
   it.skipIf(!existsSync(defaultCapabilityRunnerdBinary())).each(["normal", "delayed", "instruction_error", "fresh_successor", "wrong_boot", "superseded_owner", "detach_during_close", "detach_during_instruction_error", "detach_during_instruction_error_and_renewal_loss"])("keeps the producing coordinator claim until the managed failed-turn close joins: %s", async scenario => {
     let fixture: Omit<Awaited<ReturnType<typeof environment.seedRun>>, "runId"> & { runId: string } = await environment.seedRun(`WARM-CHECKPOINT-OWNER-${scenario}`);
     const { companyId, agentId } = environment.current;
     const [contract] = await fixture.db.select().from(completionContracts).where(eq(completionContracts.issueId, fixture.issueId));
     let execution: NativeExecutionInputV1 = {
-      schema: "paperclip.native-execution-input.v1",
+      schema: "crewforge.native-execution-input.v1",
       binding: { companyId, agentId, issueId: fixture.issueId, runId: fixture.runId, executionWorkspaceId: randomUUID() },
       provider: { kind: "codex", model: "test-model" },
       task: { identifier: "WARM-1", title: "Retain checkpoint owner", description: null, prompt: "Return a failed turn.", workMode: "standard" },
       workspace: { cwd: root, repoUrl: null, repoRef: null, branchName: null },
       session: { normalizedSessionId: fixture.native.normalizedSessionId, driverKind: "codex_app_server", protocolVersion: 1,
         lifecyclePolicy: { mode: "warm", idleTimeoutMs: 60_000 } },
-      completionContract: { id: contract.id, sha256: contract.canonicalSha256, schemaVersion: "paperclip.completion-contract.v1",
+      completionContract: { id: contract.id, sha256: contract.canonicalSha256, schemaVersion: "crewforge.completion-contract.v1",
         contract: { ...contract.contractJson, revision: String(contract.revision) } } as NativeExecutionInputV1["completionContract"],
       interactionResponses: [], credentialBindings: [],
     };
@@ -124,12 +124,12 @@ describeEmbeddedPostgres("managed warm checkpoint ownership", () => {
       await options.onSession(session);
       await options.controlPlane.openRun({ identity: { companyId, agentId, issueId: fixture.issueId, runId: fixture.runId,
         sessionId: execution.session.normalizedSessionId }, backendKind: "mock", sourceInstanceId: fixture.native.runnerInstanceId });
-      await options.controlPlane.appendEvent({ schema: "paperclip.prp.event.v1", runId: fixture.runId,
+      await options.controlPlane.appendEvent({ schema: "crewforge.prp.event.v1", runId: fixture.runId,
         normalizedSessionId: execution.session.normalizedSessionId, turnId: fixture.native.turnId,
         sourceInstanceId: fixture.native.runnerInstanceId, sourceEventId: "provider-overload", sourceSeq: 1,
         sourceKind: "runner", eventType: "turn.failed", schemaVersion: 1, priority: 0, emittedAt: new Date().toISOString(),
         payload: { status: "failed", error: { codexErrorInfo: "serverOverloaded" } } });
-      const terminal = { schema: "paperclip.prp.terminal.v1", runTerminalState: "failed", turnTerminalState: "failed", reportedWorkDisposition: "needs_review" };
+      const terminal = { schema: "crewforge.prp.terminal.v1", runTerminalState: "failed", turnTerminalState: "failed", reportedWorkDisposition: "needs_review" };
       const result = { ...CONTROL_PLANE_CONFORMANCE_RESULT, reportedWorkDisposition: "needs_review",
         completionClaim: { ...CONTROL_PLANE_CONFORMANCE_RESULT.completionClaim, contractRevision: execution.completionContract.contract.revision } };
       await options.controlPlane.completeRun({ result, terminal, turnId: fixture.native.turnId });
@@ -142,7 +142,7 @@ describeEmbeddedPostgres("managed warm checkpoint ownership", () => {
     const runCurrent = async () => {
       await fixture.db.update(heartbeatRuns).set({ runnerProfileJson: { ...fixture.preparedProfile, nativeExecutionInput: execution } })
         .where(eq(heartbeatRuns.id, fixture.runId));
-      return executePaperclipNativeSession({ db: fixture.db, execution, runnerInstanceId: fixture.native.runnerInstanceId,
+      return executeCrewforgeNativeSession({ db: fixture.db, execution, runnerInstanceId: fixture.native.runnerInstanceId,
         useRunnerd: true, runnerIngressAuthorized: true,
         runnerRemoteBinaryPath: defaultCapabilityRunnerdBinary(), runnerRemoteCodexPath: defaultCapabilityRunnerdBinary(),
         runnerExecutionTarget: { kind: "remote", transport: "sandbox", remoteCwd: root, environmentId,

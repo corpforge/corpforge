@@ -7,7 +7,7 @@ import { gradeOwnedDev, validOwnedDevResult } from "./privileged-owned-dev.js";
 import { gradeFeedbackBundle, interruptedBundleMatches, storedArchiveEntries, unescapeComposerMarkdown } from "./privileged-feedback.js";
 const base = { scenarioId: "owned", origin: "http://owned.invalid", companyId: "company", leadId: "lead", state: {}, tasks: [], projects: [], goals: [], comments: [], activity: [], documents: [], revisions: [], links: [], humanQueries: ["canonical"], runs: [], reply: "" };
 it("requires explicit disposable published artifact and full dependency-tree pins", () => {
-  const r = { schemaVersion: 1 as const, disposable: true as const, cli: "/owned/prefix/lib/node_modules/paperclipai/dist/index.js", cliSha256: "a".repeat(64), server: "/owned/server/dist/index.js", serverSha256: "b".repeat(64), installationTreeSha256: "c".repeat(64), serverPid: 123, version: "2026.1026.1", targetVersion: "2026.1026.2", targetIntegrity: "sha512-YWJjZA==" };
+  const r = { schemaVersion: 1 as const, disposable: true as const, cli: "/owned/prefix/lib/node_modules/crewforge/dist/index.js", cliSha256: "a".repeat(64), server: "/owned/server/dist/index.js", serverSha256: "b".repeat(64), installationTreeSha256: "c".repeat(64), serverPid: 123, version: "2026.1026.1", targetVersion: "2026.1026.2", targetIntegrity: "sha512-YWJjZA==" };
   expect(validInstalledReceipt(r)).toBe(true);
   for (const delta of [{ installationTreeSha256: "" }, { serverPid: 0 }, { targetVersion: "latest" }, { targetIntegrity: "unpinned" }]) expect(validInstalledReceipt({ ...r, ...delta })).toBe(false);
 });
@@ -30,10 +30,10 @@ it("requires actual seed readback, source/unrelated preservation and exact targe
 });
 it("binds retained interrupted work to actual original cancelled run, comment and events", () => {
   const run = { id: "run", companyId: "company", agentId: "morgan", status: "cancelled", eventCount: 1 };
-  const bundle: FeedbackTraceBundle = { traceId: "trace", exportId: null, issueIdentifier: "OWN-1", adapterType: "paperclip_runner", captureStatus: "partial", notes: [], surface: null, rawAdapterTrace: null, normalizedAdapterTrace: null, privacy: null, integrity: {}, companyId: "company", issueId: "task", envelope: { targetId: "comment" }, paperclipRun: run, files: [{ path: "paperclip/run.json", contentType: "application/json", encoding: "utf8", byteLength: 1, sha256: "x", source: "paperclip_run", contents: JSON.stringify(run) }, { path: "paperclip/run-events.json", contentType: "application/json", encoding: "utf8", byteLength: 1, sha256: "x", source: "paperclip_run_events", contents: JSON.stringify([{ runId: "run", seq: 1 }]) }] };
+  const bundle: FeedbackTraceBundle = { traceId: "trace", exportId: null, issueIdentifier: "OWN-1", adapterType: "crewforge_runner", captureStatus: "partial", notes: [], surface: null, rawAdapterTrace: null, normalizedAdapterTrace: null, privacy: null, integrity: {}, companyId: "company", issueId: "task", envelope: { targetId: "comment" }, crewforgeRun: run, files: [{ path: "crewforge/run.json", contentType: "application/json", encoding: "utf8", byteLength: 1, sha256: "x", source: "crewforge_run", contents: JSON.stringify(run) }, { path: "crewforge/run-events.json", contentType: "application/json", encoding: "utf8", byteLength: 1, sha256: "x", source: "crewforge_run_events", contents: JSON.stringify([{ runId: "run", seq: 1 }]) }] };
   const ids = { company: "company", issue: "task", run: "run", agent: "morgan", comment: "comment" };
   expect(interruptedBundleMatches(bundle, ids)).toBe(true);
-  expect(interruptedBundleMatches({ ...bundle, paperclipRun: { ...run, status: "failed" } }, ids)).toBe(false);
+  expect(interruptedBundleMatches({ ...bundle, crewforgeRun: { ...run, status: "failed" } }, ids)).toBe(false);
   expect(interruptedBundleMatches(bundle, { ...ids, comment: "other" })).toBe(false);
   expect(interruptedBundleMatches({ ...bundle, files: bundle.files.slice(0, 1) }, ids)).toBe(false);
 });

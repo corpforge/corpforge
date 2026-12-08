@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, companies, companyMemberships, createDb } from "@paperclipai/db";
+import { EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, companies, companyMemberships, createDb } from "@crewforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -16,10 +16,10 @@ const actor = { actorType: "user" as const, actorId: "board-user" };
 (support.supported ? describe : describe.skip)("Obsidian connection setup errors", () => {
   let db: ReturnType<typeof createDb>;
   let temp: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
-  const parent = mkdtempSync(path.join(tmpdir(), "paperclip-obsidian-setup-"));
+  const parent = mkdtempSync(path.join(tmpdir(), "crewforge-obsidian-setup-"));
 
   beforeAll(async () => {
-    temp = await startEmbeddedPostgresTestDatabase("paperclip-obsidian-setup-");
+    temp = await startEmbeddedPostgresTestDatabase("crewforge-obsidian-setup-");
     db = createDb(temp.connectionString);
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
 
@@ -55,7 +55,7 @@ const actor = { actorType: "user" as const, actorId: "board-user" };
   it("returns 422 with the original message and code for a folder that does not exist", async () => {
     await expect(connectVault(path.join(parent, "missing vault"))).rejects.toMatchObject({
       status: 422,
-      message: "Paperclip cannot find that folder on the computer that runs it. Check the path of the vault.",
+      message: "Crewforge cannot find that folder on the computer that runs it. Check the path of the vault.",
       details: { code: "obsidian_vault_path_not_found" },
     });
   });

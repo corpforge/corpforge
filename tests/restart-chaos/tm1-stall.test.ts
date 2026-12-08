@@ -3,7 +3,7 @@ import { parseCommand } from "./config.js";
 import { planTasks } from "./scheduler.js";
 import { TIME_FREEZE_HOLD_RANGE_MS, timeFaultHoldMs } from "./time-faults-config.js";
 
-const IMAGE = `ghcr.io/paperclipai/paperclip-daytona-runner@sha256:${"d".repeat(64)}`;
+const IMAGE = `ghcr.io/crewforge/crewforge-daytona-runner@sha256:${"d".repeat(64)}`;
 
 describe("TM1 control-plane stall on Daytona (--tm1-hold-seconds)", () => {
   it("stalls a Daytona wave's server without a restart, for the seeded range", () => {

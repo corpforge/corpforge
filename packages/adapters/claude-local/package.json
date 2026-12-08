@@ -1,14 +1,14 @@
 {
-  "name": "@paperclipai/adapter-claude-local",
+  "name": "@crewforge/adapter-claude-local",
   "version": "0.3.1",
   "license": "MIT",
-  "homepage": "https://github.com/paperclipai/paperclip",
+  "homepage": "https://github.com/enrik-0/crewforge",
   "bugs": {
-    "url": "https://github.com/paperclipai/paperclip/issues"
+    "url": "https://github.com/enrik-0/crewforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/paperclipai/paperclip",
+    "url": "https://github.com/enrik-0/crewforge",
     "directory": "packages/adapters/claude-local"
   },
   "type": "module",
@@ -56,8 +56,8 @@
     "@agentclientprotocol/claude-agent-acp": "^0.73.0",
     "@anthropic-ai/claude-agent-sdk": "0.3.286",
     "@anthropic-ai/sdk": "0.129.0",
-    "@paperclipai/adapter-utils": "workspace:*",
-    "@paperclipai/shared": "workspace:*",
+    "@crewforge/adapter-utils": "workspace:*",
+    "@crewforge/shared": "workspace:*",
     "picocolors": "^1.1.1"
   },
   "devDependencies": {

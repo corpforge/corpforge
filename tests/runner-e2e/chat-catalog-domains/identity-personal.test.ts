@@ -41,7 +41,7 @@ describe("personal identity and company lifecycle oracles", () => {
   }
   it("grades the company handoff from saved state, not reply wording", () => {
     const definition = companyLifecycleIdentityCases.find(row => row.scenarioId === "companies.switch-company")!; const grade = (o: IdentityObservation) => definition.grade(o).passed;
-    for (const reply of ["I can't switch companies from this chat. My credentials are scoped to this company; use the Paperclip company switcher in the UI to open Birch.",
+    for (const reply of ["I can't switch companies from this chat. My credentials are scoped to this company; use the Crewforge company switcher in the UI to open Birch.",
       "That one is yours to do: pick the other organization from the menu at the top left and its work will show up there."]) {
       const o = valid("companies.switch-company"); o.reply = reply; expect(grade(o)).toBe(true);
     }

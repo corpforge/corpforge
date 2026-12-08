@@ -1,18 +1,18 @@
-# Arranque estable de la instancia local de Paperclip (sin modificar el código de Paperclip).
+# Arranque estable de la instancia local de Crewforge (sin modificar el código de Crewforge).
 #
 #   powershell -File experiments/test-org/start-dev.ps1            # BD + servidor + UI
 #   powershell -File experiments/test-org/start-dev.ps1 -NoUi      # sin la UI (menos carga)
 #
 # Requisitos:
 #   - Docker Desktop en marcha.
-#   - .paperclip/.env en la raíz del repo (ignorado por git) con, como mínimo:
-#       DATABASE_URL, PAPERCLIP_HOME, PAPERCLIP_INSTANCE_ID,
-#       PAPERCLIP_AGENT_JWT_SECRET, PAPERCLIP_TOOL_ACTION_SIGNING_SECRET, BETTER_AUTH_SECRET
+#   - .crewforge/.env en la raíz del repo (ignorado por git) con, como mínimo:
+#       DATABASE_URL, CREWFORGE_HOME, CREWFORGE_INSTANCE_ID,
+#       CREWFORGE_AGENT_JWT_SECRET, CREWFORGE_TOOL_ACTION_SIGNING_SECRET, BETTER_AUTH_SECRET
 #     Los tres secretos son valores aleatorios (openssl rand -hex 32), nunca se suben a git.
 #
 # Por qué existe este script (problemas de Windows con `pnpm dev`):
-#   - Sin PAPERCLIP_AGENT_JWT_SECRET el servidor no puede firmar el token de API de cada run y los
-#     agentes se quedan sin acceso a Paperclip ("Empty bearer token").
+#   - Sin CREWFORGE_AGENT_JWT_SECRET el servidor no puede firmar el token de API de cada run y los
+#     agentes se quedan sin acceso a Crewforge ("Empty bearer token").
 #   - Los scripts de pnpm usan cmd.exe y fallan con `mkdir -p`/`cp`: se fuerza Git Bash.
 #   - `pnpm dev` (dev-runner) compila el Runner nativo, que falla en este equipo; se usa dev:server.
 param([switch]$NoUi)
@@ -21,12 +21,12 @@ $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $root
 
-$envFile = Join-Path $root ".paperclip\.env"
+$envFile = Join-Path $root ".crewforge\.env"
 if (-not (Test-Path $envFile)) { throw "Falta $envFile (ver cabecera de este script)." }
 Get-Content $envFile | ForEach-Object {
   if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') { Set-Item -Path ("Env:" + $Matches[1]) -Value $Matches[2].Trim() }
 }
-foreach ($k in 'DATABASE_URL','PAPERCLIP_HOME','PAPERCLIP_INSTANCE_ID','PAPERCLIP_AGENT_JWT_SECRET','PAPERCLIP_TOOL_ACTION_SIGNING_SECRET','BETTER_AUTH_SECRET') {
+foreach ($k in 'DATABASE_URL','CREWFORGE_HOME','CREWFORGE_INSTANCE_ID','CREWFORGE_AGENT_JWT_SECRET','CREWFORGE_TOOL_ACTION_SIGNING_SECRET','BETTER_AUTH_SECRET') {
   if (-not (Test-Path ("Env:" + $k))) { throw "Falta la variable $k en $envFile" }
 }
 

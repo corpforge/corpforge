@@ -1,9 +1,9 @@
 import type { ChatEndpointRuntime } from "../../voice/voice-runtime.js";
-import type { GitHubReviewEventContext, GitHubIssueEventContext, GitHubReviewPolicy } from "@paperclipai/shared";
+import type { GitHubReviewEventContext, GitHubIssueEventContext, GitHubReviewPolicy } from "@crewforge/shared";
 
 import {
   chatDeliveries,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 
 import type {
   Message,

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { companies, createDb, environmentLeases } from "@paperclipai/db";
+import { companies, createDb, environmentLeases } from "@crewforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { createOwnershipReportState, runOwnershipReconciliationPass } from "../services/recovery/ownership-invariant-report.js";
 
@@ -14,10 +14,10 @@ suite("pending-cleanup obligation owned by the cleanup queue", () => {
   let companyId = "";
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("paperclip-pending-cleanup-queue-owner-");
+    temporary = await startEmbeddedPostgresTestDatabase("crewforge-pending-cleanup-queue-owner-");
     db = createDb(temporary.connectionString);
     companyId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Paperclip", issuePrefix: "PCQ",
+    await db.insert(companies).values({ id: companyId, name: "Crewforge", issuePrefix: "PCQ",
       requireBoardApprovalForNewAgents: false });
   }, 30_000);
 

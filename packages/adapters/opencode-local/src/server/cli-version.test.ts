@@ -1,4 +1,4 @@
-import * as serverUtils from "@paperclipai/adapter-utils/server-utils";
+import * as serverUtils from "@crewforge/adapter-utils/server-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { detectOpenCodeCliVersion, resetOpenCodeCliVersionCacheForTests } from "./cli-version.js";
 

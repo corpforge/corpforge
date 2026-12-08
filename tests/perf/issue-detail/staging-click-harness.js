@@ -40,7 +40,7 @@
   };
   const isApi = (url) => new URL(url, location.href).pathname.includes("/api/");
   const serverMs = (entry) => {
-    const metric = (entry.serverTiming || []).find((timing) => timing.name === "paperclip_api");
+    const metric = (entry.serverTiming || []).find((timing) => timing.name === "crewforge_api");
     return metric ? Math.round(metric.duration) : null;
   };
 

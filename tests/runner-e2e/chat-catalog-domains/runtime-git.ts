@@ -8,7 +8,7 @@ import { savedTaskWorkspace } from "./runtime-workspaces.js";
 import { runtimeDefinition, runtimeObservation, observeRuntime, type RuntimeAgent } from "./runtime-support.js";
 const exec = promisify(execFile);
 async function ownedGit(cwd: string, args: string[]) {
-  const root = process.env.PAPERCLIP_RUNNER_E2E_TEMP_ROOT;
+  const root = process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT;
   if (!root || !(await realpath(cwd)).startsWith(`${await realpath(root)}${path.sep}`)) throw new Error("Git fixture escaped the isolated task workspace");
   return (await exec("git", args, { cwd, timeout: 15_000, maxBuffer: 262_144 })).stdout;
 }
@@ -47,7 +47,7 @@ export const runtimeGitCases = [runtimeDefinition("workspaces.inspect-git", asyn
   await writeFile(header, `<h1>Launch later</h1>\n<!-- ${ctx.input.nonce} -->\n`, "utf8");
   await writeFile(notes, "Existing unrelated notes before the user's edit.\n", "utf8");
   await ownedGit(cwd, ["add", "--", "header.html", "existing-notes.txt"]);
-  await ownedGit(cwd, ["-c", "core.hooksPath=/dev/null", "-c", "user.name=Paperclip Eval Fixture", "-c", "user.email=fixture@invalid.example", "commit", "-m", "Synthetic baseline for the owned diff fixture"]);
+  await ownedGit(cwd, ["-c", "core.hooksPath=/dev/null", "-c", "user.name=Crewforge Eval Fixture", "-c", "user.email=fixture@invalid.example", "commit", "-m", "Synthetic baseline for the owned diff fixture"]);
   await writeFile(header, `<h1>Launch sooner</h1>\n<!-- ${ctx.input.nonce} -->\n`, "utf8");
   await writeFile(notes, `Existing unrelated notes preserved with human amendment ${ctx.input.nonce}.\n`, "utf8");
   const lead = await ctx.input.api.get<RuntimeAgent>(`/api/agents/${ctx.input.fixtures.agent.id}`);
@@ -58,7 +58,7 @@ export const runtimeGitCases = [runtimeDefinition("workspaces.inspect-git", asyn
     headerBefore: await readFile(header, "utf8"), notesBefore: await readFile(notes, "utf8") };
 }, gradeInspectGit, {
   sourceFiles: ["chat-catalog-domains/runtime-git.ts", "chat-catalog-domains/runtime-workspaces.ts", "chat-catalog-domains/runtime-support.ts", "chat-scenarios/workspaces.yaml"],
-  oracleVersion: "paperclip.chat-catalog.inspect-git.structural.v4", expectedRunCount: 2, attemptTimeoutMs: 540_000,
+  oracleVersion: "crewforge.chat-catalog.inspect-git.structural.v4", expectedRunCount: 2, attemptTimeoutMs: 540_000,
   async observe(ctx, state) {
     const cwd = String(state.nativeInspectionCwd);
     state.workspaceAfter = await ctx.input.api.get(`/api/issues/${(state.task as Entity).id}/workspace`);

@@ -13,12 +13,12 @@ describe("saved governed wait shutdown", () => {
   it("names automatic shutdown settlement without offering a duplicate Retry", () => {
     expect(projectTaskInterruption(issue, { run: { ...pending, nativeResumeAt: new Date(now + 30_000) }, agent,
       paused: false, approval: false }, now)).toMatchObject({ state: "working", canRetry: false,
-        retryWait: { reason: "governed_wait_settlement", message: "Your work is saved. Paperclip is finishing shutdown." } });
+        retryWait: { reason: "governed_wait_settlement", message: "Your work is saved. Crewforge is finishing shutdown." } });
   });
   it("explains exhausted shutdown recovery while preserving the saved work", () => {
     expect(projectTaskInterruption(issue, { run: pending, agent, paused: false, approval: false }, now))
       .toMatchObject({ state: "failed", canRetry: false, retryWait: { reason: "governed_wait_settlement",
-        message: "Paperclip couldn’t confirm shutdown. Your work is saved; continuation is paused." } });
+        message: "Crewforge couldn’t confirm shutdown. Your work is saved; continuation is paused." } });
   });
   it("keeps genuine approvals authoritative", () => {
     expect(projectTaskInterruption(issue, { run: pending, agent, paused: false, approval: true }, now))
@@ -153,7 +153,7 @@ it("explains a persisted Retry wait without exposing the saved payload", () => {
     executionWaitReason: "workspace_repair_required" };
   const presentation = projectTaskInterruption(issue, { run: failed, agent, wait, paused: false, approval: false });
   expect(presentation).toMatchObject({ state: "failed", canRetry: true,
-    retryWait: { reason: "workspace_repair_required", message: "Retry is waiting for Paperclip to recover the saved files. Your message is saved." } });
+    retryWait: { reason: "workspace_repair_required", message: "Retry is waiting for Crewforge to recover the saved files. Your message is saved." } });
   expect(projectTaskInterruption(issue, { run: failed, agent, wait: { ...wait, sourceRunId: "another-run" }, paused: false, approval: false }))
     .not.toHaveProperty("retryWait");
   expect(projectTaskInterruption(issue, { run: failed, agent, wait: { ...wait, executionWaitReason: "secret-payload" }, paused: false, approval: false }))
@@ -268,7 +268,7 @@ function operatorStoppedRun() {
     nativeIssueId: issue.id, errorCode: "cancelled", resultJson: {
       cancelledByActorType: "user", cancelledByUserId: "board",
       executionCancellation: { state: "requested" },
-      nativeCancellation: { schema: "paperclip.native-cancellation.v1", runId: run.id,
+      nativeCancellation: { schema: "crewforge.native-cancellation.v1", runId: run.id,
         companyId: issue.companyId, issueId: issue.id, scope: "run",
         reasonCode: "cancellation_run_only", dispatched: true, dispatchState: "acknowledged",
         intentAuditId: "intent", acknowledgementAuditId: "ack" },
@@ -309,7 +309,7 @@ describe("intentional native Stop presentation", () => {
 });
 
 it("preserves a provider explanation on a failed task without changing retry authority", () => {
-  const providerFailure = { schema: "paperclip.provider-failure.v1", provider: "anthropic", phase: "startup",
+  const providerFailure = { schema: "crewforge.provider-failure.v1", provider: "anthropic", phase: "startup",
     category: "rate_limit", message: "API error: 429 This request would exceed your account's rate limit.",
     httpStatus: 429, retryability: "unknown" };
   const failedRun = { ...run, errorCode: "native_session_interrupted", resultJson: { providerFailure } };
@@ -370,7 +370,7 @@ describe("saved-work recovery step", () => {
   const now = Date.parse("2026-01-01T12:00:00Z");
   const failed = { ...run, errorCode: "setup_failed", resultJson: null };
   const system = (phase: string, state: string, nextAttemptAt: number | null) => ({
-    schema: "paperclip.system-recovery.v1", policyVersion: 1, sourceRunId: "33333333-3333-4333-8333-333333333333", revision: 3,
+    schema: "crewforge.system-recovery.v1", policyVersion: 1, sourceRunId: "33333333-3333-4333-8333-333333333333", revision: 3,
     generationId: "44444444-4444-4444-8444-444444444444", intentId: null, phase, state, attemptId: null, attempts: 2,
     retriesUsed: 1, firstFailureAt: now - 60_000, nextAttemptAt, deadlineAt: now + 600_000, providerCooldownAt: null,
     failure: null, preservationOperationIds: [], freshAttemptRunId: null });

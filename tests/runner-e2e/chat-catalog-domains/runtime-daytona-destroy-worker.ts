@@ -27,8 +27,8 @@ async function main(): Promise<DestroySandboxReceipt> {
   await check();
   const client = await createRemoteFixtureClient(input.credential) as unknown as { get(id: string): Promise<{ id: string; name: string; labels: Record<string, string>; refreshData(): Promise<void>; delete(timeout: number, force: boolean): Promise<void> }> };
   const sandbox = await client.get(b.sandboxId); await sandbox.refreshData(); if (!providerSandboxIsOwned(sandbox, b)) throw new Error("Actual provider labels/name do not bind the owned failed sandbox");
-  const ownership = sandbox.labels["paperclip-create-attempt"];
-  await check(); await sandbox.refreshData(); if (!providerSandboxIsOwned(sandbox, b) || sandbox.labels["paperclip-create-attempt"] !== ownership) throw new Error("Provider sandbox ownership changed before exact deletion");
+  const ownership = sandbox.labels["crewforge-create-attempt"];
+  await check(); await sandbox.refreshData(); if (!providerSandboxIsOwned(sandbox, b) || sandbox.labels["crewforge-create-attempt"] !== ownership) throw new Error("Provider sandbox ownership changed before exact deletion");
   await sandbox.delete(60, true);
   const require = createRequire(new URL("../../../packages/plugins/sandbox-providers/daytona/package.json", import.meta.url));
   const { DaytonaNotFoundError } = await import(pathToFileURL(require.resolve("@daytonaio/sdk")).href);

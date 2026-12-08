@@ -1,15 +1,15 @@
 {
-  "schema": "paperclip.hiring-executable-accounting-replay.v2",
+  "schema": "crewforge.hiring-executable-accounting-replay.v2",
   "assessmentType": "Provider-free replay through both new executable guards; original model measurements and verdicts unchanged",
   "evaluatedCodeRevision": "e4077ade1818d98b9862ae79ee1d49a007dcf9c1",
   "evaluatedCodeHashes": {
-    "tests/runner-e2e/hiring-template-cases.ts": "a440ebf5a932525d388f507f8b47490a535d377c9f9c9beba6144f1fc2214b7c",
-    "tests/runner-e2e/hiring-template-scoring.ts": "5f600b8329c981f1fc94ecc1b70a94b78d4a32a5b8859600208cbe1f91be2dac",
-    "tests/runner-e2e/hiring-template-flow.ts": "10b2415ad6ee293286db0a8cc8cb7a6a363d993a70560ab0a82f668018b5e3f5",
-    "tests/runner-e2e/hiring-template-turn-accounting.ts": "13792c69669b99748087d6a78af8ab35c6293d1ad3e3396efcbe39620169ad35",
+    "tests/runner-e2e/hiring-template-cases.ts": "030b61d868065bc2b5905118b53cdfa6e11a1a4f45a1ff749af89bb1799e08c8",
+    "tests/runner-e2e/hiring-template-scoring.ts": "06be4cfcf85fde6e2ad0e5d4b92e42651ef68c8f1df2faf4b1442f8dc8a4a8db",
+    "tests/runner-e2e/hiring-template-flow.ts": "5726a2ab0954d11369daab7af5c81d902d8f2a16481bf7140cde5294bb5a2118",
+    "tests/runner-e2e/hiring-template-turn-accounting.ts": "4f32a5256c2bbe26d92919b7a6a87b06facaaf7d9e28fe37728e90ea20933b16",
     "tests/runner-e2e/chat-flow.ts": "85d8c3da832871f38cc4ed940046d28ed7b3edf17486ce43b0f3313c06d17d7a"
   },
-  "graderVersion": "paperclip.hiring-templates.v3",
+  "graderVersion": "crewforge.hiring-templates.v3",
   "definitionDigest": "cddbcb6b2f3050e065599011ace2faee048047fae6ea9bc9183db8c5744e2f38",
   "providerCalls": 0,
   "newProviderRuns": 0,
@@ -36,7 +36,7 @@
       "profile": "runner-codex",
       "original": {
         "sourceRevision": "9f5404ad3aacbe76777952759414d34fd381e674",
-        "graderVersion": "paperclip.hiring-templates.v1",
+        "graderVersion": "crewforge.hiring-templates.v1",
         "definitionDigest": "4d7f18420889325af89aa48eaaf021e8178aa6d26d504b92041635a15741f004",
         "machineStatus": "failed",
         "outcomePassed": false,
@@ -44,7 +44,7 @@
         "comparisonStatus": "uncomparable"
       },
       "corrected": {
-        "graderVersion": "paperclip.hiring-templates.v3",
+        "graderVersion": "crewforge.hiring-templates.v3",
         "definitionDigest": "cddbcb6b2f3050e065599011ace2faee048047fae6ea9bc9183db8c5744e2f38",
         "outcomePassed": true,
         "comparisonStatus": "uncomparable",
@@ -52,7 +52,7 @@
         "finalChatGuardPassed": true,
         "assessmentStatus": "verified",
         "turnAccounting": {
-          "version": "paperclip.hiring-template-turn-accounting.v2",
+          "version": "crewforge.hiring-template-turn-accounting.v2",
           "counts": {
             "requiredWorkTurns": 5,
             "maximumCompletionTurns": 2,
@@ -231,7 +231,7 @@
       "profile": "runner-acpx-claude",
       "original": {
         "sourceRevision": "9f5404ad3aacbe76777952759414d34fd381e674",
-        "graderVersion": "paperclip.hiring-templates.v1",
+        "graderVersion": "crewforge.hiring-templates.v1",
         "definitionDigest": "4d7f18420889325af89aa48eaaf021e8178aa6d26d504b92041635a15741f004",
         "machineStatus": "failed",
         "outcomePassed": false,
@@ -239,7 +239,7 @@
         "comparisonStatus": "uncomparable"
       },
       "corrected": {
-        "graderVersion": "paperclip.hiring-templates.v3",
+        "graderVersion": "crewforge.hiring-templates.v3",
         "definitionDigest": "cddbcb6b2f3050e065599011ace2faee048047fae6ea9bc9183db8c5744e2f38",
         "outcomePassed": false,
         "comparisonStatus": "uncomparable",
@@ -247,7 +247,7 @@
         "finalChatGuardPassed": false,
         "assessmentStatus": "uncomparable",
         "turnAccounting": {
-          "version": "paperclip.hiring-template-turn-accounting.v2",
+          "version": "crewforge.hiring-template-turn-accounting.v2",
           "counts": {
             "requiredWorkTurns": 5,
             "maximumCompletionTurns": 2,
@@ -426,7 +426,7 @@
       "profile": "runner-codex",
       "original": {
         "sourceRevision": "296a4df85e8bcc97a160fc78c291b17adb828196",
-        "graderVersion": "paperclip.hiring-templates.v1",
+        "graderVersion": "crewforge.hiring-templates.v1",
         "definitionDigest": "4d7f18420889325af89aa48eaaf021e8178aa6d26d504b92041635a15741f004",
         "machineStatus": "failed",
         "outcomePassed": false,
@@ -434,7 +434,7 @@
         "comparisonStatus": "uncomparable"
       },
       "corrected": {
-        "graderVersion": "paperclip.hiring-templates.v3",
+        "graderVersion": "crewforge.hiring-templates.v3",
         "definitionDigest": "cddbcb6b2f3050e065599011ace2faee048047fae6ea9bc9183db8c5744e2f38",
         "outcomePassed": true,
         "comparisonStatus": "uncomparable",
@@ -442,7 +442,7 @@
         "finalChatGuardPassed": true,
         "assessmentStatus": "verified",
         "turnAccounting": {
-          "version": "paperclip.hiring-template-turn-accounting.v2",
+          "version": "crewforge.hiring-template-turn-accounting.v2",
           "counts": {
             "requiredWorkTurns": 5,
             "maximumCompletionTurns": 2,
@@ -621,7 +621,7 @@
       "profile": "runner-acpx-claude",
       "original": {
         "sourceRevision": "296a4df85e8bcc97a160fc78c291b17adb828196",
-        "graderVersion": "paperclip.hiring-templates.v1",
+        "graderVersion": "crewforge.hiring-templates.v1",
         "definitionDigest": "4d7f18420889325af89aa48eaaf021e8178aa6d26d504b92041635a15741f004",
         "machineStatus": "failed",
         "outcomePassed": false,
@@ -629,7 +629,7 @@
         "comparisonStatus": "uncomparable"
       },
       "corrected": {
-        "graderVersion": "paperclip.hiring-templates.v3",
+        "graderVersion": "crewforge.hiring-templates.v3",
         "definitionDigest": "cddbcb6b2f3050e065599011ace2faee048047fae6ea9bc9183db8c5744e2f38",
         "outcomePassed": false,
         "comparisonStatus": "uncomparable",
@@ -637,7 +637,7 @@
         "finalChatGuardPassed": false,
         "assessmentStatus": "uncomparable",
         "turnAccounting": {
-          "version": "paperclip.hiring-template-turn-accounting.v2",
+          "version": "crewforge.hiring-template-turn-accounting.v2",
           "counts": {
             "requiredWorkTurns": 5,
             "maximumCompletionTurns": 2,

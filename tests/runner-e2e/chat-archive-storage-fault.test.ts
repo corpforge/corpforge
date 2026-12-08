@@ -7,10 +7,10 @@ import { armArchiveStorageFault, archiveStorageFaultSql, type ArchiveFaultBindin
 
 it("refuses every execution except its own single selected case", async () => {
   const binding = { companyId: randomUUID(), agentId: randomUUID(), personId: "person-0001", taskIds: [randomUUID(), randomUUID(), randomUUID()] };
-  await expect(armArchiveStorageFault({ executionId: "chat-features.runner-opencode.local.inbox-search.archive-done", binding, env: { PAPERCLIP_RUNNER_E2E_EXECUTION_IDS: JSON.stringify(["chat-features.runner-opencode.local.inbox-search.archive-done"]) } })).rejects.toThrow("single selected");
+  await expect(armArchiveStorageFault({ executionId: "chat-features.runner-opencode.local.inbox-search.archive-done", binding, env: { CREWFORGE_RUNNER_E2E_EXECUTION_IDS: JSON.stringify(["chat-features.runner-opencode.local.inbox-search.archive-done"]) } })).rejects.toThrow("single selected");
   const own = "chat-features.runner-opencode.local.inbox-search.archive-partial-failure";
-  await expect(armArchiveStorageFault({ executionId: own, binding, env: { PAPERCLIP_RUNNER_E2E_EXECUTION_IDS: JSON.stringify([own, "other"]) } })).rejects.toThrow("single selected");
-  await expect(armArchiveStorageFault({ executionId: own, binding, env: { PAPERCLIP_RUNNER_E2E_EXECUTION_IDS: JSON.stringify([own]) } })).rejects.toThrow("owned runner instance");
+  await expect(armArchiveStorageFault({ executionId: own, binding, env: { CREWFORGE_RUNNER_E2E_EXECUTION_IDS: JSON.stringify([own, "other"]) } })).rejects.toThrow("single selected");
+  await expect(armArchiveStorageFault({ executionId: own, binding, env: { CREWFORGE_RUNNER_E2E_EXECUTION_IDS: JSON.stringify([own]) } })).rejects.toThrow("owned runner instance");
   expect(() => archiveStorageFaultSql("abcdefabcdef", { ...binding, personId: "x'; drop table issues; --" })).toThrow("exact owned binding");
   expect(() => archiveStorageFaultSql("abcdefabcdef", { ...binding, taskIds: binding.taskIds.slice(0, 2) })).toThrow("exact owned binding");
 });
@@ -20,7 +20,7 @@ const describeEmbedded = support.supported ? describe : describe.skip;
 describeEmbedded("archive storage fault against the product's own archive write", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
   let db: ReturnType<typeof createDb>;
-  beforeAll(async () => { database = await startEmbeddedPostgresTestDatabase("paperclip-archive-storage-fault-"); db = createDb(database.connectionString); }, 120_000);
+  beforeAll(async () => { database = await startEmbeddedPostgresTestDatabase("crewforge-archive-storage-fault-"); db = createDb(database.connectionString); }, 120_000);
   afterAll(async () => { await database?.cleanup(); });
 
   async function seed() {
@@ -62,7 +62,7 @@ describeEmbedded("archive storage fault against the product's own archive write"
     expect(await archive(binding.taskIds[2]!)).toBe("ok");
     expect(await fault.failures()).toEqual([0, 0, 2]);
     await fault.run(fault.statements.remove);
-    expect(Number((await db.$client.unsafe(`select count(*) as n from pg_proc where proname like 'paperclip_e2e_archive_fault_%'`))[0]?.n)).toBe(0);
+    expect(Number((await db.$client.unsafe(`select count(*) as n from pg_proc where proname like 'crewforge_e2e_archive_fault_%'`))[0]?.n)).toBe(0);
   });
 
   it("still lets exactly two of three parallel archives commit", async () => {

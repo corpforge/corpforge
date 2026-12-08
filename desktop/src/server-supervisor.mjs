@@ -10,7 +10,7 @@ export function localUrlFor(host, listenPort) {
   return `http://${target.includes(":") && !target.startsWith("[") ? `[${target}]` : target}:${listenPort}`;
 }
 
-/** True when a Paperclip server answers its health route at `baseUrl`. */
+/** True when a Crewforge server answers its health route at `baseUrl`. */
 export async function probeServer(baseUrl, { fetchImpl = fetch, timeoutMs = 1500 } = {}) {
   try {
     const response = await fetchImpl(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(timeoutMs) });
@@ -47,7 +47,7 @@ function killProcessTree(child) {
 }
 
 /**
- * Starts the Paperclip server in a child Node process, or attaches to one that
+ * Starts the Crewforge server in a child Node process, or attaches to one that
  * is already running at the expected URL. `start()` resolves to
  * `{ url, owned, ui }`, where `ui` is false for an attached server that serves
  * no board UI. Only a server this supervisor started is stopped by `stop()`.
@@ -73,7 +73,7 @@ export function createServerSupervisor({
     }
     if (!config.serverMode) {
       throw new Error(
-        `No Paperclip server found under ${config.repoRoot}. Install dependencies there or set PAPERCLIP_DESKTOP_REPO_ROOT.`,
+        `No Crewforge server found under ${config.repoRoot}. Install dependencies there or set CREWFORGE_DESKTOP_REPO_ROOT.`,
       );
     }
 
@@ -83,7 +83,7 @@ export function createServerSupervisor({
       // Same working directory as `pnpm dev:server`, so config discovery
       // behaves the same way under the shell.
       cwd: path.join(config.repoRoot, "server"),
-      env: { ...config.serverEnv, PAPERCLIP_DESKTOP_SERVER_ENTRY: config.serverEntry },
+      env: { ...config.serverEnv, CREWFORGE_DESKTOP_SERVER_ENTRY: config.serverEntry },
       stdio: ["ignore", "pipe", "pipe", "ipc"],
       windowsHide: true,
     });

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { activityLog, agents, agentWakeupRequests, companies, createDb, heartbeatRunEvents, heartbeatRuns, issueComments, issues, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, type Db } from "@paperclipai/db";
+import { activityLog, agents, agentWakeupRequests, companies, createDb, heartbeatRunEvents, heartbeatRuns, issueComments, issues, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, type Db } from "@crewforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../__tests__/helpers/embedded-postgres.js";
 import { filterRunMessageInteractionDelivery, hasAutomaticInteractionDeliveryHold, preparedRunInteractionDeliveryDenied, recheckQueuedCommentInteractionDelivery,
   recheckQueuedRunInteractions, withInteractionDeliveryOrigin } from "./agent-interaction-delivery.js";
@@ -42,7 +42,7 @@ describe.skipIf(!support.supported)("pending agent interaction delivery", () => 
       source: "assignment", reason: input.commentIds ? "issue_commented" : "issue_assigned", runId: f.run.id,
       requestedByActorType: input.actorType === undefined ? "agent" : input.actorType,
       requestedByActorId: input.actorId === undefined ? f.sender : input.actorId,
-      payload: { issueId: f.issueId, _paperclipWakeContext: context },
+      payload: { issueId: f.issueId, _crewforgeWakeContext: context },
     }).returning();
     await db.update(heartbeatRuns).set({ wakeupRequestId: receipt!.id, contextSnapshot: context }).where(eq(heartbeatRuns.id, f.run.id));
     return receipt!;
@@ -65,7 +65,7 @@ describe.skipIf(!support.supported)("pending agent interaction delivery", () => 
     const f = await seed(); const message = await comment(f, "agent"); const receipt = await wake(f, { commentIds: [message] });
     const run = await readRun(f.run.id);
     await db.update(heartbeatRuns).set({ contextSnapshot: { ...run.contextSnapshot,
-      executionContinuation: { messages: [{ id: message, body: "saved input" }] }, paperclipWake: { retained: true },
+      executionContinuation: { messages: [{ id: message, body: "saved input" }] }, crewforgeWake: { retained: true },
     } }).where(eq(heartbeatRuns.id, run.id));
     const before = await readRun(run.id);
     const wakeBefore = (await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.id, receipt.id)))[0];
@@ -97,7 +97,7 @@ describe.skipIf(!support.supported)("pending agent interaction delivery", () => 
     expect(result.denials[agentComment]).toMatchObject({ permission: "canReceiveCommentsFromAgents" });
     const savedWake = (await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.id, receipt.id)))[0]!;
     expect(savedWake.status).toBe("queued");
-    expect((savedWake.payload?._paperclipWakeContext as Record<string, unknown>).wakeCommentIds).toEqual([humanComment]);
+    expect((savedWake.payload?._crewforgeWakeContext as Record<string, unknown>).wakeCommentIds).toEqual([humanComment]);
     expect(await db.select().from(issueComments).where(eq(issueComments.issueId, f.issueId))).toHaveLength(2);
   });
 
@@ -112,7 +112,7 @@ describe.skipIf(!support.supported)("pending agent interaction delivery", () => 
       const reason = assignmentFirst ? "issue_commented" : "issue_assigned";
       const context = { issueId: f.issueId, wakeReason: reason, ...(assignmentFirst ? { wakeCommentId: messageId, wakeCommentIds: [messageId] } : {}) };
       const actorType = assignmentFirst ? "user" : "agent", actorId = assignmentFirst ? "human" : f.sender;
-      const payload = withInteractionDeliveryOrigin({ issueId: f.issueId, _paperclipWakeContext: context }, actorType, actorId);
+      const payload = withInteractionDeliveryOrigin({ issueId: f.issueId, _crewforgeWakeContext: context }, actorType, actorId);
       await db.transaction(tx => createWakeAdmissionWriter().coalesceIntoActiveExecutionRun(
         createAdmissionTransactionScope(f.companyId, tx as unknown as Db), {
           companyId: f.companyId, agentId: f.recipient, activeExecutionRunId: f.run.id, activeExecutionRunStatus: "queued",
@@ -285,7 +285,7 @@ describe.skipIf(!support.supported)("pending agent interaction delivery", () => 
       .filter(row => row.status === "deferred_issue_execution");
     expect(retained).toHaveLength(1);
     expect(retained[0]).toMatchObject({ requestedByActorType: "user", requestedByActorId: "human", runId: null });
-    expect((retained[0]!.payload?._paperclipWakeContext as Record<string, unknown>).wakeCommentIds).toEqual([humanComment]);
+    expect((retained[0]!.payload?._crewforgeWakeContext as Record<string, unknown>).wakeCommentIds).toEqual([humanComment]);
   });
 
   it("does not revoke recovery of an already accepted provider turn", async () => {

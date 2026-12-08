@@ -77,7 +77,7 @@
         "logSha256": "8f981560c571bacd648edcc6322ceee073cad7039085186a8381aa62f447b2be",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected 'FiltersQuick filtersAllActiveBacklogD\u2026' to contain 'Status'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/ui/src/components/IssueFiltersPopover.test.tsx:76:41\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1628:35\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:26\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3321:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3316:10)\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3301:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3259:10)\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3882:64"
+          "AssertionError: expected 'FiltersQuick filtersAllActiveBacklogD\u2026' to contain 'Status'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/IssueFiltersPopover.test.tsx:76:41\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1628:35\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:26\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3321:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3316:10)\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3301:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3259:10)\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3882:64"
         ]
       }
     },
@@ -105,7 +105,7 @@
         "logSha256": "3fc77abdcbcedc235471237fdbb6a7d36caf9aa765193a9c62ffee4d39b99bb3",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected 'FiltersQuick filtersAllActiveBacklogD\u2026' not to contain 'Priority'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/ui/src/components/IssueFiltersPopover.test.tsx:77:45\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1628:35\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:26\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3321:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3316:10)\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3301:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3259:10)\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/paperclip/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3882:64"
+          "AssertionError: expected 'FiltersQuick filtersAllActiveBacklogD\u2026' not to contain 'Priority'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/IssueFiltersPopover.test.tsx:77:45\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1628:35\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:26\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3321:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3316:10)\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3301:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3259:10)\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3882:64"
         ]
       }
     }
@@ -113,103 +113,103 @@
   "priorEvidenceUnchanged": [
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-agentconfig-controls.json",
-      "sha256": "cfb4357610beaa464cdb26848f74a7b8d967d6409c63dbd6821c92886a9cf980"
+      "sha256": "9cf1604ed07639d2adc8ddcfa934493edcc14bd8581841a6b9be9d45d19a3d63"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-agentconfig.md",
-      "sha256": "ea6d5dfc8cedcd653edd55ca9d77568431413a351f4de5db77ca6ac8f22b051a"
+      "sha256": "aeff69ff137ca6937d33310d4712beaec9161dfe02c09ce24225fbc58ea41371"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appboundary-controls.json",
-      "sha256": "bad49e7bc92dea919df6b980bfa45e7452984cf31a6fd4655b355ba0444ff9a6"
+      "sha256": "eda26b981ba8872df469a5da75ee3ce893c200ea1f94e98ca8f2afe682aec37c"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appboundary.md",
-      "sha256": "cd6f173584db0d485004af6f85b1ce78fa65b19d8c6ef582b061f0d232c6c1ed"
+      "sha256": "3117de8ba6daa0f6d3ff9be2d926e44d53f0d13327f9f88b0921a0e28b7df1a3"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail-controls.json",
-      "sha256": "7906fde0d62e14a7511b5cf45f864c9386a4c377922333eefc7f7e703c832f6a"
+      "sha256": "4282f8c0b3d988e44a428c854b8d4aebbe9bc494cb8183d04d2f8de871b59c5b"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md",
-      "sha256": "715f23cd27502c92d0f5d1b83b91bcac03f254c73ab63b44181ae76939805229"
+      "sha256": "57e97fb170df26d23e9c7968c2be3463cd10721287b30d5d80f77514546d13e0"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-attachments-controls.json",
-      "sha256": "c4ff66a3226e1edafd286cad0ca45c9445795b46944cf70d606c59a754913f3a"
+      "sha256": "415d9c8bccc38034da0f306e1b6d7cbb86b16c8ea6340962537003ff8b11ac6a"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-attachments.md",
-      "sha256": "d38715393c95306d10e871a5a2c9a32f105fa1452871cd7ad030d86dbbdb7416"
+      "sha256": "b473e2969329f375da402a0ee34800099162cde6622dc280a67259150b036938"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-controls.json",
-      "sha256": "0d445f6f066032f2d9cd724525a8d7d2290246cbfeee1f6ab4b44818467af2a7"
+      "sha256": "8caca0b06eba056f62071d6254516ab1de52b73b10818e30f5be05f55f26e9e8"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-experimental-controls.json",
-      "sha256": "9c72abee7ee1a937fdbd6ccee870320308bc7ce06b4fc1e338cd9bd3b0efba6b"
+      "sha256": "744d9bd930e1cc350fcc4c6d3636e60fcc9b83663b792d00dc1b422957ff6dc3"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-experimental.md",
-      "sha256": "93b7583a8ebba39dc97e390918fd62029955a00beda22756f55bd6374acc3737"
+      "sha256": "dc1c5a906ac2b1a72a1f8766b8aec0dfbee1a3d7f7f8d06a3048413c62e5d3f6"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-inline-controls.json",
-      "sha256": "af9d3f115e6e0518c2c0a2e11b8913e7aa82a35c848f114e6750884323601e17"
+      "sha256": "2ac7348d16402d5a191382c4e747256d1aa0fc710384e5fd98870aa22416fb69"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-inline.md",
-      "sha256": "52d8e27970bd1c091ae7edf403b2331e921081da9198270df65ff779a8efc1bc"
+      "sha256": "ed1105f48b955d2837e2242b14151a87dfe99e5da140c0ef3d5a60f438e7319f"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-issuechat-controls.json",
-      "sha256": "45d86fa901c8ab40bc3fe98d266e3ba1a7bbc93edb7bc2aae60ccd9bfa130c37"
+      "sha256": "fb70cc334b3e97abd5c8ce69e7c437b080e0fce5e23ab28d64e2e7dfaa20f16c"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-issuechat.md",
-      "sha256": "15e84a553c5a468aea013941f68d3aa517bfb5a13ae296a90e1a39586f85de8e"
+      "sha256": "eeb73a134b61261a39538bd96caa1391e54881f4ed9d68d9285453d237a8376f"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-issuedetail-controls.json",
-      "sha256": "a56f183f1c6b940662db0c4bfb62457eda0cec453c2019b439ec716ed9d2a3e1"
+      "sha256": "ceb150a55c7a9d2e63fb27f679f7a4cded387a721ebb564bc367a7d4b7287117"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-issuedetail.md",
-      "sha256": "e137af5b991c936a167d6ad6f3c710b99688e939f839b163b203259fc998ded8"
+      "sha256": "162dc83168e1879e4923b8f41a7010a6dbf2f5a133b329da26a2b67fa069b0d1"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-route-controls.json",
-      "sha256": "0a72a7770ec749f2c0507a74d395e65d70b722d0b9d2a767a2c066a67ed46382"
+      "sha256": "cf32350cf7d5e3871bf10650a80793cb88296fe0f9638f733ff67622901607fc"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-route.md",
-      "sha256": "9b5e1543163d6c9d0958aa3e377a593ec458f6674ce1ddb2bf3ca158786f09c4"
+      "sha256": "cefb2b5737900b78b480ea2bffc269a4e6bbdda12a67bed92ac7c1ba5ecd4989"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-sidebar-controls.json",
-      "sha256": "ae9f24746e67432cf6247c5da130b9c1bba46fc85112c0610d3f18545dfce326"
+      "sha256": "7f43d1cc47d9452b6c195472c473efcc7d664cd8f9bf433e3a60bdb99ce9587d"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-sidebar.md",
-      "sha256": "5e267441c43aa8375fa5c54edcbd2879428d657708be9a2ab372aa66e4792886"
+      "sha256": "c02f61110bb6da6b45c2ba39b950f25b5480e0d3b50849d71f3806283b633cc0"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-timeline-controls.json",
-      "sha256": "6a86b07770f1cd8d758334fb61c46254197a7f533d24c056fc9a52c317488291"
+      "sha256": "3ecb1dbdcad4714a2f2372c20c49a364e664f938d9483d50b3bfd6c57f109aca"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-timeline.md",
-      "sha256": "612dc3ec4c3d435888055ba20a7f28230ce89ea8b071b8c38d1ea2c147074a96"
+      "sha256": "ca5f2f460c1d0d688b6025659ef1ae4c126c62c85396cc8a28c644f1ff8cb3d8"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript-controls.json",
-      "sha256": "9e4dbdc33806d6fcc912dc3aacc8691a77939e2ce2403032b2a8127c0e407e94"
+      "sha256": "4b8f3a5b2f3c0e31fe4368f8cdab1c13511a5e74a96f392d854c114a1cce8c05"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript.md",
-      "sha256": "9e4ac8c92a3a9eca727c29a77ae428702d19ecdee0cab0e3dfcda0a36bf004db"
+      "sha256": "4f42e24e685c776d881091c23c0994d2f18efc0afd768ee17598b0104cca0f10"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui.md",

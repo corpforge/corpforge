@@ -13,16 +13,16 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@crewforge/db";
 
 import {
   chatConversations,
   chatPublications,
   issues,
-} from "@paperclipai/db";
+} from "@crewforge/db";
 import type {
   SafeChatPublicationPayload,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 
 import { projectSafeChatPublication } from "../../chat-publication-projection.js";
 

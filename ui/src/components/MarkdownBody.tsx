@@ -11,7 +11,7 @@ import Markdown, { defaultUrlTransform, type Components, type Options } from "re
 import remarkGfm from "remark-gfm";
 import { cn } from "../lib/utils";
 import { MarkdownUrlLink } from "./MarkdownUrlLink";
-import { recognizeLinkPreview, type LinkPreviewState } from "@paperclipai/shared";
+import { recognizeLinkPreview, type LinkPreviewState } from "@crewforge/shared";
 import { Link, useCaseHref } from "@/lib/router";
 import { useTheme } from "../context/ThemeContext";
 import { useOptionalCompany } from "../context/CompanyContext";
@@ -55,7 +55,7 @@ import type {
   Agent,
   ExternalObjectLivenessState,
   ExternalObjectStatusCategory,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 
 function MarkdownAgentMention({ agentId, children, style }: {
   agentId: string;
@@ -74,7 +74,7 @@ function MarkdownAgentMention({ agentId, children, style }: {
   return (
     <a
       href={`/agents/${agentId}`}
-      className="paperclip-mention-chip paperclip-mention-chip--agent"
+      className="crewforge-mention-chip crewforge-mention-chip--agent"
       data-mention-kind="agent"
       style={{ ...mergeWrapStyle(style), ...mentionChipInlineStyle({ kind: "agent", agentId, icon: null, appearance }) }}
     >
@@ -224,7 +224,7 @@ function MarkdownIssueLink({
       onFocus={() => setEngaged(true)}
       // Boxless inline mention: the unified status glyph + a regular-weight
       // underlined link, optically centered with the body text.
-      className={cn("paperclip-markdown-issue-ref", "font-normal underline")}
+      className={cn("crewforge-markdown-issue-ref", "font-normal underline")}
       title={title}
       aria-label={issueLabel}
     >
@@ -250,7 +250,7 @@ function MarkdownCaseLink({
     <Link
       to={caseHref(identifier)}
       data-mention-kind="case"
-      className={cn("paperclip-markdown-case-ref", "font-normal underline")}
+      className={cn("crewforge-markdown-case-ref", "font-normal underline")}
       aria-label={`Case ${identifier}`}
     >
       {children}
@@ -302,7 +302,7 @@ function MarkdownExternalLink({
       data-external-liveness={reference.liveness}
       title={title}
       aria-label={`${displayKey} ${statusLabel}${livenessSuffix}: ${reference.displayTitle ?? href}`}
-      className="paperclip-markdown-external-ref"
+      className="crewforge-markdown-external-ref"
     >
       <ExternalObjectStatusIcon
         category={reference.statusCategory}
@@ -520,8 +520,8 @@ function createWikiLinkNode(href: string, wikiLink: ParsedWikiLink): MarkdownAst
     title: null,
     data: {
       hProperties: {
-        "data-paperclip-wiki-link": "true",
-        "data-paperclip-wiki-target": wikiLink.target,
+        "data-crewforge-wiki-link": "true",
+        "data-crewforge-wiki-target": wikiLink.target,
       },
     },
     children: [{ type: "text", value: wikiLink.label }],
@@ -643,7 +643,7 @@ function CodeBlock({
   const wrapLabel = wrapLines ? "Unwrap lines" : "Wrap lines";
 
   return (
-    <div className="paperclip-markdown-codeblock" data-wrap-lines={wrapLines || undefined}>
+    <div className="crewforge-markdown-codeblock" data-wrap-lines={wrapLines || undefined}>
       <pre
         {...preProps}
         ref={preRef}
@@ -662,7 +662,7 @@ function CodeBlock({
         {patchText !== null ? <code className="language-diff"><PatchLines text={patchText} /></code> : children}
       </pre>
       <div
-        className="paperclip-markdown-codeblock-actions"
+        className="crewforge-markdown-codeblock-actions"
         style={codeBlockActionsStyle}
         data-active={copied || failed || wrapLines || undefined}
       >
@@ -671,7 +671,7 @@ function CodeBlock({
           onClick={() => setWrapLines((value) => !value)}
           aria-label={wrapLabel}
           title={wrapLabel}
-          className="paperclip-markdown-codeblock-action paperclip-markdown-codeblock-wrap"
+          className="crewforge-markdown-codeblock-action crewforge-markdown-codeblock-wrap"
           style={wrapLines
             ? {
                 ...codeBlockWrapActionStyle,
@@ -689,7 +689,7 @@ function CodeBlock({
           onClick={handleCopy}
           aria-label="Copy code"
           title={copyLabel}
-          className="paperclip-markdown-codeblock-action paperclip-markdown-codeblock-copy"
+          className="crewforge-markdown-codeblock-action crewforge-markdown-codeblock-copy"
           style={codeBlockActionStyle}
           data-copied={copied || undefined}
           data-failed={failed || undefined}
@@ -699,7 +699,7 @@ function CodeBlock({
           ) : (
             <Copy aria-hidden="true" className="h-3.5 w-3.5" />
           )}
-          <span className="paperclip-markdown-codeblock-action-label">{copyLabel}</span>
+          <span className="crewforge-markdown-codeblock-action-label">{copyLabel}</span>
         </button>
       </div>
     </div>
@@ -725,7 +725,7 @@ function MermaidDiagramBlock({ source, darkMode }: { source: string; darkMode: b
           fontFamily: "inherit",
           suppressErrorRendering: true,
         });
-        const rendered = await mermaid.render(`paperclip-mermaid-${renderId}`, source);
+        const rendered = await mermaid.render(`crewforge-mermaid-${renderId}`, source);
         if (!active) return;
         setSvg(rendered.svg);
       })
@@ -744,15 +744,15 @@ function MermaidDiagramBlock({ source, darkMode }: { source: string; darkMode: b
   }, [darkMode, renderId, source]);
 
   return (
-    <div className="paperclip-mermaid">
+    <div className="crewforge-mermaid">
       {svg ? (
         <div dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
         <>
-          <p className={cn("paperclip-mermaid-status", error && "paperclip-mermaid-status-error")}>
+          <p className={cn("crewforge-mermaid-status", error && "crewforge-mermaid-status-error")}>
             {error ? `Unable to render Mermaid diagram: ${error}` : "Rendering Mermaid diagram..."}
           </p>
-          <pre className="paperclip-mermaid-source">
+          <pre className="crewforge-mermaid-source">
             <code className="language-mermaid">{source}</code>
           </pre>
         </>
@@ -844,7 +844,7 @@ function MarkdownBodyImpl({
       </blockquote>
     ),
     table: ({ node: _node, style: tableStyle, children: tableChildren, ...tableProps }) => (
-      <div className="paperclip-markdown-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}>
+      <div className="crewforge-markdown-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}>
         <table {...tableProps} style={tableStyle as React.CSSProperties | undefined}>
           {tableChildren}
         </table>
@@ -886,7 +886,7 @@ function MarkdownBodyImpl({
       }
 
       const dataProps = anchorProps as Record<string, unknown>;
-      const isWikiLink = dataProps["data-paperclip-wiki-link"] === "true";
+      const isWikiLink = dataProps["data-crewforge-wiki-link"] === "true";
       if (isWikiLink && href && !/^[a-z][a-z\d+.-]*:/i.test(href) && !href.startsWith("//")) {
         return (
           <Link
@@ -943,9 +943,9 @@ function MarkdownBodyImpl({
           <a
             href={targetHref}
             className={cn(
-              "paperclip-mention-chip",
-              `paperclip-mention-chip--${parsed.kind}`,
-              parsed.kind === "project" && "paperclip-project-mention-chip",
+              "crewforge-mention-chip",
+              `crewforge-mention-chip--${parsed.kind}`,
+              parsed.kind === "project" && "crewforge-project-mention-chip",
             )}
             data-mention-kind={parsed.kind}
             style={{ ...mergeWrapStyle(linkStyle as React.CSSProperties | undefined), ...mentionChipInlineStyle(parsed) }}
@@ -1022,7 +1022,7 @@ function MarkdownBodyImpl({
   return (
     <div
       className={cn(
-        "paperclip-markdown prose prose-sm min-w-0 max-w-full break-words overflow-hidden",
+        "crewforge-markdown prose prose-sm min-w-0 max-w-full break-words overflow-hidden",
         theme === "dark" && "prose-invert",
         className,
       )}

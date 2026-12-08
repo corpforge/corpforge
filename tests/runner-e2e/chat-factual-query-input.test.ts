@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatCatalogContext } from "./chat-catalog-contract.js";
 import { uploadFactualQueryAttachment, type ChatQueryAttachmentReceipt } from "./chat-query-attachments.js";
-import { buildPaperclipTaskMarkdown } from "../../server/src/services/heartbeat/task-markdown.js";
+import { buildCrewforgeTaskMarkdown } from "../../server/src/services/heartbeat/task-markdown.js";
 vi.mock("@playwright/test", () => ({ expect: () => ({ toBeVisible: async () => {}, toContainText: async () => {}, not: { toContainText: async () => {} } }) }));
 const id = "11111111-1111-4111-8111-111111111111";
 function fixture() {
@@ -26,7 +26,7 @@ function fixture() {
 describe("genuine factual canonical query input", () => {
   it("uses the production native context's wake attachment descriptor while conversation descriptions remain suppressed", () => {
     const hiddenDescription = "This incidental chat description is not the person's current input.";
-    const markdown = buildPaperclipTaskMarkdown({ issue: { id: "source", identifier: "RUN-1", title: "Chat with CEO", conversationAgentId: "ceo", description: hiddenDescription },
+    const markdown = buildCrewforgeTaskMarkdown({ issue: { id: "source", identifier: "RUN-1", title: "Chat with CEO", conversationAgentId: "ceo", description: hiddenDescription },
       nativeRunner: true, wakeComments: [{ id: "canonical", body: "Original canonical request\n\n[launch-update.md](/api/attachments/" + id + "/content)",
         attachments: [{ id, filename: "launch-update.md", contentType: "text/markdown", byteSize: 100, contentPath: `/api/attachments/${id}/content` }] }] });
     expect(markdown).not.toContain(hiddenDescription);

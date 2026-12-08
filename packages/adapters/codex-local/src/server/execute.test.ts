@@ -3,21 +3,21 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { SandboxManagedRuntimeAsset } from "@paperclipai/adapter-utils/sandbox-managed-runtime";
+import type { SandboxManagedRuntimeAsset } from "@crewforge/adapter-utils/sandbox-managed-runtime";
 
 // Captured Codex `home` asset descriptor + the sandbox `auth.json` fixture the
 // mocked runtime hands back during teardown. Mutated per-test so a single
 // harness drives every round-trip case through the REAL `execute()` wiring.
 const captured: { assets: SandboxManagedRuntimeAsset[] } = { assets: [] };
 const sandboxAuthFixture: { bytes: Buffer } = { bytes: Buffer.from("{}") };
-const REMOTE_RUNTIME_ROOT = "/remote/workspace/.paperclip-runtime/codex";
+const REMOTE_RUNTIME_ROOT = "/remote/workspace/.crewforge-runtime/codex";
 
 const {
   runChildProcess,
   ensureCommandResolvable,
   resolveCommandForLogs,
   prepareAdapterExecutionTargetRuntime,
-  startAdapterExecutionTargetPaperclipBridge,
+  startAdapterExecutionTargetCrewforgeBridge,
 } = vi.hoisted(() => ({
   runChildProcess: vi.fn(async () => ({
     exitCode: 0,
@@ -31,12 +31,12 @@ const {
   ensureCommandResolvable: vi.fn(async () => undefined),
   resolveCommandForLogs: vi.fn(async () => "/usr/bin/codex"),
   prepareAdapterExecutionTargetRuntime: vi.fn(),
-  startAdapterExecutionTargetPaperclipBridge: vi.fn(async () => null),
+  startAdapterExecutionTargetCrewforgeBridge: vi.fn(async () => null),
 }));
 
-vi.mock("@paperclipai/adapter-utils/server-utils", async () => {
-  const actual = await vi.importActual<typeof import("@paperclipai/adapter-utils/server-utils")>(
-    "@paperclipai/adapter-utils/server-utils",
+vi.mock("@crewforge/adapter-utils/server-utils", async () => {
+  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/server-utils")>(
+    "@crewforge/adapter-utils/server-utils",
   );
   return {
     ...actual,
@@ -46,14 +46,14 @@ vi.mock("@paperclipai/adapter-utils/server-utils", async () => {
   };
 });
 
-vi.mock("@paperclipai/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@paperclipai/adapter-utils/execution-target")>(
-    "@paperclipai/adapter-utils/execution-target",
+vi.mock("@crewforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
+    "@crewforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
     prepareAdapterExecutionTargetRuntime,
-    startAdapterExecutionTargetPaperclipBridge,
+    startAdapterExecutionTargetCrewforgeBridge,
   };
 });
 
@@ -120,7 +120,7 @@ describe("codex execute — outbound auth copy-back restore contribution", () =>
 
   async function runTeardown(input: { sandboxAuth: string; hostAuth: string; onProviderStopped?: () => Promise<void>; withIdentity?: boolean; env?: Record<string, string> }) {
     const rootDir = await mkdtemp(
-      path.join(os.tmpdir(), "paperclip-codex-copyback-e2e-"),
+      path.join(os.tmpdir(), "crewforge-codex-copyback-e2e-"),
     );
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
@@ -162,7 +162,7 @@ describe("codex execute — outbound auth copy-back restore contribution", () =>
         env: { CODEX_HOME: sharedHostHome, ...input.env },
       },
       context: {
-        paperclipWorkspace: {
+        crewforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -200,7 +200,7 @@ describe("codex execute — outbound auth copy-back restore contribution", () =>
     const keys = policy ? JSON.parse(policy.slice(policy.indexOf("=") + 1)) : [];
     expect(keys).toContain("SLACK_BOT_TOKEN");
     if (withIdentity) expect(keys).toEqual(expect.arrayContaining([
-      "PAPERCLIP_API_KEY", "PAPERCLIP_AGENT_PRIVATE_KEY",
+      "CREWFORGE_API_KEY", "CREWFORGE_AGENT_PRIVATE_KEY",
     ]));
     expect(keys).not.toContain("OPENAI_API_KEY");
     expect(keys).not.toContain("DATABASE_URL");
@@ -229,7 +229,7 @@ describe("codex execute — outbound auth copy-back restore contribution", () =>
 
   it("stops the bridge and restores the workspace when instruction collection rejects", async () => {
     const order: string[] = [];
-    startAdapterExecutionTargetPaperclipBridge.mockResolvedValueOnce({
+    startAdapterExecutionTargetCrewforgeBridge.mockResolvedValueOnce({
       env: {}, stop: async () => { order.push("bridge-stop"); },
     } as never);
     prepareAdapterExecutionTargetRuntime.mockImplementationOnce(async () => ({

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { WorkspaceRuntimeService } from "@paperclipai/shared";
+import type { WorkspaceRuntimeService } from "@crewforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildWorkspaceRuntimeControlSections,
@@ -456,7 +456,7 @@ describe("WorkspaceRuntimeControls", () => {
               provider: "tailscale_https",
               state,
               publicUrl: null,
-              hostname: "paperclip-dev.tail29c1aa.ts.net",
+              hostname: "crewforge-dev.tail29c1aa.ts.net",
               listeners: [{ purpose: "app", publicPort: 42002, targetPort: 42002 }],
               brokerRef: "service-web",
               lastError,
@@ -700,7 +700,7 @@ describe("buildWorkspaceServiceControlEntries", () => {
     // entries, so the tailnet HTTPS URL has to survive the mapping intact — and a
     // service whose exposure is not yet verified must offer no URL at all rather
     // than the loopback backend it is really listening on.
-    const httpsUrl = "https://paperclip-dev.tail29c1aa.ts.net:42010";
+    const httpsUrl = "https://crewforge-dev.tail29c1aa.ts.net:42010";
     const buildEntry = (service: ReturnType<typeof createRuntimeService>) => {
       const sections = buildWorkspaceRuntimeControlSections({
         runtimeConfig: { commands: [{ id: "web", name: "web", kind: "service", command: "pnpm dev" }] },
@@ -719,7 +719,7 @@ describe("buildWorkspaceServiceControlEntries", () => {
         provider: "tailscale_https",
         state: "ready",
         publicUrl: httpsUrl,
-        hostname: "paperclip-dev.tail29c1aa.ts.net",
+        hostname: "crewforge-dev.tail29c1aa.ts.net",
         listeners: [
           { purpose: "app", publicPort: 42_010, targetPort: 42_010 },
           { purpose: "vite_hmr", publicPort: 52_010, targetPort: 52_010 },
@@ -745,7 +745,7 @@ describe("buildWorkspaceServiceControlEntries", () => {
         provider: "tailscale_https",
         state: "pending",
         publicUrl: null,
-        hostname: "paperclip-dev.tail29c1aa.ts.net",
+        hostname: "crewforge-dev.tail29c1aa.ts.net",
         listeners: [],
         brokerRef: null,
         lastError: null,

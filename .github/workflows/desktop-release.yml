@@ -1,6 +1,6 @@
 name: Desktop Release
 
-# Builds the Windows installer for Paperclip Desktop (desktop/).
+# Builds the Windows installer for Crewforge Desktop (desktop/).
 #   - Run it by hand (workflow_dispatch) to get the installer as a build artifact.
 #   - Push a tag named desktop-vX.Y.Z to also publish it as a GitHub release.
 on:
@@ -74,7 +74,7 @@ jobs:
       # rust-toolchain.toml pins the channel the Runner binary is built with.
       - name: Install pinned Rust toolchain
         shell: bash
-        working-directory: packages/paperclip-runner
+        working-directory: packages/crewforge-runner
         run: |
           rustup toolchain install
           rustup show active-toolchain
@@ -82,7 +82,7 @@ jobs:
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: packages/paperclip-runner/runner -> target
+          workspaces: packages/crewforge-runner/runner -> target
           shared-key: desktop-windows-v1
 
       - name: Install dependencies
@@ -94,13 +94,13 @@ jobs:
       # everything else with Git Bash.
       - name: Build Runner
         shell: cmd
-        run: pnpm --filter @paperclipai/paperclip-runner build
+        run: pnpm --filter @crewforge/crewforge-runner build
 
       - name: Build server and UI
         shell: bash
         env:
           npm_config_script_shell: ${{ env.GIT_BASH }}
-        run: pnpm -r --filter '!@paperclipai/paperclip-runner' build
+        run: pnpm -r --filter '!@crewforge/crewforge-runner' build
 
       - name: Install desktop dependencies
         shell: bash
@@ -138,7 +138,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: paperclip-desktop-windows
+          name: crewforge-desktop-windows
           path: |
             desktop/release/*Setup*.exe
             desktop/release/*.blockmap
@@ -153,7 +153,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            --title "Paperclip Desktop ${GITHUB_REF_NAME#desktop-v}" \
+            --title "Crewforge Desktop ${GITHUB_REF_NAME#desktop-v}" \
             --generate-notes \
             desktop/release/*Setup*.exe \
             desktop/release/*.blockmap \

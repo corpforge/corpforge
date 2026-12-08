@@ -21,7 +21,7 @@ import {
   isArtifactReviewDocumentKey,
   type Issue,
   type IssueDocument,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 import {
   Globe,
   AppWindow,

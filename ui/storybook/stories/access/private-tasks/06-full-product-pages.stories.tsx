@@ -56,7 +56,7 @@ const meta = {
   excludeStories: ["PrivacyPage"],
   decorators: [privacyDecorator],
   parameters: { ...privacyParameters, waitForViewport: true,
-    paperclip: {
+    crewforge: {
       "capabilities": [
         "access/resources",
         "tasks/properties",

@@ -4,7 +4,7 @@ import {
   recommendedDefaultsForApp,
   suggestedAskFirstReasons,
   type ConnectToolAppResult,
-} from "@paperclipai/shared";
+} from "@crewforge/shared";
 
 /**
  * Which of a fresh connection's actions start behind a human approval (PAP-659

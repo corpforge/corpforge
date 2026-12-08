@@ -423,13 +423,13 @@ export const workloadDefinitions: Record<WorkloadId, WorkloadDefinition> = {
   },
   R1: {
     id: "R1",
-    label: "Code change in a Paperclip clone",
+    label: "Code change in a Crewforge clone",
     usesRepository: true,
     fireWindowMs: [20_000, 90_000],
     budgetMs: 15 * 60_000,
     title: nonce => `Chaos R1 slug module ${nonce}`,
     description: nonce => [
-      "Work in this task's repository workspace, a clone of the Paperclip repository.",
+      "Work in this task's repository workspace, a clone of the Crewforge repository.",
       `Add \`${r1Module(nonce)}\` exporting \`chaosSlug(input: string): string\`: lowercase, every run of characters`,
       "other than a-z and 0-9 becomes a single `-`, and no leading or trailing `-`.",
       `Add \`${r1Test(nonce)}\` that uses \`node:test\` and \`node:assert/strict\`, imports \`./slug-${nonce}.ts\`,`,
@@ -443,7 +443,7 @@ export const workloadDefinitions: Record<WorkloadId, WorkloadDefinition> = {
       commands: [
         { name: "node_test", argv: nonce => [process.execPath, "--test", r1Test(nonce)] },
         { name: "slug", argv: nonce => [process.execPath, "--input-type=module", "-e",
-          `import { chaosSlug } from "./${r1Module(nonce)}"; console.log(JSON.stringify(["Hello Chaos World", "  R1 -- Paperclip__Chaos 2026! "].map(chaosSlug)));`] },
+          `import { chaosSlug } from "./${r1Module(nonce)}"; console.log(JSON.stringify(["Hello Chaos World", "  R1 -- Crewforge__Chaos 2026! "].map(chaosSlug)));`] },
       ],
     },
     grade(nonce, artifacts) {
@@ -455,7 +455,7 @@ export const workloadDefinitions: Record<WorkloadId, WorkloadDefinition> = {
         { name: "module_present", ok: typeof artifacts.files[r1Module(nonce)] === "string" },
         { name: "test_checks_chaos_slug", ok: r1TestChecksSlug(artifacts.files[r1Test(nonce)]) },
         { name: "node_test_passes", ok: tests?.exitCode === 0, detail: `exit=${tests?.exitCode ?? "not run"}` },
-        { name: "required_and_hidden_cases", ok: slug?.exitCode === 0 && slug.stdout.trim() === JSON.stringify(["hello-chaos-world", "r1-paperclip-chaos-2026"]),
+        { name: "required_and_hidden_cases", ok: slug?.exitCode === 0 && slug.stdout.trim() === JSON.stringify(["hello-chaos-world", "r1-crewforge-chaos-2026"]),
           detail: JSON.stringify(slug?.stdout.trim() ?? null) },
       ]);
     },
@@ -496,7 +496,7 @@ export const workloadDefinitions: Record<WorkloadId, WorkloadDefinition> = {
 /** Files committed into the `chaos-sandbox` fixture repository. */
 export function fixtureRepositoryFiles(benchSeconds = 240): Record<string, { content: string; mode?: number }> {
   return {
-    "README.md": { content: "# chaos-sandbox\n\nFixture repository for the Paperclip restart chaos harness.\n" },
+    "README.md": { content: "# chaos-sandbox\n\nFixture repository for the Crewforge restart chaos harness.\n" },
     "chaoscli/__init__.py": { content: "" },
     "chaoscli/__main__.py": { content: "from chaoscli.cli import main\n\nraise SystemExit(main())\n" },
     "chaoscli/cli.py": { content: [

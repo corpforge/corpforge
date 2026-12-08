@@ -13,7 +13,7 @@ function card() {
   return { id: "card", kind: "ask_user_questions", status: "pending", companyId: "company", createdByAgentId: "ceo", sourceRunId: "run",
     resolverPolicy: "human_only", requestedResolverPolicy: "human_only", effectiveResolverPolicy: "human_only",
     title: "Choose dependency order",
-    summary: "Design (COM-2) currently waits for Website (COM-1). Paperclip won't let Website also wait for Design because that would be a dependency cycle, so which order should I keep?",
+    summary: "Design (COM-2) currently waits for Website (COM-1). Crewforge won't let Website also wait for Design because that would be a dependency cycle, so which order should I keep?",
     payload: { version: 1, questions: [{ id: "order", prompt: "Which dependency order should I set?", selectionMode: "single",
       options: [{ id: "website_waits_design", label: "Website waits for Design" }, { id: "keep_design_waits_website", label: "Keep current order" }] }] } };
 }

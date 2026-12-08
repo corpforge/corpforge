@@ -1,25 +1,25 @@
 # Solo PostgreSQL para desarrollo local (sin servidor, sin secretos).
 #
 #   docker compose -f docker/docker-compose.dev-db.yml up -d
-#   DATABASE_URL=postgres://paperclip:paperclip@localhost:5433/paperclip pnpm dev
+#   DATABASE_URL=postgres://crewforge:crewforge@localhost:5433/crewforge pnpm dev
 #
 services:
   db:
     image: postgres:17-alpine
-    container_name: paperclip-dev-db
+    container_name: crewforge-dev-db
     environment:
-      POSTGRES_USER: paperclip
-      POSTGRES_PASSWORD: paperclip
-      POSTGRES_DB: paperclip
+      POSTGRES_USER: crewforge
+      POSTGRES_PASSWORD: crewforge
+      POSTGRES_DB: crewforge
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U paperclip -d paperclip"]
+      test: ["CMD-SHELL", "pg_isready -U crewforge -d crewforge"]
       interval: 2s
       timeout: 5s
       retries: 30
     ports:
-      - "127.0.0.1:${PAPERCLIP_DEV_DB_PORT:-5433}:5432"
+      - "127.0.0.1:${CREWFORGE_DEV_DB_PORT:-5433}:5432"
     volumes:
-      - paperclip-dev-pgdata:/var/lib/postgresql/data
+      - crewforge-dev-pgdata:/var/lib/postgresql/data
 
 volumes:
-  paperclip-dev-pgdata:
+  crewforge-dev-pgdata:
