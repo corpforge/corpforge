@@ -16,7 +16,8 @@ interface Invocation {
   runId: string;
 }
 
-describe("Hermes managed instruction delivery (real capture process)", () => {
+// The fake CLI is a "#!" script, and a .cmd file cannot receive the multi-line prompt.
+describe.skipIf(process.platform === "win32")("Hermes managed instruction delivery (real capture process)", () => {
   let dir: string;
   let command: string;
   let instructionsFilePath: string;

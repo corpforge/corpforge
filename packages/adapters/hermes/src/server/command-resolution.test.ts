@@ -17,7 +17,8 @@ test("resolveHermesCommand falls back to command before default hermes binary", 
   expect(resolveHermesCommand({})).toBe(HERMES_CLI);
 });
 
-test("testEnvironment accepts config.command when hermesCommand is absent", async () => {
+// The probe uses execFile, which on Windows starts only a real executable.
+test.skipIf(process.platform === "win32")("testEnvironment accepts config.command when hermesCommand is absent", async () => {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), "hermes-command-resolution-"));
   const cliPath = path.join(tempDir, "fake-hermes");
 
@@ -47,7 +48,8 @@ test("testEnvironment accepts config.command when hermesCommand is absent", asyn
   }
 });
 
-test("execute renders prompt API base from adapter env CREWFORGE_API_URL", async () => {
+// The fake CLI is a shell script, and a .cmd file cannot receive the multi-line prompt.
+test.skipIf(process.platform === "win32")("execute renders prompt API base from adapter env CREWFORGE_API_URL", async () => {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), "hermes-prompt-api-url-"));
   const cliPath = path.join(tempDir, "fake-hermes");
   const argvPath = path.join(tempDir, "argv.txt");
@@ -97,7 +99,8 @@ test("execute renders prompt API base from adapter env CREWFORGE_API_URL", async
   }
 });
 
-test("managed connections probe the selected environment without falling back to host keys", async () => {
+// The probe uses execFile, which on Windows starts only a real executable.
+test.skipIf(process.platform === "win32")("managed connections probe the selected environment without falling back to host keys", async () => {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), "hermes-managed-probe-"));
   const cliPath = path.join(tempDir, "fake-hermes");
   try {
