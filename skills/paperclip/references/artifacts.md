@@ -78,15 +78,17 @@ curl -sS -X POST \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "X-Paperclip-Run-Id: $PAPERCLIP_RUN_ID" \
   -H "Content-Type: application/json" \
-  --data-binary '{
-    "type": "artifact",
-    "provider": "paperclip",
-    "title": "Walkthrough render",
-    "status": "ready_for_review",
-    "reviewState": "needs_board_review",
-    "isPrimary": true,
-    "metadata": { "attachmentId": "<uploaded-attachment-id>" }
-  }'
+  --data-binary @- <<'EOF'
+{
+  "type": "artifact",
+  "provider": "paperclip",
+  "title": "Walkthrough render",
+  "status": "ready_for_review",
+  "reviewState": "needs_board_review",
+  "isPrimary": true,
+  "metadata": { "attachmentId": "<uploaded-attachment-id>" }
+}
+EOF
 ```
 
 In your final issue comment, link the uploaded attachment or work product and

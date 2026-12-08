@@ -1370,7 +1370,7 @@ fs.readFileSync = function(path, ...args) {
     if (${JSON.stringify(failure)} === "unreadable") throw Object.assign(new Error("denied"), { code: "EACCES" });
     if (${JSON.stringify(failure)} === "exit") {
       process.kill(${child.pid}, "SIGKILL");
-      const until = Date.now() + 5000;
+      const until = Date.now() + 30_000;
       while (true) {
         try { process.kill(${child.pid}, 0); }
         catch (error) { if (error.code === "ESRCH") break; throw error; }

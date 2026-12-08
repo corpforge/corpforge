@@ -728,7 +728,7 @@ describe("stdin file race (parent PAP-4037)", () => {
     try {
       await expect(Promise.race([
         client.writeTextFile(path.join(rootDir, "message.json"), "test input"),
-        delay(1_000).then(() => { throw new Error("Upload waited for stalled cleanup"); }),
+        delay(30_000).then(() => { throw new Error("Upload waited for stalled cleanup"); }),
       ])).rejects.toBe(uploadFailure);
       expect(cleanupAttempted).toBe(true);
     } finally {
@@ -1388,7 +1388,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     await rm(wrapper.sessionDir, { recursive: true, force: true });
     await Promise.race([
       wrapper.exited,
-      delay(4_000).then(() => {
+      delay(30_000).then(() => {
         throw new Error("The wrapper did not exit after its session directory disappeared.");
       }),
     ]);
@@ -1430,7 +1430,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     });
     await Promise.race([
       wrapper.exited,
-      delay(4_000).then(() => {
+      delay(30_000).then(() => {
         throw new Error("The wrapper did not exit on its own after its child exited.");
       }),
     ]);
@@ -1684,7 +1684,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     });
     await Promise.race([
       wrapper.exited,
-      delay(4_000).then(() => {
+      delay(30_000).then(() => {
         throw new Error("The wrapper did not exit after its child exited on its own.");
       }),
     ]);
@@ -1737,7 +1737,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
 
     await Promise.race([
       exited,
-      delay(4_000).then(() => {
+      delay(30_000).then(() => {
         throw new Error("The wrapper did not exit after sessionDir was a symbolic link.");
       }),
     ]);

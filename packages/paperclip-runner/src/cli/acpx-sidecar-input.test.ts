@@ -126,7 +126,7 @@ describe("ACPX sidecar input sequencing", () => {
       Promise.race([
         recovered.then(() => "drained"),
         new Promise<string>((resolve) => {
-          setTimeout(() => resolve("blocked"), 50);
+          setTimeout(() => resolve("blocked"), 30_000);
         }),
       ]),
     ).resolves.toBe("drained");

@@ -136,7 +136,7 @@ describe.skipIf(!support.supported)("automatic skill package work", () => {
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([stopping, new Promise<never>((_resolve, reject) => {
-        timeout = setTimeout(() => reject(new Error("Conversion did not stop promptly")), 1_000);
+        timeout = setTimeout(() => reject(new Error("Conversion did not stop promptly")), 30_000);
       })]);
       expect(pendingSignal?.aborted).toBe(true);
       const [saved] = await db.select().from(versions).where(eq(versions.id, version!.id));

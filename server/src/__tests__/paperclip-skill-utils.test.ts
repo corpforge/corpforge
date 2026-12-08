@@ -287,7 +287,7 @@ describe("paperclip skill utils", () => {
     expect(helperBody).toContain("--chat-comment TEXT");
     expect(helperBody).toContain("--retry-unknown-upload");
     expect(helperBody).toContain('"$api_base/issues/$issue_id/comments"');
-    expect(helperBody).toContain("attachmentIds: [$attachmentId]");
+    expect(helperBody).toContain("attachmentIds: [argv[1]]");
     await expect(
       fs.access(path.resolve("skills/paperclip/scripts/paperclip-upload-artifact.sh")),
     ).resolves.toBeUndefined();

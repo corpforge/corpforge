@@ -917,7 +917,7 @@ describe("managed AI connections", () => {
     const exited = once(child, "exit");
     try {
       let blocked = false;
-      const deadline = Date.now() + 25_000;
+      const deadline = Date.now() + 30_000;
       while (!blocked && Date.now() < deadline && child.exitCode === null) {
         const rows = await db.execute(sql`select pid from pg_stat_activity where datname = current_database()
           and wait_event_type = 'Lock' and wait_event = 'advisory'`);
@@ -2518,7 +2518,7 @@ console.log(JSON.stringify({ type: "result", subtype: "success", result: "hello"
     const pending = request(app).get(url).then(response => response);
     try {
       let blocked = false;
-      const deadline = Date.now() + 5_000;
+      const deadline = Date.now() + 30_000;
       while (!blocked && Date.now() < deadline) {
         const rows = await db.execute(sql`select pid from pg_stat_activity where wait_event_type = 'Lock' and query like '%company_memberships%'`);
         blocked = rows.length > 0;

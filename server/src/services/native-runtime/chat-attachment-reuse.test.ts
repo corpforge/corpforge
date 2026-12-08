@@ -765,7 +765,7 @@ describe("native same-conversation chat attachment reuse", () => {
     const deletedObjectKey = await Promise.race([
       deleted,
       new Promise<never>((_resolve, reject) =>
-        setTimeout(() => reject(new Error("late object was not removed")), 500),
+        setTimeout(() => reject(new Error("late object was not removed")), 30_000),
       ),
     ]);
     expect((await storage.headObject(companyId, deletedObjectKey)).exists).toBe(

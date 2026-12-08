@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import http from "node:http";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -46,6 +46,7 @@ describe("paperclip issue update helper", () => {
     const requests: RecordedRequest[] = [];
     const server = http.createServer((req, res) => {
       let body = "";
+      req.setEncoding("utf8");
       req.on("data", (chunk) => {
         body += chunk;
       });
@@ -148,6 +149,55 @@ describe("paperclip issue update helper", () => {
       expect(requests).toHaveLength(1);
       expect(requests[0]).toMatchObject({ method: "PATCH", url: "/api/issues/issue-1", authorization: "Bearer test-key", runId: "test-run" });
     });
+
+  // Git Bash converts the arguments of native programs such as curl to the ANSI
+  // code page, so the request body must only ever travel on stdin.
+  it.each(["stdin", "--comment"])("sends accents and emoji from %s as UTF-8", async (source) => {
+    const comment = "¡Buenas! 👋 ¿En qué necesitas que trabaje?\n\n- Revisión lista";
+    const { baseUrl, requests } = await startServer((request, _attempt, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ id: "issue-1", status: JSON.parse(request.body).status }));
+    });
+
+    const args = ["--issue-id", "issue-1", "--status", "done"];
+    const result = source === "stdin"
+      ? await runHelper(baseUrl, args, { input: comment })
+      : await runHelper(baseUrl, [...args, "--comment", comment]);
+
+    expect(result).toMatchObject({ code: 0, stderr: "" });
+    expect(JSON.parse(requests[0]?.body ?? "{}")).toEqual({ status: "done", comment });
+  });
+
+  // The test above only fails on Windows. This one watches the arguments the
+  // native programs receive, so a regression also fails on Linux CI.
+  it.each(["stdin", "--comment"])("keeps text from %s out of curl and jq arguments", async (source) => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-helper-argv-"));
+    cleanupFns.push(() => fs.rm(root, { recursive: true, force: true }));
+    const log = path.join(root, "argv.log").replaceAll("\\", "/");
+    const hasJq = spawnSync("bash", ["-c", "command -v jq"]).status === 0;
+    for (const program of hasJq ? ["curl", "jq"] : ["curl"]) {
+      const shim = `#!/usr/bin/env bash\nprintf '%s\\n' ${program} "$@" >> '${log}'\nPATH="\${PATH#*:}" exec ${program} "$@"\n`;
+      await fs.writeFile(path.join(root, program), shim, { mode: 0o755 });
+    }
+    const wrapper = path.join(root, "run.sh");
+    await fs.writeFile(wrapper, `PATH="$(cd "$(dirname "$0")" && pwd):$PATH" exec bash '${HELPER_PATH.replaceAll("\\", "/")}' "$@"\n`);
+    const comment = "Revisión: canción del pingüino ✅";
+    const { baseUrl, requests } = await startServer((request, _attempt, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ id: "issue-1", status: JSON.parse(request.body).status }));
+    });
+
+    const args = ["--issue-id", "issue-1", "--status", "done"];
+    const result = source === "stdin"
+      ? await runHelper(baseUrl, args, { helper: wrapper, input: comment })
+      : await runHelper(baseUrl, [...args, "--comment", comment], { helper: wrapper });
+
+    expect(result).toMatchObject({ code: 0, stderr: "" });
+    expect(JSON.parse(requests[0]?.body ?? "{}")).toEqual({ status: "done", comment });
+    const argv = await fs.readFile(path.join(root, "argv.log"), "utf8");
+    expect(argv).toContain("curl\n");
+    expect(argv.split("\n").filter((arg) => /[^\x00-\x7f]/.test(arg))).toEqual([]);
+  });
 
   it("keeps the repository entrypoint working outside the repository", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-helper-wrapper-"));

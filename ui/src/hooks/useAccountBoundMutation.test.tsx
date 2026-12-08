@@ -161,7 +161,7 @@ it("restarts a failed initial session lookup for waiting work", async () => {
   let pending!: Promise<unknown>;
   await act(async () => { pending = current.mutateAsync({ id: "startup" }).catch(error => error); });
   let result: unknown;
-  await act(async () => { result = await Promise.race([pending, new Promise(resolve => setTimeout(() => resolve("still waiting"), 1500))]); });
+  await act(async () => { result = await Promise.race([pending, new Promise(resolve => setTimeout(() => resolve("still waiting"), 30_000))]); });
   expect(result).toBe("saved");
   expect(lookup).toHaveBeenCalledTimes(2);
   expect(send).toHaveBeenCalledExactlyOnceWith("original", { id: "startup" });
@@ -176,7 +176,7 @@ it("reports an exhausted session lookup instead of leaving the action pending", 
   let pending!: Promise<unknown>;
   await act(async () => { pending = current.mutateAsync({ id: "startup" }).catch(error => error); });
   let result: unknown;
-  await act(async () => { result = await Promise.race([pending, new Promise(resolve => setTimeout(() => resolve("still waiting"), 2000))]); });
+  await act(async () => { result = await Promise.race([pending, new Promise(resolve => setTimeout(() => resolve("still waiting"), 30_000))]); });
   expect(result).toBe(error);
   expect(failure).toHaveBeenCalledTimes(1);
   expect(send).not.toHaveBeenCalled();

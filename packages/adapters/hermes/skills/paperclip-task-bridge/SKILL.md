@@ -31,13 +31,15 @@ Create the key from a board-authenticated Paperclip API session and store the re
 curl -X POST "$PAPERCLIP_API_URL/api/agents/$HERMES_AGENT_ID/keys" \
   -H "Authorization: Bearer $BOARD_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Hermes task bridge",
-    "scope": {
-      "kind": "task_bridge",
-      "parentIssueId": "00000000-0000-4000-8000-000000000000"
-    }
-  }'
+  --data-binary @- <<'EOF'
+{
+  "name": "Hermes task bridge",
+  "scope": {
+    "kind": "task_bridge",
+    "parentIssueId": "00000000-0000-4000-8000-000000000000"
+  }
+}
+EOF
 ```
 
 Use `parentIssueId` or `parentIssueIds` when Hermes should only create child tasks under approved work. Use `projectId` or `projectIds` when the approved boundary is a project. A bridge key can create tasks only inside that boundary, can comment/update only bridge-created or assigned issues, and cannot use company-wide issue list/search/read surfaces.

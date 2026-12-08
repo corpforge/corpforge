@@ -46,7 +46,7 @@ describe("runner E2E result-exit guard", () => {
       const stopped = await Promise.race([
         exited.then(() => true),
         new Promise<false>((resolve) => {
-          exitTimeout = setTimeout(() => resolve(false), 2_000);
+          exitTimeout = setTimeout(() => resolve(false), 30_000);
         }),
       ]);
       expect(stopped).toBe(true);

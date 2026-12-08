@@ -142,7 +142,7 @@ describeEmbeddedPostgres("companySkillService.detail", () => {
 
     const detail = await Promise.race([
       svc.detail(companyId, skillId),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("skill detail timed out")), 1_000)),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("skill detail timed out")), 30_000)),
     ]);
 
     expect(mockListSkills).not.toHaveBeenCalled();
@@ -224,7 +224,7 @@ describeEmbeddedPostgres("companySkillService.detail", () => {
     const trackedSvc = companySkillService(tracked.db);
     const detail = await Promise.race([
       trackedSvc.detail(companyId, skillId),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("skill detail timed out")), 1_000)),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("skill detail timed out")), 30_000)),
     ]);
 
     expect(detail?.usedByAgents).toEqual([

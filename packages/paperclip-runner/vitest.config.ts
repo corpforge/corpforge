@@ -27,6 +27,11 @@ export default defineConfig({
     ...(ciReporters.length > 0 ? { reporters: [...configDefaults.reporters, ...ciReporters] } : {}),
     ...(retry > 0 ? { retry } : {}),
     environment: "node",
+    // Loaded CI runners exceed the default 5s test and 1s wait budgets, so the same
+    // test would pass or fail with the speed of the machine.
+    testTimeout: 60000,
+    hookTimeout: 60000,
+    setupFiles: [resolve(packageRoot, "../../server/src/__tests__/setup-wait-floor.ts")],
     // Hermetic files also launch Runner and sidecar processes. Reserve CPU
     // capacity for their startup within the original readiness deadlines.
     ...(process.env.GITHUB_ACTIONS === "true"

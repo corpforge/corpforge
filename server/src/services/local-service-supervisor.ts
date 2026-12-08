@@ -567,23 +567,27 @@ export async function terminateLocalService(
     return await targetIsGone();
   };
 
-  try {
+  const kill = async (killSignal: NodeJS.Signals) => {
     if (targetProcessGroup) {
-      process.kill(-record.processGroupId!, signal);
+      process.kill(-record.processGroupId!, killSignal);
+    } else if (process.platform === "win32") {
+      // No process groups: killing only the service shell would leave the
+      // service itself running. The tree must go while the shell still exists.
+      await execFileAsync("taskkill", ["/pid", String(record.pid), "/t", "/f"]);
     } else {
-      process.kill(record.pid, signal);
+      process.kill(record.pid, killSignal);
     }
+  };
+
+  try {
+    await kill(signal);
   } catch {
     if (await targetIsGone()) return;
   }
 
   if (await waitUntilGone(opts?.forceAfterMs ?? 2_000)) return;
   try {
-    if (targetProcessGroup) {
-      process.kill(-record.processGroupId!, "SIGKILL");
-    } else {
-      process.kill(record.pid, "SIGKILL");
-    }
+    await kill("SIGKILL");
   } catch {
     // Ignore cleanup races.
   }

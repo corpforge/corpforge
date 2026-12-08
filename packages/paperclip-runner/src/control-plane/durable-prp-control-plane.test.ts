@@ -2511,7 +2511,7 @@ class ServerFrameReader {
     return new Promise((resolveFrame, rejectFrame) => {
       const timer = setTimeout(
         () => rejectFrame(new Error("Server WebSocket frame timed out.")),
-        2_000,
+        30_000,
       );
       this.#waiters.push((value) => {
         clearTimeout(timer);

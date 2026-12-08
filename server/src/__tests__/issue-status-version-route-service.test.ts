@@ -86,7 +86,7 @@ const support = await getEmbeddedPostgresTestSupport();
       .send({ status: "todo", expectedStatusVersion: issue.statusVersion }).then((response) => response);
     let waiting = false;
     try {
-      const deadline = Date.now() + 5_000;
+      const deadline = Date.now() + 30_000;
       while (!waiting && Date.now() < deadline) {
         const [result] = await probeDb.execute<{ waiting: boolean }>(sql`
           select exists (select 1 from pg_stat_activity

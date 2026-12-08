@@ -210,7 +210,7 @@ else if(m.id!==undefined) send({id:m.id,result:{}});
       try {
         await Promise.race([
           (async () => { for await (const notification of bundle.transport.notifications()) if (notification.method === "turn/completed") return; })(),
-          new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("Native provider did not continue after the API tool result")), 10_000); }),
+          new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error("Native provider did not continue after the API tool result")), 30_000); }),
         ]);
       } finally { clearTimeout(timeout); }
       expect(results).toHaveLength(3);

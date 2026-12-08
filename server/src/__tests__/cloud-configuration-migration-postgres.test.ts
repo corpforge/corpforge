@@ -284,7 +284,7 @@ const keys = ["adapter-settings:v1", "cloud-runtime-config:v1", "cloud-configura
       const change = adapterSettingsService(peer, { runtimeEnv: env() }).setDisabled("codex_local", true);
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        expect(await Promise.race([change, new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error("Admin update was blocked by image inspection")), 2_000); })])).toBe(true);
+        expect(await Promise.race([change, new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error("Admin update was blocked by image inspection")), 30_000); })])).toBe(true);
       } finally { clearTimeout(timer); }
     } finally { resume(); }
     const result = await pending;

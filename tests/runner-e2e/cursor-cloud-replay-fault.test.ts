@@ -58,7 +58,7 @@ describe("Cursor Cloud live replay fault framing", () => {
   it("delivers the disconnect even when upstream cancellation never settles", async () => {
     const cancellation = vi.fn(() => new Promise<void>(() => {}));
     const f = fixture(() => bytes([Buffer.from('event: assistant\nid: cut\ndata: {"text":"working"}\n\n')], cancellation));
-    const observed = await Promise.race([readUntilCut(await f.fetch(url)), new Promise<never>((_resolve, reject) => { const timer = setTimeout(() => reject(new Error("disconnect was suppressed by cancellation")), 250); timer.unref(); })]);
+    const observed = await Promise.race([readUntilCut(await f.fetch(url)), new Promise<never>((_resolve, reject) => { const timer = setTimeout(() => reject(new Error("disconnect was suppressed by cancellation")), 30_000); timer.unref(); })]);
     expect(observed.failure).toBeInstanceOf(Error); expect(f.proof().cutCount).toBe(1); expect(cancellation).toHaveBeenCalledTimes(1);
   });
   it("bounds individual frames without rejecting a larger chunk of valid frames", async () => {

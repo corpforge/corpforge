@@ -68,11 +68,13 @@ curl -sS "$PAPERCLIP_API_URL/api/companies"
 # Create a new company
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Company Name",
-    "description": "Company mission / description",
-    "budgetMonthlyCents": 50000
-  }'
+  --data-binary @- <<'EOF'
+{
+  "name": "Company Name",
+  "description": "Company mission / description",
+  "budgetMonthlyCents": 50000
+}
+EOF
 ```
 
 Ask the user for:
@@ -87,7 +89,9 @@ After creating, set `PAPERCLIP_COMPANY_ID` for subsequent calls. Also set `requi
 ```bash
 curl -sS -X PATCH "$PAPERCLIP_API_URL/api/companies/{companyId}" \
   -H "Content-Type: application/json" \
-  -d '{"requireBoardApprovalForNewAgents": true}'
+  --data-binary @- <<'EOF'
+{"requireBoardApprovalForNewAgents": true}
+EOF
 ```
 
 ### Step 2: Create the CEO Agent
@@ -107,23 +111,25 @@ curl -sS "$PAPERCLIP_API_URL/llms/agent-icons.txt"
 # Submit hire request
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/agent-hires" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "CEO Name",
-    "role": "ceo",
-    "title": "Chief Executive Officer",
-    "icon": "crown",
-    "capabilities": "Strategic planning, team management, task delegation",
-    "adapterType": "claude_local",
-    "adapterConfig": {
-      "cwd": "/path/to/working/directory",
-      "model": "sonnet"
-    },
-    "runtimeConfig": {
-      "heartbeat": {"enabled": true, "intervalSec": 300, "wakeOnDemand": true}
-    },
-    "permissions": {"canCreateAgents": true},
-    "budgetMonthlyCents": 10000
-  }'
+  --data-binary @- <<'EOF'
+{
+  "name": "CEO Name",
+  "role": "ceo",
+  "title": "Chief Executive Officer",
+  "icon": "crown",
+  "capabilities": "Strategic planning, team management, task delegation",
+  "adapterType": "claude_local",
+  "adapterConfig": {
+    "cwd": "/path/to/working/directory",
+    "model": "sonnet"
+  },
+  "runtimeConfig": {
+    "heartbeat": {"enabled": true, "intervalSec": 300, "wakeOnDemand": true}
+  },
+  "permissions": {"canCreateAgents": true},
+  "budgetMonthlyCents": 10000
+}
+EOF
 ```
 
 Guide the user through:
@@ -143,7 +149,9 @@ curl -sS "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/approvals?statu
 # Approve the CEO hire
 curl -sS -X POST "$PAPERCLIP_API_URL/api/approvals/{approvalId}/approve" \
   -H "Content-Type: application/json" \
-  -d '{"decisionNote": "CEO hire approved by board during onboarding"}'
+  --data-binary @- <<'EOF'
+{"decisionNote": "CEO hire approved by board during onboarding"}
+EOF
 ```
 
 ### Step 3: Create the Board Operations Issue
@@ -153,12 +161,14 @@ Create a standing issue for decision logging and board operations:
 ```bash
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/issues" \
   -H "Content-Type: application/json" \
-  -d '{
-    "title": "Board Operations",
-    "description": "Standing issue for board decision log and operations tracking",
-    "status": "in_progress",
-    "priority": "medium"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "title": "Board Operations",
+  "description": "Standing issue for board decision log and operations tracking",
+  "status": "in_progress",
+  "priority": "medium"
+}
+EOF
 ```
 
 Then create the decision log document:
@@ -166,11 +176,13 @@ Then create the decision log document:
 ```bash
 curl -sS -X PUT "$PAPERCLIP_API_URL/api/issues/{boardIssueId}/documents/decision-log" \
   -H "Content-Type: application/json" \
-  -d '{
-    "title": "Decision Log",
-    "format": "markdown",
-    "body": "# Decision Log — {Company Name}\n\n## {today date}\n- Created company {name} with mission: {description}\n- Hired CEO agent \"{ceo name}\"\n"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "title": "Decision Log",
+  "format": "markdown",
+  "body": "# Decision Log — {Company Name}\n\n## {today date}\n- Created company {name} with mission: {description}\n- Hired CEO agent \"{ceo name}\"\n"
+}
+EOF
 ```
 
 Also write this to a local file at `./artifacts/decision-log.md` so the user can view it directly.
@@ -196,21 +208,25 @@ When the user wants to build a hiring plan:
 # Create the hiring plan issue
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/issues" \
   -H "Content-Type: application/json" \
-  -d '{
-    "title": "Hiring Plan",
-    "description": "Develop and execute the team hiring plan",
-    "status": "in_progress",
-    "priority": "high"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "title": "Hiring Plan",
+  "description": "Develop and execute the team hiring plan",
+  "status": "in_progress",
+  "priority": "high"
+}
+EOF
 
 # Attach the plan document
 curl -sS -X PUT "$PAPERCLIP_API_URL/api/issues/{issueId}/documents/hiring-plan" \
   -H "Content-Type: application/json" \
-  -d '{
-    "title": "Hiring Plan",
-    "format": "markdown",
-    "body": "# Hiring Plan\n\n## Roles\n\n### 1. Role Name\n- Focus: ...\n- Reports to: ...\n- Budget: ...\n"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "title": "Hiring Plan",
+  "format": "markdown",
+  "body": "# Hiring Plan\n\n## Roles\n\n### 1. Role Name\n- Focus: ...\n- Reports to: ...\n- Budget: ...\n"
+}
+EOF
 ```
 
 3. **Also write a local file** at `./artifacts/hiring-plan.md` so the user can open and edit it directly.
@@ -264,24 +280,26 @@ curl -sS "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/agent-configura
 # Submit hire request
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/agent-hires" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Agent Name",
-    "role": "general",
-    "title": "Role Title",
-    "icon": "icon-name",
-    "reportsTo": "{ceo-or-manager-agent-id}",
-    "capabilities": "What this agent can do",
-    "adapterType": "claude_local",
-    "adapterConfig": {
-      "cwd": "/path/to/working/directory",
-      "model": "sonnet",
-      "systemPrompt": "... the full system prompt from the template ..."
-    },
-    "runtimeConfig": {
-      "heartbeat": {"enabled": true, "intervalSec": 300, "wakeOnDemand": true}
-    },
-    "budgetMonthlyCents": 5000
-  }'
+  --data-binary @- <<'EOF'
+{
+  "name": "Agent Name",
+  "role": "general",
+  "title": "Role Title",
+  "icon": "icon-name",
+  "reportsTo": "{ceo-or-manager-agent-id}",
+  "capabilities": "What this agent can do",
+  "adapterType": "claude_local",
+  "adapterConfig": {
+    "cwd": "/path/to/working/directory",
+    "model": "sonnet",
+    "systemPrompt": "... the full system prompt from the template ..."
+  },
+  "runtimeConfig": {
+    "heartbeat": {"enabled": true, "intervalSec": 300, "wakeOnDemand": true}
+  },
+  "budgetMonthlyCents": 5000
+}
+EOF
 ```
 
 ### Cross-Agent Escalation Path Updates
@@ -320,9 +338,11 @@ curl -sS "$PAPERCLIP_API_URL/api/agents/{agentId}"
 # Update the agent's config with new escalation paths
 curl -sS -X PATCH "$PAPERCLIP_API_URL/api/agents/{agentId}" \
   -H "Content-Type: application/json" \
-  -d '{
-    "adapterConfig": { ... updated config with new Collaboration section ... }
-  }'
+  --data-binary @- <<'EOF'
+{
+  "adapterConfig": { ... updated config with new Collaboration section ... }
+}
+EOF
 ```
 
 5. Log the changes and reasoning in the decision log.
@@ -336,17 +356,23 @@ curl -sS "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/approvals?statu
 # Approve
 curl -sS -X POST "$PAPERCLIP_API_URL/api/approvals/{id}/approve" \
   -H "Content-Type: application/json" \
-  -d '{"decisionNote": "Approved by board"}'
+  --data-binary @- <<'EOF'
+{"decisionNote": "Approved by board"}
+EOF
 
 # Reject
 curl -sS -X POST "$PAPERCLIP_API_URL/api/approvals/{id}/reject" \
   -H "Content-Type: application/json" \
-  -d '{"decisionNote": "Reason for rejection"}'
+  --data-binary @- <<'EOF'
+{"decisionNote": "Reason for rejection"}
+EOF
 
 # Request revision
 curl -sS -X POST "$PAPERCLIP_API_URL/api/approvals/{id}/request-revision" \
   -H "Content-Type: application/json" \
-  -d '{"decisionNote": "Please adjust X, Y, Z"}'
+  --data-binary @- <<'EOF'
+{"decisionNote": "Please adjust X, Y, Z"}
+EOF
 ```
 
 Present approvals as:
@@ -378,25 +404,31 @@ curl -sS "$PAPERCLIP_API_URL/api/issues/{issueId}/comments"
 # Create a task
 curl -sS -X POST "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/issues" \
   -H "Content-Type: application/json" \
-  -d '{
-    "title": "Task title",
-    "description": "What needs to be done",
-    "status": "todo",
-    "priority": "medium",
-    "assigneeAgentId": "{agent-id}",
-    "projectId": "{project-id}",
-    "parentId": "{parent-issue-id}"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "title": "Task title",
+  "description": "What needs to be done",
+  "status": "todo",
+  "priority": "medium",
+  "assigneeAgentId": "{agent-id}",
+  "projectId": "{project-id}",
+  "parentId": "{parent-issue-id}"
+}
+EOF
 
 # Update a task
 curl -sS -X PATCH "$PAPERCLIP_API_URL/api/issues/{issueId}" \
   -H "Content-Type: application/json" \
-  -d '{"status": "done", "comment": "Completed"}'
+  --data-binary @- <<'EOF'
+{"status": "done", "comment": "Completed"}
+EOF
 
 # Add a comment
 curl -sS -X POST "$PAPERCLIP_API_URL/api/issues/{issueId}/comments" \
   -H "Content-Type: application/json" \
-  -d '{"body": "Comment text in markdown"}'
+  --data-binary @- <<'EOF'
+{"body": "Comment text in markdown"}
+EOF
 
 # Search issues
 curl -sS "$PAPERCLIP_API_URL/api/companies/$PAPERCLIP_COMPANY_ID/issues?q=search+term"
@@ -500,7 +532,9 @@ curl -sS "$PAPERCLIP_API_URL/api/agents/{id}"
 # Then update
 curl -sS -X PATCH "$PAPERCLIP_API_URL/api/agents/{id}" \
   -H "Content-Type: application/json" \
-  -d '{"adapterConfig": { ... updated config ... }}'
+  --data-binary @- <<'EOF'
+{"adapterConfig": { ... updated config ... }}
+EOF
 ```
 
 **Direct file edit:** If the agent uses `instructionsFilePath`, the user can edit the file directly. When they tell you they're done, re-read the file and confirm changes.
@@ -549,12 +583,14 @@ curl -sS "$PAPERCLIP_API_URL/api/issues/{boardIssueId}/documents/decision-log"
 # Update with new entries appended
 curl -sS -X PUT "$PAPERCLIP_API_URL/api/issues/{boardIssueId}/documents/decision-log" \
   -H "Content-Type: application/json" \
-  -d '{
-    "title": "Decision Log",
-    "format": "markdown",
-    "body": "... existing content ... \n\n## {date}\n- New decision\n",
-    "baseRevisionId": "{current revision id}"
-  }'
+  --data-binary @- <<'EOF'
+{
+  "title": "Decision Log",
+  "format": "markdown",
+  "body": "... existing content ... \n\n## {date}\n- New decision\n",
+  "baseRevisionId": "{current revision id}"
+}
+EOF
 ```
 2. Also update the local file at `./artifacts/decision-log.md`.
 

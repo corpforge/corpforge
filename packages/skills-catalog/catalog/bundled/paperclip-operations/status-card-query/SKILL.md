@@ -33,8 +33,10 @@ PAPERCLIP_API_BASE="${PAPERCLIP_API_BASE%/api}"
 curl -sS -X POST \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"interestPrompt":"Blocked or in-review launch work updated this week"}' \
-  "$PAPERCLIP_API_BASE/api/companies/$PAPERCLIP_COMPANY_ID/status-cards"
+  "$PAPERCLIP_API_BASE/api/companies/$PAPERCLIP_COMPANY_ID/status-cards" \
+  --data-binary @- <<'EOF'
+{"interestPrompt":"Blocked or in-review launch work updated this week"}
+EOF
 ```
 
 Creation returns `201` and queues compilation automatically. Save the returned card id. To refine an owned card or request a refresh:
@@ -43,14 +45,18 @@ Creation returns `201` and queues compilation automatically. Save the returned c
 curl -sS -X PATCH \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"interestPrompt":"Blocked or in-review launch work updated this week. Call out the single next decision."}' \
-  "$PAPERCLIP_API_BASE/api/status-cards/$STATUS_CARD_ID"
+  "$PAPERCLIP_API_BASE/api/status-cards/$STATUS_CARD_ID" \
+  --data-binary @- <<'EOF'
+{"interestPrompt":"Blocked or in-review launch work updated this week. Call out the single next decision."}
+EOF
 
 curl -sS -X POST \
   -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"full":false}' \
-  "$PAPERCLIP_API_BASE/api/status-cards/$STATUS_CARD_ID/refresh"
+  "$PAPERCLIP_API_BASE/api/status-cards/$STATUS_CARD_ID/refresh" \
+  --data-binary @- <<'EOF'
+{"full":false}
+EOF
 ```
 
 Do not call `/query` or `/summary` while authoring. Those write-back routes are reserved for the assigned Summarizer generation issue and run.

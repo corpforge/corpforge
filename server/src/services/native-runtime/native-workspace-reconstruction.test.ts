@@ -421,7 +421,7 @@ describe("reconstruction after confirmed native workspace loss", () => {
     try {
       await db.update(heartbeatRuns).set({ status: "succeeded", finishedAt: new Date() }).where(eq(heartbeatRuns.id, busy.id));
       await heartbeat.resumeQueuedRuns();
-      const deadline = Date.now() + 15000;
+      const deadline = Date.now() + 30_000;
       let current;
       do {
         [current] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, retry.run.id));
@@ -460,7 +460,7 @@ describe("reconstruction after confirmed native workspace loss", () => {
     try {
       await db.update(heartbeatRuns).set({ status: "succeeded", finishedAt: new Date() }).where(eq(heartbeatRuns.id, busy.id));
       await heartbeat.resumeQueuedRuns();
-      const deadline = Date.now() + 15000;
+      const deadline = Date.now() + 30_000;
       let current;
       do {
         [current] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, successorId));

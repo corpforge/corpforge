@@ -88,6 +88,6 @@ describeIssueRecovery("issue recovery production producers and dependencies", ()
     }, { timeout: 40_000 });
     await finish(issue.id); await quiet();
     expect((await state.db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, retryId!)))[0].status).toBe("cancelled");
-  }, 120_000);
+  }, 240_000);
 
 });

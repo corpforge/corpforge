@@ -60,6 +60,6 @@ describeEmbeddedPostgres("native runner restart recovery: lease-renewal", () => 
       release?.(); await occupied; await guard?.stop().catch(() => undefined);
       await closeLivenessDb(owner, 1); await owner.$client.end({ timeout: 1 });
     }
-  }, 120_000);
+  }, 240_000);
 
 });

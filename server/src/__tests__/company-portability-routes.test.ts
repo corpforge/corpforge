@@ -187,7 +187,7 @@ function createImportResult(action = "updated") {
 }
 
 async function waitForImportJobStatus(app: express.Express, statusUrl: string, status: string) {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (let attempt = 0; attempt < 3_000; attempt += 1) {
     const res = await request(app).get(statusUrl).set(cloudHeaders);
     if (res.body.job?.status === status) {
       return res;
@@ -198,7 +198,7 @@ async function waitForImportJobStatus(app: express.Express, statusUrl: string, s
 }
 
 async function waitForCondition(condition: () => boolean, label: string) {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (let attempt = 0; attempt < 3_000; attempt += 1) {
     if (condition()) return;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
@@ -251,7 +251,7 @@ async function waitForImportJobStatusAs(
   status: string,
   headers: Record<string, string>,
 ) {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (let attempt = 0; attempt < 3_000; attempt += 1) {
     const res = await request(app).get(statusUrl).set(headers);
     if (res.body.job?.status === status) {
       return res;

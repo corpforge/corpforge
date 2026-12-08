@@ -772,7 +772,7 @@ describe("PaperclipControlPlanePort conformance", () => {
       const [backend] = await tx.execute(sql`select pg_backend_pid() as pid`) as unknown as Array<{ pid: number }>;
       pending = mutate().then(() => null, error => error);
       let waiting = false;
-      for (let attempt = 0; attempt < 100; attempt++) {
+      for (let attempt = 0; attempt < 3_000; attempt++) {
         const [state] = await db.execute(sql`select exists (
           select 1 from pg_stat_activity where ${backend.pid} = any(pg_blocking_pids(pid))
         ) as waiting`) as unknown as Array<{ waiting: boolean }>;
@@ -1765,7 +1765,7 @@ describe("PaperclipControlPlanePort conformance", () => {
           callerResultId: "result-lock-order",
         }).then(() => null, (error: unknown) => error);
         let waiting = false;
-        for (let attempt = 0; attempt < 100; attempt++) {
+        for (let attempt = 0; attempt < 3_000; attempt++) {
           const [state] = await db.execute(sql`select exists (
             select 1 from pg_stat_activity where ${backend.pid} = any(pg_blocking_pids(pid))
           ) as waiting`) as unknown as Array<{ waiting: boolean }>;
@@ -2794,7 +2794,7 @@ describe("PaperclipControlPlanePort conformance", () => {
     let parentCompletion: Promise<unknown> | undefined;
     let parentSettled = false;
     async function waitUntil(check: () => Promise<boolean>) {
-      for (let attempt = 0; attempt < 500; attempt++) {
+      for (let attempt = 0; attempt < 3_000; attempt++) {
         if (await check()) return true;
         await new Promise(resolve => setTimeout(resolve, 10));
       }

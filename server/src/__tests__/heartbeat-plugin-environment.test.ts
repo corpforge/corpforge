@@ -263,10 +263,9 @@ describeEmbeddedPostgres("heartbeat plugin environments", () => {
     });
 
     expect(run).not.toBeNull();
-    await vi.waitFor(async () => {
-      const latest = await heartbeat.getRun(run!.id);
-      expect(latest?.status).toBe("succeeded");
-    }, { timeout: 5_000 });
+    // Wait for the work itself, not for a time budget a slow runner can exceed.
+    await heartbeat.drainActiveRunExecutions();
+    expect((await heartbeat.getRun(run!.id))?.status).toBe("succeeded");
 
     expect(workerManager.call).toHaveBeenNthCalledWith(1, pluginId, "environmentAcquireLease", {
       creationOperationId: expect.any(String),
@@ -303,7 +302,7 @@ describeEmbeddedPostgres("heartbeat plugin environments", () => {
       });
     }, { timeout: 5_000 });
     expect(adapterExecute).toHaveBeenCalledTimes(1);
-  }, 15_000);
+  }, 60_000);
 
   it("inherits the instance default environment across companies while preserving explicit agent overrides", async () => {
     const sharedEnvironmentId = randomUUID();
@@ -510,14 +509,9 @@ describeEmbeddedPostgres("heartbeat plugin environments", () => {
 
     expect(sharedRun).not.toBeNull();
     expect(overrideRun).not.toBeNull();
-    await vi.waitFor(async () => {
-      const [latestShared, latestOverride] = await Promise.all([
-        heartbeat.getRun(sharedRun!.id),
-        heartbeat.getRun(overrideRun!.id),
-      ]);
-      expect(latestShared?.status).toBe("succeeded");
-      expect(latestOverride?.status).toBe("succeeded");
-    }, { timeout: 5_000 });
+    await heartbeat.drainActiveRunExecutions();
+    expect((await heartbeat.getRun(sharedRun!.id))?.status).toBe("succeeded");
+    expect((await heartbeat.getRun(overrideRun!.id))?.status).toBe("succeeded");
 
     const acquireCalls = vi.mocked(workerManager.call).mock.calls
       .filter(([, method]) => method === "environmentAcquireLease");
@@ -542,7 +536,7 @@ describeEmbeddedPostgres("heartbeat plugin environments", () => {
         adapterType: "codex_local",
       }),
     ]));
-  }, 15_000);
+  }, 60_000);
 
   it("ignores stale non-reused workspace environment config in favor of the assignee selection", async () => {
     const companyId = randomUUID();
@@ -729,10 +723,9 @@ describeEmbeddedPostgres("heartbeat plugin environments", () => {
     });
 
     expect(run).not.toBeNull();
-    await vi.waitFor(async () => {
-      const latest = await heartbeat.getRun(run!.id);
-      expect(latest?.status).toBe("succeeded");
-    }, { timeout: 5_000 });
+    // Wait for the work itself, not for a time budget a slow runner can exceed.
+    await heartbeat.drainActiveRunExecutions();
+    expect((await heartbeat.getRun(run!.id))?.status).toBe("succeeded");
 
     expect(workerManager.call).toHaveBeenNthCalledWith(1, pluginId, "environmentAcquireLease", {
       creationOperationId: expect.any(String),

@@ -194,7 +194,7 @@ async function createTempRepo() {
 }
 
 async function waitForPath(filePath: string, timeoutMs = 5_000) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     try {
       await fs.access(filePath);
@@ -4402,7 +4402,7 @@ describeEmbeddedPostgres("executionWorkspaceService.getCloseReadiness", () => {
     const inventoryPromise = inventoryService.list(companyId);
     const healthResponsive = await Promise.race([
       db.execute(sql`select 1 as ok`).then(() => true),
-      new Promise<false>((resolve) => setTimeout(() => resolve(false), 2_000)),
+      new Promise<false>((resolve) => setTimeout(() => resolve(false), 30_000)),
     ]);
     const workspaces = await inventoryPromise;
 

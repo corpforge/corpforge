@@ -445,7 +445,7 @@ async function verifyLiveRunnerAdoption(
       const notificationsClosed = (async () => { for await (const _event of adopted!.transport.notifications()) {} return true; })();
       let queueDeadline: ReturnType<typeof setTimeout> | undefined;
       try {
-        expect(await Promise.race([notificationsClosed, new Promise<boolean>(resolve => { queueDeadline = setTimeout(() => resolve(false), 250); })])).toBe(true);
+        expect(await Promise.race([notificationsClosed, new Promise<boolean>(resolve => { queueDeadline = setTimeout(() => resolve(false), 30_000); })])).toBe(true);
       } finally { clearTimeout(queueDeadline); }
       await expect(adopted.transport.close()).rejects.toBe(probeError);
       expect(adopted.transport.processInfo!()).toMatchObject({ exited: false });

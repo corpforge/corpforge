@@ -1682,7 +1682,7 @@ async function stalledMetadata(run) {
   try {
     await run(fixture.options);
     await Promise.race([connectionClosed, new Promise((_, reject) => {
-      closeDeadline = setTimeout(() => reject(new Error("metadata connection outlived cancellation")), 1000);
+      closeDeadline = setTimeout(() => reject(new Error("metadata connection outlived cancellation")), 30_000);
     })]);
     assert.equal(closed, true, "metadata connection must close before fixture-forced cleanup");
   }

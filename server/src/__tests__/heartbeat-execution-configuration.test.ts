@@ -637,7 +637,7 @@ describePostgres("heartbeat execution configuration through adapter dispatch", (
     const pending = input.prepare();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const result = await Promise.race([pending, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 2000); })]);
+      const result = await Promise.race([pending, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 30_000); })]);
       expect(result, "An empty native selection must not queue behind skill hydration").not.toBeNull();
       console.info("Empty-skill preparation under a held cache lock", { kind, elapsedMs: performance.now() - started });
       expect(result?.prepared).toBe(true);

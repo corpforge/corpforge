@@ -150,7 +150,7 @@ describeEmbeddedPostgres("secret proposal routes", () => {
   }
 
   async function waitForBlockedForUpdate(tableName: string) {
-    for (let attempt = 0; attempt < 80; attempt += 1) {
+    for (let attempt = 0; attempt < 1_200; attempt += 1) {
       const [waiting] = await db.execute<{ waiting: boolean }>(sql`
         SELECT EXISTS (
           SELECT 1
@@ -1767,7 +1767,7 @@ describeEmbeddedPostgres("secret proposal routes", () => {
         .then((response) => response);
 
       let bindingPaused = false;
-      for (let attempt = 0; attempt < 80; attempt += 1) {
+      for (let attempt = 0; attempt < 1_200; attempt += 1) {
         const lockAvailable = await db.transaction(async (tx) => {
           const [result] = await tx.execute<{ acquired: boolean }>(
             sql`SELECT pg_try_advisory_lock(${advisoryLockKey}) AS acquired`,
@@ -1912,7 +1912,7 @@ describeEmbeddedPostgres("secret proposal routes", () => {
         .then((response) => response);
 
       let approvalPaused = false;
-      for (let attempt = 0; attempt < 80; attempt += 1) {
+      for (let attempt = 0; attempt < 1_200; attempt += 1) {
         const lockAvailable = await db.transaction(async (tx) => {
           const [result] = await tx.execute<{ acquired: boolean }>(
             sql`SELECT pg_try_advisory_lock(${advisoryLockKey}) AS acquired`,

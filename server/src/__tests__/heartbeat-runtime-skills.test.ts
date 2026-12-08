@@ -45,7 +45,7 @@ async function waitForRunToFinish(
   runId: string,
   timeoutMs = 5_000,
 ) {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.max(timeoutMs, 30_000);
   while (Date.now() < deadline) {
     const run = await heartbeat.getRun(runId);
     if (run && !["queued", "running"].includes(run.status)) return run;

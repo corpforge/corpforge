@@ -72,7 +72,7 @@ describeEmbeddedPostgres("another server's orphan sweep racing the owner's lease
   }
 
   async function waitForLockWaiter() {
-    for (let attempt = 0; attempt < 200; attempt++) {
+    for (let attempt = 0; attempt < 1_200; attempt++) {
       const rows = await owner.execute<{ waiting: number }>(sql`select count(*)::int as waiting from pg_stat_activity
         where datname = current_database() and wait_event_type = 'Lock'`);
       if (Number((rows as unknown as Array<{ waiting: number }>)[0]?.waiting ?? 0) > 0) return true;

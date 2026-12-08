@@ -245,6 +245,7 @@ import {
   DEFAULT_JSON_BODY_LIMIT,
   PORTABLE_JSON_BODY_LIMIT,
 } from "./http/body-limits.js";
+import { captureRawBody } from "./http/capture-raw-body.js";
 import { COMPANY_IMPORT_API_PATH } from "./routes/company-import-paths.js";
 import { apiCompression } from "./middleware/api-compression.js";
 import { apiServerTiming } from "./middleware/api-server-timing.js";
@@ -504,14 +505,6 @@ export async function createApp(
     databaseBackupHealth: opts.databaseBackupHealth,
     isWarmStandby,
   });
-  const captureRawBody = (
-    req: express.Request,
-    _res: express.Response,
-    buf: Buffer,
-  ) => {
-    (req as unknown as { rawBody: Buffer }).rawBody = buf;
-  };
-
   // Respect the operator's `TRUST_PROXY` env var (see middleware/trust-proxy.ts).
   // Default is unset → Express trusts nothing, which is the only safe choice
   // when the server may be reachable without a known reverse proxy in front.

@@ -88,6 +88,7 @@ describe("concurrent git worktree creation", () => {
       const startedAt = Date.now();
       await expect(stuck).rejects.toThrow(/timed out/);
       await git(repoRoot, ["config", "--unset", "core.hooksPath"]);
+      worktreeCreateLimits.timeoutMs = original;
       const next = await realize(repoRoot, "PAP-921");
       expect(next).toMatchObject({ created: true });
       expect(Date.now() - startedAt).toBeLessThan(20_000);
@@ -104,7 +105,7 @@ describe("concurrent git worktree creation", () => {
     await fs.writeFile(path.join(hooks, "post-checkout"), `#!/bin/sh\ntrap '' TERM\necho $$ > '${pidFile}'\nsleep 30\n`, { mode: 0o755 });
     await git(repoRoot, ["config", "core.hooksPath", hooks]);
     const original = worktreeCreateLimits.timeoutMs;
-    worktreeCreateLimits.timeoutMs = 1_000;
+    worktreeCreateLimits.timeoutMs = 10_000;
     try {
       await expect(realize(repoRoot, "PAP-930")).rejects.toThrow(/timed out/);
       const pid = Number((await fs.readFile(pidFile, "utf8")).trim());
@@ -113,7 +114,7 @@ describe("concurrent git worktree creation", () => {
         const state = await execFileAsync("ps", ["-o", "stat=", "-p", String(pid)]).then(result => result.stdout.trim(), () => "");
         return state !== "" && !state.startsWith("Z");
       };
-      const deadline = Date.now() + 5_000;
+      const deadline = Date.now() + 30_000;
       while (await running() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100));
       expect(await running()).toBe(false);
     } finally {

@@ -2049,7 +2049,7 @@ require('node:module').syncBuiltinESMExports();`);
         await locked;
         const pending = reconcileSafeNativeReplacements(db);
         try {
-          const deadline = performance.now() + 5_000;
+          const deadline = performance.now() + 30_000;
           let blocked = false;
           while (!blocked && performance.now() < deadline) {
             const waiting = await db.execute(sql`select exists(select 1 from pg_stat_activity

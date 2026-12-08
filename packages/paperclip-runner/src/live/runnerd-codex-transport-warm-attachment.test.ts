@@ -650,7 +650,7 @@ it("rotates PRP authority in place for a warm cross-run attachment", async () =>
           new Promise<never>((_, reject) =>
             setTimeout(
               () => reject(new Error(`${label} notification timeout`)),
-              1_000,
+              30_000,
             ),
           ),
         ]);

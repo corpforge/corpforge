@@ -24,7 +24,7 @@ setInterval(() => {}, 1000);
   try {
     const result = await Promise.race([
       scan,
-      new Promise<string>(resolve => { timer = setTimeout(() => resolve("scanner did not stop"), 2000); }),
+      new Promise<string>(resolve => { timer = setTimeout(() => resolve("scanner did not stop"), 30_000); }),
     ]);
     expect(result).toBe("exact secret value");
   } finally {

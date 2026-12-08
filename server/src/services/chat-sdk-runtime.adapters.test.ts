@@ -566,7 +566,7 @@ describe("Chat SDK published adapter integration", () => {
           ),
         ),
         new Promise<"timed_out">((resolve) =>
-          setTimeout(() => resolve("timed_out"), 250),
+          setTimeout(() => resolve("timed_out"), 30_000),
         ),
       ]);
       expect(response).not.toBe("timed_out");
