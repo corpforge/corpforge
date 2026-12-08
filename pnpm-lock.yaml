@@ -43,7 +43,7 @@ patchedDependencies:
     hash: 6st5fzvttegjv64llnfegwwpca
     path: patches/acpx@0.12.0.patch
   acpx@0.13.1:
-    hash: wjdzdpwitaqjfovl2jxung76hy
+    hash: 6gay4tr2yq7dectokvmw44kiuu
     path: patches/acpx@0.13.1.patch
   embedded-postgres@18.1.0-beta.16:
     hash: lugajsrw2xdg3ojwx4f5ktnz6y
@@ -432,7 +432,7 @@ importers:
         version: 0.160.0
       acpx:
         specifier: 0.13.1
-        version: 0.13.1(patch_hash=wjdzdpwitaqjfovl2jxung76hy)
+        version: 0.13.1(patch_hash=6gay4tr2yq7dectokvmw44kiuu)
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -1027,7 +1027,7 @@ importers:
         version: 8.18.0
       acpx:
         specifier: 0.13.1
-        version: 0.13.1(patch_hash=wjdzdpwitaqjfovl2jxung76hy)
+        version: 0.13.1(patch_hash=6gay4tr2yq7dectokvmw44kiuu)
       ai:
         specifier: 7.0.130
         version: 7.0.130(zod@4.6.7)
@@ -14262,7 +14262,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  acpx@0.13.1(patch_hash=wjdzdpwitaqjfovl2jxung76hy):
+  acpx@0.13.1(patch_hash=6gay4tr2yq7dectokvmw44kiuu):
     dependencies:
       '@agentclientprotocol/sdk': 1.4.0(zod@4.6.7)
       commander: 15.0.0
