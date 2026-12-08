@@ -38,6 +38,18 @@ export function localShellInvocation(input: { command: string; args?: string[]; 
   return { command, args: [...(flag === "-lc" ? ["-l"] : []), "-s"], stdin: `${script}\n` };
 }
 
+/**
+ * A local directory used as a path on the "remote" host. Remote paths are POSIX,
+ * so Crewforge splits them on "/". Windows accepts the forward slashes too.
+ */
+export function asRemotePath(...segments: string[]): string {
+  return path.join(...segments).replaceAll("\\", "/");
+}
+
+// GNU tar reads "C:/dir" as "host C, path /dir" unless it is told otherwise.
+export const localShellEnv: Record<string, string> =
+  process.platform === "win32" ? { TAR_OPTIONS: "--force-local" } : {};
+
 export function localShellCommand(command: string): string {
   const name = path.posix.basename(command);
   if (command !== name && command !== `/bin/${name}`) return command;

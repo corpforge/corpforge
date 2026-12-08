@@ -30,7 +30,7 @@ import type { Http2BridgeForwardRequest, Http2BridgeForwardResult } from "./http
 import type { CommandManagedDuplexChannel } from "./command-managed-runtime.js";
 import type { RuntimeSpanRunner } from "./acpx-engine/startup-timing.js";
 import type { RunProcessResult } from "./server-utils.js";
-import { localShellCommand } from "./test-support/local-shell.js";
+import { asRemotePath, localShellCommand } from "./test-support/local-shell.js";
 
 const execFile = promisify(execFileCallback);
 
@@ -420,10 +420,10 @@ describe("sandbox callback bridge", () => {
   it("keeps the bounded reader fail-closed when a visible request grows after its size is reserved", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-bridge-growing-request-"));
     cleanupDirs.push(rootDir);
-    const queueDir = path.join(rootDir, "queue");
+    const queueDir = asRemotePath(rootDir, "queue");
     const directories = sandboxCallbackBridgeDirectories(queueDir);
     const client = createFileSystemSandboxCallbackBridgeQueueClient();
-    const requestPath = path.join(directories.requestsDir, "growing.json");
+    const requestPath = path.posix.join(directories.requestsDir, "growing.json");
     await mkdir(directories.requestsDir, { recursive: true });
     // Deliberately violate the publication contract to reproduce the old
     // fixture interleaving, without timing assumptions or a weakened limit.
