@@ -7,6 +7,6 @@ export default defineConfig({
     // test would pass or fail with the speed of the machine.
     testTimeout: 60000,
     hookTimeout: 60000,
-    setupFiles: ["../../server/src/__tests__/setup-wait-floor.ts"],
+    setupFiles: ["../../scripts/vitest-isolate-home.ts", "../../server/src/__tests__/setup-wait-floor.ts"],
   },
 });
