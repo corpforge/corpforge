@@ -178,7 +178,8 @@ describe("command managed runtime", () => {
     }
   });
 
-  it("keeps the runtime overlay out of sandbox workspace sync by default", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("keeps the runtime overlay out of sandbox workspace sync by default", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-"));
     cleanupDirs.push(rootDir);
 
@@ -293,7 +294,8 @@ describe("command managed runtime", () => {
     expect(calls.filter((call) => call.stdin != null).length).toBe(1);
   });
 
-  it("stages runtime assets without replacing or restoring an in-place workspace", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("stages runtime assets without replacing or restoring an in-place workspace", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-assets-only-"));
     cleanupDirs.push(rootDir);
 
@@ -347,7 +349,8 @@ describe("command managed runtime", () => {
     );
   });
 
-  it("stages each additional project into an isolated dir on the base64/tar transport, one failure skipped", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("stages each additional project into an isolated dir on the base64/tar transport, one failure skipped", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-additional-"));
     cleanupDirs.push(rootDir);
 
@@ -400,7 +403,8 @@ describe("command managed runtime", () => {
     });
   });
 
-  it("keeps adapter detection on the profile-backed shell path", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("keeps adapter detection on the profile-backed shell path", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-detect-"));
     cleanupDirs.push(rootDir);
 
@@ -430,7 +434,8 @@ describe("command managed runtime", () => {
     expect(calls.some((call) => call.args?.join(" ").includes("echo install"))).toBe(false);
   });
 
-  it("runs setup commands from a stable root cwd when staging into a nested remote workspace dir", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("runs setup commands from a stable root cwd when staging into a nested remote workspace dir", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-nested-"));
     cleanupDirs.push(rootDir);
 

@@ -434,7 +434,8 @@ describe("gemini_local ACP lane", () => {
     expect(logs.some((entry) => entry.text.includes("\"type\":\"acpx.session\""))).toBe(true);
   });
 
-  it("creates the ACP session on the in-sandbox workspace cwd for runner-backed remote runs", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("creates the ACP session on the in-sandbox workspace cwd for runner-backed remote runs", async () => {
     const root = await makeTempRoot("crewforge-gemini-acp-remote-cwd-");
     process.env.HOME = path.join(root, "home");
     const localCwd = path.join(root, "worktree");
@@ -484,7 +485,8 @@ describe("gemini_local ACP lane", () => {
     expect(runtime.ensureInputs[0]?.cwd).not.toBe(localCwd);
   });
 
-  it("seeds the managed Gemini home into the sandbox, repoints HOME, and keeps the key file-only", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("seeds the managed Gemini home into the sandbox, repoints HOME, and keeps the key file-only", async () => {
     const root = await makeTempRoot("crewforge-gemini-acp-home-seed-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -568,7 +570,8 @@ describe("gemini_local ACP lane", () => {
     expect(Object.keys(meta[0]?.env ?? {}).filter((key) => key.startsWith("XDG_"))).toEqual([]);
   });
 
-  it("test_gemini_acp_seam_registers_workspace_sync_back", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("test_gemini_acp_seam_registers_workspace_sync_back", async () => {
     const root = await makeTempRoot("crewforge-gemini-acp-syncback-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -630,7 +633,8 @@ describe("gemini_local ACP lane", () => {
     await expect(fs.readFile(path.join(localCwd, "from-sandbox.txt"), "utf8")).resolves.toBe("synced");
   });
 
-  it("passes the Gemini-specific teardown messages to the shared workspace-restore-teardown factory", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("passes the Gemini-specific teardown messages to the shared workspace-restore-teardown factory", async () => {
     // Wiring test only: `createWorkspaceRestoreTeardown` owns the
     // classify-and-redact contract, proven once for all three adapters by its
     // own table-driven test in `packages/adapter-utils`. This test proves only
@@ -680,7 +684,8 @@ describe("gemini_local ACP lane", () => {
     );
   });
 
-  it("does not persist an api-key auth selector from a host-only credential", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("does not persist an api-key auth selector from a host-only credential", async () => {
     const root = await makeTempRoot("crewforge-gemini-acp-hostkey-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");

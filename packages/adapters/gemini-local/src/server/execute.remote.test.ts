@@ -231,7 +231,8 @@ describe("gemini remote execution", () => {
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledTimes(1);
   });
 
-  it("pre-selects gemini-api-key auth in the managed HOME for sandbox execution", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("pre-selects gemini-api-key auth in the managed HOME for sandbox execution", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-gemini-sandbox-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");

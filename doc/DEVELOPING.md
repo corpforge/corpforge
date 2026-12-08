@@ -146,6 +146,13 @@ Use these portable forms instead:
 `scripts/__tests__/package-scripts-portable.test.mjs` fails when a script uses a
 POSIX-only form.
 
+### Remote sandboxes on a Windows server
+
+Native file sync with a remote sandbox is not supported when the server runs on
+Windows. The run fails with `sync operation source path is not a confined
+absolute path`. The tests of this path do not run on Windows. See
+[issue #81](https://github.com/enrik-0/crewforge/issues/81).
+
 ## Dependency Lockfile Policy
 
 GitHub Actions owns every managed pnpm lockfile:
