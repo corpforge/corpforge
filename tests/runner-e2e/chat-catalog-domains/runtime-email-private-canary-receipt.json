@@ -19,7 +19,7 @@
   "findings": [],
   "sourceSha256": {
     "runtime-email-private.ts": "21c87e3acd6cd4063bbe16d75414a6eee27842eee38246f1a63d82108f45b311",
-    "runtime-email-private-worker.ts": "95302754ea8587c17c187c9efe3609016821d956b0ee97da0095250f4953d74e",
+    "runtime-email-private-worker.ts": "f4f845a854cc2d1783b6d83e897d855d06feecc2ca99c096b11d54f7c5632359",
     "runtime-email-private-privacy.spec.ts": "c29536875a59575ce3c096bd6af22d85a4087935be7af4ab819e19ceb1cd84cb"
   },
   "configSha256": "dcfb8e7013a1c2ff81277bb44bc5214357dc6fb5eacd2073cfaafca1790b31b1"

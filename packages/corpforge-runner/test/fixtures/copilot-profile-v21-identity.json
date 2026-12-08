@@ -22,7 +22,7 @@
     "permissionContextSourceSha256": "fe1bb611bea289d81b1c7c973fbb01b93de133a7caa8fe78b7ff4ee1f485b224",
     "permissionAdapterSourceSha256": "6f872180254a747262c3b4a084012704676d7d0b9d9ceb9837709a0bd9c75f70",
     "permissionLocationsSourceSha256": "f39a81da395b6e23aa2a1a45572a28846e5e81bfd3d764d9a456f74a79c752e9",
-    "permissionRedactionSourceSha256": "cfb1a447e8ae4c74e10b409f648bc484dd1e40b69b523e7266c6feb44fdc5ef4",
+    "permissionRedactionSourceSha256": "f4d04c2d04b2b39fb9d5bbc6a324d6247188414afd62cc032cfa69ab2e853933",
     "permissionClassifierSourceSha256": "1161eabd82e26133e3b3db3ab567f65d52808b03f176e93497e02c8330349fb4",
     "semanticToolReceiptContract": "corpforge.semantic_tool_receipt.v2",
     "semanticReceiptSourceSha256": "39add1cc966232a07807a7a3f491f01e86aaa3aa8422cb78844bd129b87e26c0",

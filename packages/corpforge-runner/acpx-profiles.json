@@ -10,7 +10,7 @@
       "agentServerVersion": "1.4.3",
       "agentRuntimePackage": "native:antigravity-localharness",
       "agentRuntimeVersion": "1.4.3",
-      "commandDigest": "sha256:17fffe015a2fb21881d07b0f3c4a712df44398bbe0e60fb70c0357f3b0d6cff4",
+      "commandDigest": "sha256:58869f6472171c36ba0e246a8999f7094b249debea56fd4e64da9a5e32c634fd",
       "requiresProviderPolicy": true,
       "qualificationStatus": "pending"
     },

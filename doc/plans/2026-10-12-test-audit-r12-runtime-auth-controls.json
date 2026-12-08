@@ -5,7 +5,7 @@
     {
       "file": "cli/src/__tests__/runtime-info.test.ts",
       "originalSHA256": "ab601b9fef15f75e5685d362a35750a891c0c8b7db466ff7d047010ff9e51714",
-      "candidateSHA256": "842e693d044842bf4f8b09117e5cba7dde5ce6c8fd6004fc1ea449714d9e234f"
+      "candidateSHA256": "e8a5bed358a57e276fc099fc5564e362c3cc7c7306562b61e1a91f90c58205eb"
     },
     {
       "file": "packages/adapters/codex-local/src/server/codex-auth-merge-decision.test.ts",
@@ -26,8 +26,8 @@
   "owners": [
     {
       "file": "cli/src/runtime-info.ts",
-      "originalSHA256": "2e9980e478af64dacb6b93ac1627f08f2f1337b9637b316c26dc733ce11b89e3",
-      "finalSHA256": "2e9980e478af64dacb6b93ac1627f08f2f1337b9637b316c26dc733ce11b89e3",
+      "originalSHA256": "cecfc4f57302723799de359f5fa6b4afce4c2aef1f441075066da6c5eccaaf1f",
+      "finalSHA256": "cecfc4f57302723799de359f5fa6b4afce4c2aef1f441075066da6c5eccaaf1f",
       "productionRestored": true
     },
     {
@@ -284,7 +284,7 @@
       "skipped": 1,
       "reportSHA256": "5271aa251ce2c804eaea9fb345854c61674247c5cf91aaf3f2c043f1177fde69",
       "logSHA256": "68f6c2f446ef0f1717f1f676f65e999657f9455954279890566a2a777dade6da",
-      "originalSHA256": "2e9980e478af64dacb6b93ac1627f08f2f1337b9637b316c26dc733ce11b89e3",
+      "originalSHA256": "cecfc4f57302723799de359f5fa6b4afce4c2aef1f441075066da6c5eccaaf1f",
       "mutatedSHA256": "4bab7a0eb48f9ec37c7912640c544a460e498ecc806200fb086c7f9c23c24490",
       "owner": "cli/src/runtime-info.ts",
       "keeper": "runtime info does not remove runtime info owned by a replacement process",

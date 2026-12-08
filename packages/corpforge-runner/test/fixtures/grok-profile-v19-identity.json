@@ -22,7 +22,7 @@
       "packages/corpforge-runner/src/drivers/acpx/codex-runtime-adapter.ts": "sha256:c676b83d9dbef86d781069a8b25e160615b288177729974267fe0c2da25afb71",
       "packages/corpforge-runner/src/drivers/acpx/runtime-host.ts": "sha256:f44e5555b722553ab7ea1c982d355b1694d3c5fe1cdf19b9868e4bfbaa587b72",
       "packages/corpforge-runner/src/drivers/preconfigured-home.ts": "sha256:09800ed2b23fb16a8981a6e907ab0f4f57ab6c96d4fe6b5d0dded7f4b2437bf9",
-      "packages/corpforge-runner/src/drivers/acpx/runtime-sandbox.ts": "sha256:531b3ae3678f34154463fd2ef5d097d6e9a2ff42294607604394ea6ed5f75d6b",
+      "packages/corpforge-runner/src/drivers/acpx/runtime-sandbox.ts": "sha256:003d0f8fea3c27a81719ecf3692ee0b1e5ab82c785f2446a6d5c4204a62e9ee9",
       "packages/corpforge-runner/src/drivers/acpx/sidecar-protocol.ts": "sha256:26b6b21dad582810d00f46e947e682a9615ee9761c487f6315970d6d014c05ab",
       "packages/corpforge-runner/src/drivers/acpx/generated-sidecar-contract.ts": "sha256:b60e4b924e827e122860d2a4cc13b465ba748ee521620887c88f3c58c0df6081",
       "packages/corpforge-runner/src/drivers/acpx/native-distribution-integrity.ts": "sha256:0115c2d8bc68d49e293f90088040615dc3689818b47b4e091909fb779b1480da",

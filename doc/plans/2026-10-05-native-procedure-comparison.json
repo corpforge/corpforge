@@ -3594,7 +3594,7 @@
       "sourceHashes": {
         "server/src/onboarding-assets/default/AGENTS.md": "e03cdad49e061bf283ff4c1a5381493bb3a3e4c2ba1251f50ebf389339bdfef7",
         "packages/corpforge-runner/src/contracts/runtime-context.ts": "a17e30a69f3cb38fba00c37e1a06753d723651a004e6050c9e77ae202a61264b",
-        "packages/corpforge-runner/src/protocol-actions/hire-agent.ts": "73c020fd95b036dae6baadc1d3421435d0e66f03e44620e9b6447518426e743e",
+        "packages/corpforge-runner/src/protocol-actions/hire-agent.ts": "2b5e871ab60deb8d8ead5f7691bc85009a509f10a59678226be3ecbc817eeb74",
         "packages/corpforge-runner/src/protocol-actions/create-task.ts": "4efe71c1693dd65d8087b2fdbaf5831b397130d036afb837ece20d4791631805",
         "packages/corpforge-runner/src/protocol-actions/set-dependencies.ts": "23722f8fbaca36b75ef261eb257a9ba7c4f552b37d6eabc1a7a9a27e5a3c2df4",
         "packages/corpforge-runner/src/catalog/semantic-action-catalog.ts": "170a1e97f6402d87041b944fc45a7b3a41cf5d07dc158b3cc494ac38208dbd6d",
@@ -4498,7 +4498,7 @@
       "sourceHashes": {
         "server/src/onboarding-assets/default/AGENTS.md": "e03cdad49e061bf283ff4c1a5381493bb3a3e4c2ba1251f50ebf389339bdfef7",
         "packages/corpforge-runner/src/contracts/runtime-context.ts": "a17e30a69f3cb38fba00c37e1a06753d723651a004e6050c9e77ae202a61264b",
-        "packages/corpforge-runner/src/protocol-actions/hire-agent.ts": "73c020fd95b036dae6baadc1d3421435d0e66f03e44620e9b6447518426e743e",
+        "packages/corpforge-runner/src/protocol-actions/hire-agent.ts": "2b5e871ab60deb8d8ead5f7691bc85009a509f10a59678226be3ecbc817eeb74",
         "packages/corpforge-runner/src/protocol-actions/create-task.ts": "4efe71c1693dd65d8087b2fdbaf5831b397130d036afb837ece20d4791631805",
         "packages/corpforge-runner/src/protocol-actions/set-dependencies.ts": "23722f8fbaca36b75ef261eb257a9ba7c4f552b37d6eabc1a7a9a27e5a3c2df4",
         "packages/corpforge-runner/src/catalog/semantic-action-catalog.ts": "b8f723ef39f31218d143e284ce6d379d3ba252d4f3086ce05c20db9daf56f848",

@@ -269,7 +269,7 @@ fn acpx_projection_matches_shared_plan_question_final_and_terminal_identity() {
     // than reusing the presentation item ID supplied by the shared fixture.
     assert_eq!(
         final_message.payload["itemId"],
-        "acpx-assistant-d57aa8ee5b845a6b70b084aa2672b49a3c89fd359905227244e26feec7efc287"
+        "acpx-assistant-2a493817d71542db6e03407944245512bb24c03ca6981eb48de9d4d9dd3c278f"
     );
     assert_eq!(final_message.payload["channel"], "final");
     assert_eq!(final_message.payload["text"], expected_final["text"]);

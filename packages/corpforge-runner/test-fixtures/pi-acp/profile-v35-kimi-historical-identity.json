@@ -24,7 +24,7 @@
     "nativeAssistantMessages": "pi1-rpc-deltas-v3-bound-message-and-tool-receipts",
     "nativeNotices": "session-extension-v2-bounded-runtime-failure",
     "messageProjectionSha256": "17d1e91b948dfa6a56e1905645add52b502041ad843c8d50a13b07956f22aadd",
-    "noticeProjectionSha256": "07ce694bd20709b6a5d3c7b31418e25c17b8e3c135a9ede0a7a1c199beb537a0",
+    "noticeProjectionSha256": "24d28e4231fc0c349a881cf913dfbf90c33b8bc9eee982c2a3df60492c9d080c",
     "sharedRuntimeContract": "corpforge.acpx-runtime-contract.v1",
     "nativeInputDisposition": "queued-only-v1",
     "cacheWarming": "disabled-owned-decision-v1",

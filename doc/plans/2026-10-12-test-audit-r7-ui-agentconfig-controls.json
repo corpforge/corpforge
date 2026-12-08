@@ -405,7 +405,7 @@
     {
       "slug": "acp-mode",
       "owner": "ui/src/adapters/claude-local/config-fields.tsx",
-      "sourceSha256": "8302b5319483115c5dbaa88235a028e568512ed22d0dca4960805c30a5a6e73f",
+      "sourceSha256": "3a2830da82850fec9a0aadbbff29c4efc095152d928f69300667b42f73aa6bb8",
       "title": "hides the host path and execution-engine fields for claude_local when the policy is on",
       "mutation": {
         "before": "label=\"ACP session mode\"",
@@ -433,7 +433,7 @@
     {
       "slug": "acp-permissions",
       "owner": "ui/src/adapters/claude-local/config-fields.tsx",
-      "sourceSha256": "8302b5319483115c5dbaa88235a028e568512ed22d0dca4960805c30a5a6e73f",
+      "sourceSha256": "3a2830da82850fec9a0aadbbff29c4efc095152d928f69300667b42f73aa6bb8",
       "title": "hides the host path and execution-engine fields for claude_local when the policy is on",
       "mutation": {
         "before": "label=\"ACP non-interactive permissions\"",

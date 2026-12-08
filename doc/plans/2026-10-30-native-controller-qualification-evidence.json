@@ -3555,7 +3555,7 @@
     "patches": {
       "overlap": {
         "path": "doc/plans/2026-10-30-native-controller-overlap.patch",
-        "patchSha256": "ace1ea8c335a78246c70740d39a954dadc183754a353ac5258fea98fb8a8133e",
+        "patchSha256": "32242feef1a09ca9e1f33e414eb17a3b8d0d670820b4a139a7c585e1f3cc5027",
         "reconstructedSourceSha256": "2cc52afee21c34efab7f65af88bbd911e6efdd424094f7020bfccd4a16b4d441",
         "verifiedPatchReconstruction": true
       },

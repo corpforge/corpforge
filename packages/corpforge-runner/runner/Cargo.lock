@@ -725,6 +725,47 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
+name = "corpforge-process-table"
+version = "0.0.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "corpforge-runner-core"
+version = "0.0.0"
+dependencies = [
+ "aes-gcm",
+ "aws-config",
+ "aws-sdk-bedrockagentcore",
+ "aws-sdk-s3",
+ "aws-sdk-sts",
+ "aws-smithy-types",
+ "aws-types",
+ "base64",
+ "corpforge-process-table",
+ "getrandom 0.3.4",
+ "hmac 0.12.1",
+ "jsonschema",
+ "notify",
+ "num-bigint",
+ "num-traits",
+ "reqwest",
+ "rustix",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-pemfile",
+ "serde",
+ "serde_json",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+ "tokio",
+ "toml_edit",
+ "tungstenite",
+ "uuid",
+]
+
+[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1818,47 +1859,6 @@ dependencies = [
  "elliptic-curve",
  "primeorder",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "corpforge-process-table"
-version = "0.0.0"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "corpforge-runner-core"
-version = "0.0.0"
-dependencies = [
- "aes-gcm",
- "aws-config",
- "aws-sdk-bedrockagentcore",
- "aws-sdk-s3",
- "aws-sdk-sts",
- "aws-smithy-types",
- "aws-types",
- "base64",
- "getrandom 0.3.4",
- "hmac 0.12.1",
- "jsonschema",
- "notify",
- "num-bigint",
- "num-traits",
- "corpforge-process-table",
- "reqwest",
- "rustix",
- "rustls",
- "rustls-native-certs",
- "rustls-pemfile",
- "serde",
- "serde_json",
- "sha1 0.10.7",
- "sha2 0.10.9",
- "tokio",
- "toml_edit",
- "tungstenite",
- "uuid",
 ]
 
 [[package]]

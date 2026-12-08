@@ -65,38 +65,38 @@ describe("Muse approval-aware setup",()=>{
     },
     "2": {
         "client.py": "c2a9f549ecc77dd75c02e8229d70c0b8f257bf3fa94118dc9bae0305ce675f1a",
-        "detector.sh": "6815e9dbe915ac57cf1cf989c3bbaedee8e49413e3bf76345899de1d9c6a6800",
-        "instructions.md": "46beb21e429ad0186472ce9d1aa7fcd9aa766d0d4be856966d57ff12b190804e"
+        "detector.sh": "4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af",
+        "instructions.md": "392b77ef974923183c20099d78fa1c0cfbadb54ca0c30f1b3838ae1c884b8b56"
     },
     "3": {
         "client.py": "f2e2964c9bf552de2ef0cd3f794ab31a47c641fbe7632195bf481a887a20c877",
-        "detector.sh": "6815e9dbe915ac57cf1cf989c3bbaedee8e49413e3bf76345899de1d9c6a6800",
-        "instructions.md": "c8c47bb802fd6f6e3d9bd2a66bd2b177ed886eedad10436dc5bd3cec4ef1b7a3"
+        "detector.sh": "4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af",
+        "instructions.md": "2578b7ece175303b3f276cffefd2151ce3fdc5371fea60a89b7bd6feb65d2f50"
     },
     "4": {
         "client.py": "619b40a438eea002fb731cfcc01e7bb059ece137d9ceb1dee25065f103827d66",
-        "detector.sh": "6815e9dbe915ac57cf1cf989c3bbaedee8e49413e3bf76345899de1d9c6a6800",
-        "instructions.md": "556a2fcdf7fac9dc82808685e76f92aedf0195dbf1c1da35cf43c04e2babd19c"
+        "detector.sh": "4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af",
+        "instructions.md": "6fc912d8d4d9f4ee519a91f149002142fb35ac9a58f97115b9615630b2e1682c"
     },
     "5": {
         "client.py": "fbdd24a9b6323b70954cd25baba898223f429f010efd8ea1672a3e12ca52cc39",
-        "detector.sh": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58",
-        "instructions.md": "7972ba976d417dbb192b1e6b169b155986ff97eb0df39b1c8f3d52faf3a6517f"
+        "detector.sh": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648",
+        "instructions.md": "586dbddf9743db26da386b3c0efc52758c86e6eff1bb60ca86adb200088f55d6"
     },
     "6": {
         "client.py": "fad0f1c1562cb4696c7c188e92db03c2471810ba372219b8c80d170bd5fe3255",
-        "detector.sh": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58",
-        "instructions.md": "a38eea7d96f39be0630ee4314b1d4b0688515428b4cb06e1fc0a400d18a37164"
+        "detector.sh": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648",
+        "instructions.md": "c8ec94fecad92adba82856383135ac6d967273717c94ba7559d0c219b69886ae"
     },
     "7": {
         "client.py": "a44b971d3a0fc007d32bef775cbe4f51014d9002578f22079edefb7866c20f7f",
-        "detector.sh": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58",
-        "instructions.md": "f161a20f93c3df429de82d6ff513887a15ec59cc0b0bcc2d5b93da8e1da2bd10"
+        "detector.sh": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648",
+        "instructions.md": "5eaac3d6ec8be1576efd30f399bc924cfcc2166b393adaa3fbd1f85d0c945440"
     },
     "8": {
         "client.py": "9feccb47538d73005edffac5edb18bff2bc4f55eb89428b5569fc2b2b10ab091",
-        "detector.sh": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58",
-        "instructions.md": "38b88e5d0074aaf34fdda7a7ddde17d452696ac5c8c2a67a9d0002fd082e5463"
+        "detector.sh": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648",
+        "instructions.md": "a31b5f918cd2228b30510b62cb7d6d99c020e49f5668c81db4eec00ff857c89f"
     }
 };
     expect((await museReceiverAssets(version)).manifest.assets).toEqual(
@@ -118,10 +118,10 @@ describe("Muse approval-aware setup",()=>{
     "sha256": "fbdd24a9b6323b70954cd25baba898223f429f010efd8ea1672a3e12ca52cc39"
   },
   "detector.sh": {
-    "sha256": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58"
+    "sha256": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648"
   },
   "instructions.md": {
-    "sha256": "7972ba976d417dbb192b1e6b169b155986ff97eb0df39b1c8f3d52faf3a6517f"
+    "sha256": "586dbddf9743db26da386b3c0efc52758c86e6eff1bb60ca86adb200088f55d6"
   }
 });
   });
@@ -129,8 +129,8 @@ describe("Muse approval-aware setup",()=>{
     const assets = await museReceiverAssets(4);
     expect(assets.manifest.assets).toEqual({
       "client.py": { sha256: "619b40a438eea002fb731cfcc01e7bb059ece137d9ceb1dee25065f103827d66" },
-      "detector.sh": { sha256: "6815e9dbe915ac57cf1cf989c3bbaedee8e49413e3bf76345899de1d9c6a6800" },
-      "instructions.md": { sha256: "556a2fcdf7fac9dc82808685e76f92aedf0195dbf1c1da35cf43c04e2babd19c" },
+      "detector.sh": { sha256: "4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af" },
+      "instructions.md": { sha256: "6fc912d8d4d9f4ee519a91f149002142fb35ac9a58f97115b9615630b2e1682c" },
     });
   });
   it("orders current-chat consent, pinned asset9, public preflight, authenticated status and hook registration",async()=>{

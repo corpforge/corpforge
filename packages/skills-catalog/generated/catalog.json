@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packageName": "@corpforge/skills-catalog",
   "packageVersion": "0.3.1",
-  "generatedAt": "2026-12-08T16:34:34.401Z",
+  "generatedAt": "2026-12-08T17:04:44.169Z",
   "skills": [
     {
       "id": "corpforge:bundled:corpforge-operations:issue-triage",
@@ -252,7 +252,7 @@
           "path": "references/generator-workflows.md",
           "kind": "reference",
           "sizeBytes": 4356,
-          "sha256": "5198de76d71644a964cc95c1efb1350947e726bb0d61449eddf453238eb0a027"
+          "sha256": "0f1b58bf15ac179c750d960557342ab0c1aa1ef9895150e70cdda502d0162ae1"
         },
         {
           "path": "references/hero-capsule-bank.md",
@@ -273,7 +273,7 @@
           "sha256": "66ab525c728a8b80db258e3c9e29c5af18f1f60e11f75c3919822ba59b3b6f49"
         }
       ],
-      "contentHash": "sha256:05c7516d08c8da5cfa4fd60d2f265f7df4e501f15e3457c166e38e55ee74855d"
+      "contentHash": "sha256:279e61d4b2c16ee77fbd94594fa01063cf09cfbfdaefe8a22ea59644545d0169"
     },
     {
       "id": "corpforge:bundled:product:wireframe",
@@ -480,10 +480,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 6943,
-          "sha256": "3477f22285cd2432af2beb24e712988c249ecf7ded3c5d377ba0b17af9d7ad4a"
+          "sha256": "b7d80e8ce0fe3435d517e8d66054b5a427ae3a6b710d38fe3824fd92c055b7d0"
         }
       ],
-      "contentHash": "sha256:ac1c8f02a0bee50166c0288d911258ae958dd796b3fe03dd8fdb3e937d8c1d9d"
+      "contentHash": "sha256:5cc316bdeec79586439f32afb30284f66259301d14ebef369827f25d36d1ac00"
     },
     {
       "id": "corpforge:optional:content:simplified-english",
@@ -1150,7 +1150,7 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 12371,
-          "sha256": "1597f0d14029823220867e7a9a1850ffe635e3a9cee03ff86eb65bd59d76c0f5"
+          "sha256": "8478626199744619308e8f1818907f567df1abba23e73534f7bcfe45741092de"
         },
         {
           "path": "examples/notion-mcp-research-gate.md",
@@ -1159,7 +1159,7 @@
           "sha256": "e464749600550e5a63dc1073acccd7ac331d992b1c6a04545ae882b966bde3e5"
         }
       ],
-      "contentHash": "sha256:d03c8113d65527eec22fed2bd952c4f58a12e23e74b683336602d5d4b1a1fc82"
+      "contentHash": "sha256:0abdf906e987fdd509a521a7cce487717b53e775759f04a781681c0cef11ab1a"
     }
   ]
 }

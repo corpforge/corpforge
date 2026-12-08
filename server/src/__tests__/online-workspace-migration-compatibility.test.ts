@@ -32,7 +32,7 @@ describe.skipIf(!support.supported)("versioned online migration compatibility wi
     expect(provenance.sourceFiles["server/src/services/workspace-source-lock.ts"])
       .toBe("f01502b1432e896a922fbf0b3526d15b1a987f785afe89c3e8992d05a21c8040");
     expect(Object.keys(provenance.sourceFiles)).toHaveLength(15);
-    expect(provenance.bundleSha256).toBe("1948a93e53a3273dc3ecc1446d351e67efc2c9b7eb357e6287c85b894f4f618c");
+    expect(provenance.bundleSha256).toBe("1297ec762d380d273a52e9a6bebc779394ebd46dddd39dc2e2a5d752f81ecf43");
     expect(createHash("sha256").update(await fs.readFile(fixture)).digest("hex")).toBe(provenance.bundleSha256);
     old = await import(fixture.href) as OldProtocol;
     database = await startEmbeddedPostgresTestDatabase("online-migration-compatibility-");

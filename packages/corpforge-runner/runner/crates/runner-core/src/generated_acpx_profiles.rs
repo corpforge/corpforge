@@ -33,7 +33,7 @@ pub(crate) fn acpx_release_profile(agent: &str) -> Option<AcpxReleaseProfile> {
             agent_runtime_package: Some("native:antigravity-localharness"),
             agent_runtime_version: Some("1.4.3"),
             command_digest:
-                "sha256:17fffe015a2fb21881d07b0f3c4a712df44398bbe0e60fb70c0357f3b0d6cff4",
+                "sha256:58869f6472171c36ba0e246a8999f7094b249debea56fd4e64da9a5e32c634fd",
             requires_provider_policy: true,
             qualification_pending: true,
         },

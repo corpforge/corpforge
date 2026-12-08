@@ -18,7 +18,7 @@
     "server/src/errors.ts": "b9919cbf75bb358fa8724bb44db62edc3ae32dcb53a2870ce03615a93ade5144",
     "server/src/services/environment-lease-handoff.ts": "5d4bbba4d619e1608d04861b380a48fa7f4da0a0dce83b7b14ce61ecde38d787"
   },
-  "bundleSha256": "1948a93e53a3273dc3ecc1446d351e67efc2c9b7eb357e6287c85b894f4f618c",
+  "bundleSha256": "1297ec762d380d273a52e9a6bebc779394ebd46dddd39dc2e2a5d752f81ecf43",
   "compiler": {
     "name": "esbuild",
     "version": "0.28.2",
