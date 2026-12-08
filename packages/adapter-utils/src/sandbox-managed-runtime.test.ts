@@ -45,6 +45,7 @@ import {
   type StartupTracer,
 } from "./acpx-engine/startup-timing.js";
 import type { RunProcessResult } from "./server-utils.js";
+import { localShellCommand } from "./test-support/local-shell.js";
 
 function toArrayBuffer(bytes: Buffer): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
@@ -217,7 +218,7 @@ function makeInlineSpawnRunner(): CommandManagedRuntimeRunner {
       new Promise<RunProcessResult>((resolve) => {
         const startedAt = new Date().toISOString();
         const command =
-          input.command === "sh" ? "/bin/sh" : input.command === "bash" ? "/bin/bash" : input.command;
+          localShellCommand(input.command);
         const child = spawn(command, input.args ?? [], { cwd: input.cwd, env: { ...process.env, ...input.env } });
         let stdout = "";
         let stderr = "";
@@ -2490,7 +2491,7 @@ describe("sandbox managed runtime", () => {
           new Promise<RunProcessResult>((resolve) => {
             const startedAt = new Date().toISOString();
             const command =
-              input.command === "sh" ? "/bin/sh" : input.command === "bash" ? "/bin/bash" : input.command;
+              localShellCommand(input.command);
             const child = spawn(command, input.args ?? [], { cwd: input.cwd, env: { ...process.env, ...input.env } });
             let stdout = "";
             let stderr = "";

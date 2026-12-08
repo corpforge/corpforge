@@ -45,6 +45,7 @@ import { settleAcpRun, type SettlementSteps } from "./settlement-sequence.js";
 import { createRunResourceLedger } from "./run-resource-ledger.js";
 import { LedgerStateError, type ResourceId } from "./run-contracts.js";
 import type { SettlementDispositionReport } from "./run-coordinator.js";
+import { localShellInvocation } from "../test-support/local-shell.js";
 
 const tempRoots: string[] = [];
 const bridgeStops: Array<ReturnType<typeof vi.fn>> = [];
@@ -84,11 +85,11 @@ function createLocalSandboxRunner() {
       onSpawn?: (meta: { pid: number; startedAt: string }) => Promise<void>;
     }) => {
       counter += 1;
-      const command = input.command === "bash" ? "/bin/bash" : input.command;
-      return await runChildProcess(`acpx-sandbox-run-${counter}`, command, input.args ?? [], {
+      const shell = localShellInvocation(input);
+      return await runChildProcess(`acpx-sandbox-run-${counter}`, shell.command, shell.args, {
         cwd: input.cwd ?? process.cwd(),
         env: input.env ?? {},
-        stdin: input.stdin,
+        stdin: shell.stdin,
         timeoutSec: Math.max(1, Math.ceil((input.timeoutMs ?? 30_000) / 1000)),
         graceSec: 5,
         onLog: input.onLog ?? (async () => {}),

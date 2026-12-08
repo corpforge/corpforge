@@ -13,6 +13,7 @@ import {
 } from "./command-managed-runtime.js";
 import type { SandboxSyncOperation } from "./sandbox-managed-runtime.js";
 import type { RunProcessResult } from "./server-utils.js";
+import { localShellCommand } from "./test-support/local-shell.js";
 
 /**
  * An in-memory fake `CommandManagedDuplexChannel`. It holds no real process; a
@@ -63,7 +64,7 @@ function makeSpawnRunner(options: {
         });
         const startedAt = new Date().toISOString();
         const command =
-          input.command === "sh" ? "/bin/sh" : input.command === "bash" ? "/bin/bash" : input.command;
+          localShellCommand(input.command);
         const child = spawn(command, input.args ?? [], {
           cwd: input.cwd,
           env: { ...process.env, ...input.env },
@@ -213,7 +214,7 @@ describe("command managed runtime", () => {
           ...input.env,
         };
         const command =
-          input.command === "sh" ? "/bin/sh" : input.command === "bash" ? "/bin/bash" : input.command;
+          localShellCommand(input.command);
         const args = [...(input.args ?? [])];
         if (
           input.stdin != null &&

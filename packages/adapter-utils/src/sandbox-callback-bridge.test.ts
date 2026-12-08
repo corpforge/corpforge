@@ -30,6 +30,7 @@ import type { Http2BridgeForwardRequest, Http2BridgeForwardResult } from "./http
 import type { CommandManagedDuplexChannel } from "./command-managed-runtime.js";
 import type { RuntimeSpanRunner } from "./acpx-engine/startup-timing.js";
 import type { RunProcessResult } from "./server-utils.js";
+import { localShellCommand } from "./test-support/local-shell.js";
 
 const execFile = promisify(execFileCallback);
 
@@ -111,7 +112,7 @@ describe("sandbox callback bridge", () => {
           ...input.env,
         };
         const command =
-          input.command === "sh" ? "/bin/sh" : input.command === "bash" ? "/bin/bash" : input.command;
+          localShellCommand(input.command);
         const args = [...(input.args ?? [])];
         if (
           input.stdin != null &&
