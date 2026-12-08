@@ -36,16 +36,16 @@ describe("pi models", () => {
 
   it("does not embed the model catalogue when the configured model is unavailable", async () => {
     const directory = await mkdtemp(join(tmpdir(), "crewforge-pi-models-"));
-    const command = join(directory, "pi");
+    // Windows runs a .cmd file, not a script with a "#!" line.
+    const windows = process.platform === "win32";
+    const command = join(directory, windows ? "pi.cmd" : "pi");
     const modelIds = Array.from({ length: 13 }, (_, index) => `provider/model-${index}`);
+    const rows = ["provider  model", ...modelIds.map((id) => id.replace("/", "  "))];
     await writeFile(
       command,
-      `#!/bin/sh\nprintf 'provider  model\\n';\n${modelIds
-        .map((id) => {
-          const [provider, model] = id.split("/");
-          return `printf '${provider}  ${model}\\n'`;
-        })
-        .join(";\n")}\n`,
+      windows
+        ? `@echo off\r\n${rows.map((row) => `echo ${row}`).join("\r\n")}\r\n`
+        : `#!/bin/sh\n${rows.map((row) => `printf '${row}\\n'`).join(";\n")}\n`,
     );
     await chmod(command, 0o755);
 

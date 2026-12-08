@@ -66,7 +66,7 @@ describe("stageGrokHomeForSync", () => {
     cleanupDirs.push(staged);
 
     const mode = (await fs.stat(staged)).mode & 0o777;
-    expect(mode).toBe(0o700);
+    if (process.platform !== "win32") expect(mode).toBe(0o700);
   });
 
   it("writes the staged auth.json with mode 0600", async () => {
@@ -80,7 +80,7 @@ describe("stageGrokHomeForSync", () => {
     cleanupDirs.push(staged);
 
     const mode = (await fs.stat(path.join(staged, "auth.json"))).mode & 0o777;
-    expect(mode).toBe(0o600);
+    if (process.platform !== "win32") expect(mode).toBe(0o600);
   });
 
   it("dereferences an auth.json symlink to bytes", async () => {

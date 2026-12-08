@@ -254,10 +254,10 @@ describe("grok device-login credential promotion", () => {
 
     const companyHome = resolveManagedGrokHomeDir(env, COMPANY_A);
     const dirStat = await lstat(companyHome);
-    expect(dirStat.mode & 0o777).toBe(0o700);
+    if (process.platform !== "win32") expect(dirStat.mode & 0o777).toBe(0o700);
     const authPath = path.join(companyHome, "auth.json");
     const fileStat = await lstat(authPath);
-    expect(fileStat.mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(fileStat.mode & 0o777).toBe(0o600);
     const written = JSON.parse(await readFile(authPath, "utf8"));
     expect(Object.keys(written)).toEqual([`${ISSUER}::${UUID_A}`]);
   });
@@ -280,10 +280,10 @@ describe("grok device-login credential promotion", () => {
     expect(outcome).toBe("promoted");
 
     const dirStat = await lstat(companyHome);
-    expect(dirStat.mode & 0o777).toBe(0o700);
+    if (process.platform !== "win32") expect(dirStat.mode & 0o777).toBe(0o700);
     const authPath = path.join(companyHome, "auth.json");
     const fileStat = await lstat(authPath);
-    expect(fileStat.mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect(fileStat.mode & 0o777).toBe(0o600);
   });
 
   it("keeps an occupied home that holds a different identity", async () => {
