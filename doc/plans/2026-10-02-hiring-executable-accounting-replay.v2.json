@@ -3,10 +3,10 @@
   "assessmentType": "Provider-free replay through both new executable guards; original model measurements and verdicts unchanged",
   "evaluatedCodeRevision": "e4077ade1818d98b9862ae79ee1d49a007dcf9c1",
   "evaluatedCodeHashes": {
-    "tests/runner-e2e/hiring-template-cases.ts": "030b61d868065bc2b5905118b53cdfa6e11a1a4f45a1ff749af89bb1799e08c8",
-    "tests/runner-e2e/hiring-template-scoring.ts": "06be4cfcf85fde6e2ad0e5d4b92e42651ef68c8f1df2faf4b1442f8dc8a4a8db",
-    "tests/runner-e2e/hiring-template-flow.ts": "5726a2ab0954d11369daab7af5c81d902d8f2a16481bf7140cde5294bb5a2118",
-    "tests/runner-e2e/hiring-template-turn-accounting.ts": "4f32a5256c2bbe26d92919b7a6a87b06facaaf7d9e28fe37728e90ea20933b16",
+    "tests/runner-e2e/hiring-template-cases.ts": "a069d7393e63bac6cd79612c5140e1ce30fe7f892c75bf52b88d1e74dcaae871",
+    "tests/runner-e2e/hiring-template-scoring.ts": "0bded93132112716d7d8a70cd0e57a9bb55636be16a4d82ebfecd0f76ab12242",
+    "tests/runner-e2e/hiring-template-flow.ts": "8d3f2d4dede0eeceef91971c8be3c5e2ebcb7c9e18d45808dbb1e1c69377b11f",
+    "tests/runner-e2e/hiring-template-turn-accounting.ts": "12a1dbc68287fc496806dbf449e6de134ddeae10e6ef081eae6558574d68475b",
     "tests/runner-e2e/chat-flow.ts": "85d8c3da832871f38cc4ed940046d28ed7b3edf17486ce43b0f3313c06d17d7a"
   },
   "graderVersion": "corpforge.hiring-templates.v3",

@@ -2,7 +2,7 @@ VERIFIED: retire one repeated Tailscale idempotent-withdrawal execution while pr
 
 Exact parent: #16099 at 8e955181d8a3776acc86e4662de3c77933231a76. Production is unchanged. The test file changes from 593 to 559 lines and 22 to 21 cases (2 additions, 36 deletions); one reserve/expose/reserve/expose fake-broker sequence is removed. No wall-clock performance claim.
 
-Full-owner controls, run serially: baseline 22/22 pass; candidate 21/21 pass; full revert 22/22 pass; restored candidate 21/21 pass. A real production mutation made the retained test fail at its removal-count assertion. Source was restored and byte-verified before the final passing run. Production SHA-256: bf666fbd92025bc145a057d74a0bf4dcd9199b293626a99c8985e8e95192f904.
+Full-owner controls, run serially: baseline 22/22 pass; candidate 21/21 pass; full revert 22/22 pass; restored candidate 21/21 pass. A real production mutation made the retained test fail at its removal-count assertion. Source was restored and byte-verified before the final passing run. Production SHA-256: 8f415f060716f55c03861cfff0269c15e9dd9deb738ecfbf869d0e617f9c229c.
 
 Reproduce from the repository root with: pnpm --filter @corpforge/tailscale-https-broker exec vitest run src/broker-core.test.ts
 

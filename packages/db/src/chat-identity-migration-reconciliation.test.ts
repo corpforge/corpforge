@@ -29,7 +29,7 @@ import {
 const chatMigrations = [
   [
     "0255_previous_captain_america",
-    "851fa1eab407cc98a1c78dae6dcd56dbb4088b7b661f49283bac6c925c7e3113",
+    "097c4b45fc1fdccc84751390083d7fbe8bb712810e48a336c7c0343856c8190d",
     1788580015986,
   ],
   [
@@ -54,7 +54,7 @@ const chatMigrations = [
   ],
   [
     "0260_chat_interaction_wakeup_idempotency",
-    "d42dc4780ba2b9e7b182e9809b7b6c4000c92c8c651873834e9d336e4de9b78c",
+    "a90465a10a589a901f76ff91dcb00c33cf89f03e5b7da8a8ebacb00522058c0c",
     1788688205087,
   ],
   [
@@ -79,7 +79,7 @@ const chatMigrations = [
   ],
   [
     "0265_chat_interaction_wakeup_provenance",
-    "db60107edcd1b0ccd3edaf8270aa7709b0d2d9402d6290ac9aeb82309baf5089",
+    "c3f4e4d0f1095c9474852847b63a761b47b33f445d11a31c118283a35f41d7f6",
     1788880065244,
   ],
   [

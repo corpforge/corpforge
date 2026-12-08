@@ -9,7 +9,7 @@
     "protocolPolicyRevision": "copilot-agent-manual-v1",
     "acpxPatchSha256": "bd5393058a218040d217fa85449d59a6f30507de54cd645bf0ef21422823f85e",
     "policySha256": "a4be69be43db84052560420a3ca546a665c9165573c24d543eb33d144ba138a3",
-    "distributionSourceSha256": "989a7493f8c55de5e44a4101f5df1fe0f87186bbd374f1f5b67dc95367b50802",
+    "distributionSourceSha256": "1f4ffabf1e319aca4f9190c1905b265a320ffd01b872ec9b99f54bdccd2da713",
     "agentFilesBinding": "registered-runtime-context-v1",
     "systemInstructionDelivery": "COPILOT_HOME/copilot-instructions.md:replace-under-lifetime-lease-before-launch:v1",
     "sharedRuntimeContract": "corpforge.acpx-runtime-contract.v1",

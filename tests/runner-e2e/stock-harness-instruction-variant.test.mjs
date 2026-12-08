@@ -6,7 +6,7 @@ import { classifyStockInstructionManual, readStockInstructionVariant } from "./s
 const reduced = "You are an agent in a CorpForge company.\n";
 const historicalBytes = readFileSync(new URL("./fixtures/stock-harness/historical-default-agents.md", import.meta.url));
 const historical = historicalBytes.toString("utf8");
-const historicalSha256 = "90ba88051bb778108cc718811be0e3e111a9da8f81d6c606e34ba36a422de034";
+const historicalSha256 = "a1b51d4f0b1bb06885132c5fa3fc042f60785cbb9aec37260a7eacd755885e19";
 
 afterEach(() => vi.unstubAllEnvs());
 describe("closed stock harness instruction variants", () => {

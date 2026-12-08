@@ -39,7 +39,7 @@
     "compression": "maximum",
     "publish": {
       "provider": "github",
-      "owner": "enrik-0",
+      "owner": "corpforge",
       "repo": "corpforge"
     },
     "asar": true,

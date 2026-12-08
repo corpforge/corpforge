@@ -9,7 +9,7 @@
     },
     {
       "path": "skills/corpforge-create-agent/references/agent-instruction-templates.md",
-      "sha256": "1a136fe62fc85563b5425b9ef227fe0d446f06e1b9d0dd75808380c97f0a5c90"
+      "sha256": "2768403c9d1a6b50138a453bc9d0fa1aa33cde44faacf701a40a4ee6f7a03213"
     },
     {
       "path": "skills/corpforge-create-agent/references/baseline-role-guide.md",
@@ -29,7 +29,7 @@
     },
     {
       "path": "skills/corpforge-create-agent/references/api-reference.md",
-      "sha256": "c845c662d1c3d18ee21382691915048e62467c31f69878e63e1a0d4f0a67e3b5"
+      "sha256": "ed174b06e0412591421c5de1bf6e904532501f4fa08a8a50a5c7bbec5bf40ca7"
     }
   ],
   "observed": [

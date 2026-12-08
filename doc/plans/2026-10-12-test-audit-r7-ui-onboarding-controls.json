@@ -445,7 +445,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-agentconfig.md",
-      "sha256": "aeff69ff137ca6937d33310d4712beaec9161dfe02c09ce24225fbc58ea41371"
+      "sha256": "978deaf4a4fcb68298973106d7f608a9197346af63689931c2583ea244046f69"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appboundary-controls.json",
@@ -453,7 +453,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appboundary.md",
-      "sha256": "3117de8ba6daa0f6d3ff9be2d926e44d53f0d13327f9f88b0921a0e28b7df1a3"
+      "sha256": "1e95ef52ed915c91c2e7712d3475edbc80be686d43863852a6589fa10977df29"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail-controls.json",
@@ -461,7 +461,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md",
-      "sha256": "57e97fb170df26d23e9c7968c2be3463cd10721287b30d5d80f77514546d13e0"
+      "sha256": "6765bbf4c312a72ba5d68c2719927c9d6051484393b244f381a3ddc8bd1a577f"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-attachments-controls.json",
@@ -469,7 +469,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-attachments.md",
-      "sha256": "b473e2969329f375da402a0ee34800099162cde6622dc280a67259150b036938"
+      "sha256": "4a6527a9a4c05303e8384775cbf9b1432f537c651f370e2e05223d69550891f8"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-controls.json",
@@ -481,7 +481,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-experimental.md",
-      "sha256": "dc1c5a906ac2b1a72a1f8766b8aec0dfbee1a3d7f7f8d06a3048413c62e5d3f6"
+      "sha256": "ca57186112d87086543fedba7d1aec700c366690874525a48c45352faba1e1e5"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-inline-controls.json",
@@ -489,7 +489,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-inline.md",
-      "sha256": "ed1105f48b955d2837e2242b14151a87dfe99e5da140c0ef3d5a60f438e7319f"
+      "sha256": "ede079df7c736171a20f13f9edc53991a8a8139b08195f118e93b3e42ae0f4a0"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-issuechat-controls.json",
@@ -497,7 +497,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-issuechat.md",
-      "sha256": "eeb73a134b61261a39538bd96caa1391e54881f4ed9d68d9285453d237a8376f"
+      "sha256": "1ed3060b902276be6898d3a368c1de09a31ec5808a311d312dabe4bb805c915d"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-issuedetail-controls.json",
@@ -505,7 +505,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-issuedetail.md",
-      "sha256": "162dc83168e1879e4923b8f41a7010a6dbf2f5a133b329da26a2b67fa069b0d1"
+      "sha256": "2febb4b36c4e7eb70daaa3f61b78edd8fc2be1e0d7ecaf116286734f22f00aa3"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-route-controls.json",
@@ -513,7 +513,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-route.md",
-      "sha256": "cefb2b5737900b78b480ea2bffc269a4e6bbdda12a67bed92ac7c1ba5ecd4989"
+      "sha256": "58b8228dd164e7fdffbbbbb20de63eac05275e08624510dcbbb4ef493f93894a"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-sidebar-controls.json",
@@ -521,7 +521,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-sidebar.md",
-      "sha256": "c02f61110bb6da6b45c2ba39b950f25b5480e0d3b50849d71f3806283b633cc0"
+      "sha256": "df6c299ebe029d5ae5d6beddf8c51c3b6d0f21db508ffd416a79f35ecdea93a5"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-timeline-controls.json",
@@ -529,7 +529,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-timeline.md",
-      "sha256": "ca5f2f460c1d0d688b6025659ef1ae4c126c62c85396cc8a28c644f1ff8cb3d8"
+      "sha256": "60a7959f21bf4194bb659e9267bef437a28d52f8775341190cecdd1680180556"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript-controls.json",
@@ -537,7 +537,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript.md",
-      "sha256": "4f42e24e685c776d881091c23c0994d2f18efc0afd768ee17598b0104cca0f10"
+      "sha256": "3f6852b01e73a7489340dd32ab3d25b3ca78f2851ded6361e141e1d1f4ae8836"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui.md",

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packageName": "@corpforge/skills-catalog",
   "packageVersion": "0.3.1",
-  "generatedAt": "2026-12-07T21:29:38.513Z",
+  "generatedAt": "2026-12-08T16:34:34.401Z",
   "skills": [
     {
       "id": "corpforge:bundled:corpforge-operations:issue-triage",
@@ -34,10 +34,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 4040,
-          "sha256": "72ff7fd80971e49c783594244f601591da1802a701ff471eda10d272ac17cc91"
+          "sha256": "b394603a157fc89788aaefd86ab5f249d6a3e0dd8a865ae309e09d745dfd48a5"
         }
       ],
-      "contentHash": "sha256:582deeda66044412fe246991c19b601c6ff3848f91a2e2a5694925974ff8e44b"
+      "contentHash": "sha256:5a25053b93fa070a7ce9ea6f9197edbea43ea8c42c554e12997a9afa19c5e30f"
     },
     {
       "id": "corpforge:bundled:corpforge-operations:reflection-coach",
@@ -69,10 +69,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 12026,
-          "sha256": "2e15460179d329dcce1adfb5310cdf2690d5a778cc186e1a92b9eaf9b5d7155a"
+          "sha256": "7255c9433b60c9bca479ed5904011890850909e60ae30da9d32aeed0376e7e62"
         }
       ],
-      "contentHash": "sha256:bf65e6e018e06053081d8cdc5301ecdaefcd2e85c12fd6aa709c74fbc31e9f58"
+      "contentHash": "sha256:9e77464c39a244671bf0beffdf14fd22f23fba2e0b93b32c4d2baa5bd8148371"
     },
     {
       "id": "corpforge:bundled:corpforge-operations:status-card-query",
@@ -104,10 +104,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 6438,
-          "sha256": "39954a772f7a356a27500599d6fe8d0cd6850dd42966135e06ae7aa01c985640"
+          "sha256": "df316a10d24204d2336f66c0d6686bc4fc9270d2b490fd9a554cd22284dfeaa2"
         }
       ],
-      "contentHash": "sha256:ce0b748d6cff0fd544894d5eb28f19fa197e752c64b546c5e28c98b7afae4e74"
+      "contentHash": "sha256:ee9651faa4bb9087efc3d25b84841aef2d724510c23e0d2811734cc16d40084f"
     },
     {
       "id": "corpforge:bundled:corpforge-operations:summarize-status",
@@ -139,10 +139,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 8875,
-          "sha256": "0023e3daf4dfa0545f6be01218aef23443c7266f4c99458659f8a9d6ac98c54a"
+          "sha256": "7aedf5fc5f038b784d96dad343344678049d1d18159351301bcbc4c73bdfeaa7"
         }
       ],
-      "contentHash": "sha256:4a7f8cb24bb8c01764e0650bc4000aac2fa21781a88cc8a4091619370835c7e9"
+      "contentHash": "sha256:3c59a0550b9ec4eb1e8fee69620195c8110464fda24233b7ea80b22549f5eb93"
     },
     {
       "id": "corpforge:bundled:corpforge-operations:task-planning",
@@ -174,10 +174,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 1515,
-          "sha256": "c0be3fdf0d8994437c3034887b243012d6cf35feff4b2ff78381e041bcfd9429"
+          "sha256": "084576203bd3591647618d08efb36f0af6e14463db03be279af3a03574abe05b"
         }
       ],
-      "contentHash": "sha256:ce83d9ea5d0fd633fc72a891421d53b72eefd681328f93754f3d21ed5acdd855"
+      "contentHash": "sha256:5b6eee63b523fcf8f07f684a2a030e384ab8c47d5dffb5843f78880c80aae40e"
     },
     {
       "id": "corpforge:bundled:docs:doc-maintenance",
@@ -208,10 +208,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 4476,
-          "sha256": "67427d47e38f1bf830d7e15b96147c147d66c4854c2946c8795e4111fb848fc7"
+          "sha256": "ed9caeacc5d742150ce3cc44dc474f22747e531cbd856acd832d9c087cc790ff"
         }
       ],
-      "contentHash": "sha256:4640734e02f19e6fd3cf883776c501dad80ee175411f0a6684616db92f5f98a4"
+      "contentHash": "sha256:5bef6574aa6ad7024943ff9840a8ef346dc00de6b30c0d89024c4a5c4792ce1d"
     },
     {
       "id": "corpforge:bundled:product:corpforge-capsules",
@@ -246,34 +246,34 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 5829,
-          "sha256": "b2ec1ca3e9a2780c9c7456c24442a8783db7c4950fd03d627bb34aeed99af9e7"
+          "sha256": "277a45c54a01aa114c4e1e39870eb2e4b1e6ac73e2bc0002935042327b9cd9ba"
         },
         {
           "path": "references/generator-workflows.md",
           "kind": "reference",
           "sizeBytes": 4356,
-          "sha256": "10d26e94cb6eb241c7d9340edf6fdca94fa8c4d3b1949f70d4ace175b7a2d17c"
+          "sha256": "5198de76d71644a964cc95c1efb1350947e726bb0d61449eddf453238eb0a027"
         },
         {
           "path": "references/hero-capsule-bank.md",
           "kind": "reference",
           "sizeBytes": 5981,
-          "sha256": "9c702e2b9da446c8501d6a0b0620ee213060eb295f7f7a829a90d5b399fdc6f8"
+          "sha256": "196306e5bd16ae66c778314e30df42b3e2b6c2308a4a5ef60be487cc34ef3e67"
         },
         {
           "path": "references/identicon-prototyper.md",
           "kind": "reference",
           "sizeBytes": 6669,
-          "sha256": "c78b408402bec5201a95e99c9d22f708b717560dbba2152f7d0a8f5fb1033e1c"
+          "sha256": "b24f76827d93d0569c9d3282be3051c6385c7fa56443f37ea7e79c9f775d62a7"
         },
         {
           "path": "references/individual-status-capsules.md",
           "kind": "reference",
           "sizeBytes": 5031,
-          "sha256": "a00277e3d90852ece27fab25cb1f7c456708f3b55c67488b712da0c3e50de635"
+          "sha256": "66ab525c728a8b80db258e3c9e29c5af18f1f60e11f75c3919822ba59b3b6f49"
         }
       ],
-      "contentHash": "sha256:7a9def615e8cb4425dfb692f190019af0cfe547f173aa3ed410f832f25d209c4"
+      "contentHash": "sha256:05c7516d08c8da5cfa4fd60d2f265f7df4e501f15e3457c166e38e55ee74855d"
     },
     {
       "id": "corpforge:bundled:product:wireframe",
@@ -306,7 +306,7 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 11507,
-          "sha256": "7f4318bf0c3cdaea382138c2db8db5f0375aa1fca69c4f69ff2c0243567710b9"
+          "sha256": "86aada0ec48ce6b5a9901bb23fad27e789ba26da4d7388a1c3a564fb4eb5a783"
         },
         {
           "path": "assets/site-template.html",
@@ -345,7 +345,7 @@
           "sha256": "017260d2216859d57e5fa869e0efc6b88c7ed4d8a8a4f5af04fe89a3ef2445bd"
         }
       ],
-      "contentHash": "sha256:a7dbbec0255cf977a5afeea031f1a4ca8cb7115d04b4dff7c1bd99c4b4ac51d2"
+      "contentHash": "sha256:72f3074dd1ec380ff8e1248a3a78fadaa128abcc905560ec45ee13cb3828e7f4"
     },
     {
       "id": "corpforge:bundled:quality:qa-acceptance",
@@ -377,10 +377,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 3859,
-          "sha256": "3c857c268f8bebc93432e1f108f359d4e490350b6a66e19234119dd09e6aede8"
+          "sha256": "bd13039edf0e443d78fa1fcb1584ab583f2dbf266aa26886709aea9cd903b397"
         }
       ],
-      "contentHash": "sha256:777ee10c4759b8decc0158fac6af6f9365115cc54158260c3d868b0dc3a7b011"
+      "contentHash": "sha256:a2e329fca78315d58b7bbde9a8ad1f2908c9e20ce18345b2fcbce628c98a2301"
     },
     {
       "id": "corpforge:bundled:software-development:github-pr-workflow",
@@ -410,10 +410,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 3968,
-          "sha256": "5299514fb6629291ee0dd9df8a40779e9c1ca26050b216db8997be4ecb03b553"
+          "sha256": "489ce14aea185192747a875642b78954ecaa48c168e172152915a38b62364ac1"
         }
       ],
-      "contentHash": "sha256:d1d420fdde893065a2cf14659ed45ad2134828f393a7d272bdca0e8451db4c15"
+      "contentHash": "sha256:676a0ecd11ecefdec6ac1c20d9c86f0899b79942ddbfb83136856114e0e963b6"
     },
     {
       "id": "corpforge:optional:browser:agent-browser",
@@ -445,10 +445,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 5131,
-          "sha256": "96da947699456bb619b2409ee639c4e0c87c529be343ddd954bc6496629496b4"
+          "sha256": "9fd3d3383bc9dc3a246b6c08baf5815bf407ec53ca2e73bd6e9c1708a528edab"
         }
       ],
-      "contentHash": "sha256:8abd42a5ef911a6b1f2d583f5ff48ef7a1f2f96a90c0753a760a7f82e574ba50"
+      "contentHash": "sha256:2f84752ad4d5afea2da7c267c816e7f51316cea824e1325e192d07e2e44bf854"
     },
     {
       "id": "corpforge:optional:content:release-announcement",
@@ -480,10 +480,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 6943,
-          "sha256": "3ba7bb3d5c2907690ad21bc30ae984005c3a6da2b19439cd61398d1f553cfab5"
+          "sha256": "3477f22285cd2432af2beb24e712988c249ecf7ded3c5d377ba0b17af9d7ad4a"
         }
       ],
-      "contentHash": "sha256:4371a454090a48df020948359fc73a2ea4941722d3d9d91d8706d432509a552c"
+      "contentHash": "sha256:ac1c8f02a0bee50166c0288d911258ae958dd796b3fe03dd8fdb3e937d8c1d9d"
     },
     {
       "id": "corpforge:optional:content:simplified-english",
@@ -516,10 +516,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 1576,
-          "sha256": "88d83172c847361fc8f60d6eeb2ddc8d0cb4f1ee814fe65fcd270a7d21210cc3"
+          "sha256": "9056e398867127c2b4c5d9d2140116b720c3ffbe2db3a4db2760d247c0f5e92c"
         }
       ],
-      "contentHash": "sha256:3450958602501cc14e07ccf7dd99ef2db7c326d9e55063f170eaec471bcddf40"
+      "contentHash": "sha256:5c5463900396c3cec77ced28210354010610f6d57aa965a431e14edb9f8c93ba"
     },
     {
       "id": "corpforge:optional:finance:ramp",
@@ -553,10 +553,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 7014,
-          "sha256": "9183795875cee6b6a096d0192ea6c23f4e91ca6c824de00f93e680b320535d2c"
+          "sha256": "0fdeeefeb848e70c3bc92ff7ef622e396fe0e7899a21a5bf6b78a24518250189"
         }
       ],
-      "contentHash": "sha256:364ed26cf799c533534b5eebb92ac79010590da1c8334415503b750b082b1c48"
+      "contentHash": "sha256:688db50954bee6267b37460c4509c627600c6db3e3631567da67a2866a084715"
     },
     {
       "id": "corpforge:optional:product:design-critique",
@@ -588,10 +588,10 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 4849,
-          "sha256": "7c1890ba3d47534387cc0a0298c2a4681b5dd2558c7b0d581a24477704984c96"
+          "sha256": "1e3d8947ded423b8eb71c430e35a2d9be19c020cdec2e1c8b22ba8fc60451f9f"
         }
       ],
-      "contentHash": "sha256:817b6a9f37ca81f3ae38a03f724b1cb94b7b247977c01abf26352797a0c62f2d"
+      "contentHash": "sha256:a565d3da55b7d4b94790dedc63a3cd43df52b5b9dddce200238817a6c1b8b542"
     },
     {
       "id": "corpforge:optional:research:last30days",
@@ -1150,16 +1150,16 @@
           "path": "SKILL.md",
           "kind": "skill",
           "sizeBytes": 12371,
-          "sha256": "5cdb13b44c1c59035a90b0d23ebfb3fb39b89580b4eee557ee52a39f51b2f813"
+          "sha256": "1597f0d14029823220867e7a9a1850ffe635e3a9cee03ff86eb65bd59d76c0f5"
         },
         {
           "path": "examples/notion-mcp-research-gate.md",
           "kind": "markdown",
           "sizeBytes": 1898,
-          "sha256": "a589a5544549dea3ec64d467b7a8b751703c12ad8a3d5ef0bd279d24acd94561"
+          "sha256": "e464749600550e5a63dc1073acccd7ac331d992b1c6a04545ae882b966bde3e5"
         }
       ],
-      "contentHash": "sha256:91bc6275c347027498f5c6399ddb6b7f7a239e22b7aa1a81fad81464b322176d"
+      "contentHash": "sha256:d03c8113d65527eec22fed2bd952c4f58a12e23e74b683336602d5d4b1a1fc82"
     }
   ]
 }

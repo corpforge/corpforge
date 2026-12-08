@@ -5,7 +5,7 @@ import type { RunnerProfileFixture } from "./types.js";
 
 export const NATIVE_COMPLETION_BUDGET_CENTS = 1_000;
 // Independent, immutable current-master default; not the reduced #14948 manual.
-export const NATIVE_MASTER_DEFAULT_SHA256 = "90ba88051bb778108cc718811be0e3e111a9da8f81d6c606e34ba36a422de034";
+export const NATIVE_MASTER_DEFAULT_SHA256 = "a1b51d4f0b1bb06885132c5fa3fc042f60785cbb9aec37260a7eacd755885e19";
 
 /** Scoped blocker proof: hash symlink identity without following any target. */
 export async function nativeCompletionWorkspaceDigest(root: string): Promise<string> {

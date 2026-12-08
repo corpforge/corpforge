@@ -779,7 +779,7 @@ on one provider; it does not replace the broader earlier qualification.
 
 Greptile's migration label finding is addressed by `e3cfc400e`. The original
 0251 SQL remains byte-for-byte identical to its deployed 0245 form, SHA-256
-`d42dc4780ba2b9e7b182e9809b7b6c4000c92c8c651873834e9d336e4de9b78c`.
+`a90465a10a589a901f76ff91dcb00c33cf89f03e5b7da8a8ebacb00522058c0c`.
 Changing those bytes would break hash-based history recognition and could
 replay the duplicate-wake repair. New custom Drizzle migration 0256 instead
 corrects only exact legacy `migrationDedupe.migration` values and the matching
@@ -3691,7 +3691,7 @@ Final semantic source hashes before the independent full rerun:
 - Service: `fa8de8cda1dcaba55be5d3cc6204786c225dfc62f047baccd253d7a759487b5f`.
 - Integration: `0ff54fd645d1919325b01929836f20cb786a4d2cb7cf5ddff884b58dfd31fce3`.
 - Runtime: `303fff465c815b32b572a2f13bfef6325cb13cdcdcbf8b8ca869e48887541045`.
-- Patch: `c3d6d17b5c346fde9161d9b47b768afc360f8b15d0f4d353cc50dc08c25a56c2`.
+- Patch: `dd393f3e8def0fd7072a5784f8f55f434a9a20741e8f20f3fe798ffc024c3ddd`.
 
 Root verified both patch targets with an explicit repository-relative
 `git apply --check --directory` against the untouched upstream reconstruction.

@@ -21,9 +21,9 @@
   "privateValueCount": 30,
   "findings": [],
   "sourceSha256": {
-    "runtime-claude-private.ts": "b722a91e707364b342dd90735ed69d0809edbd70fb254e7c681baa5cd625f922",
+    "runtime-claude-private.ts": "103ad6d38d458d32d1ff7df0e79b17a4fc4ef440175f2d761cb59a666371f2c0",
     "runtime-claude-private-worker.ts": "bfa194e44279c208cdc09fb5c9aaea3bfeb053e91a19925ac80facbd84b7b8c5",
-    "runtime-claude-private-privacy.spec.ts": "fcb8eb3d3ffdba60b8a4ff7d38c011c47be0c28d4907c1d5c4289f692f6f0782"
+    "runtime-claude-private-privacy.spec.ts": "21675aaad44bf8678b14033fbe9ad3b343b28b2e5e72b0ef2a246011e810d58d"
   },
   "configSha256": "890c62895e7b90eb24c2b96a321edc58b2f6b800531c2607a663fa6e4a155554",
   "environmentDtoCorrectionCovered": true

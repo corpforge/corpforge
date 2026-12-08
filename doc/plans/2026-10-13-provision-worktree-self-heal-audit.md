@@ -30,7 +30,7 @@ Initial default-sandbox baseline was rejected by real localhost binding EPERM: 3
 
 - Original test: 29d758d74d32418ea4de53c6cea4409d29c5310252a10d558c19e08ba36a670a
 - Proven candidate test: ffacee5de45871dfe9bb2613aa05ffadb452e4c1f7188b8f0519d36d70d935b2
-- Restored production shell: 5a1bea4ed3d56106a23ee362435e4b6f5b060a34427a0d46a25cd1d6af28be38
+- Restored production shell: 309cb633d141dd084792b959db61477b373a3eb7806ec9cac6ab6e991ba4de5a
 
 Node subprocess.run waits/reaps every complete owner. Original test.after removes its allocated fixture roots. The historical cleanup record was `{"processSnapshotExit":0,"matchingOwnedFixtureProcesses":[],"allOwnedSourceRestored":true}`. No process from this proof remains when the snapshot check succeeds with an empty inventory. No production/path mutations remain.
 
@@ -69,7 +69,7 @@ spec = {'base': '397459400c6e7b18b462dcac3d8886b390ca8e8c',
  'owner': 'scripts/__tests__/provision-worktree-self-heal.test.mjs',
  'kind': 'tap',
  'hashes': {'scripts/__tests__/provision-worktree-self-heal.test.mjs': '29d758d74d32418ea4de53c6cea4409d29c5310252a10d558c19e08ba36a670a',
-            'scripts/provision-worktree.sh': '5a1bea4ed3d56106a23ee362435e4b6f5b060a34427a0d46a25cd1d6af28be38'},
+            'scripts/provision-worktree.sh': '309cb633d141dd084792b959db61477b373a3eb7806ec9cac6ab6e991ba4de5a'},
  'candidate_hash': 'ffacee5de45871dfe9bb2613aa05ffadb452e4c1f7188b8f0519d36d70d935b2',
  'baseline': [35, 34, 0, 1],
  'candidate': [34, 33, 0, 1],

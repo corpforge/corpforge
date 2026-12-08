@@ -19,7 +19,7 @@
     "distDigest": "sha256:b849c70826bcc0fb353b319b55e779ac9a31a2007fd358ad16f3502ea3bc9160",
     "bridgeDigest": "sha256:4093de09695e15878d1614ff73bdabd95600af1e996055c3c981a7cee67486e2",
     "acpxProfileDigests": {
-      "grok": "sha256:e7ad49bd8a11c4179bae602ba1c01ea8dde45823dde23669223b74d7e026fcfe",
+      "grok": "sha256:b90885c3a493e3e66c00b43b894fffa1ee2a6e1033213dc7c2129ff2800fd0b2",
       "claude": "sha256:9d73d1f0f121fb96cc8badb28c22d5bff02d8582eb2e40360a81c189e1b9422a",
       "codex": "sha256:c4538599d1ab767db5dff50934f13bb5ba313a59d9c4a83e993fac4617ea63d3"
     },
@@ -36,7 +36,7 @@
     "artifacts": {
       "grokLauncher": {
         "path": "dist/providers/grok/launcher.cjs",
-        "sha256": "sha256:e7ad49bd8a11c4179bae602ba1c01ea8dde45823dde23669223b74d7e026fcfe"
+        "sha256": "sha256:b90885c3a493e3e66c00b43b894fffa1ee2a6e1033213dc7c2129ff2800fd0b2"
       },
       "nodeCommand": {
         "path": "node_modules/node/bin/node",

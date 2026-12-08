@@ -3,7 +3,7 @@
     "file": "ui/src/pages/Timeline.test.tsx",
     "base": "c39262305b6b48a5decd564af8369083cd972b33",
     "originalSha256": "19543e8f10e41d438633bd3a825f45a9fa3c56f2807c01bc245b4e8e185a1108",
-    "candidateSha256": "1ad56bab85ee231e22fd3b2f1b00d85820488a76650c7618e5c378bcc8525fd7",
+    "candidateSha256": "16f21e01040c8cc3e6b2ec3a3f7b222db3d97da0c8ff8052f3f04002046cfb47",
     "allOtherProgramAstUnchanged": true,
     "allOtherSourceBytesUnchanged": true,
     "additionalDeclaredCleanup": "Remove extra blank line before describe closes",
@@ -240,7 +240,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md",
-      "sha256": "57e97fb170df26d23e9c7968c2be3463cd10721287b30d5d80f77514546d13e0"
+      "sha256": "6765bbf4c312a72ba5d68c2719927c9d6051484393b244f381a3ddc8bd1a577f"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-controls.json",
@@ -252,7 +252,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript.md",
-      "sha256": "4f42e24e685c776d881091c23c0994d2f18efc0afd768ee17598b0104cca0f10"
+      "sha256": "3f6852b01e73a7489340dd32ab3d25b3ca78f2851ded6361e141e1d1f4ae8836"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui.md",
@@ -263,7 +263,7 @@
   "productionLinesChanged": 0,
   "postControlPolish": {
     "controlCandidateSha256": "e5f6171e4fa9998e4bf14edad445701c5ae003f401875e7fcf278546e3f9cdf7",
-    "polishedCandidateSha256": "1ad56bab85ee231e22fd3b2f1b00d85820488a76650c7618e5c378bcc8525fd7",
+    "polishedCandidateSha256": "16f21e01040c8cc3e6b2ec3a3f7b222db3d97da0c8ff8052f3f04002046cfb47",
     "difference": "Remove extra blank line before describe closes",
     "allIntendedGuardStatementsAndLocationsUnchanged": true,
     "completePolishedFileReplayPassed": true

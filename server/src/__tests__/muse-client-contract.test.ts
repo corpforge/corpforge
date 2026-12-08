@@ -59,44 +59,44 @@ describe("Muse approval-aware setup",()=>{
   it.each([1, 2, 3, 4, 5, 6, 7, 8] as const)("preserves every published version%s byte pin", async version => {
     const pins = {
     "1": {
-        "client.py": "7f7f7873cd8cafd4bf39ce47778db32c025dda0e47496dee0bde53dcd1ec2c67",
-        "detector.sh": "e39dce0955f7b5fa940dcd711f5e0b15730f7aadea8e7a210fa461b1fc5a187a",
-        "instructions.md": "d80154ab1477b00efd15f120774447ffe97c42dcdc3d10f5ff54f5fcf4b3630b"
+        "client.py": "e23950e63fb9fa2ae5db7b9c75d5c23e4abfe811d158732b6bd3fecd34c85c8e",
+        "detector.sh": "4e20df0dc3d4aaed6dbbd5d4becd09b2cc5da9f704da8229cfd30c35c81d2bf9",
+        "instructions.md": "6c2e0ff7a4b9b7ac190ad850cc830bb8539ce61cfb64b9e98f561a3d23adc41c"
     },
     "2": {
-        "client.py": "4a62d22f65cd6a2c6764f14a6e52ff022e0e37d8d99720c594c265f0fad3309a",
-        "detector.sh": "000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104",
-        "instructions.md": "cafff852294c5ff873366ddaea1c5904e6581515f2ee71bb2863a1d5f92121a9"
+        "client.py": "c2a9f549ecc77dd75c02e8229d70c0b8f257bf3fa94118dc9bae0305ce675f1a",
+        "detector.sh": "6815e9dbe915ac57cf1cf989c3bbaedee8e49413e3bf76345899de1d9c6a6800",
+        "instructions.md": "46beb21e429ad0186472ce9d1aa7fcd9aa766d0d4be856966d57ff12b190804e"
     },
     "3": {
-        "client.py": "434063b00e147674b947488d95e09157afb78f739899c3d5827651420b3d8044",
-        "detector.sh": "000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104",
-        "instructions.md": "d0a47a1ebdb3898922523ddb8454e03ab5aeae7313195a929f30824b2cf14123"
+        "client.py": "f2e2964c9bf552de2ef0cd3f794ab31a47c641fbe7632195bf481a887a20c877",
+        "detector.sh": "6815e9dbe915ac57cf1cf989c3bbaedee8e49413e3bf76345899de1d9c6a6800",
+        "instructions.md": "c8c47bb802fd6f6e3d9bd2a66bd2b177ed886eedad10436dc5bd3cec4ef1b7a3"
     },
     "4": {
-        "client.py": "449f4293dcd3a031e2f86b78e0686bf9a941424ddbca886b27a51ad2afeb84f0",
-        "detector.sh": "000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104",
-        "instructions.md": "c303954d130a0e3cb095f3c1deb71f864e36761601f657170996c49c93119786"
+        "client.py": "619b40a438eea002fb731cfcc01e7bb059ece137d9ceb1dee25065f103827d66",
+        "detector.sh": "6815e9dbe915ac57cf1cf989c3bbaedee8e49413e3bf76345899de1d9c6a6800",
+        "instructions.md": "556a2fcdf7fac9dc82808685e76f92aedf0195dbf1c1da35cf43c04e2babd19c"
     },
     "5": {
-        "client.py": "e1c61c64782793783c860fa77c4efa304c180a2dc33810dd560c56165f8b8af0",
-        "detector.sh": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f",
-        "instructions.md": "12f4aebd459c3385a7faa2136c45a14274d199c892eb95f4b473bcf5a1c0fcd8"
+        "client.py": "fbdd24a9b6323b70954cd25baba898223f429f010efd8ea1672a3e12ca52cc39",
+        "detector.sh": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58",
+        "instructions.md": "7972ba976d417dbb192b1e6b169b155986ff97eb0df39b1c8f3d52faf3a6517f"
     },
     "6": {
-        "client.py": "f1c53ff9b4c783a64bc230d65bf0fc43efc9b8289940f55ad5f6272e1f8f26ac",
-        "detector.sh": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f",
-        "instructions.md": "e876f49eb13020b0fab2a5720b425af69527f69377e77df061e8b4f687fc48b1"
+        "client.py": "fad0f1c1562cb4696c7c188e92db03c2471810ba372219b8c80d170bd5fe3255",
+        "detector.sh": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58",
+        "instructions.md": "a38eea7d96f39be0630ee4314b1d4b0688515428b4cb06e1fc0a400d18a37164"
     },
     "7": {
-        "client.py": "bf4d4ded9393ef66cacb114d06e5879f4cd8d3d472328d81228ccc38079094a5",
-        "detector.sh": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f",
-        "instructions.md": "a05e47cd7a3cfa7b3411e60bd6265275954688c900cfed178d1fb226a380231b"
+        "client.py": "a44b971d3a0fc007d32bef775cbe4f51014d9002578f22079edefb7866c20f7f",
+        "detector.sh": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58",
+        "instructions.md": "f161a20f93c3df429de82d6ff513887a15ec59cc0b0bcc2d5b93da8e1da2bd10"
     },
     "8": {
-        "client.py": "416ffb0d0adb233fc3f8b164e9e7bc352e8987c54ee2a9274e1d573c4f24899d",
-        "detector.sh": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f",
-        "instructions.md": "58ef63476c4757390d103eefb3842a120f5ec97164f8514c0abc80fdbd87acc8"
+        "client.py": "9feccb47538d73005edffac5edb18bff2bc4f55eb89428b5569fc2b2b10ab091",
+        "detector.sh": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58",
+        "instructions.md": "38b88e5d0074aaf34fdda7a7ddde17d452696ac5c8c2a67a9d0002fd082e5463"
     }
 };
     expect((await museReceiverAssets(version)).manifest.assets).toEqual(
@@ -115,22 +115,22 @@ describe("Muse approval-aware setup",()=>{
   it("preserves the published asset5 pins after completion guidance changes", async () => {
     expect((await museReceiverAssets(5)).manifest.assets).toEqual({
   "client.py": {
-    "sha256": "e1c61c64782793783c860fa77c4efa304c180a2dc33810dd560c56165f8b8af0"
+    "sha256": "fbdd24a9b6323b70954cd25baba898223f429f010efd8ea1672a3e12ca52cc39"
   },
   "detector.sh": {
-    "sha256": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f"
+    "sha256": "10b84beeb615ba0cc981e08a5daee72ac57b45c43705396fcce8ca7aaedd3d58"
   },
   "instructions.md": {
-    "sha256": "12f4aebd459c3385a7faa2136c45a14274d199c892eb95f4b473bcf5a1c0fcd8"
+    "sha256": "7972ba976d417dbb192b1e6b169b155986ff97eb0df39b1c8f3d52faf3a6517f"
   }
 });
   });
   it("preserves the published asset4 pins after a receiver update", async () => {
     const assets = await museReceiverAssets(4);
     expect(assets.manifest.assets).toEqual({
-      "client.py": { sha256: "449f4293dcd3a031e2f86b78e0686bf9a941424ddbca886b27a51ad2afeb84f0" },
-      "detector.sh": { sha256: "000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104" },
-      "instructions.md": { sha256: "c303954d130a0e3cb095f3c1deb71f864e36761601f657170996c49c93119786" },
+      "client.py": { sha256: "619b40a438eea002fb731cfcc01e7bb059ece137d9ceb1dee25065f103827d66" },
+      "detector.sh": { sha256: "6815e9dbe915ac57cf1cf989c3bbaedee8e49413e3bf76345899de1d9c6a6800" },
+      "instructions.md": { sha256: "556a2fcdf7fac9dc82808685e76f92aedf0195dbf1c1da35cf43c04e2babd19c" },
     });
   });
   it("orders current-chat consent, pinned asset9, public preflight, authenticated status and hook registration",async()=>{

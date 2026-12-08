@@ -5,29 +5,29 @@
     {
       "file": "cli/src/__tests__/runtime-info.test.ts",
       "originalSHA256": "ab601b9fef15f75e5685d362a35750a891c0c8b7db466ff7d047010ff9e51714",
-      "candidateSHA256": "07ca649c94a664173542476e44469544f4404f9f3818800402fc3361307d0e60"
+      "candidateSHA256": "842e693d044842bf4f8b09117e5cba7dde5ce6c8fd6004fc1ea449714d9e234f"
     },
     {
       "file": "packages/adapters/codex-local/src/server/codex-auth-merge-decision.test.ts",
       "originalSHA256": "501bb3720e431a49f360d60b80e9b92184825920109858077bd5f2ae53ad26fa",
-      "candidateSHA256": "b9054563b534cbf0ef6b0fecfb95525db95a4682003f7e998628809c62dec9d7"
+      "candidateSHA256": "21b4f90c298de0896521711171ad112d6b61ade0aee206ea6592334ea6d95046"
     },
     {
       "file": "packages/adapters/grok-local/src/server/grok-auth-merge-decision.test.ts",
       "originalSHA256": "4af358ecdac53c1b22b0288939565be015decaefcfa8502bcd2fadb9c8a14c52",
-      "candidateSHA256": "10c7be0dfac5c336496a7822d15096290e14fee94d5c1f40ac872ab4c1d755e4"
+      "candidateSHA256": "7b0a851622193cddf04277266c3f548f82336a2baa6bc1f24b52b1ea385f8896"
     },
     {
       "file": "packages/adapters/codex-local/src/server/adapter-auth-promotion.test.ts",
       "originalSHA256": "19e37c4f9e470239408d3710a4ed1ca2414170d6ec83d50f3431593bda79019a",
-      "candidateSHA256": "725828fcf0345d179e7dc2ce7ec95d91193a378c599fe5e4bf91a2701035a227"
+      "candidateSHA256": "a192fd0da90b0950a0d43292f01c0dba6e1c809608e0236dc946a3facd6b7e3a"
     }
   ],
   "owners": [
     {
       "file": "cli/src/runtime-info.ts",
-      "originalSHA256": "7c50126965fcfae0d0deef7f0da45e72d17ff9bf4ea68fa580fe80260ed459bf",
-      "finalSHA256": "7c50126965fcfae0d0deef7f0da45e72d17ff9bf4ea68fa580fe80260ed459bf",
+      "originalSHA256": "2e9980e478af64dacb6b93ac1627f08f2f1337b9637b316c26dc733ce11b89e3",
+      "finalSHA256": "2e9980e478af64dacb6b93ac1627f08f2f1337b9637b316c26dc733ce11b89e3",
       "productionRestored": true
     },
     {
@@ -38,8 +38,8 @@
     },
     {
       "file": "packages/adapters/codex-local/src/server/adapter-auth-promotion.ts",
-      "originalSHA256": "bc5f056c629bd492c34b6aa003687a2baafa22e5c7df4312c85c8c7a36d0646d",
-      "finalSHA256": "bc5f056c629bd492c34b6aa003687a2baafa22e5c7df4312c85c8c7a36d0646d",
+      "originalSHA256": "6fb336be845fabc8f883daf69bc67d068ffa543a2fc7d2a8017e9be85797a193",
+      "finalSHA256": "6fb336be845fabc8f883daf69bc67d068ffa543a2fc7d2a8017e9be85797a193",
       "productionRestored": true
     },
     {
@@ -284,7 +284,7 @@
       "skipped": 1,
       "reportSHA256": "5271aa251ce2c804eaea9fb345854c61674247c5cf91aaf3f2c043f1177fde69",
       "logSHA256": "68f6c2f446ef0f1717f1f676f65e999657f9455954279890566a2a777dade6da",
-      "originalSHA256": "7c50126965fcfae0d0deef7f0da45e72d17ff9bf4ea68fa580fe80260ed459bf",
+      "originalSHA256": "2e9980e478af64dacb6b93ac1627f08f2f1337b9637b316c26dc733ce11b89e3",
       "mutatedSHA256": "4bab7a0eb48f9ec37c7912640c544a460e498ecc806200fb086c7f9c23c24490",
       "owner": "cli/src/runtime-info.ts",
       "keeper": "runtime info does not remove runtime info owned by a replacement process",
@@ -360,7 +360,7 @@
       "skipped": 24,
       "reportSHA256": "aca6aa3dc842e1f1ba1c956b245393de4d2ee993d8da156b960b0af6fd69c2bc",
       "logSHA256": "0fa22f697fbc4b042cb58ad1efe6d8db0459a6fe129e584b4666cfc421cad8f8",
-      "originalSHA256": "bc5f056c629bd492c34b6aa003687a2baafa22e5c7df4312c85c8c7a36d0646d",
+      "originalSHA256": "6fb336be845fabc8f883daf69bc67d068ffa543a2fc7d2a8017e9be85797a193",
       "mutatedSHA256": "cf54fc5ca674868f4b98f8af0700800153837fc5db26066aec99eb530127f06e",
       "owner": "packages/adapters/codex-local/src/server/adapter-auth-promotion.ts",
       "keeper": "device-login credential promotion a user login seeds this account's own home and the company default home",
@@ -379,7 +379,7 @@
       "skipped": 24,
       "reportSHA256": "73d41f793829a226a0aee3cbb12b66702353f9d83bbc7e3d146f72486f193a43",
       "logSHA256": "4deb6470827ab1cd43e3761b43ec4f73b16dbd8a6941bbf92b50c7f527d7b549",
-      "originalSHA256": "bc5f056c629bd492c34b6aa003687a2baafa22e5c7df4312c85c8c7a36d0646d",
+      "originalSHA256": "6fb336be845fabc8f883daf69bc67d068ffa543a2fc7d2a8017e9be85797a193",
       "mutatedSHA256": "d1b3f413f0c9e5a0c2f3fd57e37f4eaf38254884c4adb894b8e2fb03605272c0",
       "owner": "packages/adapters/codex-local/src/server/adapter-auth-promotion.ts",
       "keeper": "device-login credential promotion a user login seeds this account's own home and the company default home",
@@ -398,7 +398,7 @@
       "skipped": 24,
       "reportSHA256": "2202e3a9350c8cccbbf880e728055c5703c594d1480a62525858842db7052f25",
       "logSHA256": "daa89ab14e44be704e8a6926bda850d0c2e214bf602cff161bc00c5b3fa930b7",
-      "originalSHA256": "bc5f056c629bd492c34b6aa003687a2baafa22e5c7df4312c85c8c7a36d0646d",
+      "originalSHA256": "6fb336be845fabc8f883daf69bc67d068ffa543a2fc7d2a8017e9be85797a193",
       "mutatedSHA256": "b03b3fac62ac26b179b13505268fbfd59cbf63213f10da87835f33fd5c54843d",
       "owner": "packages/adapters/codex-local/src/server/adapter-auth-promotion.ts",
       "keeper": "device-login credential promotion a user login seeds this account's own home and the company default home",
@@ -417,7 +417,7 @@
       "skipped": 24,
       "reportSHA256": "3ded03074b1f22efa84f940fbc17a91465b4f65434010e0b2b8ccc9fb16a3fa8",
       "logSHA256": "c12316bc00a075f589b03d2b6686120d39cd8ec89763d22599546801fcf4900f",
-      "originalSHA256": "bc5f056c629bd492c34b6aa003687a2baafa22e5c7df4312c85c8c7a36d0646d",
+      "originalSHA256": "6fb336be845fabc8f883daf69bc67d068ffa543a2fc7d2a8017e9be85797a193",
       "mutatedSHA256": "3d13658dcc9bfeab21ace2d5f44d30bd6490e73bdacb18810ab3415822bc4956",
       "owner": "packages/adapters/codex-local/src/server/adapter-auth-promotion.ts",
       "keeper": "device-login credential promotion a user login seeds this account's own home and the company default home",

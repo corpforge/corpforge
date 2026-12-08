@@ -11,7 +11,7 @@ export const invitationIncident = Object.freeze({
   affectedRedactorSha256: "f1fde1590128fe2fc95a6752e1daf4fe8e0a1478328a50944945597a6aa21315",
   // Master after #13742, before #20343: still logs invitation bearer paths.
   affectedRedactorSha256s: Object.freeze(["f1fde1590128fe2fc95a6752e1daf4fe8e0a1478328a50944945597a6aa21315", "741003f00a55a164074df3e22fca4d060e1177fbdf71e758bb2697f941703c05"]),
-  fixedRedactorSha256: "82de6169c0dbe823e0e42afa4be580fd212dbe22ee7ed1de3abd79dd326a70d6",
+  fixedRedactorSha256: "76299fc2f7049392864b49686cc3a23a47c4ce345c50952d949632688b658efc",
 });
 export interface InvitationRuntimeProof {
   apiOrigin: string;

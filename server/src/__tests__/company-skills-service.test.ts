@@ -857,9 +857,9 @@ describeEmbeddedPostgres("companySkillService.list", () => {
       createHash("sha256").update(entry.content).digest("hex"),
     ]));
     expect(championHashes).toMatchObject({
-      "SKILL.md": "13b82b16d52078e14f6e12f401db4d6bf80ffe02a683b084339d77f60ba4ba34",
-      "references/cases.md": "42dcd1d0ebc65df1164cafb106adc23aed79df66fc5a41bfdeccd70ba83ce95d",
-      "references/workflows.md": "90e60c2228bec7b6ed791ea1b52cd94b6e1aaa8f679406008362b0ab98c3a146",
+      "SKILL.md": "ce5435dc31bbb6bbb003471e6c976571eaf478c4d2ac2746f08aebaeae6ec046",
+      "references/cases.md": "873a18cf92fcc6e01f0ba073c1a7d3d797d18fedf88e5fdb737e151592b1afc5",
+      "references/workflows.md": "e0d5831e1d79dd07a6f27819b2443d0e0da1b5008e50ad6ca921b4d2398068f1",
     });
     expect(championHashes).not.toHaveProperty("EDITS.md");
 

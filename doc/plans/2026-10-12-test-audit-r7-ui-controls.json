@@ -21,7 +21,7 @@
     {
       "file": "ui/src/pages/InviteLanding.test.tsx",
       "originalSha": "2283067e52a3409f4c1a21e017e273649989559e7013a0d1442ebea268989bdd",
-      "candidateSha": "c958a2942742510958453c18de168cc81afac16fc93efcb312f529e6edebcabb",
+      "candidateSha": "af368c62b4985a2afa0866d391b459904d13cc7c1d712e968282e7b9b8f4b94a",
       "expansions": 18,
       "wholeProgramAstEqualOutsideMigration": true,
       "migration": null,

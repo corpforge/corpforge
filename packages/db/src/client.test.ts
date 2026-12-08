@@ -189,12 +189,12 @@ describeEmbeddedPostgres("resetPostgresDatabase", () => {
 type MergedHistoryEntry = { idx: number; version: string; when: number; tag: string; breakpoints: boolean };
 const mergedMasterTail = [
   { file: "0344_wide_blue_marvel.sql", when: 1791930226792, hash: "2df2e0b867f9ed65eb931b342e7f31fe8c59901da3108466c069b68cb3892f16" },
-  { file: "0345_luxuriant_carmella_unuscione.sql", when: 1791978393174, hash: "3dd40dfca9af13233e4bac30360bc84393058143f4e4c43881d90a76949fc4bc" },
+  { file: "0345_luxuriant_carmella_unuscione.sql", when: 1791978393174, hash: "b3df12ea84ec5a338cc323aa2cc57fcd36308798167a1e58ce6d97fd00db7e16" },
   { file: "0346_cloudy_whiplash.sql", when: 1791989860950, hash: "a77d0b71eb96b4de14bbc60f5e5f00043bffacc09905ffc782f5f0cb818c4252" },
 ] as const;
 const canonicalMasterTail = [
-  { file: "0347_flippant_imperial_guard.sql", when: 1792100545989, hash: "f414944565935165acf8bb74a8d1f9fab2d91537754e7b6e3cf6f5e7b1a223ab" },
-  { file: "0348_agent_skill_runtime_hooks.sql", when: 1792101163248, hash: "e1ae7e8920a8419a8524365ec5a8015cfb597553952fa6c8d2da050389a73b76" },
+  { file: "0347_flippant_imperial_guard.sql", when: 1792100545989, hash: "5758f29599879de0cec1f0ecbf1ad725ce97d8a4375d6c9aa8cf2e4322a5970e" },
+  { file: "0348_agent_skill_runtime_hooks.sql", when: 1792101163248, hash: "ec44cb668da2f136d32cfa65bf0bff36ad7d540b490ec8cfc0016b400d5acd58" },
 ] as const;
 const mergedMuseTail = [
   { file: "0349_oval_dragon_lord.sql", oldFile: "0344_perpetual_eternity.sql", when: 1791904391794, hash: "5c422698d40da1d6cdc587134553e371f7c807ce9617e07d7ff77eb05810ae49" },

@@ -10,7 +10,7 @@
       "agentServerVersion": "1.4.3",
       "agentRuntimePackage": "native:antigravity-localharness",
       "agentRuntimeVersion": "1.4.3",
-      "commandDigest": "sha256:d7cffd624c62c670509bf7e95628e86f1145631e87a34abbf11c85e5c474b5aa",
+      "commandDigest": "sha256:17fffe015a2fb21881d07b0f3c4a712df44398bbe0e60fb70c0357f3b0d6cff4",
       "requiresProviderPolicy": true,
       "qualificationStatus": "pending"
     },
@@ -20,7 +20,7 @@
       "agentServerVersion": "1",
       "agentRuntimePackage": "native:grok",
       "agentRuntimeVersion": "1.0.13",
-      "commandDigest": "sha256:e7ad49bd8a11c4179bae602ba1c01ea8dde45823dde23669223b74d7e026fcfe",
+      "commandDigest": "sha256:b90885c3a493e3e66c00b43b894fffa1ee2a6e1033213dc7c2129ff2800fd0b2",
       "requiresProviderPolicy": false
     },
     "pi": {
@@ -29,7 +29,7 @@
       "agentServerVersion": "0.0.33",
       "agentRuntimePackage": "@earendil-works/pi-coding-agent",
       "agentRuntimeVersion": "1.0.0",
-      "commandDigest": "sha256:35e00fd19f238bda017b87392a5a8c1354a8e21e0b8bd71af1280f9bd6819fe3",
+      "commandDigest": "sha256:c2c9f3372847ae49f7f347565b45ac9b03f733c5cdf1a7c176e156c473b8795a",
       "requiresProviderPolicy": true
     },
     "cursor": {
@@ -38,7 +38,7 @@
       "agentServerVersion": "2026.09.26-dd393fe",
       "agentRuntimePackage": null,
       "agentRuntimeVersion": null,
-      "commandDigest": "sha256:668dff533ef2521ae3dff4837dbdc4f31be6f240171cacb28819409f2d9309f3",
+      "commandDigest": "sha256:3fc946ceb1f0f2d2cbd8310661c5be98da9cf5c6ea262da9e0b4ba7212ae9fac",
       "requiresProviderPolicy": true
     },
     "copilot": {
@@ -47,7 +47,7 @@
       "agentServerVersion": "1.0.88",
       "agentRuntimePackage": null,
       "agentRuntimeVersion": null,
-      "commandDigest": "sha256:7cf458b9d5e87876bf661af7417c3af074c88a1dfac25f393950f34343dc1325",
+      "commandDigest": "sha256:c63a6ee680dcdc119b3039764660da2310db48ddbcd31edec5768be94289c61f",
       "requiresProviderPolicy": true
     },
     "claude": {
@@ -74,7 +74,7 @@
       "agentServerVersion": "2.3.3",
       "agentRuntimePackage": null,
       "agentRuntimeVersion": null,
-      "commandDigest": "sha256:f62fe206566bd97c12d808f22d3ff2bf4b0b473d663d1258e3691e66e446c15c",
+      "commandDigest": "sha256:d2072520c3a7420d96217874f9c6482339ccc486d86c937d45d5234a650bb0df",
       "requiresProviderPolicy": true
     }
   }

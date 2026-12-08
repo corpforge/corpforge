@@ -52,7 +52,7 @@
     "sharedRuntimeContract": "corpforge.acpx-runtime-contract.v1",
     "nativePlanToolIdentity": "request-item-id-bound-lifecycle-v1",
     "nativePermissionToolIdentity": "opaque-native-tool-id-sha256-v1",
-    "toolIdentitySourceSha256": "9156b1f78d735ec3a6c4e33c5a8ae90d97f1085407b890442759eb629044b0c6",
+    "toolIdentitySourceSha256": "6d0161f74546f79cc7ab4e8b01bc0923c50301420899ee8b743120f707435b37",
     "permissionAdapterSourceSha256": "49421a779c76e286ce65d75052026eab9630b1995af9ccf045a2d43d284633ce",
     "toolEvidenceSourceSha256": "8310308ed9605415cb28b7c350d83defef68e90cd30bc2f0491d3d09825e8cd9"
   }

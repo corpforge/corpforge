@@ -138,7 +138,7 @@
       "id": "wiki-genuine-run-id",
       "codeHead": "dfdc39b3a71c74c40e267010c6d8428af523bb65",
       "owner": "packages/plugins/plugin-llm-wiki/src/wiki/core.ts",
-      "sourceSha256": "94b8c9f9c9bb2a564af467ec74103f3c695c955e27a3865ef70bbc48918f72fb",
+      "sourceSha256": "4daddc2bbcf02b70dec25c2f014fa76786bfd7c21102da8b904e58e8e8aa8257",
       "case": "LLM Wiki plugin scaffold starts query sessions, records run ids, and forwards session events to plugin streams",
       "expected": "one intended assertion failure",
       "actualFailedCases": 1,
@@ -150,7 +150,7 @@
       "id": "wiki-positive-source-writes",
       "codeHead": "dfdc39b3a71c74c40e267010c6d8428af523bb65",
       "owner": "packages/plugins/plugin-llm-wiki/src/wiki/core.ts",
-      "sourceSha256": "94b8c9f9c9bb2a564af467ec74103f3c695c955e27a3865ef70bbc48918f72fb",
+      "sourceSha256": "4daddc2bbcf02b70dec25c2f014fa76786bfd7c21102da8b904e58e8e8aa8257",
       "case": "LLM Wiki plugin scaffold keeps default-space files at the root and isolates managed spaces under slug prefixes",
       "expected": "one intended assertion failure",
       "actualFailedCases": 1,
@@ -162,7 +162,7 @@
       "id": "wiki-positive-page-writes",
       "codeHead": "dfdc39b3a71c74c40e267010c6d8428af523bb65",
       "owner": "packages/plugins/plugin-llm-wiki/src/wiki/core.ts",
-      "sourceSha256": "94b8c9f9c9bb2a564af467ec74103f3c695c955e27a3865ef70bbc48918f72fb",
+      "sourceSha256": "4daddc2bbcf02b70dec25c2f014fa76786bfd7c21102da8b904e58e8e8aa8257",
       "case": "LLM Wiki plugin scaffold keeps default-space files at the root and isolates managed spaces under slug prefixes",
       "expected": "one intended assertion failure",
       "actualFailedCases": 1,
@@ -358,7 +358,7 @@
         {
           "file": "cli/src/__tests__/company.test.ts",
           "sourceSha256": "d957294d6113f3b546e15e36289f5085852fc5ab1350529bc025a192fc05d378",
-          "proposalSha256": "5cf5cc875698b31bab5eddd0f7f7c0601d7d75a5f255d0e10ac4c924414732d8",
+          "proposalSha256": "910ad5a2b84130d98d4e833c8bee24c9705646cc2b05a9010ea39092a5713bc7",
           "actualHelperExpansionWholeRuntimeAstEqual": true,
           "expandedCalls": {
             "allImportEntities": 6,
@@ -379,7 +379,7 @@
         {
           "file": "packages/plugins/plugin-llm-wiki/tests/plugin.spec.ts",
           "sourceSha256": "21ae3eef99bb450f2cc0cac8cb7d781f0dbb043ad4fdf8c1d09b528021114242",
-          "proposalSha256": "f15e09d97f0e8c036b52a6986d87da9fbdefd5b3978c4556bfbe7133a15c5c95",
+          "proposalSha256": "622006a67895b5c5086d5a48f3cdad3c3774b2e4e8643fa6fa56c2387f0228cf",
           "actualHelperExpansionWholeRuntimeAstEqual": true,
           "expandedCalls": {
             "renderWikiPage": 22,
@@ -409,7 +409,7 @@
         {
           "file": "packages/shared/src/worktree-seed-source.test.ts",
           "baselineSha256": "bd8708bab463280939f0aa8aa18341b028343fe98626d9be2154c87ab191c1a5",
-          "repairedSha256": "d69e75b4f5d3af887c6aa3e917b4505f91591c6fb3a2ff09e5591eea7813342b",
+          "repairedSha256": "b016c75693913c9fc511a0d4fafdad063cacb12abe9625570fe533deaf94d3f1",
           "wholeRuntimeAstEqualApartFromParentCanonicalization": true,
           "canonicalTempRootWrappers": 3
         }

@@ -131,7 +131,7 @@ describe("installed provider pack compatibility", () => {
     // Published builtin Grok profile 1 predates grokEffort and grokDisableWebSearch
     // in session.open. Its launcher bytes equal today's, so its release digest
     // matches; the pack predates contract digests, so that gate refuses it.
-    const published = "sha256:e7ad49bd8a11c4179bae602ba1c01ea8dde45823dde23669223b74d7e026fcfe";
+    const published = "sha256:b90885c3a493e3e66c00b43b894fffa1ee2a6e1033213dc7c2129ff2800fd0b2";
     expect(profiles.profiles.grok.commandDigest).toBe(published);
     installed.payload.acpxProfileDigests = { grok: published };
     delete installed.payload.contractDigest;

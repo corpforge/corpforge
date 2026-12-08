@@ -94,7 +94,7 @@ describe("production hiring template oracle", () => {
     // at d7bdfc422cadcc407f2945e211833a8382b80117. Its SHA-256 below
     // preserves the actual historical text and all four placeholder kinds.
     const historicalReference = await readFile(new URL("./fixtures/hiring-templates/coder.d7bdfc4.md", import.meta.url), "utf8");
-    expect(hiringTemplateHash(historicalReference)).toBe("2bae96bb03a57cce6dcc9bad2447e9332813ecf71134b0d5496161071ea8294b");
+    expect(hiringTemplateHash(historicalReference)).toBe("2295b01fa65189b553a375b50ab3ba621546c1bc7f8728b0fa0021be0130a5f2");
     historical.coderExample = renderHiringCoderExample(historicalReference, "Casey", "Fixture Company", "CEO", "FIX");
     expect(historical.coderExample).not.toMatch(/\{\{[^}]+\}\}/);
     expect(historical.coderExample).toContain("You report to CEO.");

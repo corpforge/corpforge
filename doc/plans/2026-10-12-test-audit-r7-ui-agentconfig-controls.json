@@ -405,7 +405,7 @@
     {
       "slug": "acp-mode",
       "owner": "ui/src/adapters/claude-local/config-fields.tsx",
-      "sourceSha256": "1b9d3ba5d981f304e86343eb3553d0e859937bc877e72f2bc277972b022cc051",
+      "sourceSha256": "8302b5319483115c5dbaa88235a028e568512ed22d0dca4960805c30a5a6e73f",
       "title": "hides the host path and execution-engine fields for claude_local when the policy is on",
       "mutation": {
         "before": "label=\"ACP session mode\"",
@@ -433,7 +433,7 @@
     {
       "slug": "acp-permissions",
       "owner": "ui/src/adapters/claude-local/config-fields.tsx",
-      "sourceSha256": "1b9d3ba5d981f304e86343eb3553d0e859937bc877e72f2bc277972b022cc051",
+      "sourceSha256": "8302b5319483115c5dbaa88235a028e568512ed22d0dca4960805c30a5a6e73f",
       "title": "hides the host path and execution-engine fields for claude_local when the policy is on",
       "mutation": {
         "before": "label=\"ACP non-interactive permissions\"",
@@ -466,7 +466,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appboundary.md",
-      "sha256": "3117de8ba6daa0f6d3ff9be2d926e44d53f0d13327f9f88b0921a0e28b7df1a3"
+      "sha256": "1e95ef52ed915c91c2e7712d3475edbc80be686d43863852a6589fa10977df29"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail-controls.json",
@@ -474,7 +474,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md",
-      "sha256": "57e97fb170df26d23e9c7968c2be3463cd10721287b30d5d80f77514546d13e0"
+      "sha256": "6765bbf4c312a72ba5d68c2719927c9d6051484393b244f381a3ddc8bd1a577f"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-attachments-controls.json",
@@ -482,7 +482,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-attachments.md",
-      "sha256": "b473e2969329f375da402a0ee34800099162cde6622dc280a67259150b036938"
+      "sha256": "4a6527a9a4c05303e8384775cbf9b1432f537c651f370e2e05223d69550891f8"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-controls.json",
@@ -494,7 +494,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-route.md",
-      "sha256": "cefb2b5737900b78b480ea2bffc269a4e6bbdda12a67bed92ac7c1ba5ecd4989"
+      "sha256": "58b8228dd164e7fdffbbbbb20de63eac05275e08624510dcbbb4ef493f93894a"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-sidebar-controls.json",
@@ -502,7 +502,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-sidebar.md",
-      "sha256": "c02f61110bb6da6b45c2ba39b950f25b5480e0d3b50849d71f3806283b633cc0"
+      "sha256": "df6c299ebe029d5ae5d6beddf8c51c3b6d0f21db508ffd416a79f35ecdea93a5"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-timeline-controls.json",
@@ -510,7 +510,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-timeline.md",
-      "sha256": "ca5f2f460c1d0d688b6025659ef1ae4c126c62c85396cc8a28c644f1ff8cb3d8"
+      "sha256": "60a7959f21bf4194bb659e9267bef437a28d52f8775341190cecdd1680180556"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript-controls.json",
@@ -518,7 +518,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript.md",
-      "sha256": "4f42e24e685c776d881091c23c0994d2f18efc0afd768ee17598b0104cca0f10"
+      "sha256": "3f6852b01e73a7489340dd32ab3d25b3ca78f2851ded6361e141e1d1f4ae8836"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui.md",
