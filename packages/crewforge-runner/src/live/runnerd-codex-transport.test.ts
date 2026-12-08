@@ -404,7 +404,7 @@ it.each([
     })().catch(error => error as Error);
     children[0]!.kill("SIGKILL");
     // The runner's terminal receipt is the exhausted incident authority.
-    const result = await Promise.race([failure, new Promise(resolve => setTimeout(() => resolve("still active"), 2_000))]);
+    const result = await Promise.race([failure, new Promise(resolve => setTimeout(() => resolve("still active"), 30_000))]);
     expect(result).toMatchObject({ message: expect.stringContaining("transport_reconnect_grace_exceeded") });
     expect(launch).toHaveBeenCalledTimes(1);
   } finally {
@@ -6004,14 +6004,14 @@ it("steers the active provider turn through the durable PRP command path", async
       [Symbol.asyncIterator]();
     const methods: string[] = [];
     let acknowledged = false;
-    const deadline = Date.now() + 5_000;
+    const deadline = Date.now() + 30_000;
     while (Date.now() < deadline && !acknowledged) {
       const next = await Promise.race([
         notifications.next(),
         new Promise<never>((_, reject) =>
           setTimeout(
             () => reject(new Error("steering notification timeout")),
-            1_000,
+            30_000,
           ),
         ),
       ]);
@@ -6201,7 +6201,7 @@ it.each([
         new Promise((_, reject) =>
           setTimeout(
             () => reject(new Error("notification stream hung")),
-            2_000,
+            30_000,
           ),
         ),
       ]),

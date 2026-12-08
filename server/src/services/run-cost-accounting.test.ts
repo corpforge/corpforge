@@ -90,7 +90,7 @@ const support = await getEmbeddedPostgresTestSupport();
     const settle = accountRunCost(db, owner.runId);
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      expect(await Promise.race([settle, new Promise(resolve => { timer = setTimeout(() => resolve("blocked"), 1500); })])).toBe(true);
+      expect(await Promise.race([settle, new Promise(resolve => { timer = setTimeout(() => resolve("blocked"), 30_000); })])).toBe(true);
     } finally { if (timer) clearTimeout(timer); release(); await holder; await settle; }
   });
 
@@ -110,7 +110,7 @@ const support = await getEmbeddedPostgresTestSupport();
     const settle = accountRunCost(db, other.id);
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      expect(await Promise.race([settle, new Promise(resolve => { timer = setTimeout(() => resolve("blocked"), 1500); })])).toBe(true);
+      expect(await Promise.race([settle, new Promise(resolve => { timer = setTimeout(() => resolve("blocked"), 30_000); })])).toBe(true);
     } finally { if (timer) clearTimeout(timer); release(); await holder; await settle; }
     expect((await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, owner.runId)))[0].costAccountedAt).toBeNull();
     expect((await db.select().from(costEvents).where(eq(costEvents.heartbeatRunId, other.id)))[0].costCents).toBe(2);

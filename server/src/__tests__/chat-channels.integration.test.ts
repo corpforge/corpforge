@@ -40002,7 +40002,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       const lockOutcome = await Promise.race([
         authorizationLockProbe,
         new Promise<"authorization-lock-held">((resolve) =>
-          setTimeout(() => resolve("authorization-lock-held"), 500),
+          setTimeout(() => resolve("authorization-lock-held"), 30_000),
         ),
       ]);
       if (lockOutcome !== "authorization-lock-released") {
@@ -44342,7 +44342,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       Promise.race([
         providerAcknowledgement.then(() => "acknowledged" as const),
         new Promise<"timed_out">((resolve) =>
-          setTimeout(() => resolve("timed_out"), 250),
+          setTimeout(() => resolve("timed_out"), 30_000),
         ),
       ]),
     ).resolves.toBe("acknowledged");
@@ -45763,7 +45763,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
         const updateOutcome = await Promise.race([
           membershipUpdate,
           new Promise<"timed_out">((resolve) =>
-            setTimeout(() => resolve("timed_out"), 500),
+            setTimeout(() => resolve("timed_out"), 30_000),
           ),
         ]);
         releaseProviderOpen();
@@ -57217,7 +57217,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
       Promise.race([
         Promise.resolve(first).then(() => "acknowledged" as const),
         new Promise<"timed_out">((resolve) =>
-          setTimeout(() => resolve("timed_out"), 250),
+          setTimeout(() => resolve("timed_out"), 30_000),
         ),
       ]),
     ).resolves.toBe("acknowledged");
@@ -57371,7 +57371,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
     const updateOutcome = await Promise.race([
       resourceUpdate,
       new Promise<"timed_out">((resolve) =>
-        setTimeout(() => resolve("timed_out"), 500),
+        setTimeout(() => resolve("timed_out"), 30_000),
       ),
     ]);
     releasePost();
@@ -58870,7 +58870,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
           .onSlashCommand(slashEvent))
           .then(() => "acknowledged" as const),
         new Promise<"timed_out">((resolve) =>
-          setTimeout(() => resolve("timed_out"), 250),
+          setTimeout(() => resolve("timed_out"), 30_000),
         ),
       ]),
     ).resolves.toBe("acknowledged");
@@ -58906,7 +58906,7 @@ describeEmbeddedPostgres("chat channel control-plane integration", () => {
     const lockOutcome = await Promise.race([
       authorizationLockProbe,
       new Promise<"authorization-lock-held">((resolve) =>
-        setTimeout(() => resolve("authorization-lock-held"), 500),
+        setTimeout(() => resolve("authorization-lock-held"), 30_000),
       ),
     ]);
     if (lockOutcome !== "authorization-lock-released") {

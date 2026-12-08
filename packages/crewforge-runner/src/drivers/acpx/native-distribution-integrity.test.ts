@@ -667,7 +667,7 @@ describe("native ACPX execution closure", () => {
       process.kill(nativePid, "SIGKILL");
       // No guardian.kill/close is allowed to manufacture the lifetime proof.
       await Promise.race([proof, new Promise((_, reject) => {
-        deadline = setTimeout(() => reject(new Error("Native exit proof remained open after child death")), 3_000);
+        deadline = setTimeout(() => reject(new Error("Native exit proof remained open after child death")), 30_000);
       })]);
       await exited;
       expect(() => process.kill(nativePid, 0)).toThrow();

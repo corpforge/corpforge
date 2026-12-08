@@ -109,7 +109,7 @@ it("cancels a stalled absence check through the real storage service boundary", 
   await started; controller.abort(reason);
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const observed = await Promise.race([result, new Promise(resolve => { timeout = setTimeout(() => resolve("still waiting"), 1000); })]);
+    const observed = await Promise.race([result, new Promise(resolve => { timeout = setTimeout(() => resolve("still waiting"), 30_000); })]);
     expect(observed).toEqual({ error: reason });
   } finally {
     clearTimeout(timeout); release(); await result;

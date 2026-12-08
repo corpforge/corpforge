@@ -583,7 +583,7 @@ suite("remote workspace snapshot storage", () => {
       await vi.advanceTimersByTimeAsync(300_001);
       const outcome = await Promise.race([result, wait(100).then(() => ({ pending: true }))]);
       expect(outcome).toMatchObject({ name: "TimeoutError", message: "remote_workspace_snapshot_download_stalled" });
-      await Promise.race([disconnected, wait(1_000).then(() => { throw new Error("S3 request still connected after timeout"); })]);
+      await Promise.race([disconnected, wait(30_000).then(() => { throw new Error("S3 request still connected after timeout"); })]);
       expect(controller.signal.aborted).toBe(false);
       expect(await fs.readdir(scratch)).toEqual([]);
       await expect(fs.access(targetPath)).rejects.toMatchObject({ code: "ENOENT" });

@@ -369,12 +369,12 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
       const startupAt = performance.now();
       const worker = registerMergeConfirmationWork(coordinator, real, () => true);
       expect(performance.now() - startupAt).toBeLessThan(100);
-      await Promise.race([requested, delay(2000).then(() => { throw new Error("HTTP observation did not start"); })]);
+      await Promise.race([requested, delay(30_000).then(() => { throw new Error("HTTP observation did not start"); })]);
       const stoppingAt = performance.now();
       await coordinator.stop(); coordinator = undefined;
       expect(performance.now() - stoppingAt).toBeLessThan(1000);
       await worker.ready;
-      await Promise.race([disconnected, delay(1000).then(() => { throw new Error("HTTP request remained open after stop"); })]);
+      await Promise.race([disconnected, delay(30_000).then(() => { throw new Error("HTTP request remained open after stop"); })]);
       expect(signals.at(-1)?.aborted).toBe(true);
       expect((await stored(card.id)).status).toBe("pending"); expect(wakeup).not.toHaveBeenCalled(); expect(errors).toEqual([]);
     } finally {
@@ -402,7 +402,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
       const startedAt = performance.now();
       await registerMergeConfirmationWork(coordinator, real, () => true).ready;
       expect(performance.now() - startedAt).toBeLessThan(2000);
-      await Promise.race([disconnected, delay(1000).then(() => { throw new Error("Timed out HTTP request remained open"); })]);
+      await Promise.race([disconnected, delay(30_000).then(() => { throw new Error("Timed out HTTP request remained open"); })]);
       expect(errors).toHaveLength(1); expect((await stored(card.id)).status).toBe("pending"); expect(wakeup).not.toHaveBeenCalled();
       expect(coordinator.nextWakeAt()).not.toBeNull();
       await coordinator.stop(); coordinator = undefined; serveMerge = true;

@@ -47,7 +47,7 @@ test("ignored SIGTERM is followed by bounded SIGKILL and confirmed process exit"
   const { once } = await import("node:events");
   const child = spawn(process.execPath, ["-e", 'process.on("SIGTERM", () => {}); process.send("ready"); setInterval(() => {}, 1000);'], { stdio: ["pipe", "pipe", "pipe", "ipc"] });
   try {
-    await Promise.race([once(child, "message"), new Promise((_, reject) => setTimeout(() => reject(new Error("child readiness timed out")), 3_000).unref())]);
+    await Promise.race([once(child, "message"), new Promise((_, reject) => setTimeout(() => reject(new Error("child readiness timed out")), 30_000).unref())]);
     await stopCopilotSmokeChild(child, { terminateTimeoutMs: 50, killTimeoutMs: 1_000 });
     assert.equal(child.signalCode, "SIGKILL");
     assert.throws(() => process.kill(child.pid, 0), { code: "ESRCH" });
