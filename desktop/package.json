@@ -40,7 +40,7 @@
     "publish": {
       "provider": "github",
       "owner": "enrik-0",
-      "repo": "clipclip"
+      "repo": "crewforge"
     },
     "asar": true,
     "win": {
