@@ -108,9 +108,6 @@ Observaciones objetivas del estado actual — candidatas, no decisiones tomadas:
    y `--explain` son el camino.
 6. **Muy pocos TODO/FIXME** (~9 archivos): la deuda no está marcada en comentarios;
    hay que buscarla por tamaño, acoplamiento y por los `doc/plans/`.
-7. **Nombre del directorio vs. producto**: la carpeta local es `clipclip`, el
-   producto/paquetes son `crewforge` (`@crewforge/*`). Tenerlo en cuenta al buscar.
-
 ## 7. Cómo proponer mejoras de forma segura
 
 1. Elegir el área y leer solo el doc que corresponde (`AGENTS.md` §2) + reglas cuyos
