@@ -3,10 +3,10 @@ import { ChatCommunicationInstructions } from "@/pages/apps/chat/ChatCommunicati
 import { Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SlackAvatarSettings } from "@/pages/apps/chat/SlackAvatarStep";
-import { appearanceForPalette } from "@crewforge/shared";
+import { appearanceForPalette } from "@corpforge/shared";
 import { agentAvatarUrl } from "@/lib/agent-avatar-url";
 
-const avatar = agentAvatarUrl(appearanceForPalette("flamingo-jade"), 512, 1, "rest", false, "crewforge-dark");
+const avatar = agentAvatarUrl(appearanceForPalette("flamingo-jade"), 512, 1, "rest", false, "corpforge-dark");
 
 export function SlackAvatarSettingsPreview({ initialInstructions = "", failFirstSave = false }: { initialInstructions?: string; failFirstSave?: boolean }) {
   const [instructions, setInstructions] = useState(initialInstructions);
@@ -52,7 +52,7 @@ export function SlackAvatarSettingsPreview({ initialInstructions = "", failFirst
             </section>
             <SlackAvatarSettings
               agentName="CEO"
-              appName="ceo-crewforge"
+              appName="ceo-corpforge"
               avatarUrl={avatar}
             />
             <ChatCommunicationInstructions value={instructions} onSave={async (next) => {

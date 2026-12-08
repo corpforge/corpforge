@@ -3,7 +3,7 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getAppStoreDefinition } from "@crewforge/shared";
+import { getAppStoreDefinition } from "@corpforge/shared";
 import { DangerZone } from "./AdvancedPanel";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -60,7 +60,7 @@ describe("DangerZone", () => {
           ownership: "customer",
           transport: "rest_api",
           authKind: "api_key",
-          credentialSource: "crewforge_vault",
+          credentialSource: "corpforge_vault",
           credentialPolicy: "shared",
           transportConfig: {},
           config: { sourceTemplateKey: "anthropic", connectionMethodKey: "api-key" },

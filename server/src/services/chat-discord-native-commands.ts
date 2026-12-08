@@ -41,7 +41,7 @@ const rawCommand = z
       .object({
         id: snowflake,
         type: z.literal(1),
-        name: z.literal("crewforge"),
+        name: z.literal("corpforge"),
         options: z.tuple([
           z
             .object({
@@ -69,7 +69,7 @@ const rawCommand = z
   .strict();
 
 export interface DiscordNativeCommandInvocation {
-  schema: "crewforge.discord.native-command.v1";
+  schema: "corpforge.discord.native-command.v1";
   interactionId: string;
   applicationId: string;
   registeredCommandId: string;
@@ -105,7 +105,7 @@ export function parseDiscordNativeCommand(
     callback.event.user.userId !== raw.user.id ||
     callback.event.user.isBot ||
     callback.event.user.isMe ||
-    callback.event.command !== `/crewforge ${command}` ||
+    callback.event.command !== `/corpforge ${command}` ||
     callback.event.text !== "" ||
     raw.channel_id !== raw.channel.id
   )
@@ -134,7 +134,7 @@ export function parseDiscordNativeCommand(
   )
     return null;
   const invocation = {
-    schema: "crewforge.discord.native-command.v1" as const,
+    schema: "corpforge.discord.native-command.v1" as const,
     interactionId: raw.id,
     applicationId: raw.application_id,
     registeredCommandId: raw.data.id,

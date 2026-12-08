@@ -15,7 +15,7 @@ const CONFIG = { inCluster: true, backend: "sandbox-cr" };
 
 function leaseMetadata(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    namespace: "crewforge-acme",
+    namespace: "corpforge-acme",
     jobName: "pc-abc",
     podName: "pc-abc-pod",
     secretName: "pc-abc-env",
@@ -74,7 +74,7 @@ describe("onEnvironmentResumeLease", () => {
     expect(lease.providerLeaseId).toBe("pc-abc");
     expect(lease.metadata).toEqual(
       expect.objectContaining({
-        namespace: "crewforge-acme",
+        namespace: "corpforge-acme",
         jobName: "pc-abc",
         podName: "pc-abc-pod",
         secretName: "pc-abc-env",
@@ -182,14 +182,14 @@ describe("onEnvironmentDestroyLease", () => {
     });
 
     expect(deleteCr).toHaveBeenCalledWith(
-      expect.objectContaining({ namespace: "crewforge-acme", name: "pc-abc" }),
+      expect.objectContaining({ namespace: "corpforge-acme", name: "pc-abc" }),
     );
     expect(deletePod).toHaveBeenCalledWith({
-      namespace: "crewforge-acme",
+      namespace: "corpforge-acme",
       name: "pc-abc-pod",
     });
     expect(deleteSecret).toHaveBeenCalledWith({
-      namespace: "crewforge-acme",
+      namespace: "corpforge-acme",
       name: "pc-abc-env",
     });
   });
@@ -258,7 +258,7 @@ describe("onEnvironmentDestroyLease", () => {
     });
 
     expect(deleteJob).toHaveBeenCalledWith(
-      expect.objectContaining({ namespace: "crewforge-acme", name: "pc-job" }),
+      expect.objectContaining({ namespace: "corpforge-acme", name: "pc-job" }),
     );
     expect(deleteCr).not.toHaveBeenCalled();
   });

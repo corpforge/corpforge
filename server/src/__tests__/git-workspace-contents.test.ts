@@ -28,7 +28,7 @@ describe("Git workspace settings preservation", () => {
       "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args],
     { env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: os.devNull } });
     await git("init", "--initial-branch=main");
-    await fs.writeFile(path.join(directory, ".gitignore"), ".claude/settings.local.json\n.crewforge-repositories/\n");
+    await fs.writeFile(path.join(directory, ".gitignore"), ".claude/settings.local.json\n.corpforge-repositories/\n");
     await git("add", ".gitignore");
     await git("commit", "-m", "Fixture");
     return directory;
@@ -47,8 +47,8 @@ describe("Git workspace settings preservation", () => {
   }
 
   beforeEach(async () => {
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
-    root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-workspace-contents-")));
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+    root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-workspace-contents-")));
     cwd = await repository(path.join(root, "work"));
     identity = { companyId: randomUUID(), workspaceId: randomUUID() };
   });
@@ -80,7 +80,7 @@ describe("Git workspace settings preservation", () => {
     const contents = await capture();
     const source = { id: randomUUID(), repoUrl: "https://example.test/project.git", repoRef: "main", cwd: null };
     const name = managedProjectCheckoutName(source);
-    const nested = await repository(path.join(cwd, ".crewforge-repositories", name));
+    const nested = await repository(path.join(cwd, ".corpforge-repositories", name));
     await execFile("git", ["-C", nested, "remote", "add", "origin", source.repoUrl]);
     const checkout = await readManagedCheckoutContents(nested, name, source);
     const moved = { ...contents, settings: null, checkouts: [{ ...checkout, settings: contents.settings }] };

@@ -1,3 +1,3 @@
-module github.com/enrik-0/crewforge/tools/agent-shim
+module github.com/corpforge/corpforge/tools/agent-shim
 
 go 1.22

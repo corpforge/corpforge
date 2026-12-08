@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import { __liveUpdatesTestUtils } from "./LiveUpdatesProvider";
 import { createCoalescingQueryClient, createInvalidationBatcher } from "../lib/query-invalidation-batcher";
 import { queryKeys } from "../lib/queryKeys";

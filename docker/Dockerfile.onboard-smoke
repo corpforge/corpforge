@@ -1,20 +1,20 @@
 FROM ubuntu:24.04
 
 ARG NODE_MAJOR=24
-ARG CREWFORGE_VERSION=latest
+ARG CORPFORGE_VERSION=latest
 ARG HOST_UID=10001
 
 ENV DEBIAN_FRONTEND=noninteractive \
-  CREWFORGE_HOME=/crewforge \
-  CREWFORGE_OPEN_ON_LISTEN=false \
+  CORPFORGE_HOME=/corpforge \
+  CORPFORGE_OPEN_ON_LISTEN=false \
   HOST=0.0.0.0 \
   PORT=3100 \
-  HOME=/home/crewforge \
+  HOME=/home/corpforge \
   LANG=en_US.UTF-8 \
   LC_ALL=en_US.UTF-8 \
   NPM_CONFIG_UPDATE_NOTIFIER=false \
   NODE_MAJOR=${NODE_MAJOR} \
-  CREWFORGE_VERSION=${CREWFORGE_VERSION}
+  CORPFORGE_VERSION=${CORPFORGE_VERSION}
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl gnupg locales \
@@ -26,20 +26,20 @@ RUN apt-get update \
   && apt-get update \
   && apt-get install -y --no-install-recommends nodejs \
   && locale-gen en_US.UTF-8 \
-  && groupadd --gid 10001 crewforge \
-  && useradd --create-home --shell /bin/bash --uid "${HOST_UID}" --gid 10001 crewforge \
-  && mkdir -p /crewforge /home/crewforge/workspace \
-  && chown -R crewforge:crewforge /crewforge /home/crewforge \
+  && groupadd --gid 10001 corpforge \
+  && useradd --create-home --shell /bin/bash --uid "${HOST_UID}" --gid 10001 corpforge \
+  && mkdir -p /corpforge /home/corpforge/workspace \
+  && chown -R corpforge:corpforge /corpforge /home/corpforge \
   && rm -rf /var/lib/apt/lists/*
 
-VOLUME ["/crewforge"]
-WORKDIR /home/crewforge/workspace
+VOLUME ["/corpforge"]
+WORKDIR /home/corpforge/workspace
 EXPOSE 3100
-USER crewforge
+USER corpforge
 
 # --bind lan is required: `onboard --yes` without an explicit --bind prefers
 # trusted-local defaults, which write a loopback bind into the instance config
 # and ignore the deployment env vars. A loopback listener inside the container
 # is unreachable through Docker's port mapping, so the smoke health check can
 # never pass without this flag.
-CMD ["bash", "-lc", "set -euo pipefail; mkdir -p \"$CREWFORGE_HOME\"; npx --yes \"crewforge@${CREWFORGE_VERSION}\" onboard --yes --bind lan --data-dir \"$CREWFORGE_HOME\""]
+CMD ["bash", "-lc", "set -euo pipefail; mkdir -p \"$CORPFORGE_HOME\"; npx --yes \"corpforge@${CORPFORGE_VERSION}\" onboard --yes --bind lan --data-dir \"$CORPFORGE_HOME\""]

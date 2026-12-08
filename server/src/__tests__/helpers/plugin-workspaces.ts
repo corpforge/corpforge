@@ -9,7 +9,7 @@ import {
   plugins,
   projects,
   projectWorkspaces,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type { WorkspaceWorkers } from "../../services/plugin-workspaces.js";
 
 export async function createPluginWorkspaceFixture(
@@ -35,7 +35,7 @@ export async function createPluginWorkspaceFixture(
     name: "Worker",
     role: "engineer",
     status: "idle",
-    adapterType: "crewforge_runner",
+    adapterType: "corpforge_runner",
   });
   await db.insert(plugins).values({
     id: pluginId,

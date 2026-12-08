@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { crewforgeRunnerSupportsPlatform } from "@crewforge/shared";
+import { corpforgeRunnerSupportsPlatform } from "@corpforge/shared";
 
 type LocalRunnerTarget = {
   driver: "local";
@@ -36,7 +36,7 @@ export function localAgentRunnerTarget(): LocalRunnerTarget {
   return { ...localTarget };
 }
 
-export function localCrewforgeRunnerSupported(): boolean {
+export function localCorpForgeRunnerSupported(): boolean {
   const target = localAgentRunnerTarget();
-  return crewforgeRunnerSupportsPlatform("codex_local", target.platform, target.architecture, target.libc, target.glibcVersion);
+  return corpforgeRunnerSupportsPlatform("codex_local", target.platform, target.architecture, target.libc, target.glibcVersion);
 }

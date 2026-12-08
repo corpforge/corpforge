@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { cases, heartbeatRuns, issues, type Db } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import { cases, heartbeatRuns, issues, type Db } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 import { assertAgentRunWriteAllowed } from "../agent-run-cancellation.js";
 import { forbidden, notFound } from "../errors.js";
 import type { AuthorizationActor } from "./authorization.js";

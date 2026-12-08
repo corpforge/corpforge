@@ -57,7 +57,7 @@ describe("copyBackCodexAuth", () => {
   }
 
   async function makeHostDir(): Promise<string> {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-copyback-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-copyback-"));
     cleanupDirs.push(dir);
     return dir;
   }
@@ -363,11 +363,11 @@ describe("copyBackCodexAuth identity-keyed cache write", () => {
     sharedHomeAuthPath: string;
     sharedHome: string;
   }> {
-    const home = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-copyback-cache-"));
+    const home = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-copyback-cache-"));
     cleanupDirs.push(home);
     const env: NodeJS.ProcessEnv = {
-      CREWFORGE_HOME: home,
-      CREWFORGE_INSTANCE_ID: "default",
+      CORPFORGE_HOME: home,
+      CORPFORGE_INSTANCE_ID: "default",
       CODEX_HOME: path.join(home, "shared-codex"),
       ...extra,
     };
@@ -473,7 +473,7 @@ describe("copyBackCodexAuth identity-keyed cache write", () => {
       hostAuth,
       env,
       sharedHomeAuthPath,
-      cacheEnabledEnv: { ...env, CREWFORGE_CODEX_AUTH_CACHE: "0" },
+      cacheEnabledEnv: { ...env, CORPFORGE_CODEX_AUTH_CACHE: "0" },
     });
 
     // Host overwrite still runs with the off-switch off.

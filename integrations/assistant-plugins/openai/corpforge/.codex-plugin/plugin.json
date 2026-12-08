@@ -1,0 +1,26 @@
+{
+  "name": "corpforge",
+  "version": "0.1.0",
+  "description": "Review your team, delegate work and retrieve durable results in CorpForge.",
+  "author": {
+    "name": "CorpForge",
+    "url": "https://corpforge.ing"
+  },
+  "homepage": "https://corpforge.ing",
+  "repository": "https://github.com/corpforge/corpforge",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "CorpForge",
+    "shortDescription": "Your persistent team behind your assistant.",
+    "longDescription": "Use your CorpForge team as yourself. Review tasks, delegate work to agents, add feedback and retrieve documents. Delegation can start autonomous work using your team's configured execution capacity and budget.",
+    "developerName": "CorpForge",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": "Review my CorpForge team and show what needs my attention."
+  }
+}

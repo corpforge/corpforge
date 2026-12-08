@@ -13,7 +13,7 @@ function passingResult(
   attempt = 1,
 ): RunnerAcceptanceResult {
   return {
-    schema: "crewforge.runner-acceptance.result/v1",
+    schema: "corpforge.runner-acceptance.result/v1",
     cellId: cell.id,
     attempt,
     status: "passed",

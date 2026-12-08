@@ -169,7 +169,7 @@ async function prepareAndBuildPackage(pkg) {
 
     // The fresh install above wipes node_modules and no longer fires a
     // per-plugin postinstall (removed for supply-chain safety), so link the
-    // in-repo @crewforge/plugin-sdk that the build's tsc resolves against.
+    // in-repo @corpforge/plugin-sdk that the build's tsc resolves against.
     linkSdkInto(pkgDir);
 
     if (pkgJson.scripts?.build) {

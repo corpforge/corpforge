@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { AdapterExecutionContext } from "@crewforge/adapter-utils";
+import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
 
 import { execute } from "./execute.js";
 import { sessionCodec } from "./index.js";
@@ -24,7 +24,7 @@ describe.skipIf(process.platform === "win32")("Hermes managed instruction delive
   let capturePath: string;
 
   beforeEach(async () => {
-    dir = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-hermes-instructions-"));
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-hermes-instructions-"));
     command = path.join(dir, "hermes.cjs");
     instructionsFilePath = path.join(dir, "instructions.md");
     capturePath = path.join(dir, "invocations.jsonl");
@@ -35,7 +35,7 @@ const args = process.argv.slice(2);
 fs.appendFileSync(process.env.CAPTURE_PATH, JSON.stringify({
   args,
   systemPrompt: process.env.HERMES_EPHEMERAL_SYSTEM_PROMPT ?? null,
-  runId: process.env.CREWFORGE_RUN_ID,
+  runId: process.env.CORPFORGE_RUN_ID,
 }) + "\\n");
 if (process.env.FIXTURE_STDOUT) console.log(process.env.FIXTURE_STDOUT);
 if (args.includes("missing-session")) {
@@ -68,9 +68,9 @@ console.log("Fixture completed\\nsession_id: ${SESSION_ID}");
       },
       context: {
         issueId: "task-synthetic",
-        crewforgeTaskMarkdownAssignment: "Complete current synthetic task.",
-        crewforgeTaskMarkdownCompact: "Current synthetic task.",
-        crewforgeWake: {
+        corpforgeTaskMarkdownAssignment: "Complete current synthetic task.",
+        corpforgeTaskMarkdownCompact: "Current synthetic task.",
+        corpforgeWake: {
           reason: "issue_commented",
           issue: { id: "task-synthetic", title: "Synthetic task", status: "in_progress" },
           comments: [{ id: "comment-synthetic", body: "Fresh human direction." }],
@@ -110,11 +110,11 @@ console.log("Fixture completed\\nsession_id: ${SESSION_ID}");
       expect(query(invocation)).toContain("Fresh human direction.");
       expect(query(invocation)).toContain(invocation.runId);
       expect(query(invocation)).toContain("company-synthetic");
-      expect(invocation.systemPrompt).toContain("$CREWFORGE_API_KEY");
-      expect(invocation.systemPrompt).toContain('-H "X-Crewforge-Run-Id: $CREWFORGE_RUN_ID"');
+      expect(invocation.systemPrompt).toContain("$CORPFORGE_API_KEY");
+      expect(invocation.systemPrompt).toContain('-H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID"');
       expect(invocation.systemPrompt).toContain("body=$(cat <<'MD'");
       expect(invocation.systemPrompt).toContain("--data-binary @-");
-      expect(invocation.systemPrompt).toContain('$api/issues/$CREWFORGE_TASK_ID');
+      expect(invocation.systemPrompt).toContain('$api/issues/$CORPFORGE_TASK_ID');
       expect(invocation.systemPrompt).not.toContain(invocation.runId);
     }
   });
@@ -139,8 +139,8 @@ console.log("Fixture completed\\nsession_id: ${SESSION_ID}");
     const result = await execute({ ...ctx, config: { ...ctx.config, persistSession: false }, runtime: { ...ctx.runtime, sessionParams: { sessionId: SESSION_ID } } });
     const [invocation] = await invocations();
     expect(invocation.args).not.toContain("--resume");
-    expect(query(invocation)).toContain("## Crewforge Wake Payload");
-    expect(query(invocation)).not.toContain("## Crewforge Resume Delta");
+    expect(query(invocation)).toContain("## CorpForge Wake Payload");
+    expect(query(invocation)).not.toContain("## CorpForge Resume Delta");
     expect(invocation.systemPrompt).toContain(INSTRUCTIONS);
     expect(result.sessionParams).toBeUndefined();
   });
@@ -205,7 +205,7 @@ console.log("Fixture completed\\nsession_id: ${SESSION_ID}");
     await execute({ ...ctx, config: { ...ctx.config, instructionsFilePath: undefined }, runtime: { ...ctx.runtime, sessionParams: { sessionId: SESSION_ID } } });
     const [, resumed] = await invocations();
     expect(resumed.systemPrompt).not.toContain(INSTRUCTIONS);
-    expect(resumed.systemPrompt).toContain("Crewforge API guidance:");
+    expect(resumed.systemPrompt).toContain("CorpForge API guidance:");
     expect(query(resumed)).toContain("Fresh human direction.");
   });
 });

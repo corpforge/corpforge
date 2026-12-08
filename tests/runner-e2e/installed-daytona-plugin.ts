@@ -8,10 +8,10 @@ import { pathToFileURL } from "node:url";
 import { assertInstalledCliSelection, usesInstalledCli } from "./installed-cli.js";
 import type { MatrixExecution } from "./types.js";
 
-export const installedDaytonaPluginKeys = ["CREWFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN", "CREWFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN_AUTHORITY", "CREWFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN_AUTHORITY_SHA256"] as const;
+export const installedDaytonaPluginKeys = ["CORPFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN", "CORPFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN_AUTHORITY", "CORPFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN_AUTHORITY_SHA256"] as const;
 type PackagePin = { root: string; packageSha256: string; entry: string; entrySha256: string };
 export interface InstalledDaytonaPluginAuthority {
-  schema: "crewforge.e2e.installed-daytona-plugin/v1";
+  schema: "corpforge.e2e.installed-daytona-plugin/v1";
   graphRoot: string;
   plugin: PackagePin & { manifestSha256: string; workerSha256: string };
   sdk: PackagePin;
@@ -44,10 +44,10 @@ export async function verifyInstalledDaytonaPlugin(env: NodeJS.ProcessEnv, execu
   if (!selected && !required) return undefined;
   assertInstalledCliSelection(env, executions);
   if (!usesInstalledCli(env) || !installedDaytonaPluginKeys.every(key => Boolean(env[key])) || executions.some(e => e.environment.id !== "daytona")) throw new Error("Installed Daytona plugin requires complete pins and installed Daytona selection");
-  const authorityPath = env.CREWFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN_AUTHORITY!;
-  const authoritySha256 = env.CREWFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN_AUTHORITY_SHA256!;
+  const authorityPath = env.CORPFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN_AUTHORITY!;
+  const authoritySha256 = env.CORPFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN_AUTHORITY_SHA256!;
   const a: InstalledDaytonaPluginAuthority = JSON.parse((await pinned(authorityPath, authoritySha256, 65536)).toString());
-  if (a.schema !== "crewforge.e2e.installed-daytona-plugin/v1" || a.plugin?.root !== env.CREWFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN) throw new Error("Installed Daytona plugin authority differs");
+  if (a.schema !== "corpforge.e2e.installed-daytona-plugin/v1" || a.plugin?.root !== env.CORPFORGE_RUNNER_E2E_INSTALLED_DAYTONA_PLUGIN) throw new Error("Installed Daytona plugin authority differs");
   await canonical(a.graphRoot);
   async function packageAt(pin: PackagePin, name: string) {
     await canonical(pin.root);
@@ -57,14 +57,14 @@ export async function verifyInstalledDaytonaPlugin(env: NodeJS.ProcessEnv, execu
     await pinned(join(pin.root, pin.entry), pin.entrySha256);
     return manifest;
   }
-  const plugin = await packageAt(a.plugin, "@crewforge/plugin-daytona");
-  const sdk = await packageAt(a.sdk, "@crewforge/plugin-sdk");
-  const shared = await packageAt(a.shared, "@crewforge/shared");
+  const plugin = await packageAt(a.plugin, "@corpforge/plugin-daytona");
+  const sdk = await packageAt(a.sdk, "@corpforge/plugin-sdk");
+  const shared = await packageAt(a.shared, "@corpforge/shared");
   const daytona = await packageAt(a.daytona, "@daytonaio/sdk");
-  if (plugin.crewforgePlugin?.manifest !== "./dist/manifest.js" || plugin.crewforgePlugin?.worker !== "./dist/worker.js" || plugin.dependencies?.["@crewforge/plugin-sdk"] !== sdk.version || sdk.dependencies?.["@crewforge/shared"] !== shared.version || plugin.dependencies?.["@daytonaio/sdk"] !== "0.203.0" || daytona.version !== "0.203.0") throw new Error("Installed Daytona plugin public dependency identity differs");
+  if (plugin.corpforgePlugin?.manifest !== "./dist/manifest.js" || plugin.corpforgePlugin?.worker !== "./dist/worker.js" || plugin.dependencies?.["@corpforge/plugin-sdk"] !== sdk.version || sdk.dependencies?.["@corpforge/shared"] !== shared.version || plugin.dependencies?.["@daytonaio/sdk"] !== "0.203.0" || daytona.version !== "0.203.0") throw new Error("Installed Daytona plugin public dependency identity differs");
   await pinned(join(a.plugin.root, "dist/manifest.js"), a.plugin.manifestSha256);
   await pinned(join(a.plugin.root, "dist/worker.js"), a.plugin.workerSha256);
-  for (const [name, parent, pin] of [["@crewforge/plugin-sdk", join(a.plugin.root, "dist/worker.js"), a.sdk], ["@crewforge/shared", join(a.sdk.root, a.sdk.entry), a.shared], ["@daytonaio/sdk", join(a.plugin.root, "dist/worker.js"), a.daytona]] as const) {
+  for (const [name, parent, pin] of [["@corpforge/plugin-sdk", join(a.plugin.root, "dist/worker.js"), a.sdk], ["@corpforge/shared", join(a.sdk.root, a.sdk.entry), a.shared], ["@daytonaio/sdk", join(a.plugin.root, "dist/worker.js"), a.daytona]] as const) {
     const found = findPackageJSON(name, pathToFileURL(parent));
     if (!found || await realpath(found) !== join(pin.root, "package.json")) throw new Error("Installed Daytona plugin resolves a foreign dependency");
   }

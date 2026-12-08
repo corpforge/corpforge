@@ -12,8 +12,8 @@ import { privilegedInstanceCases, gradeRestartService } from "./privileged-insta
 afterEach(() => vi.unstubAllEnvs());
 const rendered = "Restart the service.\n\nHistory stays intact.";
 async function run(afterText = rendered, beforeText = rendered, afterVisible = true, changedStoredBody = false) {
-  vi.stubEnv("CREWFORGE_RUNNER_E2E_TEMP_ROOT", "/tmp/owned-restart-history");
-  vi.stubEnv("CREWFORGE_RUNNER_E2E_SERVER_LOG", "/tmp/owned-restart-history/server.log");
+  vi.stubEnv("CORPFORGE_RUNNER_E2E_TEMP_ROOT", "/tmp/owned-restart-history");
+  vi.stubEnv("CORPFORGE_RUNNER_E2E_SERVER_LOG", "/tmp/owned-restart-history/server.log");
   fixture.log = ""; fixture.receipt = {};
   let restarted = false;
   const body = { text: beforeText, visible: true, innerText: vi.fn(async () => { expect(restarted).toBe(false); return body.text; }), first: () => body };
@@ -21,9 +21,9 @@ async function run(afterText = rendered, beforeText = rendered, afterVisible = t
   const ctx = { input: { nonce: "nonce", fixtures: { agent: { id: "lead" } },
     api: { get: async () => [{ ...comment, ...(restarted && changedStoredBody ? { body: "Changed persisted reply" } : {}) }] },
     page: { url: () => "https://fixture.test/RUN/chats/lead", goto: async () => {}, getByTestId: () => ({ visible: true }),
-      locator: (selector: string) => { expect(selector).toBe('[id="comment-reply"]'); return { get text() { return "CEO" + body.text + "10:00 AM"; }, visible: true, locator: (nested: string) => { expect(nested).toBe(".crewforge-markdown"); return body; } }; } },
+      locator: (selector: string) => { expect(selector).toBe('[id="comment-reply"]'); return { get text() { return "CEO" + body.text + "10:00 AM"; }, visible: true, locator: (nested: string) => { expect(nested).toBe(".corpforge-markdown"); return body; } }; } },
     restart: async () => { restarted = true; body.text = afterText; body.visible = afterVisible;
-      fixture.log = "Restart request chat-nonce: stopping Crewforge\nRestart request chat-nonce: starting Crewforge\nRestart request chat-nonce: Crewforge is healthy";
+      fixture.log = "Restart request chat-nonce: stopping CorpForge\nRestart request chat-nonce: starting CorpForge\nRestart request chat-nonce: CorpForge is healthy";
       fixture.receipt = { requestId: "chat-nonce", status: "ready", completedAt: new Date().toISOString() }; }, evidence: vi.fn(),
   }, issue: () => ({ id: "source" }), refreshIssue: async () => {} } as unknown as ChatCatalogContext;
   const state: Record<string, unknown> = {};

@@ -6,8 +6,8 @@ import { SystemNoticeUxLab } from "@/pages/SystemNoticeUxLab";
 
 function StoryFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="crewforge-story">
-      <main className="crewforge-story__inner">{children}</main>
+    <div className="corpforge-story">
+      <main className="corpforge-story__inner">{children}</main>
     </div>
   );
 }
@@ -22,7 +22,7 @@ const meta = {
           "The former in-app UX test routes are represented here as Storybook stories so fixture-backed review surfaces stay out of production routing.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "developer-labs/interaction-labs"
       ],

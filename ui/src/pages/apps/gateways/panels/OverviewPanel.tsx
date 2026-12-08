@@ -1,5 +1,5 @@
 import { Copy } from "lucide-react";
-import type { ToolMcpGatewayWithTokens, ToolProfileWithDetails } from "@crewforge/shared";
+import type { ToolMcpGatewayWithTokens, ToolProfileWithDetails } from "@corpforge/shared";
 import { Link } from "@/lib/router";
 import { Button } from "@/components/ui/button";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
@@ -43,7 +43,7 @@ export function OverviewPanel({
   const snippet = [
     "{",
     '  "mcpServers": {',
-    `    "crewforge-${gateway.displaySlug}": {`,
+    `    "corpforge-${gateway.displaySlug}": {`,
     `      "url": "${endpoint}",`,
     '      "headers": { "Authorization": "Bearer pcgw_•••_TOKEN" }',
     "    }",

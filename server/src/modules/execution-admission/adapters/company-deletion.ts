@@ -1,4 +1,4 @@
-import { executionAdmissions } from "@crewforge/db";
+import { executionAdmissions } from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import type { CompanyDeletionParticipant } from "../../../lib/company-deletion.js";
 

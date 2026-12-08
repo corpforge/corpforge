@@ -1,26 +1,26 @@
-import { resolveGrokDisableWebSearch } from "../../vendor/crewforge-runner/index.js";
-import { agentHarnessType, normalizeClaudeRunnerOptions } from "@crewforge/shared";
-import { resolveClaudeEffort, resolveGrokEffort, resolveQualifiedAcpxProfile } from "../../vendor/crewforge-runner/index.js";
+import { resolveGrokDisableWebSearch } from "../../vendor/corpforge-runner/index.js";
+import { agentHarnessType, normalizeClaudeRunnerOptions } from "@corpforge/shared";
+import { resolveClaudeEffort, resolveGrokEffort, resolveQualifiedAcpxProfile } from "../../vendor/corpforge-runner/index.js";
 import {
-  isCrewforgeRunnerProvider,
-  CREWFORGE_RUNNER_PERMISSION_CAPABILITIES,
-  CREWFORGE_RUNNER_ACPX_PROFILES,
-  resolveCrewforgeRunnerPermissionMode,
-  resolveCrewforgeRunnerCursorMode,
-  resolveCrewforgeRunnerPiThinkingLevel,
-  type CrewforgeRunnerProvider,
-} from "@crewforge/adapter-utils";
+  isCorpForgeRunnerProvider,
+  CORPFORGE_RUNNER_PERMISSION_CAPABILITIES,
+  CORPFORGE_RUNNER_ACPX_PROFILES,
+  resolveCorpForgeRunnerPermissionMode,
+  resolveCorpForgeRunnerCursorMode,
+  resolveCorpForgeRunnerPiThinkingLevel,
+  type CorpForgeRunnerProvider,
+} from "@corpforge/adapter-utils";
 import {
   codexLocalReasoningEffortsForModel,
   isCodexLocalKnownModel,
-} from "@crewforge/adapter-codex-local";
+} from "@corpforge/adapter-codex-local";
 import {
   AGENTCORE_QUALIFIED_MODEL,
   CLAUDE_MANAGED_QUALIFIED_MODEL,
 } from "../provider-profile-qualification.js";
 import { resolveAcpxQualification, resolveAntigravityCandidateAdmission, resolveKimiCandidateAdmission, type AcpxQualificationCandidate } from "./acpx-qualification.js";
 import { compatibleCodexModel } from "./codex-model-fallback.js";
-import { parseNativeCursorCloudConfig, type NativeCursorCloudConfig } from "../../vendor/crewforge-runner/index.js";
+import { parseNativeCursorCloudConfig, type NativeCursorCloudConfig } from "../../vendor/corpforge-runner/index.js";
 
 export const QUALIFIED_OPENCODE_RUNNER_VERSION = "1.18.34" as const;
 export const DEFAULT_OPENCODE_RUNNER_MODEL =
@@ -38,11 +38,11 @@ export const DEFAULT_ACPX_RUNNER_MODELS = {
   kimi: null,
 } as const;
 
-export type QualifiedCrewforgeRunnerAcpxAgent =
+export type QualifiedCorpForgeRunnerAcpxAgent =
   keyof typeof DEFAULT_ACPX_RUNNER_MODELS;
-type AdmittedCrewforgeRunnerAcpxAgent = QualifiedCrewforgeRunnerAcpxAgent | AcpxQualificationCandidate | "antigravity";
+type AdmittedCorpForgeRunnerAcpxAgent = QualifiedCorpForgeRunnerAcpxAgent | AcpxQualificationCandidate | "antigravity";
 
-export type CrewforgeRunnerProviderProfile =
+export type CorpForgeRunnerProviderProfile =
   | { provider: "cursor_cloud"; backend: "cursor_cloud_api"; model: string }
   | { provider: "muse"; backend: "muse_external"; model: null; museBindingId: string }
   | { provider: "grok_bot"; backend: "grok_bot_mcp"; model: null; externalBindingId: string }
@@ -75,14 +75,14 @@ export type CrewforgeRunnerProviderProfile =
       provider: "acpx";
       backend: "acpx_runtime";
       model: string;
-      acpxAgent: AdmittedCrewforgeRunnerAcpxAgent;
+      acpxAgent: AdmittedCorpForgeRunnerAcpxAgent;
     };
 
-export type CrewforgeRunnerNativeProviderInput =
+export type CorpForgeRunnerNativeProviderInput =
   | { provider: "cursor_cloud"; model: string; cursorCloud: NativeCursorCloudConfig }
-  | { provider: "muse"; model: null; museBinding: import("../../vendor/crewforge-runner/index.js").MuseBindingSnapshot }
-  | { provider: "grok_bot"; model: null; dotBinding: import("../../vendor/crewforge-runner/index.js").DotBindingSnapshot }
-  | { provider: "openai_dot"; model: null; dotBinding: import("../../vendor/crewforge-runner/index.js").DotBindingSnapshot }
+  | { provider: "muse"; model: null; museBinding: import("../../vendor/corpforge-runner/index.js").MuseBindingSnapshot }
+  | { provider: "grok_bot"; model: null; dotBinding: import("../../vendor/corpforge-runner/index.js").DotBindingSnapshot }
+  | { provider: "openai_dot"; model: null; dotBinding: import("../../vendor/corpforge-runner/index.js").DotBindingSnapshot }
   | {
       provider: "codex";
       model: string | null;
@@ -139,9 +139,9 @@ export type CrewforgeRunnerNativeProviderInput =
   | {
       provider: "acpx";
       model: string;
-      acpxAgent: AdmittedCrewforgeRunnerAcpxAgent;
+      acpxAgent: AdmittedCorpForgeRunnerAcpxAgent;
       homeMode?: "isolated" | "preconfigured";
-      acpxPermissionMode: "approve-all" | "approve-crewforge" | "approve-reads" | "deny-all";
+      acpxPermissionMode: "approve-all" | "approve-corpforge" | "approve-reads" | "deny-all";
       acpxSessionMode?: "agent" | "plan" | "ask";
       piThinkingLevel?: "off" | "low" | "high" | "max";
       claudeEffort?: "low" | "medium" | "high" | "xhigh" | "max";
@@ -149,13 +149,13 @@ export type CrewforgeRunnerNativeProviderInput =
       grokDisableWebSearch?: boolean;
     };
 
-export class CrewforgeRunnerProviderProfileError extends Error {
+export class CorpForgeRunnerProviderProfileError extends Error {
   constructor(
     readonly code: string,
     message: string,
   ) {
     super(message);
-    this.name = "CrewforgeRunnerProviderProfileError";
+    this.name = "CorpForgeRunnerProviderProfileError";
   }
 }
 
@@ -171,74 +171,74 @@ function optionalString(value: unknown): string | null {
     : null;
 }
 
-export function resolveCrewforgeRunnerCursorCloudConfig(config: Record<string, unknown>): NativeCursorCloudConfig {
+export function resolveCorpForgeRunnerCursorCloudConfig(config: Record<string, unknown>): NativeCursorCloudConfig {
   const unsupportedEnvironment = Object.keys(asRecord(config.env)).filter(key => key !== "CURSOR_API_KEY");
   if (unsupportedEnvironment.length) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_cursor_cloud_config_invalid",
-      `Cursor Cloud with Crewforge Runner only supports CURSOR_API_KEY in agent environment settings. Configure hosted secrets in your Cursor Cloud environment instead of ${unsupportedEnvironment.join(", ")}.`);
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_cursor_cloud_config_invalid",
+      `Cursor Cloud with CorpForge Runner only supports CURSOR_API_KEY in agent environment settings. Configure hosted secrets in your Cursor Cloud environment instead of ${unsupportedEnvironment.join(", ")}.`);
   }
   for (const [current, legacy] of [["cloudEnvType", "runtimeEnvType"], ["cloudEnvName", "runtimeEnvName"], ["repoRef", "repoStartingRef"], ["prUrl", "repoPullRequestUrl"]]) {
     if (config[current] !== undefined && config[legacy] !== undefined && config[current] !== config[legacy]) {
-      throw new CrewforgeRunnerProviderProfileError("crewforge_runner_cursor_cloud_config_invalid", `Choose one matching value for ${current} and ${legacy}.`);
+      throw new CorpForgeRunnerProviderProfileError("corpforge_runner_cursor_cloud_config_invalid", `Choose one matching value for ${current} and ${legacy}.`);
     }
   }
   const unsupported = ["codexPermissionMode", "opencodePermissionMode", "acpxPermissionMode", "acpxSessionMode", "command", "extraArgs", "promptTemplate", "bootstrapPromptTemplate", "modelReasoningEffort", "reasoningEffort", "effort", "modelParams", "executionPlacement", "providerApiPlacement", "controllerPlacement", "apiOnly", "cwd", "workspaceRuntime", "workspaceStrategy"]
     .filter(key => config[key] !== undefined && config[key] !== "" && !(Array.isArray(config[key]) && config[key].length === 0));
   if (config.lifecycleMode !== undefined && config.lifecycleMode !== "per_turn") unsupported.push("lifecycleMode");
   if (config.homeMode === "preconfigured") unsupported.push("homeMode");
-  if (unsupported.length) throw new CrewforgeRunnerProviderProfileError("crewforge_runner_cursor_cloud_config_invalid", `Cursor Cloud cannot honor these settings: ${unsupported.join(", ")}.`);
+  if (unsupported.length) throw new CorpForgeRunnerProviderProfileError("corpforge_runner_cursor_cloud_config_invalid", `Cursor Cloud cannot honor these settings: ${unsupported.join(", ")}.`);
   const repoUrl = optionalString(config.repoUrl);
   const startingRef = optionalString(config.repoRef ?? config.repoStartingRef);
   const prUrl = optionalString(config.prUrl ?? config.repoPullRequestUrl);
   const envName = optionalString(config.cloudEnvName ?? config.runtimeEnvName);
   try {
     return parseNativeCursorCloudConfig({
-      schema: "crewforge.cursor-cloud.config.v1",
+      schema: "corpforge.cursor-cloud.config.v1",
       repos: repoUrl ? [{ url: repoUrl, ...(startingRef ? { startingRef } : {}), ...(prUrl ? { prUrl } : {}) }] : [],
       env: { type: config.cloudEnvType ?? config.runtimeEnvType ?? "cloud", ...(envName ? { name: envName } : {}) },
       ...Object.fromEntries(["workOnCurrentBranch", "autoCreatePR", "skipReviewerRequest"].filter(key => config[key] !== undefined).map(key => [key, config[key]])),
       ...(config.cursorCloudTimeoutMs !== undefined ? { timeoutMs: config.cursorCloudTimeoutMs } : {}),
     });
   } catch {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_cursor_cloud_config_invalid", "Cursor Cloud requires an HTTPS repository or named Cursor cloud environment, cloud-hosted execution, and supported settings. Its timeout must be between 1 second and 1 hour.");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_cursor_cloud_config_invalid", "Cursor Cloud requires an HTTPS repository or named Cursor cloud environment, cloud-hosted execution, and supported settings. Its timeout must be between 1 second and 1 hour.");
   }
 }
 
 /** Configuration can be saved before pairing; task admission requires a binding. */
-export function validateCrewforgeRunnerDotConfig(config: Record<string, unknown>, requireBinding = true): string | null {
+export function validateCorpForgeRunnerDotConfig(config: Record<string, unknown>, requireBinding = true): string | null {
   const bindingId = optionalString(config.dotBindingId);
   if ((requireBinding && !bindingId) || (bindingId && !/^[0-9a-f-]{36}$/i.test(bindingId))
       || config.allowUnmeteredProvider !== true || (config.lifecycleMode && config.lifecycleMode !== "per_turn")
       || optionalString(config.model)) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_dot_config_invalid", "Dot requires per-turn lifecycle and explicit externally billed, unmetered-provider acknowledgement. Pair a binding before assigning work.");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_dot_config_invalid", "Dot requires per-turn lifecycle and explicit externally billed, unmetered-provider acknowledgement. Pair a binding before assigning work.");
   }
   return bindingId;
 }
 
 /** Closed personal runtime configuration; model and workspace grants are excluded. */
-export function validateCrewforgeRunnerMuseConfig(config: Record<string, unknown>, requireBinding = true): string | null {
+export function validateCorpForgeRunnerMuseConfig(config: Record<string, unknown>, requireBinding = true): string | null {
   const bindingId = optionalString(config.museBindingId);
   if ((requireBinding && !bindingId) || (bindingId && !/^[0-9a-f-]{36}$/i.test(bindingId))
       || config.allowUnmeteredProvider !== true || (config.lifecycleMode && config.lifecycleMode !== "per_turn")
       || optionalString(config.model) || config.dotWorkspaceAccess === true || config.dotAttachmentAccess === true) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_muse_config_invalid", "Muse requires a paired personal-agent binding, per-turn lifecycle and unavailable-usage acknowledgement.");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_muse_config_invalid", "Muse requires a paired personal-agent binding, per-turn lifecycle and unavailable-usage acknowledgement.");
   }
   return bindingId;
 }
 
-export function validateCrewforgeRunnerGrokConfig(config: Record<string, unknown>, requireBinding = true): string | null {
+export function validateCorpForgeRunnerGrokConfig(config: Record<string, unknown>, requireBinding = true): string | null {
   const bindingId = optionalString(config.externalBindingId);
   if ((requireBinding && !bindingId) || (bindingId && !/^[0-9a-f-]{36}$/i.test(bindingId))
       || config.allowUnmeteredProvider !== true || (config.lifecycleMode && config.lifecycleMode !== "per_turn")
       || optionalString(config.model) || config.dotWorkspaceAccess === true || config.dotAttachmentAccess === true
       || optionalString(config.cwd) || optionalString(config.command)) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_grok_config_invalid", "Grok Bot requires a bound per-turn work session and an explicit acknowledgement of unreported provider spending. Crewforge workspace, shell and third-party app tools are unavailable.");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_grok_config_invalid", "Grok Bot requires a bound per-turn work session and an explicit acknowledgement of unreported provider spending. CorpForge workspace, shell and third-party app tools are unavailable.");
   }
   return bindingId;
 }
 
 /** A task may change a Runner model (and supported effort), but not provider identity. */
-export function projectCrewforgeRunnerTaskConfig(
+export function projectCorpForgeRunnerTaskConfig(
   backend: "codex_app_server" | "opencode_server" | "acpx_runtime" | "cursor_cloud_api",
   agentConfig: unknown,
   taskOverrides: unknown,
@@ -250,8 +250,8 @@ export function projectCrewforgeRunnerTaskConfig(
   // The server resolves a connection's model namespace after task overrides.
   // Carry that model into durable input without allowing routing to change the harness.
   const model = optionalString(managedModel) ?? optionalString(task.model);
-  const grok = backend === "acpx_runtime" && agentHarnessType("crewforge_runner", base) === "grok_local";
-  const supportsEffort = backend === "codex_app_server" || grok || (backend === "acpx_runtime" && agentHarnessType("crewforge_runner", base) === "claude_local");
+  const grok = backend === "acpx_runtime" && agentHarnessType("corpforge_runner", base) === "grok_local";
+  const supportsEffort = backend === "codex_app_server" || grok || (backend === "acpx_runtime" && agentHarnessType("corpforge_runner", base) === "claude_local");
   const effortKey = supportsEffort
     ? ["modelReasoningEffort", "reasoningEffort", "effort"].find((key) => key in task)
     : undefined;
@@ -273,7 +273,7 @@ function positiveNumberOrNull(
   if (value === undefined || value === null || value === "") return null;
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0) {
-    throw new CrewforgeRunnerProviderProfileError(code, message);
+    throw new CorpForgeRunnerProviderProfileError(code, message);
   }
   return parsed;
 }
@@ -292,7 +292,7 @@ function boundedPositiveInteger(
     || value <= 0
     || value > maximum
   ) {
-    throw new CrewforgeRunnerProviderProfileError(
+    throw new CorpForgeRunnerProviderProfileError(
       code,
       `${label} must be an integer between 1 and ${maximum}.`,
     );
@@ -301,23 +301,23 @@ function boundedPositiveInteger(
 }
 
 function assertPermissionMode(
-  provider: CrewforgeRunnerProvider,
+  provider: CorpForgeRunnerProvider,
   config: Record<string, unknown>,
 ): void {
-  const capability = CREWFORGE_RUNNER_PERMISSION_CAPABILITIES[provider];
+  const capability = CORPFORGE_RUNNER_PERMISSION_CAPABILITIES[provider];
   if (!capability.configurable) return;
   const configured = config[capability.configKey];
   if (
     configured !== undefined
-    && resolveCrewforgeRunnerPermissionMode(provider, configured) !== configured
+    && resolveCorpForgeRunnerPermissionMode(provider, configured) !== configured
   ) {
     if (provider === "codex") {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_codex_permission_mode_unqualified",
-        "Crewforge Runner currently supports Codex only with codexPermissionMode set to never. Update the agent configuration before starting a new native run.",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_codex_permission_mode_unqualified",
+        "CorpForge Runner currently supports Codex only with codexPermissionMode set to never. Update the agent configuration before starting a new native run.",
       );
     }
-    throw new CrewforgeRunnerProviderProfileError(
+    throw new CorpForgeRunnerProviderProfileError(
       "runner_permission_mode_invalid",
       `${capability.configKey} is not supported by ${provider}.`,
     );
@@ -356,16 +356,16 @@ export function assertManagedProfileRecoveryBinding(input: {
     || snapshot.environmentId !== stored.environmentId
     || snapshot.betaVersion !== stored.betaVersion
   ) {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_claude_managed_recovery_identity_mismatch",
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_claude_managed_recovery_identity_mismatch",
       "The persisted Claude Managed identity no longer matches its qualified profile.",
     );
   }
   const rawBinding = asRecord(asRecord(input.adapterConfig).env).ANTHROPIC_API_KEY;
   const boundSecretId = asRecord(rawBinding).secretId;
   if (boundSecretId !== stored.apiKeySecretId) {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_claude_managed_recovery_secret_mismatch",
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_claude_managed_recovery_secret_mismatch",
       "The persisted Claude Managed run is not bound to its profile's current API-key secret.",
     );
   }
@@ -419,8 +419,8 @@ export function assertAgentCoreProfileRecoveryBinding(input: {
     snapshot.profileId !== stored.id
     || fields.some((field) => snapshot[field] !== configuration[field])
   ) {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_aws_agentcore_recovery_identity_mismatch",
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_aws_agentcore_recovery_identity_mismatch",
       "The persisted AWS AgentCore identity no longer matches its qualified profile.",
     );
   }
@@ -441,67 +441,67 @@ export function claudeRunnerUnsupportedSettings(config: Record<string, unknown>)
 }
 
 /**
- * Resolve the immutable provider identity used for a fresh Crewforge Runner
+ * Resolve the immutable provider identity used for a fresh CorpForge Runner
  * selection. The persisted adapterConfig is the authority; runtimeConfig is
  * deliberately not consulted so model-profile or migration metadata cannot
  * silently switch the harness selected for a run.
  */
-export function resolveCrewforgeRunnerProviderProfile(
+export function resolveCorpForgeRunnerProviderProfile(
   adapterConfig: unknown,
   context: { companyId?: string } = {},
-): CrewforgeRunnerProviderProfile {
+): CorpForgeRunnerProviderProfile {
   const config = asRecord(adapterConfig);
   const candidate = config.provider ?? "codex";
-  if (!isCrewforgeRunnerProvider(candidate)) {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_provider_unsupported",
-      "Crewforge Runner provider must be Codex, OpenCode, Claude Managed, AWS AgentCore, or ACPX.",
+  if (!isCorpForgeRunnerProvider(candidate)) {
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_provider_unsupported",
+      "CorpForge Runner provider must be Codex, OpenCode, Claude Managed, AWS AgentCore, or ACPX.",
     );
   }
 
   if (candidate === "cursor_cloud") {
     const model = optionalString(config.model);
-    if (!model) throw new CrewforgeRunnerProviderProfileError("crewforge_runner_cursor_cloud_model_required", "Cursor Cloud requires an explicit model. Select a model before testing or assigning work.");
-    resolveCrewforgeRunnerCursorCloudConfig(config);
+    if (!model) throw new CorpForgeRunnerProviderProfileError("corpforge_runner_cursor_cloud_model_required", "Cursor Cloud requires an explicit model. Select a model before testing or assigning work.");
+    resolveCorpForgeRunnerCursorCloudConfig(config);
     return { provider: "cursor_cloud", backend: "cursor_cloud_api", model };
   }
 
   if (candidate === "muse") {
-    const bindingId = validateCrewforgeRunnerMuseConfig(config)!;
+    const bindingId = validateCorpForgeRunnerMuseConfig(config)!;
     return { provider: "muse", backend: "muse_external", model: null, museBindingId: bindingId };
   }
   if (candidate === "grok_bot") {
-    return { provider: "grok_bot", backend: "grok_bot_mcp", model: null, externalBindingId: validateCrewforgeRunnerGrokConfig(config)! };
+    return { provider: "grok_bot", backend: "grok_bot_mcp", model: null, externalBindingId: validateCorpForgeRunnerGrokConfig(config)! };
   }
   if (candidate === "openai_dot") {
-    const bindingId = validateCrewforgeRunnerDotConfig(config)!;
+    const bindingId = validateCorpForgeRunnerDotConfig(config)!;
     return { provider: "openai_dot", backend: "openai_dot_mcp", model: null, dotBindingId: bindingId };
   }
-  if (candidate === "acpx" && agentHarnessType("crewforge_runner", config) === "claude_local") {
+  if (candidate === "acpx" && agentHarnessType("corpforge_runner", config) === "claude_local") {
     const unsupported = claudeRunnerUnsupportedSettings(config);
-    if (unsupported.length) throw new CrewforgeRunnerProviderProfileError("agent_runner_config_incompatible",
-      `Crewforge Runner cannot honor these settings: ${unsupported.join(", ")}. Remove them before retrying.`);
+    if (unsupported.length) throw new CorpForgeRunnerProviderProfileError("agent_runner_config_incompatible",
+      `CorpForge Runner cannot honor these settings: ${unsupported.join(", ")}. Remove them before retrying.`);
   }
   assertPermissionMode(candidate, config);
   try {
-    resolveCrewforgeRunnerCursorMode(candidate, config.acpxAgent, config.acpxSessionMode);
+    resolveCorpForgeRunnerCursorMode(candidate, config.acpxAgent, config.acpxSessionMode);
   } catch (error) {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_mode_invalid",
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_mode_invalid",
       error instanceof Error ? error.message : "Invalid Cursor session mode",
     );
   }
-  try { if (candidate === "acpx" && agentHarnessType("crewforge_runner", config) === "claude_local") resolveClaudeEffort("claude", config.modelReasoningEffort ?? config.reasoningEffort ?? config.effort); } catch (error) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_claude_effort_invalid", error instanceof Error ? error.message : "Invalid Claude effort");
+  try { if (candidate === "acpx" && agentHarnessType("corpforge_runner", config) === "claude_local") resolveClaudeEffort("claude", config.modelReasoningEffort ?? config.reasoningEffort ?? config.effort); } catch (error) {
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_claude_effort_invalid", error instanceof Error ? error.message : "Invalid Claude effort");
   }
   try { if (candidate === "acpx" && config.acpxAgent === "grok") resolveGrokEffort("grok", config.modelReasoningEffort ?? config.reasoningEffort ?? config.effort); } catch (error) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_grok_effort_invalid", error instanceof Error ? error.message : "Invalid Grok effort");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_grok_effort_invalid", error instanceof Error ? error.message : "Invalid Grok effort");
   }
   try { if (candidate === "acpx" && config.acpxAgent === "grok") resolveGrokDisableWebSearch("grok", config.disableWebSearch); } catch (error) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_grok_search_invalid", error instanceof Error ? error.message : "Invalid Grok search policy");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_grok_search_invalid", error instanceof Error ? error.message : "Invalid Grok search policy");
   }
-  try { resolveCrewforgeRunnerPiThinkingLevel(candidate, config.acpxAgent, config.piThinkingLevel); } catch (error) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_pi_thinking_invalid", error instanceof Error ? error.message : "Invalid Pi thinking level");
+  try { resolveCorpForgeRunnerPiThinkingLevel(candidate, config.acpxAgent, config.piThinkingLevel); } catch (error) {
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_pi_thinking_invalid", error instanceof Error ? error.message : "Invalid Pi thinking level");
   }
   const model = optionalString(config.model);
   if (candidate === "codex") {
@@ -514,9 +514,9 @@ export function resolveCrewforgeRunnerProviderProfile(
 
   if (candidate === "opencode") {
     if (!model || !model.includes("/") || model.endsWith("/")) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_opencode_model_invalid",
-        "Crewforge Runner OpenCode requires model in provider/model form.",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_opencode_model_invalid",
+        "CorpForge Runner OpenCode requires model in provider/model form.",
       );
     }
     return {
@@ -529,20 +529,20 @@ export function resolveCrewforgeRunnerProviderProfile(
   if (candidate === "claude_managed") {
     const managedProfileId = optionalString(config.managedProfileId);
     if (!managedProfileId) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_claude_managed_profile_required",
-        "Crewforge Runner Claude Managed requires a company managed-agent profile.",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_claude_managed_profile_required",
+        "CorpForge Runner Claude Managed requires a company managed-agent profile.",
       );
     }
     if (config.managedAgentsRetentionAcknowledged !== true) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_claude_managed_retention_required",
-        "Crewforge Runner Claude Managed requires acknowledgement of stateful beta retention.",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_claude_managed_retention_required",
+        "CorpForge Runner Claude Managed requires acknowledgement of stateful beta retention.",
       );
     }
     if (model !== null && model !== CLAUDE_MANAGED_QUALIFIED_MODEL) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_claude_managed_model_unqualified",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_claude_managed_model_unqualified",
         `The Claude Managed profile requires exact model ${CLAUDE_MANAGED_QUALIFIED_MODEL}.`,
       );
     }
@@ -553,8 +553,8 @@ export function resolveCrewforgeRunnerProviderProfile(
       model,
       maxSessionListCostUsd: positiveNumberOrNull(
         config.maxSessionListCostUsd,
-        "crewforge_runner_claude_managed_spend_cap_invalid",
-        "Crewforge Runner Claude Managed requires a positive session spend ceiling when overridden.",
+        "corpforge_runner_claude_managed_spend_cap_invalid",
+        "CorpForge Runner Claude Managed requires a positive session spend ceiling when overridden.",
       ),
     };
   }
@@ -562,20 +562,20 @@ export function resolveCrewforgeRunnerProviderProfile(
   if (candidate === "aws_agentcore") {
     const agentCoreProfileId = optionalString(config.agentCoreProfileId);
     if (!agentCoreProfileId) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_aws_agentcore_profile_required",
-        "Crewforge Runner AWS AgentCore requires a company remote-agent profile.",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_aws_agentcore_profile_required",
+        "CorpForge Runner AWS AgentCore requires a company remote-agent profile.",
       );
     }
     if (config.agentCoreRetentionAcknowledged !== true) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_aws_agentcore_retention_required",
-        "Crewforge Runner AWS AgentCore requires acknowledgement of 90-day Memory retention.",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_aws_agentcore_retention_required",
+        "CorpForge Runner AWS AgentCore requires acknowledgement of 90-day Memory retention.",
       );
     }
     if (model !== null && model !== AGENTCORE_QUALIFIED_MODEL) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_aws_agentcore_model_unqualified",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_aws_agentcore_model_unqualified",
         `The AWS AgentCore profile requires exact model ${AGENTCORE_QUALIFIED_MODEL}.`,
       );
     }
@@ -586,26 +586,26 @@ export function resolveCrewforgeRunnerProviderProfile(
       model,
       maxEstimatedSessionCostUsd: positiveNumberOrNull(
         config.maxEstimatedSessionCostUsd,
-        "crewforge_runner_aws_agentcore_spend_cap_invalid",
-        "Crewforge Runner AWS AgentCore requires a positive estimated session spend ceiling when overridden.",
+        "corpforge_runner_aws_agentcore_spend_cap_invalid",
+        "CorpForge Runner AWS AgentCore requires a positive estimated session spend ceiling when overridden.",
       ),
     };
   }
 
   const acpxAgent = config.acpxAgent ?? "claude";
   if (acpxAgent === "copilot" && (!model || ["auto", "default"].includes(model.toLowerCase()))) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_acpx_model_required", "GitHub Copilot requires an explicit model ID; there is no default model.");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_acpx_model_required", "GitHub Copilot requires an explicit model ID; there is no default model.");
   }
-  const pendingAcpxProfile = CREWFORGE_RUNNER_ACPX_PROFILES.find(profile => profile.value === acpxAgent && !profile.qualified);
+  const pendingAcpxProfile = CORPFORGE_RUNNER_ACPX_PROFILES.find(profile => profile.value === acpxAgent && !profile.qualified);
   if (pendingAcpxProfile) {
-    if (!model) throw new CrewforgeRunnerProviderProfileError("crewforge_runner_acpx_model_required", `${pendingAcpxProfile.label} requires an explicit model ID; there is no default model.`);
+    if (!model) throw new CorpForgeRunnerProviderProfileError("corpforge_runner_acpx_model_required", `${pendingAcpxProfile.label} requires an explicit model ID; there is no default model.`);
     if (pendingAcpxProfile.value === "antigravity") {
       try {
         if (resolveAntigravityCandidateAdmission({ companyId: context.companyId, model }, process.env)) {
           return { provider: "acpx", backend: "acpx_runtime", model, acpxAgent: "antigravity" };
         }
       } catch {
-        throw new CrewforgeRunnerProviderProfileError("crewforge_runner_acpx_qualification_invalid", "Antigravity candidate admission requires the authorized company, exact model and runtime identity.");
+        throw new CorpForgeRunnerProviderProfileError("corpforge_runner_acpx_qualification_invalid", "Antigravity candidate admission requires the authorized company, exact model and runtime identity.");
       }
     }
     if (pendingAcpxProfile.value === "kimi") {
@@ -614,7 +614,7 @@ export function resolveCrewforgeRunnerProviderProfile(
           return { provider: "acpx", backend: "acpx_runtime", model, acpxAgent: "kimi" };
         }
       } catch {
-        throw new CrewforgeRunnerProviderProfileError("crewforge_runner_acpx_qualification_invalid", "Kimi candidate admission requires the authorized company, exact model, target and runtime identity.");
+        throw new CorpForgeRunnerProviderProfileError("corpforge_runner_acpx_qualification_invalid", "Kimi candidate admission requires the authorized company, exact model, target and runtime identity.");
       }
     }
     // Qualification authority belongs to the isolated server operator. Never
@@ -623,20 +623,20 @@ export function resolveCrewforgeRunnerProviderProfile(
     try {
       qualification = resolveAcpxQualification({ kind: "acpx", agent: pendingAcpxProfile.value, model }, process.env);
     } catch {
-      throw new CrewforgeRunnerProviderProfileError("crewforge_runner_acpx_qualification_invalid", "ACPX qualification requires an exact host-authorized candidate and model.");
+      throw new CorpForgeRunnerProviderProfileError("corpforge_runner_acpx_qualification_invalid", "ACPX qualification requires an exact host-authorized candidate and model.");
     }
     if (qualification) {
       return { provider: "acpx", backend: "acpx_runtime", model, acpxAgent: qualification };
     }
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_acpx_agent_unavailable", `${pendingAcpxProfile.label} is awaiting native Runner acceptance. Its profile is not enabled for production runs.`);
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_acpx_agent_unavailable", `${pendingAcpxProfile.label} is awaiting native Runner acceptance. Its profile is not enabled for production runs.`);
   }
   if ((acpxAgent === "cursor" || acpxAgent === "pi" || acpxAgent === "kimi") && !model) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_acpx_model_required", "This ACPX agent requires an explicit model ID; there is no default model.");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_acpx_model_required", "This ACPX agent requires an explicit model ID; there is no default model.");
   }
   if (acpxAgent !== "claude" && acpxAgent !== "codex" && acpxAgent !== "grok" && acpxAgent !== "cursor" && acpxAgent !== "copilot" && acpxAgent !== "pi" && acpxAgent !== "kimi") {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_acpx_agent_unavailable",
-      "Crewforge Runner ACPX requires a qualified agent profile.",
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_acpx_agent_unavailable",
+      "CorpForge Runner ACPX requires a qualified agent profile.",
     );
   }
   const selectedModel = acpxAgent === "grok" && model === "grok-build"
@@ -645,9 +645,9 @@ export function resolveCrewforgeRunnerProviderProfile(
   try {
     resolveQualifiedAcpxProfile(acpxAgent, selectedModel);
   } catch (error) {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_acpx_model_unqualified",
-      error instanceof Error ? error.message : "Crewforge Runner ACPX requires an admitted model.",
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_acpx_model_unqualified",
+      error instanceof Error ? error.message : "CorpForge Runner ACPX requires an admitted model.",
     );
   }
   return {
@@ -664,14 +664,14 @@ export function resolveCrewforgeRunnerProviderProfile(
  * configuration can select a stored profile, but it cannot replace that
  * profile's immutable remote resource identity.
  */
-export function resolveCrewforgeRunnerNativeProviderInput(input: {
+export function resolveCorpForgeRunnerNativeProviderInput(input: {
   companyId?: string;
-  backend: CrewforgeRunnerProviderProfile["backend"];
+  backend: CorpForgeRunnerProviderProfile["backend"];
   adapterConfig: unknown;
   /** Verified image CLI version for a fresh remote Codex run only. */
   codexCliVersion?: string | null;
-  museBinding?: import("../../vendor/crewforge-runner/index.js").MuseBindingSnapshot;
-  dotBinding?: import("../../vendor/crewforge-runner/index.js").DotBindingSnapshot;
+  museBinding?: import("../../vendor/corpforge-runner/index.js").MuseBindingSnapshot;
+  dotBinding?: import("../../vendor/corpforge-runner/index.js").DotBindingSnapshot;
   managedProfile?: {
     id: string;
     profileKey: string;
@@ -687,48 +687,48 @@ export function resolveCrewforgeRunnerNativeProviderInput(input: {
     profileKey: string;
     configuration: Record<string, unknown>;
   } | null;
-}): CrewforgeRunnerNativeProviderInput {
+}): CorpForgeRunnerNativeProviderInput {
   const config = asRecord(input.adapterConfig);
-  const profile = resolveCrewforgeRunnerProviderProfile(config, { companyId: input.companyId });
+  const profile = resolveCorpForgeRunnerProviderProfile(config, { companyId: input.companyId });
   if (config.homeMode !== undefined && config.homeMode !== "isolated" && config.homeMode !== "preconfigured") {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_home_mode_invalid", "homeMode must be isolated or preconfigured");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_home_mode_invalid", "homeMode must be isolated or preconfigured");
   }
   const preconfigured = config.homeMode === "preconfigured";
   if (preconfigured && profile.provider !== "codex" && !(profile.provider === "acpx" && ["claude", "codex"].includes(profile.acpxAgent))) {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_home_mode_unsupported", "Preconfigured home supports native Codex and ACPX Claude only");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_home_mode_unsupported", "Preconfigured home supports native Codex and ACPX Claude only");
   }
   if (preconfigured && profile.provider === "acpx" && config.acpxPermissionMode !== undefined && config.acpxPermissionMode !== "approve-all") {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_home_permission_mode_unsupported", "Preconfigured home currently requires ACPX approve-all; local permission rules still apply");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_home_permission_mode_unsupported", "Preconfigured home currently requires ACPX approve-all; local permission rules still apply");
   }
   if (preconfigured && profile.provider === "acpx" && profile.acpxAgent === "codex") {
-    throw new CrewforgeRunnerProviderProfileError("crewforge_runner_home_state_boundary_unsupported", "preconfigured ACPX Codex cannot protect Runner state; use native Codex or isolated mode");
+    throw new CorpForgeRunnerProviderProfileError("corpforge_runner_home_state_boundary_unsupported", "preconfigured ACPX Codex cannot protect Runner state; use native Codex or isolated mode");
   }
   if (profile.backend !== input.backend) {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_provider_changed",
-      "Crewforge Runner provider changed after this run selected its native backend.",
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_provider_changed",
+      "CorpForge Runner provider changed after this run selected its native backend.",
     );
   }
   if (profile.provider === "cursor_cloud") {
-    return { provider: "cursor_cloud", model: profile.model, cursorCloud: resolveCrewforgeRunnerCursorCloudConfig(config) };
+    return { provider: "cursor_cloud", model: profile.model, cursorCloud: resolveCorpForgeRunnerCursorCloudConfig(config) };
   }
   if (profile.provider === "muse") {
-    if (!input.museBinding || input.museBinding.bindingId !== profile.museBindingId) throw new CrewforgeRunnerProviderProfileError("crewforge_runner_muse_binding_unavailable", "Muse binding must be resolved by the server after normal admission.");
+    if (!input.museBinding || input.museBinding.bindingId !== profile.museBindingId) throw new CorpForgeRunnerProviderProfileError("corpforge_runner_muse_binding_unavailable", "Muse binding must be resolved by the server after normal admission.");
     return { provider: "muse", model: null, museBinding: input.museBinding };
   }
   if (profile.provider === "grok_bot") {
-    if (!input.dotBinding || input.dotBinding.bindingId !== profile.externalBindingId) throw new CrewforgeRunnerProviderProfileError("crewforge_runner_grok_binding_unavailable", "The Grok binding must be resolved by the server after normal admission.");
+    if (!input.dotBinding || input.dotBinding.bindingId !== profile.externalBindingId) throw new CorpForgeRunnerProviderProfileError("corpforge_runner_grok_binding_unavailable", "The Grok binding must be resolved by the server after normal admission.");
     return { provider: "grok_bot", model: null, dotBinding: input.dotBinding };
   }
   if (profile.provider === "openai_dot") {
-    if (!input.dotBinding || input.dotBinding.bindingId !== profile.dotBindingId) throw new CrewforgeRunnerProviderProfileError("crewforge_runner_dot_binding_unavailable", "Dot binding must be resolved by the server after normal admission.");
+    if (!input.dotBinding || input.dotBinding.bindingId !== profile.dotBindingId) throw new CorpForgeRunnerProviderProfileError("corpforge_runner_dot_binding_unavailable", "Dot binding must be resolved by the server after normal admission.");
     return { provider: "openai_dot", model: null, dotBinding: input.dotBinding };
   }
   if (profile.provider === "opencode") {
     return {
       provider: "opencode",
       model: profile.model,
-      opencodePermissionMode: resolveCrewforgeRunnerPermissionMode(
+      opencodePermissionMode: resolveCorpForgeRunnerPermissionMode(
         "opencode",
         config.opencodePermissionMode,
       ) as "allow" | "ask" | "deny",
@@ -741,15 +741,15 @@ export function resolveCrewforgeRunnerNativeProviderInput(input: {
       acpxAgent: profile.acpxAgent,
       ...(profile.acpxAgent === "claude" ? { claudeEffort: resolveClaudeEffort("claude", config.modelReasoningEffort ?? config.reasoningEffort ?? config.effort) } : {}),
       ...(profile.acpxAgent === "grok" ? { grokEffort: resolveGrokEffort("grok", config.modelReasoningEffort ?? config.reasoningEffort ?? config.effort), grokDisableWebSearch: resolveGrokDisableWebSearch("grok", config.disableWebSearch) } : {}),
-      ...(profile.acpxAgent === "pi" ? { piThinkingLevel: resolveCrewforgeRunnerPiThinkingLevel("acpx", "pi", config.piThinkingLevel) } : {}),
+      ...(profile.acpxAgent === "pi" ? { piThinkingLevel: resolveCorpForgeRunnerPiThinkingLevel("acpx", "pi", config.piThinkingLevel) } : {}),
       ...(profile.acpxAgent === "cursor" ? {
-        acpxSessionMode: resolveCrewforgeRunnerCursorMode("acpx", "cursor", config.acpxSessionMode),
+        acpxSessionMode: resolveCorpForgeRunnerCursorMode("acpx", "cursor", config.acpxSessionMode),
       } : {}),
       ...(preconfigured ? { homeMode: "preconfigured" as const } : {}),
-      acpxPermissionMode: resolveCrewforgeRunnerPermissionMode(
+      acpxPermissionMode: resolveCorpForgeRunnerPermissionMode(
         "acpx",
         config.acpxPermissionMode,
-      ) as "approve-all" | "approve-crewforge" | "approve-reads" | "deny-all",
+      ) as "approve-all" | "approve-corpforge" | "approve-reads" | "deny-all",
     };
   }
   if (profile.provider === "claude_managed") {
@@ -761,14 +761,14 @@ export function resolveCrewforgeRunnerNativeProviderInput(input: {
         && profile.managedProfileId !== stored.profileKey
       )
     ) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_claude_managed_profile_mismatch",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_claude_managed_profile_mismatch",
         "The qualified Claude Managed profile does not match the adapter selection.",
       );
     }
     if (stored.betaVersion !== CLAUDE_MANAGED_BETA_VERSION) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_claude_managed_beta_unqualified",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_claude_managed_beta_unqualified",
         "The Claude Managed profile beta version is not qualified.",
       );
     }
@@ -776,20 +776,20 @@ export function resolveCrewforgeRunnerNativeProviderInput(input: {
     const maxSessionListCostUsd = profile.maxSessionListCostUsd
       ?? stored.defaultMaxListCostCents / 100;
     if (!model) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_claude_managed_model_invalid",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_claude_managed_model_invalid",
         "The Claude Managed profile requires a model.",
       );
     }
     if (model !== CLAUDE_MANAGED_QUALIFIED_MODEL) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_claude_managed_model_unqualified",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_claude_managed_model_unqualified",
         `The Claude Managed profile requires exact model ${CLAUDE_MANAGED_QUALIFIED_MODEL}.`,
       );
     }
     if (!Number.isFinite(maxSessionListCostUsd) || maxSessionListCostUsd <= 0) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_claude_managed_spend_cap_invalid",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_claude_managed_spend_cap_invalid",
         "The Claude Managed profile requires a positive session spend ceiling.",
       );
     }
@@ -815,8 +815,8 @@ export function resolveCrewforgeRunnerNativeProviderInput(input: {
         && profile.agentCoreProfileId !== stored.profileKey
       )
     ) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_aws_agentcore_profile_mismatch",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_aws_agentcore_profile_mismatch",
         "The qualified AWS AgentCore profile does not match the adapter selection.",
       );
     }
@@ -824,35 +824,35 @@ export function resolveCrewforgeRunnerNativeProviderInput(input: {
     const required = (key: string): string => {
       const value = optionalString(remote[key]);
       if (!value) {
-        throw new CrewforgeRunnerProviderProfileError(
-          "crewforge_runner_aws_agentcore_profile_invalid",
+        throw new CorpForgeRunnerProviderProfileError(
+          "corpforge_runner_aws_agentcore_profile_invalid",
           `The qualified AWS AgentCore profile is missing ${key}.`,
         );
       }
       return value;
     };
     if (remote.eventExpiryDays !== 90) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_aws_agentcore_retention_unqualified",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_aws_agentcore_retention_unqualified",
         "The qualified AWS AgentCore profile must retain Memory events for exactly 90 days.",
       );
     }
     const maxEstimatedSessionCostUsd = profile.maxEstimatedSessionCostUsd
       ?? positiveNumberOrNull(
         remote.defaultMaxEstimatedSessionCostUsd,
-        "crewforge_runner_aws_agentcore_spend_cap_invalid",
+        "corpforge_runner_aws_agentcore_spend_cap_invalid",
         "The AWS AgentCore profile requires a positive estimated session spend ceiling.",
       );
     if (maxEstimatedSessionCostUsd === null) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_aws_agentcore_spend_cap_invalid",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_aws_agentcore_spend_cap_invalid",
         "The AWS AgentCore profile requires a positive estimated session spend ceiling.",
       );
     }
     const model = profile.model ?? required("defaultModel");
     if (model !== AGENTCORE_QUALIFIED_MODEL) {
-      throw new CrewforgeRunnerProviderProfileError(
-        "crewforge_runner_aws_agentcore_model_unqualified",
+      throw new CorpForgeRunnerProviderProfileError(
+        "corpforge_runner_aws_agentcore_model_unqualified",
         `The AWS AgentCore profile requires exact model ${AGENTCORE_QUALIFIED_MODEL}.`,
       );
     }
@@ -883,21 +883,21 @@ export function resolveCrewforgeRunnerNativeProviderInput(input: {
           config.maxIterations,
           8,
           8,
-          "crewforge_runner_aws_agentcore_max_iterations_invalid",
+          "corpforge_runner_aws_agentcore_max_iterations_invalid",
           "AWS AgentCore maxIterations",
         ),
         maxOutputTokens: boundedPositiveInteger(
           config.maxOutputTokens,
           4_096,
           4_096,
-          "crewforge_runner_aws_agentcore_max_output_tokens_invalid",
+          "corpforge_runner_aws_agentcore_max_output_tokens_invalid",
           "AWS AgentCore maxOutputTokens",
         ),
         timeoutSeconds: boundedPositiveInteger(
           config.timeoutSeconds,
           300,
           300,
-          "crewforge_runner_aws_agentcore_timeout_invalid",
+          "corpforge_runner_aws_agentcore_timeout_invalid",
           "AWS AgentCore timeoutSeconds",
         ),
       },
@@ -910,16 +910,16 @@ export function resolveCrewforgeRunnerNativeProviderInput(input: {
     || (profile.model && isCodexLocalKnownModel(profile.model)
       && !codexLocalReasoningEffortsForModel(profile.model).includes(effort as "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "ultra"))
   )) {
-    throw new CrewforgeRunnerProviderProfileError(
-      "crewforge_runner_codex_effort_invalid",
-      "Crewforge Runner Codex reasoning effort is not supported for this model.",
+    throw new CorpForgeRunnerProviderProfileError(
+      "corpforge_runner_codex_effort_invalid",
+      "CorpForge Runner Codex reasoning effort is not supported for this model.",
     );
   }
   return {
     provider: "codex",
     model: compatibleCodexModel(profile.model, input.codexCliVersion ?? null),
     ...(preconfigured ? { homeMode: "preconfigured" as const } : {}),
-    codexApprovalPolicy: resolveCrewforgeRunnerPermissionMode(
+    codexApprovalPolicy: resolveCorpForgeRunnerPermissionMode(
       "codex",
       config.codexPermissionMode,
     ) as "never" | "on-request" | "untrusted",

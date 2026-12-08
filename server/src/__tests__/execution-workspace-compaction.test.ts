@@ -1,4 +1,4 @@
-import { EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@crewforge/db";
+import { EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@corpforge/db";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
@@ -18,7 +18,7 @@ import {
   projectWorkspaces,
   projects,
   workspaceRuntimeServices,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -57,14 +57,14 @@ async function writeFile(filePath: string, contents: string) {
 }
 
 async function createRepo() {
-  const repoRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-compaction-")));
+  const repoRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-compaction-")));
   await git(repoRoot, ["init"]);
-  await git(repoRoot, ["config", "user.name", "Crewforge Test"]);
-  await git(repoRoot, ["config", "user.email", "test@crewforge.local"]);
+  await git(repoRoot, ["config", "user.name", "CorpForge Test"]);
+  await git(repoRoot, ["config", "user.email", "test@corpforge.local"]);
   await writeFile(path.join(repoRoot, "README.md"), "# Test repo\n");
   await writeFile(
     path.join(repoRoot, ".gitignore"),
-    ["node_modules/", "dist/", ".env", ".crewforge/", "local-data/", ""].join("\n"),
+    ["node_modules/", "dist/", ".env", ".corpforge/", "local-data/", ""].join("\n"),
   );
   await git(repoRoot, ["add", "README.md", ".gitignore"]);
   await git(repoRoot, ["commit", "-m", "Initial commit"]);
@@ -79,7 +79,7 @@ const PRESERVED_PATHS = [
   "notes/findings.md",
   ".env",
   "local-data/state.json",
-  ".crewforge/instances/default/db.txt",
+  ".corpforge/instances/default/db.txt",
 ];
 
 async function populateWorktree(worktreePath: string) {
@@ -89,7 +89,7 @@ async function populateWorktree(worktreePath: string) {
   await writeFile(path.join(worktreePath, "notes/findings.md"), "untracked agent notes\n");
   await writeFile(path.join(worktreePath, ".env"), "TOKEN=local\n");
   await writeFile(path.join(worktreePath, "local-data/state.json"), "{}\n");
-  await writeFile(path.join(worktreePath, ".crewforge/instances/default/db.txt"), "instance data\n");
+  await writeFile(path.join(worktreePath, ".corpforge/instances/default/db.txt"), "instance data\n");
   await fs.appendFile(path.join(worktreePath, "README.md"), "uncommitted edit\n");
 }
 
@@ -99,7 +99,7 @@ describeEmbeddedPostgres("terminal workspace compaction", () => {
   const tempDirs = new Set<string>();
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-workspace-compaction-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-workspace-compaction-");
     db = createDb(tempDb.connectionString);
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
 
@@ -138,7 +138,7 @@ describeEmbeddedPostgres("terminal workspace compaction", () => {
     const issuePrefix = `C${companyId.slice(0, 7).toUpperCase()}`;
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix,
       requireBoardApprovalForNewAgents: false,
     });
@@ -170,7 +170,7 @@ describeEmbeddedPostgres("terminal workspace compaction", () => {
     const branchName = `PAP-${Math.floor(Math.random() * 100000)}-finished-task`;
     let worktreePath = options.worktreePath;
     if (!worktreePath) {
-      worktreePath = path.join(repoRoot, ".crewforge", "worktrees", branchName);
+      worktreePath = path.join(repoRoot, ".corpforge", "worktrees", branchName);
       await git(repoRoot, ["worktree", "add", "-b", branchName, worktreePath, "main"]);
     }
     if (options.commitOnBranch) {

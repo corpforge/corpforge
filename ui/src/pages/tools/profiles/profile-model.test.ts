@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import type { ToolCatalogEntry, ToolProfileEntry } from "@crewforge/shared";
+import type { ToolCatalogEntry, ToolProfileEntry } from "@corpforge/shared";
 import {
   appCheckState,
   appSelectionLabel,

@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
-import { heartbeatRuns, issueRecoveryActions, issues, statusDecisions, type Db } from "@crewforge/db";
+import { heartbeatRuns, issueRecoveryActions, issues, statusDecisions, type Db } from "@corpforge/db";
 import { logger } from "../../middleware/logger.js";
 import { persistActivity, publishActivity } from "../activity-log.js";
 import { releaseAncestorWorkspaceBinding } from "../execution-workspaces.js";
@@ -7,7 +7,7 @@ import { issueService } from "../issues.js";
 import { REMOTE_WORKSPACE_WRITER_PENDING_MESSAGE } from "../remote-workspace-writer-hold.js";
 import { notifyStatusCardIssueChange } from "../status-card-notifications.js";
 
-export const LEGACY_WORKSPACE_REHOME_SCHEMA = "crewforge.legacy-workspace-rehome.v1";
+export const LEGACY_WORKSPACE_REHOME_SCHEMA = "corpforge.legacy-workspace-rehome.v1";
 export const LEGACY_WORKSPACE_REHOME_OUTCOME = "legacy_shared_workspace_rehomed";
 const STRANDED_KIND = "stranded_assigned_issue";
 const BOARD_ESCALATION_POLICY = "board_escalation_no_takeover_v1";
@@ -18,7 +18,7 @@ const REHOME_WAKE_RETRY_MAX_MS = 60 * 60_000;
 const BLOCK_OWNERSHIP_SLACK_MS = 60_000;
 
 export const LEGACY_WORKSPACE_REHOME_NOTE = "This task was set up in its parent's workspace by an earlier release, and that "
-  + "workspace was held by another task's unsaved files, so the task could not start. Crewforge moved the task to its own "
+  + "workspace was held by another task's unsaved files, so the task could not start. CorpForge moved the task to its own "
   + "workspace from the project base and continues it there. No work was lost: nothing ran in the shared workspace.";
 
 type RehomeWakeup = (agentId: string, options: {

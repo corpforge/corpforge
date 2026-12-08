@@ -40,7 +40,7 @@ import type {
   CompanySkillVersion,
   CompanySkillVersionSummary,
   CompanySkillVersionCreateRequest,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 
 export interface CatalogListQuery {

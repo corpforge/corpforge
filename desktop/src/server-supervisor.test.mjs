@@ -16,7 +16,7 @@ function configFor(mode, overrides = {}) {
     serverEntry: "unused",
     tsxLoader: null,
     nodePath: process.execPath,
-    // Port 9 (discard) is never a Crewforge server, so the probe fails fast.
+    // Port 9 (discard) is never a CorpForge server, so the probe fails fast.
     expectedUrl: "http://127.0.0.1:9",
     serverEnv: { ...process.env, FAKE_HOST_MODE: mode },
     ...overrides,
@@ -30,7 +30,7 @@ test("localUrlFor maps wildcard hosts to loopback", () => {
   assert.equal(localUrlFor("::1", 3100), "http://[::1]:3100");
 });
 
-test("probeServer rejects answers that are not a Crewforge health payload", async () => {
+test("probeServer rejects answers that are not a CorpForge health payload", async () => {
   const notJson = async () => ({
     ok: true,
     json: async () => {
@@ -123,7 +123,7 @@ test("fails without spawning when no server is installed", async () => {
     hostScript: fakeHost,
     forkImpl: () => assert.fail("must not spawn"),
   });
-  await assert.rejects(supervisor.start(), /No Crewforge server found/);
+  await assert.rejects(supervisor.start(), /No CorpForge server found/);
 });
 
 test("kills a host that ignores the shutdown request", async () => {

@@ -7,17 +7,17 @@ import {
 
 describe("OAuth Client ID Metadata Document selection", () => {
   it("uses a publicly resolved HTTPS callback origin", async () => {
-    const redirectUri = "https://crewforge.example:42001/api/tools/oauth/callback";
+    const redirectUri = "https://corpforge.example:42001/api/tools/oauth/callback";
 
     await expect(resolveOAuthClientIdMetadataDocumentUrl(
       redirectUri,
       async () => [{ address: "93.184.216.34", family: 4 }],
-    )).resolves.toBe(`https://crewforge.example:42001${OAUTH_CLIENT_ID_METADATA_DOCUMENT_PATH}`);
+    )).resolves.toBe(`https://corpforge.example:42001${OAUTH_CLIENT_ID_METADATA_DOCUMENT_PATH}`);
   });
 
   it("rejects a Tailscale-range hostname so OAuth can fall back to DCR", async () => {
     await expect(resolveOAuthClientIdMetadataDocumentUrl(
-      "https://crewforge.tailnet.example:42001/api/tools/oauth/callback",
+      "https://corpforge.tailnet.example:42001/api/tools/oauth/callback",
       async () => [{ address: "100.100.100.100", family: 4 }],
     )).resolves.toBeNull();
   });

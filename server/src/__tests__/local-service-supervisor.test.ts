@@ -51,12 +51,12 @@ describe("local service supervision", () => {
   });
 
   it("keeps request-logging runtime stdio usable after the supervisor side closes", async () => {
-    const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-service-stdio-"));
-    const crewforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-service-home-"));
-    const previousCrewforgeHome = process.env.CREWFORGE_HOME;
-    const previousInstanceId = process.env.CREWFORGE_INSTANCE_ID;
-    process.env.CREWFORGE_HOME = crewforgeHome;
-    process.env.CREWFORGE_INSTANCE_ID = `service-stdio-${randomUUID()}`;
+    const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-service-stdio-"));
+    const corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-service-home-"));
+    const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+    const previousInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    process.env.CORPFORGE_HOME = corpforgeHome;
+    process.env.CORPFORGE_INSTANCE_ID = `service-stdio-${randomUUID()}`;
 
     // The managed service uses a login shell, whose PATH can select a different
     // Node installation from the one CI configured for this test process.
@@ -125,11 +125,11 @@ describe("local service supervision", () => {
       registryRecord = null;
     } finally {
       if (registryRecord) await terminateLocalService(registryRecord).catch(() => undefined);
-      if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-      if (previousInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-      else process.env.CREWFORGE_INSTANCE_ID = previousInstanceId;
-      await fs.rm(crewforgeHome, { recursive: true, force: true });
+      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousInstanceId;
+      await fs.rm(corpforgeHome, { recursive: true, force: true });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
     }
   }, 15_000);
@@ -170,7 +170,7 @@ describe("local service supervision", () => {
     expect(doesLocalServiceCommandLineMatch({
       commandLine: "/usr/bin/node /opt/pnpm/pnpm.cjs dev -- --bind custom --bind-host 127.0.0.1",
       recordedCommand: "pnpm dev -- --bind custom --bind-host 127.0.0.1",
-      serviceName: "crewforge-dev",
+      serviceName: "corpforge-dev",
     })).toBe(true);
   });
 
@@ -187,7 +187,7 @@ describe("local service supervision", () => {
     expect(doesLocalServiceCommandLineMatch({
       commandLine: "/usr/bin/node /workspace/server/dist/index.js",
       recordedCommand: "pnpm dev -- --bind custom --bind-host 127.0.0.1",
-      serviceName: "crewforge-dev",
+      serviceName: "corpforge-dev",
     })).toBe(false);
   });
 

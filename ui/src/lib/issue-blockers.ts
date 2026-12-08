@@ -1,4 +1,4 @@
-import type { IssueRelationIssueSummary } from "@crewforge/shared";
+import type { IssueRelationIssueSummary } from "@corpforge/shared";
 
 export type WaitingBlockerStatus = "done" | "running" | "queued";
 

@@ -6,7 +6,7 @@ Run the repeatable baseline from the repository root:
 pnpm exec playwright test --config tests/perf/issue-detail/playwright.config.ts
 ```
 
-The rig starts an isolated seeded Crewforge instance, runs five samples for each scenario/profile, and writes median-ready raw data plus a Markdown table to `test-results/issue-detail-perf/`.
+The rig starts an isolated seeded CorpForge instance, runs five samples for each scenario/profile, and writes median-ready raw data plus a Markdown table to `test-results/issue-detail-perf/`.
 
 Scenarios:
 
@@ -21,18 +21,18 @@ Profiles:
 Override the sample count (minimum five) or port when needed:
 
 ```sh
-CREWFORGE_ISSUE_PERF_RUNS=7 CREWFORGE_ISSUE_PERF_PORT=3210 pnpm exec playwright test --config tests/perf/issue-detail/playwright.config.ts
+CORPFORGE_ISSUE_PERF_RUNS=7 CORPFORGE_ISSUE_PERF_PORT=3210 pnpm exec playwright test --config tests/perf/issue-detail/playwright.config.ts
 ```
 
 S1 clicks as soon as the list row is visible. Set
-`CREWFORGE_ISSUE_PERF_LIST_DWELL_MS=1500` to wait on the list first, as a
+`CORPFORGE_ISSUE_PERF_LIST_DWELL_MS=1500` to wait on the list first, as a
 person does. Task lists preload the chat of their top rows after the list's
 own reads settle, so S1 with a dwell measures a preloaded open and S1 without
 one measures an open that usually has to read the task.
 
 Outputs include `baseline.md`, `baseline.json`, and a Chrome trace for the first run of each scenario/profile. Open `*.trace.json` in Chrome DevTools Performance to inspect the `issue-detail:*` user-timing marks.
 
-Set `CREWFORGE_ISSUE_PERF_PROFILE=1` to capture actual Chrome CPU samples and
+Set `CORPFORGE_ISSUE_PERF_PROFILE=1` to capture actual Chrome CPU samples and
 conversation-readiness transitions in one diagnostic sample per scenario/profile.
 Import the resulting `*.cpuprofile` in DevTools and inspect `*.readiness.json` for
 the task, comments, metadata, activity, runs, runtime, plan and transcript gates.
@@ -43,15 +43,15 @@ Readiness marks stay in the local browser and contain only fixed gate names and
 booleans; the harness enables them before navigation.
 
 For bundle comparisons, build the UI and serve the production assets from an
-isolated local instance with `CREWFORGE_UI_DEV_MIDDLEWARE=false`. The default
+isolated local instance with `CORPFORGE_UI_DEV_MIDDLEWARE=false`. The default
 managed server above uses development middleware, which does not reproduce
 production chunk loading. Keep the server, database, browser profile and sample
 count the same for both builds, and avoid concurrent builds or test suites while
 measuring latency.
 
 Copy the first run's output outside `test-results/issue-detail-perf`, then reuse
-its persisted task with `CREWFORGE_ISSUE_PERF_SEED_FILE=/path/to/before/baseline.json`
-and `CREWFORGE_ISSUE_PERF_BASE_URL` pointing to that disposable instance. The
+its persisted task with `CORPFORGE_ISSUE_PERF_SEED_FILE=/path/to/before/baseline.json`
+and `CORPFORGE_ISSUE_PERF_BASE_URL` pointing to that disposable instance. The
 harness validates the task identity before measuring. Network spans in the trace
 use recorded request start/end timestamps relative to task navigation; they
 include completed requests observed during the sample, even after content paint.
@@ -71,7 +71,7 @@ Each sample reports the time from the row click to a visible composer and to the
 latest message in the viewport, the requests started before that point, the
 requests that finished last before it (`releasedBy`), the slowest and repeated
 requests, layout shifts, and any movement of the latest message after it first
-appeared. `serverMs` comes from the `crewforge_api` Server-Timing entry that every
+appeared. `serverMs` comes from the `corpforge_api` Server-Timing entry that every
 API response carries, so a long `duration` with a short `serverMs` points to the
 network or browser queueing rather than the handler. A fetch that is still
 running when the sample ends is listed with `pending: true`. Run samples
@@ -150,7 +150,7 @@ saved draft, sends one reply, and independently checks its persisted comment.
 To run against an existing **disposable local test-drive instance**:
 
 ```sh
-CREWFORGE_ISSUE_PERF_BASE_URL=http://127.0.0.1:3102 \
+CORPFORGE_ISSUE_PERF_BASE_URL=http://127.0.0.1:3102 \
   pnpm exec playwright test --config tests/perf/issue-detail/playwright.config.ts layout-stability.spec.ts
 ```
 
@@ -158,7 +158,7 @@ The suite creates its own company and fixtures. The URL override accepts only
 loopback origins and rejects remote hosts. Use a disposable local instance,
 not a shared or production instance. Without the override, the harness starts its own
 isolated instance as before. Live provider walkthroughs additionally require a
-configured native Crewforge runner and Codex authentication; deterministic
+configured native CorpForge runner and Codex authentication; deterministic
 browser fixtures do not substitute for watching an actual provider run.
 
 `saved-reply-startup.spec.ts` adds a PostgreSQL fixture with 200 long saved agent
@@ -166,22 +166,22 @@ replies, 200 completed native runs, and a Plan linked to the latest run. It hold
 transcript requests, checks both task presentations on desktop and mobile, and measures
 reply positions on each frame. Opening older history must start the transcript
 reads and preserve the editor and draft. This case is skipped unless
-`CREWFORGE_ISSUE_PERF_DATABASE_URL` points to a disposable loopback PostgreSQL
+`CORPFORGE_ISSUE_PERF_DATABASE_URL` points to a disposable loopback PostgreSQL
 database whose name ends in `_test`. Use the same database as the local server:
 
 ```sh
-CREWFORGE_ISSUE_PERF_BASE_URL=http://127.0.0.1:3102 \
-CREWFORGE_ISSUE_PERF_DATABASE_URL=postgres://crewforge:crewforge@127.0.0.1:5432/task_loading_test \
+CORPFORGE_ISSUE_PERF_BASE_URL=http://127.0.0.1:3102 \
+CORPFORGE_ISSUE_PERF_DATABASE_URL=postgres://corpforge:corpforge@127.0.0.1:5432/task_loading_test \
   pnpm exec playwright test --config tests/perf/issue-detail/playwright.config.ts saved-reply-startup.spec.ts
 ```
 
-For the live walkthrough, first assign a disposable task to a native Crewforge
+For the live walkthrough, first assign a disposable task to a native CorpForge
 runner configured with the Codex provider. Its scratch project should contain
 a small `sum.mjs` fixture. The script sends a paced job, scrolls up, disconnects
 and reconnects, steers a follow-up, and records through completion:
 
 ```sh
-CREWFORGE_LAYOUT_LIVE_URL=http://127.0.0.1:3102/LAY/issues/LAY-8 \
+CORPFORGE_LAYOUT_LIVE_URL=http://127.0.0.1:3102/LAY/issues/LAY-8 \
   node tests/perf/issue-detail/live-feed.walkthrough.mjs
 ```
 

@@ -8,7 +8,7 @@
  *
  * Read-only routes require board org access. Mutating adapter management
  * routes require instance-admin access because they can install, reload, or
- * toggle server-side adapter code for the whole Crewforge instance.
+ * toggle server-side adapter code for the whole CorpForge instance.
  *
  * @module server/routes/adapters
  */
@@ -19,7 +19,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { Router } from "express";
-import { companies, type Db } from "@crewforge/db";
+import { companies, type Db } from "@corpforge/db";
 import { adapterSettingsService } from "../services/adapter-settings.js";
 import { logActivity, publishActivity, type ActivityPublication } from "../services/activity-log.js";
 import {
@@ -45,7 +45,7 @@ import type { ServerAdapterModule, AdapterConfigSchema } from "../adapters/types
 import type {
   AdapterLoginPanelMode,
   AdapterLoginTimeoutPolicy,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import { loadExternalAdapterPackage, getUiParserSource, getOrExtractUiParserSource, reloadExternalAdapter } from "../adapters/plugin-loader.js";
 import { logger } from "../middleware/logger.js";
 import { badRequest, forbidden, HttpError } from "../errors.js";
@@ -55,7 +55,7 @@ import { getHiddenSettings } from "../services/settings-visibility.js";
 import { assertBoardOrgAccess, assertCompanyAccess, assertInstanceAdmin, getActorInfo } from "./authz.js";
 import { BUILTIN_ADAPTER_TYPES } from "../adapters/builtin-adapter-types.js";
 import { agentRunnerAvailability, type RunnerTarget } from "../services/agent-runner-selection.js";
-import type { AgentRunnerAvailability } from "@crewforge/shared";
+import type { AgentRunnerAvailability } from "@corpforge/shared";
 import { resolveAntigravityCandidateAdmission } from "../services/native-runtime/acpx-qualification.js";
 
 const execFileAsync = promisify(execFile);
@@ -63,7 +63,7 @@ let warnedMalformedAntigravityAdmission = false;
 
 /**
  * Floor: when the hosting operator hides the Adapters settings surface
- * (`instance.adapters` in CREWFORGE_HIDDEN_SETTINGS), adapter management
+ * (`instance.adapters` in CORPFORGE_HIDDEN_SETTINGS), adapter management
  * writes are rejected alongside it. Reads stay open — adapter metadata is
  * consumed by agent-creation UIs outside the hidden page.
  */
@@ -80,7 +80,7 @@ function assertAdapterManagementVisible() {
 // ---------------------------------------------------------------------------
 
 interface AdapterInstallRequest {
-  /** npm package name (e.g., "droid-crewforge-adapter") or local path */
+  /** npm package name (e.g., "droid-corpforge-adapter") or local path */
   packageName: string;
   /** True if packageName is a local filesystem path */
   isLocalPath?: boolean;
@@ -321,7 +321,7 @@ export function adapterRoutes(options: {
     }
     const result: AdapterInfo[] = registeredAdapters.map((adapter) => ({
       ...buildAdapterInfo(adapter, externalRecords.get(adapter.type), disabledSet, target),
-      ...(candidate && adapter.type === "crewforge_runner" && !disabledSet.has(adapter.type) && !externalRecords.has(adapter.type)
+      ...(candidate && adapter.type === "corpforge_runner" && !disabledSet.has(adapter.type) && !externalRecords.has(adapter.type)
         ? { candidateHarnesses: [{ agent: "antigravity" as const, model: candidate.model }] } : {}),
     })).sort((a, b) => a.type.localeCompare(b.type));
 
@@ -351,7 +351,7 @@ export function adapterRoutes(options: {
     }
 
     // Strip version suffix if the UI sends "pkg@1.2.3" instead of separating it
-    // e.g. "@henkey/hermes-crewforge-adapter@0.3.0" → packageName + version
+    // e.g. "@henkey/hermes-corpforge-adapter@0.3.0" → packageName + version
     let canonicalName = packageName;
     let explicitVersion = version;
     const versionSuffix = packageName.match(/@(\d+\.\d+\.\d+.*)$/);
@@ -818,7 +818,7 @@ export function adapterRoutes(options: {
   // ── GET /api/adapters/:type/ui-parser.js ─────────────────────────────────
   // Serve the self-contained UI parser JS for an adapter type.
   // This allows external adapters to provide custom run-log parsing
-  // without modifying Crewforge's source code.
+  // without modifying CorpForge's source code.
   //
   // The adapter package must export a "./ui-parser" entry in package.json
   // pointing to a self-contained ESM module with zero runtime dependencies.

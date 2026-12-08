@@ -137,9 +137,9 @@ describe("chat provider inventory", () => {
             {
               id: 101,
               name: "repo",
-              full_name: "crewforge/repo",
-              html_url: "https://github.com/crewforge/repo",
-              owner: { id: 12, login: "crewforge" },
+              full_name: "corpforge/repo",
+              html_url: "https://github.com/corpforge/repo",
+              owner: { id: 12, login: "corpforge" },
               private: true,
             },
           ],
@@ -154,8 +154,8 @@ describe("chat provider inventory", () => {
       expect.objectContaining({
         providerResourceId: "101",
         parentProviderResourceId: "12",
-        label: "crewforge/repo",
-        providerUrl: "https://github.com/crewforge/repo",
+        label: "corpforge/repo",
+        providerUrl: "https://github.com/corpforge/repo",
       }),
     ]);
     expect(JSON.stringify(result)).not.toContain("installation-secret");
@@ -184,7 +184,7 @@ describe("chat provider inventory", () => {
       response([
         {
           id: 44,
-          account: { id: 12, login: "crewforge", type: "Organization" },
+          account: { id: 12, login: "corpforge", type: "Organization" },
           permissions: {
             issues: "write",
             metadata: "read",
@@ -204,7 +204,7 @@ describe("chat provider inventory", () => {
     ).resolves.toEqual({
       installationId: "44",
       accountId: "12",
-      accountLabel: "crewforge",
+      accountLabel: "corpforge",
       accountType: "Organization",
       permissions: {
         issues: "write",
@@ -220,7 +220,7 @@ describe("chat provider inventory", () => {
         return response([
           {
             id: 144,
-            account: { id: 12, login: "crewforge", type: "Organization" },
+            account: { id: 12, login: "corpforge", type: "Organization" },
             permissions: {
               issues: "write",
               metadata: "read",
@@ -244,7 +244,7 @@ describe("chat provider inventory", () => {
     ).resolves.toMatchObject({
       installationId: "144",
       accountId: "12",
-      accountLabel: "crewforge",
+      accountLabel: "corpforge",
     });
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(fetch).toHaveBeenLastCalledWith(
@@ -261,7 +261,7 @@ describe("chat provider inventory", () => {
           response([
             {
               id: 44,
-              account: { id: 12, login: "crewforge" },
+              account: { id: 12, login: "corpforge" },
               permissions: {
                 issues: "read",
                 metadata: "read",

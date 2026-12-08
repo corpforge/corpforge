@@ -1,14 +1,14 @@
 {
-  "name": "@crewforge/db",
+  "name": "@corpforge/db",
   "version": "0.3.1",
   "license": "MIT",
-  "homepage": "https://github.com/enrik-0/crewforge",
+  "homepage": "https://github.com/corpforge/corpforge",
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/db"
   },
   "type": "module",
@@ -45,10 +45,10 @@
     "generate": "pnpm run check:migrations && pnpm run clean && tsc -p tsconfig.json && drizzle-kit generate && pnpm run prune:snapshots",
     "prune:snapshots": "node ../../scripts/fsx.mjs prune \"src/migrations/meta/*_snapshot.json\" --keep 5",
     "migrate": "pnpm run check:migrations && tsx src/migrate.ts",
-    "seed": "pnpm --filter @crewforge/server exec tsx scripts/seed.ts"
+    "seed": "pnpm --filter @corpforge/server exec tsx scripts/seed.ts"
   },
   "dependencies": {
-    "@crewforge/shared": "workspace:*",
+    "@corpforge/shared": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "embedded-postgres": "^18.1.0-beta.16",
     "postgres": "^3.4.9"

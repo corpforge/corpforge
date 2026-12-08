@@ -1,6 +1,6 @@
 import { Router, type Request } from "express";
-import type { Db } from "@crewforge/db";
-import { updateInboxAgentPolicySchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { updateInboxAgentPolicySchema } from "@corpforge/shared";
 import { forbidden, notFound, unauthorized } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { accessService, inboxAgentPolicyService, logActivity } from "../services/index.js";

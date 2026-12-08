@@ -9,9 +9,9 @@ import type { EndpointRow } from "./runtime-types.js";
 import { chatCredentialMutationLease } from "../chat-credential-mutation-lease.js";
 
 import { slackChatRegistrationService, slackRegistrationProjection } from "../chat-slack-registration.js";
-import { chatSlackRegistrations } from "@crewforge/db";
+import { chatSlackRegistrations } from "@corpforge/db";
 
-import { defaultSlackAppConfiguration } from "@crewforge/shared";
+import { defaultSlackAppConfiguration } from "@corpforge/shared";
 import {
   randomBytes,
   randomUUID,
@@ -23,25 +23,25 @@ import {
   ne,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   agents,
   chatEndpoints,
   toolApplications,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatAdapterCapabilities,
   ChatEndpoint,
   ChatProvider,
   CreateChatEndpointInput,
   UpdateChatEndpointInput,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   isAgentStatusInvokable,
   isUuidLike,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   badRequest,

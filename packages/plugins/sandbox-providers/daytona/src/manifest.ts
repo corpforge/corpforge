@@ -1,6 +1,6 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const PLUGIN_ID = "crewforge.daytona-sandbox-provider";
+const PLUGIN_ID = "corpforge.daytona-sandbox-provider";
 export const DEFAULT_DAYTONA_OPERATION_TIMEOUT_MS = 300_000;
 // The bundled-plugin boot reconcile refreshes the persisted manifest for an
 // existing install only when PLUGIN_VERSION changes. A manifest change without a
@@ -12,19 +12,19 @@ export const DEFAULT_DAYTONA_OPERATION_TIMEOUT_MS = 300_000;
 // neutral `supportsLoginPty`.
 // 0.1.4 adds the `concurrentSyncOperations` sandbox capability to the driver.
 // 0.1.5 adds the `duplexCommandStream` sandbox capability to the driver.
-// 0.1.6 adds private authenticated WebSocket ingress for crewforge_runner.
+// 0.1.6 adds private authenticated WebSocket ingress for corpforge_runner.
 // 0.1.7 exposes host-owned warm/cold runner lifecycle controls.
 // 0.1.8 declares the default provider acquisition budget to the host.
 const PLUGIN_VERSION = "0.1.10";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpForgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: PLUGIN_VERSION,
   displayName: "Daytona Sandbox Provider",
   description:
-    "First-party sandbox provider plugin that provisions Daytona sandboxes as Crewforge execution environments.",
-  author: "Crewforge",
+    "First-party sandbox provider plugin that provisions Daytona sandboxes as CorpForge execution environments.",
+  author: "CorpForge",
   categories: ["automation"],
   capabilities: ["environment.drivers.register"],
   entrypoints: {
@@ -80,7 +80,7 @@ const manifest: CrewforgePluginManifestV1 = {
       // only bundled provider that implements the login pseudo-terminal methods,
       // so it advertises the capability. The session home helpers and the
       // credential reader run on node, and the sandbox already runs node for the
-      // Crewforge bridge. So the login has no extra runtime prerequisite, and the
+      // CorpForge bridge. So the login has no extra runtime prerequisite, and the
       // advertised capability matches the runtime contract for every configured
       // image or snapshot.
       supportsLoginPty: true,
@@ -91,7 +91,7 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "string",
             format: "secret-ref",
             description:
-              "Environment-specific Daytona API key. Paste a key or an existing Crewforge secret reference; saved environments store pasted values as company secrets. Falls back to DAYTONA_API_KEY if omitted.",
+              "Environment-specific Daytona API key. Paste a key or an existing CorpForge secret reference; saved environments store pasted values as company secrets. Falls back to DAYTONA_API_KEY if omitted.",
           },
           apiUrl: {
             type: "string",
@@ -160,7 +160,7 @@ const manifest: CrewforgePluginManifestV1 = {
           autoStopInterval: {
             type: "number",
             description:
-              "Daytona auto-stop interval in minutes. `0` disables auto-stop. Defaults to 15 when unset. A reusable sandbox that keeps a warm runner never auto-stops before the warm idle window plus 5 minutes, and a sandbox running a Crewforge runner never auto-stops before the host's runner reconnect grace plus 5 minutes.",
+              "Daytona auto-stop interval in minutes. `0` disables auto-stop. Defaults to 15 when unset. A reusable sandbox that keeps a warm runner never auto-stops before the warm idle window plus 5 minutes, and a sandbox running a CorpForge runner never auto-stops before the host's runner reconnect grace plus 5 minutes.",
             default: 15,
           },
           autoArchiveInterval: {
@@ -185,13 +185,13 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "string",
             enum: ["inherit", "per_turn", "warm"],
             description:
-              "crewforge_runner lifecycle for this environment. Inherit uses the agent setting; warm keeps runnerd and the sandbox available between turns.",
+              "corpforge_runner lifecycle for this environment. Inherit uses the agent setting; warm keeps runnerd and the sandbox available between turns.",
             default: "inherit",
           },
           runnerIdleTimeoutMs: {
             type: "integer",
             description:
-              "How long an idle warm crewforge_runner stays alive before it checkpoints and suspends.",
+              "How long an idle warm corpforge_runner stays alive before it checkpoints and suspends.",
             minimum: 1000,
             maximum: 86400000,
             default: 300000,

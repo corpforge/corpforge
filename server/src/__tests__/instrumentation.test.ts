@@ -111,14 +111,14 @@ describe("checkExactPeerVersions", () => {
   it("reports a package as missing when it cannot be resolved", async () => {
     const { checkExactPeerVersions } = await importFreshInstrumentation();
 
-    const result = checkExactPeerVersions(["@crewforge/does-not-exist-anywhere"], {
-      "@crewforge/does-not-exist-anywhere": "1.0.0",
+    const result = checkExactPeerVersions(["@corpforge/does-not-exist-anywhere"], {
+      "@corpforge/does-not-exist-anywhere": "1.0.0",
     });
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.diagnostic).toContain("@opentelemetry/* packages are not installed");
-      expect(result.diagnostic).toContain("@crewforge/does-not-exist-anywhere");
+      expect(result.diagnostic).toContain("@corpforge/does-not-exist-anywhere");
     }
   });
 

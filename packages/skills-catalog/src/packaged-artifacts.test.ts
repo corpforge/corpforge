@@ -25,7 +25,7 @@ describe("skills catalog package artifacts", () => {
   const cleanup: string[] = [];
 
   function createPackDestination() {
-    const destination = mkdtempSync(path.join(tmpdir(), "crewforge-skills-catalog-pack-"));
+    const destination = mkdtempSync(path.join(tmpdir(), "corpforge-skills-catalog-pack-"));
     cleanup.push(destination);
     return destination;
   }
@@ -39,7 +39,7 @@ describe("skills catalog package artifacts", () => {
     let metadata = readPackMetadata(createPackDestination());
 
     if (!metadata.files.some((entry) => entry.path === "dist/generated/catalog.json")) {
-      execSync("pnpm --filter @crewforge/skills-catalog build", {
+      execSync("pnpm --filter @corpforge/skills-catalog build", {
         cwd: packageRoot,
         stdio: "ignore",
       });

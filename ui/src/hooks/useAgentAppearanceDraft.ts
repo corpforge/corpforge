@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { agentAppearanceSchema, randomAgentAppearance } from "@crewforge/shared";
+import { agentAppearanceSchema, randomAgentAppearance } from "@corpforge/shared";
 
 /** Non-secret visual identity, retained across navigation and company changes. */
 export function useAgentAppearanceDraft(draftKey: string) {
-  const key = `crewforge.agent-appearance.${draftKey}`;
+  const key = `corpforge.agent-appearance.${draftKey}`;
   function readDraft() {
     try {
       const stored = agentAppearanceSchema.safeParse(JSON.parse(sessionStorage.getItem(key) ?? "null"));

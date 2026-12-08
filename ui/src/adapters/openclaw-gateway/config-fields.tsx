@@ -230,7 +230,7 @@ export function OpenClawGatewayConfigFields({
             value={
               isCreate
                 ? values!.sessionKey ?? ""
-                : eff("adapterConfig", "sessionKey", String(config.sessionKey ?? "crewforge"))
+                : eff("adapterConfig", "sessionKey", String(config.sessionKey ?? "corpforge"))
             }
             onCommit={(v) =>
               isCreate
@@ -239,7 +239,7 @@ export function OpenClawGatewayConfigFields({
             }
             immediate
             className={inputClass}
-            placeholder="crewforge"
+            placeholder="corpforge"
           />
         </Field>
       )}
@@ -309,21 +309,21 @@ export function OpenClawGatewayConfigFields({
         mark={mark}
       />
 
-      <Field label="Crewforge API URL override">
+      <Field label="CorpForge API URL override">
         <DraftInput
           value={
             isCreate
-              ? values!.crewforgeApiUrl ?? ""
-              : eff("adapterConfig", "crewforgeApiUrl", String(config.crewforgeApiUrl ?? ""))
+              ? values!.corpforgeApiUrl ?? ""
+              : eff("adapterConfig", "corpforgeApiUrl", String(config.corpforgeApiUrl ?? ""))
           }
           onCommit={(v) =>
             isCreate
-              ? set!({ crewforgeApiUrl: v })
-              : mark("adapterConfig", "crewforgeApiUrl", v || undefined)
+              ? set!({ corpforgeApiUrl: v })
+              : mark("adapterConfig", "corpforgeApiUrl", v || undefined)
           }
           immediate
           className={inputClass}
-          placeholder="https://crewforge.example"
+          placeholder="https://corpforge.example"
         />
       </Field>
 
@@ -381,7 +381,7 @@ export function OpenClawGatewayConfigFields({
             onCommit={(v) => mark("adapterConfig", "claimedApiKeyPath", v || undefined)}
             immediate
             className={inputClass}
-            placeholder="~/.openclaw/workspace/crewforge-claimed-api-key.json"
+            placeholder="~/.openclaw/workspace/corpforge-claimed-api-key.json"
           />
         </Field>
       )}
@@ -450,7 +450,7 @@ export function OpenClawGatewayConfigFields({
 
       <Field label="Device auth">
         <div className="text-xs text-muted-foreground leading-relaxed">
-          When enabled, Crewforge persists a device key during onboarding so pairing approvals
+          When enabled, CorpForge persists a device key during onboarding so pairing approvals
           remain stable across runs.
         </div>
       </Field>

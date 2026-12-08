@@ -1,8 +1,8 @@
-import type { AdapterUsageCheckpoint } from "@crewforge/adapter-utils";
+import type { AdapterUsageCheckpoint } from "@corpforge/adapter-utils";
 import { priceAnthropicReceipt } from "./anthropic-pricing.js";
 import { knownRunCostCents } from "./budget-exposure.js";
 import { priceCodexReceipt } from "./codex-pricing.js";
-import { addCents, compareCents, normalizeCents } from "@crewforge/shared";
+import { addCents, compareCents, normalizeCents } from "@corpforge/shared";
 
 /** Live admission can use a reviewed rate-card estimate before a receipt is
  * final. The original receipt stays incomplete/unpriced for ledger settlement. */

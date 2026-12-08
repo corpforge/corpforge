@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { IssueComment } from "@crewforge/shared";
+import type { IssueComment } from "@corpforge/shared";
 import {
   createDiscardQueuedComment,
   createEditQueuedComment,

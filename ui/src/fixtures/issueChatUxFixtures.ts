@@ -1,4 +1,4 @@
-import type { Agent, FeedbackVote } from "@crewforge/shared";
+import type { Agent, FeedbackVote } from "@corpforge/shared";
 import type { LiveRunForIssue } from "../api/heartbeats";
 import type { InlineEntityOption } from "../components/InlineEntitySelector";
 import type { MentionOption } from "../components/MarkdownEditor";
@@ -85,7 +85,7 @@ export const issueChatUxMentions: MentionOption[] = [
   },
   {
     id: "mention-project-1",
-    name: "Crewforge Board UI",
+    name: "CorpForge Board UI",
     kind: "project",
     projectId: "project-1",
     projectColor: "#0f766e",

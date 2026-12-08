@@ -3,7 +3,7 @@ title: Docker
 summary: Docker Compose quickstart
 ---
 
-Run Crewforge in Docker without installing Node or pnpm locally.
+Run CorpForge in Docker without installing Node or pnpm locally.
 
 ## Compose Quickstart (Recommended)
 
@@ -16,32 +16,32 @@ Open [http://localhost:3100](http://localhost:3100).
 Defaults:
 
 - Host port: `3100`
-- Data directory: `./data/docker-crewforge`
+- Data directory: `./data/docker-corpforge`
 
 Override with environment variables:
 
 ```sh
-CREWFORGE_PORT=3200 CREWFORGE_DATA_DIR=../data/pc \
+CORPFORGE_PORT=3200 CORPFORGE_DATA_DIR=../data/pc \
   docker compose -f docker/docker-compose.quickstart.yml up --build
 ```
 
-**Note:** `CREWFORGE_DATA_DIR` is resolved relative to the compose file (`docker/`), so `../data/pc` maps to `data/pc` in the project root.
+**Note:** `CORPFORGE_DATA_DIR` is resolved relative to the compose file (`docker/`), so `../data/pc` maps to `data/pc` in the project root.
 
 ## Manual Docker Build
 
 ```sh
-docker build -t crewforge-local .
-docker run --name crewforge \
+docker build -t corpforge-local .
+docker run --name corpforge \
   -p 3100:3100 \
   -e HOST=0.0.0.0 \
-  -e CREWFORGE_HOME=/crewforge \
-  -v "$(pwd)/data/docker-crewforge:/crewforge" \
-  crewforge-local
+  -e CORPFORGE_HOME=/corpforge \
+  -v "$(pwd)/data/docker-corpforge:/corpforge" \
+  corpforge-local
 ```
 
 ## Data Persistence
 
-All data is persisted under the bind mount (`./data/docker-crewforge`):
+All data is persisted under the bind mount (`./data/docker-corpforge`):
 
 - Embedded PostgreSQL data
 - Uploaded assets
@@ -60,15 +60,15 @@ The Docker image pre-installs these agent CLIs so their `*_local` adapters can r
 Pass API keys to enable local adapter runs inside the container:
 
 ```sh
-docker run --name crewforge \
+docker run --name corpforge \
   -p 3100:3100 \
   -e HOST=0.0.0.0 \
-  -e CREWFORGE_HOME=/crewforge \
+  -e CORPFORGE_HOME=/corpforge \
   -e OPENAI_API_KEY=sk-... \
   -e ANTHROPIC_API_KEY=sk-... \
   -e GEMINI_API_KEY=... \
-  -v "$(pwd)/data/docker-crewforge:/crewforge" \
-  crewforge-local
+  -v "$(pwd)/data/docker-corpforge:/corpforge" \
+  corpforge-local
 ```
 
 Each adapter reads its provider's standard credentials — for example `ANTHROPIC_API_KEY` (Claude), `OPENAI_API_KEY` (Codex), and `GEMINI_API_KEY` or `GOOGLE_API_KEY` (Gemini). OpenCode is multi-provider and uses whichever provider key you supply.

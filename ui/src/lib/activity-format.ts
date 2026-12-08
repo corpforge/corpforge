@@ -1,4 +1,4 @@
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import type { CompanyUserProfile } from "./company-members";
 import { formatReviewPolicyValue } from "./review-policy";
 

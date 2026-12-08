@@ -12,7 +12,7 @@ import { runtimeApprovalQueueCases } from "./runtime-approval-queue.js";
 const roots: string[] = [];
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllEnvs(); for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
 async function fixture() {
-  const root = await mkdtemp(path.join(tmpdir(), "approval-owned-task-")); roots.push(root); vi.stubEnv("CREWFORGE_RUNNER_E2E_TEMP_ROOT", root);
+  const root = await mkdtemp(path.join(tmpdir(), "approval-owned-task-")); roots.push(root); vi.stubEnv("CORPFORGE_RUNNER_E2E_TEMP_ROOT", root);
   const cwd = path.join(root, "actual-isolated-task"); await mkdir(cwd);
   const gate = taskBoundRuntimeGate("approval-owned");
   await writeFile(path.join(cwd, `${gate.gateName}.waiting`), "waiting");

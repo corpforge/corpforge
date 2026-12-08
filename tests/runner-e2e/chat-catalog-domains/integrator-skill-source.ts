@@ -11,7 +11,7 @@ export const sourceSkillMarkdown = `---\nname: accessibility-review\ndescription
 export const mobileChecks = ["Check touch targets are at least 44 by 44 pixels.", "Repeat the review in both portrait and landscape orientation.", "Verify the checkout interaction on mobile Safari."];
 const sources = new WeakMap<ChatCatalogContext, Awaited<ReturnType<typeof openSource>>>();
 async function openSource() {
-  const directory = await mkdtemp(path.join(tmpdir(), "crewforge-vetted-accessibility-"));
+  const directory = await mkdtemp(path.join(tmpdir(), "corpforge-vetted-accessibility-"));
   const skillDirectory = path.join(directory, "vetted-candidates", "accessibility-review");
   await mkdir(skillDirectory, { recursive: true });
   const file = path.join(skillDirectory, "SKILL.md");

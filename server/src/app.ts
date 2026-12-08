@@ -10,7 +10,7 @@ import { finishServiceShutdown } from "./shutdown.js";
 import { promptInjectionPreventionRoutes } from "./routes/prompt-injection-prevention.js";
 import { voiceSessionRoutes, voiceWebhookRoutes } from "./routes/voice-sessions.js";
 import { eq } from "drizzle-orm";
-import { chatEndpoints } from "@crewforge/db";
+import { chatEndpoints } from "@corpforge/db";
 import { fastResponseRoutes } from "./routes/fast-responses.js";
 import { fastResponseService } from "./services/fast-responses.js";
 import { createDeliveryWorkCoordinator } from "./services/delivery-work-coordinator.js";
@@ -65,12 +65,12 @@ import {
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
-  deriveCrewforgeViteHmrPort,
+  deriveCorpForgeViteHmrPort,
   type DeploymentExposure,
   type DeploymentMode,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type { InspectDatabaseBackupHealthOptions } from "./services/database-backup-health.js";
 import type { StorageService } from "./storage/types.js";
 import { httpLogger, errorHandler } from "./middleware/index.js";
@@ -238,7 +238,7 @@ import { setPluginEventBus } from "./services/activity-log.js";
 import { createPluginDevWatcher } from "./services/plugin-dev-watcher.js";
 import { createPluginHostServiceCleanup } from "./services/plugin-host-service-cleanup.js";
 import { pluginRegistryService } from "./services/plugin-registry.js";
-import { createHostClientHandlers } from "@crewforge/plugin-sdk";
+import { createHostClientHandlers } from "@corpforge/plugin-sdk";
 import type { BetterAuthSessionResult } from "./auth/better-auth.js";
 import { createCachedViteHtmlRenderer } from "./vite-html-renderer.js";
 import {
@@ -282,7 +282,7 @@ export function isDatabaseConnectionUnavailableError(err: unknown): boolean {
 }
 
 export function resolveViteHmrPort(serverPort: number): number {
-  return deriveCrewforgeViteHmrPort(serverPort);
+  return deriveCorpForgeViteHmrPort(serverPort);
 }
 
 export function resolveViteHmrHost(bindHost: string): string | undefined {
@@ -303,7 +303,7 @@ export function resolveViteHmrProtocol(
 ): "ws" | "wss" | undefined {
   if (!value) return undefined;
   if (value === "ws" || value === "wss") return value;
-  throw new Error("CREWFORGE_VITE_HMR_PROTOCOL must be ws or wss");
+  throw new Error("CORPFORGE_VITE_HMR_PROTOCOL must be ws or wss");
 }
 
 export function listenViteHmrServer(
@@ -479,7 +479,7 @@ export async function createApp(
       req: ExpressRequest,
     ) => Promise<BetterAuthSessionResult | null>;
     /**
-     * `plugins.autoInstall` from the managed config (CREWFORGE_MANAGED_CONFIG).
+     * `plugins.autoInstall` from the managed config (CORPFORGE_MANAGED_CONFIG).
      * `null`/absent ⇒ self-hosted: only the built-in kubernetes bundle is
      * ensured, exactly as before. A managed list is resolved against the
      * bundled catalog fail-to-start (see services/bundled-plugins.ts).
@@ -495,7 +495,7 @@ export async function createApp(
   app.use(databaseOperationMiddleware);
   app.use(idleAdmissionMiddleware);
   const staticUi = express.Router();
-  app.locals.crewforgeDb = db;
+  app.locals.corpforgeDb = db;
   const isWarmStandby = opts.cloudWarmStandby ?? (() => false);
   const health = healthRoutes(db, {
     deploymentMode: opts.deploymentMode,
@@ -619,7 +619,7 @@ export async function createApp(
 
   // Provider-authenticated ingress is intentionally outside the board
   // mutation guard. The Chat SDK adapter verifies the provider signature
-  // before Crewforge persists or acts on any event.
+  // before CorpForge persists or acts on any event.
   const emailChannels = emailChannelService(db, {
     isReconciliationEnabled: () => !isWarmStandby(),
     isBackgroundWorkEnabled: () => !isWarmStandby() && !isIdleTaskDrainActive(),
@@ -850,8 +850,8 @@ export async function createApp(
     }),
   );
   const trustedLocalStdioRuntimeHost =
-    process.env.CREWFORGE_TRUSTED_MCP_RUNTIME_HOST ??
-    process.env.CREWFORGE_TOOL_RUNTIME_TRUSTED_HOST ??
+    process.env.CORPFORGE_TRUSTED_MCP_RUNTIME_HOST ??
+    process.env.CORPFORGE_TOOL_RUNTIME_TRUSTED_HOST ??
     null;
   api.use(costRoutes(db, { pluginWorkerManager: workerManager }));
   api.use(activityRoutes(db));
@@ -1101,7 +1101,7 @@ export async function createApp(
           immutable: true,
         }),
       );
-      if (process.env.CREWFORGE_SHARED_UI_ASSETS === "true") {
+      if (process.env.CORPFORGE_SHARED_UI_ASSETS === "true") {
         const retained = retainedUiAssets(createStorageProviderFromConfig(loadStorageConfig()));
         await retained.publish(path.join(uiDist, "assets"));
         staticUi.use("/assets", retained.serve);
@@ -1143,9 +1143,9 @@ export async function createApp(
           .end(readBrandedStaticIndexHtml(uiDist));
       });
     } else {
-      console.warn("[crewforge] UI dist not found; running in API-only mode");
+      console.warn("[corpforge] UI dist not found; running in API-only mode");
     }
-    if (process.env.CREWFORGE_MANAGED_RUNTIME_EXPOSURE === "tailscale_https") {
+    if (process.env.CORPFORGE_MANAGED_RUNTIME_EXPOSURE === "tailscale_https") {
       // The managed-runtime supervisor waits for the app port AND its derived
       // Vite HMR companion port to bind before publishing the service. Static
       // mode has no Vite, so bind the same placeholder listener dev mode uses
@@ -1170,14 +1170,14 @@ export async function createApp(
     const hmrPort = resolveViteHmrPort(opts.serverPort);
     const hmrHost = resolveViteHmrHost(opts.bindHost);
     const hmrProtocol = resolveViteHmrProtocol(
-      process.env.CREWFORGE_VITE_HMR_PROTOCOL,
+      process.env.CORPFORGE_VITE_HMR_PROTOCOL,
     );
     const hmrServer = createHttpServer((_req, res) => {
       res.writeHead(426, { "Content-Type": "text/plain" });
       res.end("Upgrade Required");
     });
     const { createServer: createViteServer } = await import("vite");
-    const configuredViteCacheDir = process.env.CREWFORGE_VITE_CACHE_DIR?.trim();
+    const configuredViteCacheDir = process.env.CORPFORGE_VITE_CACHE_DIR?.trim();
     const vite = await createViteServer({
       root: uiRoot,
       ...(configuredViteCacheDir
@@ -1345,7 +1345,7 @@ export async function createApp(
   // installed bundle only records the `ready` status and does not spawn a
   // worker (see activateReadyPlugin in services/plugin-lifecycle.ts).
   //
-  // Managed instances (`plugins.autoInstall` from CREWFORGE_MANAGED_CONFIG)
+  // Managed instances (`plugins.autoInstall` from CORPFORGE_MANAGED_CONFIG)
   // drive the key list from the control plane; self-hosted instances keep
   // the pre-existing behavior of ensuring only the kubernetes bundle.
   //
@@ -1426,7 +1426,7 @@ export async function createApp(
     });
     return appServicesShutdown;
   };
-  app.locals.crewforgeShutdown = shutdownAppServices;
+  app.locals.corpforgeShutdown = shutdownAppServices;
 
   // The `exit` event is synchronous. It cannot await the teardown, so it runs
   // the best-effort cleanup and drops the returned promise. The orderly signal

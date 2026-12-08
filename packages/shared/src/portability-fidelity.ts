@@ -6,7 +6,7 @@ export interface PortabilityFidelityWarning {
   message: string;
 }
 
-export const EXPORT_FIDELITY_REPORT_SCHEMA = "crewforge-export-fidelity-v1";
+export const EXPORT_FIDELITY_REPORT_SCHEMA = "corpforge-export-fidelity-v1";
 
 export const EXPORT_FIDELITY_COUNT_KEYS = [
   "labelDefinitions",

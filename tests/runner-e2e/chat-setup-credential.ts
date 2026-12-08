@@ -3,7 +3,7 @@ const healthId = "chat-setup-health.runner-opencode.local.setup-only";
 const endpoint = "https://openrouter.ai/api/v1/key";
 type Code = "recognized" | "auth-rejected" | "provider-unavailable" | "http-rejected" | "invalid-response" | "request-failed" | "prerequisite-missing";
 export interface SetupCredentialReceipt {
-  schema: "crewforge.setup-health-credential/v1"; code: Code; httpStatus: number | null;
+  schema: "corpforge.setup-health-credential/v1"; code: Code; httpStatus: number | null;
   recognized: boolean; expired: boolean | null; budgetAvailable: boolean | null;
 }
 /** A single Node fetch outside Playwright request tracing; raw response/errors never leave this function. */
@@ -11,11 +11,11 @@ export async function checkSetupHealthCredential(input: {
   executionId: string; provider: string; model: string | undefined; credential: string | undefined;
   env: NodeJS.ProcessEnv; platform?: string; secrets: string[]; fetch?: typeof fetch; now?: number;
 }): Promise<SetupCredentialReceipt> {
-  const receipt: SetupCredentialReceipt = { schema: "crewforge.setup-health-credential/v1", code: "prerequisite-missing", httpStatus: null, recognized: false, expired: null, budgetAvailable: null };
+  const receipt: SetupCredentialReceipt = { schema: "corpforge.setup-health-credential/v1", code: "prerequisite-missing", httpStatus: null, recognized: false, expired: null, budgetAvailable: null };
   if (input.executionId !== healthId || input.provider !== "opencode" || input.model !== CHAT_OPENCODE_MODEL
     || (input.platform ?? process.platform) !== "linux" || input.env.GITHUB_ACTIONS !== "true"
-    || input.env.GITHUB_REPOSITORY !== "enrik-0/crewforge" || input.env.GITHUB_REF !== "refs/heads/master"
-    || input.env.GITHUB_WORKFLOW_REF !== "enrik-0/crewforge/.github/workflows/runner-full-stack-e2e.yml@refs/heads/master"
+    || input.env.GITHUB_REPOSITORY !== "corpforge/corpforge" || input.env.GITHUB_REF !== "refs/heads/master"
+    || input.env.GITHUB_WORKFLOW_REF !== "corpforge/corpforge/.github/workflows/runner-full-stack-e2e.yml@refs/heads/master"
     || !input.credential?.trim()) return receipt;
   // The normal tracked sink durably registers this before fetch or evidence writes.
   if (!input.secrets.includes(input.credential)) input.secrets.push(input.credential);

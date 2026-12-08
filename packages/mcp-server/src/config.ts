@@ -1,4 +1,4 @@
-export interface CrewforgeMcpConfig {
+export interface CorpForgeMcpConfig {
   apiUrl: string;
   apiKey: string;
   companyId: string | null;
@@ -19,21 +19,21 @@ export function normalizeApiUrl(apiUrl: string): string {
   return trimmed.endsWith("/api") ? trimmed : `${trimmed}/api`;
 }
 
-export function readConfigFromEnv(env: NodeJS.ProcessEnv = process.env): CrewforgeMcpConfig {
-  const apiUrl = nonEmpty(env.CREWFORGE_API_URL);
+export function readConfigFromEnv(env: NodeJS.ProcessEnv = process.env): CorpForgeMcpConfig {
+  const apiUrl = nonEmpty(env.CORPFORGE_API_URL);
   if (!apiUrl) {
-    throw new Error("Missing CREWFORGE_API_URL");
+    throw new Error("Missing CORPFORGE_API_URL");
   }
-  const apiKey = nonEmpty(env.CREWFORGE_API_KEY);
+  const apiKey = nonEmpty(env.CORPFORGE_API_KEY);
   if (!apiKey) {
-    throw new Error("Missing CREWFORGE_API_KEY");
+    throw new Error("Missing CORPFORGE_API_KEY");
   }
 
   return {
     apiUrl: normalizeApiUrl(apiUrl),
     apiKey,
-    companyId: nonEmpty(env.CREWFORGE_COMPANY_ID),
-    agentId: nonEmpty(env.CREWFORGE_AGENT_ID),
-    runId: nonEmpty(env.CREWFORGE_RUN_ID),
+    companyId: nonEmpty(env.CORPFORGE_COMPANY_ID),
+    agentId: nonEmpty(env.CORPFORGE_AGENT_ID),
+    runId: nonEmpty(env.CORPFORGE_RUN_ID),
   };
 }

@@ -1,12 +1,12 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agentWakeupRequests, agents, heartbeatRuns, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agentWakeupRequests, agents, heartbeatRuns, issues } from "@corpforge/db";
 import {
   isUuidLike,
   type IssueCommentMetadata,
   type IssueCommentPresentation,
   type RunLivenessState,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { withRecoveryContext } from "./status-only-context.js";
 import {
   agentLinkRow,
@@ -20,9 +20,9 @@ export const FINISH_SUCCESSFUL_RUN_HANDOFF_REASON = "finish_successful_run_hando
 export const SUCCESSFUL_RUN_MISSING_STATE_REASON = "successful_run_missing_state";
 export const DEFAULT_MAX_SUCCESSFUL_RUN_HANDOFF_ATTEMPTS = 1;
 export const SUCCESSFUL_RUN_HANDOFF_REQUIRED_NOTICE_BODY =
-  "Crewforge needs a disposition before this issue can continue.";
+  "CorpForge needs a disposition before this issue can continue.";
 export const SUCCESSFUL_RUN_HANDOFF_EXHAUSTED_NOTICE_BODY =
-  "Crewforge could not resolve this issue's missing disposition automatically. The source assignment is unchanged and a board decision is required.";
+  "CorpForge could not resolve this issue's missing disposition automatically. The source assignment is unchanged and a board decision is required.";
 export const LEGACY_SUCCESSFUL_RUN_HANDOFF_NOTICE_PREFIXES = [
   "## This issue still needs a next step",
   "## Successful run missing issue disposition",
@@ -423,7 +423,7 @@ export function buildSuccessfulRunHandoffInstruction(input: {
       : []),
     "",
     "## What happened",
-    "Your last run on this issue ended successfully, but the issue is still `in_progress` and has no valid disposition — Crewforge cannot tell whether the work is finished, blocked, or unfinished.",
+    "Your last run on this issue ended successfully, but the issue is still `in_progress` and has no valid disposition — CorpForge cannot tell whether the work is finished, blocked, or unfinished.",
     ...(report
       ? [
           "",
@@ -442,7 +442,7 @@ export function buildSuccessfulRunHandoffInstruction(input: {
       : []),
     "",
     "## Your options",
-    "Choose **exactly one** outcome and perform the matching Crewforge action:",
+    "Choose **exactly one** outcome and perform the matching CorpForge action:",
     "",
     "**Is the issue finished?**",
     "1. Mark it `done` (scope complete) or `cancelled` (intentionally stopped).",

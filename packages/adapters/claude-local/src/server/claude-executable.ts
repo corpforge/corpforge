@@ -1,6 +1,6 @@
 import { access } from "node:fs/promises";
 import path from "node:path";
-import { resolveCommandForLogs } from "@crewforge/adapter-utils/server-utils";
+import { resolveCommandForLogs } from "@corpforge/adapter-utils/server-utils";
 
 const VENDORED_BIN_RE = /[\\/]node_modules[\\/]\.bin[\\/]?$/;
 

@@ -6,7 +6,7 @@ import {
   type Db,
   chatEndpoints,
   type chatConversations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { and, eq, inArray } from "drizzle-orm";
 import { captureRunIdentity, runIdentityTaskFields } from "../run-identity.js";
 import { forbidden } from "../../errors.js";

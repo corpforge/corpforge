@@ -3,7 +3,7 @@ import type { DeadlineReconciliationSnapshot } from "../../services/deadline-rec
 import { readIdleRetrySchedule } from "../../services/heartbeat/idle-retry-schedule.js";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { agents, environments, heartbeatRuns, plugins, type Db } from "@crewforge/db";
+import { agents, environments, heartbeatRuns, plugins, type Db } from "@corpforge/db";
 import { expect, vi } from "vitest";
 import { environmentRuntimeService } from "../../services/environment-runtime.js";
 import type { PluginWorkerManager } from "../../services/plugin-worker-manager.js";
@@ -22,7 +22,7 @@ export async function preparationFailureFixture(db: Db, agentId: string) {
   await db.insert(plugins).values({ id: pluginId, pluginKey: key, packageName: `@fixture/${key}`, version: "1.0.0",
     apiVersion: 1, categories: ["automation"], status: "ready", installOrder: 1,
     manifestJson: { id: key, apiVersion: 1, version: "1.0.0", displayName: "Controlled unavailable preparation worker",
-      description: "Pre-dispatch worker refusal fixture", author: "Crewforge", categories: ["automation"],
+      description: "Pre-dispatch worker refusal fixture", author: "CorpForge", categories: ["automation"],
       capabilities: ["environment.drivers.register"], entrypoints: { worker: "dist/worker.js" },
       environmentDrivers: [{ driverKey: key, kind: "sandbox_provider", displayName: "Controlled unavailable worker",
         configSchema: { type: "object" } }] } });

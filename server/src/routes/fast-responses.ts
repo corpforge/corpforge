@@ -1,6 +1,6 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
-import { updateFastResponseSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { updateFastResponseSchema } from "@corpforge/shared";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { canManageAiConnections } from "./ai-connections.js";
 import { forbidden } from "../errors.js";

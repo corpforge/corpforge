@@ -1,12 +1,12 @@
 import type { RequestHandler, Response } from "express";
 
-// Adds `crewforge_api;dur=<ms>` to every API response: the server time from
+// Adds `corpforge_api;dur=<ms>` to every API response: the server time from
 // request arrival until headers are written, including admission waits. Browser
 // resource timing exposes it, so page-load investigations can tell server time
 // from network and queueing time without traces. Route-specific phases (for
-// example `crewforge_issue`) are preserved; this entry is appended after them.
+// example `corpforge_issue`) are preserved; this entry is appended after them.
 // The header carries only a duration, never request or tenant data.
-export const API_SERVER_TIMING_METRIC = "crewforge_api";
+export const API_SERVER_TIMING_METRIC = "corpforge_api";
 
 export function apiServerTiming(): RequestHandler {
   return (_req, res, next) => {

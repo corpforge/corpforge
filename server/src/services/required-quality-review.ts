@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { assets, documents, issueAttachments, issueDocuments, issueThreadInteractions, type Db } from "@crewforge/db";
-import { requiredQualityReviewSchema, type RequiredQualityReview, type RequestConfirmationTarget, type QualityReviewBinding } from "@crewforge/shared";
+import { assets, documents, issueAttachments, issueDocuments, issueThreadInteractions, type Db } from "@corpforge/db";
+import { requiredQualityReviewSchema, type RequiredQualityReview, type RequestConfirmationTarget, type QualityReviewBinding } from "@corpforge/shared";
 import { forbidden, unprocessable } from "../errors.js";
 
 function record(value: unknown): Record<string, any> {

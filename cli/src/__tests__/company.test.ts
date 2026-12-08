@@ -1,6 +1,6 @@
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CompanyPortabilityPreviewResult } from "@crewforge/shared";
+import type { CompanyPortabilityPreviewResult } from "@corpforge/shared";
 import {
   buildCompanyDashboardUrl,
   buildDefaultImportAdapterOverrides,
@@ -42,7 +42,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 function company(overrides: Record<string, unknown> = {}) {
   return {
     id: COMPANY_ID,
-    name: "Crewforge",
+    name: "CorpForge",
     description: null,
     status: "active",
     issuePrefix: "PAP",
@@ -172,9 +172,9 @@ describe("company CLI commands", () => {
 
   beforeEach(() => {
     process.env = { ...ORIGINAL_ENV };
-    delete process.env.CREWFORGE_API_URL;
-    delete process.env.CREWFORGE_API_KEY;
-    delete process.env.CREWFORGE_COMPANY_ID;
+    delete process.env.CORPFORGE_API_URL;
+    delete process.env.CORPFORGE_API_KEY;
+    delete process.env.CORPFORGE_COMPANY_ID;
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
@@ -196,7 +196,7 @@ describe("company CLI commands", () => {
       "--company-id",
       COMPANY_ID,
       "--api-base",
-      "http://crewforge.test",
+      "http://corpforge.test",
       "--api-key",
       "agent-token",
       "--json",
@@ -204,10 +204,10 @@ describe("company CLI commands", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
-      `http://crewforge.test/api/companies/${COMPANY_ID}`,
+      `http://corpforge.test/api/companies/${COMPANY_ID}`,
       expect.objectContaining({ method: "GET" }),
     );
-    expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject({ id: COMPANY_ID, name: "Crewforge" });
+    expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject({ id: COMPANY_ID, name: "CorpForge" });
   });
 
   it("gets the current company from agent authentication when no company context is set", async () => {
@@ -219,7 +219,7 @@ describe("company CLI commands", () => {
       "company",
       "current",
       "--api-base",
-      "http://crewforge.test",
+      "http://corpforge.test",
       "--api-key",
       "agent-token",
       "--json",
@@ -227,15 +227,15 @@ describe("company CLI commands", () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "http://crewforge.test/api/agents/me",
+      "http://corpforge.test/api/agents/me",
       expect.objectContaining({ method: "GET" }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      `http://crewforge.test/api/companies/${COMPANY_ID}`,
+      `http://corpforge.test/api/companies/${COMPANY_ID}`,
       expect.objectContaining({ method: "GET" }),
     );
-    expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject({ id: COMPANY_ID, name: "Crewforge" });
+    expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject({ id: COMPANY_ID, name: "CorpForge" });
   });
 
   it("lists the scoped agent company when board-wide company listing is denied", async () => {
@@ -248,7 +248,7 @@ describe("company CLI commands", () => {
       "company",
       "list",
       "--api-base",
-      "http://crewforge.test",
+      "http://corpforge.test",
       "--api-key",
       "agent-token",
       "--json",
@@ -256,20 +256,20 @@ describe("company CLI commands", () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
-      "http://crewforge.test/api/companies",
+      "http://corpforge.test/api/companies",
       expect.objectContaining({ method: "GET" }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      "http://crewforge.test/api/agents/me",
+      "http://corpforge.test/api/agents/me",
       expect.objectContaining({ method: "GET" }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      `http://crewforge.test/api/companies/${COMPANY_ID}`,
+      `http://corpforge.test/api/companies/${COMPANY_ID}`,
       expect.objectContaining({ method: "GET" }),
     );
-    expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject([{ id: COMPANY_ID, name: "Crewforge" }]);
+    expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject([{ id: COMPANY_ID, name: "CorpForge" }]);
   });
 
   it("explains that company creation requires board instance-admin authentication under agent auth", async () => {
@@ -284,14 +284,14 @@ describe("company CLI commands", () => {
       "--payload-json",
       "{\"name\":\"Disposable\"}",
       "--api-base",
-      "http://crewforge.test",
+      "http://corpforge.test",
       "--api-key",
       "agent-token",
       "--json",
     ])).rejects.toThrow("exit:1");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://crewforge.test/api/companies",
+      "http://corpforge.test/api/companies",
       expect.objectContaining({ method: "POST" }),
     );
     const rendered = String(errorSpy.mock.calls[0]?.[0]);
@@ -392,8 +392,8 @@ describe("resolveCompanyImportApplyConfirmationMode", () => {
 
 describe("buildCompanyDashboardUrl", () => {
   it("preserves the configured base path when building a dashboard URL", () => {
-    expect(buildCompanyDashboardUrl("https://crewforge.example/app/", "PAP")).toBe(
-      "https://crewforge.example/app/PAP/dashboard",
+    expect(buildCompanyDashboardUrl("https://corpforge.example/app/", "PAP")).toBe(
+      "https://corpforge.example/app/PAP/dashboard",
     );
   });
 });
@@ -477,7 +477,7 @@ describe("renderCompanyImportPreview", () => {
     };
 
     const rendered = renderCompanyImportPreview(preview, {
-      sourceLabel: "GitHub: https://github.com/crewforge/companies/demo",
+      sourceLabel: "GitHub: https://github.com/corpforge/companies/demo",
       targetLabel: "Imported Co (company-123)",
       infoMessages: ["Using claude-local adapter"],
     });
@@ -533,13 +533,13 @@ describe("renderCompanyImportResult", () => {
       },
       {
         targetLabel: "Imported Co (company-123)",
-        companyUrl: "https://crewforge.example/PAP/dashboard",
+        companyUrl: "https://corpforge.example/PAP/dashboard",
         infoMessages: ["Using claude-local adapter"],
       },
     );
 
     expect(rendered).toContain("Company");
-    expect(rendered).toContain("https://crewforge.example/PAP/dashboard");
+    expect(rendered).toContain("https://corpforge.example/PAP/dashboard");
     expect(rendered).toContain("3 agents total (1 created, 1 updated, 1 skipped)");
     expect(rendered).toContain("1 skill total (1 renamed)");
     expect(rendered).toContain("3 projects total (1 created, 1 updated, 1 skipped)");
@@ -618,7 +618,7 @@ describe("import selection catalog", () => {
       files: {
         "COMPANY.md": "# Source Co",
         "README.md": "# Readme",
-        ".crewforge.yaml": "schema: crewforge/v1\n",
+        ".corpforge.yaml": "schema: corpforge/v1\n",
         "images/company-logo.png": {
           encoding: "base64",
           data: "",
@@ -654,7 +654,7 @@ describe("import selection catalog", () => {
 
     const selectedFiles = buildSelectedFilesFromImportSelection(catalog, state);
 
-    expect(selectedFiles).toContain(".crewforge.yaml");
+    expect(selectedFiles).toContain(".corpforge.yaml");
     expect(selectedFiles).toContain("projects/alpha/PROJECT.md");
     expect(selectedFiles).toContain("projects/alpha/notes.md");
     expect(selectedFiles).not.toContain("projects/alpha/issues/kickoff/TASK.md");
@@ -694,7 +694,7 @@ describe("import selection catalog", () => {
         envInputs: [],
       },
       files: {
-        ".crewforge.yaml": "schema: crewforge/v1\n",
+        ".corpforge.yaml": "schema: corpforge/v1\n",
       },
       envInputs: [],
       warnings: [],
@@ -712,7 +712,7 @@ describe("import selection catalog", () => {
 
     const selectedFiles = buildSelectedFilesFromImportSelection(catalog, state);
 
-    expect(selectedFiles).toContain(".crewforge.yaml");
+    expect(selectedFiles).toContain(".corpforge.yaml");
     expect(selectedFiles).toHaveLength(1);
   });
 });

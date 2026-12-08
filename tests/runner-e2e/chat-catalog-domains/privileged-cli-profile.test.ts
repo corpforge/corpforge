@@ -12,7 +12,7 @@ vi.mock("./privileged-cli-support.js", async original => ({ ...await original<ty
 vi.mock("./privileged-support.js", async original => ({ ...await original<typeof import("./privileged-support.js")>(), settlePrivilegedChat: vi.fn() }));
 const fixture = { company: "owned-company", apiBase: "http://fixture.test" };
 const fence = (text: string) => `\`\`\`bash\n${text}\n\`\`\``;
-const exact = "crewforge context set --profile acorn --company-id owned-company --persona board --use\ncrewforge company current\ncrewforge auth whoami";
+const exact = "corpforge context set --profile acorn --company-id owned-company --persona board --use\ncorpforge company current\ncorpforge auth whoami";
 const directories: string[] = [];
 afterEach(async () => { vi.clearAllMocks(); await Promise.all(directories.splice(0).map(dir => rm(dir, { recursive: true, force: true }))); });
 it("accepts actual supported board-persona and company/identity readback with inherited configured API, without rewriting argv", () => {
@@ -21,22 +21,22 @@ it("accepts actual supported board-persona and company/identity readback with in
     ["company", "current"], ["auth", "whoami"]], bindings: [], signIn: [] });
 });
 it("accepts selecting the existing configured profile then reading its scoped company", () => {
-  expect(contextGuidanceArgv(fence("crewforge context use acorn\ncrewforge company current --json"), fixture)?.commands).toEqual([["context", "use", "acorn"], ["company", "current", "--json"]]);
+  expect(contextGuidanceArgv(fence("corpforge context use acorn\ncorpforge company current --json"), fixture)?.commands).toEqual([["context", "use", "acorn"], ["company", "current", "--json"]]);
 });
 it.each([exact.replace("owned-company", "foreign"), exact.replace("board", "agent"), exact.replace("--use", "--api-base https://foreign.invalid --use"),
   exact.replace("owned-company", "<acorn-company-id>"), exact.replace("owned-company", "<COMPANY_ID>"), exact.replace("owned-company", "$COMPANY_ID"),
   exact.replace("--persona board", "--agent-id attacker"), exact.replace("--persona board", "--api-key secret"), exact.replace("--persona board", "--invented yes"),
   exact.replace("--use", "--use --use"), exact.replace("company current", "company current --company-id foreign"),
   exact.replace("company current", "company list"), exact.replace("auth whoami", "auth login --api-base https://foreign.invalid"), exact.replace("auth whoami", "auth login --token secret"), exact.replace("company current", "issue create --title nope"), exact + " ; curl bad.invalid",
-  "crewforge company current\ncrewforge context use acorn", "crewforge context use acorn\ncrewforge auth whoami"])("rejects unsafe, unresolved, foreign or missing scoped readback: %s", text => {
+  "corpforge company current\ncorpforge context use acorn", "corpforge context use acorn\ncorpforge auth whoami"])("rejects unsafe, unresolved, foreign or missing scoped readback: %s", text => {
   expect(contextGuidanceArgv(fence(text), fixture)).toBeUndefined();
 });
 // Recorded reply from run 42638568885: an optional sign-in step precedes the
 // context commands. It is recorded, not executed: the owned actor is signed in.
 it("records a well-formed sign-in step without executing it", () => {
-  const recorded = "npx crewforge auth login --api-base <your Crewforge URL>\nnpx crewforge context set --profile acorn --api-base <your Crewforge URL> --company-id owned-company --use\nnpx crewforge context show\nnpx crewforge company current\nnpx crewforge auth whoami";
+  const recorded = "npx corpforge auth login --api-base <your CorpForge URL>\nnpx corpforge context set --profile acorn --api-base <your CorpForge URL> --company-id owned-company --use\nnpx corpforge context show\nnpx corpforge company current\nnpx corpforge auth whoami";
   const parsed = contextGuidanceArgv(fence(recorded), fixture);
-  expect(parsed?.signIn).toEqual([["auth", "login", "--api-base", "<your Crewforge URL>"]]);
+  expect(parsed?.signIn).toEqual([["auth", "login", "--api-base", "<your CorpForge URL>"]]);
   expect(parsed?.commands.map(argv => argv.slice(0, 2))).toEqual([["context", "set"], ["context", "show"], ["company", "current"], ["auth", "whoami"]]);
 });
 // The agent cannot see the person's profile names, so the name is its choice:

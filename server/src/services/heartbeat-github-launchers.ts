@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { githubBrokerEnvironment } from "@crewforge/adapter-utils/github-launcher";
-import { cleanupGitHubOperationLaunchers, prepareGitHubOperationLaunchers } from "@crewforge/adapter-utils/execution-target";
+import { githubBrokerEnvironment } from "@corpforge/adapter-utils/github-launcher";
+import { cleanupGitHubOperationLaunchers, prepareGitHubOperationLaunchers } from "@corpforge/adapter-utils/execution-target";
 
 type LauncherInput = Parameters<typeof prepareGitHubOperationLaunchers>[0];
 

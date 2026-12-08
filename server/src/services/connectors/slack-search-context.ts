@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { object } from "./slack-client.js";
 
 // Event-scoped credentials are deliberately memory-only. Recovery can use the

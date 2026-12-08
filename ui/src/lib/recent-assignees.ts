@@ -4,7 +4,7 @@ import {
   trackRecentSelectionId,
 } from "./recent-selections";
 
-const STORAGE_KEY = "crewforge:recent-assignees";
+const STORAGE_KEY = "corpforge:recent-assignees";
 
 function agentSelectionId(agentId: string): string {
   return `agent:${agentId}`;

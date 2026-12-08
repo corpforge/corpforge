@@ -18,14 +18,14 @@ describe("stock harness instruction revision", () => {
     expect(changed.fingerprint).not.toBe(original.fingerprint);
   });
 
-  it.each(["scripts/crewforge-issue-update.sh", "skills/crewforge/scripts/crewforge-issue-update.sh", "tests/runner-e2e/checkout-activity.ts", "server/src/onboarding-assets/default/AGENTS.md", "packages/adapter-utils/src/server-utils.ts", "packages/shared/src/connection-intent-guidance.ts", "skills/crewforge/SKILL.md", "skills/crewforge/references/issue-documents.md", "packages/crewforge-runner/generated/capability/capabilities.yaml", "packages/crewforge-runner/spec/capability/capabilities.yaml", "tests/runner-e2e/stock-harness-manifest.ts", "packages/adapter-utils/src/acpx-engine/execute.ts", "packages/adapter-utils/src/acpx-engine/ephemeral-session-environment.ts", "tests/runner-e2e/stock-harness-instruction-variant.mjs", "tests/runner-e2e/automatic-retry.ts", "tests/runner-e2e/catalog.ts"])(
+  it.each(["scripts/corpforge-issue-update.sh", "skills/corpforge/scripts/corpforge-issue-update.sh", "tests/runner-e2e/checkout-activity.ts", "server/src/onboarding-assets/default/AGENTS.md", "packages/adapter-utils/src/server-utils.ts", "packages/shared/src/connection-intent-guidance.ts", "skills/corpforge/SKILL.md", "skills/corpforge/references/issue-documents.md", "packages/corpforge-runner/generated/capability/capabilities.yaml", "packages/corpforge-runner/spec/capability/capabilities.yaml", "tests/runner-e2e/stock-harness-manifest.ts", "packages/adapter-utils/src/acpx-engine/execute.ts", "packages/adapter-utils/src/acpx-engine/ephemeral-session-environment.ts", "tests/runner-e2e/stock-harness-instruction-variant.mjs", "tests/runner-e2e/automatic-retry.ts", "tests/runner-e2e/catalog.ts"])(
     "changes when the evaluated %s changes", source => {
       vi.mocked(readFileSync).mockImplementation(() => Buffer.from("unchanged"));
       const original = stockHarnessSourceDigest();
       vi.mocked(readFileSync).mockImplementation(file => Buffer.from(String(file).endsWith(source) ? "changed instructions" : "unchanged"));
       expect(stockHarnessSourceDigest()).not.toBe(original);
     });
-  it.each(["scripts/crewforge-issue-update.sh", "skills/crewforge/scripts/crewforge-issue-update.sh"])(
+  it.each(["scripts/corpforge-issue-update.sh", "skills/corpforge/scripts/corpforge-issue-update.sh"])(
     "invalidates the prerequisite fingerprint when %s changes", source => {
       vi.mocked(readFileSync).mockImplementation(() => Buffer.from("unchanged"));
       const original = sourceFingerprint();
@@ -38,7 +38,7 @@ describe("stock harness instruction revision", () => {
     const original = sourceFingerprint();
     const digest = stockHarnessSourceDigest();
     vi.mocked(readFileSync).mockImplementation(file => {
-      if (String(file).endsWith("skills/crewforge/scripts/crewforge-issue-update.sh"))
+      if (String(file).endsWith("skills/corpforge/scripts/corpforge-issue-update.sh"))
         throw Object.assign(new Error("absent"), { code: "ENOENT" });
       return Buffer.from("unchanged");
     });
@@ -48,7 +48,7 @@ describe("stock harness instruction revision", () => {
     expect(stockHarnessSkillSources()[3]).toMatchObject({ present: false, sha256: null });
     vi.mocked(readFileSync).mockImplementation(() => { throw Object.assign(new Error("unreadable"), { code: "EACCES" }); });
     expect(stockHarnessSourceDigest).toThrow("unreadable");
-    expect(sourceFingerprint().sourceErrors).toContain("skills/crewforge/scripts/crewforge-issue-update.sh");
+    expect(sourceFingerprint().sourceErrors).toContain("skills/corpforge/scripts/corpforge-issue-update.sh");
   });
   it("records an absent historical recipe without introducing its content or hiding other read errors", () => {
     vi.mocked(readFileSync).mockImplementation(() => Buffer.from("unchanged"));
@@ -57,7 +57,7 @@ describe("stock harness instruction revision", () => {
       if (String(file).endsWith("references/issue-documents.md")) throw Object.assign(new Error("absent"), { code: "ENOENT" });
       return Buffer.from("unchanged");
     });
-    expect(stockHarnessSkillSources()[1]).toEqual({ path: "skills/crewforge/references/issue-documents.md", present: false, sha256: null });
+    expect(stockHarnessSkillSources()[1]).toEqual({ path: "skills/corpforge/references/issue-documents.md", present: false, sha256: null });
     expect(stockHarnessSourceDigest()).not.toBe(present);
     vi.mocked(readFileSync).mockImplementation(() => { throw Object.assign(new Error("unreadable"), { code: "EACCES" }); });
     expect(stockHarnessSourceDigest).toThrow("unreadable");

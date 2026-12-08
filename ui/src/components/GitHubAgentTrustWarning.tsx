@@ -1,10 +1,10 @@
 import { AlertTriangle, ExternalLink } from "lucide-react";
-import type { AgentPermissions } from "@crewforge/shared";
+import type { AgentPermissions } from "@corpforge/shared";
 import { getTrustPreset } from "@/lib/trust-policy-ui";
 import { Button } from "@/components/ui/button";
 
 export const LOW_TRUST_AGENT_GUIDE =
-  "https://docs.crewforge.ing/administration/trust-and-low-trust-review/";
+  "https://docs.corpforge.ing/administration/trust-and-low-trust-review/";
 
 export function GitHubAgentTrustWarning({
   agent,

@@ -1,4 +1,4 @@
-export const TASK_COLLECTION_PREFERENCES_CHANGED = "crewforge:task-collection-preferences-changed";
+export const TASK_COLLECTION_PREFERENCES_CHANGED = "corpforge:task-collection-preferences-changed";
 
 export const TASK_COLLECTION_PREFERENCES_VERSION = 1 as const;
 
@@ -48,7 +48,7 @@ export function taskCollectionPreferencesStorageKey({
   companyId,
   collectionKey,
 }: Pick<TaskCollectionPreferenceLocation, "companyId" | "collectionKey">): string {
-  return `crewforge:task-collection:v${TASK_COLLECTION_PREFERENCES_VERSION}:${encodeURIComponent(companyId)}:${encodeURIComponent(collectionKey)}`;
+  return `corpforge:task-collection:v${TASK_COLLECTION_PREFERENCES_VERSION}:${encodeURIComponent(companyId)}:${encodeURIComponent(collectionKey)}`;
 }
 
 function isCurrentEnvelope<TViewState, TColumn extends string>(

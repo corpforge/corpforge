@@ -7,14 +7,14 @@ import pc from "picocolors";
 import { bootstrapCeoInvite } from "./auth-bootstrap-ceo.js";
 import { onboard } from "./onboard.js";
 import { doctor } from "./doctor.js";
-import { loadCrewforgeEnvFile } from "../config/env.js";
+import { loadCorpForgeEnvFile } from "../config/env.js";
 import { configExists, resolveConfigPath } from "../config/store.js";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpForgeConfig } from "../config/schema.js";
 import { readConfig } from "../config/store.js";
 import {
   describeLocalInstancePaths,
-  resolveCrewforgeHomeDir,
-  resolveCrewforgeInstanceId,
+  resolveCorpForgeHomeDir,
+  resolveCorpForgeInstanceId,
 } from "../config/home.js";
 import { assertForegroundRunAllowed } from "../services/service-manager.js";
 import { removeRuntimeInfoForPid, writeRuntimeInfo } from "../runtime-info.js";
@@ -47,24 +47,24 @@ export interface StartedServer {
 }
 
 export async function runCommand(opts: RunOptions): Promise<void> {
-  const instanceId = resolveCrewforgeInstanceId(opts.instance);
-  process.env.CREWFORGE_INSTANCE_ID = instanceId;
+  const instanceId = resolveCorpForgeInstanceId(opts.instance);
+  process.env.CORPFORGE_INSTANCE_ID = instanceId;
   if (!opts.skipServiceManagerCheck) {
     await assertForegroundRunAllowed(instanceId, opts.force);
   }
 
-  const homeDir = resolveCrewforgeHomeDir();
+  const homeDir = resolveCorpForgeHomeDir();
   fs.mkdirSync(homeDir, { recursive: true });
 
   const paths = describeLocalInstancePaths(instanceId);
   fs.mkdirSync(paths.instanceRoot, { recursive: true });
 
   const configPath = resolveConfigPath(opts.config);
-  process.env.CREWFORGE_CONFIG = configPath;
-  loadCrewforgeEnvFile(configPath);
+  process.env.CORPFORGE_CONFIG = configPath;
+  loadCorpForgeEnvFile(configPath);
   await printUpdateNotice(configPath);
 
-  p.intro(pc.bgCyan(pc.black(` ${opts.introLabel ?? "crewforge run"} `)));
+  p.intro(pc.bgCyan(pc.black(` ${opts.introLabel ?? "corpforge run"} `)));
   p.log.message(pc.dim(`Home: ${paths.homeDir}`));
   p.log.message(pc.dim(`Instance: ${paths.instanceId}`));
   p.log.message(pc.dim(`Config: ${configPath}`));
@@ -72,7 +72,7 @@ export async function runCommand(opts: RunOptions): Promise<void> {
   if (!configExists(configPath)) {
     if ((!process.stdin.isTTY || !process.stdout.isTTY) && !opts.yes) {
       p.log.error("No config found and terminal is non-interactive.");
-      p.log.message(`Run ${pc.cyan("crewforge onboard")} once, then retry ${pc.cyan("crewforge run")}.`);
+      p.log.message(`Run ${pc.cyan("corpforge onboard")} once, then retry ${pc.cyan("corpforge run")}.`);
       process.exit(1);
     }
 
@@ -109,7 +109,7 @@ export async function runCommand(opts: RunOptions): Promise<void> {
     process.exit(1);
   }
 
-  p.log.step("Starting Crewforge server...");
+  p.log.step("Starting CorpForge server...");
   const startedServer = await importServerEntry();
   writeRuntimeInfo({
     schemaVersion: 1,
@@ -142,12 +142,12 @@ export async function runCommand(opts: RunOptions): Promise<void> {
 }
 
 function resolveBootstrapInviteBaseUrl(
-  config: CrewforgeConfig,
+  config: CorpForgeConfig,
   startedServer: StartedServer,
 ): string {
   const explicitBaseUrl =
-    process.env.CREWFORGE_PUBLIC_URL ??
-    process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL ??
+    process.env.CORPFORGE_PUBLIC_URL ??
+    process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL ??
     process.env.BETTER_AUTH_URL ??
     process.env.BETTER_AUTH_BASE_URL ??
     (config.auth.baseUrlMode === "explicit" ? config.auth.publicBaseUrl : undefined);
@@ -189,10 +189,10 @@ function getMissingModuleSpecifier(err: unknown): string | null {
 }
 
 function maybeEnableUiDevMiddleware(entrypoint: string): void {
-  if (process.env.CREWFORGE_UI_DEV_MIDDLEWARE !== undefined) return;
+  if (process.env.CORPFORGE_UI_DEV_MIDDLEWARE !== undefined) return;
   const normalized = entrypoint.replaceAll("\\", "/");
-  if (normalized.endsWith("/server/src/index.ts") || normalized.endsWith("@crewforge/server/src/index.ts")) {
-    process.env.CREWFORGE_UI_DEV_MIDDLEWARE = "true";
+  if (normalized.endsWith("/server/src/index.ts") || normalized.endsWith("@corpforge/server/src/index.ts")) {
+    process.env.CORPFORGE_UI_DEV_MIDDLEWARE = "true";
   }
 }
 
@@ -208,13 +208,13 @@ function ensureDevWorkspaceBuildDeps(projectRoot: string): void {
 
   if (result.error) {
     throw new Error(
-      `Failed to prepare workspace build artifacts before starting the Crewforge dev server.\n${formatError(result.error)}`,
+      `Failed to prepare workspace build artifacts before starting the CorpForge dev server.\n${formatError(result.error)}`,
     );
   }
 
   if ((result.status ?? 1) !== 0) {
     throw new Error(
-      "Failed to prepare workspace build artifacts before starting the Crewforge dev server.",
+      "Failed to prepare workspace build artifacts before starting the CorpForge dev server.",
     );
   }
 }
@@ -230,38 +230,38 @@ async function importServerEntry(): Promise<StartedServer> {
     return await startServerFromModule(mod, devEntry);
   }
 
-  // Production mode: import the published @crewforge/server package
+  // Production mode: import the published @corpforge/server package
   try {
     // A literal specifier would pull the whole server program into the CLI
     // typecheck. This import is untyped either way, like the dev import above.
-    const serverPackage = "@crewforge/server";
+    const serverPackage = "@corpforge/server";
     const mod = await import(serverPackage);
     return await startServerFromModule(mod, serverPackage);
   } catch (err) {
     const missingSpecifier = getMissingModuleSpecifier(err);
-    const missingServerEntrypoint = !missingSpecifier || missingSpecifier === "@crewforge/server";
+    const missingServerEntrypoint = !missingSpecifier || missingSpecifier === "@corpforge/server";
     if (isModuleNotFoundError(err) && missingServerEntrypoint) {
       throw new Error(
-        `Could not locate a Crewforge server entrypoint.\n` +
-          `Tried: ${devEntry}, @crewforge/server\n` +
+        `Could not locate a CorpForge server entrypoint.\n` +
+          `Tried: ${devEntry}, @corpforge/server\n` +
           `${formatError(err)}`,
       );
     }
     throw new Error(
-      `Crewforge server failed to start.\n` +
+      `CorpForge server failed to start.\n` +
         `${formatError(err)}`,
     );
   }
 }
 
-function shouldGenerateBootstrapInviteAfterStart(config: CrewforgeConfig): boolean {
+function shouldGenerateBootstrapInviteAfterStart(config: CorpForgeConfig): boolean {
   return config.server.deploymentMode === "authenticated" && config.database.mode === "embedded-postgres";
 }
 
 async function startServerFromModule(mod: unknown, label: string): Promise<StartedServer> {
   const startServer = (mod as { startServer?: () => Promise<StartedServer> }).startServer;
   if (typeof startServer !== "function") {
-    throw new Error(`Crewforge server entrypoint did not export startServer(): ${label}`);
+    throw new Error(`CorpForge server entrypoint did not export startServer(): ${label}`);
   }
   return await startServer();
 }

@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import type { EnvironmentRuntimeService } from "./environment-runtime.js";
 import { environmentService } from "./environments.js";
 import {

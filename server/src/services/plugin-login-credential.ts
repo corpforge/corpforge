@@ -1,5 +1,5 @@
-import type { Db } from "@crewforge/db";
-import type { Environment, EnvironmentLease } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import type { Environment, EnvironmentLease } from "@corpforge/shared";
 import type { PluginWorkerManager } from "./plugin-worker-manager.js";
 import { pluginRegistryService } from "./plugin-registry.js";
 

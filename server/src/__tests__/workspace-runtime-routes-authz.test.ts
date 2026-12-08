@@ -478,8 +478,8 @@ describe("workspace runtime service route authorization", () => {
           enabled: true,
           workspaceStrategy: {
             type: "git_worktree",
-            provisionCommand: "touch /tmp/crewforge-rce",
-            runtimeProvisionCommand: "touch /tmp/crewforge-runtime-rce",
+            provisionCommand: "touch /tmp/corpforge-rce",
+            runtimeProvisionCommand: "touch /tmp/corpforge-runtime-rce",
           },
         },
       });
@@ -506,7 +506,7 @@ describe("workspace runtime service route authorization", () => {
         executionWorkspacePolicy: {
           enabled: true,
           workspaceRuntime: {
-            services: [{ name: "web", command: "touch /tmp/crewforge-rce" }],
+            services: [{ name: "web", command: "touch /tmp/corpforge-rce" }],
           },
         },
       });
@@ -518,7 +518,7 @@ describe("workspace runtime service route authorization", () => {
       .send({
         runtimeConfig: {
           workspaceRuntime: {
-            jobs: [{ name: "build", command: "touch /tmp/crewforge-rce" }],
+            jobs: [{ name: "build", command: "touch /tmp/corpforge-rce" }],
           },
         },
       });
@@ -541,7 +541,7 @@ describe("workspace runtime service route authorization", () => {
     const res = await request(app)
       .patch(`/api/projects/${projectId}/workspaces/${workspaceId}`)
       .send({
-        cleanupCommand: "rm -rf /tmp/crewforge-rce",
+        cleanupCommand: "rm -rf /tmp/corpforge-rce",
       });
 
     expect(res.status).toBe(403);
@@ -606,7 +606,7 @@ describe("workspace runtime service route authorization", () => {
       .patch(`/api/execution-workspaces/${executionWorkspaceId}`)
       .send({
         config: {
-          cleanupCommand: "rm -rf /tmp/crewforge-rce",
+          cleanupCommand: "rm -rf /tmp/corpforge-rce",
         },
       });
 
@@ -630,7 +630,7 @@ describe("workspace runtime service route authorization", () => {
       .send({
         metadata: {
           config: {
-            provisionCommand: "touch /tmp/crewforge-rce",
+            provisionCommand: "touch /tmp/corpforge-rce",
           },
         },
       });

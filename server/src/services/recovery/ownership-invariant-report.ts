@@ -5,7 +5,7 @@ import {
   issueRecoveryActions,
   issues,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { taskClosedByAgentSql, TEMPORARY_REFUSAL_TRIGGERS } from "../work-intent-outbox.js";
 import { deliveredQueuedCommentIds } from "../queued-comment-delivery.js";
 import { logger } from "../../middleware/logger.js";
@@ -454,12 +454,12 @@ export async function checkStaleDroppedComments(db: Db, now: Date, limit: number
           and stale.payload->>'issueId' = c.issue_id::text and stale.status = 'cancelled'
           and stale.error = 'continuation_task_ownership_changed'
           and (stale.payload->>'commentId' = c.id::text
-            or coalesce(stale.payload#>'{_crewforgeWakeContext,wakeCommentIds}', '[]'::jsonb) ? c.id::text) offset 0)
+            or coalesce(stale.payload#>'{_corpforgeWakeContext,wakeCommentIds}', '[]'::jsonb) ? c.id::text) offset 0)
         and not exists (select 1 from agent_wakeup_requests open_wake where open_wake.company_id = c.company_id
           and open_wake.payload->>'issueId' = c.issue_id::text
           and open_wake.status not in ('cancelled', 'skipped', 'failed', 'coalesced')
           and (open_wake.payload->>'commentId' = c.id::text
-            or coalesce(open_wake.payload#>'{_crewforgeWakeContext,wakeCommentIds}', '[]'::jsonb) ? c.id::text))
+            or coalesce(open_wake.payload#>'{_corpforgeWakeContext,wakeCommentIds}', '[]'::jsonb) ? c.id::text))
     )
     select c.id, c.company_id, c.issue_id, c.agent_id from dropped c
     where ${taskRuns("closing", sql`closing.agent_id = c.agent_id and closing.status = 'succeeded'
@@ -507,7 +507,7 @@ export async function checkUserCommentsWithoutWake(db: Db, now: Date, limit: num
         and not exists (select 1 from agent_wakeup_requests w where w.company_id = c.company_id
           and w.payload->>'issueId' = c.issue_id::text
           and (w.payload->>'commentId' = c.id::text
-            or coalesce(w.payload#>'{_crewforgeWakeContext,wakeCommentIds}', '[]'::jsonb) ? c.id::text))
+            or coalesce(w.payload#>'{_corpforgeWakeContext,wakeCommentIds}', '[]'::jsonb) ? c.id::text))
     ), candidate as materialized (
       select c.id, c.company_id, c.issue_id, c.created_at from unwoken c
       where not ${taskRuns("r", sql`(r.status in ('queued', 'running', 'scheduled_retry')
@@ -561,7 +561,7 @@ async function checkExactlyOnceIntents(db: Db, state: OwnershipReportState, now:
           and coalesce(${agentWakeupRequests.error}, '') ~* 'hard-stop|no reliable price')`,
         or(eq(agentWakeupRequests.requestedByActorType, "user"),
           sql`${agentWakeupRequests.payload} ? 'commentId'`,
-          sql`jsonb_typeof(${agentWakeupRequests.payload}#>'{_crewforgeWakeContext,wakeCommentIds}') = 'array'`)))
+          sql`jsonb_typeof(${agentWakeupRequests.payload}#>'{_corpforgeWakeContext,wakeCommentIds}') = 'array'`)))
       .orderBy(asc(agentWakeupRequests.updatedAt), asc(agentWakeupRequests.id)).limit(limit);
     for (const row of rows) {
       violations.push({ rule: "I4_exactly_once_intent", kind: "wake_request", recordId: row.id, companyId: row.companyId,

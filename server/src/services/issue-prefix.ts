@@ -1,8 +1,8 @@
 import { notifyStatusCardIssueChange } from "./status-card-notifications.js";
 import { and, eq, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import type { Db } from "@crewforge/db";
-import { cases, companies, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { cases, companies, issues } from "@corpforge/db";
 
 type DbTransaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 

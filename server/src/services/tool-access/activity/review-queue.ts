@@ -1,8 +1,8 @@
 import { writeToolReviewChange } from "../../tool-review-work-notifications.js";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { toolApplications, toolActionRequests, toolCatalogEntries, toolConnections, toolInvocations } from "@crewforge/db";
-import type { ToolActionRequestListItem, ToolActionRequestStatus } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { toolApplications, toolActionRequests, toolCatalogEntries, toolConnections, toolInvocations } from "@corpforge/db";
+import type { ToolActionRequestListItem, ToolActionRequestStatus } from "@corpforge/shared";
 import { readSignedToolArgumentsPayload, TOOL_ACTION_REQUEST_SIGNING_GRACE_MS } from "../../tool-content-guards.js";
 import { toToolActionRequest } from "./projection.js";
 /** Pending requests stay hidden until signing completes; invalid signatures are cancelled. */

@@ -14,7 +14,7 @@ async function main() {
   const dbUrl =
     process.env.DATABASE_URL?.trim()
     || config.databaseUrl
-    || `postgres://crewforge:crewforge@127.0.0.1:${config.embeddedPostgresPort}/crewforge`;
+    || `postgres://corpforge:corpforge@127.0.0.1:${config.embeddedPostgresPort}/corpforge`;
 
   const db = createDb(dbUrl);
   const refs = issueReferenceService(db);

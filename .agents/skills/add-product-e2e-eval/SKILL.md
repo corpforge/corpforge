@@ -1,20 +1,20 @@
 ---
 name: add-product-e2e-eval
-description: Add or extend a Crewforge full-stack runner E2E workflow, fixture, matcher, or report evidence path for local or Daytona execution.
+description: Add or extend a CorpForge full-stack runner E2E workflow, fixture, matcher, or report evidence path for local or Daytona execution.
 ---
 
 # Add a Product E2E Eval
 
-Use this skill for **Product E2E Evals**: real Chromium, Crewforge server,
+Use this skill for **Product E2E Evals**: real Chromium, CorpForge server,
 database, runner, provider, and optionally Daytona. Everyday Workflows are in
 this family even when their packaged results are imported into Evalbook. Runner
 protocol cases against the mock control plane belong in
 [add-runner-eval](../add-runner-eval/SKILL.md).
 
-Locate the repository using `CREWFORGE_ROOT` when supplied, or
+Locate the repository using `CORPFORGE_ROOT` when supplied, or
 `git rev-parse --show-toplevel` from a checkout. From outside Git, inspect
-workspace roots such as `~/enrik-0/crewforge`; verify the selected root
-contains `tests/runner-e2e` and `packages/crewforge-runner`. Run commands from
+workspace roots such as `~/corpforge/corpforge`; verify the selected root
+contains `tests/runner-e2e` and `packages/corpforge-runner`. Run commands from
 that repository root. The copied skill may live outside the checkout.
 Read `doc/evals.md`, then the authoritative
 `tests/runner-e2e/README.md`, `FIXTURES.md`, `SECURITY.md`, and
@@ -68,7 +68,7 @@ cannot override the independent oracle.
 
 Classify a completed wrong workflow as product or model/provider behavior as
 the assertions warrant. Startup, transport, and timeout symptoms require
-evidence-based attribution: they may indicate a Crewforge/Runner product bug,
+evidence-based attribution: they may indicate a CorpForge/Runner product bug,
 provider behavior, or infrastructure. Preserve the observed failure and cause
 separately, keep the existing machine grade/classifier unchanged, and retain
 partial attempts, retries, source SHA, catalog/definition digest, model/profile,

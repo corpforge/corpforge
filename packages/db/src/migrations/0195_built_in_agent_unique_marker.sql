@@ -13,11 +13,11 @@ WITH ranked AS (
   SELECT
     id,
     row_number() OVER (
-      PARTITION BY company_id, (metadata -> 'crewforgeBuiltInAgent' ->> 'key')
+      PARTITION BY company_id, (metadata -> 'corpforgeBuiltInAgent' ->> 'key')
       ORDER BY created_at ASC, id ASC
     ) AS rn
   FROM agents
-  WHERE (metadata -> 'crewforgeBuiltInAgent' ->> 'key') IS NOT NULL
+  WHERE (metadata -> 'corpforgeBuiltInAgent' ->> 'key') IS NOT NULL
     AND status <> 'terminated'
 ),
 duplicates AS (
@@ -48,6 +48,6 @@ WHERE revoked_at IS NULL
 -- provision()/ensure() catch and re-resolve to the winner's row). Terminated
 -- rows are excluded so re-provisioning after a termination stays possible.
 CREATE UNIQUE INDEX IF NOT EXISTS "agents_company_built_in_agent_key_unique_idx"
-  ON "agents" ("company_id", ((metadata -> 'crewforgeBuiltInAgent' ->> 'key')))
-  WHERE (metadata -> 'crewforgeBuiltInAgent' ->> 'key') IS NOT NULL
+  ON "agents" ("company_id", ((metadata -> 'corpforgeBuiltInAgent' ->> 'key')))
+  WHERE (metadata -> 'corpforgeBuiltInAgent' ->> 'key') IS NOT NULL
     AND status <> 'terminated';

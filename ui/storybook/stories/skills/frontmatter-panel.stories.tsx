@@ -62,7 +62,7 @@ allowed-tools:
   - Grep
   - Bash
 metadata:
-  author: Crewforge
+  author: CorpForge
   version: 2`;
 
 const meta: Meta<typeof Harness> = {
@@ -70,7 +70,7 @@ const meta: Meta<typeof Harness> = {
   title: "Agents and reusable capabilities/Skills and Skill Studio/Product/Skill Studio · FrontmatterPanel",
   component: Harness,
   parameters: { layout: "padded",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "skills/authoring"
       ],
@@ -151,7 +151,7 @@ allowed-tools:
   - Read
   - Grep
 metadata:
-  author: Crewforge`,
+  author: CorpForge`,
     hasFrontmatter: true,
     fileName: "reference/notes.md",
   },

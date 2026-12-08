@@ -3,7 +3,7 @@ import { z } from "zod";
 import { buildOpenApiDocument } from "../../routes/openapi.js";
 import { badRequest, notFound } from "../../errors.js";
 import { runnerApiReference } from "./runner-api-reference.js";
-import { CAPABILITY_SEMANTIC_TOOL_CATALOG } from "../../vendor/crewforge-runner/index.js";
+import { CAPABILITY_SEMANTIC_TOOL_CATALOG } from "../../vendor/corpforge-runner/index.js";
 
 type Json = Record<string, any>;
 export interface RunnerApiOperation {
@@ -96,7 +96,7 @@ export function buildRunnerApiCatalog(document: Json = buildOpenApiDocument()): 
       // Computes an install plan without saving it, so read-only modes may call it.
       const readOnlyPreview = method === "POST" && path === "/api/companies/{companyId}/teams/catalog/{catalogId}/preview";
       const skillReference = runnerApiReference[`${method} ${path.replace(/\{[^}]+\}/g, "{}")}`];
-      const protocol = operation["x-crewforge-transport"] === "protocol" || (operation["x-crewforge-transport"] !== "rest" && (!path.startsWith("/api/") || /\/(oauth|auth|runtime-tools|mcp|ws)(\/|$)/.test(path)
+      const protocol = operation["x-corpforge-transport"] === "protocol" || (operation["x-corpforge-transport"] !== "rest" && (!path.startsWith("/api/") || /\/(oauth|auth|runtime-tools|mcp|ws)(\/|$)/.test(path)
         || /\/(claude-login|login-sessions|start-authorization|finalize-oauth-access)(\/|$)/.test(path)
         || /event-stream|websocket/i.test(JSON.stringify(operation.responses))));
       result.push({
@@ -106,7 +106,7 @@ export function buildRunnerApiCatalog(document: Json = buildOpenApiDocument()): 
         parameters: dereference([...(item.parameters ?? []), ...(operation.parameters ?? [])]),
         ...(operation.requestBody ? { requestBody: dereference(operation.requestBody) } : {}),
         responses: dereference(operation.responses ?? {}),
-        authorization: operation["x-crewforge-authorization"] ?? { actor: "board_or_agent" },
+        authorization: operation["x-corpforge-authorization"] ?? { actor: "board_or_agent" },
         transport: protocol ? "protocol" : "rest",
         callPolicy: protocol ? "protocol" : "rest",
         dedicatedTools: dedicatedTools(method, path),
@@ -121,7 +121,7 @@ export function buildRunnerApiCatalog(document: Json = buildOpenApiDocument()): 
         dedicatedToolGuidance: dedicatedTools(method, path).includes("hire_agent")
           ? "Prefer hire_agent for native teammate identity and persona fields. It fixes the reportsTo and source task context and inherits the caller's native runtime. Additional API fields use the route's existing agent permissions."
           : "Prefer an available dedicated tool for its supported fields. call_api supports the route's other operations and fields under the same agent permissions.",
-        allowedModes: operation["x-crewforge-connection-management"] ? (method === "GET" ? ["standard", "ask", "planning"] : ["standard"]) : method !== "GET" && (path.endsWith("/case-handoffs") || /\/handoffs\//.test(path)) ? ["standard"]
+        allowedModes: operation["x-corpforge-connection-management"] ? (method === "GET" ? ["standard", "ask", "planning"] : ["standard"]) : method !== "GET" && (path.endsWith("/case-handoffs") || /\/handoffs\//.test(path)) ? ["standard"]
           : method === "GET" || method === "HEAD" || taskTitleUpdate || readOnlyPreview ? ["standard", "ask", "planning", "skill_test"]
           : conversationalConfirmation ? ["standard", "planning", "skill_test"] : ["standard", "skill_test"],
         ...(skillReference ? { skillReference } : {}),

@@ -1,9 +1,9 @@
 import { SPEKO_COMMUNICATION_GUIDANCE } from "./voice/speko-skill.js";
-import type { ChatProvider } from "@crewforge/shared";
+import type { ChatProvider } from "@corpforge/shared";
 import { slackTaskUpdateGuidance } from "./connectors/slack/task-update-guidance.js";
 
 // Presentation guidance only. Task execution and permissions belong to the
-// ordinary Crewforge agent runtime, not the provider transport.
+// ordinary CorpForge agent runtime, not the provider transport.
 const providerGuidance: Partial<Record<ChatProvider, string>> = {
   speko: SPEKO_COMMUNICATION_GUIDANCE,
   slack: [
@@ -11,8 +11,8 @@ const providerGuidance: Partial<Record<ChatProvider, string>> = {
     ...slackTaskUpdateGuidance,
     "Lead with the answer or outcome. Use compact paragraphs or short lists, and omit routine execution bookkeeping. Honor requests for more detail or exact output over default brevity.",
     "Put small answers directly in the message. For substantial plans, reports, and other deliverables, use your normal document or artifact tools, then share a useful summary and accessible links or supported attachments in Slack. Follow the runtime's file-delivery contract and do not claim delivery until confirmed.",
-    "When you create tasks, include a clickable link to each created task in your reply. Use the task identifier or title as the link text, not a bare task ID. Use the public task URL returned by Crewforge tools or supplied in task context; never guess a URL or use a localhost, API, or sandbox address. If no public task URL is available, say that the link is unavailable.",
-    "Ask useful questions through the existing human-input tools. Continue normal Crewforge planning, task creation, assignment, delegation, and approval workflows; these communication instructions grant no additional authority.",
+    "When you create tasks, include a clickable link to each created task in your reply. Use the task identifier or title as the link text, not a bare task ID. Use the public task URL returned by CorpForge tools or supplied in task context; never guess a URL or use a localhost, API, or sandbox address. If no public task URL is available, say that the link is unavailable.",
+    "Ask useful questions through the existing human-input tools. Continue normal CorpForge planning, task creation, assignment, delegation, and approval workflows; these communication instructions grant no additional authority.",
   ].join("\n\n"),
 };
 

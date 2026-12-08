@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 // Some tests stand in for a remote Linux host: they run the `sh` and `bash`
-// scripts that Crewforge would send there on this machine instead. Windows has
+// scripts that CorpForge would send there on this machine instead. Windows has
 // no /bin/sh, so use the shells that ship with Git for Windows. The wrappers in
 // <git>/bin also put the POSIX tools (base64, tar, mv) on PATH.
 let gitBin: string | null = null;
@@ -40,7 +40,7 @@ export function localShellInvocation(input: { command: string; args?: string[]; 
 
 /**
  * A local directory used as a path on the "remote" host. Remote paths are POSIX,
- * so Crewforge splits them on "/". Windows accepts the forward slashes too.
+ * so CorpForge splits them on "/". Windows accepts the forward slashes too.
  */
 export function asRemotePath(...segments: string[]): string {
   return path.join(...segments).replaceAll("\\", "/");

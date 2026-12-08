@@ -3,17 +3,17 @@ import type {
   AgentInstructionsBundle,
   AgentSkillSnapshot,
   CompanySkillListItem,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   storybookHiredAgent,
   storybookAgents,
   storybookIssues,
   storybookSecrets,
-} from "../../fixtures/crewforgeData";
-import { models as claudeModels } from "@crewforge/adapter-claude-local";
-import { models as openCodeModels } from "@crewforge/adapter-opencode-local";
+} from "../../fixtures/corpforgeData";
+import { models as claudeModels } from "@corpforge/adapter-claude-local";
+import { models as openCodeModels } from "@corpforge/adapter-opencode-local";
 import { storybookEnvironments } from "../../fixtures/onboardingEnvironment";
-import { models as codexModels } from "@crewforge/adapter-codex-local";
+import { models as codexModels } from "@corpforge/adapter-codex-local";
 import { runtimeTestResult, type TestOutcome } from "../new-agent-fixtures";
 export const COMPANY = "company-storybook";
 export const ID = "agent-settings-preview";
@@ -21,8 +21,8 @@ export const REF = "nova";
 
 export const library = [
   [
-    "crewforge",
-    "Crewforge",
+    "corpforge",
+    "CorpForge",
     "Coordinate tasks, report progress, and work with your team.",
   ],
   [
@@ -118,7 +118,7 @@ export function createSettingsFixtures(
       grants: [],
     },
   };
-  let desiredSkills = ["crewforge", "design-guide"];
+  let desiredSkills = ["corpforge", "design-guide"];
   let desiredSkillEntries = desiredSkills.map(key => ({ key, versionId: null as string | null }));
   const files: Record<string, string> = {
     "AGENTS.md":
@@ -126,7 +126,7 @@ export function createSettingsFixtures(
     "workflow.md":
       "# Delivery checklist\n\n1. Understand the user’s goal.\n2. Make a focused change.\n3. Verify the result.\n4. Explain what changed and how it was tested.\n",
     "references/product.md":
-      "# Product context\n\nCrewforge helps people coordinate teams of agents. Prefer simple workflows with visible progress.\n",
+      "# Product context\n\nCorpForge helps people coordinate teams of agents. Prefer simple workflows with visible progress.\n",
   };
   let bundleMode: "managed" | "external" = "managed";
   let entryFile = "AGENTS.md";
@@ -167,7 +167,7 @@ export function createSettingsFixtures(
       managed: true,
       state: "configured",
       origin: "company_managed",
-      originLabel: "Managed by Crewforge",
+      originLabel: "Managed by CorpForge",
       readOnly: false,
       sourcePath: `skills/${key}`,
       targetPath: null,
@@ -315,7 +315,7 @@ export function createSettingsFixtures(
             url.pathname.includes("claude")
               ? claudeModels
               : url.pathname.includes("codex") ||
-                  url.pathname.includes("crewforge_runner")
+                  url.pathname.includes("corpforge_runner")
                 ? codexModels
                 : url.pathname.includes("opencode")
                   ? openCodeModels
@@ -329,7 +329,7 @@ export function createSettingsFixtures(
               url.pathname.split("/").at(-2) ?? agent.adapterType,
               outcome,
               data.adapterConfig?.model ?? "",
-              "Crewforge Sandbox",
+              "CorpForge Sandbox",
             ),
           );
         }

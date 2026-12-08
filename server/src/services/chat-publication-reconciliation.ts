@@ -1,4 +1,4 @@
-import type { LiveEvent } from "@crewforge/shared";
+import type { LiveEvent } from "@corpforge/shared";
 import { publishLiveEvent } from "./live-events.js";
 import { isSafeNativeChatProgressEventType } from "./safe-native-chat-progress.js";
 

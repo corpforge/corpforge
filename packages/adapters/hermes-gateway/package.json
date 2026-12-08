@@ -1,21 +1,21 @@
 {
-  "name": "@crewforge/adapter-hermes-gateway",
+  "name": "@corpforge/adapter-hermes-gateway",
   "version": "0.1.0",
-  "description": "Deprecated compatibility shim for Hermes Gateway; use @crewforge/hermes-crewforge-adapter/gateway",
+  "description": "Deprecated compatibility shim for Hermes Gateway; use @corpforge/hermes-corpforge-adapter/gateway",
   "type": "module",
   "license": "MIT",
-  "author": "Crewforge",
+  "author": "CorpForge",
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/adapters/hermes-gateway"
   },
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
-  "homepage": "https://github.com/enrik-0/crewforge/tree/master/packages/adapters/hermes#readme",
+  "homepage": "https://github.com/corpforge/corpforge/tree/master/packages/adapters/hermes#readme",
   "keywords": [
-    "crewforge",
+    "corpforge",
     "hermes",
     "gateway",
     "adapter",
@@ -28,7 +28,7 @@
     "./cli": "./src/cli/index.ts",
     "./ui-parser": "./ui-parser.cjs"
   },
-  "crewforge": {
+  "corpforge": {
     "adapterUiParser": "1.0.0"
   },
   "publishConfig": {
@@ -67,7 +67,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@crewforge/hermes-crewforge-adapter": "workspace:*"
+    "@corpforge/hermes-corpforge-adapter": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

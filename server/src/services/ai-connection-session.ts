@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import type { AiConnectionBinding } from "@crewforge/shared";
+import type { AiConnectionBinding } from "@corpforge/shared";
 
 type ConfigRevision = {
   id: string;

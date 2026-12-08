@@ -1,4 +1,4 @@
-import type { CompanySecret, EnvBinding, SecretVersionSelector, UserSecretDefinition } from "@crewforge/shared";
+import type { CompanySecret, EnvBinding, SecretVersionSelector, UserSecretDefinition } from "@corpforge/shared";
 
 export type RowSource = "text" | "secret" | "user_secret";
 

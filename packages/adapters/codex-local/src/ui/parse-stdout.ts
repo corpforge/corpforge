@@ -1,5 +1,5 @@
-import { type TranscriptEntry } from "@crewforge/adapter-utils";
-import { parseAcpxStdoutLine } from "@crewforge/adapter-utils/acpx-engine/ui";
+import { type TranscriptEntry } from "@corpforge/adapter-utils";
+import { parseAcpxStdoutLine } from "@corpforge/adapter-utils/acpx-engine/ui";
 
 function safeJsonParse(text: string): unknown {
   try {

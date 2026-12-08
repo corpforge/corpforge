@@ -63,7 +63,7 @@ function fixture(ownerPresent = true) {
       resource: body.canonicalVerifiedResource,
       purpose: "agent",
       agentId: null,
-      scopes: ["crewforge:agent"],
+      scopes: ["corpforge:agent"],
       revokedAt: null,
       revocationRevision: 0,
       revocationIndexReceipt: null,
@@ -148,9 +148,9 @@ function fixture(ownerPresent = true) {
 }
 beforeEach(() => {
   resetCloudControlReplayFenceForTests();
-  vi.stubEnv("CREWFORGE_CLOUD_STACK_ID", "stack");
+  vi.stubEnv("CORPFORGE_CLOUD_STACK_ID", "stack");
   vi.stubEnv(
-    "CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS",
+    "CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS",
     JSON.stringify({
       keys: [
         {

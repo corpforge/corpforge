@@ -49,18 +49,18 @@ let baselineDir: string | undefined;
 
 async function startDatabase() {
   if (!dockerPostgres) return startEmbeddedPostgresTestDatabase("workspace-activity-benchmark-");
-  const container = `crewforge-workspace-activity-${randomUUID()}`;
+  const container = `corpforge-workspace-activity-${randomUUID()}`;
   const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-  docker("run", "--detach", "--rm", "--name", container, "--publish", "127.0.0.1::5432", "--env", "POSTGRES_USER=crewforge", "--env", "POSTGRES_PASSWORD=crewforge", "--env", "POSTGRES_DB=crewforge", "postgres:17");
+  docker("run", "--detach", "--rm", "--name", container, "--publish", "127.0.0.1::5432", "--env", "POSTGRES_USER=corpforge", "--env", "POSTGRES_PASSWORD=corpforge", "--env", "POSTGRES_DB=corpforge", "postgres:17");
   const cleanup = async () => { docker("rm", "--force", container); };
   try {
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {
-      try { docker("exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "crewforge"); ready = true; break; } catch { await new Promise(resolve => setTimeout(resolve, 100)); }
+      try { docker("exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "corpforge"); ready = true; break; } catch { await new Promise(resolve => setTimeout(resolve, 100)); }
     }
     assert.ok(ready, "Disposable Docker PostgreSQL did not become ready");
     const port = docker("port", container, "5432/tcp").split(":").at(-1);
-    const connectionString = `postgres://crewforge:crewforge@127.0.0.1:${port}/crewforge`;
+    const connectionString = `postgres://corpforge:corpforge@127.0.0.1:${port}/corpforge`;
     await applyPendingMigrations(connectionString);
     return { connectionString, cleanup };
   } catch (error) { await cleanup(); throw error; }

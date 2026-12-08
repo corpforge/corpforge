@@ -3,7 +3,7 @@ ALTER TABLE "resource_lifecycle_events" DROP CONSTRAINT IF EXISTS "resource_life
 ALTER TABLE "resource_lifecycle_events" ADD CONSTRAINT "resource_lifecycle_events_resource_type_check" CHECK ("resource_lifecycle_events"."resource_type" IN ('agent', 'project', 'agent_runtime'));--> statement-breakpoint
 ALTER TABLE "resource_lifecycle_events" ADD CONSTRAINT "resource_lifecycle_events_action_check" CHECK (("resource_lifecycle_events"."resource_type" = 'agent_runtime' AND "resource_lifecycle_events"."action" IN ('update', 'delete')) OR "resource_lifecycle_events"."action" = 'create' OR ("resource_lifecycle_events"."resource_type" = 'project' AND "resource_lifecycle_events"."action" IN ('update', 'archive', 'delete')) OR ("resource_lifecycle_events"."resource_type" = 'agent' AND "resource_lifecycle_events"."action" IN ('pause', 'resume', 'terminate')));
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_record_agent_runtime(p_company uuid, p_agent uuid) RETURNS bigint
+CREATE OR REPLACE FUNCTION corpforge_record_agent_runtime(p_company uuid, p_agent uuid) RETURNS bigint
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE revision bigint;
 BEGIN
@@ -17,7 +17,7 @@ BEGIN
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_agent_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_agent_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
@@ -33,43 +33,43 @@ BEGIN
     AND NOT (NEW.lifecycle_state = 'ready' AND OLD.lifecycle_state <> 'ready') THEN
     RETURN NEW;
   END IF;
-  PERFORM crewforge_record_agent_runtime(NEW.company_id, NEW.id);
+  PERFORM corpforge_record_agent_runtime(NEW.company_id, NEW.id);
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_agent_runtime_changed ON agents;
-CREATE TRIGGER crewforge_agent_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON agents
-  FOR EACH ROW EXECUTE FUNCTION crewforge_agent_runtime_changed();
+DROP TRIGGER IF EXISTS corpforge_agent_runtime_changed ON agents;
+CREATE TRIGGER corpforge_agent_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON agents
+  FOR EACH ROW EXECUTE FUNCTION corpforge_agent_runtime_changed();
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_agent_runtime_files_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_agent_runtime_files_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE revision bigint;
 BEGIN
   IF NEW.entity_type = 'agent' AND NEW.action IN ('agent.files_updated', 'agent.instructions_path_updated',
     'agent.instructions_bundle_updated', 'agent.instructions_file_updated', 'agent.instructions_file_deleted', 'plugin.managed_agent.reset') THEN
-    revision := crewforge_record_agent_runtime(NEW.company_id, NEW.entity_id::uuid);
+    revision := corpforge_record_agent_runtime(NEW.company_id, NEW.entity_id::uuid);
     NEW.details := coalesce(NEW.details, '{}'::jsonb) || jsonb_build_object('agentRuntimeRevision', revision::text);
   END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_agent_runtime_files_changed ON activity_log;
-CREATE TRIGGER crewforge_agent_runtime_files_changed BEFORE INSERT ON activity_log
-  FOR EACH ROW EXECUTE FUNCTION crewforge_agent_runtime_files_changed();
+DROP TRIGGER IF EXISTS corpforge_agent_runtime_files_changed ON activity_log;
+CREATE TRIGGER corpforge_agent_runtime_files_changed BEFORE INSERT ON activity_log
+  FOR EACH ROW EXECUTE FUNCTION corpforge_agent_runtime_files_changed();
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_notify_plugin_lifecycle() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_notify_plugin_lifecycle() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
-  PERFORM pg_notify('crewforge_plugin_lifecycle', '');
+  PERFORM pg_notify('corpforge_plugin_lifecycle', '');
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_notify_plugin_lifecycle ON resource_lifecycle_events;
-CREATE TRIGGER crewforge_notify_plugin_lifecycle AFTER INSERT ON resource_lifecycle_events
-  FOR EACH ROW WHEN (NEW.resource_type = 'agent_runtime') EXECUTE FUNCTION crewforge_notify_plugin_lifecycle();
+DROP TRIGGER IF EXISTS corpforge_notify_plugin_lifecycle ON resource_lifecycle_events;
+CREATE TRIGGER corpforge_notify_plugin_lifecycle AFTER INSERT ON resource_lifecycle_events
+  FOR EACH ROW WHEN (NEW.resource_type = 'agent_runtime') EXECUTE FUNCTION corpforge_notify_plugin_lifecycle();
 --> statement-breakpoint
 INSERT INTO resource_lifecycle_events(company_id, resource_type, resource_id, action)
   SELECT company_id, 'agent_runtime', id, 'update' FROM agents a

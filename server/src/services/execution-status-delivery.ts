@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
-import { heartbeatRuns, issues, type Db } from "@crewforge/db";
+import { heartbeatRuns, issues, type Db } from "@corpforge/db";
 import { canonicalExecutionUuid } from "./execution-identity.js";
 import { publishLiveEvent } from "./live-events.js";
 import { logger } from "../middleware/logger.js";

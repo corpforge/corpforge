@@ -1,1 +1,1 @@
-export { formatStdoutEvent } from "@crewforge/hermes-crewforge-adapter/gateway/cli";
+export { formatStdoutEvent } from "@corpforge/hermes-corpforge-adapter/gateway/cli";

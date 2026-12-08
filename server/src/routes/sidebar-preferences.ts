@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import type { Db } from "@crewforge/db";
-import { upsertSidebarOrderPreferenceSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { upsertSidebarOrderPreferenceSchema } from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import { logActivity, sidebarPreferenceService } from "../services/index.js";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";

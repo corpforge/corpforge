@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { activityLog, agents, companies, companySkills, companySkillVersions, createDb, heartbeatRuns, type Db } from "@crewforge/db";
+import { activityLog, agents, companies, companySkills, companySkillVersions, createDb, heartbeatRuns, type Db } from "@corpforge/db";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { prepareOnlineEphemeralEnrollment } from "../services/ephemeral-enrollment.js";
 import { cloudTenantPrimaryCompanyId } from "../services/cloud-instance.js";
@@ -21,21 +21,21 @@ afterAll(async () => { await db?.$client.end({ timeout: 1 }); await database?.cl
 afterEach(() => vi.unstubAllEnvs());
 
 async function fixture() {
-  vi.stubEnv("CREWFORGE_DURABLE_AGENT_FILES", "true");
+  vi.stubEnv("CORPFORGE_DURABLE_AGENT_FILES", "true");
   const stackId = `stack-fixture-${randomUUID()}`, companyId = cloudTenantPrimaryCompanyId(stackId), agentId = randomUUID();
   await db.insert(companies).values({ id: companyId, name: "Online enrollment fixture", issuePrefix: `P${randomUUID().slice(0, 7).toUpperCase()}` });
   await db.insert(agents).values({ id: agentId, companyId, name: "Preparing agent" });
   await db.transaction(tx => initializeDurableAgentFiles(tx as unknown as Db, { id: agentId, companyId }));
-  vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "fixture-managed-instance");
-  vi.stubEnv("CREWFORGE_CLOUD_STACK_ID", stackId);
-  vi.stubEnv("CREWFORGE_BUILD_COMMIT", "a".repeat(40));
+  vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "fixture-managed-instance");
+  vi.stubEnv("CORPFORGE_CLOUD_STACK_ID", stackId);
+  vi.stubEnv("CORPFORGE_BUILD_COMMIT", "a".repeat(40));
   vi.stubEnv("RAILWAY_DEPLOYMENT_ID", randomUUID());
-  vi.stubEnv("CREWFORGE_EPHEMERAL_SERVER", "false");
-  vi.stubEnv("CREWFORGE_DURABLE_AGENT_FILES", "true");
-  vi.stubEnv("CREWFORGE_SHARED_UI_ASSETS", "true");
-  vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "a".repeat(64));
-  vi.stubEnv("CREWFORGE_DECISION_SIGNING_SECRET", "fixture-preserved-original-key-at-least-32");
-  vi.stubEnv("CREWFORGE_DATABASE_LISTEN_URL", database.connectionString);
+  vi.stubEnv("CORPFORGE_EPHEMERAL_SERVER", "false");
+  vi.stubEnv("CORPFORGE_DURABLE_AGENT_FILES", "true");
+  vi.stubEnv("CORPFORGE_SHARED_UI_ASSETS", "true");
+  vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "a".repeat(64));
+  vi.stubEnv("CORPFORGE_DECISION_SIGNING_SECRET", "fixture-preserved-original-key-at-least-32");
+  vi.stubEnv("CORPFORGE_DATABASE_LISTEN_URL", database.connectionString);
   return { companyId, agentId, attemptId: randomUUID(), control: { requestId: randomUUID(), exp: Math.floor(Date.now() / 1000) + 60 } };
 }
 
@@ -51,7 +51,7 @@ it("exports once across simultaneous callers and a cleared process replay map us
   await expect(prepareOnlineEphemeralEnrollment(db, f.attemptId, f.control)).rejects.toMatchObject({ status: 409 });
   const audit = await db.select().from(activityLog).where(eq(activityLog.companyId, f.companyId));
   expect(audit).toHaveLength(1);
-  expect(JSON.stringify(audit)).not.toContain(process.env.CREWFORGE_DECISION_SIGNING_SECRET);
+  expect(JSON.stringify(audit)).not.toContain(process.env.CORPFORGE_DECISION_SIGNING_SECRET);
 });
 
 it("prepares during normal admission before skill pins are saved, while preserving installation durability", async () => {

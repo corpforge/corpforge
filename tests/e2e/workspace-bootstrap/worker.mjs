@@ -6,33 +6,33 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 const env = process.env;
-const headers = { Authorization: `Bearer ${env.CREWFORGE_API_KEY}`, "X-Crewforge-Run-Id": env.CREWFORGE_RUN_ID, "Content-Type": "application/json" };
+const headers = { Authorization: `Bearer ${env.CORPFORGE_API_KEY}`, "X-CorpForge-Run-Id": env.CORPFORGE_RUN_ID, "Content-Type": "application/json" };
 const api = async (route, method = "GET", body) => {
-  const response = await fetch(`${env.CREWFORGE_API_URL}/api${route}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${env.CORPFORGE_API_URL}/api${route}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   assert(response.ok, `${response.status}: ${await response.clone().text()}`);
   return response.json();
 };
-const run = await api(`/heartbeat-runs/${env.CREWFORGE_RUN_ID}`);
-assert.equal(run.contextSnapshot.crewforgeEnvironment.driver, "local");
-const services = run.contextSnapshot.crewforgeRuntimeServices;
+const run = await api(`/heartbeat-runs/${env.CORPFORGE_RUN_ID}`);
+assert.equal(run.contextSnapshot.corpforgeEnvironment.driver, "local");
+const services = run.contextSnapshot.corpforgeRuntimeServices;
 assert.equal(services.length, 1);
 assert.equal(services[0].serviceName, "fixture-web");
-assert.equal(run.contextSnapshot.crewforgeRuntimePrimaryUrl, services[0].url);
+assert.equal(run.contextSnapshot.corpforgeRuntimePrimaryUrl, services[0].url);
 assert.equal(await fetch(services[0].url).then(response => response.text()), "workspace runtime service ready");
 const issueId = run.contextSnapshot.issueId;
 const issue = await api(`/issues/${issueId}`);
-assert.equal(run.contextSnapshot.crewforgeIssue.id, issue.id);
-assert.equal(run.contextSnapshot.crewforgeIssue.description, issue.description);
+assert.equal(run.contextSnapshot.corpforgeIssue.id, issue.id);
+assert.equal(run.contextSnapshot.corpforgeIssue.description, issue.description);
 // The fixture's title equals its description; compact prompts keep the title.
 const descriptionSection = `\nIssue description:\n\`\`\`text\n${issue.description}\n\`\`\``;
-assert(run.contextSnapshot.crewforgeTaskMarkdown.includes(descriptionSection));
-assert(run.contextSnapshot.crewforgeTaskMarkdownAssignment.includes(descriptionSection));
-assert(!run.contextSnapshot.crewforgeTaskMarkdownCompact.includes(descriptionSection));
-assert(!run.contextSnapshot.crewforgeTaskMarkdownAssignmentCompact.includes(descriptionSection));
-assert.equal(run.contextSnapshot.crewforgeTurnContext.assignment.description.revision,
+assert(run.contextSnapshot.corpforgeTaskMarkdown.includes(descriptionSection));
+assert(run.contextSnapshot.corpforgeTaskMarkdownAssignment.includes(descriptionSection));
+assert(!run.contextSnapshot.corpforgeTaskMarkdownCompact.includes(descriptionSection));
+assert(!run.contextSnapshot.corpforgeTaskMarkdownAssignmentCompact.includes(descriptionSection));
+assert.equal(run.contextSnapshot.corpforgeTurnContext.assignment.description.revision,
   createHash("sha256").update(issue.description.trim()).digest("hex"));
-const repositories = await readdir(path.join(process.cwd(), ".crewforge-repositories"));
-const repo = path.join(process.cwd(), ".crewforge-repositories", repositories.find((name) => !name.includes(".clone-")));
+const repositories = await readdir(path.join(process.cwd(), ".corpforge-repositories"));
+const repo = path.join(process.cwd(), ".corpforge-repositories", repositories.find((name) => !name.includes(".clone-")));
 assert.equal(await readFile(path.join(repo, "README.md"), "utf8"), "Existing uncommitted work\n");
 await assert.rejects(access(path.join(repo, "private.secret")));
 await writeFile(path.join(repo, "recovery-proof.txt"), "Workspace recovered; existing work preserved; private files excluded.\n", { flag: "wx" });

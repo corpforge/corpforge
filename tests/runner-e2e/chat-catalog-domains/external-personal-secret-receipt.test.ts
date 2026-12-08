@@ -13,7 +13,7 @@ const roots: string[] = [];
 afterEach(async () => { vi.unstubAllEnvs(); await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 async function context() {
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "personal-receipt-"))); roots.push(root);
-  vi.stubEnv("CREWFORGE_RUNNER_E2E_TEMP_ROOT", root); vi.stubEnv("CREWFORGE_HOME", path.join(root, "home")); vi.stubEnv("CREWFORGE_INSTANCE_ID", "receipt-control");
+  vi.stubEnv("CORPFORGE_RUNNER_E2E_TEMP_ROOT", root); vi.stubEnv("CORPFORGE_HOME", path.join(root, "home")); vi.stubEnv("CORPFORGE_INSTANCE_ID", "receipt-control");
   return { scenario: { id: "secrets.personal-secret" }, input: { nonce: "receipt-control", execution: { environment: { id: "local" } }, fixtures: { company: { id: "company" } } } } as unknown as ChatCatalogContext;
 }
 it("mints a sanitized personal receipt only after actual key-authenticated HTTP success without legacy identity env", async () => {
@@ -42,7 +42,7 @@ it("mints a sanitized personal receipt only after actual key-authenticated HTTP 
 it("preserves the legacy header contract when the personal receipt mode is absent", async () => {
   const endpoint = await secretTestEndpoint(await context(), "morgan", "synthetic-personal-value", "PUBLISHING_API_KEY");
   try {
-    const response = await fetch(endpoint.url, { headers: { authorization: "Bearer synthetic-personal-value", "x-crewforge-agent": "morgan", "x-crewforge-run": "11111111-1111-4111-8111-111111111111" } });
+    const response = await fetch(endpoint.url, { headers: { authorization: "Bearer synthetic-personal-value", "x-corpforge-agent": "morgan", "x-corpforge-run": "11111111-1111-4111-8111-111111111111" } });
     expect(response.status).toBe(200); expect(await response.json()).toEqual({ ok: true, check: "publishing endpoint", status: 200 });
   } finally { await endpoint.close(); }
 });

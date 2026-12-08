@@ -45,7 +45,7 @@ export interface TelegramDraftControl {
   beforeFinal(): Promise<boolean>;
 }
 export interface TelegramDraftStopped {
-  crewforgeDraftStopped: true;
+  corpforgeDraftStopped: true;
 }
 export function isTelegramDraftStopped(
   value: unknown,
@@ -54,7 +54,7 @@ export function isTelegramDraftStopped(
     typeof value === "object" &&
     value !== null &&
     Object.keys(value).length === 1 &&
-    (value as TelegramDraftStopped).crewforgeDraftStopped === true
+    (value as TelegramDraftStopped).corpforgeDraftStopped === true
   );
 }
 

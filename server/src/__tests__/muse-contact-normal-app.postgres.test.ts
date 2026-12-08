@@ -10,8 +10,8 @@ import { z } from "zod";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { activityLog, agents, authUsers, checkpointDb, closeRegisteredClients,
   companies, createDb, fileStorageDb, heartbeatRuns, livenessDb, mcpOauthGrants,
-  museAgentBindings, museMailboxItems, museReceiverContactBuckets, subscribeDatabaseWork } from "@crewforge/db";
-import { MUSE_OAUTH_SCOPES, MUSE_RESOURCE_PATH } from "@crewforge/shared";
+  museAgentBindings, museMailboxItems, museReceiverContactBuckets, subscribeDatabaseWork } from "@corpforge/db";
+import { MUSE_OAUTH_SCOPES, MUSE_RESOURCE_PATH } from "@corpforge/shared";
 import { resolveExternalTestDatabaseUrl } from "../lib/dedicated-test-database-url.js";
 import { accessService } from "../services/access.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
@@ -27,8 +27,8 @@ import { idleWorkSnapshot } from "../services/task-admission.js";
 import { DELIVERY_QUEUES } from "../services/delivery-work-notifications.js";
 import { removeTestHome } from "./remove-test-home.js";
 
-const databaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_MUSE_CONTACT_NORMAL_TEST_DATABASE_URL");
-const origin = "https://muse-contact.crewforge.test";
+const databaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_MUSE_CONTACT_NORMAL_TEST_DATABASE_URL");
+const origin = "https://muse-contact.corpforge.test";
 const host = new URL(origin).host;
 const resource = origin + MUSE_RESOURCE_PATH;
 const redirect = "https://muse-contact-client.example.test/oauth/callback";
@@ -82,7 +82,7 @@ describe.skipIf(!databaseUrl)("normal Muse contact verification failure, durable
       { message: "Sign in as a company operator to configure Muse.", code: "company_operator_required" },
       { message: "Missing permission: agents:create.", code: "agents_create_permission_missing" },
       { message: "Permission agents:create does not cover the requested scope.", code: "agents_create_scope_denied" },
-      { message: "Enable Muse and Crewforge Runner in experimental settings.", code: "muse_runner_disabled" },
+      { message: "Enable Muse and CorpForge Runner in experimental settings.", code: "muse_runner_disabled" },
     ].find(value => parsed.success && value.message === parsed.data.error);
     return fixed ? { status, ...fixed }
       : { status, code: "unclassified_invitation_response", message: "Invitation response details withheld" };
@@ -131,7 +131,7 @@ describe.skipIf(!databaseUrl)("normal Muse contact verification failure, durable
     await app.locals.bundledPluginsStartup;
   }
   async function closeNormalApp() {
-    if (app) { await app.locals.crewforgeShutdown(); app = undefined; }
+    if (app) { await app.locals.corpforgeShutdown(); app = undefined; }
     restoreVerify?.(); restoreVerify = undefined;
     unsubscribe?.(); unsubscribe = undefined;
     if (db) { await db.$client.end({ timeout: 1 }); db = undefined; }
@@ -142,17 +142,17 @@ describe.skipIf(!databaseUrl)("normal Muse contact verification failure, durable
   }
 
   beforeAll(async () => {
-    const output = process.env.CREWFORGE_MUSE_CONTACT_ACCEPTANCE_PATH;
+    const output = process.env.CORPFORGE_MUSE_CONTACT_ACCEPTANCE_PATH;
     if (!output || !path.isAbsolute(output)) throw new Error("Explicit absolute owned Muse acceptance artifact required");
     artifactPath = output;
-    expect(process.env.CREWFORGE_CLOUD_STACK_ID).toBeUndefined();
+    expect(process.env.CORPFORGE_CLOUD_STACK_ID).toBeUndefined();
     home = await mkdtemp(path.join(tmpdir(), "muse-contact-normal-"));
-    vi.stubEnv("CREWFORGE_HOME", home);
-    vi.stubEnv("CREWFORGE_CONFIG", path.join(home, "runtime-config.json"));
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", randomBytes(32).toString("base64"));
-    vi.stubEnv("CREWFORGE_PUBLIC_URL", origin);
-    vi.stubEnv("CREWFORGE_AUTH_PUBLIC_BASE_URL", origin);
-    vi.stubEnv("CREWFORGE_API_URL", origin);
+    vi.stubEnv("CORPFORGE_HOME", home);
+    vi.stubEnv("CORPFORGE_CONFIG", path.join(home, "runtime-config.json"));
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", randomBytes(32).toString("base64"));
+    vi.stubEnv("CORPFORGE_PUBLIC_URL", origin);
+    vi.stubEnv("CORPFORGE_AUTH_PUBLIC_BASE_URL", origin);
+    vi.stubEnv("CORPFORGE_API_URL", origin);
     if (!databaseUrl) throw new Error("Explicit Muse test database required");
     await openNormalApp();
     const owner = currentDb();
@@ -246,7 +246,7 @@ describe.skipIf(!databaseUrl)("normal Muse contact verification failure, durable
       throw Object.assign(new Error("Injected Muse verification infrastructure failure"), { code: "MUSE_TEST_VERIFICATION_UNAVAILABLE" });
     });
     restoreVerify = () => fault.mockRestore();
-    const signal = await request(currentApp()).get("/api/muse/v1/signal").set("Host", host).set("X-Crewforge-Muse-Binding", paired.bindingId);
+    const signal = await request(currentApp()).get("/api/muse/v1/signal").set("Host", host).set("X-CorpForge-Muse-Binding", paired.bindingId);
     expect(signal.status).toBe(200); expect(signal.body.version).toBe(1); expect(signal.body.signal === null).toBe(true);
     await vi.waitFor(() => {
       expect(firstFailureState).toEqual({ contactPersisted: true, challengeAbsent: true, mailboxCount: 0 });
@@ -358,7 +358,7 @@ describe.skipIf(!databaseUrl)("normal Muse contact verification failure, durable
     expect(revoke.status).toBe(200);
     expect((await request(currentApp()).post("/api/muse/v1/queries").set("Host", host).set("Authorization", "Bearer " + accessToken)
       .send({ version: 1, query: "mailbox", after: mailbox.nextCursor })).status).toBe(401);
-    expect((await request(currentApp()).get("/api/muse/v1/signal").set("Host", host).set("X-Crewforge-Muse-Binding", paired.bindingId)).status).toBe(410);
+    expect((await request(currentApp()).get("/api/muse/v1/signal").set("Host", host).set("X-CorpForge-Muse-Binding", paired.bindingId)).status).toBe(410);
     const [revokedGrant] = await reconstructed.select().from(mcpOauthGrants).where(eq(mcpOauthGrants.id, grantId));
     expect(revokedGrant.revokedAt).not.toBeNull();
     const [finalBinding] = await reconstructed.select().from(museAgentBindings).where(eq(museAgentBindings.id, paired.bindingId));

@@ -1,8 +1,8 @@
 /**
- * Links out of a tenant instance and into the Crewforge Cloud app.
+ * Links out of a tenant instance and into the CorpForge Cloud app.
  *
  * The base always comes from the health `cloud` block (derived from
- * `CREWFORGE_CLOUD_API_ORIGIN`) — the cloud domain is never hardcoded, because
+ * `CORPFORGE_CLOUD_API_ORIGIN`) — the cloud domain is never hardcoded, because
  * aliases move and self-hosted instances have no cloud block at all. Only the
  * origin of that value is used; a control-plane path suffix is dropped, exactly
  * as the server-side portfolio proxy resolves it.

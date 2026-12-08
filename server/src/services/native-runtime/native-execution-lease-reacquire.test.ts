@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   agents, closeLivenessDb, companies, createDb, heartbeatRuns, issues, nativeRunFinalizations, nativeRunResults,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   lockNativeExecutionLeaseForReacquire, nativeExecutionLeaseHeldCondition, renewNativeSessionExecutionLease,
   startNativeSessionExecutionLeaseRenewal,
@@ -34,7 +34,7 @@ describeEmbeddedPostgres("native execution lease taken back after a host sleep",
   let agentId!: string;
 
   beforeAll(async () => {
-    const started = await startEmbeddedPostgresTestDatabase("crewforge-native-lease-reacquire-");
+    const started = await startEmbeddedPostgresTestDatabase("corpforge-native-lease-reacquire-");
     stopDatabase = started.cleanup;
     db = createDb(started.connectionString);
     owner = createDb(started.connectionString);
@@ -43,7 +43,7 @@ describeEmbeddedPostgres("native execution lease taken back after a host sleep",
     await db.insert(companies).values({ id: companyId, name: "Lease", issuePrefix: "LRA",
       requireBoardApprovalForNewAgents: false });
     await db.insert(agents).values({ id: agentId, companyId, name: "Runner", role: "engineer", status: "active",
-      adapterType: "crewforge_runner", adapterConfig: { provider: "codex" }, runtimeConfig: {}, permissions: {} });
+      adapterType: "corpforge_runner", adapterConfig: { provider: "codex" }, runtimeConfig: {}, permissions: {} });
   }, 120_000);
 
   afterEach(() => vi.useRealTimers());

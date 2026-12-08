@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
 export interface IdlePluginCatalogEntry { pluginId: string; manifestGeneration: string }
-export function pluginIdleManifestGeneration(manifest: CrewforgePluginManifestV1): string {
+export function pluginIdleManifestGeneration(manifest: CorpForgePluginManifestV1): string {
   const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(ordered)
     : value !== null && typeof value === "object"
       ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, v]) => [key, ordered(v)])) : value;

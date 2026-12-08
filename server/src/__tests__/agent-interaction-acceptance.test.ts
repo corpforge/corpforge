@@ -8,13 +8,13 @@ import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { activityLog, agentApiKeys, agents, agentWakeupRequests, authUsers, boardApiKeys, companies,
-  companyMemberships, createDb, heartbeatRuns, issueComments, issues, principalPermissionGrants } from "@crewforge/db";
-import { AGENT_INTERACTION_PERMISSION_KEYS, PERMISSION_KEYS } from "@crewforge/shared";
+  companyMemberships, createDb, heartbeatRuns, issueComments, issues, principalPermissionGrants } from "@corpforge/db";
+import { AGENT_INTERACTION_PERMISSION_KEYS, PERMISSION_KEYS } from "@corpforge/shared";
 import { createApp } from "../app.js";
 import { createStorageService } from "../storage/service.js";
 import { createLocalDiskStorageProvider } from "../storage/local-disk-provider.js";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
-import { CrewforgeRunnerToolAuthority } from "../services/native-runtime/crewforge-runner-tool-authority.js";
+import { CorpForgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 
 const execute = promisify(execFile);
 
@@ -62,7 +62,7 @@ it("configures each control with the CLI against the assembled app and enforces 
       const result = await execute(process.execPath, ["--import", `${repo}cli/node_modules/tsx/dist/loader.mjs`, `${repo}cli/src/index.ts`,
         "agent", patch ? "interaction-permissions:update" : "interaction-permissions", agentId, "--api-base", base,
         "--api-key", boardKey, "--json", ...(patch ? ["--payload-json", JSON.stringify(patch)] : [])], {
-        cwd: repo, env: { ...process.env, CREWFORGE_TELEMETRY_DISABLED: "1" }, timeout: 60000,
+        cwd: repo, env: { ...process.env, CORPFORGE_TELEMETRY_DISABLED: "1" }, timeout: 60000,
       });
       return JSON.parse(result.stdout);
     };
@@ -93,12 +93,12 @@ it("configures each control with the CLI against the assembled app and enforces 
     }
     await cli(recipient, { canReceiveAssignmentsFromAgents: false });
     const runId = randomUUID();
-    await db.update(agents).set({ adapterType: "crewforge_runner" }).where(eq(agents.id, sender));
+    await db.update(agents).set({ adapterType: "corpforge_runner" }).where(eq(agents.id, sender));
     await db.insert(heartbeatRuns).values({ id: runId, companyId, agentId: sender, status: "running", runtimeMode: "native",
       nativeIssueId: owned!.id, invocationSource: "assignment", triggerDetail: "system", contextSnapshot: { issueId: owned!.id } });
     await db.update(issues).set({ executionRunId: runId, status: "in_progress" }).where(eq(issues.id, owned!.id));
     let nativeWakes = 0;
-    const native = new CrewforgeRunnerToolAuthority(db, { companyId, agentId: sender, issueId: owned!.id, runId,
+    const native = new CorpForgeRunnerToolAuthority(db, { companyId, agentId: sender, issueId: owned!.id, runId,
       enqueueWakeup: async () => { nativeWakes++; return null; } });
     await expect(native.execute({ tool: "create_task", callId: randomUUID(), arguments: {
       idempotencyKey: randomUUID(), title: "Prohibited native delegation", assigneeActorId: recipient,
@@ -113,7 +113,7 @@ it("configures each control with the CLI against the assembled app and enforces 
     expect(audit.every(row => row.actorId === userId)).toBe(true);
     expect((await db.select().from(agents).where(eq(agents.companyId, companyId))).every(row => !Object.hasOwn(row.permissions, "interactions"))).toBe(true);
   } finally {
-    await app?.locals.crewforgeShutdown?.();
+    await app?.locals.corpforgeShutdown?.();
     if (server) await new Promise<void>((resolve, reject) => server!.close(error => error ? reject(error) : resolve()));
     await db.$client.end();
     await database.cleanup();

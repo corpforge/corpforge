@@ -1,4 +1,4 @@
-import type { ServerInfoSnapshot } from "@crewforge/shared";
+import type { ServerInfoSnapshot } from "@corpforge/shared";
 import { tenantSessionRecovery } from "@/lib/tenant-session-recovery";
 import { apiErrorFromResponse, apiFetch } from "./client";
 import { ApiUnavailableError, readApiJson } from "./response";
@@ -19,7 +19,7 @@ export type DevServerHealthStatus = {
 
 export type CloudInstanceHealthStatus = {
   managed: true;
-  managedBy: "crewforge-cloud";
+  managedBy: "corpforge-cloud";
   stackSlug: string | null;
   stackDisplayName?: string;
   cloudBaseUrl: string | null;

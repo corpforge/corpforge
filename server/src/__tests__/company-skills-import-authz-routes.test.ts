@@ -15,7 +15,7 @@ import {
   createDb,
   heartbeatRuns,
   principalPermissionGrants,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -37,18 +37,18 @@ if (!embeddedPostgresSupport.supported) {
 describeEmbeddedPostgres("company skill import authorization routes", () => {
   let db!: ReturnType<typeof createDb>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
-  let crewforgeHome: string | null = null;
+  let corpforgeHome: string | null = null;
   const cleanupDirs = new Set<string>();
-  const previousAgentJwtSecret = process.env.CREWFORGE_AGENT_JWT_SECRET;
-  const previousCrewforgeHome = process.env.CREWFORGE_HOME;
-  const previousCrewforgeInstanceId = process.env.CREWFORGE_INSTANCE_ID;
+  const previousAgentJwtSecret = process.env.CORPFORGE_AGENT_JWT_SECRET;
+  const previousCorpForgeHome = process.env.CORPFORGE_HOME;
+  const previousCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
 
   beforeAll(async () => {
-    process.env.CREWFORGE_AGENT_JWT_SECRET = "company-skills-import-authz-test-secret";
-    crewforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-company-skills-import-authz-home-"));
-    process.env.CREWFORGE_HOME = crewforgeHome;
-    process.env.CREWFORGE_INSTANCE_ID = "default";
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-company-skills-import-authz-");
+    process.env.CORPFORGE_AGENT_JWT_SECRET = "company-skills-import-authz-test-secret";
+    corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-company-skills-import-authz-home-"));
+    process.env.CORPFORGE_HOME = corpforgeHome;
+    process.env.CORPFORGE_INSTANCE_ID = "default";
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-company-skills-import-authz-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -67,15 +67,15 @@ describeEmbeddedPostgres("company skill import authorization routes", () => {
 
   afterAll(async () => {
     await tempDb?.cleanup();
-    if (crewforgeHome) {
-      await fs.rm(crewforgeHome, { recursive: true, force: true });
+    if (corpforgeHome) {
+      await fs.rm(corpforgeHome, { recursive: true, force: true });
     }
-    if (previousAgentJwtSecret === undefined) delete process.env.CREWFORGE_AGENT_JWT_SECRET;
-    else process.env.CREWFORGE_AGENT_JWT_SECRET = previousAgentJwtSecret;
-    if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-    else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-    if (previousCrewforgeInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-    else process.env.CREWFORGE_INSTANCE_ID = previousCrewforgeInstanceId;
+    if (previousAgentJwtSecret === undefined) delete process.env.CORPFORGE_AGENT_JWT_SECRET;
+    else process.env.CORPFORGE_AGENT_JWT_SECRET = previousAgentJwtSecret;
+    if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+    if (previousCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+    else process.env.CORPFORGE_INSTANCE_ID = previousCorpForgeInstanceId;
   });
 
   function authenticatedApp() {
@@ -88,13 +88,13 @@ describeEmbeddedPostgres("company skill import authorization routes", () => {
   }
 
   async function writeSkillFixture(companyId: string) {
-    if (!crewforgeHome) throw new Error("Expected Crewforge test home");
+    if (!corpforgeHome) throw new Error("Expected CorpForge test home");
     // Local imports must originate from an approved root (managed-skill
     // directory or a configured workspace); a bare tmpdir is rejected with
     // skill_workspace_boundary_denied.
-    const managedRoot = path.join(crewforgeHome, "instances", "default", "skills", companyId);
+    const managedRoot = path.join(corpforgeHome, "instances", "default", "skills", companyId);
     await fs.mkdir(managedRoot, { recursive: true });
-    const skillDir = await fs.mkdtemp(path.join(managedRoot, "crewforge-import-authz-skill-"));
+    const skillDir = await fs.mkdtemp(path.join(managedRoot, "corpforge-import-authz-skill-"));
     cleanupDirs.add(skillDir);
     await fs.writeFile(
       path.join(skillDir, "SKILL.md"),
@@ -186,7 +186,7 @@ describeEmbeddedPostgres("company skill import authorization routes", () => {
     const res = await request(authenticatedApp())
       .post(`/api/companies/${companyId}/skills/import`)
       .set("Authorization", `Bearer ${token}`)
-      .set("X-Crewforge-Run-Id", runId)
+      .set("X-CorpForge-Run-Id", runId)
       .send({ source: skillDir });
 
     expect(res.status, JSON.stringify(res.body)).toBe(201);

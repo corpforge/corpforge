@@ -1,4 +1,4 @@
-import type { AgentConfigurationDocument } from "@crewforge/shared";
+import type { AgentConfigurationDocument } from "@corpforge/shared";
 import { chatEndpointsApi } from "../../api/chatEndpoints";
 import { equal, type AgentConfigurationSnapshot } from "./load";
 import { requireItem, requireExplicitFields, unique, type AddConfigurationStep } from "./steps";

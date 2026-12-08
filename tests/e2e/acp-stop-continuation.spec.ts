@@ -17,7 +17,7 @@ for (const { unfinishedWrite, stopResponse, sendSavedQueue = false } of [
 ]) {
   test(`embedded ACP Stop: ${unfinishedWrite ? "Interrupt continues without replaying the write" : sendSavedQueue ? "Send resumes saved input after Stop" : stopResponse ? "composer Stop preserves queued input and accepts a new direction" : "Interrupt delivers queued input in the same session"}`, async ({ page, request }) => {
     test.setTimeout(120_000);
-    const root = await mkdtemp(path.join(os.tmpdir(), "crewforge-stop-browser-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "corpforge-stop-browser-"));
     const company = await json(await request.post("/api/companies", { data: { name: `ACP Stop ${Date.now()}` } }));
     const originalSettings = await json(await request.get("/api/instance/settings/experimental"));
     try {
@@ -27,7 +27,7 @@ for (const { unfinishedWrite, stopResponse, sendSavedQueue = false } of [
         adapterConfig: { engine: "acp", cwd: root, stateDir: path.join(root, "state"),
           agentCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(path.resolve("scripts/mcp-fixtures/servers/acp-stop-agent.mjs"))}`,
           // The ACP fixture has no provider login. Use a fixture key to keep setup offline.
-          env: { ANTHROPIC_API_KEY: "acp-stop-fixture-key", CREWFORGE_STOP_FIXTURE_ROOT: root, CREWFORGE_STOP_FIXTURE_FINISH_TASK: "1", ...(unfinishedWrite ? { CREWFORGE_STOP_FIXTURE_TOOL: "write" } : {}) },
+          env: { ANTHROPIC_API_KEY: "acp-stop-fixture-key", CORPFORGE_STOP_FIXTURE_ROOT: root, CORPFORGE_STOP_FIXTURE_FINISH_TASK: "1", ...(unfinishedWrite ? { CORPFORGE_STOP_FIXTURE_TOOL: "write" } : {}) },
         }, runtimeConfig: { heartbeat: { enabled: false, wakeOnDemand: true } },
       } }));
       await expect.poll(async () => (await json(await request.get(`/api/agents/${owner.id}`))).lifecycleState,

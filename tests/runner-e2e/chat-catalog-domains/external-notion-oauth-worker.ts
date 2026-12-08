@@ -101,7 +101,7 @@ async function main(): Promise<NotionOAuthReceipt> {
       .getByRole("heading", {
         name: input.draftId
           ? "Finish connecting Notion"
-          : "Connect Notion to Crewforge",
+          : "Connect Notion to CorpForge",
         exact: true,
       })
       .waitFor();

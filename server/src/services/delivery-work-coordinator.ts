@@ -1,5 +1,5 @@
-import { subscribeDatabaseWork, databaseWorkPending, reconcileDatabaseWork } from "@crewforge/db/work-signals";
-import { withDatabaseOperation } from "@crewforge/db";
+import { subscribeDatabaseWork, databaseWorkPending, reconcileDatabaseWork } from "@corpforge/db/work-signals";
+import { withDatabaseOperation } from "@corpforge/db";
 import { createWorkScheduler } from "./work-scheduler.js";
 import { type DeliveryQueue } from "./delivery-work-notifications.js";
 import { beginIdleTrackedWork } from "./task-admission.js";

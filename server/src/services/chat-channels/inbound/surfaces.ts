@@ -13,10 +13,10 @@ import {
 
 import {
   chatEndpointResources,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatProvider,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import type {
   Thread,
@@ -110,7 +110,7 @@ function providerResourceLabelFromThread(
 
 /**
  * Native channel threads keep one issue forever. Linear surfaces instead
- * advance through Crewforge task generations because their provider id is
+ * advance through CorpForge task generations because their provider id is
  * reused after a task completes or the user explicitly starts a new task.
  */
 function chatSurfaceKind(

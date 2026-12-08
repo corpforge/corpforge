@@ -1,12 +1,12 @@
-import type { ProviderQuotaResult } from "@crewforge/shared";
-import { redactDiagnosticText } from "@crewforge/adapter-utils";
+import type { ProviderQuotaResult } from "@corpforge/shared";
+import { redactDiagnosticText } from "@corpforge/adapter-utils";
 import { listServerAdapters } from "../adapters/registry.js";
 import { logger } from "../middleware/logger.js";
 import { createHash } from "node:crypto";
 import { eq, inArray, and } from "drizzle-orm";
-import { companySecrets, companySecretVersions, userSecretDefinitions, type Db } from "@crewforge/db";
-import { fetchCodexQuota } from "@crewforge/adapter-codex-local/server";
-import { fetchClaudeQuota } from "@crewforge/adapter-claude-local/server";
+import { companySecrets, companySecretVersions, userSecretDefinitions, type Db } from "@corpforge/db";
+import { fetchCodexQuota } from "@corpforge/adapter-codex-local/server";
+import { fetchClaudeQuota } from "@corpforge/adapter-claude-local/server";
 import { aiConnectionService } from "./ai-connections.js";
 import { trackIdleWork } from "./task-admission.js";
 

@@ -4,7 +4,7 @@ import type {
   BudgetOverview,
   BudgetPolicySummary,
   BudgetPolicyUpsertInput,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 
 export const budgetsApi = {

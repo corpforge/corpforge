@@ -1,5 +1,5 @@
-import { appearanceForPalette, type Agent } from "@crewforge/shared";
-import { storybookAgents } from "../../fixtures/crewforgeData";
+import { appearanceForPalette, type Agent } from "@corpforge/shared";
+import { storybookAgents } from "../../fixtures/corpforgeData";
 
 export type SidebarScenario = "conversation" | "landing" | "large-team";
 

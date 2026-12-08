@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -30,7 +30,7 @@ function createdEvent(requestKind: string) {
     eventType: "runtime_request.created",
     payload: {
       prpEvent: {
-        schema: "crewforge.prp.event.v1",
+        schema: "corpforge.prp.event.v1",
         eventType: "runtime_request.created",
         sourceKind: "runner",
         runId: binding.runId,

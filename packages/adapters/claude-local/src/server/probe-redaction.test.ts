@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 
 // The managed-config step runs inside `prepareSandboxClaudeProbeRuntime`. The
-// step resolves the Crewforge instance root first. This mock makes that resolve
+// step resolves the CorpForge instance root first. This mock makes that resolve
 // throw, so the managed-config materialization fails with a controllable error
 // that carries a secret marker.
 const { resolveInstanceRoot } = vi.hoisted(() => {
@@ -10,9 +10,9 @@ const { resolveInstanceRoot } = vi.hoisted(() => {
   return { resolveInstanceRoot };
 });
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
@@ -20,16 +20,16 @@ vi.mock("@crewforge/adapter-utils/execution-target", async () => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/server-utils", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/server-utils")>(
-    "@crewforge/adapter-utils/server-utils",
+vi.mock("@corpforge/adapter-utils/server-utils", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/server-utils")>(
+    "@corpforge/adapter-utils/server-utils",
   );
   return {
     ...actual,
-    resolveCrewforgeInstanceRootForAdapter: (...args: unknown[]) => {
+    resolveCorpForgeInstanceRootForAdapter: (...args: unknown[]) => {
       if (resolveInstanceRoot.throwError) throw resolveInstanceRoot.throwError;
       return (
-        actual.resolveCrewforgeInstanceRootForAdapter as (...a: unknown[]) => string
+        actual.resolveCorpForgeInstanceRootForAdapter as (...a: unknown[]) => string
       )(...args);
     },
   };
@@ -41,7 +41,7 @@ const sandboxTarget: AdapterExecutionTarget = {
   kind: "remote",
   transport: "sandbox",
   providerKey: "daytona",
-  remoteCwd: "/home/daytona/crewforge-workspace",
+  remoteCwd: "/home/daytona/corpforge-workspace",
   runner: {
     execute: async () => ({
       exitCode: 0,
@@ -71,7 +71,7 @@ describe("prepareSandboxClaudeProbeRuntime managed-config redaction", () => {
     const checks = await prepareSandboxClaudeProbeRuntime({
       runId: "test-run",
       target: sandboxTarget,
-      cwd: "/home/daytona/crewforge-workspace",
+      cwd: "/home/daytona/corpforge-workspace",
       env: {},
       installCommand: "npm i -g @anthropic-ai/claude-code",
       detectCommand: "claude --version",

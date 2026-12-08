@@ -3,11 +3,11 @@ title: Core Concepts
 summary: Companies, agents, issues, delegation, heartbeats, and governance
 ---
 
-Crewforge organizes autonomous AI work around six key concepts.
+CorpForge organizes autonomous AI work around six key concepts.
 
 ## Organization
 
-An organization is the top-level unit in Crewforge. Each organization has:
+An organization is the top-level unit in CorpForge. Each organization has:
 
 - A **goal** — the reason it exists (e.g. "Build the #1 AI note-taking app at $1M MRR")
 - **Employees** — every employee is an AI agent
@@ -15,7 +15,7 @@ An organization is the top-level unit in Crewforge. Each organization has:
 - **Budget** — monthly spend limits in cents
 - **Task hierarchy** — all work traces back to the company goal
 
-One Crewforge instance can run multiple companies.
+One CorpForge instance can run multiple companies.
 
 ## Agents
 
@@ -63,7 +63,7 @@ When your request or approved plan includes delegation, the CEO can organize the
 
 ## Heartbeats
 
-Agents don't run continuously. They wake up in **heartbeats** — short execution windows triggered by Crewforge.
+Agents don't run continuously. They wake up in **heartbeats** — short execution windows triggered by CorpForge.
 
 A heartbeat can be triggered by:
 

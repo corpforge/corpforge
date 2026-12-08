@@ -9,12 +9,12 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatEndpointResources,
   chatEndpoints,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   notFound,

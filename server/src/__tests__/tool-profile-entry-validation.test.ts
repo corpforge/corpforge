@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { companies, createDb, toolApplications, toolCatalogEntries, toolConnections, toolProfileEntries, toolProfiles } from "@crewforge/db";
-import type { CreateToolProfileEntryForProfile } from "@crewforge/shared";
+import { companies, createDb, toolApplications, toolCatalogEntries, toolConnections, toolProfileEntries, toolProfiles } from "@corpforge/db";
+import type { CreateToolProfileEntryForProfile } from "@corpforge/shared";
 import { eq } from "drizzle-orm";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { toolAccessService } from "../services/tool-access.js";
@@ -16,7 +16,7 @@ describeDatabase("tool profile entry validation", () => {
   const companyIds: string[] = [];
 
   beforeAll(async () => {
-    database = await startEmbeddedPostgresTestDatabase("crewforge-profile-entry-validation-");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-profile-entry-validation-");
     db = createDb(database.connectionString);
   }, 20_000);
 

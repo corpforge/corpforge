@@ -1,18 +1,18 @@
 import { randomUUID, createHash } from "node:crypto";
-import { definePlugin } from "@crewforge/plugin-sdk";
+import { definePlugin } from "@corpforge/plugin-sdk";
 import type {
   PluginContext, PluginEnvironmentAcquireLeaseParams, PluginEnvironmentDriverBaseParams,
   PluginEnvironmentExecuteParams, PluginEnvironmentLease, PluginEnvironmentReleaseLeaseParams,
-} from "@crewforge/plugin-sdk";
+} from "@corpforge/plugin-sdk";
 import { CreateosApiError, CreateosClient, object } from "./client.js";
 import { parseConfig, resolveApiKey } from "./config.js";
 import { CreateosCleanupError, execute, shellQuote } from "./execute.js";
 import { syncFiles } from "./file-sync.js";
 
-const CWD = "/crewforge-workspace";
-// The host excludes .crewforge-runtime from workspace export, so the lease
+const CWD = "/corpforge-workspace";
+// The host excludes .corpforge-runtime from workspace export, so the lease
 // marker never becomes a user repository file.
-const MARKER = `${CWD}/.crewforge-runtime/.crewforge-createos-lease`;
+const MARKER = `${CWD}/.corpforge-runtime/.corpforge-createos-lease`;
 
 function metadataMatches(params: PluginEnvironmentDriverBaseParams, metadata?: Record<string, unknown>): boolean {
   return metadata?.provider === "createos" && metadata.companyId === params.companyId &&
@@ -137,9 +137,9 @@ export function createPlugin() {
       try {
         lease = await acquire({ ...params, runId: "probe" });
         const result = await execute(new CreateosClient(parseConfig(params.config)), {
-          ...params, lease, command: "/bin/echo", args: ["crewforge-createos-ready"], cwd: CWD,
+          ...params, lease, command: "/bin/echo", args: ["corpforge-createos-ready"], cwd: CWD,
         }, AbortSignal.timeout(parseConfig(params.config).timeoutMs));
-        if (result.timedOut || result.exitCode !== 0 || !result.stdout.includes("crewforge-createos-ready")) throw new Error("CreateOS command probe failed.");
+        if (result.timedOut || result.exitCode !== 0 || !result.stdout.includes("corpforge-createos-ready")) throw new Error("CreateOS command probe failed.");
         return { ok: true, summary: "CreateOS sandbox creation and command execution succeeded." };
       } catch (error) {
         return { ok: false, summary: error instanceof Error ? error.message : "CreateOS probe failed." };

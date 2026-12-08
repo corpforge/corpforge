@@ -2,8 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
-import { executionWorkspaces, executionWorkspaceSnapshots, heartbeatRuns, workspaceOperations, type Db } from "@crewforge/db";
-import { resolveCrewforgeInstanceRoot } from "../home-paths.js";
+import { executionWorkspaces, executionWorkspaceSnapshots, heartbeatRuns, workspaceOperations, type Db } from "@corpforge/db";
+import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
 import { adapterExecutionControls } from "./adapter-execution-control.js";
 import { assertCurrentWorkspaceSourceHeld, managedProjectSourceIdentity, withWorkspaceSourceLocks } from "./workspace-source-lock.js";
 import { readWorkspaceGitSourceRoots } from "./workspace-git-source-roots.js";
@@ -39,7 +39,7 @@ export async function physicalPath(value: string): Promise<string> {
 
 export function validateImportedWorkspaceChildren(raw: unknown): ImportedWorkspaceChild[] {
   if (!Array.isArray(raw) || raw.some(child => !child || typeof child !== "object"
-    || typeof child.relativePath !== "string" || !child.relativePath.startsWith(".crewforge/worktrees/")
+    || typeof child.relativePath !== "string" || !child.relativePath.startsWith(".corpforge/worktrees/")
     || child.relativePath.split("/").some((part: string) => !part || part === "." || part === "..")
     || !/^[a-f0-9-]{36}$/.test(child.workspaceId) || !/^[a-f0-9-]{36}$/.test(child.snapshotId)
     || !/^[a-f0-9-]{36}$/.test(child.operationId) || !/^[a-f0-9]{64}$/.test(child.manifestDigest)))
@@ -48,14 +48,14 @@ export function validateImportedWorkspaceChildren(raw: unknown): ImportedWorkspa
 }
 
 export async function offlineWorkspaceMigrationBlockers(db: ReadDb) {
-  if (process.env.CREWFORGE_EPHEMERAL_MIGRATION !== "true") return ["offline_maintenance_required"];
+  if (process.env.CORPFORGE_EPHEMERAL_MIGRATION !== "true") return ["offline_maintenance_required"];
   const [active] = await db.select({ id: heartbeatRuns.id }).from(heartbeatRuns)
     .where(offlineMigrationExecutionWhere()).limit(1);
   return active ? ["active_execution_requires_drain"] : [];
 }
 
 export type WorkspaceMigrationCohort = {
-  schema: "crewforge.remote-workspace-cohort.v1";
+  schema: "corpforge.remote-workspace-cohort.v1";
   id: string; companyId: string; sourceProof: string;
   members: Array<{ workspaceId: string; operationId: string }>;
 };
@@ -68,7 +68,7 @@ export type WorkspaceSourceScope = {
 
 export async function requiresOnlineOrdinarySource(workspace: Workspace): Promise<boolean> {
   if (workspace.providerType !== "local_fs" || workspace.repoUrl || workspace.branchName) return false;
-  const instance = await physicalPath(resolveCrewforgeInstanceRoot());
+  const instance = await physicalPath(resolveCorpForgeInstanceRoot());
   for (const cwd of localWorkspaceSourcePaths(workspace)) {
     const root = await physicalPath(cwd);
     const parts = path.relative(instance, root).split(path.sep);
@@ -88,7 +88,7 @@ export async function requiresOnlineOrdinarySource(workspace: Workspace): Promis
 export async function inspectOnlineOrdinarySource(db: ReadDb, workspace: Workspace): Promise<Omit<WorkspaceSourceScope, "importedChildren"> | null> {
   if (!workspace.cwd || workspace.providerType !== "local_fs" || workspace.repoUrl || workspace.branchName) return null;
   const root = await physicalPath(workspace.cwd);
-  const instance = await physicalPath(resolveCrewforgeInstanceRoot());
+  const instance = await physicalPath(resolveCorpForgeInstanceRoot());
   const parts = path.relative(instance, root).split(path.sep);
   const isolated = workspace.sourceIssueId && ["isolated_workspace", "shared_workspace"].includes(workspace.mode)
     && parts[1] === workspace.companyId && parts[2] === workspace.sourceIssueId
@@ -239,7 +239,7 @@ export async function workspaceMigrationLayoutBlockers(db: ReadDb, workspace: Wo
   for (const row of local) {
     for (const cwd of localWorkspaceSourcePaths(row)) {
       const physical = await physicalPath(cwd);
-      if (onlineSource?.gitSourceRoots && physical.startsWith(`${root}/.crewforge/worktrees/`)) {
+      if (onlineSource?.gitSourceRoots && physical.startsWith(`${root}/.corpforge/worktrees/`)) {
         const entry = await fs.lstat(physical).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; return null; });
         if (entry) return ["nested_workspace_import_required"];
       }
@@ -253,7 +253,7 @@ export async function workspaceMigrationLayoutBlockers(db: ReadDb, workspace: Wo
   for (const row of migrated) {
     if (!row.cwd) continue;
     const sourcePath = await physicalPath(row.cwd);
-    if (sourcePath.startsWith(`${root}/.crewforge/worktrees/`)
+    if (sourcePath.startsWith(`${root}/.corpforge/worktrees/`)
       && !(onlineSource?.gitSourceRoots && onlineSource.importedChildren?.some(child => child.operationId === row.id && child.sourcePath === sourcePath)))
       return ["overlapping_workspace_requires_maintenance"];
   }
@@ -281,7 +281,7 @@ async function importedWorkspaceCandidates(db: ReadDb, workspace: Workspace, lin
     located.push({ ...row, sourcePath: await physicalPath(row.operation.cwd) });
   }
   const linked = new Set(linkedRoots);
-  return located.filter(row => row.sourcePath.startsWith(`${root}/.crewforge/worktrees/`) || linked.has(row.sourcePath)
+  return located.filter(row => row.sourcePath.startsWith(`${root}/.corpforge/worktrees/`) || linked.has(row.sourcePath)
     && row.operation.finishedAt !== null && row.operation.metadata?.manifestDigest === row.snapshot.manifestDigest)
     .sort((a, b) => a.sourcePath.length - b.sourcePath.length || a.operation.id.localeCompare(b.operation.id));
 }

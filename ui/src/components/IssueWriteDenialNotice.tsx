@@ -4,7 +4,7 @@ import {
   type IssueWriteDenialCode,
   type IssueWriteDenialContext,
   type IssueWriteDenialTone,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { cn } from "../lib/utils";
 
 /**

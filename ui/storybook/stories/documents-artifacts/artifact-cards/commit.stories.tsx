@@ -13,7 +13,7 @@ const meta = {
   title: "Tasks and conversations/Documents, attachments, and work products/Explorations/Artifact cards/Commit",
   component: CommitCard,
   decorators,
-  parameters: { ...parameters, crewforge: {
+  parameters: { ...parameters, corpforge: {
       "capabilities": [
         "documents-artifacts/work-products"
       ],
@@ -42,11 +42,11 @@ export const Commit: Story = {
     author: "Codie",
     updatedAt: "Sep 26, 2026",
     sha: "1c3c9ddfddc755a4c45b3644d3d4b21abcdde43c",
-    repository: "enrik-0/crewforge",
+    repository: "corpforge/corpforge",
     branch: "fix/personal-keyboard-shortcut-preference",
     additions: 12,
     deletions: 8,
     filesChanged: 1,
-    url: "https://github.com/enrik-0/crewforge/commit/1c3c9ddfddc755a4c45b3644d3d4b21abcdde43c",
+    url: "https://github.com/corpforge/corpforge/commit/1c3c9ddfddc755a4c45b3644d3d4b21abcdde43c",
   },
 };

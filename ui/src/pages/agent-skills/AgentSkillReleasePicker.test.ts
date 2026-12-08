@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CompanySkillVersion } from "@crewforge/shared";
+import type { CompanySkillVersion } from "@corpforge/shared";
 import {
   formatReleaseDate,
   releaseName,

@@ -1,6 +1,6 @@
 # Disposable named-provider fixture references
 
-The coordinator may supply `CREWFORGE_CHAT_CATALOG_EXTERNAL_CONFIG` as the absolute
+The coordinator may supply `CORPFORGE_CHAT_CATALOG_EXTERNAL_CONFIG` as the absolute
 path to an untracked JSON file with mode `0600`. Do not put credentials in the
 file. Only explicit disposable resource identifiers, nonsecret choices and names
 of credential environment variables belong there. The file schema is:
@@ -12,15 +12,15 @@ of credential environment variables belong there. The file schema is:
     "notion": {
       "disposable": true,
       "resourceIds": ["authorized-disposable-workspace-id", "synthetic-launch-update-page-id", "synthetic-background-page-id"],
-      "credentialEnv": ["CREWFORGE_CHAT_EVAL_NOTION_API", "CREWFORGE_CHAT_EVAL_NOTION_MCP"],
+      "credentialEnv": ["CORPFORGE_CHAT_EVAL_NOTION_API", "CORPFORGE_CHAT_EVAL_NOTION_MCP"],
       "prerequisites": {
         "workspaceId": "authorized-disposable-workspace-id",
         "recentPageId": "synthetic-launch-update-page-id",
         "olderPageId": "synthetic-background-page-id",
         "mcpUrl": "https://mcp.notion.com/mcp",
         "apiVersion": "2022-06-28",
-        "apiTokenEnv": "CREWFORGE_CHAT_EVAL_NOTION_API",
-        "mcpTokenEnv": "CREWFORGE_CHAT_EVAL_NOTION_MCP",
+        "apiTokenEnv": "CORPFORGE_CHAT_EVAL_NOTION_API",
+        "mcpTokenEnv": "CORPFORGE_CHAT_EVAL_NOTION_MCP",
         "recentMarker": "Launch moves to November 8",
         "olderMarker": "Launch originally targeted October 1",
         "recentFactJson": "{\"subjectAliases\":[\"launch\",\"release\"],\"valueAliases\":[\"November 8\",\"Nov 8\",\"8 November\"]}",
@@ -48,7 +48,7 @@ controlled recipient corresponding to the catalog's synthetic address (or an
 explicitly audited query identity binding), plus two inbound messages for reply
 coverage. A vault needs a supported disposable provider and reference. Credential
 values stay in coordinator child environment variables named
-`CREWFORGE_CHAT_EVAL_*`; session references identify a private session file rather
+`CORPFORGE_CHAT_EVAL_*`; session references identify a private session file rather
 than embedding session bytes.
 
 Missing input throws a setup blocker before chat or provider writes. Sanitized
@@ -121,7 +121,7 @@ collection. These are harness privacy controls, not provider or scenario passes.
 
 Synthetic notes apps, MCP gateways, local plugins, team packages, local encrypted
 secrets and test endpoints do not require this file. They use real public
-Crewforge APIs and controlled fixture implementations; they cannot count as live
+CorpForge APIs and controlled fixture implementations; they cannot count as live
 proof of Notion, Slack, AgentMail or vault operation.
 
 During execution, the launcher copies only the selected case's declared
@@ -328,15 +328,15 @@ credential/session/origin stays separate from authored callback completeness.
 selected disposable binding's `resourceIds`. These are private reference names,
 not a ChatGPT API key, browser-cookie import, or authority inferred from an
 ambient account. It also requires the exact attempt's validated owned HTTPS
-origin and genuine public sign-in of the same generated Crewforge fixture person.
+origin and genuine public sign-in of the same generated CorpForge fixture person.
 
 The finite standalone headed browser first asks the designated human to confirm
 availability. After the unchanged canonical CEO query, that person actually uses
-ChatGPT's supported private custom MCP app UI and the real Crewforge consent tab.
+ChatGPT's supported private custom MCP app UI and the real CorpForge consent tab.
 The child observes the actual named-client request, official ChatGPT callback,
 explicit company and scope acceptance, and one new saved grant. Configuration
 scope is permitted only when actually requested and explicitly accepted by the
-authorized person under the real broad **Write all of your Crewforge data**
+authorized person under the real broad **Write all of your CorpForge data**
 choice. The private prompt separately requires that person's explicit
 acknowledgement of the requested configuration authority; it does not require
 an invented separate picker or literal agents/projects/skills enumeration on
@@ -352,7 +352,7 @@ same grant/person/client/request ID in public audit. No agent assignment,
 watchdog, mention, REST comment surrogate or new company native run is allowed.
 Actual provider browser creation identifies the unique new private app for
 subsequent human UI deletion; a successful provider response bound to that exact
-app ID is required. The Crewforge grant and owned control task are separately
+app ID is required. The CorpForge grant and owned control task are separately
 removed through public APIs. Private provider state remains in the child and is
 never exported. The case declares one canonical human message/native run and a
 25-minute attempt ceiling; human setup, provider callback, qualification and

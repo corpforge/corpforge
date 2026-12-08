@@ -15,7 +15,7 @@ import type {
   EmailEnvelope,
   EmailDeliveryOutcome,
   EmailSendInput,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   chatEndpoints,
   chatConversations,

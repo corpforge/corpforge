@@ -40,7 +40,7 @@ describe("local runner platform probe", () => {
       driver: "local", platform: "linux", architecture: "x64",
       libc: "glibc", glibcVersion: version,
     });
-    expect(module.localCrewforgeRunnerSupported()).toBe(supported);
+    expect(module.localCorpForgeRunnerSupported()).toBe(supported);
     expect(process.report.getReport).not.toHaveBeenCalled();
   });
 
@@ -69,7 +69,7 @@ describe("local runner platform probe", () => {
       const module = await import("../lib/agent-runner-platform.js");
       expect(module.localAgentRunnerTarget()).toMatchObject({ libc: "unknown" });
       expect(module.localAgentRunnerTarget()).not.toHaveProperty("glibcVersion");
-      expect(module.localCrewforgeRunnerSupported()).toBe(false);
+      expect(module.localCorpForgeRunnerSupported()).toBe(false);
     },
   );
 
@@ -78,7 +78,7 @@ describe("local runner platform probe", () => {
       reply("", Object.assign(new Error("probe failed"), { code }));
       const module = await import("../lib/agent-runner-platform.js");
       expect(module.localAgentRunnerTarget()).toMatchObject({ libc: "unknown" });
-      expect(module.localCrewforgeRunnerSupported()).toBe(false);
+      expect(module.localCorpForgeRunnerSupported()).toBe(false);
       expect(probe.execFile).toHaveBeenCalledTimes(1);
     },
   );

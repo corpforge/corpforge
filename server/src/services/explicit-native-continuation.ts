@@ -17,7 +17,7 @@ import { canContinueCancelledRun, userStopBoundaryAt } from "./run-cancellation.
 import { readQueuedInteractionResponse } from "./queued-interaction-response.js";
 import { isCancelledNativeStartup, isFailedNativePreparation, isFailedNativePreparationRetryAncestor } from "./cancelled-native-startup.js";
 import { hasNativeLocalProcessStop, hasHistoricalSuspendedNativeSession, nativeGatedRunNeverLaunched, nativeRunNeverLaunched, recordedLocalExecutionStopped, recordUnidentifiedLocalRunnerStop } from "./native-local-process-stop.js";
-import { completeTerminatedLocalNativeSessionCleanup, completeTerminatedRemoteNativeSessionCleanup, nativeSessionCleanupBlock } from "../vendor/crewforge-runner/index.js";
+import { completeTerminatedLocalNativeSessionCleanup, completeTerminatedRemoteNativeSessionCleanup, nativeSessionCleanupBlock } from "../vendor/corpforge-runner/index.js";
 import { hasRecoveredCleanupStopReceipt, hasRemoteTerminationReceipt, remoteLeaseCleanupScope } from "./remote-execution-termination.js";
 import { z } from "zod";
 import { and, desc, eq, gt, inArray, isNull, ne, not, or, sql } from "drizzle-orm";
@@ -25,7 +25,7 @@ import {
   agents, agentWakeupRequests, approvals, issueApprovals, issueThreadInteractions,
   environmentLeases, heartbeatRuns, issueComments, issueRecoveryActions,
   issues, nativeRunFinalizations, nativeRunResults, type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { executionBlockerPredicate, getExecutionBlocker, hasPendingRunCleanup, nativeExecutionRecoveryActionPredicate, restoreHoldReleasedForCurrentOwnerPredicate } from "./execution-blocker.js";
 import { buildExecutionContinuation } from "./execution-continuation.js";
 import { adapterExecutionControls } from "./adapter-execution-control.js";
@@ -218,8 +218,8 @@ export async function admitExplicitNativeContinuation(input: {
   ));
   if (!retry && !taskRetry && !response && !comment?.body.trim()) return null;
   const [agent] = await db.select().from(agents).where(and(eq(agents.companyId, companyId), eq(agents.id, agentId)));
-  if (!agent || (!isConversationAdapter(agent.adapterType) && agent.adapterType !== "crewforge_runner")) return null;
-  const agentIsNative = agent.adapterType === "crewforge_runner";
+  if (!agent || (!isConversationAdapter(agent.adapterType) && agent.adapterType !== "corpforge_runner")) return null;
+  const agentIsNative = agent.adapterType === "corpforge_runner";
   const interruptIntent = interruptQueue?.payload?.queuedCommentInterrupt as Record<string, unknown> | undefined;
   const interruptRequestedAt = typeof interruptIntent?.requestedAt === "string" ? new Date(interruptIntent.requestedAt) : null;
   const nativeQueuedSend = queuedInterrupt && agentIsNative;
@@ -365,7 +365,7 @@ export async function admitExplicitNativeContinuation(input: {
     const legacyUserTurn = failedPreparation || run.runtimeMode === "legacy" &&
       action.cause === "legacy_execution_requires_reconciliation" &&
       (isConversationAdapter(agent.adapterType) ||
-        (agent.adapterType === "crewforge_runner" && (freshIntent || await hasVerifiedWorkspaceRepair(db, run))));
+        (agent.adapterType === "corpforge_runner" && (freshIntent || await hasVerifiedWorkspaceRepair(db, run))));
     // Saved input is a request for a new turn, never permission to undo an
     // operator Stop or redeliver a message already consumed by this run.
     if (queuedRequest && !queuedInterrupt && (run.contextSnapshot?.wakeCommentId === commentId ||
@@ -376,12 +376,12 @@ export async function admitExplicitNativeContinuation(input: {
       // a conversation. Those adapters retain their reconciliation contract.
       if (historicalAdapter && !isConversationAdapter(historicalAdapter)) {
         if (!(taskRetry && run.id !== taskRetry.sourceRunId && freshIntent && agentIsNative &&
-              historicalAdapter === "crewforge_runner" && run.status === "failed") ||
+              historicalAdapter === "corpforge_runner" && run.status === "failed") ||
             run.controllerLeaseExpiresAt && run.controllerLeaseExpiresAt > new Date() ||
             await hasPendingRunCleanup(db, companyId, run.id) ||
             !await isFailedNativePreparationRetryAncestor(db, run, coordinator)) return null;
       }
-      if (!historicalAdapter && agent.adapterType === "crewforge_runner") return null;
+      if (!historicalAdapter && agent.adapterType === "corpforge_runner") return null;
     }
     const interruptedByThisClick = queuedInterrupt &&
       interruptIntent?.targetRunId === run.id && run.resultJson?.operatorInterrupted === true &&
@@ -419,25 +419,25 @@ export async function admitExplicitNativeContinuation(input: {
           sql`${issueRecoveryActions.evidence}->>'runId' = ${run.id}`,
           sql`${issueRecoveryActions.evidence} ? 'systemRecovery'`));
         if (live.some(row => row.ownerHold))
-          return blocked("workspace_owner_stop_required", "Crewforge is waiting to confirm that the previous server stopped saving files. Your Retry is saved.");
+          return blocked("workspace_owner_stop_required", "CorpForge is waiting to confirm that the previous server stopped saving files. Your Retry is saved.");
         // A spent recovery budget finishes nothing by itself. Another Retry
         // starts one new recovery generation (task-retry), so name that action
         // instead of an endless finalizing wait (RC-50b, s14).
         if (live.length && live.every(row => row.recoveryState === "exhausted"))
           return live.some(row => row.retryClass === "service_required")
-            ? blocked("saved_work_recovery_refused", "Crewforge refused to recover the saved files because a safety check on them cannot pass. Retry runs the same check again.")
+            ? blocked("saved_work_recovery_refused", "CorpForge refused to recover the saved files because a safety check on them cannot pass. Retry runs the same check again.")
             : blocked("saved_work_recovery_failed", "Saving the agent's files failed. Retry to try again.");
-        return blocked("finalizing_saved_result", "Crewforge is finishing the saved result.");
+        return blocked("finalizing_saved_result", "CorpForge is finishing the saved result.");
       }
     }
     // A repaired export no longer blocks execution. Its machine receipt still
     // binds the saved user turn; finalized file state alone is insufficient.
     if (["native_workspace_sync_out_unrecoverable", "native_workspace_sync_out_retry_exhausted"].includes(action.cause)
       && !freshIntent && !await hasVerifiedWorkspaceRepair(db, run)) return blocked("workspace_repair_required",
-      "Crewforge is recovering saved work before continuing. Your message is saved.");
+      "CorpForge is recovering saved work before continuing. Your message is saved.");
     if ((run.resultJson?.workspaceRestoreFailure === "restore_unsafe_archive" || hasRequiredWorkspaceRecovery(run.resultJson))
       && !freshIntent && !await hasVerifiedWorkspaceRepair(db, run)) {
-      return blocked("workspace_repair_required", "Crewforge is recovering saved work before continuing. Your message is saved.");
+      return blocked("workspace_repair_required", "CorpForge is recovering saved work before continuing. Your message is saved.");
     }
     const cancelledStartup = await isCancelledNativeStartup(db, run, coordinator);
     if (partiallyDeliveredQueue && run.runtimeMode !== "native" && !unusedAdmission && !cancelledStartup && !failedPreparation) return null;
@@ -493,7 +493,7 @@ export async function admitExplicitNativeContinuation(input: {
     const preserved = hasRequiredWorkspaceRecovery(run.resultJson) ? null
       : await preserveNativeFailedWorkspace(db, run);
     if (preserved && hasRequiredWorkspaceRecovery(preserved.resultJson)) return blocked("workspace_repair_required",
-      "Crewforge is recovering saved work before continuing. Your message is saved.");
+      "CorpForge is recovering saved work before continuing. Your message is saved.");
     const leases = await db.select()
       .from(environmentLeases).where(and(
         eq(environmentLeases.companyId, companyId), eq(environmentLeases.heartbeatRunId, run.id),
@@ -509,14 +509,14 @@ export async function admitExplicitNativeContinuation(input: {
       if (leases.some(lease => !lease.releasedAt || lease.cleanupStatus === "failed")) return blocked("local_cleanup", "Waiting for the previous environment to finish cleanup. Your message will start automatically.");
       if (!unusedAdmission && !cancelledStartup && !failedPreparation) {
         if (freshIntent && (run.processPid || run.processGroupId) && !await recordedLocalExecutionStopped(db, run))
-          return blocked("process_identity_missing", "Crewforge is verifying that the previous session stopped.");
+          return blocked("process_identity_missing", "CorpForge is verifying that the previous session stopped.");
         // A missing process identity is not evidence that a provider exited.
         if (!run.processPid && !run.processGroupId &&
             !await hasNativeLocalProcessStop(db, companyId, run.id) &&
             !await hasHistoricalSuspendedNativeSession(db, run) &&
             !await nativeRunNeverLaunched(db, run) &&
             !(run.runtimeMode === "native" &&
-              await recordUnidentifiedLocalRunnerStop(db, run, { record: !input.dryRun }))) return blocked("process_identity_missing", "The previous run has no verified stop record. Crewforge cannot start this message yet.");
+              await recordUnidentifiedLocalRunnerStop(db, run, { record: !input.dryRun }))) return blocked("process_identity_missing", "The previous run has no verified stop record. CorpForge cannot start this message yet.");
         if (run.processPid && !processStopped(run.processPid)) return blocked("process_running", "Waiting for the previous process to stop. Your message will start automatically.");
         if (run.processGroupId && !processStopped(-run.processGroupId)) return blocked("process_running", "Waiting for the previous process to stop. Your message will start automatically.");
       }
@@ -544,7 +544,7 @@ export async function admitExplicitNativeContinuation(input: {
       const ownStop = stopped || retainedCleanup === "pending" ? null : await provenStoppedOwnNativeSession(db, run);
       if (ownStop && run.runnerInstanceId) {
         const runnerInstanceId = run.runnerInstanceId;
-        stopped = { evidence: { schema: "crewforge.stopped_own_native_session.v1", runId: run.id,
+        stopped = { evidence: { schema: "corpforge.stopped_own_native_session.v1", runId: run.id,
           runnerInstanceId, ...ownStop },
           retire: () => { try { return completeTerminatedLocalNativeSessionCleanup({ companyId, runId: run.id, runnerInstanceId }); }
             catch { return false; } } };
@@ -556,7 +556,7 @@ export async function admitExplicitNativeContinuation(input: {
       if (!stopped && retainedCleanup === "operator_required" && await nativeGatedRunNeverLaunched(db, run)
           // A preview stays read-only; the committing call retires the gate.
           && await retireStoppedSessionCleanupGates(db, { companyId, issueId, preview: input.dryRun === true })) {
-        stopped = { evidence: { schema: "crewforge.unlaunched_gated_source.v1", runId: run.id },
+        stopped = { evidence: { schema: "corpforge.unlaunched_gated_source.v1", runId: run.id },
           retire: () => nativeSessionCleanupBlock({ companyId, issueId }) !== "operator_required" };
       }
       if (!stopped) return retry

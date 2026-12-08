@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { activityLog, agents, agentWakeupRequests, companies, createDb, issues } from "@crewforge/db";
-import type { LiveEvent } from "@crewforge/shared";
+import { activityLog, agents, agentWakeupRequests, companies, createDb, issues } from "@corpforge/db";
+import type { LiveEvent } from "@corpforge/shared";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../__tests__/helpers/embedded-postgres.js";

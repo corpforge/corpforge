@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { SecretProposalView } from "@crewforge/shared";
+import type { SecretProposalView } from "@corpforge/shared";
 import { expect, userEvent, within, waitFor } from "storybook/test";
 import { ProposalsTab } from "@/pages/secrets/ProposalsTab";
 import { ToastViewport } from "@/components/ToastViewport";
@@ -52,7 +52,7 @@ const meta = {
   title: "Apps, channels, and extensions/Secrets and proposals/Proposal review",
   component: ProposalReview,
   parameters: { layout: "padded",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "secrets/proposals"
       ],

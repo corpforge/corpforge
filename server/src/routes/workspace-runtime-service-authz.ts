@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, heartbeatRuns, issues, projects } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents, heartbeatRuns, issues, projects } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 import type { Request } from "express";
 import { forbidden, notFound } from "../errors.js";
 import { assertCompanyAccess, hasCompanyAccess } from "./authz.js";
@@ -27,8 +27,8 @@ export type WorkspaceRuntimeControlAuthorization = {
 function readRunIssueId(context: Record<string, unknown> | null) {
   const directIssueId = context?.issueId;
   if (typeof directIssueId === "string" && isUuidLike(directIssueId)) return directIssueId;
-  const crewforgeIssue = readObject(context?.crewforgeIssue);
-  const nestedIssueId = crewforgeIssue?.id;
+  const corpforgeIssue = readObject(context?.corpforgeIssue);
+  const nestedIssueId = corpforgeIssue?.id;
   return typeof nestedIssueId === "string" && isUuidLike(nestedIssueId) ? nestedIssueId : null;
 }
 

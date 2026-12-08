@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ENVIRONMENT_LEASE_POLICIES, WORKSPACE_SOURCE_VERIFICATION_REASONS,
-  type WorkspaceSourceVerificationFailure } from "@crewforge/shared";
+  type WorkspaceSourceVerificationFailure } from "@corpforge/shared";
 import { REMOTE_WORKSPACE_CAPTURE_POLICY_VERSION } from "./remote-workspace-snapshot-archive.js";
 
 export const SYSTEM_RECOVERY_POLICY_VERSION = 1;
@@ -46,7 +46,7 @@ export const recoveryFailureCauseSchema = z.object({
 export type RecoveryFailureCause = z.infer<typeof recoveryFailureCauseSchema>;
 
 export const systemRecoverySchema = z.object({
-  schema: z.literal("crewforge.system-recovery.v1"),
+  schema: z.literal("corpforge.system-recovery.v1"),
   policyVersion: z.literal(SYSTEM_RECOVERY_POLICY_VERSION),
   sourceRunId: z.string().uuid(),
   revision: z.number().int().nonnegative(),
@@ -84,7 +84,7 @@ export function readSystemRecovery(evidence: Record<string, unknown> | null | un
 /** New generations require new intent or one-time policy adoption, never a sweep. */
 export function createSystemRecovery(sourceRunId: string, intentId: string | null = null): SystemRecoveryState {
   return {
-    schema: "crewforge.system-recovery.v1", policyVersion: SYSTEM_RECOVERY_POLICY_VERSION,
+    schema: "corpforge.system-recovery.v1", policyVersion: SYSTEM_RECOVERY_POLICY_VERSION,
     sourceRunId, revision: 0, generationId: intentId ?? randomUUID(), intentId,
     phase: "verify_execution", state: "scheduled", attemptId: null, attempts: 0, retriesUsed: 0,
     firstFailureAt: null, nextAttemptAt: null, deadlineAt: null, providerCooldownAt: null, failure: null,
@@ -140,7 +140,7 @@ export function failSystemRecovery(
  * generation carries the current version, so the retry is bounded per policy.
  */
 export const CAPTURE_POLICY_RECOVERY_KEY = "capturePolicyRecovery";
-export const CAPTURE_POLICY_RECOVERY_SCHEMA = "crewforge.capture-policy-recovery.v1";
+export const CAPTURE_POLICY_RECOVERY_SCHEMA = "corpforge.capture-policy-recovery.v1";
 // Capture refusals surface as export_interrupted. archive_unsafe names a restore
 // refusal, which the capture policy does not change, so it is not re-armed.
 export const CAPTURE_POLICY_REARM_CODES = ["export_interrupted"] as const;
@@ -159,7 +159,7 @@ export function isCapturePolicyRearmable(state: Pick<SystemRecoveryState, "state
  * save with the unsaved files attached, like a refused source.
  */
 export const STOP_PROOF_RECOVERY_KEY = "stopProofRecovery";
-export const STOP_PROOF_RECOVERY_SCHEMA = "crewforge.stop-proof-recovery.v1";
+export const STOP_PROOF_RECOVERY_SCHEMA = "corpforge.stop-proof-recovery.v1";
 export const STOP_PROOF_MAX_REARMS = 4;
 export const STOP_PROOF_WAIT_CODE = "agent_stop_unconfirmed";
 /** Coordinator phases after which no finalizer or provider work runs under the coordinator. */
@@ -187,22 +187,22 @@ export function exhaustedSystemRecoveryAction(state: SystemRecoveryState, eviden
   // Another Retry cannot release a copyback owner that stopped without reporting.
   if (state.failure?.code === "copyback_stop_unconfirmed")
     return "Recovery of saved work is waiting for the previous server's file copy to stop. "
-      + "Recovery resumes once Crewforge can confirm that it stopped. No provider turn is submitted.";
+      + "Recovery resumes once CorpForge can confirm that it stopped. No provider turn is submitted.";
   // An unproven agent stop is re-proven automatically once the run is over
   // (workspace-recovery-stop-proof), while a bounded re-arm remains.
   if (evidence !== undefined && isExhaustedStopProofWait(state) && !stopProofRearmsSpent(evidence))
     return "Recovery of saved work is waiting to confirm that the previous run stopped. "
-      + "Crewforge tries again automatically, and the agent will not repeat its work.";
+      + "CorpForge tries again automatically, and the agent will not repeat its work.";
   const cause = state.failure?.cause ? `, cause: ${state.failure.cause.label}` : "";
   if (state.failure?.cause?.label === "sandbox_disk_full")
-    return "Saving the agent's files stopped because the sandbox disk is full. Crewforge deletes only inactive tool "
+    return "Saving the agent's files stopped because the sandbox disk is full. CorpForge deletes only inactive tool "
       + "caches it can prove safe, and that did not free enough space. Automatic recovery does not repeat a save that fails the same way. "
       + "Retry saves the files again. The agent's result is kept, and the agent will not repeat its work.";
   if (isDeterministicRecoveryRefusal(state)) {
     const code = state.failure!.code;
     // Never promise a release. A retained-file hold the fallback settles
     // (workspace-recovery-fallback) replaces this text with its own outcome.
-    return `Crewforge refused to recover the saved files: ${recoveryRefusalReasons[code] ?? "a safety check on the saved files did not pass"} `
+    return `CorpForge refused to recover the saved files: ${recoveryRefusalReasons[code] ?? "a safety check on the saved files did not pass"} `
       + `(${code}${cause}). Automatic recovery does not repeat this check, because the same saved state gives the same result. `
       + "Retry runs the check again. The agent's result is saved, and the agent will not repeat its work.";
   }
@@ -217,7 +217,7 @@ export function isDeterministicRecoveryRefusal(state: Pick<SystemRecoveryState, 
 }
 
 const recoveryRefusalReasons: Partial<Record<RecoveryFailureCode, string>> = {
-  allocation_ownership_ambiguous: "Crewforge cannot prove which runs used the sandbox that holds the saved files",
+  allocation_ownership_ambiguous: "CorpForge cannot prove which runs used the sandbox that holds the saved files",
   source_binding_invalid: "the recorded source of the saved files does not match the run that saved them",
   snapshot_verification_failed: "the saved snapshot of the files did not pass verification",
   archive_unsafe: "the saved file archive contains entries that are not safe to apply",

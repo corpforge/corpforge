@@ -1,6 +1,6 @@
 # Activity hours
 
-A company can limit when Crewforge starts work on its own. The board sets weekly
+A company can limit when CorpForge starts work on its own. The board sets weekly
 windows in **Company settings → Activity hours**. Outside the windows, work waits
 for the next window.
 

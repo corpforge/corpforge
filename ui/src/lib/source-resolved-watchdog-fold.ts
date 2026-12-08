@@ -1,4 +1,4 @@
-import type { HeartbeatRun } from "@crewforge/shared";
+import type { HeartbeatRun } from "@corpforge/shared";
 
 export type SourceResolvedFoldCleanupOutcome =
   | "terminated"

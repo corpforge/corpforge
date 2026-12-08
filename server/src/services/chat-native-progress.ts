@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, gte, inArray, like, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { Db } from "@crewforge/db";
-import { agents, chatConversations, chatEndpoints, chatPublications, heartbeatRunEvents, heartbeatRuns, issueComments, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agents, chatConversations, chatEndpoints, chatPublications, heartbeatRunEvents, heartbeatRuns, issueComments, issues } from "@corpforge/db";
 import { notifyChatPublicationWork } from "./chat-work-notifications.js";
 import { projectSafeChatPublication } from "./chat-publication-projection.js";
 import { hasChatRunOwnedProviderInteraction } from "./chat-interaction-arbitration.js";
@@ -385,7 +385,7 @@ export async function reconcileNativeChatProgress(db: Db, options: NativeProgres
               eq(issueComments.authorType, "agent"),
               eq(issueComments.createdByRunId, row.runId),
               sql`(
-                ${issueComments.metadata} ->> 'authorizationReason' = 'crewforge_runner_protocol'
+                ${issueComments.metadata} ->> 'authorizationReason' = 'corpforge_runner_protocol'
                 or left(coalesce(${issueComments.metadata} ->> 'authorizationReason', ''), 6) = 'allow_'
               )`,
             ),

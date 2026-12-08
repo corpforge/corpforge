@@ -1,7 +1,7 @@
 # Terminal confirmation recovery migration
 
 Date: 2026-10-25. Branch: `codex/sleep-32-terminal-confirmations`.
-Parent: [#17649](https://github.com/enrik-0/crewforge/pull/17649) at
+Parent: [#17649](https://github.com/corpforge/corpforge/pull/17649) at
 `2384384eeec4f32d073242ebf597b81df2df1ccb`.
 Status: implemented; focused lifecycle acceptance passes. Full acceptance and remote gates are pending.
 
@@ -181,7 +181,7 @@ process loss.
 At implementation head `aeaaed7b3e17e1377433165a38fef558acacb631`, workspace
 `pnpm -r typecheck` and `pnpm build` passed. The fresh full chat/startup run passed
 1,511 of 1,512 tests in 450.49 seconds (`/tmp/sleep32-full-chat.log`, database
-`crewforge_sleep32_full_20261025_test`). Every new confirmation test passed. The
+`corpforge_sleep32_full_20261025_test`). Every new confirmation test passed. The
 old failed-retry notice test's disabled case captured a real
 `CONNECT_TIMEOUT localhost:55438` while its result wait advanced fake time by
 30 seconds during DB work. The prior slice had corrected a different wait loop;
@@ -207,14 +207,14 @@ into fixture cleanup failures (27 plugin cases failed in
 `/tmp/sleep32-check-fixes.log`). Those step changes were reverted. The same
 combined run passed all 13 selected chat lifecycle cases, including the five
 corrected retry-notice cases. The final one-line plugin clock fix passes all 28
-plugin scheduling tests on fresh `crewforge_sleep32_plugin_fixed_20261025_test`
+plugin scheduling tests on fresh `corpforge_sleep32_plugin_fixed_20261025_test`
 (`/tmp/sleep32-plugin-fixed.log`). No production scheduling code was changed for
 these two test failures. Earlier databases and logs are retained.
 
 The initial implementation received Greptile 5/5 with no inline findings. The
 corrected head still requires a fresh full chat/startup run, final typecheck,
 and new remote checks/review. No unchanged-job retry was used. The PR is
-[#17651](https://github.com/enrik-0/crewforge/pull/17651), still draft.
+[#17651](https://github.com/corpforge/corpforge/pull/17651), still draft.
 
 
 ## Parked confirmations: complete the interaction producer contract

@@ -1,4 +1,4 @@
-import type { CompanySearchHighlight } from "@crewforge/shared";
+import type { CompanySearchHighlight } from "@corpforge/shared";
 import { cn } from "@/lib/utils";
 
 export interface HighlightedTextProps {

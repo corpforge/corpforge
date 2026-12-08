@@ -21,8 +21,8 @@ import {
   pluginManagedResources,
   plugins,
   principalPermissionGrants,
-} from "@crewforge/db";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -51,14 +51,14 @@ function issuePrefix(id: string) {
   return `T${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
-function manifest(): CrewforgePluginManifestV1 {
+function manifest(): CorpForgePluginManifestV1 {
   return {
-    id: "crewforge.managed-agents-test",
+    id: "corpforge.managed-agents-test",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Managed Agents Test",
     description: "Test plugin",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["agents.managed"],
     entrypoints: { worker: "./dist/worker.js" },
@@ -79,7 +79,7 @@ function manifest(): CrewforgePluginManifestV1 {
   };
 }
 
-function pausedManifest(): CrewforgePluginManifestV1 {
+function pausedManifest(): CorpForgePluginManifestV1 {
   const pluginManifest = manifest();
   pluginManifest.agents![0] = {
     ...pluginManifest.agents![0]!,
@@ -101,7 +101,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
   const runnerTarget = { driver: "local", platform: "linux", architecture: "x64" };
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-plugin-managed-agents-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-plugin-managed-agents-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -132,20 +132,20 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
     await tempDb?.cleanup();
   });
 
-  async function seedCompanyAndPlugin(options: { requireApproval?: boolean; manifest?: CrewforgePluginManifestV1 } = {}) {
+  async function seedCompanyAndPlugin(options: { requireApproval?: boolean; manifest?: CorpForgePluginManifestV1 } = {}) {
     const companyId = randomUUID();
     const pluginId = randomUUID();
     const pluginManifest = options.manifest ?? manifest();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: issuePrefix(companyId),
       requireBoardApprovalForNewAgents: options.requireApproval ?? false,
     });
     await db.insert(plugins).values({
       id: pluginId,
       pluginKey: pluginManifest.id,
-      packageName: "@crewforge/plugin-managed-agents-test",
+      packageName: "@corpforge/plugin-managed-agents-test",
       version: pluginManifest.version,
       apiVersion: pluginManifest.apiVersion,
       categories: pluginManifest.categories,
@@ -229,7 +229,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
 
     expect(created.agent).toMatchObject({
       status: "paused",
-      pauseReason: "Provisioned paused by plugin crewforge.managed-agents-test; requires explicit activation.",
+      pauseReason: "Provisioned paused by plugin corpforge.managed-agents-test; requires explicit activation.",
     });
     expect(created.agent?.pausedAt).toBeInstanceOf(Date);
   });
@@ -246,7 +246,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
 
     expect(reconciled.agent).toMatchObject({
       status: "paused",
-      pauseReason: "Provisioned paused by plugin crewforge.managed-agents-test; requires explicit activation.",
+      pauseReason: "Provisioned paused by plugin corpforge.managed-agents-test; requires explicit activation.",
     });
   });
 
@@ -302,7 +302,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
         name: "Codex One",
         role: "engineer",
         status: "idle",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: { provider: "codex", model: "gpt-5.4" },
         runtimeConfig: {},
         permissions: {},
@@ -334,22 +334,22 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
     const created = await services.agents.managedReconcile({ companyId, agentKey: "wiki-maintainer" });
 
     expect(created.status).toBe("created");
-    expect(created.agent).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "codex" } });
+    expect(created.agent).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "codex" } });
     const reconciled = await services.agents.managedReconcile({ companyId, agentKey: "wiki-maintainer" });
     expect(reconciled.agent?.adapterConfig).toEqual(created.agent?.adapterConfig);
     runnerTarget.platform = "win32";
     runnerTarget.architecture = "x64";
     const reset = await services.agents.managedReset({ companyId, agentKey: "wiki-maintainer" });
-    expect(reset.agent).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "codex" } });
+    expect(reset.agent).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "codex" } });
   });
 
   it("materializes declared managed agent instructions with local folder paths", async () => {
-    const previousHome = process.env.CREWFORGE_HOME;
-    const previousInstance = process.env.CREWFORGE_INSTANCE_ID;
-    const tempHome = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-managed-agent-home-")));
-    const wikiRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-managed-agent-wiki-")));
-    process.env.CREWFORGE_HOME = tempHome;
-    process.env.CREWFORGE_INSTANCE_ID = "test";
+    const previousHome = process.env.CORPFORGE_HOME;
+    const previousInstance = process.env.CORPFORGE_INSTANCE_ID;
+    const tempHome = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-managed-agent-home-")));
+    const wikiRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-managed-agent-wiki-")));
+    process.env.CORPFORGE_HOME = tempHome;
+    process.env.CORPFORGE_INSTANCE_ID = "test";
     try {
       const pluginManifest = manifest();
       pluginManifest.localFolders = [
@@ -443,19 +443,19 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
 
 
     } finally {
-      if (previousHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousHome;
-      if (previousInstance === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-      else process.env.CREWFORGE_INSTANCE_ID = previousInstance;
+      if (previousHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousHome;
+      if (previousInstance === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousInstance;
       await fs.rm(tempHome, { recursive: true, force: true });
       await fs.rm(wikiRoot, { recursive: true, force: true });
     }
   });
 
   it("fences plugin instruction reset by exact ownership, current capability and canonical CAS", async () => {
-    const previousHome = process.env.CREWFORGE_HOME;
+    const previousHome = process.env.CORPFORGE_HOME;
     const tempHome = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "plugin-reset-cas-")));
-    process.env.CREWFORGE_HOME = tempHome;
+    process.env.CORPFORGE_HOME = tempHome;
     try {
       const pluginManifest = manifest();
       pluginManifest.agents![0]!.instructions = { content: "# Default\n" };
@@ -501,7 +501,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
       const history = await db.select().from(agentInstructionRevisions).where(eq(agentInstructionRevisions.agentId, target.agentId));
       expect(history).toHaveLength(0);
     } finally {
-      if (previousHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = previousHome;
+      if (previousHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = previousHome;
       await fs.rm(tempHome, { recursive: true, force: true });
     }
   });
@@ -520,7 +520,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
       runtimeConfig: {},
       permissions: {},
       metadata: {
-        crewforgeManagedResource: {
+        corpforgeManagedResource: {
           pluginId,
           pluginKey: pluginManifest.id,
           resourceKind: "agent",
@@ -539,9 +539,9 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
   });
 
   it("preserves current-file authority when relinking after a hard uninstall and reinstall", async () => {
-    const previousHome = process.env.CREWFORGE_HOME;
+    const previousHome = process.env.CORPFORGE_HOME;
     const tempHome = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "plugin-reinstall-reset-")));
-    process.env.CREWFORGE_HOME = tempHome;
+    process.env.CORPFORGE_HOME = tempHome;
     try {
       const pluginManifest = manifest();
       pluginManifest.agents![0]!.instructions = { content: "# Original stock\n" };
@@ -558,7 +558,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
       expect(await db.select().from(pluginEntities)).toHaveLength(0);
       const nextManifest = structuredClone(pluginManifest);
       nextManifest.agents![0]!.instructions = { content: "# Reinstalled stock\n" };
-      const installed = await registry.install({ packageName: "@crewforge/plugin-managed-agents-test" }, nextManifest);
+      const installed = await registry.install({ packageName: "@corpforge/plugin-managed-agents-test" }, nextManifest);
       expect(installed!.id).not.toBe(pluginId);
       await registry.updateStatus(installed!.id, { status: "ready" });
       const reinstalledServices = buildHostServices(db, installed!.id, nextManifest.id, createEventBusStub(), undefined, {
@@ -569,12 +569,12 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
       expect(relinked.agentId).toBe(created.agentId);
       const reset = await reinstalledServices.agents.managedReset({ companyId, agentKey: "wiki-maintainer" });
       expect(reset.agentId).toBe(created.agentId);
-      expect(reset.agent!.metadata).toMatchObject({ crewforgeManagedResource: { pluginId: installed!.id }, pluginManagedAgent: { pluginId: installed!.id } });
+      expect(reset.agent!.metadata).toMatchObject({ corpforgeManagedResource: { pluginId: installed!.id }, pluginManagedAgent: { pluginId: installed!.id } });
       expect(await fs.readFile(reset.agent!.adapterConfig.instructionsFilePath as string, "utf8")).toBe("# Reinstalled stock\n");
       const history = await db.select().from(agentInstructionRevisions).where(eq(agentInstructionRevisions.agentId, created.agentId!));
       expect(history).toHaveLength(0);
     } finally {
-      if (previousHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = previousHome;
+      if (previousHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = previousHome;
       await fs.rm(tempHome, { recursive: true, force: true });
     }
   });
@@ -593,10 +593,10 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
         await db.update(plugins).set({ manifestJson: { ...pluginManifest, agents: [] } }).where(eq(plugins.id, pluginId));
       } else {
         const otherId = randomUUID();
-        await db.insert(plugins).values({ id: otherId, pluginKey: "crewforge.other-owner", packageName: "other",
-          version: "0.1.0", apiVersion: 1, categories: [], manifestJson: { ...pluginManifest, id: "crewforge.other-owner" }, status: "ready", installOrder: 2 });
+        await db.insert(plugins).values({ id: otherId, pluginKey: "corpforge.other-owner", packageName: "other",
+          version: "0.1.0", apiVersion: 1, categories: [], manifestJson: { ...pluginManifest, id: "corpforge.other-owner" }, status: "ready", installOrder: 2 });
         await db.update(agents).set({ metadata: { ...created.agent!.metadata,
-          crewforgeManagedResource: { pluginId: otherId, pluginKey: pluginManifest.id, resourceKind: "agent", resourceKey: "wiki-maintainer" },
+          corpforgeManagedResource: { pluginId: otherId, pluginKey: pluginManifest.id, resourceKind: "agent", resourceKey: "wiki-maintainer" },
         } }).where(eq(agents.id, created.agentId!));
       }
       const [before] = await db.select().from(agents).where(eq(agents.id, created.agentId!));
@@ -624,7 +624,7 @@ describeEmbeddedPostgres("plugin-managed agents", () => {
     });
     expect(approval?.payload).toMatchObject({
       agentId: created.agentId,
-      sourcePluginKey: "crewforge.managed-agents-test",
+      sourcePluginKey: "corpforge.managed-agents-test",
       managedResourceKey: "wiki-maintainer",
     });
   });

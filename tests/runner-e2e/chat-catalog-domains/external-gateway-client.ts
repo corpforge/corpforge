@@ -45,7 +45,7 @@ async function privateRequest(
     signal: AbortSignal.timeout(15_000),
     headers: {
       ...(session
-        ? { "x-crewforge-tool-gateway-token": token }
+        ? { "x-corpforge-tool-gateway-token": token }
         : { Authorization: `Bearer ${token}` }),
       "content-type": "application/json",
     },

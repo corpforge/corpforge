@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { activityLog, agents, heartbeatRuns, issues, projects, routineRuns, type Db } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import { activityLog, agents, heartbeatRuns, issues, projects, routineRuns, type Db } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 import { verifyLocalAgentJwt } from "../agent-auth-jwt.js";
 import { agentRunWritesRevoked } from "../agent-run-cancellation.js";
 import { unauthorized } from "../errors.js";

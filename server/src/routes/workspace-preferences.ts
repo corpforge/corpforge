@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { companies, type Db } from "@crewforge/db";
+import { companies, type Db } from "@corpforge/db";
 import { eq } from "drizzle-orm";
-import { updateWorkspacePreferenceSchema } from "@crewforge/shared";
+import { updateWorkspacePreferenceSchema } from "@corpforge/shared";
 import { forbidden, notFound } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { workspacePreferenceService } from "../services/workspace-preferences.js";

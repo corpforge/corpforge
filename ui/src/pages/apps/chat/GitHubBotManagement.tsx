@@ -11,7 +11,7 @@ import {
 import type {
   GitHubChatConfiguration,
   GitHubTaskReview,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   githubChatApi,
   type GitHubConfigurationRecord,
@@ -441,7 +441,7 @@ function ReviewResult({ review }: { review: GitHubTaskReview }) {
           className="underline underline-offset-4"
           to={`/issues/${review.issueId}`}
         >
-          Crewforge task
+          CorpForge task
         </Link>
         {review.summaryUrl && (
           <a

@@ -1,1 +1,1 @@
-export * from "@crewforge/shared/openrouter-attribution";
+export * from "@corpforge/shared/openrouter-attribution";

@@ -3,11 +3,11 @@ import type { EndpointRow, RuntimeContext } from "../runtime-types.js";
 
 import { type CredentialMutationLeaseGuard } from "../../chat-credential-mutation-lease.js";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import type {
   ConfigureChatEndpointInput,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   unprocessable,
@@ -62,7 +62,7 @@ export function createTelegramSetup(db: Db, options: TelegramSetupOptions) {
                 "my_chat_member",
               ],
               // A first-time connection may inherit stale updates from a bot
-              // that was used before Crewforge owned it. Reconnect is
+              // that was used before CorpForge owned it. Reconnect is
               // different: Telegram may be holding legitimate updates while
               // the old callback URL is unavailable. Preserve that backlog
               // even when an operator is rotating the public origin.

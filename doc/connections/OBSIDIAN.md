@@ -12,23 +12,23 @@ Open **Connectors**, choose **Notion**, and connect.
 ## Obsidian
 
 Obsidian has no cloud API. A vault is a folder of Markdown files on a computer.
-Crewforge reaches it through an existing MCP server that reads the folder
+CorpForge reaches it through an existing MCP server that reads the folder
 directly: [`@bitbonsai/mcpvault`](https://github.com/bitbonsai/mcpvault), pinned
 as a server dependency. Obsidian does not need to be open, and no Obsidian
 plugin is needed.
 
-This works only when Crewforge runs on the computer that holds the vault.
+This works only when CorpForge runs on the computer that holds the vault.
 
 ### Set up a vault
 
 1. Open **Connectors** and choose **Obsidian**.
 2. Enter the **Vault folder**: the full path of the vault on the computer that
-   runs Crewforge. In Obsidian, the vault switcher shows it.
+   runs CorpForge. In Obsidian, the vault switcher shows it.
 3. Optional: make the connection read only. The form shows the current choice,
    **Read and write** or **Read only**, above the access summary. To change it,
    select **Change** and turn on **Read only**. Agents can then search and read
    notes but cannot change them.
-4. Connect. Crewforge checks that the folder exists. If the folder does not
+4. Connect. CorpForge checks that the folder exists. If the folder does not
    exist or is a drive root, the form shows that message and no connection is
    saved.
 5. Choose which tools are allowed, which need approval, and which agents can use
@@ -42,7 +42,7 @@ for the organization". You can rename it later from the connection page. A commo
 connection to a shared procedures vault and a writing connection to a vault for
 deliverables.
 
-Agents get the `obsidian-notes` skill automatically. Crewforge adds it to every
+Agents get the `obsidian-notes` skill automatically. CorpForge adds it to every
 run of an agent that may use at least one vault, and lists that agent's vaults
 in it. Nobody assigns it by hand, and it is not saved in the agent's skill
 preferences. The guidance on how to use the notes lives in that skill
@@ -82,12 +82,12 @@ A read-only connection offers only the read tools.
 `patch_note` replaces text inside a note. An empty replacement removes a
 section, and the vault server keeps no copy of the old text: `delete_note`
 moves a note to `.trash/`, but an edit does not. So when a vault is connected,
-Crewforge sets `patch_note` to **Ask first**, and the permissions step shows the
+CorpForge sets `patch_note` to **Ask first**, and the permissions step shows the
 reason next to the action. The other write tools start as **Allowed**. You can
 change any of them in the permissions step.
 
 Decision, 2026-11-18 (issue #11): suggest Ask first for `patch_note` by default.
-Crewforge does not classify single edits by how much text they remove.
+CorpForge does not classify single edits by how much text they remove.
 
 Keep the vault under version control (for example Git) or in a synced backup
 with history. Ask first stops an unwanted edit before it runs; only a history of
@@ -106,7 +106,7 @@ The suggestion is in `recommendedDefaultsForApp` in
   checks the vault folder and builds the command for one connection.
 - `server/src/services/obsidian-vault-tools.generated.ts` holds the tool list of
   the pinned server version, with the permission tier of each tool. The server
-  marks no tool as read-only or destructive, and Crewforge reads an unmarked
+  marks no tool as read-only or destructive, and CorpForge reads an unmarked
   tool as a read, so the tier is stated there. Regenerate the file when the
   pinned version changes.
 - The tool gateway starts `node <server entry> <vault folder>` for each call,
@@ -133,7 +133,7 @@ The suggestion is in `recommendedDefaultsForApp` in
 
 ### Verification status
 
-Checked on 2026-11-14 on Windows 11 against an isolated local Crewforge instance:
+Checked on 2026-11-14 on Windows 11 against an isolated local CorpForge instance:
 
 - The catalog connect endpoint created two Obsidian connections in one company,
   one of them read only. A folder that does not exist was refused with a clear

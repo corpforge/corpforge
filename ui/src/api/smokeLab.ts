@@ -5,7 +5,7 @@ import type {
   SmokeRun,
   SmokeRunStep,
   UpdateSmokeRun,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 
 /**

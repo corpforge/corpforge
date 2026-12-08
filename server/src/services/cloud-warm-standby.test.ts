@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import * as identity from "./cloud-runtime-identity.js";
 import { createCloudWarmStandby } from "./cloud-warm-standby.js";
 
 const env = {
-  CREWFORGE_CLOUD_WARM_STANDBY: "1",
-  CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "test-token",
-  CREWFORGE_CLOUD_STACK_ID: "stack-test",
-  CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: "test-keys",
+  CORPFORGE_CLOUD_WARM_STANDBY: "1",
+  CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "test-token",
+  CORPFORGE_CLOUD_STACK_ID: "stack-test",
+  CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: "test-keys",
 };
 function database(rows: unknown[] = []) {
   const limit = vi.fn().mockResolvedValue(rows);
@@ -20,10 +20,10 @@ afterEach(() => vi.restoreAllMocks());
 describe("Cloud warm standby", () => {
   it.each([
     {},
-    { ...env, CREWFORGE_CLOUD_WARM_STANDBY: "0" },
-    { ...env, CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: undefined },
-    { ...env, CREWFORGE_CLOUD_STACK_ID: undefined },
-    { ...env, CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: undefined },
+    { ...env, CORPFORGE_CLOUD_WARM_STANDBY: "0" },
+    { ...env, CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: undefined },
+    { ...env, CORPFORGE_CLOUD_STACK_ID: undefined },
+    { ...env, CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: undefined },
   ])("leaves ordinary or incomplete configurations active without querying", async (config) => {
     const { db, select } = database();
     expect((await createCloudWarmStandby(db, config))()).toBe(false);
@@ -50,7 +50,7 @@ describe("Cloud warm standby", () => {
     const claimed = { stackId: "stack-other" } as identity.CloudRuntimeIdentitySnapshot;
     getter.mockReturnValue(claimed);
     expect(isStandby()).toBe(true);
-    getter.mockReturnValue({ ...claimed, stackId: env.CREWFORGE_CLOUD_STACK_ID });
+    getter.mockReturnValue({ ...claimed, stackId: env.CORPFORGE_CLOUD_STACK_ID });
     expect(isStandby()).toBe(false);
     getter.mockReturnValue(null);
     expect(isStandby()).toBe(false);
@@ -58,7 +58,7 @@ describe("Cloud warm standby", () => {
   });
 
   it("starts active after a persisted identity is restored, even with no companies", async () => {
-    vi.spyOn(identity, "getCloudRuntimeIdentity").mockReturnValue({ stackId: env.CREWFORGE_CLOUD_STACK_ID } as identity.CloudRuntimeIdentitySnapshot);
+    vi.spyOn(identity, "getCloudRuntimeIdentity").mockReturnValue({ stackId: env.CORPFORGE_CLOUD_STACK_ID } as identity.CloudRuntimeIdentitySnapshot);
     const { db, select } = database();
     expect((await createCloudWarmStandby(db, env))()).toBe(false);
     expect(select).not.toHaveBeenCalled();

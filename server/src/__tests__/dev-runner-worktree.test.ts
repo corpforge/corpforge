@@ -27,31 +27,31 @@ function createTempRoot(prefix: string): string {
 
 describe("dev-runner worktree env bootstrap", () => {
   it("uses saved empty-instance signing keys instead of inherited source keys", () => {
-    const root = createTempRoot("crewforge-empty-signing-keys-");
-    fs.mkdirSync(path.join(root, ".crewforge"));
-    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/crewforge/.git/worktrees/empty\n");
-    fs.writeFileSync(path.join(root, ".crewforge", "seed-empty"), "explicitly empty\n");
-    fs.writeFileSync(resolveWorktreeEnvFilePath(root), 'CREWFORGE_AGENT_JWT_SECRET="fresh-jwt"\nCREWFORGE_TOOL_ACTION_SIGNING_SECRET="fresh-actions"\n');
-    const env = { CREWFORGE_AGENT_JWT_SECRET: "source-jwt", CREWFORGE_TOOL_ACTION_SIGNING_SECRET: "source-actions", BETTER_AUTH_SECRET: "source-auth" };
+    const root = createTempRoot("corpforge-empty-signing-keys-");
+    fs.mkdirSync(path.join(root, ".corpforge"));
+    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/corpforge/.git/worktrees/empty\n");
+    fs.writeFileSync(path.join(root, ".corpforge", "seed-empty"), "explicitly empty\n");
+    fs.writeFileSync(resolveWorktreeEnvFilePath(root), 'CORPFORGE_AGENT_JWT_SECRET="fresh-jwt"\nCORPFORGE_TOOL_ACTION_SIGNING_SECRET="fresh-actions"\n');
+    const env = { CORPFORGE_AGENT_JWT_SECRET: "source-jwt", CORPFORGE_TOOL_ACTION_SIGNING_SECRET: "source-actions", BETTER_AUTH_SECRET: "source-auth" };
     bootstrapDevRunnerWorktreeEnv(root, env);
-    expect(env).toMatchObject({ CREWFORGE_AGENT_JWT_SECRET: "fresh-jwt", CREWFORGE_TOOL_ACTION_SIGNING_SECRET: "fresh-actions", BETTER_AUTH_SECRET: "fresh-jwt" });
-    fs.writeFileSync(resolveWorktreeEnvFilePath(root), 'CREWFORGE_AGENT_JWT_SECRET="fresh-jwt"\n');
-    expect(() => applyEmptyWorktreeSigningSecrets(root, env)).toThrow("missing its saved CREWFORGE_TOOL_ACTION_SIGNING_SECRET");
+    expect(env).toMatchObject({ CORPFORGE_AGENT_JWT_SECRET: "fresh-jwt", CORPFORGE_TOOL_ACTION_SIGNING_SECRET: "fresh-actions", BETTER_AUTH_SECRET: "fresh-jwt" });
+    fs.writeFileSync(resolveWorktreeEnvFilePath(root), 'CORPFORGE_AGENT_JWT_SECRET="fresh-jwt"\n');
+    expect(() => applyEmptyWorktreeSigningSecrets(root, env)).toThrow("missing its saved CORPFORGE_TOOL_ACTION_SIGNING_SECRET");
   });
   it("guards seed-pending worktrees until a seed-complete marker exists", () => {
-    const root = createTempRoot("crewforge-dev-runner-seed-pending-");
-    fs.mkdirSync(path.join(root, ".crewforge"), { recursive: true });
-    fs.writeFileSync(path.join(root, ".crewforge", "seed-pending"), "{}\n", "utf8");
+    const root = createTempRoot("corpforge-dev-runner-seed-pending-");
+    fs.mkdirSync(path.join(root, ".corpforge"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".corpforge", "seed-pending"), "{}\n", "utf8");
 
     expect(isWorktreeSeedPending(root)).toBe(true);
 
-    fs.writeFileSync(path.join(root, ".crewforge", "seed-complete"), "{}\n", "utf8");
+    fs.writeFileSync(path.join(root, ".corpforge", "seed-complete"), "{}\n", "utf8");
     expect(isWorktreeSeedPending(root)).toBe(false);
   });
 
   it("guards every manifest state except a complete verified manifest", () => {
-    const root = createTempRoot("crewforge-dev-runner-seed-manifest-");
-    const manifestPath = path.join(root, ".crewforge", "seed-manifest.json");
+    const root = createTempRoot("corpforge-dev-runner-seed-manifest-");
+    const manifestPath = path.join(root, ".corpforge", "seed-manifest.json");
     fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
     fs.writeFileSync(manifestPath, JSON.stringify({ version: 2, state: "failed" }), "utf8");
     expect(isWorktreeSeedPending(root)).toBe(true);
@@ -80,31 +80,31 @@ describe("dev-runner worktree env bootstrap", () => {
   });
 
   it("detects linked git worktrees from .git files", () => {
-    const root = createTempRoot("crewforge-dev-runner-worktree-");
-    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/crewforge/.git/worktrees/feature\n", "utf8");
+    const root = createTempRoot("corpforge-dev-runner-worktree-");
+    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/corpforge/.git/worktrees/feature\n", "utf8");
 
     expect(isLinkedGitWorktreeCheckout(root)).toBe(true);
   });
 
-  it("loads repo-local Crewforge env for initialized worktrees without overriding explicit env", () => {
-    const root = createTempRoot("crewforge-dev-runner-worktree-env-");
-    fs.mkdirSync(path.join(root, ".crewforge"), { recursive: true });
-    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/crewforge/.git/worktrees/feature\n", "utf8");
+  it("loads repo-local CorpForge env for initialized worktrees without overriding explicit env", () => {
+    const root = createTempRoot("corpforge-dev-runner-worktree-env-");
+    fs.mkdirSync(path.join(root, ".corpforge"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/corpforge/.git/worktrees/feature\n", "utf8");
     fs.writeFileSync(
       resolveWorktreeEnvFilePath(root),
       [
-        "CREWFORGE_HOME=/tmp/crewforge-worktrees",
-        "CREWFORGE_INSTANCE_ID=feature-worktree",
-        "CREWFORGE_IN_WORKTREE=true",
-        "CREWFORGE_WORKTREE_NAME=feature-worktree",
-        "CREWFORGE_OPTIONAL= # comment-only value",
+        "CORPFORGE_HOME=/tmp/corpforge-worktrees",
+        "CORPFORGE_INSTANCE_ID=feature-worktree",
+        "CORPFORGE_IN_WORKTREE=true",
+        "CORPFORGE_WORKTREE_NAME=feature-worktree",
+        "CORPFORGE_OPTIONAL= # comment-only value",
         "",
       ].join("\n"),
       "utf8",
     );
 
     const env: NodeJS.ProcessEnv = {
-      CREWFORGE_INSTANCE_ID: "already-set",
+      CORPFORGE_INSTANCE_ID: "already-set",
     };
     const result = bootstrapDevRunnerWorktreeEnv(root, env);
 
@@ -112,35 +112,35 @@ describe("dev-runner worktree env bootstrap", () => {
       envPath: resolveWorktreeEnvFilePath(root),
       missingEnv: false,
     });
-    expect(env.CREWFORGE_HOME).toBe("/tmp/crewforge-worktrees");
-    expect(env.CREWFORGE_INSTANCE_ID).toBe("already-set");
-    expect(env.CREWFORGE_IN_WORKTREE).toBe("true");
-    expect(env.CREWFORGE_OPTIONAL).toBe("");
+    expect(env.CORPFORGE_HOME).toBe("/tmp/corpforge-worktrees");
+    expect(env.CORPFORGE_INSTANCE_ID).toBe("already-set");
+    expect(env.CORPFORGE_IN_WORKTREE).toBe("true");
+    expect(env.CORPFORGE_OPTIONAL).toBe("");
   });
 
   it("repairs stale migrated config paths before loading worktree env", () => {
-    const root = createTempRoot("crewforge-dev-runner-worktree-migrated-env-");
-    const localConfigPath = path.join(root, ".crewforge", "config.json");
-    const worktreesDir = path.join(root, ".crewforge-worktrees");
+    const root = createTempRoot("corpforge-dev-runner-worktree-migrated-env-");
+    const localConfigPath = path.join(root, ".corpforge", "config.json");
+    const worktreesDir = path.join(root, ".corpforge-worktrees");
     fs.mkdirSync(path.dirname(localConfigPath), { recursive: true });
-    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/crewforge/.git/worktrees/feature\n", "utf8");
+    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/corpforge/.git/worktrees/feature\n", "utf8");
     fs.writeFileSync(localConfigPath, "{}\n", "utf8");
     fs.writeFileSync(
       resolveWorktreeEnvFilePath(root),
       [
-        "CREWFORGE_HOME=/old/home/.crewforge-worktrees",
-        "CREWFORGE_INSTANCE_ID=feature-worktree",
-        "CREWFORGE_CONFIG=/old/home/crewforge/.crewforge/worktrees/feature/.crewforge/config.json",
-        "CREWFORGE_CONTEXT=/old/home/.crewforge-worktrees/context.json",
-        "CREWFORGE_IN_WORKTREE=true",
-        "CREWFORGE_WORKTREE_NAME=feature-worktree",
+        "CORPFORGE_HOME=/old/home/.corpforge-worktrees",
+        "CORPFORGE_INSTANCE_ID=feature-worktree",
+        "CORPFORGE_CONFIG=/old/home/corpforge/.corpforge/worktrees/feature/.corpforge/config.json",
+        "CORPFORGE_CONTEXT=/old/home/.corpforge-worktrees/context.json",
+        "CORPFORGE_IN_WORKTREE=true",
+        "CORPFORGE_WORKTREE_NAME=feature-worktree",
         "",
       ].join("\n"),
       "utf8",
     );
 
     const env: NodeJS.ProcessEnv = {
-      CREWFORGE_WORKTREES_DIR: worktreesDir,
+      CORPFORGE_WORKTREES_DIR: worktreesDir,
     };
     const result = bootstrapDevRunnerWorktreeEnv(root, env);
 
@@ -148,15 +148,15 @@ describe("dev-runner worktree env bootstrap", () => {
       envPath: resolveWorktreeEnvFilePath(root),
       missingEnv: false,
     });
-    expect(env.CREWFORGE_HOME).toBe(worktreesDir);
-    expect(env.CREWFORGE_CONFIG).toBe(localConfigPath);
-    expect(env.CREWFORGE_CONTEXT).toBe(path.join(worktreesDir, "context.json"));
-    expect(env.CREWFORGE_INSTANCE_ID).toBe("feature-worktree");
+    expect(env.CORPFORGE_HOME).toBe(worktreesDir);
+    expect(env.CORPFORGE_CONFIG).toBe(localConfigPath);
+    expect(env.CORPFORGE_CONTEXT).toBe(path.join(worktreesDir, "context.json"));
+    expect(env.CORPFORGE_INSTANCE_ID).toBe("feature-worktree");
   });
 
   it("reports uninitialized linked worktrees so dev runner can fail fast", () => {
-    const root = createTempRoot("crewforge-dev-runner-worktree-missing-");
-    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/crewforge/.git/worktrees/feature\n", "utf8");
+    const root = createTempRoot("corpforge-dev-runner-worktree-missing-");
+    fs.writeFileSync(path.join(root, ".git"), "gitdir: /tmp/corpforge/.git/worktrees/feature\n", "utf8");
 
     expect(bootstrapDevRunnerWorktreeEnv(root, {})).toEqual({
       envPath: resolveWorktreeEnvFilePath(root),

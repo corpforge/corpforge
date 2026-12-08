@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
-import type { ToolConnection } from "@crewforge/shared";
-import { AGGREGATOR_NAMES, aggregatorManagementUrl, isAppAggregator } from "@crewforge/shared/aggregator-apps";
-import type { AggregatorAppCatalogEntry } from "@crewforge/shared/aggregator-app-catalog";
+import type { ToolConnection } from "@corpforge/shared";
+import { AGGREGATOR_NAMES, aggregatorManagementUrl, isAppAggregator } from "@corpforge/shared/aggregator-apps";
+import type { AggregatorAppCatalogEntry } from "@corpforge/shared/aggregator-app-catalog";
 import { toolsApi } from "@/api/tools";
 import { useAccountIdentity } from "@/api/companies-query";
 import { queryKeys } from "@/lib/queryKeys";

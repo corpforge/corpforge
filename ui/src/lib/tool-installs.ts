@@ -1,4 +1,4 @@
-import type { ToolConnectionInstall } from "@crewforge/shared";
+import type { ToolConnectionInstall } from "@corpforge/shared";
 
 /**
  * Shared "Permitted vs Installed" helpers (Phase 3b, PAP-13618).

@@ -1,7 +1,7 @@
 import type { Attachment } from "chat";
 import { createHash } from "node:crypto";
-import type { chatDeliveries } from "@crewforge/db";
-import type { ChatProvider } from "@crewforge/shared";
+import type { chatDeliveries } from "@corpforge/db";
+import type { ChatProvider } from "@corpforge/shared";
 import { normalizeTelegramRichMessage } from "../../chat-telegram-rich-intake.js";
 import { MAX_INBOUND_TEXT, type LifecycleActor } from "../message-lifecycle.js";
 
@@ -228,7 +228,7 @@ export function telegramMarkdownAttachment(text: string): Attachment {
     return {
       data,
       mimeType: "text/markdown; charset=utf-8",
-      name: "crewforge-response.md",
+      name: "corpforge-response.md",
       size: data.byteLength,
       type: "file",
     };

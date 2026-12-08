@@ -17,7 +17,7 @@ const meta = {
   parameters: {
     layout: "fullscreen",
     initialEntries: ["/PAP/activity/commentary"],
-    crewforge: {
+    corpforge: {
       capabilities: ["activity/agent-commentary"],
       status: "current",
       implementation: "production",

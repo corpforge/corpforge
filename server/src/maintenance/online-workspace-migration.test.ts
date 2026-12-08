@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { assertOnlineMigrationManifest, assertOnlineMigrationRuntime, assertOnlineMigrationSchema, onlineWorkspaceMigrationReceipt, parseOnlineWorkspaceMigrationRequest, runOnlineWorkspaceMigration } from "./online-workspace-migration.js";
-import type { Db } from "@crewforge/db";
-import * as database from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import * as database from "@corpforge/db";
 import fs from "node:fs/promises";
 import * as buildCommit from "../build-commit.js";
 import type { StorageService } from "../storage/types.js";
@@ -15,7 +15,7 @@ vi.mock("../services/remote-workspace-migration.js", async importOriginal => {
 });
 
 const request = () => ({
-  schema: "crewforge.online-workspace-migration.v1",
+  schema: "corpforge.online-workspace-migration.v1",
   toolCommit: "a".repeat(40),
   toolRoot: "/private/reviewed-core",
   source: { commit: "b".repeat(40), deploymentId: "11111111-1111-4111-8111-111111111111" },
@@ -122,7 +122,7 @@ describe("separate online tool identity", () => {
     const originalNode = process.versions.node;
     Object.defineProperty(process.versions, "node", { value: "24.22.2", configurable: true });
     vi.stubEnv("RAILWAY_DEPLOYMENT_ID", parsed.source.deploymentId);
-    vi.stubEnv("CREWFORGE_BUILD_COMMIT", parsed.source.commit);
+    vi.stubEnv("CORPFORGE_BUILD_COMMIT", parsed.source.commit);
     vi.stubEnv("PORT", "3100");
     const realpath = vi.spyOn(fs, "realpath").mockImplementation(async value => value === parsed.toolRoot
       ? parsed.toolRoot : parsed.toolRoot + "/server/src/maintenance/online-workspace-migration.ts");

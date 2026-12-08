@@ -1,6 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { companySecrets, managedAgentProfiles } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { companySecrets, managedAgentProfiles } from "@corpforge/db";
 
 import { conflict, notFound, unprocessable } from "../errors.js";
 import {

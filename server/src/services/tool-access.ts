@@ -86,13 +86,13 @@ import { connectorToolPolicy } from "./connectors/tool-policy.js";
 
 import { notifyChatEndpointWork } from "./chat-work-notifications.js";
 
-import { defaultConnectionAgentInstructions } from "@crewforge/shared";
+import { defaultConnectionAgentInstructions } from "@corpforge/shared";
 
 import { isBrowserUseConnection } from "./browser-use-client.js";
 
 import { COGNEE_STDIO_TEMPLATE } from "./cognee-connection.js";
 import { OBSIDIAN_STDIO_TEMPLATE, OBSIDIAN_VAULT_TEMPLATE_ID } from "./obsidian-connection.js";
-import { isRemoteMcpConnectorMethod } from "@crewforge/shared";
+import { isRemoteMcpConnectorMethod } from "@corpforge/shared";
 
 import { githubBotRequest } from "./chat-github-client.js";
 import { syncConnectionCredentialBindings } from "./connection-credential-bindings.js";
@@ -107,16 +107,16 @@ import { measureRunPhase } from "./execution-preparation-timing.js";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { and, asc, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, connectionGrantMembers, connectionGrants, companyMemberships, principalPermissionGrants, userSecretDefinitions, plugins, toolAccessAuditEvents, toolApplications, toolCatalogEntries, toolConnectionInstalls, toolConnections, toolStdioCommandTemplates, toolCallEvents, toolPolicies, toolProfileBindings, toolProfileEntries, toolProfiles } from "@crewforge/db";
-import type { AppDefinition, ConnectionGrantKind, CreateToolApplication, CreateToolConnection, ConnectToolApp, ConnectToolAppResult, CreateToolStdioCommandTemplate, FinishToolApp, FinishToolAppResult, CreateToolProfileBindingForProfile, CreateToolProfileEntryForProfile, DeploymentExposure, DeploymentMode, ImportMcpJson, McpConnectionCredentialRef, McpJsonImportPreview, ToolApplication, ToolCatalogEntry, ToolCatalogRefreshResult, ToolConnection, ToolConnectionInstall, ToolConnectionHealthCheckResult, ToolConnectionAuthKind, ToolConnectionCredentialPolicy, ToolConnectionCredentialSource, ToolConnectionTransport, ToolAppMetadataPreflightResult, ToolExampleInstallResult, ToolExampleSmokeCheck, ToolExampleSmokeResult, ToolExampleSummary, ToolProfileBinding, ToolProfileEntry, ToolPolicyDecision, ToolStdioCommandTemplate, UpdateToolApplication, UpdateToolConnection, VercelConnectCredentialReference } from "@crewforge/shared";
-import { getAppDefinitionForUrl, getAvailableConnectionMethods, getConnectableAppDefinition, recommendedDefaultsForApp } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents, connectionGrantMembers, connectionGrants, companyMemberships, principalPermissionGrants, userSecretDefinitions, plugins, toolAccessAuditEvents, toolApplications, toolCatalogEntries, toolConnectionInstalls, toolConnections, toolStdioCommandTemplates, toolCallEvents, toolPolicies, toolProfileBindings, toolProfileEntries, toolProfiles } from "@corpforge/db";
+import type { AppDefinition, ConnectionGrantKind, CreateToolApplication, CreateToolConnection, ConnectToolApp, ConnectToolAppResult, CreateToolStdioCommandTemplate, FinishToolApp, FinishToolAppResult, CreateToolProfileBindingForProfile, CreateToolProfileEntryForProfile, DeploymentExposure, DeploymentMode, ImportMcpJson, McpConnectionCredentialRef, McpJsonImportPreview, ToolApplication, ToolCatalogEntry, ToolCatalogRefreshResult, ToolConnection, ToolConnectionInstall, ToolConnectionHealthCheckResult, ToolConnectionAuthKind, ToolConnectionCredentialPolicy, ToolConnectionCredentialSource, ToolConnectionTransport, ToolAppMetadataPreflightResult, ToolExampleInstallResult, ToolExampleSmokeCheck, ToolExampleSmokeResult, ToolExampleSummary, ToolProfileBinding, ToolProfileEntry, ToolPolicyDecision, ToolStdioCommandTemplate, UpdateToolApplication, UpdateToolConnection, VercelConnectCredentialReference } from "@corpforge/shared";
+import { getAppDefinitionForUrl, getAvailableConnectionMethods, getConnectableAppDefinition, recommendedDefaultsForApp } from "@corpforge/shared";
 import {
   checkMcpRemoteHeaderName,
   checkMcpRemoteHeaderValue,
   mcpRemoteHeaderNameFromConfigPath,
   mcpRemoteHeaderRejectionMessage,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   badRequest,
   conflict,
@@ -138,7 +138,7 @@ import {
 import { secretService } from "./secrets.js";
 import { connectionCredentialConfigPath as credentialRefConfigPath, validateConnectionGrantSecretOwnership, writeConnectionCredential } from "./connection-credentials.js";
 
-import type { ConfigureRailwaySsh, RailwaySshSetup } from "@crewforge/shared";
+import type { ConfigureRailwaySsh, RailwaySshSetup } from "@corpforge/shared";
 import { generateRailwaySshKey, RAILWAY_SSH_SECRET_PATH, validateRailwayKnownHosts } from "./railway-ssh.js";
 import { isRailwayConnection } from "./railway.js";
 import { toolAccessPolicyService } from "./tool-access-policy.js";
@@ -148,7 +148,7 @@ import { gmailArchiveToolDescription } from "./gmail-archive-tool-policy.js";
 
 import { createToolRuntimeSupervisor } from "./tool-runtime-supervisor.js";
 
-import { appWithCrewforgeCloudConnectorAvailability, crewforgeCloudConnectorCapabilitiesFromEnv, createCrewforgeCloudConnector, isCrewforgeCloudConnectorStrategy, crewforgeCloudConnectorConfigFromEnv, type CrewforgeCloudConnector } from "./crewforge-cloud-connector.js";
+import { appWithCorpForgeCloudConnectorAvailability, corpforgeCloudConnectorCapabilitiesFromEnv, createCorpForgeCloudConnector, isCorpForgeCloudConnectorStrategy, corpforgeCloudConnectorConfigFromEnv, type CorpForgeCloudConnector } from "./corpforge-cloud-connector.js";
 import { createVercelConnectClient, deriveVercelConnectSubject, vercelConnectIntegrationStatus, type VercelConnectClient } from "./vercel-connect.js";
 
 type ToolAccessServiceOptions = {
@@ -167,9 +167,9 @@ type ToolAccessServiceOptions = {
   /** Smaller reviewed catalog for deterministic discovery fixtures. */
   composioAppToolkits?: readonly string[];
   /** Test seam for the centrally registered Gmail OAuth broker. */
-  crewforgeCloudConnector?: CrewforgeCloudConnector | null;
-  /** @deprecated Use crewforgeCloudConnector. */
-  crewforgeIdGmailConnector?: CrewforgeCloudConnector | null;
+  corpforgeCloudConnector?: CorpForgeCloudConnector | null;
+  /** @deprecated Use corpforgeCloudConnector. */
+  corpforgeIdGmailConnector?: CorpForgeCloudConnector | null;
   /** Test seam for Vercel Connect without live vendor traffic. */
   vercelConnectClient?: VercelConnectClient | null;
 };
@@ -244,8 +244,8 @@ const APPROVED_STDIO_TEMPLATES: Record<
     tools: McpToolDescriptor[];
   }
 > = {
-  "crewforge.echo-calculator-time": {
-    name: "Crewforge Echo / Calculator / Time fixture",
+  "corpforge.echo-calculator-time": {
+    name: "CorpForge Echo / Calculator / Time fixture",
     tools: [
       {
         name: "echo",
@@ -285,8 +285,8 @@ const APPROVED_STDIO_TEMPLATES: Record<
       },
     ],
   },
-  "crewforge.synthetic-todo-kv": {
-    name: "Crewforge Synthetic Todo / KV fixture",
+  "corpforge.synthetic-todo-kv": {
+    name: "CorpForge Synthetic Todo / KV fixture",
     tools: [
       {
         name: "list_items",
@@ -320,11 +320,11 @@ const APPROVED_STDIO_TEMPLATES: Record<
       },
     ],
   },
-  "crewforge.cognee-cloud": COGNEE_STDIO_TEMPLATE,
+  "corpforge.cognee-cloud": COGNEE_STDIO_TEMPLATE,
   [OBSIDIAN_VAULT_TEMPLATE_ID]: OBSIDIAN_STDIO_TEMPLATE,
-  "crewforge.google-sheets": {
+  "corpforge.google-sheets": {
     name: "Google Sheets",
-    command: "crewforge-google-sheets-mcp-server",
+    command: "corpforge-google-sheets-mcp-server",
     args: [],
     envKeys: [
       "GOOGLE_SHEETS_SERVICE_ACCOUNT_JSON",
@@ -426,7 +426,7 @@ const APPROVED_STDIO_TEMPLATES: Record<
 };
 
 const GOOGLE_SHEETS_GALLERY_KEY = "google-sheets";
-const GOOGLE_SHEETS_TEMPLATE_ID = "crewforge.google-sheets";
+const GOOGLE_SHEETS_TEMPLATE_ID = "corpforge.google-sheets";
 const GOOGLE_SHEETS_ALLOWED_SPREADSHEET_IDS_ENV =
   "GOOGLE_SHEETS_ALLOWED_SPREADSHEET_IDS";
 
@@ -450,16 +450,16 @@ const TOOL_EXAMPLES: ToolExampleDefinition[] = [
     title: "Safe read-only Todo / KV fixture",
     description:
       "Installs a deterministic local MCP fixture and grants only its read-only catalog entries.",
-    applicationKey: "crewforge.examples.safe-read-only-todo-kv",
-    applicationName: "Crewforge example: Safe read-only Todo / KV",
+    applicationKey: "corpforge.examples.safe-read-only-todo-kv",
+    applicationName: "CorpForge example: Safe read-only Todo / KV",
     applicationDescription:
       "Deterministic MCP fixture for first-run tool governance checks.",
-    connectionName: "Crewforge example: Safe read-only Todo / KV",
-    templateId: "crewforge.synthetic-todo-kv",
-    profileKey: "crewforge.examples.safe-read-only-todo-kv.profile",
+    connectionName: "CorpForge example: Safe read-only Todo / KV",
+    templateId: "corpforge.synthetic-todo-kv",
+    profileKey: "corpforge.examples.safe-read-only-todo-kv.profile",
     profileName: "Example safe read-only tools",
     profileDescription:
-      "Allows only the read-only tools from the Crewforge Todo / KV example fixture.",
+      "Allows only the read-only tools from the CorpForge Todo / KV example fixture.",
   },
 ];
 
@@ -756,28 +756,28 @@ export function toolAccessService(
   const profileDetails = profileService.getProfile;
   const profileResolver = createToolProfileResolver(db, { assertOptionalAgent, resolveInstalledConnectionsForAgent, toCatalogEntry });
   const configuredCloudConnector =
-    options.crewforgeCloudConnector ?? options.crewforgeIdGmailConnector;
+    options.corpforgeCloudConnector ?? options.corpforgeIdGmailConnector;
   const connectorWasProvided =
-    options.crewforgeCloudConnector !== undefined ||
-    options.crewforgeIdGmailConnector !== undefined;
+    options.corpforgeCloudConnector !== undefined ||
+    options.corpforgeIdGmailConnector !== undefined;
   let cachedCloudConnector = configuredCloudConnector ?? null;
-  const currentCloudConnector = (): CrewforgeCloudConnector | null => {
+  const currentCloudConnector = (): CorpForgeCloudConnector | null => {
     if (cachedCloudConnector || connectorWasProvided)
       return cachedCloudConnector;
-    const config = crewforgeCloudConnectorConfigFromEnv();
+    const config = corpforgeCloudConnectorConfigFromEnv();
     cachedCloudConnector = config
-      ? createCrewforgeCloudConnector({ config, now: () => now().getTime() })
+      ? createCorpForgeCloudConnector({ config, now: () => now().getTime() })
       : null;
     return cachedCloudConnector;
   };
   async function appForConnectionSetup(app: AppDefinition): Promise<AppDefinition> {
-    if (!app.methods.some((method) => isCrewforgeCloudConnectorStrategy(method.oauthStrategy))) {
+    if (!app.methods.some((method) => isCorpForgeCloudConnectorStrategy(method.oauthStrategy))) {
       return app;
     }
     const profiles = connectorWasProvided
       ? (await currentCloudConnector()?.getCapabilities() ?? [])
-      : await crewforgeCloudConnectorCapabilitiesFromEnv();
-    return appWithCrewforgeCloudConnectorAvailability(app, profiles);
+      : await corpforgeCloudConnectorCapabilitiesFromEnv();
+    return appWithCorpForgeCloudConnectorAvailability(app, profiles);
   }
   const vercelConnect =
     options.vercelConnectClient === undefined
@@ -816,7 +816,7 @@ export function toolAccessService(
   const finishOAuthCatalogWithRecommendedDefaults = createOAuthCatalogCompletion(db, finishGalleryAppConnection);
   const startOAuth = createOAuthAuthorizationStart(db, { now, getConnectionRow, setupPolicy, fixedPersonalIdentityForReconnect, currentCloudConnector, vercelConnect, ensureOAuthClient, oauthEndpointsForConnection, assertOAuthEndpointUrl });
   const completeOAuthCallback = createDirectOAuthCallback(db, { now, getConnectionRow, state: oauthState, store: credentialStore, setupPolicy, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, checkConnectionHealth, ensureDefaultOrganizationGrant, oauthEndpointsForConnection, exchangeOAuthToken });
-  const completeCrewforgeCloudConnectorCallback = createCloudOAuthCallback(db, { now, getConnectionRow, state: oauthState, store: credentialStore, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, currentCloudConnector, syncGitHubGrantBindings });
+  const completeCorpForgeCloudConnectorCallback = createCloudOAuthCallback(db, { now, getConnectionRow, state: oauthState, store: credentialStore, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, currentCloudConnector, syncGitHubGrantBindings });
   const completeVercelConnectCallback = createVercelOAuthCallback(db, { now, getConnectionRow, state: oauthState, refreshCatalog, finishOAuthCatalogWithRecommendedDefaults, vercelConnect });
   const finalizeOAuthAccess = createOAuthAccessFinalization(db, { getConnectionRow, secrets, store: credentialStore, assertAgentsInCompany, finishGalleryAppConnection });
   const runtimeHealth = createToolRuntimeHealth(db, options, now, trustedRuntimeHost);
@@ -826,8 +826,8 @@ export function toolAccessService(
   function trustedRuntimeHost() {
     return (
       options.trustedLocalStdioRuntimeHost ??
-      process.env.CREWFORGE_TRUSTED_MCP_RUNTIME_HOST ??
-      process.env.CREWFORGE_TOOL_RUNTIME_TRUSTED_HOST ??
+      process.env.CORPFORGE_TRUSTED_MCP_RUNTIME_HOST ??
+      process.env.CORPFORGE_TOOL_RUNTIME_TRUSTED_HOST ??
       null
     );
   }
@@ -837,7 +837,7 @@ export function toolAccessService(
     enabled: boolean,
     config: Record<string, unknown> = {},
   ) {
-    if (config.templateId === "crewforge.cognee-cloud") return;
+    if (config.templateId === "corpforge.cognee-cloud") return;
     if (
       transport === "local_stdio" &&
       enabled &&
@@ -1222,7 +1222,7 @@ export function toolAccessService(
   ) {
     const metadata = {
       ...(existing?.metadata ?? {}),
-      source: "crewforge_example",
+      source: "corpforge_example",
       exampleId: definition.id,
       safeDefault: true,
     };
@@ -1310,7 +1310,7 @@ export function toolAccessService(
           applicationId,
           name: definition.connectionName,
           uid: connectionUid(
-            "crewforge",
+            "corpforge",
             definition.connectionName,
             connectionId,
           ),
@@ -1340,7 +1340,7 @@ export function toolAccessService(
   ) {
     const metadata = {
       ...(existing?.metadata ?? {}),
-      source: "crewforge_example",
+      source: "corpforge_example",
       exampleId: definition.id,
       safeDefault: true,
     };
@@ -1404,7 +1404,7 @@ export function toolAccessService(
           catalogEntryId: entry.id,
           toolName: entry.toolName,
           riskLevel: entry.riskLevel,
-          conditions: { source: "crewforge_example" },
+          conditions: { source: "corpforge_example" },
         })),
       )
       .returning();
@@ -1419,7 +1419,7 @@ export function toolAccessService(
   ): Promise<ToolProfileBinding> {
     const metadata = {
       ...(existing?.metadata ?? {}),
-      source: "crewforge_example",
+      source: "corpforge_example",
       safeDefault: true,
     };
     if (existing) {
@@ -1472,7 +1472,7 @@ export function toolAccessService(
 
   function sampleArguments(toolName: string): Record<string, unknown> {
     if (toolName === "get_value") return { key: "project" };
-    if (toolName === "set_value") return { key: "project", value: "crewforge" };
+    if (toolName === "set_value") return { key: "project", value: "corpforge" };
     if (toolName === "create_item") return { title: "Smoke test item" };
     if (toolName === "mark_done" || toolName === "delete_item")
       return { id: "todo-1" };
@@ -1987,7 +1987,7 @@ export function toolAccessService(
         );
     }
     const credentialSource: ToolConnectionCredentialSource =
-      input.credentialSource ?? "crewforge_vault";
+      input.credentialSource ?? "corpforge_vault";
     if (
       retainedConnection &&
       retainedConnection.credentialSource !== credentialSource
@@ -2004,7 +2004,7 @@ export function toolAccessService(
       const integration = vercelConnectIntegrationStatus();
       if (!integration.enabled || !integration.configured || !vercelConnect) {
         throw unprocessable(
-          "Vercel Connect setup is not available on this Crewforge instance",
+          "Vercel Connect setup is not available on this CorpForge instance",
           {
             code: "vercel_connect_unavailable",
           },
@@ -2082,7 +2082,7 @@ export function toolAccessService(
           .limit(1);
         if (connectorInUse) {
           throw conflict(
-            "App-subject Vercel connectors are dedicated to one Crewforge connection. Create or attach a separate connector in Vercel.",
+            "App-subject Vercel connectors are dedicated to one CorpForge connection. Create or attach a separate connector in Vercel.",
             {
               code: "vercel_connect_app_connector_in_use",
             },
@@ -2146,7 +2146,7 @@ export function toolAccessService(
             mcpPreserveAccess: Boolean(retainedConnection && (retainedConnection.status === "active" || asRecord(retainedConnection.config).mcpPreserveAccess === true)),
           } : {}),
           ...(galleryEntry.slug === "posthog" ? { safeDefault: true } : {}),
-          // Telem.AI attributes each search to the Crewforge company, agent,
+          // Telem.AI attributes each search to the CorpForge company, agent,
           // run and issue, so its catalog connection forwards those context
           // headers by default (the gateway still drops empty values). A
           // reconnect keeps the policy the operator saved on the connection.
@@ -2161,7 +2161,7 @@ export function toolAccessService(
             : {}),
         }
       : { ...baseConfig, quarantineNewEntries: false, unverifiedServer: true };
-    if (method && isCrewforgeCloudConnectorStrategy(method.oauthStrategy)) {
+    if (method && isCorpForgeCloudConnectorStrategy(method.oauthStrategy)) {
       const connectorProfile = method.connectorProfile;
       const profile = managedConnectorProfile(connectorProfile);
       if (!profile)
@@ -2184,7 +2184,7 @@ export function toolAccessService(
     }
     // A pasted URL or an explicitly customer-owned curated method may arrive
     // with a client the operator preregistered in the provider's console. Record
-    // the client id now; the secret becomes an encrypted Crewforge secret below.
+    // the client id now; the secret becomes an encrypted CorpForge secret below.
     if (input.oauthClient) {
       config.oauth = {
         clientId: input.oauthClient.clientId.trim(),
@@ -2285,7 +2285,7 @@ export function toolAccessService(
         : requestedGrantKind === "agent"
           ? "per_agent"
           : "shared";
-    const connectionOwnership = isCrewforgeCloudConnectorStrategy(
+    const connectionOwnership = isCorpForgeCloudConnectorStrategy(
       method?.oauthStrategy,
     )
       ? "platform_shared"
@@ -2487,7 +2487,7 @@ export function toolAccessService(
         }
         if (!applicationRow) {
           throw conflict(
-            "Crewforge could not allocate a unique connection name",
+            "CorpForge could not allocate a unique connection name",
             {
               code: "tool_access_name_allocation_exhausted",
             },
@@ -2808,7 +2808,7 @@ export function toolAccessService(
             .where(eq(toolConnections.id, connectionRow.id));
           const endpoints = await discoverOAuthEndpoints(oauthConnection).catch(
             (discoveryError: unknown) => {
-              // "This server advertised an address Crewforge refuses to open" is a
+              // "This server advertised an address CorpForge refuses to open" is a
               // refusal, not a failed discovery: keep it instead of collapsing it
               // into the generic sign-in-required error.
               if (isOAuthEndpointRejection(discoveryError))
@@ -3621,7 +3621,7 @@ export function toolAccessService(
       throw conflict("Archived app connections cannot be reconnected");
     if (connection.credentialSource === "vercel_connect") {
       throw conflict(
-        "Manage this connector in Vercel Connect, then run a Crewforge health check to verify it.",
+        "Manage this connector in Vercel Connect, then run a CorpForge health check to verify it.",
         {
           code: "vercel_connect_managed_externally",
           manageUrl: vercelConnectIntegrationStatus().manageUrl,
@@ -3955,7 +3955,7 @@ export function toolAccessService(
 
     peekOAuthState,
 
-    completeCrewforgeCloudConnectorCallback,
+    completeCorpForgeCloudConnectorCallback,
 
     completeVercelConnectCallback,
 
@@ -4372,7 +4372,7 @@ export function toolAccessService(
       ]);
       const repositories = new Map<
         string,
-        import("@crewforge/shared").ProjectRepository
+        import("@corpforge/shared").ProjectRepository
       >();
       const usableConnections: Array<{ id: string; name: string }> = [];
       let connectionCount = 0;
@@ -4834,7 +4834,7 @@ export function toolAccessService(
             .sort()
             .map((key) => {
               warnings.push(
-                `Header ${key} will be stored as a Crewforge secret before activation.`,
+                `Header ${key} will be stored as a CorpForge secret before activation.`,
               );
               return {
                 configPath: `headers.${key}`,
@@ -4857,7 +4857,7 @@ export function toolAccessService(
         }
         if (typeof server.command === "string") {
           warnings.push(
-            "Imported stdio commands stay draft-only unless mapped to an approved Crewforge template.",
+            "Imported stdio commands stay draft-only unless mapped to an approved CorpForge template.",
           );
           return {
             name,

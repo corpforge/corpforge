@@ -10,10 +10,10 @@ describe("operation-scoped local encryption", () => {
   let keyFile: string;
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "crewforge-encryption-batch-"));
+    root = mkdtempSync(join(tmpdir(), "corpforge-encryption-batch-"));
     keyFile = join(root, "master.key");
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "");
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY_FILE", keyFile);
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "");
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY_FILE", keyFile);
   });
 
   afterEach(() => {
@@ -68,7 +68,7 @@ describe("operation-scoped local encryption", () => {
     writeFileSync(keyFile, key, { mode: 0o600 });
     const fromFile = deriveLocalEncryptedInstanceSecret("trace-test", process.env, { allowCreate: false });
     unlinkSync(keyFile);
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", key);
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", key);
     expect(deriveLocalEncryptedInstanceSecret("trace-test", process.env, { allowCreate: false })).toBe(fromFile);
     expect(existsSync(keyFile)).toBe(false);
   });

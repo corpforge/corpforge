@@ -1,16 +1,16 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const PLUGIN_ID = "crewforge.modal-sandbox-provider";
+const PLUGIN_ID = "corpforge.modal-sandbox-provider";
 const PLUGIN_VERSION = "0.1.1";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpForgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: PLUGIN_VERSION,
   displayName: "Modal Sandbox Provider",
   description:
-    "First-party sandbox provider plugin that provisions Modal sandboxes as Crewforge execution environments.",
-  author: "Crewforge",
+    "First-party sandbox provider plugin that provisions Modal sandboxes as CorpForge execution environments.",
+  author: "CorpForge",
   categories: ["automation"],
   capabilities: ["environment.drivers.register"],
   entrypoints: {
@@ -31,7 +31,7 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "string",
             description:
               "Modal App name used as the parent for sandboxes. The plugin calls `modal.apps.fromName(appName, { createIfMissing: true })`, so the App is created on first acquire if it does not already exist.",
-            default: "crewforge",
+            default: "corpforge",
           },
           image: {
             type: "string",
@@ -43,7 +43,7 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "string",
             format: "secret-ref",
             description:
-              "Modal token ID. Paste a token or an existing Crewforge secret reference; saved environments store pasted values as company secrets. Required.",
+              "Modal token ID. Paste a token or an existing CorpForge secret reference; saved environments store pasted values as company secrets. Required.",
           },
           tokenSecret: {
             type: "string",
@@ -58,7 +58,7 @@ const manifest: CrewforgePluginManifestV1 = {
           workdir: {
             type: "string",
             description: "Remote working directory inside the sandbox.",
-            default: "/workspace/crewforge",
+            default: "/workspace/corpforge",
           },
           sandboxTimeoutMs: {
             type: "number",

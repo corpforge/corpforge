@@ -18,19 +18,19 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { and, eq, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { authUsers, companies, companyMemberships, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { authUsers, companies, companyMemberships, issues } from "@corpforge/db";
 import type {
   WorkspaceReadiness,
   WorkspaceReadinessState,
   WorkspaceSeedReadinessState,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   resolveWorkspaceHandoffLocalCompanyId,
   resolveWorkspaceHandoffLocalKey,
   resolveWorkspaceHandoffLocalWorkspaceId,
 } from "../auth/workspace-login-handoff.js";
-import { resolveCrewforgeInstanceId } from "../home-paths.js";
+import { resolveCorpForgeInstanceId } from "../home-paths.js";
 import { logger } from "../middleware/logger.js";
 
 const WORKSPACE_SEED_MANIFEST_BASENAME = "seed-manifest.json";
@@ -47,13 +47,13 @@ type SeedManifestSummary = {
 /**
  * Directory holding this instance's seed markers.
  *
- * `CREWFORGE_CONFIG` is the authoritative pointer a seeded worktree is started
+ * `CORPFORGE_CONFIG` is the authoritative pointer a seeded worktree is started
  * with; the cwd fallback covers a guest launched without it.
  */
 export function resolveWorkspaceSeedMarkerDir(env: NodeJS.ProcessEnv = process.env): string {
-  const configPath = env.CREWFORGE_CONFIG?.trim();
+  const configPath = env.CORPFORGE_CONFIG?.trim();
   if (configPath) return path.dirname(path.resolve(configPath));
-  return path.resolve(process.cwd(), ".crewforge");
+  return path.resolve(process.cwd(), ".corpforge");
 }
 
 function readSeedManifestSummary(markerDir: string): SeedManifestSummary {
@@ -183,7 +183,7 @@ export type WorkspaceReadinessDeps = {
 export async function resolveWorkspaceReadiness(deps: WorkspaceReadinessDeps): Promise<WorkspaceReadiness> {
   const env = deps.env ?? process.env;
   const seed = readSeedManifestSummary(resolveWorkspaceSeedMarkerDir(env));
-  const instanceId = resolveCrewforgeInstanceId();
+  const instanceId = resolveCorpForgeInstanceId();
   const executionWorkspaceId = resolveWorkspaceHandoffLocalWorkspaceId(env);
   // The company this workspace's board represents. Both product probes below are
   // scoped to it: "some company in the clone has issues" and "some user has some

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   updateCompanyMemberWithPermissionsSchema,
   updateCurrentUserProfileSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 describe("access validators", () => {
-  it("accepts HTTP(S) and Crewforge asset image URLs", () => {
+  it("accepts HTTP(S) and CorpForge asset image URLs", () => {
     expect(updateCurrentUserProfileSchema.safeParse({
       name: "Ada Lovelace",
       image: "https://example.com/avatar.png",

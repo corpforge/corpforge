@@ -1,4 +1,4 @@
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 
 /** Context never promotes an unrelated or orphaned automated task to a result. */
 export function includeIssueHierarchyContext(matches: Issue[], context: Issue[]): Issue[] {

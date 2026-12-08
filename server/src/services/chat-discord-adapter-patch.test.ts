@@ -108,7 +108,7 @@ function harness(config: Record<string, unknown> = {}) {
   return { adapter, chat, client, handlers, logger };
 }
 
-describe("Crewforge Discord adapter patch", () => {
+describe("CorpForge Discord adapter patch", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -476,7 +476,7 @@ describe("Crewforge Discord adapter patch", () => {
     expect(threadId).toBe("discord:@me:dm-1");
   });
 
-  it("never logs inbound message content before Crewforge admission", async () => {
+  it("never logs inbound message content before CorpForge admission", async () => {
     const { adapter, chat, client, handlers, logger } = harness();
     await adapter.initialize(chat as never);
     (
@@ -871,7 +871,7 @@ describe("Crewforge Discord adapter patch", () => {
     );
   });
 
-  it("checks Crewforge admission before creating a root provider thread", async () => {
+  it("checks CorpForge admission before creating a root provider thread", async () => {
     const shouldCreateThread = vi.fn().mockResolvedValue(false);
     const { adapter, chat } = harness({ shouldCreateThread });
     await adapter.initialize(chat as never);
@@ -1125,7 +1125,7 @@ describe("Crewforge Discord adapter patch", () => {
       files: [
         {
           data: Buffer.from(source, "utf8"),
-          filename: "crewforge-response.md",
+          filename: "corpforge-response.md",
           mimeType: "text/markdown; charset=utf-8",
         },
       ],
@@ -1139,7 +1139,7 @@ describe("Crewforge Discord adapter patch", () => {
     ).toEqual({ content: "Complete response attached." });
     const file = capturedBody!.get("files[0]");
     expect(file).toBeInstanceOf(File);
-    expect((file as File).name).toBe("crewforge-response.md");
+    expect((file as File).name).toBe("corpforge-response.md");
     expect(await (file as File).text()).toBe(source);
   });
 
@@ -1243,7 +1243,7 @@ describe("Crewforge Discord adapter patch", () => {
     );
   });
 
-  it("does not acknowledge an action that Crewforge durably rejects", async () => {
+  it("does not acknowledge an action that CorpForge durably rejects", async () => {
     const { adapter, chat, client, handlers, logger } = harness();
     chat.handleActionEvent.mockRejectedValueOnce(
       Object.assign(new Error("action rejected"), {
@@ -1267,11 +1267,11 @@ describe("Crewforge Discord adapter patch", () => {
     expect(interaction.deferUpdate).not.toHaveBeenCalled();
     expect(interaction.reply).toHaveBeenCalledWith({
       content:
-        "This action is no longer available. Open the linked Crewforge task or ask an operator to link this account.",
+        "This action is no longer available. Open the linked CorpForge task or ask an operator to link this account.",
       flags: 64,
     });
     expect(logger.info).toHaveBeenCalledWith(
-      "Discord Gateway action was not acknowledged after Crewforge rejected it",
+      "Discord Gateway action was not acknowledged after CorpForge rejected it",
       expect.objectContaining({
         event: "interaction",
         messageId: "message-2",
@@ -1279,7 +1279,7 @@ describe("Crewforge Discord adapter patch", () => {
     );
   });
 
-  it("acknowledges a duplicate that Crewforge reports as already durable", async () => {
+  it("acknowledges a duplicate that CorpForge reports as already durable", async () => {
     const { adapter, chat, client, handlers } = harness();
     await adapter.initialize(chat as never);
     (
@@ -1365,7 +1365,7 @@ describe("Crewforge Discord adapter patch", () => {
     expect(interaction.deferUpdate).not.toHaveBeenCalled();
     expect(interaction.reply).not.toHaveBeenCalled();
     expect(logger.info).toHaveBeenCalledWith(
-      "Discord Gateway action was not acknowledged after Crewforge rejected it",
+      "Discord Gateway action was not acknowledged after CorpForge rejected it",
       expect.objectContaining({
         event: "interaction",
         messageId: "message-2",

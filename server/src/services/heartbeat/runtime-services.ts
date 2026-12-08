@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { heartbeatRuns, type Db } from "@crewforge/db";
-import type { AdapterExecutionResult } from "@crewforge/adapter-utils";
+import { heartbeatRuns, type Db } from "@corpforge/db";
+import type { AdapterExecutionResult } from "@corpforge/adapter-utils";
 import { parseObject } from "../../adapters/utils.js";
 import { assertLowTrustRuntimeServicesAllowed } from "../low-trust-runtime-containment.js";
 import {
@@ -83,9 +83,9 @@ export function prepareHeartbeatRuntimeServiceIntents(input: {
     runtimeServiceCount: runtimeServiceIntents.length,
   });
   if (runtimeServiceIntents.length > 0) {
-    context.crewforgeRuntimeServiceIntents = runtimeServiceIntents;
+    context.corpforgeRuntimeServiceIntents = runtimeServiceIntents;
   } else {
-    delete context.crewforgeRuntimeServiceIntents;
+    delete context.corpforgeRuntimeServiceIntents;
   }
 }
 
@@ -119,8 +119,8 @@ export async function startHeartbeatRuntimeServices(db: Db, input: RuntimeServic
     recorder: workspaceOperationRecorder,
   });
   if (runtimeServices.length > 0) {
-    context.crewforgeRuntimeServices = runtimeServices;
-    context.crewforgeRuntimePrimaryUrl =
+    context.corpforgeRuntimeServices = runtimeServices;
+    context.corpforgeRuntimePrimaryUrl =
       runtimeServices.find((service) => readNonEmptyString(service.url))
         ?.url ?? null;
     await db
@@ -148,7 +148,7 @@ export async function startHeartbeatRuntimeServices(db: Db, input: RuntimeServic
     } catch (err) {
       await onLog(
         "stderr",
-        `[crewforge] Failed to post workspace-ready comment: ${err instanceof Error ? err.message : String(err)}\n`,
+        `[corpforge] Failed to post workspace-ready comment: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
   }
@@ -181,8 +181,8 @@ export async function recordHeartbeatAdapterRuntimeServices(db: Db, input: Runti
       ...runtimeServices,
       ...adapterManagedRuntimeServices,
     ];
-    context.crewforgeRuntimeServices = combinedRuntimeServices;
-    context.crewforgeRuntimePrimaryUrl =
+    context.corpforgeRuntimeServices = combinedRuntimeServices;
+    context.corpforgeRuntimePrimaryUrl =
       combinedRuntimeServices.find((service) =>
         readNonEmptyString(service.url),
       )?.url ?? null;
@@ -206,7 +206,7 @@ export async function recordHeartbeatAdapterRuntimeServices(db: Db, input: Runti
       } catch (err) {
         await onLog(
           "stderr",
-          `[crewforge] Failed to post adapter-managed runtime comment: ${err instanceof Error ? err.message : String(err)}\n`,
+          `[corpforge] Failed to post adapter-managed runtime comment: ${err instanceof Error ? err.message : String(err)}\n`,
         );
       }
     }

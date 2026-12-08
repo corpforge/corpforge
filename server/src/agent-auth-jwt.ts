@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { normalizeAgentApiKeyScope, type AgentApiKeyScope } from "@crewforge/shared";
-import { resolveCrewforgeInstanceId } from "./home-paths.js";
+import { normalizeAgentApiKeyScope, type AgentApiKeyScope } from "@corpforge/shared";
+import { resolveCorpForgeInstanceId } from "./home-paths.js";
 
 interface JwtHeader {
   alg: string;
@@ -38,7 +38,7 @@ function parseBooleanEnv(value: string | undefined): boolean {
 }
 
 function jwtConfig() {
-  const secret = process.env.CREWFORGE_AGENT_JWT_SECRET?.trim() || process.env.BETTER_AUTH_SECRET?.trim();
+  const secret = process.env.CORPFORGE_AGENT_JWT_SECRET?.trim() || process.env.BETTER_AUTH_SECRET?.trim();
   if (!secret) return null;
 
   return {
@@ -49,16 +49,16 @@ function jwtConfig() {
     // including host-suspension gaps: heartbeats scheduled while a laptop lid is
     // closed fire during ~2s dark wakes, and the spawned session can then sit
     // frozen for over an hour before it first executes.
-    ttlSeconds: parseNumber(process.env.CREWFORGE_AGENT_JWT_TTL_SECONDS, 60 * 60 * 48),
-    issuer: process.env.CREWFORGE_AGENT_JWT_ISSUER ?? "crewforge",
-    audience: process.env.CREWFORGE_AGENT_JWT_AUDIENCE ?? "crewforge-api",
+    ttlSeconds: parseNumber(process.env.CORPFORGE_AGENT_JWT_TTL_SECONDS, 60 * 60 * 48),
+    issuer: process.env.CORPFORGE_AGENT_JWT_ISSUER ?? "corpforge",
+    audience: process.env.CORPFORGE_AGENT_JWT_AUDIENCE ?? "corpforge-api",
     // The control-plane instance this process belongs to. The live plane runs as
     // "default"; every worktree/fork instance gets a distinct id (its worktree
-    // name) even though it deliberately shares CREWFORGE_AGENT_JWT_SECRET with
+    // name) even though it deliberately shares CORPFORGE_AGENT_JWT_SECRET with
     // the source instance. Folding this into the signing-key derivation is what
     // prevents a fork-minted token from authenticating against the live plane.
-    instanceId: resolveCrewforgeInstanceId(),
-    disableLegacyFallback: parseBooleanEnv(process.env.CREWFORGE_AGENT_JWT_DISABLE_LEGACY_FALLBACK),
+    instanceId: resolveCorpForgeInstanceId(),
+    disableLegacyFallback: parseBooleanEnv(process.env.CORPFORGE_AGENT_JWT_DISABLE_LEGACY_FALLBACK),
   };
 }
 
@@ -81,7 +81,7 @@ function jwtConfig() {
  * change continue to validate. NOTE: that legacy fallback is instance-agnostic
  * (it signs with the raw shared secret), so complete cryptographic instance
  * isolation additionally requires disabling it once outstanding legacy tokens
- * have expired (set CREWFORGE_AGENT_JWT_DISABLE_LEGACY_FALLBACK=true). Normal
+ * have expired (set CORPFORGE_AGENT_JWT_DISABLE_LEGACY_FALLBACK=true). Normal
  * fork-minted run tokens are already rejected without that step because they
  * are signed with the derived key, not the raw master secret.
  *
@@ -191,8 +191,8 @@ export function verifyLocalAgentJwt(token: string, options: { strictRunAuthority
   // this preserves backward compatibility for any outstanding tokens (TTL
   // bounds the legacy window naturally).
   //
-  // Operators should set `CREWFORGE_AGENT_JWT_DISABLE_LEGACY_FALLBACK=true`
-  // approximately one JWT TTL (~48h by default, see CREWFORGE_AGENT_JWT_TTL_SECONDS)
+  // Operators should set `CORPFORGE_AGENT_JWT_DISABLE_LEGACY_FALLBACK=true`
+  // approximately one JWT TTL (~48h by default, see CORPFORGE_AGENT_JWT_TTL_SECONDS)
   // after deploying per-company signing. Once set, the master-secret fallback
   // is disabled and only tokens validating under the per-instance/per-company
   // derived key are accepted — closing the window in which a leaked master

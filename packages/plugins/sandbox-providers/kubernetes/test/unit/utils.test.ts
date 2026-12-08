@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deriveCompanySlug, deriveNamespaceName, newRunUlidDns, crewforgeLabels } from "../../src/utils.js";
+import { deriveCompanySlug, deriveNamespaceName, newRunUlidDns, corpforgeLabels } from "../../src/utils.js";
 
 describe("deriveCompanySlug", () => {
   it("lowercases and replaces non-alphanumerics", () => {
@@ -37,7 +37,7 @@ describe("deriveCompanySlug", () => {
 
 describe("deriveNamespaceName", () => {
   it("concatenates prefix and slug", () => {
-    expect(deriveNamespaceName("crewforge-", "acme-co")).toBe("crewforge-acme-co");
+    expect(deriveNamespaceName("corpforge-", "acme-co")).toBe("corpforge-acme-co");
   });
 });
 
@@ -48,13 +48,13 @@ describe("newRunUlidDns", () => {
   });
 });
 
-describe("crewforgeLabels", () => {
+describe("corpforgeLabels", () => {
   it("returns canonical label map", () => {
-    const labels = crewforgeLabels({ runId: "r1", agentId: "a1", companyId: "c1", adapterType: "claude_local" });
-    expect(labels["crewforge.io/run-id"]).toBe("r1");
-    expect(labels["crewforge.io/agent-id"]).toBe("a1");
-    expect(labels["crewforge.io/company-id"]).toBe("c1");
-    expect(labels["crewforge.io/adapter"]).toBe("claude_local");
-    expect(labels["crewforge.io/managed-by"]).toBe("crewforge-k8s-plugin");
+    const labels = corpforgeLabels({ runId: "r1", agentId: "a1", companyId: "c1", adapterType: "claude_local" });
+    expect(labels["corpforge.io/run-id"]).toBe("r1");
+    expect(labels["corpforge.io/agent-id"]).toBe("a1");
+    expect(labels["corpforge.io/company-id"]).toBe("c1");
+    expect(labels["corpforge.io/adapter"]).toBe("claude_local");
+    expect(labels["corpforge.io/managed-by"]).toBe("corpforge-k8s-plugin");
   });
 });

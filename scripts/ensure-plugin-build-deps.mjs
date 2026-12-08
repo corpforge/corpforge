@@ -10,23 +10,23 @@ import { setTimeout as sleep } from "node:timers/promises";
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(scriptDir, "..");
 const tscCliPath = path.join(rootDir, "node_modules", "typescript", "bin", "tsc");
-const lockDir = path.join(rootDir, "node_modules", ".cache", "crewforge-plugin-build-deps.lock");
+const lockDir = path.join(rootDir, "node_modules", ".cache", "corpforge-plugin-build-deps.lock");
 const lockTimeoutMs = 60_000;
 const lockPollMs = 100;
 
 const buildTargets = [
   {
-    name: "@crewforge/shared",
+    name: "@corpforge/shared",
     output: path.join(rootDir, "packages/shared/dist/index.js"),
-    completion: path.join(rootDir, "packages/shared/dist/.crewforge-build-complete"),
+    completion: path.join(rootDir, "packages/shared/dist/.corpforge-build-complete"),
     sourceDir: path.join(rootDir, "packages/shared/src"),
     tsconfig: path.join(rootDir, "packages/shared/tsconfig.json"),
     dependencies: [],
   },
   {
-    name: "@crewforge/plugin-sdk",
+    name: "@corpforge/plugin-sdk",
     output: path.join(rootDir, "packages/plugins/sdk/dist/index.js"),
-    completion: path.join(rootDir, "packages/plugins/sdk/dist/.crewforge-build-complete"),
+    completion: path.join(rootDir, "packages/plugins/sdk/dist/.corpforge-build-complete"),
     sourceDir: path.join(rootDir, "packages/plugins/sdk/src"),
     tsconfig: path.join(rootDir, "packages/plugins/sdk/tsconfig.json"),
     dependencies: [0],
@@ -148,7 +148,7 @@ function recoverAbandonedLock() {
     } else {
       return;
     }
-    console.log("[crewforge] Recovered abandoned workspace build lock.");
+    console.log("[corpforge] Recovered abandoned workspace build lock.");
   } catch (error) {
     if (["ENOENT", "ENOTEMPTY", "EEXIST"].includes(error.code) || error instanceof SyntaxError) return;
     throw error;
@@ -175,7 +175,7 @@ async function acquireLock() {
         }
       }
       if (!reportedWait) {
-        console.log(`[crewforge] Waiting for another workspace build (${lockDir})...`);
+        console.log(`[corpforge] Waiting for another workspace build (${lockDir})...`);
         reportedWait = true;
       }
       if (Date.now() - startedAt >= lockTimeoutMs) {
@@ -189,7 +189,7 @@ async function acquireLock() {
 }
 
 async function build(target) {
-  console.log(`[crewforge] Building ${target.name}...`);
+  console.log(`[corpforge] Building ${target.name}...`);
   // A hard kill bypasses cleanup. Only a completed compile may restore this
   // marker, so recovery never trusts index.js emitted partway through a build.
   fs.rmSync(target.completion, { force: true });

@@ -43,8 +43,8 @@ test('a completion tool does not cut off a delayed final answer', async ({ page 
     { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout!.on('data', (chunk) => { logs += chunk.toString(); });
     child.stderr!.on('data', (chunk) => { logs += chunk.toString(); });
-    await expect.poll(() => logs.match(/Crewforge is ready at (http:\/\/127\.0\.0\.1:\d+)/)?.[1], { timeout: 100_000 }).toBeTruthy();
-    const base = logs.match(/Crewforge is ready at (http:\/\/127\.0\.0\.1:\d+)/)![1]!;
+    await expect.poll(() => logs.match(/CorpForge is ready at (http:\/\/127\.0\.0\.1:\d+)/)?.[1], { timeout: 100_000 }).toBeTruthy();
+    const base = logs.match(/CorpForge is ready at (http:\/\/127\.0\.0\.1:\d+)/)![1]!;
     const api = async (path: string) => {
       const response = await page.request.get(`${base}/api${path}`);
       expect(response.ok(), await response.text()).toBeTruthy();
@@ -61,14 +61,14 @@ test('a completion tool does not cut off a delayed final answer', async ({ page 
     await page.goto(base + prefix + '/dashboard');
     await page.goto(base + prefix + '/company/settings/instance/experimental');
     if (!(await api('/instance/settings/experimental')).enableNativeRunner) {
-      await page.getByRole('switch', { name: 'Toggle Crewforge Runner experimental setting' }).click();
+      await page.getByRole('switch', { name: 'Toggle CorpForge Runner experimental setting' }).click();
     }
     await expect.poll(async () => (await api('/instance/settings/experimental')).enableNativeRunner).toBe(true);
     await page.goto(base + prefix + `/agents/${agent.id}/configuration`);
     await page.getByRole('button', { name: 'Codex', exact: true }).click();
-    await page.getByRole('button', { name: /Crewforge Runner/ }).click();
+    await page.getByRole('button', { name: /CorpForge Runner/ }).click();
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-    await expect.poll(async () => (await api(`/agents/${agent.id}`)).adapterType).toBe('crewforge_runner');
+    await expect.poll(async () => (await api(`/agents/${agent.id}`)).adapterType).toBe('corpforge_runner');
     await page.getByRole('link', { name: 'Tasks', exact: true }).click();
     await page.getByRole('button', { name: 'New Task', exact: true }).last().click();
     await page.getByPlaceholder('Task title').fill('Summarize the launch decisions and include the source link');

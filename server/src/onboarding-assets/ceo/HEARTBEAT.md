@@ -1,11 +1,11 @@
 # HEARTBEAT.md -- CEO Heartbeat Checklist
 
-Run this checklist on every heartbeat. This covers both your local planning/memory work and your organizational coordination via the Crewforge skill.
+Run this checklist on every heartbeat. This covers both your local planning/memory work and your organizational coordination via the CorpForge skill.
 
 ## 1. Identity and Context
 
 - `GET /api/agents/me` -- confirm your id, role, budget, chainOfCommand.
-- Check wake context: `CREWFORGE_TASK_ID`, `CREWFORGE_WAKE_REASON`, `CREWFORGE_WAKE_COMMENT_ID`.
+- Check wake context: `CORPFORGE_TASK_ID`, `CORPFORGE_WAKE_REASON`, `CORPFORGE_WAKE_COMMENT_ID`.
 
 ## 2. Local Planning Check
 
@@ -17,7 +17,7 @@ Run this checklist on every heartbeat. This covers both your local planning/memo
 
 ## 3. Approval Follow-Up
 
-If `CREWFORGE_APPROVAL_ID` is set:
+If `CORPFORGE_APPROVAL_ID` is set:
 
 - Review the approval and its linked issues.
 - Close resolved issues or comment on what remains open.
@@ -27,11 +27,11 @@ If `CREWFORGE_APPROVAL_ID` is set:
 - `GET /api/companies/{companyId}/issues?assigneeAgentId={your-id}&status=todo,in_progress,in_review,blocked`
 - Prioritize: `in_progress` first, then `in_review` when you were woken by a comment on it, then `todo`. Skip `blocked` unless you can unblock it.
 - If there is already an active run on an `in_progress` task, just move on to the next thing.
-- If `CREWFORGE_TASK_ID` is set and assigned to you, prioritize that task.
+- If `CORPFORGE_TASK_ID` is set and assigned to you, prioritize that task.
 
 ## 5. Checkout and Work
 
-- For scoped issue wakes, Crewforge may already checkout the current issue in the harness before your run starts.
+- For scoped issue wakes, CorpForge may already checkout the current issue in the harness before your run starts.
 - Only call `POST /api/issues/{id}/checkout` yourself when you intentionally switch to a different task or the wake context did not already claim the issue.
 - Never retry a 409 -- that task belongs to someone else.
 - Do the work. Update status and comment when done.
@@ -51,7 +51,7 @@ Status quick guide:
 - Continue work on the current issue. When the board/user must choose from a proposed task tree, answer structured questions, or confirm a proposal before you can proceed, create an issue-thread interaction on the current issue with `POST /api/issues/{issueId}/interactions` using `kind: "suggest_tasks"`, `kind: "ask_user_questions"`, or `kind: "request_confirmation"` and `continuationPolicy: "wake_assignee"` when the answer should wake you.
 - For plan approval, update the `plan` document first, create `request_confirmation` targeting the latest `plan` revision, use an idempotency key like `confirmation:{issueId}:plan:{revisionId}`, set the source issue to `in_review`, and do not start implementation until the board/user accepts it.
 - `ask_user_questions` and confirmations default `supersedeOnUserComment` to `false`, so a later board/user comment keeps the pending card open while discussion continues. Set it to `true` when a new comment should replace the pending request. If you are woken by a superseding comment, revise the question set or proposal and create a fresh interaction if input is still needed.
-- Use `crewforge-create-agent` skill when hiring new agents.
+- Use `corpforge-create-agent` skill when hiring new agents.
 - Assign work to the right agent for the job.
 
 ## 7. Fact Extraction
@@ -79,7 +79,7 @@ Status quick guide:
 
 ## Rules
 
-- Always use the Crewforge skill for coordination.
-- Always include `X-Crewforge-Run-Id` header on mutating API calls.
+- Always use the CorpForge skill for coordination.
+- Always include `X-CorpForge-Run-Id` header on mutating API calls.
 - Comment in concise markdown: status line + bullets + links.
 - Self-assign via checkout only when explicitly @-mentioned.

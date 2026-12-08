@@ -11,8 +11,8 @@ import {
 } from "./company-skill.js";
 
 const catalogSkill = {
-  id: "crewforge:bundled:software-development:review",
-  key: "crewforge/bundled/software-development/review",
+  id: "corpforge:bundled:software-development:review",
+  key: "corpforge/bundled/software-development/review",
   kind: "bundled",
   category: "software-development",
   slug: "review",

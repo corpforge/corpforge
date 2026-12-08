@@ -1,4 +1,4 @@
-import { announcementSchema, type Announcement } from "@crewforge/shared";
+import { announcementSchema, type Announcement } from "@corpforge/shared";
 import { ApiError } from "./client";
 
 async function request(path: string, init: RequestInit) {

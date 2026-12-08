@@ -8,7 +8,7 @@ export const PROPOSED_TELEMETRY_SCHEMA_VERSION = "proposed-telemetry-extractor.v
 
 const DEFAULT_EVENTS_FILE = "packages/shared/src/telemetry/events.ts";
 const EVENT_NAME_PATTERN = /^[a-z0-9][a-z0-9._:-]{1,63}$/;
-const ISSUE_PATTERN = /^(PAP-\d+|https:\/\/github\.com\/crewforge\/crewforge\/issues\/\d+)$/;
+const ISSUE_PATTERN = /^(PAP-\d+|https:\/\/github\.com\/corpforge\/corpforge\/issues\/\d+)$/;
 
 export function assertRepoRelativePath(value) {
   if (typeof value !== "string" || value.length === 0) {
@@ -55,7 +55,7 @@ export function parseProposedTelemetryDirective(commentText) {
 
   if (issue && !ISSUE_PATTERN.test(issue)) {
     throw new Error(
-      `proposed telemetry rationale issue must be PAP-<digits> or a enrik-0/crewforge GitHub issue URL: ${issue}`,
+      `proposed telemetry rationale issue must be PAP-<digits> or a corpforge/corpforge GitHub issue URL: ${issue}`,
     );
   }
 
@@ -156,8 +156,8 @@ export function extractProposedEvents(options = {}) {
 
 function buildSource(options) {
   const source = {
-    repo: options.repo ?? "enrik-0/crewforge",
-    ref: options.ref ?? process.env.GITHUB_SHA ?? process.env.CREWFORGE_WORKSPACE_REPO_REF ?? "unknown",
+    repo: options.repo ?? "corpforge/corpforge",
+    ref: options.ref ?? process.env.GITHUB_SHA ?? process.env.CORPFORGE_WORKSPACE_REPO_REF ?? "unknown",
   };
   const baseRef = options.baseRef ?? process.env.GITHUB_BASE_REF;
   if (baseRef) source.baseRef = baseRef;
@@ -340,7 +340,7 @@ function parseArgs(argv) {
 }
 
 function printHelp() {
-  process.stdout.write(`Usage: node scripts/extract-proposed-events.mjs [options]\n\nOptions:\n  --repo-root <path>    Repository root. Defaults to cwd.\n  --events-file <path>  events.ts path, absolute or repo-relative.\n  --repo <slug>         Source repository slug. Defaults to enrik-0/crewforge.\n  --ref <ref>           Source ref/SHA for the extractor envelope.\n  --base-ref <ref>      Optional base ref for diff-oriented inventory jobs.\n`);
+  process.stdout.write(`Usage: node scripts/extract-proposed-events.mjs [options]\n\nOptions:\n  --repo-root <path>    Repository root. Defaults to cwd.\n  --events-file <path>  events.ts path, absolute or repo-relative.\n  --repo <slug>         Source repository slug. Defaults to corpforge/corpforge.\n  --ref <ref>           Source ref/SHA for the extractor envelope.\n  --base-ref <ref>      Optional base ref for diff-oriented inventory jobs.\n`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

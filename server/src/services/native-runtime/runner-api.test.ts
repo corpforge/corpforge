@@ -45,7 +45,7 @@ describe("capped list pagination", () => {
     vi.fn(async () => new Response(JSON.stringify(rows), { headers: { "content-type": "application/json", ...headers } }));
 
   it("tells the agent a capped list is incomplete and how to fetch the next page", async () => {
-    const fetcher = page({ "x-crewforge-has-more": "true", "x-crewforge-limit": "2", "x-crewforge-next-offset": "2" });
+    const fetcher = page({ "x-corpforge-has-more": "true", "x-corpforge-limit": "2", "x-corpforge-next-offset": "2" });
     const result = await executeRunnerApi({ operationId: listIssues, query: { limit: 2 } }, context, io(fetcher));
     expect(result).toMatchObject({
       ok: true,
@@ -57,13 +57,13 @@ describe("capped list pagination", () => {
 
   it("carries the cursor and the signal when the capped body is saved as an artifact", async () => {
     const rows = Array.from({ length: 600 }, (_, index) => ({ id: `row-${index}`, title: "x".repeat(80) }));
-    const fetcher = page({ "x-crewforge-has-more": "true", "x-crewforge-limit": "600", "x-crewforge-next-offset": "600", "x-crewforge-next-after-id": "row-599" }, rows);
+    const fetcher = page({ "x-corpforge-has-more": "true", "x-corpforge-limit": "600", "x-corpforge-next-offset": "600", "x-corpforge-next-after-id": "row-599" }, rows);
     const result = await executeRunnerApi({ operationId: listIssues }, context, io(fetcher));
     expect(result).toMatchObject({ ok: true, artifact: { artifactId: "artifact-a" }, pagination: { hasMore: true, nextOffset: 600, nextAfterId: "row-599" } });
   });
 
   it("reports a complete list as complete", async () => {
-    const result = await executeRunnerApi({ operationId: listIssues }, context, io(page({ "x-crewforge-has-more": "false", "x-crewforge-limit": "500" })));
+    const result = await executeRunnerApi({ operationId: listIssues }, context, io(page({ "x-corpforge-has-more": "false", "x-corpforge-limit": "500" })));
     expect(result).toMatchObject({ ok: true, pagination: { hasMore: false, truncated: false, nextOffset: null } });
     expect((result as unknown as { pagination: object }).pagination).not.toHaveProperty("guidance");
   });
@@ -195,8 +195,8 @@ describe("runner API catalog", () => {
   });
   it.each(runnerApiCatalog().filter(operation => operation.transport === "rest"))("resolves the catalog route $operationId inside the bound origin", operation => {
     const pathParams = Object.fromEntries(operation.parameters.filter(parameter => parameter.in === "path").map(parameter => [parameter.name, parameter.name === "companyId" ? context.companyId : "fixture-id"]));
-    const url = runnerApiUrl(operation, { operationId: operation.operationId, pathParams }, context, "https://crewforge.test");
-    expect(url.origin).toBe("https://crewforge.test");
+    const url = runnerApiUrl(operation, { operationId: operation.operationId, pathParams }, context, "https://corpforge.test");
+    expect(url.origin).toBe("https://corpforge.test");
     expect(url.pathname).not.toContain("{");
     expect(operation.responses).toBeDefined();
     expect(operation.authorization.actor).toBeTruthy();
@@ -326,7 +326,7 @@ describe("runner API request boundary", () => {
       expect(request).toHaveBeenCalledOnce();
       const headers = new Headers(request.mock.calls[0][1]?.headers);
       expect(headers.get("Authorization")).toBe("Bearer private-agent-token");
-      expect(headers.get("X-Crewforge-Run-Id")).toBe(context.runId);
+      expect(headers.get("X-CorpForge-Run-Id")).toBe(context.runId);
     },
   );
   it.each([
@@ -415,9 +415,9 @@ describe("runner API request boundary", () => {
       runnerApiOperation(projects),
       input,
       context,
-      "https://crewforge.test/api",
+      "https://corpforge.test/api",
     );
-    expect(url.origin).toBe("https://crewforge.test");
+    expect(url.origin).toBe("https://corpforge.test");
     expect(url.pathname).toBe("/api/companies/company-a/projects");
     expect(url.searchParams.get("q")).toBe("hello & goodbye");
   });
@@ -433,7 +433,7 @@ describe("runner API request boundary", () => {
           runnerApiOperation(input.operationId),
           input,
           context,
-          "https://crewforge.test",
+          "https://corpforge.test",
         ),
       ).toThrow();
     },
@@ -512,7 +512,7 @@ describe("runner API request boundary", () => {
     expect(new Headers(options.headers).get("Authorization")).toBe(
       "Bearer private-agent-token",
     );
-    expect(new Headers(options.headers).get("X-Crewforge-Run-Id")).toBe(
+    expect(new Headers(options.headers).get("X-CorpForge-Run-Id")).toBe(
       context.runId,
     );
     expect(options.redirect).toBe("manual");

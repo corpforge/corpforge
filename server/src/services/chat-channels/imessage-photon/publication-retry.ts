@@ -1,6 +1,6 @@
-import { chatActions } from "@crewforge/db";
+import { chatActions } from "@corpforge/db";
 import type { DbTransaction } from "../runtime-types.js";
-import type { chatPublications } from "@crewforge/db";
+import type { chatPublications } from "@corpforge/db";
 export async function recordPhotonPublicationRetry(tx: DbTransaction, endpointId: string, publication: typeof chatPublications.$inferSelect, userId: string): Promise<void> {
   await tx
     .insert(chatActions)

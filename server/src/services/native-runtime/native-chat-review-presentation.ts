@@ -14,7 +14,7 @@ import {
   statusDecisionEffects,
   workAssessments,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { nativeSha256 } from "./canonical.js";
 import { isNativeRunnerOwnershipHeld } from "./native-runner-ownership.js";
 import { hasChatRunOwnedProviderInteraction } from "../chat-interaction-arbitration.js";
@@ -24,7 +24,7 @@ import {
   resolveExternalChatResponseWaitAuthorizationInTransaction,
 } from "./chat-attachment-reuse.js";
 
-const SCHEMA = "crewforge.chat_review_response_presentation.v1";
+const SCHEMA = "corpforge.chat_review_response_presentation.v1";
 export class NativeChatReviewPresentationContentionError extends Error {
   constructor() {
     super(
@@ -43,8 +43,8 @@ function presentationContextSha256(value: unknown): string {
   // finalization. They do not change the authenticated chat actor or wake.
   // Keep every other context field in the hash, including unknown fields.
   const {
-    crewforgeRuntimeServices: _services,
-    crewforgeRuntimePrimaryUrl: _url,
+    corpforgeRuntimeServices: _services,
+    corpforgeRuntimePrimaryUrl: _url,
     ...scope
   } = record(value);
   return nativeSha256(scope);
@@ -147,7 +147,7 @@ async function reviewPresentationEvidence(
   const continuation = record(semantic.continuation);
   const assessed = record(assessment.assessmentJson);
   if (
-    semantic.schema !== "crewforge.run_result.v1" ||
+    semantic.schema !== "corpforge.run_result.v1" ||
     semantic.reportedWorkDisposition !== "yielded" ||
     record(canonical.terminal).runTerminalState !== "succeeded" ||
     continuation.kind !== "response_wake" ||
@@ -460,9 +460,9 @@ export async function authorizeNativeChatReviewPresentation(
     if (
       error instanceof Error &&
       [
-        "crewforge_runner_chat_attachment_binding_denied",
-        "crewforge_runner_chat_attachment_destination_denied",
-        "crewforge_runner_chat_attachment_principal_denied",
+        "corpforge_runner_chat_attachment_binding_denied",
+        "corpforge_runner_chat_attachment_destination_denied",
+        "corpforge_runner_chat_attachment_principal_denied",
       ].includes(error.message)
     )
       return false;

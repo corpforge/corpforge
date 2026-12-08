@@ -2,7 +2,7 @@ import type {
   IssueCommentMetadata,
   IssueCommentMetadataRow,
   IssueCommentPresentation,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type {
   SystemNoticeMetadataRow,
   SystemNoticeMetadataSection,

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, eq, gt, inArray, ne, sql } from "drizzle-orm";
-import { environmentLeases, heartbeatRunEvents, heartbeatRuns, type Db } from "@crewforge/db";
+import { environmentLeases, heartbeatRunEvents, heartbeatRuns, type Db } from "@corpforge/db";
 import { retiredReusableLeasePredecessors } from "../environment-lease-handoff.js";
 import { hasRemoteTerminationReceipt } from "../remote-execution-termination.js";
 import { hasConfirmedSandboxStopAndRetain } from "../sandbox-stop-and-retain.js";
@@ -26,7 +26,7 @@ export function nativeHarnessBackupManifestSha256(manifestBytes: Buffer | string
 /**
  * A created sandbox normally refuses a per-turn backup that has no recorded
  * reusable lease, because the backup's source sandbox may still hold newer
- * provider state. That ambiguity is absent when Crewforge itself destroyed the
+ * provider state. That ambiguity is absent when CorpForge itself destroyed the
  * source sandbox: the provider confirmed the termination, the source lease's
  * stamp names exactly this backup, and no provider work for the session was
  * recorded after the backup completed. This is the same proof a confirmed
@@ -111,7 +111,7 @@ async function supersedeIdleWarmSource(db: Db, lease: typeof environmentLeases.$
   const { reusableSandboxLease: scope, ...metadata } = lease.metadata ?? {};
   const [claimed] = await db.update(environmentLeases).set({
     metadata: { ...metadata, [SUPERSEDED_REUSABLE_SANDBOX_KEY]: {
-      schema: "crewforge.reusable-sandbox-lease-superseded.v1", reason: "harness_backup_restored_elsewhere",
+      schema: "corpforge.reusable-sandbox-lease-superseded.v1", reason: "harness_backup_restored_elsewhere",
       supersededByRunId: input.currentRunId, supersededByProviderLeaseId: input.targetProviderLeaseId ?? null,
       manifestSha256: input.manifestSha256, reusableSandboxLease: scope ?? null, supersededAt: new Date().toISOString(),
     } },

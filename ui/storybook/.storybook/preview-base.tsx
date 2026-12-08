@@ -8,7 +8,7 @@ import {
   instanceExperimentalSettingsSchema,
   instanceGeneralSettingsSchema,
   type WorkTimelineResult,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { MemoryRouter } from "@/lib/router";
 import { ONBOARDING_STORAGE_KEY } from "@/components/OnboardingWizard";
 import { STORYBOOK_COMPANY_ID } from "../fixtures/onboardingDraft";
@@ -48,7 +48,7 @@ import {
   storybookSecretProviders,
   storybookSecrets,
   storybookSidebarBadges,
-} from "../fixtures/crewforgeData";
+} from "../fixtures/corpforgeData";
 import timelineSample from "../fixtures/workTimeline.human.sample.json";
 import "@mdxeditor/editor/style.css";
 import "./tailwind-entry.css";
@@ -97,12 +97,12 @@ installStorybookApiFixtures();
 function installStorybookApiFixtures() {
   if (typeof window === "undefined") return;
   const currentWindow = window as typeof window & {
-    __crewforgeStorybookFetchInstalled?: boolean;
+    __corpforgeStorybookFetchInstalled?: boolean;
   };
-  if (currentWindow.__crewforgeStorybookFetchInstalled) return;
+  if (currentWindow.__corpforgeStorybookFetchInstalled) return;
 
   const originalFetch = window.fetch.bind(window);
-  currentWindow.__crewforgeStorybookFetchInstalled = true;
+  currentWindow.__corpforgeStorybookFetchInstalled = true;
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const rawUrl =
@@ -137,7 +137,7 @@ function installStorybookApiFixtures() {
             status: "active",
             user: {
               id: "user-board",
-              email: "board@crewforge.local",
+              email: "board@corpforge.local",
               name: "Board Operator",
               image: null,
             },
@@ -147,7 +147,7 @@ function installStorybookApiFixtures() {
             status: "active",
             user: {
               id: "user-product",
-              email: "product@crewforge.local",
+              email: "product@corpforge.local",
               name: "Product Lead",
               image: null,
             },
@@ -335,8 +335,8 @@ function installStorybookApiFixtures() {
     if (/^\/api\/companies\/[^/]+\/ai-connections\/local\/attempts$/.test(url.pathname)) {
       const body = typeof init?.body === "string" ? JSON.parse(init.body) : {};
       return Response.json({ sessionId: "local-storybook", expiresAt: new Date(Date.now() + 1_800_000).toISOString(), command: body.provider === "anthropic"
-        ? "CLAUDE_CONFIG_DIR='/crewforge/login' claude auth login"
-        : "CODEX_HOME='/crewforge/login' codex login --device-auth" });
+        ? "CLAUDE_CONFIG_DIR='/corpforge/login' claude auth login"
+        : "CODEX_HOME='/corpforge/login' codex login --device-auth" });
     }
     if (/^\/api\/companies\/[^/]+\/ai-connections\/local\/check$/.test(url.pathname)) {
       return Response.json({ status: onboardingFixtureState.localLoginStatus });
@@ -490,7 +490,7 @@ function installStorybookApiFixtures() {
           modelsCount: 4,
           loaded: true,
           disabled: false,
-          supportedRunners: ["crewforge", "legacy"],
+          supportedRunners: ["corpforge", "legacy"],
           defaultRunner: "legacy",
           capabilities: {
             supportsInstructionsBundle: true,
@@ -517,7 +517,7 @@ function installStorybookApiFixtures() {
           modelsCount: 3,
           loaded: true,
           disabled: false,
-          supportedRunners: ["crewforge", "legacy"],
+          supportedRunners: ["corpforge", "legacy"],
           defaultRunner: "legacy",
           capabilities: {
             supportsInstructionsBundle: true,
@@ -532,14 +532,14 @@ function installStorybookApiFixtures() {
           },
         },
         {
-          type: "crewforge_runner",
-          label: "Crewforge Runner",
+          type: "corpforge_runner",
+          label: "CorpForge Runner",
           source: "builtin",
           modelsCount: 0,
           loaded: true,
           disabled: false,
-          supportedRunners: ["crewforge"],
-          defaultRunner: "crewforge",
+          supportedRunners: ["corpforge"],
+          defaultRunner: "corpforge",
         },
       ]);
     }
@@ -578,9 +578,9 @@ function installStorybookApiFixtures() {
       const [, adapterType] = adapterSchemaMatch;
       const schemas = (
         window as typeof window & {
-          __crewforgeStorybookAdapterSchemas?: Record<string, unknown>;
+          __corpforgeStorybookAdapterSchemas?: Record<string, unknown>;
         }
-      ).__crewforgeStorybookAdapterSchemas;
+      ).__corpforgeStorybookAdapterSchemas;
       const schema = schemas?.[adapterType];
       if (schema) return Response.json(schema);
     }
@@ -850,14 +850,14 @@ const preview: Preview = {
         ? Number.parseInt(width, 10) : undefined;
       return (
         <StorybookProviders key={`${context.id}:${theme}`} theme={theme} initialViewportWidth={initialViewportWidth} initialEntries={context.parameters.initialEntries}>
-          {context.parameters.crewforge?.home === "design-proposals" && context.parameters.designProposalTheme !== false ? <AvatarInitialProvider><div className="design-proposal-theme"><Story /></div></AvatarInitialProvider> : <Story />}
+          {context.parameters.corpforge?.home === "design-proposals" && context.parameters.designProposalTheme !== false ? <AvatarInitialProvider><div className="design-proposal-theme"><Story /></div></AvatarInitialProvider> : <Story />}
         </StorybookProviders>
       );
     },
   ],
   globalTypes: {
     theme: {
-      description: "Crewforge color mode",
+      description: "CorpForge color mode",
       defaultValue: "dark",
       toolbar: {
         title: "Theme",

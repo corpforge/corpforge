@@ -14,8 +14,8 @@ import {
   issueRelations,
   issues,
   projects,
-} from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET } from "@crewforge/shared";
+} from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -189,7 +189,7 @@ describeEmbeddedPostgres("issue subtree diagnostics route", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-issue-subtree-diagnostics-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-issue-subtree-diagnostics-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 

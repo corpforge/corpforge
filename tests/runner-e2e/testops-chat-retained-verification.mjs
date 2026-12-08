@@ -8,7 +8,7 @@ import { testopsClient, verifyChatUpload, failureProjection } from './chat-featu
 import { readBoundChatExport } from './chat-feature-testops-results.mjs';
 
 const execute = promisify(execFile);
-const repository = 'enrik-0/crewforge';
+const repository = 'corpforge/corpforge';
 const workflow = '.github/workflows/chat-feature-testops-retained-verification.yml';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const positive = value => Number.isSafeInteger(value) && value > 0;
@@ -189,7 +189,7 @@ export async function run(env = process.env) {
       try { return await api(route, 'GET'); }
       catch (error) { apiFailure = failureProjection(error, 'upload_verification'); throw error; }
     }, selected, exported);
-    const record = { schema: 'crewforge.chat-feature-testops-retained-verification/v1', executor, origin,
+    const record = { schema: 'corpforge.chat-feature-testops-retained-verification/v1', executor, origin,
       observedAt: new Date().toISOString(), authentication: 'existing protected reporting ALLURE_TOKEN',
       historicalFailureCause: 'not established by this later snapshot', originalGradeUnchanged: true,
       selectionSha256: selectionHash, bindingSha256: bindingHash, ...result };
@@ -197,7 +197,7 @@ export async function run(env = process.env) {
     await writeFile(path.join(output, 'retained-verification.json'), JSON.stringify(record, null, 2), { flag: 'wx', mode: 0o600 });
     return result.verification ? 0 : 1;
   } catch (error) {
-    if (output) await writeFile(path.join(output, 'failure.json'), JSON.stringify({ schema: 'crewforge.chat-feature-testops-retained-failure/v1',
+    if (output) await writeFile(path.join(output, 'failure.json'), JSON.stringify({ schema: 'corpforge.chat-feature-testops-retained-failure/v1',
       executor, origin, stage, code: codes.has(error.message) ? error.message : 'retained_verification_failed',
       ...(apiFailure ? { apiFailure } : {}) }, null, 2), { flag: 'wx', mode: 0o600 });
     return 1;

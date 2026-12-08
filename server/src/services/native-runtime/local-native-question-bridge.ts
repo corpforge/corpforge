@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { heartbeatRuns, type Db } from "@crewforge/db";
-import type { HarnessRuntimeRequestResolution, PrpEvent } from "../../vendor/crewforge-runner/index.js";
+import { heartbeatRuns, type Db } from "@corpforge/db";
+import type { HarnessRuntimeRequestResolution, PrpEvent } from "../../vendor/corpforge-runner/index.js";
 import { flushNativeQuestionResponses, projectNativeRuntimeRequest, registerNativeQuestionCommandTarget } from "./native-question-bridge.js";
 import { readPendingNativeRuntimeRequest } from "./runtime-request-resolution-authority.js";
 

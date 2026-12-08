@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { chatActions } from "@crewforge/db";
+import { chatActions } from "@corpforge/db";
 import type { DbTransaction } from "../runtime-types.js";
-import type { chatPublications } from "@crewforge/db";
+import type { chatPublications } from "@corpforge/db";
 export async function resolveSlackFileReceipt(tx: DbTransaction, publication: typeof chatPublications.$inferSelect, action: "mark_delivered" | "retry_anyway" | "cancel", now: Date): Promise<void> {
   const receiptProviderActionId = `slack-file-receipt:${publication.id}:${publication.attempts}`;
   if (action === "mark_delivered") {

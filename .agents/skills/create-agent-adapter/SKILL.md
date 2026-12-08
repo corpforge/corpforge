@@ -1,14 +1,14 @@
 ---
 name: create-agent-adapter
 description: >
-  Create or modify Crewforge agent adapters across server, UI, and CLI surfaces.
+  Create or modify CorpForge agent adapters across server, UI, and CLI surfaces.
   Use when adding support for a new CLI agent, API agent, custom process, or
   adapter package.
 ---
 
-# Creating a Crewforge Agent Adapter
+# Creating a CorpForge Agent Adapter
 
-An adapter bridges Crewforge's orchestration layer to a specific AI agent runtime (Claude Code, Codex CLI, a custom process, an HTTP endpoint, etc.). Each adapter is a self-contained package that provides implementations for **three consumers**: the server, the UI, and the CLI.
+An adapter bridges CorpForge's orchestration layer to a specific AI agent runtime (Claude Code, Codex CLI, a custom process, an HTTP endpoint, etc.). Each adapter is a self-contained package that provides implementations for **three consumers**: the server, the UI, and the CLI.
 
 ---
 
@@ -28,7 +28,7 @@ packages/adapters/<name>/
       build-config.ts   # CreateConfigValues -> adapterConfig JSON for agent creation form
     cli/
       index.ts          # CLI exports: formatStdoutEvent
-      format-event.ts   # Colored terminal output for `crewforge run --watch`
+      format-event.ts   # Colored terminal output for `corpforge run --watch`
   package.json
   tsconfig.json
 ```
@@ -43,9 +43,9 @@ Three separate registries consume adapter modules:
 
 ---
 
-## 2. Shared Types (`@crewforge/adapter-utils`)
+## 2. Shared Types (`@corpforge/adapter-utils`)
 
-All adapter interfaces live in `packages/adapter-utils/src/types.ts`. Import from `@crewforge/adapter-utils` (types) or `@crewforge/adapter-utils/server-utils` (runtime helpers).
+All adapter interfaces live in `packages/adapter-utils/src/types.ts`. Import from `@corpforge/adapter-utils` (types) or `@corpforge/adapter-utils/server-utils` (runtime helpers).
 
 ### Core Interfaces
 
@@ -76,7 +76,7 @@ interface AdapterExecutionResult {
   costUsd?: number | null;
   resultJson?: Record<string, unknown> | null;
   summary?: string | null;        // Human-readable summary of what the agent did
-  clearSession?: boolean;         // true = tell Crewforge to forget the stored session
+  clearSession?: boolean;         // true = tell CorpForge to forget the stored session
 }
 
 interface AdapterSessionCodec {
@@ -184,7 +184,7 @@ packages/adapters/<name>/
 
 ```json
 {
-  "name": "@crewforge/adapter-<name>",
+  "name": "@corpforge/adapter-<name>",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -195,7 +195,7 @@ packages/adapters/<name>/
     "./cli": "./src/cli/index.ts"
   },
   "dependencies": {
-    "@crewforge/adapter-utils": "workspace:*",
+    "@corpforge/adapter-utils": "workspace:*",
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
@@ -230,7 +230,7 @@ export const agentConfigurationDoc = `# my_agent agent configuration
 
 **Writing `agentConfigurationDoc` as routing logic:**
 
-The `agentConfigurationDoc` is read by LLM agents (including Crewforge agents that create other agents). Write it as **routing logic**, not marketing copy. Include concrete "use when" and "don't use when" guidance so an LLM can decide whether this adapter is appropriate for a given task.
+The `agentConfigurationDoc` is read by LLM agents (including CorpForge agents that create other agents). Write it as **routing logic**, not marketing copy. Include concrete "use when" and "don't use when" guidance so an LLM can decide whether this adapter is appropriate for a given task.
 
 ```ts
 export const agentConfigurationDoc = `# my_agent agent configuration
@@ -263,8 +263,8 @@ This is the most important file. It receives an `AdapterExecutionContext` and mu
 
 **Required behavior:**
 
-1. **Read config** — extract typed values from `ctx.config` using helpers (`asString`, `asNumber`, `asBoolean`, `asStringArray`, `parseObject` from `@crewforge/adapter-utils/server-utils`)
-2. **Build environment** — call `buildCrewforgeEnv(agent)` then layer in `CREWFORGE_RUN_ID`, context vars (`CREWFORGE_TASK_ID`, `CREWFORGE_WAKE_REASON`, `CREWFORGE_WAKE_COMMENT_ID`, `CREWFORGE_APPROVAL_ID`, `CREWFORGE_APPROVAL_STATUS`, `CREWFORGE_LINKED_ISSUE_IDS`), user env overrides, and auth token
+1. **Read config** — extract typed values from `ctx.config` using helpers (`asString`, `asNumber`, `asBoolean`, `asStringArray`, `parseObject` from `@corpforge/adapter-utils/server-utils`)
+2. **Build environment** — call `buildCorpForgeEnv(agent)` then layer in `CORPFORGE_RUN_ID`, context vars (`CORPFORGE_TASK_ID`, `CORPFORGE_WAKE_REASON`, `CORPFORGE_WAKE_COMMENT_ID`, `CORPFORGE_APPROVAL_ID`, `CORPFORGE_APPROVAL_STATUS`, `CORPFORGE_LINKED_ISSUE_IDS`), user env overrides, and auth token
 3. **Resolve session** — check `runtime.sessionParams` / `runtime.sessionId` for an existing session; validate it's compatible (e.g. same cwd); decide whether to resume or start fresh
 4. **Render prompt** — use `renderTemplate(template, data)` with the template variables: `agentId`, `companyId`, `runId`, `company`, `agent`, `run`, `context`
 5. **Call onMeta** — emit adapter invocation metadata before spawning the process
@@ -277,17 +277,17 @@ This is the most important file. It receives an `AdapterExecutionContext` and mu
 
 | Variable | Source |
 |----------|--------|
-| `CREWFORGE_AGENT_ID` | `agent.id` |
-| `CREWFORGE_COMPANY_ID` | `agent.companyId` |
-| `CREWFORGE_API_URL` | Server's own URL |
-| `CREWFORGE_RUN_ID` | Current run id |
-| `CREWFORGE_TASK_ID` | `context.taskId` or `context.issueId` |
-| `CREWFORGE_WAKE_REASON` | `context.wakeReason` |
-| `CREWFORGE_WAKE_COMMENT_ID` | `context.wakeCommentId` or `context.commentId` |
-| `CREWFORGE_APPROVAL_ID` | `context.approvalId` |
-| `CREWFORGE_APPROVAL_STATUS` | `context.approvalStatus` |
-| `CREWFORGE_LINKED_ISSUE_IDS` | `context.issueIds` (comma-separated) |
-| `CREWFORGE_API_KEY` | `authToken` (if no explicit key in config) |
+| `CORPFORGE_AGENT_ID` | `agent.id` |
+| `CORPFORGE_COMPANY_ID` | `agent.companyId` |
+| `CORPFORGE_API_URL` | Server's own URL |
+| `CORPFORGE_RUN_ID` | Current run id |
+| `CORPFORGE_TASK_ID` | `context.taskId` or `context.issueId` |
+| `CORPFORGE_WAKE_REASON` | `context.wakeReason` |
+| `CORPFORGE_WAKE_COMMENT_ID` | `context.wakeCommentId` or `context.commentId` |
+| `CORPFORGE_APPROVAL_ID` | `context.approvalId` |
+| `CORPFORGE_APPROVAL_STATUS` | `context.approvalStatus` |
+| `CORPFORGE_LINKED_ISSUE_IDS` | `context.issueIds` (comma-separated) |
+| `CORPFORGE_API_KEY` | `authToken` (if no explicit key in config) |
 
 #### `server/parse.ts` — Output Parser
 
@@ -393,7 +393,7 @@ The component must support both `create` mode (using `values`/`set`) and `edit` 
 
 #### `cli/format-event.ts` — Terminal Formatter
 
-Pretty-prints stdout lines for `crewforge run --watch`. Use `picocolors` for coloring.
+Pretty-prints stdout lines for `corpforge run --watch`. Use `picocolors` for coloring.
 
 ```ts
 import pc from "picocolors";
@@ -414,15 +414,15 @@ After creating the adapter package, register it in all three consumers:
 ### 4.1 Server Registry (`server/src/adapters/registry.ts`)
 
 ```ts
-import { execute as myExecute, sessionCodec as mySessionCodec } from "@crewforge/adapter-my-agent/server";
-import { agentConfigurationDoc as myDoc, models as myModels } from "@crewforge/adapter-my-agent";
+import { execute as myExecute, sessionCodec as mySessionCodec } from "@corpforge/adapter-my-agent/server";
+import { agentConfigurationDoc as myDoc, models as myModels } from "@corpforge/adapter-my-agent";
 
 const myAgentAdapter: ServerAdapterModule = {
   type: "my_agent",
   execute: myExecute,
   sessionCodec: mySessionCodec,
   models: myModels,
-  supportsLocalAgentJwt: true,  // true if agent can use Crewforge API
+  supportsLocalAgentJwt: true,  // true if agent can use CorpForge API
   agentConfigurationDoc: myDoc,
 };
 
@@ -446,9 +446,9 @@ With `ui/src/adapters/my-agent/index.ts`:
 
 ```ts
 import type { UIAdapterModule } from "../types";
-import { parseMyAgentStdoutLine } from "@crewforge/adapter-my-agent/ui";
+import { parseMyAgentStdoutLine } from "@corpforge/adapter-my-agent/ui";
 import { MyAgentConfigFields } from "./config-fields";
-import { buildMyAgentConfig } from "@crewforge/adapter-my-agent/ui";
+import { buildMyAgentConfig } from "@corpforge/adapter-my-agent/ui";
 
 export const myAgentUIAdapter: UIAdapterModule = {
   type: "my_agent",
@@ -462,7 +462,7 @@ export const myAgentUIAdapter: UIAdapterModule = {
 ### 4.3 CLI Registry (`cli/src/adapters/registry.ts`)
 
 ```ts
-import { printMyAgentStreamEvent } from "@crewforge/adapter-my-agent/cli";
+import { printMyAgentStreamEvent } from "@corpforge/adapter-my-agent/cli";
 
 const myAgentCLIAdapter: CLIAdapterModule = {
   type: "my_agent",
@@ -486,7 +486,7 @@ Sessions allow agents to maintain conversation context across runs. The system i
 - `sessionCodec.deserialize()` converts stored params back for the next run
 - `sessionCodec.getDisplayId()` extracts a human-readable session ID for the UI
 - **cwd-aware resume**: if the session was created in a different cwd than the current config, skip resuming (prevents cross-project session contamination)
-- **Unknown session retry**: if resume fails with a "session not found" error, retry with a fresh session and return `clearSession: true` so Crewforge wipes the stale session
+- **Unknown session retry**: if resume fails with a "session not found" error, retry with a fresh session and return `clearSession: true` so CorpForge wipes the stale session
 
 If the agent runtime supports any form of context compaction or conversation compression (e.g. Claude Code's automatic context management, or Codex's `previous_response_id` chaining), lean on it. Adapters that support session resume get compaction for free — the agent runtime handles context window management internally across resumes.
 
@@ -511,7 +511,7 @@ if (sessionId && !proc.timedOut && exitCode !== 0 && isUnknownSessionError(outpu
 
 ## 6. Server-Utils Helpers
 
-Import from `@crewforge/adapter-utils/server-utils`:
+Import from `@corpforge/adapter-utils/server-utils`:
 
 | Helper | Purpose |
 |--------|---------|
@@ -522,7 +522,7 @@ Import from `@crewforge/adapter-utils/server-utils`:
 | `parseObject(val)` | Safe `Record<string, unknown>` extraction |
 | `parseJson(str)` | Safe JSON.parse returning `Record` or null |
 | `renderTemplate(tmpl, data)` | `{{path.to.value}}` template rendering |
-| `buildCrewforgeEnv(agent)` | Standard `CREWFORGE_*` env vars |
+| `buildCorpForgeEnv(agent)` | Standard `CORPFORGE_*` env vars |
 | `redactEnvForLogs(env)` | Redact sensitive keys for onMeta |
 | `ensureAbsoluteDirectory(cwd)` | Validate cwd exists and is absolute |
 | `ensureCommandResolvable(cmd, cwd, env)` | Validate command is in PATH |
@@ -535,7 +535,7 @@ Import from `@crewforge/adapter-utils/server-utils`:
 
 ### Naming
 - Adapter type: `snake_case` (e.g. `claude_local`, `codex_local`)
-- Package name: `@crewforge/adapter-<kebab-name>`
+- Package name: `@corpforge/adapter-<kebab-name>`
 - Package directory: `packages/adapters/<kebab-name>/`
 
 ### Config Parsing
@@ -546,7 +546,7 @@ Import from `@crewforge/adapter-utils/server-utils`:
 ### Prompt Templates
 - Support `promptTemplate` for every run
 - Use `renderTemplate()` with the standard variable set
-- Default prompt should use `DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE` from `@crewforge/adapter-utils/server-utils` so local adapters share Crewforge's execution contract: act in the same heartbeat, avoid planning-only exits unless requested, leave durable progress and a next action, avoid busy-polling, mark blockers with owner/action, and respect governance boundaries.
+- Default prompt should use `DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE` from `@corpforge/adapter-utils/server-utils` so local adapters share CorpForge's execution contract: act in the same heartbeat, avoid planning-only exits unless requested, leave durable progress and a next action, avoid busy-polling, mark blockers with owner/action, and respect governance boundaries.
 
 ### Error Handling
 - Differentiate timeout vs process error vs parse failure
@@ -559,17 +559,17 @@ Import from `@crewforge/adapter-utils/server-utils`:
 - Call `onMeta(...)` before spawning to record invocation details
 - Use `redactEnvForLogs()` when including env in meta
 
-### Crewforge Skills Injection
+### CorpForge Skills Injection
 
-Crewforge ships shared skills (in the repo's top-level `skills/` directory) that agents need at runtime — things like the `crewforge` API skill and the `crewforge-create-agent` workflow skill. Each adapter is responsible for making these skills discoverable by its agent runtime **without polluting the agent's working directory**.
+CorpForge ships shared skills (in the repo's top-level `skills/` directory) that agents need at runtime — things like the `corpforge` API skill and the `corpforge-create-agent` workflow skill. Each adapter is responsible for making these skills discoverable by its agent runtime **without polluting the agent's working directory**.
 
-**The constraint:** never copy or symlink skills into the agent's `cwd`. The cwd is the user's project checkout — writing `.claude/skills/` or any other files into it would contaminate the repo with Crewforge internals, break git status, and potentially leak into commits.
+**The constraint:** never copy or symlink skills into the agent's `cwd`. The cwd is the user's project checkout — writing `.claude/skills/` or any other files into it would contaminate the repo with CorpForge internals, break git status, and potentially leak into commits.
 
 **The pattern:** create a clean, isolated location for skills and tell the agent runtime to look there.
 
 **How claude-local does it:**
 
-1. At execution time, create a fresh tmpdir: `mkdtemp("crewforge-skills-")`
+1. At execution time, create a fresh tmpdir: `mkdtemp("corpforge-skills-")`
 2. Inside it, create `.claude/skills/` (the directory structure Claude Code expects)
 3. Symlink each skill directory from the repo's `skills/` into the tmpdir's `.claude/skills/`
 4. Pass the tmpdir to Claude Code via `--add-dir <tmpdir>` — this makes Claude Code discover the skills as if they were registered in that directory, without touching the agent's actual cwd
@@ -578,14 +578,14 @@ Crewforge ships shared skills (in the repo's top-level `skills/` directory) that
 ```ts
 // From claude-local execute.ts
 async function buildSkillsDir(): Promise<string> {
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-skills-"));
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-skills-"));
   const target = path.join(tmp, ".claude", "skills");
   await fs.mkdir(target, { recursive: true });
-  const entries = await fs.readdir(CREWFORGE_SKILLS_DIR, { withFileTypes: true });
+  const entries = await fs.readdir(CORPFORGE_SKILLS_DIR, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isDirectory()) {
       await fs.symlink(
-        path.join(CREWFORGE_SKILLS_DIR, entry.name),
+        path.join(CORPFORGE_SKILLS_DIR, entry.name),
         path.join(target, entry.name),
       );
     }
@@ -602,7 +602,7 @@ args.push("--add-dir", skillsDir);
 
 **How codex-local does it:**
 
-Codex has a global personal skills directory (`$CODEX_HOME/skills` or `~/.codex/skills`). The adapter symlinks Crewforge skills there if they don't already exist. This is acceptable because it's the agent tool's own config directory, not the user's project.
+Codex has a global personal skills directory (`$CODEX_HOME/skills` or `~/.codex/skills`). The adapter symlinks CorpForge skills there if they don't already exist. This is acceptable because it's the agent tool's own config directory, not the user's project.
 
 ```ts
 // From codex-local execute.ts
@@ -625,15 +625,15 @@ async function ensureCodexSkillsInjected(onLog) {
 3. **Acceptable: env var** — if the runtime reads a skills/plugin path from an environment variable, point it at the repo's `skills/` directory directly.
 4. **Last resort: prompt injection** — if the runtime has no plugin system, include skill content in the prompt template itself. This uses tokens but avoids filesystem side effects entirely.
 
-**Skills as loaded procedures, not prompt bloat.** The Crewforge skills (like `crewforge` and `crewforge-create-agent`) are designed as on-demand procedures: the agent sees skill metadata (name + description) in its context, but only loads the full SKILL.md content when it decides to invoke a skill. This keeps the base prompt small. When writing `agentConfigurationDoc` or prompt templates for your adapter, do not inline skill content — let the agent runtime's skill discovery do the work. The descriptions in each SKILL.md frontmatter act as routing logic: they tell the agent when to load the full skill, not what the skill contains.
+**Skills as loaded procedures, not prompt bloat.** The CorpForge skills (like `corpforge` and `corpforge-create-agent`) are designed as on-demand procedures: the agent sees skill metadata (name + description) in its context, but only loads the full SKILL.md content when it decides to invoke a skill. This keeps the base prompt small. When writing `agentConfigurationDoc` or prompt templates for your adapter, do not inline skill content — let the agent runtime's skill discovery do the work. The descriptions in each SKILL.md frontmatter act as routing logic: they tell the agent when to load the full skill, not what the skill contains.
 
-**Explicit vs. fuzzy skill invocation.** For production workflows where reliability matters (e.g. an agent that must always call the Crewforge API to report status), use explicit instructions in the prompt template: "Use the crewforge skill to report your progress." Fuzzy routing (letting the model decide based on description matching) is fine for exploratory tasks but unreliable for mandatory procedures.
+**Explicit vs. fuzzy skill invocation.** For production workflows where reliability matters (e.g. an agent that must always call the CorpForge API to report status), use explicit instructions in the prompt template: "Use the corpforge skill to report your progress." Fuzzy routing (letting the model decide based on description matching) is fine for exploratory tasks but unreliable for mandatory procedures.
 
 ---
 
 ## 8. Security Considerations
 
-Adapters sit at the boundary between Crewforge's orchestration layer and arbitrary agent execution. This is a high-risk surface.
+Adapters sit at the boundary between CorpForge's orchestration layer and arbitrary agent execution. This is a high-risk surface.
 
 ### Treat Agent Output as Untrusted
 
@@ -643,7 +643,7 @@ The agent process runs LLM-driven code that reads external files, fetches URLs, 
 
 Never put secrets (API keys, tokens) into prompt templates or config fields that flow through the LLM. Instead, inject them as environment variables that the agent's tools can read directly:
 
-- `CREWFORGE_API_KEY` is injected by the server into the process environment, not the prompt
+- `CORPFORGE_API_KEY` is injected by the server into the process environment, not the prompt
 - User-provided secrets in `config.env` are passed as env vars, redacted in `onMeta` logs
 - The `redactEnvForLogs()` helper automatically masks any key matching `/(key|token|secret|password|authorization|cookie)/i`
 
@@ -653,7 +653,7 @@ This follows the "sidecar injection" pattern: the model never sees the real secr
 
 If your agent runtime supports network access controls (sandboxing, allowlists), configure them in the adapter:
 
-- Prefer minimal allowlists over open internet access. An agent that only needs to call the Crewforge API and GitHub should not have access to arbitrary hosts.
+- Prefer minimal allowlists over open internet access. An agent that only needs to call the CorpForge API and GitHub should not have access to arbitrary hosts.
 - Skills + network = amplified risk. A skill that teaches the agent to make HTTP requests combined with unrestricted network access creates an exfiltration path. Constrain one or the other.
 - If the runtime supports layered policies (org-level defaults + per-request overrides), wire the org-level policy into the adapter config and let per-agent config narrow further.
 

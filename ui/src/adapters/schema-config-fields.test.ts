@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AdapterConfigSchema, ConfigFieldSchema } from "@crewforge/adapter-utils";
+import type { AdapterConfigSchema, ConfigFieldSchema } from "@corpforge/adapter-utils";
 import { fieldMatchesVisibleWhen } from "./schema-config-fields";
 
 const sourceField: ConfigFieldSchema = {

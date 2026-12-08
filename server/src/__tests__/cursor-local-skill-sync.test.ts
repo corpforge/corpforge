@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   listCursorSkills,
   syncCursorSkills,
-} from "@crewforge/adapter-cursor-local/server";
+} from "@corpforge/adapter-cursor-local/server";
 
 async function makeTempDir(prefix: string): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
@@ -19,7 +19,7 @@ async function createSkillDir(root: string, name: string) {
 }
 
 describe("cursor local skill sync", () => {
-  const crewforgeKey = "enrik-0/crewforge/crewforge";
+  const corpforgeKey = "corpforge/corpforge/corpforge";
   const cleanupDirs = new Set<string>();
 
   afterEach(async () => {
@@ -27,8 +27,8 @@ describe("cursor local skill sync", () => {
     cleanupDirs.clear();
   });
 
-  it("defaults and installs the operational Crewforge skill in the Cursor skills home", async () => {
-    const home = await makeTempDir("crewforge-cursor-skill-sync-");
+  it("defaults and installs the operational CorpForge skill in the Cursor skills home", async () => {
+    const home = await makeTempDir("corpforge-cursor-skill-sync-");
     cleanupDirs.add(home);
 
     const ctx = {
@@ -44,16 +44,16 @@ describe("cursor local skill sync", () => {
 
     const before = await listCursorSkills(ctx);
     expect(before.mode).toBe("persistent");
-    expect(before.desiredSkills).toContain(crewforgeKey);
-    expect(before.entries.find((entry) => entry.key === crewforgeKey)?.state).toBe("missing");
+    expect(before.desiredSkills).toContain(corpforgeKey);
+    expect(before.entries.find((entry) => entry.key === corpforgeKey)?.state).toBe("missing");
 
-    const after = await syncCursorSkills(ctx, [crewforgeKey]);
-    expect(after.entries.find((entry) => entry.key === crewforgeKey)?.state).toBe("installed");
-    expect((await fs.lstat(path.join(home, ".cursor", "skills", "crewforge"))).isSymbolicLink()).toBe(true);
+    const after = await syncCursorSkills(ctx, [corpforgeKey]);
+    expect(after.entries.find((entry) => entry.key === corpforgeKey)?.state).toBe("installed");
+    expect((await fs.lstat(path.join(home, ".cursor", "skills", "corpforge"))).isSymbolicLink()).toBe(true);
   });
 
   it("keeps the operational skill installed after an explicit empty replacement", async () => {
-    const home = await makeTempDir("crewforge-cursor-required-skill-");
+    const home = await makeTempDir("corpforge-cursor-required-skill-");
     cleanupDirs.add(home);
 
     const snapshot = await syncCursorSkills({
@@ -62,22 +62,22 @@ describe("cursor local skill sync", () => {
       adapterType: "cursor",
       config: {
         env: { HOME: home },
-        crewforgeSkillSync: { desiredSkills: [] },
+        corpforgeSkillSync: { desiredSkills: [] },
       },
     }, []);
 
-    expect(snapshot.desiredSkills).toEqual([crewforgeKey, "enrik-0/crewforge/complain", "enrik-0/crewforge/suggestion-box"]);
-    expect(snapshot.entries.find((entry) => entry.key === crewforgeKey)?.state).toBe("installed");
-    expect((await fs.lstat(path.join(home, ".cursor", "skills", "crewforge"))).isSymbolicLink()).toBe(true);
+    expect(snapshot.desiredSkills).toEqual([corpforgeKey, "corpforge/corpforge/complain", "corpforge/corpforge/suggestion-box"]);
+    expect(snapshot.entries.find((entry) => entry.key === corpforgeKey)?.state).toBe("installed");
+    expect((await fs.lstat(path.join(home, ".cursor", "skills", "corpforge"))).isSymbolicLink()).toBe(true);
   });
 
-  it("recognizes company-library runtime skills supplied outside the bundled Crewforge directory", async () => {
-    const home = await makeTempDir("crewforge-cursor-runtime-skills-home-");
-    const runtimeSkills = await makeTempDir("crewforge-cursor-runtime-skills-src-");
+  it("recognizes company-library runtime skills supplied outside the bundled CorpForge directory", async () => {
+    const home = await makeTempDir("corpforge-cursor-runtime-skills-home-");
+    const runtimeSkills = await makeTempDir("corpforge-cursor-runtime-skills-src-");
     cleanupDirs.add(home);
     cleanupDirs.add(runtimeSkills);
 
-    const crewforgeDir = await createSkillDir(runtimeSkills, "crewforge");
+    const corpforgeDir = await createSkillDir(runtimeSkills, "corpforge");
     const asciiHeartDir = await createSkillDir(runtimeSkills, "ascii-heart");
 
     const ctx = {
@@ -88,11 +88,11 @@ describe("cursor local skill sync", () => {
         env: {
           HOME: home,
         },
-        crewforgeRuntimeSkills: [
+        corpforgeRuntimeSkills: [
           {
-            key: "crewforge",
-            runtimeName: "crewforge",
-            source: crewforgeDir,
+            key: "corpforge",
+            runtimeName: "corpforge",
+            source: corpforgeDir,
           },
           {
             key: "ascii-heart",
@@ -100,7 +100,7 @@ describe("cursor local skill sync", () => {
             source: asciiHeartDir,
           },
         ],
-        crewforgeSkillSync: {
+        corpforgeSkillSync: {
           desiredSkills: ["ascii-heart"],
         },
       },

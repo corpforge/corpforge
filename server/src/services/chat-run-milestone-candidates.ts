@@ -1,5 +1,5 @@
 import { sql, Subquery } from "drizzle-orm";
-import { chatConversations, heartbeatRuns } from "@crewforge/db";
+import { chatConversations, heartbeatRuns } from "@corpforge/db";
 import { boundRunIssueIdSql } from "./run-task-binding.js";
 
 /**

@@ -31,7 +31,7 @@ describe("task-chat composer styles", () => {
 
   it("wraps long placeholders within the composer instead of clipping them", () => {
     const block = cssBlock(
-      '.crewforge-task-chat-composer .crewforge-mdxeditor [class*="_placeholder_"]',
+      '.corpforge-task-chat-composer .corpforge-mdxeditor [class*="_placeholder_"]',
     );
 
     expect(block).toContain("display: block");

@@ -1,6 +1,6 @@
 import * as p from "@clack/prompts";
 import pc from "picocolors";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpForgeConfig } from "../config/schema.js";
 import { configExists, readConfig, resolveConfigPath } from "../config/store.js";
 import {
   readAgentJwtSecretFromEnv,
@@ -10,7 +10,7 @@ import {
 import {
   resolveDefaultSecretsKeyFilePath,
   resolveDefaultStorageDir,
-  resolveCrewforgeInstanceId,
+  resolveCorpForgeInstanceId,
 } from "../config/home.js";
 
 type EnvSource = "env" | "config" | "file" | "default" | "missing";
@@ -24,23 +24,23 @@ type EnvVarRow = {
 };
 
 const DEFAULT_AGENT_JWT_TTL_SECONDS = "172800";
-const DEFAULT_AGENT_JWT_ISSUER = "crewforge";
-const DEFAULT_AGENT_JWT_AUDIENCE = "crewforge-api";
+const DEFAULT_AGENT_JWT_ISSUER = "corpforge";
+const DEFAULT_AGENT_JWT_AUDIENCE = "corpforge-api";
 const DEFAULT_HEARTBEAT_SCHEDULER_INTERVAL_MS = "30000";
 const DEFAULT_SECRETS_PROVIDER = "local_encrypted";
 const DEFAULT_STORAGE_PROVIDER = "local_disk";
 function defaultSecretsKeyFilePath(): string {
-  return resolveDefaultSecretsKeyFilePath(resolveCrewforgeInstanceId());
+  return resolveDefaultSecretsKeyFilePath(resolveCorpForgeInstanceId());
 }
 function defaultStorageBaseDir(): string {
-  return resolveDefaultStorageDir(resolveCrewforgeInstanceId());
+  return resolveDefaultStorageDir(resolveCorpForgeInstanceId());
 }
 
 export async function envCommand(opts: { config?: string }): Promise<void> {
-  p.intro(pc.bgCyan(pc.black(" crewforge env ")));
+  p.intro(pc.bgCyan(pc.black(" corpforge env ")));
 
   const configPath = resolveConfigPath(opts.config);
-  let config: CrewforgeConfig | null = null;
+  let config: CorpForgeConfig | null = null;
   let configReadError: string | null = null;
 
   if (configExists(opts.config)) {
@@ -109,7 +109,7 @@ export async function envCommand(opts: { config?: string }): Promise<void> {
   p.outro("Done");
 }
 
-function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: string): EnvVarRow[] {
+function collectDeploymentEnvRows(config: CorpForgeConfig | null, configPath: string): EnvVarRow[] {
   const agentJwtEnvFile = resolveAgentJwtEnvFile(configPath);
   const jwtEnv = readAgentJwtSecretFromEnv(configPath);
   const jwtFile = jwtEnv ? null : readAgentJwtSecretFromEnvFile(agentJwtEnvFile);
@@ -119,16 +119,16 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
   const databaseMode = config?.database?.mode ?? "embedded-postgres";
   const dbUrlSource: EnvSource = process.env.DATABASE_URL ? "env" : config?.database?.connectionString ? "config" : "missing";
   const publicUrl =
-    process.env.CREWFORGE_PUBLIC_URL ??
-    process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL ??
+    process.env.CORPFORGE_PUBLIC_URL ??
+    process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL ??
     process.env.BETTER_AUTH_URL ??
     process.env.BETTER_AUTH_BASE_URL ??
     config?.auth?.publicBaseUrl ??
     "";
   const publicUrlSource: EnvSource =
-    process.env.CREWFORGE_PUBLIC_URL
+    process.env.CORPFORGE_PUBLIC_URL
       ? "env"
-      : process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL || process.env.BETTER_AUTH_URL || process.env.BETTER_AUTH_BASE_URL
+      : process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL || process.env.BETTER_AUTH_URL || process.env.BETTER_AUTH_BASE_URL
         ? "env"
         : config?.auth?.publicBaseUrl
           ? "config"
@@ -145,47 +145,47 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
   const heartbeatInterval = process.env.HEARTBEAT_SCHEDULER_INTERVAL_MS ?? DEFAULT_HEARTBEAT_SCHEDULER_INTERVAL_MS;
   const heartbeatEnabled = process.env.HEARTBEAT_SCHEDULER_ENABLED ?? "true";
   const secretsProvider =
-    process.env.CREWFORGE_SECRETS_PROVIDER ??
+    process.env.CORPFORGE_SECRETS_PROVIDER ??
     config?.secrets?.provider ??
     DEFAULT_SECRETS_PROVIDER;
   const secretsStrictMode =
-    process.env.CREWFORGE_SECRETS_STRICT_MODE ??
+    process.env.CORPFORGE_SECRETS_STRICT_MODE ??
     String(config?.secrets?.strictMode ?? false);
   const secretsKeyFilePath =
-    process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE ??
+    process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE ??
     config?.secrets?.localEncrypted?.keyFilePath ??
     defaultSecretsKeyFilePath();
   const storageProvider =
-    process.env.CREWFORGE_STORAGE_PROVIDER ??
+    process.env.CORPFORGE_STORAGE_PROVIDER ??
     config?.storage?.provider ??
     DEFAULT_STORAGE_PROVIDER;
   const storageLocalDir =
-    process.env.CREWFORGE_STORAGE_LOCAL_DIR ??
+    process.env.CORPFORGE_STORAGE_LOCAL_DIR ??
     config?.storage?.localDisk?.baseDir ??
     defaultStorageBaseDir();
   const storageS3Bucket =
-    process.env.CREWFORGE_STORAGE_S3_BUCKET ??
+    process.env.CORPFORGE_STORAGE_S3_BUCKET ??
     config?.storage?.s3?.bucket ??
-    "crewforge";
+    "corpforge";
   const storageS3Region =
-    process.env.CREWFORGE_STORAGE_S3_REGION ??
+    process.env.CORPFORGE_STORAGE_S3_REGION ??
     config?.storage?.s3?.region ??
     "us-east-1";
   const storageS3Endpoint =
-    process.env.CREWFORGE_STORAGE_S3_ENDPOINT ??
+    process.env.CORPFORGE_STORAGE_S3_ENDPOINT ??
     config?.storage?.s3?.endpoint ??
     "";
   const storageS3Prefix =
-    process.env.CREWFORGE_STORAGE_S3_PREFIX ??
+    process.env.CORPFORGE_STORAGE_S3_PREFIX ??
     config?.storage?.s3?.prefix ??
     "";
   const storageS3ForcePathStyle =
-    process.env.CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE ??
+    process.env.CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE ??
     String(config?.storage?.s3?.forcePathStyle ?? false);
 
   const rows: EnvVarRow[] = [
     {
-      key: "CREWFORGE_AGENT_JWT_SECRET",
+      key: "CORPFORGE_AGENT_JWT_SECRET",
       value: jwtEnv ?? jwtFile ?? "",
       source: jwtSource,
       required: true,
@@ -216,7 +216,7 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "HTTP listen port",
     },
     {
-      key: "CREWFORGE_PUBLIC_URL",
+      key: "CORPFORGE_PUBLIC_URL",
       value: publicUrl,
       source: publicUrlSource,
       required: false,
@@ -231,26 +231,26 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
           ? "default"
           : "missing",
       required: false,
-      note: "Comma-separated auth origin allowlist (auto-derived from CREWFORGE_PUBLIC_URL when possible)",
+      note: "Comma-separated auth origin allowlist (auto-derived from CORPFORGE_PUBLIC_URL when possible)",
     },
     {
-      key: "CREWFORGE_AGENT_JWT_TTL_SECONDS",
-      value: process.env.CREWFORGE_AGENT_JWT_TTL_SECONDS ?? DEFAULT_AGENT_JWT_TTL_SECONDS,
-      source: process.env.CREWFORGE_AGENT_JWT_TTL_SECONDS ? "env" : "default",
+      key: "CORPFORGE_AGENT_JWT_TTL_SECONDS",
+      value: process.env.CORPFORGE_AGENT_JWT_TTL_SECONDS ?? DEFAULT_AGENT_JWT_TTL_SECONDS,
+      source: process.env.CORPFORGE_AGENT_JWT_TTL_SECONDS ? "env" : "default",
       required: false,
       note: "JWT lifetime in seconds",
     },
     {
-      key: "CREWFORGE_AGENT_JWT_ISSUER",
-      value: process.env.CREWFORGE_AGENT_JWT_ISSUER ?? DEFAULT_AGENT_JWT_ISSUER,
-      source: process.env.CREWFORGE_AGENT_JWT_ISSUER ? "env" : "default",
+      key: "CORPFORGE_AGENT_JWT_ISSUER",
+      value: process.env.CORPFORGE_AGENT_JWT_ISSUER ?? DEFAULT_AGENT_JWT_ISSUER,
+      source: process.env.CORPFORGE_AGENT_JWT_ISSUER ? "env" : "default",
       required: false,
       note: "JWT issuer",
     },
     {
-      key: "CREWFORGE_AGENT_JWT_AUDIENCE",
-      value: process.env.CREWFORGE_AGENT_JWT_AUDIENCE ?? DEFAULT_AGENT_JWT_AUDIENCE,
-      source: process.env.CREWFORGE_AGENT_JWT_AUDIENCE ? "env" : "default",
+      key: "CORPFORGE_AGENT_JWT_AUDIENCE",
+      value: process.env.CORPFORGE_AGENT_JWT_AUDIENCE ?? DEFAULT_AGENT_JWT_AUDIENCE,
+      source: process.env.CORPFORGE_AGENT_JWT_AUDIENCE ? "env" : "default",
       required: false,
       note: "JWT audience",
     },
@@ -269,9 +269,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "Set to `false` to disable timer scheduling",
     },
     {
-      key: "CREWFORGE_SECRETS_PROVIDER",
+      key: "CORPFORGE_SECRETS_PROVIDER",
       value: secretsProvider,
-      source: process.env.CREWFORGE_SECRETS_PROVIDER
+      source: process.env.CORPFORGE_SECRETS_PROVIDER
         ? "env"
         : config?.secrets?.provider
           ? "config"
@@ -280,9 +280,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "Default provider for new secrets",
     },
     {
-      key: "CREWFORGE_SECRETS_STRICT_MODE",
+      key: "CORPFORGE_SECRETS_STRICT_MODE",
       value: secretsStrictMode,
-      source: process.env.CREWFORGE_SECRETS_STRICT_MODE
+      source: process.env.CORPFORGE_SECRETS_STRICT_MODE
         ? "env"
         : config?.secrets?.strictMode !== undefined
           ? "config"
@@ -291,9 +291,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "Require secret refs for sensitive env keys",
     },
     {
-      key: "CREWFORGE_SECRETS_MASTER_KEY_FILE",
+      key: "CORPFORGE_SECRETS_MASTER_KEY_FILE",
       value: secretsKeyFilePath,
-      source: process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE
+      source: process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE
         ? "env"
         : config?.secrets?.localEncrypted?.keyFilePath
           ? "config"
@@ -302,9 +302,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "Path to local encrypted secrets key file",
     },
     {
-      key: "CREWFORGE_STORAGE_PROVIDER",
+      key: "CORPFORGE_STORAGE_PROVIDER",
       value: storageProvider,
-      source: process.env.CREWFORGE_STORAGE_PROVIDER
+      source: process.env.CORPFORGE_STORAGE_PROVIDER
         ? "env"
         : config?.storage?.provider
           ? "config"
@@ -313,9 +313,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "Storage provider (local_disk or s3)",
     },
     {
-      key: "CREWFORGE_STORAGE_LOCAL_DIR",
+      key: "CORPFORGE_STORAGE_LOCAL_DIR",
       value: storageLocalDir,
-      source: process.env.CREWFORGE_STORAGE_LOCAL_DIR
+      source: process.env.CORPFORGE_STORAGE_LOCAL_DIR
         ? "env"
         : config?.storage?.localDisk?.baseDir
           ? "config"
@@ -324,9 +324,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "Local storage base directory for local_disk provider",
     },
     {
-      key: "CREWFORGE_STORAGE_S3_BUCKET",
+      key: "CORPFORGE_STORAGE_S3_BUCKET",
       value: storageS3Bucket,
-      source: process.env.CREWFORGE_STORAGE_S3_BUCKET
+      source: process.env.CORPFORGE_STORAGE_S3_BUCKET
         ? "env"
         : config?.storage?.s3?.bucket
           ? "config"
@@ -335,9 +335,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "S3 bucket name for s3 provider",
     },
     {
-      key: "CREWFORGE_STORAGE_S3_REGION",
+      key: "CORPFORGE_STORAGE_S3_REGION",
       value: storageS3Region,
-      source: process.env.CREWFORGE_STORAGE_S3_REGION
+      source: process.env.CORPFORGE_STORAGE_S3_REGION
         ? "env"
         : config?.storage?.s3?.region
           ? "config"
@@ -346,9 +346,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "S3 region for s3 provider",
     },
     {
-      key: "CREWFORGE_STORAGE_S3_ENDPOINT",
+      key: "CORPFORGE_STORAGE_S3_ENDPOINT",
       value: storageS3Endpoint,
-      source: process.env.CREWFORGE_STORAGE_S3_ENDPOINT
+      source: process.env.CORPFORGE_STORAGE_S3_ENDPOINT
         ? "env"
         : config?.storage?.s3?.endpoint
           ? "config"
@@ -357,9 +357,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "Optional custom endpoint for S3-compatible providers",
     },
     {
-      key: "CREWFORGE_STORAGE_S3_PREFIX",
+      key: "CORPFORGE_STORAGE_S3_PREFIX",
       value: storageS3Prefix,
-      source: process.env.CREWFORGE_STORAGE_S3_PREFIX
+      source: process.env.CORPFORGE_STORAGE_S3_PREFIX
         ? "env"
         : config?.storage?.s3?.prefix
           ? "config"
@@ -368,9 +368,9 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
       note: "Optional object key prefix",
     },
     {
-      key: "CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE",
+      key: "CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE",
       value: storageS3ForcePathStyle,
-      source: process.env.CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE
+      source: process.env.CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE
         ? "env"
         : config?.storage?.s3?.forcePathStyle !== undefined
           ? "config"
@@ -381,11 +381,11 @@ function collectDeploymentEnvRows(config: CrewforgeConfig | null, configPath: st
   ];
 
   const defaultConfigPath = resolveConfigPath();
-  if (process.env.CREWFORGE_CONFIG || configPath !== defaultConfigPath) {
+  if (process.env.CORPFORGE_CONFIG || configPath !== defaultConfigPath) {
     rows.push({
-      key: "CREWFORGE_CONFIG",
-      value: process.env.CREWFORGE_CONFIG ?? configPath,
-      source: process.env.CREWFORGE_CONFIG ? "env" : "default",
+      key: "CORPFORGE_CONFIG",
+      value: process.env.CORPFORGE_CONFIG ?? configPath,
+      source: process.env.CORPFORGE_CONFIG ? "env" : "default",
       required: false,
       note: "Optional path override for config file",
     });

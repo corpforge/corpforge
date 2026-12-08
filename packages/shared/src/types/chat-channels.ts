@@ -5,7 +5,7 @@ export interface ChatExecutionDefaults {
   workspace?: TaskWorkspaceSelection | null;
 }
 
-/** Provider-neutral contracts for Crewforge's native external chat subsystem. */
+/** Provider-neutral contracts for CorpForge's native external chat subsystem. */
 export const CHAT_PROVIDERS = [
   "slack",
   "github",
@@ -342,9 +342,9 @@ export interface ChatIdentityLink {
   lastConnectAt?: string | null;
   externalLabel: string;
   externalDetail?: string | null;
-  crewforgeUserId?: string | null;
-  crewforgeUserLabel?: string | null;
-  crewforgeUserImage?: string | null;
+  corpforgeUserId?: string | null;
+  corpforgeUserLabel?: string | null;
+  corpforgeUserImage?: string | null;
   status: ChatIdentityLinkStatus;
   expiresAt?: string | null;
   confirmedAt?: string | null;
@@ -407,7 +407,7 @@ export type SafeExternalChatCardAction =
     };
 
 export interface SafeExternalChatCard {
-  schema: "crewforge.chat.card.v1";
+  schema: "corpforge.chat.card.v1";
   kind: SafeExternalChatCardKind;
   title: string;
   body?: string;

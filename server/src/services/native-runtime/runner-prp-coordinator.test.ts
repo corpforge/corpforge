@@ -17,13 +17,13 @@ import {
   issues,
   nativeRunFinalizations,
   nativeRunResults,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   PrpEvent,
   PrpStructuredRunResult,
   PrpTerminalState,
-} from "@crewforge/crewforge-runner";
-import { NativeSessionProtocolIntegrityError } from "../../vendor/crewforge-runner/index.js";
+} from "@corpforge/corpforge-runner";
+import { NativeSessionProtocolIntegrityError } from "../../vendor/corpforge-runner/index.js";
 
 import {
   getEmbeddedPostgresTestSupport,
@@ -35,7 +35,7 @@ import {
 } from "../../realtime/runner-prp-ws.js";
 import { NativeRunCoordinatorStore } from "./native-run-coordinator-store.js";
 import { runnerPrpCoordinator } from "./runner-prp-coordinator.js";
-import { CrewforgeRunnerSemanticAuthority } from "./runner-semantic-authority.js";
+import { CorpForgeRunnerSemanticAuthority } from "./runner-semantic-authority.js";
 import { nativeSha256 } from "./canonical.js";
 
 const embeddedPostgresSupport = await getEmbeddedPostgresTestSupport();
@@ -61,7 +61,7 @@ interface SeededNativeRun {
 }
 
 const result: PrpStructuredRunResult = {
-  schema: "crewforge.run_result.v1",
+  schema: "corpforge.run_result.v1",
   reportedWorkDisposition: "done",
   summary: "The hidden runner completed the bounded task.",
   completionClaim: {
@@ -77,7 +77,7 @@ const result: PrpStructuredRunResult = {
 };
 
 const terminal: PrpTerminalState = {
-  schema: "crewforge.prp.terminal.v1",
+  schema: "corpforge.prp.terminal.v1",
   turnTerminalState: "completed",
   runTerminalState: "succeeded",
   reportedWorkDisposition: "done",
@@ -85,7 +85,7 @@ const terminal: PrpTerminalState = {
 
 function runnerEvent(seed: SeededNativeRun, sourceSeq = 1): PrpEvent {
   return {
-    schema: "crewforge.prp.event.v1",
+    schema: "corpforge.prp.event.v1",
     sourceEventId: `event-${sourceSeq}`,
     sourceSeq,
     sourceInstanceId: seed.runnerInstanceId,
@@ -111,7 +111,7 @@ describeEmbeddedPostgres("hidden runner PRP coordinator", () => {
 
   beforeAll(async () => {
     tempDb = await startEmbeddedPostgresTestDatabase(
-      "crewforge-runner-coordinator-",
+      "corpforge-runner-coordinator-",
     );
     db = createDb(tempDb.connectionString);
   }, 20_000);
@@ -177,7 +177,7 @@ describeEmbeddedPostgres("hidden runner PRP coordinator", () => {
       companyId,
       issueId,
       revision: 1,
-      schemaVersion: "crewforge.completion-contract.v1",
+      schemaVersion: "corpforge.completion-contract.v1",
       policyVersion: "policy-v1",
       risk: "low",
       completionAuthority: "runner",
@@ -240,7 +240,7 @@ describeEmbeddedPostgres("hidden runner PRP coordinator", () => {
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Expected a bound TCP controller");
     setupRunnerPrpWebSocketServer(server, { apiUrl: "http://127.0.0.1:3213" });
-    const stateRoot = mkdtempSync(resolve(tmpdir(), "crewforge-runner-state-"));
+    const stateRoot = mkdtempSync(resolve(tmpdir(), "corpforge-runner-state-"));
     scratchDirectories.push(stateRoot);
     const coordinator = runnerPrpCoordinator(db, { stateRoot });
     await expect(
@@ -305,7 +305,7 @@ describeEmbeddedPostgres("hidden runner PRP coordinator", () => {
 
   it("rechecks task ownership and returns semantic receipts", async () => {
     const seed = await seedNativeRun();
-    const authority = new CrewforgeRunnerSemanticAuthority(db, {
+    const authority = new CorpForgeRunnerSemanticAuthority(db, {
       companyId: seed.companyId,
       issueId: seed.issueId,
       runId: seed.runId,
@@ -348,7 +348,7 @@ describeEmbeddedPostgres("hidden runner PRP coordinator", () => {
     const nativeStore = store(seed);
     const output = "transforming (6) ../\u0000virtual:/@storybook/builder-vite/storybook-stories.js";
     const payload = {
-      schema: "crewforge.tool.execution.v1",
+      schema: "corpforge.tool.execution.v1",
       executionId: "storybook-build",
       transport: "process",
       operation: "execute",

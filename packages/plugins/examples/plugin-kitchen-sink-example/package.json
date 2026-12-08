@@ -1,26 +1,26 @@
 {
-  "name": "@crewforge/plugin-kitchen-sink-example",
+  "name": "@corpforge/plugin-kitchen-sink-example",
   "version": "0.1.0",
-  "description": "Reference plugin that demonstrates the full Crewforge plugin surface area in one package",
+  "description": "Reference plugin that demonstrates the full CorpForge plugin surface area in one package",
   "type": "module",
   "private": true,
   "exports": {
     ".": "./src/index.ts"
   },
-  "crewforgePlugin": {
+  "corpforgePlugin": {
     "manifest": "./dist/manifest.js",
     "worker": "./dist/worker.js",
     "ui": "./dist/ui/"
   },
   "scripts": {
-    "prebuild": "pnpm --filter @crewforge/plugin-sdk ensure-build-deps",
+    "prebuild": "pnpm --filter @corpforge/plugin-sdk ensure-build-deps",
     "build": "tsc && node ./scripts/build-ui.mjs",
     "clean": "node ../../../../scripts/fsx.mjs rm dist",
-    "typecheck": "pnpm --filter @crewforge/plugin-sdk ensure-build-deps && tsc --noEmit"
+    "typecheck": "pnpm --filter @corpforge/plugin-sdk ensure-build-deps && tsc --noEmit"
   },
   "dependencies": {
-    "@crewforge/plugin-sdk": "workspace:*",
-    "@crewforge/shared": "workspace:*"
+    "@corpforge/plugin-sdk": "workspace:*",
+    "@corpforge/shared": "workspace:*"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

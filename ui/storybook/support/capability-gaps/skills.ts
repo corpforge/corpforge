@@ -1,11 +1,11 @@
-import type { CompanySkillDetail } from "@crewforge/shared";
+import type { CompanySkillDetail } from "@corpforge/shared";
 export function makeSkill(
   overrides: Partial<CompanySkillDetail> = {},
 ): CompanySkillDetail {
   return {
     id: "skill-gap",
     companyId: "company-storybook",
-    key: "crewforge/demo-skill",
+    key: "corpforge/demo-skill",
     slug: "demo-skill",
     name: "Demo Skill",
     description: "A demo skill.",

@@ -1,4 +1,4 @@
-import type { ProviderTraceMetadata } from "@crewforge/shared";
+import type { ProviderTraceMetadata } from "@corpforge/shared";
 import { Bug, CircleOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 

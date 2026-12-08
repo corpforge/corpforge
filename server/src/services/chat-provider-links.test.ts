@@ -24,26 +24,26 @@ describe("chat provider conversation links", () => {
     expect(
       chatProviderConversationUrl({
         provider: "github",
-        threadId: "github:enrik-0/crewforge:issue:42",
+        threadId: "github:corpforge/corpforge:issue:42",
         providerMessageId: "99",
       }),
     ).toBe(
-      "https://github.com/enrik-0/crewforge/issues/42#issuecomment-99",
+      "https://github.com/corpforge/corpforge/issues/42#issuecomment-99",
     );
     expect(
       chatProviderConversationUrl({
         provider: "github",
-        threadId: "github:enrik-0/crewforge:43",
+        threadId: "github:corpforge/corpforge:43",
         providerMessageId: "100",
       }),
-    ).toBe("https://github.com/enrik-0/crewforge/pull/43#issuecomment-100");
+    ).toBe("https://github.com/corpforge/corpforge/pull/43#issuecomment-100");
     expect(
       chatProviderConversationUrl({
         provider: "github",
-        threadId: "github:enrik-0/crewforge:43:rc:101",
+        threadId: "github:corpforge/corpforge:43:rc:101",
         providerMessageId: "102",
       }),
-    ).toBe("https://github.com/enrik-0/crewforge/pull/43#discussion_r101");
+    ).toBe("https://github.com/corpforge/corpforge/pull/43#discussion_r101");
   });
 
   it("links Teams channel threads and chats using verified activity IDs", () => {
@@ -122,9 +122,9 @@ describe("chat provider conversation links", () => {
         provider: "telegram",
         threadId: "telegram:-100123456:77",
         providerMessageId: "88",
-        raw: { message_id: 88, chat: { username: "crewforge_e2e" } },
+        raw: { message_id: 88, chat: { username: "corpforge_e2e" } },
       }),
-    ).toBe("https://t.me/crewforge_e2e/77/88");
+    ).toBe("https://t.me/corpforge_e2e/77/88");
     expect(
       chatProviderConversationUrl({
         provider: "telegram",

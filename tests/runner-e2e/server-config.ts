@@ -3,7 +3,7 @@ import { isOwnedExternalControllerDatabase } from "./instance-isolation.js";
 import { mkdir, mkdtemp, realpath, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { crewforgeConfigSchema } from "../../packages/shared/src/config-schema.js";
+import { corpforgeConfigSchema } from "../../packages/shared/src/config-schema.js";
 import { sweepExpiredKeptInstances } from "./instance-retention.js";
 export { keepInstance } from "./instance-retention.js";
 import { reserveRunnerE2EDatabasePort } from "./ports.js";
@@ -11,7 +11,7 @@ import { reserveRunnerE2EDatabasePort } from "./ports.js";
 /** Runtime instructions and native filesystem grants must use the same path. */
 export async function createRunnerE2ETemporaryRoot(parent = os.tmpdir()) {
   await sweepExpiredKeptInstances(parent).catch(() => []);
-  return await realpath(await mkdtemp(path.join(parent, "crewforge-runner-e2e-")));
+  return await realpath(await mkdtemp(path.join(parent, "corpforge-runner-e2e-")));
 }
 
 /** Seed only the disposable fixture. Onboarding preserves this validated config
@@ -39,7 +39,7 @@ export async function prepareRunnerE2EServerConfig(input: {
   const databaseReservation = docker ? null : await reserveRunnerE2EDatabasePort(input.serverPort);
   try {
     const instanceRoot = path.dirname(input.configPath);
-    const config = crewforgeConfigSchema.parse({
+    const config = corpforgeConfigSchema.parse({
       $meta: {
         version: 1,
         updatedAt: new Date().toISOString(),

@@ -3,11 +3,11 @@ import type { DatabaseConfig } from "../config/schema.js";
 import {
   resolveDefaultBackupDir,
   resolveDefaultEmbeddedPostgresDir,
-  resolveCrewforgeInstanceId,
+  resolveCorpForgeInstanceId,
 } from "../config/home.js";
 
 export async function promptDatabase(current?: DatabaseConfig): Promise<DatabaseConfig> {
-  const instanceId = resolveCrewforgeInstanceId();
+  const instanceId = resolveCorpForgeInstanceId();
   const defaultEmbeddedDir = resolveDefaultEmbeddedPostgresDir(instanceId);
   const defaultBackupDir = resolveDefaultBackupDir(instanceId);
   const base: DatabaseConfig = current ?? {
@@ -49,7 +49,7 @@ export async function promptDatabase(current?: DatabaseConfig): Promise<Database
     const value = await p.text({
       message: "PostgreSQL connection string",
       defaultValue: connectionStringDefault,
-      placeholder: "postgres://user:pass@localhost:5432/crewforge",
+      placeholder: "postgres://user:pass@localhost:5432/corpforge",
       validate: (val) => {
         const candidate = val || connectionStringDefault;
         if (!candidate) return "Connection string is required for PostgreSQL mode";

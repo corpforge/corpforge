@@ -3,7 +3,7 @@ import type {
   CompanySkillForkSummary,
   CompanySkillOriginalSummary,
   CompanySkillUsageAgent,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   agentUsageSentence,
   formatForkSourceName,

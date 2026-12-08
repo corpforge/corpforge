@@ -8,9 +8,9 @@ import { describe, expect, it } from "vitest";
  *
  * The server build runs scripts/write-build-stamp.mjs, which stamps the built
  * commit into dist/build-info.json. The build context has no .git, so the
- * script reads CREWFORGE_BUILD_COMMIT instead. Docker exposes an ARG to the
+ * script reads CORPFORGE_BUILD_COMMIT instead. Docker exposes an ARG to the
  * next RUN as an environment variable, but an ARG goes out of scope at the end
- * of its stage. So the build stage must declare `ARG CREWFORGE_BUILD_COMMIT`
+ * of its stage. So the build stage must declare `ARG CORPFORGE_BUILD_COMMIT`
  * before the server build; the production ARG alone stamps nothing, because
  * the server build already ran in the earlier stage.
  *
@@ -44,7 +44,7 @@ it("keeps per-build runtime metadata out of the weekly CLI-install cache", () =>
   expect(entrypoint).toBeGreaterThan(tools);
   expect(epoch).toBeGreaterThanOrEqual(0);
   expect(epoch).toBeLessThan(tools);
-  for (const name of ["CREWFORGE_BUILD_VERSION", "CREWFORGE_BUILD_COMMIT"]) {
+  for (const name of ["CORPFORGE_BUILD_VERSION", "CORPFORGE_BUILD_COMMIT"]) {
     const declarations = [...production.matchAll(new RegExp(`^ARG ${name}\\b`, "gm"))];
     expect(declarations).toHaveLength(1);
     expect(declarations[0].index).toBeGreaterThan(entrypoint);
@@ -54,15 +54,15 @@ it("keeps per-build runtime metadata out of the weekly CLI-install cache", () =>
 });
 
 describe("docker build-stamp wiring", () => {
-  it("declares CREWFORGE_BUILD_COMMIT in the build stage before the server build", () => {
+  it("declares CORPFORGE_BUILD_COMMIT in the build stage before the server build", () => {
     const build = stageBody(dockerfile, "build");
-    const argIdx = build.search(/^ARG CREWFORGE_BUILD_COMMIT\b/m);
-    const serverBuildIdx = build.search(/^RUN pnpm --filter @crewforge\/server build\b/m);
-    expect(argIdx, "build stage must declare ARG CREWFORGE_BUILD_COMMIT").toBeGreaterThanOrEqual(0);
+    const argIdx = build.search(/^ARG CORPFORGE_BUILD_COMMIT\b/m);
+    const serverBuildIdx = build.search(/^RUN pnpm --filter @corpforge\/server build\b/m);
+    expect(argIdx, "build stage must declare ARG CORPFORGE_BUILD_COMMIT").toBeGreaterThanOrEqual(0);
     expect(serverBuildIdx, "build stage must run the server build").toBeGreaterThanOrEqual(0);
     expect(
       argIdx,
-      "ARG CREWFORGE_BUILD_COMMIT must precede the server build so the stamp script reads it",
+      "ARG CORPFORGE_BUILD_COMMIT must precede the server build so the stamp script reads it",
     ).toBeLessThan(serverBuildIdx);
   });
 });
@@ -75,23 +75,23 @@ describe("Docker Rust dependency cache", () => {
     const dependencies = stageBody(dockerfile, "runner-deps");
     expect(chef).toContain("FROM rust-toolchain AS rust-chef");
     expect(chef).toMatch(/cargo install cargo-chef --version \d+\.\d+\.\d+ --locked/);
-    expect(planner).toContain("COPY packages/crewforge-runner/runner ./runner");
+    expect(planner).toContain("COPY packages/corpforge-runner/runner ./runner");
     expect(planner).toContain("cargo chef prepare --recipe-path /tmp/runner-recipe.json");
     expect(dependencies).toContain("FROM rust-chef AS runner-deps");
     expect(dependencies).toContain("COPY --from=runner-plan /tmp/runner-recipe.json /tmp/runner-recipe.json");
-    expect(dependencies).toContain("cargo chef cook --release --locked --package crewforge-runner-core --bin crewforge-runnerd");
-    expect(dependencies).not.toMatch(/COPY .*\.\/runner|COPY .*\.\/protocol|COPY \. \.|CREWFORGE_BUILD_COMMIT/);
+    expect(dependencies).toContain("cargo chef cook --release --locked --package corpforge-runner-core --bin corpforge-runnerd");
+    expect(dependencies).not.toMatch(/COPY .*\.\/runner|COPY .*\.\/protocol|COPY \. \.|CORPFORGE_BUILD_COMMIT/);
   });
 
   it("rebuilds real workspace code and embedded protocol inputs after cooking dependencies", () => {
     const native = stageBody(dockerfile, "runner-build");
     expect(native).toContain("FROM runner-deps AS runner-build");
     for (const source of ["runner", "protocol"]) {
-      expect(native.indexOf(`COPY packages/crewforge-runner/${source} ./${source}`))
+      expect(native.indexOf(`COPY packages/corpforge-runner/${source} ./${source}`))
         .toBeLessThan(native.indexOf("cargo build --release"));
-      expect(native).toContain(`COPY packages/crewforge-runner/${source} ./${source}`);
+      expect(native).toContain(`COPY packages/corpforge-runner/${source} ./${source}`);
     }
-    expect(native).toContain("cargo build --release --manifest-path runner/Cargo.toml --locked -p crewforge-runner-core --bin crewforge-runnerd");
+    expect(native).toContain("cargo build --release --manifest-path runner/Cargo.toml --locked -p corpforge-runner-core --bin corpforge-runnerd");
     expect(stageBody(dockerfile, "build")).toContain("FROM runner-build AS build");
   });
 });
@@ -102,25 +102,25 @@ describe("Standard image remote provider pack", () => {
     const pack = stageBody(dockerfile, "runner-provider-pack");
     const production = stageBody(dockerfile, "production");
     expect(pack).toContain("FROM build AS runner-provider-pack");
-    expect(pack).toContain('CREWFORGE_RUNNER_SOURCE_REVISION="${CREWFORGE_BUILD_COMMIT}"');
+    expect(pack).toContain('CORPFORGE_RUNNER_SOURCE_REVISION="${CORPFORGE_BUILD_COMMIT}"');
     expect(pack).toContain("build-provider-pack.mjs /provider-pack");
-    expect(pack).toContain('if [ -n "${CREWFORGE_BUILD_COMMIT}" ]; then');
+    expect(pack).toContain('if [ -n "${CORPFORGE_BUILD_COMMIT}" ]; then');
     expect(pack).toContain("mkdir -p /provider-pack");
     expect(pack).toContain("Skipping remote provider pack");
-    expect(production).toContain("--from=runner-provider-pack /provider-pack /opt/crewforge-runner/provider-pack");
+    expect(production).toContain("--from=runner-provider-pack /provider-pack /opt/corpforge-runner/provider-pack");
     expect(production).not.toContain("--chown=node:node --from=runner-provider-pack");
-    expect(production).toContain("chmod -R a+rX /opt/crewforge-runner/provider-pack");
+    expect(production).toContain("chmod -R a+rX /opt/corpforge-runner/provider-pack");
     expect(production).toContain("gosu 65534:65534 node");
     expect(production).toContain("Object.values(manifest.payload.artifacts)");
-    expect(production).toContain("CREWFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH=/opt/crewforge-runner/provider-pack");
+    expect(production).toContain("CORPFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH=/opt/corpforge-runner/provider-pack");
     expect(dockerfile).not.toContain("provision-grok.mjs");
   });
 
   it("lets explicit cloud preview builds inherit the same pack and configuration", () => {
     const cloud = stageBody(dockerfile, "cloud");
     expect(cloud).toContain("FROM production AS cloud");
-    expect(cloud).not.toContain("/opt/crewforge-runner/provider-pack");
-    expect(cloud).not.toContain("CREWFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH");
+    expect(cloud).not.toContain("/opt/corpforge-runner/provider-pack");
+    expect(cloud).not.toContain("CORPFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH");
     expect(dockerfile.match(/build-provider-pack\.mjs \/provider-pack/g)).toHaveLength(1);
   });
 });

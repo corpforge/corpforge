@@ -10,7 +10,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   approvals,
   decisionTrainingExamples,
@@ -22,13 +22,13 @@ import {
   issues,
   issueThreadInteractions,
   projectWorkspaces,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   DecisionTrainingNotesHistoryEntry,
   DecisionTrainingSnapshotV1,
   DecisionTrainingSourceKind,
-} from "@crewforge/shared";
-import { DECISION_TRAINING_RETENTION_POLICY } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { DECISION_TRAINING_RETENTION_POLICY } from "@corpforge/shared";
 import { conflict, notFound } from "../errors.js";
 
 type CaptureInput = {

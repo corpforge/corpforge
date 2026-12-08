@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { Db, agents, agentTaskSessions, heartbeatRuns } from "@crewforge/db";
-import { FAST_RESPONSE_AGENT_GUIDANCE, fastResponseHistoryBody } from "@crewforge/shared";
-import type { CrewforgeTurnContext } from "@crewforge/adapter-utils/server-utils";
+import type { Db, agents, agentTaskSessions, heartbeatRuns } from "@corpforge/db";
+import { FAST_RESPONSE_AGENT_GUIDANCE, fastResponseHistoryBody } from "@corpforge/shared";
+import type { CorpForgeTurnContext } from "@corpforge/adapter-utils/server-utils";
 import { parseObject } from "../../adapters/utils.js";
 import { isConversation } from "../agent-conversations.js";
 import { chatCompletionInstruction } from "../chat-completion-delivery.js";
@@ -15,8 +15,8 @@ import { getTaskPlanContext } from "../task-plan-context.js";
 import { caseExecutionMarkdown, getCaseExecutionContext } from "../case-context.js";
 import type { TrustPresetResolution } from "../trust-preset-resolver.js";
 import { liveVoiceExecutionGuidance } from "../voice/voice-execution-guidance.js";
-import { buildCrewforgeWakePayload, ConfigurationIncompleteFailure, readHeartbeatWakeComments, CREWFORGE_WAKE_PAYLOAD_KEY, type createHeartbeatRunPreparation } from "./run-preparation.js";
-import { buildCrewforgeTaskMarkdown } from "./task-markdown.js";
+import { buildCorpForgeWakePayload, ConfigurationIncompleteFailure, readHeartbeatWakeComments, CORPFORGE_WAKE_PAYLOAD_KEY, type createHeartbeatRunPreparation } from "./run-preparation.js";
+import { buildCorpForgeTaskMarkdown } from "./task-markdown.js";
 import { deriveCommentId, extractWakeCommentIds } from "../../modules/run-dispatch/index.js";
 import { workspacePreferenceService } from "../workspace-preferences.js";
 
@@ -55,17 +55,17 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
   const { issueRef, issueContext, context, taskSession } = input.task;
   const { trustPreset, experimentalInstanceSettings } = input.policy;
   const { issuesSvc, getPinnedSkillTestContext } = input.services;
-  const admittedScope = parseObject(context.crewforgeAgentJwtScope);
+  const admittedScope = parseObject(context.corpforgeAgentJwtScope);
   if (!input.policy.recovering || (admittedScope.kind !== "standard" && admittedScope.kind !== "skill_test")) {
-    const savedIssue = parseObject(context.crewforgeIssue);
+    const savedIssue = parseObject(context.corpforgeIssue);
     const skillTest = input.policy.recovering
-      ? savedIssue.workMode === "skill_test" || Boolean(context.crewforgeSkillTest)
+      ? savedIssue.workMode === "skill_test" || Boolean(context.corpforgeSkillTest)
       : issueRef?.workMode === "skill_test";
-    context.crewforgeAgentJwtScope = skillTest && issueRef
+    context.corpforgeAgentJwtScope = skillTest && issueRef
       ? { kind: "skill_test", issueId: issueRef.id }
       : { kind: "standard" };
   }
-  const isSkillTest = parseObject(context.crewforgeAgentJwtScope).kind === "skill_test";
+  const isSkillTest = parseObject(context.corpforgeAgentJwtScope).kind === "skill_test";
   const wakeCommentId = deriveCommentId(context, null);
   const commentIds = [...new Set([...extractWakeCommentIds(context), ...(wakeCommentId ? [wakeCommentId] : [])])];
   const [summary, ancestors, pinnedSkillTestRead, wakeComments] = await Promise.allSettled([
@@ -108,7 +108,7 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
       ? sanitizeQuarantinedCommentForHigherTrust(wakeCommentContext)
       : wakeCommentContext;
   if (continuationSummary) {
-    context.crewforgeContinuationSummary = {
+    context.corpforgeContinuationSummary = {
       key: safeContinuationSummary!.key,
       title: safeContinuationSummary!.title,
       body: safeContinuationSummary!.body,
@@ -116,7 +116,7 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
       updatedAt: safeContinuationSummary!.updatedAt.toISOString(),
     };
   } else {
-    delete context.crewforgeContinuationSummary;
+    delete context.corpforgeContinuationSummary;
   }
   if (isSkillTest && !pinnedSkillTestContext) {
     throw new ConfigurationIncompleteFailure("The skill test's saved version is unavailable.", {
@@ -124,13 +124,13 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
     });
   }
   if (pinnedSkillTestContext) {
-    context.crewforgeSkillTest = {
+    context.corpforgeSkillTest = {
       ...pinnedSkillTestContext,
       directive:
         "Use this pinned file inventory as the exact skill revision under test, regardless of synced runtime skills.",
     };
   } else {
-    delete context.crewforgeSkillTest;
+    delete context.corpforgeSkillTest;
   }
   const executionContinuation =
     issueRef && !isConversation(issueContext) && issueContext?.assigneeAgentId === agent.id
@@ -147,7 +147,7 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
         })
       : null;
   context.executionContinuation = executionContinuation;
-  const crewforgeWakePayload = await buildCrewforgeWakePayload({
+  const corpforgeWakePayload = await buildCorpForgeWakePayload({
     db,
     companyId: agent.companyId,
     agentId: agent.id,
@@ -174,12 +174,12 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
       experimentalInstanceSettings.enableSimplifiedEnglishInteractions ===
       true,
   });
-  if (crewforgeWakePayload) {
-    context[CREWFORGE_WAKE_PAYLOAD_KEY] = crewforgeWakePayload;
+  if (corpforgeWakePayload) {
+    context[CORPFORGE_WAKE_PAYLOAD_KEY] = corpforgeWakePayload;
   } else {
-    delete context[CREWFORGE_WAKE_PAYLOAD_KEY];
+    delete context[CORPFORGE_WAKE_PAYLOAD_KEY];
   }
-  const safeWakeComments = (crewforgeWakePayload?.comments ?? []).flatMap(
+  const safeWakeComments = (corpforgeWakePayload?.comments ?? []).flatMap(
     (comment) =>
       typeof comment.id === "string" && typeof comment.body === "string"
         ? [
@@ -226,19 +226,19 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
   const liveVoiceGuidance = issueContext?.chatAssignedAgentId === agent.id && issueContext.chatProvider === "speko"
     ? await liveVoiceExecutionGuidance(db, { companyId: agent.companyId, issueId: issueContext.id, agentId: agent.id })
     : null;
-  context.crewforgeTaskCommunicationGuidance =
+  context.corpforgeTaskCommunicationGuidance =
     issueContext?.chatAssignedAgentId === agent.id
       ? issueContext.chatCommunicationGuidance
       : null;
   // Use the standing chat owner's saved presentation choice, never worker text.
   // Recovery retains the admitted choice instead of silently changing its prompt.
-  const coordinatorWorkspace = agent.adapterType === "crewforge_runner" && isConversation(issueContext)
+  const coordinatorWorkspace = agent.adapterType === "corpforge_runner" && isConversation(issueContext)
     && issueContext?.conversationUserId
     ? input.policy.recovering
-      ? context.crewforgeCoordinatorWorkspaceEnabled === true
+      ? context.corpforgeCoordinatorWorkspaceEnabled === true
       : (await workspacePreferenceService(db).get(issueContext.conversationUserId)).coordinatorWorkspaceEnabled
     : false;
-  context.crewforgeCoordinatorWorkspaceEnabled = Boolean(coordinatorWorkspace);
+  context.corpforgeCoordinatorWorkspaceEnabled = Boolean(coordinatorWorkspace);
   const taskMarkdownInput = {
     coordinatorWorkspace: Boolean(coordinatorWorkspace),
     conferenceRoomEnabled: experimentalInstanceSettings.enableConferenceRoomChat === true,
@@ -262,20 +262,20 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
     ancestors: issueAncestors,
     wakeComment: safeWakeCommentContext,
     wakeComments: safeWakeComments,
-    attachmentOmissions: crewforgeWakePayload?.attachmentOmissions,
-    externalChatProvider: crewforgeWakePayload?.externalChatProvider,
+    attachmentOmissions: corpforgeWakePayload?.attachmentOmissions,
+    externalChatProvider: corpforgeWakePayload?.externalChatProvider,
     slackCommand: issueContext?.chatAssignedAgentId === agent.id
       ? issueContext.chatSlackCommand
       : null,
-    nativeRunner: agent.adapterType === "crewforge_runner",
+    nativeRunner: agent.adapterType === "corpforge_runner",
     interaction: {
       kind: readNonEmptyString(context.interactionKind),
       status: readNonEmptyString(context.interactionStatus),
     },
-    planReview: crewforgeWakePayload?.planReviewContext?.interaction
+    planReview: corpforgeWakePayload?.planReviewContext?.interaction
       ? {
-          status: crewforgeWakePayload.planReviewContext.interaction.status,
-          reason: crewforgeWakePayload.planReviewContext.interaction.result?.reason,
+          status: corpforgeWakePayload.planReviewContext.interaction.status,
+          reason: corpforgeWakePayload.planReviewContext.interaction.result?.reason,
         }
       : null,
     acceptedPlanContinuation:
@@ -311,32 +311,32 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
   // Unlike the frozen initial communication preferences, live-call context
   // must also reach resumed turns. Rebuild it from server records each wake.
   const liveVoiceTaskPrefix = liveVoiceGuidance ? `${liveVoiceGuidance}\n\n` : "";
-  context.crewforgeCasesEnabled = experimentalInstanceSettings.enableCases === true;
+  context.corpforgeCasesEnabled = experimentalInstanceSettings.enableCases === true;
   const workflowCase = issueRef && experimentalInstanceSettings.enableCases
     ? await getCaseExecutionContext(db, { companyId: agent.companyId, issueId: issueRef.id, agentId: agent.id, runId: run.id, exposeLowTrustRaw })
     : null;
-  if (workflowCase) context.crewforgeCase = workflowCase;
-  else delete context.crewforgeCase;
+  if (workflowCase) context.corpforgeCase = workflowCase;
+  else delete context.corpforgeCase;
   const assignmentPrefix = liveVoiceTaskPrefix + caseExecutionMarkdown(workflowCase);
-  let taskMarkdown = assignmentPrefix + buildCrewforgeTaskMarkdown({ ...taskMarkdownInput, taskPlan }) + chatCompletionInstruction(context);
-  let taskMarkdownAssignment = assignmentPrefix + buildCrewforgeTaskMarkdown({
+  let taskMarkdown = assignmentPrefix + buildCorpForgeTaskMarkdown({ ...taskMarkdownInput, taskPlan }) + chatCompletionInstruction(context);
+  let taskMarkdownAssignment = assignmentPrefix + buildCorpForgeTaskMarkdown({
     ...taskMarkdownInput,
     taskPlan,
     includeWakeComments: false,
   }) + chatCompletionInstruction(context);
-  const taskMarkdownCompact = assignmentPrefix + buildCrewforgeTaskMarkdown({
+  const taskMarkdownCompact = assignmentPrefix + buildCorpForgeTaskMarkdown({
     ...taskMarkdownInput,
     taskPlan,
     includeDescription: false,
   }) + chatCompletionInstruction(context);
-  const taskMarkdownAssignmentCompact = assignmentPrefix + buildCrewforgeTaskMarkdown({
+  const taskMarkdownAssignmentCompact = assignmentPrefix + buildCorpForgeTaskMarkdown({
     ...taskMarkdownInput,
     taskPlan,
     includeDescription: false,
     includeWakeComments: false,
   }) + chatCompletionInstruction(context);
   if (issueRef) {
-    context.crewforgeIssue = {
+    context.corpforgeIssue = {
       id: issueRef.id,
       identifier: issueRef.identifier,
       title: issueRef.title,
@@ -344,69 +344,69 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
       workMode: issueRef.workMode,
     };
   } else {
-    delete context.crewforgeIssue;
+    delete context.corpforgeIssue;
   }
   if (wakeCommentContext) {
-    context.crewforgeWakeComment = safeWakeCommentContext;
+    context.corpforgeWakeComment = safeWakeCommentContext;
   } else {
-    delete context.crewforgeWakeComment;
+    delete context.corpforgeWakeComment;
   }
   if (taskMarkdown) {
-    context.crewforgeTaskMarkdown = taskMarkdown;
+    context.corpforgeTaskMarkdown = taskMarkdown;
   } else {
-    delete context.crewforgeTaskMarkdown;
+    delete context.corpforgeTaskMarkdown;
   }
   if (taskMarkdownAssignment) {
-    context.crewforgeTaskMarkdownAssignment = taskMarkdownAssignment;
+    context.corpforgeTaskMarkdownAssignment = taskMarkdownAssignment;
   } else {
-    delete context.crewforgeTaskMarkdownAssignment;
+    delete context.corpforgeTaskMarkdownAssignment;
   }
   if (taskMarkdownCompact && taskMarkdownCompact !== taskMarkdown) {
-    context.crewforgeTaskMarkdownCompact = taskMarkdownCompact;
+    context.corpforgeTaskMarkdownCompact = taskMarkdownCompact;
   } else {
-    delete context.crewforgeTaskMarkdownCompact;
+    delete context.corpforgeTaskMarkdownCompact;
   }
   if (taskMarkdownAssignmentCompact && taskMarkdownAssignmentCompact !== taskMarkdownAssignment) {
-    context.crewforgeTaskMarkdownAssignmentCompact = taskMarkdownAssignmentCompact;
+    context.corpforgeTaskMarkdownAssignmentCompact = taskMarkdownAssignmentCompact;
   } else {
-    delete context.crewforgeTaskMarkdownAssignmentCompact;
+    delete context.corpforgeTaskMarkdownAssignmentCompact;
   }
-  context.crewforgeTaskCommunicationGuidance = [context.crewforgeTaskCommunicationGuidance, FAST_RESPONSE_AGENT_GUIDANCE].filter(Boolean).join("\n\n");
+  context.corpforgeTaskCommunicationGuidance = [context.corpforgeTaskCommunicationGuidance, FAST_RESPONSE_AGENT_GUIDANCE].filter(Boolean).join("\n\n");
   if (issueRef) {
     const redactedWakeContext = await createRunSecretRedactionRegistry(
       db,
     ).redactForIssue(agent.companyId, issueRef.id, {
-      crewforgeIssue: context.crewforgeIssue,
-      crewforgeCase: context.crewforgeCase,
-      crewforgeWakeComment: context.crewforgeWakeComment,
-      crewforgeTaskCommunicationGuidance: context.crewforgeTaskCommunicationGuidance,
-      crewforgeTaskMarkdown: context.crewforgeTaskMarkdown,
-      crewforgeTaskMarkdownCompact: context.crewforgeTaskMarkdownCompact,
-      crewforgeTaskMarkdownAssignment: context.crewforgeTaskMarkdownAssignment,
-      crewforgeTaskMarkdownAssignmentCompact: context.crewforgeTaskMarkdownAssignmentCompact,
+      corpforgeIssue: context.corpforgeIssue,
+      corpforgeCase: context.corpforgeCase,
+      corpforgeWakeComment: context.corpforgeWakeComment,
+      corpforgeTaskCommunicationGuidance: context.corpforgeTaskCommunicationGuidance,
+      corpforgeTaskMarkdown: context.corpforgeTaskMarkdown,
+      corpforgeTaskMarkdownCompact: context.corpforgeTaskMarkdownCompact,
+      corpforgeTaskMarkdownAssignment: context.corpforgeTaskMarkdownAssignment,
+      corpforgeTaskMarkdownAssignmentCompact: context.corpforgeTaskMarkdownAssignmentCompact,
     });
-    context.crewforgeIssue = redactedWakeContext.crewforgeIssue;
-    if (redactedWakeContext.crewforgeCase) context.crewforgeCase = redactedWakeContext.crewforgeCase;
-    context.crewforgeTaskCommunicationGuidance = redactedWakeContext.crewforgeTaskCommunicationGuidance;
-    if (redactedWakeContext.crewforgeWakeComment) {
-      context.crewforgeWakeComment =
-        redactedWakeContext.crewforgeWakeComment;
+    context.corpforgeIssue = redactedWakeContext.corpforgeIssue;
+    if (redactedWakeContext.corpforgeCase) context.corpforgeCase = redactedWakeContext.corpforgeCase;
+    context.corpforgeTaskCommunicationGuidance = redactedWakeContext.corpforgeTaskCommunicationGuidance;
+    if (redactedWakeContext.corpforgeWakeComment) {
+      context.corpforgeWakeComment =
+        redactedWakeContext.corpforgeWakeComment;
     }
-    if (redactedWakeContext.crewforgeTaskMarkdown) {
-      context.crewforgeTaskMarkdown =
-        redactedWakeContext.crewforgeTaskMarkdown;
+    if (redactedWakeContext.corpforgeTaskMarkdown) {
+      context.corpforgeTaskMarkdown =
+        redactedWakeContext.corpforgeTaskMarkdown;
     }
-    if (redactedWakeContext.crewforgeTaskMarkdownCompact) {
-      context.crewforgeTaskMarkdownCompact =
-        redactedWakeContext.crewforgeTaskMarkdownCompact;
+    if (redactedWakeContext.corpforgeTaskMarkdownCompact) {
+      context.corpforgeTaskMarkdownCompact =
+        redactedWakeContext.corpforgeTaskMarkdownCompact;
     }
-    if (redactedWakeContext.crewforgeTaskMarkdownAssignment) {
-      context.crewforgeTaskMarkdownAssignment =
-        redactedWakeContext.crewforgeTaskMarkdownAssignment;
+    if (redactedWakeContext.corpforgeTaskMarkdownAssignment) {
+      context.corpforgeTaskMarkdownAssignment =
+        redactedWakeContext.corpforgeTaskMarkdownAssignment;
     }
-    if (redactedWakeContext.crewforgeTaskMarkdownAssignmentCompact) {
-      context.crewforgeTaskMarkdownAssignmentCompact =
-        redactedWakeContext.crewforgeTaskMarkdownAssignmentCompact;
+    if (redactedWakeContext.corpforgeTaskMarkdownAssignmentCompact) {
+      context.corpforgeTaskMarkdownAssignmentCompact =
+        redactedWakeContext.corpforgeTaskMarkdownAssignmentCompact;
     }
   }
   if (issueRef) {
@@ -416,8 +416,8 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
             .update(value.trim().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ""))
             .digest("hex")
         : null;
-    const redactedIssue = parseObject(context.crewforgeIssue);
-    context.crewforgeTurnContext = {
+    const redactedIssue = parseObject(context.corpforgeIssue);
+    context.corpforgeTurnContext = {
       version: 1,
       assignment: {
         owner: "task_markdown",
@@ -433,11 +433,11 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
           revision: digest(comment.body),
         })),
       },
-    } satisfies CrewforgeTurnContext;
+    } satisfies CorpForgeTurnContext;
   } else {
-    delete context.crewforgeTurnContext;
+    delete context.corpforgeTurnContext;
   }
   const pinnedSkillTest = pinnedSkillTestContext
     ? { key: pinnedSkillTestContext.skillKey, versionId: pinnedSkillTestContext.skillVersionId } : null;
-  return { continuationSummary, executionContinuation, crewforgeWakePayload, safeWakeComments, safeWakeCommentContext, pinnedSkillTest };
+  return { continuationSummary, executionContinuation, corpforgeWakePayload, safeWakeComments, safeWakeCommentContext, pinnedSkillTest };
 }

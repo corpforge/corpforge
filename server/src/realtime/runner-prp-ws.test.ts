@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 
-import { DurablePrpControlPlane } from "@crewforge/crewforge-runner";
+import { DurablePrpControlPlane } from "@corpforge/corpforge-runner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -52,7 +52,7 @@ describe("runner PRP websocket route", () => {
     const socket = new PassThrough();
     const request = { url: `/api/runner/v1/connect/${runId}`, headers: {} };
     server.emit("upgrade", request, socket, Buffer.alloc(0));
-    expect(request).toMatchObject({ crewforgeWebSocketHandled: true });
+    expect(request).toMatchObject({ corpforgeWebSocketHandled: true });
     expect(handleUpgrade).toHaveBeenCalledWith(
       expect.objectContaining({ url: `/api/runner/v1/connect/${runId}` }),
       socket,

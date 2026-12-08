@@ -72,7 +72,7 @@ async function importFreshSentryWithGateOpen() {
 }
 
 beforeEach(() => {
-  vi.stubEnv("CREWFORGE_SENTRY_RUN_FAILURES", "unexpected");
+  vi.stubEnv("CORPFORGE_SENTRY_RUN_FAILURES", "unexpected");
   delete process.env[DSN_ENV];
   delete process.env[FRONTEND_DSN_ENV];
   delete process.env[BACKEND_DSN_ENV];
@@ -105,7 +105,7 @@ describe("captureRunFailure", () => {
     expect(captureException.mock.calls[0]![1]).toMatchObject({
       tags: { event_kind: "run_failure", failure_source: "task_interruption", run_id: "run", task_id: "task",
         company_id: "company", agent_id: "agent", run_status: "succeeded", error_code: "task_attempt_failed" },
-      contexts: { crewforge: { runPath: "/api/heartbeat-runs/run", taskPath: "/api/issues/task" } },
+      contexts: { corpforge: { runPath: "/api/heartbeat-runs/run", taskPath: "/api/issues/task" } },
       fingerprint: ["task_attempt_failed", "process"],
     });
     sentryModule.captureTaskInterruptionFailure({ ...event, intentId: "next-intent" });
@@ -130,10 +130,10 @@ describe("captureRunFailure", () => {
     const { sentryModule, captureException } = await importFreshSentryWithGateOpen();
     const event = { companyId: "company", agentId: "agent", taskId: "task", runId: "run",
       agentAdapter: "process", runStatus: "failed" as const, intentId: null };
-    vi.stubEnv("CREWFORGE_SENTRY_RUN_FAILURES", "off");
+    vi.stubEnv("CORPFORGE_SENTRY_RUN_FAILURES", "off");
     sentryModule.captureTaskInterruptionFailure(event);
     expect(captureException).not.toHaveBeenCalled();
-    vi.stubEnv("CREWFORGE_SENTRY_RUN_FAILURES", "unexpected");
+    vi.stubEnv("CORPFORGE_SENTRY_RUN_FAILURES", "unexpected");
     captureException.mockImplementationOnce(() => { throw new Error("Sentry unavailable"); });
     expect(() => sentryModule.captureTaskInterruptionFailure(event)).not.toThrow();
     sentryModule.captureTaskInterruptionFailure(event);
@@ -143,8 +143,8 @@ describe("captureRunFailure", () => {
 
   it.each([undefined, "off", "true", "invalid"])("keeps ordinary server errors enabled while run reporting is disabled: %s", async mode => {
     const { sentryModule, captureException } = await importFreshSentryWithGateOpen();
-    vi.stubEnv("CREWFORGE_SENTRY_RUN_FAILURES", mode);
-    if (mode === undefined) delete process.env.CREWFORGE_SENTRY_RUN_FAILURES;
+    vi.stubEnv("CORPFORGE_SENTRY_RUN_FAILURES", mode);
+    if (mode === undefined) delete process.env.CORPFORGE_SENTRY_RUN_FAILURES;
     sentryModule.captureRunFailure(baseEvent());
     const error = new Error("ordinary server failure");
     sentryModule.captureException(error);
@@ -153,7 +153,7 @@ describe("captureRunFailure", () => {
 
   it("provides authenticated run references and groups repeated causes without leaking scope", async () => {
     const { sentryModule, captureException } = await importFreshSentryWithGateOpen();
-    vi.stubEnv("CREWFORGE_PUBLIC_URL", "https://crewforge.example.com");
+    vi.stubEnv("CORPFORGE_PUBLIC_URL", "https://corpforge.example.com");
     const event = baseEvent({ companyId: "company", agentId: "agent", taskId: null,
       diagnostics: { execution: { failurePhase: "setup", originalFailureCode: "tool_name_collision" }, adapter: {}, provider: {}, exceptions: [], truncatedFields: [] } });
     sentryModule.captureRunFailure(event);
@@ -162,10 +162,10 @@ describe("captureRunFailure", () => {
     const first = captureException.mock.calls[0]![1]!;
     expect(first.tags).toMatchObject({ event_kind: "run_failure", company_id: "company", agent_id: "agent", root_error_code: "tool_name_collision" });
     expect(first.tags).not.toHaveProperty("task_id");
-    expect(first.contexts.crewforge).toEqual({ schemaVersion: 1, companyId: "company", agentId: "agent",
+    expect(first.contexts.corpforge).toEqual({ schemaVersion: 1, companyId: "company", agentId: "agent",
       runPath: `/api/heartbeat-runs/${event.runId}`, eventsPath: `/api/heartbeat-runs/${event.runId}/events`, logPath: `/api/heartbeat-runs/${event.runId}/log`,
-      runUrl: `https://crewforge.example.com/api/heartbeat-runs/${event.runId}`, eventsUrl: `https://crewforge.example.com/api/heartbeat-runs/${event.runId}/events`,
-      logUrl: `https://crewforge.example.com/api/heartbeat-runs/${event.runId}/log` });
+      runUrl: `https://corpforge.example.com/api/heartbeat-runs/${event.runId}`, eventsUrl: `https://corpforge.example.com/api/heartbeat-runs/${event.runId}/events`,
+      logUrl: `https://corpforge.example.com/api/heartbeat-runs/${event.runId}/log` });
     expect(first.fingerprint).toEqual(["process_lost", "claude-code", "setup", "tool_name_collision"]);
     expect(captureException.mock.calls[1]![1]?.fingerprint).toEqual(first.fingerprint);
     expect(captureException.mock.calls[2]![1]).toBeUndefined();
@@ -173,9 +173,9 @@ describe("captureRunFailure", () => {
 
   it.each([undefined, "invalid", "ftp://example.com", "https://user:password@example.com", "https://example.com?token=private", "https://example.com/#private", "https://example.com/private"])("omits unsafe or absent instance URLs: %s", async value => {
     const { sentryModule, captureException } = await importFreshSentryWithGateOpen();
-    vi.stubEnv("CREWFORGE_PUBLIC_URL", value);
+    vi.stubEnv("CORPFORGE_PUBLIC_URL", value);
     sentryModule.captureRunFailure(baseEvent({ companyId: "company", agentId: "agent" }));
-    const context = captureException.mock.calls[0]![1]!.contexts.crewforge;
+    const context = captureException.mock.calls[0]![1]!.contexts.corpforge;
     expect(context).toHaveProperty("runPath");
     expect(context).not.toHaveProperty("runUrl");
     expect(JSON.stringify(context)).not.toMatch(/password|private/);
@@ -206,7 +206,7 @@ describe("captureRunFailure", () => {
   it("separates setup failures without a usable root code by the root exception", async () => {
     const { sentryModule, captureException } = await importFreshSentryWithGateOpen();
     const setupFailure = (exceptions: NonNullable<RunFailureEvent["diagnostics"]>["exceptions"]) => baseEvent({
-      errorCode: "setup_failed", agentAdapter: "crewforge_runner",
+      errorCode: "setup_failed", agentAdapter: "corpforge_runner",
       diagnostics: { execution: { failurePhase: "setup" }, adapter: {}, provider: {}, exceptions, truncatedFields: [] },
     });
 
@@ -221,7 +221,7 @@ describe("captureRunFailure", () => {
     sentryModule.captureRunFailure(setupFailure([{ name: "Error", message: "plain failure" }]));
 
     const fingerprints = captureException.mock.calls.map(([, context]) => context?.fingerprint);
-    const prefix = ["setup_failed", "crewforge_runner", "setup"];
+    const prefix = ["setup_failed", "corpforge_runner", "setup"];
     expect(fingerprints).toEqual([
       [...prefix, "exception:LegacyControllerLeaseLostError"],
       [...prefix, "exception:Error", "status:409"],
@@ -237,24 +237,24 @@ describe("captureRunFailure", () => {
     const { sentryModule, captureException } = await importFreshSentryWithGateOpen();
 
     sentryModule.captureRunFailure(baseEvent({
-      errorCode: "setup_failed", agentAdapter: "crewforge_runner",
+      errorCode: "setup_failed", agentAdapter: "corpforge_runner",
       diagnostics: { execution: { failurePhase: "setup" }, adapter: {}, provider: {},
         exceptions: [{ name: "Error", code: "ECONNRESET", status: 503 }], truncatedFields: [] },
     }));
 
-    expect(captureException.mock.calls[0]![1]?.fingerprint).toEqual(["setup_failed", "crewforge_runner", "setup", "ECONNRESET"]);
+    expect(captureException.mock.calls[0]![1]?.fingerprint).toEqual(["setup_failed", "corpforge_runner", "setup", "ECONNRESET"]);
   });
 
   it("drops unbounded root exception names and codes from the fallback", async () => {
     const { sentryModule, captureException } = await importFreshSentryWithGateOpen();
 
     sentryModule.captureRunFailure(baseEvent({
-      errorCode: "setup_failed", agentAdapter: "crewforge_runner",
+      errorCode: "setup_failed", agentAdapter: "corpforge_runner",
       diagnostics: { execution: { failurePhase: "setup" }, adapter: {}, provider: {},
         exceptions: [{ name: "Error: token=secret value", code: "not a code 123" }], truncatedFields: [] },
     }));
 
-    expect(captureException.mock.calls[0]![1]?.fingerprint).toEqual(["setup_failed", "crewforge_runner", "setup"]);
+    expect(captureException.mock.calls[0]![1]?.fingerprint).toEqual(["setup_failed", "corpforge_runner", "setup"]);
   });
 
   it("sets the fingerprint element \"unknown\" when the error code is absent", async () => {

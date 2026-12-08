@@ -1,4 +1,4 @@
-import type { CreateConfigValues } from "@crewforge/adapter-utils";
+import type { CreateConfigValues } from "@corpforge/adapter-utils";
 
 function parseJsonObject(text: string): Record<string, unknown> | null {
   const trimmed = text.trim();
@@ -41,8 +41,8 @@ export function buildOpenClawGatewayConfig(v: CreateConfigValues): Record<string
     if (parsed.length > 0) ac.scopes = parsed;
   }
 
-  // Crewforge API override
-  if (v.crewforgeApiUrl) ac.crewforgeApiUrl = v.crewforgeApiUrl;
+  // CorpForge API override
+  if (v.corpforgeApiUrl) ac.corpforgeApiUrl = v.corpforgeApiUrl;
 
   // Headers — parse headersJson first, then inject authToken on top
   const headers = parseJsonObject(v.headersJson ?? "");

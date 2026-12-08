@@ -1,11 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { plugins, pluginState } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { plugins, pluginState } from "@corpforge/db";
 import type {
   PluginStateScopeKind,
   SetPluginState,
   ListPluginState,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { notFound } from "../errors.js";
 
 // ---------------------------------------------------------------------------

@@ -2,8 +2,8 @@ import type {
   SecretProvider,
   SecretProviderConfigDiscoveryPreviewResult,
   SecretProviderDescriptor,
-} from "@crewforge/shared";
-import type { DeploymentMode } from "@crewforge/shared";
+} from "@corpforge/shared";
+import type { DeploymentMode } from "@corpforge/shared";
 
 export interface StoredSecretVersionMaterial {
   [key: string]: unknown;

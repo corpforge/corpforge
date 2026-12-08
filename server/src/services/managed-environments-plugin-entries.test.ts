@@ -99,7 +99,7 @@ describe("applyManagedEnvironments plugin entries", () => {
       workerManager: workerManager(),
       environments,
       resolveEnvironmentPlugin: readyPlugin(),
-      autoInstalledPluginKeys: ["crewforge.daytona-sandbox-provider"],
+      autoInstalledPluginKeys: ["corpforge.daytona-sandbox-provider"],
     })).rejects.toThrow(/uses plugin "example.remote-host-plugin", which no "plugins.autoInstall" catalog entry installs/);
     expect(environments.ensureManagedPluginEnvironment).not.toHaveBeenCalled();
   });
@@ -108,7 +108,7 @@ describe("applyManagedEnvironments plugin entries", () => {
     // "remote-host" is not in this build's bundled catalog and the test root
     // has no distribution catalog, so the catalog lookup refuses.
     await expect(applyManagedEnvironments(noDb, configWith([pluginEntry()]), {
-      env: { CREWFORGE_BUNDLED_PLUGIN_ROOT: "/nonexistent-crewforge-catalog" },
+      env: { CORPFORGE_BUNDLED_PLUGIN_ROOT: "/nonexistent-corpforge-catalog" },
       workerManager: workerManager(),
       environments: environmentsSeam(),
     })).rejects.toThrow(/auto-install key "remote-host" is not in the bundled catalog/);
@@ -116,7 +116,7 @@ describe("applyManagedEnvironments plugin entries", () => {
 
   it("does not claim the sandbox slot, so a forced execution mode can coexist with plugin-only entries", async () => {
     await expect(applyManagedEnvironments(noDb, configWith([pluginEntry()]), {
-      env: { CREWFORGE_EXECUTION_MODE: "kubernetes" },
+      env: { CORPFORGE_EXECUTION_MODE: "kubernetes" },
       workerManager: workerManager(),
       environments: environmentsSeam(),
       resolveEnvironmentPlugin: readyPlugin(),

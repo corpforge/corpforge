@@ -2,10 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crewforgeRunnerSupportsPlatform } from "@crewforge/shared";
+import { corpforgeRunnerSupportsPlatform } from "@corpforge/shared";
 
 import {
-  crewforgeRunnerBinaryNeedsBuild,
+  corpforgeRunnerBinaryNeedsBuild,
   resolveNativeRunnerDevBinary,
   resolveNativeRunnerRequirement,
 } from "../../../scripts/dev-runner-native-binary.mjs";
@@ -25,18 +25,18 @@ afterEach(() => {
 });
 
 function createRunnerCheckout(): { root: string; source: string; binary: string } {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-dev-runner-binary-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-dev-runner-binary-"));
   tempRoots.add(root);
 
-  const runnerRoot = path.join(root, "packages", "crewforge-runner", "runner");
+  const runnerRoot = path.join(root, "packages", "corpforge-runner", "runner");
   const source = path.join(runnerRoot, "crates", "runner-core", "src", "main.rs");
   const binary = path.join(
     root,
     "packages",
-    "crewforge-runner",
+    "corpforge-runner",
     "dist",
     "bin",
-    process.platform === "win32" ? "crewforge-runnerd.exe" : "crewforge-runnerd",
+    process.platform === "win32" ? "corpforge-runnerd.exe" : "corpforge-runnerd",
   );
   fs.mkdirSync(path.dirname(source), { recursive: true });
   fs.mkdirSync(path.dirname(binary), { recursive: true });
@@ -61,13 +61,13 @@ function nativeHeader(platform: string, architecture: string): Buffer {
   return bytes;
 }
 
-describe("crewforge runner native dev prerequisite", () => {
+describe("corpforge runner native dev prerequisite", () => {
   it.each(["x64", "arm64"].flatMap(architecture => [[undefined, false], ["2.38", false], ["2.39", true], ["3.0", true]].map(([glibcVersionRuntime, native]) => ({ architecture, glibcVersionRuntime, native }))))("uses the measured libc prerequisite on Linux $architecture/$glibcVersionRuntime when no native run or flag requires it", ({ architecture, glibcVersionRuntime, native }) => {
     Object.defineProperty(process, "platform", { ...initialPlatform, value: "linux" });
     Object.defineProperty(process, "arch", { ...initialArchitecture, value: architecture });
-    const nativeRunnerRequired = crewforgeRunnerSupportsPlatform("codex_local", "linux", architecture, glibcVersionRuntime ? "glibc" : "unknown", glibcVersionRuntime as string | undefined);
+    const nativeRunnerRequired = corpforgeRunnerSupportsPlatform("codex_local", "linux", architecture, glibcVersionRuntime ? "glibc" : "unknown", glibcVersionRuntime as string | undefined);
     expect(nativeRunnerRequired).toBe(native);
-    expect(crewforgeRunnerBinaryNeedsBuild({ repoRoot: "/checkout/without/a/staged/binary", nativeRunnerRequired, configuredBinary: undefined })).toBe(native);
+    expect(corpforgeRunnerBinaryNeedsBuild({ repoRoot: "/checkout/without/a/staged/binary", nativeRunnerRequired, configuredBinary: undefined })).toBe(native);
   });
   it("uses an explicit status response and fails safe when status is unknown", () => {
     expect(
@@ -106,7 +106,7 @@ describe("crewforge runner native dev prerequisite", () => {
     fs.utimesSync(checkout.source, old, old);
     fs.utimesSync(checkout.binary, current, current);
     expect(
-      crewforgeRunnerBinaryNeedsBuild({
+      corpforgeRunnerBinaryNeedsBuild({
         repoRoot: checkout.root,
         nativeRunnerRequired: true,
         configuredBinary: undefined,
@@ -115,7 +115,7 @@ describe("crewforge runner native dev prerequisite", () => {
 
     fs.utimesSync(checkout.source, next, next);
     expect(
-      crewforgeRunnerBinaryNeedsBuild({
+      corpforgeRunnerBinaryNeedsBuild({
         repoRoot: checkout.root,
         nativeRunnerRequired: true,
         configuredBinary: undefined,
@@ -124,7 +124,7 @@ describe("crewforge runner native dev prerequisite", () => {
 
     fs.rmSync(checkout.binary);
     expect(
-      crewforgeRunnerBinaryNeedsBuild({
+      corpforgeRunnerBinaryNeedsBuild({
         repoRoot: checkout.root,
         nativeRunnerRequired: true,
         configuredBinary: undefined,
@@ -134,7 +134,7 @@ describe("crewforge runner native dev prerequisite", () => {
 
   it("keeps default-off legacy development Node-only", () => {
     expect(
-      crewforgeRunnerBinaryNeedsBuild({
+      corpforgeRunnerBinaryNeedsBuild({
         repoRoot: "/checkout/without/a/staged/binary",
         nativeRunnerRequired: false,
         configuredBinary: undefined,
@@ -146,45 +146,45 @@ describe("crewforge runner native dev prerequisite", () => {
     "antigravity-distributions.json", "rust-toolchain.toml", "protocol/provider-schemas/acpx-sidecar.schema.json",
   ])("rebuilds an existing native binary after changing embedded input %s", input => {
     const checkout = createRunnerCheckout();
-    const dependency = path.join(checkout.root, "packages/crewforge-runner", input);
+    const dependency = path.join(checkout.root, "packages/corpforge-runner", input);
     fs.mkdirSync(path.dirname(dependency), { recursive: true });
     fs.writeFileSync(dependency, "fixture compile input\n");
     const now = Date.now(), old = new Date(now - 2_000), built = new Date(now + 2_000), changed = new Date(now + 4_000);
     fs.utimesSync(dependency, old, old);
     fs.utimesSync(checkout.binary, built, built);
     const options = { repoRoot: checkout.root, nativeRunnerRequired: true, configuredBinary: undefined };
-    expect(crewforgeRunnerBinaryNeedsBuild(options)).toBe(false);
+    expect(corpforgeRunnerBinaryNeedsBuild(options)).toBe(false);
     fs.utimesSync(dependency, changed, changed);
-    expect(crewforgeRunnerBinaryNeedsBuild(options)).toBe(true);
-    expect(crewforgeRunnerBinaryNeedsBuild({ ...options, nativeRunnerRequired: false })).toBe(false);
+    expect(corpforgeRunnerBinaryNeedsBuild(options)).toBe(true);
+    expect(corpforgeRunnerBinaryNeedsBuild({ ...options, nativeRunnerRequired: false })).toBe(false);
   });
 
   it.each(["arm64", "x64"] as const)("uses the staged Mac %s target before the flat build output", architecture => {
     const checkout = createRunnerCheckout();
-    const target = path.join(path.dirname(checkout.binary), `darwin-${architecture}`, "crewforge-runnerd");
+    const target = path.join(path.dirname(checkout.binary), `darwin-${architecture}`, "corpforge-runnerd");
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, nativeHeader("darwin", architecture));
     const old = new Date(Date.now() - 2000), current = new Date(Date.now() + 2000);
     fs.utimesSync(checkout.binary, old, old);
     fs.utimesSync(target, current, current);
     const input = { repoRoot: checkout.root, nativeRunnerRequired: true, configuredBinary: undefined, platform: "darwin" as const, architecture };
-    expect(crewforgeRunnerBinaryNeedsBuild(input)).toBe(false);
+    expect(corpforgeRunnerBinaryNeedsBuild(input)).toBe(false);
     fs.writeFileSync(checkout.binary, nativeHeader("linux", "x64"));
     const wrongHostNewer = new Date(Date.now() + 4000);
     fs.utimesSync(checkout.binary, wrongHostNewer, wrongHostNewer);
     expect(resolveNativeRunnerDevBinary(input)).toEqual({ binary: target, sourceBuild: false });
-    expect(crewforgeRunnerBinaryNeedsBuild(input)).toBe(false);
+    expect(corpforgeRunnerBinaryNeedsBuild(input)).toBe(false);
     fs.rmSync(checkout.binary);
-    expect(crewforgeRunnerBinaryNeedsBuild(input)).toBe(false);
+    expect(corpforgeRunnerBinaryNeedsBuild(input)).toBe(false);
     fs.utimesSync(target, old, old);
-    expect(crewforgeRunnerBinaryNeedsBuild(input)).toBe(true);
+    expect(corpforgeRunnerBinaryNeedsBuild(input)).toBe(true);
     fs.rmSync(target);
-    expect(crewforgeRunnerBinaryNeedsBuild(input)).toBe(true);
+    expect(corpforgeRunnerBinaryNeedsBuild(input)).toBe(true);
   });
 
   it.each(["arm64", "x64"] as const)("uses only a newer matching Mac %s source build without changing release selection", architecture => {
     const checkout = createRunnerCheckout();
-    const target = path.join(path.dirname(checkout.binary), `darwin-${architecture}`, "crewforge-runnerd");
+    const target = path.join(path.dirname(checkout.binary), `darwin-${architecture}`, "corpforge-runnerd");
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, nativeHeader("darwin", architecture));
     fs.writeFileSync(checkout.binary, nativeHeader("darwin", architecture));
@@ -192,22 +192,22 @@ describe("crewforge runner native dev prerequisite", () => {
     fs.utimesSync(target, old, old); fs.utimesSync(checkout.binary, fresh, fresh);
     const input = { repoRoot: checkout.root, nativeRunnerRequired: true, configuredBinary: undefined, platform: "darwin" as const, architecture };
     expect(resolveNativeRunnerDevBinary(input)).toEqual({ binary: checkout.binary, sourceBuild: true });
-    expect(crewforgeRunnerBinaryNeedsBuild(input)).toBe(false);
+    expect(corpforgeRunnerBinaryNeedsBuild(input)).toBe(false);
     fs.utimesSync(checkout.source, changed, changed);
-    expect(crewforgeRunnerBinaryNeedsBuild(input)).toBe(true);
+    expect(corpforgeRunnerBinaryNeedsBuild(input)).toBe(true);
     fs.writeFileSync(checkout.binary, nativeHeader("darwin", architecture === "x64" ? "arm64" : "x64"));
     expect(resolveNativeRunnerDevBinary(input)).toEqual({ binary: target, sourceBuild: false });
     fs.rmSync(target);
     expect(resolveNativeRunnerDevBinary(input)).toBeNull();
-    expect(crewforgeRunnerBinaryNeedsBuild(input)).toBe(true);
+    expect(corpforgeRunnerBinaryNeedsBuild(input)).toBe(true);
   });
 
   it("does not build a workspace binary when an explicit binary is configured", () => {
     expect(
-      crewforgeRunnerBinaryNeedsBuild({
+      corpforgeRunnerBinaryNeedsBuild({
         repoRoot: "/checkout/without/a/staged/binary",
         nativeRunnerRequired: true,
-        configuredBinary: "/opt/crewforge/crewforge-runnerd",
+        configuredBinary: "/opt/corpforge/corpforge-runnerd",
       }),
     ).toBe(false);
   });

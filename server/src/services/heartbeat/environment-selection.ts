@@ -1,12 +1,12 @@
 import { assertProviderApiPlacementPolicy, resolveProviderApiPlacement } from "../native-runtime/provider-api-placement.js";
 import { heartbeatExternalProvider, nativeExecutionUsesTaskWorkspace } from "./external-provider.js";
-import { heartbeatRuns, issues, projects, type Db, type agents } from "@crewforge/db";
+import { heartbeatRuns, issues, projects, type Db, type agents } from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
 import { readGitCacheExpiration } from "../git-workspace-restoration.js";
-import type { ExecutionWorkspace, IssueExecutionWorkspaceSettings, ProjectExecutionWorkspacePolicy } from "@crewforge/shared";
+import type { ExecutionWorkspace, IssueExecutionWorkspaceSettings, ProjectExecutionWorkspacePolicy } from "@corpforge/shared";
 import { parseObject } from "../../adapters/utils.js";
 import { logger } from "../../middleware/logger.js";
-import { parseNativeExecutionInput } from "../../vendor/crewforge-runner/index.js";
+import { parseNativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 import { isExecutionForcedToKubernetes } from "../execution-allowlist.js";
 import { parseExecutionPolicyBootstrapEnv } from "../execution-policy-bootstrap.js";
 import {
@@ -209,7 +209,7 @@ export async function selectHeartbeatEnvironment(db: Db, input: HeartbeatEnviron
       .where(and(eq(projects.id, placementProjectId), eq(projects.companyId, agent.companyId)))
     : [];
   // A project edit affects new admissions, never a surviving provider process.
-  const savedEnvironment = parseObject(parseObject(run.contextSnapshot).crewforgeEnvironment);
+  const savedEnvironment = parseObject(parseObject(run.contextSnapshot).corpforgeEnvironment);
   const admittedLeaseId = persistedNativeExecutionInput && !controllerOnly
     ? readNonEmptyString(savedEnvironment.leaseId) ?? readNativeWorkspaceSyncReference(persistedRunnerProfile.nativeWorkspaceSync)?.leaseId
     : null;
@@ -270,10 +270,10 @@ export async function selectHeartbeatEnvironment(db: Db, input: HeartbeatEnviron
         bootstrap = parseExecutionPolicyBootstrapEnv(process.env);
         if (!bootstrap) {
           bootstrapSkipReason =
-            'CREWFORGE_EXECUTION_MODE bootstrap env is not kubernetes-forced (absent or "any")';
+            'CORPFORGE_EXECUTION_MODE bootstrap env is not kubernetes-forced (absent or "any")';
         }
       } catch (err) {
-        bootstrapSkipReason = `CREWFORGE_EXECUTION_MODE bootstrap env failed to parse: ${
+        bootstrapSkipReason = `CORPFORGE_EXECUTION_MODE bootstrap env failed to parse: ${
           err instanceof Error ? err.message : String(err)
         }`;
       }
@@ -300,7 +300,7 @@ export async function selectHeartbeatEnvironment(db: Db, input: HeartbeatEnviron
       throw new Error(
         "Instance execution policy requires the Kubernetes sandbox provider " +
           "(executionMode=kubernetes) but no managed Kubernetes environment is " +
-          "configured for this company. Configure one (CREWFORGE_K8S_* env on the " +
+          "configured for this company. Configure one (CORPFORGE_K8S_* env on the " +
           "cloud instance) before running agents; refusing to fall back to local execution.",
       );
     }
@@ -470,22 +470,22 @@ export async function selectHeartbeatEnvironment(db: Db, input: HeartbeatEnviron
           ? `${existing}\n${concurrentWorkspaceNote}`
           : concurrentWorkspaceNote;
       };
-      context.crewforgeTaskMarkdown = appendConcurrentWorkspaceNote(
-        context.crewforgeTaskMarkdown,
+      context.corpforgeTaskMarkdown = appendConcurrentWorkspaceNote(
+        context.corpforgeTaskMarkdown,
       );
-      context.crewforgeTaskMarkdownAssignment = appendConcurrentWorkspaceNote(
-        context.crewforgeTaskMarkdownAssignment,
+      context.corpforgeTaskMarkdownAssignment = appendConcurrentWorkspaceNote(
+        context.corpforgeTaskMarkdownAssignment,
       );
-      if (typeof context.crewforgeTaskMarkdownCompact === "string") {
-        context.crewforgeTaskMarkdownCompact =
+      if (typeof context.corpforgeTaskMarkdownCompact === "string") {
+        context.corpforgeTaskMarkdownCompact =
           appendConcurrentWorkspaceNote(
-            context.crewforgeTaskMarkdownCompact,
+            context.corpforgeTaskMarkdownCompact,
           );
       }
-      if (typeof context.crewforgeTaskMarkdownAssignmentCompact === "string") {
-        context.crewforgeTaskMarkdownAssignmentCompact =
+      if (typeof context.corpforgeTaskMarkdownAssignmentCompact === "string") {
+        context.corpforgeTaskMarkdownAssignmentCompact =
           appendConcurrentWorkspaceNote(
-            context.crewforgeTaskMarkdownAssignmentCompact,
+            context.corpforgeTaskMarkdownAssignmentCompact,
           );
       }
       logger.info(
@@ -526,7 +526,7 @@ export async function selectHeartbeatEnvironment(db: Db, input: HeartbeatEnviron
     (taskWorkspaceIntent?.selection.kind !== "existing" || taskWorkspaceIntent.selection.workspaceId === issueRef.executionWorkspaceId) &&
     (await isBoundIsolatedTaskDirectory({ companyId: agent.companyId, issueId,
       workspaceId: issueRef.executionWorkspaceId, workspace: reusableExistingExecutionWorkspace }) ||
-      (selectedEnvironmentForConfig?.driver === "plugin" && agent.adapterType === "crewforge_runner" &&
+      (selectedEnvironmentForConfig?.driver === "plugin" && agent.adapterType === "corpforge_runner" &&
         isBoundFreshPluginTaskDirectory({ companyId: agent.companyId, issueId,
           workspaceId: issueRef.executionWorkspaceId, workspace: reusableExistingExecutionWorkspace,
           owner: { agentId: agent.id, environmentId: selectedEnvironmentForConfig.id,

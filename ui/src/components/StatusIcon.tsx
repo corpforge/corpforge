@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { IssueBlockerAttention } from "@crewforge/shared";
+import type { IssueBlockerAttention } from "@corpforge/shared";
 import { cn } from "../lib/utils";
 import { StatusGlyph, type StatusGlyphSize } from "./StatusGlyph";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

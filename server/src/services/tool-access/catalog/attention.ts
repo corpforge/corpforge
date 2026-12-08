@@ -1,9 +1,9 @@
 import { pendingNewToolsForProfile, profileCatalogColumns } from "../profiles/projection.js";
 import { and, eq, isNotNull, ne } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { toolActionRequests, toolCatalogEntries, toolConnections, toolInvocations, toolProfileEntries, toolProfiles } from "@crewforge/db";
-import type { ToolConnectionHealthStatus, ToolAppsAttentionResponse } from "@crewforge/shared";
-import { isToolConnectionAttentionHealth } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { toolActionRequests, toolCatalogEntries, toolConnections, toolInvocations, toolProfileEntries, toolProfiles } from "@corpforge/db";
+import type { ToolConnectionHealthStatus, ToolAppsAttentionResponse } from "@corpforge/shared";
+import { isToolConnectionAttentionHealth } from "@corpforge/shared";
 import { toConnection } from "../connections/projection.js";
 function isAttentionHealthStatus(
   status: ToolConnectionHealthStatus,

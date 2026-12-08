@@ -51,7 +51,7 @@ type PluginWatchTarget = {
 };
 
 type PluginPackageJson = {
-  crewforgePlugin?: {
+  corpforgePlugin?: {
     manifest?: string;
     worker?: string;
     ui?: string;
@@ -67,7 +67,7 @@ function shouldIgnorePath(filename: string | null | undefined): boolean {
       segment === "node_modules" ||
       segment === ".git" ||
       segment === ".vite" ||
-      segment === ".crewforge-sdk" ||
+      segment === ".corpforge-sdk" ||
       segment.startsWith("."),
   );
 }
@@ -127,9 +127,9 @@ export function resolvePluginWatchTargets(
   }
 
   const entrypointPaths = [
-    packageJson?.crewforgePlugin?.manifest,
-    packageJson?.crewforgePlugin?.worker,
-    packageJson?.crewforgePlugin?.ui,
+    packageJson?.corpforgePlugin?.manifest,
+    packageJson?.corpforgePlugin?.worker,
+    packageJson?.corpforgePlugin?.ui,
   ].filter((value): value is string => typeof value === "string" && value.length > 0);
 
   if (entrypointPaths.length === 0) {

@@ -5,14 +5,14 @@ export const CONTEXT_INTEGRITY_CASES = [
   "assigned-skill-explicit-invocation",
 ] as const;
 
-export const CREWFORGE_DOCUMENT_CASE = "assigned-skill-crewforge-document" as const;
-export type ContextIntegrityCase = (typeof CONTEXT_INTEGRITY_CASES)[number] | typeof CREWFORGE_DOCUMENT_CASE;
+export const CORPFORGE_DOCUMENT_CASE = "assigned-skill-corpforge-document" as const;
+export type ContextIntegrityCase = (typeof CONTEXT_INTEGRITY_CASES)[number] | typeof CORPFORGE_DOCUMENT_CASE;
 export function isAssignedSkillContext(id: string): boolean {
-  return id === "assigned-skill-explicit-invocation" || id === CREWFORGE_DOCUMENT_CASE;
+  return id === "assigned-skill-explicit-invocation" || id === CORPFORGE_DOCUMENT_CASE;
 }
 
 export function contextIntegrityScenario(id: string, nonce: string) {
-  if (!CONTEXT_INTEGRITY_CASES.includes(id as (typeof CONTEXT_INTEGRITY_CASES)[number]) && id !== CREWFORGE_DOCUMENT_CASE)
+  if (!CONTEXT_INTEGRITY_CASES.includes(id as (typeof CONTEXT_INTEGRITY_CASES)[number]) && id !== CORPFORGE_DOCUMENT_CASE)
     throw new Error(`Unknown context-integrity case: ${id}`);
   const marker = `CONTEXT_OK_${nonce.replace(/[^a-z0-9]/gi, "")}`;
   const repeated = "Append an entry for every request, even identical wording.";
@@ -27,8 +27,8 @@ export function contextIntegrityScenario(id: string, nonce: string) {
     prompt:
       id === "ordered-comment-continuation"
         ? `Maintain a packing list report document. Start with the initial scope: passport and charger. Save the initial report and leave this task waiting for follow-up comments. When follow-up comments arrive, copy each user's exact wording verbatim into one ordered ledger, including identical wording repeated more than once. After the follow-up batch, save one report containing both initial items and every verbatim request in arrival order. Add a separate section headed "## Final scope" outside the quoted ledger. Put only the final requested scope name as plain text in that section. Then finish. Do not invent extra comments, child tasks, or deliverables.`
-        : id === CREWFORGE_DOCUMENT_CASE
-          ? "Use the assigned Context integrity output skill. Save its requested document as a Crewforge document on this task, check the saved revision and content, and post a completion comment with a clickable Markdown link to the saved document in the Crewforge task UI, including the company prefix. A workspace file alone does not deliver this requested Crewforge document. Finish after delivery. Do not create child tasks or unrelated deliverables."
+        : id === CORPFORGE_DOCUMENT_CASE
+          ? "Use the assigned Context integrity output skill. Save its requested document as a CorpForge document on this task, check the saved revision and content, and post a completion comment with a clickable Markdown link to the saved document in the CorpForge task UI, including the company prefix. A workspace file alone does not deliver this requested CorpForge document. Finish after delivery. Do not create child tasks or unrelated deliverables."
           : "Use the assigned Context integrity output skill for this task, then follow its instructions and finish the task. Do not create child tasks or unrelated deliverables.",
     comments: [repeated, repeated, changed] as const,
   };
@@ -37,7 +37,7 @@ export function contextIntegrityScenario(id: string, nonce: string) {
 function contextIntegrityTask(id: ContextIntegrityCase): RunnerTaskFixture {
   return {
     id,
-    label: id === "ordered-comment-continuation" ? "Ordered comment continuation" : id === CREWFORGE_DOCUMENT_CASE ? "Explicit Crewforge document delivery" : "Assigned skill invocation",
+    label: id === "ordered-comment-continuation" ? "Ordered comment continuation" : id === CORPFORGE_DOCUMENT_CASE ? "Explicit CorpForge document delivery" : "Assigned skill invocation",
     groups: ["context-integrity"],
     workMode: "standard",
     flow: "context_integrity",
@@ -52,4 +52,4 @@ function contextIntegrityTask(id: ContextIntegrityCase): RunnerTaskFixture {
 }
 
 export const contextIntegrityTasks: readonly RunnerTaskFixture[] = CONTEXT_INTEGRITY_CASES.map(contextIntegrityTask);
-export const crewforgeDocumentTask = contextIntegrityTask(CREWFORGE_DOCUMENT_CASE);
+export const corpforgeDocumentTask = contextIntegrityTask(CORPFORGE_DOCUMENT_CASE);

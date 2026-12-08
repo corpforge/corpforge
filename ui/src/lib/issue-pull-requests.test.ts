@@ -1,4 +1,4 @@
-import type { IssueWorkProduct } from "@crewforge/shared";
+import type { IssueWorkProduct } from "@corpforge/shared";
 import { describe, expect, it } from "vitest";
 import { getIssuePullRequests, pullRequestHref, pullRequestLabel, pullRequestNeedsReview } from "./issue-pull-requests";
 

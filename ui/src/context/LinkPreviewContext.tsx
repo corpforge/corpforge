@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import type { LinkPreviewResult, LinkPreviewTarget } from "@crewforge/shared";
+import type { LinkPreviewResult, LinkPreviewTarget } from "@corpforge/shared";
 import { api } from "@/api/client";
 
 export interface LinkPreviewContextValue {

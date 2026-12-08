@@ -13,7 +13,7 @@ import {
 } from "./helpers/embedded-postgres.js";
 import { createStoredZipArchive } from "./helpers/zip.js";
 import { removeTestHome } from "../../../tests/helpers/remove-test-home.js";
-import { CREWFORGE_RUNTIME_INFO_FILENAME, readRuntimeInfo } from "../runtime-info.js";
+import { CORPFORGE_RUNTIME_INFO_FILENAME, readRuntimeInfo } from "../runtime-info.js";
 
 const execFileAsync = promisify(execFile);
 type ServerProcess = ReturnType<typeof spawn>;
@@ -90,7 +90,7 @@ function writeTestConfig(configPath: string, tempRoot: string, port: number, con
         baseDir: path.join(tempRoot, "storage"),
       },
       s3: {
-        bucket: "crewforge",
+        bucket: "corpforge",
         region: "us-east-1",
         prefix: "",
         forcePathStyle: false,
@@ -109,26 +109,26 @@ function writeTestConfig(configPath: string, tempRoot: string, port: number, con
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
 }
 
-interface TestCrewforgeEnv {
+interface TestCorpForgeEnv {
   configPath: string;
-  crewforgeHome: string;
+  corpforgeHome: string;
   instanceId: string;
   shellHome?: string;
 }
 
-function createBaseCrewforgeEnv(options: TestCrewforgeEnv) {
+function createBaseCorpForgeEnv(options: TestCorpForgeEnv) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
-    if (key.startsWith("CREWFORGE_")) {
+    if (key.startsWith("CORPFORGE_")) {
       delete env[key];
     }
   }
 
-  env.CREWFORGE_CONFIG = options.configPath;
-  env.CREWFORGE_HOME = options.crewforgeHome;
-  env.CREWFORGE_INSTANCE_ID = options.instanceId;
-  env.CREWFORGE_CONTEXT = path.join(options.crewforgeHome, "context.json");
-  env.CREWFORGE_AUTH_STORE = path.join(options.crewforgeHome, "auth.json");
+  env.CORPFORGE_CONFIG = options.configPath;
+  env.CORPFORGE_HOME = options.corpforgeHome;
+  env.CORPFORGE_INSTANCE_ID = options.instanceId;
+  env.CORPFORGE_CONTEXT = path.join(options.corpforgeHome, "context.json");
+  env.CORPFORGE_AUTH_STORE = path.join(options.corpforgeHome, "auth.json");
   if (options.shellHome) {
     env.HOME = options.shellHome;
   }
@@ -140,9 +140,9 @@ function createServerEnv(
   configPath: string,
   port: number,
   connectionString: string,
-  options: Omit<TestCrewforgeEnv, "configPath">,
+  options: Omit<TestCorpForgeEnv, "configPath">,
 ) {
-  const env = createBaseCrewforgeEnv({
+  const env = createBaseCorpForgeEnv({
     configPath,
     ...options,
   });
@@ -157,25 +157,25 @@ function createServerEnv(
   env.HOST = "127.0.0.1";
   env.PORT = String(port);
   env.SERVE_UI = "false";
-  env.CREWFORGE_DB_BACKUP_ENABLED = "false";
-  env.CREWFORGE_DECISION_SIGNING_SECRET = "company-import-export-decision-signing-secret";
+  env.CORPFORGE_DB_BACKUP_ENABLED = "false";
+  env.CORPFORGE_DECISION_SIGNING_SECRET = "company-import-export-decision-signing-secret";
   env.HEARTBEAT_SCHEDULER_ENABLED = "false";
-  env.CREWFORGE_MIGRATION_AUTO_APPLY = "true";
-  env.CREWFORGE_UI_DEV_MIDDLEWARE = "false";
+  env.CORPFORGE_MIGRATION_AUTO_APPLY = "true";
+  env.CORPFORGE_UI_DEV_MIDDLEWARE = "false";
 
   return env;
 }
 
-function createCliEnv(options: TestCrewforgeEnv) {
-  const env = createBaseCrewforgeEnv(options);
+function createCliEnv(options: TestCorpForgeEnv) {
+  const env = createBaseCorpForgeEnv(options);
   delete env.DATABASE_URL;
   delete env.PORT;
   delete env.HOST;
   delete env.SERVE_UI;
-  delete env.CREWFORGE_DB_BACKUP_ENABLED;
+  delete env.CORPFORGE_DB_BACKUP_ENABLED;
   delete env.HEARTBEAT_SCHEDULER_ENABLED;
-  delete env.CREWFORGE_MIGRATION_AUTO_APPLY;
-  delete env.CREWFORGE_UI_DEV_MIDDLEWARE;
+  delete env.CORPFORGE_MIGRATION_AUTO_APPLY;
+  delete env.CORPFORGE_UI_DEV_MIDDLEWARE;
   return env;
 }
 
@@ -215,16 +215,16 @@ async function api<T>(baseUrl: string, pathname: string, init?: RequestInit): Pr
 }
 
 function isPortableAgent(agent: { metadata?: Record<string, unknown> | null }) {
-  const marker = agent.metadata?.crewforgeBuiltInAgent;
+  const marker = agent.metadata?.corpforgeBuiltInAgent;
   return typeof marker !== "object" || marker === null;
 }
 
 async function runCliJson<T>(
   args: string[],
-  opts: TestCrewforgeEnv & { apiBase?: string; includeConfigArg?: boolean },
+  opts: TestCorpForgeEnv & { apiBase?: string; includeConfigArg?: boolean },
 ) {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-  const cliArgs = ["--silent", "crewforge", ...args];
+  const cliArgs = ["--silent", "corpforge", ...args];
   if (opts.apiBase) {
     cliArgs.push("--api-base", opts.apiBase);
   }
@@ -249,10 +249,10 @@ async function runCliJson<T>(
   return JSON.parse(stdout.slice(jsonStart)) as T;
 }
 
-// `crewforge run` loads the CLI and the whole server graph from source
+// `corpforge run` loads the CLI and the whole server graph from source
 // through tsx. The test runner gives every run a fresh TMPDIR, so tsx's
 // transform cache is always cold: startup then costs about twice a warm start
-// (11.5 s against 5.2 s from "Starting Crewforge server..." to the first server
+// (11.5 s against 5.2 s from "Starting CorpForge server..." to the first server
 // log on an idle 16-core machine). On contended 4-vCPU CI runners the hooks of
 // passing runs took 15-25 s, and the old 30 s budget failed in the tail. This budget
 // matches the 90 s test-body timeout; a child that exits early still fails at
@@ -269,7 +269,7 @@ async function waitForServer(
   while (Date.now() - startedAt < SERVER_STARTUP_TIMEOUT_MS) {
     if (child.exitCode !== null) {
       throw new Error(
-        `crewforge run exited before healthcheck succeeded.\nstdout:\n${output.stdout.join("")}\nstderr:\n${output.stderr.join("")}`,
+        `corpforge run exited before healthcheck succeeded.\nstdout:\n${output.stdout.join("")}\nstderr:\n${output.stderr.join("")}`,
       );
     }
 
@@ -292,29 +292,29 @@ async function waitForServer(
   );
 }
 
-describeEmbeddedPostgres("crewforge company import/export e2e", () => {
+describeEmbeddedPostgres("corpforge company import/export e2e", () => {
   let tempRoot = "";
   let configPath = "";
   let exportDir = "";
   let apiBase = "";
-  let crewforgeHome = "";
+  let corpforgeHome = "";
   let cliShellHome = "";
-  let crewforgeInstanceId = "";
+  let corpforgeInstanceId = "";
   let serverProcess: ServerProcess | null = null;
   let requestedPortReservation: Awaited<ReturnType<typeof reserveRequestedPort>> | null = null;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempRoot = mkdtempSync(path.join(os.tmpdir(), "crewforge-company-cli-e2e-"));
+    tempRoot = mkdtempSync(path.join(os.tmpdir(), "corpforge-company-cli-e2e-"));
     configPath = path.join(tempRoot, "config", "config.json");
     exportDir = path.join(tempRoot, "exported-company");
-    crewforgeHome = path.join(tempRoot, "crewforge-home");
+    corpforgeHome = path.join(tempRoot, "corpforge-home");
     cliShellHome = path.join(tempRoot, "shell-home");
-    crewforgeInstanceId = "company-cli-e2e";
-    mkdirSync(crewforgeHome, { recursive: true });
+    corpforgeInstanceId = "company-cli-e2e";
+    mkdirSync(corpforgeHome, { recursive: true });
     mkdirSync(cliShellHome, { recursive: true });
 
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-company-cli-db-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-company-cli-db-");
 
 
 
@@ -330,8 +330,8 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
       {
         cwd: repoRoot,
         env: createServerEnv(configPath, port, tempDb.connectionString, {
-          crewforgeHome,
-          instanceId: crewforgeInstanceId,
+          corpforgeHome,
+          instanceId: corpforgeInstanceId,
           shellHome: cliShellHome,
         }),
         stdio: ["ignore", "pipe", "pipe"],
@@ -346,8 +346,8 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
     });
 
     apiBase = await waitForServer(
-      crewforgeInstanceId,
-      path.join(crewforgeHome, "instances", crewforgeInstanceId, CREWFORGE_RUNTIME_INFO_FILENAME),
+      corpforgeInstanceId,
+      path.join(corpforgeHome, "instances", corpforgeInstanceId, CORPFORGE_RUNTIME_INFO_FILENAME),
       child,
       output,
     );
@@ -375,15 +375,15 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
       ["context", "set", "--profile", "isolation-check", "--api-base", "https://example.test"],
       {
         configPath,
-        crewforgeHome,
-        instanceId: crewforgeInstanceId,
+        corpforgeHome,
+        instanceId: corpforgeInstanceId,
         shellHome: cliShellHome,
         includeConfigArg: false,
       },
     );
 
-    const expectedContextPath = path.join(crewforgeHome, "context.json");
-    const leakedContextPath = path.join(cliShellHome, ".crewforge", "context.json");
+    const expectedContextPath = path.join(corpforgeHome, "context.json");
+    const leakedContextPath = path.join(cliShellHome, ".corpforge", "context.json");
     expect(cliContext.contextPath).toBe(expectedContextPath);
     expect(cliContext.profileName).toBe("isolation-check");
     expect(cliContext.profile.apiBase).toBe("https://example.test");
@@ -471,8 +471,8 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        crewforgeHome,
-        instanceId: crewforgeInstanceId,
+        corpforgeHome,
+        instanceId: corpforgeInstanceId,
         shellHome: cliShellHome,
       },
     );
@@ -480,7 +480,7 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
     expect(exportResult.ok).toBe(true);
     expect(exportResult.filesWritten).toBeGreaterThan(0);
     expect(readFileSync(path.join(exportDir, "COMPANY.md"), "utf8")).toContain(sourceCompany.name);
-    expect(readFileSync(path.join(exportDir, ".crewforge.yaml"), "utf8")).toContain('schema: "crewforge/v1"');
+    expect(readFileSync(path.join(exportDir, ".corpforge.yaml"), "utf8")).toContain('schema: "corpforge/v1"');
 
     const importedNew = await runCliJson<{
       company: { id: string; name: string; action: string };
@@ -501,8 +501,8 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        crewforgeHome,
-        instanceId: crewforgeInstanceId,
+        corpforgeHome,
+        instanceId: corpforgeInstanceId,
         shellHome: cliShellHome,
       },
     );
@@ -555,8 +555,8 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        crewforgeHome,
-        instanceId: crewforgeInstanceId,
+        corpforgeHome,
+        instanceId: corpforgeInstanceId,
         shellHome: cliShellHome,
       },
     );
@@ -588,8 +588,8 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        crewforgeHome,
-        instanceId: crewforgeInstanceId,
+        corpforgeHome,
+        instanceId: corpforgeInstanceId,
         shellHome: cliShellHome,
       },
     );
@@ -621,7 +621,7 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
     const zipPath = path.join(tempRoot, "exported-company.zip");
     const portableFiles: Record<string, string> = {};
     collectTextFiles(exportDir, exportDir, portableFiles);
-    writeFileSync(zipPath, createStoredZipArchive(portableFiles, "crewforge-demo"));
+    writeFileSync(zipPath, createStoredZipArchive(portableFiles, "corpforge-demo"));
 
     const importedFromZip = await runCliJson<{
       company: { id: string; name: string; action: string };
@@ -642,8 +642,8 @@ describeEmbeddedPostgres("crewforge company import/export e2e", () => {
       {
         apiBase,
         configPath,
-        crewforgeHome,
-        instanceId: crewforgeInstanceId,
+        corpforgeHome,
+        instanceId: corpforgeInstanceId,
         shellHome: cliShellHome,
       },
     );

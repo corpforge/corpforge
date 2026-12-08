@@ -1,4 +1,4 @@
-import type { AgentApiKeyScope } from "@crewforge/shared";
+import type { AgentApiKeyScope } from "@corpforge/shared";
 import { forbidden } from "../../errors.js";
 
 const taskTools = new Set([
@@ -21,10 +21,10 @@ export function nativeRunKeyScope(input: {
   workMode?: string;
 }): AgentApiKeyScope {
   const snapshot = record(input.contextSnapshot);
-  const admitted = record(snapshot.crewforgeAgentJwtScope);
+  const admitted = record(snapshot.corpforgeAgentJwtScope);
   const skillTest = admitted.kind === "skill_test" || (admitted.kind !== "standard"
-    && (Boolean(snapshot.crewforgeSkillTest) || input.workMode === "skill_test"
-      || record(snapshot.crewforgeIssue).workMode === "skill_test"));
+    && (Boolean(snapshot.corpforgeSkillTest) || input.workMode === "skill_test"
+      || record(snapshot.corpforgeIssue).workMode === "skill_test"));
   return skillTest ? { kind: "skill_test", issueId: input.issueId } : { kind: "standard" };
 }
 

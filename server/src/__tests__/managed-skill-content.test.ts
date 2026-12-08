@@ -5,7 +5,7 @@ import { withSkillVersionCacheLock } from "../services/skill-version-cache.js";
 import { skillPackageStore } from "../services/skill-package-store.js";
 import { removeRuntimeAssetTree } from "../services/native-runtime/runtime-asset-retention.js";
 import { eq } from "drizzle-orm";
-import { writeCrewforgeSkillSyncPreference } from "@crewforge/adapter-utils/server-utils";
+import { writeCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import { materializeSelectedSkills, rehydratePinnedSkillAssets } from "../services/native-runtime/runtime-context.js";
 import { nativeRuntimeContextFixture } from "../services/native-runtime/runtime-context.test-fixture.js";
 import { randomUUID } from "node:crypto";
@@ -16,14 +16,14 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { applyPendingMigrations, agents, heartbeatRuns, companySkills, companySkillVersions, companies, createDb, instanceSettings } from "@crewforge/db";
+import { applyPendingMigrations, agents, heartbeatRuns, companySkills, companySkillVersions, companies, createDb, instanceSettings } from "@corpforge/db";
 import { companySkillService } from "../services/company-skills.js";
 import * as storageModule from "../storage/index.js";
 import { createStorageService } from "../storage/service.js";
 import { createLocalDiskStorageProvider } from "../storage/local-disk-provider.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 
-const externalDatabase = process.env.CREWFORGE_SKILL_TEST_DATABASE_URL;
+const externalDatabase = process.env.CORPFORGE_SKILL_TEST_DATABASE_URL;
 const support = externalDatabase ? { supported: true } : await getEmbeddedPostgresTestSupport();
 if (!support.supported) console.warn("Managed skill integration database unavailable:", support);
 describe.skipIf(!support.supported)("managed skills use committed versions", () => {
@@ -31,9 +31,9 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
   let db: ReturnType<typeof createDb>;
   let root: string;
   let home: string;
-  const previousHome = process.env.CREWFORGE_HOME;
-  const previousInstance = process.env.CREWFORGE_INSTANCE_ID;
-  const previousStorage = process.env.CREWFORGE_SKILL_PACKAGE_STORAGE_ENABLED;
+  const previousHome = process.env.CORPFORGE_HOME;
+  const previousInstance = process.env.CORPFORGE_INSTANCE_ID;
+  const previousStorage = process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED;
   beforeAll(async () => {
     if (externalDatabase) {
       await applyPendingMigrations(externalDatabase);
@@ -42,24 +42,24 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
     db = createDb(database.connectionString);
     root = await fs.mkdtemp(path.join(os.tmpdir(), "managed-skill-content-"));
     home = path.join(root, "server-a");
-    process.env.CREWFORGE_HOME = home;
-    process.env.CREWFORGE_INSTANCE_ID = "default";
-    process.env.CREWFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "true";
+    process.env.CORPFORGE_HOME = home;
+    process.env.CORPFORGE_INSTANCE_ID = "default";
+    process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "true";
     vi.spyOn(storageModule, "getStorageService").mockReturnValue(
       createStorageService(createLocalDiskStorageProvider(path.join(root, "objects"))),
     );
   }, 30_000);
   afterAll(async () => {
     vi.restoreAllMocks();
-    if (previousHome === undefined) delete process.env.CREWFORGE_HOME;
-    else process.env.CREWFORGE_HOME = previousHome;
-    if (previousStorage === undefined) delete process.env.CREWFORGE_SKILL_PACKAGE_STORAGE_ENABLED;
-    else process.env.CREWFORGE_SKILL_PACKAGE_STORAGE_ENABLED = previousStorage;
+    if (previousHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = previousHome;
+    if (previousStorage === undefined) delete process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED;
+    else process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED = previousStorage;
     await db?.$client.end({ timeout: 1 });
     await database?.cleanup();
     if (root) await removeRuntimeAssetTree(root);
-    if (previousInstance === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-    else process.env.CREWFORGE_INSTANCE_ID = previousInstance;
+    if (previousInstance === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+    else process.env.CORPFORGE_INSTANCE_ID = previousInstance;
   });
   async function company() {
     const id = randomUUID();
@@ -127,10 +127,10 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
         fileURLToPath(new URL("../../scripts/migrate-skill-packages.ts", import.meta.url)),
         `--phase=${phase}`, `--company=${companyId}`, "--limit=50",
       ], { env: { ...process.env, ...credentials, DATABASE_URL: database.connectionString,
-        CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "disposable-cloud-cli-fixture",
-        CREWFORGE_SECRETS_MASTER_KEY: "a".repeat(64), CREWFORGE_STORAGE_PROVIDER: "s3",
-        CREWFORGE_STORAGE_S3_BUCKET: "managed-skill-fixture", CREWFORGE_STORAGE_S3_REGION: "us-east-1",
-        CREWFORGE_STORAGE_S3_ENDPOINT: endpoint, CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE: "true", CREWFORGE_STORAGE_S3_PREFIX: "" },
+        CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "disposable-cloud-cli-fixture",
+        CORPFORGE_SECRETS_MASTER_KEY: "a".repeat(64), CORPFORGE_STORAGE_PROVIDER: "s3",
+        CORPFORGE_STORAGE_S3_BUCKET: "managed-skill-fixture", CORPFORGE_STORAGE_S3_REGION: "us-east-1",
+        CORPFORGE_STORAGE_S3_ENDPOINT: endpoint, CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE: "true", CORPFORGE_STORAGE_S3_PREFIX: "" },
         timeout: 60_000, maxBuffer: 1024 * 1024 });
       await expect(run("eligibility")).rejects.toThrow("Initialize Cloud runtime configuration");
       expect(await db.select().from(instanceSettings).where(eq(instanceSettings.singletonKey, key))).toHaveLength(0);
@@ -169,10 +169,10 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
   }, 180_000);
 
   it.each([
-    { storage: "legacy local", env: { CREWFORGE_STORAGE_PROVIDER: "local_disk" }, expectedStatus: "local_storage" },
-    { storage: "shared S3", env: { CREWFORGE_STORAGE_PROVIDER: "s3",
-      CREWFORGE_STORAGE_S3_BUCKET: "managed-skill-cli-fixture", CREWFORGE_STORAGE_S3_REGION: "us-east-1",
-      CREWFORGE_SECRETS_MASTER_KEY: "12345678901234567890123456789012" }, expectedStatus: "provider_mismatch" },
+    { storage: "legacy local", env: { CORPFORGE_STORAGE_PROVIDER: "local_disk" }, expectedStatus: "local_storage" },
+    { storage: "shared S3", env: { CORPFORGE_STORAGE_PROVIDER: "s3",
+      CORPFORGE_STORAGE_S3_BUCKET: "managed-skill-cli-fixture", CORPFORGE_STORAGE_S3_REGION: "us-east-1",
+      CORPFORGE_SECRETS_MASTER_KEY: "12345678901234567890123456789012" }, expectedStatus: "provider_mismatch" },
   ])("loads persisted Cloud configuration for read-only $storage maintenance without seeding it", async ({ env, expectedStatus }) => {
     const companyId = await company();
     const skill = await companySkillService(db).createLocalSkill(companyId, { name: "Cloud CLI", markdown: "# Cloud CLI" });
@@ -184,9 +184,9 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
       fileURLToPath(new URL("../../scripts/migrate-skill-packages.ts", import.meta.url)),
       `--phase=${phase}`, `--company=${companyId}`, "--limit=50",
     ], { env: { ...process.env, DATABASE_URL: database.connectionString,
-      CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "disposable-cloud-cli-fixture",
-      CREWFORGE_STORAGE_LOCAL_DIR: path.join(root, "objects"), ...env,
-      ...(storageProvider === undefined ? {} : { CREWFORGE_STORAGE_PROVIDER: storageProvider }) },
+      CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "disposable-cloud-cli-fixture",
+      CORPFORGE_STORAGE_LOCAL_DIR: path.join(root, "objects"), ...env,
+      ...(storageProvider === undefined ? {} : { CORPFORGE_STORAGE_PROVIDER: storageProvider }) },
       timeout: 60_000, maxBuffer: 1024 * 1024 });
     await expect(run("eligibility")).rejects.toThrow("Initialize Cloud runtime configuration");
     expect(await db.select().from(instanceSettings).where(eq(instanceSettings.singletonKey, key))).toHaveLength(0);
@@ -196,7 +196,7 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
       expect(eligibility.results).toEqual([expect.objectContaining({ versionId: skill.currentVersionId, status: "version_backed" })]);
       const verification = JSON.parse((await run("verification")).stdout.trim().split("\n").at(-1)!);
       expect(verification.results).toEqual([expect.objectContaining({ versionId: skill.currentVersionId, status: expectedStatus })]);
-      if (env.CREWFORGE_STORAGE_PROVIDER === "s3") {
+      if (env.CORPFORGE_STORAGE_PROVIDER === "s3") {
         const legacyVerification = JSON.parse((await run("verification", "local_disk")).stdout.trim().split("\n").at(-1)!);
         expect(legacyVerification.results).toEqual([expect.objectContaining({ versionId: skill.currentVersionId, status: "local_storage" })]);
       }
@@ -266,7 +266,7 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
     const binary = await a.updateFile(companyId, skill.id, "data.bin", "AP8H", null,
       { encoding: "base64", expectedVersionId: saved.versionId });
     await fs.rm(home, { recursive: true, force: true });
-    process.env.CREWFORGE_HOME = path.join(root, "server-b");
+    process.env.CORPFORGE_HOME = path.join(root, "server-b");
     const b = companySkillService(db);
     expect((await b.list(companyId)).some(item => item.id === skill.id)).toBe(true);
     expect(await b.readFile(companyId, skill.id, "data.bin")).toMatchObject({ content: "AP8H", encoding: "base64", versionId: binary.versionId });
@@ -275,8 +275,8 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
     expect(runtime).toMatchObject({ versionId: updated.versionId, sourceStatus: "available" });
     expect((await fs.stat(path.join(runtime!.source, "scripts/run.sh"))).mode & 0o111).not.toBe(0);
     expect(await fs.readFile(path.join(runtime!.source, "data.bin"))).toEqual(Buffer.from([0, 255, 7]));
-    await fs.rm(process.env.CREWFORGE_HOME, { recursive: true, force: true });
-    process.env.CREWFORGE_HOME = path.join(root, "server-c");
+    await fs.rm(process.env.CORPFORGE_HOME, { recursive: true, force: true });
+    process.env.CORPFORGE_HOME = path.join(root, "server-c");
     expect(await companySkillService(db).readFile(companyId, skill.id, "SKILL.md"))
       .toMatchObject({ content: "# Saved on B\n", versionId: updated.versionId });
     expect(await a.readFile(companyId, skill.id, "SKILL.md")).toMatchObject({ versionId: updated.versionId });
@@ -345,7 +345,7 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
       selectVersions: async selected => {
         expect(selected).toEqual([expect.objectContaining({ skillId: skill.id, versionId: skill.currentVersionId })]);
         expect(selected[0]).not.toHaveProperty("source");
-        await expect(fs.stat(path.join(process.env.CREWFORGE_HOME!, "instances/default/skills", companyId,
+        await expect(fs.stat(path.join(process.env.CORPFORGE_HOME!, "instances/default/skills", companyId,
           "__versions__", skill.id, skill.currentVersionId!))).rejects.toMatchObject({ code: "ENOENT" });
         await db.update(heartbeatRuns).set({ contextSnapshot: { skillVersions: { [skill.key]: skill.currentVersionId }, skillSelectionSnapshot: true } })
           .where(eq(heartbeatRuns.id, run!.id));
@@ -353,11 +353,11 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
         return new Set([skill.key]);
       },
     }, async entries => { expect(persisted).toBe(true); return entries; });
-    const config = writeCrewforgeSkillSyncPreference({}, [{ key: skill.key, versionId: skill.currentVersionId }]);
+    const config = writeCorpForgeSkillSyncPreference({}, [{ key: skill.key, versionId: skill.currentVersionId }]);
     const selected = await materializeSelectedSkills(config, entries, false);
     const context = { ...nativeRuntimeContextFixture(), skills: selected };
-    const originalHome = process.env.CREWFORGE_HOME!;
-    process.env.CREWFORGE_HOME = path.join(root, `recovery-${randomUUID()}`);
+    const originalHome = process.env.CORPFORGE_HOME!;
+    process.env.CORPFORGE_HOME = path.join(root, `recovery-${randomUUID()}`);
     const recovered = await rehydratePinnedSkillAssets(db, { companyId, agentId: agent!.id, runId: run!.id }, context);
     expect(recovered.skills[0]!.bundle.digest).toBe(selected[0]!.bundle.digest);
     expect(recovered.skills[0]!.bundle.rootPath).not.toBe(selected[0]!.bundle.rootPath);
@@ -368,7 +368,7 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
     await expect(service.deleteSkill(companyId, skill.id)).rejects.toMatchObject({ status: 422 });
     await db.update(heartbeatRuns).set({ status: "succeeded", finishedAt: new Date() }).where(eq(heartbeatRuns.id, run!.id));
     await expect(service.deleteSkill(companyId, skill.id)).resolves.toMatchObject({ id: skill.id });
-    process.env.CREWFORGE_HOME = originalHome;
+    process.env.CORPFORGE_HOME = originalHome;
   });
 
   it("converts a legacy managed installation without changing its identity or identical version", async () => {
@@ -582,9 +582,9 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
 
   it.each([false, true])("blocks an incomplete installed repository version and converts only its exact source (package: %s)", async packaged => {
     const companyId = await company(), service = companySkillService(db);
-    process.env.CREWFORGE_SKILL_PACKAGE_STORAGE_ENABLED = String(packaged);
+    process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED = String(packaged);
     const skill = await service.createLocalSkill(companyId, { name: "Partial legacy repository", markdown: "# Installed revision" });
-    process.env.CREWFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "true";
+    process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "true";
     const commit = "a".repeat(40);
     await db.update(companySkills).set({ sourceType: "github", sourceLocator: `https://github.com/fixture/skills/tree/${commit}/fixture`,
       sourceRef: commit, metadata: { owner: "fixture", repo: "skills", repoSkillDir: "fixture" },
@@ -629,19 +629,19 @@ describe.skipIf(!support.supported)("managed skills use committed versions", () 
 
   it("keeps the compatibility override durable in Postgres and reports that storage accurately", async () => {
     const companyId = await company();
-    process.env.CREWFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "false";
+    process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "false";
     try {
       const service = companySkillService(db);
       const skill = await service.createLocalSkill(companyId, { name: "Inline durable", markdown: "# database bytes" });
       const saved = await service.updateFile(companyId, skill.id, "support.txt", "also in Postgres");
       expect((await skillInstallationMaintenance(db).verifyVersions({ id: saved.versionId! })).results)
         .toEqual([expect.objectContaining({ status: "database_snapshot", packageId: null })]);
-      const priorHome = process.env.CREWFORGE_HOME;
-      process.env.CREWFORGE_HOME = path.join(root, `inline-cold-${randomUUID()}`);
+      const priorHome = process.env.CORPFORGE_HOME;
+      process.env.CORPFORGE_HOME = path.join(root, `inline-cold-${randomUUID()}`);
       try {
         expect(await companySkillService(db).readFile(companyId, skill.id, "support.txt")).toMatchObject({ content: "also in Postgres" });
-      } finally { process.env.CREWFORGE_HOME = priorHome; }
-    } finally { process.env.CREWFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "true"; }
+      } finally { process.env.CORPFORGE_HOME = priorHome; }
+    } finally { process.env.CORPFORGE_SKILL_PACKAGE_STORAGE_ENABLED = "true"; }
   });
 
 });

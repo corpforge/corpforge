@@ -5,21 +5,21 @@ import type { EndpointRow } from "../runtime-types.js";
 import { type CredentialMutationLeaseGuard } from "../../chat-credential-mutation-lease.js";
 
 import { photonSharedScope, photonSharedIdentity } from "../../photon/cloud.js";
-import { photonChannelConfigurationSchema } from "@crewforge/shared";
+import { photonChannelConfigurationSchema } from "@corpforge/shared";
 
 import {
   and,
   eq,
   ne,
 } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   chatEndpoints,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ConfigureChatEndpointInput,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   conflict,

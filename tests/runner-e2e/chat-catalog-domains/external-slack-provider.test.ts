@@ -16,10 +16,10 @@ function binding() {
     disposable: true as const,
     resourceIds: ["TWORKSPACE", "CCHANNEL", "USENDER", "UBOT", "AAPP"],
     credentialEnv: [
-      "CREWFORGE_CHAT_EVAL_SLACK_BOT",
-      "CREWFORGE_CHAT_EVAL_SLACK_SENDER",
-      "CREWFORGE_CHAT_EVAL_SLACK_SIGNING",
-      "CREWFORGE_CHAT_EVAL_SLACK_CONFIG",
+      "CORPFORGE_CHAT_EVAL_SLACK_BOT",
+      "CORPFORGE_CHAT_EVAL_SLACK_SENDER",
+      "CORPFORGE_CHAT_EVAL_SLACK_SIGNING",
+      "CORPFORGE_CHAT_EVAL_SLACK_CONFIG",
     ],
     prerequisites: {
       workspaceId: "TWORKSPACE",
@@ -29,10 +29,10 @@ function binding() {
       appId: "AAPP",
       registeredWebhookOrigin: "https://isolated.example.test",
       webhookRelayPort: "3399",
-      botTokenEnv: "CREWFORGE_CHAT_EVAL_SLACK_BOT",
-      senderTokenEnv: "CREWFORGE_CHAT_EVAL_SLACK_SENDER",
-      signingSecretEnv: "CREWFORGE_CHAT_EVAL_SLACK_SIGNING",
-      configurationTokenEnv: "CREWFORGE_CHAT_EVAL_SLACK_CONFIG",
+      botTokenEnv: "CORPFORGE_CHAT_EVAL_SLACK_BOT",
+      senderTokenEnv: "CORPFORGE_CHAT_EVAL_SLACK_SENDER",
+      signingSecretEnv: "CORPFORGE_CHAT_EVAL_SLACK_SIGNING",
+      configurationTokenEnv: "CORPFORGE_CHAT_EVAL_SLACK_CONFIG",
     },
   };
 }
@@ -44,7 +44,7 @@ function ingress() {
     conversationId: "conversation",
     issueId: "issue",
     humanCommentId: "comment",
-    linkedCrewforgeUserId: "human",
+    linkedCorpForgeUserId: "human",
     provider: {
       workspaceId: "TWORKSPACE",
       channelId: "CCHANNEL",

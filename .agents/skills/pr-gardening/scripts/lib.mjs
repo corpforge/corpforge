@@ -78,7 +78,7 @@ export function prUrl(repository, number) {
 export function resolveAuthorAllowlist(options, getGhJson) {
   if (options.include_community) return null;
   if (options.authors === true) throw new Error("--authors requires a comma-separated list of GitHub logins");
-  // Default to the authenticated gh identity: every PR this Crewforge instance
+  // Default to the authenticated gh identity: every PR this CorpForge instance
   // opens is authored by that login, so it is the scope boundary that excludes
   // community contributions without maintaining a separate roster.
   const raw = options.authors ?? getGhJson(["api", "user"]).login;
@@ -118,13 +118,13 @@ export function extractPullRequestNumber(value, repository) {
   return identity?.startsWith(prefix) ? Number(identity.slice(prefix.length)) : null;
 }
 
-export async function crewforgeGet(path, { apiUrl, apiKey }) {
+export async function corpforgeGet(path, { apiUrl, apiKey }) {
   const response = await fetch(`${apiUrl.replace(/\/$/, "")}/api${path}`, {
     headers: { Authorization: `Bearer ${apiKey}` },
   });
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(`Crewforge GET ${path} failed (${response.status}): ${body}`);
+    throw new Error(`CorpForge GET ${path} failed (${response.status}): ${body}`);
   }
   return response.json();
 }

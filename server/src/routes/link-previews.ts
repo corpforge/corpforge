@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { badRequest } from "../errors.js";
 import { assertBoard, assertCompanyAccess } from "./authz.js";
 import { createLinkPreviewService } from "../services/link-previews.js";

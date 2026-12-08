@@ -1,4 +1,4 @@
-import type { FinanceEvent } from "@crewforge/shared";
+import type { FinanceEvent } from "@corpforge/shared";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {

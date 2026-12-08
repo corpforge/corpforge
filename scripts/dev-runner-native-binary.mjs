@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { runnerBinaryTarget } from "../packages/crewforge-runner/src/live/runner-binary.ts";
+import { runnerBinaryTarget } from "../packages/corpforge-runner/src/live/runner-binary.ts";
 
 export function resolveNativeRunnerRequirement({ exitCode, stdout }) {
   if (exitCode !== 0) {
@@ -44,8 +44,8 @@ export function resolveNativeRunnerDevBinary({
   platform = process.platform,
   architecture = process.arch,
 }) {
-  const executable = platform === "win32" ? "crewforge-runnerd.exe" : "crewforge-runnerd";
-  const packageRoot = path.join(repoRoot, "packages", "crewforge-runner");
+  const executable = platform === "win32" ? "corpforge-runnerd.exe" : "corpforge-runnerd";
+  const packageRoot = path.join(repoRoot, "packages", "corpforge-runner");
   const target = path.join(packageRoot, "dist", "bin", `${platform}-${architecture}`, executable);
   const flat = path.join(packageRoot, "dist", "bin", executable);
   const targetStat = statSync(target, { throwIfNoEntry: false });
@@ -57,7 +57,7 @@ export function resolveNativeRunnerDevBinary({
   return targetStat?.isFile() ? { binary: target, sourceBuild: false } : null;
 }
 
-export function crewforgeRunnerBinaryNeedsBuild({
+export function corpforgeRunnerBinaryNeedsBuild({
   repoRoot,
   nativeRunnerRequired,
   configuredBinary,
@@ -70,7 +70,7 @@ export function crewforgeRunnerBinaryNeedsBuild({
   const selected = resolveNativeRunnerDevBinary({ repoRoot, platform, architecture });
   if (!selected) return true;
   const binaryStat = statSync(selected.binary);
-  const packageRoot = path.join(repoRoot, "packages", "crewforge-runner");
+  const packageRoot = path.join(repoRoot, "packages", "corpforge-runner");
 
   const runnerRoot = path.join(packageRoot, "runner");
   const buildInputs = [

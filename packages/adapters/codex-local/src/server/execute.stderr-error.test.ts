@@ -6,7 +6,7 @@ const {
   ensureAdapterExecutionTargetCommandResolvable,
   ensureAdapterExecutionTargetRuntimeCommandInstalled,
   prepareCodexRuntimeConfig,
-  readCrewforgeRuntimeSkillEntries,
+  readCorpForgeRuntimeSkillEntries,
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
   tempCodexHome,
@@ -14,22 +14,22 @@ const {
   ensureAdapterExecutionTargetCommandResolvable: vi.fn(async () => undefined),
   ensureAdapterExecutionTargetRuntimeCommandInstalled: vi.fn(async () => undefined),
   prepareCodexRuntimeConfig: vi.fn(async () => ({ cleanup: vi.fn(async () => undefined), notes: [] })),
-  readCrewforgeRuntimeSkillEntries: vi.fn(async () => []),
+  readCorpForgeRuntimeSkillEntries: vi.fn(async () => []),
   resolveAdapterExecutionTargetCommandForLogs: vi.fn(async () => "codex"),
   runAdapterExecutionTargetProcess: vi.fn(),
-  tempCodexHome: "/tmp/crewforge-codex-stderr-error-test-home",
+  tempCodexHome: "/tmp/corpforge-codex-stderr-error-test-home",
 }));
 
 vi.mock("./acp.js", () => ({
   createCodexAcpExecutor: () => vi.fn(),
   formatCodexAcpFallbackMessage: (reason: string) =>
-    `[crewforge] Codex ACP default unavailable; falling back to Codex CLI. ${reason} Set engine=acp to require ACP or engine=cli to silence this fallback.\n`,
+    `[corpforge] Codex ACP default unavailable; falling back to Codex CLI. ${reason} Set engine=acp to require ACP or engine=cli to silence this fallback.\n`,
   resolveCodexExecutionEngineForRun: async () => ({ engine: "cli", explicit: true }),
 }));
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
@@ -40,13 +40,13 @@ vi.mock("@crewforge/adapter-utils/execution-target", async () => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/server-utils", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/server-utils")>(
-    "@crewforge/adapter-utils/server-utils",
+vi.mock("@corpforge/adapter-utils/server-utils", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/server-utils")>(
+    "@corpforge/adapter-utils/server-utils",
   );
   return {
     ...actual,
-    readCrewforgeRuntimeSkillEntries,
+    readCorpForgeRuntimeSkillEntries,
   };
 });
 
@@ -136,10 +136,10 @@ describe("codex_local stderr fallback error derivation", () => {
     expect(result.errorMessage).not.toContain("YOLO mode");
   });
 
-  it("skips adapter-injected [crewforge] diagnostic lines when picking the fallback error", async () => {
+  it("skips adapter-injected [corpforge] diagnostic lines when picking the fallback error", async () => {
     mockFailedProcess(
       [
-        "[crewforge] Codex ACP default unavailable; falling back to Codex CLI. Set engine=acp to require ACP or engine=cli to silence this fallback.",
+        "[corpforge] Codex ACP default unavailable; falling back to Codex CLI. Set engine=acp to require ACP or engine=cli to silence this fallback.",
         YOLO_WARNING,
         "Error: stream disconnected before completion",
       ].join("\n"),
@@ -170,13 +170,13 @@ describe("codex_local stderr fallback error derivation", () => {
 describe("firstMeaningfulStderrLine", () => {
   it("returns the first line that is not a known benign warning", () => {
     expect(firstMeaningfulStderrLine(`${YOLO_WARNING}\nError: boom`)).toBe("Error: boom");
-    expect(firstMeaningfulStderrLine("[crewforge] Confining Codex with workspace scope.\nError: boom")).toBe(
+    expect(firstMeaningfulStderrLine("[corpforge] Confining Codex with workspace scope.\nError: boom")).toBe(
       "Error: boom",
     );
   });
 
   it("keeps the first non-empty line when all lines are benign", () => {
-    expect(firstMeaningfulStderrLine(`${YOLO_WARNING}\n[crewforge] note\n`)).toBe(YOLO_WARNING);
+    expect(firstMeaningfulStderrLine(`${YOLO_WARNING}\n[corpforge] note\n`)).toBe(YOLO_WARNING);
   });
 
   it("returns an empty string for blank input", () => {

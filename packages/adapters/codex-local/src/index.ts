@@ -1,7 +1,7 @@
 import {
-  CREWFORGE_RUNNER_DEFAULT_MODELS,
-} from "@crewforge/adapter-utils";
-import { CREWFORGE_RUNNER_MINIMUM_GLIBC_VERSION } from "@crewforge/shared";
+  CORPFORGE_RUNNER_DEFAULT_MODELS,
+} from "@corpforge/adapter-utils";
+import { CORPFORGE_RUNNER_MINIMUM_GLIBC_VERSION } from "@corpforge/shared";
 
 export const type = "codex_local";
 export const label = "Codex";
@@ -13,7 +13,7 @@ export const SANDBOX_INSTALL_COMMAND = "npm install -g @openai/codex";
 // model is never rewritten. Always use a concrete slug rather than a bare family alias such as
 // `gpt-5.6`: OpenAI ships no model metadata for bare slugs, so the Codex CLI warns and falls back to
 // generic context limits.
-export const DEFAULT_CODEX_LOCAL_MODEL = CREWFORGE_RUNNER_DEFAULT_MODELS.codex;
+export const DEFAULT_CODEX_LOCAL_MODEL = CORPFORGE_RUNNER_DEFAULT_MODELS.codex;
 // The floor-free model a remote Codex CLI too old for the requested model falls back to. It stays
 // `gpt-5.6-sol` because the default `gpt-6.1-sol` itself needs Codex 0.159.0 or newer.
 export const CODEX_LOCAL_COMPATIBILITY_FALLBACK_MODEL = "gpt-5.6-sol";
@@ -241,9 +241,9 @@ export const models = [
 
 export const agentConfigurationDoc = `# codex_local agent configuration
 
-New agents select the Codex harness with adapterType: codex_local and an optional request-level runner: auto, crewforge, or legacy. Automatic selection uses Crewforge Runner on qualified Linux x64/ARM64 targets with GNU libc ${CREWFORGE_RUNNER_MINIMUM_GLIBC_VERSION} or newer and macOS arm64/x64 targets. It stores adapterType: crewforge_runner with provider: codex. Windows, 32-bit ARM, Alpine/musl, and older or unknown Linux libc retain automatic legacy selection. Qualification and artifact checks use the selected execution environment, including its architecture, rather than the controller's platform. Other harness defaults are unchanged.
+New agents select the Codex harness with adapterType: codex_local and an optional request-level runner: auto, corpforge, or legacy. Automatic selection uses CorpForge Runner on qualified Linux x64/ARM64 targets with GNU libc ${CORPFORGE_RUNNER_MINIMUM_GLIBC_VERSION} or newer and macOS arm64/x64 targets. It stores adapterType: corpforge_runner with provider: codex. Windows, 32-bit ARM, Alpine/musl, and older or unknown Linux libc retain automatic legacy selection. Qualification and artifact checks use the selected execution environment, including its architecture, rather than the controller's platform. Other harness defaults are unchanged.
 
-Set runner: legacy to retain this adapter's execution and custom settings. Explicit runner: crewforge requires a qualified target. Existing agents and reviewed pending hires retain their saved runner; authentication, model, dependency, and runtime errors never silently switch runners. The fields below describe legacy codex_local execution. Native creation translates supported settings and rejects unsupported settings with the explicit Legacy runner option.
+Set runner: legacy to retain this adapter's execution and custom settings. Explicit runner: corpforge requires a qualified target. Existing agents and reviewed pending hires retain their saved runner; authentication, model, dependency, and runtime errors never silently switch runners. The fields below describe legacy codex_local execution. Native creation translates supported settings and rejects unsupported settings with the explicit Legacy runner option.
 
 Adapter: codex_local
 
@@ -265,7 +265,7 @@ Core fields:
 - filesystemScope (string, optional): set to "workspace" to confine local CLI filesystem access with Bubblewrap. Off by default. The workspace and managed CODEX_HOME remain writable; other host paths are hidden.
 - filesystemExtraPaths (array, optional): additional absolute host paths exposed inside the workspace sandbox. String entries are read-only; object entries use { path: "/absolute/path", access: "ro" | "rw" }.
 - filesystemSandboxCommand (string, optional): Bubblewrap executable name or absolute path; defaults to "bwrap". Linux only.
-- networkScope (string, optional): "deny" blocks all network egress; "allowlist" permits only networkAllowlist targets through Crewforge's HTTP(S) proxy. Off by default.
+- networkScope (string, optional): "deny" blocks all network egress; "allowlist" permits only networkAllowlist targets through CorpForge's HTTP(S) proxy. Off by default.
 - networkAllowlist (string[], optional): exact hostnames, hostname:port entries, or origin URLs. Include the configured Codex provider origin, such as "api.openai.com" or a custom model provider gateway.
 
 Operational fields:
@@ -281,16 +281,16 @@ Operational fields:
 Notes:
 - filesystemScope and networkScope are spawn-level confinement and are orthogonal to Codex approval/sandbox flags. Both require Bubblewrap on the host and explicit engine="cli"; default or explicit ACP is rejected because ACP confinement is not yet supported. networkScope="allowlist" injects HTTP_PROXY/HTTPS_PROXY for the CLI while its private network namespace blocks direct sockets, so every required provider/API hostname must be listed explicitly.
 - Prompts are piped via stdin (Codex receives "-" prompt argument).
-- If instructionsFilePath is configured, Crewforge prepends that file's contents to the stdin prompt on every run.
-- Codex exec automatically applies repo-scoped AGENTS.md instructions from the active workspace. Crewforge cannot suppress that discovery in exec mode, so repo AGENTS.md files may still apply even when you only configured an explicit instructionsFilePath.
-- Crewforge injects desired local skills into the effective CODEX_HOME/skills/ directory at execution time so Codex can discover "$crewforge" and related skills without polluting the project working directory. For new and updated agents, Crewforge assigns an isolated managed home at ~/.crewforge/instances/<id>/companies/<companyId>/agents/<agentId>/codex-home/skills/; when CODEX_HOME is explicitly overridden in adapter config, that override is used instead.
+- If instructionsFilePath is configured, CorpForge prepends that file's contents to the stdin prompt on every run.
+- Codex exec automatically applies repo-scoped AGENTS.md instructions from the active workspace. CorpForge cannot suppress that discovery in exec mode, so repo AGENTS.md files may still apply even when you only configured an explicit instructionsFilePath.
+- CorpForge injects desired local skills into the effective CODEX_HOME/skills/ directory at execution time so Codex can discover "$corpforge" and related skills without polluting the project working directory. For new and updated agents, CorpForge assigns an isolated managed home at ~/.corpforge/instances/<id>/companies/<companyId>/agents/<agentId>/codex-home/skills/; when CODEX_HOME is explicitly overridden in adapter config, that override is used instead.
 - New and updated codex_local agents persist an empty OPENAI_API_KEY override by default so a host-level OPENAI_API_KEY cannot leak into Codex runs through process inheritance. Explicit CODEX_HOME overrides must not point at the shared company codex-home, $CODEX_HOME, or ~/.codex.
 - Some model/tool combinations reject certain effort levels (for example minimal with web search enabled).
 - OpenAI retired gpt-5.5 (October 14, 2026), gpt-5.4 and gpt-5.4-mini (August 31, 2026) from Codex with ChatGPT sign-in. They remain selectable for OpenAI API-key sessions; with ChatGPT sign-in the Test names the retirement and its replacement.
 - With ChatGPT sign-in, model availability depends on the installed Codex capabilities. Legacy setup reports known model/version mismatches. Native setup tests the actual app-server and selected model; a version number alone does not reject or replace an installed CLI. If the provider rejects the model, select an available model or update Codex in the execution environment.
-- Fast mode is supported on GPT-6 (astra/sol/luna), GPT-6.1 Sol, GPT-5.6 (sol/terra/luna), GPT-5.5, GPT-5.4 and manual model IDs. When enabled for those models, Crewforge applies \`service_tier="fast"\` and \`features.fast_mode=true\`.
-- When Crewforge realizes a workspace/runtime for a run, it injects CREWFORGE_WORKSPACE_* and CREWFORGE_RUNTIME_* env vars for agent-side tooling.
-- The ACP engine keeps its workspace sandbox and enables network access on each turn. Explicit sandbox_workspace_write.network_access overrides in extraArgs (or env.CREWFORGE_CODEX_ACP_NETWORK_ACCESS="false") disable it; execution-target network denial wins. The bundled ACP patch is needed because upstream mode presets override Codex config.toml on every turn.
-- The CLI engine defaults to a writable workspace sandbox with network access for unattended work and Crewforge API calls. It does not enable the dangerous bypass flag. Explicit sandbox modes/profiles and network overrides in extraArgs retain their meaning. An execution-target network denial remains enforced.
+- Fast mode is supported on GPT-6 (astra/sol/luna), GPT-6.1 Sol, GPT-5.6 (sol/terra/luna), GPT-5.5, GPT-5.4 and manual model IDs. When enabled for those models, CorpForge applies \`service_tier="fast"\` and \`features.fast_mode=true\`.
+- When CorpForge realizes a workspace/runtime for a run, it injects CORPFORGE_WORKSPACE_* and CORPFORGE_RUNTIME_* env vars for agent-side tooling.
+- The ACP engine keeps its workspace sandbox and enables network access on each turn. Explicit sandbox_workspace_write.network_access overrides in extraArgs (or env.CORPFORGE_CODEX_ACP_NETWORK_ACCESS="false") disable it; execution-target network denial wins. The bundled ACP patch is needed because upstream mode presets override Codex config.toml on every turn.
+- The CLI engine defaults to a writable workspace sandbox with network access for unattended work and CorpForge API calls. It does not enable the dangerous bypass flag. Explicit sandbox modes/profiles and network overrides in extraArgs retain their meaning. An execution-target network denial remains enforced.
 - Codex ACP is the preferred auto lane when Node >=24.11.0 and the Codex ACP server are available. It reuses shared ACP prompt/runtime guidance, selected skill materialization into CODEX_HOME/skills, model/reasoning/fast-mode session config, and existing quota-window reporting. Missing ACP prerequisites fail both default and explicit ACP runs with an actionable setup error; the adapter never switches engines automatically.
 `;

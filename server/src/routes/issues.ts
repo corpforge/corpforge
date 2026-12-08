@@ -10,12 +10,12 @@ import { notifyChatInboundWakeNotices } from "../services/chat-inbound-wake-noti
 import { completeIssueCommentReceipt } from "../services/issue-comment-receipt.js";
 import { readInboxMine } from "../services/inbox-mine-read.js";
 import { subscribeCompanyLiveEvents } from "../services/live-events.js";
-import { INBOX_MINE_ISSUE_STATUS_FILTER, latestFailedRunsByAgent } from "@crewforge/shared";
+import { INBOX_MINE_ISSUE_STATUS_FILTER, latestFailedRunsByAgent } from "@corpforge/shared";
 import { getHeartbeatRunReadDecisions, redactHeartbeatRunListRow } from "../services/heartbeat-run-privacy.js";
 import { taskInterruptionPresentation, taskInterruptionPresentations } from "../services/task-interruption-presentation.js";
 import { parseObject } from "../adapters/utils.js";
 import { prepareRestrictedWorkspaceRetry } from "../services/restricted-workspace-retry.js";
-import { ISSUE_SUMMARIES_MAX_IDS, issueChatBootstrapQuerySchema, issueSummariesQuerySchema, type IssueSummary } from "@crewforge/shared";
+import { ISSUE_SUMMARIES_MAX_IDS, issueChatBootstrapQuerySchema, issueSummariesQuerySchema, type IssueSummary } from "@corpforge/shared";
 import { readIssueChatBootstrapItems } from "../services/issue-chat-bootstrap.js";
 import { issueRunPresenceService } from "../services/issue-run-presence.js";
 import { activityService } from "../services/activity.js";
@@ -25,12 +25,12 @@ import { assertNoCaseHandoffMutation } from "../services/heartbeat/case-handoff-
 import { assertLegacyRunTaskOwnership } from "../legacy-run-task-ownership.js";
 import { runRetainsIssueIdentity } from "../services/task-repository-acquisition.js";
 import { withConversationReadState } from "../services/agent-chat-read-state.js";
-import { markIssueReadSchema } from "@crewforge/shared";
+import { markIssueReadSchema } from "@corpforge/shared";
 import { enqueueFastResponse } from "../services/fast-responses.js";
 import { hasRequiredWorkspaceRecovery, LEGACY_WORKSPACE_RECOVERY_SCHEMA } from "../services/workspace-restore-recovery-state.js";
 import { hasUnverifiedNativeWorkspaceFinalizationOwner } from "../services/native-runtime/native-workspace-finalization-recovery-state.js";
 import { monitorPoliciesEqual, applyActorMonitorScheduledBy, assertCanManageIssueMonitor, summarizeIssueMonitor } from "../services/issue-monitors.js";
-import type { IssuePrivacyConstraints } from "@crewforge/shared";
+import type { IssuePrivacyConstraints } from "@corpforge/shared";
 import { canActorReadHeartbeatRun } from "../services/heartbeat-run-privacy.js";
 import {
   childCreatedByRequest,
@@ -40,11 +40,11 @@ import {
 } from "../services/issue-creation-source.js";
 import { activeIssueInteractionCondition, readTaskQuestionContext } from "../services/issue-question-context.js";
 import { setIssueTitle } from "../services/issue-title.js";
-import { setIssueTitleSchema } from "@crewforge/shared";
+import { setIssueTitleSchema } from "@corpforge/shared";
 import { resolveConfirmationFromComment } from "../services/confirmation-comment-resolution.js";
 import { createIssueReadTiming } from "../services/issue-read-timing.js";
 import { createInboxMineTiming, type InboxMinePhaseDurations } from "../services/inbox-mine-timing.js";
-import { isNativeWorkspaceExportRepairCause } from "@crewforge/shared";
+import { isNativeWorkspaceExportRepairCause } from "@corpforge/shared";
 import { resumeNativeWorkspaceAfterOwnerStop } from "../services/native-runtime/native-workspace-owner-recovery.js";
 import { confirmNativeControllerStopped, NATIVE_CONTROLLER_HOST_UNVERIFIED } from "../services/native-runtime/native-controller-host-recovery.js";
 import { confirmOwnerGone, OWNER_UNPROVABLE_CAUSE } from "../services/recovery/owner-gone-attestation.js";
@@ -52,7 +52,7 @@ import { OWNABLE_KINDS } from "../services/recovery/ownership-registry.js";
 import { retryNativeWorkspaceExport } from "../services/native-runtime/native-workspace-export-retry.js";
 import { deferredWakeJoinsFirstTurn, firstTurnClaimedCommentIds, firstTurnTakesAllQueuedComments, runAcceptsFirstTurnQueuedInput } from "../services/native-runtime/first-turn-queued-input.js";
 import { reconstructNativeWorkspace, unreconciledNativeExportPredicate } from "../services/native-runtime/native-workspace-reconstruction.js";
-import { reconstructWorkspaceSchema } from "@crewforge/shared";
+import { reconstructWorkspaceSchema } from "@corpforge/shared";
 import { queuedInteractionId, readQueuedInteractionResponse, hasQueuedInteractionResponse, type QueuedInteractionResponse } from "../services/queued-interaction-response.js";
 import { deliverConversationComments, heldConversationComments, isConversation } from "../services/agent-conversations.js";
 import { assertOnboardingFirstTaskDependenciesAllowed } from "../services/onboarding-first-task-admission.js";
@@ -60,7 +60,7 @@ import { resolveChatTaskAssignment } from "../services/chat-task-assignment.js";
 import { issueRecoveryActionReadModel } from "../services/issue-recovery-actions.js";
 import { inspectWorkspaceSource } from "../services/workspace-source-inspection.js";
 import { getExecutionBlocker } from "../services/execution-blocker.js";
-import { EXECUTION_RECONCILIATION_CAUSES, requiresExecutionReconciliation } from "@crewforge/shared";
+import { EXECUTION_RECONCILIATION_CAUSES, requiresExecutionReconciliation } from "@corpforge/shared";
 import {
   validateExecutionReconciliation,
   markExecutionReconciliation,
@@ -77,7 +77,7 @@ import { Router, type Request, type Response } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import type { ChatChannelService } from "../services/chat-channels.js";
 import {
   activityLog,
@@ -106,7 +106,7 @@ import {
   projectWorkspaces,
   projectAccessMembers,
   projects,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   addIssueCommentSchema,
   acceptIssueThreadInteractionSchema,
@@ -200,8 +200,8 @@ import {
   issueWriteDenialResponse,
   type IssueWriteDenialCode,
   type IssueWriteDenialContext,
-} from "@crewforge/shared";
-import { trackAgentTaskCompleted } from "@crewforge/shared/telemetry";
+} from "@corpforge/shared";
+import { trackAgentTaskCompleted } from "@corpforge/shared/telemetry";
 import { getTelemetryClient } from "../telemetry.js";
 import { isUniqueViolation } from "../db-errors.js";
 import type { StorageService } from "../storage/types.js";
@@ -662,7 +662,7 @@ function resolveAttachmentResponseContentType(input: {
   );
 }
 
-function requiresCrewforgeAttachmentMetadata(
+function requiresCorpForgeAttachmentMetadata(
   input: {
     type?: unknown;
     provider?: unknown;
@@ -678,7 +678,7 @@ function requiresCrewforgeAttachmentMetadata(
     typeof input.provider === "string"
       ? input.provider
       : (fallback?.provider ?? null);
-  return type === "artifact" && provider === "crewforge";
+  return type === "artifact" && provider === "corpforge";
 }
 
 const attachmentArtifactMetadataInputSchema = z
@@ -2682,7 +2682,7 @@ async function queueResolvedInteractionContinuationWakeup(input: {
         ...(secretProposal ? { secretProposal } : {}),
         ...(itemVerdicts ? { itemVerdicts, newlyResolvedItemIds } : {}),
         ...(rejectionAgentMessage
-          ? { crewforgeAgentMessage: rejectionAgentMessage }
+          ? { corpforgeAgentMessage: rejectionAgentMessage }
           : {}),
         ...(reviewPathContext ?? {}),
         mutation: "interaction",
@@ -2708,7 +2708,7 @@ async function queueResolvedInteractionContinuationWakeup(input: {
         ...(secretProposal ? { secretProposal } : {}),
         ...(itemVerdicts ? { itemVerdicts, newlyResolvedItemIds } : {}),
         ...(rejectionAgentMessage
-          ? { crewforgeAgentMessage: rejectionAgentMessage }
+          ? { corpforgeAgentMessage: rejectionAgentMessage }
           : {}),
         ...(reviewPathContext ?? {}),
         wakeReason: "issue_commented",
@@ -3040,10 +3040,10 @@ export type IssueListPagination = {
   nextAfterId: string | null;
 };
 
-export const ISSUE_LIST_HAS_MORE_HEADER = "X-Crewforge-Has-More";
-export const ISSUE_LIST_LIMIT_HEADER = "X-Crewforge-Limit";
-export const ISSUE_LIST_NEXT_OFFSET_HEADER = "X-Crewforge-Next-Offset";
-export const ISSUE_LIST_NEXT_AFTER_ID_HEADER = "X-Crewforge-Next-After-Id";
+export const ISSUE_LIST_HAS_MORE_HEADER = "X-CorpForge-Has-More";
+export const ISSUE_LIST_LIMIT_HEADER = "X-CorpForge-Limit";
+export const ISSUE_LIST_NEXT_OFFSET_HEADER = "X-CorpForge-Next-Offset";
+export const ISSUE_LIST_NEXT_AFTER_ID_HEADER = "X-CorpForge-Next-After-Id";
 
 type IssueListPreparedResponse =
   | { kind: "inbox"; body: unknown; serverTimingPhases?: InboxMinePhaseDurations }
@@ -3368,7 +3368,7 @@ async function coordinateIssueListGet(input: {
         identicalInFlightCount,
         windowMs: now - existing.startedAt,
         referer: safeRefererPath(input.req),
-        visibilityHint: input.req.header("x-crewforge-tab-visible") ?? null,
+        visibilityHint: input.req.header("x-corpforge-tab-visible") ?? null,
       };
       logger.warn(event, "request_storm_detected");
       input.diagnostics?.onStormDetected?.(event);
@@ -3483,7 +3483,7 @@ function logIssueListRequest(input: {
         cacheStatus: input.cacheStatus,
         etagOutcome: input.etagOutcome,
         referer: safeRefererPath(input.req),
-        visibilityHint: input.req.header("x-crewforge-tab-visible") ?? null,
+        visibilityHint: input.req.header("x-corpforge-tab-visible") ?? null,
       },
       "safe authenticated GET observed",
     );
@@ -3877,13 +3877,13 @@ export function issueRoutes(
         : null;
     if (!context || !readNonEmptyString(context.executionWorkspaceId))
       return null;
-    const crewforgeIssue =
-      context.crewforgeIssue && typeof context.crewforgeIssue === "object"
-        ? (context.crewforgeIssue as Record<string, unknown>)
+    const corpforgeIssue =
+      context.corpforgeIssue && typeof context.corpforgeIssue === "object"
+        ? (context.corpforgeIssue as Record<string, unknown>)
         : null;
     return (
       readNonEmptyString(context.issueId) ??
-      readNonEmptyString(crewforgeIssue?.id)
+      readNonEmptyString(corpforgeIssue?.id)
     );
   }
 
@@ -4676,7 +4676,7 @@ export function issueRoutes(
     };
   }
 
-  async function canonicalizeCrewforgeArtifactMetadata(input: {
+  async function canonicalizeCorpForgeArtifactMetadata(input: {
     issue: { id: string; companyId: string };
     metadata: Record<string, unknown> | null | undefined;
   }) {
@@ -6946,13 +6946,13 @@ export function issueRoutes(
     if (!run) return null;
 
     const context = readObject(run.contextSnapshot);
-    const crewforgeWake = readObject(context.crewforgeWake);
-    const recovery = readObject(crewforgeWake.recovery);
+    const corpforgeWake = readObject(context.corpforgeWake);
+    const recovery = readObject(corpforgeWake.recovery);
     const wakeReason =
       typeof context.wakeReason === "string"
         ? context.wakeReason
-        : typeof crewforgeWake.reason === "string"
-          ? crewforgeWake.reason
+        : typeof corpforgeWake.reason === "string"
+          ? corpforgeWake.reason
           : null;
     if (wakeReason !== "source_scoped_recovery_action") return null;
 
@@ -7566,9 +7566,9 @@ export function issueRoutes(
           'executionWait', jsonb_build_object(
             'reason', ${agentWakeupRequests.payload}->'executionWait'->'reason',
             'message', ${agentWakeupRequests.payload}->'executionWait'->'message'),
-          '_crewforgeWakeContext', jsonb_build_object(
-            'wakeCommentIds', ${agentWakeupRequests.payload}->'_crewforgeWakeContext'->'wakeCommentIds',
-            'forceFreshSession', ${agentWakeupRequests.payload}->'_crewforgeWakeContext'->'forceFreshSession')
+          '_corpforgeWakeContext', jsonb_build_object(
+            'wakeCommentIds', ${agentWakeupRequests.payload}->'_corpforgeWakeContext'->'wakeCommentIds',
+            'forceFreshSession', ${agentWakeupRequests.payload}->'_corpforgeWakeContext'->'forceFreshSession')
         )`,
       })
       .from(agentWakeupRequests)
@@ -8882,7 +8882,7 @@ export function issueRoutes(
       },
     });
     res.setHeader("Cache-Control", "private, no-store");
-    res.setHeader("X-Crewforge-Request-Cache", coordinated.cacheStatus);
+    res.setHeader("X-CorpForge-Request-Cache", coordinated.cacheStatus);
     res.setHeader("Server-Timing", timing.header(
       coordinated.response?.kind === "inbox" ? coordinated.response.serverTimingPhases : undefined,
     ));
@@ -9197,7 +9197,7 @@ export function issueRoutes(
       },
     });
 
-    res.setHeader("X-Crewforge-Request-Cache", coordinated.cacheStatus);
+    res.setHeader("X-CorpForge-Request-Cache", coordinated.cacheStatus);
     if (!coordinated.response) {
       const body = {
         error: "Too many concurrent issue-list requests for this actor/client",
@@ -10621,7 +10621,7 @@ export function issueRoutes(
         }
 
         if ((outcome === "restored" || outcome === "false_positive") && activeRecoveryAction.cause === "native_workspace_finalization_owner_unverified") {
-          throw conflict("Crewforge is still confirming that the previous server stopped. Saving resumes without repeating the agent's work.", { code: "workspace_owner_stop_required" });
+          throw conflict("CorpForge is still confirming that the previous server stopped. Saving resumes without repeating the agent's work.", { code: "workspace_owner_stop_required" });
         }
 
         if (outcome === "restored" && isNativeWorkspaceExportRepairCause(activeRecoveryAction.cause)) {
@@ -12192,14 +12192,14 @@ export function issueRoutes(
               : null),
         );
       }
-      if (requiresCrewforgeAttachmentMetadata(createInput)) {
-        createInput.metadata = await canonicalizeCrewforgeArtifactMetadata({
+      if (requiresCorpForgeAttachmentMetadata(createInput)) {
+        createInput.metadata = await canonicalizeCorpForgeArtifactMetadata({
           issue,
           metadata: req.body.metadata ?? null,
         });
       }
       const attachmentId =
-        createInput.type === "artifact" && createInput.provider === "crewforge"
+        createInput.type === "artifact" && createInput.provider === "corpforge"
           ? (createInput.metadata as Record<string, unknown> | null)
               ?.attachmentId
           : null;
@@ -12213,7 +12213,7 @@ export function issueRoutes(
                   eq(issueWorkProducts.companyId, issue.companyId),
                   eq(issueWorkProducts.issueId, issue.id),
                   eq(issueWorkProducts.type, "artifact"),
-                  eq(issueWorkProducts.provider, "crewforge"),
+                  eq(issueWorkProducts.provider, "corpforge"),
                   eq(issueWorkProducts.externalId, attachmentId),
                   eq(issueWorkProducts.createdByRunId, createdByRunId),
                 ),
@@ -12512,7 +12512,7 @@ export function issueRoutes(
             issueId: issue.id,
             projectId: issue.projectId ?? null,
             type: "artifact",
-            provider: "crewforge",
+            provider: "corpforge",
             externalId: req.body.sourceArtifactId,
             title: req.body.title,
             status: "approved",
@@ -12608,13 +12608,13 @@ export function issueRoutes(
       )
         return;
       if (createdByRunId !== undefined) patch.createdByRunId = createdByRunId;
-      if (requiresCrewforgeAttachmentMetadata(patch, existing)) {
+      if (requiresCorpForgeAttachmentMetadata(patch, existing)) {
         if (patch.metadata !== undefined) {
-          patch.metadata = await canonicalizeCrewforgeArtifactMetadata({
+          patch.metadata = await canonicalizeCorpForgeArtifactMetadata({
             issue,
             metadata: patch.metadata ?? null,
           });
-        } else if (!requiresCrewforgeAttachmentMetadata(existing)) {
+        } else if (!requiresCorpForgeAttachmentMetadata(existing)) {
           res
             .status(422)
             .json({ error: "Attachment-backed artifact metadata is required" });
@@ -14547,20 +14547,20 @@ export function issueRoutes(
 
   async function assertMcpTaskParticipation(query: IssueQueueDb, issue: { id: string; companyId: string; checkoutRunId?: string | null; executionRunId?: string | null; status: string; executionState?: { status?: string } | null }) {
     if (issue.status === "in_review" || issue.executionState?.status === "pending") {
-      throw forbidden("Review decisions must be made in Crewforge", { code: "MCP_REVIEW_REQUIRED" });
+      throw forbidden("Review decisions must be made in CorpForge", { code: "MCP_REVIEW_REQUIRED" });
     }
     const [active] = await query.select({ id: heartbeatRuns.id }).from(heartbeatRuns).where(and(
       eq(heartbeatRuns.companyId, issue.companyId), inArray(heartbeatRuns.status, ["queued", "running", "scheduled_retry"]),
       sql`(${heartbeatRuns.id} = ${issue.checkoutRunId ?? null}::uuid or ${heartbeatRuns.id} = ${issue.executionRunId ?? null}::uuid or ${heartbeatRuns.nativeIssueId} = ${issue.id}::uuid or ${heartbeatRuns.contextSnapshot}->>'issueId' = ${issue.id})`,
     )).limit(1);
-    if (active) throw conflict("An agent currently owns execution. Wait for it to finish, or manage execution in Crewforge.", { code: "MCP_ACTIVE_EXECUTION" });
+    if (active) throw conflict("An agent currently owns execution. Wait for it to finish, or manage execution in CorpForge.", { code: "MCP_ACTIVE_EXECUTION" });
   }
 
   /**
-   * A native run reports its outcome through crewforge_finish/crewforge_block,
+   * A native run reports its outcome through corpforge_finish/corpforge_block,
    * and the status arbiter applies the task status. A status change sent here
    * by that same run (for example through call_api) releases the run's own
-   * execution lock. Every runner tool after that, crewforge_finish included,
+   * execution lock. Every runner tool after that, corpforge_finish included,
    * is unauthorized, so the run can never settle and recovery blocks the task.
    * Reject the change before it commits, so the run can correct it in the same
    * turn. Handoffs and reassignments are a different path and are unaffected.
@@ -14575,7 +14575,7 @@ export function issueRoutes(
    * the stage pending forever. With `allowStageApproval` the guard returns
    * "defer_final_status" for that request instead of refusing it. The caller
    * records the decision and keeps the task (and the run's lock) in review;
-   * the run's own crewforge_finish report then sets the final status.
+   * the run's own corpforge_finish report then sets the final status.
    */
   async function assertNativeRunKeepsOwnExecutionLock(
     req: Request,
@@ -14600,7 +14600,7 @@ export function issueRoutes(
       return "defer_final_status";
     }
     // A blocker that the dependency rules reject anyway keeps its specific
-    // error; otherwise the run reports the block with crewforge_block.
+    // error; otherwise the run reports the block with corpforge_block.
     if (Array.isArray(req.body.blockedByIssueIds) && req.body.blockedByIssueIds.length > 0) {
       await assertOnboardingFirstTaskDependenciesAllowed(db, {
         companyId: issue.companyId, actorAgentId: req.actor.agentId, actorRunId: runId,
@@ -14613,8 +14613,8 @@ export function issueRoutes(
   function nativeRunStatusReportedByFinish(requestedStatus: unknown) {
     return conflict(
       "This run owns the task's execution, so it cannot change the task status directly; doing so would end its access to the task before it reports. " +
-        "Report the outcome with crewforge_finish instead: reportedWorkDisposition \"needs_review\" for review, \"done\" when complete, or \"yielded\" with continuation.kind \"monitor\" to wait on a scheduled monitor. " +
-        "Use crewforge_block for a blocker. Crewforge sets the task status from that report.",
+        "Report the outcome with corpforge_finish instead: reportedWorkDisposition \"needs_review\" for review, \"done\" when complete, or \"yielded\" with continuation.kind \"monitor\" to wait on a scheduled monitor. " +
+        "Use corpforge_block for a blocker. CorpForge sets the task status from that report.",
       { code: "native_run_status_reported_by_finish", requestedStatus },
     );
   }
@@ -17706,7 +17706,7 @@ export function issueRoutes(
         await tx.update(agentWakeupRequests).set({
           payload: { ...readObject(locked.wake.payload), queuedCommentInterrupt: {
             actorId: actor.actorId, requestedAt: new Date().toISOString(),
-            ...(locked.queue.protocol === "crewforge_runner_v1" && locked.activeRun?.status === "running"
+            ...(locked.queue.protocol === "corpforge_runner_v1" && locked.activeRun?.status === "running"
               ? { targetRunId: locked.activeRun.id } : {}),
           } },
           updatedAt: new Date(),
@@ -17896,7 +17896,7 @@ export function issueRoutes(
             queueId: req.body.queueId,
             revision: req.body.revision,
           });
-          if (locked.queue.protocol !== "crewforge_runner_v1") {
+          if (locked.queue.protocol !== "corpforge_runner_v1") {
             throw conflict("This runner does not support same-turn steering", {
               code: "steering_unsupported",
             });
@@ -20998,7 +20998,7 @@ export function issueRoutes(
           details: {
             workProductId: attachment.artifactWorkProductId,
             type: "artifact",
-            provider: "crewforge",
+            provider: "corpforge",
             source: "run_attachment_upload",
           },
         });

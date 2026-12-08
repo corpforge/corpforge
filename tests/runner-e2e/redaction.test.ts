@@ -59,7 +59,7 @@ it("retains attribution across streamed chunks and continues to reject session r
 it("preserves the original provider failure as sanitized scan provenance", () => {
   const evidence = secretScanFailureEvidence({
     scanError: "Secret leak in persisted state: exact secret value (CODEX_AUTH_JSON.tokens.account_id)",
-    finding: { file: "codex-home/sessions/rollout.jsonl", stateArea: "Crewforge home", reason: "exact secret value",
+    finding: { file: "codex-home/sessions/rollout.jsonl", stateArea: "CorpForge home", reason: "exact secret value",
       matchCategory: "CODEX_AUTH_JSON.tokens.account_id" },
     originalResult: { status: "failed", failureClass: "transient_infrastructure", error: `HTTP 429 provider unavailable: ${tokens.access_token}` },
   }, secrets) as Record<string, any>;
@@ -72,8 +72,8 @@ it("preserves the original provider failure as sanitized scan provenance", () =>
 
 it("permits only account identity in private Codex diagnostic databases, never artifact scans or tokens", async () => {
   const temporary = await mkdtemp(path.join(tmpdir(), "codex-private-log-")); directories.push(temporary);
-  const root = path.join(temporary, "crewforge-home");
-  const home = path.join(root, "instances/runner-e2e-test/runtime/crewforge-runner/durable-sessions/session/codex-home");
+  const root = path.join(temporary, "corpforge-home");
+  const home = path.join(root, "instances/runner-e2e-test/runtime/corpforge-runner/durable-sessions/session/codex-home");
   await mkdir(home, { recursive: true });
   const file = path.join(home, "logs_2.sqlite-wal");
   const options = { sources, includeShapes: false, privateCodexRuntimeIdentityRoot: root };
@@ -105,8 +105,8 @@ it("permits only account identity in private Codex diagnostic databases, never a
 
 it("allows the exact upstream rollout ownership field while scanning all conversation content", async () => {
   const temporary = await mkdtemp(path.join(tmpdir(), "codex-private-rollout-")); directories.push(temporary);
-  const root = path.join(temporary, "crewforge-home");
-  const file = path.join(root, "instances/test/runtime/crewforge-runner/durable-sessions/session/codex-home/sessions/2026/10/26/rollout-test.jsonl");
+  const root = path.join(temporary, "corpforge-home");
+  const file = path.join(root, "instances/test/runtime/corpforge-runner/durable-sessions/session/codex-home/sessions/2026/10/26/rollout-test.jsonl");
   await mkdir(path.dirname(file), { recursive: true });
   const options = { sources, includeShapes: false, privateCodexRuntimeIdentityRoot: root };
   const metadata = { type: "session_meta", payload: { creator_account_id: tokens.account_id, base_instructions: { text: "Ordinary instructions" } } };
@@ -133,21 +133,21 @@ describe("product-delivered credential persisted-state scope", () => {
   const otherSecret = "unregistered-private-canary-0123456789";
   async function home(files: Record<string, string>) {
     const root = await mkdtemp(path.join(tmpdir(), "delivered-scan-")); directories.push(root);
-    const crewforgeHome = path.join(root, "crewforge-home");
-    await mkdir(crewforgeHome, { recursive: true });
+    const corpforgeHome = path.join(root, "corpforge-home");
+    await mkdir(corpforgeHome, { recursive: true });
     for (const [relative, text] of Object.entries(files)) {
-      await mkdir(path.dirname(path.join(crewforgeHome, relative)), { recursive: true });
-      await writeFile(path.join(crewforgeHome, relative), text);
+      await mkdir(path.dirname(path.join(corpforgeHome, relative)), { recursive: true });
+      await writeFile(path.join(corpforgeHome, relative), text);
     }
-    return crewforgeHome;
+    return corpforgeHome;
   }
   const dbFile = "instances/runner-e2e-1/db/base/16384/24601";
   const scan = (root: string, productStateRoot?: string) =>
     findSecretLeakInPersistedState(root, [joinToken, otherSecret], [joinToken], { includeShapes: false, ...(productStateRoot ? { productStateRoot } : {}) });
 
   it("accepts the registered join token inside the embedded database only", async () => {
-    const crewforgeHome = await home({ [dbFile]: `reply /invite/${joinToken}`, "instances/runner-e2e-1/db/pg_wal/000000010000000000000001": joinToken });
-    expect(await scan(crewforgeHome, crewforgeHome)).toBeNull();
+    const corpforgeHome = await home({ [dbFile]: `reply /invite/${joinToken}`, "instances/runner-e2e-1/db/pg_wal/000000010000000000000001": joinToken });
+    expect(await scan(corpforgeHome, corpforgeHome)).toBeNull();
   });
 
   it.each([
@@ -155,8 +155,8 @@ describe("product-delivered credential persisted-state scope", () => {
     ["server log", "instances/runner-e2e-1/logs/server.log"],
     ["other instance data", "instances/runner-e2e-1/data/storage/attachment.txt"],
   ])("still rejects the join token in the %s", async (_label, relative) => {
-    const crewforgeHome = await home({ [dbFile]: joinToken, [relative]: `link /invite/${joinToken}` });
-    expect(await scan(crewforgeHome, crewforgeHome)).toMatchObject({ file: path.join(crewforgeHome, relative), reason: "exact secret value" });
+    const corpforgeHome = await home({ [dbFile]: joinToken, [relative]: `link /invite/${joinToken}` });
+    expect(await scan(corpforgeHome, corpforgeHome)).toMatchObject({ file: path.join(corpforgeHome, relative), reason: "exact secret value" });
   });
 
   it("still rejects the join token in the workspace and in published evidence", async () => {
@@ -173,7 +173,7 @@ describe("product-delivered credential persisted-state scope", () => {
   });
 
   it("still rejects a different unregistered secret inside the embedded database", async () => {
-    const crewforgeHome = await home({ [dbFile]: `${joinToken} ${otherSecret}` });
-    expect(await scan(crewforgeHome, crewforgeHome)).toMatchObject({ file: path.join(crewforgeHome, dbFile), reason: "exact secret value" });
+    const corpforgeHome = await home({ [dbFile]: `${joinToken} ${otherSecret}` });
+    expect(await scan(corpforgeHome, corpforgeHome)).toMatchObject({ file: path.join(corpforgeHome, dbFile), reason: "exact secret value" });
   });
 });

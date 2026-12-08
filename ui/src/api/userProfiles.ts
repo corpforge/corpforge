@@ -1,4 +1,4 @@
-import type { UserProfileResponse } from "@crewforge/shared";
+import type { UserProfileResponse } from "@corpforge/shared";
 import { api } from "./client";
 
 export const userProfilesApi = {

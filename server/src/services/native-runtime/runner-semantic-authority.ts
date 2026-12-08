@@ -1,4 +1,4 @@
-import { fastResponseHistoryBody } from "@crewforge/shared";
+import { fastResponseHistoryBody } from "@corpforge/shared";
 import { readTaskQuestionContext } from "../issue-question-context.js";
 import { isConversation } from "../agent-conversations.js";
 import {
@@ -8,7 +8,7 @@ import {
 } from "../source-trust.js";
 import { and, desc, eq, isNull } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agents,
   documentRevisions,
@@ -17,20 +17,20 @@ import {
   issueComments,
   issueDocuments,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
-  CrewforgeSemanticDispatcher,
-  type CrewforgeJsonValue,
-  type CrewforgeSemanticActionBinding,
-  type CrewforgeSemanticActionId,
-  type CrewforgeSemanticAuthorizationRecord,
-  type CrewforgeSemanticRunContext,
-  type CrewforgeSemanticToolCall,
-  type CrewforgeSemanticToolDefinition,
-  type CrewforgeSemanticToolResult,
-} from "../../vendor/crewforge-runner/index.js";
+  CorpForgeSemanticDispatcher,
+  type CorpForgeJsonValue,
+  type CorpForgeSemanticActionBinding,
+  type CorpForgeSemanticActionId,
+  type CorpForgeSemanticAuthorizationRecord,
+  type CorpForgeSemanticRunContext,
+  type CorpForgeSemanticToolCall,
+  type CorpForgeSemanticToolDefinition,
+  type CorpForgeSemanticToolResult,
+} from "../../vendor/corpforge-runner/index.js";
 
-export interface CrewforgeRunnerSemanticBinding {
+export interface CorpForgeRunnerSemanticBinding {
   readonly companyId: string;
   readonly issueId: string;
   readonly runId: string;
@@ -43,7 +43,7 @@ const READ_OPERATION_IDS = [
   "list_documents",
   "read_document",
   "list_document_revisions",
-] as const satisfies readonly CrewforgeSemanticActionId[];
+] as const satisfies readonly CorpForgeSemanticActionId[];
 
 type BoundContext = {
   readonly run: typeof heartbeatRuns.$inferSelect;
@@ -59,13 +59,13 @@ function boundedLimit(value: unknown): number {
 
 function requiredString(value: unknown): string {
   if (typeof value !== "string" || value.length === 0 || value.length > 240) {
-    throw new Error("crewforge_runner_semantic_input_invalid");
+    throw new Error("corpforge_runner_semantic_input_invalid");
   }
   return value;
 }
 
-function jsonValue(value: unknown): CrewforgeJsonValue {
-  return JSON.parse(JSON.stringify(value)) as CrewforgeJsonValue;
+function jsonValue(value: unknown): CorpForgeJsonValue {
+  return JSON.parse(JSON.stringify(value)) as CorpForgeJsonValue;
 }
 
 function activeAgentStatus(status: string): "active" | "inactive" {
@@ -79,15 +79,15 @@ function activeAgentStatus(status: string): "active" | "inactive" {
  * This first server slice binds only same-task read operations. A catalog
  * entry remains undiscoverable until a later PR adds its guarded binding.
  */
-export class CrewforgeRunnerSemanticAuthority {
+export class CorpForgeRunnerSemanticAuthority {
   readonly #db: Db;
-  readonly #binding: CrewforgeRunnerSemanticBinding;
-  readonly #dispatcher: CrewforgeSemanticDispatcher;
+  readonly #binding: CorpForgeRunnerSemanticBinding;
+  readonly #dispatcher: CorpForgeSemanticDispatcher;
 
-  constructor(db: Db, binding: CrewforgeRunnerSemanticBinding) {
+  constructor(db: Db, binding: CorpForgeRunnerSemanticBinding) {
     this.#db = db;
     this.#binding = structuredClone(binding);
-    this.#dispatcher = new CrewforgeSemanticDispatcher({
+    this.#dispatcher = new CorpForgeSemanticDispatcher({
       contextProvider: (runId) => this.#context(runId),
       bindings: READ_OPERATION_IDS.map((operationId) =>
         this.#readBinding(operationId),
@@ -96,24 +96,24 @@ export class CrewforgeRunnerSemanticAuthority {
   }
 
   listAlwaysAvailableTools(): Promise<
-    readonly CrewforgeSemanticToolDefinition[]
+    readonly CorpForgeSemanticToolDefinition[]
   > {
     return this.#dispatcher.listAlwaysAvailableTools(this.#binding.runId);
   }
 
   dispatch(
-    call: Omit<CrewforgeSemanticToolCall, "runId">,
-  ): Promise<CrewforgeSemanticToolResult> {
+    call: Omit<CorpForgeSemanticToolCall, "runId">,
+  ): Promise<CorpForgeSemanticToolResult> {
     return this.#dispatcher.dispatch({ ...call, runId: this.#binding.runId });
   }
 
-  authorizationRecords(): readonly CrewforgeSemanticAuthorizationRecord[] {
+  authorizationRecords(): readonly CorpForgeSemanticAuthorizationRecord[] {
     return this.#dispatcher.authorizationRecords();
   }
 
   #readBinding(
     operationId: (typeof READ_OPERATION_IDS)[number],
-  ): CrewforgeSemanticActionBinding {
+  ): CorpForgeSemanticActionBinding {
     return {
       operationId,
       execute: async (invocation) => {
@@ -247,7 +247,7 @@ export class CrewforgeRunnerSemanticAuthority {
                 ),
               )
               .limit(1);
-            if (!row) throw new Error("crewforge_runner_document_not_found");
+            if (!row) throw new Error("corpforge_runner_document_not_found");
             return {
               value: jsonValue({ document: row }),
               references: [
@@ -300,9 +300,9 @@ export class CrewforgeRunnerSemanticAuthority {
     };
   }
 
-  async #context(requestedRunId: string): Promise<CrewforgeSemanticRunContext> {
+  async #context(requestedRunId: string): Promise<CorpForgeSemanticRunContext> {
     if (requestedRunId !== this.#binding.runId) {
-      throw new Error("crewforge_runner_semantic_run_mismatch");
+      throw new Error("corpforge_runner_semantic_run_mismatch");
     }
     const context = await this.#loadBoundContext();
     this.#assertActiveContext(context, false);
@@ -323,7 +323,7 @@ export class CrewforgeRunnerSemanticAuthority {
         executionRunId: context.issue.executionRunId,
         status: context.issue.status,
         workMode: context.issue
-          .workMode as CrewforgeSemanticRunContext["activeTask"]["workMode"],
+          .workMode as CorpForgeSemanticRunContext["activeTask"]["workMode"],
       },
       delegatedClaims: [],
     };
@@ -357,7 +357,7 @@ export class CrewforgeRunnerSemanticAuthority {
         ),
       )
       .limit(1);
-    if (!row) throw new Error("crewforge_runner_semantic_binding_not_found");
+    if (!row) throw new Error("corpforge_runner_semantic_binding_not_found");
     return row;
   }
 
@@ -369,7 +369,7 @@ export class CrewforgeRunnerSemanticAuthority {
         (context.issue.assigneeAgentId !== this.#binding.agentId ||
           context.issue.executionRunId !== this.#binding.runId))
     ) {
-      throw new Error("crewforge_runner_semantic_binding_inactive");
+      throw new Error("corpforge_runner_semantic_binding_inactive");
     }
   }
 }

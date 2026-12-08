@@ -1,7 +1,7 @@
 // Controlled exact useful-process fixture: host instrumentation, current run token only.
 const permitted = new Set([
   "PATH", "HOME", "TMPDIR", "XDG_CACHE_HOME", "LANG", "LC_ALL", "CI", "NODE_ENV", "NODE_OPTIONS",
-  "CREWFORGE_API_URL", "CREWFORGE_RUN_ID", "CREWFORGE_AGENT_ID", "CREWFORGE_COMPANY_ID", "CREWFORGE_API_KEY",
+  "CORPFORGE_API_URL", "CORPFORGE_RUN_ID", "CORPFORGE_AGENT_ID", "CORPFORGE_COMPANY_ID", "CORPFORGE_API_KEY",
   "SLACK_FORM_FIXTURE_PEER_ORIGIN", "SLACK_GATE_PROCESS_LOG",
 ]);
 // The approved controller passes empty NODE_OPTIONS and the exact preload as

@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import type { DashboardSummary } from "@crewforge/shared";
+import type { DashboardSummary } from "@corpforge/shared";
 import {
   addCommonClientOptions,
   apiPath,

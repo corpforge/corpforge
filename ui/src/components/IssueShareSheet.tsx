@@ -11,7 +11,7 @@ import {
   RotateCcw,
   UserPlus,
 } from "lucide-react";
-import type { IssueAccessGrant, IssueAccessGrantSource } from "@crewforge/shared";
+import type { IssueAccessGrant, IssueAccessGrantSource } from "@corpforge/shared";
 import {
   AlertDialog,
   AlertDialogAction,

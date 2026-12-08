@@ -1,8 +1,8 @@
 import { and, asc, eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
-import { workflows, type Db } from "@crewforge/db";
+import { workflows, type Db } from "@corpforge/db";
 import type { z } from "zod";
-import type { createWorkflowSchema, updateWorkflowSchema } from "@crewforge/shared";
+import type { createWorkflowSchema, updateWorkflowSchema } from "@corpforge/shared";
 import { conflict, forbidden, notFound } from "../errors.js";
 import { instanceSettingsService } from "./instance-settings.js";
 import { authorizeCaseCreation } from "./case-mutation-authorization.js";

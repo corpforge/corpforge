@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { githubBotCredentials } from "./chat-github-client.js";
 import { githubChatManagementService } from "./chat-github-management.js";

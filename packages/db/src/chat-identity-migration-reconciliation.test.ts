@@ -21,7 +21,7 @@ import {
 // The deployed chat branch used 0240–0249 before master added its independent
 // 0240–0245 execution-identity chain. These are the exact original SQL hashes,
 // not hashes of regenerated DDL: the interaction migration also repairs data
-// and must never run again just because its filename moved. The crewforge
+// and must never run again just because its filename moved. The corpforge
 // rename rewrote 0255, 0260 and 0265 (no compatibility with pre-rename
 // databases is kept), so their pins are the post-rename hashes.
 // The next upstream chain occupies0246–0254. Chat files now use0255–0268;
@@ -168,7 +168,7 @@ const support = await getEmbeddedPostgresTestSupport();
       "repairs deployed provenance without replaying historical SQL or changing wake execution state",
       async () => {
         const database = await startEmbeddedPostgresTestDatabase(
-          "crewforge-chat-provenance-",
+          "corpforge-chat-provenance-",
         );
         const sql = postgres(database.connectionString, {
           max: 1,
@@ -391,7 +391,7 @@ const support = await getEmbeddedPostgresTestSupport();
       "corrects both original repair resolutions on a fresh migration path",
       async () => {
         const database = await startEmbeddedPostgresTestDatabase(
-          "crewforge-chat-provenance-fresh-",
+          "corpforge-chat-provenance-fresh-",
         );
         const sql = postgres(database.connectionString, {
           max: 1,
@@ -475,14 +475,14 @@ const support = await getEmbeddedPostgresTestSupport();
       "upgrades the actual prior chat schema through the new upstream chain without replaying chat effects",
       async () => {
         const database = await startEmbeddedPostgresTestDatabase(
-          "crewforge-chat-upstream-upgrade-",
+          "corpforge-chat-upstream-upgrade-",
         );
         const source = postgres(database.connectionString, {
           max: 1,
           onnotice: () => {},
         });
         const directory = await mkdtemp(
-          join(tmpdir(), "crewforge-chat-old-migrations-"),
+          join(tmpdir(), "corpforge-chat-old-migrations-"),
         );
         const name = `legacy_chat_${randomUUID().replaceAll("-", "")}`;
         const legacyUrl = new URL(database.connectionString);
@@ -632,7 +632,7 @@ const support = await getEmbeddedPostgresTestSupport();
       "migrates a fresh database and upgrades deployed chat history without replaying chat SQL",
       async () => {
         const database = await startEmbeddedPostgresTestDatabase(
-          "crewforge-chat-identity-migration-",
+          "corpforge-chat-identity-migration-",
         );
         const sql = postgres(database.connectionString, {
           max: 1,

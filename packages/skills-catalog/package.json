@@ -1,14 +1,14 @@
 {
-  "name": "@crewforge/skills-catalog",
+  "name": "@corpforge/skills-catalog",
   "version": "0.3.1",
   "license": "MIT",
-  "homepage": "https://github.com/enrik-0/crewforge",
+  "homepage": "https://github.com/corpforge/corpforge",
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/skills-catalog"
   },
   "type": "module",
@@ -49,7 +49,7 @@
     "validate": "node ../../cli/node_modules/tsx/dist/cli.mjs scripts/validate-catalog.ts"
   },
   "dependencies": {
-    "@crewforge/shared": "workspace:*"
+    "@corpforge/shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0"

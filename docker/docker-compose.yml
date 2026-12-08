@@ -2,11 +2,11 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: crewforge
-      POSTGRES_PASSWORD: crewforge
-      POSTGRES_DB: crewforge
+      POSTGRES_USER: corpforge
+      POSTGRES_PASSWORD: corpforge
+      POSTGRES_DB: corpforge
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U crewforge -d crewforge"]
+      test: ["CMD-SHELL", "pg_isready -U corpforge -d corpforge"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -33,21 +33,21 @@ services:
     ports:
       - "3100:3100"
     environment:
-      DATABASE_URL: postgres://crewforge:crewforge@db:5432/crewforge
+      DATABASE_URL: postgres://corpforge:corpforge@db:5432/corpforge
       PORT: "3100"
       SERVE_UI: "true"
-      CREWFORGE_DEPLOYMENT_MODE: "authenticated"
-      CREWFORGE_DEPLOYMENT_EXPOSURE: "private"
-      CREWFORGE_PUBLIC_URL: "${CREWFORGE_PUBLIC_URL:-http://localhost:3100}"
+      CORPFORGE_DEPLOYMENT_MODE: "authenticated"
+      CORPFORGE_DEPLOYMENT_EXPOSURE: "private"
+      CORPFORGE_PUBLIC_URL: "${CORPFORGE_PUBLIC_URL:-http://localhost:3100}"
       BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set}"
       # Independent secret for signed approval-gated tool actions.
-      CREWFORGE_TOOL_ACTION_SIGNING_SECRET: "${CREWFORGE_TOOL_ACTION_SIGNING_SECRET:-}"
+      CORPFORGE_TOOL_ACTION_SIGNING_SECRET: "${CORPFORGE_TOOL_ACTION_SIGNING_SECRET:-}"
     volumes:
-      - crewforge-data:/crewforge
+      - corpforge-data:/corpforge
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   pgdata:
-  crewforge-data:
+  corpforge-data:

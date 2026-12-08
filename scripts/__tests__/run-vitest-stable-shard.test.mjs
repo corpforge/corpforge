@@ -157,10 +157,10 @@ test("workspaces-c runs the db project alone and workspaces-b no longer carries 
   // (PR runs 38084171761, 38083084276 and 38083020834, 2026-10-10), so it
   // runs in its own lane. The PR and release matrices both carry that lane.
   const workspacesC = dryRunJson(["--mode", "general", "--group", "general-workspaces-c"]);
-  assert.deepEqual(workspacesC.workspaceProjects, ["@crewforge/db"]);
+  assert.deepEqual(workspacesC.workspaceProjects, ["@corpforge/db"]);
   assert.equal(workspacesC.workspacesVitestShard, null);
   const workspacesB = dryRunJson(["--mode", "general", "--group", "general-workspaces-b"]);
-  assert.ok(!workspacesB.workspaceProjects.includes("@crewforge/db"), "db must not run twice");
+  assert.ok(!workspacesB.workspaceProjects.includes("@corpforge/db"), "db must not run twice");
   assert.ok(workspacesB.workspaceProjects.length > 0, "workspaces-b must still run its other projects");
   for (const workflow of ["pr-trusted.yml", "release-verify.yml"]) {
     const entries = workflow === "pr-trusted.yml"
@@ -335,7 +335,7 @@ const restartWaitSuites = ["lease-renewal", "preparation", "checkpoint-cost", "d
 
 // Mirrors pr-trusted.yml (12 shards, called by pr.yml so GITHUB_WORKFLOW is
 // "PR"): the chat suite runs in its dedicated lanes and the cargo-dependent
-// native-runner suite in the Rust-cached final Verify Crewforge Runner vitest
+// native-runner suite in the Rust-cached final Verify CorpForge Runner vitest
 // shard, so together the three cover the full server group exactly.
 test("12 PR without-chat shards plus the dedicated chat and native-runner lanes cover the original server group exactly", () => {
   const durations = loadShardDurations(durationsManifest);
@@ -459,7 +459,7 @@ test("the PR workflow wiring for the native-runner lane holds", () => {
     "renaming pr.yml silently moves the native-runner suite back into the uncached server shards");
 
   const matrix = JSON.parse(readFileSync(path.join(repoRoot, ".github/ci-task-matrix.json"), "utf8"));
-  const vitestLanes = matrix.verify_crewforge_runner.filter((entry) => entry.command.startsWith("test:typescript:vitest"));
+  const vitestLanes = matrix.verify_corpforge_runner.filter((entry) => entry.command.startsWith("test:typescript:vitest"));
   for (const entry of vitestLanes) {
     assert.match(entry.command, /^test:typescript:vitest (--package-lane=\d+\/\d+|--native-server)$/, entry.lane_label);
     assert.equal(entry.task, "ci:runner-vitest", entry.lane_label);
@@ -480,12 +480,12 @@ test("the PR workflow wiring for the native-runner lane holds", () => {
   assert.equal(native[0].release_crate, true, "the native-runner lane needs the release crate");
 
   const runnerPackage = JSON.parse(
-    readFileSync(path.join(repoRoot, "packages/crewforge-runner/package.json"), "utf8"),
+    readFileSync(path.join(repoRoot, "packages/corpforge-runner/package.json"), "utf8"),
   );
   assert.equal(runnerPackage.scripts["test:typescript:vitest"], "node ./scripts/run-pr-vitest-lane.mjs");
 });
 
-const laneWrapper = path.join(repoRoot, "packages/crewforge-runner/scripts/run-pr-vitest-lane.mjs");
+const laneWrapper = path.join(repoRoot, "packages/corpforge-runner/scripts/run-pr-vitest-lane.mjs");
 
 function wrapperPlan(args, envOverrides = {}) {
   const result = spawnSync(process.execPath, [laneWrapper, ...args, "--dry-run"], {
@@ -525,7 +525,7 @@ test("the PR lanes separate complete package and native workloads without changi
   assert.notEqual(malformed.status, 0, "a malformed shard flag must fail rather than guess a lane");
 });
 
-const runnerRoot = path.join(repoRoot, "packages/crewforge-runner");
+const runnerRoot = path.join(repoRoot, "packages/corpforge-runner");
 const prepCommands = [
   { command: "pnpm", args: ["run", "ensure:eval-build-deps"], cwd: runnerRoot },
   { command: "pnpm", args: ["run", "build:rust"], cwd: runnerRoot },
@@ -574,7 +574,7 @@ test("the package lane manifest uses the general server duration schema", () => 
   const entries = Object.entries(manifest.durations);
   assert.ok(entries.length > 100);
   for (const [file, ms] of entries) {
-    assert.match(file, /^packages\/crewforge-runner\/.+\.test\.[cm]?[jt]sx?$/);
+    assert.match(file, /^packages\/corpforge-runner\/.+\.test\.[cm]?[jt]sx?$/);
     assert.ok(Number.isFinite(ms) && ms >= 0, file);
   }
 });
@@ -591,7 +591,7 @@ test("package lane arguments fail rather than guess a lane", () => {
 });
 
 const lineShardFile = path.join(repoRoot, "server/src/__tests__/chat-channels.integration.test.ts");
-const caseAt = (line, name) => ({ name, file: lineShardFile, projectName: "@crewforge/server", location: { line, column: 3 } });
+const caseAt = (line, name) => ({ name, file: lineShardFile, projectName: "@corpforge/server", location: { line, column: 3 } });
 
 test("test-line shards cover nested and parameterized cases exactly once without splitting a source line", () => {
   const cases = [caseAt(10, "suite > nested > first"), caseAt(10, "suite > nested > second"),
@@ -629,7 +629,7 @@ test("parallel chat jobs form a complete disjoint partition", () => {
   for (const count of [2, 3, 4]) {
     const shards = Array.from({ length: count }, (_, index) =>
       dryRunJson(["--mode", "general", "--group", "general-chat", "--shard-index", String(index), "--shard-count", String(count)],
-        { CREWFORGE_TEST_DATABASE_URL: "" }).chatVitestShards,
+        { CORPFORGE_TEST_DATABASE_URL: "" }).chatVitestShards,
     );
     assert.ok(shards.every((workers) => workers.length === 2));
     assert.deepEqual(shards.flat().map(({ index }) => index).sort((a, b) => a - b),
@@ -641,17 +641,17 @@ test("parallel chat jobs form a complete disjoint partition", () => {
 test("shared-database and unsharded chat runs retain one serial partition", () => {
   for (let index = 0; index < 3; index++) {
     const result = dryRunJson(["--mode", "general", "--group", "general-chat", "--shard-index", String(index), "--shard-count", "3"],
-      { CREWFORGE_TEST_DATABASE_URL: "postgresql://shared/test" });
+      { CORPFORGE_TEST_DATABASE_URL: "postgresql://shared/test" });
     assert.deepEqual(result.chatVitestShards, [{ index, count: 3 }]);
   }
   assert.deepEqual(dryRunJson(["--mode", "general", "--group", "general-chat"],
-    { CREWFORGE_TEST_DATABASE_URL: "" }).chatVitestShards, [{ index: 0, count: 1 }]);
+    { CORPFORGE_TEST_DATABASE_URL: "" }).chatVitestShards, [{ index: 0, count: 1 }]);
 });
 
 test("default chat isolation covers six partitions without dropping native suites", () => {
   for (const args of [[], ["--mode", "general"]]) {
     for (const workflow of ["PR", "Release", ""]) {
-      const env = { GITHUB_WORKFLOW: workflow, CREWFORGE_TEST_DATABASE_URL: "" };
+      const env = { GITHUB_WORKFLOW: workflow, CORPFORGE_TEST_DATABASE_URL: "" };
       const plan = dryRunJson(args, env);
       const full = dryRunJson(["--mode", "general", "--group", "general-server",
         "--shard-index", "0", "--shard-count", "1"], env);
@@ -665,18 +665,18 @@ test("default chat isolation covers six partitions without dropping native suite
 
 test("default chat isolation leaves explicit groups and shared databases unchanged", () => {
   for (const args of [[], ["--mode", "general"]]) {
-    const shared = dryRunJson(args, { CREWFORGE_TEST_DATABASE_URL: "postgresql://shared/test", GITHUB_WORKFLOW: "PR" });
+    const shared = dryRunJson(args, { CORPFORGE_TEST_DATABASE_URL: "postgresql://shared/test", GITHUB_WORKFLOW: "PR" });
     assert.equal(shared.chatVitestShards, null);
     assert.equal(shared.selectedGeneralServerSuites, null);
   }
   const full = dryRunJson(["--mode", "general", "--group", "general-server",
-    "--shard-index", "0", "--shard-count", "1"], { CREWFORGE_TEST_DATABASE_URL: "", GITHUB_WORKFLOW: "PR" });
+    "--shard-index", "0", "--shard-count", "1"], { CORPFORGE_TEST_DATABASE_URL: "", GITHUB_WORKFLOW: "PR" });
   assert.equal(full.chatVitestShards, null);
   assert.ok(full.selectedGeneralServerSuites.includes(chatSuitePath));
   assert.ok(full.selectedGeneralServerSuites.includes(nativeRunnerSuitePath));
   assert.deepEqual(dryRunJson(["--mode", "general", "--group", "general-chat"],
-    { CREWFORGE_TEST_DATABASE_URL: "" }).chatVitestShards, [{ index: 0, count: 1 }]);
-  assert.equal(dryRunJson(["--mode", "serialized"], { CREWFORGE_TEST_DATABASE_URL: "" }).chatVitestShards, null);
+    { CORPFORGE_TEST_DATABASE_URL: "" }).chatVitestShards, [{ index: 0, count: 1 }]);
+  assert.equal(dryRunJson(["--mode", "serialized"], { CORPFORGE_TEST_DATABASE_URL: "" }).chatVitestShards, null);
 });
 
 function defaultLauncher({ shared = false, failureIndex = null } = {}) {
@@ -685,7 +685,7 @@ function defaultLauncher({ shared = false, failureIndex = null } = {}) {
   const lines = readFileSync(file, "utf8").split("\n")
     .flatMap((line, index) => /^\s*it\(/.test(line) ? [index + 1] : []).slice(0, 6);
   assert.equal(lines.length, 6);
-  const cases = lines.map(line => ({ file, projectName: "@crewforge/server",
+  const cases = lines.map(line => ({ file, projectName: "@corpforge/server",
     name: `default launcher fixture ${line}`, location: { line } }));
   const receipt = path.join(directory, "events.ndjson");
   const active = path.join(directory, "active");
@@ -704,8 +704,8 @@ function defaultLauncher({ shared = false, failureIndex = null } = {}) {
         fs.writeFileSync(output, JSON.stringify(selected.length
           ? tests.filter(test => selected.includes(test.location.line)) : tests));
       } else {
-        const entry = { args, selected, home: process.env.CREWFORGE_HOME,
-          config: process.env.CREWFORGE_CONFIG, instance: process.env.CREWFORGE_INSTANCE_ID,
+        const entry = { args, selected, home: process.env.CORPFORGE_HOME,
+          config: process.env.CORPFORGE_CONFIG, instance: process.env.CORPFORGE_INSTANCE_ID,
           tmpdir: process.env.TMPDIR };
         const record = edge => fs.appendFileSync(${JSON.stringify(receipt)}, JSON.stringify({ ...entry, edge }) + '\\n');
         record('begin');
@@ -722,7 +722,7 @@ function defaultLauncher({ shared = false, failureIndex = null } = {}) {
     const result = spawnSync(process.execPath, [script, "--mode", "general"], {
       cwd: repoRoot, encoding: "utf8", timeout: 30_000,
       env: workflowEnv({ GITHUB_WORKFLOW: "PR", PATH: `${directory}${path.delimiter}${process.env.PATH}`,
-        CREWFORGE_TEST_DATABASE_URL: shared ? "postgresql://shared/test" : "", CREWFORGE_CI_PROFILE: "false" }),
+        CORPFORGE_TEST_DATABASE_URL: shared ? "postgresql://shared/test" : "", CORPFORGE_CI_PROFILE: "false" }),
     });
     const events = existsSync(receipt) ? readFileSync(receipt, "utf8").trim().split("\n").map(line => JSON.parse(line)) : [];
     return { result, events, lines };
@@ -747,7 +747,7 @@ test("default chat isolation executes every partition sequentially before other 
   }
   assert.equal(events.findIndex(event => event.selected.length === 0), 12);
   const server = events[12];
-  assert.ok(server.args.includes("@crewforge/server"));
+  assert.ok(server.args.includes("@corpforge/server"));
   const excluded = server.args.flatMap((arg, index) => arg === "--exclude" ? [server.args[index + 1]] : []);
   assert.equal(excluded.filter(file => file === chatSuitePath.replace(/^server\//, "")).length, 1);
   for (const file of [nativeRunnerSuitePath, ingressRetrySuitePath, usageDeliverySuitePath, dotRunnerSuitePath, restartRecoverySuitePath,
@@ -769,7 +769,7 @@ test("default chat isolation keeps shared-database execution monolithic and seri
   const { result, events } = defaultLauncher({ shared: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.ok(events.every(event => event.selected.length === 0));
-  assert.ok(events[0].args.includes("@crewforge/server"));
+  assert.ok(events[0].args.includes("@corpforge/server"));
   assert.ok(events[0].args.includes("--no-file-parallelism"));
   assert.deepEqual(events[0].args.filter(arg => arg.startsWith("--maxWorkers")), ["--maxWorkers=1"]);
   const excluded = events[0].args.flatMap((arg, index) => arg === "--exclude" ? [events[0].args[index + 1]] : []);
@@ -785,7 +785,7 @@ test("a failed chat child fails the job after its sibling finishes", { skip: pro
   const lines = readFileSync(file, "utf8").split("\n")
     .flatMap((line, index) => /^\s*it\(/.test(line) ? [index + 1] : []).slice(0, 6);
   assert.equal(lines.length, 6);
-  const tests = lines.map((line) => ({ file, projectName: "@crewforge/server",
+  const tests = lines.map((line) => ({ file, projectName: "@corpforge/server",
     name: `launcher fixture ${line}`, location: { line } }));
   const receipt = path.join(directory, "sibling-finished");
   const fakePnpm = path.join(directory, "pnpm");
@@ -810,7 +810,7 @@ test("a failed chat child fails the job after its sibling finishes", { skip: pro
       "--shard-index", "0", "--shard-count", "3"], {
       cwd: repoRoot, encoding: "utf8", timeout: 30_000,
       env: { ...process.env, PATH: `${directory}${path.delimiter}${process.env.PATH}`,
-        CREWFORGE_TEST_DATABASE_URL: "", CREWFORGE_CI_PROFILE: "false" },
+        CORPFORGE_TEST_DATABASE_URL: "", CORPFORGE_CI_PROFILE: "false" },
     });
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stderr, /failed \(7\)/);
@@ -832,11 +832,11 @@ for (const [group, parallelWorkers, shardArgs] of [
   try {
     for (const [databaseEnv, workers] of [
       [{}, parallelWorkers],
-      [{ CREWFORGE_TEST_DATABASE_URL: "postgresql://shared/test" }, 1],
-      [{ CREWFORGE_ISSUE_RECOVERY_TEST_DATABASE_URL: "postgresql://shared/recovery_test" }, 1],
-      [{ CREWFORGE_TEST_POSTGRES_ADMIN_URL: "postgresql://owned/postgres" }, parallelWorkers],
+      [{ CORPFORGE_TEST_DATABASE_URL: "postgresql://shared/test" }, 1],
+      [{ CORPFORGE_ISSUE_RECOVERY_TEST_DATABASE_URL: "postgresql://shared/recovery_test" }, 1],
+      [{ CORPFORGE_TEST_POSTGRES_ADMIN_URL: "postgresql://owned/postgres" }, parallelWorkers],
     ]) {
-      const env = workflowEnv({ PATH: `${directory}${path.delimiter}${process.env.PATH}`, CREWFORGE_CI_PROFILE: "false" });
+      const env = workflowEnv({ PATH: `${directory}${path.delimiter}${process.env.PATH}`, CORPFORGE_CI_PROFILE: "false" });
       for (const key of Object.keys(env)) if (key.endsWith("_TEST_DATABASE_URL")) delete env[key];
       Object.assign(env, databaseEnv);
       const result = spawnSync(process.execPath, [script, "--mode", "general", "--group", group, ...shardArgs], {

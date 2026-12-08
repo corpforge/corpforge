@@ -3,13 +3,13 @@ import { fileURLToPath } from "node:url";
 import type {
   AdapterSkillContext,
   AdapterSkillSnapshot,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   buildRuntimeMountedSkillSnapshot,
-  readCrewforgeRuntimeSkillEntries,
-  resolveLegacyCrewforgeDesiredSkillNames,
-  resolveCrewforgeDesiredSkillNames,
-} from "@crewforge/adapter-utils/server-utils";
+  readCorpForgeRuntimeSkillEntries,
+  resolveLegacyCorpForgeDesiredSkillNames,
+  resolveCorpForgeDesiredSkillNames,
+} from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,10 +17,10 @@ async function buildCodexSkillSnapshot(
   config: Record<string, unknown>,
   adapterType: string,
 ): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = adapterType === "crewforge_runner"
-    ? resolveCrewforgeDesiredSkillNames(config, availableEntries)
-    : resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = adapterType === "corpforge_runner"
+    ? resolveCorpForgeDesiredSkillNames(config, availableEntries)
+    : resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
   return buildRuntimeMountedSkillSnapshot({
     adapterType,
     availableEntries,
@@ -44,5 +44,5 @@ export function resolveCodexDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string; required?: boolean }>,
 ) {
-  return resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
 }

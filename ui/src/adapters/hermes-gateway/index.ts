@@ -1,5 +1,5 @@
 import type { UIAdapterModule } from "../types";
-import { parseStdoutLine as parseHermesGatewayStdoutLine } from "@crewforge/hermes-crewforge-adapter/gateway/ui";
+import { parseStdoutLine as parseHermesGatewayStdoutLine } from "@corpforge/hermes-corpforge-adapter/gateway/ui";
 import { buildSchemaAdapterConfig } from "../schema-config-fields";
 import { HermesGatewayConfigFields } from "./config-fields";
 

@@ -1,0 +1,54 @@
+{
+  "name": "@corpforge/create-corpforge-plugin",
+  "version": "0.1.0",
+  "license": "MIT",
+  "homepage": "https://github.com/corpforge/corpforge",
+  "bugs": {
+    "url": "https://github.com/corpforge/corpforge/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/corpforge/corpforge",
+    "directory": "packages/plugins/create-corpforge-plugin"
+  },
+  "type": "module",
+  "bin": {
+    "create-corpforge-plugin": "./dist/bin.js"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "bin": {
+      "create-corpforge-plugin": "./dist/bin.js"
+    },
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    },
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "clean": "node ../../../scripts/fsx.mjs rm dist",
+    "test": "pnpm -w exec vitest run --root packages/plugins/create-corpforge-plugin --config vitest.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@corpforge/plugin-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=24.11.0"
+  }
+}

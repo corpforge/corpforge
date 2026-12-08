@@ -9,7 +9,7 @@ The company keeps procedures, decisions and reference material in Obsidian
 vaults. Your Obsidian connections give you tools to search, read and write
 those notes. Use them together with your other sources.
 
-Crewforge gives you this skill because you have access to at least one vault.
+CorpForge gives you this skill because you have access to at least one vault.
 The vaults you can use are listed under "Assigned resources" at the end.
 
 This skill covers three uses: looking things up, filing deliverables, and
@@ -84,7 +84,7 @@ decision record or procedure, and you have write tools.
    ```yaml
    ---
    created: 2026-11-14
-   source: crewforge
+   source: corpforge
    task: <task identifier>
    status: draft
    ---

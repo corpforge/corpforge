@@ -1,7 +1,7 @@
-import { SECRET_PROVIDERS, type SecretProvider } from "@crewforge/shared";
+import { SECRET_PROVIDERS, type SecretProvider } from "@corpforge/shared";
 
 export function getConfiguredSecretProvider(): SecretProvider {
-  const configuredProvider = process.env.CREWFORGE_SECRETS_PROVIDER;
+  const configuredProvider = process.env.CORPFORGE_SECRETS_PROVIDER;
   return configuredProvider && SECRET_PROVIDERS.includes(configuredProvider as SecretProvider)
     ? configuredProvider as SecretProvider
     : "local_encrypted";

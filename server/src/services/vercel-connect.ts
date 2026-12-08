@@ -19,7 +19,7 @@ import type {
   ConnectionGrantKind,
   VercelConnectCredentialReference,
   VercelConnectGrantReference,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export type VercelConnectFailureCode =
   | "vercel_connect_unavailable"
@@ -42,15 +42,15 @@ export class VercelConnectClientError extends Error {
 export function vercelConnectFailureMessage(code: VercelConnectFailureCode): string {
   switch (code) {
     case "vercel_connect_unavailable":
-      return "Vercel Connect is not configured on this Crewforge instance.";
+      return "Vercel Connect is not configured on this CorpForge instance.";
     case "vercel_connect_auth_failed":
-      return "Crewforge could not authenticate to Vercel Connect. Repair or refresh the instance's Vercel authority.";
+      return "CorpForge could not authenticate to Vercel Connect. Repair or refresh the instance's Vercel authority.";
     case "vercel_connect_connector_not_found":
       return "Vercel Connect could not find an attached connector with that UID.";
     case "vercel_connect_authorization_required":
       return "This Vercel Connect identity needs authorization.";
     case "vercel_connect_installation_required":
-      return "This connector must be installed or attached in Vercel before Crewforge can use it.";
+      return "This connector must be installed or attached in Vercel before CorpForge can use it.";
     default:
       return "Vercel Connect could not complete the credential request.";
   }
@@ -82,8 +82,8 @@ export function vercelConnectIntegrationStatus(env: NodeJS.ProcessEnv = process.
   authentication: "workload_oidc" | "access_token" | null;
   manageUrl: string;
 } {
-  const integrationEnabled = enabled(env.CREWFORGE_VERCEL_CONNECT_ENABLED);
-  const hasAccessToken = Boolean(env.CREWFORGE_VERCEL_CONNECT_ACCESS_TOKEN?.trim());
+  const integrationEnabled = enabled(env.CORPFORGE_VERCEL_CONNECT_ENABLED);
+  const hasAccessToken = Boolean(env.CORPFORGE_VERCEL_CONNECT_ACCESS_TOKEN?.trim());
   const hasWorkloadOidc = Boolean(env.VERCEL_OIDC_TOKEN?.trim());
   return {
     enabled: integrationEnabled,
@@ -97,7 +97,7 @@ export function vercelConnectIntegrationStatus(env: NodeJS.ProcessEnv = process.
 
 /**
  * Vercel permits plaintext callbacks only on the literal `localhost` host.
- * Crewforge's local board commonly runs on 127.0.0.1, which is the same
+ * CorpForge's local board commonly runs on 127.0.0.1, which is the same
  * loopback boundary but Vercel rejects it before authorization starts.
  */
 export function vercelConnectCallbackUrl(redirectUri: string, state: string): string {
@@ -124,7 +124,7 @@ export function vercelConnectSdkOptions(
   const hasWorkloadOidc = Boolean(env.VERCEL_OIDC_TOKEN?.trim());
   const vercelToken = hasWorkloadOidc
     ? undefined
-    : env.CREWFORGE_VERCEL_CONNECT_ACCESS_TOKEN?.trim();
+    : env.CORPFORGE_VERCEL_CONNECT_ACCESS_TOKEN?.trim();
   return {
     ...(vercelToken ? { vercelToken } : {}),
     ...(forceRefresh ? { forceRefresh: true } : {}),
@@ -235,9 +235,9 @@ export function deriveVercelConnectSubject(input: {
   subjectUserId?: string | null;
 }): { subject: ConnectTokenSubject; subjectId?: string } {
   if (input.credential.principalMode === "app") return { subject: { type: "app" } };
-  const instanceId = process.env.CREWFORGE_INSTANCE_ID
-    ?? process.env.CREWFORGE_DEPLOYMENT_ID
-    ?? "crewforge-instance";
+  const instanceId = process.env.CORPFORGE_INSTANCE_ID
+    ?? process.env.CORPFORGE_DEPLOYMENT_ID
+    ?? "corpforge-instance";
   const subjectId = `pc_${subjectHash([
     instanceId,
     input.companyId,

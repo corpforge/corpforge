@@ -9,7 +9,7 @@ import {
   toolConnections,
   toolProfileEntries,
   toolProfiles,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -24,7 +24,7 @@ describeDatabase("tool profile entry order", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
 
   beforeAll(async () => {
-    database = await startEmbeddedPostgresTestDatabase("crewforge-profile-entry-order-");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-profile-entry-order-");
     db = createDb(database.connectionString, { maxConnections: 1 });
   }, 20_000);
 

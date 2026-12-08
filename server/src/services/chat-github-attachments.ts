@@ -284,7 +284,7 @@ export function rehydrateGitHubPublicAttachment(
   return attachment;
 }
 
-/** Parse references only; network I/O happens later, after Crewforge's admission fence. */
+/** Parse references only; network I/O happens later, after CorpForge's admission fence. */
 export function githubPublicAttachmentsFromMessage(
   message: Message,
 ): Attachment[] {
@@ -746,7 +746,7 @@ export async function prepareGitHubPublicAttachment(
           redirect: "manual",
           credentials: "omit",
           signal,
-          headers: { accept: "*/*", "user-agent": "Crewforge/ChatAttachments" },
+          headers: { accept: "*/*", "user-agent": "CorpForge/ChatAttachments" },
         },
         {
           allowPrivateNetwork: false,

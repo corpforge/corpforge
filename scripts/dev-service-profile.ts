@@ -22,9 +22,9 @@ export function createDevServiceIdentity(input: {
     )
     .digest("hex");
 
-  const serviceName = input.mode === "watch" ? "crewforge-dev-watch" : "crewforge-dev-once";
+  const serviceName = input.mode === "watch" ? "corpforge-dev-watch" : "corpforge-dev-once";
   const serviceKey = createLocalServiceKey({
-    profileKind: "crewforge-dev",
+    profileKind: "corpforge-dev",
     serviceName,
     cwd: repoRoot,
     command: "dev-runner.ts",

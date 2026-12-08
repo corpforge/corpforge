@@ -69,18 +69,18 @@ export async function runBlockerFlow(input: {
     if (failed.length) throw new Error(`Blocker outcome checks failed: ${failed.map(c => c.id).join(", ")}`);
   }
   try {
-    for (const file of ["skills/crewforge/SKILL.md", "skills/crewforge/references/api-reference.md", "skills/crewforge-create-agent/SKILL.md",
+    for (const file of ["skills/corpforge/SKILL.md", "skills/corpforge/references/api-reference.md", "skills/corpforge-create-agent/SKILL.md",
       ...["blocker-cases.ts", "blocker-flow.ts", "blocker-input.ts", "blocker-fixtures.ts", "blocker-scoring.ts"].map(f => `tests/runner-e2e/${f}`)]) {
       hashes[file] = createHash("sha256").update(await readFile(path.resolve(import.meta.dirname, "../..", file))).digest("hex");
     }
     const setup = await setupBlockerFixtures(input);
     managerId = setup.manager.id;
-    const skill = (await api.get<Row[]>(`${company}/skills`)).find(s => s.key === "enrik-0/crewforge/crewforge");
+    const skill = (await api.get<Row[]>(`${company}/skills`)).find(s => s.key === "corpforge/corpforge/corpforge");
     if (!skill) throw new Error("Missing assigned operational skill");
     const servedHashes: Record<string, string> = {};
     for (const file of ["SKILL.md", "references/api-reference.md"]) {
       const served = await api.get<{ content: string }>(`${company}/skills/${skill.id}/files?path=${encodeURIComponent(file)}`);
-      servedHashes[`skills/crewforge/${file}`] = createHash("sha256").update(served.content).digest("hex");
+      servedHashes[`skills/corpforge/${file}`] = createHash("sha256").update(served.content).digest("hex");
     }
     await input.evidence("blocker-skill-source.json", { skillId: skill.id, servedHashes,
       agentSkills: await api.get(`/api/agents/${fixtures.agent.id}/skills`) });

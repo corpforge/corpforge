@@ -9,7 +9,7 @@ import {
   issues,
   nativeRunFinalizations,
   statusDecisionEffects,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -51,7 +51,7 @@ describeEmbeddedPostgres("native finalization candidate selection", () => {
   let issueId: string;
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("crewforge-native-settled-candidates-");
+    temporary = await startEmbeddedPostgresTestDatabase("corpforge-native-settled-candidates-");
     db = createDb(temporary.connectionString);
   }, 30_000);
 

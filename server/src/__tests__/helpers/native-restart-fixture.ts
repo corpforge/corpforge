@@ -6,9 +6,9 @@ import { rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { resolve } from "node:path";
 import { eq } from "drizzle-orm";
-import { agents, companies, closeRegisteredClients, createDb, heartbeatRuns, issues, nativeRunFinalizations, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@crewforge/db";
+import { agents, companies, closeRegisteredClients, createDb, heartbeatRuns, issues, nativeRunFinalizations, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@corpforge/db";
 import { afterAll, afterEach, beforeAll, it } from "vitest";
-import { defaultCapabilityRunnerdBinary } from "../../vendor/crewforge-runner/index.js";
+import { defaultCapabilityRunnerdBinary } from "../../vendor/corpforge-runner/index.js";
 import { startEmbeddedPostgresTestDatabase } from "./embedded-postgres.js";
 import { registerRunnerPrpAuthority, runnerPrpWebSocketInternals, setupRunnerPrpWebSocketServer } from "../../realtime/runner-prp-ws.js";
 import { readProcessStartedAt } from "../../services/hot-restart.js";
@@ -20,7 +20,7 @@ import { registerLocalRuntimeApiServer } from "../../runtime-api.js";
 
 export const fakeCodexAppServer = resolve(
   import.meta.dirname,
-  "../../../../packages/crewforge-runner/runner/target/debug/fake-codex-app-server",
+  "../../../../packages/corpforge-runner/runner/target/debug/fake-codex-app-server",
 );
 const binariesAvailable =
   existsSync(defaultCapabilityRunnerdBinary()) && existsSync(fakeCodexAppServer);
@@ -78,10 +78,10 @@ export async function stopOwnedProcessGroup(
 export function nativeRestartFixture(options: { dedicatedDatabaseUrl?: string } = {}) {
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
   let runtimeRoot: string;
-  let crewforgeHome: string;
+  let corpforgeHome: string;
   let server: Server | null = null;
   let apiUrl: string;
-  const originalCrewforgeHome = process.env.CREWFORGE_HOME;
+  const originalCorpForgeHome = process.env.CORPFORGE_HOME;
   let isolatedHome: ReturnType<typeof createIsolatedTestHome>;
 
   const companyId = randomUUID();
@@ -92,8 +92,8 @@ export function nativeRestartFixture(options: { dedicatedDatabaseUrl?: string } 
     temporary = await startRecoveryPostgres("native-runner-restart-recovery-", options);
     runtimeRoot = await createNativeRestartRuntimeRoot();
     isolatedHome = createIsolatedTestHome();
-    crewforgeHome = isolatedHome.home;
-    process.env.CREWFORGE_HOME = crewforgeHome;
+    corpforgeHome = isolatedHome.home;
+    process.env.CORPFORGE_HOME = corpforgeHome;
     const controllerStartedAt = await readProcessStartedAt(process.pid);
     successor = {
       bootId: randomUUID(),
@@ -119,7 +119,7 @@ export function nativeRestartFixture(options: { dedicatedDatabaseUrl?: string } 
       await db.insert(companies).values({
         id: companyId,
         name: "Native restart recovery",
-        issuePrefix: options.dedicatedDatabaseUrl || process.env.CREWFORGE_RECOVERY_TEST_DATABASE_URL
+        issuePrefix: options.dedicatedDatabaseUrl || process.env.CORPFORGE_RECOVERY_TEST_DATABASE_URL
           ? `NRR${companyId.replaceAll("-", "").slice(0, 12).toUpperCase()}` : "NRR",
         requireBoardApprovalForNewAgents: false,
       });
@@ -129,7 +129,7 @@ export function nativeRestartFixture(options: { dedicatedDatabaseUrl?: string } 
         name: "Native restart runner",
         role: "engineer",
         status: "active",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: { provider: "codex" },
         runtimeConfig: {},
         permissions: {},
@@ -150,8 +150,8 @@ export function nativeRestartFixture(options: { dedicatedDatabaseUrl?: string } 
     await temporary?.cleanup();
     if (runtimeRoot) await rm(runtimeRoot, { recursive: true, force: true });
     isolatedHome?.cleanup();
-    if (originalCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-    else process.env.CREWFORGE_HOME = originalCrewforgeHome;
+    if (originalCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = originalCorpForgeHome;
   });
 
   async function seedRun(
@@ -245,11 +245,11 @@ export function nativeRestartFixture(options: { dedicatedDatabaseUrl?: string } 
     };
   }
 
-  return { seedRun, transportOptions, get current() { return { temporary, runtimeRoot, crewforgeHome, apiUrl, companyId, agentId, successor, server }; } };
+  return { seedRun, transportOptions, get current() { return { temporary, runtimeRoot, corpforgeHome, apiUrl, companyId, agentId, successor, server }; } };
 }
 
 export function remotePreparedWorkspace() {
-  return { schema: "crewforge.native-workspace-sync/v3", state: "prepared",
+  return { schema: "corpforge.native-workspace-sync/v3", state: "prepared",
     descriptorSha256: "a".repeat(64), baselineSha256: "b".repeat(64), finalHostSha256: null,
     workspaceId: randomUUID(), leaseId: randomUUID(), providerLeaseId: randomUUID(),
     remoteCwd: "/workspace", resourceDisposition: "destroy" };

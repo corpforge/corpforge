@@ -30,5 +30,5 @@ export type {
   UsageSummary,
   AdapterAgent,
   AdapterRuntime,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 export { runningProcesses } from "./utils.js";

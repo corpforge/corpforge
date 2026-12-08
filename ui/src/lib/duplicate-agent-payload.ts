@@ -1,4 +1,4 @@
-import type { AgentDetail } from "@crewforge/shared";
+import type { AgentDetail } from "@corpforge/shared";
 
 const INSTRUCTION_CONFIG_KEYS = [
   "instructionsBundleMode",

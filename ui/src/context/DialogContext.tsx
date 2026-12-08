@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import type { IssueWorkMode } from "@crewforge/shared";
+import type { IssueWorkMode } from "@corpforge/shared";
 
 interface NewIssueDefaults {
   status?: string;

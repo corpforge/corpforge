@@ -21,7 +21,7 @@ import {
   toolProfileBindings,
   toolProfileEntries,
   toolProfiles,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -171,9 +171,9 @@ describeEmbeddedPostgres("connector lifecycle telemetry (tool-access)", () => {
 
   beforeAll(async () => {
     keyDir = await mkdtemp(join(tmpdir(), "lifecycle-telemetry-secrets-"));
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY_FILE", join(keyDir, "key"));
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY_FILE", join(keyDir, "key"));
     tempDb = await startEmbeddedPostgresTestDatabase(
-      "crewforge-lifecycle-telemetry-",
+      "corpforge-lifecycle-telemetry-",
     );
     db = createDb(tempDb.connectionString);
   }, 30_000);

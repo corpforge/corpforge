@@ -13,7 +13,7 @@ import {
   SUCCESSFUL_RUN_HANDOFF_RESOLVED_ACTION,
   successfulRunHandoffActivityTone,
 } from "@/lib/successful-run-handoff";
-import { createIssue, storybookAgents } from "../../fixtures/crewforgeData";
+import { createIssue, storybookAgents } from "../../fixtures/corpforgeData";
 
 function ActivityExample({ action }: { action: string }) {
   const tone = successfulRunHandoffActivityTone(action);
@@ -188,7 +188,7 @@ function EscalationCommentPanel() {
       <div className="mb-3 text-sm font-medium text-muted-foreground">D. Escalation comment callout</div>
       <SuccessfulRunHandoffCommentCallout
         text={[
-          "Crewforge exhausted the bounded successful-run handoff correction for this issue, but it still has no valid issue disposition.",
+          "CorpForge exhausted the bounded successful-run handoff correction for this issue, but it still has no valid issue disposition.",
           "",
           "This is not a runtime/adapter crash report. The source run succeeded; the remaining problem is the missing `done`, `in_review`, `blocked`, delegated follow-up, or explicit continuation path.",
           "",
@@ -238,12 +238,12 @@ function SuccessfulRunHandoffEscalationComment() {
 }
 
 const meta = {
-  id: "crewforge-successful-run-handoff",
-  title: "Tasks and conversations/Task creation and lifecycle/Crewforge/Successful Run Handoff",
+  id: "corpforge-successful-run-handoff",
+  title: "Tasks and conversations/Task creation and lifecycle/CorpForge/Successful Run Handoff",
   component: SuccessfulRunHandoffStates,
   parameters: {
     layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "tasks/completion",
         "recovery/diagnosis"

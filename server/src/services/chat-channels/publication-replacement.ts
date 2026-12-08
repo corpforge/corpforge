@@ -1,5 +1,5 @@
 import { imessageProgressSupersessionReason } from "./imessage-photon/publications.js";
-import { fastResponseRequests } from "@crewforge/db";
+import { fastResponseRequests } from "@corpforge/db";
 
 import {
   and,
@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   agentWakeupRequests,
@@ -27,13 +27,13 @@ import {
   issueComments,
   issueThreadInteractions,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   SafeChatPublicationPayload,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   isUuidLike,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   NativeChatReviewPresentationContentionError,

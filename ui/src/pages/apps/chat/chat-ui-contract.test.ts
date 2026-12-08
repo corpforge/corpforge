@@ -9,7 +9,7 @@ describe("chat connector UI contract", () => {
   it("describes the close command as a conversation control rather than a task status change", () => {
     const setup = source("./ChatEndpointSetup.tsx");
     expect(setup).toContain("Close the active chat conversation");
-    expect(setup).not.toContain("Close the active Crewforge task");
+    expect(setup).not.toContain("Close the active CorpForge task");
   });
 
   it("retries the selected failed run from every Board entry point", () => {
@@ -75,7 +75,7 @@ describe("chat connector UI contract", () => {
     expect(detail).toContain("People without linked accounts can start isolated tasks");
     expect(detail).toContain("Requests are refused when isolation is unavailable");
     expect(setup).toContain("Link the account you’re testing");
-    expect(setup).toContain("Crewforge does not replay the refused request");
+    expect(setup).toContain("CorpForge does not replay the refused request");
     expect(setup).toContain("Review identity access");
     expect(setup).toContain("instanceSettingsApi.getExperimental()");
     expect(setup).toContain("chatEndpointsApi.listPrincipals(endpointId)");
@@ -126,7 +126,7 @@ describe("chat connector UI contract", () => {
       "does not reinstall the App or change repository access",
       "does not add or remove the bot from the server",
       "does not upload or reinstall the Teams app",
-      "automatically refreshes its Crewforge webhook and command menu",
+      "automatically refreshes its CorpForge webhook and command menu",
     ]) {
       expect(detail).toContain(reconnectCopy);
       expect(setup).toContain(reconnectCopy);
@@ -137,7 +137,7 @@ describe("chat connector UI contract", () => {
       "It does not uninstall the bot",
       "It does not uninstall the Teams app",
       "queues durable removal of its Telegram webhook and command menu",
-      "After Telegram confirms that cleanup, Crewforge retires the saved token",
+      "After Telegram confirms that cleanup, CorpForge retires the saved token",
       "BotFather bot and its chat memberships remain",
     ]) {
       expect(detail).toContain(removalCopy);
@@ -221,7 +221,7 @@ describe("chat connector UI contract", () => {
     expect(setup).toContain("not Microsoft Graph permissions in Entra");
     expect(setup).toContain("does not use Teams single sign-on");
     expect(setup).toContain("webApplicationInfo");
-    expect(setup).toContain('resource: "https://crewforge.ing"');
+    expect(setup).toContain('resource: "https://corpforge.ing"');
     expect(setup).toContain("only associates the RSC");
     expect(setup).toContain("you do not need to register an Entra");
     expect(setup).toContain("receive every message");
@@ -230,7 +230,7 @@ describe("chat connector UI contract", () => {
     expect(setup).not.toContain(
       "does not require a <code>webApplicationInfo</code>",
     );
-    expect(setup).not.toContain("api://crewforge-chat/");
+    expect(setup).not.toContain("api://corpforge-chat/");
     expect(setup).toContain("not private channels");
     expect(setup).toContain("native file receipt and consent-based sending");
     expect(setup).toContain("issue_comment");
@@ -248,7 +248,7 @@ describe("chat connector UI contract", () => {
     expect(setup).toContain("slackSetupState({ endpoint, repairing");
     expect(source("./slack/setup-state.ts")).toContain("endpoint.providerAccountId && !repairing");
     expect(setup).not.toContain('field("webhookSecret"');
-    expect(setup).not.toContain("@crewforge/teams-connect");
+    expect(setup).not.toContain("@corpforge/teams-connect");
     expect(setup).not.toContain("Copy setup command");
     expect(setup).not.toContain("Add {agentName} to Slack");
     expect(setup).not.toContain("Create in GitHub");

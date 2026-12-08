@@ -14,7 +14,7 @@ import { instanceExperimentalSettingsSchema } from "./validators/instance.js";
  * - `preference`: tenant-controllable taste setting; the cloud harness does
  *   not manage it.
  * - `managed`: the cloud harness may set this per fleet/stack via
- *   `CREWFORGE_MANAGED_CONFIG`.
+ *   `CORPFORGE_MANAGED_CONFIG`.
  * - `floor`: pinned by code on managed instances; no flag value may widen it.
  */
 export const FEATURE_TIERS = ["preference", "managed", "floor"] as const;
@@ -56,13 +56,13 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
     tier: "managed", cloudDefault: false, selfHostedDefault: false,
   },
   enableNativeRunner: {
-    title: "Crewforge Runner",
+    title: "CorpForge Runner",
     description:
-      "Allow explicitly configured local Codex, OpenCode, and qualified ACPX agents to use the experimental Rust Crewforge Runner, including authenticated sandbox ingress when required. Onboarding remains on legacy adapters.",
+      "Allow explicitly configured local Codex, OpenCode, and qualified ACPX agents to use the experimental Rust CorpForge Runner, including authenticated sandbox ingress when required. Onboarding remains on legacy adapters.",
     tier: "managed",
     cloudDefault: false,
     // On by default for self-hosted instances. Requires a Rust toolchain (or
-    // CREWFORGE_RUNNER_BINARY) for `pnpm dev`, which builds runnerd whenever
+    // CORPFORGE_RUNNER_BINARY) for `pnpm dev`, which builds runnerd whenever
     // this is on.
     selfHostedDefault: true,
   },
@@ -143,14 +143,14 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
   },
   enableGrokBot: {
     title: "Grok Bot",
-    description: "Connect an existing Grok Bot as an experimental Crewforge agent. Requires Assistant connections (MCP), Crewforge Runner, and an authenticated public HTTPS instance. Provider spending is not reported.",
+    description: "Connect an existing Grok Bot as an experimental CorpForge agent. Requires Assistant connections (MCP), CorpForge Runner, and an authenticated public HTTPS instance. Provider spending is not reported.",
     tier: "managed",
     cloudDefault: false,
     selfHostedDefault: false,
   },
   enableMuse: {
     title: "Muse — Personal agent",
-    description: "Connect your personal Meta Muse through its managed background receiver and the external Crewforge Runner. Experimental; requires authenticated public HTTPS and Crewforge Runner.",
+    description: "Connect your personal Meta Muse through its managed background receiver and the external CorpForge Runner. Experimental; requires authenticated public HTTPS and CorpForge Runner.",
     tier: "managed", cloudDefault: false, selfHostedDefault: false,
   },
   enableChatConnectors: {
@@ -168,15 +168,15 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
     cloudDefault: false,
     selfHostedDefault: false,
   },
-  enableCrewforgeNotebook: {
-    title: "Crewforge Notebook",
-    description: "Allow Crewforge Notebook connections and publishing through an explicitly enabled instance rollout.",
+  enableCorpForgeNotebook: {
+    title: "CorpForge Notebook",
+    description: "Allow CorpForge Notebook connections and publishing through an explicitly enabled instance rollout.",
     tier: "managed",
     cloudDefault: false,
     selfHostedDefault: false,
   },
   enableGoogleWorkspaceConnector: {
-    title: "Google Workspace connector (Crewforge)",
+    title: "Google Workspace connector (CorpForge)",
     description: "Show and allow the built-in Google Workspace connector while its Google app verification is pending. When off, Google apps are offered through Composio and Arcade instead.",
     tier: "managed",
     cloudDefault: false,
@@ -286,14 +286,14 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
   enableBuiltInAgents: {
     title: "Built-in Agents",
     description:
-      "Show Crewforge-managed built-in agent surfaces, including roster badges, the Built-in agents tab, and setup controls.",
+      "Show CorpForge-managed built-in agent surfaces, including roster badges, the Built-in agents tab, and setup controls.",
     tier: "managed",
     cloudDefault: false,
     selfHostedDefault: false,
   },
   enableBetaSkills: {
     title: "Beta skills",
-    description: "Allow agents to pin beta releases of the Crewforge core skill.",
+    description: "Allow agents to pin beta releases of the CorpForge core skill.",
     tier: "preference",
     cloudDefault: false,
     selfHostedDefault: false,
@@ -345,10 +345,10 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
     cloudDefault: false,
     selfHostedDefault: false,
   },
-  enableCrewforgeDeveloperMode: {
-    title: "Crewforge Developer Mode",
+  enableCorpForgeDeveloperMode: {
+    title: "CorpForge Developer Mode",
     description:
-      "Show internal Crewforge maintainer tools and observability links, including Honeycomb trace queries on run pages.",
+      "Show internal CorpForge maintainer tools and observability links, including Honeycomb trace queries on run pages.",
     tier: "preference",
     cloudDefault: false,
     selfHostedDefault: false,
@@ -396,7 +396,7 @@ export const INSTANCE_FEATURE_CATALOG: Record<InstanceFeatureKey, FeatureCatalog
   enableRunnerPreviewIngress: {
     title: "Runner Preview Ingress (Deprecated)",
     description:
-      "Compatibility-only key retained for older managed configs. Runner ingress follows the Crewforge Runner setting.",
+      "Compatibility-only key retained for older managed configs. Runner ingress follows the CorpForge Runner setting.",
     tier: "managed",
     cloudDefault: false,
     selfHostedDefault: false,

@@ -2,13 +2,13 @@ import fs from "node:fs/promises";
 import { constants } from "node:fs";
 import { and, eq, getTableColumns, type SQL } from "drizzle-orm";
 import type { AnyPgTable, AnyPgColumn } from "drizzle-orm/pg-core";
-import * as schema from "@crewforge/db";
-import type { Db } from "@crewforge/db";
+import * as schema from "@corpforge/db";
+import type { Db } from "@corpforge/db";
 import {
   MAX_INSPECTION_BYTES,
   type InspectionQuery,
   type InspectionResource,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type { StorageService } from "../storage/types.js";
 import { HttpError, notFound, unprocessable } from "../errors.js";
 import { redactAgentAdapterConfig, redactEventPayload } from "../redaction.js";

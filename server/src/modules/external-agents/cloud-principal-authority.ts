@@ -4,7 +4,7 @@ import {
   getCloudRuntimeIdentity,
   verifyCloudControlAssertion,
 } from "../../services/cloud-runtime-identity.js";
-import { crewforgeCloudConnectorConfigFromEnv } from "../../services/crewforge-cloud-connector.js";
+import { corpforgeCloudConnectorConfigFromEnv } from "../../services/corpforge-cloud-connector.js";
 
 export const dotPrincipalControlPath = "/mcp/runner/oauth/cloud-principal";
 export const dotPrincipalControlBodySchema = z
@@ -24,7 +24,7 @@ export function dotPrincipalControlDigest(body: DotPrincipalControlBody) {
   return createHash("sha256")
     .update(
       JSON.stringify([
-        "crewforge-dot-original-principal-v1",
+        "corpforge-dot-original-principal-v1",
         "mcp-dot:principal",
         body.expectedInstanceId,
         body.canonicalVerifiedResource,
@@ -74,7 +74,7 @@ export function verifyDotPrincipalControl(
 }
 export function readDotPrincipalControlAuthority() {
   const identity = getCloudRuntimeIdentity(),
-    connector = crewforgeCloudConnectorConfigFromEnv();
+    connector = corpforgeCloudConnectorConfigFromEnv();
   return identity && connector
     ? {
         stackId: identity.stackId,

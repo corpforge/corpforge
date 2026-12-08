@@ -9,7 +9,7 @@ import type {
   ToolProfileNewToolReviewDecision,
   ToolProfileNewToolReviewItem,
   ToolProfileWithDetails,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { useNavigate, useSearchParams } from "@/lib/router";
 import { toolsApi } from "@/api/tools";
 import { queryKeys } from "@/lib/queryKeys";

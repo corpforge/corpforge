@@ -1,4 +1,4 @@
-import type { AgentCommentaryDetail, AgentCommentaryPage, AgentCommentaryQuery } from "@crewforge/shared";
+import type { AgentCommentaryDetail, AgentCommentaryPage, AgentCommentaryQuery } from "@corpforge/shared";
 import { api } from "./client";
 
 export const agentCommentaryApi = {

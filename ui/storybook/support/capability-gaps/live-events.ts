@@ -1,4 +1,4 @@
-import type { LiveEvent } from "@crewforge/shared";
+import type { LiveEvent } from "@corpforge/shared";
 const sockets: FixtureSocket[] = [];
 const listeners = new Set<() => void>();
 class FixtureSocket {

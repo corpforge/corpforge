@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { ToolConnection } from "@crewforge/shared";
-import { isConnectableAppSlug } from "@crewforge/shared";
+import type { ToolConnection } from "@corpforge/shared";
+import { isConnectableAppSlug } from "@corpforge/shared";
 import { Navigate, useNavigate, useParams } from "@/lib/router";
 import { useCompany } from "@/context/CompanyContext";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";

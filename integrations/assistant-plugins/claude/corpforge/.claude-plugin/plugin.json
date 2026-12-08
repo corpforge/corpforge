@@ -1,0 +1,14 @@
+{
+  "name": "corpforge",
+  "version": "0.1.0",
+  "description": "Review your team, delegate work and retrieve durable results in CorpForge.",
+  "author": {
+    "name": "CorpForge",
+    "url": "https://corpforge.ing"
+  },
+  "homepage": "https://corpforge.ing",
+  "repository": "https://github.com/corpforge/corpforge",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

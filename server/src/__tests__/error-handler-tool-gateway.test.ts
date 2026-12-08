@@ -13,7 +13,7 @@ vi.mock("../services/responsible-user-denial-run-outcomes.js", () => ({
 }));
 vi.mock("../sentry.js", () => ({ captureException: captureExceptionMock }));
 vi.mock("../telemetry.js", () => ({ getTelemetryClient: () => ({}) }));
-vi.mock("@crewforge/shared/telemetry", () => ({
+vi.mock("@corpforge/shared/telemetry", () => ({
   trackErrorHandlerCrash: trackErrorHandlerCrashMock,
 }));
 

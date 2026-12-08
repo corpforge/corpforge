@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { EmailAddressCheckResult } from "@crewforge/shared";
+import type { EmailAddressCheckResult } from "@corpforge/shared";
 import { emailApi } from "@/api/email";
 import { describeError } from "@/api/errors";
 

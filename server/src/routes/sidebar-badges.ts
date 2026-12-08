@@ -1,7 +1,7 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
-import { inboxDismissals, joinRequests } from "@crewforge/db";
+import { inboxDismissals, joinRequests } from "@corpforge/db";
 import { sidebarBadgeService } from "../services/sidebar-badges.js";
 import { accessService } from "../services/access.js";
 import { collapseDuplicatePendingHumanJoinRequests } from "../lib/join-request-dedupe.js";

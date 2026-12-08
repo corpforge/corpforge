@@ -11,7 +11,7 @@ describe("resolveSessionKey", () => {
         runId: "run-123",
         issueId: null,
       }),
-    ).toBe("agent:meridian:crewforge:run:run-123");
+    ).toBe("agent:meridian:corpforge:run:run-123");
   });
 
   it("prefixes issue-scoped session keys with the configured agent", () => {
@@ -23,45 +23,45 @@ describe("resolveSessionKey", () => {
         runId: "run-123",
         issueId: "issue-456",
       }),
-    ).toBe("agent:meridian:crewforge:issue:issue-456");
+    ).toBe("agent:meridian:corpforge:issue:issue-456");
   });
 
   it("prefixes fixed session keys with the configured agent", () => {
     expect(
       resolveSessionKey({
         strategy: "fixed",
-        configuredSessionKey: "crewforge",
+        configuredSessionKey: "corpforge",
         agentId: "meridian",
         runId: "run-123",
         issueId: null,
       }),
-    ).toBe("agent:meridian:crewforge");
+    ).toBe("agent:meridian:corpforge");
   });
 
   it("does not double-prefix an already-routed session key", () => {
     expect(
       resolveSessionKey({
         strategy: "fixed",
-        configuredSessionKey: "agent:meridian:crewforge",
+        configuredSessionKey: "agent:meridian:corpforge",
         agentId: "meridian",
         runId: "run-123",
         issueId: null,
       }),
-    ).toBe("agent:meridian:crewforge");
+    ).toBe("agent:meridian:corpforge");
   });
 });
 
 describe("buildAgentParams", () => {
-  it("strips root-level crewforge fields from gateway agent params", () => {
+  it("strips root-level corpforge fields from gateway agent params", () => {
     expect(
       buildAgentParams({
         payloadTemplate: {
           text: "old text",
-          crewforge: { stale: true },
+          corpforge: { stale: true },
           keep: "value",
         },
         message: "wake text",
-        sessionKey: "agent:meridian:crewforge:issue:issue-456",
+        sessionKey: "agent:meridian:corpforge:issue:issue-456",
         runId: "run-123",
         configuredAgentId: "meridian",
         waitTimeoutMs: 30_000,
@@ -69,7 +69,7 @@ describe("buildAgentParams", () => {
     ).toEqual({
       keep: "value",
       message: "wake text",
-      sessionKey: "agent:meridian:crewforge:issue:issue-456",
+      sessionKey: "agent:meridian:corpforge:issue:issue-456",
       idempotencyKey: "run-123",
       agentId: "meridian",
       timeout: 30_000,
@@ -84,7 +84,7 @@ describe("buildAgentParams", () => {
           timeout: 5_000,
         },
         message: "wake text",
-        sessionKey: "crewforge",
+        sessionKey: "corpforge",
         runId: "run-123",
         configuredAgentId: "configured-agent",
         waitTimeoutMs: 30_000,
@@ -93,19 +93,19 @@ describe("buildAgentParams", () => {
       agentId: "template-agent",
       timeout: 5_000,
       message: "wake text",
-      sessionKey: "crewforge",
+      sessionKey: "corpforge",
       idempotencyKey: "run-123",
     });
   });
 });
 
 describe("resolveClaimedApiKeyPath", () => {
-  const DEFAULT_PATH = "~/.openclaw/workspace/crewforge-claimed-api-key.json";
+  const DEFAULT_PATH = "~/.openclaw/workspace/corpforge-claimed-api-key.json";
 
   it("returns the configured per-agent path when set", () => {
     expect(
-      resolveClaimedApiKeyPath("~/.openclaw/workspace/crewforge-keys/happy.json"),
-    ).toBe("~/.openclaw/workspace/crewforge-keys/happy.json");
+      resolveClaimedApiKeyPath("~/.openclaw/workspace/corpforge-keys/happy.json"),
+    ).toBe("~/.openclaw/workspace/corpforge-keys/happy.json");
   });
 
   it("falls back to the shared default when value is empty", () => {

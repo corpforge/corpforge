@@ -2,9 +2,9 @@ import { connectionActorUserId } from "./actor.js";
 import type { ActorInfo } from "./types.js";
 import { remoteEndpoint } from "./connection-methods.js";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { connectionGrants, toolConnections } from "@crewforge/db";
-import type { VercelConnectCredentialReference, VercelConnectGrantReference } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { connectionGrants, toolConnections } from "@corpforge/db";
+import type { VercelConnectCredentialReference, VercelConnectGrantReference } from "@corpforge/shared";
 import { conflict, HttpError, unprocessable } from "../../errors.js";
 import { deriveVercelConnectSubject, vercelGrantReference, vercelTokenRequest, VercelConnectClientError, type VercelConnectClient } from "../vercel-connect.js";
 

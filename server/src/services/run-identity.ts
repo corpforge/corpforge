@@ -9,11 +9,11 @@ import {
   issues,
   runIdentityContexts,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { conflict, forbidden } from "../errors.js";
 import { notifyChatRunMilestones } from "./chat-run-milestone-notifications.js";
 import { boundRunIssueId, boundRunIssueIdSql, runTaskContextColumn } from "./run-task-binding.js";
-import { isUuidLike } from "@crewforge/shared";
+import { isUuidLike } from "@corpforge/shared";
 import { queuedCommentIdsFromRunContext, queuedCommentIdsFromWakePayload } from "./issue-queued-comment-queue.js";
 import { queuedInteractionId } from "./queued-interaction-response.js";
 
@@ -505,7 +505,7 @@ export const runIdentityTaskFields = {
     then jsonb_build_object('issueId', ${heartbeatRuns.contextSnapshot}->'issueId',
       'taskId', ${heartbeatRuns.contextSnapshot}->'taskId',
       'conversationSessionGeneration', ${heartbeatRuns.contextSnapshot}->'conversationSessionGeneration',
-      'crewforgeSkillTest', ${heartbeatRuns.contextSnapshot}->'crewforgeSkillTest') else null end`,
+      'corpforgeSkillTest', ${heartbeatRuns.contextSnapshot}->'corpforgeSkillTest') else null end`,
 };
 
 export const runIdentityBrokerFields = {
@@ -515,11 +515,11 @@ export const runIdentityBrokerFields = {
       'projectId', ${heartbeatRuns.contextSnapshot}->'projectId', 'routineId', ${heartbeatRuns.contextSnapshot}->'routineId',
       'responsibleUserId', ${heartbeatRuns.contextSnapshot}->'responsibleUserId',
       'responsible_user_id', ${heartbeatRuns.contextSnapshot}->'responsible_user_id',
-      'crewforgeIssue', case when jsonb_typeof(${heartbeatRuns.contextSnapshot}->'crewforgeIssue') = 'object'
-        then jsonb_build_object('id', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'id',
-          'projectId', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'projectId',
-          'responsibleUserId', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'responsibleUserId',
-          'responsible_user_id', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'responsible_user_id') else null end)
+      'corpforgeIssue', case when jsonb_typeof(${heartbeatRuns.contextSnapshot}->'corpforgeIssue') = 'object'
+        then jsonb_build_object('id', ${heartbeatRuns.contextSnapshot}->'corpforgeIssue'->'id',
+          'projectId', ${heartbeatRuns.contextSnapshot}->'corpforgeIssue'->'projectId',
+          'responsibleUserId', ${heartbeatRuns.contextSnapshot}->'corpforgeIssue'->'responsibleUserId',
+          'responsible_user_id', ${heartbeatRuns.contextSnapshot}->'corpforgeIssue'->'responsible_user_id') else null end)
     else null end`,
 };
 

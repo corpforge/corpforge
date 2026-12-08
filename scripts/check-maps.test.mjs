@@ -14,7 +14,7 @@ Gaps: native mutation path.
 `;
 
 function fixture(t) {
-  const root = mkdtempSync(path.join(os.tmpdir(), "crewforge-map-contract-"));
+  const root = mkdtempSync(path.join(os.tmpdir(), "corpforge-map-contract-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const dir of ["maps/feature-map", "maps/agent-access-map"]) mkdirSync(path.join(root, dir), { recursive: true });
   const product = path.join(root, "maps/feature-map/example.md");

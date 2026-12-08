@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
 import {
   createDuplexRouteSlotController,
   createPluginWorkerHandle,
@@ -13,13 +13,13 @@ const DUPLEX_CHANNEL_WORKER_ENTRYPOINT = path.join(
   "plugin-worker-duplex-channel.cjs",
 );
 
-const TEST_MANIFEST: CrewforgePluginManifestV1 = {
+const TEST_MANIFEST: CorpForgePluginManifestV1 = {
   id: "test.plugin",
   apiVersion: 1,
   version: "1.0.0",
   displayName: "Test plugin",
   description: "Test plugin",
-  author: "Crewforge",
+  author: "CorpForge",
   categories: ["automation"],
   capabilities: [],
   entrypoints: { worker: "dist/worker.js" },

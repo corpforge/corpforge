@@ -8,8 +8,8 @@ export async function maintenanceDatabaseSupport(databaseUrl?: string): Promise<
 }
 
 export async function createMaintenanceArtifacts(root = tmpdir()) {
-  const directory = await mkdtemp(path.join(root, "crewforge-maintenance-"));
-  const retainedDirectory = process.env.CREWFORGE_MAINTENANCE_KEEP_ARTIFACTS === "1" ? directory : undefined;
+  const directory = await mkdtemp(path.join(root, "corpforge-maintenance-"));
+  const retainedDirectory = process.env.CORPFORGE_MAINTENANCE_KEEP_ARTIFACTS === "1" ? directory : undefined;
   let disposal: Promise<void> | undefined;
   return {
     directory,

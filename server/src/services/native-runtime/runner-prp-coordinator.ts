@@ -2,19 +2,19 @@ import { resolve } from "node:path";
 
 import { and, eq } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agents,
   completionContracts,
   heartbeatRuns,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   DurablePrpControlPlane,
-  type CrewforgeSemanticToolDefinition,
+  type CorpForgeSemanticToolDefinition,
   type PrpStructuredRunResult,
   type PrpTerminalState,
-} from "../../vendor/crewforge-runner/index.js";
+} from "../../vendor/corpforge-runner/index.js";
 
 import { registerRunnerPrpAuthority } from "../../realtime/runner-prp-ws.js";
 import { NativeRunCoordinatorStore } from "./native-run-coordinator-store.js";
@@ -23,7 +23,7 @@ import {
   projectNativeRuntimeRequest,
   registerNativeQuestionCommandTarget,
 } from "./native-question-bridge.js";
-import { CrewforgeRunnerSemanticAuthority } from "./runner-semantic-authority.js";
+import { CorpForgeRunnerSemanticAuthority } from "./runner-semantic-authority.js";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -50,7 +50,7 @@ export interface PreparedRunnerPrpSession {
   readonly connectUrl: string;
   /** One-use secret. Pass it only through the runner's protected bootstrap channel. */
   readonly bootstrapTicket: string;
-  readonly semanticTools: readonly CrewforgeSemanticToolDefinition[];
+  readonly semanticTools: readonly CorpForgeSemanticToolDefinition[];
   queueCommand(
     type: string,
     payload?: Record<string, unknown>,
@@ -226,7 +226,7 @@ export function runnerPrpCoordinator(
       );
       if (!criterionIds) throw new Error("runner_prp_run_not_authorized");
 
-      const semanticAuthority = new CrewforgeRunnerSemanticAuthority(db, {
+      const semanticAuthority = new CorpForgeRunnerSemanticAuthority(db, {
         companyId: input.companyId,
         issueId: input.issueId,
         runId: input.runId,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Environment } from "@crewforge/shared";
+import type { Environment } from "@corpforge/shared";
 import {
-  resolveCrewforgeRunnerTransitionModel,
+  resolveCorpForgeRunnerTransitionModel,
   supportsAdapterModelRefresh,
 } from "./AgentConfigForm";
 import { resolveForcedKubernetesEnvironment } from "../lib/forced-kubernetes-environment";
@@ -15,22 +15,22 @@ describe("supportsAdapterModelRefresh", () => {
 
   it("keeps the refresh action hidden for adapters without a live refresh hook", () => {
     expect(supportsAdapterModelRefresh("opencode_local")).toBe(true);
-    expect(supportsAdapterModelRefresh("crewforge_runner")).toBe(true);
+    expect(supportsAdapterModelRefresh("corpforge_runner")).toBe(true);
     expect(supportsAdapterModelRefresh("process")).toBe(false);
   });
 });
 
-describe("resolveCrewforgeRunnerTransitionModel", () => {
+describe("resolveCorpForgeRunnerTransitionModel", () => {
   it("preserves Claude custom model IDs", () => {
-    expect(resolveCrewforgeRunnerTransitionModel("claude_local", "custom-claude-model")).toBe("custom-claude-model");
+    expect(resolveCorpForgeRunnerTransitionModel("claude_local", "custom-claude-model")).toBe("custom-claude-model");
   });
   it("preserves an explicit model from codex_local", () => {
-    expect(resolveCrewforgeRunnerTransitionModel("codex_local", "gpt-5.5"))
+    expect(resolveCorpForgeRunnerTransitionModel("codex_local", "gpt-5.5"))
       .toBe("gpt-5.5");
   });
 
   it("uses the current Codex default when the source model is blank", () => {
-    expect(resolveCrewforgeRunnerTransitionModel("codex_local", ""))
+    expect(resolveCorpForgeRunnerTransitionModel("codex_local", ""))
       .toBe("gpt-6.1-sol");
   });
 });

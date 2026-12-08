@@ -1,5 +1,5 @@
-import { PERMISSION_KEYS } from "@crewforge/shared";
-import type { HumanCompanyMembershipRole } from "@crewforge/shared";
+import { PERMISSION_KEYS } from "@corpforge/shared";
+import type { HumanCompanyMembershipRole } from "@corpforge/shared";
 import { NEW_STANDARD_AGENT_DEFAULT_GRANT_KEYS, newStandardAgentGrantScope } from "../lib/agent-permissions.js";
 import { grantsForHumanRole } from "./company-member-roles.js";
 

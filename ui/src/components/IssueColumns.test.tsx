@@ -3,7 +3,7 @@
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import {
   InboxIssueMetaLeading,
   InboxIssueTrailingColumns,

@@ -5,14 +5,14 @@ import { fileURLToPath } from "node:url";
 import type {
   AdapterSkillContext,
   AdapterSkillSnapshot,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   buildPersistentSkillSnapshot,
-  ensureCrewforgeSkillSymlink,
-  readCrewforgeRuntimeSkillEntries,
+  ensureCorpForgeSkillSymlink,
+  readCorpForgeRuntimeSkillEntries,
   readInstalledSkillTargets,
-  resolveLegacyCrewforgeDesiredSkillNames,
-} from "@crewforge/adapter-utils/server-utils";
+  resolveLegacyCorpForgeDesiredSkillNames,
+} from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,8 +31,8 @@ export function resolveOpenCodeSkillsHome(config: Record<string, unknown>) {
 }
 
 async function buildOpenCodeSkillSnapshot(config: Record<string, unknown>): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
   const skillsHome = resolveOpenCodeSkillsHome(config);
   const installed = await readInstalledSkillTargets(skillsHome);
   return buildPersistentSkillSnapshot({
@@ -45,7 +45,7 @@ async function buildOpenCodeSkillSnapshot(config: Record<string, unknown>): Prom
     installedDetail: "Installed in the shared Claude/OpenCode skills home.",
     missingDetail: "Configured but not currently linked into the shared Claude/OpenCode skills home.",
     externalConflictDetail: "Skill name is occupied by an external installation in the shared skills home.",
-    externalDetail: "Installed outside Crewforge management in the shared skills home.",
+    externalDetail: "Installed outside CorpForge management in the shared skills home.",
     warnings: [
       "OpenCode currently uses the shared Claude skills home (~/.claude/skills).",
     ],
@@ -60,9 +60,9 @@ export async function syncOpenCodeSkills(
   ctx: AdapterSkillContext,
   desiredSkills: string[],
 ): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(ctx.config, __moduleDir);
+  const availableEntries = await readCorpForgeRuntimeSkillEntries(ctx.config, __moduleDir);
   const desiredSet = new Set([
-    ...resolveLegacyCrewforgeDesiredSkillNames({}, availableEntries),
+    ...resolveLegacyCorpForgeDesiredSkillNames({}, availableEntries),
     ...desiredSkills,
   ]);
   const skillsHome = resolveOpenCodeSkillsHome(ctx.config);
@@ -73,7 +73,7 @@ export async function syncOpenCodeSkills(
   for (const available of availableEntries) {
     if (!desiredSet.has(available.key)) continue;
     const target = path.join(skillsHome, available.runtimeName);
-    await ensureCrewforgeSkillSymlink(available.source, target);
+    await ensureCorpForgeSkillSymlink(available.source, target);
   }
 
   for (const [name, installedEntry] of installed.entries()) {
@@ -91,5 +91,5 @@ export function resolveOpenCodeDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string }>,
 ) {
-  return resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries);
 }

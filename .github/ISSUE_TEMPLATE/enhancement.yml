@@ -1,5 +1,5 @@
 name: Enhancement proposal
-description: Propose an improvement to an existing Crewforge feature
+description: Propose an improvement to an existing CorpForge feature
 labels: [enhancement]
 body:
   - type: markdown

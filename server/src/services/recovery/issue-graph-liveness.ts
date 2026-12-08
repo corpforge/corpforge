@@ -1,4 +1,4 @@
-import { getAgentWorkEligibility, isAgentInvokable } from "@crewforge/shared";
+import { getAgentWorkEligibility, isAgentInvokable } from "@corpforge/shared";
 import { buildIssueGraphLivenessIncidentKey } from "./origins.js";
 
 export type IssueLivenessSeverity = "warning" | "critical";

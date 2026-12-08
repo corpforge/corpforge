@@ -16,7 +16,7 @@ import {
   toolProfileEntries,
   toolProfiles,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
 import { errorHandler } from "../middleware/index.js";
 import { toolAccessRoutes } from "../routes/tool-access.js";
@@ -27,7 +27,7 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 
-const externalDatabaseUrl = process.env.CREWFORGE_TOOL_ACCESS_TEST_DATABASE_URL?.trim();
+const externalDatabaseUrl = process.env.CORPFORGE_TOOL_ACCESS_TEST_DATABASE_URL?.trim();
 const support = externalDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeDatabase = support.supported ? describe : describe.skip;
 
@@ -57,7 +57,7 @@ describeDatabase("connection install permission preservation", () => {
       db = createDb(externalDatabaseUrl);
       return;
     }
-    database = await startEmbeddedPostgresTestDatabase("crewforge-install-permissions-");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-install-permissions-");
     db = createDb(database.connectionString);
   }, 90_000);
 

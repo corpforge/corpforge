@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AdapterUsageCheckpoint } from "@crewforge/adapter-utils";
+import type { AdapterUsageCheckpoint } from "@corpforge/adapter-utils";
 import { priceAnthropicReceipt } from "./anthropic-pricing.js";
 
 const receipt: AdapterUsageCheckpoint = { complete: true, usageBasis: "per_run", provider: "anthropic", biller: "anthropic",

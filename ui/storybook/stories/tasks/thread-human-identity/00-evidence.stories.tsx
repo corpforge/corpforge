@@ -11,7 +11,7 @@ function ReviewGuide() {
   </main>;
 }
 export default {
-  parameters: { crewforge: {
+  parameters: { corpforge: {
       "capabilities": [
         "tasks/discussion"
       ],

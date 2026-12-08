@@ -147,7 +147,7 @@ API: `present` — representative operation IDs:
 - `POST /api/issues/{id}/tree-holds`.
 - `POST /api/agents/{id}/pause`.
 
-Agent access: `restricted` — Board control APIs; agent crewforge_finish/crewforge_block
+Agent access: `restricted` — Board control APIs; agent corpforge_finish/corpforge_block
 for its own turn.
 
 Policy: Queue inspection follows task visibility; queued user-message mutation and run

@@ -1,7 +1,7 @@
-import { environmentSupportsLoginPty } from "@crewforge/shared";
+import { environmentSupportsLoginPty } from "@corpforge/shared";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type AiProvider, type AiAuthMethod, type AiConnectionLoginIntent } from "@crewforge/shared";
+import { type AiProvider, type AiAuthMethod, type AiConnectionLoginIntent } from "@corpforge/shared";
 import { AgentProviderConnection } from "@/components/new-agent/AgentProviderConnection";
 import { ProviderApiKeyCard } from "@/components/AdapterLoginChrome";
 import { Button } from "@/components/ui/button";

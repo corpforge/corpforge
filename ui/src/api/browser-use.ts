@@ -5,7 +5,7 @@ import type {
   BrowserUseViewportState,
   BrowserUseViewportRequest,
   TaskBrowser,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 export const browserUseApi = {
   list: (issueId: string) =>

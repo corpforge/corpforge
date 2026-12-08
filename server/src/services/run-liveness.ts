@@ -1,5 +1,5 @@
 import { isAiAuthenticationRepairable } from "./ai-auth-failure.js";
-import type { HeartbeatRunStatus, IssueStatus, RunLivenessState } from "@crewforge/shared";
+import type { HeartbeatRunStatus, IssueStatus, RunLivenessState } from "@corpforge/shared";
 
 export type RunLivenessActionability =
   | "runnable"

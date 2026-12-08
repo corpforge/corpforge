@@ -11,12 +11,12 @@ import path from "node:path";
  * re-checks after each fault.
  */
 export function guardedRunnerOutputs(repositoryRoot: string): string[] {
-  const runner = process.env.CREWFORGE_RUNNER_BINARY
-    ?? path.join(repositoryRoot, "packages/crewforge-runner/runner/target/debug/crewforge-runnerd");
-  return ["packages/crewforge-runner/dist", path.relative(repositoryRoot, runner)];
+  const runner = process.env.CORPFORGE_RUNNER_BINARY
+    ?? path.join(repositoryRoot, "packages/corpforge-runner/runner/target/debug/corpforge-runnerd");
+  return ["packages/corpforge-runner/dist", path.relative(repositoryRoot, runner)];
 }
 
-export function worktreeFingerprint(repositoryRoot: string, outputs: readonly string[] = ["packages/crewforge-runner/dist"]): string {
+export function worktreeFingerprint(repositoryRoot: string, outputs: readonly string[] = ["packages/corpforge-runner/dist"]): string {
   const hash = createHash("sha256");
   const git = (args: string[]) => {
     try { return execFileSync("git", args, { cwd: repositoryRoot, encoding: "buffer", maxBuffer: 256 * 1024 * 1024 }); }

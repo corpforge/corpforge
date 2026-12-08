@@ -1,5 +1,5 @@
-import { redactCommandText } from "@crewforge/adapter-utils";
-import { isPublicExecutorToolSelector, looksLikeCredentialJwt } from "@crewforge/adapter-utils/command-redaction";
+import { redactCommandText } from "@corpforge/adapter-utils";
+import { isPublicExecutorToolSelector, looksLikeCredentialJwt } from "@corpforge/adapter-utils/command-redaction";
 
 const SECRET_FIELD_NAME_PATTERN = String.raw`[A-Za-z0-9_-]*(?:api[-_]?key|access[-_]?token|auth(?:_?token)?|token|authorization(?:[-_]?code)?|bearer|secrets?|passwd|passwords?|credentials?|jwt|private[-_]?key|cookie|connectionstring|browser[-_]?code|login[-_]?url)(?:[-_]?(?:value|header|prod(?:uction)?|dev(?:elopment)?|test|staging|primary|secondary))*`;
 const SECRET_FIELD_NAME_START = String.raw`(?<![A-Za-z0-9_-])`;
@@ -43,160 +43,160 @@ function isAuditCountField(key: string, value: unknown): boolean {
   );
 }
 const COMMAND_PAYLOAD_KEY_RE =
-  /(^command$|^cmd$|command[-_]?line|resolved[-_]?command|CREWFORGE_RESOLVED_COMMAND)/i;
+  /(^command$|^cmd$|command[-_]?line|resolved[-_]?command|CORPFORGE_RESOLVED_COMMAND)/i;
 const COMMAND_ARGS_PAYLOAD_KEY_RE = /^(commandArgs|command_?args|argv)$/i;
 // Public protocol discriminators are retained verbatim. A dotted identifier
 // alone is not a credential; JWT detection requires an encoded JSON header.
-const CREWFORGE_SCHEMA_FIELDS = new Set(["schema", "runtimeSchema"]);
-export const CREWFORGE_PUBLIC_SCHEMA_IDS = new Set([
-  "crewforge.artifact.generated.v1",
-  "crewforge.artifact.viewed.v1",
-  "crewforge.auth.credentials.updated.v1",
-  "crewforge.capability-discovery.v1",
-  "crewforge.capability.authorization-record.v1",
-  "crewforge.capability.control-plane.v1",
-  "crewforge.capability.devtools.v1",
-  "crewforge.capability.eval-parity-report.v1",
-  "crewforge.capability.exposure.v1",
-  "crewforge.capability.issue-thread-view.v1",
-  "crewforge.capability.live-session-checkpoint.v1",
-  "crewforge.capability.live-session.v1",
-  "crewforge.capability.live-smoke.v1",
-  "crewforge.capability.mock-export.v1",
-  "crewforge.capability.mock-state.v1",
-  "crewforge.capability.model-tool-result.v1",
-  "crewforge.capability.run-artifact.v1",
-  "crewforge.capability.run-context.v1",
-  "crewforge.capability.scenario-index.v1",
-  "crewforge.capability.scenario-parity.v1",
-  "crewforge.capability.semantic-tool-runtime.v1",
-  "crewforge.capability.state-diff.v1",
-  "crewforge.capability.tool-result.v1",
-  "crewforge.capability.turn-stream.v1",
-  "crewforge.capability.visible-tools.v1",
-  "crewforge.completion-contract.v1",
-  "crewforge.context.compacted.v1",
-  "crewforge.delegation.v1",
-  "crewforge.fake_harness.script.v1",
-  "crewforge.hook.v1",
-  "crewforge.interaction_request.v1",
-  "crewforge.local-provider-boundary-golden.v1",
-  "crewforge.memory.citation.v1",
-  "crewforge.model.provider_message.v1",
-  "crewforge.model.route_changed.v1",
-  "crewforge.model.verification.v1",
-  "crewforge.native-cancellation.v1",
-  "crewforge.native-execution-input.v1",
-  "crewforge.native-execution-input.v2",
-  "crewforge.native-execution-input.v3",
-  "crewforge.native-execution-input.v4",
-  "crewforge.native-execution-input.v5",
-  "crewforge.native-execution-input.v7",
-  "crewforge.native-execution-input.v8",
-  "crewforge.native-execution-input.v9",
-  "crewforge.native-execution-input.v10",
-  "crewforge.native-finalization.v1",
-  "crewforge.native-finalization.v2",
-  "crewforge.native-harness-backup-stamp.v1",
-  "crewforge.native-harness-backup-stamp.v2",
-  "crewforge.native-harness-backup.v1",
-  "crewforge.native-model-envelope.v1",
-  "crewforge.native-model-envelope.v2",
-  "crewforge.native-model-envelope.v3",
-  "crewforge.native-session-scope.v2",
-  "crewforge.native-session-supervisor.v1",
-  "crewforge.plan.updated.v1",
-  "crewforge.provider.native.v1",
-  "crewforge.provider.notice.v1",
-  "crewforge.provider_trace_frame.v1",
-  "crewforge.provider_trace_interpretation.v1",
-  "crewforge.provider_trace_metadata.v1",
-  "crewforge.prp.capabilities.v1",
-  "crewforge.prp.command.v1",
-  "crewforge.prp.contract_manifest.v1",
-  "crewforge.prp.event.v1",
-  "crewforge.prp.event.v2",
-  "crewforge.prp.fixture.v1",
-  "crewforge.prp.identity.v1",
-  "crewforge.prp.semantic_tool.v1",
-  "crewforge.prp.semantic_tool.v2",
-  "crewforge.prp.semantic_tools.v1",
-  "crewforge.prp.session-snapshot.v1",
-  "crewforge.prp.stop_reason.v1",
-  "crewforge.prp.terminal.v1",
-  "crewforge.question_adapter_fixture.v1",
-  "crewforge.question_response.v1",
-  "crewforge.question_response_delivery.v1",
-  "crewforge.question_set.v1",
-  "crewforge.research.v1",
-  "crewforge.review.mode_changed.v1",
-  "crewforge.run-performance-span.v1",
-  "crewforge.run-result.v1",
-  "crewforge.run_presentation_decision.v1",
-  "crewforge.run_result.v1",
-  "crewforge.runner.acpx-identity.v1",
-  "crewforge.runner.acpx-identity.v2",
-  "crewforge.runner.authorized-tools.v1",
-  "crewforge.runner.codex.metadata.v1",
-  "crewforge.runner.codex.trace.v1",
-  "crewforge.runner.compatibility.v1",
-  "crewforge.runner.conformance.fixture.v1",
-  "crewforge.runner.conformance.output.v1",
-  "crewforge.runner.durable.control-plane-state.v1",
-  "crewforge.runner.durable.control-plane-state.v2",
-  "crewforge.runner.durable.diagnostics.v1",
-  "crewforge.runner.durable.state.v1",
-  "crewforge.runner.durable.trace.v1",
-  "crewforge.runner.eval-bundle-evidence.v1",
-  "crewforge.runner.eval-bundle.v1",
-  "crewforge.runner.eval-scorecard.v1",
-  "crewforge.runner.eval-scorecard.v2",
-  "crewforge.runner.eval-slice-report.v1",
-  "crewforge.runner.live-console.conformance.v1",
-  "crewforge.runner.live-eval-candidate.v1",
-  "crewforge.runner.live-eval-schedule.v1",
-  "crewforge.runner.local-acpx-authority.v1",
-  "crewforge.runner.local-runner.metadata.v1",
-  "crewforge.runner.local-runner.summary.v1",
-  "crewforge.runner.local-runner.trace.v1",
-  "crewforge.runner.profile.v1",
-  "crewforge.runner.retained_cleanup_failure.v1",
-  "crewforge.runner.sanitized-provider-fixture.v1",
-  "crewforge.runner.secure-frame.v1",
-  "crewforge.runner.standalone.standalone-demo.v1",
-  "crewforge.runner.stream.v1",
-  "crewforge.runner.stress-eval-traceability.v1",
-  "crewforge.runner.workflow-eval-case.v1",
-  "crewforge.runner.workflow-eval-report.v1",
-  "crewforge.runner.workflow-observation.v1",
-  "crewforge.runtime-asset-manifest.v1",
-  "crewforge.runtime-asset.v1",
-  "crewforge.runtime_request.v1",
-  "crewforge.runtime_request.v2",
-  "crewforge.safety.review.v1",
-  "crewforge.semantic-action.v1",
-  "crewforge.semantic-authorization-record.v1",
-  "crewforge.semantic-binding.v1",
-  "crewforge.semantic-conformance-report.v1",
-  "crewforge.semantic-denial.v1",
-  "crewforge.semantic-discovery.v1",
-  "crewforge.semantic-interaction-result.v1",
-  "crewforge.semantic-tool.v1",
-  "crewforge.semantic_tool_result.v1",
-  "crewforge.semantic_tool_result_chunks.v1",
-  "crewforge.skillless_task.v1",
-  "crewforge.status-authority-conformance.v1",
-  "crewforge.stop_reason.v1",
-  "crewforge.tagged_graph.v1",
-  "crewforge.task_envelope.v1",
-  "crewforge.terminal.input_sent.v1",
-  "crewforge.tool.execution.v1",
-  "crewforge.wait.v1",
-  "crewforge.workspace.diff.v1",
-  "crewforge.workspace.file_reference.v1",
-  "crewforge.workspace_create_target.v1",
-  "crewforge.workspace_entry.v1",
-  "crewforge.workspace_relative_display.v2",
+const CORPFORGE_SCHEMA_FIELDS = new Set(["schema", "runtimeSchema"]);
+export const CORPFORGE_PUBLIC_SCHEMA_IDS = new Set([
+  "corpforge.artifact.generated.v1",
+  "corpforge.artifact.viewed.v1",
+  "corpforge.auth.credentials.updated.v1",
+  "corpforge.capability-discovery.v1",
+  "corpforge.capability.authorization-record.v1",
+  "corpforge.capability.control-plane.v1",
+  "corpforge.capability.devtools.v1",
+  "corpforge.capability.eval-parity-report.v1",
+  "corpforge.capability.exposure.v1",
+  "corpforge.capability.issue-thread-view.v1",
+  "corpforge.capability.live-session-checkpoint.v1",
+  "corpforge.capability.live-session.v1",
+  "corpforge.capability.live-smoke.v1",
+  "corpforge.capability.mock-export.v1",
+  "corpforge.capability.mock-state.v1",
+  "corpforge.capability.model-tool-result.v1",
+  "corpforge.capability.run-artifact.v1",
+  "corpforge.capability.run-context.v1",
+  "corpforge.capability.scenario-index.v1",
+  "corpforge.capability.scenario-parity.v1",
+  "corpforge.capability.semantic-tool-runtime.v1",
+  "corpforge.capability.state-diff.v1",
+  "corpforge.capability.tool-result.v1",
+  "corpforge.capability.turn-stream.v1",
+  "corpforge.capability.visible-tools.v1",
+  "corpforge.completion-contract.v1",
+  "corpforge.context.compacted.v1",
+  "corpforge.delegation.v1",
+  "corpforge.fake_harness.script.v1",
+  "corpforge.hook.v1",
+  "corpforge.interaction_request.v1",
+  "corpforge.local-provider-boundary-golden.v1",
+  "corpforge.memory.citation.v1",
+  "corpforge.model.provider_message.v1",
+  "corpforge.model.route_changed.v1",
+  "corpforge.model.verification.v1",
+  "corpforge.native-cancellation.v1",
+  "corpforge.native-execution-input.v1",
+  "corpforge.native-execution-input.v2",
+  "corpforge.native-execution-input.v3",
+  "corpforge.native-execution-input.v4",
+  "corpforge.native-execution-input.v5",
+  "corpforge.native-execution-input.v7",
+  "corpforge.native-execution-input.v8",
+  "corpforge.native-execution-input.v9",
+  "corpforge.native-execution-input.v10",
+  "corpforge.native-finalization.v1",
+  "corpforge.native-finalization.v2",
+  "corpforge.native-harness-backup-stamp.v1",
+  "corpforge.native-harness-backup-stamp.v2",
+  "corpforge.native-harness-backup.v1",
+  "corpforge.native-model-envelope.v1",
+  "corpforge.native-model-envelope.v2",
+  "corpforge.native-model-envelope.v3",
+  "corpforge.native-session-scope.v2",
+  "corpforge.native-session-supervisor.v1",
+  "corpforge.plan.updated.v1",
+  "corpforge.provider.native.v1",
+  "corpforge.provider.notice.v1",
+  "corpforge.provider_trace_frame.v1",
+  "corpforge.provider_trace_interpretation.v1",
+  "corpforge.provider_trace_metadata.v1",
+  "corpforge.prp.capabilities.v1",
+  "corpforge.prp.command.v1",
+  "corpforge.prp.contract_manifest.v1",
+  "corpforge.prp.event.v1",
+  "corpforge.prp.event.v2",
+  "corpforge.prp.fixture.v1",
+  "corpforge.prp.identity.v1",
+  "corpforge.prp.semantic_tool.v1",
+  "corpforge.prp.semantic_tool.v2",
+  "corpforge.prp.semantic_tools.v1",
+  "corpforge.prp.session-snapshot.v1",
+  "corpforge.prp.stop_reason.v1",
+  "corpforge.prp.terminal.v1",
+  "corpforge.question_adapter_fixture.v1",
+  "corpforge.question_response.v1",
+  "corpforge.question_response_delivery.v1",
+  "corpforge.question_set.v1",
+  "corpforge.research.v1",
+  "corpforge.review.mode_changed.v1",
+  "corpforge.run-performance-span.v1",
+  "corpforge.run-result.v1",
+  "corpforge.run_presentation_decision.v1",
+  "corpforge.run_result.v1",
+  "corpforge.runner.acpx-identity.v1",
+  "corpforge.runner.acpx-identity.v2",
+  "corpforge.runner.authorized-tools.v1",
+  "corpforge.runner.codex.metadata.v1",
+  "corpforge.runner.codex.trace.v1",
+  "corpforge.runner.compatibility.v1",
+  "corpforge.runner.conformance.fixture.v1",
+  "corpforge.runner.conformance.output.v1",
+  "corpforge.runner.durable.control-plane-state.v1",
+  "corpforge.runner.durable.control-plane-state.v2",
+  "corpforge.runner.durable.diagnostics.v1",
+  "corpforge.runner.durable.state.v1",
+  "corpforge.runner.durable.trace.v1",
+  "corpforge.runner.eval-bundle-evidence.v1",
+  "corpforge.runner.eval-bundle.v1",
+  "corpforge.runner.eval-scorecard.v1",
+  "corpforge.runner.eval-scorecard.v2",
+  "corpforge.runner.eval-slice-report.v1",
+  "corpforge.runner.live-console.conformance.v1",
+  "corpforge.runner.live-eval-candidate.v1",
+  "corpforge.runner.live-eval-schedule.v1",
+  "corpforge.runner.local-acpx-authority.v1",
+  "corpforge.runner.local-runner.metadata.v1",
+  "corpforge.runner.local-runner.summary.v1",
+  "corpforge.runner.local-runner.trace.v1",
+  "corpforge.runner.profile.v1",
+  "corpforge.runner.retained_cleanup_failure.v1",
+  "corpforge.runner.sanitized-provider-fixture.v1",
+  "corpforge.runner.secure-frame.v1",
+  "corpforge.runner.standalone.standalone-demo.v1",
+  "corpforge.runner.stream.v1",
+  "corpforge.runner.stress-eval-traceability.v1",
+  "corpforge.runner.workflow-eval-case.v1",
+  "corpforge.runner.workflow-eval-report.v1",
+  "corpforge.runner.workflow-observation.v1",
+  "corpforge.runtime-asset-manifest.v1",
+  "corpforge.runtime-asset.v1",
+  "corpforge.runtime_request.v1",
+  "corpforge.runtime_request.v2",
+  "corpforge.safety.review.v1",
+  "corpforge.semantic-action.v1",
+  "corpforge.semantic-authorization-record.v1",
+  "corpforge.semantic-binding.v1",
+  "corpforge.semantic-conformance-report.v1",
+  "corpforge.semantic-denial.v1",
+  "corpforge.semantic-discovery.v1",
+  "corpforge.semantic-interaction-result.v1",
+  "corpforge.semantic-tool.v1",
+  "corpforge.semantic_tool_result.v1",
+  "corpforge.semantic_tool_result_chunks.v1",
+  "corpforge.skillless_task.v1",
+  "corpforge.status-authority-conformance.v1",
+  "corpforge.stop_reason.v1",
+  "corpforge.tagged_graph.v1",
+  "corpforge.task_envelope.v1",
+  "corpforge.terminal.input_sent.v1",
+  "corpforge.tool.execution.v1",
+  "corpforge.wait.v1",
+  "corpforge.workspace.diff.v1",
+  "corpforge.workspace.file_reference.v1",
+  "corpforge.workspace_create_target.v1",
+  "corpforge.workspace_entry.v1",
+  "corpforge.workspace_relative_display.v2",
 ]);
 // Keep this closed catalog aligned with PRP v1's event.schema.json. These
 // values are public protocol discriminators, but their dotted shape overlaps
@@ -323,7 +323,7 @@ export const PRP_V2_EVENT_TYPES = new Set([
   "session.goal.updated",
   "session.goal.cleared",
 ]);
-const NATIVE_RUN_SPAN_SCHEMA = "crewforge.run-performance-span.v1";
+const NATIVE_RUN_SPAN_SCHEMA = "corpforge.run-performance-span.v1";
 const NATIVE_RUN_SPAN_FIELDS = ["span", "parentSpan"] as const;
 const NATIVE_RUN_SPAN_NAMES = new Set([
   "agent.turn",
@@ -883,23 +883,23 @@ function isKnownPrpEventDiscriminator(
   return (
     key === "eventType" &&
     typeof value === "string" &&
-    ((container.schema === "crewforge.prp.event.v1" &&
+    ((container.schema === "corpforge.prp.event.v1" &&
       container.schemaVersion === 1 &&
       PRP_V1_EVENT_TYPES.has(value)) ||
-      (container.schema === "crewforge.prp.event.v2" &&
+      (container.schema === "corpforge.prp.event.v2" &&
         container.schemaVersion === 2 &&
         (PRP_V1_EVENT_TYPES.has(value) || PRP_V2_EVENT_TYPES.has(value))))
   );
 }
 
-function isCrewforgeSchemaDiscriminator(
+function isCorpForgeSchemaDiscriminator(
   key: string,
   value: unknown,
 ): value is string {
   return (
-    CREWFORGE_SCHEMA_FIELDS.has(key) &&
+    CORPFORGE_SCHEMA_FIELDS.has(key) &&
     typeof value === "string" &&
-    CREWFORGE_PUBLIC_SCHEMA_IDS.has(value)
+    CORPFORGE_PUBLIC_SCHEMA_IDS.has(value)
   );
 }
 
@@ -941,7 +941,7 @@ export function sanitizeRecord(
       redacted[key] = value;
       continue;
     }
-    if (isCrewforgeSchemaDiscriminator(key, value)) {
+    if (isCorpForgeSchemaDiscriminator(key, value)) {
       redacted[key] = value;
       continue;
     }
@@ -953,7 +953,7 @@ export function sanitizeRecord(
       typeof value === "string" &&
       looksLikeCredentialJwt(value) &&
       !isPublicExecutorToolSelector(value) &&
-      !isCrewforgeSchemaDiscriminator(key, value)
+      !isCorpForgeSchemaDiscriminator(key, value)
     ) {
       redacted[key] = REDACTED_EVENT_VALUE;
       continue;

@@ -1,6 +1,6 @@
-import { agents, applyPendingMigrations, companies, createDb, issues, routines, routineTriggers } from "@crewforge/db";
+import { agents, applyPendingMigrations, companies, createDb, issues, routines, routineTriggers } from "@corpforge/db";
 import { sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import type { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
@@ -10,14 +10,14 @@ import { routineService } from "../services/routines.js";
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 import { registerScheduledWork } from "../services/scheduled-work.js";
 
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_SCHEDULED_WORK_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_SCHEDULED_WORK_TEST_DATABASE_URL");
 const support = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
 describe.skipIf(!support.supported)("scheduled deadline database queries", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
   let db: Db;
   beforeAll(async () => {
     if (external) await applyPendingMigrations(external);
-    else database = await startEmbeddedPostgresTestDatabase("crewforge-scheduled-deadlines");
+    else database = await startEmbeddedPostgresTestDatabase("corpforge-scheduled-deadlines");
     db = createDb(external ?? database.connectionString);
   }, 30_000);
   afterEach(() => vi.useRealTimers());

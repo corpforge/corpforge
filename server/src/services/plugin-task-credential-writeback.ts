@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { environmentLeases, type Db } from "@crewforge/db";
-import { z, type PluginEnvironmentTaskCredential } from "@crewforge/plugin-sdk";
+import { environmentLeases, type Db } from "@corpforge/db";
+import { z, type PluginEnvironmentTaskCredential } from "@corpforge/plugin-sdk";
 import { isDeepStrictEqual } from "node:util";
 import { managedAiCredentialWritebackBindingSchema, syncManagedAiCredentials, type ManagedAiCredentialWritebackBinding } from "./managed-ai-credential-writeback.js";
 

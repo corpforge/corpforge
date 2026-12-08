@@ -1,4 +1,4 @@
-import { readEnvironmentResumeErrorDiagnostic } from "@crewforge/plugin-sdk";
+import { readEnvironmentResumeErrorDiagnostic } from "@corpforge/plugin-sdk";
 import { sandboxProviderFailureLabel } from "./remote-workspace-transport.js";
 
 /**

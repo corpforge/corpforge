@@ -2,7 +2,7 @@ import { cloneElement, isValidElement, type CSSProperties, type ReactNode } from
 import { CircleDot, ExternalLink, GitPullRequest } from "lucide-react";
 import { GithubIcon } from "./icons/github-icon";
 import { parseGitHubLink } from "@/lib/github-link";
-import { recognizeLinkPreview, type LinkPreviewState, type LinkPreview as Preview } from "@crewforge/shared";
+import { recognizeLinkPreview, type LinkPreviewState, type LinkPreview as Preview } from "@corpforge/shared";
 import { LinkPreview, linkPreviewStateIcon, linkPreviewStateLabel } from "./LinkPreview";
 
 function isExternalHttpUrl(href: string | undefined): boolean {
@@ -69,7 +69,7 @@ export function MarkdownUrlLink({ href, children, title, style, knownState, exte
       data-external-liveness={externalStatus?.liveness}
       aria-label={preview ? `${target!.label} ${linkPreviewStateLabel[state]}: ${preview.title}` : externalStatus?.ariaLabel}
       data-link-state={target ? state : undefined}
-      className={target ? `link-preview-status${externalStatus ? " crewforge-markdown-external-ref" : ""}` : undefined}
+      className={target ? `link-preview-status${externalStatus ? " corpforge-markdown-external-ref" : ""}` : undefined}
       data-state={target ? state : undefined}
       aria-describedby={describedBy}
       title={describedBy ? undefined : title ?? (github ? `${github.description}\n${href}` : undefined)}

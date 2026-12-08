@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { heartbeatRuns } from "@crewforge/db";
+import { heartbeatRuns } from "@corpforge/db";
 
 /** Used when a native run reaches `failed` and no writer recorded a more specific cause. */
 export const NATIVE_RUN_FAILED_UNEXPLAINED = {

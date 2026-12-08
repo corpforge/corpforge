@@ -1,6 +1,6 @@
 import { Command } from "commander";
-import type { Goal } from "@crewforge/shared";
-import { createGoalSchema, updateGoalSchema } from "@crewforge/shared";
+import type { Goal } from "@corpforge/shared";
+import { createGoalSchema, updateGoalSchema } from "@corpforge/shared";
 import {
   addCommonClientOptions,
   apiPath,

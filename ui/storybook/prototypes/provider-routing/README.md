@@ -102,8 +102,8 @@ not presented as shipped integrations.
 ## Validation
 
 ```sh
-pnpm --filter @crewforge/ui exec storybook dev --port 6143 --host 127.0.0.1 --no-open --ci -c storybook/.storybook
-pnpm --filter @crewforge/ui typecheck
+pnpm --filter @corpforge/ui exec storybook dev --port 6143 --host 127.0.0.1 --no-open --ci -c storybook/.storybook
+pnpm --filter @corpforge/ui typecheck
 pnpm check:token-gates
 pnpm build-storybook
 ```

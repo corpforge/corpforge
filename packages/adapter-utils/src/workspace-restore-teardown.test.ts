@@ -9,18 +9,18 @@ import { withWorkspaceRestoreDiagnostics, withWorkspaceRestoreStep } from "./wor
 const ADAPTER_MESSAGE_PAIRS = [
   {
     adapter: "claude-local",
-    startMessage: "[crewforge] Restoring workspace changes from the sandbox.\n",
-    failurePrefix: "[crewforge] Claude ACP teardown workspace restore failed",
+    startMessage: "[corpforge] Restoring workspace changes from the sandbox.\n",
+    failurePrefix: "[corpforge] Claude ACP teardown workspace restore failed",
   },
   {
     adapter: "codex-local",
-    startMessage: "[crewforge] Restoring workspace changes and Codex auth from the sandbox.\n",
-    failurePrefix: "[crewforge] Codex ACP teardown restore/copy-back failed",
+    startMessage: "[corpforge] Restoring workspace changes and Codex auth from the sandbox.\n",
+    failurePrefix: "[corpforge] Codex ACP teardown restore/copy-back failed",
   },
   {
     adapter: "gemini-local",
-    startMessage: "[crewforge] Restoring workspace changes from the sandbox.\n",
-    failurePrefix: "[crewforge] Gemini ACP teardown workspace restore failed",
+    startMessage: "[corpforge] Restoring workspace changes from the sandbox.\n",
+    failurePrefix: "[corpforge] Gemini ACP teardown workspace restore failed",
   },
 ];
 

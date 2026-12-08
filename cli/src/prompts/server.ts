@@ -1,11 +1,11 @@
 import * as p from "@clack/prompts";
-import { isLoopbackHost, type BindMode } from "@crewforge/shared";
+import { isLoopbackHost, type BindMode } from "@corpforge/shared";
 import type { AuthConfig, ServerConfig } from "../config/schema.js";
 import { parseHostnameCsv } from "../config/hostnames.js";
 import { buildCustomServerConfig, buildPresetServerConfig, inferConfiguredBind } from "../config/server-bind.js";
 
 const TAILNET_BIND_WARNING =
-  "No Tailscale address was detected during setup. The saved config will stay on loopback until Tailscale is available or CREWFORGE_TAILNET_BIND_HOST is set.";
+  "No Tailscale address was detected during setup. The saved config will stay on loopback until Tailscale is available or CORPFORGE_TAILNET_BIND_HOST is set.";
 
 function cancelled(): never {
   p.cancel("Setup cancelled.");
@@ -196,7 +196,7 @@ export async function promptServer(opts?: {
     const urlInput = await p.text({
       message: "Public base URL",
       defaultValue: publicBaseUrlDefault,
-      placeholder: "https://crewforge.example.com",
+      placeholder: "https://corpforge.example.com",
       validate: (val) => {
         const candidate = (val || publicBaseUrlDefault).trim();
         if (!candidate) return "Public base URL is required for public exposure";

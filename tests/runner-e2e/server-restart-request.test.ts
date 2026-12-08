@@ -8,9 +8,9 @@ import { readRestartRequest, kimiCandidateAdmissionForExecution } from "./server
 
 let root: string;
 let requestPath: string;
-const profilesModule = "../../packages/crewforge-runner/src/drivers/acpx/qualified-profiles.js";
+const profilesModule = "../../packages/corpforge-runner/src/drivers/acpx/qualified-profiles.js";
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "crewforge-supervisor-request-"));
+  root = await mkdtemp(join(tmpdir(), "corpforge-supervisor-request-"));
   requestPath = join(root, "restart.json");
 });
 afterEach(async () => {
@@ -89,7 +89,7 @@ it.each(["local", "daytona"])("uses ordinary released Kimi restart without candi
 });
 
 it.each(["local", "daytona"])("stages only exact pending Kimi company/model/profile/target via owned restart on %s", async environment => {
-  const actual = await vi.importActual<typeof import("../../packages/crewforge-runner/src/drivers/acpx/qualified-profiles.js")>(profilesModule);
+  const actual = await vi.importActual<typeof import("../../packages/corpforge-runner/src/drivers/acpx/qualified-profiles.js")>(profilesModule);
   vi.doMock(profilesModule, () => ({ ...actual, QUALIFIED_ACPX_PROFILES: { ...actual.QUALIFIED_ACPX_PROFILES,
     kimi: { ...actual.QUALIFIED_ACPX_PROFILES.kimi, qualificationStatus: "pending" } } }));
   vi.resetModules();

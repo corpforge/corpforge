@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 export async function withWorkspaceLockKeepalive<T>(
   lock: Pick<Db, "execute">,

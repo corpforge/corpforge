@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Feature work on core Crewforge is coordinated against `ROADMAP.md` and Discord `#dev`. Please skim those before filing — see [CONTRIBUTING.md](https://github.com/enrik-0/crewforge/blob/master/CONTRIBUTING.md) for the full guidance.
+        Feature work on core CorpForge is coordinated against `ROADMAP.md` and Discord `#dev`. Please skim those before filing — see [CONTRIBUTING.md](https://github.com/corpforge/corpforge/blob/master/CONTRIBUTING.md) for the full guidance.
   - type: dropdown
     id: subsystem
     attributes:

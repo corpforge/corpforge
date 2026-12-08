@@ -1,10 +1,10 @@
 import * as p from "@clack/prompts";
-import type { SecretProvider } from "@crewforge/shared";
+import type { SecretProvider } from "@corpforge/shared";
 import type { SecretsConfig } from "../config/schema.js";
-import { resolveDefaultSecretsKeyFilePath, resolveCrewforgeInstanceId } from "../config/home.js";
+import { resolveDefaultSecretsKeyFilePath, resolveCorpForgeInstanceId } from "../config/home.js";
 
 function defaultKeyFilePath(): string {
-  return resolveDefaultSecretsKeyFilePath(resolveCrewforgeInstanceId());
+  return resolveDefaultSecretsKeyFilePath(resolveCorpForgeInstanceId());
 }
 
 export function defaultSecretsConfig(): SecretsConfig {
@@ -87,7 +87,7 @@ export async function promptSecrets(current?: SecretsConfig): Promise<SecretsCon
   if (provider !== "local_encrypted") {
     p.note(
       provider === "aws_secrets_manager"
-        ? "AWS credentials must come from the Crewforge server runtime (IAM role/workload identity, AWS_PROFILE/SSO/shared credentials, or short-lived shell env), not from Crewforge company secrets."
+        ? "AWS credentials must come from the CorpForge server runtime (IAM role/workload identity, AWS_PROFILE/SSO/shared credentials, or short-lived shell env), not from CorpForge company secrets."
         : `${provider} is not fully wired in this build yet. Keep local_encrypted unless you are actively implementing that adapter.`,
       "Heads up",
     );

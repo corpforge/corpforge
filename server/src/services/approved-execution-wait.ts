@@ -1,4 +1,4 @@
-import type { ToolInvocationStatus } from "@crewforge/shared";
+import type { ToolInvocationStatus } from "@corpforge/shared";
 
 const PREPARATION_STATUSES = new Set<ToolInvocationStatus>([
   "pending",

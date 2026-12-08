@@ -1,6 +1,6 @@
-import type { CrewforgeMcpConfig } from "./config.js";
+import type { CorpForgeMcpConfig } from "./config.js";
 
-export class CrewforgeApiError extends Error {
+export class CorpForgeApiError extends Error {
   readonly status: number;
   readonly method: string;
   readonly path: string;
@@ -14,7 +14,7 @@ export class CrewforgeApiError extends Error {
     message: string;
   }) {
     super(input.message);
-    this.name = "CrewforgeApiError";
+    this.name = "CorpForgeApiError";
     this.status = input.status;
     this.method = input.method;
     this.path = input.path;
@@ -48,8 +48,8 @@ async function parseResponseBody(response: Response): Promise<unknown> {
   }
 }
 
-export class CrewforgeApiClient {
-  constructor(private readonly config: CrewforgeMcpConfig) {}
+export class CorpForgeApiClient {
+  constructor(private readonly config: CorpForgeMcpConfig) {}
 
   get defaults() {
     return {
@@ -62,7 +62,7 @@ export class CrewforgeApiClient {
   resolveCompanyId(companyId?: string | null): string {
     const resolved = companyId?.trim() || this.config.companyId;
     if (!resolved) {
-      throw new Error("companyId is required because CREWFORGE_COMPANY_ID is not set");
+      throw new Error("companyId is required because CORPFORGE_COMPANY_ID is not set");
     }
     return resolved;
   }
@@ -70,7 +70,7 @@ export class CrewforgeApiClient {
   resolveAgentId(agentId?: string | null): string {
     const resolved = agentId?.trim() || this.config.agentId;
     if (!resolved) {
-      throw new Error("agentId is required because CREWFORGE_AGENT_ID is not set");
+      throw new Error("agentId is required because CORPFORGE_AGENT_ID is not set");
     }
     return resolved;
   }
@@ -89,7 +89,7 @@ export class CrewforgeApiClient {
       headers["Content-Type"] = "application/json";
     }
     if ((options.includeRunId ?? isWriteMethod(method)) && this.config.runId) {
-      headers["X-Crewforge-Run-Id"] = this.config.runId;
+      headers["X-CorpForge-Run-Id"] = this.config.runId;
     }
 
     const response = await fetch(url, {
@@ -100,7 +100,7 @@ export class CrewforgeApiClient {
     const parsedBody = await parseResponseBody(response);
 
     if (!response.ok) {
-      throw new CrewforgeApiError({
+      throw new CorpForgeApiError({
         status: response.status,
         method: method.toUpperCase(),
         path,

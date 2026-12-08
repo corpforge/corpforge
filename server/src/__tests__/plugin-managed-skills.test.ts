@@ -8,8 +8,8 @@ import {
   createDb,
   pluginManagedResources,
   plugins,
-} from "@crewforge/db";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -35,14 +35,14 @@ function issuePrefix(id: string) {
   return `T${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
-function manifest(): CrewforgePluginManifestV1 {
+function manifest(): CorpForgePluginManifestV1 {
   return {
-    id: "crewforge.managed-skills-test",
+    id: "corpforge.managed-skills-test",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Managed Skills Test",
     description: "Test plugin",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["skills.managed"],
     entrypoints: { worker: "./dist/worker.js" },
@@ -69,7 +69,7 @@ describeEmbeddedPostgres("plugin-managed skills", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-plugin-managed-skills-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-plugin-managed-skills-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -90,13 +90,13 @@ describeEmbeddedPostgres("plugin-managed skills", () => {
     const pluginId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: issuePrefix(companyId),
     });
     await db.insert(plugins).values({
       id: pluginId,
       pluginKey: pluginManifest.id,
-      packageName: "@crewforge/plugin-managed-skills-test",
+      packageName: "@corpforge/plugin-managed-skills-test",
       version: pluginManifest.version,
       apiVersion: pluginManifest.apiVersion,
       categories: pluginManifest.categories,
@@ -122,7 +122,7 @@ describeEmbeddedPostgres("plugin-managed skills", () => {
     expect(created.skill).toMatchObject({
       name: "plugin-managed-skills-test-wiki-maintainer",
       slug: "plugin-managed-skills-test-wiki-maintainer",
-      key: "plugin/crewforge-managed-skills-test/wiki-maintainer",
+      key: "plugin/corpforge-managed-skills-test/wiki-maintainer",
       sourceType: "managed",
       sourceLocator: null,
       fileInventory: expect.arrayContaining([
@@ -152,7 +152,7 @@ describeEmbeddedPostgres("plugin-managed skills", () => {
     const original = await companySkillService(db).createLocalSkill(companyId, { name: "Wiki Maintainer Skill", markdown: "# User instructions\n" });
     const created = await services.skills.managedReconcile({ companyId, skillKey: "wiki-maintainer" });
     expect(created.skillId).not.toBe(original.id);
-    expect(created.skill!.key).toBe("plugin/crewforge-managed-skills-test/wiki-maintainer");
+    expect(created.skill!.key).toBe("plugin/corpforge-managed-skills-test/wiki-maintainer");
     expect(created.skill!.slug).toBe("plugin-managed-skills-test-wiki-maintainer");
     expect(created.skill!.markdown).toContain('name: "plugin-managed-skills-test-wiki-maintainer"');
     await services.skills.managedReset({ companyId, skillKey: "wiki-maintainer" });
@@ -203,7 +203,7 @@ describeEmbeddedPostgres("plugin-managed skills", () => {
       name: "plugin-managed-skills-test-wiki-maintainer",
       description: "Use LLM Wiki tools to maintain company knowledge.",
     });
-    expect(reset.skill?.markdown).toContain("key: \"plugin/crewforge-managed-skills-test/wiki-maintainer\"");
+    expect(reset.skill?.markdown).toContain("key: \"plugin/corpforge-managed-skills-test/wiki-maintainer\"");
   });
 
   it("does not rewrite managed skill bindings when defaults are unchanged", async () => {
@@ -317,9 +317,9 @@ describeEmbeddedPostgres("plugin-managed skills", () => {
 
     expect(created.status).toBe("created");
     expect(created.skill).toMatchObject({
-      key: "plugin/crewforge-managed-skills-test/markdown-skill",
+      key: "plugin/corpforge-managed-skills-test/markdown-skill",
       name: "plugin-managed-skills-test-markdown-skill",
     });
-    expect(created.skill?.markdown).toContain('key: "plugin/crewforge-managed-skills-test/markdown-skill"');
+    expect(created.skill?.markdown).toContain('key: "plugin/corpforge-managed-skills-test/markdown-skill"');
   });
 });

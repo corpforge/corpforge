@@ -4,7 +4,7 @@ Status: proposed design, for its own reviewed task. Not implemented.
 
 ## Problem
 
-Crewforge keeps a remote sandbox after its run in two cases:
+CorpForge keeps a remote sandbox after its run in two cases:
 
 - **Warm reuse** (`reuse_by_environment`): the next turn on the same workspace
   resumes the sandbox.

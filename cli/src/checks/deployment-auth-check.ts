@@ -1,8 +1,8 @@
-import { inferBindModeFromHost } from "@crewforge/shared";
-import type { CrewforgeConfig } from "../config/schema.js";
+import { inferBindModeFromHost } from "@corpforge/shared";
+import type { CorpForgeConfig } from "../config/schema.js";
 import type { CheckResult } from "./index.js";
 
-export function deploymentAuthCheck(config: CrewforgeConfig): CheckResult {
+export function deploymentAuthCheck(config: CorpForgeConfig): CheckResult {
   const mode = config.server.deploymentMode;
   const exposure = config.server.exposure;
   const auth = config.auth;
@@ -15,7 +15,7 @@ export function deploymentAuthCheck(config: CrewforgeConfig): CheckResult {
         status: "fail",
         message: `local_trusted requires loopback binding (found ${bind})`,
         canRepair: false,
-        repairHint: "Run `crewforge configure --section server` and choose Local trusted / loopback reachability",
+        repairHint: "Run `corpforge configure --section server` and choose Local trusted / loopback reachability",
       };
     }
     return {
@@ -27,14 +27,14 @@ export function deploymentAuthCheck(config: CrewforgeConfig): CheckResult {
 
   const secret =
     process.env.BETTER_AUTH_SECRET?.trim() ??
-    process.env.CREWFORGE_AGENT_JWT_SECRET?.trim();
+    process.env.CORPFORGE_AGENT_JWT_SECRET?.trim();
   if (!secret) {
     return {
       name: "Deployment/auth mode",
       status: "fail",
-      message: "authenticated mode requires BETTER_AUTH_SECRET (or CREWFORGE_AGENT_JWT_SECRET)",
+      message: "authenticated mode requires BETTER_AUTH_SECRET (or CORPFORGE_AGENT_JWT_SECRET)",
       canRepair: false,
-      repairHint: "Set BETTER_AUTH_SECRET before starting Crewforge",
+      repairHint: "Set BETTER_AUTH_SECRET before starting CorpForge",
     };
   }
 
@@ -44,7 +44,7 @@ export function deploymentAuthCheck(config: CrewforgeConfig): CheckResult {
       status: "fail",
       message: "auth.baseUrlMode=explicit requires auth.publicBaseUrl",
       canRepair: false,
-      repairHint: "Run `crewforge configure --section server` and provide a base URL",
+      repairHint: "Run `corpforge configure --section server` and provide a base URL",
     };
   }
 
@@ -55,7 +55,7 @@ export function deploymentAuthCheck(config: CrewforgeConfig): CheckResult {
         status: "fail",
         message: "authenticated/public requires explicit auth.publicBaseUrl",
         canRepair: false,
-        repairHint: "Run `crewforge configure --section server` and select public exposure",
+        repairHint: "Run `corpforge configure --section server` and select public exposure",
       };
     }
     try {
@@ -75,7 +75,7 @@ export function deploymentAuthCheck(config: CrewforgeConfig): CheckResult {
         status: "fail",
         message: "auth.publicBaseUrl is not a valid URL",
         canRepair: false,
-        repairHint: "Run `crewforge configure --section server` and provide a valid URL",
+        repairHint: "Run `corpforge configure --section server` and provide a valid URL",
       };
     }
   }

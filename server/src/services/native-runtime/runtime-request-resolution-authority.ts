@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
-import { heartbeatRunEvents } from "@crewforge/db";
-import type { HarnessRuntimeRequestKind } from "../../vendor/crewforge-runner/index.js";
+import type { Db } from "@corpforge/db";
+import { heartbeatRunEvents } from "@corpforge/db";
+import type { HarnessRuntimeRequestKind } from "../../vendor/corpforge-runner/index.js";
 
 const TERMINAL_RUNTIME_REQUEST_EVENTS = [
   "runtime_request.resolved",
@@ -62,7 +62,7 @@ function canonicalPendingRequest(input: {
   const request = record(eventPayload?.request);
   if (
     !event
-    || event.schema !== "crewforge.prp.event.v1"
+    || event.schema !== "corpforge.prp.event.v1"
     || event.eventType !== "runtime_request.created"
     || event.sourceKind !== "runner"
     || event.runId !== input.runId

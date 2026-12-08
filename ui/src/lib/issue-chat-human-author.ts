@@ -1,7 +1,7 @@
 import type { CompanyUserProfile } from "./company-members";
 
-/** Task messages load uploaded Crewforge avatars automatically, never remote URLs. */
-export function crewforgeHumanAvatarUrl(value: string | null | undefined): string | null {
+/** Task messages load uploaded CorpForge avatars automatically, never remote URLs. */
+export function corpforgeHumanAvatarUrl(value: string | null | undefined): string | null {
   return value && /^\/api\/assets\/[^/?#]+\/content$/.test(value) ? value : null;
 }
 

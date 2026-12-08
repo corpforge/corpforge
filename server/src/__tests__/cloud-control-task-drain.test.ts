@@ -31,8 +31,8 @@ const publicJwk = {
 };
 
 const ENV = {
-  CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: JSON.stringify({ keys: [publicJwk] }),
-  CREWFORGE_CLOUD_STACK_ID: STACK_ID,
+  CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: JSON.stringify({ keys: [publicJwk] }),
+  CORPFORGE_CLOUD_STACK_ID: STACK_ID,
 } as NodeJS.ProcessEnv;
 
 function encodeJson(value: Record<string, unknown>) {
@@ -133,8 +133,8 @@ describe("verifyCloudControlAssertion", () => {
       aud: CLOUD_RUNTIME_IDENTITY_AUDIENCE,
       sub: STACK_ID,
       claimId: "claim-1",
-      previousOrigin: "https://pool-1.staging.crewforge.app",
-      canonicalOrigin: "https://gonzo.staging.crewforge.app",
+      previousOrigin: "https://pool-1.staging.corpforge.app",
+      canonicalOrigin: "https://gonzo.staging.corpforge.app",
       stackSlug: "gonzo",
       iat,
       exp: iat + 60,
@@ -157,7 +157,7 @@ describe("verifyCloudControlAssertion", () => {
       verifyCloudControlAssertion({
         compactJws: controlAssertion(),
         expectedAction: "task-drain:start",
-        env: { CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: ENV.CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS } as NodeJS.ProcessEnv,
+        env: { CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: ENV.CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS } as NodeJS.ProcessEnv,
         now: NOW,
       }),
     ).toThrow(/does not match this instance/);
@@ -191,10 +191,10 @@ describe("cloudControlMiddleware", () => {
 
   beforeEach(() => {
     resetCloudControlReplayFenceForTests();
-    savedEnv.CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS = process.env.CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS;
-    savedEnv.CREWFORGE_CLOUD_STACK_ID = process.env.CREWFORGE_CLOUD_STACK_ID;
-    process.env.CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS = ENV.CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS;
-    process.env.CREWFORGE_CLOUD_STACK_ID = STACK_ID;
+    savedEnv.CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS = process.env.CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS;
+    savedEnv.CORPFORGE_CLOUD_STACK_ID = process.env.CORPFORGE_CLOUD_STACK_ID;
+    process.env.CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS = ENV.CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS;
+    process.env.CORPFORGE_CLOUD_STACK_ID = STACK_ID;
   });
 
   afterEach(() => {
@@ -273,7 +273,7 @@ describe("cloudControlMiddleware", () => {
       expect(res.status).toBe(200);
       expect(res.body.actor).toMatchObject({
         type: "board",
-        userId: "crewforge-cloud",
+        userId: "corpforge-cloud",
         isInstanceAdmin: true,
         source: "cloud_control",
       });
@@ -368,7 +368,7 @@ describe("cloudControlMiddleware", () => {
     app.use((req, _res, next) => {
       req.actor = {
         type: "board",
-        userId: "crewforge-cloud",
+        userId: "corpforge-cloud",
         isInstanceAdmin: true,
         source: "cloud_control",
       };

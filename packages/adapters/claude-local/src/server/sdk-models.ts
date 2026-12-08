@@ -1,5 +1,5 @@
 import os from "node:os";
-import type { AdapterModel } from "@crewforge/adapter-utils";
+import type { AdapterModel } from "@corpforge/adapter-utils";
 import { resolveInstalledClaude } from "./claude-executable.js";
 
 const SDK_MODELS_TIMEOUT_MS = 20_000;
@@ -71,7 +71,7 @@ export async function fetchClaudeCodeModels(): Promise<AdapterModel[]> {
     });
     return mapSupportedModels(await Promise.race([query.supportedModels(), timeout]));
   } catch (error) {
-    console.warn("[crewforge] Claude Code model discovery failed", {
+    console.warn("[corpforge] Claude Code model discovery failed", {
       error: error instanceof Error ? error.message : String(error),
     });
     return [];

@@ -1,4 +1,4 @@
-import type { heartbeatRuns, issueRecoveryActions, issues } from "@crewforge/db";
+import type { heartbeatRuns, issueRecoveryActions, issues } from "@corpforge/db";
 import { nativeWorkspaceFinalizationBlockSchema } from "./native-runtime/preserved-native-result-finalization.js";
 
 const object = (value: unknown): Record<string, unknown> =>

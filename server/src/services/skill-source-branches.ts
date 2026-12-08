@@ -1,4 +1,4 @@
-import type { SkillSource, SkillSourceBranches } from '@crewforge/shared';
+import type { SkillSource, SkillSourceBranches } from '@corpforge/shared';
 import { conflict, unprocessable } from '../errors.js';
 import type { GitHubRead } from './github-skill-source.js';
 

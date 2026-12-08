@@ -1,6 +1,6 @@
 import { and, asc, eq, exists, getTableColumns, inArray, notInArray, or, sql } from "drizzle-orm";
-import { caseIssueLinks, documents, issueDocuments, issues, type Db } from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET, SYSTEM_ISSUE_DOCUMENT_KEYS } from "@crewforge/shared";
+import { caseIssueLinks, documents, issueDocuments, issues, type Db } from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET, SYSTEM_ISSUE_DOCUMENT_KEYS } from "@corpforge/shared";
 import { authorizationService, issueReadSqlCondition, type AuthorizationActor } from "./authorization.js";
 
 type CaseDocumentDb = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];

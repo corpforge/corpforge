@@ -1,6 +1,6 @@
-import { readCrewforgeSkillSyncPreference } from "@crewforge/adapter-utils/server-utils";
+import { readCorpForgeSkillSyncPreference } from "@corpforge/adapter-utils/server-utils";
 import path from "node:path";
-import { resolveCrewforgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 
 export function notifySkillVersionRetention(tx: object, companyId: string) {
@@ -19,7 +19,7 @@ export function onSkillVersionCacheChange(listener: (change: CacheChange) => voi
 }
 
 export function noteSkillVersionCacheChange(directory: string, change: { occurredAt?: number; source?: "access" | "publication" } = {}) {
-  const root = path.resolve(resolveCrewforgeInstanceRoot(), "skills");
+  const root = path.resolve(resolveCorpForgeInstanceRoot(), "skills");
   const [companyId, versions] = path.relative(root, directory).split(path.sep);
   if (versions !== "__versions__" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(companyId)) return;
   const suppliedAt = change.occurredAt ?? Date.now();
@@ -28,8 +28,8 @@ export function noteSkillVersionCacheChange(directory: string, change: { occurre
 }
 
 export async function notifySkillVersionPinChange(tx: object, companyId: string, before: Record<string, unknown>, after: Record<string, unknown>) {
-  if (JSON.stringify(readCrewforgeSkillSyncPreference(before).desiredSkillEntries)
-    !== JSON.stringify(readCrewforgeSkillSyncPreference(after).desiredSkillEntries)) {
+  if (JSON.stringify(readCorpForgeSkillSyncPreference(before).desiredSkillEntries)
+    !== JSON.stringify(readCorpForgeSkillSyncPreference(after).desiredSkillEntries)) {
     await notifySkillVersionRetention(tx, companyId);
   }
 }

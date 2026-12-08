@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { pluginManifestV1Schema, type CrewforgePluginManifestV1 } from "@crewforge/shared";
+import { pluginManifestV1Schema, type CorpForgePluginManifestV1 } from "@corpforge/shared";
 import { pluginCapabilityValidator } from "../services/plugin-capability-validator.js";
 
 describe("organization switcher installation", () => {
   it("accepts the slot and requires the sidebar capability", () => {
-    const manifest: CrewforgePluginManifestV1 = {
+    const manifest: CorpForgePluginManifestV1 = {
       id: "example.account", apiVersion: 1, version: "1.0.0", displayName: "Account", categories: ["ui"],
       description: "Organization navigation", author: "Example",
       capabilities: ["ui.sidebar.register"], entrypoints: { worker: "./dist/worker.js", ui: "./dist/ui" },

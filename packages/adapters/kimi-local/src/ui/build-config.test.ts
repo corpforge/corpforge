@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CreateConfigValues } from "@crewforge/adapter-utils";
+import type { CreateConfigValues } from "@corpforge/adapter-utils";
 import { buildKimiLocalConfig } from "./build-config.js";
 
 function makeValues(overrides: Partial<CreateConfigValues> = {}): CreateConfigValues {

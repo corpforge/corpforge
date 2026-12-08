@@ -11,7 +11,7 @@ vi.mock("node:https", () => ({ request: (url: URL, options: object) => {
 } }));
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { pluginManifestV1Schema, type CrewforgePluginManifestV1 } from "@crewforge/shared";
+import { pluginManifestV1Schema, type CorpForgePluginManifestV1 } from "@corpforge/shared";
 
 const mockAccess = vi.hoisted(() => ({ decide: vi.fn().mockResolvedValue({ allowed: true }) }));
 vi.mock("../services/authorization.js", () => ({ authorizationService: () => mockAccess }));
@@ -51,14 +51,14 @@ vi.mock("../services/live-events.js", () => ({
   publishGlobalLiveEvent: vi.fn(),
 }));
 
-function manifest(apiRoutes: NonNullable<CrewforgePluginManifestV1["apiRoutes"]>): CrewforgePluginManifestV1 {
+function manifest(apiRoutes: NonNullable<CorpForgePluginManifestV1["apiRoutes"]>): CorpForgePluginManifestV1 {
   return {
-    id: "crewforge.scoped-api-test",
+    id: "corpforge.scoped-api-test",
     apiVersion: 1,
     version: "1.0.0",
     displayName: "Scoped API Test",
     description: "Test plugin for scoped API routes",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["api.routes.register", "http.outbound"],
     entrypoints: { worker: "dist/worker.js" },

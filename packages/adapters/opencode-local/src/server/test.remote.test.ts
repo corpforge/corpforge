@@ -2,7 +2,7 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 
 const {
   ensureAdapterExecutionTargetDirectory,
@@ -45,19 +45,19 @@ const {
     }),
     prepareAdapterExecutionTargetRuntime: vi.fn(async () => ({
       target: null,
-      workspaceRemoteDir: "/remote/workspace/.crewforge-runtime/runs/test/workspace",
-      runtimeRootDir: "/remote/workspace/.crewforge-runtime/runs/test/workspace/.crewforge-runtime/opencode",
+      workspaceRemoteDir: "/remote/workspace/.corpforge-runtime/runs/test/workspace",
+      runtimeRootDir: "/remote/workspace/.corpforge-runtime/runs/test/workspace/.corpforge-runtime/opencode",
       assetDirs: {
-        xdgConfig: "/remote/workspace/.crewforge-runtime/runs/test/workspace/.crewforge-runtime/opencode/xdgConfig",
+        xdgConfig: "/remote/workspace/.corpforge-runtime/runs/test/workspace/.corpforge-runtime/opencode/xdgConfig",
       },
       restoreWorkspace,
     })),
   };
 });
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
@@ -90,7 +90,7 @@ describe("opencode remote environment diagnostics", () => {
   let configHome: string;
 
   beforeEach(async () => {
-    configHome = await mkdtemp(path.join(os.tmpdir(), "crewforge-opencode-test-config-"));
+    configHome = await mkdtemp(path.join(os.tmpdir(), "corpforge-opencode-test-config-"));
     vi.stubEnv("XDG_CONFIG_HOME", configHome);
   });
 
@@ -108,7 +108,7 @@ describe("opencode remote environment diagnostics", () => {
         ...successfulProbe, exitCode: 1, stdout: "", timedOut: outcome === "timed_out",
         stderr: outcome === "auth_required" ? "invalid API key" : "ProviderModelNotFoundError",
       });
-      const result = await testEnvironment({ companyId: "company-1", adapterType: "crewforge_runner",
+      const result = await testEnvironment({ companyId: "company-1", adapterType: "corpforge_runner",
         config: { model: "openrouter/deepseek/deepseek-v4-flash-0731", env: { XDG_CONFIG_HOME: configHome } } });
       expect(discoverOpenCodeModels).not.toHaveBeenCalled();
       expect(ensureOpenCodeModelConfiguredAndAvailable).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe("opencode remote environment diagnostics", () => {
       expect(result.status).toBe(outcome === "passed" ? "pass" : "warn");
       expect(result.checks).toContainEqual(expect.objectContaining({ code: `opencode_hello_probe_${outcome}` }));
       const call = runAdapterExecutionTargetProcess.mock.calls[0] as unknown as [unknown, unknown, unknown, unknown, { cwd: string }];
-      expect(path.basename(call[4].cwd)).toMatch(/^crewforge-opencode-native-probe-/);
+      expect(path.basename(call[4].cwd)).toMatch(/^corpforge-opencode-native-probe-/);
       await expect(stat(call[4].cwd)).rejects.toMatchObject({ code: "ENOENT" });
     },
   );
@@ -127,7 +127,7 @@ describe("opencode remote environment diagnostics", () => {
   it("gives each concurrent native probe its own OpenCode data directory", async () => {
     vi.stubEnv("HOME", "/host/user");
     vi.stubEnv("XDG_DATA_HOME", "/host/user/.local/share");
-    const probe = () => testEnvironment({ companyId: "company-1", adapterType: "crewforge_runner",
+    const probe = () => testEnvironment({ companyId: "company-1", adapterType: "corpforge_runner",
       config: { model: "openrouter/deepseek/deepseek-v4-flash-0731", env: { XDG_CONFIG_HOME: configHome } } });
     const results = await Promise.all([probe(), probe()]);
     expect(results.map(result => result.status)).toEqual(["pass", "pass"]);
@@ -135,7 +135,7 @@ describe("opencode remote environment diagnostics", () => {
       (call as unknown as [unknown, unknown, unknown, unknown, { env: Record<string, string> }])[4].env);
     expect(envs).toHaveLength(2);
     for (const env of envs) {
-      expect(path.basename(env.HOME)).toMatch(/^crewforge-opencode-native-probe-home-/);
+      expect(path.basename(env.HOME)).toMatch(/^corpforge-opencode-native-probe-home-/);
       for (const key of ["XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"]) {
         expect(path.dirname(env[key])).toBe(env.HOME);
       }
@@ -157,7 +157,7 @@ describe("opencode remote environment diagnostics", () => {
   });
 
   it("rejects a malformed native model before starting the probe", async () => {
-    const result = await testEnvironment({ companyId: "company-1", adapterType: "crewforge_runner",
+    const result = await testEnvironment({ companyId: "company-1", adapterType: "corpforge_runner",
       config: { model: "missing-provider", env: { XDG_CONFIG_HOME: configHome } } });
     expect(result.status).toBe("fail");
     expect(runAdapterExecutionTargetProcess).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe("opencode remote environment diagnostics", () => {
   });
 
   it("preserves an explicitly configured native probe directory", async () => {
-    await testEnvironment({ companyId: "company-1", adapterType: "crewforge_runner",
+    await testEnvironment({ companyId: "company-1", adapterType: "corpforge_runner",
       config: { model: "provider/model", cwd: configHome, env: { XDG_CONFIG_HOME: configHome } } });
     const call = runAdapterExecutionTargetProcess.mock.calls[0] as unknown as [unknown, unknown, unknown, unknown, { cwd: string }];
     expect(call[4].cwd).toBe(configHome);
@@ -238,14 +238,14 @@ describe("opencode remote environment diagnostics", () => {
     const probeCall = runAdapterExecutionTargetProcess.mock.calls[0] as unknown as
       | [string, AdapterExecutionTarget, string, string[], { cwd: string; env: Record<string, string> }]
       | undefined;
-    expect(probeCall?.[4].cwd).toBe("/remote/workspace/.crewforge-runtime/runs/test/workspace");
+    expect(probeCall?.[4].cwd).toBe("/remote/workspace/.corpforge-runtime/runs/test/workspace");
     if (managed) {
-      expect(probeCall?.[4].env.HOME).toContain("/remote/workspace/.crewforge-runtime/runs/test/workspace/.crewforge-runtime/opencode/managed-auth/");
+      expect(probeCall?.[4].env.HOME).toContain("/remote/workspace/.corpforge-runtime/runs/test/workspace/.corpforge-runtime/opencode/managed-auth/");
       expect(probeCall?.[4].env.XDG_DATA_HOME).toBe(`${probeCall?.[4].env.HOME}/data`);
       expect(probeCall?.[4].env.XDG_CACHE_HOME).toBe(`${probeCall?.[4].env.HOME}/cache`);
     }
     expect(probeCall?.[4].env.XDG_CONFIG_HOME).toBe(
-      "/remote/workspace/.crewforge-runtime/runs/test/workspace/.crewforge-runtime/opencode/xdgConfig",
+      "/remote/workspace/.corpforge-runtime/runs/test/workspace/.corpforge-runtime/opencode/xdgConfig",
     );
   });
 });

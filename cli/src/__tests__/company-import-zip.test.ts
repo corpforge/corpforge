@@ -15,30 +15,30 @@ afterEach(async () => {
 
 describe("resolveInlineSourceFromPath", () => {
   it("imports portable files from a zip archive instead of scanning the parent directory", async () => {
-    const tempDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-company-import-zip-"));
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-company-import-zip-"));
     tempDirs.push(tempDir);
 
     const blobBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
-    const archivePath = path.join(tempDir, "crewforge-demo.zip");
+    const archivePath = path.join(tempDir, "corpforge-demo.zip");
     const archive = createStoredZipArchive(
       {
         "COMPANY.md": "# Company\n",
-        ".crewforge.yaml": "schema: crewforge/v1\n",
+        ".corpforge.yaml": "schema: corpforge/v1\n",
         "agents/ceo/AGENT.md": "# CEO\n",
         "blobs/4f2d1c9a": blobBytes,
         "notes/todo.txt": "ignore me\n",
       },
-      "crewforge-demo",
+      "corpforge-demo",
     );
     await writeFile(archivePath, archive);
 
     const resolved = await resolveInlineSourceFromPath(archivePath);
 
     expect(resolved).toEqual({
-      rootPath: "crewforge-demo",
+      rootPath: "corpforge-demo",
       files: {
         "COMPANY.md": "# Company\n",
-        ".crewforge.yaml": "schema: crewforge/v1\n",
+        ".corpforge.yaml": "schema: corpforge/v1\n",
         "agents/ceo/AGENT.md": "# CEO\n",
         "blobs/4f2d1c9a": {
           encoding: "base64",

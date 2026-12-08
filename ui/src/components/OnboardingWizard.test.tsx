@@ -4,8 +4,8 @@ import { act, StrictMode } from "react";
 import { ONBOARDING_CONNECTION_TEST_TIMEOUT_MS } from "../lib/onboarding-connection-test";
 import { buildClaudeLocalConfig } from "../../../packages/adapters/claude-local/src/ui/build-config";
 import { buildCodexRunnerConfig } from "../adapters/codex-local/config-fields";
-import type { CreateConfigValues } from "@crewforge/adapter-utils";
-import type { LocalAiLoginStatus } from "@crewforge/shared";
+import type { CreateConfigValues } from "@corpforge/adapter-utils";
+import type { LocalAiLoginStatus } from "@corpforge/shared";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -79,7 +79,7 @@ const mockAgentsApi = vi.hoisted(() => ({
   update: vi.fn(async (_id: string, input: Record<string, unknown>) => input),
   adapterModels: vi.fn(async () => [] as Array<{ id: string; label: string }>),
   testEnvironment: vi.fn(
-    async (): Promise<import("@crewforge/shared").AdapterEnvironmentTestResult> => ({
+    async (): Promise<import("@corpforge/shared").AdapterEnvironmentTestResult> => ({
       adapterType: "claude_local",
       status: "pass",
       checks: [],
@@ -98,7 +98,7 @@ const mockAgentsApi = vi.hoisted(() => ({
   // under test checks with `instanceof`.
   getClaudeOAuthTokenStatus: vi.fn(),
   getAdapterAuthSignal: vi.fn(
-    async (): Promise<import("@crewforge/shared").AdapterAuthSignalResponse> => ({
+    async (): Promise<import("@corpforge/shared").AdapterAuthSignalResponse> => ({
       status: "present",
     }),
   ),
@@ -148,11 +148,11 @@ const mockAdapterBuild = vi.hoisted(() => ({
 // the probe dies on "Could not load environment settings" and the hire never
 // runs — which reads as a mysterious 0-call assertion, not an error.
 const mockEnvironmentsApi = vi.hoisted(() => ({
-  probe: vi.fn(async (): Promise<import("@crewforge/shared").EnvironmentProbeResult> => ({ ok: true, driver: "sandbox", summary: "Measured image", details: { platformQualificationRecorded: true, leaseId: "platform-lease" } })),
+  probe: vi.fn(async (): Promise<import("@corpforge/shared").EnvironmentProbeResult> => ({ ok: true, driver: "sandbox", summary: "Measured image", details: { platformQualificationRecorded: true, leaseId: "platform-lease" } })),
   list: vi.fn(async () => [] as Array<Record<string, unknown>>),
   capabilities: vi.fn(
-    async (): Promise<import("@crewforge/shared").EnvironmentCapabilities> =>
-      (await import("@crewforge/shared")).getEnvironmentCapabilities([]),
+    async (): Promise<import("@corpforge/shared").EnvironmentCapabilities> =>
+      (await import("@corpforge/shared")).getEnvironmentCapabilities([]),
   ),
 }));
 const mockInstanceSettingsApi = vi.hoisted(() => ({
@@ -269,7 +269,7 @@ vi.mock("./AgentCapsule", () => ({ AgentCapsule: () => null }));
 
 import { ApiError } from "../api/client";
 import { queryKeys } from "../lib/queryKeys";
-import { ADAPTER_AUTH_MISSING_CHECK_CODE, getEnvironmentCapabilities } from "@crewforge/shared";
+import { ADAPTER_AUTH_MISSING_CHECK_CODE, getEnvironmentCapabilities } from "@corpforge/shared";
 import { CLAUDE_OAUTH_TOKEN_ENV_KEY } from "./environment-variables-editor/model";
 import { claimOnboardingOffer, resetOnboardingOffers } from "../lib/onboarding-auto-open";
 import { ONBOARDING_STORAGE_KEY, OnboardingWizard } from "./OnboardingWizard";
@@ -388,7 +388,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
     mockCompaniesApi.list.mockResolvedValue([]);
     mockAdapterRegistry.list = [];
     mockAdapterRegistry.disabled = new Set<string>();
-    mockAdaptersApi.list.mockReset().mockResolvedValue(["claude_local", "codex_local"].map(type => setupAdapterInfo({ type, loaded: true, disabled: false, supportedRunners: ["crewforge", "legacy"], defaultRunner: "legacy" })));
+    mockAdaptersApi.list.mockReset().mockResolvedValue(["claude_local", "codex_local"].map(type => setupAdapterInfo({ type, loaded: true, disabled: false, supportedRunners: ["corpforge", "legacy"], defaultRunner: "legacy" })));
     mockAdapterBuild.buildAdapterConfig.mockReset();
     mockAdapterBuild.buildAdapterConfig.mockReturnValue({});
     // Default: no stored Claude login for the owner. The route returns a
@@ -459,7 +459,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       mockCompaniesApi.list.mockResolvedValue(mockCompany.companies);
       mockAdapterRegistry.list = [
         { type: "claude_local" }, { type: "codex_local" },
-        { type: "crewforge_runner" }, { type: "copilot_runtime", recommended: true },
+        { type: "corpforge_runner" }, { type: "copilot_runtime", recommended: true },
         { type: "gemini_local", recommended: true }, { type: "opencode_local" },
       ];
       window.localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify({
@@ -472,11 +472,11 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
     }
 
     it.each([true, false, undefined].flatMap(enableNativeRunner =>
-      (["crewforge", "legacy"] as const).map(defaultRunner => ({ enableNativeRunner, defaultRunner })),
+      (["corpforge", "legacy"] as const).map(defaultRunner => ({ enableNativeRunner, defaultRunner })),
     ))("offers the same Claude and Codex choices with $defaultRunner availability and native runner setting $enableNativeRunner", async ({ enableNativeRunner, defaultRunner }) => {
       mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableManagedSandboxOnly: false, enableNativeRunner });
       mockAdaptersApi.list.mockResolvedValue(["claude_local", "codex_local"].map(type =>
-        setupAdapterInfo({ type, defaultRunner, supportedRunners: defaultRunner === "crewforge" ? ["crewforge", "legacy"] : ["legacy"] }),
+        setupAdapterInfo({ type, defaultRunner, supportedRunners: defaultRunner === "corpforge" ? ["corpforge", "legacy"] : ["legacy"] }),
       ));
       const root = await openProviderChoices();
       try {
@@ -503,7 +503,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
 
     it("requires a new choice when resuming a Copilot draft", async () => {
       const root = await openProviderChoices({
-        adapterType: "crewforge_runner", onboardingCopilot: true, model: "copilot-model",
+        adapterType: "corpforge_runner", onboardingCopilot: true, model: "copilot-model",
       });
       try {
         expect(document.body.querySelector('button[aria-checked="true"]')).toBeNull();
@@ -532,7 +532,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
     it.each([false, true])("explains unavailable onboarding providers and clears an old Copilot draft: %s", async savedCopilot => {
       mockAdapterRegistry.disabled = new Set(["claude_local", "codex_local"]);
       const root = await openProviderChoices(savedCopilot ? {
-        adapterType: "crewforge_runner", onboardingCopilot: true, runner: "crewforge", model: "copilot-model",
+        adapterType: "corpforge_runner", onboardingCopilot: true, runner: "corpforge", model: "copilot-model",
       } : {});
       try {
         expect(document.body.querySelectorAll("button[aria-checked]")).toHaveLength(0);
@@ -587,7 +587,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
 
     it("defers the native runner until the name-only setup has a chosen provider", async () => {
       mockCompaniesApi.create.mockResolvedValue({ id: "company-new", issuePrefix: "INI" });
-      const { root } = await openStepOne({ adapterType: "codex_local", runner: "crewforge" });
+      const { root } = await openStepOne({ adapterType: "codex_local", runner: "corpforge" });
       try {
         await clickByText((text) => text.startsWith("Continue"));
         const field = document.body.querySelector("#onboarding-agent-name") as HTMLInputElement;
@@ -605,7 +605,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         await clickByText((text) => /OpenAI.*Subscription/.test(text));
         for (let i = 0; i < 3; i++) await flushReact();
         expect(mockAgentsApi.update).toHaveBeenCalledWith(setup.setupId, expect.objectContaining({
-          adapterType: "codex_local", runner: "crewforge", metadata: { setupAdapterPending: false },
+          adapterType: "codex_local", runner: "corpforge", metadata: { setupAdapterPending: false },
         }), "company-new");
         expect(mockAgentsApi.create).toHaveBeenCalledTimes(1);
       } finally {
@@ -726,7 +726,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
     });
 
     it.each([false, true])("shows manual CLI debugging only outside managed Cloud (managed: %s)", async managed => {
-      localHealth.get.mockResolvedValue({ deploymentMode: "authenticated", ...(managed ? { cloud: { managed: true, managedBy: "crewforge-cloud" } } : {}) });
+      localHealth.get.mockResolvedValue({ deploymentMode: "authenticated", ...(managed ? { cloud: { managed: true, managedBy: "corpforge-cloud" } } : {}) });
       mockAgentsApi.testEnvironment.mockResolvedValue({ adapterType: "claude_local", status: "fail", testedAt: new Date().toISOString(),
         checks: [{ code: "claude_hello_probe_failed", level: "error", message: "The runtime test did not finish.",
           detail: "The provider exited with code 1.",
@@ -1372,7 +1372,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
                 testedAt: new Date().toISOString(),
               };
         }) as unknown as () => Promise<
-          import("@crewforge/shared").AdapterEnvironmentTestResult
+          import("@corpforge/shared").AdapterEnvironmentTestResult
         >,
       );
       const { root } = await openConnectStep();
@@ -2173,7 +2173,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         isDefault: true, status: "connected", name: "OpenAI subscription",
       }] } as never);
       mockEnvironmentsApi.list.mockResolvedValue([SANDBOX_ENVIRONMENT, { ...SANDBOX_ENVIRONMENT, id: "saved-environment" }]);
-      mockAgentsApi.get.mockResolvedValue({ id: "agent-1", companyId: "company-new", adapterType: native ? "crewforge_runner" : "codex_local", defaultEnvironmentId: "saved-environment",
+      mockAgentsApi.get.mockResolvedValue({ id: "agent-1", companyId: "company-new", adapterType: native ? "corpforge_runner" : "codex_local", defaultEnvironmentId: "saved-environment",
         adapterConfig: { ...(native ? { provider: "codex" } : {}), model: "gpt-5.4", customSetting: "preserve", env: { CODEX_HOME: { type: "secret_ref", secretId: "old-home" }, KEEP: { type: "plain", value: "keep" } } },
         runtimeConfig: { aiConnection: { provider: "openai", method: "subscription", mode: "responsible_user" }, customRuntime: "preserve", heartbeat: { intervalSec: 300, enabled: false } },
       });
@@ -2193,7 +2193,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         await pressArcPrimary();
         expect(managedApi.create).toHaveBeenCalledWith("company-new", expect.objectContaining({ provider: "openai", method: "api_key", apiKey: "example-api-key" }));
         expect(managedApi.setDefault).toHaveBeenLastCalledWith("company-new", "managed-grant");
-        expect(mockAgentsApi.testEnvironment).toHaveBeenLastCalledWith("company-new", "codex_local", expect.objectContaining({ agentId: "agent-1", environmentId: "saved-environment", runner: native ? "crewforge" : "legacy" }), expect.anything());
+        expect(mockAgentsApi.testEnvironment).toHaveBeenLastCalledWith("company-new", "codex_local", expect.objectContaining({ agentId: "agent-1", environmentId: "saved-environment", runner: native ? "corpforge" : "legacy" }), expect.anything());
         expect(mockAgentsApi.hire).toHaveBeenCalledTimes(1);
         const update = mockAgentsApi.update.mock.calls.find(([id, body]) => id === "agent-1" && (body.runtimeConfig as Record<string, unknown>)?.aiConnection);
         if (outcome === "failed probe") {
@@ -2202,7 +2202,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
           return;
         }
         expect(update).toBeTruthy();
-        expect(update![1]).toMatchObject({ runner: native ? "crewforge" : "legacy", runtimeConfig: { aiConnection: { provider: "openai", method: "api_key", mode: "responsible_user" }, customRuntime: "preserve", heartbeat: { intervalSec: 300, enabled: false } }, adapterConfig: { customSetting: "preserve", env: { KEEP: { type: "plain", value: "keep" } } } });
+        expect(update![1]).toMatchObject({ runner: native ? "corpforge" : "legacy", runtimeConfig: { aiConnection: { provider: "openai", method: "api_key", mode: "responsible_user" }, customRuntime: "preserve", heartbeat: { intervalSec: 300, enabled: false } }, adapterConfig: { customSetting: "preserve", env: { KEEP: { type: "plain", value: "keep" } } } });
         expect((update![1].adapterConfig as { env?: Record<string, unknown> }).env).not.toHaveProperty("CODEX_HOME");
         expect(JSON.stringify(update![1])).not.toContain("example-api-key");
         expect(document.body.textContent).toContain(outcome === "failed save" ? "Connect a model" : "Let's get started...");
@@ -2211,7 +2211,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
 
     it.each(["completed", "before selection", "after selection", "failed response after selection"] as const)("selects the subscription again after a subscription to API to subscription round trip (API save: %s)", async completion => {
       const interrupted = completion !== "completed";
-      const accounts: import("@crewforge/shared").AiConnectionList = { currentUserId: "user-1", canManageConnections: true, connections: [{
+      const accounts: import("@corpforge/shared").AiConnectionList = { currentUserId: "user-1", canManageConnections: true, connections: [{
         id: "subscription-account", grantId: "subscription-grant", companyId: "company-new", provider: "openai", method: "subscription",
         ownership: "personal", ownerUserId: "user-1", isDefault: true, status: "connected", name: "My subscription",
       }] };
@@ -2342,7 +2342,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
     // It sat directly under the API key field, inside the key card; it belongs
     // in the step's Advanced disclosure, hidden until that is opened.
     it.each([["Claude API", "claude_local", /Claude.*API/], ["Codex API", "codex_local", /OpenAI.*API/]] as const)("keeps Use a custom gateway in the closed Advanced disclosure on the %s key step", async (_path, adapterType, source) => {
-      const handles = await openStep4({ adapterType, runner: "crewforge", credentialMode: "api" });
+      const handles = await openStep4({ adapterType, runner: "corpforge", credentialMode: "api" });
       try {
         await pickSource(source);
         const keyField = document.body.querySelector('input[type="password"]') as HTMLInputElement;
@@ -2364,7 +2364,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
     });
 
     it.each([["successful refresh", false], ["failed refresh and retry", true]] as const)("saves a custom gateway without probing, then explicitly tests and hires with its selected model: %s", async (_scenario, failRefresh) => {
-      const gatewayAccounts: import("@crewforge/shared").AiConnectionList = {
+      const gatewayAccounts: import("@corpforge/shared").AiConnectionList = {
         currentUserId: "user-1", canManageConnections: true, connections: [],
       };
       let lookupFails = false;
@@ -2383,7 +2383,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         return { connectionId: "managed-connection", grantId: "managed-grant" };
       });
       mockAdapterBuild.buildAdapterConfig.mockImplementation(values => ({ provider: "codex", model: values?.model }));
-      const handles = await openStep4({ adapterType: "codex_local", runner: "crewforge", credentialMode: "api" });
+      const handles = await openStep4({ adapterType: "codex_local", runner: "corpforge", credentialMode: "api" });
       const click = async (label: string) => {
         const button = [...document.body.querySelectorAll("button")].find(entry => entry.textContent?.trim() === label)!;
         expect(button).toBeTruthy();
@@ -2447,14 +2447,14 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       }
     }, 15_000);
 
-    it.each([["crewforge", "image"], ["legacy", "image"], ["crewforge", "snapshot"], ["legacy", "snapshot"]] as const)("qualifies managed Claude during Connect and tests/hire with measured %s configuration from %s", async (measured, source) => {
+    it.each([["corpforge", "image"], ["legacy", "image"], ["corpforge", "snapshot"], ["legacy", "snapshot"]] as const)("qualifies managed Claude during Connect and tests/hire with measured %s configuration from %s", async (measured, source) => {
       mockAdapterBuild.buildAdapterConfig.mockImplementation(values => buildClaudeLocalConfig(values!));
       mockEnvironmentsApi.list.mockResolvedValue([{ ...SANDBOX_ENVIRONMENT, config: {
         provider: "daytona", ...(source === "snapshot" ? { snapshot: "managed-snapshot" } : { image: `registry.example.test/runtime@sha256:${"a".repeat(64)}` }),
       } }]);
-      const discovery = (runner: "crewforge" | "legacy") => [
+      const discovery = (runner: "corpforge" | "legacy") => [
         setupAdapterInfo({ type: "claude_local", loaded: true, disabled: false, defaultRunner: runner, supportedRunners: [runner] }),
-        setupAdapterInfo({ type: "crewforge_runner", loaded: true, disabled: false }),
+        setupAdapterInfo({ type: "corpforge_runner", loaded: true, disabled: false }),
       ];
       let qualified = false;
       mockAdaptersApi.list.mockImplementation(async () => discovery(qualified ? measured : "legacy"));
@@ -2473,7 +2473,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         return { ok: true, driver: "sandbox", summary: "Measured image", details: { platformQualificationRecorded: true, leaseId: "owned-platform-lease" } };
       });
       mockAgentsApi.testEnvironment.mockImplementation(async () => {
-        calls.push("adapter"); return { adapterType: measured === "crewforge" ? "crewforge_runner" : "claude_local", status: "pass", checks: [], testedAt: "2026-10-13T00:00:00Z" };
+        calls.push("adapter"); return { adapterType: measured === "corpforge" ? "corpforge_runner" : "claude_local", status: "pass", checks: [], testedAt: "2026-10-13T00:00:00Z" };
       });
       mockAgentsApi.hire.mockImplementation(async () => { calls.push("hire"); return { agent: { id: "agent-1" }, approval: null }; });
       try {
@@ -2485,7 +2485,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         const saved = (mockAgentsApi.hire.mock.calls[0] as unknown[])[1] as { adapterConfig: Record<string, unknown> };
         expect(saved).not.toHaveProperty("runner");
         expect(saved.adapterConfig).toMatchObject(tested.adapterConfig);
-        if (measured === "crewforge") expect(tested.adapterConfig).not.toHaveProperty("maxTurnsPerRun");
+        if (measured === "corpforge") expect(tested.adapterConfig).not.toHaveProperty("maxTurnsPerRun");
         else expect(tested.adapterConfig.maxTurnsPerRun).toBe(1000);
       } finally { await act(async () => handles.root.unmount()); }
     });
@@ -2498,8 +2498,8 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       } }]);
       let qualified = false;
       mockAdaptersApi.list.mockImplementation(async () => [
-        setupAdapterInfo({ type: "claude_local", defaultRunner: qualified ? "crewforge" : "legacy", supportedRunners: qualified ? ["crewforge"] : ["legacy"] }),
-        setupAdapterInfo({ type: "crewforge_runner" }),
+        setupAdapterInfo({ type: "claude_local", defaultRunner: qualified ? "corpforge" : "legacy", supportedRunners: qualified ? ["corpforge"] : ["legacy"] }),
+        setupAdapterInfo({ type: "corpforge_runner" }),
       ]);
       mockEnvironmentsApi.probe.mockImplementation(async () => {
         qualified = true;
@@ -2529,13 +2529,13 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       const image = `registry.example.test/runtime@sha256:${"a".repeat(64)}`;
       mockEnvironmentsApi.list.mockResolvedValue([{ ...SANDBOX_ENVIRONMENT, config: { provider: "daytona", image } }]);
       mockAdaptersApi.list.mockResolvedValue([
-        setupAdapterInfo({ type: "claude_local", defaultRunner: "legacy", supportedRunners: ["legacy"] }), setupAdapterInfo({ type: "crewforge_runner" }),
+        setupAdapterInfo({ type: "claude_local", defaultRunner: "legacy", supportedRunners: ["legacy"] }), setupAdapterInfo({ type: "corpforge_runner" }),
       ]);
       const handles = await openStep4({ adapterType: "claude_local", runner: "auto" });
       await act(async () => handles.queryClient.setQueryData(["ai-connections", "company-new"], {
         currentUserId: "user-1", connections: [{ id: "saved", grantId: "grant", companyId: "company-new", provider: "anthropic", method: "subscription", name: "My subscription", ownership: "personal", ownerUserId: "user-1", status: "connected", isDefault: true }],
       }));
-      let finish!: (value: import("@crewforge/shared").EnvironmentProbeResult) => void;
+      let finish!: (value: import("@corpforge/shared").EnvironmentProbeResult) => void;
       mockEnvironmentsApi.probe.mockReturnValue(new Promise(resolve => { finish = resolve; }));
       try {
         await pickSource(/Claude/);
@@ -2563,7 +2563,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         provider: "daytona", image: `registry.example.test/runtime@sha256:${"a".repeat(64)}`,
       } }]);
       mockAdaptersApi.list.mockResolvedValue([
-        setupAdapterInfo({ type: "claude_local", defaultRunner: "legacy", supportedRunners: ["legacy"] }), setupAdapterInfo({ type: "crewforge_runner" }),
+        setupAdapterInfo({ type: "claude_local", defaultRunner: "legacy", supportedRunners: ["legacy"] }), setupAdapterInfo({ type: "corpforge_runner" }),
       ]);
       const handles = await openStep4({ adapterType: "claude_local", runner: "auto" });
       await act(async () => handles.queryClient.setQueryData(["ai-connections", "company-new"], {
@@ -2908,10 +2908,10 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       const setupId = "00000000-0000-4000-8000-000000000095";
       if (providersDisabled) mockAdapterRegistry.disabled = new Set(["claude_local", "codex_local"]);
       mockAgentsApi.create.mockResolvedValueOnce({ id: setupId, companyId: "company-new", name: "Ada", role: "general",
-        adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "copilot", model: "copilot-model" },
+        adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "copilot", model: "copilot-model" },
         runtimeConfig: { aiConnection: { provider: "github", method: "api_key", mode: "responsible_user" } },
         pauseReason: "setup", defaultEnvironmentId: "env-sandbox-1" } as never);
-      const { root } = await openStep4({ adapterType: "crewforge_runner", onboardingCopilot: true, setupAgentId: setupId });
+      const { root } = await openStep4({ adapterType: "corpforge_runner", onboardingCopilot: true, setupAgentId: setupId });
       try {
         const saved = JSON.parse(window.localStorage.getItem(ONBOARDING_STORAGE_KEY)!);
         expect(saved).toMatchObject({ adapterType: "claude_local", runner: "auto", model: "", setupAgentId: setupId });
@@ -3802,8 +3802,8 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
           {
             code: "environment_identity",
             level: "info",
-            message: 'Environment test identity for "Crewforge Sandbox".',
-            detail: "crewforgeLeaseId=ff9e58e9; provider=daytona",
+            message: 'Environment test identity for "CorpForge Sandbox".',
+            detail: "corpforgeLeaseId=ff9e58e9; provider=daytona",
           },
         ],
         testedAt: new Date().toISOString(),
@@ -4304,8 +4304,8 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
 
     describe("managed Codex automatic setup qualification", () => {
       const image = `registry.example.test/runtime@sha256:${"a".repeat(64)}`;
-      const discovery = (defaultRunner: "crewforge" | "legacy") => [{ type: "codex_local", defaultRunner,
-        supportedRunners: defaultRunner === "crewforge" ? ["crewforge", "legacy"] : ["legacy"] }] as import("../api/adapters").AdapterInfo[];
+      const discovery = (defaultRunner: "corpforge" | "legacy") => [{ type: "codex_local", defaultRunner,
+        supportedRunners: defaultRunner === "corpforge" ? ["corpforge", "legacy"] : ["legacy"] }] as import("../api/adapters").AdapterInfo[];
 
       async function openManaged(overrides: Record<string, unknown> = {}, config: Record<string, unknown> = { provider: "daytona", image }, staleTime = 0) {
         mockEnvironmentsApi.list.mockResolvedValue([{ ...SANDBOX_ENVIRONMENT, config }]);
@@ -4317,7 +4317,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         return handles;
       }
 
-      it.each([["crewforge", 0], ["legacy", 0], ["crewforge", 30_000], ["legacy", 30_000]] as const)("qualifies the image on Connect and honors the measured %s default with %i ms cache", async (defaultRunner, staleTime) => {
+      it.each([["corpforge", 0], ["legacy", 0], ["corpforge", 30_000], ["legacy", 30_000]] as const)("qualifies the image on Connect and honors the measured %s default with %i ms cache", async (defaultRunner, staleTime) => {
         const calls: string[] = [];
         const handles = await openManaged({}, { provider: "daytona", image }, staleTime);
         let qualified = false;
@@ -4333,7 +4333,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         });
         mockAgentsApi.testEnvironment.mockImplementation(async () => {
           calls.push("adapter");
-          return { adapterType: defaultRunner === "crewforge" ? "crewforge_runner" : "codex_local", status: "pass", checks: [], testedAt: "2026-10-13T00:00:00Z" };
+          return { adapterType: defaultRunner === "corpforge" ? "corpforge_runner" : "codex_local", status: "pass", checks: [], testedAt: "2026-10-13T00:00:00Z" };
         });
         mockAgentsApi.hire.mockImplementation(async () => { calls.push("hire"); return { agent: { id: "agent-1" }, approval: null }; });
         try {
@@ -4372,8 +4372,8 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         const handles = await openManaged(mode === "legacy" ? { runner: "legacy" } : mode === "saved" ? { createdAgentId: "existing" } : {},
           mode === "snapshot" ? { provider: "daytona", snapshot: "named" } : mode === "tag" ? { provider: "daytona", image: "ubuntu:24.04" } : { provider: "daytona", image });
         if (mode === "native-cache") {
-          mockAdaptersApi.list.mockResolvedValue(discovery("crewforge"));
-          await act(async () => handles.queryClient.setQueryData(queryKeys.adapters.availability("company-new", "env-sandbox-1"), discovery("crewforge")));
+          mockAdaptersApi.list.mockResolvedValue(discovery("corpforge"));
+          await act(async () => handles.queryClient.setQueryData(queryKeys.adapters.availability("company-new", "env-sandbox-1"), discovery("corpforge")));
         }
         if (mode === "local") {
           await act(async () => handles.queryClient.setQueryData(queryKeys.environments.list("company-new"), [LOCAL_ENVIRONMENT]));
@@ -4390,7 +4390,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         const handles = await openManaged();
         mockAdaptersApi.list.mockResolvedValue(mode === "missing" ? [] : mode === "invalid-default"
           ? [{ type: "codex_local", supportedRunners: ["legacy"] }] as import("../api/adapters").AdapterInfo[]
-          : [{ type: "codex_local", defaultRunner: "crewforge", supportedRunners: ["legacy"] }] as import("../api/adapters").AdapterInfo[]);
+          : [{ type: "codex_local", defaultRunner: "corpforge", supportedRunners: ["legacy"] }] as import("../api/adapters").AdapterInfo[]);
         try {
           await pickSource(/OpenAI/);
           expect(document.body.textContent).toContain("Could not confirm Codex runner availability");
@@ -4402,7 +4402,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
 
       it.each([0, 30_000])("rechecks stale native discovery and stops a changed image from becoming an unnoticed Legacy hire with %i ms cache", async staleTime => {
         const handles = await openManaged({}, { provider: "daytona", image }, staleTime);
-        await act(async () => handles.queryClient.setQueryData(queryKeys.adapters.availability("company-new", "env-sandbox-1"), discovery("crewforge")));
+        await act(async () => handles.queryClient.setQueryData(queryKeys.adapters.availability("company-new", "env-sandbox-1"), discovery("corpforge")));
         mockEnvironmentsApi.probe.mockResolvedValue({ ok: true, driver: "sandbox", summary: "Connected", details: {
           platformQualificationRecorded: false, leaseId: "platform-lease", platformQualificationDiagnostic: "The environment changed during the probe. Probe its current configuration again." } });
         try {
@@ -4418,10 +4418,10 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       it.each(["authentication", "dependency", "model"])("keeps selected native %s setup failures actionable without retrying Legacy", async failure => {
         const handles = await openManaged();
         mockEnvironmentsApi.probe.mockImplementation(async () => {
-          mockAdaptersApi.list.mockResolvedValue(discovery("crewforge"));
+          mockAdaptersApi.list.mockResolvedValue(discovery("corpforge"));
           return { ok: true, driver: "sandbox", summary: "Measured image", details: { platformQualificationRecorded: true, leaseId: "platform-lease" } };
         });
-        mockAgentsApi.testEnvironment.mockResolvedValue({ adapterType: "crewforge_runner", status: "fail", testedAt: "2026-10-13T00:00:00Z",
+        mockAgentsApi.testEnvironment.mockResolvedValue({ adapterType: "corpforge_runner", status: "fail", testedAt: "2026-10-13T00:00:00Z",
           checks: [{ code: `native_${failure}`, level: "error", message: `Repair native ${failure}` }] });
         try {
           await pickSource(/OpenAI/);
@@ -4434,7 +4434,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       });
 
       it.each(["back", "environment-config"])("does not test or hire after a held probe is abandoned by %s", async change => {
-        let finish!: (value: import("@crewforge/shared").EnvironmentProbeResult) => void;
+        let finish!: (value: import("@corpforge/shared").EnvironmentProbeResult) => void;
         const handles = await openManaged();
         mockEnvironmentsApi.probe.mockReturnValue(new Promise(resolve => { finish = resolve; }));
         try {
@@ -4498,7 +4498,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
       }
 
       it.each(providers.flatMap(([adapterType, provider, source]) =>
-        (["crewforge", "legacy"] as const).map(defaultRunner => ({ adapterType, provider, source, defaultRunner })),
+        (["corpforge", "legacy"] as const).map(defaultRunner => ({ adapterType, provider, source, defaultRunner })),
       ))("waits for $adapterType discovery before verification and keeps $defaultRunner routing automatic", async ({ adapterType, provider, source, defaultRunner }) => {
         let finish!: (value: import("../api/adapters").AdapterInfo[]) => void;
         mockAdaptersApi.list.mockReturnValue(new Promise<import("../api/adapters").AdapterInfo[]>(resolve => { finish = resolve; }));
@@ -4518,7 +4518,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
           await settle();
           expect(mockAgentsApi.testEnvironment).not.toHaveBeenCalled();
           expect(mockAgentsApi.hire).not.toHaveBeenCalled();
-          await act(async () => finish([setupAdapterInfo({ type: adapterType, defaultRunner, supportedRunners: defaultRunner === "crewforge" ? ["crewforge", "legacy"] : ["legacy"] })]));
+          await act(async () => finish([setupAdapterInfo({ type: adapterType, defaultRunner, supportedRunners: defaultRunner === "corpforge" ? ["corpforge", "legacy"] : ["legacy"] })]));
           await settle();
           expect(mockAgentsApi.testEnvironment).toHaveBeenCalledTimes(1);
           expect(mockAgentsApi.hire).toHaveBeenCalledTimes(1);
@@ -4531,7 +4531,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
           expect(hired[1]).not.toHaveProperty("runner");
           expect(hired[1].adapterConfig).toEqual(tested[2].adapterConfig);
           if (adapterType === "claude_local") {
-            if (defaultRunner === "crewforge") expect(hired[1].adapterConfig).not.toHaveProperty("maxTurnsPerRun");
+            if (defaultRunner === "corpforge") expect(hired[1].adapterConfig).not.toHaveProperty("maxTurnsPerRun");
             else expect(hired[1].adapterConfig.maxTurnsPerRun).toBe(1000);
           }
           expect(hired[1].adapterConfig).not.toHaveProperty("resolvedRunner");
@@ -4551,7 +4551,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
             if (pending === "environments") queryClient.setQueryData(queryKeys.environments.list("company-new"), [LOCAL_ENVIRONMENT]);
             else if (pending === "settings") queryClient.setQueryData(queryKeys.instance.settings, { defaultEnvironmentId: null });
             else queryClient.setQueryData(queryKeys.instance.experimentalSettings, { enableManagedSandboxOnly: false });
-            for (const environmentId of [null, LOCAL_ENVIRONMENT.id]) queryClient.setQueryData(queryKeys.adapters.availability("company-new", environmentId), [{ type: "claude_local", defaultRunner: "crewforge" }]);
+            for (const environmentId of [null, LOCAL_ENVIRONMENT.id]) queryClient.setQueryData(queryKeys.adapters.availability("company-new", environmentId), [{ type: "claude_local", defaultRunner: "corpforge" }]);
             queryClient.setQueryData(["ai-connections", "company-new"], { currentUserId: "user-1", connections: [{ id: "saved", grantId: "grant", companyId: "company-new", provider: "anthropic", method: "subscription", ownership: "personal", ownerUserId: "user-1", status: "connected", isDefault: true }] });
           });
           await pickSource(/Claude/);
@@ -4590,7 +4590,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
 
       it("does not hire from obsolete Claude discovery after the target changes during verification", async () => {
         mockAdapterBuild.buildAdapterConfig.mockImplementation(values => buildClaudeLocalConfig(values!));
-        mockAdaptersApi.list.mockImplementation(async context => [setupAdapterInfo({ type: "claude_local", defaultRunner: context?.environmentId === "new-local-default" ? "crewforge" : "legacy" })]);
+        mockAdaptersApi.list.mockImplementation(async context => [setupAdapterInfo({ type: "claude_local", defaultRunner: context?.environmentId === "new-local-default" ? "corpforge" : "legacy" })]);
         const finishes: Array<(value: typeof passed) => void> = [];
         mockAgentsApi.testEnvironment.mockImplementation(() => new Promise(resolve => finishes.push(resolve)));
         const { root, queryClient } = await openStep4({ adapterType: "claude_local" });
@@ -4622,7 +4622,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
 
       it("unlocks Claude setup when automatic runner availability changes during verification", async () => {
         mockAdapterBuild.buildAdapterConfig.mockImplementation(values => buildClaudeLocalConfig(values!));
-        mockAdaptersApi.list.mockResolvedValue([setupAdapterInfo({ type: "claude_local", defaultRunner: "crewforge" })]);
+        mockAdaptersApi.list.mockResolvedValue([setupAdapterInfo({ type: "claude_local", defaultRunner: "corpforge" })]);
         const finishes: Array<(value: typeof passed) => void> = [];
         mockAgentsApi.testEnvironment.mockImplementation(() => new Promise(resolve => finishes.push(resolve)));
         const { root, queryClient } = await openStep4({ adapterType: "claude_local" });
@@ -4662,7 +4662,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
           expect(mockAgentsApi.testEnvironment).not.toHaveBeenCalled();
           expect(mockAgentsApi.hire).not.toHaveBeenCalled();
           expect(document.body.textContent).toContain("Could not load runner availability");
-          mockAdaptersApi.list.mockResolvedValue([setupAdapterInfo({ type: "claude_local", defaultRunner: "crewforge" })]);
+          mockAdaptersApi.list.mockResolvedValue([setupAdapterInfo({ type: "claude_local", defaultRunner: "corpforge" })]);
           await click("Retry setup");
           expect(mockAgentsApi.testEnvironment).toHaveBeenCalledTimes(1);
           expect(mockAgentsApi.hire).toHaveBeenCalledTimes(1);
@@ -4970,7 +4970,7 @@ describe("OnboardingWizard restore-gate (stale localStorage across accounts)", (
         expect(mockAgentsApi.testEnvironment).toHaveBeenCalled();
         expect(managedApi.startLocalLogin).not.toHaveBeenCalled();
         expect(managedApi.connectLocal).not.toHaveBeenCalled();
-        // A Claude login saved in Crewforge is not this computer's login.
+        // A Claude login saved in CorpForge is not this computer's login.
         expect(mockAgentsApi.hire).toHaveBeenCalledTimes(1);
         const hire = (mockAgentsApi.hire.mock.calls[0] as unknown[])[1] as { adapterType: string; runtimeConfig: object };
         expect(hire.adapterType).toBe(adapterType);

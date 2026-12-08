@@ -1,4 +1,4 @@
-import type { McpConnection, McpConnectionSetup } from "@crewforge/shared";
+import type { McpConnection, McpConnectionSetup } from "@corpforge/shared";
 import { api } from "./client";
 
 export const publicMcpApi = {

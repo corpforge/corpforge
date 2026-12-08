@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { validatePrpStructuredRunResult } from "../../packages/crewforge-runner/src/protocol/replay-contract.js";
-import { normalizePrpResultSignals } from "../../packages/crewforge-runner/src/protocol/result-normalization.js";
+import { validatePrpStructuredRunResult } from "../../packages/corpforge-runner/src/protocol/replay-contract.js";
+import { normalizePrpResultSignals } from "../../packages/corpforge-runner/src/protocol/result-normalization.js";
 import { narratives } from "./narratives.js";
 import { observe } from "./observe.js";
 const result = {
-  schema: "crewforge.run_result.v1",
+  schema: "corpforge.run_result.v1",
   reportedWorkDisposition: "done",
   summary: "Completed work",
   completionClaim: {

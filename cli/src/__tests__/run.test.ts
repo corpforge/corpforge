@@ -26,8 +26,8 @@ function createProgram(): Command {
 describe("run inspection commands", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    delete process.env.CREWFORGE_API_KEY;
-    delete process.env.CREWFORGE_API_URL;
+    delete process.env.CORPFORGE_API_KEY;
+    delete process.env.CORPFORGE_API_URL;
   });
 
   afterEach(() => {

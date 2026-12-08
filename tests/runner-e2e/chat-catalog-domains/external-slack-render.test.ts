@@ -9,8 +9,8 @@ it("requires an actually visible product heading, substantive content and usable
  expect(hasSlackLaunchRendering({...valid(),usableSignup:false})).toBe(false);
  expect(hasSlackLaunchRendering({...valid(),nodes:valid().nodes.filter(node=>node.tag!=="H1")})).toBe(false);
 });
-it.skipIf(process.env.CREWFORGE_CHAT_EVAL_SLACK_RENDER_CANARY!=="1")("rejects actual hidden/blank bytes and inert signup controls in isolated offline Chromium",async()=>{
- const browser=await chromium.launch({headless:true,...process.env.CREWFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE?{executablePath:process.env.CREWFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE}:{}}),context=await browser.newContext(),page=await context.newPage(),ctx={input:{page}} as unknown as ChatCatalogContext;
+it.skipIf(process.env.CORPFORGE_CHAT_EVAL_SLACK_RENDER_CANARY!=="1")("rejects actual hidden/blank bytes and inert signup controls in isolated offline Chromium",async()=>{
+ const browser=await chromium.launch({headless:true,...process.env.CORPFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE?{executablePath:process.env.CORPFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE}:{}}),context=await browser.newContext(),page=await context.newPage(),ctx={input:{page}} as unknown as ChatCatalogContext;
  const body='<html><body><main><h1>Acorn Notes</h1><p>A calm shared notebook for the whole research team.</p><a href="#signup">Join the list</a><section id="signup"><p>Join our research notebook early access list.</p></section></main></body></html>';
  try{for(const [html,expected] of [[body,true],[body.replace('<main>','<main style="display:none">'),false],[body.replace('<h1>','<h1 style="opacity:0">'),false],[body.replace('href="#signup"','href="javascript:void(0)"'),false],[body.replace('id="signup"','id="unrelated"'),false]] as const)expect(hasSlackLaunchRendering(await renderSlackLaunchArtifact(ctx,html))).toBe(expected);}
  finally{await context.close();await browser.close();}

@@ -1,9 +1,9 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { readEnvironmentResumeErrorDiagnostic } from "@crewforge/plugin-sdk";
-import type { Db } from "@crewforge/db";
-import { environmentLeases, executionWorkspaces, executionWorkspaceSnapshots, heartbeatRuns } from "@crewforge/db";
-import { readRemoteWorkspaceAuthority } from "@crewforge/shared";
-import type { EnvironmentLease } from "@crewforge/shared";
+import { readEnvironmentResumeErrorDiagnostic } from "@corpforge/plugin-sdk";
+import type { Db } from "@corpforge/db";
+import { environmentLeases, executionWorkspaces, executionWorkspaceSnapshots, heartbeatRuns } from "@corpforge/db";
+import { readRemoteWorkspaceAuthority } from "@corpforge/shared";
+import type { EnvironmentLease } from "@corpforge/shared";
 import { writeEnvironmentCleanup } from "./environment-cleanup-notifications.js";
 import { verifyRecoverableNativeHarnessBackup } from "./native-runtime/native-harness-backup-storage.js";
 import { findPluginWorkerUnavailableError } from "./plugin-worker-unavailable-error.js";
@@ -96,7 +96,7 @@ export async function reusableSandboxReplacementIsSafe(input: {
   if (!snapshot) return false;
 
   const scope = lease.metadata?.reusableSandboxLease as { adapterType?: unknown } | undefined;
-  if ((input.adapterType === "crewforge_runner" || scope?.adapterType === "crewforge_runner")
+  if ((input.adapterType === "corpforge_runner" || scope?.adapterType === "corpforge_runner")
     && !await verifyRecoverableNativeHarnessBackup({ db, companyId: lease.companyId,
       stamp: lease.metadata?.nativeHarnessBackup, providerLeaseId: lease.providerLeaseId })) return false;
 

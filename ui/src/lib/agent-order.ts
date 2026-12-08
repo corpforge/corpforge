@@ -1,9 +1,9 @@
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 
-export const AGENT_ORDER_UPDATED_EVENT = "crewforge:agent-order-updated";
-export const AGENT_SORT_MODE_UPDATED_EVENT = "crewforge:agent-sort-mode-updated";
-const AGENT_ORDER_STORAGE_PREFIX = "crewforge.agentOrder";
-const AGENT_SORT_MODE_STORAGE_PREFIX = "crewforge.agentSortMode";
+export const AGENT_ORDER_UPDATED_EVENT = "corpforge:agent-order-updated";
+export const AGENT_SORT_MODE_UPDATED_EVENT = "corpforge:agent-sort-mode-updated";
+const AGENT_ORDER_STORAGE_PREFIX = "corpforge.agentOrder";
+const AGENT_SORT_MODE_STORAGE_PREFIX = "corpforge.agentSortMode";
 const ANONYMOUS_USER_ID = "anonymous";
 
 export type AgentSidebarSortMode = "top" | "alphabetical" | "recent";

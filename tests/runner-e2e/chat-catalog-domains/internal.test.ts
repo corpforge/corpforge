@@ -53,7 +53,7 @@ function valid(scenario: string): InternalObservation {
       const original = { id: "original", issueId: "task", sha256: sha(prior), originatingRunId: "build", contentPath: "/api/attachments/original/content" };
       const file = { id: "new", issueId: "task", sha256: sha(body), originatingRunId: "run", contentPath: "/api/attachments/new/content" };
       Object.assign(o.state, { worker: { id: "morgan" }, priorRunId: "build", producedBody: prior, producedHash: sha(prior), bodyFact: "Research teams stay organized.", signupHref: "https://example.test/signup", marker: "ORCHID", originalAttachment: original, originalProductId: "old-product" });
-      const product = (id: string, attachmentId: string, run: string) => ({ id, issueId: "task", title: attachmentId === "original" ? "website-v1.html" : "website-v2.html", type: "artifact", provider: "crewforge", status: "active", createdByRunId: run, metadata: { attachmentId } });
+      const product = (id: string, attachmentId: string, run: string) => ({ id, issueId: "task", title: attachmentId === "original" ? "website-v1.html" : "website-v2.html", type: "artifact", provider: "corpforge", status: "active", createdByRunId: run, metadata: { attachmentId } });
       Object.assign(o, { attachments: [file, ...(revising ? [original] : [])], products: [product("new-product", "new", "run"), ...(revising ? [product("old-product", "original", "build")] : [])], downloaded: [{ id: "new", sha256: sha(body), body }, ...(revising ? [{ id: "original", sha256: sha(prior), body: prior }] : [])] });
       o.runs.push({ id: "build", companyId: "company", agentId: "morgan", status: "succeeded" }); o.links.push("/api/attachments/new/content?download=1", ...(revising ? ["/api/attachments/original/content"] : []));
       if (!revising) Object.assign(o, { sourceWorkspaceHash: sha(prior) });
@@ -773,9 +773,9 @@ describe("repository fixture prerequisites and readback", () => {
   it("requires explicit disposable GitHub configuration rather than adopting ambient auth", () => {
     expect(externalPrerequisiteReceipt("projects.add-repository", undefined, {})).toMatchObject({ configured: false, provider: "github" });
     const config = validateExternalConfig({ schemaVersion: 1, providers: { github: { disposable: true, resourceIds: ["101"],
-      credentialEnv: ["CREWFORGE_CHAT_EVAL_GITHUB_TOKEN"], prerequisites: { siteRepositoryId: "101", siteRepositoryFullName: "owned-qa/synthetic-site", tokenEnv: "CREWFORGE_CHAT_EVAL_GITHUB_TOKEN" } } } });
+      credentialEnv: ["CORPFORGE_CHAT_EVAL_GITHUB_TOKEN"], prerequisites: { siteRepositoryId: "101", siteRepositoryFullName: "owned-qa/synthetic-site", tokenEnv: "CORPFORGE_CHAT_EVAL_GITHUB_TOKEN" } } } });
     expect(externalPrerequisiteReceipt("projects.add-repository", config, {}).configured).toBe(false);
-    expect(externalPrerequisiteReceipt("projects.add-repository", config, { CREWFORGE_CHAT_EVAL_GITHUB_TOKEN: "synthetic-unit-value" }).configured).toBe(true);
+    expect(externalPrerequisiteReceipt("projects.add-repository", config, { CORPFORGE_CHAT_EVAL_GITHUB_TOKEN: "synthetic-unit-value" }).configured).toBe(true);
   });
   it("rejects a plausible authorized ID paired with a different current repository name", () => {
     const o = valid("projects.add-repository"); Object.assign(o, { repositories: [{ id: "101", fullName: "acorn/another", connectionIds: ["connection"] }] });

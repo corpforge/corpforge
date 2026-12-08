@@ -3,7 +3,7 @@ import {
   trackRecentSelectionId,
 } from "./recent-selections";
 
-const STORAGE_KEY = "crewforge:recent-projects";
+const STORAGE_KEY = "corpforge:recent-projects";
 
 export function getRecentProjectIds(): string[] {
   return readRecentSelectionIds(STORAGE_KEY);

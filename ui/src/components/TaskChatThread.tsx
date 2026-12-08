@@ -9,10 +9,10 @@ import {
   scheduleIssueDetailPaintMeasure,
   recordIssueDetailReadiness,
 } from "@/lib/issue-detail-performance";
-import { hasWorkspaceRestoreFailure } from "@crewforge/shared";
+import { hasWorkspaceRestoreFailure } from "@corpforge/shared";
 import { workspaceRestoreMarkerDetail } from "@/lib/workspace-restore-marker";
 import { credentialAccessNotice } from "@/lib/credential-access-notice";
-import type { ActivityEvent, Issue, IssueQueuedCommentQueue, TaskBrowser } from "@crewforge/shared";
+import type { ActivityEvent, Issue, IssueQueuedCommentQueue, TaskBrowser } from "@corpforge/shared";
 import { useProjectCreatedItems } from "@/hooks/useProjectCreatedItems";
 import { skillCreatedItems } from "@/components/task-chat/skill-created-items";
 import { taskCreatedItems } from "@/components/task-chat/task-created-items";
@@ -21,7 +21,7 @@ import { useConnectivity } from "@/lib/connectivity";
 import { CoordinatorChatHandoffStatus, CoordinatorChatTaskHandoff, standaloneChatHandoffs, useCoordinatorChatTaskHandoffs, useLiveChatHandoffIds } from "@/components/coordinator/CoordinatorChatTaskHandoffs";
 import { CoordinatorChatReceiptStatus, useCoordinatorChatDecisionReceipts } from "@/components/coordinator/CoordinatorChatDecisionReceipts";
 import { CoordinatorChatQuestionStatus, useCoordinatorChatPendingQuestions } from "@/components/coordinator/CoordinatorChatPendingQuestions";
-import { requiresExecutionReconciliation } from "@crewforge/shared";
+import { requiresExecutionReconciliation } from "@corpforge/shared";
 import { TaskChatExpansionState } from "@/components/task-chat/expansion-state";
 import { TaskChatScrollReady, taskChatHashAnchor, useTaskChatScrollNavigation } from "@/components/task-chat/scroll-navigation";
 import {
@@ -64,9 +64,9 @@ import {
   isTerminalRunStatus,
   embedPlanDocumentAtWriteBoundary,
   omitProgressRepeatedByResponseAcrossSegments,
-  crewforgeRunnerFinalResponse,
-  crewforgeRunnerAcceptedResponseWake,
-  crewforgeRunnerTimelineItems,
+  corpforgeRunnerFinalResponse,
+  corpforgeRunnerAcceptedResponseWake,
+  corpforgeRunnerTimelineItems,
   prependIssueBrief,
   settledCompactionMarkers,
   settledRunChildren,
@@ -112,7 +112,7 @@ import type {
   FeedbackVoteValue,
   IssueDocument,
   IssueThreadInteraction,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   TaskChatThreadView,
   taskChatContentKey,
@@ -288,7 +288,7 @@ export function shouldRepeatTaskChatBlockers(items: TaskChatItem[]): boolean {
   return conversationItems.length >= LONG_THREAD_BLOCKER_REPEAT_COUNT;
 }
 
-function isNativeCrewforgeRunnerRun(
+function isNativeCorpForgeRunnerRun(
   run:
     | {
         adapterType?: string | null;
@@ -298,7 +298,7 @@ function isNativeCrewforgeRunnerRun(
     | undefined,
 ): boolean {
   return (
-    run?.runtimeMode === "native" && run.adapterType === "crewforge_runner"
+    run?.runtimeMode === "native" && run.adapterType === "corpforge_runner"
   );
 }
 const LEGACY_WITHHELD_RUN_COMMENT =
@@ -323,7 +323,7 @@ function acceptedSemanticResult(
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
       continue;
     const result = candidate as Record<string, unknown>;
-    if (result.schema !== "crewforge.run_result.v1") continue;
+    if (result.schema !== "corpforge.run_result.v1") continue;
     return result;
   }
   return null;
@@ -352,7 +352,7 @@ function presentationDecisionCommentId(
   if (!decision || typeof decision !== "object" || Array.isArray(decision))
     return undefined;
   const record = decision as Record<string, unknown>;
-  if (record.schema !== "crewforge.run_presentation_decision.v1")
+  if (record.schema !== "corpforge.run_presentation_decision.v1")
     return undefined;
   return typeof record.commentId === "string" && record.commentId.trim()
     ? record.commentId
@@ -437,7 +437,7 @@ function resolvedWithoutUserFacingResponse(value: unknown): boolean {
     typeof decision === "object" &&
     !Array.isArray(decision) &&
     (decision as Record<string, unknown>).schema ===
-      "crewforge.run_presentation_decision.v1" &&
+      "corpforge.run_presentation_decision.v1" &&
     (decision as Record<string, unknown>).chosenSource === "none",
   );
 }
@@ -724,7 +724,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       state: null,
       targetRunId: null,
       revision: "empty",
-      protocol: "crewforge_runner_v1",
+      protocol: "corpforge_runner_v1",
       steeringDisposition: "temporarily_unavailable",
       entries: [],
     }),
@@ -1160,23 +1160,23 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     });
   }, [liveRun]);
 
-  const heldCrewforgeRunnerRunId =
-    liveRun && isNativeCrewforgeRunnerRun(liveRun)
+  const heldCorpForgeRunnerRunId =
+    liveRun && isNativeCorpForgeRunnerRun(liveRun)
       ? liveRun.id
       : settlingRun &&
-          isNativeCrewforgeRunnerRun(
+          isNativeCorpForgeRunnerRun(
             runs.find((run) => run.id === settlingRun.id),
           )
         ? settlingRun.id
         : null;
-  const heldCrewforgeRunnerStartedAtMs =
-    liveRun && heldCrewforgeRunnerRunId === liveRun.id
+  const heldCorpForgeRunnerStartedAtMs =
+    liveRun && heldCorpForgeRunnerRunId === liveRun.id
       ? ((liveRun.startedAt ? toMs(liveRun.startedAt) : null) ??
         toMs(liveRun.createdAt))
       : (settlingRun?.startedAtMs ?? null);
-  const heldCrewforgeRunnerFinalText = useMemo(() => {
-    if (!heldCrewforgeRunnerRunId) return null;
-    const entries = transcriptByRun.get(heldCrewforgeRunnerRunId) ?? [];
+  const heldCorpForgeRunnerFinalText = useMemo(() => {
+    if (!heldCorpForgeRunnerRunId) return null;
+    const entries = transcriptByRun.get(heldCorpForgeRunnerRunId) ?? [];
     for (let index = entries.length - 1; index >= 0; index -= 1) {
       const entry = entries[index];
       if (
@@ -1188,7 +1188,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       }
     }
     return null;
-  }, [heldCrewforgeRunnerRunId, transcriptByRun]);
+  }, [heldCorpForgeRunnerRunId, transcriptByRun]);
 
   // Runs observed non-terminal while mounted: their turns ANIMATE the fold when
   // they settle. Runs already terminal at mount collapse instantly.
@@ -1208,7 +1208,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       if (comment.deletedAt || !comment.runId || !comment.id) continue;
       map.set(comment.runId, comment.id);
     }
-    // A settled Crewforge turn normally attaches to its durable final reply.
+    // A settled CorpForge turn normally attaches to its durable final reply.
     // Same-turn steering splits that causal interval into timestamped segments,
     // so each segment must stay unanchored and interleave around the injected
     // human bubble through the chronological assembler.
@@ -1273,7 +1273,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       if (!interaction.sourceRunId) return false;
       const sourceRun = candidates.get(interaction.sourceRunId);
       return (
-        isNativeCrewforgeRunnerRun(sourceRun) &&
+        isNativeCorpForgeRunnerRun(sourceRun) &&
         interactionTargetsPlanRevision(interaction, planDocument)
       );
     });
@@ -1281,7 +1281,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
 
     const documentAtMs = toMs(planDocument.updatedAt);
     const matchingRuns = [...candidates.values()].filter((run) => {
-      if (!isNativeCrewforgeRunnerRun(run)) return false;
+      if (!isNativeCorpForgeRunnerRun(run)) return false;
       if (
         planDocument.updatedByAgentId &&
         run.agentId &&
@@ -1342,12 +1342,12 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       // Keep a just-persisted duplicate out of the backbone until the complete
       // canonical bubble + Worked header can replace that lane atomically.
       if (
-        heldCrewforgeRunnerRunId &&
+        heldCorpForgeRunnerRunId &&
         isRunnerResponseComment({
           comment,
-          runId: heldCrewforgeRunnerRunId,
-          runStartedAtMs: heldCrewforgeRunnerStartedAtMs,
-          finalText: heldCrewforgeRunnerFinalText,
+          runId: heldCorpForgeRunnerRunId,
+          runStartedAtMs: heldCorpForgeRunnerStartedAtMs,
+          finalText: heldCorpForgeRunnerFinalText,
         })
       )
         return;
@@ -1555,9 +1555,9 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     liveRuns,
     planDocument,
     planDocumentSourceRunId,
-    heldCrewforgeRunnerRunId,
-    heldCrewforgeRunnerStartedAtMs,
-    heldCrewforgeRunnerFinalText,
+    heldCorpForgeRunnerRunId,
+    heldCorpForgeRunnerStartedAtMs,
+    heldCorpForgeRunnerFinalText,
     queuedCommentIds,
   ]);
 
@@ -1601,7 +1601,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     const anchorsByRun = new Map<string, number[]>();
     for (const [runId, window] of windows) {
       if (
-        isNativeCrewforgeRunnerRun(window) ||
+        isNativeCorpForgeRunnerRun(window) ||
         !Number.isFinite(window.startMs)
       ) {
         continue;
@@ -1762,7 +1762,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       const sourceAcceptedResponseWake =
         source.status === "succeeded" &&
         !sourceHasAttentionCard &&
-        crewforgeRunnerAcceptedResponseWake(parsedSource, source.id);
+        corpforgeRunnerAcceptedResponseWake(parsedSource, source.id);
       const sourceYielded =
         (acceptedSemanticResultDisposition(meta?.resultJson) === "yielded" ||
           entries.some(
@@ -1770,8 +1770,8 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               entry.kind === "run_result" && entry.disposition === "yielded",
           )) &&
         !sourceAcceptedResponseWake;
-      const sourceIsCrewforgeRunner = isNativeCrewforgeRunnerRun(source);
-      const sourceAllowSummaryFallback = !sourceIsCrewforgeRunner ||
+      const sourceIsCorpForgeRunner = isNativeCorpForgeRunnerRun(source);
+      const sourceAllowSummaryFallback = !sourceIsCorpForgeRunner ||
         terminalHydratedRunIds.has(source.id) ||
         entries.some((entry) => entry.kind === "run_terminal");
       const decidedCommentId = presentationDecisionCommentId(meta?.resultJson);
@@ -1805,8 +1805,8 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       // yielded (explaining the question card it posted, say) is. It streamed
       // into view live, so the settled turn keeps it in place.
       const sourceYieldedResponse =
-        sourceIsCrewforgeRunner && sourceYielded && !sourceHasPresentationComment
-          ? crewforgeRunnerFinalResponse(parsedSource, {
+        sourceIsCorpForgeRunner && sourceYielded && !sourceHasPresentationComment
+          ? corpforgeRunnerFinalResponse(parsedSource, {
               runId: source.id,
               agentName: meta?.agentName,
               allowFallback: false,
@@ -1815,7 +1815,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
             })
           : undefined;
       const sourceHasNativeResponse =
-        sourceIsCrewforgeRunner &&
+        sourceIsCorpForgeRunner &&
         (Boolean(sourceYieldedResponse) || !sourceYielded) &&
         (sourceHasPresentationComment || Boolean(sourceYieldedResponse) ||
           Boolean(acceptedSummary) ||
@@ -1827,7 +1827,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               (entry.kind === "run_result" && Boolean(entry.summary.trim())),
           ));
       const sourceHasNativeStop =
-        sourceIsCrewforgeRunner &&
+        sourceIsCorpForgeRunner &&
         (source.status === "failed" ||
           source.status === "timed_out" ||
           source.status === "cancelled" ||
@@ -1864,7 +1864,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
             : source.status === "interrupted"
               ? `The run was interrupted${responseBoundary}.`
               : code === "native_provider_runtime_missing"
-                ? "The selected provider runtime is missing a required package. Reinstall or rebuild Crewforge with its bundled provider dependencies, restart the server, then test the agent's runtime before retrying."
+                ? "The selected provider runtime is missing a required package. Reinstall or rebuild CorpForge with its bundled provider dependencies, restart the server, then test the agent's runtime before retrying."
               : code === "native_provider_approval_required"
                 ? "This operation requires approval, but this runner has no interactive approval handler. Review the operation and update the agent's permission setting before retrying."
                 : code === "native_provider_model_rejected"
@@ -1915,7 +1915,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       }
       // A failed run still needs its own retry target when it produced output
       // or a final comment. Otherwise the thread keeps retrying an older run.
-      const sourceHasLegacyStop = !sourceIsCrewforgeRunner && (
+      const sourceHasLegacyStop = !sourceIsCorpForgeRunner && (
         source.status === "failed" || source.status === "timed_out" ||
         (source.status === "cancelled" && entries.length === 0)
       );
@@ -1980,13 +1980,13 @@ export function TaskChatThread(props: TaskChatThreadProps) {
         });
       }
       if (entries.length === 0) {
-        if (sourceIsCrewforgeRunner && sourceYielded) {
+        if (sourceIsCorpForgeRunner && sourceYielded) {
           settledRunIds.add(source.id);
           continue;
         }
-        if (sourceIsCrewforgeRunner && !sourceAllowSummaryFallback) continue;
+        if (sourceIsCorpForgeRunner && !sourceAllowSummaryFallback) continue;
         if (
-          isNativeCrewforgeRunnerRun(source) &&
+          isNativeCorpForgeRunnerRun(source) &&
           sourceAllowSummaryFallback &&
           acceptedSummary &&
           !sourceHasPresentationComment
@@ -2021,7 +2021,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               standaloneHeader: true,
               animateFold: liveSeenRef.current.has(source.id),
               items: [],
-              finalResponse: crewforgeRunnerFinalResponse([], {
+              finalResponse: corpforgeRunnerFinalResponse([], {
                 runId: source.id,
                 agentName: meta?.agentName,
                 fallbackSummary: acceptedSummary,
@@ -2087,7 +2087,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       const startSlotMs = startSlotRaw
         ? toMs(startSlotRaw)
         : Number.POSITIVE_INFINITY;
-      const timelineAnchors = sourceIsCrewforgeRunner
+      const timelineAnchors = sourceIsCorpForgeRunner
         ? (steeringAnchorsByRun.get(source.id) ?? [])
         : (legacyTimelineAnchorsByRun.get(source.id) ?? []);
       const segments = splitTranscriptAtAnchors(
@@ -2115,24 +2115,24 @@ export function TaskChatThread(props: TaskChatThreadProps) {
           // Historical turns drop provider notices, but a failed MCP start
           // still explains that run's answer, so take it before the filter.
           mcpStartupFailures: partitionRunHealthItems(parsed).failures,
-          timelineItems: sourceIsCrewforgeRunner
-            ? crewforgeRunnerTimelineItems(visibleActivity)
+          timelineItems: sourceIsCorpForgeRunner
+            ? corpforgeRunnerTimelineItems(visibleActivity)
             : visibleActivity,
         };
       });
       const sourceResponseText =
-        sourceIsCrewforgeRunner && sourceYielded
+        sourceIsCorpForgeRunner && sourceYielded
           ? sourceYieldedResponse?.text
-          : sourceIsCrewforgeRunner
+          : sourceIsCorpForgeRunner
           ? (sourcePresentationText ??
-            crewforgeRunnerFinalResponse(parsedSource, {
+            corpforgeRunnerFinalResponse(parsedSource, {
               runId: source.id,
               agentName: meta?.agentName,
               fallbackSummary: acceptedSummary,
               allowFallback: sourceAllowSummaryFallback,
             })?.text)
           : undefined;
-      const timelineItemsBySegment = sourceIsCrewforgeRunner
+      const timelineItemsBySegment = sourceIsCorpForgeRunner
         ? omitProgressRepeatedByResponseAcrossSegments(
             projectedSegments.map(({ timelineItems }) => timelineItems),
             sourceResponseText,
@@ -2158,19 +2158,19 @@ export function TaskChatThread(props: TaskChatThreadProps) {
       };
       const yieldedResponseSegmentIndex = sourceYieldedResponse
         ? projectedSegments.findLastIndex(({ parsed }) =>
-            Boolean(crewforgeRunnerFinalResponse(parsed, yieldedOptions)))
+            Boolean(corpforgeRunnerFinalResponse(parsed, yieldedOptions)))
         : -1;
       const settledSegmentFinalResponse = (
         segmentIndex: number,
         parsed: readonly TaskChatItem[],
       ): TaskChatMessageItem | undefined => {
-        if (!sourceIsCrewforgeRunner) return undefined;
+        if (!sourceIsCorpForgeRunner) return undefined;
         const lastSegment = segmentIndex === lastPopulatedSegmentIndex;
         if (sourceYielded) {
           if (!sourceYieldedResponse) return undefined;
           if (yieldedResponseSegmentIndex === -1) return lastSegment ? sourceYieldedResponse : undefined;
           return segmentIndex === yieldedResponseSegmentIndex
-            ? crewforgeRunnerFinalResponse(parsed, yieldedOptions)
+            ? corpforgeRunnerFinalResponse(parsed, yieldedOptions)
             : undefined;
         }
         if (sourceHasPresentationComment) return undefined;
@@ -2178,10 +2178,10 @@ export function TaskChatThread(props: TaskChatThreadProps) {
         // whole-run proof and render its answer exactly once.
         if (sourceAcceptedResponseWake) {
           return lastSegment
-            ? crewforgeRunnerFinalResponse(parsedSource, { runId: source.id, agentName: meta?.agentName })
+            ? corpforgeRunnerFinalResponse(parsedSource, { runId: source.id, agentName: meta?.agentName })
             : undefined;
         }
-        return crewforgeRunnerFinalResponse(parsed, {
+        return corpforgeRunnerFinalResponse(parsed, {
           runId: source.id,
           agentName: meta?.agentName,
           fallbackSummary: lastSegment ? acceptedSummary : undefined,
@@ -2198,7 +2198,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
         };
         const children = settledRunChildren(runHealth.rest);
         // A compaction-only run is fully shown by its divider.
-        if (children.length === 0 && !finalResponse && (!sourceIsCrewforgeRunner || compactionMarkers.length > 0)) {
+        if (children.length === 0 && !finalResponse && (!sourceIsCorpForgeRunner || compactionMarkers.length > 0)) {
           if (compactionMarkers.length > 0) settledRunIds.add(source.id);
           continue;
         }
@@ -2236,8 +2236,8 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               agentIcon: meta?.agentId
               ? agentMap?.get(meta.agentId)?.icon
               : undefined,
-            standaloneHeader: sourceIsCrewforgeRunner,
-            continuedAfterSteering: sourceIsCrewforgeRunner && segmentIndex > 0,
+            standaloneHeader: sourceIsCorpForgeRunner,
+            continuedAfterSteering: sourceIsCorpForgeRunner && segmentIndex > 0,
             animateFold: liveSeenRef.current.has(source.id),
             items: children,
             ...(runHealth.failures.length > 0 ? { mcpStartupFailures: runHealth.failures } : {}),
@@ -2249,7 +2249,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
           },
           anchorCommentId: segmented
             ? null
-            : sourceIsCrewforgeRunner
+            : sourceIsCorpForgeRunner
               ? sourceHasPresentationComment
                 ? sourcePresentationCommentId
                 : null
@@ -2268,7 +2268,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     // settled ids and projection makes the terminal handoff structurally
     // identical instead of moving one unsplit live turn around the steer.
     if (liveRun) {
-      const timelineAnchors = isNativeCrewforgeRunnerRun(liveRun)
+      const timelineAnchors = isNativeCorpForgeRunnerRun(liveRun)
         ? (steeringAnchorsByRun.get(liveRun.id) ?? [])
         : (legacyTimelineAnchorsByRun.get(liveRun.id) ?? []);
       if (timelineAnchors.length > 0) {
@@ -2296,8 +2296,8 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               ? embedPlanDocumentAtWriteBoundary(parsedTranscript, planTurnItem)
               : parsedTranscript;
           const runHealth = partitionRunHealthItems(
-            isNativeCrewforgeRunnerRun(liveRun)
-              ? crewforgeRunnerTimelineItems(parsed)
+            isNativeCorpForgeRunnerRun(liveRun)
+              ? corpforgeRunnerTimelineItems(parsed)
               : parsed,
           );
           const children = settledRunChildren(runHealth.rest);
@@ -2333,9 +2333,9 @@ export function TaskChatThread(props: TaskChatThreadProps) {
               agentIcon: liveRun.agentId
                 ? agentMap?.get(liveRun.agentId)?.icon
                 : undefined,
-              standaloneHeader: isNativeCrewforgeRunnerRun(liveRun),
+              standaloneHeader: isNativeCorpForgeRunnerRun(liveRun),
               continuedAfterSteering:
-                isNativeCrewforgeRunnerRun(liveRun) && segmentIndex > 0,
+                isNativeCorpForgeRunnerRun(liveRun) && segmentIndex > 0,
               items: children,
               ...(runHealth.failures.length > 0 ? { mcpStartupFailures: runHealth.failures } : {}),
               summary: buildTurnSummary(segment.entries, {
@@ -2436,19 +2436,19 @@ export function TaskChatThread(props: TaskChatThreadProps) {
   // tail never lingers indefinitely.
   const settlingRunSource =
     settlingRun != null ? runs.find((run) => run.id === settlingRun.id) : undefined;
-  const settlingIsCrewforgeRunner =
-    settlingRun != null && isNativeCrewforgeRunnerRun(settlingRunSource);
+  const settlingIsCorpForgeRunner =
+    settlingRun != null && isNativeCorpForgeRunnerRun(settlingRunSource);
   // A stopped turn posts no reply, so its settled turn is already complete.
   const settlingRunStopped = settlingRunSource?.status === "cancelled";
   const settlingHasComment =
     settlingRun != null &&
     comments.some((comment) =>
-      settlingIsCrewforgeRunner
+      settlingIsCorpForgeRunner
         ? isRunnerResponseComment({
             comment,
             runId: settlingRun.id,
             runStartedAtMs: settlingRun.startedAtMs,
-            finalText: heldCrewforgeRunnerFinalText,
+            finalText: heldCorpForgeRunnerFinalText,
           })
         : comment.runId === settlingRun.id && !comment.deletedAt,
     );
@@ -2462,7 +2462,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     );
   const settledRunRendered =
     settlingRun != null &&
-    (settlingIsCrewforgeRunner
+    (settlingIsCorpForgeRunner
       ? settledRunIds.has(settlingRun.id) &&
         (settlingHasComment ||
           settlingHasDurableInteraction ||
@@ -2512,9 +2512,9 @@ export function TaskChatThread(props: TaskChatThreadProps) {
   const tailRunSource = tailRunId
     ? runs.find((run) => run.id === tailRunId)
     : undefined;
-  const crewforgeRunnerTail = isNativeCrewforgeRunnerRun(tailRunSource);
-  const crewforgeRunnerTailAwaitingContinuation = Boolean(
-    crewforgeRunnerTail &&
+  const corpforgeRunnerTail = isNativeCorpForgeRunnerRun(tailRunSource);
+  const corpforgeRunnerTailAwaitingContinuation = Boolean(
+    corpforgeRunnerTail &&
     (acceptedSemanticResultDisposition(
       tailRunId ? linkedRunMetaById.get(tailRunId)?.resultJson : null,
     ) === "yielded" ||
@@ -2534,7 +2534,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     !logsAreInitiallyHydrating,
   );
   const tailTimelineAnchors = tailRunId
-    ? crewforgeRunnerTail
+    ? corpforgeRunnerTail
       ? (steeringAnchorsByRun.get(tailRunId) ?? [])
       : (legacyTimelineAnchorsByRun.get(tailRunId) ?? [])
     : [];
@@ -2867,7 +2867,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
     selectedPendingInputKeyRef.current = selectedPendingInput?.key ?? null;
   }, [selectedPendingInput?.key]);
   const interactionDraftKey = selectedPendingInput
-    ? `crewforge:task-input:${issueId ?? "unknown"}:${selectedPendingInput.key}`
+    ? `corpforge:task-input:${issueId ?? "unknown"}:${selectedPendingInput.key}`
     : undefined;
   const openPendingTakeover = useCallback(() => {
     inputSelectionVersionRef.current += 1;
@@ -3231,7 +3231,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
   // selectBudgetedTranscriptRuns for the live, steered and settled rules.
   const budgetedTranscriptRuns = selectBudgetedTranscriptRuns(pendingTranscriptRuns, {
     compactDeferral: compactTranscriptDeferral,
-    hasTimelineAnchors: (run) => ((isNativeCrewforgeRunnerRun(run)
+    hasTimelineAnchors: (run) => ((isNativeCorpForgeRunnerRun(run)
       ? steeringAnchorsByRun.get(run.id)
       : legacyTimelineAnchorsByRun.get(run.id))?.length ?? 0) > 0,
   });
@@ -3486,13 +3486,13 @@ export function TaskChatThread(props: TaskChatThreadProps) {
                                     preparationLabel={optimisticRunnerStartup && submissionTakingLonger ? "Taking longer than usual…" : undefined}
                                     startedAtMs={tailStartedAtMs}
                                     finishedAtMs={tailFinishedAtMs}
-                                    continuedAfterSteering={crewforgeRunnerTail && tailTimelineAnchors.length > 0}
-                                    statusContent={tailRunSource?.adapterType !== "crewforge_runner" && !optimisticRunnerStartup ? (
+                                    continuedAfterSteering={corpforgeRunnerTail && tailTimelineAnchors.length > 0}
+                                    statusContent={tailRunSource?.adapterType !== "corpforge_runner" && !optimisticRunnerStartup ? (
                                       <TaskChatLiveRunPill status={tailStatus} execution={liveRun?.id === tailRunId ? liveRun.execution : null}
                                         startedAtMs={tailStartedAtMs} finishedAtMs={tailFinishedAtMs} toolSummary={tailToolSummary} />
                                     ) : undefined}
                                   />
-                                  {tailRunSource?.adapterType === "crewforge_runner" ||
+                                  {tailRunSource?.adapterType === "corpforge_runner" ||
                                   optimisticRunnerStartup ? (
                                     <TaskChatRunnerTurn
                                       showHeader={false}
@@ -3507,7 +3507,7 @@ export function TaskChatThread(props: TaskChatThreadProps) {
                                       agent={tailAgent ?? (tailAgentId ? { id: tailAgentId } : undefined)}
                                       items={tailItems}
                                       preparationLabel={optimisticRunnerStartup && submissionTakingLonger ? "Taking longer than usual…" : undefined}
-                                      allowSummaryFallback={!crewforgeRunnerTail ||
+                                      allowSummaryFallback={!corpforgeRunnerTail ||
                                         terminalHydratedRunIds.has(tailRunId ?? "") ||
                                         tailEntries.some((entry) => entry.kind === "run_terminal")}
                                       status={
@@ -3519,13 +3519,13 @@ export function TaskChatThread(props: TaskChatThreadProps) {
                                       finishedAtMs={tailFinishedAtMs}
                                       activityUnavailable={tailActivityUnavailable}
                                       awaitingContinuation={
-                                        crewforgeRunnerTailAwaitingContinuation
+                                        corpforgeRunnerTailAwaitingContinuation
                                       }
                                       waitSummary={acceptedSemanticResultSummary(
                                         tailRunId ? linkedRunMetaById.get(tailRunId)?.resultJson : null,
                                       )}
                                       continuedAfterSteering={
-                                        crewforgeRunnerTail &&
+                                        corpforgeRunnerTail &&
                                         tailTimelineAnchors.length > 0
                                       }
                                       onRuntimeRequestDecision={

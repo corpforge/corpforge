@@ -10,6 +10,6 @@ export const PatchLines = memo(function PatchLines({ text }: { text: string }) {
     }));
   }, [text]);
   return <>{lines.map((line, index) => (
-    <span key={index} className="crewforge-patch-line" data-patch-line={line.kind}>{line.text}</span>
+    <span key={index} className="corpforge-patch-line" data-patch-line={line.kind}>{line.text}</span>
   ))}</>;
 });

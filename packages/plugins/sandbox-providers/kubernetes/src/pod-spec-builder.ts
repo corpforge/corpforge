@@ -19,7 +19,7 @@ export interface BuildJobManifestInput {
 export function buildJobManifest(input: BuildJobManifestInput): Record<string, unknown> {
   const podLabels = {
     ...input.labels,
-    "crewforge.io/role": "agent",
+    "corpforge.io/role": "agent",
   };
   return {
     apiVersion: "batch/v1",
@@ -37,7 +37,7 @@ export function buildJobManifest(input: BuildJobManifestInput): Record<string, u
         metadata: { labels: podLabels },
         spec: {
           serviceAccountName: input.serviceAccountName,
-          // Agent containers call back to crewforge-server via HTTPS egress;
+          // Agent containers call back to corpforge-server via HTTPS egress;
           // they never call the Kubernetes API, so mounting an SA token is
           // unnecessary attack surface.
           automountServiceAccountToken: false,
@@ -59,12 +59,12 @@ export function buildJobManifest(input: BuildJobManifestInput): Record<string, u
               name: "agent",
               image: input.image,
               imagePullPolicy: "IfNotPresent",
-              command: ["/usr/bin/tini", "--", "/usr/local/bin/crewforge-agent-shim"],
+              command: ["/usr/bin/tini", "--", "/usr/local/bin/corpforge-agent-shim"],
               // HOME must point at a writable mount; the image's default
               // HOME is inside the readOnly root filesystem. Agent runtimes
               // can silently exit with code 0 and no output when HOME is
               // unwritable, so set this explicitly.
-              env: [{ name: "HOME", value: "/home/crewforge" }],
+              env: [{ name: "HOME", value: "/home/corpforge" }],
               envFrom: [{ secretRef: { name: input.envSecretName } }],
               securityContext: {
                 runAsNonRoot: true,
@@ -80,8 +80,8 @@ export function buildJobManifest(input: BuildJobManifestInput): Record<string, u
               },
               volumeMounts: [
                 { name: "workspace", mountPath: "/workspace" },
-                { name: "home", mountPath: "/home/crewforge" },
-                { name: "cache", mountPath: "/home/crewforge/.cache" },
+                { name: "home", mountPath: "/home/corpforge" },
+                { name: "cache", mountPath: "/home/corpforge/.cache" },
                 { name: "tmp", mountPath: "/tmp" },
               ],
             },

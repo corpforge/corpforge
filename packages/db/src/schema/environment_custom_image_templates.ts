@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { EnvironmentCustomImageTemplateStatus } from "@crewforge/shared";
+import type { EnvironmentCustomImageTemplateStatus } from "@corpforge/shared";
 import { agents } from "./agents.js";
 import { environments } from "./environments.js";
 

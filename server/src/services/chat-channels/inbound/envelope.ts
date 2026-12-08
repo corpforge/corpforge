@@ -19,8 +19,8 @@ import {
 
 import type { ChatEndpointRuntime } from "../../voice/voice-runtime.js";
 
-import { chatGitHubConfigurations } from "@crewforge/db";
-import type { GitHubReviewEventContext, GitHubIssueEventContext, GitHubReviewPolicy } from "@crewforge/shared";
+import { chatGitHubConfigurations } from "@corpforge/db";
+import type { GitHubReviewEventContext, GitHubIssueEventContext, GitHubReviewPolicy } from "@corpforge/shared";
 
 import { photonReplyReference } from "../../photon/adapter.js";
 
@@ -29,14 +29,14 @@ import {
   eq,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatEndpointResources,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatEventKind,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   normalizeContentType,
@@ -323,7 +323,7 @@ export function createInboundEnvelope(db: Db, options: InboundEnvelopeOptions) {
     };
     // Teams RSC can deliver messages from every installed channel, and a
     // Telegram bot can receive addressed traffic from a provider-available
-    // group that the operator has not enabled in Crewforge. Until the reach
+    // group that the operator has not enabled in CorpForge. Until the reach
     // gate admits that destination, retain only identifiers required for
     // deduplication and operator-visible filtering—not user text, attachment
     // metadata, or an external principal profile.

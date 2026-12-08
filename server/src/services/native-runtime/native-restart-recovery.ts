@@ -6,7 +6,7 @@ import { readNativeSessionResumptionAgent, restoreNativeSessionExecution } from 
 import { notifyLiveRunRecovery } from "../live-run-recovery-notifications.js";
 import { NATIVE_RETAINED_OWNER_WAIT } from "./native-controller-recovery.js";
 import { notifyNativeEnvironmentSettlement } from "../native-environment-settlement-notifications.js";
-import { remoteWorkspaceRunReferenceSchema } from "@crewforge/shared";
+import { remoteWorkspaceRunReferenceSchema } from "@corpforge/shared";
 import { notifyExternalAgentSettlement } from "../../modules/external-agents/index.js";
 import { notifyNativeStatusReassessment } from "../native-status-reassessment-notifications.js";
 import { notifyUnsafeWorkspaceExportRunChange } from "../unsafe-workspace-export-notifications.js";
@@ -27,7 +27,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agents,
   environmentLeases,
@@ -36,7 +36,7 @@ import {
   issues,
   issueRecoveryActions,
   nativeRunFinalizations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { REMOTE_CONTROLLER_LEASE_MS } from "./native-runner-recovery-contract.js";
 import { PROVIDER_ATTEMPT_CREDIT_GENERATION_LIMIT, providerAttemptChargesBudget, providerAttemptWindowStart, readProviderAttemptOutcome } from "./provider-attempt-outcome.js";
 import { readProcessStartedAt } from "../hot-restart.js";
@@ -51,7 +51,7 @@ import { logger } from "../../middleware/logger.js";
 import { issueRecoveryActionService } from "../issue-recovery-actions.js";
 import { isNewTerminalRunFailure, reportRunFailure } from "../run-failure-report.js";
 import { nativeControllerAuthorityDigest, isNativeRunnerOwnershipHeld, readNativeRemoteExecutionOwnership } from "./native-runner-ownership.js";
-import { nativeRestartContinuationInFlight, nativeRestartInterruptedTurnId, type PersistedNativeSession } from "../../vendor/crewforge-runner/index.js";
+import { nativeRestartContinuationInFlight, nativeRestartInterruptedTurnId, type PersistedNativeSession } from "../../vendor/corpforge-runner/index.js";
 import { retireSupersededNativeRetry } from "./native-superseded-retry.js";
 import { legacyWorkspaceRecoveryNotMigrated } from "../legacy-workspace-recovery-migration.js";
 import { requestNativeStartupCleanup, readNativeStartupContext, promoteNativeStartupCleanup } from "./native-startup-cleanup.js";
@@ -1014,7 +1014,7 @@ export async function surfaceNativeControllerNamespaceAttention(db: Db, input: {
       kind: "active_run_watchdog", ownerType: "board", returnOwnerAgentId: input.run.agentId,
       cause: "native_restart_recovery_blocked", fingerprint,
       evidence: { runId: input.run.id, reason, executorStopEvidence: "unverified",
-        ...(!input.remoteProcess ? { controllerAuthority: { schema: "crewforge.native-controller-authority.v1",
+        ...(!input.remoteProcess ? { controllerAuthority: { schema: "corpforge.native-controller-authority.v1",
           digest, leaseExpiresAt: input.coordinator.leaseExpiresAt!.toISOString() } } : {}) },
       nextAction: input.remoteProcess
         ? "Use the task's ordinary Stop action and its environment provider's stop/cleanup recovery. Wait for that exact controller/provider acknowledgement. Local PID checks and local containment confirmation cannot authorize remote recovery."
@@ -1066,7 +1066,7 @@ export async function claimNativeRestartRecoveries(input: {
       and(
         eq(heartbeatRuns.runtimeMode, "native"),
         legacyWorkspaceRecoveryNotMigrated(),
-        eq(agents.adapterType, "crewforge_runner"),
+        eq(agents.adapterType, "corpforge_runner"),
         or(inArray(heartbeatRuns.status, ["running", "failed"]), and(
           eq(heartbeatRuns.status, "interrupted"), eq(nativeRunFinalizations.phase, "observed"),
           sql`${heartbeatRuns.resultJson}->'nativeCancellation'->>'dispatchState' = 'pending'`,

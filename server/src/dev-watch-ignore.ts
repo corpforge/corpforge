@@ -22,7 +22,7 @@ export function resolveServerDevWatchIgnorePaths(serverRoot: string): string[] {
   const linkedWorktreesRoot = path.dirname(checkoutRoot);
   const isLinkedWorktree =
     path.basename(linkedWorktreesRoot) === "worktrees" &&
-    path.basename(path.dirname(linkedWorktreesRoot)) === ".crewforge";
+    path.basename(path.dirname(linkedWorktreesRoot)) === ".corpforge";
   const ignorePaths = new Set<string>([
     "**/{node_modules,bower_components,vendor}/**",
     "**/.vite-temp/**",
@@ -33,17 +33,17 @@ export function resolveServerDevWatchIgnorePaths(serverRoot: string): string[] {
     "../ui/node_modules/.vite-temp",
     "../ui/.vite",
     "../ui/dist",
-    // Git worktrees live under <repo>/.crewforge/worktrees, each a full
-    // checkout (source + its own .crewforge). Watching them can add hundreds
+    // Git worktrees live under <repo>/.corpforge/worktrees, each a full
+    // checkout (source + its own .corpforge). Watching them can add hundreds
     // of thousands of files, stalling tsx watch before it ever spawns the
     // server. None of them are part of this checkout's reloadable source.
     // A linked checkout has serverRoot at
-    // <repo>/.crewforge/worktrees/<branch>/server. In that case, the shared
+    // <repo>/.corpforge/worktrees/<branch>/server. In that case, the shared
     // worktree directory is the checkout's parent, not a nested path.
-    isLinkedWorktree ? "../.." : "../.crewforge/worktrees",
+    isLinkedWorktree ? "../.." : "../.corpforge/worktrees",
     // npm install during reinstall would trigger a restart mid-request
     // if tsx watch sees the new files. Exclude the managed plugins dir.
-    process.env.HOME + "/.crewforge/adapter-plugins",
+    process.env.HOME + "/.corpforge/adapter-plugins",
   ]) {
     addIgnorePath(ignorePaths, path.resolve(serverRoot, relativePath));
   }

@@ -1,5 +1,5 @@
 import type { UIAdapterModule } from "../types";
-import { parseCodexStdoutLine } from "@crewforge/adapter-codex-local/ui";
+import { parseCodexStdoutLine } from "@corpforge/adapter-codex-local/ui";
 import { CodexLocalConfigFields, buildCodexRunnerConfig } from "./config-fields";
 
 export const codexLocalUIAdapter: UIAdapterModule = {

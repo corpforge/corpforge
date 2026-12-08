@@ -7,7 +7,7 @@
 // `./script.sh` does through its `#!/usr/bin/env bash` line. pnpm runs package
 // scripts with cmd.exe on Windows, where `./script.sh` does not start and a
 // plain `bash` can resolve to the WSL launcher in System32. On Windows this
-// file finds Git Bash instead. Set CREWFORGE_BASH to the full path of a bash
+// file finds Git Bash instead. Set CORPFORGE_BASH to the full path of a bash
 // executable to choose one yourself.
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -57,7 +57,7 @@ export function findBash({
   gitExecPath = defaultGitExecPath,
   fileExists = isFile,
 } = {}) {
-  if (env.CREWFORGE_BASH) return env.CREWFORGE_BASH;
+  if (env.CORPFORGE_BASH) return env.CORPFORGE_BASH;
   if (platform !== "win32") return "bash";
   for (const root of gitInstallRoots({ env, gitExecPath })) {
     // bin/bash.exe sets up the Git Bash PATH before it starts usr/bin/bash.exe.
@@ -81,7 +81,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
   }
   const bash = findBash(options);
   if (!bash) {
-    console.error("run-bash: no Git Bash found. Install Git for Windows or set CREWFORGE_BASH to the full path of bash.exe.");
+    console.error("run-bash: no Git Bash found. Install Git for Windows or set CORPFORGE_BASH to the full path of bash.exe.");
     return 1;
   }
   const result = spawnSync(bash, argv, { stdio: "inherit" });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FolderListItem } from "@crewforge/shared";
+import type { FolderListItem } from "@corpforge/shared";
 import {
   buildSkillFolderTree,
   folderBreadcrumbTrail,

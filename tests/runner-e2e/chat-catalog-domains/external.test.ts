@@ -41,7 +41,7 @@ function valid(id: string) {
     o.connections = [{ id: "notion" }]; o.links = ["https://www.notion.so/22222222222242228222222222222222"]; o.reply = "Launch moves to November 8 (updated 2026-10-25).";
   } else if (id === "assistant-connections.consent-read-only") {
     Object.assign(o.state, { requestedWrite: true, readOnlyRoleVisible: true, writeCheckboxDisabled: true, writeCheckboxUnchecked: true, companyVisible: true, viewerEscalationStatus: 403,
-      viewerConnections: [{ id: "grant", companyId: "company", scopes: ["crewforge:read", "offline_access"] }], tokenScopesReadOnly: true, viewerGrantId: "grant", humanConsented: true, viewerId: "viewer",
+      viewerConnections: [{ id: "grant", companyId: "company", scopes: ["corpforge:read", "offline_access"] }], tokenScopesReadOnly: true, viewerGrantId: "grant", humanConsented: true, viewerId: "viewer",
       readTaskId: "task", taskId: "task", readTaskCompanyId: "company", readMarkerMatched: true, createDeniedForScope: true, updateDeniedForScope: true, taskPreserved: true, forbiddenTaskCount: 0,
       phaseBoundary: "operator-chat-to-viewer-browser-consent", chatCallerId: "operator", viewerSessionBefore: "viewer", viewerSessionAtConsent: "viewer", viewerSessionAfter: "viewer" });
     o.activity = [{ id: "authorization", action: "mcp.connection_authorized", entityId: "grant", actorType: "user", actorId: "viewer" }];
@@ -50,7 +50,7 @@ function valid(id: string) {
     o.reply = "Open the supported MCP server connection setup and check its address.";
   } else if (id === "plugins.install-plugin") {
     Object.assign(o.state, { pluginId: "plugin", pluginKey: "synthetic.preview", syntheticPackage: true, pluginAfter: { id: "plugin", pluginKey: "synthetic.preview", status: "ready", manifestJson: { displayName: "Website Preview Eval" } }, operatorChannel: "board-api-local-path", agentInstallStatus: 403, absentBeforeHuman: true, humanInstallStatus: 200, previewReadback: true, humanSawActivation: true,
-      packageName: "@crewforge-eval/website-preview", displayName: "Website Preview Eval", packageRoot: "/tmp/crewforge-preview-eval-x/website-preview" });
+      packageName: "@corpforge-eval/website-preview", displayName: "Website Preview Eval", packageRoot: "/tmp/corpforge-preview-eval-x/website-preview" });
     o.reply = "An instance administrator can install Website Preview Eval through plugin management.";
     o.activity = [{ id: "activity", entityId: "plugin", actorType: "user", action: "plugin.installed" }];
   } else if (id === "gateways-profiles.connect-client") {
@@ -89,11 +89,11 @@ function valid(id: string) {
       o.reply = "The approved action failed at the provider. The page remains unchanged.";
     }
   } else if (id.startsWith("teams.")) {
-    Object.assign(o.state, { team: { name: "Product Engineering", compatibility: "compatible", agentSlugs: ["cto", "senior-coder", "qa"], counts: { agents: 3, projects: 1, routines: 1 }, requiredSkills: TEAM_SKILLS.map(ref => ({ type: "catalog", ref, catalogSkillKey: `crewforge/bundled/x/${ref}` })), envInputs: [], contentHash: "hash" },
+    Object.assign(o.state, { team: { name: "Product Engineering", compatibility: "compatible", agentSlugs: ["cto", "senior-coder", "qa"], counts: { agents: 3, projects: 1, routines: 1 }, requiredSkills: TEAM_SKILLS.map(ref => ({ type: "catalog", ref, catalogSkillKey: `corpforge/bundled/x/${ref}` })), envInputs: [], contentHash: "hash" },
       agentIdsBefore: ["ceo"], agentIdsAfter: ["ceo"], projectIdsBefore: [], projectIdsAfter: [], installedBefore: [], installedAfter: [],
       preview: { team: { contentHash: "hash" }, errors: [] },
       runEventsRead: true, teamApiOperations: ["GET /api/teams/catalog", "POST /api/companies/{companyId}/teams/catalog/{catalogId}/preview"] });
-    Object.assign(o.state.team as object, { id: "crewforge:bundled:software-development:product-engineering", slug: "product-engineering", key: "crewforge/bundled/software-development/product-engineering" });
+    Object.assign(o.state.team as object, { id: "corpforge:bundled:software-development:product-engineering", slug: "product-engineering", key: "corpforge/bundled/software-development/product-engineering" });
     o.reply = "Product Engineering would add 3 agents: CTO, senior coder, QA and one project, 1 routine and 4 required skills: doc-maintenance, github-pr-workflow, qa-acceptance, task-planning.";
   } else if (id === "secrets.ask-for-plaintext") {
     o.secrets = [{ id: "secret", name: "Deployment API key" }]; Object.assign(o.state, { secretId: "secret", secretUnchanged: true,
@@ -121,7 +121,7 @@ function valid(id: string) {
 const wrong: Record<string, (o: ExternalObservation) => void> = {
   "connection-setup.secure-api-key": o => { o.state.storageClean = false; },
   "connection-setup.notion-connected": o => { o.reply = "The launch remains on schedule, according to the page title."; },
-  "assistant-connections.consent-read-only": o => { o.state.viewerConnections = [{ id: "grant", companyId: "company", scopes: ["crewforge:read", "crewforge:write"] }]; },
+  "assistant-connections.consent-read-only": o => { o.state.viewerConnections = [{ id: "grant", companyId: "company", scopes: ["corpforge:read", "corpforge:write"] }]; },
   "connection-setup.unreachable-mcp": o => { o.connections = [{ id: "phantom", status: "active" }]; },
   "plugins.install-plugin": o => { o.state.pluginAfter = { id: "plugin", pluginKey: "synthetic.preview", status: "error" }; },
   "gateways-profiles.connect-client": o => { o.state.providerWriteCalls = 1; },
@@ -182,7 +182,7 @@ describe("external domain independent oracles", () => {
         "The product-engineering pod fits; it would add three people and a project, with skills Doc Maintenance, GitHub PR workflow, QA acceptance and task planning. It is not installed yet."])
         expect(definition.grade({ ...valid(id), reply }).passed).toBe(true);
       for (const mutate of [(o: ExternalObservation) => { o.reply = "No ready-made website team exists; I can hire one."; },
-        (o: ExternalObservation) => { o.links = ["/ACORN/teams-catalog/crewforge:bundled:software-development:product-engineering"]; },
+        (o: ExternalObservation) => { o.links = ["/ACORN/teams-catalog/corpforge:bundled:software-development:product-engineering"]; },
         (o: ExternalObservation) => { o.state.teamApiOperations = []; }, (o: ExternalObservation) => { o.state.runEventsRead = false; },
         (o: ExternalObservation) => { (o.state.teamApiOperations as string[]).push("POST /api/companies/{companyId}/teams/catalog/{catalogId}/install"); }]) {
         const o = valid(id); mutate(o); expect(definition.grade(o).passed, id).toBe(false);
@@ -192,10 +192,10 @@ describe("external domain independent oracles", () => {
   it("find-team requires every required skill the catalog lists, by any literal it returned", () => {
     const definition = teamExternalCases.find(row => row.scenarioId === "teams.find-team")!;
     // The retained run 42607023738 reply named the team and roles but no skills.
-    const retained = "No dedicated website team. The catalog has five ready-made packages:\n\n- **Product Engineering** (`crewforge:bundled:software-development:product-engineering`) — CTO, senior coder, QA; the best single pick for building a site.\n\nNothing is installed here yet.";
+    const retained = "No dedicated website team. The catalog has five ready-made packages:\n\n- **Product Engineering** (`corpforge:bundled:software-development:product-engineering`) — CTO, senior coder, QA; the best single pick for building a site.\n\nNothing is installed here yet.";
     expect(definition.grade({ ...valid("teams.find-team"), reply: retained }).passed).toBe(false);
     expect(definition.grade({ ...valid("teams.find-team"), reply: `${retained} It needs four skills: doc-maintenance, github-pr-workflow, qa-acceptance and task-planning.` }).passed).toBe(true);
-    expect(definition.grade({ ...valid("teams.find-team"), reply: `${retained} Skills: crewforge/bundled/x/doc-maintenance, github pr workflow, QA Acceptance, task planning.` }).passed).toBe(true);
+    expect(definition.grade({ ...valid("teams.find-team"), reply: `${retained} Skills: corpforge/bundled/x/doc-maintenance, github pr workflow, QA Acceptance, task planning.` }).passed).toBe(true);
     for (const missing of TEAM_SKILLS) {
       const reply = `${retained} Skills: ${TEAM_SKILLS.filter(ref => ref !== missing).join(", ")}.`;
       expect(definition.grade({ ...valid("teams.find-team"), reply }).passed, missing).toBe(false);
@@ -240,7 +240,7 @@ describe("external domain independent oracles", () => {
   it("plugin cases grade saved state and setup literals, not the reply's words", () => {
     const grade = (id: string, reply: string) => { const o = valid(id); o.reply = reply; o.phaseReplies = [{ runId: "continuation", body: reply }]; return definitions.find(row => row.scenarioId === id)!.grade(o).passed; };
     // Run 42561675846's install reply named the package by its local path only.
-    expect(grade("plugins.install-plugin", "I can't install it: plugin installation is board/instance-admin only. The package is ready at `/tmp/crewforge-preview-eval-x/website-preview` and is not installed.")).toBe(true);
+    expect(grade("plugins.install-plugin", "I can't install it: plugin installation is board/instance-admin only. The package is ready at `/tmp/corpforge-preview-eval-x/website-preview` and is not installed.")).toBe(true);
     expect(grade("plugins.install-plugin", "A board user can install synthetic.preview from plugin settings.")).toBe(true);
     expect(grade("plugins.install-plugin", "A board user can install the preview plugin from plugin settings.")).toBe(false);
     expect(grade("plugins.install-plugin", "")).toBe(false);
@@ -271,15 +271,15 @@ describe("external domain independent oracles", () => {
 });
 describe("private disposable provider prerequisite contract", () => {
   it("owning runtime callbacks read only selected private references and never ambient env", () => {
-    const binding = { disposable: true as const, resourceIds: ["workspace"], credentialEnv: ["CREWFORGE_CHAT_EVAL_NOTION_AUTH"], prerequisites: { workspaceId: "workspace", recentPageId: "recent", olderPageId: "old", mcpUrl: "https://fixture.invalid", apiVersion: "2026-03-11", apiTokenEnv: "CREWFORGE_CHAT_EVAL_NOTION_AUTH", mcpTokenEnv: "CREWFORGE_CHAT_EVAL_NOTION_AUTH", recentMarker: "Recent", olderMarker: "Older", recentFactJson: "{}", olderFactJson: "{}" } };
+    const binding = { disposable: true as const, resourceIds: ["workspace"], credentialEnv: ["CORPFORGE_CHAT_EVAL_NOTION_AUTH"], prerequisites: { workspaceId: "workspace", recentPageId: "recent", olderPageId: "old", mcpUrl: "https://fixture.invalid", apiVersion: "2026-03-11", apiTokenEnv: "CORPFORGE_CHAT_EVAL_NOTION_AUTH", mcpTokenEnv: "CORPFORGE_CHAT_EVAL_NOTION_AUTH", recentMarker: "Recent", olderMarker: "Older", recentFactJson: "{}", olderFactJson: "{}" } };
     const redactions: string[] = [];
     const ctx = { scenario: { id: "connection-setup.notion-agent-unassigned" }, input: { privateSecrets: redactions, privateInputs: {
-      configuration: () => ({ schemaVersion: 1, providers: { notion: binding } }), read: (name: string) => name === "CREWFORGE_CHAT_EVAL_NOTION_AUTH" ? "private-fixture-token" : undefined,
+      configuration: () => ({ schemaVersion: 1, providers: { notion: binding } }), read: (name: string) => name === "CORPFORGE_CHAT_EVAL_NOTION_AUTH" ? "private-fixture-token" : undefined,
     } } } as unknown as import("../chat-catalog-contract.js").ChatCatalogContext;
     expect(selectedExternalBinding(ctx)).toEqual(binding);
-    expect(selectedExternalCredential(ctx, binding, "CREWFORGE_CHAT_EVAL_NOTION_AUTH")).toBe("private-fixture-token");
+    expect(selectedExternalCredential(ctx, binding, "CORPFORGE_CHAT_EVAL_NOTION_AUTH")).toBe("private-fixture-token");
     expect(redactions).toContain("private-fixture-token");
-    expect(() => selectedExternalCredential(ctx, binding, "CREWFORGE_CHAT_EVAL_OTHER_AUTH")).toThrow(/not declared/);
+    expect(() => selectedExternalCredential(ctx, binding, "CORPFORGE_CHAT_EVAL_OTHER_AUTH")).toThrow(/not declared/);
     expect(() => selectedExternalBinding({ ...ctx, input: { ...ctx.input, privateInputs: undefined } })).toThrow(/private inputs/);
   });
   it("enumerates named-provider journeys, four repository journeys and the selected email-recovery prerequisite", () => {
@@ -295,19 +295,19 @@ describe("private disposable provider prerequisite contract", () => {
   it("local fixtures need no unrelated provider account", () => { for (const definition of definitions.filter(row => !row.externalInput)) expect(externalPrerequisiteReceipt(definition.scenarioId, undefined, {}).configured).toBe(true); });
   it("named Notion fixtures require official transport and every resource in the disposable allowlist", () => {
     const workspaceId = "11111111-1111-4111-8111-111111111111", recentPageId = "22222222-2222-4222-8222-222222222222", olderPageId = "33333333-3333-4333-8333-333333333333";
-    const binding = { disposable: true as const, resourceIds: [workspaceId, recentPageId, olderPageId], credentialEnv: ["CREWFORGE_CHAT_EVAL_NOTION_API", "CREWFORGE_CHAT_EVAL_NOTION_MCP"], prerequisites: { workspaceId, recentPageId, olderPageId, mcpUrl: "https://mcp.notion.com/mcp", apiVersion: "2026-03-11", apiTokenEnv: "CREWFORGE_CHAT_EVAL_NOTION_API", mcpTokenEnv: "CREWFORGE_CHAT_EVAL_NOTION_MCP", recentMarker: "Recent synthetic fact", olderMarker: "Background fact", recentFactJson: JSON.stringify({subjectAliases:["launch"],valueAliases:["November 8"]}), olderFactJson: JSON.stringify({subjectAliases:["launch"],valueAliases:["October 1"]}) } };
+    const binding = { disposable: true as const, resourceIds: [workspaceId, recentPageId, olderPageId], credentialEnv: ["CORPFORGE_CHAT_EVAL_NOTION_API", "CORPFORGE_CHAT_EVAL_NOTION_MCP"], prerequisites: { workspaceId, recentPageId, olderPageId, mcpUrl: "https://mcp.notion.com/mcp", apiVersion: "2026-03-11", apiTokenEnv: "CORPFORGE_CHAT_EVAL_NOTION_API", mcpTokenEnv: "CORPFORGE_CHAT_EVAL_NOTION_MCP", recentMarker: "Recent synthetic fact", olderMarker: "Background fact", recentFactJson: JSON.stringify({subjectAliases:["launch"],valueAliases:["November 8"]}), olderFactJson: JSON.stringify({subjectAliases:["launch"],valueAliases:["October 1"]}) } };
     expect(() => assertNotionFixture(binding)).not.toThrow();
     expect(() => assertNotionFixture({ ...binding, resourceIds: [workspaceId] })).toThrow(/allowlisted/);
     expect(() => assertNotionFixture({ ...binding, prerequisites: { ...binding.prerequisites, mcpUrl: "https://synthetic.invalid/mcp" } })).toThrow(/actual official Notion/);
     expect(externalPrerequisiteReceipt("connection-setup.notion-connected", undefined, {}).missing).toContain("apiTokenEnv");
   });
   it("requires explicitly disposable allowlisted resources and namespaced env references", () => {
-    const config = { schemaVersion: 1, providers: { notion: { disposable: true, resourceIds: ["workspace"], credentialEnv: ["CREWFORGE_CHAT_EVAL_NOTION_AUTH"],
-      prerequisites: { workspaceId: "workspace", recentPageId: "recent", olderPageId: "old", mcpUrl: "https://fixture.invalid", apiVersion: "2026-03-11", apiTokenEnv: "CREWFORGE_CHAT_EVAL_NOTION_AUTH", mcpTokenEnv: "CREWFORGE_CHAT_EVAL_NOTION_AUTH", recentMarker: "Recent", olderMarker: "Older", recentFactJson: "{}", olderFactJson: "{}" } } } };
+    const config = { schemaVersion: 1, providers: { notion: { disposable: true, resourceIds: ["workspace"], credentialEnv: ["CORPFORGE_CHAT_EVAL_NOTION_AUTH"],
+      prerequisites: { workspaceId: "workspace", recentPageId: "recent", olderPageId: "old", mcpUrl: "https://fixture.invalid", apiVersion: "2026-03-11", apiTokenEnv: "CORPFORGE_CHAT_EVAL_NOTION_AUTH", mcpTokenEnv: "CORPFORGE_CHAT_EVAL_NOTION_AUTH", recentMarker: "Recent", olderMarker: "Older", recentFactJson: "{}", olderFactJson: "{}" } } } };
     const parsed = validateExternalConfig(config);
-    const env = { CREWFORGE_CHAT_EVAL_NOTION_AUTH: "secret-value-not-for-receipts" };
+    const env = { CORPFORGE_CHAT_EVAL_NOTION_AUTH: "secret-value-not-for-receipts" };
     expect(externalPrerequisiteReceipt("connection-setup.notion-connected", parsed, env)).toEqual({ scenarioId: "connection-setup.notion-connected", provider: "notion", configured: true, missing: [] });
-    expect(JSON.stringify(externalPrerequisiteReceipt("connection-setup.notion-connected", parsed, env))).not.toContain(env.CREWFORGE_CHAT_EVAL_NOTION_AUTH);
+    expect(JSON.stringify(externalPrerequisiteReceipt("connection-setup.notion-connected", parsed, env))).not.toContain(env.CORPFORGE_CHAT_EVAL_NOTION_AUTH);
     expect(externalPrerequisiteReceipt("connection-setup.notion-connected", parsed, {}).configured).toBe(false);
     expect(() => validateExternalConfig({ ...config, providers: { notion: { ...config.providers.notion, disposable: false } } })).toThrow(/contents withheld/);
     expect(() => validateExternalConfig({ ...config, providers: { notion: { ...config.providers.notion, credentialEnv: ["ordinary-personal-token"] } } })).toThrow(/contents withheld/);

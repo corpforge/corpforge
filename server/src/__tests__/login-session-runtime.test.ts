@@ -2,7 +2,7 @@ import { installDatabaseWorkSignals, databaseWorkPending } from "../../../packag
 import { DELIVERY_QUEUES, subscribeDeliveryWork } from "../services/delivery-work-notifications.js";
 import { describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
-import type { AgentAdapterType } from "@crewforge/shared";
+import type { AgentAdapterType } from "@corpforge/shared";
 
 // The production runtime resolves the environment through `environmentService`.
 // These tests replace it with a fake, so the runtime runs with no database. The
@@ -51,7 +51,7 @@ function makeBinding(overrides: Partial<LoginPtySessionBinding> = {}): LoginPtyS
     environment: { id: "env-1", driver: "sandbox" } as never,
     lease: {
       id: "lease-1",
-      metadata: { pluginId: "crewforge.daytona", provider: "daytona" },
+      metadata: { pluginId: "corpforge.daytona", provider: "daytona" },
     } as never,
     ...overrides,
   };
@@ -75,7 +75,7 @@ describe("createWorkerBoundLoginPtyOpener", () => {
 
     expect(openLoginPtySession).toHaveBeenCalledTimes(1);
     const [pluginId, input] = openLoginPtySession.mock.calls[0];
-    expect(pluginId).toBe("crewforge.daytona");
+    expect(pluginId).toBe("corpforge.daytona");
     expect(input).toMatchObject({
       driverKey: "daytona",
       companyId: "company-1",

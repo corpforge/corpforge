@@ -2,8 +2,8 @@ import { createAgentLifecycle } from "../services/agent-lifecycle.js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { activityLog, agents, companies, companyMemberships, createDb, principalPermissionGrants } from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET, type PermissionKey } from "@crewforge/shared";
+import { activityLog, agents, companies, companyMemberships, createDb, principalPermissionGrants } from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET, type PermissionKey } from "@corpforge/shared";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { agentService } from "../services/agents.js";
 import { authorizationService } from "../services/authorization.js";
@@ -66,7 +66,7 @@ describeDatabase("new agent configuration defaults", () => {
     const peer = await create("Peer");
     const lowTrust = await create("Low trust", { trustPreset: LOW_TRUST_REVIEW_PRESET });
     const bundled = await create("Bundled", {}, {
-      crewforgeBuiltInAgent: { key: "reflection-coach", featureKeys: [] },
+      corpforgeBuiltInAgent: { key: "reflection-coach", featureKeys: [] },
     });
 
     const grants = await db.select().from(principalPermissionGrants)
@@ -155,7 +155,7 @@ describeDatabase("new agent configuration defaults", () => {
       { companyId, name: "Existing", role: "engineer", permissions: {}, adapterType: "process", adapterConfig: {}, runtimeConfig: {} },
       { companyId, name: "Scoped", role: "engineer", permissions: {}, adapterType: "process", adapterConfig: {}, runtimeConfig: {} },
       { companyId, name: "Restricted", role: "engineer", permissions: { trustPreset: LOW_TRUST_REVIEW_PRESET }, adapterType: "process", adapterConfig: {}, runtimeConfig: {} },
-      { companyId, name: "Built in", role: "engineer", metadata: { crewforgeBuiltInAgent: { key: "reflection-coach", featureKeys: [] } }, permissions: {}, adapterType: "process", adapterConfig: {}, runtimeConfig: {} },
+      { companyId, name: "Built in", role: "engineer", metadata: { corpforgeBuiltInAgent: { key: "reflection-coach", featureKeys: [] } }, permissions: {}, adapterType: "process", adapterConfig: {}, runtimeConfig: {} },
       { companyId, name: "Pending", role: "engineer", status: "pending_approval", permissions: {}, adapterType: "process", adapterConfig: {}, runtimeConfig: {} },
     ]).returning();
     await db.insert(principalPermissionGrants).values({

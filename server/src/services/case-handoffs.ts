@@ -1,13 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { assertAgentInteraction } from "./agent-interaction-policy.js";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, caseAccessSources, caseEvents, caseHandoffs, caseIssueLinks, cases, chatConversations, companies, heartbeatRuns, issues, projects } from "@crewforge/db";
-import { handoffCaseSchema, isUuidLike, type DoneCaseHandoffInput, type HandoffCaseInput, type HandoffCaseResult } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents, caseAccessSources, caseEvents, caseHandoffs, caseIssueLinks, cases, chatConversations, companies, heartbeatRuns, issues, projects } from "@corpforge/db";
+import { handoffCaseSchema, isUuidLike, type DoneCaseHandoffInput, type HandoffCaseInput, type HandoffCaseResult } from "@corpforge/shared";
 import { conflict, forbidden, HttpError, notFound, unprocessable } from "../errors.js";
 import { assertAgentRunWriteAllowed } from "../agent-run-cancellation.js";
 import { withExternalAdmissionGuard, type ExternalAdmissionTransaction } from "../modules/external-agents/index.js";
-import { parseNativeExecutionInput } from "../vendor/crewforge-runner/index.js";
+import { parseNativeExecutionInput } from "../vendor/corpforge-runner/index.js";
 import { assertAssignableAgent } from "./agent-assignability.js";
 import { persistActivity, publishActivity, type ActivityPublication } from "./activity-log.js";
 import { authorizationDeniedDetails, authorizationService, type AuthorizationActor } from "./authorization.js";
@@ -483,7 +483,7 @@ export function caseHandoffService(db: Db) {
         if (!caseRow) {
           const create = "create" in input.case ? input.case.create : null;
           if (!create) throw notFound("Case not found");
-          await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`crewforge:cases:${companyId}`}))`);
+          await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`corpforge:cases:${companyId}`}))`);
           const [company] = await tx.select({ prefix: companies.issuePrefix }).from(companies).where(eq(companies.id, companyId));
           if (!company) throw notFound("Company not found");
           const [max] = await tx.select({ number: sql<number>`coalesce(max(${cases.caseNumber}), 0)` }).from(cases).where(eq(cases.companyId, companyId));

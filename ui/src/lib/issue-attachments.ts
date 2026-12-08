@@ -1,5 +1,5 @@
-import type { IssueAttachment } from "@crewforge/shared";
-import { isMarkdownAttachmentContent } from "@crewforge/shared";
+import type { IssueAttachment } from "@corpforge/shared";
+import { isMarkdownAttachmentContent } from "@corpforge/shared";
 import { isImageLikeOutput, isVideoLikeOutput } from "./issue-output";
 import { isPatchFile } from "./patch";
 import { isHtmlPreview } from "./html-preview";

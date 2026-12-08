@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { assets, caseAttachments, heartbeatRuns, issues, issueAttachments, runnerApiResponseReservations, type Db } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import { assets, caseAttachments, heartbeatRuns, issues, issueAttachments, runnerApiResponseReservations, type Db } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 import { authorizationService, type AuthorizationActor } from "./authorization.js";
 import { canActorReadHeartbeatRun } from "./heartbeat-run-privacy.js";
 import { canActorReadCase } from "./case-access.js";

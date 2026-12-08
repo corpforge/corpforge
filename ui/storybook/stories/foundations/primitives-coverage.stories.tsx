@@ -78,7 +78,7 @@ const meta = {
           "Static snapshot coverage for shared ui/ primitives not exercised by existing stories: alert-dialog, avatar, breadcrumb, collapsible, command, dropdown-menu, radio-card, scroll-area, sheet, skeleton.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "developer-labs/design"
       ],
@@ -121,9 +121,9 @@ export const NativeSelects: Story = {
 
 function StoryFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="crewforge-story">
-      <main className="crewforge-story__inner">
-        <section className="crewforge-story__frame p-6">{children}</section>
+    <div className="corpforge-story">
+      <main className="corpforge-story__inner">
+        <section className="corpforge-story__frame p-6">{children}</section>
       </main>
     </div>
   );
@@ -161,7 +161,7 @@ export const BreadcrumbTrail: Story = {
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="#">Crewforge</BreadcrumbLink>
+            <BreadcrumbLink href="#">CorpForge</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>

@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { goals } from "@crewforge/db";
-import { updateGoalSchema, type UpdateGoal } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { goals } from "@corpforge/db";
+import { updateGoalSchema, type UpdateGoal } from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
 
 type GoalReader = Pick<Db, "select">;

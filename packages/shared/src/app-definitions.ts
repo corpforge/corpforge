@@ -22,7 +22,7 @@ export const CONNECTABLE_APP_SLUGS = new Set([
   "slack",
   "notion",
   "obsidian",
-  "crewforge-notebook",
+  "corpforge-notebook",
   "railway",
   "posthog",
   "linear",
@@ -148,8 +148,8 @@ export function getRecommendedConnectionMethod(
     return capabilityKey === "write" || capabilityKey === "draft";
   });
   const managedMethods = methods.filter((method) =>
-    method.oauthStrategy === "crewforge_cloud_connector"
-    || method.oauthStrategy === "crewforge_id_connector"
+    method.oauthStrategy === "corpforge_cloud_connector"
+    || method.oauthStrategy === "corpforge_id_connector"
   );
 
   // Prefer the permissions needed for agent work, then the simplest sign-in.
@@ -173,7 +173,7 @@ export function getAvailableConnectionMethod(
 
 export function connectionMethodSupportsAutomaticOAuth(method: ConnectionMethodDef | null | undefined): boolean {
   return method?.auth === "oauth" && (
-    (method.oauthStrategy === "crewforge_cloud_connector" || method.oauthStrategy === "crewforge_id_connector")
+    (method.oauthStrategy === "corpforge_cloud_connector" || method.oauthStrategy === "corpforge_id_connector")
     || method.ownershipModes.includes("dcr")
   );
 }

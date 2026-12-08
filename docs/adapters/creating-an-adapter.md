@@ -3,7 +3,7 @@ title: Creating an Adapter
 summary: Guide to building a custom adapter
 ---
 
-Build a custom adapter to connect Crewforge to any agent runtime.
+Build a custom adapter to connect CorpForge to any agent runtime.
 
 <Tip>
 If you're using Claude Code, the `.agents/skills/create-agent-adapter` skill can guide you through the full adapter creation process interactively. Just ask Claude to create a new adapter and it will walk you through each step.
@@ -13,13 +13,13 @@ If you're using Claude Code, the `.agents/skills/create-agent-adapter` skill can
 
 | | Built-in | External Plugin |
 |---|---|---|
-| Source | Inside `crewforge-fork` | Separate npm package |
-| Distribution | Ships with Crewforge | Independent npm publish |
+| Source | Inside `corpforge-fork` | Separate npm package |
+| Distribution | Ships with CorpForge | Independent npm publish |
 | UI parser | Static import | Dynamic load from API |
 | Registration | Edit 3 registries | Auto-loaded at startup |
 | Best for | Core adapters, contributors | Third-party adapters, internal tools |
 
-For most cases, **build an external adapter plugin**. It's cleaner, independently versioned, and doesn't require modifying Crewforge's source. See [External Adapters](/adapters/external-adapters) for the full guide.
+For most cases, **build an external adapter plugin**. It's cleaner, independently versioned, and doesn't require modifying CorpForge's source. See [External Adapters](/adapters/external-adapters) for the full guide.
 
 The rest of this page covers the shared internals that both paths use.
 
@@ -74,8 +74,8 @@ export { createServerAdapter } from "./server/index.js";
 
 Key responsibilities:
 
-1. Read config using safe helpers (`asString`, `asNumber`, etc.) from `@crewforge/adapter-utils/server-utils`
-2. Build environment with `buildCrewforgeEnv(agent)` plus context vars
+1. Read config using safe helpers (`asString`, `asNumber`, etc.) from `@corpforge/adapter-utils/server-utils`
+2. Build environment with `buildCorpForgeEnv(agent)` plus context vars
 3. Resolve session state from `runtime.sessionParams`
 4. Render prompt with `renderTemplate(template, data)`
 5. Spawn the process with `runChildProcess()` or call via `fetch()`
@@ -86,11 +86,11 @@ Key responsibilities:
 
 | Helper | Source | Purpose |
 |--------|--------|---------|
-| `runChildProcess(cmd, opts)` | `@crewforge/adapter-utils/server-utils` | Spawn with timeout, grace, streaming |
-| `buildCrewforgeEnv(agent)` | `@crewforge/adapter-utils/server-utils` | Inject `CREWFORGE_*` env vars |
-| `renderTemplate(tpl, data)` | `@crewforge/adapter-utils/server-utils` | `{{variable}}` substitution |
-| `asString(v)` | `@crewforge/adapter-utils` | Safe config value extraction |
-| `asNumber(v)` | `@crewforge/adapter-utils` | Safe number extraction |
+| `runChildProcess(cmd, opts)` | `@corpforge/adapter-utils/server-utils` | Spawn with timeout, grace, streaming |
+| `buildCorpForgeEnv(agent)` | `@corpforge/adapter-utils/server-utils` | Inject `CORPFORGE_*` env vars |
+| `renderTemplate(tpl, data)` | `@corpforge/adapter-utils/server-utils` | `{{variable}}` substitution |
+| `asString(v)` | `@corpforge/adapter-utils` | Safe config value extraction |
+| `asNumber(v)` | `@corpforge/adapter-utils` | Safe number extraction |
 
 ### AdapterExecutionContext
 
@@ -155,7 +155,7 @@ export async function testEnvironment(
 
 ## Step 4: UI Module (Built-in Only)
 
-For built-in adapters registered in Crewforge's source:
+For built-in adapters registered in CorpForge's source:
 
 - `parse-stdout.ts` — converts stdout lines to `TranscriptEntry[]` for the run viewer
 - `build-config.ts` — converts form values to `adapterConfig` JSON
@@ -165,7 +165,7 @@ For external adapters, use a self-contained `ui-parser.ts` instead. See the [UI 
 
 ## Step 5: CLI Module
 
-`format-event.ts` — pretty-prints stdout for `crewforge run --watch` using `picocolors`.
+`format-event.ts` — pretty-prints stdout for `corpforge run --watch` using `picocolors`.
 
 ```ts
 export function formatStdoutEvent(line: string, debug: boolean): void {
@@ -236,13 +236,13 @@ export function createServerAdapter(): ServerAdapterModule {
 }
 ```
 
-With these flags set, the Crewforge UI will automatically show the instructions bundle editor, skills management tab, and working directory field for agents using this adapter — no Crewforge source changes required.
+With these flags set, the CorpForge UI will automatically show the instructions bundle editor, skills management tab, and working directory field for agents using this adapter — no CorpForge source changes required.
 
 If capability flags are not set, the server falls back to legacy hardcoded lists for built-in adapter types. External adapters that omit the flags will default to `false` for all capabilities.
 
 ## Skills Injection
 
-Make Crewforge skills discoverable to your agent runtime without writing to the agent's working directory:
+Make CorpForge skills discoverable to your agent runtime without writing to the agent's working directory:
 
 1. **Best: tmpdir + flag** — create tmpdir, symlink skills, pass via CLI flag, clean up after
 2. **Acceptable: global config dir** — symlink to the runtime's global plugins directory

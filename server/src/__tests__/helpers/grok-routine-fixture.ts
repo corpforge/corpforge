@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { vi } from "vitest";
-import { agents, authUsers, companies, companyMemberships, type createDb } from "@crewforge/db";
+import { agents, authUsers, companies, companyMemberships, type createDb } from "@corpforge/db";
 import { accessService } from "../../services/access.js";
 import { createPublicMcpOAuth } from "../../services/public-mcp/oauth.js";
 import { dotRunnerBroker } from "../../services/dot-runner-broker.js";
@@ -12,12 +12,12 @@ export async function grokRoutineFixture(db: ReturnType<typeof createDb>) {
   const [company] = await db.insert(companies).values({ name: "Grok test", issuePrefix: "GK" + randomBytes(3).toString("hex") }).returning();
   await db.insert(companyMemberships).values({ companyId: company!.id, principalType: "user", principalId: userId, membershipRole: "owner", status: "active" });
   await accessService(db).setPrincipalPermission(company!.id, "user", userId, "agents:create", true, userId);
-  const [agent] = await db.insert(agents).values({ companyId: company!.id, name: "Grok test", adapterType: "crewforge_runner", status: "active", adapterConfig: { provider: "grok_bot", allowUnmeteredProvider: true, lifecycleMode: "per_turn" } }).returning();
-  const oauth = createPublicMcpOAuth(db, { origin: "https://crewforge.example", resource: "https://crewforge.example/mcp/runner" });
+  const [agent] = await db.insert(agents).values({ companyId: company!.id, name: "Grok test", adapterType: "corpforge_runner", status: "active", adapterConfig: { provider: "grok_bot", allowUnmeteredProvider: true, lifecycleMode: "per_turn" } }).returning();
+  const oauth = createPublicMcpOAuth(db, { origin: "https://corpforge.example", resource: "https://corpforge.example/mcp/runner" });
   const client = await oauth.register({ client_name: "Synthetic Grok client", redirect_uris: ["https://client.example/callback"] }, randomUUID());
   const verifier = randomBytes(32).toString("base64url");
   const input = { client_id: client.client_id, redirect_uri: "https://client.example/callback", response_type: "code", resource: oauth.config.resource,
-    scope: "crewforge:agent offline_access", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" };
+    scope: "corpforge:agent offline_access", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" };
   const requestId = (await oauth.authorize(input)).split("/").at(-1)!;
   const pairing = await dotRunnerBroker(db).createPairing({ companyId: company!.id, agentId: agent!.id, operatorId: userId, provider: "grok_bot" });
   const consent = await oauth.consentDotPairing(requestId, pairing.pairingCode);

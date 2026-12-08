@@ -121,11 +121,11 @@ export async function runCaseReceiptFlow(input: Input) {
         runtimeMode: row.runtimeMode, issueId: row.issueId, nativeIssueId: row.nativeIssueId,
         startedAt: row.startedAt, finishedAt: row.finishedAt, errorCode: row.errorCode,
         contextSnapshot: { issueId: row.contextSnapshot?.issueId, taskId: row.contextSnapshot?.taskId,
-          crewforgeCase: row.contextSnapshot?.crewforgeCase ? {
-            id: row.contextSnapshot.crewforgeCase.id, taskId: row.contextSnapshot.crewforgeCase.taskId,
-            phase: row.contextSnapshot.crewforgeCase.phase, handoffVersion: row.contextSnapshot.crewforgeCase.handoffVersion,
-            issueStatusVersion: row.contextSnapshot.crewforgeCase.issueStatusVersion,
-            incomingHandoff: row.contextSnapshot.crewforgeCase.incomingHandoff,
+          corpforgeCase: row.contextSnapshot?.corpforgeCase ? {
+            id: row.contextSnapshot.corpforgeCase.id, taskId: row.contextSnapshot.corpforgeCase.taskId,
+            phase: row.contextSnapshot.corpforgeCase.phase, handoffVersion: row.contextSnapshot.corpforgeCase.handoffVersion,
+            issueStatusVersion: row.contextSnapshot.corpforgeCase.issueStatusVersion,
+            incomingHandoff: row.contextSnapshot.corpforgeCase.incomingHandoff,
           } : undefined } })),
       receipt: projectDocument(receipt), receiptRevisions, review: projectDocument(review),
       handoffToolRunIds, verifierReadReceipt, builderReadReview, kickoffReplayed,
@@ -133,7 +133,7 @@ export async function runCaseReceiptFlow(input: Input) {
     };
     // Persist synthetic work products and allowlisted facts, never provider prompts/sessions.
     await input.evidence("case-receipt.json", {
-      schema: "crewforge.e2e.case-receipt.v1", stage, checks, observation: publicObservation,
+      schema: "corpforge.e2e.case-receipt.v1", stage, checks, observation: publicObservation,
       ...(failure instanceof Error ? { failure: { message: failure.message.slice(0, 2000) } } : {}),
     });
     return checks;
@@ -238,7 +238,7 @@ Use observed case/task versions, persist findings before each handoff, and obey 
       if (hasNativeHandoffReceipt(events)) handoffToolRunIds.push(run.id);
       if (run.agentId === agents.triage) triageReadBrief ||= hasTaskDocumentRead(events, issue!.id, "brief");
       if (run.agentId === agents.verification) verifierReadReceipt ||= hasTaskDocumentRead(events, issue!.id, "receipt", true);
-      if (run.agentId === agents.implementation && run.contextSnapshot?.crewforgeCase?.phase === "revision") {
+      if (run.agentId === agents.implementation && run.contextSnapshot?.corpforgeCase?.phase === "revision") {
         builderReadReview ||= hasTaskDocumentRead(events, issue!.id, "review", true);
       }
     }

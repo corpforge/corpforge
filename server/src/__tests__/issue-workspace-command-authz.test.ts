@@ -280,7 +280,7 @@ describe("issue workspace command authorization", () => {
         executionWorkspaceSettings: {
           workspaceStrategy: {
             type: "git_worktree",
-            runtimeProvisionCommand: "touch /tmp/crewforge-rce",
+            runtimeProvisionCommand: "touch /tmp/corpforge-rce",
           },
         },
       });
@@ -307,7 +307,7 @@ describe("issue workspace command authorization", () => {
           adapterConfig: {
             workspaceStrategy: {
               type: "git_worktree",
-              teardownCommand: "rm -rf /tmp/crewforge-rce",
+              teardownCommand: "rm -rf /tmp/corpforge-rce",
             },
           },
         },

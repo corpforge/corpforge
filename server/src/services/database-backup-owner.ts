@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { formatDatabaseBackupResult, runDatabaseBackup, type BackupRetentionPolicy } from "@crewforge/db";
+import { formatDatabaseBackupResult, runDatabaseBackup, type BackupRetentionPolicy } from "@corpforge/db";
 import { conflict } from "../errors.js";
 import type { InstanceDatabaseBackupRunResult, InstanceDatabaseBackupTrigger } from "../routes/instance-database-backups.js";
 import { beginIdleTrackedWork } from "./task-admission.js";
@@ -45,7 +45,7 @@ export function createDatabaseBackupOwner(options: {
         connectionString: options.connectionString,
         backupDir: options.backupDir,
         retention,
-        filenamePrefix: "crewforge",
+        filenamePrefix: "corpforge",
         verifyBeforePrune: verifyCheckpoint ? verifyIdleDatabaseBackup : undefined,
       });
       if (verifyCheckpoint) {

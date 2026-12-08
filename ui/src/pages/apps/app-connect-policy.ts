@@ -6,7 +6,7 @@ import {
   getAppStoreDefinition,
   getConnectableAppDefinition,
   type AppDefinition,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export function appSupportsToolCatalogSetup(entry: AppDefinition | null | undefined): boolean {
   return Boolean(

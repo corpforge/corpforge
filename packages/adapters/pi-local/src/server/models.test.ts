@@ -10,12 +10,12 @@ import {
 
 describe("pi models", () => {
   afterEach(() => {
-    delete process.env.CREWFORGE_PI_COMMAND;
+    delete process.env.CORPFORGE_PI_COMMAND;
     resetPiModelsCacheForTests();
   });
 
   it("returns an empty list when discovery command is unavailable", async () => {
-    process.env.CREWFORGE_PI_COMMAND = "__crewforge_missing_pi_command__";
+    process.env.CORPFORGE_PI_COMMAND = "__corpforge_missing_pi_command__";
     await expect(listPiModels()).resolves.toEqual([]);
   });
 
@@ -26,7 +26,7 @@ describe("pi models", () => {
   });
 
   it("rejects when discovery cannot run for configured model", async () => {
-    process.env.CREWFORGE_PI_COMMAND = "__crewforge_missing_pi_command__";
+    process.env.CORPFORGE_PI_COMMAND = "__corpforge_missing_pi_command__";
     await expect(
       ensurePiModelConfiguredAndAvailable({
         model: "xai/grok-4",
@@ -35,7 +35,7 @@ describe("pi models", () => {
   });
 
   it("does not embed the model catalogue when the configured model is unavailable", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "crewforge-pi-models-"));
+    const directory = await mkdtemp(join(tmpdir(), "corpforge-pi-models-"));
     // Windows runs a .cmd file, not a script with a "#!" line.
     const windows = process.platform === "win32";
     const command = join(directory, windows ? "pi.cmd" : "pi");

@@ -153,7 +153,7 @@ function probeCompanyScope(message, entry) {
   return new Promise((resolve, reject) => {
     pendingHost.set(id, { resolve, reject });
     send({ jsonrpc: "2.0", id, method: "companies.get", params: { companyId: entry.companyId, stage: message.method },
-      ...(message.crewforgeInvocation ? { crewforgeInvocationId: message.crewforgeInvocation.id } : {}) });
+      ...(message.corpforgeInvocation ? { corpforgeInvocationId: message.corpforgeInvocation.id } : {}) });
   });
 }
 

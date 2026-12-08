@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agentWakeupRequests,
   approvals,
@@ -10,7 +10,7 @@ import {
   issueThreadInteractions,
   issueWorkProducts,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { parseIssueExecutionState } from "../issue-execution-policy.js";
 
 const ACTIVE_RUN_STATUSES = ["queued", "running", "scheduled_retry"] as const;

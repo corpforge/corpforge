@@ -42,7 +42,7 @@ a child under someone else's task checks the affected parent.
 
 Comments and task messages share the comment controls. Mentions are checked
 separately, so a permitted comment can still be denied for mentioning a protected
-agent. A denial rejects the entire operation. Structured Crewforge agent links
+agent. A denial rejects the entire operation. Structured CorpForge agent links
 are mentions; an ordinary name in prose is not. Allowed mentions retain their
 existing context-link behavior and do not start execution or forward messages.
 New or changed mention-bearing text is checked; unrelated edits do not rescan
@@ -65,12 +65,12 @@ Read access follows agent configuration read authorization. Agents, including
 CEOs, cannot change these restrictions.
 
 ```sh
-crewforge agent interaction-permissions <agent-id>
+corpforge agent interaction-permissions <agent-id>
 
-crewforge agent interaction-permissions:update <agent-id> \
+corpforge agent interaction-permissions:update <agent-id> \
   --payload-json '{"canReceiveCommentsFromAgents":false}'
 
-crewforge agent interaction-permissions:update <agent-id> \
+corpforge agent interaction-permissions:update <agent-id> \
   --payload-json '{"canReceiveCommentsFromAgents":null}'
 ```
 
@@ -89,7 +89,7 @@ For an agent that should accept only human-directed interactions, explicitly
 set all five incoming controls to false:
 
 ```sh
-crewforge agent interaction-permissions:update <agent-id> --payload-json '{
+corpforge agent interaction-permissions:update <agent-id> --payload-json '{
   "canReceiveAssignmentsFromAgents": false,
   "canReceiveMentionsFromAgents": false,
   "canReceiveCommentsFromAgents": false,

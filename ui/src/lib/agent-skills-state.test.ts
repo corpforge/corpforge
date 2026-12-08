@@ -23,8 +23,8 @@ describe("shouldScheduleSkillAutosave", () => {
     // user's order. Same set → already saved, no re-fire (would loop otherwise).
     expect(
       shouldScheduleSkillAutosave({
-        draft: ["crewforge", "stale/removed/skill", "ascii-art"],
-        lastSaved: ["crewforge", "ascii-art", "stale/removed/skill"],
+        draft: ["corpforge", "stale/removed/skill", "ascii-art"],
+        lastSaved: ["corpforge", "ascii-art", "stale/removed/skill"],
         failedDraft: null,
       }),
     ).toBe(false);
@@ -33,8 +33,8 @@ describe("shouldScheduleSkillAutosave", () => {
   it("does not save when the draft already matches what was saved", () => {
     expect(
       shouldScheduleSkillAutosave({
-        draft: ["crewforge"],
-        lastSaved: ["crewforge"],
+        draft: ["corpforge"],
+        lastSaved: ["corpforge"],
         failedDraft: null,
       }),
     ).toBe(false);
@@ -43,19 +43,19 @@ describe("shouldScheduleSkillAutosave", () => {
   it("saves when the draft diverges from the last saved state", () => {
     expect(
       shouldScheduleSkillAutosave({
-        draft: ["crewforge", "ascii-art"],
-        lastSaved: ["crewforge"],
+        draft: ["corpforge", "ascii-art"],
+        lastSaved: ["corpforge"],
         failedDraft: null,
       }),
     ).toBe(true);
   });
 
   it("holds a payload that just failed to prevent a retry storm (PAP-13222)", () => {
-    const draft = ["crewforge", "stale/removed/skill"];
+    const draft = ["corpforge", "stale/removed/skill"];
     expect(
       shouldScheduleSkillAutosave({
         draft,
-        lastSaved: ["crewforge"],
+        lastSaved: ["corpforge"],
         failedDraft: [...draft],
       }),
     ).toBe(false);
@@ -64,9 +64,9 @@ describe("shouldScheduleSkillAutosave", () => {
   it("resumes saving once the user edits the draft after a failure", () => {
     expect(
       shouldScheduleSkillAutosave({
-        draft: ["crewforge", "ascii-art"],
-        lastSaved: ["crewforge"],
-        failedDraft: ["crewforge", "stale/removed/skill"],
+        draft: ["corpforge", "ascii-art"],
+        lastSaved: ["corpforge"],
+        failedDraft: ["corpforge", "stale/removed/skill"],
       }),
     ).toBe(true);
   });
@@ -80,12 +80,12 @@ describe("applyAgentSkillSnapshot", () => {
         lastSaved: [],
         hasHydratedSnapshot: false,
       },
-      ["crewforge", "para-memory-files"],
+      ["corpforge", "para-memory-files"],
     );
 
     expect(result).toEqual({
-      draft: ["crewforge", "para-memory-files"],
-      lastSaved: ["crewforge", "para-memory-files"],
+      draft: ["corpforge", "para-memory-files"],
+      lastSaved: ["corpforge", "para-memory-files"],
       hasHydratedSnapshot: true,
       shouldSkipAutosave: true,
     });
@@ -94,16 +94,16 @@ describe("applyAgentSkillSnapshot", () => {
   it("keeps unsaved local edits when a fresh snapshot arrives", () => {
     const result = applyAgentSkillSnapshot(
       {
-        draft: ["crewforge", "custom-skill"],
-        lastSaved: ["crewforge"],
+        draft: ["corpforge", "custom-skill"],
+        lastSaved: ["corpforge"],
         hasHydratedSnapshot: true,
       },
-      ["crewforge"],
+      ["corpforge"],
     );
 
     expect(result).toEqual({
-      draft: ["crewforge", "custom-skill"],
-      lastSaved: ["crewforge"],
+      draft: ["corpforge", "custom-skill"],
+      lastSaved: ["corpforge"],
       hasHydratedSnapshot: true,
       shouldSkipAutosave: false,
     });
@@ -112,16 +112,16 @@ describe("applyAgentSkillSnapshot", () => {
   it("adopts server state after a successful save and skips the follow-up autosave pass", () => {
     const result = applyAgentSkillSnapshot(
       {
-        draft: ["crewforge", "custom-skill"],
-        lastSaved: ["crewforge", "custom-skill"],
+        draft: ["corpforge", "custom-skill"],
+        lastSaved: ["corpforge", "custom-skill"],
         hasHydratedSnapshot: true,
       },
-      ["crewforge", "custom-skill"],
+      ["corpforge", "custom-skill"],
     );
 
     expect(result).toEqual({
-      draft: ["crewforge", "custom-skill"],
-      lastSaved: ["crewforge", "custom-skill"],
+      draft: ["corpforge", "custom-skill"],
+      lastSaved: ["corpforge", "custom-skill"],
       hasHydratedSnapshot: true,
       shouldSkipAutosave: true,
     });
@@ -135,18 +135,18 @@ describe("applyAgentSkillSnapshot", () => {
       managed: false,
       state: "external",
       origin: "user_installed",
-    }, new Set(["crewforge"]))).toBe(true);
+    }, new Set(["corpforge"]))).toBe(true);
   });
 
   it("keeps company-library entries in the managed section even when the adapter reports an external conflict", () => {
     expect(isReadOnlyUnmanagedSkillEntry({
-      key: "crewforge",
-      runtimeName: "crewforge",
+      key: "corpforge",
+      runtimeName: "corpforge",
       desired: true,
       managed: false,
       state: "external",
       origin: "company_managed",
-    }, new Set(["crewforge"]))).toBe(false);
+    }, new Set(["corpforge"]))).toBe(false);
   });
 
   it("falls back to legacy snapshots that only mark unmanaged external entries", () => {

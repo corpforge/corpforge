@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { crewforgeChatFilePreparationDelivery } from "./chat-file-delivery.js";
-import { renderCrewforgeWakePrompt } from "./server-utils.js";
+import { corpforgeChatFilePreparationDelivery } from "./chat-file-delivery.js";
+import { renderCorpForgeWakePrompt } from "./server-utils.js";
 
 function chatWake(provider: unknown) {
   return {
@@ -22,16 +22,16 @@ describe("chat file preparation delivery contract", () => {
   it.each(["github", "microsoft-teams", "speko"])(
     "describes %s as task-only, never a native attachment",
     (provider) => {
-      const delivery = crewforgeChatFilePreparationDelivery(provider);
+      const delivery = corpforgeChatFilePreparationDelivery(provider);
       expect(delivery).toMatchObject({
         provider,
-        mode: "crewforge_task_only",
+        mode: "corpforge_task_only",
         preparationState: "prepared",
         providerDeliveryConfirmed: false,
       });
       expect(delivery.guidance).toContain("cannot upload file bytes");
       expect(delivery.guidance).toContain(
-        "must be opened there with Crewforge access",
+        "must be opened there with CorpForge access",
       );
       expect(delivery.guidance).toContain("do not say it is attached");
       expect(delivery.guidance).toContain(
@@ -43,7 +43,7 @@ describe("chat file preparation delivery contract", () => {
   it.each(["slack", "discord", "telegram"])(
     "describes %s attachment capability without claiming delivery",
     (provider) => {
-      const delivery = crewforgeChatFilePreparationDelivery(provider);
+      const delivery = corpforgeChatFilePreparationDelivery(provider);
       expect(delivery).toMatchObject({
         provider,
         mode: "provider_attachment",
@@ -73,7 +73,7 @@ describe("chat file preparation delivery contract", () => {
   it.each([undefined, null, "irc", "GitHub", { provider: "github" }])(
     "does not infer an authenticated provider from %j",
     (provider) => {
-      expect(crewforgeChatFilePreparationDelivery(provider)).toMatchObject({
+      expect(corpforgeChatFilePreparationDelivery(provider)).toMatchObject({
         provider: null,
         mode: "unknown",
         providerDeliveryConfirmed: false,
@@ -86,7 +86,7 @@ describe("chat file preparation delivery contract", () => {
     (provider) => {
       for (const resumedSession of [false, true]) {
         for (const overflow of [false, true]) {
-          const prompt = renderCrewforgeWakePrompt(
+          const prompt = renderCorpForgeWakePrompt(
             {
               ...chatWake(provider),
               ...(overflow
@@ -104,7 +104,7 @@ describe("chat file preparation delivery contract", () => {
             { resumedSession, nativeWakeReaderAvailable: true },
           );
           expect(prompt).toContain(
-            `File-delivery contract: ${crewforgeChatFilePreparationDelivery(provider).guidance}`,
+            `File-delivery contract: ${corpforgeChatFilePreparationDelivery(provider).guidance}`,
           );
         }
       }
@@ -122,7 +122,7 @@ describe("chat file preparation delivery contract", () => {
       },
       chatWake("irc"),
     ]) {
-      expect(renderCrewforgeWakePrompt(wake)).not.toContain(
+      expect(renderCorpForgeWakePrompt(wake)).not.toContain(
         "File-delivery contract:",
       );
     }

@@ -9,13 +9,13 @@ import { readStockInstructionVariant } from "./stock-harness-instruction-variant
 
 const root = resolve(import.meta.dirname, "../..");
 export const stockHarnessGates = [
-  { id: "SH-1", name: "Native Codex additive instructions", cwd: "packages/crewforge-runner", files: [
+  { id: "SH-1", name: "Native Codex additive instructions", cwd: "packages/corpforge-runner", files: [
     "src/drivers/codex/codex-app-server-driver.lifecycle.test.ts",
     "src/live/runnerd-codex-transport.test.ts",
     "src/live/live-session.test.ts",
     "src/cli/eval-provider-runtime.test.ts",
-  ], testPattern: "adds Crewforge developer instructions|preserves stock Codex instructions|captures exact provider frames and correlates|direct eval provider runtime|exposes native completion consistently on fresh and resumed sessions|passes caller-supplied native system instructions",
-  required: ["adds Crewforge developer instructions", "preserves stock Codex instructions on task recovery",
+  ], testPattern: "adds CorpForge developer instructions|preserves stock Codex instructions|captures exact provider frames and correlates|direct eval provider runtime|exposes native completion consistently on fresh and resumed sessions|passes caller-supplied native system instructions",
+  required: ["adds CorpForge developer instructions", "preserves stock Codex instructions on task recovery",
     "preserves stock Codex instructions on prepared recovery", "preserves stock Codex instructions on direct recovery",
     "captures exact provider frames and correlates", "exposes native completion consistently on fresh and resumed sessions",
     "passes caller-supplied native system instructions"] },
@@ -32,7 +32,7 @@ export const stockHarnessGates = [
     "packages/adapters/opencode-local/src/server/execute.test.ts",
     "packages/adapters/cursor-cloud/src/server/execute.test.ts",
     "server/src/__tests__/codex-local-execute.test.ts",
-    "server/src/__tests__/crewforge-issue-update-helper.test.ts",
+    "server/src/__tests__/corpforge-issue-update-helper.test.ts",
   ], required: ["keeps task and chat defaults to identity and connection guidance",
     "does not restore generic procedures on resume or with the legacy opt-in",
     "integrates the env-free store", "advertises folded routing metadata", "bounds routing descriptions",
@@ -45,7 +45,7 @@ export const stockHarnessGates = [
     required: ["renders standard assignment wake with task authority", "renders scoped planning wake authority"] },
   { id: "SH-eval", name: "Independent oracle and qualification admission", cwd: ".",
     config: "tests/runner-e2e/vitest.config.ts",
-    files: ["tests/runner-e2e/stock-harness-manifest.test.ts", "tests/runner-e2e/crewforge-document.test.ts", "tests/runner-e2e/stock-harness.test.ts", "tests/runner-e2e/stock-harness-checks.test.mjs",
+    files: ["tests/runner-e2e/stock-harness-manifest.test.ts", "tests/runner-e2e/corpforge-document.test.ts", "tests/runner-e2e/stock-harness.test.ts", "tests/runner-e2e/stock-harness-checks.test.mjs",
       "tests/runner-e2e/stock-harness-admission.test.ts", "tests/runner-e2e/stock-harness-digest.test.ts", "tests/runner-e2e/checkout-activity.test.ts",
       "tests/runner-e2e/select-rerun-artifacts.test.ts", "tests/runner-e2e/stock-harness-instruction-variant.test.mjs", "tests/runner-e2e/automatic-retry.test.ts"],
     required: ["distinguishes a runtime claim from repeated successful HTTP checkout calls", "refuses missing, mismatched and duplicate run/receipt identities", "requires generated capability manifests for the current skill sources", "the shipped recipe delivers the current", "the shipped recipe supports an unnumbered issue", "rejects old SHA before providers", "allows toolchain paths and excludes every present or future credential",
@@ -92,35 +92,35 @@ export function sourceFingerprint() {
     "tests/runner-e2e/automatic-retry.ts", "tests/runner-e2e/types.ts",
     "packages/adapter-utils/src/acpx-engine/execute.ts", "packages/adapter-utils/src/acpx-engine/ephemeral-session-environment.ts",
     "tests/runner-e2e/context-integrity-cases.ts", "tests/runner-e2e/context-integrity-flow.ts", "tests/runner-e2e/context-integrity-scoring.ts",
-    "tests/runner-e2e/stock-harness-manifest.ts", "packages/crewforge-runner/scripts/generate-capability-contract.mjs",
-    "packages/crewforge-runner/spec/capability/source-contract.json",
-    "packages/crewforge-runner/scripts/check-capability-inventory.mjs", "packages/crewforge-runner/scripts/lib/capability-inventory.mjs",
-    "packages/crewforge-runner/spec/capability/capabilities.yaml", "packages/crewforge-runner/spec/capability/eval-traceability.yaml",
-    "packages/crewforge-runner/spec/capability/mcp-tool-map.yaml", "packages/crewforge-runner/spec/capability/inventory.schema.json",
-    "packages/crewforge-runner/src/generated/capability-contract.ts", "packages/crewforge-runner/docs/capability-contract.md",
+    "tests/runner-e2e/stock-harness-manifest.ts", "packages/corpforge-runner/scripts/generate-capability-contract.mjs",
+    "packages/corpforge-runner/spec/capability/source-contract.json",
+    "packages/corpforge-runner/scripts/check-capability-inventory.mjs", "packages/corpforge-runner/scripts/lib/capability-inventory.mjs",
+    "packages/corpforge-runner/spec/capability/capabilities.yaml", "packages/corpforge-runner/spec/capability/eval-traceability.yaml",
+    "packages/corpforge-runner/spec/capability/mcp-tool-map.yaml", "packages/corpforge-runner/spec/capability/inventory.schema.json",
+    "packages/corpforge-runner/src/generated/capability-contract.ts", "packages/corpforge-runner/docs/capability-contract.md",
     ...["capabilities.yaml", "mcp-tool-map.yaml", "eval-traceability.yaml", "capability-contract.md", "downstream-handoff.md"]
-      .map(file => `packages/crewforge-runner/generated/capability/${file}`),
+      .map(file => `packages/corpforge-runner/generated/capability/${file}`),
     "packages/adapter-utils/src/server-utils.ts", "packages/shared/src/connection-intent-guidance.ts",
     "server/src/onboarding-assets/default/AGENTS.md", "server/src/routes/agents.ts", "scripts/ensure-plugin-build-deps.mjs",
-    "packages/crewforge-runner/src/drivers/codex/codex-app-server-driver-impl.ts",
-    "packages/crewforge-runner/src/live/runnerd-codex-transport.ts",
-    "packages/crewforge-runner/src/live/live-session.ts",
-    "packages/crewforge-runner/runner/crates/runner-core/src/codex_provider.rs",
-    "packages/crewforge-runner/runner/crates/runner-core/src/bin/fake-codex-app-server.rs",
-    "packages/crewforge-runner/runner/Cargo.toml", "packages/crewforge-runner/runner/Cargo.lock",
-    "packages/crewforge-runner/runner/crates/runner-core/Cargo.toml",
-    "packages/crewforge-runner/runner/crates/runner-core/tests/codex_provider.rs",
+    "packages/corpforge-runner/src/drivers/codex/codex-app-server-driver-impl.ts",
+    "packages/corpforge-runner/src/live/runnerd-codex-transport.ts",
+    "packages/corpforge-runner/src/live/live-session.ts",
+    "packages/corpforge-runner/runner/crates/runner-core/src/codex_provider.rs",
+    "packages/corpforge-runner/runner/crates/runner-core/src/bin/fake-codex-app-server.rs",
+    "packages/corpforge-runner/runner/Cargo.toml", "packages/corpforge-runner/runner/Cargo.lock",
+    "packages/corpforge-runner/runner/crates/runner-core/Cargo.toml",
+    "packages/corpforge-runner/runner/crates/runner-core/tests/codex_provider.rs",
   ]);
   const sourceErrors = [];
-  sources.add("skills/crewforge/SKILL.md");
-  sources.add("skills/crewforge/references/issue-documents.md");
-  sources.add("scripts/crewforge-issue-update.sh");
-  sources.add("skills/crewforge/scripts/crewforge-issue-update.sh");
+  sources.add("skills/corpforge/SKILL.md");
+  sources.add("skills/corpforge/references/issue-documents.md");
+  sources.add("scripts/corpforge-issue-update.sh");
+  sources.add("skills/corpforge/scripts/corpforge-issue-update.sh");
   for (const source of [...sources].sort()) {
     hash.update(source);
     try { hash.update("present\0").update(readFileSync(join(root, source))); }
     catch (error) {
-      if ((source === "skills/crewforge/references/issue-documents.md" || source === "skills/crewforge/scripts/crewforge-issue-update.sh") && error.code === "ENOENT") hash.update("absent\0");
+      if ((source === "skills/corpforge/references/issue-documents.md" || source === "skills/corpforge/scripts/corpforge-issue-update.sh") && error.code === "ENOENT") hash.update("absent\0");
       else sourceErrors.push(source);
     }
   }
@@ -130,7 +130,7 @@ export function sourceFingerprint() {
 export function assertPreflightReceipt(report, current) {
   const instructionVariant = readStockInstructionVariant();
   const expected = [...stockHarnessGates.map(gate => gate.id), "SH-1-rust"];
-  if (report?.schema !== "crewforge.stock-harness-preflight.v3" || report.passed !== true ||
+  if (report?.schema !== "corpforge.stock-harness-preflight.v3" || report.passed !== true ||
       report.setup?.passed !== true || report.setup?.exitCode !== 0 ||
       report.setup?.sdkExitCode !== 0 || report.setup?.runnerdExitCode !== 0 ||
       report.setup?.runnerdSha256 !== current.runnerdSha256 ||
@@ -163,9 +163,9 @@ export function main(args = process.argv.slice(2)) {
     const report = assertPreflightReceipt(JSON.parse(readFileSync(verify, "utf8")), {
       sha: git.stdout.trim(), fingerprint: source.fingerprint,
       runnerdSha256: createHash("sha256").update(readFileSync(join(root,
-        "packages/crewforge-runner/runner/target/debug", `crewforge-runnerd${process.platform === "win32" ? ".exe" : ""}`))).digest("hex"),
+        "packages/corpforge-runner/runner/target/debug", `corpforge-runnerd${process.platform === "win32" ? ".exe" : ""}`))).digest("hex"),
       fakeCodexSha256: createHash("sha256").update(readFileSync(join(root,
-        "packages/crewforge-runner/runner/target/debug/fake-codex-app-server"))).digest("hex"),
+        "packages/corpforge-runner/runner/target/debug/fake-codex-app-server"))).digest("hex"),
     });
     const output = resolve(verify, "..");
     for (const gate of gates) {
@@ -195,7 +195,7 @@ export function main(args = process.argv.slice(2)) {
   const runnerd = setupRun.status === 0 ? spawnSync("cargo", ["build", "--locked",
     ...(args.includes("--allow-rust-network") ? [] : ["--offline"]),
     "--workspace", "--bins"], {
-    cwd: join(root, "packages/crewforge-runner/runner"), env, encoding: "utf8", timeout: 10 * 60_000,
+    cwd: join(root, "packages/corpforge-runner/runner"), env, encoding: "utf8", timeout: 10 * 60_000,
   }) : null;
   writeFileSync(join(output, "runnerd-build.txt"), `${runnerd?.stdout ?? ""}\n${runnerd?.stderr ?? ""}`);
   const setup = { passed: setupRun.status === 0 && runnerd?.status === 0,
@@ -204,18 +204,18 @@ export function main(args = process.argv.slice(2)) {
   if (!setup.passed) {
     const source = sourceFingerprint();
     writeFileSync(join(output, "preflight.json"), JSON.stringify({
-      schema: "crewforge.stock-harness-preflight.v3", instructionVariant, sourceSha: git.stdout?.trim() || null,
+      schema: "corpforge.stock-harness-preflight.v3", instructionVariant, sourceSha: git.stdout?.trim() || null,
       sourceFingerprint: source.fingerprint, measuredAt: new Date().toISOString(), providerCalls: 0,
       live: "not_run", passed: false, sourceErrors: source.sourceErrors, setup, gates: [],
     }, null, 2) + "\n");
     process.exitCode = 1;
     return;
   }
-  const runnerdBinary = join(root, "packages/crewforge-runner/runner/target/debug",
-    `crewforge-runnerd${process.platform === "win32" ? ".exe" : ""}`);
+  const runnerdBinary = join(root, "packages/corpforge-runner/runner/target/debug",
+    `corpforge-runnerd${process.platform === "win32" ? ".exe" : ""}`);
   setup.runnerdSha256 = createHash("sha256").update(readFileSync(runnerdBinary)).digest("hex");
   setup.fakeCodexSha256 = createHash("sha256").update(readFileSync(join(root,
-    "packages/crewforge-runner/runner/target/debug/fake-codex-app-server"))).digest("hex");
+    "packages/corpforge-runner/runner/target/debug/fake-codex-app-server"))).digest("hex");
   const results = [];
   for (const gate of gates) {
     console.log(`Checking ${gate.id}: ${gate.name}`);
@@ -225,20 +225,20 @@ export function main(args = process.argv.slice(2)) {
       ...(gate.testPattern ? ["--testNamePattern", gate.testPattern] : []),
       "--reporter=default", "--reporter=json", `--outputFile.json=${file}`],
     { cwd: resolve(root, gate.cwd),
-      env: gate.id === "SH-1" ? { ...env, CREWFORGE_STOCK_PREFLIGHT_RUNNERD: runnerdBinary } : env,
+      env: gate.id === "SH-1" ? { ...env, CORPFORGE_STOCK_PREFLIGHT_RUNNERD: runnerdBinary } : env,
       stdio: "inherit", timeout: 10 * 60_000 });
     let report;
     try { report = JSON.parse(readFileSync(file, "utf8")); } catch { /* missing evidence fails closed below */ }
     results.push(gradeGate(gate, report, run.status));
   }
-  const rust = spawnSync("cargo", ["test", ...(args.includes("--allow-rust-network") ? [] : ["--offline"]), "-p", "crewforge-runner-core", "--test", "codex_provider",
+  const rust = spawnSync("cargo", ["test", ...(args.includes("--allow-rust-network") ? [] : ["--offline"]), "-p", "corpforge-runner-core", "--test", "codex_provider",
     "runtime_instructions_are_additive_for_codex_on_start_and_resume", "--", "--exact"],
-  { cwd: join(root, "packages/crewforge-runner/runner"), env, encoding: "utf8", timeout: 10 * 60_000 });
+  { cwd: join(root, "packages/corpforge-runner/runner"), env, encoding: "utf8", timeout: 10 * 60_000 });
   const rustOutput = `${rust.stdout ?? ""}\n${rust.stderr ?? ""}`;
   writeFileSync(join(output, "rust.txt"), rustOutput);
   results.push({ id: "SH-1-rust", passed: rust.status === 0 && /test runtime_instructions_are_additive_for_codex_on_start_and_resume \.\.\. ok/.test(rustOutput), exitCode: rust.status });
   const { fingerprint, sourceErrors } = sourceFingerprint();
-  const report = { schema: "crewforge.stock-harness-preflight.v3", instructionVariant, sourceSha: git.stdout?.trim() || null,
+  const report = { schema: "corpforge.stock-harness-preflight.v3", instructionVariant, sourceSha: git.stdout?.trim() || null,
     sourceFingerprint: fingerprint, measuredAt: new Date().toISOString(), providerCalls: 0,
     live: "not_run", passed: git.status === 0 && sourceErrors.length === 0 && results.every(row => row.passed), sourceErrors, setup, gates: results };
   writeFileSync(join(output, "preflight.json"), JSON.stringify(report, null, 2) + "\n");

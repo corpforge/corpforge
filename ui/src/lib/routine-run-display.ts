@@ -1,4 +1,4 @@
-import type { RoutineRunSummary, RoutineVariable } from "@crewforge/shared";
+import type { RoutineRunSummary, RoutineVariable } from "@corpforge/shared";
 
 /**
  * Format a single resolved variable value for the runs-row subtitle (§3.6).

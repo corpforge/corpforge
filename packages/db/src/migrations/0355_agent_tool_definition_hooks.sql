@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION crewforge_connector_policy_targets(p_company uuid, selectors jsonb)
+CREATE OR REPLACE FUNCTION corpforge_connector_policy_targets(p_company uuid, selectors jsonb)
 RETURNS TABLE(target_type text, target_id text)
 LANGUAGE plpgsql IMMUTABLE SET search_path = public, pg_temp AS $$
 DECLARE single_agent text := CASE WHEN jsonb_typeof(selectors->'agentId') = 'string' THEN nullif(selectors->>'agentId', '') END;
@@ -22,7 +22,7 @@ BEGIN
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_connector_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_connector_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE company uuid; query text; target record; candidate uuid;
   old_projection text := '(to_jsonb(o) - $1)'; new_projection text := '(to_jsonb(n) - $1)';
@@ -52,7 +52,7 @@ BEGIN
       ELSE
         query := 'SELECT (row_data->>''company_id'')::uuid AS company_id, t.target_type, t.target_id
           FROM (' || query || ') changed CROSS JOIN LATERAL
-          crewforge_connector_policy_targets((row_data->>''company_id'')::uuid, row_data->''selectors'') t';
+          corpforge_connector_policy_targets((row_data->>''company_id'')::uuid, row_data->''selectors'') t';
       END IF;
     ELSIF TG_OP = 'INSERT' THEN query := 'SELECT company_id, target_type, target_id FROM new_rows';
     ELSIF TG_OP = 'DELETE' THEN query := 'SELECT company_id, target_type, target_id FROM old_rows';
@@ -68,10 +68,10 @@ BEGIN
       WHERE target_type IN (''agent'', ''company'')
       ORDER BY company_id, target_type DESC, target_id' USING ignored LOOP
       IF target.target_type = 'company' AND target.target_id = target.company_id::text THEN
-        PERFORM crewforge_invalidate_connector_company(target.company_id);
+        PERFORM corpforge_invalidate_connector_company(target.company_id);
       ELSIF target.target_type = 'agent' AND target.target_id ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN
         SELECT id INTO candidate FROM agents WHERE company_id = target.company_id AND id = target.target_id::uuid;
-        IF FOUND THEN PERFORM crewforge_invalidate_connector_agent(target.company_id, candidate); END IF;
+        IF FOUND THEN PERFORM corpforge_invalidate_connector_agent(target.company_id, candidate); END IF;
       END IF;
     END LOOP;
     RETURN NULL;
@@ -85,7 +85,7 @@ BEGIN
     SELECT new_company AS company_id FROM changed WHERE new_company IS NOT NULL ORDER BY company_id', TG_ARGV[0], TG_ARGV[0], old_projection, new_projection);
   END IF;
   FOR company IN EXECUTE query USING ignored LOOP
-    PERFORM crewforge_invalidate_connector_company(company);
+    PERFORM corpforge_invalidate_connector_company(company);
   END LOOP;
   RETURN NULL;
 END;
@@ -96,12 +96,12 @@ DECLARE relation text; key_column text;
 BEGIN
   FOREACH relation IN ARRAY ARRAY['tool_applications', 'tool_connections', 'tool_connection_installs', 'tool_catalog_entries', 'tool_profiles', 'tool_profile_entries', 'tool_profile_bindings', 'tool_policies', 'tool_mcp_gateways'] LOOP
     key_column := CASE WHEN relation = 'email_endpoints' THEN 'endpoint_id' ELSE 'id' END;
-    EXECUTE format('DROP TRIGGER IF EXISTS crewforge_connector_runtime_insert ON %I', relation);
-    EXECUTE format('DROP TRIGGER IF EXISTS crewforge_connector_runtime_update ON %I', relation);
-    EXECUTE format('DROP TRIGGER IF EXISTS crewforge_connector_runtime_delete ON %I', relation);
-    EXECUTE format('CREATE TRIGGER crewforge_connector_runtime_insert AFTER INSERT ON %I REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION crewforge_connector_runtime_changed(%L)', relation, key_column);
-    EXECUTE format('CREATE TRIGGER crewforge_connector_runtime_update AFTER UPDATE ON %I REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION crewforge_connector_runtime_changed(%L)', relation, key_column);
-    EXECUTE format('CREATE TRIGGER crewforge_connector_runtime_delete AFTER DELETE ON %I REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION crewforge_connector_runtime_changed(%L)', relation, key_column);
+    EXECUTE format('DROP TRIGGER IF EXISTS corpforge_connector_runtime_insert ON %I', relation);
+    EXECUTE format('DROP TRIGGER IF EXISTS corpforge_connector_runtime_update ON %I', relation);
+    EXECUTE format('DROP TRIGGER IF EXISTS corpforge_connector_runtime_delete ON %I', relation);
+    EXECUTE format('CREATE TRIGGER corpforge_connector_runtime_insert AFTER INSERT ON %I REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION corpforge_connector_runtime_changed(%L)', relation, key_column);
+    EXECUTE format('CREATE TRIGGER corpforge_connector_runtime_update AFTER UPDATE ON %I REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION corpforge_connector_runtime_changed(%L)', relation, key_column);
+    EXECUTE format('CREATE TRIGGER corpforge_connector_runtime_delete AFTER DELETE ON %I REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION corpforge_connector_runtime_changed(%L)', relation, key_column);
   END LOOP;
 END;
 $$;

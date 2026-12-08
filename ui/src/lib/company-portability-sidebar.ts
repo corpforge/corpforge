@@ -1,5 +1,5 @@
-import type { Agent, CompanyPortabilitySidebarOrder, Project } from "@crewforge/shared";
-import { deriveProjectUrlKey, normalizeAgentUrlKey } from "@crewforge/shared";
+import type { Agent, CompanyPortabilitySidebarOrder, Project } from "@corpforge/shared";
+import { deriveProjectUrlKey, normalizeAgentUrlKey } from "@corpforge/shared";
 
 function uniqueSlug(base: string, used: Set<string>) {
   if (!used.has(base)) {

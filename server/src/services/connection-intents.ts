@@ -12,10 +12,10 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { logActivity } from "./activity-log.js";
 import { aiConnectionService } from "./ai-connections.js";
-import { aiConnectionBindingSchema, aiConnectionRouterBindingSchema } from "@crewforge/shared";
+import { aiConnectionBindingSchema, aiConnectionRouterBindingSchema } from "@corpforge/shared";
 import { aiBindingForAuthRecovery, isAiAuthenticationFailure, isAiAuthenticationRepairable } from "./ai-auth-failure.js";
 import { and, eq, desc, isNull, notInArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agents,
   aiConnectionTaskPins,
@@ -33,7 +33,7 @@ import {
   issueThreadInteractions,
   issueComments,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   APP_STORE_DEFINITIONS,
   isUuidLike,
@@ -57,7 +57,7 @@ import {
   type ToolConnection,
   type AiConnectionAttribution,
   type AiConnectionBinding,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { instanceSettingsService } from "./instance-settings.js";
 import { createNativeConnectorYield } from "./connection-native-yield.js";
 import { HttpError, conflict, forbidden, notFound, unprocessable } from "../errors.js";
@@ -741,7 +741,7 @@ export function connectionIntentService(db: Db) {
     if (!offered.length) return { version: 1, query, results: [], instruction: "The requested external provider is unavailable. Do not switch providers automatically." };
     const providerQuestion = aggregatorProviderQuestion(targetService, targetName, offered);
     return { version: 1, query, results: offered, providerQuestion, providerQuestionSet: aggregatorProviderQuestionSet(providerQuestion),
-      instruction: "No matching built-in Crewforge connection was found. Ask the responsible user with providerQuestion exactly as returned (including its id, full prompt, and options). With native request_human_input, use interactionKind questions, continuationPolicy wake_assignee, and payload {version:1, questionSet:providerQuestionSet} exactly as returned. Otherwise use ask_user_questions with payload {version:1, questions:[providerQuestion]}. These are external services. Wait for the saved answer; then call connection_request with the selected service identifier and selectionInteractionId set to the answered question interaction ID. None for now means do not connect. Do not claim app access yet." };
+      instruction: "No matching built-in CorpForge connection was found. Ask the responsible user with providerQuestion exactly as returned (including its id, full prompt, and options). With native request_human_input, use interactionKind questions, continuationPolicy wake_assignee, and payload {version:1, questionSet:providerQuestionSet} exactly as returned. Otherwise use ask_user_questions with payload {version:1, questions:[providerQuestion]}. These are external services. Wait for the saved answer; then call connection_request with the selected service identifier and selectionInteractionId set to the answered question interaction ID. None for now means do not connect. Do not claim app access yet." };
 
     function discoverySuggestions(results: ConnectionSearchResultItem[]): ConnectionsSearchResult {
       const seen = new Set<string>();

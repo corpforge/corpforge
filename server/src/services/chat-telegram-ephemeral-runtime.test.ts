@@ -22,7 +22,7 @@ const persistence: ChatSdkStatePersistence = {
 
 function request(payload: unknown, secret = "synthetic-webhook-secret") {
   return new Request(
-    "https://crewforge.example/api/chat-webhooks/test/telegram",
+    "https://corpforge.example/api/chat-webhooks/test/telegram",
     {
       method: "POST",
       headers: {

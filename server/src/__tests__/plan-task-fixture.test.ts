@@ -5,7 +5,7 @@ import path from "node:path";
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, companies, createDb, heartbeatRuns } from "@crewforge/db";
+import { agents, companies, createDb, heartbeatRuns } from "@corpforge/db";
 import { companySkillRoutes } from "../routes/company-skills.js";
 import { companySkillService } from "../services/company-skills.js";
 import { agentRoutes } from "../routes/agents.js";
@@ -13,9 +13,9 @@ import { errorHandler } from "../middleware/error-handler.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { preparePlanSkills, selectPlanSkills, verifyPlanSkills, verifyPlanSelection } from "../../../tests/runner-e2e/plan-task-skills.js";
 import { planInvocations, planInvocationPrompt } from "../../../tests/runner-e2e/plan-task-exposure.js";
-import { nativeTaskSkillInputs } from "../../../packages/crewforge-runner/src/backends/runtime-context.js";
-import { resolveRunnerdCodexSkillInputs } from "../../../packages/crewforge-runner/src/live/runnerd-codex-transport.js";
-import type { NativeRuntimeContextSnapshot } from "../../../packages/crewforge-runner/src/contracts/runtime-context.js";
+import { nativeTaskSkillInputs } from "../../../packages/corpforge-runner/src/backends/runtime-context.js";
+import { resolveRunnerdCodexSkillInputs } from "../../../packages/corpforge-runner/src/live/runnerd-codex-transport.js";
+import type { NativeRuntimeContextSnapshot } from "../../../packages/corpforge-runner/src/contracts/runtime-context.js";
 import { PLAN_SKILLS, PLAN_VARIANTS, planHash } from "../../../tests/runner-e2e/plan-task-cases.js";
 import type { RunnerApi } from "../../../tests/runner-e2e/api.js";
 
@@ -25,14 +25,14 @@ if (!support.supported) console.warn(`Planning fixture API calibration skipped: 
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
   let db: ReturnType<typeof createDb>;
   let root: string;
-  const savedHome = process.env.CREWFORGE_HOME, savedInstance = process.env.CREWFORGE_INSTANCE_ID;
+  const savedHome = process.env.CORPFORGE_HOME, savedInstance = process.env.CORPFORGE_INSTANCE_ID;
   let api: Pick<RunnerApi, "get" | "post">;
   let app: express.Express;
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-plan-fixture-");
-    root = await mkdtemp(path.join(os.tmpdir(), "crewforge-plan-fixture-home-"));
-    process.env.CREWFORGE_HOME = root;
-    process.env.CREWFORGE_INSTANCE_ID = "default";
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-plan-fixture-");
+    root = await mkdtemp(path.join(os.tmpdir(), "corpforge-plan-fixture-home-"));
+    process.env.CORPFORGE_HOME = root;
+    process.env.CORPFORGE_INSTANCE_ID = "default";
     db = createDb(tempDb.connectionString);
     app = express();
     app.use(express.json());
@@ -54,15 +54,15 @@ if (!support.supported) console.warn(`Planning fixture API calibration skipped: 
     };
   });
   afterAll(async () => {
-    if (savedHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = savedHome;
-    if (savedInstance === undefined) delete process.env.CREWFORGE_INSTANCE_ID; else process.env.CREWFORGE_INSTANCE_ID = savedInstance;
+    if (savedHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = savedHome;
+    if (savedInstance === undefined) delete process.env.CORPFORGE_INSTANCE_ID; else process.env.CORPFORGE_INSTANCE_ID = savedInstance;
     await tempDb?.cleanup();
     if (root) await rm(root, { recursive: true, force: true });
   });
   it.each(PLAN_VARIANTS)("admits %s through real creation, readback and selection APIs", async variant => {
     const companyId = randomUUID(), agentId = randomUUID();
     await db.insert(companies).values({ id: companyId, name: "Planning calibration", issuePrefix: `P${companyId.slice(0, 6)}` });
-    await db.insert(agents).values({ id: agentId, companyId, name: "Fixture Lead", role: "general", adapterType: "crewforge_runner", adapterConfig: {} });
+    await db.insert(agents).values({ id: agentId, companyId, name: "Fixture Lead", role: "general", adapterType: "corpforge_runner", adapterConfig: {} });
     const before = await api.get<any[]>(`/api/companies/${companyId}/skills`);
     const bundled = before.find(s => s.key === PLAN_SKILLS[0].key);
     expect(bundled).toBeDefined();

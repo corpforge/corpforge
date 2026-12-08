@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createCharacter } from "@crewforge/shared/cliplab/runtime";
-import { characterDefinition } from "@crewforge/shared/cliplab/definition";
-import { appearanceForPalette } from "@crewforge/shared";
+import { createCharacter } from "@corpforge/shared/cliplab/runtime";
+import { characterDefinition } from "@corpforge/shared/cliplab/definition";
+import { appearanceForPalette } from "@corpforge/shared";
 const renderer = vi.hoisted(() => ({ render: vi.fn(), resize: vi.fn(), dispose: vi.fn() }));
-vi.mock("@crewforge/shared/cliplab/renderer", () => ({ CharacterRenderer: class { render = renderer.render; resize = renderer.resize; dispose = renderer.dispose; } }));
+vi.mock("@corpforge/shared/cliplab/renderer", () => ({ CharacterRenderer: class { render = renderer.render; resize = renderer.resize; dispose = renderer.dispose; } }));
 let intersect: (entries: any[]) => void;
 let hidden = false;
 let frames: Map<number, FrameRequestCallback>;

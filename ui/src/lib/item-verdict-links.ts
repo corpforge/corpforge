@@ -1,4 +1,4 @@
-import type { RequestItemVerdictsItem } from "@crewforge/shared";
+import type { RequestItemVerdictsItem } from "@corpforge/shared";
 import { buildDocumentAnnotationHash } from "./document-annotation-hash";
 import { normalizeRequestConfirmationTargetHref } from "./issue-thread-interactions";
 

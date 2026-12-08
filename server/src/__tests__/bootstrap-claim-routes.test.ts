@@ -157,8 +157,8 @@ describe("POST /bootstrap/claim", () => {
 
     const allowed = await request(app)
       .post("/api/bootstrap/claim")
-      .set("Host", "crewforge.local")
-      .set("Origin", "http://crewforge.local")
+      .set("Host", "corpforge.local")
+      .set("Origin", "http://corpforge.local")
       .send({});
     expect(allowed.status).toBe(200);
     expect(claimFirstInstanceAdminMock).toHaveBeenCalledTimes(1);

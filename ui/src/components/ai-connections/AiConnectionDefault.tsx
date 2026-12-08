@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Crown, Loader2 } from "lucide-react";
-import type { AiManagedConnectionSummary } from "@crewforge/shared";
+import type { AiManagedConnectionSummary } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";

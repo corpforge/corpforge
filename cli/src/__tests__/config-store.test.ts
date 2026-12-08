@@ -7,7 +7,7 @@ import {
   readConfig,
   writeConfig,
 } from "../config/store.js";
-import { crewforgeConfigSchema, type CrewforgeConfig } from "../config/schema.js";
+import { corpforgeConfigSchema, type CorpForgeConfig } from "../config/schema.js";
 
 const roots: string[] = [];
 
@@ -19,13 +19,13 @@ afterEach(() => {
 });
 
 function createConfigPath(): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-config-store-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-config-store-"));
   roots.push(root);
   return path.join(root, "config.json");
 }
 
-function defaultConfig(): CrewforgeConfig {
-  return crewforgeConfigSchema.parse({
+function defaultConfig(): CorpForgeConfig {
+  return corpforgeConfigSchema.parse({
     $meta: {
       version: 1,
       updatedAt: "2026-08-06T00:00:00.000Z",
@@ -60,7 +60,7 @@ describe("config store", () => {
     const { topLevelExtension: _topLevelExtension, ...knownConfig } = source;
     const { serverExtension: _serverExtension, ...knownServer } = source.server;
     const { driverExtension: _driverExtension, ...knownLocalDisk } = source.storage.localDisk;
-    const update: CrewforgeConfig = {
+    const update: CorpForgeConfig = {
       ...knownConfig,
       server: {
         ...knownServer,

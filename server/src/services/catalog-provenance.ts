@@ -37,8 +37,8 @@ export function readPortableCatalogProvenance(
   metadata: Record<string, unknown> | null,
   canonicalKey: string | null = null,
 ) {
-  const crewforge = isCatalogRecord(metadata?.crewforge) ? metadata.crewforge : null;
-  const catalog = isCatalogRecord(crewforge?.catalog) ? crewforge.catalog : null;
+  const corpforge = isCatalogRecord(metadata?.corpforge) ? metadata.corpforge : null;
+  const catalog = isCatalogRecord(corpforge?.catalog) ? corpforge.catalog : null;
   if (!catalog) return null;
 
   const sourceRef = asCatalogString(catalog.sourceRef) ?? asCatalogString(catalog.originHash);

@@ -4,7 +4,7 @@ description: Bundled engineering team that pairs a CTO with a senior coder and a
 schema: agentcompanies/v1
 slug: product-engineering
 category: software-development
-key: crewforge/bundled/software-development/product-engineering
+key: corpforge/bundled/software-development/product-engineering
 manager: agents/cto/AGENTS.md
 includes:
   - agents/senior-coder/AGENTS.md
@@ -21,10 +21,10 @@ tags:
   - qa
   - code-review
 requiredSkills:
-  - crewforge/bundled/software-development/github-pr-workflow
-  - crewforge/bundled/quality/qa-acceptance
-  - crewforge/bundled/crewforge-operations/task-planning
-  - crewforge/bundled/docs/doc-maintenance
+  - corpforge/bundled/software-development/github-pr-workflow
+  - corpforge/bundled/quality/qa-acceptance
+  - corpforge/bundled/corpforge-operations/task-planning
+  - corpforge/bundled/docs/doc-maintenance
 ---
 
 # Product Engineering
@@ -48,4 +48,4 @@ An optional drop-in engineering pod for companies that want a working software-d
 
 ## Migration notes
 
-This entry is derived from the `Coder` and `QA` role templates in `skills/crewforge-create-agent/references/agents/` plus the historical CTO persona under `server/src/onboarding-assets/`. Adapter-type defaults (claude_local vs codex_local) are intentionally left out of frontmatter so the import preview can let operators choose per-agent. SecurityEngineer is intentionally deferred to the future `optional/quality/security-review` entry, since most installs will not want a dedicated security agent on day one.
+This entry is derived from the `Coder` and `QA` role templates in `skills/corpforge-create-agent/references/agents/` plus the historical CTO persona under `server/src/onboarding-assets/`. Adapter-type defaults (claude_local vs codex_local) are intentionally left out of frontmatter so the import preview can let operators choose per-agent. SecurityEngineer is intentionally deferred to the future `optional/quality/security-review` entry, since most installs will not want a dedicated security agent on day one.

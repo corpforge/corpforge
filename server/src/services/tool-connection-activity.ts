@@ -1,15 +1,15 @@
 import { and, desc, eq, gte, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   activityLog,
   agents,
   authUsers,
   toolAccessAuditEvents,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ToolConnectionLifecycleEvent,
   ToolConnectionLifecycleEventType,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 /** Activity-log actions rendered as connection lifecycle rows. */
 export const CONNECTION_LIFECYCLE_ACTIONS = [

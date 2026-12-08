@@ -4,7 +4,7 @@ import {
   requestConfirmationPayloadSchema,
   requestConfirmationResultSchema,
   type RequestCheckboxConfirmationOption,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export function readPersistedConfirmationDecision(row: {
   kind: string;

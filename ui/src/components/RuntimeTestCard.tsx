@@ -5,7 +5,7 @@ import {
   Play,
   ChevronRight,
 } from "lucide-react";
-import type { AdapterEnvironmentTestResult } from "@crewforge/shared";
+import type { AdapterEnvironmentTestResult } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 export type TestState = "idle" | "running" | "pass" | "fail";

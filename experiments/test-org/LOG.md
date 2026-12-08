@@ -1,6 +1,6 @@
 # Registro de la prueba de la organización `test`
 
-Base de trabajo: **Crewforge sin modificar** (rama `master` + `experiments/`). Todo lo que se arregla es
+Base de trabajo: **CorpForge sin modificar** (rama `master` + `experiments/`). Todo lo que se arregla es
 configuración, instrucciones o scripts. Los gastos en $ no se consideran (suscripción); los topes de
 presupuesto están a 0 (= sin tope).
 
@@ -8,12 +8,12 @@ presupuesto están a 0 (= sin tope).
 
 | # | Problema | Causa | Solución | Estado |
 |---|---|---|---|---|
-| 1 | Los agentes no podían hablar con Crewforge (`Empty bearer token`) | El servidor se arrancó a mano **sin `CREWFORGE_AGENT_JWT_SECRET`**, así que no podía firmar el token de cada run | `start-dev.ps1` carga `.crewforge/.env` con los secretos | Resuelto |
-| 2 | Los agentes quedaban en `paused/verifying` | La sonda de Crewforge lanza `claude` con un entorno vacío (sin `HOME`/`USERPROFILE`) y Claude respondía en español ("¡Hola!") en vez de `hello` | En el `adapterConfig`: `env.CLAUDE_CONFIG_DIR` + `--append-system-prompt "responde exactamente con la palabra pedida"`. La sonda es **intermitente**: un cambio inocuo (`graceSec`) fuerza otra | Resuelto (con reintentos) |
-| 3 | `pnpm dev` falla en Windows | `agent-preflight` (`spawnSync pnpm ENOENT`), scripts de pnpm con `mkdir -p`/`cp` bajo `cmd.exe`, build del Runner nativo, symlinks (`EPERM`) | Se usa `pnpm dev:server` + `pnpm dev:ui` con `npm_config_script_shell` = Git Bash | Rodeado (no se toca Crewforge) |
+| 1 | Los agentes no podían hablar con CorpForge (`Empty bearer token`) | El servidor se arrancó a mano **sin `CORPFORGE_AGENT_JWT_SECRET`**, así que no podía firmar el token de cada run | `start-dev.ps1` carga `.corpforge/.env` con los secretos | Resuelto |
+| 2 | Los agentes quedaban en `paused/verifying` | La sonda de CorpForge lanza `claude` con un entorno vacío (sin `HOME`/`USERPROFILE`) y Claude respondía en español ("¡Hola!") en vez de `hello` | En el `adapterConfig`: `env.CLAUDE_CONFIG_DIR` + `--append-system-prompt "responde exactamente con la palabra pedida"`. La sonda es **intermitente**: un cambio inocuo (`graceSec`) fuerza otra | Resuelto (con reintentos) |
+| 3 | `pnpm dev` falla en Windows | `agent-preflight` (`spawnSync pnpm ENOENT`), scripts de pnpm con `mkdir -p`/`cp` bajo `cmd.exe`, build del Runner nativo, symlinks (`EPERM`) | Se usa `pnpm dev:server` + `pnpm dev:ui` con `npm_config_script_shell` = Git Bash | Rodeado (no se toca CorpForge) |
 | 4 | El board no podía leer `PRODUCT.md`/ADR | Los agentes los escribían solo como archivos en el workspace | Instrucciones: todo documento para el board se **publica como documento de la tarea** (`PUT /issues/{id}/documents/{key}`) y se mantiene igual que el del repo. Los ya existentes se espejaron a mano | Resuelto en instrucciones; **vigilar** que lo cumplan |
 | 5 | Restricciones inventadas por el operador (tope de 40 $, "pocas tareas") se propagaron a `PRODUCT.md`, ADR y TES-9 | Mi respuesta al CEO incluyó ese tope | Corregido por comentario del board y revisión de `PRODUCT.md` (v2) | Resuelto |
-| 6 | Un comentario en una tarea con una confirmación pendiente **la caduca** (`expired`) | Comportamiento de Crewforge | Dejar la decisión explícita en un comentario o responder primero a la confirmación | Anotado |
+| 6 | Un comentario en una tarea con una confirmación pendiente **la caduca** (`expired`) | Comportamiento de CorpForge | Dejar la decisión explícita en un comentario o responder primero a la confirmación | Anotado |
 | 7 | El arranque no esperó a la aprobación de `PRODUCT.md` | La regla del CEO solo bloqueaba las funcionalidades; CTO/DevOps/QA corrieron en paralelo | Pendiente de decidir si se quiere una puerta dura | Abierto |
 | 8 | El CEO pidió las historias al CTO en vez de al PM | Ambigüedad en las instrucciones ("pide al PM las historias") | Observado; el resultado fue bueno. Aclarar el reparto PM/CTO si molesta | Abierto |
 | 9 | El PM no hizo preguntas adicionales al board | No hay regla de repreguntar; anotó "supuestos a confirmar" | Instrucciones nuevas: preguntar sin tope, sin ser regla dura. **Por probar** | En prueba |
@@ -49,4 +49,4 @@ Ver `D:\proyectos\test-org-data\board-actions.md`.
 Ver `NOCHE-INFORME.md`. Baseline congelado (etiquetas en el fork, copia de Postgres de 31 MB, etiqueta `baseline-v1`); revisión de la
 UI de Cuentas Claras en Chrome real sin fallos funcionales; dos ramas de desarrollo en el fork (`fix/skill-symlink-fallback`,
 `fix/agent-probe-language-neutral`); el diagnóstico "entorno vacío rompe el login" resultó falso (la causa es el idioma). La filial
-de vídeo no se ejecutó: el servidor de Crewforge había sido cerrado por el sistema por falta de memoria.
+de vídeo no se ejecutó: el servidor de CorpForge había sido cerrado por el sistema por falta de memoria.

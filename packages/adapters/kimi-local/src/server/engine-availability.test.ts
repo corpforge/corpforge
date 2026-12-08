@@ -36,7 +36,7 @@ describe("kimi engine availability", () => {
   it("keeps an unavailable ACP command as a failure, not a CLI selection", async () => {
     Object.defineProperty(process, "version", { value: "v24.11.0" });
     const result = await resolveKimiExecutionEngineForRun({
-      config: { agentCommand: "/nonexistent/crewforge-test/acp", command: "/nonexistent/crewforge-test/acp" },
+      config: { agentCommand: "/nonexistent/corpforge-test/acp", command: "/nonexistent/corpforge-test/acp" },
     });
     expect(result.engine).toBe("acp");
     expect(result.unavailableReason).toContain("not available");

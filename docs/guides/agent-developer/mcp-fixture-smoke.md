@@ -1,6 +1,6 @@
 # MCP Fixture Smoke Harness
 
-Crewforge's MCP permission work uses deterministic fixture servers so policy
+CorpForge's MCP permission work uses deterministic fixture servers so policy
 logic can be tested without real customer credentials or live integrations.
 
 Run the local smoke:
@@ -10,7 +10,7 @@ pnpm smoke:mcp-fixtures
 ```
 
 The runner starts one local stdio fixture and one remote-style HTTP fixture,
-checks the local Crewforge `/api/health` endpoint when available, then exercises:
+checks the local CorpForge `/api/health` endpoint when available, then exercises:
 
 - allow and deny decisions
 - approval-gated writes
@@ -24,13 +24,13 @@ checks the local Crewforge `/api/health` endpoint when available, then exercises
 Use a specific dev instance URL:
 
 ```sh
-pnpm smoke:mcp-fixtures -- --crewforge-url http://127.0.0.1:3100
+pnpm smoke:mcp-fixtures -- --corpforge-url http://127.0.0.1:3100
 ```
 
 Require the dev instance health check:
 
 ```sh
-pnpm smoke:mcp-fixtures -- --require-crewforge
+pnpm smoke:mcp-fixtures -- --require-corpforge
 ```
 
 JSON output for CI or release-smoke ingestion:
@@ -60,7 +60,7 @@ The catalog also defines the first profile set:
 
 The first-install demo definitions are:
 
-- `crewforge-self-read`
+- `corpforge-self-read`
 - `child-issue-proposal`
 - `github-triage`
 - `update-sender`
@@ -91,7 +91,7 @@ US-7, with:
 pnpm test:e2e:mcp-user-stories -- --include-gated
 ```
 
-The browser side uses the same `CREWFORGE_PLAYWRIGHT_CHANNEL` override as the
+The browser side uses the same `CORPFORGE_PLAYWRIGHT_CHANNEL` override as the
 rest of `tests/e2e`. In minimal containers, install the Playwright system
-dependencies or point `CREWFORGE_PLAYWRIGHT_CHANNEL` at the managed branch
+dependencies or point `CORPFORGE_PLAYWRIGHT_CHANNEL` at the managed branch
 service's known-good Chromium wrapper before running the browser smoke.

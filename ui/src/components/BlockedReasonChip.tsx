@@ -1,13 +1,13 @@
 import { AlertTriangle, Clock, Pause, User, Wrench } from "lucide-react";
 import type { ComponentType } from "react";
-import type { IssueBlockedInboxSeverity } from "@crewforge/shared";
+import type { IssueBlockedInboxSeverity } from "@corpforge/shared";
 import { cn } from "../lib/utils";
 import {
   blockedReasonVariant,
   blockedVariantLabel,
   type BlockedReasonVariant,
 } from "../lib/blockedInbox";
-import type { IssueBlockedInboxReason } from "@crewforge/shared";
+import type { IssueBlockedInboxReason } from "@corpforge/shared";
 
 interface BlockedReasonChipProps {
   reason: IssueBlockedInboxReason;

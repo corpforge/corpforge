@@ -9,32 +9,32 @@ import {
 
 const TEMPLATE = `<!doctype html>
 <head>
-    <!-- CREWFORGE_RUNTIME_BRANDING_START -->
-    <!-- CREWFORGE_RUNTIME_BRANDING_END -->
-    <!-- CREWFORGE_FAVICON_START -->
+    <!-- CORPFORGE_RUNTIME_BRANDING_START -->
+    <!-- CORPFORGE_RUNTIME_BRANDING_END -->
+    <!-- CORPFORGE_FAVICON_START -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <!-- CREWFORGE_FAVICON_END -->
+    <!-- CORPFORGE_FAVICON_END -->
 </head>`;
 
 describe("ui branding", () => {
-  it("detects worktree mode from CREWFORGE_IN_WORKTREE", () => {
-    expect(isWorktreeUiBrandingEnabled({ CREWFORGE_IN_WORKTREE: "true" })).toBe(true);
-    expect(isWorktreeUiBrandingEnabled({ CREWFORGE_IN_WORKTREE: "1" })).toBe(true);
-    expect(isWorktreeUiBrandingEnabled({ CREWFORGE_IN_WORKTREE: "false" })).toBe(false);
+  it("detects worktree mode from CORPFORGE_IN_WORKTREE", () => {
+    expect(isWorktreeUiBrandingEnabled({ CORPFORGE_IN_WORKTREE: "true" })).toBe(true);
+    expect(isWorktreeUiBrandingEnabled({ CORPFORGE_IN_WORKTREE: "1" })).toBe(true);
+    expect(isWorktreeUiBrandingEnabled({ CORPFORGE_IN_WORKTREE: "false" })).toBe(false);
   });
 
   it("resolves name, color, and text color for worktree branding", () => {
     const branding = getWorktreeUiBranding({
-      CREWFORGE_IN_WORKTREE: "true",
-      CREWFORGE_WORKTREE_NAME: "crewforge-pr-432",
-      CREWFORGE_WORKTREE_COLOR: "#4f86f7",
+      CORPFORGE_IN_WORKTREE: "true",
+      CORPFORGE_WORKTREE_NAME: "corpforge-pr-432",
+      CORPFORGE_WORKTREE_COLOR: "#4f86f7",
     });
 
     expect(branding.enabled).toBe(true);
-    expect(branding.name).toBe("crewforge-pr-432");
+    expect(branding.name).toBe("corpforge-pr-432");
     expect(branding.color).toBe("#4f86f7");
     expect(branding.textColor).toMatch(/^#[0-9a-f]{6}$/);
     expect(branding.faviconHref).toContain("data:image/svg+xml,");
@@ -43,9 +43,9 @@ describe("ui branding", () => {
   it("renders a dynamic worktree favicon when enabled", () => {
     const links = renderFaviconLinks(
       getWorktreeUiBranding({
-        CREWFORGE_IN_WORKTREE: "true",
-        CREWFORGE_WORKTREE_NAME: "crewforge-pr-432",
-        CREWFORGE_WORKTREE_COLOR: "#4f86f7",
+        CORPFORGE_IN_WORKTREE: "true",
+        CORPFORGE_WORKTREE_NAME: "corpforge-pr-432",
+        CORPFORGE_WORKTREE_COLOR: "#4f86f7",
       }),
     );
     expect(links).toContain("data:image/svg+xml,");
@@ -55,52 +55,52 @@ describe("ui branding", () => {
   it("renders runtime branding metadata for the ui", () => {
     const meta = renderRuntimeBrandingMeta(
       getWorktreeUiBranding({
-        CREWFORGE_IN_WORKTREE: "true",
-        CREWFORGE_WORKTREE_NAME: "crewforge-pr-432",
-        CREWFORGE_WORKTREE_COLOR: "#4f86f7",
+        CORPFORGE_IN_WORKTREE: "true",
+        CORPFORGE_WORKTREE_NAME: "corpforge-pr-432",
+        CORPFORGE_WORKTREE_COLOR: "#4f86f7",
       }),
     );
-    expect(meta).toContain('name="crewforge-worktree-name"');
-    expect(meta).toContain('content="crewforge-pr-432"');
-    expect(meta).toContain('name="crewforge-worktree-color"');
+    expect(meta).toContain('name="corpforge-worktree-name"');
+    expect(meta).toContain('content="corpforge-pr-432"');
+    expect(meta).toContain('name="corpforge-worktree-color"');
   });
 
   it("surfaces the runtime instance id so the UI can fail closed on copied rows", () => {
     const branding = getWorktreeUiBranding({
-      CREWFORGE_IN_WORKTREE: "true",
-      CREWFORGE_WORKTREE_NAME: "crewforge-pr-432",
-      CREWFORGE_WORKTREE_COLOR: "#4f86f7",
-      CREWFORGE_INSTANCE_ID: "inst-abc123",
+      CORPFORGE_IN_WORKTREE: "true",
+      CORPFORGE_WORKTREE_NAME: "corpforge-pr-432",
+      CORPFORGE_WORKTREE_COLOR: "#4f86f7",
+      CORPFORGE_INSTANCE_ID: "inst-abc123",
     });
     expect(branding.instanceId).toBe("inst-abc123");
 
     const meta = renderRuntimeBrandingMeta(branding);
-    expect(meta).toContain('name="crewforge-instance-id"');
+    expect(meta).toContain('name="corpforge-instance-id"');
     expect(meta).toContain('content="inst-abc123"');
   });
 
   it("omits the instance-id meta when the runtime id is unset", () => {
     const branding = getWorktreeUiBranding({
-      CREWFORGE_IN_WORKTREE: "true",
-      CREWFORGE_WORKTREE_NAME: "crewforge-pr-432",
-      CREWFORGE_WORKTREE_COLOR: "#4f86f7",
+      CORPFORGE_IN_WORKTREE: "true",
+      CORPFORGE_WORKTREE_NAME: "corpforge-pr-432",
+      CORPFORGE_WORKTREE_COLOR: "#4f86f7",
     });
     expect(branding.instanceId).toBeNull();
-    expect(renderRuntimeBrandingMeta(branding)).not.toContain('name="crewforge-instance-id"');
+    expect(renderRuntimeBrandingMeta(branding)).not.toContain('name="corpforge-instance-id"');
   });
 
   it("rewrites the favicon and runtime branding blocks for worktree instances only", () => {
     const branded = applyUiBranding(TEMPLATE, {
-      CREWFORGE_IN_WORKTREE: "true",
-      CREWFORGE_WORKTREE_NAME: "crewforge-pr-432",
-      CREWFORGE_WORKTREE_COLOR: "#4f86f7",
+      CORPFORGE_IN_WORKTREE: "true",
+      CORPFORGE_WORKTREE_NAME: "corpforge-pr-432",
+      CORPFORGE_WORKTREE_COLOR: "#4f86f7",
     });
     expect(branded).toContain("data:image/svg+xml,");
-    expect(branded).toContain('name="crewforge-worktree-name"');
+    expect(branded).toContain('name="corpforge-worktree-name"');
     expect(branded).not.toContain('href="/favicon.svg"');
 
     const defaultHtml = applyUiBranding(TEMPLATE, {});
     expect(defaultHtml).toContain('href="/favicon.svg"');
-    expect(defaultHtml).not.toContain('name="crewforge-worktree-name"');
+    expect(defaultHtml).not.toContain('name="corpforge-worktree-name"');
   });
 });

@@ -1,33 +1,33 @@
 ---
 title: External Adapters
-summary: Build, package, and distribute adapters as plugins without modifying Crewforge source
+summary: Build, package, and distribute adapters as plugins without modifying CorpForge source
 ---
 
-Crewforge supports external adapter plugins that can be installed from npm packages or local directories. External adapters work exactly like built-in adapters — they execute agents, parse output, and render transcripts — but they live in their own package and don't require changes to Crewforge's source code.
+CorpForge supports external adapter plugins that can be installed from npm packages or local directories. External adapters work exactly like built-in adapters — they execute agents, parse output, and render transcripts — but they live in their own package and don't require changes to CorpForge's source code.
 
 ## Built-in vs External
 
 | | Built-in | External |
 |---|---|---|
-| Source location | Inside `crewforge-fork/packages/adapters/` | Separate npm package or local directory |
+| Source location | Inside `corpforge-fork/packages/adapters/` | Separate npm package or local directory |
 | Registration | Hardcoded in three registries | Loaded at startup via plugin system |
 | UI parser | Static import at build time | Dynamically loaded from API (see [UI Parser](/adapters/adapter-ui-parser)) |
-| Distribution | Ships with Crewforge | Published to npm or linked via `file:` |
-| Updates | Requires Crewforge release | Independent versioning |
+| Distribution | Ships with CorpForge | Published to npm or linked via `file:` |
+| Updates | Requires CorpForge release | Independent versioning |
 
 ### Built-in Hermes compatibility note
 
 Hermes is built in with two stable adapter type keys:
 
 - `hermes_local` starts the local Hermes CLI from
-  `@crewforge/hermes-crewforge-adapter`.
+  `@corpforge/hermes-corpforge-adapter`.
 - `hermes_gateway` calls an already-running Hermes API server through
-  `@crewforge/hermes-crewforge-adapter/gateway`.
+  `@corpforge/hermes-corpforge-adapter/gateway`.
 
-The legacy `@crewforge/adapter-hermes-gateway` package is a deprecated
+The legacy `@corpforge/adapter-hermes-gateway` package is a deprecated
 compatibility shim for one release. It preserves the old gateway exports while
 forwarding to the unified Hermes package. New external override packages should
-depend on or link `@crewforge/hermes-crewforge-adapter` and declare the type
+depend on or link `@corpforge/hermes-corpforge-adapter` and declare the type
 they override (`hermes_local` or `hermes_gateway`); the type keys did not
 change.
 
@@ -53,11 +53,11 @@ my-adapter/
 
 ```json
 {
-  "name": "my-crewforge-adapter",
+  "name": "my-corpforge-adapter",
   "version": "1.0.0",
   "type": "module",
   "license": "MIT",
-  "crewforge": {
+  "corpforge": {
     "adapterUiParser": "1.0.0"
   },
   "exports": {
@@ -70,7 +70,7 @@ my-adapter/
     "build": "tsc"
   },
   "dependencies": {
-    "@crewforge/adapter-utils": "^2026.325.0",
+    "@corpforge/adapter-utils": "^2026.325.0",
     "picocolors": "^1.1.0"
   },
   "devDependencies": {
@@ -86,7 +86,7 @@ Key fields:
 |-------|---------|
 | `exports["."]` | Entry point — must export `createServerAdapter` |
 | `exports["./ui-parser"]` | Self-contained UI parser module (optional but recommended) |
-| `crewforge.adapterUiParser` | Contract version for the UI parser (`"1.0.0"`) |
+| `corpforge.adapterUiParser` | Contract version for the UI parser (`"1.0.0"`) |
 | `files` | Limits what gets published — only `dist/` |
 
 ### tsconfig.json
@@ -134,7 +134,7 @@ export { createServerAdapter } from "./server/index.js";
 ### src/server/index.ts
 
 ```ts
-import type { ServerAdapterModule } from "@crewforge/adapter-utils";
+import type { ServerAdapterModule } from "@corpforge/adapter-utils";
 import { type, models, agentConfigurationDoc } from "../index.js";
 import { execute } from "./execute.js";
 import { testEnvironment } from "./test.js";
@@ -158,13 +158,13 @@ The core execution function. Receives an `AdapterExecutionContext` and returns a
 import type {
   AdapterExecutionContext,
   AdapterExecutionResult,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 
 import {
   runChildProcess,
-  buildCrewforgeEnv,
+  buildCorpForgeEnv,
   renderTemplate,
-} from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils/server-utils";
 
 export async function execute(
   ctx: AdapterExecutionContext,
@@ -176,8 +176,8 @@ export async function execute(
   const command = String(config.command ?? "my-agent");
   const timeoutSec = Number(config.timeoutSec ?? 300);
 
-  // 2. Build environment with Crewforge vars injected
-  const env = buildCrewforgeEnv(agent);
+  // 2. Build environment with CorpForge vars injected
+  const env = buildCorpForgeEnv(agent);
 
   // 3. Render prompt template
   const prompt = config.promptTemplate
@@ -212,12 +212,12 @@ export async function execute(
 }
 ```
 
-#### Available Helpers from `@crewforge/adapter-utils`
+#### Available Helpers from `@corpforge/adapter-utils`
 
 | Helper | Purpose |
 |--------|---------|
 | `runChildProcess(command, opts)` | Spawn a child process with timeout, grace period, and streaming callbacks |
-| `buildCrewforgeEnv(agent)` | Inject `CREWFORGE_*` environment variables |
+| `buildCorpForgeEnv(agent)` | Inject `CORPFORGE_*` environment variables |
 | `renderTemplate(template, data)` | `{{variable}}` substitution in prompt templates |
 | `asString(v)`, `asNumber(v)`, `asBoolean(v)` | Safe config value extraction |
 
@@ -229,7 +229,7 @@ Validates the adapter configuration before running. Returns structured diagnosti
 import type {
   AdapterEnvironmentTestContext,
   AdapterEnvironmentTestResult,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 
 export async function testEnvironment(
   ctx: AdapterEnvironmentTestContext,
@@ -276,14 +276,14 @@ Check levels:
 ### From npm
 
 ```sh
-# Via the Crewforge UI
-# Settings → Adapters → Install from npm → "my-crewforge-adapter"
+# Via the CorpForge UI
+# Settings → Adapters → Install from npm → "my-corpforge-adapter"
 
 # Or via API
 curl -X POST http://localhost:3102/api/adapters \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"packageName": "my-crewforge-adapter"}'
+  -d '{"packageName": "my-corpforge-adapter"}'
 ```
 
 ### From local directory
@@ -295,16 +295,16 @@ curl -X POST http://localhost:3102/api/adapters \
   -d '{"localPath": "/home/user/my-adapter"}'
 ```
 
-Local adapters are symlinked into Crewforge's adapter directory. Changes to the source are picked up on server restart.
+Local adapters are symlinked into CorpForge's adapter directory. Changes to the source are picked up on server restart.
 
 ### Via adapter-plugins.json
 
-For development, you can also edit `~/.crewforge/adapter-plugins.json` directly:
+For development, you can also edit `~/.corpforge/adapter-plugins.json` directly:
 
 ```json
 [
   {
-    "packageName": "my-crewforge-adapter",
+    "packageName": "my-corpforge-adapter",
     "localPath": "/home/user/my-adapter",
     "type": "my_adapter",
     "installedAt": "2026-03-30T12:00:00.000Z"
@@ -317,7 +317,7 @@ For development, you can also edit `~/.crewforge/adapter-plugins.json` directly:
 If your agent runtime supports sessions (conversation continuity across heartbeats), implement a session codec:
 
 ```ts
-import type { AdapterSessionCodec } from "@crewforge/adapter-utils";
+import type { AdapterSessionCodec } from "@corpforge/adapter-utils";
 
 export const sessionCodec: AdapterSessionCodec = {
   deserialize(raw) {
@@ -391,7 +391,7 @@ npm run build
 npm publish
 ```
 
-Other Crewforge users can then install your adapter by package name from the UI or API.
+Other CorpForge users can then install your adapter by package name from the UI or API.
 
 ## Security
 

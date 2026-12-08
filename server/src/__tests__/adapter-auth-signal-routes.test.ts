@@ -104,8 +104,8 @@ vi.mock("../services/instance-settings.js", () => ({
   instanceSettingsService: () => mockInstanceSettingsService,
 }));
 
-vi.mock("@crewforge/adapter-codex-local/server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@crewforge/adapter-codex-local/server")>();
+vi.mock("@corpforge/adapter-codex-local/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@corpforge/adapter-codex-local/server")>();
   return {
     ...actual,
     evaluateCodexCredentialReadiness: mockEvaluateCodexCredentialReadiness,

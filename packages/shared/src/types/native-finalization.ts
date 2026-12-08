@@ -1,5 +1,5 @@
 export type NativeRuntimeMode = "legacy" | "native";
-export const NATIVE_FINALIZATION_SCHEMA = "crewforge.native-finalization.v1" as const;
+export const NATIVE_FINALIZATION_SCHEMA = "corpforge.native-finalization.v1" as const;
 export type NativeReportedWorkDisposition = "done" | "blocked" | "needs_review" | "yielded";
 export type NativeRunTerminalState = "succeeded" | "failed" | "cancelled";
 
@@ -11,7 +11,7 @@ export interface NativeFinalizationResultV1 {
   companyId: string;
   result: Record<string, unknown>;
   terminal: {
-    schema: "crewforge.prp.terminal.v1";
+    schema: "corpforge.prp.terminal.v1";
     turnTerminalState: "completed" | "failed" | "interrupted" | "cancelled";
     runTerminalState: NativeRunTerminalState;
     reportedWorkDisposition: NativeReportedWorkDisposition;

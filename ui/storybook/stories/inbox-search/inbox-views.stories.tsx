@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 import { Inbox } from "@/pages/Inbox";
-import { instanceExperimentalSettingsSchema } from "@crewforge/shared";
-import { storybookIssues } from "../../fixtures/crewforgeData";
+import { instanceExperimentalSettingsSchema } from "@corpforge/shared";
+import { storybookIssues } from "../../fixtures/corpforgeData";
 import {
   prepareFixtureApi,
   type FixtureState,
@@ -17,7 +17,7 @@ const meta = {
   component: InboxHost,
   args: { tab: "mine" },
   parameters: { layout: "padded",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "inbox-search/views"
       ],

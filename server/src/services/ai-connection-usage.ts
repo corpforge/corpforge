@@ -4,8 +4,8 @@ import {
   type AiConnectionUsage,
   type AiConnectionUsageLimit,
   type AiConnectionUsageOverage,
-} from "@crewforge/shared";
-import { parseGrokAuthPayload } from "@crewforge/adapter-grok-local/server";
+} from "@corpforge/shared";
+import { parseGrokAuthPayload } from "@corpforge/adapter-grok-local/server";
 
 type Observation = Pick<AiConnectionUsage, "source" | "planType" | "limits" | "overage">;
 type ObjectValue = Record<string, unknown>;

@@ -1,4 +1,4 @@
-import { createDb, heartbeatRuns } from "@crewforge/db";
+import { createDb, heartbeatRuns } from "@corpforge/db";
 import type { heartbeatService } from "../../services/heartbeat.js";
 
 type Db = ReturnType<typeof createDb>;

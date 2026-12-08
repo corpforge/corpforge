@@ -3,7 +3,7 @@ title: Deployment Modes
 summary: local_trusted vs authenticated (private/public)
 ---
 
-Crewforge supports two runtime modes with different security profiles. Reachability is configured separately with `bind`.
+CorpForge supports two runtime modes with different security profiles. Reachability is configured separately with `bind`.
 
 ## `local_trusted`
 
@@ -17,7 +17,7 @@ The default mode. Optimized for single-operator local use.
 
 ```sh
 # Set during onboard
-pnpm crewforge onboard
+pnpm corpforge onboard
 # Choose "local_trusted"
 ```
 
@@ -35,14 +35,14 @@ For private network access (Tailscale, VPN, LAN).
 - **Bind**: choose `loopback`, `lan`, `tailnet`, or `custom`
 
 ```sh
-pnpm crewforge onboard
+pnpm corpforge onboard
 # Choose "authenticated" -> "private"
 ```
 
 Allow custom Tailscale hostnames:
 
 ```sh
-npx crewforge allowed-hostname my-machine
+npx corpforge allowed-hostname my-machine
 ```
 
 ### `authenticated` + `public`
@@ -55,13 +55,13 @@ For internet-facing deployment.
 - **Bind**: usually `loopback` behind a reverse proxy; `lan/custom` is advanced
 
 ```sh
-pnpm crewforge onboard
+pnpm corpforge onboard
 # Choose "authenticated" -> "public"
 ```
 
 ## Board Claim Flow
 
-When migrating from `local_trusted` to `authenticated`, Crewforge emits a one-time claim URL at startup:
+When migrating from `local_trusted` to `authenticated`, CorpForge emits a one-time claim URL at startup:
 
 ```
 /board-claim/<token>?code=<code>
@@ -78,11 +78,11 @@ A signed-in user visits this URL to claim board ownership. This:
 Update the deployment mode:
 
 ```sh
-pnpm crewforge configure --section server
+pnpm corpforge configure --section server
 ```
 
 Runtime override via environment variable:
 
 ```sh
-CREWFORGE_DEPLOYMENT_MODE=authenticated CREWFORGE_BIND=lan pnpm crewforge run
+CORPFORGE_DEPLOYMENT_MODE=authenticated CORPFORGE_BIND=lan pnpm corpforge run
 ```

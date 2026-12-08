@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CONNECTION_INTENT_AGENT_GUIDANCE } from "@crewforge/shared";
+import { CONNECTION_INTENT_AGENT_GUIDANCE } from "@corpforge/shared";
 import { execute } from "./execute.js";
 
 const guardedFetchMock = vi.hoisted(() => vi.fn());
@@ -18,13 +18,13 @@ describe("http adapter execute", () => {
     guardedFetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
       expect(onDispatch).toHaveBeenCalledOnce();
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
-      expect(body.crewforgeRuntimeTools).toEqual({
+      expect(body.corpforgeRuntimeTools).toEqual({
         version: 1,
         guidance: CONNECTION_INTENT_AGENT_GUIDANCE,
-        mcpEndpoint: "https://crewforge.test/mcp/runtime-tools",
+        mcpEndpoint: "https://corpforge.test/mcp/runtime-tools",
         rest: {
-          connectionsSearch: "https://crewforge.test/runtime-tools/connections/search",
-          connectionRequest: "https://crewforge.test/runtime-tools/connections/request",
+          connectionsSearch: "https://corpforge.test/runtime-tools/connections/search",
+          connectionRequest: "https://corpforge.test/runtime-tools/connections/request",
         },
         bearerToken: "run-token",
         expiresAt: "2026-08-26T15:00:00.000Z",
@@ -53,10 +53,10 @@ describe("http adapter execute", () => {
       runtimeTools: {
         version: 1,
         guidance: CONNECTION_INTENT_AGENT_GUIDANCE,
-        mcpEndpoint: "https://crewforge.test/mcp/runtime-tools",
+        mcpEndpoint: "https://corpforge.test/mcp/runtime-tools",
         rest: {
-          connectionsSearch: "https://crewforge.test/runtime-tools/connections/search",
-          connectionRequest: "https://crewforge.test/runtime-tools/connections/request",
+          connectionsSearch: "https://corpforge.test/runtime-tools/connections/search",
+          connectionRequest: "https://corpforge.test/runtime-tools/connections/request",
         },
         bearerToken: "run-token",
         expiresAt: "2026-08-26T15:00:00.000Z",

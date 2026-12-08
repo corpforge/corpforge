@@ -8,7 +8,7 @@ import {
   parseUserMentionHref,
   resolveAgentAppearance,
   type AgentAppearance,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { agentAvatarUrl } from "@/lib/agent-avatar-url";
 import { hexToRgb, pickTextColorForPillBg } from "./color-contrast";
 
@@ -107,12 +107,12 @@ export function mentionChipInlineStyle(mention: ParsedMentionChip): CSSPropertie
   if (mention.kind === "project" && mention.color) {
     const projectStyle = projectMentionColors(mention.color);
     Object.assign(style, projectStyle);
-    style["--crewforge-mention-project-color"] = mention.color;
+    style["--corpforge-mention-project-color"] = mention.color;
   }
 
   if (mention.kind === "agent") {
     const appearance = resolveAgentAppearance(mention.appearance, mention.agentId);
-    style["--crewforge-mention-avatar-image"] = `url("${agentAvatarUrl(appearance, 16, 2)}")`;
+    style["--corpforge-mention-avatar-image"] = `url("${agentAvatarUrl(appearance, 16, 2)}")`;
   }
 
   return Object.keys(style).length > 0 ? (style as CSSProperties) : undefined;
@@ -122,9 +122,9 @@ export function applyMentionChipDecoration(element: HTMLElement, mention: Parsed
   clearMentionChipDecoration(element);
   element.dataset.mentionKind = mention.kind;
   element.setAttribute("contenteditable", "false");
-  element.classList.add("crewforge-mention-chip", `crewforge-mention-chip--${mention.kind}`);
+  element.classList.add("corpforge-mention-chip", `corpforge-mention-chip--${mention.kind}`);
   if (mention.kind === "project") {
-    element.classList.add("crewforge-project-mention-chip");
+    element.classList.add("corpforge-project-mention-chip");
   }
 
   const style = mentionChipInlineStyle(mention);
@@ -143,22 +143,22 @@ export function applyMentionChipDecoration(element: HTMLElement, mention: Parsed
 export function clearMentionChipDecoration(element: HTMLElement) {
   delete element.dataset.mentionKind;
   element.classList.remove(
-    "crewforge-mention-chip",
-    "crewforge-mention-chip--agent",
-    "crewforge-mention-chip--issue",
-    "crewforge-mention-chip--project",
-    "crewforge-mention-chip--routine",
-    "crewforge-mention-chip--user",
-    "crewforge-mention-chip--skill",
-    "crewforge-project-mention-chip",
+    "corpforge-mention-chip",
+    "corpforge-mention-chip--agent",
+    "corpforge-mention-chip--issue",
+    "corpforge-mention-chip--project",
+    "corpforge-mention-chip--routine",
+    "corpforge-mention-chip--user",
+    "corpforge-mention-chip--skill",
+    "corpforge-project-mention-chip",
   );
   element.removeAttribute("contenteditable");
   element.style.removeProperty("border-color");
   element.style.removeProperty("background-color");
   element.style.removeProperty("color");
-  element.style.removeProperty("--crewforge-mention-project-color");
-  element.style.removeProperty("--crewforge-mention-icon-mask");
-  element.style.removeProperty("--crewforge-mention-avatar-image");
+  element.style.removeProperty("--corpforge-mention-project-color");
+  element.style.removeProperty("--corpforge-mention-icon-mask");
+  element.style.removeProperty("--corpforge-mention-avatar-image");
 }
 
 function projectMentionColors(color: string): Pick<CSSProperties, "borderColor" | "backgroundColor" | "color"> {

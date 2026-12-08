@@ -4,7 +4,7 @@ const CHARS = [" ", ".", "·", "▪", "▫", "○"] as const;
 const TARGET_FPS = 24;
 const FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
 
-const CREWFORGE_SPRITES = [
+const CORPFORGE_SPRITES = [
   [
     "  ╭────╮ ",
     " ╭╯╭──╮│ ",
@@ -27,7 +27,7 @@ const CREWFORGE_SPRITES = [
   ],
 ] as const;
 
-type CrewforgeSprite = (typeof CREWFORGE_SPRITES)[number];
+type CorpForgeSprite = (typeof CORPFORGE_SPRITES)[number];
 
 interface Clip {
   x: number;
@@ -37,7 +37,7 @@ interface Clip {
   life: number;
   maxLife: number;
   drift: number;
-  sprite: CrewforgeSprite;
+  sprite: CorpForgeSprite;
   width: number;
   height: number;
 }
@@ -53,7 +53,7 @@ function measureChar(container: HTMLElement): { w: number; h: number } {
   return { w: rect.width, h: rect.height };
 }
 
-function spriteSize(sprite: CrewforgeSprite): { width: number; height: number } {
+function spriteSize(sprite: CorpForgeSprite): { width: number; height: number } {
   let width = 0;
   for (const row of sprite) width = Math.max(width, row.length);
   return { width, height: sprite.length };
@@ -130,7 +130,7 @@ export function AsciiArtAnimation() {
       for (let baseRow = 1; baseRow < rows - 9; baseRow += gapY) {
         const startX = Math.floor(baseRow / gapY) % 2 === 0 ? 2 : 10;
         for (let baseCol = startX; baseCol < cols - 10; baseCol += gapX) {
-          const sprite = CREWFORGE_SPRITES[(baseCol + baseRow) % CREWFORGE_SPRITES.length]!;
+          const sprite = CORPFORGE_SPRITES[(baseCol + baseRow) % CORPFORGE_SPRITES.length]!;
           for (let sr = 0; sr < sprite.length; sr++) {
             const line = sprite[sr]!;
             for (let sc = 0; sc < line.length; sc++) {
@@ -151,7 +151,7 @@ export function AsciiArtAnimation() {
     }
 
     function spawnClip() {
-      const sprite = CREWFORGE_SPRITES[Math.floor(Math.random() * CREWFORGE_SPRITES.length)]!;
+      const sprite = CORPFORGE_SPRITES[Math.floor(Math.random() * CORPFORGE_SPRITES.length)]!;
       const size = spriteSize(sprite);
       const edge = Math.random();
       let x = 0;

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { companies, createDb, environmentLeases, environments } from "@crewforge/db";
+import { companies, createDb, environmentLeases, environments } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { currentControllerProcess, currentControllerProcessStamp, currentProcessSpaceHash, readControllerProcess } from "../services/controller-process-identity.js";
 import { ENVIRONMENT_LEASE_CONTROLLER_KEY } from "../services/environment-lease-controller.js";
@@ -30,11 +30,11 @@ suite("environment_login_probe_lease on the shared ownership path", () => {
   let environmentId = "";
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("crewforge-login-probe-lease-ownership-");
+    temporary = await startEmbeddedPostgresTestDatabase("corpforge-login-probe-lease-ownership-");
     db = createDb(temporary.connectionString);
     companyId = randomUUID();
     environmentId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Crewforge", issuePrefix: "LPL",
+    await db.insert(companies).values({ id: companyId, name: "CorpForge", issuePrefix: "LPL",
       requireBoardApprovalForNewAgents: false });
     await db.insert(environments).values({ id: environmentId, name: "Fake Sandbox", driver: "sandbox",
       status: "active", config: { provider: "fake", image: "ubuntu:24.04" } });

@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-export const HEARTBEAT_RUN_SCRATCH_MARKER = ".crewforge-run-scratch.json";
+export const HEARTBEAT_RUN_SCRATCH_MARKER = ".corpforge-run-scratch.json";
 
 export interface HeartbeatRunScratchMetadata {
   version: 1;
@@ -88,7 +88,7 @@ export async function prepareHeartbeatRunScratch(input: {
 }): Promise<HeartbeatRunScratch> {
   const issueSegment = sanitizePathSegment(input.issueIdentifier, "unassigned");
   const runSegment = sanitizePathSegment(input.runId.slice(0, 12), "run");
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), `crewforge-run-${issueSegment}-${runSegment}-`));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), `corpforge-run-${issueSegment}-${runSegment}-`));
   const markerPath = path.join(dir, HEARTBEAT_RUN_SCRATCH_MARKER);
   const metadata: HeartbeatRunScratchMetadata = {
     version: 1,
@@ -108,10 +108,10 @@ export function buildHeartbeatRunScratchEnv(
   scratch: HeartbeatRunScratch,
 ): HeartbeatRunScratchEnvResult {
   const env: Record<string, string> = {
-    CREWFORGE_RUN_SCRATCH_DIR: scratch.dir,
-    CREWFORGE_TASK_SCRATCH_DIR: scratch.dir,
-    CREWFORGE_SCRATCH_DIR: scratch.dir,
-    CREWFORGE_TMPDIR: scratch.dir,
+    CORPFORGE_RUN_SCRATCH_DIR: scratch.dir,
+    CORPFORGE_TASK_SCRATCH_DIR: scratch.dir,
+    CORPFORGE_SCRATCH_DIR: scratch.dir,
+    CORPFORGE_TMPDIR: scratch.dir,
   };
   const tempKeysApplied: string[] = [];
   for (const key of TEMP_ENV_KEYS) {
@@ -132,7 +132,7 @@ export async function cleanupHeartbeatRunScratch(input: {
 }): Promise<HeartbeatRunScratchCleanupResult> {
   const tmpRoot = path.resolve(os.tmpdir());
   const dir = path.resolve(input.scratch.dir);
-  if (!isPathInside(tmpRoot, dir) || !path.basename(dir).startsWith("crewforge-run-")) {
+  if (!isPathInside(tmpRoot, dir) || !path.basename(dir).startsWith("corpforge-run-")) {
     return { removed: false, dir, reason: "unmarked" };
   }
   try {
@@ -182,7 +182,7 @@ let sweepCursor = 0;
  * whose run row is long gone). Earlier process attempts of a run that crossed
  * a restart leave directories that the live attempt's cleanup never sees.
  *
- * Safety: only real (non-symlink) `crewforge-run-*` directories directly under
+ * Safety: only real (non-symlink) `corpforge-run-*` directories directly under
  * the temp root, with a valid regular-file marker, are considered. Active runs
  * and unmarked directories are always kept. Work per sweep is bounded.
  */
@@ -214,7 +214,7 @@ export async function sweepOrphanedRunScratch(input: {
     : null;
   const named = entries
     .filter((entry) =>
-      entry.name.startsWith("crewforge-run-") && entry.isDirectory() && !entry.isSymbolicLink() &&
+      entry.name.startsWith("corpforge-run-") && entry.isDirectory() && !entry.isSymbolicLink() &&
       (runNeedle === null || entry.name.includes(runNeedle)))
     .sort((a, b) => (a.name < b.name ? -1 : 1));
   const start = runNeedle === null && named.length > 0 ? sweepCursor % named.length : 0;

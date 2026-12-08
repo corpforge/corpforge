@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
-import type { FeedbackVoteValue } from "@crewforge/shared";
+import type { FeedbackVoteValue } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 import { ClearErrorButton, PauseResumeButton, RunButton } from "@/components/AgentActionButtons";
 import { DesignSidebar } from "@/components/DesignSidebar";
@@ -18,7 +18,7 @@ import { SidePanelToggleButton, SidePanelWindowControls } from "@/components/sid
 import { SidePanelTabs } from "@/components/side-panel/SidePanelTabs";
 import { defaultIssueFilterState } from "@/lib/issue-filters";
 import type { TaskListView } from "@/lib/task-list-views";
-import { storybookAgents, storybookIssueLabels, storybookProjects } from "../../fixtures/crewforgeData";
+import { storybookAgents, storybookIssueLabels, storybookProjects } from "../../fixtures/corpforgeData";
 import { DesignProposalAccess } from "./DesignProposalAccess";
 import { reviewTaskItems } from "./task-list-data";
 import { ButtonSpecimen as SampleButton } from "./ButtonSpecimen";

@@ -14,7 +14,7 @@ const ANTHROPIC_VERSION = "2023-06-01";
 export const CLAUDE_MANAGED_BETA_VERSION = "managed-agents-2026-04-01" as const;
 export const CLAUDE_MANAGED_QUALIFIED_MODEL = "claude-sonnet-5" as const;
 export const CLAUDE_MANAGED_SYSTEM_PROMPT =
-  "You are a Crewforge remote agent. Follow the current user turn and use only the custom tools supplied for that session. Crewforge tool authority, completion, blocking, review, and yielding are enforced by the runner. Never request or infer a Crewforge endpoint or credential.";
+  "You are a CorpForge remote agent. Follow the current user turn and use only the custom tools supplied for that session. CorpForge tool authority, completion, blocking, review, and yielding are enforced by the runner. Never request or infer a CorpForge endpoint or credential.";
 
 export interface ManagedAgentSetupOptions extends BaseClientOptions {
   companyId?: string;
@@ -160,11 +160,11 @@ function resourceByProfile(
   const matches = resources.filter(
     (resource) =>
       typeof resource.id === "string"
-      && record(resource.metadata).crewforge_profile === profileKey,
+      && record(resource.metadata).corpforge_profile === profileKey,
   );
   if (matches.length > 1) {
     throw new Error(
-      `Multiple Anthropic ${resourceLabel} resources use Crewforge profile ${profileKey}; pass an explicit resource ID`,
+      `Multiple Anthropic ${resourceLabel} resources use CorpForge profile ${profileKey}; pass an explicit resource ID`,
     );
   }
   return matches[0] ?? null;
@@ -189,7 +189,7 @@ export function assertSafeManagedEnvironment(environment: Record<string, unknown
     || installed.length > 0
   ) {
     throw new Error(
-      "Existing Anthropic Environment does not match Crewforge's no-network, no-package profile",
+      "Existing Anthropic Environment does not match CorpForge's no-network, no-package profile",
     );
   }
 }
@@ -241,8 +241,8 @@ async function resolveEnvironment(
   if (options.probe) throw new Error("Probe found no matching Anthropic Environment");
 
   const environment = await anthropicRequest(key, "POST", "/v1/environments", {
-    name: `Crewforge · ${options.displayName}`,
-    description: "Crewforge remote-agent environment: no network or added packages.",
+    name: `CorpForge · ${options.displayName}`,
+    description: "CorpForge remote-agent environment: no network or added packages.",
     config: {
       type: "cloud",
       networking: {
@@ -260,7 +260,7 @@ async function resolveEnvironment(
         pip: [],
       },
     },
-    metadata: { crewforge_profile: options.profileKey },
+    metadata: { corpforge_profile: options.profileKey },
   });
   assertSafeManagedEnvironment(environment);
   return environment;
@@ -294,14 +294,14 @@ async function resolveAgent(
   if (options.probe) throw new Error("Probe found no matching Anthropic Agent");
 
   const agent = await anthropicRequest(key, "POST", "/v1/agents", {
-    name: `Crewforge · ${options.displayName}`,
-    description: "Versioned Crewforge remote agent; runnerd supplies session tools.",
+    name: `CorpForge · ${options.displayName}`,
+    description: "Versioned CorpForge remote agent; runnerd supplies session tools.",
     model: options.model,
     system: CLAUDE_MANAGED_SYSTEM_PROMPT,
     tools: [],
     mcp_servers: [],
     skills: [],
-    metadata: { crewforge_profile: options.profileKey },
+    metadata: { corpforge_profile: options.profileKey },
   });
   assertSafeManagedAgent(agent);
   assertManagedAgentModel(agent, options.model);

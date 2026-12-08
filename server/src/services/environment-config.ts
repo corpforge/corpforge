@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import type {
   Environment,
   EnvironmentDriver,
@@ -12,7 +12,7 @@ import type {
   SecretProvider,
   SecretVersionSelector,
   SshEnvironmentConfig,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
 import { parseObject } from "../adapters/utils.js";
 import { secretService } from "./secrets.js";

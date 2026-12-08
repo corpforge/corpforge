@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { workflows, type Db } from "@crewforge/db";
-import { createWorkflowSchema, updateWorkflowSchema, listWorkflowsSchema, readWorkflowQuerySchema } from "@crewforge/shared";
+import { workflows, type Db } from "@corpforge/db";
+import { createWorkflowSchema, updateWorkflowSchema, listWorkflowsSchema, readWorkflowQuerySchema } from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import { notFound } from "../errors.js";
 import { assertCompanyAccess, hasCompanyAccess } from "./authz.js";

@@ -13,7 +13,7 @@ import type {
   ToolProfileStatus,
   ToolProfileWithDetails,
   ToolRiskLevel,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { agentsApi } from "@/api/agents";
 import { routinesApi } from "@/api/routines";
 import {

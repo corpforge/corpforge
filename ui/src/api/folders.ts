@@ -7,7 +7,7 @@ import type {
   MoveFolderItemRequest,
   MoveFolderRequest,
   UpdateFolderRequest,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 
 export const foldersApi = {

@@ -9,45 +9,45 @@ import {
   shouldDisableSecureAuthCookies,
 } from "../auth/better-auth.js";
 
-const ORIGINAL_INSTANCE_ID = process.env.CREWFORGE_INSTANCE_ID;
-const ORIGINAL_PUBLIC_URL = process.env.CREWFORGE_PUBLIC_URL;
+const ORIGINAL_INSTANCE_ID = process.env.CORPFORGE_INSTANCE_ID;
+const ORIGINAL_PUBLIC_URL = process.env.CORPFORGE_PUBLIC_URL;
 
 afterEach(() => {
-  if (ORIGINAL_INSTANCE_ID === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-  else process.env.CREWFORGE_INSTANCE_ID = ORIGINAL_INSTANCE_ID;
-  if (ORIGINAL_PUBLIC_URL === undefined) delete process.env.CREWFORGE_PUBLIC_URL;
-  else process.env.CREWFORGE_PUBLIC_URL = ORIGINAL_PUBLIC_URL;
+  if (ORIGINAL_INSTANCE_ID === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+  else process.env.CORPFORGE_INSTANCE_ID = ORIGINAL_INSTANCE_ID;
+  if (ORIGINAL_PUBLIC_URL === undefined) delete process.env.CORPFORGE_PUBLIC_URL;
+  else process.env.CORPFORGE_PUBLIC_URL = ORIGINAL_PUBLIC_URL;
 });
 
 describe("Better Auth cookie scoping", () => {
   it("derives an instance-scoped cookie prefix", () => {
-    expect(deriveAuthCookiePrefix("default")).toBe("crewforge-default");
-    expect(deriveAuthCookiePrefix("PAP-1601-worktree")).toBe("crewforge-PAP-1601-worktree");
+    expect(deriveAuthCookiePrefix("default")).toBe("corpforge-default");
+    expect(deriveAuthCookiePrefix("PAP-1601-worktree")).toBe("corpforge-PAP-1601-worktree");
   });
 
-  it("uses CREWFORGE_INSTANCE_ID for the Better Auth cookie prefix", () => {
-    process.env.CREWFORGE_INSTANCE_ID = "sat-worktree";
+  it("uses CORPFORGE_INSTANCE_ID for the Better Auth cookie prefix", () => {
+    process.env.CORPFORGE_INSTANCE_ID = "sat-worktree";
 
     const advanced = buildBetterAuthAdvancedOptions({ disableSecureCookies: false });
 
     expect(advanced).toEqual({
-      cookiePrefix: "crewforge-sat-worktree",
+      cookiePrefix: "corpforge-sat-worktree",
     });
     expect(getCookies({ advanced } as BetterAuthOptions).sessionToken.name).toMatch(
-      /crewforge-sat-worktree\.session_token$/,
+      /corpforge-sat-worktree\.session_token$/,
     );
   });
 
   it("keeps local http auth cookies non-secure while preserving the scoped prefix", () => {
-    process.env.CREWFORGE_INSTANCE_ID = "pap-worktree";
+    process.env.CORPFORGE_INSTANCE_ID = "pap-worktree";
 
     expect(buildBetterAuthAdvancedOptions({ disableSecureCookies: true })).toEqual({
-      cookiePrefix: "crewforge-pap-worktree",
+      cookiePrefix: "corpforge-pap-worktree",
       useSecureCookies: false,
     });
     expect(getCookies({
       advanced: buildBetterAuthAdvancedOptions({ disableSecureCookies: true }),
-    } as BetterAuthOptions).sessionToken.name).toBe("crewforge-pap-worktree.session_token");
+    } as BetterAuthOptions).sessionToken.name).toBe("corpforge-pap-worktree.session_token");
   });
 
   it("enables Better Auth rate limiting for authenticated private instances by default", () => {
@@ -104,20 +104,20 @@ describe("Better Auth cookie scoping", () => {
       deploymentExposure: "private",
       authBaseUrlMode: "auto",
       authPublicBaseUrl: undefined,
-      publicUrl: "https://crewforge.example.test",
+      publicUrl: "https://corpforge.example.test",
     })).toBe(false);
 
     expect(shouldDisableSecureAuthCookies({
       deploymentMode: "authenticated",
       deploymentExposure: "public",
       authBaseUrlMode: "explicit",
-      authPublicBaseUrl: "http://crewforge.local.test:3100",
+      authPublicBaseUrl: "http://corpforge.local.test:3100",
       publicUrl: undefined,
     })).toBe(true);
   });
 
   it("disables secure cookies when no canonical public auth URL is configured", () => {
-    delete process.env.CREWFORGE_PUBLIC_URL;
+    delete process.env.CORPFORGE_PUBLIC_URL;
 
     expect(shouldDisableSecureAuthCookies({
       deploymentMode: "authenticated",
@@ -127,28 +127,28 @@ describe("Better Auth cookie scoping", () => {
   });
 
   it("derives secure cookie behavior from the configured public auth URL", () => {
-    delete process.env.CREWFORGE_PUBLIC_URL;
+    delete process.env.CORPFORGE_PUBLIC_URL;
 
     expect(shouldDisableSecureAuthCookies({
       deploymentMode: "authenticated",
       authBaseUrlMode: "explicit",
-      authPublicBaseUrl: "http://crewforge-dev:46259",
+      authPublicBaseUrl: "http://corpforge-dev:46259",
     } as Parameters<typeof shouldDisableSecureAuthCookies>[0])).toBe(true);
     expect(shouldDisableSecureAuthCookies({
       deploymentMode: "authenticated",
       authBaseUrlMode: "explicit",
-      authPublicBaseUrl: "https://crewforge.example.test",
+      authPublicBaseUrl: "https://corpforge.example.test",
     } as Parameters<typeof shouldDisableSecureAuthCookies>[0])).toBe(false);
   });
 
   it("uses the caller-resolved public URL for cookie security", () => {
-    process.env.CREWFORGE_PUBLIC_URL = "https://ignored.example.test";
+    process.env.CORPFORGE_PUBLIC_URL = "https://ignored.example.test";
 
     expect(shouldDisableSecureAuthCookies({
       deploymentMode: "authenticated",
       authBaseUrlMode: "explicit",
-      authPublicBaseUrl: "https://crewforge.example.test",
-      publicUrl: "http://crewforge-dev:46259",
+      authPublicBaseUrl: "https://corpforge.example.test",
+      publicUrl: "http://corpforge-dev:46259",
     } as Parameters<typeof shouldDisableSecureAuthCookies>[0])).toBe(true);
   });
 

@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { agentWakeupRequests, issueThreadInteractions, type Db } from "@crewforge/db";
-import type { IssueComment, IssueQueuedCommentEntry } from "@crewforge/shared";
+import { agentWakeupRequests, issueThreadInteractions, type Db } from "@corpforge/db";
+import type { IssueComment, IssueQueuedCommentEntry } from "@corpforge/shared";
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -126,7 +126,7 @@ export async function readQueuedInteractionResponse(db: Db, companyId: string, i
   };
   const source: NonNullable<IssueQueuedCommentEntry["source"]> = {
     kind: "interaction", interactionId: interaction.id, interactionKind: interaction.kind,
-    requiresFreshSession: record(record(payload)._crewforgeWakeContext).forceFreshSession === true,
+    requiresFreshSession: record(record(payload)._corpforgeWakeContext).forceFreshSession === true,
     summary: heading,
   };
   return { comment, source, toolActionOutcome: isToolActionConfirmation(interaction) };

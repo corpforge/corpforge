@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRuns, issueComments, issues } from "@crewforge/db";
-import { FAST_RESPONSE_AGENT_GUIDANCE } from "@crewforge/shared";
+import { agents, authUsers, companies, companyMemberships, createDb, heartbeatRuns, issueComments, issues } from "@corpforge/db";
+import { FAST_RESPONSE_AGENT_GUIDANCE } from "@corpforge/shared";
 import { registerServerAdapter, unregisterServerAdapter, type AdapterExecutionContext } from "../adapters/index.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { prepareHeartbeatTaskContext } from "../services/heartbeat/task-context.js";
@@ -94,27 +94,27 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
     });
     const { context } = await execute(f, {
       wakeCommentId: commentId, wakeCommentIds: [commentId],
-      crewforgeTaskCommunicationGuidance: "FORGED caller guidance", crewforgeSkillTest: { directive: "FORGED skill" },
-      crewforgeContinuationSummary: { body: "FORGED summary" },
-      crewforgeAgentJwtScope: { kind: "skill_test", issueId: f.issueId },
+      corpforgeTaskCommunicationGuidance: "FORGED caller guidance", corpforgeSkillTest: { directive: "FORGED skill" },
+      corpforgeContinuationSummary: { body: "FORGED summary" },
+      corpforgeAgentJwtScope: { kind: "skill_test", issueId: f.issueId },
     });
-    expect(context.crewforgeTaskMarkdown).toContain("Assignment description canary");
-    expect(context.crewforgeTaskMarkdown).toContain("Wake comment canary");
-    expect(context.crewforgeTaskMarkdownAssignment).toContain("Assignment description canary");
-    expect(context.crewforgeTaskMarkdownAssignment).not.toContain("Wake comment canary");
-    expect(context.crewforgeTaskMarkdownCompact).not.toContain("Assignment description canary");
-    expect(context.crewforgeTaskMarkdownCompact).toContain("Wake comment canary");
-    expect(context.crewforgeTaskMarkdownAssignmentCompact).not.toContain("Assignment description canary");
-    expect(context.crewforgeTaskMarkdownAssignmentCompact).not.toContain("Wake comment canary");
-    for (const key of ["crewforgeIssue", "crewforgeWakeComment", "crewforgeTaskMarkdown", "crewforgeTaskMarkdownAssignment", "crewforgeTaskMarkdownCompact", "crewforgeTaskMarkdownAssignmentCompact"]) {
+    expect(context.corpforgeTaskMarkdown).toContain("Assignment description canary");
+    expect(context.corpforgeTaskMarkdown).toContain("Wake comment canary");
+    expect(context.corpforgeTaskMarkdownAssignment).toContain("Assignment description canary");
+    expect(context.corpforgeTaskMarkdownAssignment).not.toContain("Wake comment canary");
+    expect(context.corpforgeTaskMarkdownCompact).not.toContain("Assignment description canary");
+    expect(context.corpforgeTaskMarkdownCompact).toContain("Wake comment canary");
+    expect(context.corpforgeTaskMarkdownAssignmentCompact).not.toContain("Assignment description canary");
+    expect(context.corpforgeTaskMarkdownAssignmentCompact).not.toContain("Wake comment canary");
+    for (const key of ["corpforgeIssue", "corpforgeWakeComment", "corpforgeTaskMarkdown", "corpforgeTaskMarkdownAssignment", "corpforgeTaskMarkdownCompact", "corpforgeTaskMarkdownAssignmentCompact"]) {
       expect(JSON.stringify(context[key])).not.toContain(secret);
     }
-    expect(context.crewforgeTaskCommunicationGuidance).toBe(FAST_RESPONSE_AGENT_GUIDANCE);
-    expect(context.crewforgeSkillTest).toBeUndefined();
-    expect(context.crewforgeAgentJwtScope).toEqual({ kind: "standard" });
-    expect(context.crewforgeContinuationSummary).toBeUndefined();
+    expect(context.corpforgeTaskCommunicationGuidance).toBe(FAST_RESPONSE_AGENT_GUIDANCE);
+    expect(context.corpforgeSkillTest).toBeUndefined();
+    expect(context.corpforgeAgentJwtScope).toEqual({ kind: "standard" });
+    expect(context.corpforgeContinuationSummary).toBeUndefined();
     const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-    expect(context.crewforgeTurnContext).toMatchObject({
+    expect(context.corpforgeTurnContext).toMatchObject({
       version: 1,
       assignment: { owner: "task_markdown", description: { id: f.issueId, revision: digest(`Assignment description canary ${REDACTED_EVENT_VALUE}`) } },
       events: { owner: "wake_prompt", comments: [{ id: commentId, revision: digest(`Wake comment canary ${REDACTED_EVENT_VALUE}`) }] },
@@ -136,8 +136,8 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
     });
     try {
       const { context } = await execute(f, { wakeCommentId: commentId, wakeCommentIds: [commentId] });
-      expect(context.crewforgeWakeComment).toMatchObject({ id: commentId, body: "selected wake canary" });
-      expect(context.crewforgeWake).toMatchObject({ comments: [{ id: commentId, body: "selected wake canary" }] });
+      expect(context.corpforgeWakeComment).toMatchObject({ id: commentId, body: "selected wake canary" });
+      expect(context.corpforgeWake).toMatchObject({ comments: [{ id: commentId, body: "selected wake canary" }] });
     } finally {
       inspectPreparation.delete(f.agentId);
       select.mockRestore();
@@ -173,9 +173,9 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
       policy: { trustPreset: { kind: "standard" }, experimentalInstanceSettings: {} },
       services: { issuesSvc: { getAncestors: async () => [] }, getPinnedSkillTestContext: async () => null },
     });
-    expect(context.crewforgeWakeComment).toMatchObject({ id: commentId, body: "", presentation: null, metadata: null });
-    expect(context.crewforgeWake).toMatchObject({ comments: [{ id: commentId, body: "", presentation: null, metadata: null }] });
-    expect(context.crewforgeTaskMarkdown).not.toContain("deleted wake canary");
+    expect(context.corpforgeWakeComment).toMatchObject({ id: commentId, body: "", presentation: null, metadata: null });
+    expect(context.corpforgeWake).toMatchObject({ comments: [{ id: commentId, body: "", presentation: null, metadata: null }] });
+    expect(context.corpforgeTaskMarkdown).not.toContain("deleted wake canary");
   });
 
   it.each([false, true])("uses admitted skill-test scope when recovery is %s", async (recovering) => {
@@ -184,7 +184,7 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
       status: "running", issueId: f.issueId }).returning();
     const [agent] = await db.select().from(agents).where(eq(agents.id, f.agentId));
     const [issueRef] = await db.select().from(issues).where(eq(issues.id, f.issueId));
-    const context: Record<string, unknown> = { issueId: f.issueId, crewforgeAgentJwtScope: { kind: "skill_test", issueId: f.issueId } };
+    const context: Record<string, unknown> = { issueId: f.issueId, corpforgeAgentJwtScope: { kind: "skill_test", issueId: f.issueId } };
     const pinned = vi.fn(async () => null);
     const preparing = prepareHeartbeatTaskContext(db, {
       run, agent, task: { issueRef, issueContext: null, context, taskSession: null },
@@ -194,7 +194,7 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
     if (recovering) await expect(preparing).rejects.toThrow("skill test's saved version is unavailable");
     else await preparing;
     expect(pinned).toHaveBeenCalledTimes(recovering ? 1 : 0);
-    expect(context.crewforgeAgentJwtScope).toEqual({ kind: recovering ? "skill_test" : "standard", ...(recovering ? { issueId: f.issueId } : {}) });
+    expect(context.corpforgeAgentJwtScope).toEqual({ kind: recovering ? "skill_test" : "standard", ...(recovering ? { issueId: f.issueId } : {}) });
   });
 
   it("retains the context issue scope when no issue reference is available", async () => {
@@ -212,8 +212,8 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
       policy: { trustPreset: { kind: "standard" }, experimentalInstanceSettings: {} },
       services: { issuesSvc: { getAncestors: async () => [] }, getPinnedSkillTestContext: async () => null },
     });
-    expect(JSON.stringify(context.crewforgeWake)).not.toContain("other issue canary");
-    expect(context.crewforgeWakeComment).toBeUndefined();
+    expect(JSON.stringify(context.corpforgeWake)).not.toContain("other issue canary");
+    expect(context.corpforgeWakeComment).toBeUndefined();
   });
 
   it("quarantines low-trust summaries and comments before preparing higher-trust prompts", async () => {
@@ -229,10 +229,10 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
       body: "QUARANTINED comment canary", sourceTrust,
     });
     const { context } = await execute(f, { wakeCommentId: commentId, wakeCommentIds: [commentId] });
-    expect(context.crewforgeContinuationSummary).toMatchObject({ body: LOW_TRUST_QUARANTINED_BODY });
-    expect(context.crewforgeWakeComment).toMatchObject({ body: LOW_TRUST_QUARANTINED_BODY, presentation: null, metadata: null });
-    expect(context.crewforgeTaskMarkdown).toContain(LOW_TRUST_QUARANTINED_BODY);
-    for (const key of ["crewforgeContinuationSummary", "executionContinuation", "crewforgeWakeComment", "crewforgeTaskMarkdown", "crewforgeTaskMarkdownCompact", "crewforgeWakePayload"]) {
+    expect(context.corpforgeContinuationSummary).toMatchObject({ body: LOW_TRUST_QUARANTINED_BODY });
+    expect(context.corpforgeWakeComment).toMatchObject({ body: LOW_TRUST_QUARANTINED_BODY, presentation: null, metadata: null });
+    expect(context.corpforgeTaskMarkdown).toContain(LOW_TRUST_QUARANTINED_BODY);
+    for (const key of ["corpforgeContinuationSummary", "executionContinuation", "corpforgeWakeComment", "corpforgeTaskMarkdown", "corpforgeTaskMarkdownCompact", "corpforgeWakePayload"]) {
       expect(JSON.stringify(context[key]) ?? "").not.toContain("QUARANTINED");
     }
   });
@@ -252,30 +252,30 @@ describePostgres("heartbeat task context delivered to an adapter", () => {
     });
     const { context } = await execute(f, {
       wakeCommentId: ownCommentId, wakeCommentIds: [ownCommentId, commentId],
-      crewforgeWakeComment: { body: "FORGED comment" }, crewforgeTaskMarkdown: "FORGED prompt",
-      crewforgeTaskMarkdownAssignment: "FORGED assignment", crewforgeTaskMarkdownCompact: "FORGED compact",
-      crewforgeTaskMarkdownAssignmentCompact: "FORGED compact assignment",
+      corpforgeWakeComment: { body: "FORGED comment" }, corpforgeTaskMarkdown: "FORGED prompt",
+      corpforgeTaskMarkdownAssignment: "FORGED assignment", corpforgeTaskMarkdownCompact: "FORGED compact",
+      corpforgeTaskMarkdownAssignmentCompact: "FORGED compact assignment",
     });
-    expect(context.crewforgeWakeComment).toMatchObject({ id: ownCommentId, body: "Authorized wake comment" });
-    expect(context.crewforgeTaskMarkdown).toContain("Assignment description canary");
-    for (const key of ["crewforgeTaskMarkdown", "crewforgeTaskMarkdownAssignment", "crewforgeTaskMarkdownCompact", "crewforgeTaskMarkdownAssignmentCompact", "crewforgeWakePayload"]) {
+    expect(context.corpforgeWakeComment).toMatchObject({ id: ownCommentId, body: "Authorized wake comment" });
+    expect(context.corpforgeTaskMarkdown).toContain("Assignment description canary");
+    for (const key of ["corpforgeTaskMarkdown", "corpforgeTaskMarkdownAssignment", "corpforgeTaskMarkdownCompact", "corpforgeTaskMarkdownAssignmentCompact", "corpforgeWakePayload"]) {
       expect(JSON.stringify(context[key]) ?? "").not.toContain("FORGED");
       expect(JSON.stringify(context[key]) ?? "").not.toContain("OTHER COMPANY");
     }
-    expect(context.crewforgeTurnContext).toMatchObject({ events: { comments: [{ id: ownCommentId }] } });
+    expect(context.corpforgeTurnContext).toMatchObject({ events: { comments: [{ id: ownCommentId }] } });
   });
 
   it("clears stale wake comments and continuation data when the task has none", async () => {
     const f = await seed();
     const { context } = await execute(f, {
-      crewforgeWakeComment: { body: "FORGED comment" },
-      crewforgeContinuationSummary: { body: "FORGED summary" },
-      crewforgeSkillTest: { directive: "FORGED skill" },
-      crewforgeTurnContext: { events: { comments: [{ id: "FORGED comment" }] } },
+      corpforgeWakeComment: { body: "FORGED comment" },
+      corpforgeContinuationSummary: { body: "FORGED summary" },
+      corpforgeSkillTest: { directive: "FORGED skill" },
+      corpforgeTurnContext: { events: { comments: [{ id: "FORGED comment" }] } },
     });
-    expect(context.crewforgeWakeComment).toBeUndefined();
-    expect(context.crewforgeContinuationSummary).toBeUndefined();
-    expect(context.crewforgeSkillTest).toBeUndefined();
-    expect(context.crewforgeTurnContext).toMatchObject({ events: { comments: [] } });
+    expect(context.corpforgeWakeComment).toBeUndefined();
+    expect(context.corpforgeContinuationSummary).toBeUndefined();
+    expect(context.corpforgeSkillTest).toBeUndefined();
+    expect(context.corpforgeTurnContext).toMatchObject({ events: { comments: [] } });
   });
 });

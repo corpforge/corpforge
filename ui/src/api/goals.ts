@@ -1,4 +1,4 @@
-import type { Goal } from "@crewforge/shared";
+import type { Goal } from "@corpforge/shared";
 import { api } from "./client";
 
 export const goalsApi = {

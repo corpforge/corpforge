@@ -1,4 +1,4 @@
-import type { ActivityEvent } from "@crewforge/shared";
+import type { ActivityEvent } from "@corpforge/shared";
 import { describe, expect, it } from "vitest";
 import {
   assigneeValueFromSelection,

@@ -1,4 +1,4 @@
-import { companies, type Db } from "@crewforge/db";
+import { companies, type Db } from "@corpforge/db";
 import { isCloudManagedInstance } from "./cloud-instance.js";
 import { getCloudRuntimeIdentity } from "./cloud-runtime-identity.js";
 
@@ -15,12 +15,12 @@ export async function createCloudWarmStandby(
   db: Db,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<CloudWarmStandby> {
-  const stackId = env.CREWFORGE_CLOUD_STACK_ID?.trim();
+  const stackId = env.CORPFORGE_CLOUD_STACK_ID?.trim();
   if (
-    env.CREWFORGE_CLOUD_WARM_STANDBY !== "1"
+    env.CORPFORGE_CLOUD_WARM_STANDBY !== "1"
     || !isCloudManagedInstance(env)
     || !stackId
-    || !env.CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS?.trim()
+    || !env.CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS?.trim()
     || getCloudRuntimeIdentity()
   ) return () => false;
 

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  findCrewforgeConfigKeyWarnings,
-  mergeCrewforgeConfig,
-  crewforgeConfigSchema,
+  findCorpForgeConfigKeyWarnings,
+  mergeCorpForgeConfig,
+  corpforgeConfigSchema,
 } from "./config-schema.js";
 
-describe("crewforge config schema", () => {
+describe("corpforge config schema", () => {
   it("defaults omitted runtime paths to legacy instance-root locations", () => {
-    const parsed = crewforgeConfigSchema.parse({
+    const parsed = corpforgeConfigSchema.parse({
       $meta: {
         version: 1,
         updatedAt: "2026-05-10T00:00:00.000Z",
@@ -22,15 +22,15 @@ describe("crewforge config schema", () => {
       server: {},
     });
 
-    expect(parsed.database.embeddedPostgresDataDir).toBe("~/.crewforge/instances/default/db");
-    expect(parsed.database.backup.dir).toBe("~/.crewforge/instances/default/data/backups");
-    expect(parsed.logging.logDir).toBe("~/.crewforge/instances/default/logs");
-    expect(parsed.storage.localDisk.baseDir).toBe("~/.crewforge/instances/default/data/storage");
-    expect(parsed.secrets.localEncrypted.keyFilePath).toBe("~/.crewforge/instances/default/secrets/master.key");
+    expect(parsed.database.embeddedPostgresDataDir).toBe("~/.corpforge/instances/default/db");
+    expect(parsed.database.backup.dir).toBe("~/.corpforge/instances/default/data/backups");
+    expect(parsed.logging.logDir).toBe("~/.corpforge/instances/default/logs");
+    expect(parsed.storage.localDisk.baseDir).toBe("~/.corpforge/instances/default/data/storage");
+    expect(parsed.secrets.localEncrypted.keyFilePath).toBe("~/.corpforge/instances/default/secrets/master.key");
   });
 
   it("retains extension keys at the top level and every nested config boundary", () => {
-    const parsed = crewforgeConfigSchema.parse({
+    const parsed = corpforgeConfigSchema.parse({
       $meta: {
         version: 1,
         updatedAt: "2026-05-10T00:00:00.000Z",
@@ -81,7 +81,7 @@ describe("crewforge config schema", () => {
   });
 
   it("merges retained extensions without resurrecting removed known fields", () => {
-    const source = crewforgeConfigSchema.parse({
+    const source = corpforgeConfigSchema.parse({
       $meta: {
         version: 1,
         updatedAt: "2026-05-10T00:00:00.000Z",
@@ -97,7 +97,7 @@ describe("crewforge config schema", () => {
       server: { port: 3100, serverExtension: "keep" },
       topLevelExtension: "keep",
     });
-    const update = crewforgeConfigSchema.parse({
+    const update = corpforgeConfigSchema.parse({
       ...source,
       llm: {
         provider: "openai",
@@ -108,7 +108,7 @@ describe("crewforge config schema", () => {
       },
     });
 
-    const merged = mergeCrewforgeConfig(source, update);
+    const merged = mergeCorpForgeConfig(source, update);
 
     expect(merged.server.port).toBe(3200);
     expect(merged.server.serverExtension).toBe("keep");
@@ -118,7 +118,7 @@ describe("crewforge config schema", () => {
   });
 
   it("warns about likely misspellings while leaving arbitrary extensions alone", () => {
-    expect(findCrewforgeConfigKeyWarnings({
+    expect(findCorpForgeConfigKeyWarnings({
       servr: {},
       server: {
         ports: 3100,

@@ -6,7 +6,7 @@ Status: PRD
 
 ## Summary
 
-Crewforge already exposes a broad REST API, but the CLI only covers a narrow operator slice: setup/configuration, context profiles, board auth, companies import/export/delete, issues basic CRUD/comments/checkout/release, approvals, agents list/get/local CLI key export, activity, dashboard, secrets basics, plugin lifecycle basics, feedback export, and cloud sync.
+CorpForge already exposes a broad REST API, but the CLI only covers a narrow operator slice: setup/configuration, context profiles, board auth, companies import/export/delete, issues basic CRUD/comments/checkout/release, approvals, agents list/get/local CLI key export, activity, dashboard, secrets basics, plugin lifecycle basics, feedback export, and cloud sync.
 
 The next CLI product slice should make the CLI a real external API entry point:
 
@@ -15,7 +15,7 @@ The next CLI product slice should make the CLI a real external API entry point:
 3. Provide single-command agent execution and prompt handoff for scripts.
 4. Add CLI coverage for API surfaces that are currently UI-only or curl-only.
 
-The most important requirement is credential ergonomics. External integrations need a reliable "way in" to Crewforge:
+The most important requirement is credential ergonomics. External integrations need a reliable "way in" to CorpForge:
 
 - full board access via a board token approved by a user
 - individual agent access via an agent API key scoped to a specific company and agent
@@ -39,7 +39,7 @@ Current top-level command families:
 Current auth behavior:
 
 - `auth login` creates a CLI auth challenge, opens the board approval URL, and stores the approved board token locally.
-- `agent local-cli` creates an agent API key through board access, installs local skills, and prints `CREWFORGE_API_URL`, `CREWFORGE_COMPANY_ID`, `CREWFORGE_AGENT_ID`, and `CREWFORGE_API_KEY`.
+- `agent local-cli` creates an agent API key through board access, installs local skills, and prints `CORPFORGE_API_URL`, `CORPFORGE_COMPANY_ID`, `CORPFORGE_AGENT_ID`, and `CORPFORGE_API_KEY`.
 - Every client command can accept `--api-base`, `--api-key`, `--context`, `--profile`, `--company-id`, and `--json`.
 
 Main limitation:
@@ -64,19 +64,19 @@ Main limitation:
 
 ## API Location Requirements
 
-The CLI must always know which Crewforge API it is operating against. This is especially important for fork/local development, where Crewforge may run on `3101+` rather than the upstream default `3100`.
+The CLI must always know which CorpForge API it is operating against. This is especially important for fork/local development, where CorpForge may run on `3101+` rather than the upstream default `3100`.
 
 Resolution order:
 
 1. Explicit `--api-base <url>`.
-2. `CREWFORGE_API_URL`.
+2. `CORPFORGE_API_URL`.
 3. Selected context profile `apiBase`.
 4. Repo-local or instance config port, when available.
 5. Default `http://localhost:3100`.
 
 Behavior requirements:
 
-- `crewforge connect` must show the resolved API base before any auth or mutation and allow the user to override it.
+- `corpforge connect` must show the resolved API base before any auth or mutation and allow the user to override it.
 - Non-interactive commands must accept `--api-base` and produce a clear connection error that includes the attempted URL and a health-check hint.
 - Profiles must persist `apiBase` so a board/agent persona is always tied to the API instance it was created for.
 - Commands that mint or use tokens must not silently fall back to a different API base if a stored credential is missing. They should ask interactively or fail with instructions in non-interactive mode.
@@ -89,7 +89,7 @@ Behavior requirements:
 Command:
 
 ```sh
-crewforge connect
+corpforge connect
 ```
 
 Flow:
@@ -121,7 +121,7 @@ Expected profile shape should evolve from today's context:
       "companyId": "company-id",
       "persona": "agent",
       "agentId": "agent-id",
-      "apiKeyEnvVarName": "CREWFORGE_API_KEY"
+      "apiKeyEnvVarName": "CORPFORGE_API_KEY"
     }
   }
 }
@@ -132,9 +132,9 @@ Expected profile shape should evolve from today's context:
 Commands:
 
 ```sh
-crewforge token board create --company-id <company-id> --name "external-admin"
-crewforge token board list
-crewforge token board revoke <key-id>
+corpforge token board create --company-id <company-id> --name "external-admin"
+corpforge token board list
+corpforge token board revoke <key-id>
 ```
 
 Requirements:
@@ -162,9 +162,9 @@ API gap:
 Commands:
 
 ```sh
-crewforge token agent create --company-id <company-id> --agent <agent-id-or-name> --name "external-worker"
-crewforge token agent list --company-id <company-id> --agent <agent-id-or-name>
-crewforge token agent revoke --agent <agent-id-or-name> <key-id>
+corpforge token agent create --company-id <company-id> --agent <agent-id-or-name> --name "external-worker"
+corpforge token agent list --company-id <company-id> --agent <agent-id-or-name>
+corpforge token agent revoke --agent <agent-id-or-name> <key-id>
 ```
 
 Requirements:
@@ -190,15 +190,15 @@ CLI gap:
 Required user-facing shape:
 
 ```sh
-crewforge agent-prompt <agent-name-or-id> <agent-api-key> "Prompt here"
+corpforge agent-prompt <agent-name-or-id> <agent-api-key> "Prompt here"
 ```
 
 Recommended safer variants:
 
 ```sh
-crewforge agent prompt --agent <agent-name-or-id> --api-key-env CREWFORGE_API_KEY "Prompt here"
-crewforge agent prompt --profile my-agent "Prompt here"
-crewforge board prompt --agent <agent-name-or-id> "Prompt here"
+corpforge agent prompt --agent <agent-name-or-id> --api-key-env CORPFORGE_API_KEY "Prompt here"
+corpforge agent prompt --profile my-agent "Prompt here"
+corpforge board prompt --agent <agent-name-or-id> "Prompt here"
 ```
 
 Behavior:
@@ -215,7 +215,7 @@ Behavior:
 
 Open decision:
 
-- Default prompt target should be `issue create + assign + wake`, because Crewforge's communication model is tasks/comments, not chat.
+- Default prompt target should be `issue create + assign + wake`, because CorpForge's communication model is tasks/comments, not chat.
 - A direct "send message" mode can be `--issue <id>` and should add an issue comment plus optional wake.
 
 ## Missing CLI Coverage By API Domain
@@ -287,12 +287,12 @@ Missing CLI surfaces:
 CLI commands to add:
 
 ```sh
-crewforge agent wake <agent>
-crewforge run list --company-id <company-id>
-crewforge run get <run-id>
-crewforge run log <run-id>
-crewforge run cancel <run-id>
-crewforge issue runs <issue-id>
+corpforge agent wake <agent>
+corpforge run list --company-id <company-id>
+corpforge run get <run-id>
+corpforge run log <run-id>
+corpforge run cancel <run-id>
+corpforge issue runs <issue-id>
 ```
 
 ### P1: Projects and Goals
@@ -313,8 +313,8 @@ Missing CLI surfaces:
 Commands:
 
 ```sh
-crewforge project list|get|create|update|delete
-crewforge goal list|get|create|update|delete
+corpforge project list|get|create|update|delete
+corpforge goal list|get|create|update|delete
 ```
 
 ### P1: Issue Parity Beyond Basic CRUD
@@ -361,14 +361,14 @@ Missing CLI surfaces:
 Commands:
 
 ```sh
-crewforge issue child create <issue-id>
-crewforge issue document list|get|put|delete|lock|unlock|revisions|restore
-crewforge issue work-product list|create|update|delete
-crewforge issue interaction list|create|accept|reject|respond|cancel
-crewforge issue attachment list|upload|download|delete
-crewforge issue force-release <issue-id>
-crewforge issue label list|create|delete
-crewforge issue read|unread|archive|unarchive
+corpforge issue child create <issue-id>
+corpforge issue document list|get|put|delete|lock|unlock|revisions|restore
+corpforge issue work-product list|create|update|delete
+corpforge issue interaction list|create|accept|reject|respond|cancel
+corpforge issue attachment list|upload|download|delete
+corpforge issue force-release <issue-id>
+corpforge issue label list|create|delete
+corpforge issue read|unread|archive|unarchive
 ```
 
 ### P1: Agent Lifecycle and Configuration
@@ -405,11 +405,11 @@ Missing CLI surfaces:
 Commands:
 
 ```sh
-crewforge agent create|update|pause|resume|approve|terminate|delete
-crewforge agent org
-crewforge agent config get|revisions|rollback
-crewforge agent instructions get|set|file
-crewforge adapter list|models|profiles|detect|test|install|enable|disable|reload
+corpforge agent create|update|pause|resume|approve|terminate|delete
+corpforge agent org
+corpforge agent config get|revisions|rollback
+corpforge agent instructions get|set|file
+corpforge adapter list|models|profiles|detect|test|install|enable|disable|reload
 ```
 
 ### P1: Costs, Budgets, and Finance
@@ -430,10 +430,10 @@ Missing CLI surfaces:
 Commands:
 
 ```sh
-crewforge cost summary|by-agent|by-project|by-provider|issue
-crewforge cost event create
-crewforge finance event create|list|summary
-crewforge budget overview|set-company|set-agent|policy-create|incident-resolve
+corpforge cost summary|by-agent|by-project|by-provider|issue
+corpforge cost event create
+corpforge finance event create|list|summary
+corpforge budget overview|set-company|set-agent|policy-create|incident-resolve
 ```
 
 ### P1: Access, Invites, and Memberships
@@ -456,10 +456,10 @@ Missing CLI surfaces:
 Commands:
 
 ```sh
-crewforge invite create|list|revoke|show|onboarding
-crewforge join list|approve|reject|claim-key
-crewforge member list|update|archive|permissions
-crewforge admin user list|promote|demote|company-access
+corpforge invite create|list|revoke|show|onboarding
+corpforge join list|approve|reject|claim-key
+corpforge member list|update|archive|permissions
+corpforge admin user list|promote|demote|company-access
 ```
 
 ### P2: Routines, Workspaces, Environments
@@ -477,10 +477,10 @@ Missing CLI surfaces:
 Commands:
 
 ```sh
-crewforge routine list|create|get|update|run|runs|trigger|revision
-crewforge environment list|create|get|update|delete|probe|leases
-crewforge workspace list|get|update|operations|runtime
-crewforge project workspace list|create|update|delete|runtime
+corpforge routine list|create|get|update|run|runs|trigger|revision
+corpforge environment list|create|get|update|delete|probe|leases
+corpforge workspace list|get|update|operations|runtime
+corpforge project workspace list|create|update|delete|runtime
 ```
 
 ### P2: Instance, Sidebar, Assets, Profile, and Miscellaneous
@@ -514,31 +514,31 @@ Missing CLI surfaces:
 Recommended command hierarchy:
 
 ```text
-crewforge connect
-crewforge token board|agent create|list|revoke
-crewforge whoami
-crewforge prompt ...
-crewforge board ...
-crewforge agent ...
-crewforge issue ...
-crewforge project ...
-crewforge goal ...
-crewforge run ...
-crewforge cost ...
-crewforge budget ...
-crewforge routine ...
-crewforge environment ...
-crewforge workspace ...
-crewforge invite ...
-crewforge member ...
-crewforge plugin ...
-crewforge instance ...
+corpforge connect
+corpforge token board|agent create|list|revoke
+corpforge whoami
+corpforge prompt ...
+corpforge board ...
+corpforge agent ...
+corpforge issue ...
+corpforge project ...
+corpforge goal ...
+corpforge run ...
+corpforge cost ...
+corpforge budget ...
+corpforge routine ...
+corpforge environment ...
+corpforge workspace ...
+corpforge invite ...
+corpforge member ...
+corpforge plugin ...
+corpforge instance ...
 ```
 
 Alias policy:
 
 - Keep existing commands working.
-- Add aliases only for high-frequency flows, for example `crewforge ask` as an alias for `crewforge prompt`.
+- Add aliases only for high-frequency flows, for example `corpforge ask` as an alias for `corpforge prompt`.
 
 ## Authorization Rules
 
@@ -560,7 +560,7 @@ Automated tests should prefer mocked HTTP/server fixtures where possible. Live/A
 - Board token tests must use a test-specific key name and revoke the key during cleanup when the API supports it.
 - Cleanup should archive or delete the disposable company when the server permits it. If deletion is disabled, the test must leave the company clearly named as disposable and report its ID.
 - Commands must provide a `--yes` or non-interactive path for test setup so CI and local verification do not depend on manual prompts.
-- Destructive tests must require an explicit test opt-in such as an env var or a dedicated test command; normal unit tests must not mutate a real running Crewforge instance.
+- Destructive tests must require an explicit test opt-in such as an env var or a dedicated test command; normal unit tests must not mutate a real running CorpForge instance.
 
 ## Implementation Plan
 
@@ -598,15 +598,15 @@ Automated tests should prefer mocked HTTP/server fixtures where possible. Live/A
 
 ## Acceptance Criteria
 
-- A new user can run `crewforge connect`, confirm or override the API base, select board or agent, and get a saved working profile tied to that API base.
+- A new user can run `corpforge connect`, confirm or override the API base, select board or agent, and get a saved working profile tied to that API base.
 - A board operator can mint an agent key for a selected agent in a selected company without using `agent local-cli`.
 - A script can run a one-liner equivalent to:
 
 ```sh
-crewforge agent-prompt AgentName "$AGENT_API_KEY" "Prompt here"
+corpforge agent-prompt AgentName "$AGENT_API_KEY" "Prompt here"
 ```
 
-- The one-liner creates or updates Crewforge work, does not require a browser, and fails with a clear company/agent mismatch error when the token does not belong to the requested agent.
+- The one-liner creates or updates CorpForge work, does not require a browser, and fails with a clear company/agent mismatch error when the token does not belong to the requested agent.
 - Live/API verification creates and uses a disposable company only; no existing company is used for testing.
 - CLI docs list which API route families are covered and which remain UI-only.
 - Token creation, revocation, and prompt handoff have tests for board and agent auth paths.

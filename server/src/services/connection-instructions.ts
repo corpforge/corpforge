@@ -6,7 +6,7 @@ import {
   getConnectableAppDefinition,
   type ConnectionInstructionsSnapshot,
   type ToolConnection,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 type InstructionSource = {
   connection: Pick<ToolConnection, "id" | "name" | "agentInstructions" | "config"> & Partial<Pick<ToolConnection, "transportConfig">>;
@@ -38,11 +38,11 @@ export async function prepareConnectionInstructionDelivery(input: {
   native: boolean;
 }): Promise<Record<string, unknown>> {
   const snapshot = await input.resolve();
-  const wake = input.context.crewforgeWake;
+  const wake = input.context.corpforgeWake;
   input.context.connectionInstructions = snapshot;
-  input.context.crewforgeWake = {
+  input.context.corpforgeWake = {
     ...(wake && typeof wake === "object" && !Array.isArray(wake) ? wake : {}),
     connectionInstructions: input.native ? null : snapshot,
   };
-  return { ...input.config, crewforgeConnectionInstructions: snapshot };
+  return { ...input.config, corpforgeConnectionInstructions: snapshot };
 }

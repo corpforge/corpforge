@@ -98,13 +98,13 @@ export async function channelsCommand(
     return;
   }
 
-  console.log(pc.bold("Crewforge release channels"));
+  console.log(pc.bold("CorpForge release channels"));
   console.log("");
   for (const entry of state) {
     const version = entry.version ?? pc.yellow("unavailable");
     console.log(`  ${pc.bold(entry.channel.padEnd(8))} ${version}`);
     console.log(`  ${" ".repeat(8)} ${pc.dim(`${entry.cadence} — ${entry.audience}`)}`);
-    console.log(`  ${" ".repeat(8)} ${pc.dim(`npx crewforge@${entry.distTag} onboard`)}`);
+    console.log(`  ${" ".repeat(8)} ${pc.dim(`npx corpforge@${entry.distTag} onboard`)}`);
     console.log("");
   }
 
@@ -115,5 +115,5 @@ export async function channelsCommand(
   } else {
     console.log(`This install is version ${pc.bold(packageVersion)} on the ${pc.bold(currentChannel)} channel.`);
   }
-  console.log(`Docker images use the same names: ghcr.io/enrik-0/crewforge:{latest,beta,nightly,canary}`);
+  console.log(`Docker images use the same names: ghcr.io/corpforge/corpforge:{latest,beta,nightly,canary}`);
 }

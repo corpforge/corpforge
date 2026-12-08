@@ -22,10 +22,10 @@ export function parseMcpDiscovery(value: unknown): McpDiscovery {
 export function mcpDiscoveryDocuments(raw: McpDiscovery): Array<{ path: string; document: Record<string,unknown> }> {
   const input = parseMcpDiscovery(raw), documents: Array<{ path: string; document: Record<string,unknown> }> = [];
   for (const profile of input.profiles) {
-    const dot = profile === "dot-mcp", endpoint = dot ? "/mcp/runner" : "/mcp/crewforge", oauthPath = dot ? "/mcp/runner/oauth" : "/mcp/oauth";
+    const dot = profile === "dot-mcp", endpoint = dot ? "/mcp/runner" : "/mcp/corpforge", oauthPath = dot ? "/mcp/runner/oauth" : "/mcp/oauth";
     const issuer = dot ? input.origin + oauthPath : input.origin, prefix = input.origin + oauthPath;
-    const scopes = dot ? ["crewforge:agent","offline_access"] : ["crewforge:read","crewforge:write","crewforge:configure","offline_access"];
-    const resource = { resource: input.origin + endpoint, authorization_servers: [issuer], scopes_supported: dot ? scopes : scopes.slice(0,3), bearer_methods_supported: ["header"], resource_name: dot ? "Crewforge agent" : "Crewforge" };
+    const scopes = dot ? ["corpforge:agent","offline_access"] : ["corpforge:read","corpforge:write","corpforge:configure","offline_access"];
+    const resource = { resource: input.origin + endpoint, authorization_servers: [issuer], scopes_supported: dot ? scopes : scopes.slice(0,3), bearer_methods_supported: ["header"], resource_name: dot ? "CorpForge agent" : "CorpForge" };
     if (!dot) documents.push({ path: "/.well-known/oauth-protected-resource", document: resource });
     documents.push({ path: "/.well-known/oauth-protected-resource" + endpoint, document: resource });
     documents.push({ path: "/.well-known/oauth-authorization-server" + (dot ? oauthPath : ""), document: {

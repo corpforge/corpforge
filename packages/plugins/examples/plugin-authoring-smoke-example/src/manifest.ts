@@ -1,11 +1,11 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const manifest: CrewforgePluginManifestV1 = {
-  id: "crewforge.plugin-authoring-smoke-example",
+const manifest: CorpForgePluginManifestV1 = {
+  id: "corpforge.plugin-authoring-smoke-example",
   apiVersion: 1,
   version: "0.1.0",
   displayName: "Plugin Authoring Smoke Example",
-  description: "A Crewforge plugin",
+  description: "A CorpForge plugin",
   author: "Plugin Author",
   categories: ["connector"],
   capabilities: [

@@ -1,15 +1,15 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const PLUGIN_ID = "crewforge.novita-sandbox-provider";
+const PLUGIN_ID = "corpforge.novita-sandbox-provider";
 const PLUGIN_VERSION = "0.1.0";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpForgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: PLUGIN_VERSION,
   displayName: "Novita Sandbox Provider",
   description:
-    "Sandbox provider plugin that provisions Novita Agent Sandbox environments for Crewforge agent runs.",
+    "Sandbox provider plugin that provisions Novita Agent Sandbox environments for CorpForge agent runs.",
   author: "Novita AI",
   categories: ["automation"],
   capabilities: ["environment.drivers.register"],
@@ -30,7 +30,7 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "string",
             format: "secret-ref",
             description:
-              "Environment-specific Novita API key. Paste a key or an existing Crewforge secret reference; saved environments store pasted values as company secrets. Falls back to NOVITA_API_KEY if omitted.",
+              "Environment-specific Novita API key. Paste a key or an existing CorpForge secret reference; saved environments store pasted values as company secrets. Falls back to NOVITA_API_KEY if omitted.",
           },
           domain: {
             type: "string",
@@ -44,7 +44,7 @@ const manifest: CrewforgePluginManifestV1 = {
           },
           requestedCwd: {
             type: "string",
-            default: "/home/user/crewforge-workspace",
+            default: "/home/user/corpforge-workspace",
             description: "Workspace directory to create inside the sandbox lease.",
           },
           timeoutMs: {
@@ -73,7 +73,7 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "boolean",
             default: false,
             description:
-              "Pause and later resume the sandbox across Crewforge runs instead of killing it on release.",
+              "Pause and later resume the sandbox across CorpForge runs instead of killing it on release.",
           },
         },
       },

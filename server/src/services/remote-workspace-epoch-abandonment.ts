@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import { executionWorkspaces, type Db } from "@crewforge/db";
-import { readRemoteWorkspaceAuthority, type RemoteWorkspaceAuthority } from "@crewforge/shared";
+import { executionWorkspaces, type Db } from "@corpforge/db";
+import { readRemoteWorkspaceAuthority, type RemoteWorkspaceAuthority } from "@corpforge/shared";
 import { persistActivity } from "./activity-log.js";
 
 type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
-export const REMOTE_WORKSPACE_ABANDONED_EPOCH_SCHEMA = "crewforge.remote-workspace-abandoned-epoch.v1";
+export const REMOTE_WORKSPACE_ABANDONED_EPOCH_SCHEMA = "corpforge.remote-workspace-abandoned-epoch.v1";
 
 /**
  * Ends an epoch whose unsaved files cannot be verified, without applying them.

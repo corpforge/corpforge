@@ -70,7 +70,7 @@ describe("speed budget checks in the native run trace", () => {
     await trace.finish("ok");
 
     expect(breaches()).toEqual([expect.objectContaining({
-      schema: "crewforge.run-performance-budget.v1", metric: "agent_boot", adapter: "codex", startKind: "cold",
+      schema: "corpforge.run-performance-budget.v1", metric: "agent_boot", adapter: "codex", startKind: "cold",
       measuredMs: boot, budgetP95Ms: LOCAL_SPEED_BUDGETS.codex.agent_boot.cold.p95Ms,
     })]);
   });
@@ -154,7 +154,7 @@ describe("speed budget checks in the native run trace", () => {
     expect(breaches().map(breach => breach.metric)).toEqual(["restart_recovery_control_plane"]);
   });
 
-  it("judges only Crewforge's share of a recovery, not the provider's session load", async () => {
+  it("judges only CorpForge's share of a recovery, not the provider's session load", async () => {
     const { trace, breaches } = traced({ adapter: "codex", environment: "local", restartRecovery: true });
     const total = LOCAL_SPEED_BUDGETS.codex.restart_recovery.p95Ms + 3_000;
     // Ready → claim, prepare and launch in 1.5 s; the provider reloads its long session.

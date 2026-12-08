@@ -1,4 +1,4 @@
-import type { ActivityEvent, IssueWorkMode } from "@crewforge/shared";
+import type { ActivityEvent, IssueWorkMode } from "@corpforge/shared";
 import { isIssueWorkMode } from "@/lib/work-mode-meta";
 
 export interface IssueTimelineAssignee {

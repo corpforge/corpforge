@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { agents, userInboxAgentPolicies, type Db } from "@crewforge/db";
-import type { InboxAgentPolicy, UpdateInboxAgentPolicy } from "@crewforge/shared";
+import { agents, userInboxAgentPolicies, type Db } from "@corpforge/db";
+import type { InboxAgentPolicy, UpdateInboxAgentPolicy } from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
 
 export function inboxAgentPolicyService(db: Db) {

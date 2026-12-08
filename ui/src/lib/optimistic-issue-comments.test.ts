@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import {
   applyLocalQueuedIssueCommentState,
   applyOptimisticIssueFieldUpdate,
@@ -680,8 +680,8 @@ describe("optimistic issue comments", () => {
             defaultRef: null,
             repoName: null,
             localFolder: null,
-            managedFolder: "/tmp/crewforge",
-            effectiveLocalFolder: "/tmp/crewforge",
+            managedFolder: "/tmp/corpforge",
+            effectiveLocalFolder: "/tmp/corpforge",
             origin: "local_folder",
           },
           workspaces: [],
@@ -702,7 +702,7 @@ describe("optimistic issue comments", () => {
           status: "active",
           deliveryState: "unknown",
           name: "Execution workspace",
-          cwd: "/tmp/crewforge",
+          cwd: "/tmp/corpforge",
           repoUrl: null,
           baseRef: null,
           providerType: "local_fs",

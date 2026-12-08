@@ -14,8 +14,8 @@ import { realizeExecutionWorkspace, resolveRuntimeProvisionCommand } from "../se
 
 const execFileAsync = promisify(execFile);
 const cleanup: string[] = [];
-const originalConfig = process.env.CREWFORGE_CONFIG;
-const originalWorktreesDir = process.env.CREWFORGE_WORKTREES_DIR;
+const originalConfig = process.env.CORPFORGE_CONFIG;
+const originalWorktreesDir = process.env.CORPFORGE_WORKTREES_DIR;
 
 async function runGit(cwd: string, args: string[]) {
   await execFileAsync("git", args, { cwd });
@@ -44,7 +44,7 @@ async function writeConfig(configPath: string, instanceId: string) {
   }, null, 2)}\n`, "utf8");
   await fs.writeFile(
     path.join(path.dirname(configPath), ".env"),
-    `CREWFORGE_INSTANCE_ID=${instanceId}\n`,
+    `CORPFORGE_INSTANCE_ID=${instanceId}\n`,
     "utf8",
   );
 }
@@ -81,10 +81,10 @@ function verifiedSeedResult() {
 }
 
 afterEach(async () => {
-  if (originalConfig === undefined) delete process.env.CREWFORGE_CONFIG;
-  else process.env.CREWFORGE_CONFIG = originalConfig;
-  if (originalWorktreesDir === undefined) delete process.env.CREWFORGE_WORKTREES_DIR;
-  else process.env.CREWFORGE_WORKTREES_DIR = originalWorktreesDir;
+  if (originalConfig === undefined) delete process.env.CORPFORGE_CONFIG;
+  else process.env.CORPFORGE_CONFIG = originalConfig;
+  if (originalWorktreesDir === undefined) delete process.env.CORPFORGE_WORKTREES_DIR;
+  else process.env.CORPFORGE_WORKTREES_DIR = originalWorktreesDir;
   for (const dir of cleanup.splice(0)) {
     await fs.rm(dir, { recursive: true, force: true });
   }
@@ -92,11 +92,11 @@ afterEach(async () => {
 
 describe("managed worktree seed source through the server spawn path", () => {
   it("preserves an explicitly empty instance during managed startup before its first database boot", async () => {
-    const tempRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-server-empty-worktree-")));
+    const tempRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-server-empty-worktree-")));
     cleanup.push(tempRoot);
     const baseCwd = path.join(tempRoot, "source");
     const cwd = path.join(tempRoot, "empty");
-    const sourceConfigPath = path.join(baseCwd, ".crewforge", "config.json");
+    const sourceConfigPath = path.join(baseCwd, ".corpforge", "config.json");
     await writeConfig(sourceConfigPath, "registered-source");
     await fs.mkdir(cwd, { recursive: true });
     await fs.mkdir(path.join(baseCwd, "scripts"), { recursive: true });
@@ -106,24 +106,24 @@ describe("managed worktree seed source through the server spawn path", () => {
     try {
       process.chdir(cwd);
       await worktreeInitCommand({ empty: true, fromConfig: sourceConfigPath, home: path.join(tempRoot, "instances") });
-      const configPath = path.join(cwd, ".crewforge", "config.json");
+      const configPath = path.join(cwd, ".corpforge", "config.json");
       const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
       const startup = await execFileAsync(process.execPath, [path.join(repoRoot, "cli/node_modules/tsx/dist/cli.mjs"), "--eval", `
         void (async () => {
           const fs = await import('node:fs');
           const dotenv = (await import(${JSON.stringify(pathToFileURL(path.join(repoRoot, "server/node_modules/dotenv/lib/main.js")).href)})).default;
-          const envPath = ${JSON.stringify(path.join(cwd, ".crewforge", ".env"))};
+          const envPath = ${JSON.stringify(path.join(cwd, ".corpforge", ".env"))};
           const saved = dotenv.parse(fs.readFileSync(envPath));
           await import(${JSON.stringify(pathToFileURL(path.join(repoRoot, "server/src/config.ts")).href)});
           const repaired = dotenv.parse(fs.readFileSync(envPath));
           console.log(JSON.stringify({
-            jwt: process.env.CREWFORGE_AGENT_JWT_SECRET === saved.CREWFORGE_AGENT_JWT_SECRET,
-            actions: process.env.CREWFORGE_TOOL_ACTION_SIGNING_SECRET === saved.CREWFORGE_TOOL_ACTION_SIGNING_SECRET,
-            auth: process.env.BETTER_AUTH_SECRET === saved.CREWFORGE_AGENT_JWT_SECRET,
-            savedActions: repaired.CREWFORGE_TOOL_ACTION_SIGNING_SECRET === saved.CREWFORGE_TOOL_ACTION_SIGNING_SECRET
+            jwt: process.env.CORPFORGE_AGENT_JWT_SECRET === saved.CORPFORGE_AGENT_JWT_SECRET,
+            actions: process.env.CORPFORGE_TOOL_ACTION_SIGNING_SECRET === saved.CORPFORGE_TOOL_ACTION_SIGNING_SECRET,
+            auth: process.env.BETTER_AUTH_SECRET === saved.CORPFORGE_AGENT_JWT_SECRET,
+            savedActions: repaired.CORPFORGE_TOOL_ACTION_SIGNING_SECRET === saved.CORPFORGE_TOOL_ACTION_SIGNING_SECRET
           }));
         })();
-      `], { cwd, env: { ...process.env, CREWFORGE_CONFIG: configPath, CREWFORGE_AGENT_JWT_SECRET: "source-jwt", CREWFORGE_TOOL_ACTION_SIGNING_SECRET: "source-actions", BETTER_AUTH_SECRET: "source-auth" } });
+      `], { cwd, env: { ...process.env, CORPFORGE_CONFIG: configPath, CORPFORGE_AGENT_JWT_SECRET: "source-jwt", CORPFORGE_TOOL_ACTION_SIGNING_SECRET: "source-actions", BETTER_AUTH_SECRET: "source-auth" } });
       expect(JSON.parse(startup.stdout.trim().split("\n").at(-1)!)).toEqual({ jwt: true, actions: true, auth: true, savedActions: true });
       const workspace = {
         baseCwd, cwd, source: "project_primary" as const, projectId: "project-1",
@@ -134,9 +134,9 @@ describe("managed worktree seed source through the server spawn path", () => {
       expect(resolveRuntimeProvisionCommand({ config: {}, workspace })).toBe("");
       expect(resolveRuntimeProvisionCommand({ config: { runtimeProvisionCommand: "./install-dependencies.sh" }, workspace }))
         .toBe("./install-dependencies.sh");
-      process.env.CREWFORGE_WORKSPACE_BASE_CWD = baseCwd;
-      process.env.CREWFORGE_PROJECT_WORKSPACE_ID = "project-workspace-1";
-      process.env.CREWFORGE_SEED_EXPECTED_COMPANY_ID = "company-1";
+      process.env.CORPFORGE_WORKSPACE_BASE_CWD = baseCwd;
+      process.env.CORPFORGE_PROJECT_WORKSPACE_ID = "project-workspace-1";
+      process.env.CORPFORGE_SEED_EXPECTED_COMPANY_ID = "company-1";
       const seedDatabase = vi.fn(async () => verifiedSeedResult());
       const inspectLegacyDatabase = vi.fn(async () => null);
       await expect(ensureWorktreeSeeded({ config: configPath }, { seedDatabase, inspectLegacyDatabase }))
@@ -146,11 +146,11 @@ describe("managed worktree seed source through the server spawn path", () => {
       const provisionScript = fileURLToPath(new URL("../../../scripts/provision-worktree-runtime.sh", import.meta.url));
       const provision = await execFileAsync("bash", [provisionScript], {
         cwd,
-        env: { ...process.env, CREWFORGE_WORKSPACE_CWD: cwd },
+        env: { ...process.env, CORPFORGE_WORKSPACE_CWD: cwd },
       });
       expect(provision.stderr).toContain("explicitly empty");
       expect(readWorktreeSeedManifest(configPath)).toBeNull();
-      await expect(fs.stat(path.join(cwd, ".crewforge", "seed-pending"))).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(fs.stat(path.join(cwd, ".corpforge", "seed-pending"))).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
       process.chdir(originalCwd);
       for (const key of Object.keys(process.env)) if (!(key in originalEnv)) delete process.env[key];
@@ -159,22 +159,22 @@ describe("managed worktree seed source through the server spawn path", () => {
   });
 
   it("re-derives an ambient-instance manifest written before provisioning", async () => {
-    const tempRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-server-seed-source-")));
+    const tempRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-server-seed-source-")));
     cleanup.push(tempRoot);
     const repoRoot = path.join(tempRoot, "repo");
     const hooksDir = path.join(tempRoot, "hooks");
     const ambientConfigPath = path.join(tempRoot, "ambient", "config.json");
-    const registeredConfigPath = path.join(repoRoot, ".crewforge", "config.json");
+    const registeredConfigPath = path.join(repoRoot, ".corpforge", "config.json");
     const worktreeHome = path.join(tempRoot, "worktree-home");
 
     await fs.mkdir(repoRoot, { recursive: true });
     await runGit(repoRoot, ["init", "-q"]);
-    await runGit(repoRoot, ["config", "user.email", "crewforge@example.com"]);
-    await runGit(repoRoot, ["config", "user.name", "Crewforge Test"]);
+    await runGit(repoRoot, ["config", "user.email", "corpforge@example.com"]);
+    await runGit(repoRoot, ["config", "user.name", "CorpForge Test"]);
     await fs.mkdir(path.join(repoRoot, "scripts"), { recursive: true });
     await fs.writeFile(path.join(repoRoot, "README.md"), "server spawn regression\n", "utf8");
     await fs.copyFile(
-      fileURLToPath(new URL("../../../scripts/setup-crewforge-worktree.sh", import.meta.url)),
+      fileURLToPath(new URL("../../../scripts/setup-corpforge-worktree.sh", import.meta.url)),
       path.join(repoRoot, "scripts", "provision-worktree.sh"),
     );
     await fs.chmod(path.join(repoRoot, "scripts", "provision-worktree.sh"), 0o755);
@@ -197,11 +197,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const cwd = process.cwd();
 if (cwd === ${JSON.stringify(repoRoot)}) process.exit(0);
-const stateDir = path.join(cwd, ".crewforge");
+const stateDir = path.join(cwd, ".corpforge");
 const normalized = path.basename(cwd).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/-+/g, "-").replace(/^[-_]+|[-_]+$/g, "");
 const instanceId = \`${"${(normalized || \"worktree\").slice(0, 48)}"}-\${crypto.createHash("sha256").update(path.resolve(cwd)).digest("hex").slice(0, 12)}\`;
 const targetConfigPath = path.join(stateDir, "config.json");
-const instanceRoot = path.join(process.env.CREWFORGE_WORKTREES_DIR, "instances", instanceId);
+const instanceRoot = path.join(process.env.CORPFORGE_WORKTREES_DIR, "instances", instanceId);
 fs.mkdirSync(stateDir, { recursive: true });
 fs.mkdirSync(instanceRoot, { recursive: true });
 fs.writeFileSync(targetConfigPath, JSON.stringify({
@@ -223,14 +223,14 @@ fs.writeFileSync(targetConfigPath, JSON.stringify({
   },
 }, null, 2) + "\\n");
 fs.writeFileSync(path.join(stateDir, ".env"), [
-  "CREWFORGE_HOME=" + JSON.stringify(process.env.CREWFORGE_WORKTREES_DIR),
-  "CREWFORGE_INSTANCE_ID=" + JSON.stringify(instanceId),
-  "CREWFORGE_CONFIG=" + JSON.stringify(targetConfigPath),
+  "CORPFORGE_HOME=" + JSON.stringify(process.env.CORPFORGE_WORKTREES_DIR),
+  "CORPFORGE_INSTANCE_ID=" + JSON.stringify(instanceId),
+  "CORPFORGE_CONFIG=" + JSON.stringify(targetConfigPath),
   "",
 ].join("\\n"));
 fs.writeFileSync(path.join(stateDir, "seed-manifest.json"), JSON.stringify({
   version: 2,
-  source: { instanceId: "ambient-instance", configPath: process.env.CREWFORGE_CONFIG },
+  source: { instanceId: "ambient-instance", configPath: process.env.CORPFORGE_CONFIG },
   snapshotAt: null,
   seedMode: "minimal",
   migrationRevision: null,
@@ -248,8 +248,8 @@ fs.writeFileSync(path.join(stateDir, "seed-manifest.json"), JSON.stringify({
     await fs.chmod(hookPath, 0o755);
     await runGit(repoRoot, ["config", "core.hooksPath", hooksDir]);
 
-    process.env.CREWFORGE_CONFIG = ambientConfigPath;
-    process.env.CREWFORGE_WORKTREES_DIR = worktreeHome;
+    process.env.CORPFORGE_CONFIG = ambientConfigPath;
+    process.env.CORPFORGE_WORKTREES_DIR = worktreeHome;
     const workspace = await realizeExecutionWorkspace({
       base: {
         baseCwd: repoRoot,
@@ -274,13 +274,13 @@ fs.writeFileSync(path.join(stateDir, "seed-manifest.json"), JSON.stringify({
       agent: { id: "agent-1", name: "Coder", companyId: "company-1" },
     });
 
-    expect(readWorktreeSeedManifest(path.join(workspace.cwd, ".crewforge", "config.json"))).toMatchObject({
+    expect(readWorktreeSeedManifest(path.join(workspace.cwd, ".corpforge", "config.json"))).toMatchObject({
       source: { instanceId: "ambient-instance", configPath: ambientConfigPath },
       state: "pending",
     });
 
     await expect(ensureWorktreeSeeded({
-      config: path.join(workspace.cwd, ".crewforge", "config.json"),
+      config: path.join(workspace.cwd, ".corpforge", "config.json"),
       registeredBaseWorkspaceCwd: repoRoot,
       registeredProjectWorkspaceId: "project-workspace-1",
       expectedCompanyId: "company-1",
@@ -288,7 +288,7 @@ fs.writeFileSync(path.join(stateDir, "seed-manifest.json"), JSON.stringify({
       seedDatabase: async () => verifiedSeedResult(),
     })).resolves.toMatchObject({ seeded: true, reason: "seeded" });
 
-    expect(readWorktreeSeedManifest(path.join(workspace.cwd, ".crewforge", "config.json"))).toMatchObject({
+    expect(readWorktreeSeedManifest(path.join(workspace.cwd, ".corpforge", "config.json"))).toMatchObject({
       source: { instanceId: "registered-source", configPath: registeredConfigPath },
       state: "verified",
       phase: "complete",

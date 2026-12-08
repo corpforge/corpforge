@@ -36,11 +36,11 @@ describe("admin, asset, and skill parity commands", () => {
 
   beforeEach(async () => {
     vi.restoreAllMocks();
-    delete process.env.CREWFORGE_API_KEY;
-    delete process.env.CREWFORGE_API_URL;
+    delete process.env.CORPFORGE_API_KEY;
+    delete process.env.CORPFORGE_API_URL;
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-    tempDir = await mkdtemp(path.join(tmpdir(), "crewforge-cli-parity-"));
+    tempDir = await mkdtemp(path.join(tmpdir(), "corpforge-cli-parity-"));
   });
 
   afterEach(async () => {

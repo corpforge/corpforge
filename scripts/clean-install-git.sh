@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PC_TEST_ROOT="${PC_TEST_ROOT:-$(mktemp -d "${TMPDIR:-/tmp}/crewforge-clean-install-git.XXXXXX")}"
+PC_TEST_ROOT="${PC_TEST_ROOT:-$(mktemp -d "${TMPDIR:-/tmp}/corpforge-clean-install-git.XXXXXX")}"
 PC_HOME="${PC_HOME:-$PC_TEST_ROOT/home}"
 PC_CACHE="${PC_CACHE:-$PC_TEST_ROOT/npm-cache}"
 KEEP_TEMP="${KEEP_TEMP:-0}"
@@ -22,25 +22,25 @@ echo "PC_HOME: $PC_HOME"
 
 env \
   HOME="$PC_HOME" \
-  CREWFORGE_HOME="$PC_HOME/.crewforge" \
+  CORPFORGE_HOME="$PC_HOME/.corpforge" \
   npm_config_cache="$PC_CACHE" \
   npm_config_userconfig="$PC_HOME/.npmrc" \
   PATH="$PC_HOME/.local/bin:$PATH" \
-  pnpm --dir "$REPO_ROOT" crewforge install --yes
+  pnpm --dir "$REPO_ROOT" corpforge install --yes
 
-test -x "$PC_HOME/.local/bin/crewforge"
-test -L "$PC_HOME/.crewforge/cli/current"
-test -f "$PC_HOME/.crewforge/cli/install.json"
+test -x "$PC_HOME/.local/bin/corpforge"
+test -L "$PC_HOME/.corpforge/cli/current"
+test -f "$PC_HOME/.corpforge/cli/install.json"
 
-env HOME="$PC_HOME" CREWFORGE_HOME="$PC_HOME/.crewforge" PATH="$PC_HOME/.local/bin:$PATH" crewforge --version
-env HOME="$PC_HOME" CREWFORGE_HOME="$PC_HOME/.crewforge" PATH="$PC_HOME/.local/bin:$PATH" crewforge doctor \
+env HOME="$PC_HOME" CORPFORGE_HOME="$PC_HOME/.corpforge" PATH="$PC_HOME/.local/bin:$PATH" corpforge --version
+env HOME="$PC_HOME" CORPFORGE_HOME="$PC_HOME/.corpforge" PATH="$PC_HOME/.local/bin:$PATH" corpforge doctor \
   --config "$PC_TEST_ROOT/missing-config.json" >/dev/null || true
 
 env \
   HOME="$PC_HOME" \
-  CREWFORGE_HOME="$PC_HOME/.crewforge" \
+  CORPFORGE_HOME="$PC_HOME/.corpforge" \
   PATH="$PC_HOME/.local/bin:$PATH" \
-  pnpm --dir "$REPO_ROOT" crewforge uninstall
+  pnpm --dir "$REPO_ROOT" corpforge uninstall
 
-test ! -e "$PC_HOME/.crewforge/cli"
-test ! -e "$PC_HOME/.local/bin/crewforge"
+test ! -e "$PC_HOME/.corpforge/cli"
+test ! -e "$PC_HOME/.local/bin/corpforge"

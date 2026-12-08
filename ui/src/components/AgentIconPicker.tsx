@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import {
   type LucideIcon,
 } from "lucide-react";
-import { AGENT_ICON_NAMES, type AgentIconName } from "@crewforge/shared";
+import { AGENT_ICON_NAMES, type AgentIconName } from "@corpforge/shared";
 import {
   Popover,
   PopoverContent,

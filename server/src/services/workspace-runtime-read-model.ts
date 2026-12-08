@@ -1,9 +1,9 @@
-import type { Db } from "@crewforge/db";
-import { workspaceRuntimeServices } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { workspaceRuntimeServices } from "@corpforge/db";
 import {
   listWorkspaceServiceCommandDefinitions,
   matchWorkspaceRuntimeServiceToCommand,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { and, desc, eq, inArray } from "drizzle-orm";
 
 type WorkspaceRuntimeServiceRow = typeof workspaceRuntimeServices.$inferSelect;

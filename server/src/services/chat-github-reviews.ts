@@ -34,13 +34,13 @@ import {
   issues,
   projects,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   githubCommitSchema,
   type GitHubAutomaticEventContext,
   type GitHubReviewEventContext,
   type GitHubReviewPolicy,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { HttpError, conflict, forbidden, notFound } from "../errors.js";
 import {
   githubBotRepositoryToken,
@@ -107,7 +107,7 @@ const hash = (value: unknown) =>
     )
     .digest("hex");
 const marker = (kind: string, key: string) =>
-  `<!-- crewforge-${kind}:${hash(key)} -->`;
+  `<!-- corpforge-${kind}:${hash(key)} -->`;
 const readSchema = z
   .object({
     section: z.enum([
@@ -1374,7 +1374,7 @@ export function githubChatReviewService(db: Db, fetchImpl = fetch) {
                 app?: { id?: number };
               }>;
             }>(
-              `/commits/${review.headSha}/check-runs?check_name=Crewforge%20Review&per_page=100`,
+              `/commits/${review.headSha}/check-runs?check_name=CorpForge%20Review&per_page=100`,
             );
             const check = checks.check_runs.find(
               (item) =>
@@ -1389,7 +1389,7 @@ export function githubChatReviewService(db: Db, fetchImpl = fetch) {
             }>(check ? `/check-runs/${check.id}` : "/check-runs", {
               method: check ? "PATCH" : "POST",
               body: {
-                name: "Crewforge Review",
+                name: "CorpForge Review",
                 head_sha: review.headSha,
                 external_id: `${source.endpoint.id}:${source.number}:${review.headSha}`,
                 ...(board ? { details_url: `${board}/issues/${source.issue.id}` } : {}),

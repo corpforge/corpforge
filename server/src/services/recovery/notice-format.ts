@@ -1,4 +1,4 @@
-import type { IssueCommentMetadata, IssueCommentPresentation } from "@crewforge/shared";
+import type { IssueCommentMetadata, IssueCommentPresentation } from "@corpforge/shared";
 
 export type NoticeMetadataRow = IssueCommentMetadata["sections"][number]["rows"][number];
 export type NoticeMetadataSection = IssueCommentMetadata["sections"][number];

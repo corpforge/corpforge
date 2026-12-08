@@ -1,7 +1,7 @@
-import type { ActivityEvent, ExecutionProjection, RunLivenessState } from "@crewforge/shared";
+import type { ActivityEvent, ExecutionProjection, RunLivenessState } from "@corpforge/shared";
 import { api, type RequestOptions } from "./client";
 
-export type { RunLivenessState } from "@crewforge/shared";
+export type { RunLivenessState } from "@corpforge/shared";
 
 export interface RunForIssue {
   runId: string;

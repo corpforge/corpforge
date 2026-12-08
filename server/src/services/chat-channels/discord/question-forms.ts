@@ -6,17 +6,17 @@ import {
   and,
   eq,
 } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   chatConversations,
   chatExternalPrincipals,
   chatPublications,
   issueThreadInteractions,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   SafeChatPublicationPayload,
   AskUserQuestionsInteraction,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   forbidden,
@@ -65,7 +65,7 @@ type DiscordQuestionFormsOptions = {
 };
 export function createDiscordQuestionForms(db: Db, options: DiscordQuestionFormsOptions) {
   const { requireCurrentExternalActionAuthorization, isExternalActionAuthorizationChange, persistence } = options;
-  const denialError = () => forbidden("This chat form is not a current Crewforge question");
+  const denialError = () => forbidden("This chat form is not a current CorpForge question");
   async function handleDiscordFormCorrection(input: DiscordFormCorrectionInput) {
     const { record, event, runtimeContext, conversation, principal, loaded, originalPublication, providerMessageId, interaction, payload, validation, deny } = input;
 

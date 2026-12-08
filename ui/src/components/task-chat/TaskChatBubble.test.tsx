@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, type ReactNode } from "react";
-import type { IssueAttachment } from "@crewforge/shared";
+import type { IssueAttachment } from "@corpforge/shared";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ import { IssueGalleryContext } from "@/context/IssueGalleryContext";
 import { MemoryRouter, useLocation } from "@/lib/router";
 import { TaskChatAgentIdentity, TaskChatBubble } from "./TaskChatBubble";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import { crewforgeHumanAvatarUrl } from "@/lib/issue-chat-human-author";
+import { corpforgeHumanAvatarUrl } from "@/lib/issue-chat-human-author";
 import type { TaskChatMessageItem } from "./task-chat-model";
 
 vi.mock("@/context/CompanyContext", async (importOriginal) => ({
@@ -111,7 +111,7 @@ describe("TaskChatBubble attachment chips", () => {
     const bubble = container.querySelector('[data-testid="task-chat-human-bubble"]');
     expect(bubble?.className).toContain("bg-transparent");
     expect(bubble?.className).not.toContain("bg-(--liveness-blue)");
-    expect(bubble?.querySelector(".crewforge-markdown")?.className).not.toContain("crewforge-markdown-on-accent");
+    expect(bubble?.querySelector(".corpforge-markdown")?.className).not.toContain("corpforge-markdown-on-accent");
     render(true);
     expect(bubble?.parentElement?.classList.contains("items-end")).toBe(true);
     expect(bubble?.className).toContain("bg-(--liveness-blue)");
@@ -129,9 +129,9 @@ describe("TaskChatBubble attachment chips", () => {
     const identity = container.querySelector('[data-testid="task-chat-human-identity"]');
     expect(identity?.querySelector("img")).toBeNull();
     expect(identity?.querySelector('[data-slot="avatar-fallback"]')?.textContent).toBe("SR");
-    expect(crewforgeHumanAvatarUrl("/api/assets/sam/content")).toBe("/api/assets/sam/content");
-    expect(crewforgeHumanAvatarUrl("https://example.com/track.png")).toBeNull();
-    expect(crewforgeHumanAvatarUrl("//example.com/track.png")).toBeNull();
+    expect(corpforgeHumanAvatarUrl("/api/assets/sam/content")).toBe("/api/assets/sam/content");
+    expect(corpforgeHumanAvatarUrl("https://example.com/track.png")).toBeNull();
+    expect(corpforgeHumanAvatarUrl("//example.com/track.png")).toBeNull();
   });
 
   it("shows persistent iMessage attribution only on inbound human bubbles", () => {
@@ -378,7 +378,7 @@ function attachment(overrides: Partial<IssueAttachment>): IssueAttachment {
     issueId: "issue",
     issueCommentId: "m1",
     assetId: `asset-${id}`,
-    provider: "crewforge",
+    provider: "corpforge",
     objectKey: id,
     contentType: "application/octet-stream",
     byteSize: 1,
@@ -423,17 +423,17 @@ describe("TaskChatBubble accent-bubble text color", () => {
 
   it("marks the own-message markdown as on-accent so prose text follows text-white", () => {
     render({ id: "m1", kind: "message", author: "human", isCurrentUser: true, text: "when a new task is created…" });
-    const body = container.querySelector(".crewforge-markdown");
+    const body = container.querySelector(".corpforge-markdown");
     expect(body).not.toBeNull();
     // Without this class the light-mode prose body color reads as black on blue.
-    expect(body?.className).toContain("crewforge-markdown-on-accent");
+    expect(body?.className).toContain("corpforge-markdown-on-accent");
   });
 
   it("leaves the neutral agent bubble on default prose colors", () => {
     render({ id: "m1", kind: "message", author: "agent", authorName: "CEO", text: "Final reply." });
-    const body = container.querySelector(".crewforge-markdown");
+    const body = container.querySelector(".corpforge-markdown");
     expect(body).not.toBeNull();
-    expect(body?.className).not.toContain("crewforge-markdown-on-accent");
+    expect(body?.className).not.toContain("corpforge-markdown-on-accent");
   });
 });
 

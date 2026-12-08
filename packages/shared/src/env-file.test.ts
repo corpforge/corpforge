@@ -13,9 +13,9 @@ describe("env file editor", () => {
       "# operator comment",
       "UNKNOWN='keep this encoding'",
       "",
-      "export CREWFORGE_HOME = '/old path'  # managed path",
-      "CREWFORGE_DUPLICATE=stale",
-      'CREWFORGE_DUPLICATE="current"',
+      "export CORPFORGE_HOME = '/old path'  # managed path",
+      "CORPFORGE_DUPLICATE=stale",
+      'CORPFORGE_DUPLICATE="current"',
       "TRAILING=untouched",
       "",
     ].join("\r\n");
@@ -23,9 +23,9 @@ describe("env file editor", () => {
     const updated = updateEnvFileContents(
       original,
       {
-        CREWFORGE_HOME: "/new path",
-        CREWFORGE_DUPLICATE: "current",
-        CREWFORGE_WORKTREE_COLOR: "#439edb",
+        CORPFORGE_HOME: "/new path",
+        CORPFORGE_DUPLICATE: "current",
+        CORPFORGE_WORKTREE_COLOR: "#439edb",
       },
       { valueEncoding: "minimal" },
     );
@@ -34,11 +34,11 @@ describe("env file editor", () => {
       "# operator comment",
       "UNKNOWN='keep this encoding'",
       "",
-      'export CREWFORGE_HOME = "/new path"  # managed path',
-      "CREWFORGE_DUPLICATE=current",
-      'CREWFORGE_DUPLICATE="current"',
+      'export CORPFORGE_HOME = "/new path"  # managed path',
+      "CORPFORGE_DUPLICATE=current",
+      'CORPFORGE_DUPLICATE="current"',
       "TRAILING=untouched",
-      'CREWFORGE_WORKTREE_COLOR="#439edb"',
+      'CORPFORGE_WORKTREE_COLOR="#439edb"',
       "",
     ].join("\r\n"));
     expect(updated.replaceAll("\r\n", "")).not.toContain("\n");
@@ -46,8 +46,8 @@ describe("env file editor", () => {
 
   it("uses JSON encoding for changed values without re-encoding current assignments", () => {
     const original = [
-      "CREWFORGE_CURRENT=plain-value",
-      "CREWFORGE_CHANGED=old",
+      "CORPFORGE_CURRENT=plain-value",
+      "CORPFORGE_CHANGED=old",
       "UNKNOWN=\"operator value\"",
       "",
     ].join("\n");
@@ -56,17 +56,17 @@ describe("env file editor", () => {
       updateEnvFileContents(
         original,
         {
-          CREWFORGE_CURRENT: "plain-value",
-          CREWFORGE_CHANGED: "new",
-          CREWFORGE_ADDED: "added",
+          CORPFORGE_CURRENT: "plain-value",
+          CORPFORGE_CHANGED: "new",
+          CORPFORGE_ADDED: "added",
         },
         { valueEncoding: "json" },
       ),
     ).toBe([
-      "CREWFORGE_CURRENT=plain-value",
-      'CREWFORGE_CHANGED="new"',
+      "CORPFORGE_CURRENT=plain-value",
+      'CORPFORGE_CHANGED="new"',
       'UNKNOWN="operator value"',
-      'CREWFORGE_ADDED="added"',
+      'CORPFORGE_ADDED="added"',
       "",
     ].join("\n"));
   });
@@ -74,25 +74,25 @@ describe("env file editor", () => {
   it("does not treat an unquoted dotenv comment as the managed value", () => {
     expect(
       updateEnvFileContents(
-        ["CREWFORGE_COLOR=#439edb", "CREWFORGE_HOME=old# keep this comment"].join("\n"),
+        ["CORPFORGE_COLOR=#439edb", "CORPFORGE_HOME=old# keep this comment"].join("\n"),
         {
-          CREWFORGE_COLOR: "#439edb",
-          CREWFORGE_HOME: "new",
+          CORPFORGE_COLOR: "#439edb",
+          CORPFORGE_HOME: "new",
         },
         { valueEncoding: "minimal" },
       ),
     ).toBe(
-      ['CREWFORGE_COLOR="#439edb"#439edb', "CREWFORGE_HOME=new# keep this comment"].join("\n"),
+      ['CORPFORGE_COLOR="#439edb"#439edb', "CORPFORGE_HOME=new# keep this comment"].join("\n"),
     );
   });
 
   it("is a no-op when every managed duplicate is already current", () => {
     const original = [
-      "export CREWFORGE_HOME = '/same path' # first",
-      'CREWFORGE_HOME="/same path"',
+      "export CORPFORGE_HOME = '/same path' # first",
+      'CORPFORGE_HOME="/same path"',
       "UNKNOWN=value",
     ].join("\n");
 
-    expect(updateEnvFileContents(original, { CREWFORGE_HOME: "/same path" })).toBe(original);
+    expect(updateEnvFileContents(original, { CORPFORGE_HOME: "/same path" })).toBe(original);
   });
 });

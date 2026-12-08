@@ -1,4 +1,4 @@
-import type { AgentAppearance, AgentLifecycleState, AgentLifecycleOperation } from "@crewforge/shared";
+import type { AgentAppearance, AgentLifecycleState, AgentLifecycleOperation } from "@corpforge/shared";
 import {
   type AnyPgColumn,
   pgTable,

@@ -66,19 +66,19 @@ export function questionAnswer(interaction: Json, choice: string): { questionId:
 
 /** The scripted Q3 agent: one connected-app call, then report the reviewed result. Adapted from tests/e2e/connection-reviews.spec.ts. */
 export function q3AgentScript(connectionId: string, title: string): string {
-  // The supervisor pins CREWFORGE_API_URL to the wave's own loopback server.
+  // The supervisor pins CORPFORGE_API_URL to the wave's own loopback server.
   return `
-const base = process.env.CREWFORGE_API_URL.replace(/\\/+$/, "").replace(/\\/api$/, "") + "/api";
-const headers = { authorization: "Bearer " + process.env.CREWFORGE_API_KEY, "content-type": "application/json", "x-crewforge-run-id": process.env.CREWFORGE_RUN_ID };
+const base = process.env.CORPFORGE_API_URL.replace(/\\/+$/, "").replace(/\\/api$/, "") + "/api";
+const headers = { authorization: "Bearer " + process.env.CORPFORGE_API_KEY, "content-type": "application/json", "x-corpforge-run-id": process.env.CORPFORGE_RUN_ID };
 const api = async (path, method = "GET", body) => {
   const response = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!response.ok) throw new Error(method + " " + path + " " + response.status + ": " + await response.text());
   return await response.json();
 };
-let issueId = process.env.CREWFORGE_TASK_ID;
+let issueId = process.env.CORPFORGE_TASK_ID;
 try {
 // This agent is hired for one task: find it by its own assignment.
-const assigned = await api("/companies/" + process.env.CREWFORGE_COMPANY_ID + "/issues?assigneeAgentId=" + process.env.CREWFORGE_AGENT_ID);
+const assigned = await api("/companies/" + process.env.CORPFORGE_COMPANY_ID + "/issues?assigneeAgentId=" + process.env.CORPFORGE_AGENT_ID);
 issueId ??= (Array.isArray(assigned) ? assigned : assigned.issues ?? []).find(item => item.title?.includes(${JSON.stringify(title)}))?.id;
 if (!issueId) throw new Error("No assigned task names " + ${JSON.stringify(title)});
 const review = (await api("/issues/" + issueId + "/interactions")).find(item => item.payload?.toolAction);
@@ -91,8 +91,8 @@ if (review) {
   if (executed) await api("/issues/" + issueId, "PATCH", { status: "done" });
   process.exit(0);
 }
-const session = await api("/tool-gateway/sessions", "POST", { runId: process.env.CREWFORGE_RUN_ID, ttlMs: 60000 });
-const gatewayHeaders = { "x-crewforge-tool-gateway-token": session.token, "content-type": "application/json" };
+const session = await api("/tool-gateway/sessions", "POST", { runId: process.env.CORPFORGE_RUN_ID, ttlMs: 60000 });
+const gatewayHeaders = { "x-corpforge-tool-gateway-token": session.token, "content-type": "application/json" };
 const tools = await (await fetch(base + "/tool-gateway/tools", { headers: gatewayHeaders })).json();
 const tool = tools.find(t => t.connectionId === ${JSON.stringify(connectionId)});
 if (!tool) throw new Error("The chaos app tool is not available to this agent");
@@ -149,7 +149,7 @@ export class JourneyDriver {
       state.connectionId = String(connected.connectionId ?? connected.connection?.id);
       const startUrl = connected.auth?.startUrl;
       if (typeof startUrl !== "string") throw new Error(`connect returned no OAuth start URL: ${JSON.stringify(connected).slice(0, 300)}`);
-      // The browser visits the app, consents, and is sent back to Crewforge's callback.
+      // The browser visits the app, consents, and is sent back to CorpForge's callback.
       const authorize = await fetch(startUrl, { redirect: "manual" });
       const location = authorize.headers.get("location");
       if (!location) throw new Error(`authorize returned ${authorize.status} without a redirect`);

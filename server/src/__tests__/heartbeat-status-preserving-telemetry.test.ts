@@ -9,7 +9,7 @@ import {
   heartbeatRuns,
   issues,
   nativeRunFinalizations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -88,7 +88,7 @@ describeEmbeddedPostgres(
         id: agentId,
         companyId,
         name: "Native worker",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         status: "running",
       });
       await db.insert(issues).values({

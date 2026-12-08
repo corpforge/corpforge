@@ -332,8 +332,8 @@ export const issueAssigneeAdapterOverridesSchema = z
   .object({
     adapterConfig: z.record(z.string(), z.unknown())
       .refine(config => !Object.prototype.hasOwnProperty.call(config, "homeMode"), "homeMode must be set by an operator on the agent, not on a task")
-      .refine(config => !config.env || typeof config.env !== "object" || !Object.keys(config.env).some(key => key.toUpperCase() === "CREWFORGE_RUNNER_PREPARED_HARNESS_HOME"), "Prepared harness homes must be provisioned by the execution environment, not on a task")
-      .refine(config => !config.env || typeof config.env !== "object" || !Object.keys(config.env).some(key => ["BASH_ENV", "ZDOTDIR", "GH_CONFIG_DIR", "CREWFORGE_GITHUB_LAUNCHER_DIR"].includes(key.toUpperCase())), "Managed shell helpers must be provisioned by the execution environment, not on a task")
+      .refine(config => !config.env || typeof config.env !== "object" || !Object.keys(config.env).some(key => key.toUpperCase() === "CORPFORGE_RUNNER_PREPARED_HARNESS_HOME"), "Prepared harness homes must be provisioned by the execution environment, not on a task")
+      .refine(config => !config.env || typeof config.env !== "object" || !Object.keys(config.env).some(key => ["BASH_ENV", "ZDOTDIR", "GH_CONFIG_DIR", "CORPFORGE_GITHUB_LAUNCHER_DIR"].includes(key.toUpperCase())), "Managed shell helpers must be provisioned by the execution environment, not on a task")
       .optional(),
     useProjectWorkspace: z.boolean().optional(),
   })
@@ -627,7 +627,7 @@ export const confirmRunStoppedSchema = z.object({
   stopEvidence: z.string().trim().min(20).max(12000),
 }).strict();
 
-/** Board attestation that the owner of a record Crewforge cannot judge (saved
+/** Board attestation that the owner of a record CorpForge cannot judge (saved
  * before owners were recorded) has stopped, so recovery may settle the record. */
 export const confirmOwnerGoneSchema = z.object({
   actionId: z.string().guid(),
@@ -1432,14 +1432,14 @@ export const askUserQuestionsQuestionSchema = z.object({
   options: z.array(askUserQuestionsQuestionOptionSchema).min(1).max(129),
 });
 
-const crewforgeQuestionOptionSchema = z.object({
+const corpforgeQuestionOptionSchema = z.object({
   id: maxStringLength(z.string().min(1), 160),
   label: maxStringLength(z.string().min(1), 1000),
   description: maxStringLength(z.string(), 4000).optional(),
   recommended: z.boolean().optional(),
 });
 
-const crewforgeQuestionSchema = z
+const corpforgeQuestionSchema = z
   .object({
     id: maxStringLength(z.string().min(1), 160),
     header: maxStringLength(z.string(), 1000).optional(),
@@ -1448,7 +1448,7 @@ const crewforgeQuestionSchema = z
     required: z.boolean(),
     answerMode: z.enum(["single_select", "multi_select", "text"]),
     initialText: z.string().refine(value => value.length <= 200000 && Array.from(value).length <= 100000, "initial text exceeds 100000 Unicode code points").optional(),
-    options: z.array(crewforgeQuestionOptionSchema).max(128).optional(),
+    options: z.array(corpforgeQuestionOptionSchema).max(128).optional(),
     customAnswer: z
       .object({
         enabled: z.literal(true),
@@ -1542,13 +1542,13 @@ const crewforgeQuestionSchema = z
     }
   });
 
-export const crewforgeQuestionSetPayloadSchema = z
+export const corpforgeQuestionSetPayloadSchema = z
   .object({
-    schema: z.literal("crewforge.question_set.v1"),
+    schema: z.literal("corpforge.question_set.v1"),
     title: maxStringLength(z.string(), 1000).optional(),
     description: maxStringLength(z.string(), 100_000).optional(),
     submitLabel: maxStringLength(z.string(), 200).optional(),
-    questions: z.array(crewforgeQuestionSchema).min(1).max(64),
+    questions: z.array(corpforgeQuestionSchema).min(1).max(64),
   })
   .superRefine((value, ctx) => {
     const questionIds = value.questions.map((question) => question.id);
@@ -1568,7 +1568,7 @@ const askUserQuestionsPayloadFields = {
   supersedeOnUserComment: z.boolean().optional(),
   questions: z.array(askUserQuestionsQuestionSchema).min(1).max(64),
   /** Exact canonical presentation retained for a recovered harness request. */
-  questionSet: crewforgeQuestionSetPayloadSchema.optional(),
+  questionSet: corpforgeQuestionSetPayloadSchema.optional(),
   /** Stable correlation for draft handoff from a live runtime request. */
   runtimeRequestId: z.string().trim().min(1).max(255).nullable().optional(),
 };
@@ -2155,7 +2155,7 @@ const createAskUserQuestionsPayloadSchema = z.union([
     ...askUserQuestionsPayloadFields,
     // Do not discard an explicitly supplied conflicting compatibility form.
     questions: z.never().optional(),
-    questionSet: crewforgeQuestionSetPayloadSchema,
+    questionSet: corpforgeQuestionSetPayloadSchema,
   }).transform(({ questions: _questions, ...value }): z.input<typeof createLegacyAskUserQuestionsPayloadSchema> => ({
     ...questionSetToAskUserQuestionsPayload(value.questionSet),
     ...value,

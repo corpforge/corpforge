@@ -1,10 +1,10 @@
-import { AGENT_ROLES, type AgentRole } from "@crewforge/shared";
+import { AGENT_ROLES, type AgentRole } from "@corpforge/shared";
 
 export interface MuseInvitationDraft { name: string; role: AgentRole }
 export const emptyMuseInvitationDraft: MuseInvitationDraft = { name: "", role: "general" };
 
 function key(companyId: string, operatorId: string) {
-  return `crewforge.muse-invitation.${encodeURIComponent(companyId)}.${encodeURIComponent(operatorId)}`;
+  return `corpforge.muse-invitation.${encodeURIComponent(companyId)}.${encodeURIComponent(operatorId)}`;
 }
 
 /** Only the name and role survive navigation. Pairing capabilities never enter storage. */

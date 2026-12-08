@@ -101,30 +101,30 @@ export function verifyChatCompletion(runs: readonly Row[], evidence: ChatComplet
   requireProof(streams.length === 1 && streams[0]!.events.length > 0, "events_missing");
   const stream = streams[0]!;
   requireProof(stream.events.every(e => typeof e.eventType === "string" && e.companyId === companyId && e.runId === run.id && e.agentId === agentId), "event_scope");
-  // Native harness work need not use a Crewforge tool. Unknown event types and
+  // Native harness work need not use a CorpForge tool. Unknown event types and
   // item kinds (commands, file changes, searches) cannot earn this allowance.
   requireProof(stream.events.every(e => completionEventTypes.has(e.eventType)), "additional_native_work");
   const items = stream.events.filter(e => e.eventType.startsWith("item."));
   for (const event of items) {
     const prp = event.payload?.prpEvent;
-    requireProof(prp?.schema === "crewforge.prp.event.v1" && prp.runId === run.id
+    requireProof(prp?.schema === "corpforge.prp.event.v1" && prp.runId === run.id
       && prp.eventType === event.eventType && completionItemKinds.has(prp.payload?.kind), "additional_native_work");
     if (prp.payload.kind !== "dynamicToolCall" && prp.payload.item != null) {
       requireProof(prp.payload.item.type === prp.payload.kind, "additional_native_work");
     }
   }
   requireProof(stream.events.some(e => e.eventType === "run.result.accepted"
-    && e.payload?.prpEvent?.schema === "crewforge.prp.event.v1" && e.payload.prpEvent.runId === run.id
+    && e.payload?.prpEvent?.schema === "corpforge.prp.event.v1" && e.payload.prpEvent.runId === run.id
     && e.payload.prpEvent.eventType === e.eventType), "accepted_result_missing");
   requireProof(Array.isArray(stream.workspaceOperations) && stream.workspaceOperations.every(o => o.phase === "workspace_finalize"
     && o.heartbeatRunId === run.id && o.companyId === companyId && o.status === "succeeded" && !o.command), "additional_workspace_work");
-  const allowedTools = new Set(["get_task", "list_task_documents", "get_task_document", "crewforge_finish"]);
+  const allowedTools = new Set(["get_task", "list_task_documents", "get_task_document", "corpforge_finish"]);
   const tools = stream.events.filter(e => e.eventType.startsWith("tool.execution."));
   const starts = new Map<string, string>(), finishes = new Map<string, string>();
   for (const event of tools) {
     const prp = event.payload?.prpEvent, tool = prp?.payload;
-    requireProof(prp?.schema === "crewforge.prp.event.v1" && prp.runId === run.id && prp.eventType === event.eventType
-      && tool?.schema === "crewforge.tool.execution.v1" && allowedTools.has(tool.name)
+    requireProof(prp?.schema === "corpforge.prp.event.v1" && prp.runId === run.id && prp.eventType === event.eventType
+      && tool?.schema === "corpforge.tool.execution.v1" && allowedTools.has(tool.name)
       && typeof tool.executionId === "string" && tool.executionId.length > 0, "additional_tool_work");
     const started = event.eventType === "tool.execution.started";
     requireProof(started || event.eventType === "tool.execution.completed", "tool_outcome");
@@ -135,7 +135,7 @@ export function verifyChatCompletion(runs: readonly Row[], evidence: ChatComplet
     target.set(tool.executionId, tool.name);
   }
   requireProof(starts.size === finishes.size && [...starts].every(([id, name]) => finishes.get(id) === name)
-    && [...finishes.values()].filter(name => name === "crewforge_finish").length === 1, "tool_completion");
+    && [...finishes.values()].filter(name => name === "corpforge_finish").length === 1, "tool_completion");
   for (const event of items) {
     const payload = event.payload.prpEvent.payload;
     if (payload.kind !== "dynamicToolCall") continue;

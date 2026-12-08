@@ -4,8 +4,8 @@ import type {
   IssueStatus,
   RoutineRunSummary,
   RoutineTrigger,
-} from "@crewforge/shared";
-import { ISSUE_PRIORITIES, ISSUE_STATUSES } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { ISSUE_PRIORITIES, ISSUE_STATUSES } from "@corpforge/shared";
 import { CalendarClock, Clock3, Play, Repeat, UserRound } from "lucide-react";
 import { IssueRow } from "@/components/IssueRow";
 import { MarkdownBody } from "@/components/MarkdownBody";

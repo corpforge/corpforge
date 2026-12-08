@@ -1,9 +1,9 @@
 import { notifyMuseContactVerification } from "./modules/external-agents/index.js";
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { companies, companyMemberships, instanceUserRoles } from "@crewforge/db";
-import type { DeploymentMode } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { companies, companyMemberships, instanceUserRoles } from "@corpforge/db";
+import type { DeploymentMode } from "@corpforge/shared";
 import { ensureHumanRoleDefaultGrants } from "./services/principal-access-compatibility.js";
 import { notifyChatCompanyAuthorityChange } from "./services/chat-run-milestone-notifications.js";
 

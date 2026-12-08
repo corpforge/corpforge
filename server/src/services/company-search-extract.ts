@@ -1,14 +1,14 @@
 import { and, asc, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type { SQL, SQLWrapper } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { documents, issueComments, issueDocuments, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { documents, issueComments, issueDocuments, issues } from "@corpforge/db";
 import {
   type CompanySearchExtractIssueResult,
   type CompanySearchExtractMatch,
   type CompanySearchExtractQuery,
   type CompanySearchExtractResponse,
   type CompanySearchExtractSourceRef,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { visibleIssueCondition } from "./issue-visibility.js";
 
 const EXCERPT_MAX_CHARS = 180;

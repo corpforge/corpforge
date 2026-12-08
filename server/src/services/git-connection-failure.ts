@@ -1,4 +1,4 @@
-import type { GitConnectionFailure } from "@crewforge/adapter-utils/connection-failure";
+import type { GitConnectionFailure } from "@corpforge/adapter-utils/connection-failure";
 
 const classifiedErrors = new WeakMap<Error, GitConnectionFailure>();
 

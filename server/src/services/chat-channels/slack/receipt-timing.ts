@@ -9,17 +9,17 @@ export function beginSlackReceiptTiming(input: {
   if (!process.env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim()) return () => {};
   let span: Span | undefined;
   try {
-    span = trace.getTracer("crewforge.chat").startSpan("chat.slack.receipt", {
+    span = trace.getTracer("corpforge.chat").startSpan("chat.slack.receipt", {
       attributes: {
-        "crewforge.chat.receipt.operation": input.operation,
-        "crewforge.chat.receipt.queue_ms": Math.max(0, Date.now() - input.queuedAt.getTime()),
+        "corpforge.chat.receipt.operation": input.operation,
+        "corpforge.chat.receipt.queue_ms": Math.max(0, Date.now() - input.queuedAt.getTime()),
       },
     });
   } catch { /* Tracing cannot prevent the reaction. */ }
   return (outcome: "confirmed" | "failed") => {
     try {
-      span?.setAttribute("crewforge.chat.receipt.outcome", outcome);
-      if (input.receivedAt) span?.setAttribute("crewforge.chat.receipt.delivery_age_ms", Math.max(0, Date.now() - input.receivedAt.getTime()));
+      span?.setAttribute("corpforge.chat.receipt.outcome", outcome);
+      if (input.receivedAt) span?.setAttribute("corpforge.chat.receipt.delivery_age_ms", Math.max(0, Date.now() - input.receivedAt.getTime()));
     } catch { /* Tracing cannot change provider settlement. */ }
     try { span?.end(); } catch { /* Best-effort span completion. */ }
   };

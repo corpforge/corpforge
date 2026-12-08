@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { chatActions, chatDeliveries, chatEndpoints, chatEndpointResources,
   chatGitHubConfigurations, chatGitHubReviews, chatMessageLinks, companies,
-  heartbeatRuns, type Db } from "@crewforge/db";
-import type { GitHubReviewEventContext } from "@crewforge/shared";
+  heartbeatRuns, type Db } from "@corpforge/db";
+import type { GitHubReviewEventContext } from "@corpforge/shared";
 
 export async function githubReviewCheckState(db: Db, action: typeof chatActions.$inferSelect) {
   const event = action.payload.event as GitHubReviewEventContext;

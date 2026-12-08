@@ -19,11 +19,11 @@ import { drainRunPreparationPhases, measureRunPhase } from "../execution-prepara
 import { parseNativeSessionGoalControl } from "./scheduling.js";
 import { isHeartbeatRunTerminalStatus } from "./run-lifecycle.js";
 import {
-  CREWFORGE_WAKE_PAYLOAD_KEY,
-  configuredCrewforgeApiBaseUrl,
-  buildCrewforgeRuntimeMcpServers,
+  CORPFORGE_WAKE_PAYLOAD_KEY,
+  configuredCorpForgeApiBaseUrl,
+  buildCorpForgeRuntimeMcpServers,
   createAdapterRuntimeToolAccess,
-  crewforgeApiBaseUrl,
+  corpforgeApiBaseUrl,
   createAdapterRuntimeMcpAccess,
   createManagedMcpRunConfig,
   revokeHeartbeatRunGatewayTokens,
@@ -32,11 +32,11 @@ import {
   WorkspaceValidationFailure,
   isWorkspaceValidationFailure,
   fingerprintFinalizeWorkspaceBranchValidation,
-  attachCrewforgeSessionMetadataToSessionParams,
+  attachCorpForgeSessionMetadataToSessionParams,
 } from "./workspaces.js";
 import { recordLegacyWorkspaceRestoreFailure } from "../legacy-execution-recovery.js";
-import { configuredEnvironmentProjection } from "../../vendor/crewforge-runner/index.js";
-import { buildAgentIdentityEnv } from "@crewforge/adapter-utils/server-utils";
+import { configuredEnvironmentProjection } from "../../vendor/corpforge-runner/index.js";
+import { buildAgentIdentityEnv } from "@corpforge/adapter-utils/server-utils";
 import { externalObjectService } from "../external-objects.js";
 import { isAgentDirectoryCopy } from "../agent-directory-working-copies.js";
 import { restoreNativeWorkspaceBestEffort } from "../native-runtime/native-workspace-best-effort.js";
@@ -47,21 +47,21 @@ import {
   type NativeWorkspaceFinalizationOwnership,
 } from "../native-runtime/native-workspace-finalization-ownership.js";
 import { createRunUsageRecorder, readAcceptedRunUsageCheckpoint } from "../usage-receipts.js";
-import { applyWorkspaceRestoreFailure } from "@crewforge/adapter-utils/workspace-restore-result";
-import { hasWorkspaceRestoreFailure } from "@crewforge/shared";
+import { applyWorkspaceRestoreFailure } from "@corpforge/adapter-utils/workspace-restore-result";
+import { hasWorkspaceRestoreFailure } from "@corpforge/shared";
 import { isConversation } from "../agent-conversations.js";
-import { withAdapterExecutionPhase } from "@crewforge/adapter-utils/execution-phase";
+import { withAdapterExecutionPhase } from "@corpforge/adapter-utils/execution-phase";
 import { remoteExecutionHasStopped } from "../remote-execution-termination.js";
 import { registerAdapterExecutionControl } from "../adapter-execution-control.js";
-import { resolveManagedOpenAiBilling } from "@crewforge/adapter-utils";
+import { resolveManagedOpenAiBilling } from "@corpforge/adapter-utils";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { heartbeatRuns, nativeRunFinalizations, workspaceOperations } from "@crewforge/db";
+import { heartbeatRuns, nativeRunFinalizations, workspaceOperations } from "@corpforge/db";
 import { conflict } from "../../errors.js";
 import { getStartupTraceContext } from "../../instrumentation.js";
 import { logger } from "../../middleware/logger.js";
 import {
   buildNativeProviderEnvironment,
-  executeCrewforgeNativeSession,
+  executeCorpForgeNativeSession,
   finalizeNativeRun,
   isRunnerIngressAuthorized,
   materializeLegacyQuestionResponseWakeProjection,
@@ -89,7 +89,7 @@ import {
   isRunnerGoalActionCompleted,
   settleLiveRunnerGoalBeforeInterrupt,
 } from "../runner-goals.js";
-import type { Db, agents, executionWorkspaces } from "@crewforge/db";
+import type { Db, agents, executionWorkspaces } from "@corpforge/db";
 import type { AdapterExecutionContext, ServerAdapterModule } from "../../adapters/index.js";
 import type { HeartbeatRuntimeSelectionInput, HeartbeatRuntimeSelectionResult } from "./runtime-selection.js";
 import type { createHeartbeatRunState } from "./run-state.js";
@@ -104,14 +104,14 @@ import type { environmentRunOrchestrator } from "../environment-run-orchestrator
 import type { instanceSettingsService } from "../instance-settings.js";
 import type { EffectiveRunSessionConfigMetadata } from "./workspaces.js";
 import type { ProviderResourceDisposition } from "../environment-runtime.js";
-import type { NativeExecutionInput, NativeSessionBackend } from "../../vendor/crewforge-runner/index.js";
+import type { NativeExecutionInput, NativeSessionBackend } from "../../vendor/corpforge-runner/index.js";
 import type { PluginWorkerManager } from "../plugin-worker-manager.js";
 import type { RealizedExecutionWorkspace } from "../workspace-runtime.js";
 import type { reserveWarmNativeInstructionDirectory } from "../native-runtime/index.js";
 
 type Selection = HeartbeatRuntimeSelectionInput;
 type Selected = Extract<HeartbeatRuntimeSelectionResult, { selected: true }>;
-type NativeSessionInput = Parameters<typeof executeCrewforgeNativeSession>[0];
+type NativeSessionInput = Parameters<typeof executeCorpForgeNativeSession>[0];
 type RunState = ReturnType<typeof createHeartbeatRunState>;
 type Lifecycle = ReturnType<typeof createHeartbeatLifecycle>;
 
@@ -291,7 +291,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         runId: run.id,
         adapterType: agent.adapterType,
       },
-      "local agent jwt secret missing or invalid; running without injected CREWFORGE_API_KEY",
+      "local agent jwt secret missing or invalid; running without injected CORPFORGE_API_KEY",
     );
   }
   let adapterFinalizeOutcome: "succeeded" | "failed" | null = null;
@@ -518,7 +518,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
   };
 
   const producerOwnsUsage = usesNativeUsageDelivery({
-    runnerd: nativeRuntimeResolution.kind === "native" && agent.adapterType === "crewforge_runner",
+    runnerd: nativeRuntimeResolution.kind === "native" && agent.adapterType === "corpforge_runner",
     remote: executionTarget?.kind === "remote", provider: nativeExecution?.provider,
   });
   const usageRecorder = producerOwnsUsage ? undefined : await measureRunPhase("execution.usage_startup", () =>
@@ -537,7 +537,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         nativeExecution.runtimeContext.mcp.bindingId
           ? nativeExecution.runtimeContext.mcp.digest
           : null;
-      const nativeMcpServers = "homeMode" in nativeExecution && nativeExecution.homeMode === "preconfigured" ? [] : await measureRunPhase("execution.mcp_handoff", () => buildCrewforgeRuntimeMcpServers({
+      const nativeMcpServers = "homeMode" in nativeExecution && nativeExecution.homeMode === "preconfigured" ? [] : await measureRunPhase("execution.mcp_handoff", () => buildCorpForgeRuntimeMcpServers({
         db,
         agent,
         runId: run.id,
@@ -586,7 +586,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         ? {
             taskKey,
             adapterType: agent.adapterType,
-            sessionParamsJson: attachCrewforgeSessionMetadataToSessionParams(
+            sessionParamsJson: attachCorpForgeSessionMetadataToSessionParams(
               { ...runtimeSessionParamsForAdapter, cwd: executionWorkspace.cwd },
               configuredModel,
               sessionConfigMetadata,
@@ -597,9 +597,9 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
       const runCreatedAtMs = run.createdAt.getTime();
       const runStartedAtMs = (run.startedAt ?? run.createdAt).getTime();
       const wakeComments = Array.isArray(
-        parseObject(context.crewforgeWake).comments,
+        parseObject(context.corpforgeWake).comments,
       )
-        ? (parseObject(context.crewforgeWake).comments as unknown[])
+        ? (parseObject(context.corpforgeWake).comments as unknown[])
         : [];
       const wakeIngressSpan = buildNativeWakeIngressSpan({
         runCreatedAtMs,
@@ -629,8 +629,8 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
       const guardedDispatch =
         await dispatchWithTiming(
           (markDispatchStarted) => {
-            return executeCrewforgeNativeSession({
-              casesEnabled: context.crewforgeCasesEnabled === true,
+            return executeCorpForgeNativeSession({
+              casesEnabled: context.corpforgeCasesEnabled === true,
               db,
               execution: nativeExecution,
               observability,
@@ -646,7 +646,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
                 stopCleanup
                   ? options.nativeSessionBackendFactory?.(nativeExecution, { recoveryPurpose: "stop_cleanup" })
                   : options.nativeSessionBackendFactory?.(nativeExecution),
-              useRunnerd: agent.adapterType === "crewforge_runner",
+              useRunnerd: agent.adapterType === "corpforge_runner",
               adapterType: agent.adapterType,
               sessionGoalControl,
               sessionCompaction: readContextCompactionRequest(context),
@@ -657,7 +657,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
               onGoalCheckpoint: async (snapshot) => {
                 if (!taskKey) return;
                 const params =
-                  attachCrewforgeSessionMetadataToSessionParams(
+                  attachCorpForgeSessionMetadataToSessionParams(
                     {
                       ...runtimeSessionParamsForAdapter,
                       sessionId: snapshot.identity.sessionId,
@@ -708,16 +708,16 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
                 ...(input.instructions.instructionCopy && isAgentDirectoryCopy(input.instructions.instructionCopy) ? { AGENT_HOME: input.instructions.instructionCopy.executionRoot } : {}),
                 ...(nativeMcpServer
                   ? {
-                      CREWFORGE_NATIVE_MCP_NAME: nativeMcpServer.name,
-                      CREWFORGE_NATIVE_MCP_URL: nativeMcpServer.url,
-                      CREWFORGE_NATIVE_MCP_TOKEN: nativeMcpServer.token,
+                      CORPFORGE_NATIVE_MCP_NAME: nativeMcpServer.name,
+                      CORPFORGE_NATIVE_MCP_URL: nativeMcpServer.url,
+                      CORPFORGE_NATIVE_MCP_TOKEN: nativeMcpServer.token,
                     }
                   : {}),
                 ...(providerTraceCapture
                   ? {
-                      CREWFORGE_PROVIDER_TRACE_PATH:
+                      CORPFORGE_PROVIDER_TRACE_PATH:
                         providerTraceCapture.path,
-                      CREWFORGE_PROVIDER_TRACE_MAX_BYTES: String(
+                      CORPFORGE_PROVIDER_TRACE_MAX_BYTES: String(
                         PROVIDER_TRACE_MAX_BYTES,
                       ),
                     }
@@ -729,21 +729,21 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
                 nativeRuntimeResolution,
               ),
               runnerPublicUrl:
-                runtimeEnv.CREWFORGE_RUNNER_PUBLIC_URL?.trim() || null,
+                runtimeEnv.CORPFORGE_RUNNER_PUBLIC_URL?.trim() || null,
               runnerCaBundlePath:
-                runtimeEnv.CREWFORGE_RUNNER_CA_BUNDLE_PATH?.trim() ||
+                runtimeEnv.CORPFORGE_RUNNER_CA_BUNDLE_PATH?.trim() ||
                 null,
               runnerRemoteBinaryPath:
-                runtimeEnv.CREWFORGE_RUNNER_REMOTE_BINARY_PATH?.trim() ||
+                runtimeEnv.CORPFORGE_RUNNER_REMOTE_BINARY_PATH?.trim() ||
                 null,
               runnerRemoteCodexPath:
-                runtimeEnv.CREWFORGE_RUNNER_REMOTE_CODEX_PATH?.trim() ||
+                runtimeEnv.CORPFORGE_RUNNER_REMOTE_CODEX_PATH?.trim() ||
                 null,
               runnerRemoteCodexNpmSpec:
-                runtimeEnv.CREWFORGE_RUNNER_REMOTE_CODEX_NPM_SPEC?.trim() ||
+                runtimeEnv.CORPFORGE_RUNNER_REMOTE_CODEX_NPM_SPEC?.trim() ||
                 null,
               runnerRemoteProviderPackPath:
-                runtimeEnv.CREWFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH?.trim() ||
+                runtimeEnv.CORPFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH?.trim() ||
                 null,
               stopTaskForReassignment: async (target) => {
                 await settleLiveRunnerGoalBeforeInterrupt(db, target);
@@ -800,8 +800,8 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         ...context,
         ...(legacyQuestionResponse
           ? {
-              [CREWFORGE_WAKE_PAYLOAD_KEY]: {
-                ...parseObject(context[CREWFORGE_WAKE_PAYLOAD_KEY]),
+              [CORPFORGE_WAKE_PAYLOAD_KEY]: {
+                ...parseObject(context[CORPFORGE_WAKE_PAYLOAD_KEY]),
                 questionResponse: legacyQuestionResponse,
               },
             }
@@ -823,7 +823,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
           "runtime connection tools could not be delivered",
         );
       }
-      const runtimeMcpServers = await buildCrewforgeRuntimeMcpServers({
+      const runtimeMcpServers = await buildCorpForgeRuntimeMcpServers({
         db,
         agent,
         runId: run.id,
@@ -832,19 +832,19 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         adapter.runtimeToolDelivery ?? "invocation_context";
       if (runtimeTools && runtimeToolDelivery === "native_mcp") {
         runtimeMcpServers.unshift({
-          name: "Crewforge connections",
+          name: "CorpForge connections",
           url: runtimeTools.mcpEndpoint,
           token: runtimeTools.bearerToken,
-          connectionId: "crewforge-runtime-tools",
+          connectionId: "corpforge-runtime-tools",
         });
       }
-      if (authToken && configuredCrewforgeApiBaseUrl() && issueRef) {
-        runtimeMcpServers.unshift({ name: "Crewforge projects", url: `${crewforgeApiBaseUrl()}/api/mcp/project-tools`,
-          token: authToken, connectionId: "crewforge-project-tools" });
+      if (authToken && configuredCorpForgeApiBaseUrl() && issueRef) {
+        runtimeMcpServers.unshift({ name: "CorpForge projects", url: `${corpforgeApiBaseUrl()}/api/mcp/project-tools`,
+          token: authToken, connectionId: "corpforge-project-tools" });
       }
       const runtimeMcp = createAdapterRuntimeMcpAccess(runtimeMcpServers);
       if (runtimeTools && runtimeToolDelivery === "invocation_context") {
-        adapterContext.crewforgeRuntimeTools = runtimeTools;
+        adapterContext.corpforgeRuntimeTools = runtimeTools;
       }
       const managedMcpConfig = await measureRunPhase("execution.mcp_handoff", () => createManagedMcpRunConfig({
         db,
@@ -855,7 +855,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
         issueId: issueRef?.id ?? null,
       }));
       if (managedMcpConfig) {
-        adapterContext.crewforgeManagedMcp = managedMcpConfig;
+        adapterContext.corpforgeManagedMcp = managedMcpConfig;
       }
       const guardedDispatch =
         await dispatchWithTiming(
@@ -1165,7 +1165,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
     if (nativeResumeScheduled) {
       input.effects.onNativeSessionResumeScheduled();
       const failedAttachment = describeFailedAttachment(adapterErr instanceof Error ? adapterErr.message : null);
-      if (failedAttachment) await Promise.resolve(onLog("stderr", `[crewforge] ${failedAttachment}\n`)).catch(() => undefined);
+      if (failedAttachment) await Promise.resolve(onLog("stderr", `[corpforge] ${failedAttachment}\n`)).catch(() => undefined);
       throw new NativeSessionResumeScheduledError(adapterErr);
     }
     // Adapter (or its restore finally) threw — or the finalize record
@@ -1263,7 +1263,7 @@ export async function executeHeartbeatRuntime(db: Db, input: HeartbeatRuntimeExe
       if (settleAcceptedResult && acceptedResult) {
         // Finalize exactly as a returned result would, then let the ordinary
         // completion path settle the run, session, accounting and agent.
-        await onLog("stderr", "[crewforge] runner settlement was incomplete after the result was accepted; finalizing the accepted result\n")
+        await onLog("stderr", "[corpforge] runner settlement was incomplete after the result was accepted; finalizing the accepted result\n")
           .catch(() => undefined);
         try {
           await measureRunPhase("execution.native_finalize", () => finalizeNativeRun({

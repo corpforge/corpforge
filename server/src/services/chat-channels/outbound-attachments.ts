@@ -7,16 +7,16 @@ import {
   inArray,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   assets,
   chatPublications,
   issueAttachments,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   SafeChatPublicationPayload,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   isAllowedContentType,

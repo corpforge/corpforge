@@ -1,7 +1,7 @@
 import { notifyAttentionRetentionWork } from "./retention-work-notifications.js";
 import { createAgentLifecycle } from "./agent-lifecycle.js";
 import { and, eq, isNull, ne } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agents,
   companies,
@@ -9,14 +9,14 @@ import {
   pluginManagedResources,
   plugins,
   activityLog,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   Agent,
-  CrewforgePluginManifestV1,
+  CorpForgePluginManifestV1,
   PluginManagedAgentDeclaration,
   PluginManagedAgentResolution,
-} from "@crewforge/shared";
-import { agentHarnessType, agentRunner, isUuidLike } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { agentHarnessType, agentRunner, isUuidLike } from "@corpforge/shared";
 import { conflict, forbidden, notFound } from "../errors.js";
 import { agentService } from "./agents.js";
 import { resolveNewAgentRunnerForCompany } from "./agent-runner-selection.js";
@@ -35,7 +35,7 @@ function managedAgentPauseReason(pluginKey: string) {
 interface PluginManagedAgentServiceOptions {
   pluginId: string;
   pluginKey: string;
-  manifest?: CrewforgePluginManifestV1 | null;
+  manifest?: CorpForgePluginManifestV1 | null;
   instructionTemplateVariables?: (companyId: string) => Promise<Record<string, string | null | undefined>>;
 }
 
@@ -51,7 +51,7 @@ function managedMetadata(
 ) {
   return {
     ...(existing ?? {}),
-    crewforgeManagedResource: {
+    corpforgeManagedResource: {
       pluginId,
       pluginKey,
       resourceKind: "agent",
@@ -171,7 +171,7 @@ function rowIsManagedAgent(
 ) {
   const metadata = row.metadata;
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return false;
-  const marker = (metadata as Record<string, unknown>).crewforgeManagedResource;
+  const marker = (metadata as Record<string, unknown>).corpforgeManagedResource;
   if (!marker || typeof marker !== "object" || Array.isArray(marker)) return false;
   const record = marker as Record<string, unknown>;
   return (
@@ -330,7 +330,7 @@ export function pluginManagedAgentService(
         || !plugin.manifestJson.agents?.some((entry) => entry.agentKey === declaration.agentKey)) {
         throw forbidden("Plugin relink is limited to its registered managed agent declaration");
       }
-      const marker = agent.metadata!.crewforgeManagedResource as Record<string, unknown>;
+      const marker = agent.metadata!.corpforgeManagedResource as Record<string, unknown>;
       const previousPluginId = marker.pluginId;
       if (typeof previousPluginId !== "string" || !isUuidLike(previousPluginId)) throw forbidden("Managed agent has no plugin owner");
       if (previousPluginId !== options.pluginId) {
@@ -650,7 +650,7 @@ export function pluginManagedAgentService(
       const adapterType = await resolveManagedAdapterType(companyId, declaration);
       const defaults = declarationPatch(declaration, { adapterType });
       const sameCodexHarness = adapterType === "codex_local" && agentHarnessType(reconciled.agent.adapterType, reconciled.agent.adapterConfig) === adapterType;
-      const retainedNative = sameCodexHarness && reconciled.agent.adapterType === "crewforge_runner";
+      const retainedNative = sameCodexHarness && reconciled.agent.adapterType === "corpforge_runner";
       const resetAdapterConfig = { ...defaults.adapterConfig };
       if (retainedNative) {
         for (const field of ["provider", "acpxAgent", "acpxMode"]) {

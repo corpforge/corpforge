@@ -36,8 +36,8 @@ export function installFixtureApi(
   deferred = false,
 ) {
   let previous = window.fetch;
-  const selectedCompany = localStorage.getItem("crewforge.selectedCompanyId");
-  localStorage.setItem("crewforge.selectedCompanyId", "company-storybook");
+  const selectedCompany = localStorage.getItem("corpforge.selectedCompanyId");
+  localStorage.setItem("corpforge.selectedCompanyId", "company-storybook");
   const requests: FixtureRequest[] = [];
   const fixtureFetch: typeof fetch = async (input, init) => {
     const request = input instanceof Request ? input : null;
@@ -110,8 +110,8 @@ export function installFixtureApi(
       if (pendingIndex >= 0) pendingFixtures.splice(pendingIndex, 1);
       if (active) window.fetch = previous;
       if (selectedCompany === null)
-        localStorage.removeItem("crewforge.selectedCompanyId");
-      else localStorage.setItem("crewforge.selectedCompanyId", selectedCompany);
+        localStorage.removeItem("corpforge.selectedCompanyId");
+      else localStorage.setItem("corpforge.selectedCompanyId", selectedCompany);
     },
   };
 }

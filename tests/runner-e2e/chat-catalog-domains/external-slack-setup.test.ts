@@ -10,14 +10,14 @@ function valid() {
       contextSnapshot: { issueId },
     }),
     query =
-      "Please say your exact Crewforge agent name and confirm you can reply in this same Slack conversation. Do not start a separate task.";
+      "Please say your exact CorpForge agent name and confirm you can reply in this same Slack conversation. Do not start a separate task.";
   const source = {
     query,
     endpointId: "endpoint",
     conversationId: "conversation",
     issueId: "slack-source",
     humanCommentId: "human",
-    linkedCrewforgeUserId: "person",
+    linkedCorpForgeUserId: "person",
     providerCalls: 1,
     provider: {
       workspaceId: "T123",
@@ -103,7 +103,7 @@ function valid() {
         identityUiVisible: true,
         activationUiVisible: true,
         endpointActive: true,
-        crewforgeUserId: "person",
+        corpforgeUserId: "person",
         processIsolation: true,
         testRunnerAttached: false,
       },

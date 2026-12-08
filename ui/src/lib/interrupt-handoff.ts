@@ -1,4 +1,4 @@
-import { parseAgentMentionHref } from "@crewforge/shared";
+import { parseAgentMentionHref } from "@corpforge/shared";
 
 /**
  * Shared logic for the "interrupt handoff" UX clarity surfaces (PAP-10669).

@@ -27,8 +27,8 @@ test("release package list only contains CI-enrolled packages", () => {
 test("release package list publishes the installable channel entrypoint last", () => {
   const enabledPackages = getReleasePackages();
 
-  assert.equal(enabledPackages.at(-1)?.name, "crewforge");
-  assert.ok(enabledPackages.slice(0, -1).some((pkg) => pkg.name === "@crewforge/server"));
+  assert.equal(enabledPackages.at(-1)?.name, "corpforge");
+  assert.ok(enabledPackages.slice(0, -1).some((pkg) => pkg.name === "@corpforge/server"));
 });
 
 test("release package list keeps runtime workspace dependencies ahead of consumers", () => {
@@ -53,8 +53,8 @@ test("release package list keeps runtime workspace dependencies ahead of consume
 
 test("Hermes release surface publishes the unified built-in package and keeps gateway as a shim", () => {
   const packages = buildReleasePackagePlan();
-  const hermes = packages.find((pkg) => pkg.name === "@crewforge/hermes-crewforge-adapter");
-  const gatewayShim = packages.find((pkg) => pkg.name === "@crewforge/adapter-hermes-gateway");
+  const hermes = packages.find((pkg) => pkg.name === "@corpforge/hermes-corpforge-adapter");
+  const gatewayShim = packages.find((pkg) => pkg.name === "@corpforge/adapter-hermes-gateway");
 
   assert.equal(hermes?.dir, "packages/adapters/hermes");
   assert.equal(hermes?.publishFromCi, true);
@@ -68,37 +68,37 @@ test("release package configuration validates successfully", () => {
 
 test("guard flags a publishFromCi:true package depending on a publishFromCi:false package", () => {
   const problems = findUnpublishableWorkspaceEdges([
-    pkg("@crewforge/server", {
+    pkg("@corpforge/server", {
       publishFromCi: true,
-      dependencies: { "@crewforge/skills-catalog": "workspace:*" },
+      dependencies: { "@corpforge/skills-catalog": "workspace:*" },
     }),
-    pkg("@crewforge/skills-catalog", { publishFromCi: false }),
+    pkg("@corpforge/skills-catalog", { publishFromCi: false }),
   ]);
 
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /@crewforge\/server/);
-  assert.match(problems[0], /@crewforge\/skills-catalog/);
+  assert.match(problems[0], /@corpforge\/server/);
+  assert.match(problems[0], /@corpforge\/skills-catalog/);
 });
 
 test("guard inspects optional and peer dependency sections too", () => {
   const problems = findUnpublishableWorkspaceEdges([
-    pkg("@crewforge/server", {
+    pkg("@corpforge/server", {
       publishFromCi: true,
-      optionalDependencies: { "@crewforge/opt": "workspace:^" },
-      peerDependencies: { "@crewforge/peer": "workspace:*" },
+      optionalDependencies: { "@corpforge/opt": "workspace:^" },
+      peerDependencies: { "@corpforge/peer": "workspace:*" },
     }),
-    pkg("@crewforge/opt", { publishFromCi: false }),
-    pkg("@crewforge/peer", { publishFromCi: false }),
+    pkg("@corpforge/opt", { publishFromCi: false }),
+    pkg("@corpforge/peer", { publishFromCi: false }),
   ]);
 
   assert.equal(problems.length, 2);
 });
 
-test("guard treats a workspace dep on an unknown @crewforge package as unpublishable", () => {
+test("guard treats a workspace dep on an unknown @corpforge package as unpublishable", () => {
   const problems = findUnpublishableWorkspaceEdges([
-    pkg("@crewforge/server", {
+    pkg("@corpforge/server", {
       publishFromCi: true,
-      dependencies: { "@crewforge/private-internal": "workspace:*" },
+      dependencies: { "@corpforge/private-internal": "workspace:*" },
     }),
   ]);
 
@@ -107,11 +107,11 @@ test("guard treats a workspace dep on an unknown @crewforge package as unpublish
 
 test("guard allows true->true workspace edges", () => {
   const problems = findUnpublishableWorkspaceEdges([
-    pkg("@crewforge/server", {
+    pkg("@corpforge/server", {
       publishFromCi: true,
-      dependencies: { "@crewforge/shared": "workspace:*" },
+      dependencies: { "@corpforge/shared": "workspace:*" },
     }),
-    pkg("@crewforge/shared", { publishFromCi: true }),
+    pkg("@corpforge/shared", { publishFromCi: true }),
   ]);
 
   assert.deepEqual(problems, []);
@@ -119,19 +119,19 @@ test("guard allows true->true workspace edges", () => {
 
 test("guard ignores non-workspace specs, non-internal deps, and edges from off-train packages", () => {
   const problems = findUnpublishableWorkspaceEdges([
-    pkg("@crewforge/server", {
+    pkg("@corpforge/server", {
       publishFromCi: true,
       dependencies: {
-        "@crewforge/pinned": "0.3.1",
+        "@corpforge/pinned": "0.3.1",
         zod: "^3.0.0",
       },
     }),
-    pkg("@crewforge/pinned", { publishFromCi: false }),
-    pkg("@crewforge/offtrain", {
+    pkg("@corpforge/pinned", { publishFromCi: false }),
+    pkg("@corpforge/offtrain", {
       publishFromCi: false,
-      dependencies: { "@crewforge/also-off": "workspace:*" },
+      dependencies: { "@corpforge/also-off": "workspace:*" },
     }),
-    pkg("@crewforge/also-off", { publishFromCi: false }),
+    pkg("@corpforge/also-off", { publishFromCi: false }),
   ]);
 
   assert.deepEqual(problems, []);

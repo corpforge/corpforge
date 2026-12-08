@@ -17,7 +17,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   agents, budgetEvaluationWork, budgetPolicies, budgetReservations, companies, createDb, heartbeatRuns, runUsageReceipts, type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../__tests__/helpers/embedded-postgres.js";
 import {
   AccountingContentionError, isAccountingContentionError, withOperationAccountingTransaction,
@@ -227,7 +227,7 @@ describe.skipIf(!support.supported)("run accounting writers under concurrent run
       const previousSource = randomUUID();
       await db.update(heartbeatRuns).set({ usageJson: { accountingReceiptSourceId: previousSource, accountingReceiptSequence: 0 } })
         .where(eq(heartbeatRuns.id, runId));
-      const pending: UsageReceiptEnvelope = { schema: "crewforge/accounting-receipt/v1", id: randomUUID(), companyId: f.companyId,
+      const pending: UsageReceiptEnvelope = { schema: "corpforge/accounting-receipt/v1", id: randomUUID(), companyId: f.companyId,
         runId, sourceId: previousSource, sequence: 1, receivedAt: new Date().toISOString(), adapterType: "process",
         receipt: { complete: false, usageBasis: "per_run", costUsd: 0.01, billingType: "metered_api" } };
       await spoolUsageReceipt(pending, directory);

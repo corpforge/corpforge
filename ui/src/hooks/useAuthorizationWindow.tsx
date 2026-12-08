@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { ToolOAuthStartResult } from "@crewforge/shared";
+import type { ToolOAuthStartResult } from "@corpforge/shared";
 import { prepareOAuthNavigation, savePendingCloudHandoff } from "@/lib/oauthHandoff";
 import { Button } from "@/components/ui/button";
 

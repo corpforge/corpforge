@@ -209,8 +209,8 @@ export interface SecretProviderConfigDiscoverySignal {
   kmsKeyId: string | null;
   hasKmsKey: boolean;
   sampleCount: number;
-  crewforgeManagedSampleCount: number;
-  skippedForeignCrewforgeSampleCount: number;
+  corpforgeManagedSampleCount: number;
+  skippedForeignCorpForgeSampleCount: number;
 }
 
 export interface SecretProviderConfigDiscoverySample {
@@ -233,7 +233,7 @@ export interface SecretProviderConfigDiscoveryPreviewResult {
   provider: SecretProvider;
   nextToken: string | null;
   sampledSecretCount: number;
-  skippedForeignCrewforgeSampleCount: number;
+  skippedForeignCorpForgeSampleCount: number;
   candidates: SecretProviderConfigDiscoveryCandidate[];
   warnings: string[];
 }

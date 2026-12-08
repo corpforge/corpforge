@@ -12,7 +12,7 @@ import {
   createDb,
   invites,
   joinRequests,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   buildJoinDefaultsPayloadForAccept,
   normalizeAgentDefaultsForJoin,
@@ -255,12 +255,12 @@ describe("normalizeAgentDefaultsForJoin (hermes_gateway)", () => {
 describeEmbeddedPostgres("prepareAgentDefaultsPayloadForJoinPersistence (hermes_gateway)", () => {
   let stopDb: (() => Promise<void>) | null = null;
   let db!: ReturnType<typeof createDb>;
-  const previousKeyFile = process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
-  const secretsTmpDir = path.join(os.tmpdir(), `crewforge-hermes-join-defaults-${randomUUID()}`);
+  const previousKeyFile = process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
+  const secretsTmpDir = path.join(os.tmpdir(), `corpforge-hermes-join-defaults-${randomUUID()}`);
 
   beforeAll(async () => {
     mkdirSync(secretsTmpDir, { recursive: true });
-    process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = path.join(secretsTmpDir, "master.key");
+    process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = path.join(secretsTmpDir, "master.key");
     const started = await startEmbeddedPostgresTestDatabase("hermes-join-defaults");
     stopDb = started.cleanup;
     db = createDb(started.connectionString);
@@ -278,9 +278,9 @@ describeEmbeddedPostgres("prepareAgentDefaultsPayloadForJoinPersistence (hermes_
   afterAll(async () => {
     await stopDb?.();
     if (previousKeyFile === undefined) {
-      delete process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
+      delete process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
     } else {
-      process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = previousKeyFile;
+      process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = previousKeyFile;
     }
     rmSync(secretsTmpDir, { recursive: true, force: true });
   });
@@ -293,7 +293,7 @@ describeEmbeddedPostgres("prepareAgentDefaultsPayloadForJoinPersistence (hermes_
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -312,7 +312,7 @@ describeEmbeddedPostgres("prepareAgentDefaultsPayloadForJoinPersistence (hermes_
       defaultsPayload: {
         apiBaseUrl: "https://hermes.example",
         apiKey: literalApiKey,
-        crewforgeApiUrl: "https://crewforge.example",
+        corpforgeApiUrl: "https://corpforge.example",
       },
       deploymentMode: "authenticated",
       deploymentExposure: "private",

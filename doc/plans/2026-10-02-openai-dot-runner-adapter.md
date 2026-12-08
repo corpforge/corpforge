@@ -1,4 +1,4 @@
-# OpenAI Dot as a production Crewforge Runner provider
+# OpenAI Dot as a production CorpForge Runner provider
 
 Date: 2026-10-02
 
@@ -31,11 +31,11 @@ approval. See [the adapter runbook](../openai-dot-runner.md).
 
 ## 1. Recommendation
 
-Add **OpenAI Dot** as a provider of the existing `crewforge_runner` adapter:
+Add **OpenAI Dot** as a provider of the existing `corpforge_runner` adapter:
 
 ```json
 {
-  "adapterType": "crewforge_runner",
+  "adapterType": "corpforge_runner",
   "adapterConfig": {
     "provider": "openai_dot",
     "dotBindingId": "<server-owned binding>",
@@ -46,11 +46,11 @@ Add **OpenAI Dot** as a provider of the existing `crewforge_runner` adapter:
 
 The provider uses MCP Events to notify an existing Dot and authenticated MCP
 tools to receive its actions. Rust `runnerd` owns the provider state machine and
-PRP lifecycle. Crewforge owns connection authorization, durable mailboxes,
+PRP lifecycle. CorpForge owns connection authorization, durable mailboxes,
 admission, tool effects, budgets, approvals, and final task disposition.
 
 The implementation is a new Runner provider, not a new legacy `execute()`
-adapter. Keep `crewforge_runner` in the server/UI/CLI registries. The older
+adapter. Keep `corpforge_runner` in the server/UI/CLI registries. The older
 `create-agent-adapter` skill remains useful for configuration, diagnostics and
 cross-surface consistency; its process-spawning package recipe does not define
 this provider's execution architecture.
@@ -62,7 +62,7 @@ This does not imply that the companion Cloud broker is deployed or qualified.
 
 ### Gateway reconciliation — 2026-10-06
 
-The canonical worktree remains `dot-events-prototype/crewforge` on
+The canonical worktree remains `dot-events-prototype/corpforge` on
 `codex/dot-events-prototype`. Master was merged through `c365a16e3`.
 The shared consent implementation now creates distinct agent-purpose grants
 for both browser and device flows, validates request resource and organization
@@ -82,7 +82,7 @@ the added migration replay check. Full workspace typecheck/build and token
 gates passed. Runner recovery verification passed 123 tests and the Rust
 workspace passed 318 library tests. The local full repository attempt was
 stopped after 2 hours 47 minutes when review fixes made it stale. Final branch
-CI and review are tracked in [PR #15402](https://github.com/enrik-0/crewforge/pull/15402);
+CI and review are tracked in [PR #15402](https://github.com/corpforge/corpforge/pull/15402);
 the adapter runbook records verification limits.
 
 The other gateway chat's subsequent assistant-tool expansion is still separate
@@ -95,7 +95,7 @@ third-party MCP bindings remain unsupported.
 The real-Dot test on October 2 demonstrated:
 
 1. Private custom-plugin installation and ordinary OAuth connection.
-2. Dot successfully calling `crewforge_connection`.
+2. Dot successfully calling `corpforge_connection`.
 3. A verified MCP Events subscription and signed webhook delivery.
 4. Dot fetching and accepting an assignment without a second chat prompt.
 5. Dot invoking a projected tool and saving exactly one test report.
@@ -114,15 +114,15 @@ OAuth state. A stable deployment and a real readiness check are essential.
 
 ## 2. Product contract
 
-### Crewforge initiates work
+### CorpForge initiates work
 
-A user selects **Crewforge Runner → OpenAI Dot**, connects their Dot, and assigns
-it an ordinary task. Existing scheduling admits the task. Crewforge sends a
+A user selects **CorpForge Runner → OpenAI Dot**, connects their Dot, and assigns
+it an ordinary task. Existing scheduling admits the task. CorpForge sends a
 small event; Dot retrieves the current assignment, explicitly accepts it, uses
 the projected tools, and submits its result. The task thread shows delivery,
 acceptance, progress, outputs, and completion separately.
 
-Crewforge can enqueue work whenever its ordinary rules allow. Delivery and
+CorpForge can enqueue work whenever its ordinary rules allow. Delivery and
 execution are asynchronous. A webhook acknowledgement is never presented as
 proof that Dot started work.
 
@@ -132,7 +132,7 @@ Preserve both directions and make the acting identity explicit:
 
 | Context | Authority | Supported behavior |
 | --- | --- | --- |
-| User asks their Dot to use Crewforge | Existing personal MCP connection | Read company work, create/delegate tasks, add feedback, retrieve results; actor is the consenting person. |
+| User asks their Dot to use CorpForge | Existing personal MCP connection | Read company work, create/delegate tasks, add feedback, retrieve results; actor is the consenting person. |
 | Dot executes an assigned Runner turn | Dedicated agent connection plus admitted assignment | Invoke the same authorized semantic tools as another Runner provider; actor is the assigned agent and run. |
 | Dot wants to start work while idle as the agent | Dedicated connection's `request_work` operation | Submit a bounded wake request referencing an authorized task and intent. Normal scheduling decides whether to admit a run before exposing its mutation tools. |
 
@@ -144,7 +144,7 @@ Actual task creation, delegation and writes then use the admitted tool catalog.
 
 Do not silently give an agent the consenting person's authority. A personal
 connection remains optional and independent. If the same Dot also has personal
-Crewforge access or other plugins, Crewforge cannot prevent it from acting
+CorpForge access or other plugins, CorpForge cannot prevent it from acting
 through those separately authorized channels. Users needing strict separation
 must use a Dot/account without those broader connections.
 
@@ -154,11 +154,11 @@ must use a Dot/account without those broader connections.
   do not admit a large backlog into provider sessions waiting for acceptance.
 - One active agent binding per dedicated OAuth grant. Multi-agent multiplexing
   through one Dot connection is deferred.
-- Standard, planning and ask tasks use normal Crewforge tool policy. Only
+- Standard, planning and ask tasks use normal CorpForge tool policy. Only
   capabilities actually exposed to this provider are offered.
 - Start with control-plane work: research coordination, task decomposition,
   documents, comments, approvals and assigned connector tools. A Dot is not
-  presumed to share the Crewforge repository or local filesystem.
+  presumed to share the CorpForge repository or local filesystem.
 - Follow-up messages are durable task messages and subsequent assignments.
   Active steering is unavailable in v1. The UI must say when a message is queued.
 - Model selection, token usage, provider-native session reset, private reasoning,
@@ -170,7 +170,7 @@ must use a Dot/account without those broader connections.
 
 ```mermaid
 sequenceDiagram
-  participant App as Crewforge scheduler/controller
+  participant App as CorpForge scheduler/controller
   participant Runner as Rust runnerd: Dot provider
   participant Broker as Durable Dot mailbox + public MCP
   participant Dot as OpenAI Dot
@@ -213,13 +213,13 @@ second tool dispatcher or finalizer hidden in the MCP route.
 | Dot | Retrieve work, perform reasoning, invoke exposed tools, propose result | Selecting its company/agent/run authority or bypassing finalization |
 
 Runner receives no ChatGPT credential, MCP OAuth token, webhook URL/signing key,
-or unrestricted Crewforge API key. Reuse the authenticated PRP connection for
+or unrestricted CorpForge API key. Reuse the authenticated PRP connection for
 the app-owned broker port. Do not add a second generic HTTP control API solely
 to get operations into runnerd.
 
 The Runner package remains standalone: define the broker port and envelopes in
-the package; implement them in Crewforge server without importing server or DB
-code into `packages/crewforge-runner`.
+the package; implement them in CorpForge server without importing server or DB
+code into `packages/corpforge-runner`.
 
 ## 4. Production Runner integration
 
@@ -245,7 +245,7 @@ protocol revision. Tasks cannot override that identity or supply callback URLs.
 
 ### Contract changes
 
-The current native input is a closed `crewforge.native-execution-input.v5`
+The current native input is a closed `corpforge.native-execution-input.v5`
 contract. Introduce the next input revision with a Dot provider variant; retain
 v1–v5 parsing and recovery for existing providers. Update JSON Schema,
 TypeScript and Rust together, plus export/compatibility manifests and fixtures.
@@ -255,7 +255,7 @@ The new input must also distinguish provider workspace access from the Runner's
 own state directory. Dot's workspace-access variant is `none`; it receives no
 provider cwd. Adapt the execution-input builder and filesystem preparation
 guards accordingly instead of satisfying existing mandatory cwd fields with a
-made-up project path. A project/task may still exist in Crewforge without its
+made-up project path. A project/task may still exist in CorpForge without its
 checkout being mounted into this provider.
 
 Add a small, versioned external-provider transport extension over PRP. Proposed
@@ -275,7 +275,7 @@ The existing v2 enums cannot be expanded invisibly in persisted old contracts.
 
 Reads of assignment/receipt projections may come directly from the authorized
 broker database. Mutating lifecycle operations enter the live Runner. Normal
-`semantic_tool` dispatch, `crewforge_finish`/`crewforge_block` validation,
+`semantic_tool` dispatch, `corpforge_finish`/`corpforge_block` validation,
 completion feedback and PRP finalization remain authoritative.
 
 Command acknowledgement means the external operation was durably admitted to
@@ -307,7 +307,7 @@ Settlement is a separate correlated event, preserved across reconnects.
   v1. Do not provision a code sandbox just to wait for a remote Dot. Remote
   runner placement is a separate qualified deployment profile.
 
-### Capabilities reported to Crewforge
+### Capabilities reported to CorpForge
 
 | Capability | v1 behavior |
 | --- | --- |
@@ -320,7 +320,7 @@ Settlement is a separate correlated event, preserved across reconnects.
 | Queued follow-up | App queue supported; do not advertise provider-native steering/follow-up guarantees. |
 | Usage / cost / model controls | Unknown or unavailable; never zero-filled or inferred from elapsed time. |
 | Native skills/MCP injection | Unsupported; expose assigned knowledge/tools through authenticated reads and projection. |
-| Native runtime permission/input control | Unsupported; use Crewforge's durable task interactions and response wakes. |
+| Native runtime permission/input control | Unsupported; use CorpForge's durable task interactions and response wakes. |
 | Goals / child-thread lineage | Unsupported. |
 
 The capability model must distinguish recovering our bridge from resuming an
@@ -333,10 +333,10 @@ cannot express this, rather than setting `resume` or `interruption` to true.
 
 Add a dedicated agent resource, proposed `/mcp/runner`, sharing the existing
 OAuth/DCR/PKCE implementation and event transport. Its grant has a distinct
-purpose and `crewforge:agent` scope, optionally with `offline_access`. It never
-implicitly grants personal `crewforge:write` authority.
+purpose and `corpforge:agent` scope, optionally with `offline_access`. It never
+implicitly grants personal `corpforge:write` authority.
 
-The existing `/mcp/crewforge` resource and its personal consent semantics stay
+The existing `/mcp/corpforge` resource and its personal consent semantics stay
 intact. Make the principal a discriminated personal/delegated-agent type; do not
 manufacture a board actor in an agent call. Recheck the grant's consenting user,
 membership, company availability and explicit agent delegation on every call.
@@ -346,7 +346,7 @@ Pairing sequence:
 
 1. An authorized operator selects an existing/new Dot agent and starts setup.
    Apply the normal hiring/configuration approval rules.
-2. Crewforge creates an expiring one-use pairing intent bound to company,
+2. CorpForge creates an expiring one-use pairing intent bound to company,
    agent, initiating operator, requested delegation and protocol revision.
 3. The user installs/connects the dedicated Dot runner plugin using OAuth and
    explicit agent consent. No agent API key is pasted into a prompt.
@@ -417,9 +417,9 @@ to manufacture a Runner assignment.
 
 ### Event definition
 
-Use one production event, proposed `crewforge.dot.mailbox_updated`, filtered by
+Use one production event, proposed `corpforge.dot.mailbox_updated`, filtered by
 `companyId` and `bindingId`. The prototype's task-filtered
-`crewforge.dot.work_available` stays a lab contract; migrate setup instructions
+`corpforge.dot.work_available` stays a lab contract; migrate setup instructions
 explicitly rather than changing its schema in place.
 
 The event carries only bounded references: binding generation, mailbox item ID,
@@ -474,7 +474,7 @@ call IDs from that identity and preserve them across recovery.
 
 The broker receipt and existing semantic effect receipt have different jobs:
 the former tracks delivery of a provider operation; the latter proves the
-domain effect. Reuse `CrewforgeRunnerToolAuthority` and its mutation receipts.
+domain effect. Reuse `CorpForgeRunnerToolAuthority` and its mutation receipts.
 Do not implement writes by calling the public personal MCP executor.
 
 ### Lost replies and slow operations
@@ -528,7 +528,7 @@ stateDiagram-v2
 An answered interaction produces a new, ordinarily admitted continuation with
 current context and a new authority epoch. Do not hold a network request open
 through a human approval. Dot's memory may persist, but it must read the new
-Crewforge assignment and contract before taking further actions.
+CorpForge assignment and contract before taking further actions.
 
 Suggested initial operational defaults, configurable by operators and subject
 to qualification: one active assignment, ten-minute acceptance deadline,
@@ -551,7 +551,7 @@ the existing bounded delivery retry policy.
 | After webhook receipt, before accept | Same assignment remains offered; do not synthesize a started turn. |
 | During accept / response lost | Same request returns the accepted receipt; one `turn.started`. |
 | Tool committed, response lost | Reconcile existing semantic receipt; never repeat the effect with a fresh ID. |
-| Crewforge controller restarts | Restore current lease/generation, route persisted operations, replay PRP acknowledgements. |
+| CorpForge controller restarts | Restore current lease/generation, route persisted operations, replay PRP acknowledgements. |
 | runnerd restarts | Restore exact Dot provider checkpoint; verify binding/catalog/assignment identities before replay. |
 | Both restart | Reconcile server records and Runner checkpoint by identity/digest; unresolved divergence becomes operator-visible, not a new assignment. |
 | Subscription expires | Preserve pending work; mark delivery unavailable; wake actionable items after verified reconnection. |
@@ -570,7 +570,7 @@ accepted only from the Runner's durable acceptance evidence.
 
 ### Stop semantics
 
-Pause, cancel, budget stop, reassignment and revocation first fence Crewforge
+Pause, cancel, budget stop, reassignment and revocation first fence CorpForge
 authority in the same governed path used by other providers. Prevent new tool
 dispatch, hide obsolete inbox work, and reconcile already dispatched effects.
 Optionally send a cooperative stop mailbox item while the connection remains
@@ -578,8 +578,8 @@ authorized for that narrowly scoped acknowledgement.
 
 Represent these facts separately:
 
-1. Crewforge authority revoked.
-2. Crewforge-controlled effects settled or unresolved.
+1. CorpForge authority revoked.
+2. CorpForge-controlled effects settled or unresolved.
 3. Dot acknowledged the stop request, if observed.
 4. OpenAI/global external activity stopped: **unconfirmed**.
 
@@ -587,8 +587,8 @@ Killing runnerd does not kill Dot. A model acknowledgement does not prove that
 its child tasks or other plugins stopped. Do not let existing PID/process-death
 recovery logic treat either as a safe global replacement proof.
 
-After fencing and settling Crewforge effects, the run can record cancellation
-of Crewforge participation. Automatic replacement after an accepted assignment
+After fencing and settling CorpForge effects, the run can record cancellation
+of CorpForge participation. Automatic replacement after an accepted assignment
 remains disabled where external activity might duplicate work. Surface the
 uncertainty and require the existing operator recovery path for such cases.
 
@@ -603,7 +603,7 @@ content and large context; pin revisions and recheck authorization on reads.
 
 Use existing deferred tool discovery when catalogs exceed transport limits.
 Expose the core task tools and assigned connector tools through the same
-`CrewforgeRunnerToolAuthority` and assignment snapshot used by other providers.
+`CorpForgeRunnerToolAuthority` and assignment snapshot used by other providers.
 An old catalog does not preserve revoked grants.
 
 Do not export local environment variables, credential bindings' secret values,
@@ -614,7 +614,7 @@ respect a work mode do not replace server-side tool policy.
 
 In v1, Dot has no shared filesystem. Suppress filesystem-dependent tools unless
 their execution location and authority are explicitly supported. A local path
-reported by Dot is never a path on the Crewforge server. Do not synthesize a
+reported by Dot is never a path on the CorpForge server. Do not synthesize a
 fake cwd or pass it to existing file-upload helpers.
 
 Support durable text/Markdown outputs through existing document tools. For
@@ -628,23 +628,23 @@ task/document provider.
 ### Accounting
 
 Record provider usage and provider cost as unknown. Preserve separately measured
-costs of Crewforge-mediated paid tools. No guessed token counts or zero-cost run
-records. Display **Dot usage is managed outside Crewforge**.
+costs of CorpForge-mediated paid tools. No guessed token counts or zero-cost run
+records. Display **Dot usage is managed outside CorpForge**.
 
 Continue normal budget checks before admission and every paid/mutating action.
-Budget exhaustion prevents new Crewforge work and fences the binding's current
-run. Since token spend and external execution are unobservable, Crewforge cannot
+Budget exhaustion prevents new CorpForge work and fences the binding's current
+run. Since token spend and external execution are unobservable, CorpForge cannot
 promise a hard dollar cap on Dot's own activity. A policy requiring fully metered
 provider spend must make this provider ineligible. Otherwise require the
 operator's explicit selection of an externally billed/unmetered provider
 profile, plus concurrency, operation-count and authority-time limits.
 
 This distinction is a product contract, not permission to weaken existing
-company budget hard stops for costs Crewforge actually controls.
+company budget hard stops for costs CorpForge actually controls.
 
 ## 10. Onboarding and ongoing UX
 
-1. Choose **Crewforge Runner → OpenAI Dot**.
+1. Choose **CorpForge Runner → OpenAI Dot**.
 2. Show stable MCP endpoint and connection/pairing flow. Cloud deployments use
    the stable broker once its agent-resource routing is implemented; self-hosted
    deployments use authenticated public HTTPS.
@@ -667,7 +667,7 @@ Do not show unused cwd, executable, model/effort or token-budget controls.
 Run UI distinguishes **Queued**, **Waiting for Dot**, **Accepted**, **Working**,
 **Waiting for input**, **Finalizing**, and **Needs reconnection/reconciliation**.
 These are projections over normal execution and bridge records, not a second
-issue-status system. Stop messaging describes the scope of what Crewforge can
+issue-status system. Stop messaging describes the scope of what CorpForge can
 stop. Missing provider transcript detail is labelled as unavailable.
 
 The stable plugin description/instructions teach one standing subscription, inbox
@@ -693,10 +693,10 @@ Add TypeScript/Rust parity fixtures and a scripted external peer.
 
 **Files:**
 
-- `packages/adapter-utils/src/crewforge-runner-permissions.ts`
-- `packages/crewforge-runner/protocol/schemas/` and protocol fixtures
-- `packages/crewforge-runner/src/contracts/{native-execution,harness-driver,types}.ts`
-- `packages/crewforge-runner/src/backends/native-backend-factory.ts`
+- `packages/adapter-utils/src/corpforge-runner-permissions.ts`
+- `packages/corpforge-runner/protocol/schemas/` and protocol fixtures
+- `packages/corpforge-runner/src/contracts/{native-execution,harness-driver,types}.ts`
+- `packages/corpforge-runner/src/backends/native-backend-factory.ts`
 - Runner compatibility/export declarations and corresponding Rust protocol code
 
 **Exit:** A qualified test artifact recognizes Dot and rejects incompatible
@@ -733,7 +733,7 @@ The app port implements only transport persistence/routing.
 - `runner/crates/runner-core/src/native_provider_backend.rs`
 - `runner/crates/runner-core/src/provider_bridge.rs` where shared extension is needed
 - Runner durable command/event validation and provider descriptor projection
-- `packages/crewforge-runner/src/drivers/dot/` reference/conformance implementation
+- `packages/corpforge-runner/src/drivers/dot/` reference/conformance implementation
 - Runnerd transport facade and `server/src/services/native-runtime/runner-prp-coordinator.ts`
 
 **Exit:** A real Rust runnerd and scripted MCP peer complete an assignment through
@@ -750,7 +750,7 @@ route results through existing completion feedback/status policy.
 
 - `server/src/services/native-runtime/{provider-profile,runtime-mode,prepare-native-run,native-execution-input}.ts`
 - `server/src/services/native-runtime/native-session-executor.ts`
-- `server/src/services/native-runtime/crewforge-runner-tool-authority.ts`
+- `server/src/services/native-runtime/corpforge-runner-tool-authority.ts`
 - `server/src/services/native-runtime/{native-run-coordinator-store,native-run-finalizer,status-arbiter}.ts`
 - Narrow integration points in `server/src/services/heartbeat.ts`
 
@@ -782,7 +782,7 @@ connection health, run phase/stop semantics, and CLI watch output.
 
 **Files:**
 
-- `ui/src/adapters/crewforge-runner/index.ts` and its configuration components
+- `ui/src/adapters/corpforge-runner/index.ts` and its configuration components
 - Agent creation/configuration and assistant-connection views/API clients
 - Shared provider/connection status types and experimental-setting contracts
 - CLI Runner event formatting/config diagnostics
@@ -852,7 +852,7 @@ refresh. Verify that a task assigned while disconnected resumes once after
 reconnection. Test two queued tasks and a human-question continuation.
 
 Prove subscription removal/revocation from server state, not just Dot's prose.
-Test pending external activity separately from Crewforge authority revocation.
+Test pending external activity separately from CorpForge authority revocation.
 Record unknown usage honestly. Keep the endpoint up through the entire test.
 
 ### Commands and evidence
@@ -869,7 +869,7 @@ pnpm -r typecheck
 pnpm test:run
 pnpm build
 pnpm check:token-gates # when UI changes are present
-pnpm --filter @crewforge/crewforge-runner verify
+pnpm --filter @corpforge/corpforge-runner verify
 ```
 
 Browser/product suites are opt-in and required for the onboarding/live acceptance
@@ -907,20 +907,20 @@ those by itself.
 The largest implementation risk is accidentally treating Dot as a controllable
 process. The design must continue to work when it is an independent remote
 assistant that can be delayed, retain unrelated context, or keep doing things
-outside Crewforge after its Crewforge authority ends.
+outside CorpForge after its CorpForge authority ends.
 
 ## 14. Sources and implementation anchors
 
 - [Prototype and actual live acceptance](../dot-runner-prototype.md)
-- [Runner architecture](../architecture/crewforge-runner.md)
-- [Runner package ownership and production boundary](../../packages/crewforge-runner/README.md)
+- [Runner architecture](../architecture/corpforge-runner.md)
+- [Runner package ownership and production boundary](../../packages/corpforge-runner/README.md)
 - [Public MCP identity, tools and hosted broker](../public-mcp.md)
-- [Current Dot reference driver](../../packages/crewforge-runner/src/drivers/dot/dot-harness-driver.ts)
+- [Current Dot reference driver](../../packages/corpforge-runner/src/drivers/dot/dot-harness-driver.ts)
 - [Current MCP bridge](../../server/src/services/public-mcp/dot-runner.ts)
 - [Native provider selection](../../server/src/services/native-runtime/provider-profile.ts)
 - [Production native executor](../../server/src/services/native-runtime/native-session-executor.ts)
-- [Rust provider dispatch](../../packages/crewforge-runner/runner/crates/runner-core/src/native_provider_backend.rs)
-- [Production tool authority](../../server/src/services/native-runtime/crewforge-runner-tool-authority.ts)
+- [Rust provider dispatch](../../packages/corpforge-runner/runner/crates/runner-core/src/native_provider_backend.rs)
+- [Production tool authority](../../server/src/services/native-runtime/corpforge-runner-tool-authority.ts)
 - [OpenAI MCP Events](https://developers.openai.com/plugins/build/mcp-events),
   checked 2026-10-02: Dot support, asynchronous webhook acknowledgement,
   callback verification, refresh, ordering and delivery limits.
@@ -928,18 +928,18 @@ outside Crewforge after its Crewforge authority ends.
 - [OpenAI Dot documentation](https://learn.chatgpt.com/docs/dots)
 
 This plan is saved in the existing isolated worktree. There is no assigned
-Crewforge issue or authenticated issue-artifact context in this Codex chat, so
+CorpForge issue or authenticated issue-artifact context in this Codex chat, so
 it is a repository plan rather than an uploaded issue artifact. When execution
-is assigned in Crewforge, link this plan as its plan document/work product.
+is assigned in CorpForge, link this plan as its plan document/work product.
 
 
 ## 15. First-time onboarding checkpoint — 2026-10-07
 
-The live onboarding attempt found and fixed two authorization problems. ChatGPT’s client metadata prefers `private_key_jwt` while also publishing `none` as a supported method; Crewforge now negotiates the supported public-client method while retaining S256 PKCE. Dot’s browser blocks the temporary Cloudflare hostname even though ChatGPT’s MCP discovery service reaches it. An optional `CREWFORGE_MCP_AUTHORIZATION_ORIGIN` separates the browser authorization ingress from the MCP resource, issuer, and token ingress. Both routes use existing operator-approved tunnels; no new hosted infrastructure was created.
+The live onboarding attempt found and fixed two authorization problems. ChatGPT’s client metadata prefers `private_key_jwt` while also publishing `none` as a supported method; CorpForge now negotiates the supported public-client method while retaining S256 PKCE. Dot’s browser blocks the temporary Cloudflare hostname even though ChatGPT’s MCP discovery service reaches it. An optional `CORPFORGE_MCP_AUTHORIZATION_ORIGIN` separates the browser authorization ingress from the MCP resource, issuer, and token ingress. Both routes use existing operator-approved tunnels; no new hosted infrastructure was created.
 
 An operator-issued, expiring, one-use pairing capability now lets Dot approve its exact agent grant without receiving an operator password or board session. The preview validates the pending request, binding, company, current operator membership, and agent status, and displays company, agent, permitted task operations, and access duration before submission. Approval and binding consumption are atomic, and the resulting token remains restricted to the Runner resource and exact agent. The copied setup prompt uses this path and retains the user-requested plugin-creation authorization paragraph. The live attempt also exposed a plugin-name collision and uncertainty about entering the code; the prompt now handles an existing name for another URL, and both the prompt and consent page explain that code entry previews access while submitting Connect grants it.
 
-The synthetic test-drive remains separate from production. Dot created the fresh custom plugin and reached the Tailscale consent page. It entered the code, confirmed the exact company, agent, permissions, and duration in its own scope preview, and stopped before submitting Connect. The human approved the exact connection in Codex. Dot could not verify an agent relay of that approval, so Codex completed the actual consent through the existing private plugin Connect action using the direct human authorization. The registered ChatGPT callback exchanged the real OAuth token successfully. Attaching the already connected app to the Dot conversation exposed its tools; Dot verified its inbox, created and verified the mailbox event subscription, and confirmed a readiness challenge triggered from Crewforge with no manual chat wakeup. The connection is ready. The first ordinary task exposed a heartbeat descriptor omission before dispatch; admission now uses the real dedicated Dot bridge descriptor, rather than the JSON-RPC facade. Its regression test verifies the same capabilities as execution without starting a process or broker. The normal UI retry completed DOT-1 through the real Rust Runner without a manual chat wakeup. Dot accepted mailbox item 2, wrote and read back the exact-nonce document, and completed both reporting steps. The ordinary finalizer committed Done; run `9a44feeb-2779-4217-8210-092852019511` succeeded with exit code 0, no remaining work or verification caveats, and unknown provider usage/cost retained as null. The live connection and local-controller task path are qualified; stable production ingress and hosted/remote modes remain outside this acceptance.
+The synthetic test-drive remains separate from production. Dot created the fresh custom plugin and reached the Tailscale consent page. It entered the code, confirmed the exact company, agent, permissions, and duration in its own scope preview, and stopped before submitting Connect. The human approved the exact connection in Codex. Dot could not verify an agent relay of that approval, so Codex completed the actual consent through the existing private plugin Connect action using the direct human authorization. The registered ChatGPT callback exchanged the real OAuth token successfully. Attaching the already connected app to the Dot conversation exposed its tools; Dot verified its inbox, created and verified the mailbox event subscription, and confirmed a readiness challenge triggered from CorpForge with no manual chat wakeup. The connection is ready. The first ordinary task exposed a heartbeat descriptor omission before dispatch; admission now uses the real dedicated Dot bridge descriptor, rather than the JSON-RPC facade. Its regression test verifies the same capabilities as execution without starting a process or broker. The normal UI retry completed DOT-1 through the real Rust Runner without a manual chat wakeup. Dot accepted mailbox item 2, wrote and read back the exact-nonce document, and completed both reporting steps. The ordinary finalizer committed Done; run `9a44feeb-2779-4217-8210-092852019511` succeeded with exit code 0, no remaining work or verification caveats, and unknown provider usage/cost retained as null. The live connection and local-controller task path are qualified; stable production ingress and hosted/remote modes remain outside this acceptance.
 
 Verification: the focused OAuth/onboarding API suite passed 11 cases, the affected UI suites passed 27 cases, the relevant server/UI typechecks and token gates passed, and the workspace build passed. The earlier focused Runner/MCP suites also passed. A full `test:run` was stopped after unrelated failures and a 300-second workspace snapshot stress timeout; isolated tool-access and event-sequencing rechecks passed, but the full suite is incomplete. After the admission fix, 34 Runner/driver tests and 13 real Rust/broker integration tests passed, and full workspace typecheck and build passed again. The full repository suite is still incomplete, so this checkpoint is not a PR-ready verification claim.
 
@@ -964,7 +964,7 @@ receipt; the operator cancelled that run and Dot acknowledged its fence. Read
 failures now settle as bounded errors. A real Rust regression proves that later
 tools and finalization still work after a missing-file error.
 
-Dot then initiated its own **DOT-4** intake through `crewforge_dot_request_turn`,
+Dot then initiated its own **DOT-4** intake through `corpforge_dot_request_turn`,
 created **hello from idle** for the human owner, verified the missing-file error,
 and wrote/read/executed/registered `idle-proof.txt`. The downloaded 20-byte file
 contains `idle-runner-verified` and matches its registered SHA-256. Both

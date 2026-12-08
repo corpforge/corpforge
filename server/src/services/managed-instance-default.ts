@@ -22,8 +22,8 @@
  */
 
 import { eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { environments, instanceSettings } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { environments, instanceSettings } from "@corpforge/db";
 import { instanceSettingsService } from "./instance-settings.js";
 import { agentsNeedSetupForEnvironmentChange } from "./plugin-environment-driver.js";
 

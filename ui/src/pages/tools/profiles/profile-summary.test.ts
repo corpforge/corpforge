@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ToolProfileSummary } from "@crewforge/shared";
+import type { ToolProfileSummary } from "@corpforge/shared";
 import { allowsLabel, assignedLabel, STATUS_LABEL } from "./profile-summary";
 
 function summary(partial: Partial<ToolProfileSummary>): ToolProfileSummary {

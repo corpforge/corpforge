@@ -7,7 +7,7 @@ The `process` adapter executes arbitrary shell commands. Use it for simple scrip
 
 ## When to Use
 
-- Running a Python script that calls the Crewforge API
+- Running a Python script that calls the CorpForge API
 - Executing a custom agent loop
 - Any runtime that can be invoked as a shell command
 
@@ -27,8 +27,8 @@ The `process` adapter executes arbitrary shell commands. Use it for simple scrip
 
 ## How It Works
 
-1. Crewforge spawns the configured command as a child process
-2. Standard Crewforge environment variables are injected (`CREWFORGE_AGENT_ID`, `CREWFORGE_API_KEY`, etc.)
+1. CorpForge spawns the configured command as a child process
+2. Standard CorpForge environment variables are injected (`CORPFORGE_AGENT_ID`, `CORPFORGE_API_KEY`, etc.)
 3. The process runs to completion
 4. Exit code determines success/failure
 
@@ -47,4 +47,4 @@ An agent that runs a Python script:
 }
 ```
 
-The script can use the injected environment variables to authenticate with the Crewforge API and perform work.
+The script can use the injected environment variables to authenticate with the CorpForge API and perform work.

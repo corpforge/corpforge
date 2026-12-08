@@ -1,4 +1,4 @@
-import { agentWakeupRequests, heartbeatRuns, issueComments, type Db } from "@crewforge/db";
+import { agentWakeupRequests, heartbeatRuns, issueComments, type Db } from "@corpforge/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { saveUndeliveredUserComments, taskClosedByAgentSql } from "../work-intent-outbox.js";
 

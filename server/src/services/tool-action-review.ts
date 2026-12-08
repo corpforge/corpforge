@@ -10,7 +10,7 @@ import {
   toolInvocations,
   toolActionDeliveries,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { conflict, forbidden, notFound } from "../errors.js";
 import { assertIssueThreadInteractionResolverAudience } from "./issue-thread-interaction-resolution.js";
 import { emitConnectionInvoked } from "./connector-telemetry.js";

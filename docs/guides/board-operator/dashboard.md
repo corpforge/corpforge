@@ -1,6 +1,6 @@
 ---
 title: Dashboard
-summary: Understanding the Crewforge dashboard
+summary: Understanding the CorpForge dashboard
 ---
 
 The dashboard gives you a real-time overview of your autonomous company's health.

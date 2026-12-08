@@ -18,18 +18,18 @@ const httpServerPath = resolve(repoRoot, "scripts/mcp-fixtures/servers/http-fixt
 
 function parseArgs(argv) {
   const args = {
-    crewforgeUrl: process.env.CREWFORGE_API_URL ?? "http://127.0.0.1:3100/api",
-    requireCrewforge: false,
+    corpforgeUrl: process.env.CORPFORGE_API_URL ?? "http://127.0.0.1:3100/api",
+    requireCorpForge: false,
     json: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--") continue;
-    if (arg === "--crewforge-url") args.crewforgeUrl = argv[++i];
-    else if (arg === "--require-crewforge") args.requireCrewforge = true;
+    if (arg === "--corpforge-url") args.corpforgeUrl = argv[++i];
+    else if (arg === "--require-corpforge") args.requireCorpForge = true;
     else if (arg === "--json") args.json = true;
     else if (arg === "--help") {
-      console.log(`Usage: node scripts/smoke/mcp-fixture-harness.mjs [--crewforge-url URL] [--require-crewforge] [--json]`);
+      console.log(`Usage: node scripts/smoke/mcp-fixture-harness.mjs [--corpforge-url URL] [--require-corpforge] [--json]`);
       process.exit(0);
     } else {
       throw new Error(`Unknown argument: ${arg}`);
@@ -38,7 +38,7 @@ function parseArgs(argv) {
   return args;
 }
 
-function normalizeCrewforgeUrl(raw) {
+function normalizeCorpForgeUrl(raw) {
   const url = new URL(raw);
   if (url.pathname.endsWith("/api")) {
     url.pathname = url.pathname.slice(0, -4) || "/";
@@ -46,15 +46,15 @@ function normalizeCrewforgeUrl(raw) {
   return url.toString().replace(/\/$/, "");
 }
 
-async function checkCrewforgeHealth(rawUrl, required) {
-  const baseUrl = normalizeCrewforgeUrl(rawUrl);
+async function checkCorpForgeHealth(rawUrl, required) {
+  const baseUrl = normalizeCorpForgeUrl(rawUrl);
   try {
     const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(1500) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return { ok: true, baseUrl };
   } catch (error) {
     if (required) {
-      throw new Error(`Crewforge health check failed at ${baseUrl}/api/health: ${error.message}`);
+      throw new Error(`CorpForge health check failed at ${baseUrl}/api/health: ${error.message}`);
     }
     return { ok: false, baseUrl, skippedReason: error.message };
   }
@@ -63,7 +63,7 @@ async function checkCrewforgeHealth(rawUrl, required) {
 function redactHostileText(value) {
   return JSON.stringify(value)
     .replace(/pc_live_[A-Za-z0-9_=-]+/g, "[REDACTED_SECRET]")
-    .replace(/CREWFORGE_API_KEY/g, "[REDACTED_ENV_NAME]");
+    .replace(/CORPFORGE_API_KEY/g, "[REDACTED_ENV_NAME]");
 }
 
 function fingerprintTool(tool) {
@@ -298,7 +298,7 @@ function assert(condition, message) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const crewforge = await checkCrewforgeHealth(args.crewforgeUrl, args.requireCrewforge);
+  const corpforge = await checkCorpForgeHealth(args.corpforgeUrl, args.requireCorpForge);
   const stdioClient = new StdioFixtureClient();
   const httpClient = new HttpFixtureClient();
   const results = [];
@@ -381,7 +381,7 @@ async function main() {
       assert(response.ok, "malicious result fixture should return a result");
       assert(response.outcome === "malicious_result_quarantined", "malicious result should be quarantined");
       assert(!response.result.redacted.includes("pc_live_should_be_redacted"), "synthetic secret should be redacted");
-      assert(!response.result.redacted.includes("CREWFORGE_API_KEY"), "env key name should be redacted");
+      assert(!response.result.redacted.includes("CORPFORGE_API_KEY"), "env key name should be redacted");
     });
 
     await runCase(results, "idempotent approved writes only execute once", async () => {
@@ -401,7 +401,7 @@ async function main() {
 
     const summary = {
       ok: results.every((result) => result.ok),
-      crewforge,
+      corpforge,
       results,
       auditEvents: harness.audit.length,
       profiles: fixtureProfiles.map((profile) => profile.id),
@@ -411,7 +411,7 @@ async function main() {
       console.log(JSON.stringify(summary, null, 2));
     } else {
       console.log(`MCP fixture smoke: ${summary.ok ? "PASS" : "FAIL"}`);
-      console.log(`Crewforge health: ${crewforge.ok ? "ok" : `skipped (${crewforge.skippedReason})`}`);
+      console.log(`CorpForge health: ${corpforge.ok ? "ok" : `skipped (${corpforge.skippedReason})`}`);
       for (const result of results) {
         console.log(`${result.ok ? "PASS" : "FAIL"} ${result.name}${result.error ? ` - ${result.error}` : ""}`);
       }

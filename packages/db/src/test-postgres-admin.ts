@@ -3,11 +3,11 @@ import postgres from "postgres";
 import { applyPendingMigrations, closeRegisteredClients } from "./client.js";
 
 export function testPostgresAdminUrl(): string | undefined {
-  const value = process.env.CREWFORGE_TEST_POSTGRES_ADMIN_URL?.trim();
+  const value = process.env.CORPFORGE_TEST_POSTGRES_ADMIN_URL?.trim();
   if (!value) return undefined;
   const url = new URL(value);
   if (url.protocol !== "postgres:" && url.protocol !== "postgresql:") {
-    throw new Error("CREWFORGE_TEST_POSTGRES_ADMIN_URL must be a PostgreSQL URL");
+    throw new Error("CORPFORGE_TEST_POSTGRES_ADMIN_URL must be a PostgreSQL URL");
   }
   return value;
 }
@@ -22,10 +22,10 @@ export async function startTestPostgresDatabase(adminUrl: string): Promise<{
   connectionString: string;
   cleanup(): Promise<void>;
 }> {
-  const name = `crewforge_test_${randomUUID().replaceAll("-", "")}`;
-  const setting = process.env.CREWFORGE_TEST_POSTGRES_TEMPLATE;
+  const name = `corpforge_test_${randomUUID().replaceAll("-", "")}`;
+  const setting = process.env.CORPFORGE_TEST_POSTGRES_TEMPLATE;
   const template = setting === "0" ? undefined : setting;
-  if (template && !/^crewforge_test_template_[a-f0-9]+$/.test(template)) {
+  if (template && !/^corpforge_test_template_[a-f0-9]+$/.test(template)) {
     throw new Error("Invalid disposable test template name");
   }
   const admin = postgres(adminUrl, { max: 1, connect_timeout: 5, onnotice() {} });

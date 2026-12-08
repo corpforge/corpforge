@@ -81,7 +81,7 @@ describe("workspace command helpers", () => {
   it("matches an exposed dev runtime whose bind command was hardened to loopback", () => {
     const workspaceRuntime = {
       commands: [
-        { id: "web", name: "crewforge-dev", kind: "service", command: "pnpm dev --bind lan" },
+        { id: "web", name: "corpforge-dev", kind: "service", command: "pnpm dev --bind lan" },
       ],
     };
     const command = findWorkspaceCommandDefinition(workspaceRuntime, "web");
@@ -90,15 +90,15 @@ describe("workspace command helpers", () => {
     const match = matchWorkspaceRuntimeServiceToCommand(command!, [
       {
         id: "runtime-web",
-        serviceName: "crewforge-dev",
+        serviceName: "corpforge-dev",
         command: "pnpm dev --bind loopback",
         cwd: "/repo",
         configIndex: null,
         exposure: {
           provider: "tailscale_https",
           state: "ready",
-          publicUrl: "https://crewforge-dev.example.ts.net:42012",
-          hostname: "crewforge-dev.example.ts.net",
+          publicUrl: "https://corpforge-dev.example.ts.net:42012",
+          hostname: "corpforge-dev.example.ts.net",
           listeners: [],
           brokerRef: "broker-1",
           lastError: null,
@@ -112,13 +112,13 @@ describe("workspace command helpers", () => {
 
   it("does not equate a loopback command with a lan command without managed exposure", () => {
     const command = findWorkspaceCommandDefinition({
-      services: [{ name: "crewforge-dev", command: "pnpm dev --bind lan" }],
-    }, "service:crewforge-dev");
+      services: [{ name: "corpforge-dev", command: "pnpm dev --bind lan" }],
+    }, "service:corpforge-dev");
 
     const match = matchWorkspaceRuntimeServiceToCommand(command!, [
       {
         id: "runtime-web",
-        serviceName: "crewforge-dev",
+        serviceName: "corpforge-dev",
         command: "pnpm dev --bind loopback",
         cwd: "/repo",
         configIndex: null,

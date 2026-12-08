@@ -11,9 +11,9 @@ import { restConnectorFor } from "../../connectors/rest-registry.js";
 import { retainMcpConnectionFailure } from "../../mcp-connection-failure.js";
 import { isBrowserUseConnection } from "../../browser-use-client.js";
 import { and, asc, eq, isNull, lte, ne, or, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { connectionGrants, toolApplications, toolConnections, toolRuntimeSlots } from "@crewforge/db";
-import type { ToolConnectionHealthCheckResult, ToolConnectionHealthStatus } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { connectionGrants, toolApplications, toolConnections, toolRuntimeSlots } from "@corpforge/db";
+import type { ToolConnectionHealthCheckResult, ToolConnectionHealthStatus } from "@corpforge/shared";
 import { HttpError, unprocessable } from "../../../errors.js";
 
 import type { ToolAccessAudit } from "../audit.js";
@@ -255,7 +255,7 @@ export function createConnectionHealth(db: Db, { now, audit, getConnectionRow, d
           eq(toolConnections.status, "active"),
           ne(toolConnections.transport, "chat_sdk"),
           ne(toolConnections.transport, "runtime_auth"),
-          ne(toolApplications.type, "crewforge_plugin"),
+          ne(toolApplications.type, "corpforge_plugin"),
           or(isNull(toolConnections.healthCheckedAt), lte(toolConnections.healthCheckedAt, cutoff)),
         ),
       )

@@ -5,7 +5,7 @@ import type { AuthorizationActor } from "../authorization.js";
 import { spekoToolsForSession } from "../voice/speko-agent-tools.js";
 import { githubConfiguredInstructionSources } from "../chat-github-review-policy.js";
 import { resolveGitHubReviewInstructions } from "../chat-channels/github/review-instructions.js";
-import { CONFIGURED_ENVIRONMENT_KEYS } from "../../vendor/crewforge-runner/index.js";
+import { CONFIGURED_ENVIRONMENT_KEYS } from "../../vendor/corpforge-runner/index.js";
 import { ASSIGNED_MCP_SERVER_NAME } from "../mcp-tool-names.js";
 import { externalConversationStateSql } from "../slack-conversation-state.js";
 import { githubBotConnectionIdsForRun } from "../chat-github-tools.js";
@@ -26,7 +26,7 @@ import {
   isNull,
   sql,
 } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   CHAT_PROVIDERS,
   CONNECTION_INTENT_AGENT_GUIDANCE,
@@ -36,7 +36,7 @@ import {
   type ChatProvider,
   type RoutineRevisionSnapshotV1,
   type SourceTrustMetadata,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   agents,
   assets,
@@ -67,7 +67,7 @@ import {
   toolConnections,
   toolProfileEntries,
   toolProfiles,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { HttpError } from "../../errors.js";
 import { isAiConnectionIncompatible } from "../ai-connection-runtime.js";
 import { ReviewedChatBindingNotReadyError, type ReviewedChatBindingDenialReason } from "../reviewed-chat-binding-diagnostics.js";
@@ -114,26 +114,26 @@ import {
 import { redactSensitiveText } from "../../redaction.js";
 import { createRunSecretRedactionRegistry } from "../run-secret-redaction.js";
 import {
-  readCrewforgeSkillSyncPreference,
-  writeCrewforgeSkillSyncPreference,
-} from "@crewforge/adapter-utils/server-utils";
+  readCorpForgeSkillSyncPreference,
+  writeCorpForgeSkillSyncPreference,
+} from "@corpforge/adapter-utils/server-utils";
 import {
   extractSkillMentionIds,
   isUuidLike,
-} from "@crewforge/shared";
-import { evaluateCodexCredentialReadiness } from "@crewforge/adapter-codex-local/server";
+} from "@corpforge/shared";
+import { evaluateCodexCredentialReadiness } from "@corpforge/adapter-codex-local/server";
 import type { TrustPresetResolution } from "../trust-preset-resolver.js";
 
 const EXTERNAL_ATTACHMENT_OMISSIONS_KEY = "externalAttachmentOmissions";
 
-export const CREWFORGE_WAKE_PAYLOAD_KEY = "crewforgeWake";
+export const CORPFORGE_WAKE_PAYLOAD_KEY = "corpforgeWake";
 
-const CREWFORGE_AGENT_MESSAGE_KEY = "crewforgeAgentMessage";
+const CORPFORGE_AGENT_MESSAGE_KEY = "corpforgeAgentMessage";
 
-export const CREWFORGE_HARNESS_CHECKOUT_KEY = "crewforgeHarnessCheckedOut";
+export const CORPFORGE_HARNESS_CHECKOUT_KEY = "corpforgeHarnessCheckedOut";
 
-export const CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY =
-  "crewforgeExternalChatExecutionBound";
+export const CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY =
+  "corpforgeExternalChatExecutionBound";
 
 const MAX_INLINE_WAKE_COMMENTS = 8;
 
@@ -228,29 +228,29 @@ function isConfiguredEnvBindingValue(binding: unknown) {
 const LOW_TRUST_SENSITIVE_ENV_KEY_RE =
   /(api[-_]?key|access[-_]?token|auth(?:_?token)?|authorization|bearer|secret|passwd|password|credential|jwt|private[-_]?key|cookie|connectionstring)/i;
 
-// CREWFORGE_* env binding policy:
-// 1. CREWFORGE_API_KEY is never accepted from user/adapter/project/routine
+// CORPFORGE_* env binding policy:
+// 1. CORPFORGE_API_KEY is never accepted from user/adapter/project/routine
 //    config — the harness-minted run token is the only source.
-// 2. A CREWFORGE_* runtime var the harness assigns for the run (RUN_ID,
+// 2. A CORPFORGE_* runtime var the harness assigns for the run (RUN_ID,
 //    AGENT_ID, wake/workspace vars, ...) always wins over a same-named
 //    binding; adapters enforce this at env-merge time.
-// 3. Any other CREWFORGE_*-named binding is user data and flows through to
+// 3. Any other CORPFORGE_*-named binding is user data and flows through to
 //    the run env like any non-prefixed binding.
 const FORBIDDEN_ENV_BINDING_KEYS = new Set([
   "BASH_ENV", "ZDOTDIR", "GH_CONFIG_DIR",
   CONFIGURED_ENVIRONMENT_KEYS,
-  "CREWFORGE_AGENT_KEY_ID", "CREWFORGE_AGENT_PUBLIC_KEY", "CREWFORGE_AGENT_PRIVATE_KEY",
-  "CREWFORGE_RUNNER_NETWORK_ACCESS",
-  "CREWFORGE_RUNNER_NETWORK_ROOTS",
-  "CREWFORGE_RUNNER_PREPARED_HARNESS_HOME",
-  "CREWFORGE_API_KEY",
-  "CREWFORGE_GITHUB_AUTH_MODE",
-  "CREWFORGE_GITHUB_HOST_HOME",
-  "CREWFORGE_GIT_METADATA_ROOTS",
-  "CREWFORGE_GITHUB_BROKER_TOKEN",
-  "CREWFORGE_GITHUB_BROKER_URL",
-  "CREWFORGE_GITHUB_BRIDGE_TOKEN",
-  "CREWFORGE_GITHUB_LAUNCHER_DIR",
+  "CORPFORGE_AGENT_KEY_ID", "CORPFORGE_AGENT_PUBLIC_KEY", "CORPFORGE_AGENT_PRIVATE_KEY",
+  "CORPFORGE_RUNNER_NETWORK_ACCESS",
+  "CORPFORGE_RUNNER_NETWORK_ROOTS",
+  "CORPFORGE_RUNNER_PREPARED_HARNESS_HOME",
+  "CORPFORGE_API_KEY",
+  "CORPFORGE_GITHUB_AUTH_MODE",
+  "CORPFORGE_GITHUB_HOST_HOME",
+  "CORPFORGE_GIT_METADATA_ROOTS",
+  "CORPFORGE_GITHUB_BROKER_TOKEN",
+  "CORPFORGE_GITHUB_BROKER_URL",
+  "CORPFORGE_GITHUB_BRIDGE_TOKEN",
+  "CORPFORGE_GITHUB_LAUNCHER_DIR",
 ]);
 
 export const MANAGED_GITHUB_TOKEN_KEYS = new Set([
@@ -258,7 +258,7 @@ export const MANAGED_GITHUB_TOKEN_KEYS = new Set([
   "GITHUB_TOKEN",
   "GH_ENTERPRISE_TOKEN",
   "GITHUB_ENTERPRISE_TOKEN",
-  "CREWFORGE_GIT_TOKEN",
+  "CORPFORGE_GIT_TOKEN",
 ]);
 
 function stripForbiddenEnvBindings(
@@ -689,8 +689,8 @@ export function applyRunScopedMentionedSkillKeys(
   );
   if (normalizedSkillKeys.length === 0) return config;
 
-  const existingPreference = readCrewforgeSkillSyncPreference(config);
-  return writeCrewforgeSkillSyncPreference(config, [
+  const existingPreference = readCorpForgeSkillSyncPreference(config);
+  return writeCorpForgeSkillSyncPreference(config, [
     ...existingPreference.desiredSkillEntries,
     ...normalizedSkillKeys,
   ]);
@@ -865,18 +865,18 @@ type ManagedMcpGatewayRunConfig = {
   }>;
 };
 
-export function configuredCrewforgeApiBaseUrl(): string | null {
-  const configured = readNonEmptyString(process.env.CREWFORGE_API_URL);
+export function configuredCorpForgeApiBaseUrl(): string | null {
+  const configured = readNonEmptyString(process.env.CORPFORGE_API_URL);
   return configured
     ? configured.replace(/\/+$/, "").replace(/\/api$/, "")
     : null;
 }
 
-export function crewforgeApiBaseUrl(): string {
-  const configured = configuredCrewforgeApiBaseUrl();
+export function corpforgeApiBaseUrl(): string {
+  const configured = configuredCorpForgeApiBaseUrl();
   if (!configured) {
     throw new Error(
-      "CREWFORGE_API_URL is required to deliver managed runtime MCP servers",
+      "CORPFORGE_API_URL is required to deliver managed runtime MCP servers",
     );
   }
   return configured;
@@ -901,7 +901,7 @@ export async function revokeHeartbeatRunGatewayTokens(input: {
     );
 }
 
-export async function buildCrewforgeRuntimeMcpServers(input: {
+export async function buildCorpForgeRuntimeMcpServers(input: {
   db: Db;
   agent: Pick<typeof agents.$inferSelect, "id" | "companyId" | "name">;
   runId: string;
@@ -1077,11 +1077,11 @@ export async function buildCrewforgeRuntimeMcpServers(input: {
       const created = await access.createProfile(input.agent.companyId, {
         profileKey,
         name: `Native ${input.agent.id.slice(0, 8)} ${assignmentDigest.slice(0, 12)}`,
-        description: "Immutable Crewforge Runner MCP assignment profile.",
+        description: "Immutable CorpForge Runner MCP assignment profile.",
         status: "active",
         defaultAction: "deny",
         metadata: {
-          source: "crewforge_runner",
+          source: "corpforge_runner",
           agentId: input.agent.id,
           assignmentDigest,
         },
@@ -1107,7 +1107,7 @@ export async function buildCrewforgeRuntimeMcpServers(input: {
     }
   }
 
-  if (profile!.metadata?.source !== "crewforge_runner" || profile!.metadata?.agentId !== input.agent.id ||
+  if (profile!.metadata?.source !== "corpforge_runner" || profile!.metadata?.agentId !== input.agent.id ||
       profile!.metadata?.assignmentDigest !== assignmentDigest) {
     throw new Error("Invalid native runtime profile provenance");
   }
@@ -1159,7 +1159,7 @@ export async function buildCrewforgeRuntimeMcpServers(input: {
         body: {
           name: `Native ${input.agent.name} ${assignmentDigest.slice(0, 8)}`,
           slug,
-          description: "Run-scoped Crewforge Runner MCP gateway.",
+          description: "Run-scoped CorpForge Runner MCP gateway.",
           profileId: profile!.id,
           defaultProfileMode: "gateway_only",
           agentId: input.agent.id,
@@ -1216,7 +1216,7 @@ export async function buildCrewforgeRuntimeMcpServers(input: {
   return [
     {
       name: ASSIGNED_MCP_SERVER_NAME,
-      url: `${crewforgeApiBaseUrl()}/mcp/gateways/${gateway!.gatewayPublicId}`,
+      url: `${corpforgeApiBaseUrl()}/mcp/gateways/${gateway!.gatewayPublicId}`,
       token: token.token,
       connectionId: `assignment:${assignmentDigest}`,
     },
@@ -1247,11 +1247,11 @@ export function createAdapterRuntimeToolAccess(input: {
     responsibleUserId: input.responsibleUserId,
   });
   if (!minted) return undefined;
-  // The normal server bootstrap always exports CREWFORGE_API_URL. Some service
+  // The normal server bootstrap always exports CORPFORGE_API_URL. Some service
   // tests invoke heartbeat execution without booting an HTTP server, however;
   // in that context there is no reachable endpoint to advertise and runtime
   // tools should simply remain unavailable instead of failing the run.
-  const baseUrl = configuredCrewforgeApiBaseUrl();
+  const baseUrl = configuredCorpForgeApiBaseUrl();
   if (!baseUrl) return undefined;
   return Object.freeze({
     version: 1,
@@ -1413,7 +1413,7 @@ export async function createManagedMcpRunConfig(input: {
           where ${toolProfiles.id} = ${toolMcpGateways.profileId}
             and ${toolProfiles.companyId} = ${toolMcpGateways.companyId}
             and (${toolProfiles.profileKey} like 'native:%'
-              or ${toolProfiles.metadata}->>'source' = 'crewforge_runner')
+              or ${toolProfiles.metadata}->>'source' = 'corpforge_runner')
         )`,
       ),
     )
@@ -1528,7 +1528,7 @@ export async function createManagedMcpRunConfig(input: {
         subjectType: "heartbeat_run",
         subjectId: input.runId,
         clientLabel: `${input.agent.name} managed local adapter`,
-        ownerNote: `Short-lived Crewforge-managed MCP token for heartbeat run ${input.runId}.`,
+        ownerNote: `Short-lived CorpForge-managed MCP token for heartbeat run ${input.runId}.`,
         allowedActions: ["tools/list", "tools/call"],
         expiresAt,
       },
@@ -1660,7 +1660,7 @@ function externalAttachmentOmissionNotice(
   const reasons = entries
     .map(([reason, count]) => `${reason.replaceAll("_", " ")}: ${count}`)
     .join(", ");
-  return `Crewforge could not import every attachment from this exact external message: ${omitted} attachment${omitted === 1 ? " was" : "s were"} omitted (${reasons}). Treat omitted attachments as unavailable; do not infer their contents or substitute an older workspace file.`;
+  return `CorpForge could not import every attachment from this exact external message: ${omitted} attachment${omitted === 1 ? " was" : "s were"} omitted (${reasons}). Treat omitted attachments as unavailable; do not infer their contents or substitute an older workspace file.`;
 }
 
 export function enrichWakeContextSnapshot(input: {
@@ -1707,7 +1707,7 @@ export function enrichWakeContextSnapshot(input: {
     contextSnapshot.wakeCommentId = latestCommentId;
     // Once comment ids are normalized into the snapshot, rebuild the structured
     // wake payload from those ids later instead of carrying forward stale data.
-    delete contextSnapshot[CREWFORGE_WAKE_PAYLOAD_KEY];
+    delete contextSnapshot[CORPFORGE_WAKE_PAYLOAD_KEY];
   } else if (
     !readNonEmptyString(contextSnapshot["wakeCommentId"]) &&
     wakeCommentId
@@ -1860,7 +1860,7 @@ export function mergeCoalescedContextSnapshot(
   };
   // Only executeRun can mint this proof. Coalescence may retain an unchanged
   // admitted proof, but must never accept a new marker from an incoming wake.
-  delete merged[CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY];
+  delete merged[CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY];
   delete merged[EXTERNAL_CHAT_QUESTION_RESPONSE_KEY];
   const mergedAttachmentOmissions = mergeExternalAttachmentOmissions(
     existing,
@@ -1895,9 +1895,9 @@ export function mergeCoalescedContextSnapshot(
     merged.wakeCommentId = latestCommentId;
     // The merged context should carry canonical comment ids; the next wake will
     // regenerate any structured payload from those ids.
-    delete merged[CREWFORGE_WAKE_PAYLOAD_KEY];
+    delete merged[CORPFORGE_WAKE_PAYLOAD_KEY];
   }
-  const existingWake = parseObject(existing[CREWFORGE_WAKE_PAYLOAD_KEY]);
+  const existingWake = parseObject(existing[CORPFORGE_WAKE_PAYLOAD_KEY]);
   const existingCommentIds = extractWakeCommentIds(existing);
   const payloadCommentIds = Array.isArray(existingWake.commentIds)
     ? existingWake.commentIds
@@ -1916,15 +1916,15 @@ export function mergeCoalescedContextSnapshot(
     mergedCommentIds.every((id, index) => id === existingCommentIds[index]) &&
     payloadCommentIds.length === existingCommentIds.length &&
     payloadCommentIds.every((id, index) => id === existingCommentIds[index]) &&
-    ((existing[CREWFORGE_HARNESS_CHECKOUT_KEY] === true &&
+    ((existing[CORPFORGE_HARNESS_CHECKOUT_KEY] === true &&
       existingWake.checkedOutByHarness === true) ||
-      (existing[CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] === true &&
+      (existing[CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] === true &&
         existingWake.externalChatExecutionBound === true));
   if (preservesAdmittedWake) {
-    merged[CREWFORGE_WAKE_PAYLOAD_KEY] = existingWake;
+    merged[CORPFORGE_WAKE_PAYLOAD_KEY] = existingWake;
     merged.wakeReason = existing.wakeReason;
-    if (existing[CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] === true) {
-      merged[CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] = true;
+    if (existing[CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] === true) {
+      merged[CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] = true;
     }
   }
   if (
@@ -1975,8 +1975,8 @@ export async function resolveExternalChatWakeProvider(input: {
     !input.agentId ||
     !input.issueId ||
     commentIds.length === 0 ||
-    (input.contextSnapshot[CREWFORGE_HARNESS_CHECKOUT_KEY] !== true &&
-      input.contextSnapshot[CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] !==
+    (input.contextSnapshot[CORPFORGE_HARNESS_CHECKOUT_KEY] !== true &&
+      input.contextSnapshot[CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] !==
         true)
   ) {
     return null;
@@ -2027,9 +2027,9 @@ const CHAT_ATTACHMENT_DENIAL_REASONS: ReadonlyMap<
   string,
   ReviewedChatBindingDenialReason
 > = new Map<string, ReviewedChatBindingDenialReason>([
-  ["crewforge_runner_chat_attachment_binding_denied", "binding_denied"],
-  ["crewforge_runner_chat_attachment_destination_denied", "destination_denied"],
-  ["crewforge_runner_chat_attachment_principal_denied", "principal_denied"],
+  ["corpforge_runner_chat_attachment_binding_denied", "binding_denied"],
+  ["corpforge_runner_chat_attachment_destination_denied", "destination_denied"],
+  ["corpforge_runner_chat_attachment_principal_denied", "principal_denied"],
 ]);
 
 export async function attestReviewedExternalChatRun(input: {
@@ -2143,8 +2143,8 @@ export async function attestReviewedExternalChatRun(input: {
             input,
             {
               ...(answer?.authorizationContext ?? admittedContext),
-              [CREWFORGE_HARNESS_CHECKOUT_KEY]: false,
-              [CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY]: true,
+              [CORPFORGE_HARNESS_CHECKOUT_KEY]: false,
+              [CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY]: true,
             },
             "nonblocking",
           );
@@ -2159,7 +2159,7 @@ export async function attestReviewedExternalChatRun(input: {
           let authorizationError = error;
           if (
             error instanceof Error &&
-            error.message === "crewforge_runner_chat_attachment_binding_denied"
+            error.message === "corpforge_runner_chat_attachment_binding_denied"
           ) {
             // Inbound processing commits the message/link before dispatching its
             // wake, but completes subscription and marks delivery processed after
@@ -2281,7 +2281,7 @@ export async function readHeartbeatWakeComments(db: Db, companyId: string, issue
     );
 }
 
-export async function buildCrewforgeWakePayload(input: {
+export async function buildCorpForgeWakePayload(input: {
   db: Db;
   companyId: string;
   agentId?: string | null;
@@ -2321,7 +2321,7 @@ export async function buildCrewforgeWakePayload(input: {
   const conversationMode = input.contextSnapshot.conversationMode === true;
   const continuationSummary = conversationMode ? null : input.continuationSummary ?? null;
   const agentMessage = parseObject(
-    input.contextSnapshot[CREWFORGE_AGENT_MESSAGE_KEY],
+    input.contextSnapshot[CORPFORGE_AGENT_MESSAGE_KEY],
   );
   const agentMessageText = sanitizeAgentSessionMessageText(agentMessage.text);
   const issueSummary =
@@ -2392,7 +2392,7 @@ export async function buildCrewforgeWakePayload(input: {
       deletedAt || input.exposeLowTrustRaw
         ? row
         : sanitizeQuarantinedCommentForHigherTrust(row);
-    const fullBody = deletedAt ? "" : row.origin === "fast_response" ? `[Crewforge acknowledgement; not agent work] ${safeRow.body}` : safeRow.body;
+    const fullBody = deletedAt ? "" : row.origin === "fast_response" ? `[CorpForge acknowledgement; not agent work] ${safeRow.body}` : safeRow.body;
     const allowedBodyChars = Math.min(
       MAX_INLINE_WAKE_COMMENT_BODY_CHARS,
       remainingBodyChars,
@@ -2800,9 +2800,9 @@ export async function buildCrewforgeWakePayload(input: {
     checkboxSelection:
       Object.keys(checkboxSelection).length > 0 ? checkboxSelection : null,
     checkedOutByHarness:
-      input.contextSnapshot[CREWFORGE_HARNESS_CHECKOUT_KEY] === true,
+      input.contextSnapshot[CORPFORGE_HARNESS_CHECKOUT_KEY] === true,
     externalChatExecutionBound:
-      input.contextSnapshot[CREWFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] ===
+      input.contextSnapshot[CORPFORGE_EXTERNAL_CHAT_EXECUTION_BOUND_KEY] ===
       true,
     simplifiedEnglishInteractions: input.simplifiedEnglishInteractions === true,
     dependencyBlockedInteraction:
@@ -2825,7 +2825,7 @@ export async function buildCrewforgeWakePayload(input: {
     executionStage:
       Object.keys(executionStage).length > 0 ? executionStage : null,
     taskWatchdog: (input.contextSnapshot.taskWatchdog ?? null) as unknown,
-    skillTest: (input.contextSnapshot.crewforgeSkillTest ?? null) as unknown,
+    skillTest: (input.contextSnapshot.corpforgeSkillTest ?? null) as unknown,
     continuationSummary: safeContinuationSummary
       ? {
           key: safeContinuationSummary.key,

@@ -2,9 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { parseAcpxStdoutLine } from "@crewforge/adapter-utils/acpx-engine/ui";
+import { parseAcpxStdoutLine } from "@corpforge/adapter-utils/acpx-engine/ui";
 import { buildTranscript, type RunLogChunk, type TranscriptEntry } from "../../adapters";
-import type { ToolRunDecision } from "@crewforge/shared";
+import type { ToolRunDecision } from "@corpforge/shared";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { RunTranscriptView, keyTranscriptBlocks, normalizeTranscript } from "./RunTranscriptView";
 
@@ -165,7 +165,7 @@ describe("RunTranscriptView", () => {
       {
         kind: "stderr",
         ts: "2026-03-12T00:00:00.000Z",
-        text: "[crewforge] Skipping saved session resume for task \"PAP-485\" because wake reason is issue_assigned.",
+        text: "[corpforge] Skipping saved session resume for task \"PAP-485\" because wake reason is issue_assigned.",
       },
       {
         kind: "assistant",

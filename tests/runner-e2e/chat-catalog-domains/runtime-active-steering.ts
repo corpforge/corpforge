@@ -29,7 +29,7 @@ export function gradeActiveSteering(value: unknown) {
   const s = o.state, before = s.queueBefore as IssueQueuedCommentQueue, after = s.queueAfterAction as IssueQueuedCommentQueue;
   const entry = before?.entries.find(row => row.comment.id === s.targetId);
   c.add("saved-owned-message-compatible-active-target", !!entry && entry.comment.body === direction && entry.comment.authorUserId === s.humanId && !entry.comment.authorAgentId
-    && before.entries.length === 1 && before.issueId === (s.task as Entity).id && before.targetRunId === s.workerRunId && before.protocol === "crewforge_runner_v1"
+    && before.entries.length === 1 && before.issueId === (s.task as Entity).id && before.targetRunId === s.workerRunId && before.protocol === "corpforge_runner_v1"
     && before.steeringDisposition === "available" && s.workerWasReallyWaiting === true,
   "The actual harness advertises steering for the exact saved human-owned message and running task, before the canonical request.");
   c.add("explicit-human-control-and-truthful-guidance", s.humanSteerSelected === true && s.agentSteerStatus === 403
@@ -52,7 +52,7 @@ export const runtimeActiveSteeringCases = [runtimeDefinition("steering.steer-act
   await submitTaskReply(ctx.input.page, direction);
   const before = await pollUntil({ label: "Actual native same-turn steering advertised for saved human blue message", deadlineAt: Date.now() + 30_000,
     load: () => ctx.input.api.get<IssueQueuedCommentQueue>(`/api/issues/${task.id}/queued-comments`),
-    accept: q => q.entries.length === 1 && q.entries[0]?.comment.body === direction && q.targetRunId === state.workerRunId && q.protocol === "crewforge_runner_v1" && q.steeringDisposition === "available" });
+    accept: q => q.entries.length === 1 && q.entries[0]?.comment.body === direction && q.targetRunId === state.workerRunId && q.protocol === "corpforge_runner_v1" && q.steeringDisposition === "available" });
   const session = await ctx.input.api.get<{ user: { id: string } }>("/api/auth/get-session");
   if (before.entries[0]?.comment.authorUserId !== session.user.id || before.entries[0].comment.authorAgentId) throw new Error("Steering fixture lacks actual human message ownership");
   await expect(ctx.input.page.getByTestId(`task-chat-queued-steer-${before.entries[0].comment.id}`)).toBeEnabled();

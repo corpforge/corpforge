@@ -7,7 +7,7 @@ import { buildLocalAdapterTestProbeEnv } from "./probe-env.js";
 const tempDirs: string[] = [];
 
 async function makeTrustedPathWithClaude(): Promise<{ dir: string; claudePath: string }> {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-env-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-env-"));
   tempDirs.push(dir);
   // Windows resolves executables through PATHEXT, so the fake needs an extension.
   const isWindows = process.platform === "win32";
@@ -38,7 +38,7 @@ describe("buildLocalAdapterTestProbeEnv", () => {
   });
 
   it("returns a null command when the trusted PATH holds no claude", async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-env-empty-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-env-empty-"));
     tempDirs.push(dir);
     const built = await buildLocalAdapterTestProbeEnv({
       callerEnv: {},

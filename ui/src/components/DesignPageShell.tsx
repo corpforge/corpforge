@@ -24,7 +24,7 @@ export function DesignPageShell({
   sidebar,
   title,
   children,
-  sidebarStorageKey = "crewforge.design-proposal.sidebar-width",
+  sidebarStorageKey = "corpforge.design-proposal.sidebar-width",
   headerActions,
   rightSidebar,
   rightSidebarTitle = "Details",

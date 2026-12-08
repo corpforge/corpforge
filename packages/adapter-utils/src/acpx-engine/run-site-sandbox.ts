@@ -23,11 +23,11 @@
 
 import type {
   AdapterExecutionTarget,
-  AdapterExecutionTargetCrewforgeBridgeHandle,
+  AdapterExecutionTargetCorpForgeBridgeHandle,
   AdapterExecutionTargetProcessSessionBridgeHandle,
   AdapterManagedRuntimeAsset,
   PreparedAdapterExecutionTargetRuntime,
-} from "@crewforge/adapter-utils/execution-target";
+} from "@corpforge/adapter-utils/execution-target";
 import type {
   AcpRunContext,
   AcquiredRunResources,
@@ -133,28 +133,28 @@ export interface SandboxRunSiteOptions {
   readonly publishStagedProjectHints: (stagedProjectDirs: Record<string, string>) => void;
   readonly onReuseLog: () => Promise<void>;
 
-  /** Start the host-side crewforge callback bridge. */
-  readonly startCrewforgeBridge: (
+  /** Start the host-side corpforge callback bridge. */
+  readonly startCorpForgeBridge: (
     runtimeRootDir: string | null,
-  ) => Promise<AdapterExecutionTargetCrewforgeBridgeHandle | null>;
+  ) => Promise<AdapterExecutionTargetCorpForgeBridgeHandle | null>;
   /** Start the host-side process-session bridge with a deferred launch env. */
   readonly startProcessSessionBridge: (input: {
     runtimeRootDir: string | null;
     launchEnv: () => Promise<Record<string, string>>;
   }) => Promise<AdapterExecutionTargetProcessSessionBridgeHandle | null>;
   /** Wrap each concurrent bridge start in the run's startup step timer. */
-  readonly measureBridgeStep: <T>(step: "bridge.crewforge" | "bridge.process-session", run: () => Promise<T>) => Promise<T>;
+  readonly measureBridgeStep: <T>(step: "bridge.corpforge" | "bridge.process-session", run: () => Promise<T>) => Promise<T>;
   /**
    * Finalize the run's branded launch environment from the bridge contribution.
    * The engine owns `finalizeLaunchEnvironment`, so it stays the sole consumer of
    * a contribution; the site calls this capability at the sequencing point.
    */
   readonly finalizeLaunchEnv: (contributions: readonly LaunchEnvironmentContribution[]) => Record<string, string>;
-  readonly onCrewforgeBridgeLog: () => Promise<void>;
+  readonly onCorpForgeBridgeLog: () => Promise<void>;
 
   /** Stop both bridges and run the managed-home copy-back on teardown. */
   readonly stopBridges: (input: {
-    controlBridge: AdapterExecutionTargetCrewforgeBridgeHandle | null;
+    controlBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null;
     agentBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null;
   }) => Promise<void>;
 }
@@ -177,12 +177,12 @@ export interface SandboxRunSite {
   /** The staged workspace the run installed or reused, or null before `placeWorkspace`. */
   readonly staged: StagedWorkspace | null;
   /**
-   * The crewforge callback bridge the run started, or null before
+   * The corpforge callback bridge the run started, or null before
    * `startTransport` or on the host lane. `startTransport` sets it before it
    * rethrows a partial-bring-up failure, so an abandon path can stop the bridge
    * that started when its sibling threw.
    */
-  readonly controlBridge: AdapterExecutionTargetCrewforgeBridgeHandle | null;
+  readonly controlBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null;
   /** The process-session bridge the run started, or null before `startTransport`. */
   readonly agentBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null;
   /**
@@ -216,7 +216,7 @@ export function createSandboxRunSite(options: SandboxRunSiteOptions): SandboxRun
   // a run keeps its lease across its whole lifetime.
   let leaseRelease: (() => void) | null = null;
   let staged: StagedWorkspace | null = null;
-  let controlBridge: AdapterExecutionTargetCrewforgeBridgeHandle | null = null;
+  let controlBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null = null;
   let agentBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null = null;
 
   return {
@@ -332,29 +332,29 @@ export function createSandboxRunSite(options: SandboxRunSiteOptions): SandboxRun
     async startTransport(): Promise<SandboxRunSiteTransport> {
       // Bring up both host-side bridges concurrently. Their remote subtrees are
       // disjoint, so their env-independent setup overlaps. The one real
-      // dependency — the crewforge bridge's returned env must reach the
+      // dependency — the corpforge bridge's returned env must reach the
       // process-session launch — is sequenced by `launchEnv`, a memoized thunk the
       // process-session bridge awaits right before its launch.
       const stagedRootDir = staged?.stagedRuntime.runtimeRootDir ?? null;
-      const crewforgeStart = options.measureBridgeStep("bridge.crewforge", () =>
-        options.startCrewforgeBridge(stagedRootDir),
+      const corpforgeStart = options.measureBridgeStep("bridge.corpforge", () =>
+        options.startCorpForgeBridge(stagedRootDir),
       );
-      // The single sequencing point (crewforge env → process-session launch),
+      // The single sequencing point (corpforge env → process-session launch),
       // memoized so the merge runs exactly once whether the process-session bridge
       // consumes it at launch or `startTransport` finalizes it below.
       let launchEnvPromise: Promise<Record<string, string>> | null = null;
       let launchEnv: Record<string, string> = {};
       const finalizeLaunchEnv = (): Promise<Record<string, string>> =>
         (launchEnvPromise ??= (async () => {
-          const crewforge = await crewforgeStart;
-          // The crewforge bridge token is run-scoped: it lives for this run only and
+          const corpforge = await corpforgeStart;
+          // The corpforge bridge token is run-scoped: it lives for this run only and
           // never enters a reuse payload (Amendment B). The site hands it to the
           // engine's `finalizeLaunchEnv`, the sole consumer of a contribution, and
           // retains nothing.
           const contributions: LaunchEnvironmentContribution[] = [];
-          if (crewforge) {
-            contributions.push({ scope: "run", env: crewforge.env } as unknown as RunScopedContribution);
-            await options.onCrewforgeBridgeLog();
+          if (corpforge) {
+            contributions.push({ scope: "run", env: corpforge.env } as unknown as RunScopedContribution);
+            await options.onCorpForgeBridgeLog();
           }
           launchEnv = options.finalizeLaunchEnv(contributions);
           return launchEnv;
@@ -363,12 +363,12 @@ export function createSandboxRunSite(options: SandboxRunSiteOptions): SandboxRun
         options.startProcessSessionBridge({ runtimeRootDir: stagedRootDir, launchEnv: finalizeLaunchEnv }),
       );
       // Settle BOTH starts, so a partial failure can stop whichever bridge started.
-      const [crewforge, processSession] = await Promise.allSettled([crewforgeStart, processSessionStart]);
-      controlBridge = crewforge.status === "fulfilled" ? crewforge.value : null;
+      const [corpforge, processSession] = await Promise.allSettled([corpforgeStart, processSessionStart]);
+      controlBridge = corpforge.status === "fulfilled" ? corpforge.value : null;
       agentBridge = processSession.status === "fulfilled" ? processSession.value : null;
       const failure =
-        crewforge.status === "rejected"
-          ? crewforge.reason
+        corpforge.status === "rejected"
+          ? corpforge.reason
           : processSession.status === "rejected"
             ? processSession.reason
             : null;
@@ -415,7 +415,7 @@ export function createSandboxRunSite(options: SandboxRunSiteOptions): SandboxRun
       return staged;
     },
 
-    get controlBridge(): AdapterExecutionTargetCrewforgeBridgeHandle | null {
+    get controlBridge(): AdapterExecutionTargetCorpForgeBridgeHandle | null {
       return controlBridge;
     },
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${CREWFORGE_INSTALL_TEST_LOG:?CREWFORGE_INSTALL_TEST_LOG is required}"
-node --version >"${CREWFORGE_INSTALL_TEST_LOG}.node"
+: "${CORPFORGE_INSTALL_TEST_LOG:?CORPFORGE_INSTALL_TEST_LOG is required}"
+node --version >"${CORPFORGE_INSTALL_TEST_LOG}.node"
 {
   printf 'NPM_CONFIG_REGISTRY=%s\n' "${NPM_CONFIG_REGISTRY:-}"
   printf 'npm_config_registry=%s\n' "${npm_config_registry:-}"
@@ -12,4 +12,4 @@ node --version >"${CREWFORGE_INSTALL_TEST_LOG}.node"
     sed 's/^/npmrc:/' "$NPM_CONFIG_USERCONFIG"
   fi
   printf '%s\n' "$@"
-} >>"$CREWFORGE_INSTALL_TEST_LOG"
+} >>"$CORPFORGE_INSTALL_TEST_LOG"

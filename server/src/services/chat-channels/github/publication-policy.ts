@@ -8,7 +8,7 @@ import { notifyChatPublicationWork } from "../../chat-work-notifications.js";
 
 import { type CredentialMutationLeaseGuard } from "../../chat-credential-mutation-lease.js";
 
-import { chatGitHubConfigurations } from "@crewforge/db";
+import { chatGitHubConfigurations } from "@corpforge/db";
 
 import { githubResponseCommentService } from "../../chat-github-response-comments.js";
 
@@ -24,7 +24,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
@@ -32,10 +32,10 @@ import {
   heartbeatRuns,
   nativeRunFinalizations,
   issueComments,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   SafeChatPublicationPayload,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   NativeChatReviewPresentationContentionError,
@@ -193,7 +193,7 @@ export function createGitHubPublicationPolicy(db: Db, options: GitHubPublication
       if (prepared) return publication.payload.text;
       const text = publication.payload.text.includes(taskUrl)
         ? publication.payload.text
-        : `${publication.payload.text}\n\n[Open this Crewforge task](${taskUrl})`;
+        : `${publication.payload.text}\n\n[Open this CorpForge task](${taskUrl})`;
       await tx.insert(chatActions).values({
         companyId: publication.companyId,
         endpointId: publication.endpointId,

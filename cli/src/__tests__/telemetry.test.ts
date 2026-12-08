@@ -7,7 +7,7 @@ const ORIGINAL_ENV = { ...process.env };
 const CI_ENV_VARS = ["CI", "CONTINUOUS_INTEGRATION", "BUILD_NUMBER", "GITHUB_ACTIONS", "GITLAB_CI"];
 
 function makeConfigPath(root: string, enabled: boolean): string {
-  const configPath = path.join(root, ".crewforge", "config.json");
+  const configPath = path.join(root, ".corpforge", "config.json");
   fs.mkdirSync(path.dirname(configPath), { recursive: true });
   fs.writeFileSync(configPath, JSON.stringify({
     $meta: {
@@ -51,7 +51,7 @@ function makeConfigPath(root: string, enabled: boolean): string {
         baseDir: path.join(root, "runtime", "storage"),
       },
       s3: {
-        bucket: "crewforge",
+        bucket: "corpforge",
         region: "us-east-1",
         prefix: "",
         forcePathStyle: false,
@@ -84,10 +84,10 @@ describe("cli telemetry", () => {
   });
 
   it("respects telemetry.enabled=false from the config file", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-cli-telemetry-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-cli-telemetry-"));
     const configPath = makeConfigPath(root, false);
-    process.env.CREWFORGE_HOME = path.join(root, "home");
-    process.env.CREWFORGE_INSTANCE_ID = "telemetry-test";
+    process.env.CORPFORGE_HOME = path.join(root, "home");
+    process.env.CORPFORGE_INSTANCE_ID = "telemetry-test";
 
     const { initTelemetryFromConfigFile } = await import("../telemetry.js");
     const client = initTelemetryFromConfigFile(configPath);
@@ -97,9 +97,9 @@ describe("cli telemetry", () => {
   });
 
   it("creates telemetry state only after the first event is tracked", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-cli-telemetry-"));
-    process.env.CREWFORGE_HOME = path.join(root, "home");
-    process.env.CREWFORGE_INSTANCE_ID = "telemetry-test";
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-cli-telemetry-"));
+    process.env.CORPFORGE_HOME = path.join(root, "home");
+    process.env.CORPFORGE_INSTANCE_ID = "telemetry-test";
 
     const { initTelemetry, flushTelemetry } = await import("../telemetry.js");
     const client = initTelemetry({ enabled: true });

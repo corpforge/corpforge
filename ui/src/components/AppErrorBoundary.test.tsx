@@ -69,7 +69,7 @@ describe("AppErrorBoundary", () => {
       );
     });
 
-    expect(container.textContent).toContain("Crewforge hit an error");
+    expect(container.textContent).toContain("CorpForge hit an error");
     expect(container.textContent).toContain("Maximum update depth exceeded");
 
     expect(captureBrowserExceptionMock).toHaveBeenCalledTimes(1);
@@ -88,7 +88,7 @@ describe("AppErrorBoundary", () => {
   });
 
   it("reloads for a failed lazy chunk, then shows the prompt once the retries are used up", async () => {
-    const chunkError = () => new Error("Failed to fetch dynamically imported module: https://crewforge.example/assets/layout.js");
+    const chunkError = () => new Error("Failed to fetch dynamically imported module: https://corpforge.example/assets/layout.js");
     const root = createRoot(container);
     const FailedLayout = lazy(async () => { throw chunkError(); });
     await act(async () => {
@@ -96,7 +96,7 @@ describe("AppErrorBoundary", () => {
     });
     expect(reloadMock).toHaveBeenCalledTimes(1);
     expect(captureBrowserExceptionMock).not.toHaveBeenCalled();
-    expect(container.querySelector('[role="status"]')?.textContent).toContain("Reloading Crewforge");
+    expect(container.querySelector('[role="status"]')?.textContent).toContain("Reloading CorpForge");
     act(() => root.unmount());
 
     // The reloaded pages keep failing, as when an asset stays broken.
@@ -112,7 +112,7 @@ describe("AppErrorBoundary", () => {
     });
     expect(reloadMock).toHaveBeenCalledTimes(1);
     expect(captureBrowserExceptionMock).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain("Crewforge hit an error");
+    expect(container.textContent).toContain("CorpForge hit an error");
     act(() => nextRoot.unmount());
   });
 
@@ -121,7 +121,7 @@ describe("AppErrorBoundary", () => {
     try {
       const root = createRoot(container);
       const FailedLayout = lazy(async () => {
-        throw new Error("Failed to fetch dynamically imported module: https://crewforge.example/assets/layout.js");
+        throw new Error("Failed to fetch dynamically imported module: https://corpforge.example/assets/layout.js");
       });
       await act(async () => {
         root.render(<AppErrorBoundary><Suspense fallback={null}><FailedLayout /></Suspense></AppErrorBoundary>);
@@ -130,7 +130,7 @@ describe("AppErrorBoundary", () => {
       expect(captureBrowserExceptionMock).not.toHaveBeenCalled();
 
       act(() => { vi.advanceTimersByTime(RELOAD_ABANDONED_MS); });
-      expect(container.textContent).toContain("Crewforge hit an error");
+      expect(container.textContent).toContain("CorpForge hit an error");
       expect(captureBrowserExceptionMock).toHaveBeenCalledTimes(1);
       act(() => root.unmount());
     } finally {
@@ -148,7 +148,7 @@ describe("AppErrorBoundary", () => {
       );
     });
 
-    expect(container.textContent).toContain("Crewforge hit an error");
+    expect(container.textContent).toContain("CorpForge hit an error");
     expect(container.textContent).toContain("effect exploded");
 
     act(() => {
@@ -188,7 +188,7 @@ describe("AppErrorBoundary", () => {
       expect.objectContaining({ name: "NotFoundError" }),
       { boundary: "app", componentStack: expect.stringContaining("BrokenDomInsertion") },
     );
-    expect(container.textContent).toContain("Crewforge hit an error");
+    expect(container.textContent).toContain("CorpForge hit an error");
     act(() => root.unmount());
   });
 

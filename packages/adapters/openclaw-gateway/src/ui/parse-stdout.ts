@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "@crewforge/adapter-utils";
+import type { TranscriptEntry } from "@corpforge/adapter-utils";
 import { normalizeOpenClawGatewayStreamLine } from "../shared/stream.js";
 
 function safeJsonParse(text: string): unknown {

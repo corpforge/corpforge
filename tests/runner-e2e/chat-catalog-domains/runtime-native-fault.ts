@@ -6,7 +6,7 @@ import type { heartbeatRuns } from "../../../packages/db/src/schema/heartbeat_ru
 import type { HeartbeatRun } from "../../../packages/shared/src/types/heartbeat.js";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
 import { readProcessStartedAt } from "../../../server/src/services/hot-restart.js";
-import { defaultCapabilityRunnerdBinary } from "../../../server/src/vendor/crewforge-runner/index.js";
+import { defaultCapabilityRunnerdBinary } from "../../../server/src/vendor/corpforge-runner/index.js";
 import { pollUntil } from "../api.js";
 import { collectRunEvents } from "../run-observations.js";
 // The public full-run route selects these persisted native fields; the legacy
@@ -71,7 +71,7 @@ export function nativeFaultOutcome(run: Pick<NativeFaultRun, "status" | "finishe
 /** Authoring primitive only: this function is invoked solely inside the coordinator's selected live attempt. */
 export async function verifyOwnedNativeRunner(ctx: ChatCatalogContext, binding: { runId: string; issueId: string; agentId: string }) {
   if (ctx.input.execution.environment.id !== "local" || typeof process.getuid !== "function") throw new Error("Owned infrastructure fault requires a supported local UID/process identity");
-  const isolated = process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT; if (!isolated) throw new Error("Owned infrastructure fault requires the explicit isolated attempt root");
+  const isolated = process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT; if (!isolated) throw new Error("Owned infrastructure fault requires the explicit isolated attempt root");
   const expected = { companyId: ctx.input.fixtures.company.id, agentId: binding.agentId, issueId: binding.issueId, uid: process.getuid(), executable: await realpath(defaultCapabilityRunnerdBinary()), root: await realpath(isolated) };
   const load = () => ctx.input.api.get<NativeFaultRun>(`/api/heartbeat-runs/${binding.runId}`);
   const first = await load(), observed = await processIdentity(first);

@@ -5,26 +5,26 @@ import { describe, expect, it } from "vitest";
 import { catalogManifest, catalogSkills, resolveCatalogSkillRef } from "./index.js";
 
 const EXPECTED_BUNDLED_KEYS = [
-  "crewforge/bundled/crewforge-operations/issue-triage",
-  "crewforge/bundled/crewforge-operations/reflection-coach",
-  "crewforge/bundled/crewforge-operations/status-card-query",
-  "crewforge/bundled/crewforge-operations/summarize-status",
-  "crewforge/bundled/crewforge-operations/task-planning",
-  "crewforge/bundled/docs/doc-maintenance",
-  "crewforge/bundled/product/crewforge-capsules",
-  "crewforge/bundled/product/wireframe",
-  "crewforge/bundled/quality/qa-acceptance",
-  "crewforge/bundled/software-development/github-pr-workflow",
+  "corpforge/bundled/corpforge-operations/issue-triage",
+  "corpforge/bundled/corpforge-operations/reflection-coach",
+  "corpforge/bundled/corpforge-operations/status-card-query",
+  "corpforge/bundled/corpforge-operations/summarize-status",
+  "corpforge/bundled/corpforge-operations/task-planning",
+  "corpforge/bundled/docs/doc-maintenance",
+  "corpforge/bundled/product/corpforge-capsules",
+  "corpforge/bundled/product/wireframe",
+  "corpforge/bundled/quality/qa-acceptance",
+  "corpforge/bundled/software-development/github-pr-workflow",
 ];
 
 const EXPECTED_OPTIONAL_KEYS = [
-  "crewforge/optional/browser/agent-browser",
-  "crewforge/optional/content/release-announcement",
-  "crewforge/optional/content/simplified-english",
-  "crewforge/optional/finance/ramp",
-  "crewforge/optional/product/design-critique",
-  "crewforge/optional/research/last30days",
-  "crewforge/optional/software-development/prepare-mcp-integration",
+  "corpforge/optional/browser/agent-browser",
+  "corpforge/optional/content/release-announcement",
+  "corpforge/optional/content/simplified-english",
+  "corpforge/optional/finance/ramp",
+  "corpforge/optional/product/design-critique",
+  "corpforge/optional/research/last30days",
+  "corpforge/optional/software-development/prepare-mcp-integration",
 ];
 
 const MAX_FRONTMATTER_DESCRIPTION_LENGTH = 300;
@@ -41,7 +41,7 @@ const SKILL_FRONTMATTER_ROOTS = [
 function listSkillFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     // Standalone provider installs can contain third-party skills. They are not
-    // shipped Crewforge skills and must not participate in this repo audit.
+    // shipped CorpForge skills and must not participate in this repo audit.
     if (entry.name === "node_modules") return [];
     const entryPath = path.join(dir, entry.name);
     if (entry.isDirectory()) return listSkillFiles(entryPath);
@@ -77,7 +77,7 @@ describe("shipped skills catalog", () => {
     const skill = readFileSync(
       path.join(
         REPO_ROOT,
-        "packages/skills-catalog/catalog/bundled/crewforge-operations/summarize-status/SKILL.md",
+        "packages/skills-catalog/catalog/bundled/corpforge-operations/summarize-status/SKILL.md",
       ),
       "utf8",
     );
@@ -131,7 +131,7 @@ describe("shipped skills catalog", () => {
     // carry the "assets" trust level and are installable.
     const scriptBearing = catalogSkills.filter((skill) => skill.trustLevel === "scripts_executables");
     expect(scriptBearing.map((skill) => skill.key)).toEqual([
-      "crewforge/optional/research/last30days",
+      "corpforge/optional/research/last30days",
     ]);
   });
 
@@ -154,11 +154,11 @@ describe("shipped skills catalog", () => {
     expect(issues).toEqual([]);
   });
 
-  it("uses canonical crewforge keys derived from kind/category/slug", () => {
+  it("uses canonical corpforge keys derived from kind/category/slug", () => {
     const violations: string[] = [];
     for (const skill of catalogSkills) {
-      const expectedKey = `crewforge/${skill.kind}/${skill.category}/${skill.slug}`;
-      const expectedId = `crewforge:${skill.kind}:${skill.category}:${skill.slug}`;
+      const expectedKey = `corpforge/${skill.kind}/${skill.category}/${skill.slug}`;
+      const expectedId = `corpforge:${skill.kind}:${skill.category}:${skill.slug}`;
       if (skill.key !== expectedKey) violations.push(`${skill.key} should be ${expectedKey}`);
       if (skill.id !== expectedId) violations.push(`${skill.id} should be ${expectedId}`);
     }
@@ -167,12 +167,12 @@ describe("shipped skills catalog", () => {
 
   it("exposes a stable manifest header for downstream consumers", () => {
     expect(catalogManifest.schemaVersion).toBe(1);
-    expect(catalogManifest.packageName).toBe("@crewforge/skills-catalog");
+    expect(catalogManifest.packageName).toBe("@corpforge/skills-catalog");
     expect(catalogSkills.length).toBe(EXPECTED_BUNDLED_KEYS.length + EXPECTED_OPTIONAL_KEYS.length);
   });
 
   it("resolves shipped skills by id, key, and unique slug", () => {
-    const sample = catalogSkills.find((skill) => skill.key === "crewforge/bundled/software-development/github-pr-workflow");
+    const sample = catalogSkills.find((skill) => skill.key === "corpforge/bundled/software-development/github-pr-workflow");
     expect(sample, "expected github-pr-workflow to ship in the bundled catalog").toBeDefined();
     if (!sample) return;
 
@@ -185,7 +185,7 @@ describe("shipped skills catalog", () => {
     const rampSkill = readFileSync(new URL("../catalog/optional/finance/ramp/SKILL.md", import.meta.url), "utf8");
 
     expect(rampSkill).toContain("mixes Official and Community playbooks");
-    expect(rampSkill).toContain("do not execute them inside Crewforge unless a Crewforge approval explicitly names the playbook");
+    expect(rampSkill).toContain("do not execute them inside CorpForge unless a CorpForge approval explicitly names the playbook");
     expect(rampSkill).toContain("third-party browser automation, MCP server, CLI, or connector");
   });
 

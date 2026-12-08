@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
-import { completionContracts } from "@crewforge/db";
-import type { NativeCompletionSource, StrictCompletionContractInput } from "../../vendor/crewforge-runner/index.js";
+import type { Db } from "@corpforge/db";
+import { completionContracts } from "@corpforge/db";
+import type { NativeCompletionSource, StrictCompletionContractInput } from "../../vendor/corpforge-runner/index.js";
 
 import { nativeSha256 } from "./canonical.js";
 import { isConversation, type ConversationIdentity } from "../agent-conversations.js";
 
-export const NATIVE_COMPLETION_CONTRACT_SCHEMA = "crewforge.completion-contract.v1";
+export const NATIVE_COMPLETION_CONTRACT_SCHEMA = "corpforge.completion-contract.v1";
 export const NATIVE_COMPLETION_POLICY_VERSION = "phase6-v4";
 
 /** Canonical persisted receipt includes the policy that governs the contract. */
@@ -142,7 +142,7 @@ export function buildNativeCompletionContract(
 }
 
 function nativeCompletionContractLockKey(companyId: string, issueId: string): string {
-  return `crewforge:native-completion-contract:${companyId}:${issueId}`;
+  return `corpforge:native-completion-contract:${companyId}:${issueId}`;
 }
 
 export async function lockCurrentNativeCompletionContract(tx: Db, input: {

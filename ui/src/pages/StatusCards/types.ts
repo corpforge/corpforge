@@ -1,4 +1,4 @@
-import type { StatusCard, StatusCardUpdate } from "@crewforge/shared";
+import type { StatusCard, StatusCardUpdate } from "@corpforge/shared";
 
 /**
  * Board/drawer view of a status card.

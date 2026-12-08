@@ -1,4 +1,4 @@
-import { artifactReviewDocumentKey } from "@crewforge/shared";
+import { artifactReviewDocumentKey } from "@corpforge/shared";
 import type { LabArtifact } from "../../kit";
 import { registerApiRoute } from "../../api-stub";
 import { COMPANY } from "../../fixtures";

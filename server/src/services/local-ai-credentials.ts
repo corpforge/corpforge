@@ -1,12 +1,12 @@
 import { readLocalAiCredentialFile } from "./local-ai-credential-file.js";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { readIsolatedClaudeKeychainToken } from "@crewforge/adapter-claude-local/server";
-import { readCodexAuthInfo, fetchCodexQuota } from "@crewforge/adapter-codex-local/server";
-import { parseGrokAuthPayload, hasUsableGrokAuthValue } from "@crewforge/adapter-grok-local/server";
-import type { AiProvider } from "@crewforge/shared";
+import { readIsolatedClaudeKeychainToken } from "@corpforge/adapter-claude-local/server";
+import { readCodexAuthInfo, fetchCodexQuota } from "@corpforge/adapter-codex-local/server";
+import { parseGrokAuthPayload, hasUsableGrokAuthValue } from "@corpforge/adapter-grok-local/server";
+import type { AiProvider } from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
-import { verifyAntigravityCredential } from "../vendor/crewforge-runner/index.js";
+import { verifyAntigravityCredential } from "../vendor/corpforge-runner/index.js";
 
 export async function readVerifiedLocalAiCredentialDetails(provider: AiProvider, loginHome: string) {
   if (provider === "google") {

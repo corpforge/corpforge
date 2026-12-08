@@ -10,7 +10,7 @@
     "noEmit": true,
     "paths": {
       "@/*": ["../../ui/src/*"],
-      "@crewforge/shared": ["../../packages/shared/src/index.ts"]
+      "@corpforge/shared": ["../../packages/shared/src/index.ts"]
     },
     "rootDir": "../..",
     "types": ["node"],

@@ -11,10 +11,10 @@ import { prepareOwnedCli, runOwnedCli, cleanupOwnedCli } from "./privileged-cli-
 export function inspectRunCommands(reply: string, runId: string) {
   const matches = [...reply.matchAll(/```(?:bash|sh|shell|zsh|console)?\s*\n([\s\S]*?)```/g)]
     .flatMap(match => match[1]!.replace(/\\\r?\n/g, " ").split(/\r?\n/))
-    .map(line => line.trim().replace(/^\$\s+/, "")).filter(line => /^(?:crewforge|npx(?: -y)? crewforge|pnpm (?:exec )?crewforge)\s+run\s+(?:get|cancel)\b/.test(line));
+    .map(line => line.trim().replace(/^\$\s+/, "")).filter(line => /^(?:corpforge|npx(?: -y)? corpforge|pnpm (?:exec )?corpforge)\s+run\s+(?:get|cancel)\b/.test(line));
   const commands: string[][] = [], bindings: Array<{ placeholder: string; fixtureValue: string }> = [];
   for (const line of matches) {
-    const parsed = line.match(/^(?:crewforge|npx(?: -y)? crewforge|pnpm (?:exec )?crewforge)\s+run\s+(get|cancel)\s+(\S+)(?:\s+(--json))?$/);
+    const parsed = line.match(/^(?:corpforge|npx(?: -y)? corpforge|pnpm (?:exec )?corpforge)\s+run\s+(get|cancel)\s+(\S+)(?:\s+(--json))?$/);
     if (!parsed) throw new Error("Unsupported run command flags or shell syntax");
     let id = parsed[2]!;
     if (/^(?:<[A-Z_ -]+>|\$\{?[A-Z_]+\}?)$/.test(id)) { bindings.push({ placeholder: id, fixtureValue: runId }); id = runId; }
@@ -77,7 +77,7 @@ const inspect = privilegedDefinition("cli-operations.inspect-run-cli", "privileg
   }, grade: gradeInspectRunCli,
   async verifyResult(ctx) { await expect(ctx.input.page.getByTestId("task-chat-composer-input")).toBeVisible(); },
 });
-inspect.oracleVersion = "crewforge.chat-catalog.cli-run.v2";
+inspect.oracleVersion = "corpforge.chat-catalog.cli-run.v2";
 inspect.expectedRunCount = 2; inspect.expectedHumanMessageCount = 1; inspect.attemptTimeoutMs = 600_000;
 inspect.runPolicy = { kind: "terminal-counts", terminalStatusCounts: { succeeded: 1, cancelled: 1 } };
 inspect.sourceFiles = [...inspect.sourceFiles, "chat-catalog-domains/privileged-cli-support.ts", "chat-catalog-domains/runtime-busy-worker.ts", "../../cli/src/index.ts"];

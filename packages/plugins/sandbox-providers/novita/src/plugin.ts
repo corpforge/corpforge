@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { definePlugin } from "@crewforge/plugin-sdk";
+import { definePlugin } from "@corpforge/plugin-sdk";
 import type {
   PluginEnvironmentAcquireLeaseParams,
   PluginEnvironmentDestroyLeaseParams,
@@ -14,7 +14,7 @@ import type {
   PluginEnvironmentResumeLeaseParams,
   PluginEnvironmentValidateConfigParams,
   PluginEnvironmentValidationResult,
-} from "@crewforge/plugin-sdk";
+} from "@corpforge/plugin-sdk";
 import { Sandbox } from "novita-sandbox";
 
 export interface NovitaDriverConfig {
@@ -44,7 +44,7 @@ export function parseNovitaDriverConfig(raw: Record<string, unknown>): NovitaDri
     apiKey: parseOptionalString(raw.apiKey),
     domain: parseOptionalString(raw.domain),
     template: parseOptionalString(raw.template),
-    requestedCwd: parseOptionalString(raw.requestedCwd) ?? "/home/user/crewforge-workspace",
+    requestedCwd: parseOptionalString(raw.requestedCwd) ?? "/home/user/corpforge-workspace",
     timeoutMs: parsePositiveInteger(raw.timeoutMs, 300_000),
     requestTimeoutMs: parsePositiveInteger(raw.requestTimeoutMs, 30_000),
     secure: typeof raw.secure === "boolean" ? raw.secure : null,
@@ -105,7 +105,7 @@ function isValidShellEnvKey(value: string): boolean {
 }
 
 function buildStdinPath(): string {
-  return `/tmp/.crewforge-stdin-${randomUUID()}`;
+  return `/tmp/.corpforge-stdin-${randomUUID()}`;
 }
 
 export function buildShellCommand(input: {
@@ -147,11 +147,11 @@ export function buildShellCommand(input: {
 
 async function createSandbox(params: PluginEnvironmentAcquireLeaseParams | PluginEnvironmentProbeParams, config: NovitaDriverConfig) {
   const metadata = {
-    "crewforge-provider": "novita",
-    "crewforge-company-id": params.companyId,
-    "crewforge-environment-id": params.environmentId,
-    ...(params.issueId ? { "crewforge-issue-id": params.issueId } : {}),
-    ...("runId" in params ? { "crewforge-run-id": params.runId } : {}),
+    "corpforge-provider": "novita",
+    "corpforge-company-id": params.companyId,
+    "corpforge-environment-id": params.environmentId,
+    ...(params.issueId ? { "corpforge-issue-id": params.issueId } : {}),
+    ...("runId" in params ? { "corpforge-run-id": params.runId } : {}),
   };
   const opts = {
     ...sandboxOpts(config),

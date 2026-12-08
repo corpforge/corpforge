@@ -17,13 +17,13 @@ are retained here.
 ## What the user actually wanted
 
 - The existing personal Dot, not a replacement generic API agent.
-- Crewforge could initiate work; Dot could read/write and initiate work while idle.
+- CorpForge could initiate work; Dot could read/write and initiate work while idle.
 - Shared new Runner infrastructure.
 - Eventually a full company participant: people, tasks, skills, apps, optional files.
 - An external-agent invitation with a copy prompt and live checks.
-- Persistent Crewforge connection until revoked.
+- Persistent CorpForge connection until revoked.
 - Cloud deployment with managed execution and no arbitrary host execution.
-- Dot uses its own relevant tools and returns the result to Crewforge.
+- Dot uses its own relevant tools and returns the result to CorpForge.
 
 Idle autonomy was explicit on day one and in the first production plan. Shipping
 task-only access was an implementation omission, not missing user specification.
@@ -47,7 +47,7 @@ latency/concurrency needed an earlier explicit release contract.
 | Oct 7: “create hello for my owner” refused while idle | Added governed intake and human assignees; actual Dot completed it. | Both directions are first-class acceptance journeys. |
 | Oct 7: pairing ready but agent config missing binding | Required another form save until atomic persistence fix. | One logical setup operation must persist all required state. |
 | Oct 7: missing-file read never settled | Turn could not close; terminal read-error receipt fixed it. | Distinguish definite failure from ambiguous mutation outcome. |
-| Oct 7: workspace execution and file access expansion | cwd was insufficient; review found `.crewforge` leakage and API bypasses; macOS commands later disabled. | Trace effects and test all access paths; fail closed when confinement is unproven. |
+| Oct 7: workspace execution and file access expansion | cwd was insufficient; review found `.corpforge` leakage and API bypasses; macOS commands later disabled. | Trace effects and test all access paths; fail closed when confinement is unproven. |
 | Oct 7: late event | One event arrived roughly 32 minutes later; completed work was not repeated. | Event delivery is asynchronous; test late offers and never claim a latency SLA from one success. |
 | Oct 8: cloud architecture reconsidered repeatedly | User chose common Runner for lifecycle reuse and potential future workspace tools. | State decision criteria and retain the decision; placement is separate from tool access. |
 | Oct 8: expired setup prompt and nested copy window | Added automatic renewal, automatic close on connection, progress footer and Done. | Normal asynchronous progress should not require manual repair. |
@@ -63,7 +63,7 @@ latency/concurrency needed an earlier explicit release contract.
 ## Historical Dot protocol and tools
 
 Transport was authenticated MCP inward and signed MCP Events outward. The
-qualified event was `crewforge.dot.mailbox_updated`. Subscription methods included
+qualified event was `corpforge.dot.mailbox_updated`. Subscription methods included
 `events/list`, `events/subscribe`, and `events/unsubscribe`; these are protocol
 methods, not extra callable tools. The experiment used MCP version `2026-07-28`.
 Verify current support and account eligibility instead of copying that version.
@@ -72,23 +72,23 @@ The final top-level MCP catalog had 16 tools:
 
 | Purpose | Tool names |
 | --- | --- |
-| Identity and proactive work | `crewforge_dot_capabilities`, `crewforge_dot_request_turn`, `crewforge_dot_tasks`, `crewforge_dot_request_work` |
-| Setup and inbox | `crewforge_dot_pair`, `crewforge_dot_inbox`, `crewforge_dot_confirm_event` |
-| Assignment | `crewforge_dot_read`, `crewforge_dot_accept`, `crewforge_dot_tool` |
-| Lifecycle and receipts | `crewforge_dot_progress`, `crewforge_dot_finish`, `crewforge_dot_operation_status`, `crewforge_dot_renew`, `crewforge_dot_control_ack` |
-| Optional profile | `crewforge_dot_set_avatar` |
+| Identity and proactive work | `corpforge_dot_capabilities`, `corpforge_dot_request_turn`, `corpforge_dot_tasks`, `corpforge_dot_request_work` |
+| Setup and inbox | `corpforge_dot_pair`, `corpforge_dot_inbox`, `corpforge_dot_confirm_event` |
+| Assignment | `corpforge_dot_read`, `corpforge_dot_accept`, `corpforge_dot_tool` |
+| Lifecycle and receipts | `corpforge_dot_progress`, `corpforge_dot_finish`, `corpforge_dot_operation_status`, `corpforge_dot_renew`, `corpforge_dot_control_ack` |
+| Optional profile | `corpforge_dot_set_avatar` |
 
-The nested Runner catalog was read per assignment. Bot called its Crewforge tool
-names via `crewforge_dot_tool`; native tools were called in the bot's own runtime.
-Standard completion was `crewforge_finish` or `crewforge_block` through the bridge,
-then `crewforge_dot_finish` with the accepted canonical report. Do not collapse
+The nested Runner catalog was read per assignment. Bot called its CorpForge tool
+names via `corpforge_dot_tool`; native tools were called in the bot's own runtime.
+Standard completion was `corpforge_finish` or `corpforge_block` through the bridge,
+then `corpforge_dot_finish` with the accepted canonical report. Do not collapse
 these steps into an unverified conversational “done.”
 
 Historical constants help reproduce old cases, not set new-provider defaults:
 
 - Instance settings: **Assistant connections (MCP)** and **OpenAI Dot**, with
-  authenticated sign-in and a stable `CREWFORGE_PUBLIC_URL`. The old
-  `CREWFORGE_ENABLE_OPENAI_DOT` environment flag no longer enabled the provider.
+  authenticated sign-in and a stable `CORPFORGE_PUBLIC_URL`. The old
+  `CORPFORGE_ENABLE_OPENAI_DOT` environment flag no longer enabled the provider.
   Self-hosted Dot did not require the general Runner picker flag; Cloud additionally
   required native Runner configuration and the managed execution plugin.
 - Pairing code: 15 minutes, one use. Access token: 15 minutes.
@@ -101,7 +101,7 @@ Historical constants help reproduce old cases, not set new-provider defaults:
   metadata/digest checks and live authority checks.
 - Cloud workspace access: off. Self-hosted Linux command execution required
   confinement; macOS commands ultimately unavailable.
-- Avatar: `crewforge_dot_set_avatar` accepted `{ "imageBase64": "<raw bytes>" }`
+- Avatar: `corpforge_dot_set_avatar` accepted `{ "imageBase64": "<raw bytes>" }`
   or `null` to restore the preset. PNG/JPEG/WebP, at most 512 KiB and 16 megapixels;
   normalized to metadata-free PNG no larger than 512 pixels per side. The agent
   route was `PUT /api/companies/:companyId/agents/:agentId/avatar`, self-only for
@@ -115,7 +115,7 @@ together; it is not a measured percentile or guaranteed delay.
 
 The prototype used TypeScript `HarnessDriverBackend` and synthetic admission; it
 did not qualify Rust Runner. The dedicated endpoint later completed ordinary
-Crewforge tasks with actual Dot, and the expansion proved idle work, human
+CorpForge tasks with actual Dot, and the expansion proved idle work, human
 assignment, pinned skills, documents, attachments, and verified artifacts. A
 workspace command succeeded in the earlier macOS prototype but that capability
 was subsequently disabled for containment reasons; do not cite the early success
@@ -124,7 +124,7 @@ as support for the final platform capability.
 Managed qualification used both a scripted MCP client and the real Dot. The
 strong restart proof recorded changed controller identity, same remote Runner
 fingerprint/session/assignment, one task run, one follow-up, normal completion,
-and released resources. Cancellation records distinguished Crewforge fencing
+and released resources. Cancellation records distinguished CorpForge fencing
 from global external stop.
 
 The deployed Cloud tenant completed three task checks in both directions and all
@@ -155,15 +155,15 @@ recurs across unrelated providers.
 
 Implementation/review trail:
 
-- [Crewforge #15402](https://github.com/enrik-0/crewforge/pull/15402): dedicated Dot Runner provider and gateway integration.
-- [Crewforge #15414](https://github.com/enrik-0/crewforge/pull/15414): capabilities, onboarding and standalone experiment.
-- [Crewforge #15581](https://github.com/enrik-0/crewforge/pull/15581): external invitation, avatar, prompt/lifetime UX.
-- [Crewforge #15691](https://github.com/enrik-0/crewforge/pull/15691): managed Runner and recovery.
+- [CorpForge #15402](https://github.com/corpforge/corpforge/pull/15402): dedicated Dot Runner provider and gateway integration.
+- [CorpForge #15414](https://github.com/corpforge/corpforge/pull/15414): capabilities, onboarding and standalone experiment.
+- [CorpForge #15581](https://github.com/corpforge/corpforge/pull/15581): external invitation, avatar, prompt/lifetime UX.
+- [CorpForge #15691](https://github.com/corpforge/corpforge/pull/15691): managed Runner and recovery.
 - A separate Cloud ingress change enabled tenant routing. Its repository is private; inspect the authorized current Cloud runbook when qualifying deployment.
-- [Crewforge #15722](https://github.com/enrik-0/crewforge/pull/15722): real Cloud onboarding/lifecycle fixes.
-- [Crewforge #15734](https://github.com/enrik-0/crewforge/pull/15734): native-tool guidance and test-scope correction.
+- [CorpForge #15722](https://github.com/corpforge/corpforge/pull/15722): real Cloud onboarding/lifecycle fixes.
+- [CorpForge #15734](https://github.com/corpforge/corpforge/pull/15734): native-tool guidance and test-scope correction.
 
-Historical documentation can be recovered from the Crewforge checkout:
+Historical documentation can be recovered from the CorpForge checkout:
 
 ```sh
 git show 27888cabdf7e2fa074dc16cb18ed36b074ba4763:doc/openai-dot-runner.md

@@ -25,15 +25,15 @@ function createProgram(): Command {
 describe("project and goal commands", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    delete process.env.CREWFORGE_API_KEY;
-    delete process.env.CREWFORGE_API_URL;
-    delete process.env.CREWFORGE_COMPANY_ID;
-    process.env.CREWFORGE_CONTEXT = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-project-goal-")), "context.json");
+    delete process.env.CORPFORGE_API_KEY;
+    delete process.env.CORPFORGE_API_URL;
+    delete process.env.CORPFORGE_COMPANY_ID;
+    process.env.CORPFORGE_CONTEXT = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-project-goal-")), "context.json");
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    delete process.env.CREWFORGE_CONTEXT;
+    delete process.env.CORPFORGE_CONTEXT;
   });
 
   it("creates and updates projects with shared schemas", async () => {

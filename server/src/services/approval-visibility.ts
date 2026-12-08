@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { approvals, issues } from "@crewforge/db";
+import { approvals, issues } from "@corpforge/db";
 import { executionIssueCondition } from "./issue-visibility.js";
 
 export function firstApprovalIssueId(): SQL<string | null> {

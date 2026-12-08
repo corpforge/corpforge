@@ -16,7 +16,7 @@ import {
   statusDecisionEffects,
   statusDecisions,
   workAssessments,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import {
@@ -25,7 +25,7 @@ import {
   NativeInteractionBridgeError,
   routePersistedNativeResultAttention,
 } from "../services/native-runtime/native-interaction-bridge.js";
-import { CrewforgeControlPlanePort } from "../services/native-runtime/crewforge-control-plane-port.js";
+import { CorpForgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { finalizeNativeRun } from "../services/native-runtime/native-run-finalizer.js";
 
 // seedAuditRun fills companyId and issueId unless a row sets them.
@@ -48,7 +48,7 @@ describe("P6-19 native interaction bridge", () => {
   const itemVerdictsId = "78000000-0000-4000-8000-000000000014";
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("crewforge-native-interaction-");
+    temporary = await startEmbeddedPostgresTestDatabase("corpforge-native-interaction-");
     db = createDb(temporary.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Native interaction", issuePrefix: "NIB" });
     await db.insert(agents).values({
@@ -393,7 +393,7 @@ describe("P6-19 native interaction bridge", () => {
         companyId,
         issueId: scenario.issueId,
         revision: 1,
-        schemaVersion: "crewforge.completion-contract.v1",
+        schemaVersion: "corpforge.completion-contract.v1",
         policyVersion: "phase6-v1",
         risk: "standard",
         completionAuthority: "server_arbiter",
@@ -419,7 +419,7 @@ describe("P6-19 native interaction bridge", () => {
         completionContractSha256: contractSha,
         contextSnapshot: { issueId: scenario.issueId },
       });
-      const port = new CrewforgeControlPlanePort(db, {
+      const port = new CorpForgeControlPlanePort(db, {
         companyId,
         issueId: scenario.issueId,
         runId: scenario.runId,
@@ -432,7 +432,7 @@ describe("P6-19 native interaction bridge", () => {
       });
       await port.completeRun({
         result: {
-          schema: "crewforge.run_result.v1",
+          schema: "corpforge.run_result.v1",
           reportedWorkDisposition: scenario.disposition,
           summary: `Native attention ${scenario.key}`,
           completionClaim: {
@@ -454,7 +454,7 @@ describe("P6-19 native interaction bridge", () => {
           } : {}),
         },
         terminal: {
-          schema: "crewforge.prp.terminal.v1",
+          schema: "corpforge.prp.terminal.v1",
           turnTerminalState: "completed",
           runTerminalState: "succeeded",
           reportedWorkDisposition: scenario.disposition,
@@ -548,7 +548,7 @@ describe("P6-19 native interaction bridge", () => {
         companyId,
         issueId: localIssueId,
         revision: 1,
-        schemaVersion: "crewforge.completion-contract.v1",
+        schemaVersion: "corpforge.completion-contract.v1",
         policyVersion: "phase6-v1",
         risk: "standard",
         completionAuthority: "server_arbiter",
@@ -585,7 +585,7 @@ describe("P6-19 native interaction bridge", () => {
           issueId: interaction.issueId ?? localIssueId,
         })));
       }
-      const port = new CrewforgeControlPlanePort(db, {
+      const port = new CorpForgeControlPlanePort(db, {
         companyId,
         issueId: localIssueId,
         runId: localRunId,
@@ -598,7 +598,7 @@ describe("P6-19 native interaction bridge", () => {
       });
       await port.completeRun({
         result: {
-          schema: "crewforge.run_result.v1",
+          schema: "corpforge.run_result.v1",
           reportedWorkDisposition: "yielded",
           summary: `Audit-only native attention ${input.label}`,
           completionClaim: {
@@ -618,7 +618,7 @@ describe("P6-19 native interaction bridge", () => {
           },
         },
         terminal: {
-          schema: "crewforge.prp.terminal.v1",
+          schema: "corpforge.prp.terminal.v1",
           turnTerminalState: "completed",
           runTerminalState: "succeeded",
           reportedWorkDisposition: "yielded",
@@ -838,7 +838,7 @@ describe("P6-19 native interaction bridge", () => {
     await db.insert(issues).values({ id: localIssueId, companyId, title: "Replayed native attention",
       status: "in_progress", assigneeAgentId: agentId, workMode: "standard" });
     await db.insert(completionContracts).values({ id: localContractId, companyId, issueId: localIssueId, revision: 1,
-      schemaVersion: "crewforge.completion-contract.v1", policyVersion: "phase6-v1", risk: "standard",
+      schemaVersion: "corpforge.completion-contract.v1", policyVersion: "phase6-v1", risk: "standard",
       completionAuthority: "server_arbiter", incompleteCriteriaPolicy: "preserve_non_terminal",
       contractJson: { revision: "replay-v1", objective: "Replay attention", criteria: [{ id: "objective", requirement: "Replay" }] },
       canonicalSha256: `replay-contract:${localContractId}`, createdByActorType: "system", createdByActorId: "test" });

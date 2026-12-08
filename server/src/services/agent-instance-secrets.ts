@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { agents, type Db } from "@crewforge/db";
-import type { AgentLifecycleRequest } from "@crewforge/shared";
+import { agents, type Db } from "@corpforge/db";
+import type { AgentLifecycleRequest } from "@corpforge/shared";
 import { secretService } from "./secrets.js";
 import { persistActivity } from "./activity-log.js";
-import { withAccountHomeSecretMutationLock } from "@crewforge/adapter-codex-local/server";
+import { withAccountHomeSecretMutationLock } from "@corpforge/adapter-codex-local/server";
 
 type Scope = { companyId: string; agentId: string; pluginId: string };
 

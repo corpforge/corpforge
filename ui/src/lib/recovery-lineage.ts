@@ -1,4 +1,4 @@
-import type { IssueRecoveryAction, IssueScheduledRetry } from "@crewforge/shared";
+import type { IssueRecoveryAction, IssueScheduledRetry } from "@corpforge/shared";
 import { formatMonitorOffset } from "./issue-monitor";
 
 /**

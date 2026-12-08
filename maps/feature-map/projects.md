@@ -36,7 +36,7 @@ projects retain their storage owner.
 
 Open `/projects/:projectId/configuration`, use **Private project**, and choose **Manage access** or **View access** according to your authority. Create a private project through the supported creation surface or API when needed for a fixture.
 
-## Driving it with Playwright and the Crewforge CLI
+## Driving it with Playwright and the CorpForge CLI
 
 Preconditions: follow the [baseline](./README.md#before-driving-a-journey). Use a disposable project and a small repository you can access; record checkout and credential ownership.
 

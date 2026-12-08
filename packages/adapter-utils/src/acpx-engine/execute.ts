@@ -1,4 +1,4 @@
-import { isOpenRouterUrl, openRouterClaudeHeaders } from "@crewforge/shared/openrouter-attribution";
+import { isOpenRouterUrl, openRouterClaudeHeaders } from "@corpforge/shared/openrouter-attribution";
 import { prepareAcpxCodexObservabilityHome } from "../codex-observability-home.js";
 import { codexShellEnvironmentKeys } from "../codex-shell-environment.js";
 import { applyObservabilityEnvironment } from "../agent-observability.js";
@@ -13,14 +13,14 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
-import { parseFrontmatterMarkdown } from "@crewforge/shared";
+import { parseFrontmatterMarkdown } from "@corpforge/shared";
 import { fileURLToPath } from "node:url";
 import type {
   AdapterBillingType,
   AdapterExecutionContext,
   AdapterExecutionResult,
   UsageSummary,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   adapterExecutionTargetSessionIdentity,
   describeAdapterExecutionTarget,
@@ -33,10 +33,10 @@ import {
   resolveAdapterExecutionTargetTimeout,
   resolveReferencedSourceIgnore,
   runAdapterExecutionTargetShellCommand,
-  startAdapterExecutionTargetCrewforgeBridge,
+  startAdapterExecutionTargetCorpForgeBridge,
   startAdapterExecutionTargetProcessSessionBridge,
   type AdapterExecutionTarget,
-  type AdapterExecutionTargetCrewforgeBridgeHandle,
+  type AdapterExecutionTargetCorpForgeBridgeHandle,
   type AdapterExecutionTargetProcessSessionBridgeHandle,
   type AdapterExecutionTargetProcessSessionTerminalEvidence,
   type AdapterExecutionTargetTimeoutResolution,
@@ -44,7 +44,7 @@ import {
   type PreparedAdapterExecutionTargetRuntime,
   type ReferencedSourceIgnoreResolution,
   type SandboxAdditionalSource,
-} from "@crewforge/adapter-utils/execution-target";
+} from "@corpforge/adapter-utils/execution-target";
 import { captureLocalProcess, capturedProcessExited, killCapturedLocalProcess } from "./local-process-control.js";
 import type { DuplexLossReason } from "../duplex-observability.js";
 import { DUPLEX_CHANNEL_LOST_ERROR_CODE } from "../bridge-transport-contract.js";
@@ -63,38 +63,38 @@ import {
   describeWorkspaceRestoreFailure,
 } from "../workspace-restore-merge.js";
 import {
-  DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
-  DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE,
-  applyCrewforgeWorkspaceEnv,
+  DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
+  DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
+  applyCorpForgeWorkspaceEnv,
   asNumber,
   asString,
   buildInvocationEnvForLogs,
-  buildCrewforgeEnv,
+  buildCorpForgeEnv,
   ensureAbsoluteDirectory,
   ensurePathInEnv,
-  ensureCrewforgeSkillSymlink,
+  ensureCorpForgeSkillSymlink,
   isForbiddenConfigEnvKey,
-  isCrewforgeExternalChatTurn,
-  isCrewforgeRuntimeEnvKey,
+  isCorpForgeExternalChatTurn,
+  isCorpForgeRuntimeEnvKey,
   joinPromptSections,
-  materializeCrewforgeSkillCopy,
+  materializeCorpForgeSkillCopy,
   parseObject,
-  isCrewforgeSkillSourceMissing,
-  readCrewforgeRuntimeSkillEntries,
-  readCrewforgeIssueWorkModeFromContext,
+  isCorpForgeSkillSourceMissing,
+  readCorpForgeRuntimeSkillEntries,
+  readCorpForgeIssueWorkModeFromContext,
   renderTemplate,
-  resolveCrewforgeInstanceRootForAdapter,
+  resolveCorpForgeInstanceRootForAdapter,
   hydrateFreshSessionHandoff,
   selectInitialCommunicationGuidance,
-  selectCrewforgePromptSections,
-  resolveLegacyCrewforgeDesiredSkillNames,
+  selectCorpForgePromptSections,
+  resolveLegacyCorpForgeDesiredSkillNames,
   removeMaintainerOnlySkillSymlinks,
   rewriteWorkspaceCwdEnvVarsForExecution,
-  shapeCrewforgeWorkspaceEnvForExecution,
-  type CrewforgeSkillEntry,
-  CREWFORGE_API_BODY_RULE,
-} from "@crewforge/adapter-utils/server-utils";
-import { shellQuote } from "@crewforge/adapter-utils/ssh";
+  shapeCorpForgeWorkspaceEnvForExecution,
+  type CorpForgeSkillEntry,
+  CORPFORGE_API_BODY_RULE,
+} from "@corpforge/adapter-utils/server-utils";
+import { shellQuote } from "@corpforge/adapter-utils/ssh";
 import { createEphemeralSessionEnvironmentStore } from "./ephemeral-session-environment.js";
 import { discardWithoutRelaunch } from "./discard-without-relaunch.js";
 import {
@@ -184,7 +184,7 @@ import {
 } from "./startup-timing.js";
 
 const defaultModuleDir = path.dirname(fileURLToPath(import.meta.url));
-const CREWFORGE_MANAGED_CODEX_SKILLS_MANIFEST = ".crewforge-managed-skills.json";
+const CORPFORGE_MANAGED_CODEX_SKILLS_MANIFEST = ".corpforge-managed-skills.json";
 const BENIGN_NES_CLOSE_STDERR = /method: ['"]nes\/close['"].*-32601/;
 
 function routeChildStderr(state: ChildStderrState, chunk: string) {
@@ -214,7 +214,7 @@ function flushChildStderr(state: ChildStderrState) {
   state.pendingLiveLine = "";
 }
 
-type CrewforgeAcpRuntimeOptions = AcpRuntimeOptions & {
+type CorpForgeAcpRuntimeOptions = AcpRuntimeOptions & {
   onAgentSpawn?: (meta: AcpxAgentProcessIdentity) => Promise<void>;
   // Return the current-run parent-context token. It is the `task.run` token
   // during startup and after the turn, and the `agent.turn` token during the
@@ -223,13 +223,13 @@ type CrewforgeAcpRuntimeOptions = AcpRuntimeOptions & {
   getRuntimeParentContext?: () => StartupSpanContext | undefined;
 };
 
-type AcpxRuntimeFactory = (options: CrewforgeAcpRuntimeOptions) => AcpRuntime;
+type AcpxRuntimeFactory = (options: CorpForgeAcpRuntimeOptions) => AcpRuntime;
 
 /**
  * A remote runner-backed session's staged runtime, kept warm across runs so a
  * compatible resume reuses it instead of re-shipping the workspace / re-seeding
  * the managed home (PR 3: "stage once per session"). Keyed by the session's
- * `sessionKey` (`crewforge:companyId:agentId:taskKey:fingerprint`) — the SAME
+ * `sessionKey` (`corpforge:companyId:agentId:taskKey:fingerprint`) — the SAME
  * fingerprint scoping the warm handle uses — so one session can never read
  * another session's staged credentials: a different agent/task/config hashes to
  * a different key, misses this cache, and stages its own home.
@@ -290,7 +290,7 @@ export interface AcpxEngineBillingIdentity {
  * credential/home helpers (`copyBackCodexAuth`, `stageCodexHomeForSync`,
  * `prepareClaudeConfigSeed`, the Gemini skills stager, …) live in the adapter
  * packages, and the shared engine — which lives *inside*
- * `@crewforge/adapter-utils`, a dependency of those packages — cannot import
+ * `@corpforge/adapter-utils`, a dependency of those packages — cannot import
  * them without a circular dependency. So the engine exposes this seam and each
  * adapter supplies it, reusing the exact same vetted helpers (no duplication of
  * the security-critical copy-back path).
@@ -490,7 +490,7 @@ interface AcpxPreparedRuntime {
   // as the agent, so ACPX must not start one on its own.
   launchNeedsSessionEnv: boolean;
   processSessionBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null;
-  crewforgeBridge: AdapterExecutionTargetCrewforgeBridgeHandle | null;
+  corpforgeBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null;
   // The workspace/runtime staged into a runner-backed remote sandbox (null for
   // local runs and the runner-less ACP→CLI fallback). PR 1 stages the workspace
   // + cwd only; the `assetDirs`/`runtimeRootDir`/`restoreWorkspace` it carries
@@ -523,7 +523,7 @@ interface AcpxPreparedRuntime {
   skillPromptInstructions: string;
   skillsIdentity: Record<string, unknown>;
   childStderrLogPath: string | null;
-  crewforgeClaudeSettings: CrewforgeClaudeSettingsResult | null;
+  corpforgeClaudeSettings: CorpForgeClaudeSettingsResult | null;
   mcpServers: NonNullable<AcpRuntimeOptions["mcpServers"]>;
   mcpIdentity: Array<{ name: string; url: string; connectionId: string }>;
   // Per-step round-trip / provider-duration readers sourced from the sandbox
@@ -574,13 +574,13 @@ export function buildSessionFingerprint(identity: SessionFingerprintIdentity): s
 
 /**
  * Build the session key from the fingerprint and the outer-key identity. The key
- * form is `crewforge:companyId:agentId:taskKey:fingerprint`.
+ * form is `corpforge:companyId:agentId:taskKey:fingerprint`.
  */
 export function buildSessionKey(identity: SessionKeyIdentity, fingerprint: string): string {
-  return `crewforge:${identity.companyId}:${identity.agentId}:${identity.taskKey}:${fingerprint}`;
+  return `corpforge:${identity.companyId}:${identity.agentId}:${identity.taskKey}:${fingerprint}`;
 }
 
-// ACPX runs inside the long-lived Crewforge server process. A local child needs
+// ACPX runs inside the long-lived CorpForge server process. A local child needs
 // a small amount of host context (PATH, locale, certificate/proxy settings, and
 // provider authentication), but it must not inherit the server's complete
 // environment. A runner-backed remote sandbox inherits no ambient host context
@@ -826,21 +826,21 @@ export async function referencedSourceContentSignature(
   return hash.digest("hex").slice(0, 16);
 }
 
-function defaultCrewforgeInstanceDir(): string {
-  const home = process.env.CREWFORGE_HOME?.trim() || path.join(os.homedir(), ".crewforge");
-  const instanceId = process.env.CREWFORGE_INSTANCE_ID?.trim() || "default";
-  return resolveCrewforgeInstanceRootForAdapter({
+function defaultCorpForgeInstanceDir(): string {
+  const home = process.env.CORPFORGE_HOME?.trim() || path.join(os.homedir(), ".corpforge");
+  const instanceId = process.env.CORPFORGE_INSTANCE_ID?.trim() || "default";
+  return resolveCorpForgeInstanceRootForAdapter({
     homeDir: home,
     instanceId,
   });
 }
 
 function defaultStateDir(companyId: string, agentId: string): string {
-  return path.join(defaultCrewforgeInstanceDir(), "companies", companyId, "acp-engine", "agents", agentId);
+  return path.join(defaultCorpForgeInstanceDir(), "companies", companyId, "acp-engine", "agents", agentId);
 }
 
 function resolveManagedCodexHomeDir(companyId: string): string {
-  return path.join(defaultCrewforgeInstanceDir(), "companies", companyId, "codex-home");
+  return path.join(defaultCorpForgeInstanceDir(), "companies", companyId, "codex-home");
 }
 
 function resolveManagedCodexApiKeyHomeDir(companyId: string, agentId: string): string {
@@ -854,7 +854,7 @@ function resolveManagedCodexApiKeyHomeDir(companyId: string, agentId: string): s
 // `resolveManagedCodexHomeDir` above duplicates the Codex adapter's own
 // helper.
 function resolveManagedGrokHomeDir(companyId: string): string {
-  return path.join(defaultCrewforgeInstanceDir(), "companies", companyId, "grok-home");
+  return path.join(defaultCorpForgeInstanceDir(), "companies", companyId, "grok-home");
 }
 
 // Walk up from startDir looking for `node_modules/.bin/<binName>`. This matches
@@ -1089,7 +1089,7 @@ async function prepareManagedCodexHome(input: {
 
   await onLog(
     "stdout",
-    `[crewforge] Using Crewforge-managed ACPX Codex home "${targetHome}" (seeded from "${sourceHome}").\n`,
+    `[corpforge] Using CorpForge-managed ACPX Codex home "${targetHome}" (seeded from "${sourceHome}").\n`,
   );
   return targetHome;
 }
@@ -1135,11 +1135,11 @@ async function hashPathContents(
 }
 
 async function buildSkillSetKey(input: {
-  skills: CrewforgeSkillEntry[];
+  skills: CorpForgeSkillEntry[];
   label: string;
 }): Promise<string> {
   const hash = createHash("sha256");
-  hash.update(`crewforge-acpx-${input.label}-skills:v1\n`);
+  hash.update(`corpforge-acpx-${input.label}-skills:v1\n`);
   const sorted = [...input.skills].sort((left, right) => left.runtimeName.localeCompare(right.runtimeName));
   for (const entry of sorted) {
     hash.update(`skill:${entry.key}:${entry.runtimeName}\n`);
@@ -1151,9 +1151,9 @@ async function buildSkillSetKey(input: {
 async function resolveSelectedRuntimeSkills(
   config: Record<string, unknown>,
   moduleDir: string,
-): Promise<{ allSkills: CrewforgeSkillEntry[]; selectedSkills: CrewforgeSkillEntry[]; desiredSkillNames: string[] }> {
-  const allSkills = await readCrewforgeRuntimeSkillEntries(config, moduleDir);
-  const desiredSkillNames = resolveLegacyCrewforgeDesiredSkillNames(config, allSkills);
+): Promise<{ allSkills: CorpForgeSkillEntry[]; selectedSkills: CorpForgeSkillEntry[]; desiredSkillNames: string[] }> {
+  const allSkills = await readCorpForgeRuntimeSkillEntries(config, moduleDir);
+  const desiredSkillNames = resolveLegacyCorpForgeDesiredSkillNames(config, allSkills);
   const desiredSet = new Set(desiredSkillNames);
   return {
     allSkills,
@@ -1161,7 +1161,7 @@ async function resolveSelectedRuntimeSkills(
     // selected entry's path contents, and a nonexistent source would abort
     // runtime construction over one broken skill.
     selectedSkills: allSkills.filter(
-      (entry) => desiredSet.has(entry.key) && !isCrewforgeSkillSourceMissing(entry),
+      (entry) => desiredSet.has(entry.key) && !isCorpForgeSkillSourceMissing(entry),
     ),
     desiredSkillNames,
   };
@@ -1203,13 +1203,13 @@ async function prepareClaudeSkillRuntime(input: {
   for (const entry of selectedSkills) {
     const target = path.join(skillsHome, entry.runtimeName);
     try {
-      const result = await materializeCrewforgeSkillCopy(entry.source, target);
+      const result = await materializeCorpForgeSkillCopy(entry.source, target);
       const skillMdStat = await fs.stat(path.join(target, "SKILL.md")).catch(() => null);
       if (!skillMdStat?.isFile()) {
         await fs.rm(target, { recursive: true, force: true });
         await input.onLog(
           "stderr",
-          `[crewforge] Skipped ACPX Claude skill "${entry.key}": the staged copy at ${target} has no usable SKILL.md.\n`,
+          `[corpforge] Skipped ACPX Claude skill "${entry.key}": the staged copy at ${target} has no usable SKILL.md.\n`,
         );
         continue;
       }
@@ -1217,13 +1217,13 @@ async function prepareClaudeSkillRuntime(input: {
       if (result.skippedSymlinks.length > 0) {
         await input.onLog(
           "stdout",
-          `[crewforge] Materialized ACPX Claude skill "${entry.runtimeName}" into ${skillsHome} and skipped ${result.skippedSymlinks.length} symlink(s).\n`,
+          `[corpforge] Materialized ACPX Claude skill "${entry.runtimeName}" into ${skillsHome} and skipped ${result.skippedSymlinks.length} symlink(s).\n`,
         );
       }
     } catch (err) {
       await input.onLog(
         "stderr",
-        `[crewforge] Failed to materialize ACPX Claude skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
+        `[corpforge] Failed to materialize ACPX Claude skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
   }
@@ -1243,7 +1243,7 @@ async function prepareClaudeSkillRuntime(input: {
   }));
   const promptInstructions = selectedNames.length > 0
     ? [
-        "Crewforge has materialized selected runtime skills for this ACPX Claude session.",
+        "CorpForge has materialized selected runtime skills for this ACPX Claude session.",
         `Skill root: ${skillsHome}`,
         `Selected skills: ${selectedNames.join(", ")}`,
         ...skillDescriptions,
@@ -1261,14 +1261,14 @@ async function prepareClaudeSkillRuntime(input: {
     },
     promptInstructions,
     commandNotes: selectedNames.length > 0
-      ? [`Materialized ${selectedNames.length} Crewforge skill(s) for ACPX Claude at ${skillsHome}.`]
+      ? [`Materialized ${selectedNames.length} CorpForge skill(s) for ACPX Claude at ${skillsHome}.`]
       : [],
     bundleDir: selectedNames.length > 0 ? skillsHome : null,
   };
 }
 
 async function readManagedCodexSkillsManifest(skillsHome: string): Promise<Set<string>> {
-  const manifestPath = path.join(skillsHome, CREWFORGE_MANAGED_CODEX_SKILLS_MANIFEST);
+  const manifestPath = path.join(skillsHome, CORPFORGE_MANAGED_CODEX_SKILLS_MANIFEST);
   try {
     const raw = JSON.parse(await fs.readFile(manifestPath, "utf8")) as unknown;
     const parsed = parseObject(raw);
@@ -1284,7 +1284,7 @@ async function readManagedCodexSkillsManifest(skillsHome: string): Promise<Set<s
 async function writeManagedCodexSkillsManifest(skillsHome: string, skillNames: Iterable<string>): Promise<void> {
   const managedSkillNames = Array.from(new Set(skillNames)).sort();
   await fs.writeFile(
-    path.join(skillsHome, CREWFORGE_MANAGED_CODEX_SKILLS_MANIFEST),
+    path.join(skillsHome, CORPFORGE_MANAGED_CODEX_SKILLS_MANIFEST),
     `${JSON.stringify({ version: 1, managedSkillNames }, null, 2)}\n`,
     "utf8",
   );
@@ -1299,8 +1299,8 @@ async function removeSkillTarget(target: string): Promise<boolean> {
 
 async function reconcileManagedCodexSkills(input: {
   skillsHome: string;
-  allSkills: CrewforgeSkillEntry[];
-  selectedSkills: CrewforgeSkillEntry[];
+  allSkills: CorpForgeSkillEntry[];
+  selectedSkills: CorpForgeSkillEntry[];
   onLog: AdapterExecutionContext["onLog"];
 }): Promise<void> {
   const desired = new Set(input.selectedSkills.map((entry) => entry.runtimeName));
@@ -1310,7 +1310,7 @@ async function reconcileManagedCodexSkills(input: {
   for (const name of managed) {
     if (desired.has(name)) continue;
     if (await removeSkillTarget(path.join(input.skillsHome, name))) {
-      await input.onLog("stdout", `[crewforge] Revoked ACPX Codex skill "${name}" from ${input.skillsHome}\n`);
+      await input.onLog("stdout", `[corpforge] Revoked ACPX Codex skill "${name}" from ${input.skillsHome}\n`);
     }
   }
 
@@ -1324,14 +1324,14 @@ async function reconcileManagedCodexSkills(input: {
     const resolvedLinkedPath = path.resolve(path.dirname(target), linkedPath);
     if (resolvedLinkedPath !== path.resolve(entry.source)) continue;
     if (await removeSkillTarget(target)) {
-      await input.onLog("stdout", `[crewforge] Revoked legacy ACPX Codex skill "${entry.runtimeName}" from ${input.skillsHome}\n`);
+      await input.onLog("stdout", `[corpforge] Revoked legacy ACPX Codex skill "${entry.runtimeName}" from ${input.skillsHome}\n`);
     }
   }
 
   for (const name of managed) {
     if (desired.has(name) || availableByRuntimeName.has(name)) continue;
     if (await removeSkillTarget(path.join(input.skillsHome, name))) {
-      await input.onLog("stdout", `[crewforge] Revoked unavailable ACPX Codex skill "${name}" from ${input.skillsHome}\n`);
+      await input.onLog("stdout", `[corpforge] Revoked unavailable ACPX Codex skill "${name}" from ${input.skillsHome}\n`);
     }
   }
 }
@@ -1386,11 +1386,11 @@ async function prepareCodexSkillRuntime(input: {
   if (input.observability?.otelConfig) {
     // Managed AI connections project a server-owned credential home into env.
     // Only a caller override lacks this server-supplied connection attribution.
-    if (configuredCodexHome && !input.config.managedAiConnection) await input.onLog("stderr", "[crewforge] Company observability is unavailable for a caller-owned Codex home.\n");
+    if (configuredCodexHome && !input.config.managedAiConnection) await input.onLog("stderr", "[corpforge] Company observability is unavailable for a caller-owned Codex home.\n");
     else {
       try {
         launchCodexHome = await prepareAcpxCodexObservabilityHome(effectiveCodexHome, input.observability, input.agentId);
-      } catch { await input.onLog("stderr", "[crewforge] Company observability configuration could not be prepared; execution continues without company export.\n"); }
+      } catch { await input.onLog("stderr", "[corpforge] Company observability configuration could not be prepared; execution continues without company export.\n"); }
     }
   }
   const { allSkills, selectedSkills, desiredSkillNames } = await resolveSelectedRuntimeSkills(input.config, input.moduleDir);
@@ -1420,17 +1420,17 @@ async function prepareCodexSkillRuntime(input: {
   for (const entry of selectedSkills) {
     const target = path.join(skillsHome, entry.runtimeName);
     try {
-      const result = await materializeCrewforgeSkillCopy(entry.source, target);
+      const result = await materializeCorpForgeSkillCopy(entry.source, target);
       if (result.skippedSymlinks.length > 0) {
         await input.onLog(
           "stdout",
-          `[crewforge] Materialized ACPX Codex skill "${entry.runtimeName}" into ${skillsHome} and skipped ${result.skippedSymlinks.length} symlink(s).\n`,
+          `[corpforge] Materialized ACPX Codex skill "${entry.runtimeName}" into ${skillsHome} and skipped ${result.skippedSymlinks.length} symlink(s).\n`,
         );
       }
     } catch (err) {
       await input.onLog(
         "stderr",
-        `[crewforge] Failed to inject ACPX Codex skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
+        `[corpforge] Failed to inject ACPX Codex skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
   }
@@ -1473,31 +1473,31 @@ async function prepareGeminiSkillRuntime(input: {
   const allowedSkillNames = selectedSkills.map((entry) => entry.runtimeName);
   const removedSkills = await removeMaintainerOnlySkillSymlinks(skillsHome, allowedSkillNames);
   for (const skillName of removedSkills) {
-    await input.onLog("stdout", `[crewforge] Removed maintainer-only ACPX Gemini skill "${skillName}" from ${skillsHome}\n`);
+    await input.onLog("stdout", `[corpforge] Removed maintainer-only ACPX Gemini skill "${skillName}" from ${skillsHome}\n`);
   }
 
   for (const entry of selectedSkills) {
     const target = path.join(skillsHome, entry.runtimeName);
     try {
-      const result = await ensureCrewforgeSkillSymlink(entry.source, target);
+      const result = await ensureCorpForgeSkillSymlink(entry.source, target);
       if (result === "created" || result === "repaired") {
         await input.onLog(
           "stdout",
-          `[crewforge] ${result === "repaired" ? "Repaired" : "Linked"} ACPX Gemini skill "${entry.runtimeName}" into ${skillsHome}\n`,
+          `[corpforge] ${result === "repaired" ? "Repaired" : "Linked"} ACPX Gemini skill "${entry.runtimeName}" into ${skillsHome}\n`,
         );
       }
     } catch (err) {
       if (isErrnoException(err, "EPERM")) {
-        const result = await materializeCrewforgeSkillCopy(entry.source, target);
+        const result = await materializeCorpForgeSkillCopy(entry.source, target);
         await input.onLog(
           "stdout",
-          `[crewforge] Copied ACPX Gemini skill "${entry.runtimeName}" into ${skillsHome} because symlinks are unavailable.${result.skippedSymlinks.length > 0 ? ` Skipped ${result.skippedSymlinks.length} nested symlink(s).` : ""}\n`,
+          `[corpforge] Copied ACPX Gemini skill "${entry.runtimeName}" into ${skillsHome} because symlinks are unavailable.${result.skippedSymlinks.length > 0 ? ` Skipped ${result.skippedSymlinks.length} nested symlink(s).` : ""}\n`,
         );
         continue;
       }
       await input.onLog(
         "stderr",
-        `[crewforge] Failed to link ACPX Gemini skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
+        `[corpforge] Failed to link ACPX Gemini skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
   }
@@ -1656,7 +1656,7 @@ function buildSessionParams(input: {
   };
 }
 
-interface CrewforgeClaudeSettingsResult {
+interface CorpForgeClaudeSettingsResult {
   filePath: string;
   allow: string[];
   additionalDirectories: string[];
@@ -1673,28 +1673,28 @@ function uniqueSorted(values: Array<string | null | undefined>): string[] {
 // `.claude/settings.local.json` we override the user's potentially-restrictive
 // `~/.claude/settings.json` (e.g. `defaultMode: "dontAsk"`, which silently
 // denies every non-allowlisted tool and never reaches `canUseTool`), and we
-// widen the SDK's Read sandbox to include the Crewforge state dirs the agent
+// widen the SDK's Read sandbox to include the CorpForge state dirs the agent
 // needs to talk to its own control plane.
-async function writeCrewforgeClaudeSettings(input: {
+async function writeCorpForgeClaudeSettings(input: {
   cwd: string;
   stateDir: string;
   agentHome: string;
   companyId: string;
-}): Promise<CrewforgeClaudeSettingsResult> {
+}): Promise<CorpForgeClaudeSettingsResult> {
   const filePath = path.join(input.cwd, ".claude", "settings.local.json");
-  const instanceRoot = defaultCrewforgeInstanceDir();
+  const instanceRoot = defaultCorpForgeInstanceDir();
   const companyRoot = path.join(instanceRoot, "companies", input.companyId);
-  const crewforgeAdditionalDirectories = uniqueSorted([
+  const corpforgeAdditionalDirectories = uniqueSorted([
     input.stateDir,
     input.agentHome,
     companyRoot,
   ]);
-  const crewforgeAllow = uniqueSorted([
+  const corpforgeAllow = uniqueSorted([
     "Bash(curl:*)",
     "Bash(env:*)",
     "Bash(env)",
-    `Bash(${input.cwd}/scripts/crewforge-issue-update.sh:*)`,
-    `Bash(${input.cwd}/scripts/crewforge:*)`,
+    `Bash(${input.cwd}/scripts/corpforge-issue-update.sh:*)`,
+    `Bash(${input.cwd}/scripts/corpforge:*)`,
   ]);
 
   let existing: Record<string, unknown> = {};
@@ -1717,10 +1717,10 @@ async function writeCrewforgeClaudeSettings(input: {
   const existingAdditionalDirectories = Array.isArray(existingPerms.additionalDirectories)
     ? (existingPerms.additionalDirectories as unknown[]).filter((value): value is string => typeof value === "string")
     : [];
-  const mergedAllow = uniqueSorted([...existingAllow, ...crewforgeAllow]);
+  const mergedAllow = uniqueSorted([...existingAllow, ...corpforgeAllow]);
   const mergedAdditionalDirectories = uniqueSorted([
     ...existingAdditionalDirectories,
-    ...crewforgeAdditionalDirectories,
+    ...corpforgeAdditionalDirectories,
   ]);
   const existingDefaultMode =
     typeof existingPerms.defaultMode === "string" ? (existingPerms.defaultMode as string) : "";
@@ -1785,7 +1785,7 @@ async function stageAcpRemoteRuntime(input: {
 }): Promise<PreparedAdapterExecutionTargetRuntime> {
   await input.onLog(
     "stdout",
-    `[crewforge] Syncing workspace to ${describeAdapterExecutionTarget(input.target)}.\n`,
+    `[corpforge] Syncing workspace to ${describeAdapterExecutionTarget(input.target)}.\n`,
   );
   return await prepareAdapterExecutionTargetRuntime({
     runId: input.runId,
@@ -1837,7 +1837,7 @@ async function disposeFreshStagedRuntime(input: {
   } catch (err) {
     await input.onLog(
       "stderr",
-      `[crewforge] Failed to dispose the fresh staged runtime after a managed-home seam error: ${
+      `[corpforge] Failed to dispose the fresh staged runtime after a managed-home seam error: ${
         err instanceof Error ? err.message : String(err)
       }\n`,
     );
@@ -1887,8 +1887,8 @@ async function buildRuntime(input: {
   // first instrumented boundary (step 1 `workspace.resolve`, below) so every
   // `measureStartupStep` call in this function shares one deterministic clock.
   const nowMs = input.deps.now ?? (() => Date.now());
-  const workspaceContext = parseObject(context.crewforgeWorkspace);
-  const secretsContext = parseObject(context.crewforgeSecrets);
+  const workspaceContext = parseObject(context.corpforgeWorkspace);
+  const secretsContext = parseObject(context.corpforgeSecrets);
   const secretManifest = Array.isArray(secretsContext.manifest) ? secretsContext.manifest : [];
   const workspaceCwd = asString(workspaceContext.cwd, "");
   const workspaceSource = asString(workspaceContext.source, "");
@@ -1964,12 +1964,12 @@ async function buildRuntime(input: {
       contentSignature: await referencedSourceContentSignature(entry.localPath, ignoreResolution),
     })),
   );
-  // Referenced-project workspace hints exposed to the agent through CREWFORGE_WORKSPACES_JSON. The
+  // Referenced-project workspace hints exposed to the agent through CORPFORGE_WORKSPACES_JSON. The
   // list joins the anchor project's alternative workspaces with the referenced (mentioned) projects.
   // On the confined sandbox lane the run repoints each referenced hint at its staged directory after
   // staging below. Empty unless run prep resolved referenced projects or alternative workspaces.
-  const workspaceHints = Array.isArray(context.crewforgeWorkspaces)
-    ? context.crewforgeWorkspaces.filter(
+  const workspaceHints = Array.isArray(context.corpforgeWorkspaces)
+    ? context.corpforgeWorkspaces.filter(
         (value): value is Record<string, unknown> => typeof value === "object" && value !== null,
       )
     : [];
@@ -1997,7 +1997,7 @@ async function buildRuntime(input: {
     batch: STARTUP_BRIDGE_BATCH,
     criticalPath: false,
   };
-  const shapedWorkspaceEnv = shapeCrewforgeWorkspaceEnvForExecution({
+  const shapedWorkspaceEnv = shapeCorpForgeWorkspaceEnvForExecution({
     workspaceCwd: effectiveWorkspaceCwd,
     workspaceWorktreePath,
     executionTargetIsRemote,
@@ -2044,7 +2044,7 @@ async function buildRuntime(input: {
   await fs.mkdir(stateDir, { recursive: true });
 
   const envConfig = parseObject(config.env);
-  const env: Record<string, string> = { ...buildCrewforgeEnv(agent, input.ctx.agentIdentity), CREWFORGE_RUN_ID: runId };
+  const env: Record<string, string> = { ...buildCorpForgeEnv(agent, input.ctx.agentIdentity), CORPFORGE_RUN_ID: runId };
   const wakeTaskId =
     (typeof context.taskId === "string" && context.taskId.trim()) ||
     (typeof context.issueId === "string" && context.issueId.trim()) ||
@@ -2059,15 +2059,15 @@ async function buildRuntime(input: {
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCrewforgeIssueWorkModeFromContext(context);
-  if (wakeTaskId) env.CREWFORGE_TASK_ID = wakeTaskId;
-  if (issueWorkMode) env.CREWFORGE_ISSUE_WORK_MODE = issueWorkMode;
-  if (wakeReason) env.CREWFORGE_WAKE_REASON = wakeReason;
-  if (wakeCommentId) env.CREWFORGE_WAKE_COMMENT_ID = wakeCommentId;
-  if (approvalId) env.CREWFORGE_APPROVAL_ID = approvalId;
-  if (approvalStatus) env.CREWFORGE_APPROVAL_STATUS = approvalStatus;
-  if (linkedIssueIds.length > 0) env.CREWFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
-  applyCrewforgeWorkspaceEnv(env, {
+  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
+  if (wakeTaskId) env.CORPFORGE_TASK_ID = wakeTaskId;
+  if (issueWorkMode) env.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
+  if (wakeReason) env.CORPFORGE_WAKE_REASON = wakeReason;
+  if (wakeCommentId) env.CORPFORGE_WAKE_COMMENT_ID = wakeCommentId;
+  if (approvalId) env.CORPFORGE_APPROVAL_ID = approvalId;
+  if (approvalStatus) env.CORPFORGE_APPROVAL_STATUS = approvalStatus;
+  if (linkedIssueIds.length > 0) env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
+  applyCorpForgeWorkspaceEnv(env, {
     workspaceCwd: shapedWorkspaceEnv.workspaceCwd,
     workspaceSource,
     workspaceStrategy,
@@ -2088,26 +2088,26 @@ async function buildRuntime(input: {
   // forward to the spawned agent process. Captured so a stable hash of it can be
   // folded into the session fingerprint below — a change here must invalidate a
   // warm/resumable session so the next launch picks up the latest env. Only
-  // user/adapter-configured env flows through this loop; per-wake CREWFORGE_*
-  // runtime vars (CREWFORGE_RUN_ID, wake/approval ids, ...) were assigned to
+  // user/adapter-configured env flows through this loop; per-wake CORPFORGE_*
+  // runtime vars (CORPFORGE_RUN_ID, wake/approval ids, ...) were assigned to
   // `env` above and are never present in shapedEnvConfig, so they inherently
   // stay out of the hash and don't reset the session every heartbeat.
   const resolvedAdapterEnv: Record<string, string> = {};
-  const scratch = parseObject(context.crewforgeScratch);
+  const scratch = parseObject(context.corpforgeScratch);
   const scratchKeys = scratch.type === "heartbeat_run" && typeof scratch.dir === "string"
-    ? new Set(["CREWFORGE_RUN_SCRATCH_DIR", "CREWFORGE_TASK_SCRATCH_DIR", "CREWFORGE_SCRATCH_DIR", "CREWFORGE_TMPDIR",
+    ? new Set(["CORPFORGE_RUN_SCRATCH_DIR", "CORPFORGE_TASK_SCRATCH_DIR", "CORPFORGE_SCRATCH_DIR", "CORPFORGE_TMPDIR",
       ...(Array.isArray(scratch.tempKeysApplied) ? scratch.tempKeysApplied.filter((key): key is string =>
         typeof key === "string" && ["TMPDIR", "TEMP", "TMP"].includes(key)) : [])])
     : new Set<string>();
   for (const [key, value] of Object.entries(shapedEnvConfig)) {
     if (typeof value !== "string") continue;
-    // Runtime CREWFORGE_* always wins over config: skip a CREWFORGE_* key that
-    // Crewforge has already assigned this run. CREWFORGE_API_KEY is never
+    // Runtime CORPFORGE_* always wins over config: skip a CORPFORGE_* key that
+    // CorpForge has already assigned this run. CORPFORGE_API_KEY is never
     // accepted from config — the harness-minted run token is the only source.
-    // A CREWFORGE_* key Crewforge did NOT set is stable per-run config, so it
+    // A CORPFORGE_* key CorpForge did NOT set is stable per-run config, so it
     // applies and feeds the fingerprint hash below.
     if (isForbiddenConfigEnvKey(key)) continue;
-    if (isCrewforgeRuntimeEnvKey(key) && key in env) continue;
+    if (isCorpForgeRuntimeEnvKey(key) && key in env) continue;
     env[key] = value;
     // The server rotates run-owned scratch paths on every wake. Still forward
     // them, but only hash actual adapter settings. User-supplied temp overrides
@@ -2118,7 +2118,7 @@ async function buildRuntime(input: {
     env.ANTHROPIC_CUSTOM_HEADERS = openRouterClaudeHeaders(env.ANTHROPIC_CUSTOM_HEADERS ?? process.env.ANTHROPIC_CUSTOM_HEADERS);
     resolvedAdapterEnv.ANTHROPIC_CUSTOM_HEADERS = env.ANTHROPIC_CUSTOM_HEADERS;
   }
-  if (authToken) env.CREWFORGE_API_KEY = authToken;
+  if (authToken) env.CORPFORGE_API_KEY = authToken;
   if (input.ctx.observability) {
     applyObservabilityEnvironment(env, input.ctx.observability);
   }
@@ -2154,7 +2154,7 @@ async function buildRuntime(input: {
     if (codexStartupConfig.invalidExistingConfig) {
       await input.ctx.onLog(
         "stderr",
-        "[crewforge] Ignoring invalid user CODEX_CONFIG while applying runtime Codex settings; expected a JSON object.\n",
+        "[corpforge] Ignoring invalid user CODEX_CONFIG while applying runtime Codex settings; expected a JSON object.\n",
       );
     }
     if (codexStartupConfig.value) env.CODEX_CONFIG = codexStartupConfig.value;
@@ -2169,7 +2169,7 @@ async function buildRuntime(input: {
   // below, after `placeWorkspace` returns). This field is `null` for every
   // non-Claude agent, and for a Claude run with no skill selected.
   let claudeSkillsBundleDir: string | null = null;
-  let crewforgeClaudeSettings: CrewforgeClaudeSettingsResult | null = null;
+  let corpforgeClaudeSettings: CorpForgeClaudeSettingsResult | null = null;
   if (acpxAgent === "claude") {
     const preparedSkills = await prepareClaudeSkillRuntime({
       stateDir,
@@ -2181,7 +2181,7 @@ async function buildRuntime(input: {
     skillsIdentity = preparedSkills.identity;
     skillCommandNotes.push(...preparedSkills.commandNotes);
     claudeSkillsBundleDir = preparedSkills.bundleDir;
-    crewforgeClaudeSettings = await writeCrewforgeClaudeSettings({
+    corpforgeClaudeSettings = await writeCorpForgeClaudeSettings({
       cwd,
       stateDir,
       // A run's writable AGENT_HOME moves, but the existing permission root
@@ -2192,9 +2192,9 @@ async function buildRuntime(input: {
       companyId: agent.companyId,
     });
     skillCommandNotes.push(
-      `Wrote Crewforge-managed Claude settings to ${crewforgeClaudeSettings.filePath} (defaultMode=${crewforgeClaudeSettings.defaultMode}${
-        crewforgeClaudeSettings.overrodeDontAsk ? "; overrode user dontAsk" : ""
-      }, +${crewforgeClaudeSettings.additionalDirectories.length} read root(s), +${crewforgeClaudeSettings.allow.length} allow rule(s)).`,
+      `Wrote CorpForge-managed Claude settings to ${corpforgeClaudeSettings.filePath} (defaultMode=${corpforgeClaudeSettings.defaultMode}${
+        corpforgeClaudeSettings.overrodeDontAsk ? "; overrode user dontAsk" : ""
+      }, +${corpforgeClaudeSettings.additionalDirectories.length} read root(s), +${corpforgeClaudeSettings.allow.length} allow rule(s)).`,
     );
   } else if (acpxAgent === "codex") {
     // Step 2 — codex-home.seed: the codex managed-home + skills preparation.
@@ -2234,13 +2234,13 @@ async function buildRuntime(input: {
     if (acpxAgent === "grok" && !config.managedAiConnection) {
       env.GROK_HOME = resolveManagedGrokHomeDir(agent.companyId);
     }
-    const desired = resolveLegacyCrewforgeDesiredSkillNames(
+    const desired = resolveLegacyCorpForgeDesiredSkillNames(
       config,
-      await readCrewforgeRuntimeSkillEntries(config, input.engine.moduleDir),
+      await readCorpForgeRuntimeSkillEntries(config, input.engine.moduleDir),
     );
     skillsIdentity = { mode: "custom_unsupported", desiredSkillNames: desired };
     if (desired.length > 0) {
-      skillCommandNotes.push("Selected Crewforge skills are tracked only; ACPX custom commands do not expose a runtime skill contract yet.");
+      skillCommandNotes.push("Selected CorpForge skills are tracked only; ACPX custom commands do not expose a runtime skill contract yet.");
     }
   }
 
@@ -2332,11 +2332,11 @@ async function buildRuntime(input: {
     additionalSourcesIdentity: additionalSourcesIdentity as unknown as Record<string, unknown>,
     skillsIdentity,
     skillPromptInstructions,
-    crewforgeClaudeSettings: crewforgeClaudeSettings
+    corpforgeClaudeSettings: corpforgeClaudeSettings
       ? {
-          allow: crewforgeClaudeSettings.allow,
-          additionalDirectories: crewforgeClaudeSettings.additionalDirectories,
-          defaultMode: crewforgeClaudeSettings.defaultMode,
+          allow: corpforgeClaudeSettings.allow,
+          additionalDirectories: corpforgeClaudeSettings.additionalDirectories,
+          defaultMode: corpforgeClaudeSettings.defaultMode,
         }
       : null,
     // Qualified built-in ACP harnesses reconnect to the supplied MCP servers
@@ -2344,8 +2344,8 @@ async function buildRuntime(input: {
     mcpServers: ["claude", "codex", "grok", "gemini", "kimi"].includes(acpxAgent) ? [] : mcpIdentity,
     secretManifestHash: shortHash(secretManifest),
     // Fold the resolved adapter env (all applied user-configured values —
-    // plain, secret_ref, and stable CREWFORGE_* config such as an explicit
-    // CREWFORGE_API_KEY) into the fingerprint so a change to any forwarded value
+    // plain, secret_ref, and stable CORPFORGE_* config such as an explicit
+    // CORPFORGE_API_KEY) into the fingerprint so a change to any forwarded value
     // invalidates a warm handle / resumable session and forces a fresh launch
     // that sources the latest env. secretManifestHash alone misses plain-value
     // edits and same-version secret rotations. Per-wake runtime vars never enter
@@ -2482,7 +2482,7 @@ async function buildRuntime(input: {
         }),
       measureStageStep: (run) => measureStartupStep(input.ctx, nowMs, "stage.sync", run, stepMetrics),
       publishStagedProjectHints: (stagedProjectDirs) => {
-        const shapedHints = shapeCrewforgeWorkspaceEnvForExecution({
+        const shapedHints = shapeCorpForgeWorkspaceEnvForExecution({
           workspaceCwd: effectiveWorkspaceCwd,
           workspaceWorktreePath,
           workspaceHints,
@@ -2491,22 +2491,22 @@ async function buildRuntime(input: {
           stagedProjectDirs,
         }).workspaceHints;
         if (shapedHints.length > 0) {
-          env.CREWFORGE_WORKSPACES_JSON = JSON.stringify(shapedHints);
+          env.CORPFORGE_WORKSPACES_JSON = JSON.stringify(shapedHints);
         }
       },
       onReuseLog: () =>
         input.ctx.onLog(
           "stdout",
-          "[crewforge] Reusing the staged in-sandbox runtime for this resumed session (no workspace re-ship / managed-home re-seed).\n",
+          "[corpforge] Reusing the staged in-sandbox runtime for this resumed session (no workspace re-ship / managed-home re-seed).\n",
         ),
-      startCrewforgeBridge: (runtimeRootDir) =>
-        startAdapterExecutionTargetCrewforgeBridge({
+      startCorpForgeBridge: (runtimeRootDir) =>
+        startAdapterExecutionTargetCorpForgeBridge({
           runId,
           target: { ...remoteTarget, streamRunLogs: false },
           runtimeRootDir,
           adapterKey: input.engine.adapterType,
           timeoutSec,
-          hostApiToken: env.CREWFORGE_API_KEY,
+          hostApiToken: env.CORPFORGE_API_KEY,
           enableSandboxDuplexBridge: adapterExecutionTargetEnablesSandboxDuplexBridge(remoteTarget),
           duplexObservabilityRecorder: adapterExecutionTargetDuplexObservabilityRecorder(remoteTarget),
           onLog: input.ctx.onLog,
@@ -2536,8 +2536,8 @@ async function buildRuntime(input: {
           acpxAgent,
           inheritHostEnvironment: !useRemoteProcessSession,
         }).env,
-      onCrewforgeBridgeLog: () =>
-        input.ctx.onLog("stdout", "[crewforge] Sandbox ACP API callback bridge enabled for this run.\n"),
+      onCorpForgeBridgeLog: () =>
+        input.ctx.onLog("stdout", "[corpforge] Sandbox ACP API callback bridge enabled for this run.\n"),
       stopBridges: async ({ controlBridge, agentBridge }) => {
         await Promise.allSettled([agentBridge?.stop(), controlBridge?.stop()]);
         if (remoteManagedHomeTeardown) {
@@ -2574,7 +2574,7 @@ async function buildRuntime(input: {
       stagedRuntime.assetDirs.skills ??
       path.posix.join(
         stagedRuntime.runtimeRootDir ??
-          path.posix.join(stagedRuntime.workspaceRemoteDir ?? cwd, ".crewforge-runtime", acpxAgent),
+          path.posix.join(stagedRuntime.workspaceRemoteDir ?? cwd, ".corpforge-runtime", acpxAgent),
         "skills",
       );
     const rebaseToSandbox = (value: string) => value.split(claudeSkillsBundleDir!).join(inSandboxSkillsRoot);
@@ -2590,24 +2590,24 @@ async function buildRuntime(input: {
     }
   }
   // Both bridge starts run under one try so a failure at EITHER — including the
-  // crewforge callback bridge — fires the same abandon-path cleanup. The
-  // crewforge bridge starts after the workspace + managed home were already
+  // corpforge callback bridge — fires the same abandon-path cleanup. The
+  // corpforge bridge starts after the workspace + managed home were already
   // staged and the per-session staging lease is already held, so leaving it
   // outside the catch would strand the lease (and the staged temp) on a
   // start failure and deadlock the next run of this session.
-  let crewforgeBridge: AdapterExecutionTargetCrewforgeBridgeHandle | null = null;
+  let corpforgeBridge: AdapterExecutionTargetCorpForgeBridgeHandle | null = null;
   let processSessionBridge: AdapterExecutionTargetProcessSessionBridgeHandle | null = null;
   let runtimeEnv: Record<string, string> = {};
   const startTransportStart = nowMs();
   try {
     if (useRemoteProcessSession && sandboxSite) {
       // The sandbox run site brings up both host-side bridges concurrently, keeps
-      // the one crewforge-env → process-session-launch dependency at a single
+      // the one corpforge-env → process-session-launch dependency at a single
       // sequencing point, settles both starts, and returns the started handles
       // plus the finalized launch env. On a partial failure it stops nothing and
       // rethrows; the catch below stops whichever bridge the site started.
       const transport = await sandboxSite.startTransport({ sessionKey } as unknown as AcpRunContext);
-      crewforgeBridge = transport.controlBridge;
+      corpforgeBridge = transport.controlBridge;
       processSessionBridge = transport.agentBridge;
       runtimeEnv = transport.launchEnv;
       await emitRunPhaseTiming(input.ctx, "start_transport", nowMs() - startTransportStart, "ok");
@@ -2626,7 +2626,7 @@ async function buildRuntime(input: {
     // bridge leaks (mirrors the settlement `stopTransport` step). The site sets its
     // started bridges before it rethrows, so read them from the site here (the
     // local handles stay null when `startTransport` throws before it returns).
-    const startedControl = sandboxSite?.controlBridge ?? crewforgeBridge;
+    const startedControl = sandboxSite?.controlBridge ?? corpforgeBridge;
     const startedAgent = sandboxSite?.agentBridge ?? processSessionBridge;
     await Promise.allSettled([startedControl?.stop(), startedAgent?.stop()]);
     // The staged home / copy-back teardown must run even if a bridge fails to
@@ -2666,13 +2666,13 @@ async function buildRuntime(input: {
     // remember a previous home's skill paths; supply the current root on every
     // turn, after the remote launch environment has rebased CODEX_HOME.
     skillPromptInstructions = [
-      `Crewforge has materialized selected runtime skills for this ACPX ${acpxAgent === "codex" ? "Codex" : "Gemini"} run.`,
+      `CorpForge has materialized selected runtime skills for this ACPX ${acpxAgent === "codex" ? "Codex" : "Gemini"} run.`,
       `Skill root for this run: ${currentSkillRoot}`,
       `Selected skills: ${skillsIdentity.selectedSkills.join(", ")}`,
       "When a task calls for one of these skills, read its SKILL.md from this root and follow it. Resolve referenced scripts and files relative to that skill. Use this run's root even when an earlier turn used a different path.",
-      ...(acpxAgent === "gemini" && skillsIdentity.selectedSkills.includes("crewforge")
+      ...(acpxAgent === "gemini" && skillsIdentity.selectedSkills.includes("corpforge")
         ? [
-          "Before calling Crewforge APIs or delivering task artifacts, read the selected crewforge skill's SKILL.md and its referenced artifact workflow. A completion comment does not upload an artifact or change task status.",
+          "Before calling CorpForge APIs or delivering task artifacts, read the selected corpforge skill's SKILL.md and its referenced artifact workflow. A completion comment does not upload an artifact or change task status.",
           "Gemini's shell tool rejects command substitution. Write JSON request bodies to a workspace file and use curl --data-binary @file, or use the selected skill's helpers, instead of constructing a body with command substitution.",
         ]
         : []),
@@ -2727,7 +2727,7 @@ async function buildRuntime(input: {
     agentRegistry,
     launchNeedsSessionEnv,
     processSessionBridge,
-    crewforgeBridge,
+    corpforgeBridge,
     stagedRuntime,
     remoteManagedHomeTeardown,
     remoteStagingDispose,
@@ -2740,7 +2740,7 @@ async function buildRuntime(input: {
       commandNotes: skillCommandNotes,
     },
     childStderrLogPath,
-    crewforgeClaudeSettings,
+    corpforgeClaudeSettings,
     mcpServers,
     mcpIdentity,
     stepMetrics,
@@ -2786,7 +2786,7 @@ async function applySessionConfigOptions(input: {
   if (!input.runtime.setConfigOption) {
     const message =
       "ACPX runtime does not expose session config controls; upgrade ACPX or remove configured model, effort, and fast mode overrides.";
-    await input.onLog("stderr", `[crewforge] ${message}\n`);
+    await input.onLog("stderr", `[corpforge] ${message}\n`);
     throw new Error(message);
   }
   for (const option of options) {
@@ -2797,7 +2797,7 @@ async function applySessionConfigOptions(input: {
     });
     await input.onLog(
       "stdout",
-      `[crewforge] Applied ACPX ${input.prepared.acpxAgent} config ${option.key}=${option.value}\n`,
+      `[corpforge] Applied ACPX ${input.prepared.acpxAgent} config ${option.key}=${option.value}\n`,
     );
   }
 }
@@ -2889,7 +2889,7 @@ function mergeRuntimeEnvironment(
 async function stopRunTransport(prepared: AcpxPreparedRuntime): Promise<void> {
   await Promise.allSettled([
     prepared.processSessionBridge?.stop(),
-    prepared.crewforgeBridge?.stop(),
+    prepared.corpforgeBridge?.stop(),
   ]);
 }
 
@@ -3098,33 +3098,33 @@ function guardEnsureSession(params: {
   });
 }
 
-function renderCrewforgeEnvNote(env: Record<string, string>): string {
-  const crewforgeKeys = Object.keys(env)
-    .filter((key) => key.startsWith("CREWFORGE_"))
+function renderCorpForgeEnvNote(env: Record<string, string>): string {
+  const corpforgeKeys = Object.keys(env)
+    .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
-  if (crewforgeKeys.length === 0) return "";
+  if (corpforgeKeys.length === 0) return "";
   return [
-    "Crewforge runtime note:",
-    `The following CREWFORGE_* environment variables are available in this run: ${crewforgeKeys.join(", ")}`,
+    "CorpForge runtime note:",
+    `The following CORPFORGE_* environment variables are available in this run: ${corpforgeKeys.join(", ")}`,
     "Do not assume these variables are missing without checking your shell environment.",
   ].join("\n");
 }
 
 function renderApiAccessNote(env: Record<string, string>): string {
-  if (!env.CREWFORGE_API_URL || !env.CREWFORGE_API_KEY) return "";
+  if (!env.CORPFORGE_API_URL || !env.CORPFORGE_API_KEY) return "";
   const lines = [
-    "Crewforge API access note:",
-    "Use terminal commands with curl to make Crewforge API requests.",
+    "CorpForge API access note:",
+    "Use terminal commands with curl to make CorpForge API requests.",
     "Normalize the base URL before adding API paths:",
-    `  CREWFORGE_API_BASE="\${CREWFORGE_API_URL%/}"; CREWFORGE_API_BASE="\${CREWFORGE_API_BASE%/api}"`,
+    `  CORPFORGE_API_BASE="\${CORPFORGE_API_URL%/}"; CORPFORGE_API_BASE="\${CORPFORGE_API_BASE%/api}"`,
     "GET example:",
-    `  curl -s -H "Authorization: Bearer $CREWFORGE_API_KEY" "$CREWFORGE_API_BASE/api/agents/me"`,
+    `  curl -s -H "Authorization: Bearer $CORPFORGE_API_KEY" "$CORPFORGE_API_BASE/api/agents/me"`,
   ];
-  lines.push(CREWFORGE_API_BODY_RULE);
-  if (env.CREWFORGE_TASK_ID) {
+  lines.push(CORPFORGE_API_BODY_RULE);
+  if (env.CORPFORGE_TASK_ID) {
     lines.push(
       "Scoped issue comment example:",
-      `  curl -s -X POST -H "Authorization: Bearer $CREWFORGE_API_KEY" -H "Content-Type: application/json" -H "X-Crewforge-Run-Id: $CREWFORGE_RUN_ID" --data-binary @- "$CREWFORGE_API_BASE/api/issues/$CREWFORGE_TASK_ID/comments" <<'EOF'`,
+      `  curl -s -X POST -H "Authorization: Bearer $CORPFORGE_API_KEY" -H "Content-Type: application/json" -H "X-CorpForge-Run-Id: $CORPFORGE_RUN_ID" --data-binary @- "$CORPFORGE_API_BASE/api/issues/$CORPFORGE_TASK_ID/comments" <<'EOF'`,
       `{"body":"Status update from agent."}`,
       "EOF",
     );
@@ -3145,8 +3145,8 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
   const promptTemplate = hasCustomPromptTemplate
     ? configuredPromptTemplate
     : context.conversationMode === true
-      ? DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE
-      : DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE;
+      ? DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE
+      : DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE;
   const instructionsFilePath = asString(config.instructionsFilePath, "").trim();
   const instructionsDir = instructionsFilePath ? `${path.dirname(instructionsFilePath)}/` : "";
   let instructionsPrefix = "";
@@ -3166,7 +3166,7 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
       const reason = err instanceof Error ? err.message : String(err);
       await onLog(
         "stderr",
-        `[crewforge] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
+        `[corpforge] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
       );
       commandNotes.push(`Configured instructionsFilePath ${instructionsFilePath}, but file could not be read.`);
     }
@@ -3187,16 +3187,16 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
       ? renderTemplate(bootstrapPromptTemplate, templateData).trim()
       : "";
   await hydrateFreshSessionHandoff(ctx, { resumedSession });
-  const { taskContextNote, wakePrompt } = selectCrewforgePromptSections(context, { resumedSession, includeCommunicationGuidance: false });
-  const externalChatTurn = isCrewforgeExternalChatTurn(context.crewforgeWake);
+  const { taskContextNote, wakePrompt } = selectCorpForgePromptSections(context, { resumedSession, includeCommunicationGuidance: false });
+  const externalChatTurn = isCorpForgeExternalChatTurn(context.corpforgeWake);
   const shouldUseResumeDeltaPrompt = resumedSession && wakePrompt.length > 0;
   const promptInstructionsPrefix = shouldUseResumeDeltaPrompt ? "" : instructionsPrefix;
   const renderedPrompt =
     shouldUseResumeDeltaPrompt || (externalChatTurn && !hasCustomPromptTemplate)
       ? ""
       : renderTemplate(promptTemplate, templateData);
-  const sessionHandoffNote = asString(context.crewforgeSessionHandoffMarkdown, "").trim();
-  const crewforgeEnvNote = externalChatTurn ? "" : renderCrewforgeEnvNote(env);
+  const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
+  const corpforgeEnvNote = externalChatTurn ? "" : renderCorpForgeEnvNote(env);
   const apiAccessNote = externalChatTurn ? "" : renderApiAccessNote(env);
   const prompt = joinPromptSections([
     promptInstructionsPrefix,
@@ -3205,7 +3205,7 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
     wakePrompt,
     sessionHandoffNote,
     taskContextNote,
-    crewforgeEnvNote,
+    corpforgeEnvNote,
     apiAccessNote,
     renderedPrompt,
   ]);
@@ -3220,7 +3220,7 @@ async function buildPrompt(ctx: AdapterExecutionContext, resumedSession: boolean
       wakePromptChars: wakePrompt.length,
       sessionHandoffChars: sessionHandoffNote.length,
       taskContextChars: taskContextNote.length,
-      runtimeNoteChars: crewforgeEnvNote.length + apiAccessNote.length,
+      runtimeNoteChars: corpforgeEnvNote.length + apiAccessNote.length,
       heartbeatPromptChars: renderedPrompt.length,
     },
   };
@@ -3231,7 +3231,7 @@ async function emitAcpxLog(ctx: AdapterExecutionContext, payload: Record<string,
 }
 
 /**
- * Build the short run summary that Crewforge may auto-post as an issue comment
+ * Build the short run summary that CorpForge may auto-post as an issue comment
  * when the agent leaves no comment of its own.
  *
  * Prefer the last non-empty *output* segment after a tool call. Intermediate
@@ -3699,7 +3699,7 @@ async function emitAcpxFailure(input: {
   if (childStderrTail) {
     await ctx.onLog(
       "stderr",
-      `[crewforge] ACPX child stderr tail (${phase}):\n${childStderrTail}\n`,
+      `[corpforge] ACPX child stderr tail (${phase}):\n${childStderrTail}\n`,
     );
   }
   await emitAcpxLog(ctx, {
@@ -3969,11 +3969,11 @@ const TURN_SPAN_NAME = "agent.turn";
 /** The attribute prefix for the run root span. It groups the run-level span
  * attributes under one namespace, the same shape as the sandbox startup
  * prefix. */
-const RUN_ROOT_SPAN_ATTR_PREFIX = "crewforge.task.run.";
+const RUN_ROOT_SPAN_ATTR_PREFIX = "corpforge.task.run.";
 
 /** The attribute prefix for the agent turn span. It groups the turn-level span
  * attributes under one namespace, the same shape as the run root prefix. */
-const TURN_SPAN_ATTR_PREFIX = "crewforge.agent.turn.";
+const TURN_SPAN_ATTR_PREFIX = "corpforge.agent.turn.";
 
 /** Map a run id to a non-reversible 12-hex hash for a span attribute. The raw
  * run id never rides a span; only this hash does. This mirrors the id-hash rule
@@ -4133,7 +4133,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
       idleMs: warmIdleMs,
       closeWarmEntry: async (entry) => {
         await entry.runtime
-          .close({ handle: entry.handle, reason: "crewforge idle cleanup", discardPersistentState: false })
+          .close({ handle: entry.handle, reason: "corpforge idle cleanup", discardPersistentState: false })
           .catch(() => {});
         flushChildStderr(entry.childStderrState);
       },
@@ -4356,7 +4356,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
               ? teardownErr.message
               : String(teardownErr);
         await withAdapterExecutionPhase(ctx, "phase_reporting", () => ctx
-          .onLog("stderr", `[crewforge] ACPX teardown step "${step}" failed: ${reason}\n`)
+          .onLog("stderr", `[corpforge] ACPX teardown step "${step}" failed: ${reason}\n`)
           .catch(() => {}));
       };
       // Emit one per-phase timing run-log event. It is not an OpenTelemetry
@@ -4489,7 +4489,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         for (const failure of referencedProjectStagingFailures) {
           await ctx.onLog(
             "stderr",
-            `[crewforge] Referenced project ${failure.projectId} failed to stage; the run continues without it: ${failure.error}\n`,
+            `[corpforge] Referenced project ${failure.projectId} failed to stage; the run continues without it: ${failure.error}\n`,
           );
         }
         // State the effective wall-clock timeout and its source up front so a
@@ -4498,7 +4498,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         // stay machine-parseable line by line.
         await ctx.onLog(
           "stderr",
-          `[crewforge] ${formatAdapterExecutionTimeoutStartLogLine(prepared.timeoutResolution)}\n`,
+          `[corpforge] ${formatAdapterExecutionTimeoutStartLogLine(prepared.timeoutResolution)}\n`,
         );
         await hostStore.evictIdle(now());
 
@@ -4544,7 +4544,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         // Resume with this run's launch environment; keep it out of the saved
         // conversation record without mutating the live runtime's options.
         const runtimeStore = createEphemeralSessionEnvironmentStore(persistedRuntimeStore, prepared.env);
-        const runtimeOptions: CrewforgeAcpRuntimeOptions = {
+        const runtimeOptions: CorpForgeAcpRuntimeOptions = {
           cwd: prepared.cwd,
           // Host-only spawn cwd for the relay proxy on the remote process-session
           // lane; `undefined` elsewhere so acpx falls back to `cwd` (byte-identical).
@@ -4563,7 +4563,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           // benefit from doubling the log volume.
           verbose: prepared.acpxAgent === "claude",
           // The engine passes a complete, sanitized launch environment. ACPX
-          // must not merge the Crewforge server's ambient environment back in
+          // must not merge the CorpForge server's ambient environment back in
           // when it spawns the provider child.
           inheritProcessEnv: false,
           // Observe permission requests without deciding them: returning
@@ -4629,7 +4629,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         if (!canResume && asString(previousParams.runtimeSessionName, "")) {
           await ctx.onLog(
             "stdout",
-            `[crewforge] ACPX session "${asString(previousParams.runtimeSessionName, "")}" does not match the current agent/cwd/mode/runtime identity; starting fresh in "${prepared.cwd}".\n`,
+            `[corpforge] ACPX session "${asString(previousParams.runtimeSessionName, "")}" does not match the current agent/cwd/mode/runtime identity; starting fresh in "${prepared.cwd}".\n`,
           );
         }
 
@@ -4639,7 +4639,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         const ensureSessionPhaseStart = now();
         resumedSession = Boolean(handle ?? resumeSessionId);
         const isHandshakeTransportLost = (): boolean =>
-          prepared.crewforgeBridge?.readRunDisposition?.().failed ?? false;
+          prepared.corpforgeBridge?.readRunDisposition?.().failed ?? false;
         // The fence's own close, for a real handle that resolves after
         // `endSession` already sealed. `endSession` closed the synthetic
         // placeholder by then (or skipped closing because the channel was
@@ -4656,14 +4656,14 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           void runtime
             .close({
               handle: lateHandle,
-              reason: "crewforge late handshake cleanup",
+              reason: "corpforge late handshake cleanup",
               discardPersistentState: false,
             })
             .catch(() =>
               ctx
                 .onLog(
                   "stderr",
-                  "[crewforge] ACPX handshake late close failed: acpx_handshake_late_close_failed\n",
+                  "[corpforge] ACPX handshake late close failed: acpx_handshake_late_close_failed\n",
                 )
                 .catch(() => {}),
             );
@@ -4673,7 +4673,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         // the result, or a classification: log the fixed closed code only.
         const recordLateHandshakeRejection = (): void => {
           void ctx
-            .onLog("stderr", "[crewforge] ACPX handshake late rejection: acpx_handshake_late_rejection\n")
+            .onLog("stderr", "[corpforge] ACPX handshake late rejection: acpx_handshake_late_rejection\n")
             .catch(() => {});
         };
 
@@ -4718,7 +4718,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
               resumedSession = false;
               await ctx.onLog(
                 "stdout",
-                `[crewforge] ACPX resume session "${resumeSessionId}" is unavailable; retrying with a fresh session.\n`,
+                `[corpforge] ACPX resume session "${resumeSessionId}" is unavailable; retrying with a fresh session.\n`,
               );
               // Fresh-session retry: the runtime was already constructed on the
               // first attempt (never re-created), so this event reports only its
@@ -4804,7 +4804,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           runtimeSettlement = {
             mode: "direct",
             handle: handle ?? syntheticCloseHandle(),
-            reason: "crewforge handshake cleanup",
+            reason: "corpforge handshake cleanup",
             discardPersistentState: false,
             dropWarmEntry: true,
             recordCloseError: true,
@@ -4854,7 +4854,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           runtimeSettlement = {
             mode: "direct",
             handle: syntheticCloseHandle(),
-            reason: "crewforge missing-handle cleanup",
+            reason: "corpforge missing-handle cleanup",
             discardPersistentState: false,
             dropWarmEntry: false,
             recordCloseError: true,
@@ -4944,7 +4944,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         runtimeSettlement = {
           mode: "direct",
           handle: sessionHandle,
-          reason: "crewforge config cleanup",
+          reason: "corpforge config cleanup",
           discardPersistentState: false,
           dropWarmEntry: true,
           recordCloseError: true,
@@ -5072,7 +5072,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
             command: prepared.agentCommand ?? prepared.acpxAgent,
             cwd: prepared.cwd,
             commandNotes: [
-              `ACPX runtime embedded in Crewforge with ${prepared.mode} session mode.`,
+              `ACPX runtime embedded in CorpForge with ${prepared.mode} session mode.`,
               `Effective ACPX permission mode: ${prepared.permissionMode}.`,
               ...(prepared.requestedModel
                 ? [
@@ -5161,10 +5161,10 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
             }, duplexLossCancelDeadlineMs);
           }
         };
-        const bridge = prepared.crewforgeBridge;
+        const bridge = prepared.corpforgeBridge;
         if (bridge?.onLoss) {
           const cancelForLoss = (reason: DuplexLossReason) => {
-            void turn.cancel({ reason: `crewforge sandbox duplex channel lost (${reason})` }).catch(() => {});
+            void turn.cancel({ reason: `corpforge sandbox duplex channel lost (${reason})` }).catch(() => {});
             armCancelDeadline();
           };
           removeLossListener = bridge.onLoss(cancelForLoss);
@@ -5220,9 +5220,9 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
             pendingToolsAtStop = [...interruptionTools.values()].filter(isPendingAcpTool);
             void ctx.onLog(
               "stderr",
-              `[crewforge] A pending tool call (kind ${stalledTool.kind}) had no update for ${Math.round(stalledTool.silentMs / 1000)}s; ending the turn. Its permission request ${stalledTool.permissionRequested ? "reached" : "did not reach"} Crewforge.\n`,
+              `[corpforge] A pending tool call (kind ${stalledTool.kind}) had no update for ${Math.round(stalledTool.silentMs / 1000)}s; ending the turn. Its permission request ${stalledTool.permissionRequested ? "reached" : "did not reach"} CorpForge.\n`,
             ).catch(() => {});
-            void turn.cancel({ reason: "crewforge stalled tool watchdog" }).catch(() => {});
+            void turn.cancel({ reason: "corpforge stalled tool watchdog" }).catch(() => {});
             armCancelDeadline();
           }, stalledToolCheckIntervalMs);
           stalledToolTimer.unref?.();
@@ -5260,7 +5260,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
       // to build the reported failure and its message.
       const cancelDeadlineTerminal = (): AcpRuntimeTurnResult => ({
         status: "cancelled",
-        stopReason: stalledTool ? "crewforge_stalled_tool_deadline" : "crewforge_duplex_loss_deadline",
+        stopReason: stalledTool ? "corpforge_stalled_tool_deadline" : "corpforge_duplex_loss_deadline",
       });
       const stepEventRelay = async (): Promise<AcpRuntimeTurnResult> => {
         const turn = activeTurn as AcpRuntimeTurn;
@@ -5320,7 +5320,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           // both the close call and the drain it unblocks before this step
           // returns, so no late runtime event can still mutate shared state
           // (output segments, tool inventory) after finalization reads it.
-          await turn.closeStream({ reason: stalledTool ? "crewforge stalled tool cancel deadline" : "crewforge duplex loss cancel deadline" }).catch(() => {});
+          await turn.closeStream({ reason: stalledTool ? "corpforge stalled tool cancel deadline" : "corpforge duplex loss cancel deadline" }).catch(() => {});
           await drainEvents.catch(() => {});
           flushOutputSegment();
           return cancelDeadlineTerminal();
@@ -5367,7 +5367,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         // nominally completed terminal. The file bridge path never sets this
         // method, so the optional call no-ops there.
         let duplexLossReason: DuplexLossReason | null = null;
-        const disposition = prepared.crewforgeBridge?.settleRunDisposition?.() ?? null;
+        const disposition = prepared.corpforgeBridge?.settleRunDisposition?.() ?? null;
         if (disposition?.failed) {
           duplexLossReason = disposition.lossReason ?? "other";
         }
@@ -5385,7 +5385,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         // only the closed ACP tool kind and the silent time.
         const toolStalled = stalledTool !== null && !timedOut && !channelLost && terminal.status !== "completed";
         const toolStalledMessage = stalledTool
-          ? `A pending tool call (kind ${stalledTool.kind}) received no update for ${Math.round(stalledTool.silentMs / 60_000)} minutes, so Crewforge ended the turn instead of waiting for the execution timeout.`
+          ? `A pending tool call (kind ${stalledTool.kind}) received no update for ${Math.round(stalledTool.silentMs / 60_000)} minutes, so CorpForge ended the turn instead of waiting for the execution timeout.`
           : null;
         // A completed, non-timed-out turn whose channel stayed live is the one
         // success path. Every other outcome — a failed, cancelled, or timed-out
@@ -5434,14 +5434,14 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           mode: "warm_or_close",
           handle: sessionHandle,
           reason: timedOut
-            ? "crewforge timeout cleanup"
+            ? "corpforge timeout cleanup"
             : channelLost
-              ? "crewforge duplex channel lost cleanup"
+              ? "corpforge duplex channel lost cleanup"
               : toolStalled
-                ? "crewforge stalled tool cleanup"
+                ? "corpforge stalled tool cleanup"
                 : failedTurn
-                  ? `crewforge turn ${terminal.status}`
-                  : "crewforge completed turn cleanup",
+                  ? `corpforge turn ${terminal.status}`
+                  : "corpforge completed turn cleanup",
           discardPersistentState: sessionUnavailable || (terminal.status === "cancelled" && !preserveInterruptedSession) || timedOut || channelLost,
           dropWarmEntry: false,
           recordCloseError: false,
@@ -5625,7 +5625,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
         runtimeSettlement = {
           mode: "direct",
           handle: sessionHandle,
-          reason: timedOut ? "crewforge timeout cleanup" : "crewforge error cleanup",
+          reason: timedOut ? "corpforge timeout cleanup" : "corpforge error cleanup",
           discardPersistentState: timedOut,
           dropWarmEntry: true,
           recordCloseError: true,
@@ -5694,7 +5694,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
       // run-minted API key is never revoked, so it stays valid and forces a
       // close-and-relaunch. It is a non-secret marker; the settlement reads only its
       // presence, and no report or reuse payload carries it.
-      const LIVE_RUN_SCOPED_API_KEY = "crewforge-run-scoped-api-key";
+      const LIVE_RUN_SCOPED_API_KEY = "corpforge-run-scoped-api-key";
       // Record the final per-resource disposition report where a test can observe
       // it. The engine never reads it back.
       const recordDispositionReport = (report: SettlementDispositionReport): void => {
@@ -5741,7 +5741,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           const baseSettlement: RuntimeSettlementPlan = runtimeSettlement ?? {
             mode: "direct",
             handle: syntheticCloseHandle(),
-            reason: "crewforge cleanup",
+            reason: "corpforge cleanup",
             discardPersistentState: false,
             dropWarmEntry: false,
             recordCloseError: true,
@@ -5767,7 +5767,7 @@ export function createAcpxEngineExecutor(deps: AcpxEngineExecutorOptions = {}) {
           // channel that is dead by now. The read is non-mutating and only
           // adds a later-observed loss; it never clears the snapshot's `true`.
           const remoteChannelLost =
-            settlement.skipRemoteClose || (prepared.crewforgeBridge?.readRunDisposition?.().failed ?? false);
+            settlement.skipRemoteClose || (prepared.corpforgeBridge?.readRunDisposition?.().failed ?? false);
           // The control channel is already known lost, so no remote call can
           // reach the backend. Release the local bookkeeping only and place no
           // `runtime.close(...)` call — that call has no deadline of its own

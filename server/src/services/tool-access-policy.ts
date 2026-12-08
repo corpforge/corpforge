@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { boundRunIssueIdSql } from "./run-task-binding.js";
 import type { ToolApprovalClaim } from "./tool-approval-execution.js";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agents,
   heartbeatRuns,
@@ -25,7 +25,7 @@ import {
   toolProfileEntries,
   toolProfiles,
   toolRateLimitCounters,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ToolAccessDecision,
   ToolAccessDecisionInput,
@@ -44,8 +44,8 @@ import type {
   ToolRedactedValueSummary,
   ToolTrustRuleArgumentFilters,
   ToolRiskLevel,
-} from "@crewforge/shared";
-import { toolPolicyConditionsSchema } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { toolPolicyConditionsSchema } from "@corpforge/shared";
 import { badRequest, conflict, notFound, unprocessable } from "../errors.js";
 import {
   effectiveToolProfileBindings,
@@ -607,8 +607,8 @@ function evaluatePolicyConditions(
     if (boolCondition(boundary.remoteHttpOnly) === true && ctx.providerType !== "mcp_remote_http") {
       return conditionGroupFail("trustBoundary", "Policy condition requires a remote HTTP MCP tool.");
     }
-    if (boolCondition(boundary.crewforgeSelfOnly) === true && ctx.providerType !== "crewforge_self") {
-      return conditionGroupFail("trustBoundary", "Policy condition requires a Crewforge self tool.");
+    if (boolCondition(boundary.corpforgeSelfOnly) === true && ctx.providerType !== "corpforge_self") {
+      return conditionGroupFail("trustBoundary", "Policy condition requires a CorpForge self tool.");
     }
     matchedGroups.push("trustBoundary");
   }

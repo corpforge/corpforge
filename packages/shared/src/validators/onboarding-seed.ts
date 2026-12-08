@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 /**
- * The onboarding seed Crewforge Cloud pushes into a stack at activation
+ * The onboarding seed CorpForge Cloud pushes into a stack at activation
  * Every field except `revision` is customer free text collected in
  * the Cloud signup wizard, so it is untrusted input and is bounded here to the
  * same limits Cloud enforces before sending.
  *
- * The seed rides the JSON body only. The `x-crewforge-cloud-*` headers are the
+ * The seed rides the JSON body only. The `x-corpforge-cloud-*` headers are the
  * trusted identity envelope — every member is derived server-side from host +
  * verified domain records — and must never be read for seed content.
  */

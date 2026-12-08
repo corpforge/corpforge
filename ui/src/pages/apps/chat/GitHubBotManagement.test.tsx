@@ -9,7 +9,7 @@ import {
   type GitHubChatConfiguration,
   type GitHubTaskReview,
   type ChatExecutionDefaults,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { ApiError } from "@/api/client";
 import { ChatEndpointDetail } from "./ChatEndpointDetail";
 import { GitHubReviewList, orderedGitHubReviews } from "./GitHubBotManagement";
@@ -169,8 +169,8 @@ describe("GitHub bot management", () => {
         status: "linked",
         githubUserId: "42",
         githubLogin: "maya",
-        crewforgeUserId: "member",
-        crewforgeUserLabel: "Maya",
+        corpforgeUserId: "member",
+        corpforgeUserLabel: "Maya",
       },
     ]);
     mocks.members.mockResolvedValue({
@@ -297,13 +297,13 @@ describe("GitHub bot management", () => {
   it("keeps loaded repositories on screen when a refetch fails transiently", async () => {
     await render("access");
     await vi.waitFor(() => expect(container.querySelectorAll('[role="region"] [role="switch"]')).toHaveLength(1));
-    mocks.repositoryPage.mockRejectedValue(new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }));
+    mocks.repositoryPage.mockRejectedValue(new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }));
     await act(async () => {
       await client.refetchQueries({ queryKey: ["github-bot-repository-pages", "bot"] });
     });
     expect(container.querySelectorAll('[role="region"] [role="switch"]')).toHaveLength(1);
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
     expect(container.textContent).not.toContain("tenant_app_unavailable");
   });
   it("saves repository task defaults with explicit, cleared, and inherited values without changing access", async () => {

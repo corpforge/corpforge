@@ -1,5 +1,5 @@
-import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "@crewforge/shared";
-import type { AdapterAuthSignal } from "@crewforge/shared";
+import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "@corpforge/shared";
+import type { AdapterAuthSignal } from "@corpforge/shared";
 
 /**
  * The environment and auth state the connect step reads, as something a story
@@ -78,7 +78,7 @@ export function resetOnboardingFixtureState(): void {
 }
 
 /**
- * `managedByCrewforge` and a non-local driver are what `resolveManagedSandbox
+ * `managedByCorpForge` and a non-local driver are what `resolveManagedSandbox
  * EnvironmentId` looks for; `config.provider` is what the capability lookup keys
  * on. All three have to line up or the environment resolves and the panel still
  * does not appear.
@@ -97,7 +97,7 @@ export function storybookEnvironments(): unknown[] {
       driver: "sandbox",
       status: "active",
       config: { provider: STORYBOOK_SANDBOX_PROVIDER },
-      metadata: { managedByCrewforge: true },
+      metadata: { managedByCorpForge: true },
     },
   ];
 }

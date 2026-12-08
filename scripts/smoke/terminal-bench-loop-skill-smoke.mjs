@@ -9,9 +9,9 @@ const repoRoot = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..");
 function parseArgs(argv) {
   const parsed = {
     keep: false,
-    sourceIssueId: process.env.CREWFORGE_TASK_ID ?? null,
-    projectId: process.env.CREWFORGE_PROJECT_ID ?? null,
-    goalId: process.env.CREWFORGE_GOAL_ID ?? null,
+    sourceIssueId: process.env.CORPFORGE_TASK_ID ?? null,
+    projectId: process.env.CORPFORGE_PROJECT_ID ?? null,
+    goalId: process.env.CORPFORGE_GOAL_ID ?? null,
     runKey: null,
   };
 
@@ -50,13 +50,13 @@ function parseArgs(argv) {
 function printUsage() {
   console.log(`
 Usage:
-  CREWFORGE_API_URL=http://localhost:3100 \\
-  CREWFORGE_API_KEY=... \\
-  CREWFORGE_COMPANY_ID=... \\
+  CORPFORGE_API_URL=http://localhost:3100 \\
+  CORPFORGE_API_KEY=... \\
+  CORPFORGE_COMPANY_ID=... \\
   pnpm smoke:terminal-bench-loop-skill
 
 Options:
-  --source-issue-id <uuid>  Attach smoke issues under an existing Crewforge issue.
+  --source-issue-id <uuid>  Attach smoke issues under an existing CorpForge issue.
   --project-id <uuid>       Override inferred project id.
   --goal-id <uuid>          Override inferred goal id.
   --run-key <string>        Stable key used in smoke titles and mocked artifact paths.
@@ -67,7 +67,7 @@ Options:
 function requireEnv(name) {
   const value = process.env[name];
   if (!value) {
-    throw new Error(`${name} is required. Run against a local Crewforge server with an agent or board API token.`);
+    throw new Error(`${name} is required. Run against a local CorpForge server with an agent or board API token.`);
   }
   return value;
 }
@@ -90,8 +90,8 @@ async function assertLocalSkillPackage() {
     "request_confirmation",
     "diagnosis",
     "blockedByIssueIds",
-    "CREWFORGE_CMD",
-    "CREWFORGE_HARBOR_RUNNER_CONFIG",
+    "CORPFORGE_CMD",
+    "CORPFORGE_HARBOR_RUNNER_CONFIG",
   ]) {
     assert(markdown.includes(expected), `Skill smoke expected ${skillPath} to mention ${expected}`);
   }
@@ -110,7 +110,7 @@ function createApiClient({ apiUrl, apiKey, runId }) {
       headers["Content-Type"] = "application/json";
     }
     if (runId && method !== "GET") {
-      headers["X-Crewforge-Run-Id"] = runId;
+      headers["X-CorpForge-Run-Id"] = runId;
     }
 
     const response = await fetch(`${baseUrl}${path}`, {
@@ -129,10 +129,10 @@ function createApiClient({ apiUrl, apiKey, runId }) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const apiUrl = requireEnv("CREWFORGE_API_URL");
-  const apiKey = requireEnv("CREWFORGE_API_KEY");
-  const companyId = requireEnv("CREWFORGE_COMPANY_ID");
-  const runId = process.env.CREWFORGE_RUN_ID ?? null;
+  const apiUrl = requireEnv("CORPFORGE_API_URL");
+  const apiKey = requireEnv("CORPFORGE_API_KEY");
+  const companyId = requireEnv("CORPFORGE_COMPANY_ID");
+  const runId = process.env.CORPFORGE_RUN_ID ?? null;
   const api = createApiClient({ apiUrl, apiKey, runId });
 
   await assertLocalSkillPackage();
@@ -195,7 +195,7 @@ async function main() {
         `- Manifest: ${artifactRoot}/manifest.json`,
         `- Results JSONL: ${artifactRoot}/results.jsonl`,
         `- Harbor raw job folder: ${artifactRoot}/harbor/raw-job`,
-        "- Dispatch config: CREWFORGE_HARBOR_RUNNER_CONFIG=<omitted - harness/setup no-dispatch smoke>",
+        "- Dispatch config: CORPFORGE_HARBOR_RUNNER_CONFIG=<omitted - harness/setup no-dispatch smoke>",
         "- Heartbeat-enabled agents: 0 (harness/setup no-dispatch; not a product signal)",
         "",
         "No benchmark process, Harbor job, model call, or provider call was started.",
@@ -215,7 +215,7 @@ async function main() {
         "",
         "Next-action owner: board/user must accept or reject the confirmation before implementation subtasks exist.",
         "",
-        "Failure taxonomy: Crewforge product gap, mocked for smoke coverage.",
+        "Failure taxonomy: CorpForge product gap, mocked for smoke coverage.",
         "",
         "Invariant check:",
         "",
@@ -312,7 +312,7 @@ async function main() {
     `Expected iteration issue to be in_review, got ${verifiedIteration.status}`,
   );
   assert(verifiedRunDoc.body.includes(`${artifactRoot}/results.jsonl`), "Expected run doc to include mocked results path");
-  assert(verifiedRunDoc.body.includes("CREWFORGE_HARBOR_RUNNER_CONFIG"), "Expected run doc to record dispatch config");
+  assert(verifiedRunDoc.body.includes("CORPFORGE_HARBOR_RUNNER_CONFIG"), "Expected run doc to record dispatch config");
   assert(
     verifiedDiagnosisDoc.body.includes("Exact stop point") && verifiedDiagnosisDoc.body.includes("Next-action owner"),
     "Expected diagnosis doc to include exact stop point and next-action owner",

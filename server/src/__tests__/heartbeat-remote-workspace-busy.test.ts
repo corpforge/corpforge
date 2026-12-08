@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { agents, authUsers, companies, companyMemberships, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS,
-  environmentLeases, environments, executionWorkspaces, heartbeatRuns, issueRecoveryActions, issues, type Db } from "@crewforge/db";
-import { readRemoteWorkspaceAuthority } from "@crewforge/shared";
+  environmentLeases, environments, executionWorkspaces, heartbeatRuns, issueRecoveryActions, issues, type Db } from "@corpforge/db";
+import { readRemoteWorkspaceAuthority } from "@corpforge/shared";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { instanceSettingsService } from "../services/instance-settings.js";
@@ -24,11 +24,11 @@ describe.skipIf(!support.supported)("inherited remote workspace heartbeat wait",
     home = await mkdtemp(join(tmpdir(), "heartbeat-remote-workspace-busy-"));
     database = await startEmbeddedPostgresTestDatabase("heartbeat-remote-workspace-busy-");
     db = createDb(database.connectionString);
-    vi.stubEnv("CREWFORGE_HOME", home);
+    vi.stubEnv("CORPFORGE_HOME", home);
     vi.stubEnv("DATABASE_URL", database.connectionString);
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "71".repeat(32));
-    vi.stubEnv("CREWFORGE_STORAGE_PROVIDER", "s3");
-    vi.stubEnv("CREWFORGE_STORAGE_S3_BUCKET", "unused-reservation-fixture");
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "71".repeat(32));
+    vi.stubEnv("CORPFORGE_STORAGE_PROVIDER", "s3");
+    vi.stubEnv("CORPFORGE_STORAGE_S3_BUCKET", "unused-reservation-fixture");
     await instanceSettingsService(db).updateExperimental({ enableIsolatedWorkspaces: true });
     heartbeat = heartbeatService(db);
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
@@ -56,13 +56,13 @@ describe.skipIf(!support.supported)("inherited remote workspace heartbeat wait",
     const [environment] = await db.insert(environments).values({ name: `Remote wait ${randomUUID()}`,
       driver: "sandbox", status: "active", config: { provider: "daytona" } }).returning();
     const [agent] = await db.insert(agents).values({ companyId: company.id, name: "Native worker", status: "idle",
-      adapterType: "crewforge_runner", defaultEnvironmentId: environment.id,
+      adapterType: "corpforge_runner", defaultEnvironmentId: environment.id,
       adapterConfig: { provider: "codex", model: "gpt-6.1-sol" }, runtimeConfig: { heartbeat: { maxConcurrentRuns: 2 } } }).returning();
     const [parent] = await db.insert(issues).values({ companyId: company.id, title: "Running coordinator",
       status: "in_progress", assigneeAgentId: agent.id, responsibleUserId: userId }).returning();
     const [writer] = await db.insert(heartbeatRuns).values({ companyId: company.id, agentId: agent.id,
       nativeIssueId: parent.id, runtimeMode: "native", status: "running", startedAt: new Date(), lastOutputAt: new Date() }).returning();
-    const authority = { schema: "crewforge.remote-workspace.v1" as const, epoch: 3, snapshotId: randomUUID(),
+    const authority = { schema: "corpforge.remote-workspace.v1" as const, epoch: 3, snapshotId: randomUUID(),
       source: { kind: "empty" as const }, location: null, writerRunId: writer.id, dirty: true };
     const [workspace] = await db.insert(executionWorkspaces).values({ companyId: company.id, sourceIssueId: parent.id,
       name: "Inherited remote workspace", mode, strategyType: "project_primary", providerType: "cloud_sandbox",
@@ -126,7 +126,7 @@ describe.skipIf(!support.supported)("inherited remote workspace heartbeat wait",
     const [environment] = await db.insert(environments).values({ name: `Settling ${randomUUID()}`,
       driver: "sandbox", status: "active", config: { provider: "daytona" } }).returning();
     const [agent] = await db.insert(agents).values({ companyId: company.id, name: "Native worker", status: "idle",
-      adapterType: "crewforge_runner", defaultEnvironmentId: environment.id,
+      adapterType: "corpforge_runner", defaultEnvironmentId: environment.id,
       adapterConfig: { provider: "codex", model: "gpt-6.1-sol" }, runtimeConfig: { heartbeat: { maxConcurrentRuns: 2 } } }).returning();
     const [issue] = await db.insert(issues).values({ companyId: company.id, title: "Continue after a failed save",
       status: "todo", assigneeAgentId: agent.id, responsibleUserId: userId }).returning();
@@ -136,7 +136,7 @@ describe.skipIf(!support.supported)("inherited remote workspace heartbeat wait",
       nativeIssueId: issue.id, runtimeMode: "native", status: "failed", errorCode: "provider_transport_failed",
       startedAt: new Date(finishedAt.getTime() - 60_000), lastOutputAt: new Date(finishedAt.getTime() - 30_000),
       finishedAt }).returning();
-    const authority = { schema: "crewforge.remote-workspace.v1" as const, epoch: 5, snapshotId: randomUUID(),
+    const authority = { schema: "corpforge.remote-workspace.v1" as const, epoch: 5, snapshotId: randomUUID(),
       source: { kind: "empty" as const }, location: null, writerRunId: writer.id, dirty: true };
     const [workspace] = await db.insert(executionWorkspaces).values({ companyId: company.id, sourceIssueId: issue.id,
       name: "Task workspace", mode: "isolated_workspace", strategyType: "project_primary", providerType: "cloud_sandbox",
@@ -215,7 +215,7 @@ describe.skipIf(!support.supported)("inherited remote workspace heartbeat wait",
     await heartbeat.drainActiveRunExecutions();
   });
 
-  // A writer stopped by reassignment whose retained files Crewforge is still
+  // A writer stopped by reassignment whose retained files CorpForge is still
   // saving (an in-progress workspace recovery) is still settling, even after the
   // one-hour cutoff from its end. A waiter already parked for it stays parked
   // instead of being released into a setup failure; the save's own retry budget
@@ -239,7 +239,7 @@ describe.skipIf(!support.supported)("inherited remote workspace heartbeat wait",
       cause: "native_continuation_requires_reconciliation", fingerprint: `native-workspace:${f.writer.id}`,
       resolvedAt: new Date(), updatedAt: new Date(Date.now() - 60_000), nextAction: "Save the retained files.",
       evidence: { runId: f.writer.id, workspaceRestoreFailure: "restore_failed",
-        workspaceRestoreRecovery: { schema: "crewforge.workspace-restore-recovery.v1", leaseIds: [randomUUID()] },
+        workspaceRestoreRecovery: { schema: "corpforge.workspace-restore-recovery.v1", leaseIds: [randomUUID()] },
         automaticRecovery: { policy: "preserve_without_replay_v1", runId: f.writer.id, replay: "blocked" },
         ...(state ? { systemRecovery: { state } } : {}) } });
     const checkAt = new Date(retry.scheduledRetryAt!.getTime() + 1_000);

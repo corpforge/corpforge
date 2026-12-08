@@ -35,7 +35,7 @@ describe("isWorkerEntrypoint", () => {
   });
 
   function createTempRoot(): string {
-    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-sdk-worker-"));
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-sdk-worker-"));
     tempRoots.push(tempRoot);
     return tempRoot;
   }
@@ -153,12 +153,12 @@ describe("worker performAction context", () => {
     try {
       await expect(callWorker("initialize", {
         manifest: {
-          id: "crewforge.test-worker-context",
+          id: "corpforge.test-worker-context",
           apiVersion: 1,
           version: "1.0.0",
           displayName: "Worker Context Test",
           description: "Test plugin",
-          author: "Crewforge",
+          author: "CorpForge",
           categories: ["automation"],
           capabilities: [],
           entrypoints: {},
@@ -228,7 +228,7 @@ describe("worker invocation scope propagation", () => {
       const id = `host-${nextRequestId++}`;
       const request = {
         ...createRequest(method, params, id),
-        ...(invocation ? { crewforgeInvocation: invocation } : {}),
+        ...(invocation ? { corpforgeInvocation: invocation } : {}),
       };
       const result = new Promise<unknown>((resolve, reject) => {
         pending.set(id, (response) => {
@@ -254,7 +254,7 @@ describe("worker invocation scope propagation", () => {
       if (!isJsonRpcRequest(message)) return;
       if (message.method !== "companies.get") return;
 
-      const invocationId = (message as { crewforgeInvocationId?: string }).crewforgeInvocationId ?? "";
+      const invocationId = (message as { corpforgeInvocationId?: string }).corpforgeInvocationId ?? "";
       const requestedCompanyId = (message.params as { companyId?: string }).companyId;
       const allowedCompanyId = invocationCompanies.get(invocationId);
       nestedInvocationIds.push(invocationId);
@@ -279,12 +279,12 @@ describe("worker invocation scope propagation", () => {
     try {
       await callWorker("initialize", {
         manifest: {
-          id: "crewforge.scope-test",
+          id: "corpforge.scope-test",
           apiVersion: 1,
           version: "1.0.0",
           displayName: "Scope test",
           description: "Scope test",
-          author: "Crewforge",
+          author: "CorpForge",
           categories: ["automation"],
           capabilities: ["companies.read"],
           entrypoints: { worker: "dist/worker.js" },
@@ -378,12 +378,12 @@ describe("worker configChanged cross-tenant guard", () => {
     async function initialize() {
       return await callWorker("initialize", {
         manifest: {
-          id: "crewforge.config-guard-test",
+          id: "corpforge.config-guard-test",
           apiVersion: 1,
           version: "1.0.0",
           displayName: "Config Guard Test",
           description: "Test plugin",
-          author: "Crewforge",
+          author: "CorpForge",
           categories: ["automation"],
           capabilities: [],
           entrypoints: {},
@@ -616,9 +616,9 @@ describe("worker provider tracer", () => {
         ctx.data.register("probe", async () => {
           for(let index=0;index<count;index++) {
           const span = ctx.tracer.startSpan("pack", {
-            attributes: { "crewforge.sandbox.startup.pack.wall_ms": 12 },
+            attributes: { "corpforge.sandbox.startup.pack.wall_ms": 12 },
           });
-          span.setAttribute("crewforge.sandbox.startup.provider", "daytona");
+          span.setAttribute("corpforge.sandbox.startup.provider", "daytona");
           span.end();
           }
           return { ok: true };
@@ -632,7 +632,7 @@ describe("worker provider tracer", () => {
       const id = `host-${nextRequestId++}`;
       const request = {
         ...createRequest(method, params, id),
-        ...(inv ? { crewforgeInvocation: inv } : {}),
+        ...(inv ? { corpforgeInvocation: inv } : {}),
       };
       const result = new Promise<unknown>((resolve, reject) => {
         pending.set(id, (response) => {
@@ -658,7 +658,7 @@ describe("worker provider tracer", () => {
       if (message.method === "span.record") {
         spanRecords.push({
           params: message.params,
-          invocationId: (message as { crewforgeInvocationId?: string }).crewforgeInvocationId,
+          invocationId: (message as { corpforgeInvocationId?: string }).corpforgeInvocationId,
         });
         hostToWorker.write(serializeMessage(createSuccessResponse(message.id, null)));
       }
@@ -667,12 +667,12 @@ describe("worker provider tracer", () => {
     try {
       await callWorker("initialize", {
         manifest: {
-          id: "crewforge.tracer-test",
+          id: "corpforge.tracer-test",
           apiVersion: 1,
           version: "1.0.0",
           displayName: "Tracer test",
           description: "Tracer test",
-          author: "Crewforge",
+          author: "CorpForge",
           categories: ["automation"],
           capabilities,
           entrypoints: { worker: "dist/worker.js" },
@@ -706,8 +706,8 @@ describe("worker provider tracer", () => {
     expect((record.params as {children:unknown[]}).children[0]).toMatchObject({
       name: "pack",
       attributes: {
-        "crewforge.sandbox.startup.pack.wall_ms": 12,
-        "crewforge.sandbox.startup.provider": "daytona",
+        "corpforge.sandbox.startup.pack.wall_ms": 12,
+        "corpforge.sandbox.startup.provider": "daytona",
       },
     });
   });
@@ -787,7 +787,7 @@ describe("worker execute.log emitter", () => {
       const id = `host-${nextRequestId++}`;
       const request = {
         ...createRequest(method, params, id),
-        ...(inv ? { crewforgeInvocation: inv } : {}),
+        ...(inv ? { corpforgeInvocation: inv } : {}),
       };
       const result = new Promise<unknown>((resolve, reject) => {
         pending.set(id, (response) => {
@@ -814,7 +814,7 @@ describe("worker execute.log emitter", () => {
       if ((message as { method?: string }).method === "execute.log") {
         logRecords.push({
           params: (message as { params?: unknown }).params,
-          invocationId: (message as { crewforgeInvocationId?: string }).crewforgeInvocationId,
+          invocationId: (message as { corpforgeInvocationId?: string }).corpforgeInvocationId,
         });
       }
     });
@@ -822,12 +822,12 @@ describe("worker execute.log emitter", () => {
     try {
       await callWorker("initialize", {
         manifest: {
-          id: "crewforge.execute-log-test",
+          id: "corpforge.execute-log-test",
           apiVersion: 1,
           version: "1.0.0",
           displayName: "Execute log test",
           description: "Execute log test",
-          author: "Crewforge",
+          author: "CorpForge",
           categories: ["automation"],
           capabilities: ["environment.drivers.register"],
           entrypoints: { worker: "dist/worker.js" },
@@ -911,7 +911,7 @@ describe("worker setup-token pseudo-terminal dispatch", () => {
         expect(params.hostRouteId).toBe("route-1");
         expect(params.loginCommandKey).toBe("claude");
         expect(params.sessionHome).toBe(
-          "/tmp/crewforge-adapter-login/11111111-2222-4333-8444-555555555555",
+          "/tmp/corpforge-adapter-login/11111111-2222-4333-8444-555555555555",
         );
         expect(params.providerLeaseId).toBe("lease-1");
         return { workerSessionId: "ws-1" };
@@ -967,12 +967,12 @@ describe("worker setup-token pseudo-terminal dispatch", () => {
       await expect(
         callWorker("initialize", {
           manifest: {
-            id: "crewforge.login-pty",
+            id: "corpforge.login-pty",
             apiVersion: 1,
             version: "1.0.0",
             displayName: "Login PTY Test",
             description: "Test plugin",
-            author: "Crewforge",
+            author: "CorpForge",
             categories: ["automation"],
             capabilities: [],
             entrypoints: {},
@@ -998,7 +998,7 @@ describe("worker setup-token pseudo-terminal dispatch", () => {
           environmentId: "env-1",
           providerLeaseId: "lease-1",
           loginCommandKey: "claude",
-          sessionHome: "/tmp/crewforge-adapter-login/11111111-2222-4333-8444-555555555555",
+          sessionHome: "/tmp/corpforge-adapter-login/11111111-2222-4333-8444-555555555555",
         }),
       ).resolves.toEqual({ workerSessionId: "ws-1" });
 
@@ -1054,7 +1054,7 @@ describe("worker duplex channel dispatch", () => {
       async setup() {},
       async onDuplexChannelOpen(params) {
         expect(params.hostRouteId).toBe("route-1");
-        expect(params.command).toEqual(["crewforge-bridge"]);
+        expect(params.command).toEqual(["corpforge-bridge"]);
         expect(params.providerLeaseId).toBe("lease-1");
         return { hostRouteId: params.hostRouteId, workerSessionId: "ws-1" };
       },
@@ -1103,12 +1103,12 @@ describe("worker duplex channel dispatch", () => {
       await expect(
         callWorker("initialize", {
           manifest: {
-            id: "crewforge.duplex-channel",
+            id: "corpforge.duplex-channel",
             apiVersion: 1,
             version: "1.0.0",
             displayName: "Duplex Channel Test",
             description: "Test plugin",
-            author: "Crewforge",
+            author: "CorpForge",
             categories: ["automation"],
             capabilities: [],
             entrypoints: {},
@@ -1133,7 +1133,7 @@ describe("worker duplex channel dispatch", () => {
           companyId: "company-1",
           environmentId: "env-1",
           providerLeaseId: "lease-1",
-          command: ["crewforge-bridge"],
+          command: ["corpforge-bridge"],
         }),
       ).resolves.toEqual({ hostRouteId: "route-1", workerSessionId: "ws-1" });
 
@@ -1198,12 +1198,12 @@ describe("worker duplex channel dispatch", () => {
     try {
       const result = (await callWorker("initialize", {
         manifest: {
-          id: "crewforge.bare",
+          id: "corpforge.bare",
           apiVersion: 1,
           version: "1.0.0",
           displayName: "Bare Test",
           description: "Test plugin",
-          author: "Crewforge",
+          author: "CorpForge",
           categories: ["automation"],
           capabilities: [],
           entrypoints: {},

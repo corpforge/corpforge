@@ -1,8 +1,8 @@
 # Durable continuation scheduling
 
-Crewforge does not keep an agent process alive between turns. A heartbeat run is
+CorpForge does not keep an agent process alive between turns. A heartbeat run is
 finite: it starts, performs work, records a terminal result, and exits. If work
-must continue later, Crewforge represents that intent in database state and
+must continue later, CorpForge represents that intent in database state and
 creates another heartbeat run when the continuation becomes eligible.
 
 “Durable continuation scheduler” is a useful umbrella term, but it is not the

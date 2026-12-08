@@ -7,7 +7,7 @@ import { listenOnFetchAllowedPort } from "../fetch-allowed-port";
 
 // test-drive colours its output when CI is set, so the URL can follow an ANSI
 // colour code.
-const READY_LINE = /Crewforge is ready at (?:\x1b\[[0-9;]*m)*(http:\/\/127\.0\.0\.1:\d+)/;
+const READY_LINE = /CorpForge is ready at (?:\x1b\[[0-9;]*m)*(http:\/\/127\.0\.0\.1:\d+)/;
 
 // Each attempt starts the source CLI's test-drive without --data-dir. The model
 // and MCP provider are deterministic fixtures; authorization/cards/wakes are real.
@@ -117,7 +117,7 @@ for (const journey of [
       const port = await listenOnFetchAllowedPort(fixture);
       const env: NodeJS.ProcessEnv = {
         ...process.env,
-        CREWFORGE_RECOVERY_CEO_LINEAGE: journey === "ceo_lineage" ? "1" : "0",
+        CORPFORGE_RECOVERY_CEO_LINEAGE: journey === "ceo_lineage" ? "1" : "0",
         IN_FEED_FIXTURE_KEY: "not-a-real-model-key",
         NODE_ENV: "test",
         PATH: `${root}/tests/e2e/fixtures/recovery-bin:${process.env.PATH}`,
@@ -189,7 +189,7 @@ for (const journey of [
       });
       const [company] = await api("/companies");
       let [agent] = await api(`/companies/${company.id}/agents`);
-      if (agent.adapterType === "crewforge_runner") {
+      if (agent.adapterType === "corpforge_runner") {
         // A host that qualifies for the native runner (GNU/Linux with glibc
         // 2.39 or later, like the CI runners) creates new Codex agents on it.
         // This journey starts from a legacy Codex agent, so ask for one.
@@ -296,7 +296,7 @@ for (const journey of [
         base + prefix + "/company/settings/instance/experimental",
       );
       const nativeRunnerToggle = page.getByRole("switch", {
-        name: "Toggle Crewforge Runner experimental setting",
+        name: "Toggle CorpForge Runner experimental setting",
       });
       // Fresh instances may already enable the native runner. Configure the
       // desired state instead of blindly toggling the current default off.
@@ -311,14 +311,14 @@ for (const journey of [
         )
         .toBe(true);
       await page.goto(base + prefix + `/agents/${agent.id}/configuration`);
-      // A legacy agent moves to Crewforge Runner through the one-click upgrade
+      // A legacy agent moves to CorpForge Runner through the one-click upgrade
       // card. The card waits for the runner availability read, so allow it time.
       const upgradeRunner = page.getByRole("button", { name: "Upgrade runner", exact: true });
       await expect(upgradeRunner).toBeVisible({ timeout: 30_000 });
       await upgradeRunner.click();
       await expect
         .poll(async () => (await api(`/agents/${agent.id}`)).adapterType)
-        .toBe("crewforge_runner");
+        .toBe("corpforge_runner");
       const nativeAgent = await api(`/agents/${agent.id}`);
       expect(nativeAgent.adapterConfig.env).toEqual(agent.adapterConfig.env);
       if (journey !== "ceo_lineage") {
@@ -327,7 +327,7 @@ for (const journey of [
         agent = await api(`/companies/${company.id}/agents`, "POST", {
           name: "Executor",
           role: "engineer",
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           adapterConfig: executorConfig,
         });
       }

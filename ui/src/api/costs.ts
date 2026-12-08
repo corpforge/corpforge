@@ -13,7 +13,7 @@ import type {
   FinanceByKind,
   FinanceEvent,
   ProviderQuotaResult,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 
 function dateParams(from?: string, to?: string): string {

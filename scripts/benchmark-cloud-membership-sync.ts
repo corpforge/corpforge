@@ -24,24 +24,24 @@ const clients = new Set<Db>();
 
 async function startDatabase() {
   if (!dockerPostgres) return startEmbeddedPostgresTestDatabase("cloud-membership-benchmark-");
-  const container = `crewforge-cloud-membership-${randomUUID()}`;
+  const container = `corpforge-cloud-membership-${randomUUID()}`;
   const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-  docker("run", "--detach", "--rm", "--name", container, "--label", "crewforge.benchmark=cloud-membership",
-    "--publish", "127.0.0.1::5432", "--env", "POSTGRES_USER=crewforge", "--env", "POSTGRES_PASSWORD=crewforge",
-    "--env", "POSTGRES_DB=crewforge", "postgres:17");
+  docker("run", "--detach", "--rm", "--name", container, "--label", "corpforge.benchmark=cloud-membership",
+    "--publish", "127.0.0.1::5432", "--env", "POSTGRES_USER=corpforge", "--env", "POSTGRES_PASSWORD=corpforge",
+    "--env", "POSTGRES_DB=corpforge", "postgres:17");
   const cleanup = async () => { docker("rm", "--force", container); };
   try {
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {
       try {
-        docker("exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "crewforge");
+        docker("exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "corpforge");
         ready = true;
         break;
       } catch { await new Promise(resolve => setTimeout(resolve, 100)); }
     }
     assert.ok(ready, "Disposable PostgreSQL did not become ready");
     const port = docker("port", container, "5432/tcp").split(":").at(-1);
-    const connectionString = `postgres://crewforge:crewforge@127.0.0.1:${port}/crewforge`;
+    const connectionString = `postgres://corpforge:corpforge@127.0.0.1:${port}/corpforge`;
     await applyPendingMigrations(connectionString);
     return { connectionString, cleanup };
   } catch (error) { await cleanup(); throw error; }
@@ -64,15 +64,15 @@ try {
   await fs.writeFile(baselineFile, rewritten);
   const baseline = (await import(pathToFileURL(baselineFile).href)).resolveCloudTenantActor as typeof resolveCloudTenantActor;
 
-  process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = "synthetic-membership-benchmark";
-  process.env.CREWFORGE_MANAGED_CONFIG = JSON.stringify({ v: 1, mode: "cloud", catalogVersion: "synthetic", features: { enableOwnerInstanceAdmin: false }, plugins: { autoInstall: [] } });
+  process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN = "synthetic-membership-benchmark";
+  process.env.CORPFORGE_MANAGED_CONFIG = JSON.stringify({ v: 1, mode: "cloud", catalogVersion: "synthetic", features: { enableOwnerInstanceAdmin: false }, plugins: { autoInstall: [] } });
   const userId = randomUUID();
   const headers = cloudActorHeaderSourceFromHeaders({
-    "x-crewforge-cloud-tenant-token": "synthetic-membership-benchmark",
-    "x-crewforge-cloud-user-id": userId,
-    "x-crewforge-cloud-user-email": `${userId}@example.test`,
-    "x-crewforge-cloud-stack-id": `stack-${randomUUID()}`,
-    "x-crewforge-cloud-stack-role": "owner",
+    "x-corpforge-cloud-tenant-token": "synthetic-membership-benchmark",
+    "x-corpforge-cloud-user-id": userId,
+    "x-corpforge-cloud-user-email": `${userId}@example.test`,
+    "x-corpforge-cloud-stack-id": `stack-${randomUUID()}`,
+    "x-corpforge-cloud-stack-role": "owner",
   });
   const seeded = await baseline(db, headers);
   const companyId = seeded!.companyIds![0]!;

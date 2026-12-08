@@ -1,0 +1,48 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rootDir": ".",
+    "types": [
+      "vite/client",
+      "node"
+    ],
+    "paths": {
+      "@corpforge/corpforge-runner/browser": [
+        "./src/browser/index.ts"
+      ],
+      "@corpforge/corpforge-runner/react": [
+        "./src/react/index.ts"
+      ],
+      "@corpforge/corpforge-runner/standalone": [
+        "./src/standalone/index.ts"
+      ],
+      "@corpforge/corpforge-runner/styles.css": [
+        "./styles.css"
+      ],
+      "@corpforge-runner-local/capability": [
+        "./src/scenarios/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "devtools/browser/src/**/*.ts",
+    "devtools/browser/src/**/*.tsx",
+    "devtools/issue-thread/src/**/*.ts",
+    "devtools/issue-thread/src/**/*.tsx",
+    "examples/*/src/**/*.ts",
+    "examples/*/src/**/*.tsx",
+    "src/standalone/**/*.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ]
+}

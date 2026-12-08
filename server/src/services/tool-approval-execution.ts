@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { toolActionRequests, toolInvocations, type Db } from "@crewforge/db";
-import type { ToolRedactedValueSummary } from "@crewforge/shared";
+import { toolActionRequests, toolInvocations, type Db } from "@corpforge/db";
+import type { ToolRedactedValueSummary } from "@corpforge/shared";
 import { notifyToolReviewChange } from "./tool-review-work-notifications.js";
 import { TOOL_APPROVAL_CONNECTION_MESSAGE, TOOL_APPROVAL_CONNECTION_REQUIRED } from "./tool-approval-connection.js";
 

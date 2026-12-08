@@ -1,4 +1,4 @@
-import type { ToolCatalogEntry } from "@crewforge/shared";
+import type { ToolCatalogEntry } from "@corpforge/shared";
 
 export type ActionPermissionSummary = {
   allowedCount: number;

@@ -52,8 +52,8 @@ export function DevRestartBanner({ devServer }: { devServer?: DevServerHealthSta
   async function requestRestartNow() {
     const warning =
       currentDevServer.activeRunCount > 0
-        ? `Restart Crewforge now? This may interrupt ${activeRunLabel}.`
-        : "Restart Crewforge now?";
+        ? `Restart CorpForge now? This may interrupt ${activeRunLabel}.`
+        : "Restart CorpForge now?";
     if (!window.confirm(warning)) return;
 
     setRestartPending(true);

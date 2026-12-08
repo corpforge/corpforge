@@ -43,7 +43,7 @@ try {
     "pnpm",
     // pnpm's hoisted linker fails on an absolute output path on another drive,
     // so pass the path relative to the repository.
-    ["--filter", "@crewforge/server", "deploy", "--prod", path.relative(repoRoot, stageServer)],
+    ["--filter", "@corpforge/server", "deploy", "--prod", path.relative(repoRoot, stageServer)],
     {
       cwd: repoRoot,
       env: { ...process.env, npm_config_node_linker: "hoisted" },
@@ -61,7 +61,7 @@ if (deploy.status !== 0) process.exit(deploy.status ?? 1);
 // applies and `pnpm deploy` does not. Apply it so the staged copies load their
 // `dist` output.
 const PUBLISH_OVERRIDES = ["main", "module", "types", "exports", "bin"];
-const scopeDir = path.join(stageServer, "node_modules", "@crewforge");
+const scopeDir = path.join(stageServer, "node_modules", "@corpforge");
 for (const name of fs.readdirSync(scopeDir)) {
   const manifestPath = path.join(fs.realpathSync(path.join(scopeDir, name)), "package.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));

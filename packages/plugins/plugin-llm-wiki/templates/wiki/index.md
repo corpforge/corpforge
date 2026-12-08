@@ -1,6 +1,6 @@
 # Index
 
-Catalog of durable wiki pages and linked project standups. Updated on every ingest or Crewforge distill.
+Catalog of durable wiki pages and linked project standups. Updated on every ingest or CorpForge distill.
 
 ## Sources
 

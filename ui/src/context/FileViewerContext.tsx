@@ -1,6 +1,6 @@
 import { createContext, useContext, useCallback, useMemo, type ReactNode } from "react";
 import { useLocation, useNavigate, type NavigateOptions } from "@/lib/router";
-import type { WorkspaceFileSelector } from "@crewforge/shared";
+import type { WorkspaceFileSelector } from "@corpforge/shared";
 import type { ParsedWorkspaceFileRef } from "@/lib/workspace-file-parser";
 import {
   useWorkspaceFileAvailability,

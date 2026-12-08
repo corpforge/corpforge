@@ -16,7 +16,7 @@ function testCase({ state = "passed", retryCount = 0, file = path.join(root, "se
   return {
     fullName: name,
     module: { moduleId: file },
-    project: { name: "@crewforge/server" },
+    project: { name: "@corpforge/server" },
     location: line === undefined ? undefined : { line, column: 3 },
     result: () => ({ state }),
     diagnostic: () => ({ retryCount }),
@@ -34,21 +34,21 @@ test("retry defaults to one only in the PR workflow on GitHub Actions", () => {
   assert.deepEqual(vitestRetryArgs(pr), ["--retry=1"]);
 });
 
-test("CREWFORGE_VITEST_RETRY overrides the default and rejects invalid values", () => {
-  assert.equal(vitestRetryCount({ ...pr, CREWFORGE_VITEST_RETRY: "0" }), 0);
-  assert.deepEqual(vitestRetryArgs({ ...pr, CREWFORGE_VITEST_RETRY: "0" }), []);
-  assert.equal(vitestRetryCount({ ...pr, CREWFORGE_VITEST_RETRY: "" }), 1, "an unset repository variable keeps the PR default");
-  assert.equal(vitestRetryCount({ ...pr, CREWFORGE_VITEST_RETRY: "  " }), 1);
-  assert.equal(vitestRetryCount({ CREWFORGE_VITEST_RETRY: "2" }), 2);
+test("CORPFORGE_VITEST_RETRY overrides the default and rejects invalid values", () => {
+  assert.equal(vitestRetryCount({ ...pr, CORPFORGE_VITEST_RETRY: "0" }), 0);
+  assert.deepEqual(vitestRetryArgs({ ...pr, CORPFORGE_VITEST_RETRY: "0" }), []);
+  assert.equal(vitestRetryCount({ ...pr, CORPFORGE_VITEST_RETRY: "" }), 1, "an unset repository variable keeps the PR default");
+  assert.equal(vitestRetryCount({ ...pr, CORPFORGE_VITEST_RETRY: "  " }), 1);
+  assert.equal(vitestRetryCount({ CORPFORGE_VITEST_RETRY: "2" }), 2);
   for (const value of ["-1", "1.5", "yes"]) {
-    assert.throws(() => vitestRetryCount({ CREWFORGE_VITEST_RETRY: value }), /non-negative integer/, value);
+    assert.throws(() => vitestRetryCount({ CORPFORGE_VITEST_RETRY: value }), /non-negative integer/, value);
   }
 });
 
 test("the reporter loads in GitHub Actions jobs and wherever retry is on", () => {
   assert.equal(retryReporterEnabled({}), false);
   assert.equal(retryReporterEnabled({ GITHUB_ACTIONS: "true", GITHUB_WORKFLOW: "Release" }), true);
-  assert.equal(retryReporterEnabled({ CREWFORGE_VITEST_RETRY: "1" }), true);
+  assert.equal(retryReporterEnabled({ CORPFORGE_VITEST_RETRY: "1" }), true);
 });
 
 test("only passes that needed a retry are flaky records", () => {
@@ -56,7 +56,7 @@ test("only passes that needed a retry are flaky records", () => {
   assert.equal(flakyRecord(testCase({ state: "failed", retryCount: 1 })), null);
   assert.equal(flakyRecord(testCase({ state: "skipped", retryCount: 1 })), null);
   assert.deepEqual(flakyRecord(testCase({ retryCount: 1, line: 12 })), {
-    file: "server/src/a.test.ts", line: 12, name: "suite > case", project: "@crewforge/server", retries: 1,
+    file: "server/src/a.test.ts", line: 12, name: "suite > case", project: "@corpforge/server", retries: 1,
   });
 });
 
@@ -119,7 +119,7 @@ test("always passes", () => {});
   const configFile = path.join(directory, "vitest.config.mjs");
   writeFileSync(configFile, `export default ${JSON.stringify({ test: { include: ["*.test.mjs"], reporters: ["default", reporterPath] } })};`);
   const summary = path.join(directory, "summary.md");
-  const childEnv = { ...process.env, ...env, GITHUB_STEP_SUMMARY: summary, GITHUB_WORKSPACE: directory, CREWFORGE_CI_PROFILE_JOB: "probe" };
+  const childEnv = { ...process.env, ...env, GITHUB_STEP_SUMMARY: summary, GITHUB_WORKSPACE: directory, CORPFORGE_CI_PROFILE_JOB: "probe" };
   delete childEnv.NODE_TEST_CONTEXT;
   const result = spawnSync(process.execPath, [path.join(root, "node_modules/vitest/vitest.mjs"), "run",
     "--config", configFile, "--root", directory, ...vitestRetryArgs(childEnv)], {
@@ -132,7 +132,7 @@ test("always passes", () => {});
 }
 
 test("a real PR-gated Vitest run retries the flake once and reports it", () => {
-  const { result, summaryText } = runFlakyFixture({ ...pr, CREWFORGE_VITEST_RETRY: "" });
+  const { result, summaryText } = runFlakyFixture({ ...pr, CORPFORGE_VITEST_RETRY: "" });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /^::warning file=flaky\.test\.mjs,title=Flaky test passed on retry::fails on its first attempt \(retried 1\)$/m);
   assert.doesNotMatch(result.stdout, /always passes \(retried/);
@@ -140,7 +140,7 @@ test("a real PR-gated Vitest run retries the flake once and reports it", () => {
 });
 
 test("outside the PR workflow the same flake fails without a retry", () => {
-  const { result, summaryText } = runFlakyFixture({ GITHUB_ACTIONS: "true", GITHUB_WORKFLOW: "Release", CREWFORGE_VITEST_RETRY: "" });
+  const { result, summaryText } = runFlakyFixture({ GITHUB_ACTIONS: "true", GITHUB_WORKFLOW: "Release", CORPFORGE_VITEST_RETRY: "" });
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /Flaky test passed on retry/);
   assert.doesNotMatch(summaryText, /Flaky tests passed on retry/);
@@ -157,38 +157,38 @@ test("run-vitest-stable passes --retry to vitest run only in the PR workflow", (
       const argsFile = path.join(directory, `args-${Math.random()}`);
       const childEnv = { ...process.env, ...env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, RETRY_ARGS_FILE: argsFile };
       for (const key of Object.keys(childEnv)) {
-        if (key === "CREWFORGE_CI_TEST_SELECTION" || key === "CREWFORGE_CI_PROFILE" || /^CREWFORGE_.*_TEST_DATABASE_URL$/.test(key)) delete childEnv[key];
+        if (key === "CORPFORGE_CI_TEST_SELECTION" || key === "CORPFORGE_CI_PROFILE" || /^CORPFORGE_.*_TEST_DATABASE_URL$/.test(key)) delete childEnv[key];
       }
       const result = spawnSync(process.execPath, [path.join(root, "scripts/run-vitest-stable.mjs"),
         "--mode", "general", "--group", "general-workspaces-c"], { cwd: root, encoding: "utf8", env: childEnv, timeout: 60_000 });
       assert.equal(result.status, 0, result.stdout + result.stderr);
       return readFileSync(argsFile, "utf8").trim().split("\n");
     };
-    assert.deepEqual(invoke({ ...pr, CREWFORGE_VITEST_RETRY: "" }),
-      ["exec", "vitest", "run", "--exclude", "**/dist/**", "--retry=1", "--project", "@crewforge/db"]);
-    assert.deepEqual(invoke({ ...pr, CREWFORGE_VITEST_RETRY: "0" }),
-      ["exec", "vitest", "run", "--exclude", "**/dist/**", "--project", "@crewforge/db"]);
-    assert.deepEqual(invoke({ GITHUB_ACTIONS: "true", GITHUB_WORKFLOW: "Cloud readiness", CREWFORGE_VITEST_RETRY: "" }),
-      ["exec", "vitest", "run", "--exclude", "**/dist/**", "--project", "@crewforge/db"]);
+    assert.deepEqual(invoke({ ...pr, CORPFORGE_VITEST_RETRY: "" }),
+      ["exec", "vitest", "run", "--exclude", "**/dist/**", "--retry=1", "--project", "@corpforge/db"]);
+    assert.deepEqual(invoke({ ...pr, CORPFORGE_VITEST_RETRY: "0" }),
+      ["exec", "vitest", "run", "--exclude", "**/dist/**", "--project", "@corpforge/db"]);
+    assert.deepEqual(invoke({ GITHUB_ACTIONS: "true", GITHUB_WORKFLOW: "Cloud readiness", CORPFORGE_VITEST_RETRY: "" }),
+      ["exec", "vitest", "run", "--exclude", "**/dist/**", "--project", "@corpforge/db"]);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
 test("the Runner package config retries only in the PR workflow", () => {
   const base = { ...process.env };
-  for (const key of ["GITHUB_ACTIONS", "GITHUB_WORKFLOW", "CREWFORGE_VITEST_RETRY", "CREWFORGE_CI_PROFILE"]) delete base[key];
+  for (const key of ["GITHUB_ACTIONS", "GITHUB_WORKFLOW", "CORPFORGE_VITEST_RETRY", "CORPFORGE_CI_PROFILE"]) delete base[key];
   const load = (env) => {
     const childEnv = { ...base, ...env };
     const result = spawnSync(process.execPath, ["--input-type=module", "-e",
-      "const { default: config } = await import('./packages/crewforge-runner/vitest.config.ts');"
+      "const { default: config } = await import('./packages/corpforge-runner/vitest.config.ts');"
         + "process.stdout.write(JSON.stringify({ retry: config.test.retry ?? 0, reporters: config.test.reporters ?? [] }));"],
     { cwd: root, encoding: "utf8", env: childEnv, timeout: 60_000 });
     assert.equal(result.status, 0, result.stderr);
     return JSON.parse(result.stdout);
   };
-  const prConfig = load({ ...pr, CREWFORGE_VITEST_RETRY: "" });
+  const prConfig = load({ ...pr, CORPFORGE_VITEST_RETRY: "" });
   assert.equal(prConfig.retry, 1);
   assert.ok(prConfig.reporters.includes(reporterPath), JSON.stringify(prConfig.reporters));
-  assert.equal(load({ GITHUB_ACTIONS: "true", GITHUB_WORKFLOW: "Release", CREWFORGE_VITEST_RETRY: "" }).retry, 0);
-  assert.equal(load({ ...pr, CREWFORGE_VITEST_RETRY: "0" }).retry, 0);
+  assert.equal(load({ GITHUB_ACTIONS: "true", GITHUB_WORKFLOW: "Release", CORPFORGE_VITEST_RETRY: "" }).retry, 0);
+  assert.equal(load({ ...pr, CORPFORGE_VITEST_RETRY: "0" }).retry, 0);
   assert.deepEqual(load({}), { retry: 0, reporters: [] }, "local runs keep the unmodified config");
 });

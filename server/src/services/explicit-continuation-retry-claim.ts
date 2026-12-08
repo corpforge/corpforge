@@ -1,4 +1,4 @@
-import type { heartbeatRuns, issues } from "@crewforge/db";
+import type { heartbeatRuns, issues } from "@corpforge/db";
 
 /**
  * This claim must be settled by queue-first recovery, not generic terminal-lock

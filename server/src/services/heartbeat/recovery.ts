@@ -46,7 +46,7 @@ import {
   revokeExpiredLegacyControllerWithState,
 } from "../legacy-controller-lease.js";
 import { remoteTerminationReceipt } from "../remote-execution-termination.js";
-import { readEnvironmentStopFailure, type PluginEnvironmentStopFailure } from "@crewforge/plugin-sdk";
+import { readEnvironmentStopFailure, type PluginEnvironmentStopFailure } from "@corpforge/plugin-sdk";
 import { runUsedConversationAdapter } from "../conversation-continuation.js";
 import { legacyExecutionNeedsReconciliationWithEvidence, terminalizeLegacyExecution } from "../legacy-execution-recovery.js";
 import { reconcileRetainedWorkspaces } from "../workspace-recovery.js";
@@ -68,7 +68,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agents,
   environmentLeases,
@@ -76,7 +76,7 @@ import {
   heartbeatRuns,
   issues,
   nativeRunFinalizations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { logger } from "../../middleware/logger.js";
 import {
   claimNativeRestartRecoveries,
@@ -594,7 +594,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
     const nativeRunIds = activeRuns
       .filter(
         ({ run, adapterType }) =>
-          adapterType === "crewforge_runner" &&
+          adapterType === "corpforge_runner" &&
           isNativeSessionId(run.nativeSessionId),
       )
       .map(({ run }) => run.id);
@@ -778,7 +778,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
         continue;
       }
 
-      if (run.runtimeMode === "native" && adapterType === "crewforge_runner") {
+      if (run.runtimeMode === "native" && adapterType === "corpforge_runner") {
         classify(candidate, "skipped", "native_restart_recovery_owned", patch);
         continue;
       }
@@ -1184,7 +1184,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
       if (isNativeRunnerOwnershipHeld(run)) return;
       if (
         run.runtimeMode === "native" &&
-        agent.adapterType === "crewforge_runner"
+        agent.adapterType === "corpforge_runner"
       ) {
         const [owner] = await db.select({ bootId: nativeRunFinalizations.controllerBootId })
           .from(nativeRunFinalizations).where(eq(nativeRunFinalizations.runId, run.id));
@@ -2244,7 +2244,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
         : await dispatchNativeSessionResumptions({
             db,
             runnerInstanceId:
-              runtimeEnv.CREWFORGE_INSTANCE_ID?.trim() || "crewforge-heartbeat",
+              runtimeEnv.CORPFORGE_INSTANCE_ID?.trim() || "corpforge-heartbeat",
             now,
             runIds: [...claimableNativeRunIds],
             deferIneligible: !scope.runId,
@@ -2497,7 +2497,7 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
         !resumedRunIds.has(run.id) &&
         !locallyTracked;
       // Persisted numeric process identifiers prove only that some process is
-      // alive, not that Crewforge still owns it. Likewise an observed native
+      // alive, not that CorpForge still owns it. Likewise an observed native
       // coordinator without a live in-process execution has no durable proof
       // that its prior provider owner stopped. Keep both cases running but
       // blocked: never signal, finalize, or retry them automatically. This gate

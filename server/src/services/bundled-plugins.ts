@@ -2,14 +2,14 @@ import path from "node:path";
 import fs from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { isCloudManagedInstance } from "./cloud-instance.js";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
 import { assertDistributionManifestCapabilities, readDistributionPluginCatalog, type DistributionPlugin } from "./distribution-plugin-catalog.js";
 
 /**
  * Bundled plugin auto-provisioning.
  *
  * Managed-cloud instances receive a `plugins.autoInstall` key list through
- * `CREWFORGE_MANAGED_CONFIG` (parsed fail-closed at startup — see
+ * `CORPFORGE_MANAGED_CONFIG` (parsed fail-closed at startup — see
  * `managed-config.ts`). Each key maps to a plugin bundled into
  * the release image under the bundled catalog root. Nobody "installs" on a
  * managed instance: the control plane provisions, tenants use.
@@ -41,7 +41,7 @@ export const DEFAULT_BUNDLED_CATALOG_ROOT = "/app/packages/plugins";
 /**
  * Env var that relocates the bundled catalog root (dev images, tests).
  */
-export const BUNDLED_CATALOG_ROOT_ENV_VAR = "CREWFORGE_BUNDLED_PLUGIN_ROOT";
+export const BUNDLED_CATALOG_ROOT_ENV_VAR = "CORPFORGE_BUNDLED_PLUGIN_ROOT";
 
 export interface BundledPluginCatalogEntry {
   /** Key the managed config's `plugins.autoInstall` list uses. */
@@ -66,48 +66,48 @@ export interface BundledPluginCatalogEntry {
 export const BUNDLED_PLUGIN_CATALOG: readonly BundledPluginCatalogEntry[] = [
   {
     key: "boxd",
-    pluginKey: "crewforge.boxd-sandbox-provider",
+    pluginKey: "corpforge.boxd-sandbox-provider",
     relativePath: "sandbox-providers/boxd",
   },
   {
     key: "createos",
-    pluginKey: "crewforge.createos-sandbox-provider",
+    pluginKey: "corpforge.createos-sandbox-provider",
     relativePath: "sandbox-providers/createos",
   },
   {
     key: "cloudflare",
-    pluginKey: "crewforge.cloudflare-sandbox-provider",
+    pluginKey: "corpforge.cloudflare-sandbox-provider",
     relativePath: "sandbox-providers/cloudflare",
   },
   {
     key: "daytona",
-    pluginKey: "crewforge.daytona-sandbox-provider",
+    pluginKey: "corpforge.daytona-sandbox-provider",
     relativePath: "sandbox-providers/daytona",
   },
   {
     key: "e2b",
-    pluginKey: "crewforge.e2b-sandbox-provider",
+    pluginKey: "corpforge.e2b-sandbox-provider",
     relativePath: "sandbox-providers/e2b",
   },
   {
     key: "exe-dev",
-    pluginKey: "crewforge.exe-dev-sandbox-provider",
+    pluginKey: "corpforge.exe-dev-sandbox-provider",
     relativePath: "sandbox-providers/exe-dev",
   },
   {
     key: "kubernetes",
-    pluginKey: "crewforge.kubernetes-sandbox-provider",
+    pluginKey: "corpforge.kubernetes-sandbox-provider",
     relativePath: "sandbox-providers/kubernetes",
-    pathOverrideEnvVar: "CREWFORGE_KUBERNETES_PLUGIN_PATH",
+    pathOverrideEnvVar: "CORPFORGE_KUBERNETES_PLUGIN_PATH",
   },
   {
     key: "modal",
-    pluginKey: "crewforge.modal-sandbox-provider",
+    pluginKey: "corpforge.modal-sandbox-provider",
     relativePath: "sandbox-providers/modal",
   },
   {
     key: "novita",
-    pluginKey: "crewforge.novita-sandbox-provider",
+    pluginKey: "corpforge.novita-sandbox-provider",
     relativePath: "sandbox-providers/novita",
   },
 ];
@@ -221,7 +221,7 @@ interface RegistryPluginRow {
   pluginKey: string;
   status: string;
   version: string;
-  manifestJson: CrewforgePluginManifestV1;
+  manifestJson: CorpForgePluginManifestV1;
   packagePath?: string | null;
   lastError?: string | null;
 }
@@ -231,7 +231,7 @@ export interface BundledPluginProvisionerDeps {
     getByKey(pluginKey: string): Promise<RegistryPluginRow | null>;
     update(
       id: string,
-      data: { version?: string; manifest?: CrewforgePluginManifestV1; packagePath?: string; status?: "upgrade_pending" },
+      data: { version?: string; manifest?: CorpForgePluginManifestV1; packagePath?: string; status?: "upgrade_pending" },
     ): Promise<unknown>;
     updateStatus(id: string, input: { status: "ready"; lastError: string | null }): Promise<unknown>;
   };
@@ -239,7 +239,7 @@ export interface BundledPluginProvisionerDeps {
     installPlugin(options: { localPath: string }): Promise<{
       manifest: { id: string } | null;
     }>;
-    loadManifest(packagePath: string): Promise<CrewforgePluginManifestV1 | null>;
+    loadManifest(packagePath: string): Promise<CorpForgePluginManifestV1 | null>;
   };
   lifecycle: {
     load(pluginId: string): Promise<unknown>;
@@ -276,7 +276,7 @@ async function reconcileBundledPluginManifest(
   install: ResolvedBundledPlugin,
   deps: BundledPluginProvisionerDeps,
   bundleManifestExists: (localPath: string) => boolean,
-  verifiedManifest?: CrewforgePluginManifestV1,
+  verifiedManifest?: CorpForgePluginManifestV1,
   preservePackagePath = false,
 ): Promise<"upgrade_pending" | undefined> {
   try {
@@ -403,7 +403,7 @@ export async function ensureBundledPlugins(
   const bundleManifestExists = deps.bundleManifestExists ?? defaultBundleManifestExists;
   for (const install of installs) {
     try {
-      let verifiedManifest: CrewforgePluginManifestV1 | undefined;
+      let verifiedManifest: CorpForgePluginManifestV1 | undefined;
       if (install.distribution) {
         const manifest = await deps.loader.loadManifest(install.localPath);
         if (manifest?.id !== install.pluginKey || manifest.version !== install.distribution.version) {

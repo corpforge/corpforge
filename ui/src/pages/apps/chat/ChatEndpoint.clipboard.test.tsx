@@ -206,12 +206,12 @@ describe("chat setup and identity-link clipboard actions", () => {
   it("keeps the loaded people list on screen when a refetch fails transiently", async () => {
     await render("slack", true);
     expect(peopleList()?.textContent).toContain("Test person");
-    mocks.listPrincipals.mockRejectedValue(new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }));
+    mocks.listPrincipals.mockRejectedValue(new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }));
     await client.refetchQueries({ queryKey: queryKeys.chatEndpoints.principals("endpoint-a") });
     await settle();
     expect(peopleList()?.textContent).toContain("Test person");
     expect(peopleError()).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
     expect(container.textContent).not.toContain("tenant_app_unavailable");
   });
 
@@ -237,12 +237,12 @@ describe("chat setup and identity-link clipboard actions", () => {
     ]);
     await render("slack", true);
     expect(container.textContent).toContain("#general");
-    mocks.listResources.mockRejectedValue(new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }));
+    mocks.listResources.mockRejectedValue(new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }));
     await client.refetchQueries({ queryKey: queryKeys.chatEndpoints.resources("endpoint-a") });
     await settle();
     expect(container.textContent).toContain("#general");
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
   });
 
   it.each(["slack", "microsoft-teams"] as const)(
@@ -499,7 +499,7 @@ describe("chat setup and identity-link clipboard actions", () => {
   it("resumes event configuration on the saved app and clears the retry token", async () => {
     const endpoint = await render("slack");
     const saved: ChatEndpoint = { ...endpoint, status: "draft", setup: {
-      ...endpoint.setup!, slackSetupMethod: "automatic", slackOAuthCallbackUri: "https://crewforge.example/api/chat-slack/oauth/callback",
+      ...endpoint.setup!, slackSetupMethod: "automatic", slackOAuthCallbackUri: "https://corpforge.example/api/chat-slack/oauth/callback",
       slackRegistration: { status: "install", appId: "ATEST", errorCode: "slack_manifest_update_pending" },
     } };
     mocks.get.mockResolvedValue(saved);
@@ -527,7 +527,7 @@ describe("chat setup and identity-link clipboard actions", () => {
     const saved: ChatEndpoint = { ...endpoint, status: "verifying", providerAccountId: "workspace-a", setup: {
       ...endpoint.setup!, step: "test", slackSetupMethod: "automatic",
       slackRegistration: { status: "configured", appId: "ATEST", managementUrl: "https://api.slack.com/apps/ATEST" },
-      slackAccount: { externalUserId: "UPERSON", crewforgeUserId: "owner-user", status: "linked", welcomeStatus: "sent", dmChannelId: "DTEST" },
+      slackAccount: { externalUserId: "UPERSON", corpforgeUserId: "owner-user", status: "linked", welcomeStatus: "sent", dmChannelId: "DTEST" },
       slackAvatar: status === "uploaded" ? { status, uploadedAt: "2026-10-07T12:00:00Z" } : status === "failed" ? { status, errorCode: "slack_avatar_upload_failed" } : { status },
     } };
     mocks.get.mockResolvedValue(saved);
@@ -562,7 +562,7 @@ describe("chat setup and identity-link clipboard actions", () => {
     const saved: ChatEndpoint = { ...endpoint, status, providerAccountId: "workspace-a", setup: {
       ...endpoint.setup!, step: "complete", slackSetupMethod: method,
       slackRegistration: { status: "configured", appId: "ATEST" },
-      slackAccount: { externalUserId: "UPERSON", crewforgeUserId: "owner-user", status: "linked", welcomeStatus: "sent", dmChannelId: "DTEST" },
+      slackAccount: { externalUserId: "UPERSON", corpforgeUserId: "owner-user", status: "linked", welcomeStatus: "sent", dmChannelId: "DTEST" },
     } };
     mocks.get.mockResolvedValue(saved);
     mocks.finishSlackSetup.mockRejectedValue(new Error("This connection is not waiting for a setup test"));
@@ -582,7 +582,7 @@ describe("chat setup and identity-link clipboard actions", () => {
       ...endpoint.setup!, step: "test", slackSetupMethod: method,
       webhookVerifiedAt: "2026-01-01T00:00:00Z",
       slackRegistration: { status: "configured", appId: "ATEST" },
-      slackAccount: { externalUserId: "UPERSON", crewforgeUserId: "owner-user", status: "linked", welcomeStatus: "sent", dmChannelId: "DTEST" },
+      slackAccount: { externalUserId: "UPERSON", corpforgeUserId: "owner-user", status: "linked", welcomeStatus: "sent", dmChannelId: "DTEST" },
     } };
     mocks.get.mockResolvedValue(saved);
     mocks.finishSlackSetup.mockResolvedValue({ ...saved, status: "active", setup: { ...saved.setup, step: "complete" } });
@@ -603,7 +603,7 @@ describe("chat setup and identity-link clipboard actions", () => {
     expect([...container.querySelectorAll("a")].some(link => link.textContent?.trim() === "Open Slack")).toBe(false);
     flushSync(() => client.setQueryData(queryKeys.chatEndpoints.detail(endpoint.id), {
       ...endpoint, status: "active", providerAccountId: "workspace-a",
-      setup: { ...endpoint.setup, step: "complete", slackAccount: { externalUserId: "UPERSON", crewforgeUserId: "owner-user", status: "linked", dmChannelId: "DTEST" } },
+      setup: { ...endpoint.setup, step: "complete", slackAccount: { externalUserId: "UPERSON", corpforgeUserId: "owner-user", status: "linked", dmChannelId: "DTEST" } },
     }));
     await settle();
     expect([...container.querySelectorAll("a")].find(link => link.textContent?.trim() === "Open Slack")?.getAttribute("href"))
@@ -658,7 +658,7 @@ describe("chat setup and identity-link clipboard actions", () => {
     expect(container.textContent).toContain("Owner");
     expect(mocks.confirmIdentityLink).not.toHaveBeenCalled();
     mocks.confirmIdentityLink.mockImplementationOnce(async () => {
-      mocks.listPrincipals.mockResolvedValue([{ ...identity, status: "linked", crewforgeUserId: "owner-user" }]);
+      mocks.listPrincipals.mockResolvedValue([{ ...identity, status: "linked", corpforgeUserId: "owner-user" }]);
       return { ok: true };
     });
     await click("This is my Slack account");
@@ -699,7 +699,7 @@ describe("chat setup and identity-link clipboard actions", () => {
   });
 
   it("does not offer to claim a Slack identity linked to someone else", async () => {
-    mocks.listPrincipals.mockResolvedValue([{ id: "link-a", principalId: "principal-a", externalLabel: "Someone else", status: "linked", crewforgeUserId: "another-user", crewforgeUserLabel: "Another Person", lastConnectAt: "2026-09-18T20:01:00Z" }]);
+    mocks.listPrincipals.mockResolvedValue([{ id: "link-a", principalId: "principal-a", externalLabel: "Someone else", status: "linked", corpforgeUserId: "another-user", corpforgeUserLabel: "Another Person", lastConnectAt: "2026-09-18T20:01:00Z" }]);
     await renderSlackIdentityStep();
     expect(container.textContent).toContain("Linked to Another Person");
     expect(container.textContent).not.toContain("This is my Slack account");
@@ -713,7 +713,7 @@ describe("chat setup and identity-link clipboard actions", () => {
     expect(warning.textContent).toContain("Public HTTPS URL required");
     const link = warning.querySelector("a")!;
     expect(link.textContent).toBe("Learn how to set up HTTPS");
-    expect(link.href).toBe("https://docs.crewforge.ing/reference/deploy/https/");
+    expect(link.href).toBe("https://docs.corpforge.ing/reference/deploy/https/");
   });
 
   it("cancels the delayed Slack advance when returning to the agent step", async () => {

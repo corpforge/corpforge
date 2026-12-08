@@ -1,6 +1,6 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
-import { DECISION_TEST_REQUEST, updateDecisionModelSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { DECISION_TEST_REQUEST, updateDecisionModelSchema } from "@corpforge/shared";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { canManageAiConnections } from "./ai-connections.js";
 import { forbidden } from "../errors.js";

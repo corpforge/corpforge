@@ -7,8 +7,8 @@ import type {
   WorkspaceLoginHandoffTicketResponse,
   WorkspaceOperation,
   WorkspaceRuntimeControlTarget,
-} from "@crewforge/shared";
-import { EXECUTION_WORKSPACE_SUMMARY_IDS_MAX } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { EXECUTION_WORKSPACE_SUMMARY_IDS_MAX } from "@corpforge/shared";
 import { api } from "./client";
 import { sanitizeWorkspaceRuntimeControlTarget } from "./workspace-runtime-control";
 

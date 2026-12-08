@@ -4,8 +4,8 @@ import { approvalResolutionRecords, resolvableApprovalStatuses as resolvableStat
 import { notifyHireApproved } from "./hire-hook.js";
 
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { approvalComments, approvals } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { approvalComments, approvals } from "@corpforge/db";
 import { unprocessable } from "../errors.js";
 import { redactCurrentUserText } from "../log-redaction.js";
 import { createAgentLifecycle } from "./agent-lifecycle.js";

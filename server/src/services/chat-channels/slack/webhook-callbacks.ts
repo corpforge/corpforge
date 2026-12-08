@@ -1,14 +1,14 @@
 import { slackCloudAcceptedAt } from "./cloud-event.js";
-import { isProvisionedSlackSetup } from "@crewforge/shared";
+import { isProvisionedSlackSetup } from "@corpforge/shared";
 import { slackRequestSignatureIsValid, slackRequestWorkspaceId, slackCallbackMatchesPublicUrl, inspectSlackCallback } from "./callback-verification.js";
 import type { InternalSetupState } from "../runtime-types.js";
 import { notifyChatVerificationWork } from "../../chat-work-notifications.js";
-import { chatSlackRegistrations } from "@crewforge/db";
+import { chatSlackRegistrations } from "@corpforge/db";
 import { rememberVerifiedSlackSearchEvent } from "../../connectors/slack-search-context.js";
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { chatEndpoints, toolConnections } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { chatEndpoints, toolConnections } from "@corpforge/db";
 import { logActivity } from "../../activity-log.js";
 import type { EndpointRow, RuntimeContext } from "../runtime-types.js";
 import type { createChatCredentials } from "../credentials.js";

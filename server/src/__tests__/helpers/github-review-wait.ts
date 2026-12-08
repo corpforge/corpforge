@@ -2,8 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { and, eq, fillPlaceholders } from "drizzle-orm";
 import { agents, chatActions, chatConversations, chatDeliveries, chatEndpointResources, chatEndpoints,
   chatGitHubConfigurations, chatGitHubReviews, chatMessageLinks, companies, heartbeatRuns, issueComments, issues,
-  runIdentityContexts, toolApplications, toolConnections, type Db } from "@crewforge/db";
-import { defaultGitHubReviewPolicy } from "@crewforge/shared";
+  runIdentityContexts, toolApplications, toolConnections, type Db } from "@corpforge/db";
+import { defaultGitHubReviewPolicy } from "@corpforge/shared";
 
 /** Seed one published inherited review wait. With `into`, the wait is added to
  * an existing company and agent. */

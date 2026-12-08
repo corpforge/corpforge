@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { CompanySearchIssueSummary, StatusCardRefreshPolicy } from "@crewforge/shared";
+import type { CompanySearchIssueSummary, StatusCardRefreshPolicy } from "@corpforge/shared";
 
 export type StatusCardFingerprintEntry = {
   status: string;

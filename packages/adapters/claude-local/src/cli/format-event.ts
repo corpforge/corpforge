@@ -1,5 +1,5 @@
 import pc from "picocolors";
-import { printAcpxStreamEvent } from "@crewforge/adapter-utils/acpx-engine/cli";
+import { printAcpxStreamEvent } from "@corpforge/adapter-utils/acpx-engine/cli";
 
 function asErrorText(value: unknown): string {
   if (typeof value === "string") return value;

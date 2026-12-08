@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Environment } from "@crewforge/shared";
+import type { Environment } from "@corpforge/shared";
 
 import {
   ManagedSandboxUnavailableForTestError,
@@ -38,7 +38,7 @@ describe("resolveAdapterTestEnvironmentId", () => {
   it("falls back to the instance default when the agent has none", () => {
     // The regression this pins: an agent relying on the instance default
     // (e.g. a managed sandbox with extra CLIs baked into its image) must be
-    // tested inside that environment, not on the Crewforge host where the
+    // tested inside that environment, not on the CorpForge host where the
     // CLI does not exist.
     expect(
       resolveAdapterTestEnvironmentId({
@@ -205,12 +205,12 @@ describe("resolveManagedSandboxEnvironmentId", () => {
       makeEnvironment({
         id: "local-1",
         driver: "local",
-        metadata: { managedByCrewforge: true, defaultForInstance: true },
+        metadata: { managedByCorpForge: true, defaultForInstance: true },
       }),
       makeEnvironment({
         id: "sandbox-1",
         driver: "sandbox",
-        metadata: { managedByCrewforge: true },
+        metadata: { managedByCorpForge: true },
       }),
     ];
     // The local-default row also carries the managed stamp, so the resolver must
@@ -224,7 +224,7 @@ describe("resolveManagedSandboxEnvironmentId", () => {
       makeEnvironment({
         id: "local-1",
         driver: "local",
-        metadata: { managedByCrewforge: true, defaultForInstance: true },
+        metadata: { managedByCorpForge: true, defaultForInstance: true },
       }),
     ];
     expect(resolveManagedSandboxEnvironmentId(environments)).toBeNull();
@@ -243,12 +243,12 @@ describe("resolveManagedSandboxEnvironmentId", () => {
         id: "sandbox-archived",
         driver: "sandbox",
         status: "archived",
-        metadata: { managedByCrewforge: true },
+        metadata: { managedByCorpForge: true },
       }),
       makeEnvironment({
         id: "local-1",
         driver: "local",
-        metadata: { managedByCrewforge: true, defaultForInstance: true },
+        metadata: { managedByCorpForge: true, defaultForInstance: true },
       }),
     ];
     expect(resolveManagedSandboxEnvironmentId(environments)).toBeNull();
@@ -262,13 +262,13 @@ describe("resolveManagedSandboxEnvironmentId", () => {
         id: "sandbox-archived",
         driver: "sandbox",
         status: "archived",
-        metadata: { managedByCrewforge: true },
+        metadata: { managedByCorpForge: true },
       }),
       makeEnvironment({
         id: "sandbox-active",
         driver: "sandbox",
         status: "active",
-        metadata: { managedByCrewforge: true },
+        metadata: { managedByCorpForge: true },
       }),
     ];
     expect(resolveManagedSandboxEnvironmentId(environments)).toBe("sandbox-active");
@@ -279,7 +279,7 @@ describe("managed plugin environments under managed-sandbox-only", () => {
   const local = makeEnvironment({
     id: "local-env",
     driver: "local",
-    metadata: { managedByCrewforge: true, defaultForInstance: true },
+    metadata: { managedByCorpForge: true, defaultForInstance: true },
   });
   // Listed first, so a lookup that only excluded `local` would pick it.
   const pluginEnvironment = makeEnvironment({
@@ -288,14 +288,14 @@ describe("managed plugin environments under managed-sandbox-only", () => {
     driver: "plugin",
     config: { pluginKey: "example.remote-host-plugin", driverKey: "tasks", driverConfig: {} },
     metadata: {
-      managedByCrewforge: true,
+      managedByCorpForge: true,
       managedPluginEnvironment: "example.remote-host-plugin:tasks",
     },
   });
   const sandbox = makeEnvironment({
     id: "sandbox-env",
-    name: "Crewforge Sandbox",
-    metadata: { managedByCrewforge: true, managedSandboxProvider: "daytona" },
+    name: "CorpForge Sandbox",
+    metadata: { managedByCorpForge: true, managedSandboxProvider: "daytona" },
   });
   const environments = [local, pluginEnvironment, sandbox];
   const resolve = (agentDefaultEnvironmentId: string | null, instanceDefaultEnvironmentId: string | null) =>
@@ -332,7 +332,7 @@ describe("resolveLocalDefaultEnvironmentId", () => {
       makeEnvironment({
         id: "local-1",
         driver: "local",
-        metadata: { managedByCrewforge: true, defaultForInstance: true },
+        metadata: { managedByCorpForge: true, defaultForInstance: true },
       }),
     ];
     expect(resolveLocalDefaultEnvironmentId(environments)).toBe("local-1");

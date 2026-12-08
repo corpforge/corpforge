@@ -4,7 +4,7 @@ description: Optional content operations team with a lead agent, a recurring rev
 schema: agentcompanies/v1
 slug: content-machine
 category: content
-key: crewforge/optional/content/content-machine
+key: corpforge/optional/content/content-machine
 manager: agents/content-lead/AGENTS.md
 includes:
   - skills/content-calendar/SKILL.md

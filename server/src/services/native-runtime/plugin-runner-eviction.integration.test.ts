@@ -9,16 +9,16 @@ import { getCACertificates, setDefaultCACertificates } from "node:tls";
 import { eq } from "drizzle-orm";
 import WebSocket, { WebSocketServer, type RawData } from "ws";
 import { expect, it } from "vitest";
-import { completionContracts, environmentLeases, environments, executionWorkspaces, heartbeatRuns, issues, nativeRunFinalizations, nativeRunResults, plugins, agents } from "@crewforge/db";
-import { environmentTaskOperationSchema, type PluginEnvironmentTaskOperation } from "@crewforge/plugin-sdk";
+import { completionContracts, environmentLeases, environments, executionWorkspaces, heartbeatRuns, issues, nativeRunFinalizations, nativeRunResults, plugins, agents } from "@corpforge/db";
+import { environmentTaskOperationSchema, type PluginEnvironmentTaskOperation } from "@corpforge/plugin-sdk";
 import { readRunnerdArtifactBinding, defaultCapabilityRunnerdBinary,
-  parseNativeExecutionInput, parseNativeRuntimeContext, QUALIFIED_ACPX_PROFILES, type DurableRecoveryIdentity, type RunnerProcessHandle, type RunnerProcessLaunchSpec } from "../../vendor/crewforge-runner/index.js";
-import { createRunnerProviderLaunch, runnerLaunchRequirementsDigest, canonicalNativeRuntimeContextDigest } from "@crewforge/crewforge-runner";
+  parseNativeExecutionInput, parseNativeRuntimeContext, QUALIFIED_ACPX_PROFILES, type DurableRecoveryIdentity, type RunnerProcessHandle, type RunnerProcessLaunchSpec } from "../../vendor/corpforge-runner/index.js";
+import { createRunnerProviderLaunch, runnerLaunchRequirementsDigest, canonicalNativeRuntimeContextDigest } from "@corpforge/corpforge-runner";
 import { materializeAsset } from "./runtime-context.js";
-import { spawnRunner } from "../../vendor/crewforge-runner/testing.js";
+import { spawnRunner } from "../../vendor/corpforge-runner/testing.js";
 import { describeEmbeddedPostgres, nativeRestartFixture, realProcessIt, fakeCodexAppServer, waitForCondition } from "../../__tests__/helpers/native-restart.js";
-import { executeCrewforgeNativeSession, closeIdleWarmNativeSessionsForRestart, readNativeSessionIdleWork, claimWarmNativeInstructionCopy } from "./native-session-executor.js";
-import { resolveCrewforgeInstanceRoot } from "../../home-paths.js";
+import { executeCorpForgeNativeSession, closeIdleWarmNativeSessionsForRestart, readNativeSessionIdleWork, claimWarmNativeInstructionCopy } from "./native-session-executor.js";
+import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
 import { environmentRuntimeService } from "../environment-runtime.js";
 import { environmentService } from "../environments.js";
 import { resolveEnvironmentExecutionTarget } from "../environment-execution-target.js";
@@ -28,7 +28,7 @@ import { reconcileNativeFinalizations } from "./native-finalization-reconciler.j
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { nativeRuntimeContextFixture } from "./runtime-context.test-fixture.js";
 
-const { createPrivateHostControlFixture } = await import(new URL("../../../../packages/crewforge-runner/test/support/private-host-control.ts", import.meta.url).href) as {
+const { createPrivateHostControlFixture } = await import(new URL("../../../../packages/corpforge-runner/test/support/private-host-control.ts", import.meta.url).href) as {
   createPrivateHostControlFixture(): {
     launch(spec: RunnerProcessLaunchSpec): RunnerProcessHandle;
     request(frame: Record<string, unknown>): Promise<{ id: string; status: string }>;
@@ -36,7 +36,7 @@ const { createPrivateHostControlFixture } = await import(new URL("../../../../pa
   };
 };
 
-const fakeAcpxSidecar = resolve(import.meta.dirname, "../../../../packages/crewforge-runner/runner/target/debug/fake-acpx-sidecar");
+const fakeAcpxSidecar = resolve(import.meta.dirname, "../../../../packages/corpforge-runner/runner/target/debug/fake-acpx-sidecar");
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
 const parkId = (source: DurableRecoveryIdentity) => `park_${sha(JSON.stringify(Object.fromEntries(Object.entries(source).sort(([a], [b]) => a.localeCompare(b)))))}`;
 
@@ -75,7 +75,7 @@ describeEmbeddedPostgres("plugin Runner eviction through the Core execution entr
     runtimeContext.instructions.bundle = await materializeAsset([{ path: "AGENTS.md", mode: 0o444, content: Buffer.from("Complete only the controlled task.\n") }]);
     runtimeContext.aggregateDigest = canonicalNativeRuntimeContextDigest(runtimeContext);
     const { permissionPolicy: _permissionPolicy, ...claudeProfile } = QUALIFIED_ACPX_PROFILES.claude;
-    const execution = parseNativeExecutionInput({ schema: "crewforge.native-execution-input.v5", executionMode: "default", planningContext: null,
+    const execution = parseNativeExecutionInput({ schema: "corpforge.native-execution-input.v5", executionMode: "default", planningContext: null,
       runtimeContext, binding: { companyId, agentId, issueId, runId, executionWorkspaceId: workspaceId },
       provider: harness === "codex" ? { kind: "codex", model: "fixture-model", approvalPolicy: "never" }
         : { kind: "acpx", agent: "claude", model: "claude-sonnet-4-6", permissionMode: "approve-all", profile: claudeProfile },
@@ -83,10 +83,10 @@ describeEmbeddedPostgres("plugin Runner eviction through the Core execution entr
       workspace: { cwd: workspace, repoUrl: null, repoRef: null, branchName: null },
       session: { normalizedSessionId: native.normalizedSessionId, driverKind: harness === "codex" ? "codex_app_server" : "acpx_runtime", protocolVersion: 1,
         lifecyclePolicy: { mode: "warm", idleTimeoutMs: detached ? 5_000 : 60_000 } },
-      completionContract: { id: contract!.id, sha256: contract!.canonicalSha256, schemaVersion: "crewforge.completion-contract.v1",
+      completionContract: { id: contract!.id, sha256: contract!.canonicalSha256, schemaVersion: "corpforge.completion-contract.v1",
         contract: buildNativeCompletionContract(issue!, { revision: contract!.revision }) }, interactionResponses: [], credentialBindings: [] });
     const resultFile = join(root, "result.json"), calls = join(root, "provider-calls");
-    await writeFile(resultFile, JSON.stringify({ schema: "crewforge.run_result.v1", reportedWorkDisposition: "done", summary: "Controlled task complete.",
+    await writeFile(resultFile, JSON.stringify({ schema: "corpforge.run_result.v1", reportedWorkDisposition: "done", summary: "Controlled task complete.",
       completionClaim: { contractRevision: execution.completionContract.contract.revision, objectiveSatisfied: true,
         criteria: execution.completionContract.contract.criteria.map(c => ({ criterionId: c.id, status: "satisfied", evidenceRefs: [] })), remainingWork: [] },
       evidence: [], verification: [], artifacts: [], attentionRequests: [] }));
@@ -243,7 +243,7 @@ describeEmbeddedPostgres("plugin Runner eviction through the Core execution entr
       return { kind: "accepted", taskId };
     };
     const supervisor = async () => {
-      const directory = join(resolveCrewforgeInstanceRoot(), "runtime/crewforge-runner/sessions");
+      const directory = join(resolveCorpForgeInstanceRoot(), "runtime/corpforge-runner/sessions");
       for (const file of await readdir(directory)) {
         const envelope = JSON.parse(await readFile(join(directory, file), "utf8"));
         if (envelope.snapshot?.identity.sessionId === native.normalizedSessionId) return envelope;
@@ -263,7 +263,7 @@ describeEmbeddedPostgres("plugin Runner eviction through the Core execution entr
     const execute = async (current: typeof execution, leaseId: string) => {
       await db.update(heartbeatRuns).set({ runnerProfileJson: { nativeExecutionInput: current }, runnerInstanceId: native.runnerInstanceId, completionContractId: contract!.id, completionContractSha256: contract!.canonicalSha256, nativeSessionId: current.session.normalizedSessionId })
         .where(eq(heartbeatRuns.id, current.binding.runId));
-      const target = reusesLease ? await resolveEnvironmentExecutionTarget({ db, companyId, adapterType: "crewforge_runner",
+      const target = reusesLease ? await resolveEnvironmentExecutionTarget({ db, companyId, adapterType: "corpforge_runner",
         environment: { id: environmentId, driver: "plugin", config: { pluginKey: pluginId, driverKey: "tasks" } }, leaseId,
         lease: await environmentService(db).getLeaseById(leaseId), leaseMetadata: metadata,
         environmentRuntime: environmentRuntimeService(db, { pluginWorkerManager: workers }) }) : {
@@ -271,7 +271,7 @@ describeEmbeddedPostgres("plugin Runner eviction through the Core execution entr
           runnerTask: (operation: unknown, options?: { executionContext?: unknown; expectedTaskId?: string }) => dispatch(leaseId, operation as PluginEnvironmentTaskOperation, options),
           sandboxLeaseAcquisition: { outcome: "created" as const, providerLeaseId: leaseId === leaseA ? taskA : taskB } };
       if (!target) throw new Error("Fixture execution target unavailable");
-      return executeCrewforgeNativeSession({ db, execution: current, runnerInstanceId: native.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
+      return executeCorpForgeNativeSession({ db, execution: current, runnerInstanceId: native.runnerInstanceId, useRunnerd: true, runnerIngressAuthorized: true,
         runnerEnvironment: harness === "claude" ? { ANTHROPIC_API_KEY: "synthetic-fixture" } : {},
         ...(mode === "prepared copy" ? { instructionWorkingCopy: instructionCopy(current.binding.runId) } : {}),
         managedAiCredentialHome: home, managedAiCredentialIdentity: "fixture-revision", managedAiAccountIdentity: "fixture-account", turnTimeoutMs: 15_000,

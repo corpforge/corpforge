@@ -3,12 +3,12 @@ import { isDeepStrictEqual } from "node:util";
 import { and, desc, eq, exists, inArray, isNotNull, ne, not, notInArray, or, sql } from "drizzle-orm";
 import {
   heartbeatRunEvents, heartbeatRuns, nativeRunFinalizations, nativeRunnerCheckpoints, nativeRunResults, type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   NativeExecutionInput,
   PersistedNativeSession,
-} from "../../vendor/crewforge-runner/index.js";
-import { canonicalNativeRuntimeContextDigest, parseNativeExecutionInput } from "../../vendor/crewforge-runner/index.js";
+} from "../../vendor/corpforge-runner/index.js";
+import { canonicalNativeRuntimeContextDigest, parseNativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 
 export type NativeToolExecutionTargetKind = "local" | "remote";
 
@@ -19,7 +19,7 @@ export type NativeToolExecutionTargetKind = "local" | "remote";
 export function nativeRuntimeContractForProvider(
   provider: NativeExecutionInput["provider"],
 ): string | undefined {
-  return provider.kind === "acpx" ? "crewforge.acpx-runtime-contract.v1" : undefined;
+  return provider.kind === "acpx" ? "corpforge.acpx-runtime-contract.v1" : undefined;
 }
 
 /**
@@ -36,7 +36,7 @@ export function nativeToolContractFingerprintForTarget(
   return `sha256:${createHash("sha256")
     .update(
       JSON.stringify({
-        schema: "crewforge.native-tool-contract.v19",
+        schema: "corpforge.native-tool-contract.v19",
         executionTargetKind,
         advertisementPolicy: {
           // Direct provider threads retain declarations from thread/start.
@@ -66,25 +66,25 @@ export function nativeToolContractFingerprintForTarget(
         },
         tools: [
           { name: "register_deliverable", version: 2 },
-          { name: "generate_image", semanticContract: "crewforge.server-openai-image-generation.v1", version: 1 },
+          { name: "generate_image", semanticContract: "corpforge.server-openai-image-generation.v1", version: 1 },
           {
             name: "read_current_wake_comments",
-            semanticContract: "crewforge.server-current-wake-comments.v1",
+            semanticContract: "corpforge.server-current-wake-comments.v1",
             version: 1,
           },
           {
             name: "list_chat_attachments",
-            semanticContract: "crewforge.server-chat-attachment-reuse.v1",
+            semanticContract: "corpforge.server-chat-attachment-reuse.v1",
             version: 1,
           },
           {
             name: "reuse_chat_attachment",
-            semanticContract: "crewforge.server-chat-attachment-reuse.v1",
+            semanticContract: "corpforge.server-chat-attachment-reuse.v1",
             version: 1,
           },
           {
             name: "read_chat_attachment",
-            semanticContract: "crewforge.server-chat-attachment-read.v1",
+            semanticContract: "corpforge.server-chat-attachment-read.v1",
             version: 1,
           },
           { name: "request_human_input", version: 1 },
@@ -369,14 +369,14 @@ async function selectNativeSessionResumeBarrier(db: Db, input: NativeSessionResu
         'nativeControllerRecovery', ${heartbeatRuns.runnerProfileJson}->'nativeControllerRecovery'
       )`,
       contextSnapshot: sql<{
-        crewforgeWake: unknown;
-        crewforgeIssue: unknown;
+        corpforgeWake: unknown;
+        corpforgeIssue: unknown;
       }>`jsonb_build_object(
-        'crewforgeWake', ${heartbeatRuns.contextSnapshot}->'crewforgeWake',
-        'crewforgeIssue', case when jsonb_typeof(${heartbeatRuns.contextSnapshot}->'crewforgeIssue') = 'object'
+        'corpforgeWake', ${heartbeatRuns.contextSnapshot}->'corpforgeWake',
+        'corpforgeIssue', case when jsonb_typeof(${heartbeatRuns.contextSnapshot}->'corpforgeIssue') = 'object'
           then (select coalesce(jsonb_object_agg(brief.key, brief.value), '{}'::jsonb)
-            from jsonb_each(${heartbeatRuns.contextSnapshot}->'crewforgeIssue') as brief
-            where brief.key in ('id', 'title', 'description')) else ${heartbeatRuns.contextSnapshot}->'crewforgeIssue' end
+            from jsonb_each(${heartbeatRuns.contextSnapshot}->'corpforgeIssue') as brief
+            where brief.key in ('id', 'title', 'description')) else ${heartbeatRuns.contextSnapshot}->'corpforgeIssue' end
       )`,
     })
     .from(heartbeatRuns)
@@ -554,9 +554,9 @@ export function buildNativeExecutionWithCheckpoint(input: {
   // A presentation-only upgrade must not rotate a healthy provider session or
   // lose a durable goal. Keep its v4/v5 format until that session naturally ends.
   // All ordinary identity, workspace, provider, tool and recovery checks still apply.
-  if (input.previousRun && (execution.schema === "crewforge.native-execution-input.v4" || execution.schema === "crewforge.native-execution-input.v5")) {
+  if (input.previousRun && (execution.schema === "corpforge.native-execution-input.v4" || execution.schema === "corpforge.native-execution-input.v5")) {
     const previousSchema = record(record(input.previousRun.runnerProfileJson).nativeExecutionInput).schema;
-    if ((previousSchema === "crewforge.native-execution-input.v4" || previousSchema === "crewforge.native-execution-input.v5") && previousSchema !== execution.schema) {
+    if ((previousSchema === "corpforge.native-execution-input.v4" || previousSchema === "corpforge.native-execution-input.v5") && previousSchema !== execution.schema) {
       const { completionSources: _sources, ...common } = execution as typeof execution & { completionSources?: unknown };
       const retainedFormat = parseNativeExecutionInput({ ...common, schema: previousSchema });
       const retainedCheckpoint = rebindNativeSessionCheckpoint({

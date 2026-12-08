@@ -1,13 +1,13 @@
 ---
 name: create-case
-description: Create and kick off a Crewforge case from a user request, with workflow instructions and an initial agent.
+description: Create and kick off a CorpForge case from a user request, with workflow instructions and an initial agent.
 ---
 
 # Create a Case
 
-Read the [case instructions](../../../skills/crewforge/references/cases.md)
+Read the [case instructions](../../../skills/corpforge/references/cases.md)
 before acting. If this skill is installed outside the checkout, locate the
-Crewforge repository and read `skills/crewforge/references/cases.md` there.
+CorpForge repository and read `skills/corpforge/references/cases.md` there.
 
 Follow that guide to create and kick off the user's case using native
 `create_case` or its documented REST equivalent. Include a Mermaid

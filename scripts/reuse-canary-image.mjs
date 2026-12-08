@@ -12,14 +12,14 @@ export async function reuseCanaryImage(sha, {
   const digest = await resolve(sha);
   if (digest === null) return false;
   assert.match(digest, /^sha256:[a-f0-9]{64}$/);
-  const image = `ghcr.io/enrik-0/crewforge@${digest}`;
+  const image = `ghcr.io/corpforge/corpforge@${digest}`;
   await run("gh", ["attestation", "verify", `oci://${image}`,
-    "--repo", "enrik-0/crewforge", "--bundle-from-oci",
-    "--signer-workflow", "enrik-0/crewforge/.github/workflows/docker.yml",
+    "--repo", "corpforge/corpforge", "--bundle-from-oci",
+    "--signer-workflow", "corpforge/corpforge/.github/workflows/docker.yml",
     "--source-ref", "refs/heads/master", "--source-digest", sha,
     "--signer-digest", sha, "--deny-self-hosted-runners"]);
   await run("docker", ["buildx", "imagetools", "create", "-t",
-    `ghcr.io/enrik-0/crewforge:sha-${sha.slice(0, 7)}`, image]);
+    `ghcr.io/corpforge/corpforge:sha-${sha.slice(0, 7)}`, image]);
   return true;
 }
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { agents, companies, companyMemberships, createDb, applyPendingMigrations, closeRegisteredClients, type Db } from "@crewforge/db";
+import { agents, companies, companyMemberships, createDb, applyPendingMigrations, closeRegisteredClients, type Db } from "@corpforge/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../../__tests__/helpers/embedded-postgres.js";
@@ -14,7 +14,7 @@ import { resolveExternalTestDatabaseUrl } from "../../../__tests__/helpers/exter
 
 import { aiConnectionService } from "../../../services/ai-connections.js";
 
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_LIFECYCLE_VERIFICATION_RETRY_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_LIFECYCLE_VERIFICATION_RETRY_TEST_DATABASE_URL");
 const support = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
 (support.supported ? describe : describe.skip)("failed lifecycle verification retries", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
@@ -23,7 +23,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
   const workers: Array<{ stop(): Promise<void> }> = [];
   beforeAll(async () => {
     if (external) { await applyPendingMigrations(external); db = createDb(external, { maxConnections: 4 }); }
-    else { database = await startEmbeddedPostgresTestDatabase("crewforge-verification-retry-"); db = createDb(database.connectionString, { maxConnections: 4 }); }
+    else { database = await startEmbeddedPostgresTestDatabase("corpforge-verification-retry-"); db = createDb(database.connectionString, { maxConnections: 4 }); }
   }, 90_000);
   afterAll(async () => { if (external) await closeRegisteredClients(external); else await database?.cleanup(); });
   beforeEach(async () => {
@@ -61,7 +61,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     let repaired = false;
     const runHost = vi.fn(async (agent: LifecycleAgent) => {
       if (agent.lifecycleState === "verifying" && !repaired) await aiConnectionService(db).select({
-        companyId, userId, agentId: agent.id, adapterType: "crewforge_runner", runnerProvider: "opencode",
+        companyId, userId, agentId: agent.id, adapterType: "corpforge_runner", runnerProvider: "opencode",
         model: "openrouter/deepseek/deepseek-v4.1-flash-1017",
         binding: { mode: "responsible_user", provider: "openrouter", method: "api_key" },
       });
@@ -99,7 +99,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
     let repaired = false;
     const runHost = vi.fn(async (agent: LifecycleAgent) => {
       if (agent.lifecycleState === "resuming" && !repaired) await aiConnectionService(db).select({ companyId, userId,
-        agentId: agent.id, adapterType: "crewforge_runner", runnerProvider: "opencode",
+        agentId: agent.id, adapterType: "corpforge_runner", runnerProvider: "opencode",
         model: "openrouter/deepseek/deepseek-v4.1-flash-1017", binding: { mode: "responsible_user", provider: "openrouter", method: "api_key" } });
       return "complete" as const;
     });

@@ -128,7 +128,7 @@ const CLOUD_HEALTH = {
   status: "ok" as const,
   cloud: {
     managed: true as const,
-    managedBy: "crewforge-cloud" as const,
+    managedBy: "corpforge-cloud" as const,
     stackSlug: "acme-labs",
     cloudBaseUrl: "https://cloud.example.test",
   },
@@ -331,8 +331,8 @@ describe("SidebarCompanyMenu", () => {
 
   it("hides the production-shell invite shortcut when the operator hides the invites surface", async () => {
     // The production shell (streamlined UI disabled) must honor
-    // CREWFORGE_HIDDEN_SETTINGS like the streamlined menu — this is the knob
-    // Crewforge Cloud uses to drop the shortcut on its managed stacks.
+    // CORPFORGE_HIDDEN_SETTINGS like the streamlined menu — this is the knob
+    // CorpForge Cloud uses to drop the shortcut on its managed stacks.
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     queryClient.setQueryData(queryKeys.health, { status: "ok", hiddenSettings: ["company.invites"] });
     const root = createRoot(container);
@@ -576,7 +576,7 @@ describe("SidebarCompanyMenu", () => {
     });
   });
 
-  describe("in Crewforge Cloud", () => {
+  describe("in CorpForge Cloud", () => {
     it("closes the menu and enters the Cloud logout flow without local sign-out", async () => {
       const { root } = renderMenu({ cloud: true });
       await flushReact();

@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { agents, environmentLeases, environments, heartbeatRuns, issues, nativeRunFinalizations, plugins, sandboxCreationOperations, type Db } from "@crewforge/db";
-import type { PluginEnvironmentLease } from "@crewforge/plugin-sdk";
+import { agents, environmentLeases, environments, heartbeatRuns, issues, nativeRunFinalizations, plugins, sandboxCreationOperations, type Db } from "@corpforge/db";
+import type { PluginEnvironmentLease } from "@corpforge/plugin-sdk";
 import { setupRunControlDatabase, callbacks, runControlPostgresSupport } from "../services/heartbeat/__tests__/run-control-fixtures.js";
 import { createHeartbeatRecovery, type HeartbeatRecoveryDependencies } from "../services/heartbeat/recovery.js";
 import { createHeartbeatRunControl } from "../services/heartbeat/run-control.js";
@@ -30,7 +30,7 @@ async function fixture(version = true, inspector = true) {
   const { company, agent } = await database.fixture();
   const companyId = company.id, agentId = agent.id, runId = randomUUID(), issueId = randomUUID();
   const pluginId = randomUUID(), environmentId = randomUUID(), leaseId = randomUUID(), taskId = randomUUID(), leaseOwner = randomUUID();
-  await db.update(agents).set({ adapterType: "crewforge_runner" }).where(eq(agents.id, agentId));
+  await db.update(agents).set({ adapterType: "corpforge_runner" }).where(eq(agents.id, agentId));
   await db.insert(issues).values({ id: issueId, companyId, title: "Recover task creation", status: "in_progress", assigneeAgentId: agentId });
   const [run] = await db.insert(heartbeatRuns).values({ id: runId, companyId, agentId, issueId, nativeIssueId: issueId,
     runtimeMode: "native", invocationSource: "manual", status: "running", contextSnapshot: { issueId } }).returning();
@@ -159,7 +159,7 @@ readline.createInterface({input:process.stdin,crlfDelay:Infinity}).on("line", li
 `);
   try {
     const handle = await manager.startWorker(f.pluginId, { entrypointPath, manifest: { id: f.pluginId, apiVersion: 1, version: "1.0.0",
-      displayName: "Recovery fixture", description: "Recovery fixture", author: "Crewforge", categories: ["automation"], capabilities: [],
+      displayName: "Recovery fixture", description: "Recovery fixture", author: "CorpForge", categories: ["automation"], capabilities: [],
       entrypoints: { worker: "worker.cjs" } }, config: {}, instanceInfo: { instanceId: "fixture", hostVersion: "1.0.0" }, apiVersion: 1,
       hostHandlers: {}, autoRestart: false });
     const call = handle.call.bind(handle);

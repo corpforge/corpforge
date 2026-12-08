@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
-import { execute, testEnvironment } from "@crewforge/adapter-openclaw-gateway/server";
+import { execute, testEnvironment } from "@corpforge/adapter-openclaw-gateway/server";
 import {
   buildOpenClawGatewayConfig,
   parseOpenClawGatewayStdoutLine,
-} from "@crewforge/adapter-openclaw-gateway/ui";
-import type { AdapterExecutionContext } from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-openclaw-gateway/ui";
+import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
 
 function buildContext(
   config: Record<string, unknown>,
@@ -422,24 +422,24 @@ describe("openclaw gateway adapter execute", () => {
               issueId: "issue-123",
               wakeReason: "issue_assigned",
               issueIds: ["issue-123"],
-              crewforgeWorkspace: {
+              corpforgeWorkspace: {
                 cwd: "/tmp/worktrees/pap-123",
                 strategy: "git_worktree",
                 branchName: "pap-123-test",
               },
-              crewforgeWorkspaces: [
+              corpforgeWorkspaces: [
                 {
                   id: "workspace-1",
                   cwd: "/tmp/project",
                 },
               ],
-              crewforgeRuntimeServiceIntents: [
+              corpforgeRuntimeServiceIntents: [
                 {
                   name: "preview",
                   lifecycle: "ephemeral",
                 },
               ],
-              crewforgeWake: {
+              corpforgeWake: {
                 reason: "issue_commented",
                 issue: {
                   id: "issue-123",
@@ -489,11 +489,11 @@ describe("openclaw gateway adapter execute", () => {
       const payload = gateway.getAgentPayload();
       expect(payload).toBeTruthy();
       expect(payload?.idempotencyKey).toBe("run-123");
-      expect(payload?.sessionKey).toBe("crewforge:issue:issue-123");
+      expect(payload?.sessionKey).toBe("corpforge:issue:issue-123");
       expect(String(payload?.message ?? "")).toContain("wake now");
-      expect(String(payload?.message ?? "")).toContain("CREWFORGE_RUN_ID=run-123");
-      expect(String(payload?.message ?? "")).toContain("CREWFORGE_TASK_ID=task-123");
-      expect(String(payload?.message ?? "")).toContain("## Crewforge Wake Payload");
+      expect(String(payload?.message ?? "")).toContain("CORPFORGE_RUN_ID=run-123");
+      expect(String(payload?.message ?? "")).toContain("CORPFORGE_TASK_ID=task-123");
+      expect(String(payload?.message ?? "")).toContain("## CorpForge Wake Payload");
       expect(String(payload?.message ?? "")).toContain(
         "Use this wake to continue the task, applying new user direction and preserving its approval gates.",
       );
@@ -502,7 +502,7 @@ describe("openclaw gateway adapter execute", () => {
       );
       expect(String(payload?.message ?? "")).toContain("First comment");
       expect(String(payload?.message ?? "")).toContain("\"commentIds\":[\"comment-1\",\"comment-2\"]");
-      expect(payload?.crewforge).toBeUndefined();
+      expect(payload?.corpforge).toBeUndefined();
       expect(String(payload?.message ?? "")).toContain("\"latestCommentId\":\"comment-2\"");
 
       expect(logs.some((entry) => entry.includes("[openclaw-gateway:event] run=run-123 stream=assistant"))).toBe(true);

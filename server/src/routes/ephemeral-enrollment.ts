@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { validate } from "../middleware/validate.js";
 import { verifiedCloudControlClaims } from "../middleware/cloud-control.js";
 import { prepareOnlineEphemeralEnrollment } from "../services/ephemeral-enrollment.js";

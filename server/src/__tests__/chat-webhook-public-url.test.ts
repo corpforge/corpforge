@@ -8,21 +8,21 @@ import { boardMutationGuard } from "../middleware/board-mutation-guard.js";
 
 const missingConfigPath = path.join(
   os.tmpdir(),
-  `crewforge-chat-webhook-url-${process.pid}.json`,
+  `corpforge-chat-webhook-url-${process.pid}.json`,
 );
 
 function useIsolatedConfigEnvironment() {
-  vi.stubEnv("CREWFORGE_CONFIG", missingConfigPath);
-  vi.stubEnv("CREWFORGE_PUBLIC_URL", "");
-  vi.stubEnv("CREWFORGE_AUTH_PUBLIC_BASE_URL", "");
-  vi.stubEnv("CREWFORGE_MANAGED_RUNTIME_PUBLIC_URL", "");
+  vi.stubEnv("CORPFORGE_CONFIG", missingConfigPath);
+  vi.stubEnv("CORPFORGE_PUBLIC_URL", "");
+  vi.stubEnv("CORPFORGE_AUTH_PUBLIC_BASE_URL", "");
+  vi.stubEnv("CORPFORGE_MANAGED_RUNTIME_PUBLIC_URL", "");
   vi.stubEnv("BETTER_AUTH_URL", "");
   vi.stubEnv("BETTER_AUTH_BASE_URL", "");
-  vi.stubEnv("CREWFORGE_AUTH_BASE_URL_MODE", "");
-  vi.stubEnv("CREWFORGE_ALLOWED_HOSTNAMES", "");
-  vi.stubEnv("CREWFORGE_DEPLOYMENT_MODE", "local_trusted");
-  vi.stubEnv("CREWFORGE_DEPLOYMENT_EXPOSURE", "private");
-  vi.stubEnv("CREWFORGE_BIND", "loopback");
+  vi.stubEnv("CORPFORGE_AUTH_BASE_URL_MODE", "");
+  vi.stubEnv("CORPFORGE_ALLOWED_HOSTNAMES", "");
+  vi.stubEnv("CORPFORGE_DEPLOYMENT_MODE", "local_trusted");
+  vi.stubEnv("CORPFORGE_DEPLOYMENT_EXPOSURE", "private");
+  vi.stubEnv("CORPFORGE_BIND", "loopback");
   vi.stubEnv("HOST", "127.0.0.1");
 }
 
@@ -46,7 +46,7 @@ describe("chat webhook public URL", () => {
       "https://hooks.example.test/#synthetic-canary",
     ]) {
       expect(() => parseChatWebhookPublicBaseUrl(invalid)).toThrow(
-        "CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL must be an HTTPS origin",
+        "CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL must be an HTTPS origin",
       );
     }
   });
@@ -55,7 +55,7 @@ describe("chat webhook public URL", () => {
     const canary = "synthetic-webhook-origin-secret";
     useIsolatedConfigEnvironment();
     vi.stubEnv(
-      "CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL",
+      "CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL",
       `https://user:${canary}@hooks.example.test/private?token=${canary}`,
     );
 
@@ -67,7 +67,7 @@ describe("chat webhook public URL", () => {
     }
 
     expect(message).toContain(
-      "CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL must be an HTTPS origin",
+      "CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL must be an HTTPS origin",
     );
     expect(message).not.toContain(canary);
   });
@@ -75,7 +75,7 @@ describe("chat webhook public URL", () => {
   it("keeps webhook ingress separate from board auth and host trust", () => {
     useIsolatedConfigEnvironment();
     vi.stubEnv(
-      "CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL",
+      "CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL",
       "https://hooks.example.test/",
     );
 
@@ -92,7 +92,7 @@ describe("chat webhook public URL", () => {
   it("does not trust the webhook-only origin for board mutations", () => {
     useIsolatedConfigEnvironment();
     vi.stubEnv(
-      "CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL",
+      "CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL",
       "https://hooks.example.test",
     );
     const middleware = boardMutationGuard();
@@ -124,9 +124,9 @@ describe("chat webhook public URL", () => {
 
   it("preserves the existing board origin while using a distinct webhook origin", () => {
     useIsolatedConfigEnvironment();
-    vi.stubEnv("CREWFORGE_PUBLIC_URL", "https://board.example.test");
+    vi.stubEnv("CORPFORGE_PUBLIC_URL", "https://board.example.test");
     vi.stubEnv(
-      "CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL",
+      "CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL",
       "https://hooks.example.test",
     );
 

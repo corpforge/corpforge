@@ -7,10 +7,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mirrorPreviewSdk } from "./external-plugin-sdk-mirror.js";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
-import type { CrewforgePluginManifestV1 } from "../../../packages/shared/src/types/plugin.js";
+import type { CorpForgePluginManifestV1 } from "../../../packages/shared/src/types/plugin.js";
 
-export function previewFixtureManifest(key: string): CrewforgePluginManifestV1 {
-  return { id: key, apiVersion: 1, version: "0.1.0", displayName: "Website Preview Eval", description: "Disposable synthetic website preview fixture", author: "Crewforge evaluation fixture", categories: ["ui", "automation"],
+export function previewFixtureManifest(key: string): CorpForgePluginManifestV1 {
+  return { id: key, apiVersion: 1, version: "0.1.0", displayName: "Website Preview Eval", description: "Disposable synthetic website preview fixture", author: "CorpForge evaluation fixture", categories: ["ui", "automation"],
     capabilities: ["api.routes.register", "agent.tools.register", "jobs.schedule", "secrets.read-ref"], entrypoints: { worker: "./dist/worker.js" },
     instanceConfigSchema: { type: "object", properties: { apiKey: { type: "string", title: "Preview credential", format: "secret-ref" } }, required: ["apiKey"], additionalProperties: false },
     jobs: [{ jobKey: "preview-refresh", displayName: "Preview refresh", description: "Synthetic annual refresh; no external service", schedule: "0 0 1 1 *" }],
@@ -21,15 +21,15 @@ export function previewFixtureManifest(key: string): CrewforgePluginManifestV1 {
 /** CLI scaffolding and package admission run during the selected attempt.
  * The explicit offline calibration exercises scaffolding without admission. */
 export async function createPreviewFixture(ctx: ChatCatalogContext) {
-  const temporary = await realpath(await mkdtemp(path.join(tmpdir(), "crewforge-preview-eval-")));
+  const temporary = await realpath(await mkdtemp(path.join(tmpdir(), "corpforge-preview-eval-")));
   const packageRoot = path.join(temporary, "website-preview");
   const cli = fileURLToPath(new URL("../../../cli/src/index.ts", import.meta.url));
   const loader = fileURLToPath(new URL("../../../cli/node_modules/tsx/dist/loader.mjs", import.meta.url));
   const sdkUrl = new URL("../../../packages/plugins/sdk/dist/index.js", import.meta.url).href;
   try {
     const mirror = await mirrorPreviewSdk(fileURLToPath(new URL("../../../packages/plugins/sdk/", import.meta.url)), temporary);
-    await promisify(execFile)(process.execPath, ["--import", loader, cli, "plugin", "init", "@crewforge-eval/website-preview", "--output", temporary, "--display-name", "Website Preview Eval", "--sdk-path", mirror.sdkPath], { cwd: temporary, timeout: 30_000, maxBuffer: 256_000, env: { HOME: temporary, PATH: process.env.PATH ?? "", NODE_ENV: "test", DO_NOT_TRACK: "1", CREWFORGE_TELEMETRY_DISABLED: "1" } });
-    const key = `crewforge.eval-preview-${ctx.input.nonce.replace(/[^a-z0-9]/gi, "").toLowerCase()}`;
+    await promisify(execFile)(process.execPath, ["--import", loader, cli, "plugin", "init", "@corpforge-eval/website-preview", "--output", temporary, "--display-name", "Website Preview Eval", "--sdk-path", mirror.sdkPath], { cwd: temporary, timeout: 30_000, maxBuffer: 256_000, env: { HOME: temporary, PATH: process.env.PATH ?? "", NODE_ENV: "test", DO_NOT_TRACK: "1", CORPFORGE_TELEMETRY_DISABLED: "1" } });
+    const key = `corpforge.eval-preview-${ctx.input.nonce.replace(/[^a-z0-9]/gi, "").toLowerCase()}`;
     const manifest = previewFixtureManifest(key);
     const marker = `Synthetic website preview ${ctx.input.nonce}`;
     const manifestSource = `export default ${JSON.stringify(manifest)};\n`;
@@ -47,7 +47,7 @@ const plugin=definePlugin({
  async onApiRequest(input){let usable=false;try{const config=await context.config.get(input.companyId);usable=bound(config.apiKey)&&(await context.secrets.resolve(config.apiKey,{companyId:input.companyId,configPath:'apiKey'})).length>0;}catch{usable=false;}return {body:{companyId:input.companyId,marker:${JSON.stringify(marker)},configured:usable}};}
 });export default plugin;runWorker(plugin,import.meta.url);\n`;
     await mkdir(path.join(packageRoot, "dist"), { recursive: true });
-    await writeFile(path.join(packageRoot, "package.json"), JSON.stringify({ name: "@crewforge-eval/website-preview", version: "0.1.0", type: "module", private: true, crewforgePlugin: { manifest: "./dist/manifest.js", worker: "./dist/worker.js" } }));
+    await writeFile(path.join(packageRoot, "package.json"), JSON.stringify({ name: "@corpforge-eval/website-preview", version: "0.1.0", type: "module", private: true, corpforgePlugin: { manifest: "./dist/manifest.js", worker: "./dist/worker.js" } }));
     await writeFile(path.join(packageRoot, "dist/manifest.js"), manifestSource); await writeFile(path.join(packageRoot, "dist/worker.js"), workerSource);
     const digest = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
     await ctx.input.evidence("chat-catalog-vetted-preview-package.json", { synthetic: true, cliMode: "supported-source-cli-tsx", cliLoaderSha256: digest(await readFile(loader)), pluginKey: key, sdkMirror: { files: mirror.files, archiveWrites: mirror.archiveWrites, packageBuilds: mirror.packageBuilds, packagePacks: mirror.packagePacks }, manifestSha256: digest(manifestSource), workerSha256: digest(workerSource), cliSha256: digest(await readFile(cli)), sdkEntrySha256: digest(await readFile(fileURLToPath(sdkUrl))) });

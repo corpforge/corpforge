@@ -1,13 +1,13 @@
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
-import type { AdapterSandboxExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterSandboxExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 import { hasRemoteRecoveryAttachment, removeRemoteRecoveryAttachment } from "./remote-workspace-transport.js";
 import { removeTaskDirectoryTree } from "./isolated-task-directory-snapshot.js";
 import { LEGACY_WORKSPACE_RECOVERY_MIGRATION } from "./legacy-workspace-recovery-migration.js";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { executionWorkspaceSnapshots, executionWorkspaces, heartbeatRuns, workspaceOperations, type Db } from "@crewforge/db";
-import { readRemoteWorkspaceAuthority, remoteWorkspaceRunReferenceSchema } from "@crewforge/shared";
+import { executionWorkspaceSnapshots, executionWorkspaces, heartbeatRuns, workspaceOperations, type Db } from "@corpforge/db";
+import { readRemoteWorkspaceAuthority, remoteWorkspaceRunReferenceSchema } from "@corpforge/shared";
 import { readSnapshot, verifiedWorkspaceSnapshotReceipt } from "./workspace-recovery-snapshot.js";
 import { recoveryRunAncestry } from "./recovery-run-ancestry.js";
 import { immutableRemoteWorkspaceRecoveryAttachment } from "./workspace-recovery-receipt.js";
@@ -92,10 +92,10 @@ export async function attachPreservedRemoteWorkspaceSnapshots(input: {
       skipUnverifiedRecoverySource(input, source.id, "receipt_snapshot_missing");
       continue;
     }
-    const provenance = JSON.stringify({ schema: "crewforge.remote-workspace-recovery-attachment.v1",
+    const provenance = JSON.stringify({ schema: "corpforge.remote-workspace-recovery-attachment.v1",
       operationId, sourceRunId: source.id, workspaceId: remote.workspaceId,
       snapshotId: remote.snapshotId, sha256: saved.sha256 });
-    const parent = path.join(await realpath(input.cwd), ".crewforge-recovered");
+    const parent = path.join(await realpath(input.cwd), ".corpforge-recovered");
     await mkdir(parent, { mode: 0o700 }).catch((error: NodeJS.ErrnoException) => { if (error.code !== "EEXIST") throw error; });
     if ((await lstat(parent)).isSymbolicLink() || await realpath(parent) !== parent)
       throw new Error("remote_workspace_recovery_attachment_invalid");
@@ -191,7 +191,7 @@ async function retainedRecoveryAttachmentProvenance(input: {
       leaseId: saved.leaseId, sha256: saved.archive.sha256 }) : null;
   } else if (operation?.phase === "workspace_recovery") {
     const proof = await immutableRemoteWorkspaceRecoveryAttachment(input.db, source);
-    provenance = proof?.operationId === operation.id ? JSON.stringify({ schema: "crewforge.remote-workspace-recovery-attachment.v1",
+    provenance = proof?.operationId === operation.id ? JSON.stringify({ schema: "corpforge.remote-workspace-recovery-attachment.v1",
       operationId: proof.operationId, sourceRunId: source.id, workspaceId: proof.workspaceId,
       snapshotId: proof.snapshotId, sha256: proof.sha256 }) : null;
   }
@@ -251,7 +251,7 @@ export async function retainRemoteRecoveryAttachments(input: {
       await input.assertOwned?.();
     }
     if (!snapshotFiles) return false;
-    const directory = path.join(snapshotFiles, ".crewforge-recovered", operationId);
+    const directory = path.join(snapshotFiles, ".corpforge-recovered", operationId);
     if (await realpath(directory).catch(() => null) !== directory) return false;
     const file = path.join(directory, "provenance.json"), stat = await lstat(file).catch(() => null);
     return Boolean(stat?.isFile() && !stat.isSymbolicLink() && stat.nlink === 1 && stat.size <= 16_384
@@ -262,7 +262,7 @@ export async function retainRemoteRecoveryAttachments(input: {
     for (const value of Array.isArray(retained) ? retained : []) {
       const item = record(value);
       if (typeof item.operationId !== "string" || !/^[a-f0-9-]{36}$/.test(item.operationId)
-        || typeof item.sourceRunId !== "string" || item.path !== `.crewforge-recovered/${item.operationId}`)
+        || typeof item.sourceRunId !== "string" || item.path !== `.corpforge-recovered/${item.operationId}`)
         throw new Error("remote_workspace_recovered_files_invalid");
       if (input.recoveredFiles.some(current => current.operationId === item.operationId)) continue;
       let provenance = typeof item.provenance === "string" ? item.provenance : null;

@@ -1,6 +1,6 @@
 import { and, eq, or } from "drizzle-orm";
-import { toolConnections, toolConnectionInstalls, toolProfiles, toolProfileBindings, type Db } from "@crewforge/db";
-import type { PluginAgentConnectionAssignments } from "@crewforge/plugin-sdk";
+import { toolConnections, toolConnectionInstalls, toolProfiles, toolProfileBindings, type Db } from "@corpforge/db";
+import type { PluginAgentConnectionAssignments } from "@corpforge/plugin-sdk";
 import { unprocessable } from "../errors.js";
 
 export async function pluginAgentConnectionAssignments(db: Db, companyId: string, agentId: string, features: PluginAgentConnectionAssignments["features"]): Promise<PluginAgentConnectionAssignments> {

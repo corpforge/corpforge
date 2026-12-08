@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { heartbeatRunEvents } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { heartbeatRunEvents } from "@corpforge/db";
 import { PROCESS_START_REQUESTED } from "../native-local-process-stop.js";
 
 /**

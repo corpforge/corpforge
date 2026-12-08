@@ -36,7 +36,7 @@ describe("connection setup failures", () => {
     expect(statusFor(badRequest("Remote MCP connection hostname did not resolve", { code: "remote_http_dns_failed" }))).toBe(502);
     expect(statusFor(badRequest("Could not connect", { code: "remote_http_connect_failed" }))).toBe(502);
     expect(statusFor(new HttpError(502, "Remote MCP server returned HTTP 503", { status: 503 }))).toBe(502);
-    expect(sanitizeHttpFailure(new HttpError(502, "Remote MCP server returned HTTP 503")).code).toBe("crewforge_error");
+    expect(sanitizeHttpFailure(new HttpError(502, "Remote MCP server returned HTTP 503")).code).toBe("corpforge_error");
     expect(statusFor(new HttpError(504, "The Vercel request timed out.", { code: "vercel_deadline_exceeded" }))).toBe(502);
     expect(statusFor(new Error("socket hang up"))).toBe(502);
   });

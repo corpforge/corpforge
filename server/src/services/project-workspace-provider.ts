@@ -1,10 +1,10 @@
 import { and, eq, notInArray } from "drizzle-orm";
-import { pluginCompanySettings, plugins, type Db } from "@crewforge/db";
-import type { Environment, CrewforgePluginManifestV1, ProjectExecutionWorkspacePolicy, ProjectWorkspaceProviderConfiguration } from "@crewforge/shared";
+import { pluginCompanySettings, plugins, type Db } from "@corpforge/db";
+import type { Environment, CorpForgePluginManifestV1, ProjectExecutionWorkspacePolicy, ProjectWorkspaceProviderConfiguration } from "@corpforge/shared";
 import { parseProjectExecutionWorkspacePolicy } from "./execution-workspace-policy.js";
 import { conflict } from "../errors.js";
 
-export function isWorkspaceProvider(manifest: CrewforgePluginManifestV1) {
+export function isWorkspaceProvider(manifest: CorpForgePluginManifestV1) {
   return Boolean(manifest.workspaceProvider && manifest.capabilities.includes("workspaces.manage") &&
     manifest.resourceLifecycle?.includes("project"));
 }

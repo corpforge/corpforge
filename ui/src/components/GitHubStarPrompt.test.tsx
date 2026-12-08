@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useNavigate, type NavigateFunction } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ONBOARDING_FIRST_TASK_ORIGIN_KIND } from "@crewforge/shared";
+import { ONBOARDING_FIRST_TASK_ORIGIN_KIND } from "@corpforge/shared";
 import type { HealthStatus } from "@/api/health";
 import { GitHubStarPrompt, STAR_PROMPT_SEEN_KEY } from "./GitHubStarPrompt";
 
@@ -51,7 +51,7 @@ describe("GitHub star prompt", () => {
     expect(visible()).toBe(true);
     expect(state.listCompact).toHaveBeenCalledWith("company", { status: "done", limit: 5 }, expect.anything());
     expect(window.localStorage.getItem(STAR_PROMPT_SEEN_KEY)).not.toBeNull();
-    const star = document.querySelector<HTMLAnchorElement>('a[href="https://github.com/enrik-0/crewforge"]');
+    const star = document.querySelector<HTMLAnchorElement>('a[href="https://github.com/corpforge/corpforge"]');
     expect(star?.target).toBe("_blank");
 
     await act(async () => root.unmount());

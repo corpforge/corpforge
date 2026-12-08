@@ -6,7 +6,7 @@ import {
   type FixtureState,
 } from "../../support/capability-gaps/api";
 const files = {
-  ".crewforge.yaml": "schema: crewforge/v1\n",
+  ".corpforge.yaml": "schema: corpforge/v1\n",
   "agents/reviewer/AGENTS.md": "# Reviewer\n\nReview release evidence.",
 };
 const preview = {
@@ -53,7 +53,7 @@ const meta = {
   title: "Getting started and access/Companies and portability/Import preview",
   component: CompanyImport,
   parameters: { layout: "padded",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "companies/portability"
       ],

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { pluginManifestV1Schema, type Issue } from "@crewforge/shared";
-import { createTestHarness } from "@crewforge/plugin-sdk/testing";
+import { pluginManifestV1Schema, type Issue } from "@corpforge/shared";
+import { createTestHarness } from "@corpforge/plugin-sdk/testing";
 import manifest from "../src/manifest.js";
 import plugin from "../src/worker.js";
 
@@ -56,7 +56,7 @@ function issue(input: Partial<Issue> & Pick<Issue, "id" | "companyId" | "title">
 describe("orchestration smoke plugin", () => {
   it("declares the Phase 1 orchestration surfaces", () => {
     expect(pluginManifestV1Schema.parse(manifest)).toMatchObject({
-      id: "crewforge.plugin-orchestration-smoke-example",
+      id: "corpforge.plugin-orchestration-smoke-example",
       database: {
         migrationsDir: "migrations",
         coreReadTables: ["issues"],

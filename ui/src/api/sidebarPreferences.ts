@@ -1,4 +1,4 @@
-import type { SidebarOrderPreference, UpsertSidebarOrderPreference } from "@crewforge/shared";
+import type { SidebarOrderPreference, UpsertSidebarOrderPreference } from "@corpforge/shared";
 import { api } from "./client";
 
 export const sidebarPreferencesApi = {

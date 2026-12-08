@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { createRunnerdCodexTransport, createRunnerProviderLaunch, defaultCapabilityRunnerdBinary,
-  runnerLaunchRequirementsDigest, readRunnerdArtifactBinding, type RunnerProcessLaunchSpec, type RunnerProviderLaunchRequirements } from "@crewforge/crewforge-runner";
+  runnerLaunchRequirementsDigest, readRunnerdArtifactBinding, type RunnerProcessLaunchSpec, type RunnerProviderLaunchRequirements } from "@corpforge/corpforge-runner";
 import { createPluginRunnerTaskOwner } from "./plugin-runner-task.js";
 
-const fakeCodex = resolve(import.meta.dirname, "../../../../packages/crewforge-runner/runner/target/debug/fake-codex-app-server");
+const fakeCodex = resolve(import.meta.dirname, "../../../../packages/corpforge-runner/runner/target/debug/fake-codex-app-server");
 
 it.skipIf(!existsSync(defaultCapabilityRunnerdBinary()) || !existsSync(fakeCodex))(
   "keeps the current plugin owner through a real ordinary warm attachment", async () => {
@@ -42,7 +42,7 @@ it.skipIf(!existsSync(defaultCapabilityRunnerdBinary()) || !existsSync(fakeCodex
       authorityRunId: source.runId, accountIdentity: "synthetic-account", warmTaskVersion: 1 as const, pollMs: 5 };
     const owner = createPluginRunnerTaskOwner(input);
     const launcher = owner.driver.runnerProcessLauncher!;
-    const cores = new Set<import("@crewforge/crewforge-runner").DurablePrpControlPlane>();
+    const cores = new Set<import("@corpforge/corpforge-runner").DurablePrpControlPlane>();
     const bundle = createRunnerdCodexTransport({ ...owner.driver,
       get authorityRunId() { return owner.driver.authorityRunId; },
       runnerProcessLauncher: next => { spec = next; return launcher(next); },

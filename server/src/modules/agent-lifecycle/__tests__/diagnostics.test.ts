@@ -1,7 +1,7 @@
 import { aiConnectionConfigurationFailure, aiConnectionCredentialNotSharedFailure } from "../../../services/ai-connection-configuration-failure.js";
 import { unprocessable } from "../../../errors.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { createLifecycleWorker } from "../application/worker.js";
 import type { LifecycleAgent, LifecycleStore, LifecycleDriver } from "../application/ports.js";
 import { startAgentLifecycle } from "../index.js";
@@ -115,8 +115,8 @@ describe("lifecycle failure diagnostics", () => {
     ["host", "harness_model_unavailable", "Execution configuration check failed. The selected model is unavailable."],
     ["host", "ai_connection_required", "Execution configuration check failed. This agent's environment requires a managed AI connection and an isolated Runner home."],
     ["plugin", "required_plugin_unavailable", "Execution configuration check: required plugin step failed. A required plugin is unavailable."],
-    ["select_plugins", "unknown private code", "Execution configuration check: finding required plugins failed. Crewforge could not complete this step."],
-    ["transition", "40P01", "Execution configuration check: saving progress failed. Crewforge could not complete this step."],
+    ["select_plugins", "unknown private code", "Execution configuration check: finding required plugins failed. CorpForge could not complete this step."],
+    ["transition", "40P01", "Execution configuration check: saving progress failed. CorpForge could not complete this step."],
   ] as const)("persists safe actionable errors for %s", async (stage, code, expected) => {
     const { store, driver, worker } = fixture();
     const error = Object.assign(new Error("secret provider output"), { code });
@@ -134,7 +134,7 @@ describe("lifecycle failure diagnostics", () => {
 
   it("does not treat prototype properties as allowed failure codes", () => {
     expect(lifecycleFailureMessage({ stage: "host", phase: "verifying" }, { code: "toString" }))
-      .toContain("Crewforge could not complete this step");
+      .toContain("CorpForge could not complete this step");
   });
 
   it.each(["host", "plugin", "claim", "renew", "scan", "defer"] as const)("reports %s failures with the available context", async stage => {

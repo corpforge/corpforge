@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { heartbeatRuns, type Db } from "@crewforge/db";
+import { heartbeatRuns, type Db } from "@corpforge/db";
 
 /** Lock the real Runner after the task lock and upload body verification.
  * Publication runs only after the stored attachment matches those bytes. The

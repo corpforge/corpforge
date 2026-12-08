@@ -1,9 +1,9 @@
 import { connectionManagementService } from "../../connection-management.js";
 import type { ConnectionManagementContext } from "../../connection-management.js";
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, connectionTokenIssuances, authUsers, heartbeatRuns, issues, toolActionRequests, toolConnections, toolCallEvents, toolInvocations } from "@crewforge/db";
-import type { ToolConnectionActivityResponse, ToolRunDecision, ToolRunDecisionLookup } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents, connectionTokenIssuances, authUsers, heartbeatRuns, issues, toolActionRequests, toolConnections, toolCallEvents, toolInvocations } from "@corpforge/db";
+import type { ToolConnectionActivityResponse, ToolRunDecision, ToolRunDecisionLookup } from "@corpforge/shared";
 import { notFound } from "../../../errors.js";
 import { listConnectionLifecycleEvents } from "../../tool-connection-activity.js";
 import { toToolInvocation, toToolActionRequest, toToolCallEvent, userFallbackName, denialReasonForDecision } from "./projection.js";

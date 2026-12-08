@@ -1,8 +1,8 @@
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpForgeConfig } from "../config/schema.js";
 import { checkPort } from "../utils/net.js";
 import type { CheckResult } from "./index.js";
 
-export async function portCheck(config: CrewforgeConfig): Promise<CheckResult> {
+export async function portCheck(config: CorpForgeConfig): Promise<CheckResult> {
   const port = config.server.port;
   const result = await checkPort(port);
 

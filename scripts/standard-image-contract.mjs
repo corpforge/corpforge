@@ -53,9 +53,9 @@ export async function resolveStandardImageDigest(sha, fetchImpl = fetch, {
     }
     throw new Error("Registry retry budget exhausted");
   };
-  const { token } = await request("https://ghcr.io/token?service=ghcr.io&scope=repository:enrik-0/crewforge:pull", {}, response => response.json());
+  const { token } = await request("https://ghcr.io/token?service=ghcr.io&scope=repository:corpforge/corpforge:pull", {}, response => response.json());
   assert.ok(typeof token === "string" && token, "Missing public pull token");
-  const manifest = await request(`https://ghcr.io/v2/enrik-0/crewforge/manifests/sha-${sha}`, {
+  const manifest = await request(`https://ghcr.io/v2/corpforge/corpforge/manifests/sha-${sha}`, {
     authorization: `Bearer ${token}`, accept: "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json",
   }, async response => {
     assert.ok(response.body, "Standard image index has no body");

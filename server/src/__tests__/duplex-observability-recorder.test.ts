@@ -8,8 +8,8 @@ import {
   DUPLEX_SPAN_REQUEST,
   DUPLEX_TRANSPORT_EVENT,
   type DuplexObservabilityDimensions,
-} from "@crewforge/adapter-utils/duplex-observability";
-import { runWithRuntimeParent } from "@crewforge/adapter-utils/acpx-engine/startup-timing";
+} from "@corpforge/adapter-utils/duplex-observability";
+import { runWithRuntimeParent } from "@corpforge/adapter-utils/acpx-engine/startup-timing";
 import {
   createHostDuplexObservabilityRecorder,
   foldDuplexCounterMetric,

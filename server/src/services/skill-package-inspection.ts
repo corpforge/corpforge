@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { CompanySkillAuditFinding, CompanySkillVersionFileInventoryEntry, SkillPackageInspection, SkillPackageReference } from '@crewforge/shared';
+import type { CompanySkillAuditFinding, CompanySkillVersionFileInventoryEntry, SkillPackageInspection, SkillPackageReference } from '@corpforge/shared';
 import { unprocessable } from '../errors.js';
 import { skillFileBytes } from './skill-snapshot.js';
 

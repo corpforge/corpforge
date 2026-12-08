@@ -1,10 +1,10 @@
-import { createProviderStoppedBoundary } from "@crewforge/adapter-utils/provider-stopped-boundary";
-import { createUsageCheckpointLog } from "@crewforge/adapter-utils/usage-checkpoint";
+import { createProviderStoppedBoundary } from "@corpforge/adapter-utils/provider-stopped-boundary";
+import { createUsageCheckpointLog } from "@corpforge/adapter-utils/usage-checkpoint";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { inferOpenAiCompatibleBiller, type AdapterExecutionContext, type AdapterExecutionResult } from "@crewforge/adapter-utils";
+import { inferOpenAiCompatibleBiller, type AdapterExecutionContext, type AdapterExecutionResult } from "@corpforge/adapter-utils";
 import {
   adapterExecutionTargetIsRemote,
   adapterExecutionTargetRemoteCwd,
@@ -12,7 +12,7 @@ import {
   adapterExecutionTargetSessionIdentity,
   adapterExecutionTargetSessionMatches,
   adapterExecutionTargetUsesManagedHome,
-  adapterExecutionTargetUsesCrewforgeBridge,
+  adapterExecutionTargetUsesCorpForgeBridge,
   describeAdapterExecutionTarget,
   ensureAdapterExecutionTargetCommandResolvable,
   ensureAdapterExecutionTargetFile,
@@ -25,37 +25,37 @@ import {
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
   runAdapterExecutionTargetShellCommand,
-  startAdapterExecutionTargetCrewforgeBridge,
-} from "@crewforge/adapter-utils/execution-target";
+  startAdapterExecutionTargetCorpForgeBridge,
+} from "@corpforge/adapter-utils/execution-target";
 import {
   asString,
   asNumber,
   asStringArray,
   parseObject,
-  buildCrewforgeEnv,
+  buildCorpForgeEnv,
   buildRuntimeToolsEnv,
   joinPromptSections,
   buildInvocationEnvForLogs,
   ensureAbsoluteDirectory,
-  ensureCrewforgeSkillSymlink,
+  ensureCorpForgeSkillSymlink,
   ensurePathInEnv,
-  refreshCrewforgeWorkspaceEnvForExecution,
-  isCrewforgeSkillSourceMissing,
-  readCrewforgeRuntimeSkillEntries,
-  readCrewforgeIssueWorkModeFromContext,
-  resolveLegacyCrewforgeDesiredSkillNames,
+  refreshCorpForgeWorkspaceEnvForExecution,
+  isCorpForgeSkillSourceMissing,
+  readCorpForgeRuntimeSkillEntries,
+  readCorpForgeIssueWorkModeFromContext,
+  resolveLegacyCorpForgeDesiredSkillNames,
   removeMaintainerOnlySkillSymlinks,
   renderTemplate,
   hydrateFreshSessionHandoff,
-  selectCrewforgePromptSections,
+  selectCorpForgePromptSections,
   selectInitialCommunicationGuidance,
-  isCrewforgeRecoveryWakePayload,
-  DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
-  DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE,
+  isCorpForgeRecoveryWakePayload,
+  DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
+  DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
   runChildProcess,
-  sanitizeInheritedCrewforgeEnv,
-} from "@crewforge/adapter-utils/server-utils";
-import { shellQuote } from "@crewforge/adapter-utils/ssh";
+  sanitizeInheritedCorpForgeEnv,
+} from "@corpforge/adapter-utils/server-utils";
+import { shellQuote } from "@corpforge/adapter-utils/ssh";
 import { isPiUnknownSessionError, parsePiJsonl, createPiJsonlParser } from "./parse.js";
 import { createPiStdoutCompactor, resolvePiStdoutLogMode } from "./stdout-compaction.js";
 import { ensurePiModelConfiguredAndAvailable } from "./models.js";
@@ -65,7 +65,7 @@ import { SANDBOX_INSTALL_COMMAND } from "../index.js";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
-const CREWFORGE_SESSIONS_DIR = path.join(os.homedir(), ".pi", "crewforges");
+const CORPFORGE_SESSIONS_DIR = path.join(os.homedir(), ".pi", "corpforges");
 const PI_AGENT_SKILLS_DIR = path.join(os.homedir(), ".pi", "agent", "skills");
 
 function firstNonEmptyLine(text: string): string {
@@ -107,7 +107,7 @@ async function ensurePiSkillsInjected(
   for (const skillName of removedSkills) {
     await onLog(
       "stderr",
-      `[crewforge] Removed maintainer-only Pi skill "${skillName}" from ${PI_AGENT_SKILLS_DIR}\n`,
+      `[corpforge] Removed maintainer-only Pi skill "${skillName}" from ${PI_AGENT_SKILLS_DIR}\n`,
     );
   }
 
@@ -115,30 +115,30 @@ async function ensurePiSkillsInjected(
     const target = path.join(PI_AGENT_SKILLS_DIR, entry.runtimeName);
 
     try {
-      const result = await ensureCrewforgeSkillSymlink(entry.source, target);
+      const result = await ensureCorpForgeSkillSymlink(entry.source, target);
       if (result === "skipped") continue;
       await onLog(
         "stderr",
-        `[crewforge] ${result === "repaired" ? "Repaired" : "Injected"} Pi skill "${entry.runtimeName}" into ${PI_AGENT_SKILLS_DIR}\n`,
+        `[corpforge] ${result === "repaired" ? "Repaired" : "Injected"} Pi skill "${entry.runtimeName}" into ${PI_AGENT_SKILLS_DIR}\n`,
       );
     } catch (err) {
       await onLog(
         "stderr",
-        `[crewforge] Failed to inject Pi skill "${entry.runtimeName}" into ${PI_AGENT_SKILLS_DIR}: ${err instanceof Error ? err.message : String(err)}\n`,
+        `[corpforge] Failed to inject Pi skill "${entry.runtimeName}" into ${PI_AGENT_SKILLS_DIR}: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
   }
 }
 
 async function buildPiSkillsDir(config: Record<string, unknown>): Promise<string> {
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-pi-skills-"));
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-pi-skills-"));
   const target = path.join(tmp, "skills");
   await fs.mkdir(target, { recursive: true });
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredNames = new Set(resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries));
+  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredNames = new Set(resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries));
   for (const entry of availableEntries) {
     if (!desiredNames.has(entry.key)) continue;
-    if (isCrewforgeSkillSourceMissing(entry)) continue;
+    if (isCorpForgeSkillSourceMissing(entry)) continue;
     await fs.symlink(entry.source, path.join(target, entry.runtimeName));
   }
   return target;
@@ -149,13 +149,13 @@ function resolvePiBiller(env: Record<string, string>, provider: string | null): 
 }
 
 async function ensureSessionsDir(): Promise<string> {
-  await fs.mkdir(CREWFORGE_SESSIONS_DIR, { recursive: true });
-  return CREWFORGE_SESSIONS_DIR;
+  await fs.mkdir(CORPFORGE_SESSIONS_DIR, { recursive: true });
+  return CORPFORGE_SESSIONS_DIR;
 }
 
 function buildSessionPath(agentId: string, timestamp: string): string {
   const safeTimestamp = timestamp.replace(/[:.]/g, "-");
-  return path.join(CREWFORGE_SESSIONS_DIR, `${safeTimestamp}-${agentId}.jsonl`);
+  return path.join(CORPFORGE_SESSIONS_DIR, `${safeTimestamp}-${agentId}.jsonl`);
 }
 
 function buildRemoteSessionPath(runtimeRootDir: string, agentId: string, timestamp: string): string {
@@ -237,8 +237,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const promptTemplate = asString(
     config.promptTemplate,
     context.conversationMode === true
-      ? DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE
-      : DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
+      ? DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE
+      : DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   );
   const hasCustomPromptTemplate = asString(config.promptTemplate, "").trim().length > 0;
   const command = asString(config.command, "pi");
@@ -250,15 +250,15 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const provider = parseModelProvider(model);
   const modelId = parseModelId(model);
 
-  const workspaceContext = parseObject(context.crewforgeWorkspace);
+  const workspaceContext = parseObject(context.corpforgeWorkspace);
   const workspaceCwd = asString(workspaceContext.cwd, "");
   const workspaceSource = asString(workspaceContext.source, "");
   const workspaceId = asString(workspaceContext.workspaceId, "");
   const workspaceRepoUrl = asString(workspaceContext.repoUrl, "");
   const workspaceRepoRef = asString(workspaceContext.repoRef, "");
   const agentHome = asString(workspaceContext.agentHome, "");
-  const workspaceHints = Array.isArray(context.crewforgeWorkspaces)
-    ? context.crewforgeWorkspaces.filter(
+  const workspaceHints = Array.isArray(context.corpforgeWorkspaces)
+    ? context.corpforgeWorkspaces.filter(
         (value): value is Record<string, unknown> => typeof value === "object" && value !== null,
       )
     : [];
@@ -273,8 +273,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     await ensureSessionsDir();
   }
 
-  const piSkillEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredPiSkillNames = resolveLegacyCrewforgeDesiredSkillNames(config, piSkillEntries);
+  const piSkillEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredPiSkillNames = resolveLegacyCorpForgeDesiredSkillNames(config, piSkillEntries);
   if (!executionTargetIsRemote) {
     await ensurePiSkillsInjected(onLog, piSkillEntries, desiredPiSkillNames);
   }
@@ -282,10 +282,10 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   // Build environment
   const envConfig = parseObject(config.env);
   const env: Record<string, string> = {
-    ...buildCrewforgeEnv(agent, ctx.agentIdentity),
+    ...buildCorpForgeEnv(agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
   };
-  env.CREWFORGE_RUN_ID = runId;
+  env.CORPFORGE_RUN_ID = runId;
 
   const wakeTaskId =
     (typeof context.taskId === "string" && context.taskId.trim().length > 0 && context.taskId.trim()) ||
@@ -310,16 +310,16 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCrewforgeIssueWorkModeFromContext(context);
+  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
     
-  if (wakeTaskId) env.CREWFORGE_TASK_ID = wakeTaskId;
-  if (issueWorkMode) env.CREWFORGE_ISSUE_WORK_MODE = issueWorkMode;
-  if (wakeReason) env.CREWFORGE_WAKE_REASON = wakeReason;
-  if (wakeCommentId) env.CREWFORGE_WAKE_COMMENT_ID = wakeCommentId;
-  if (approvalId) env.CREWFORGE_APPROVAL_ID = approvalId;
-  if (approvalStatus) env.CREWFORGE_APPROVAL_STATUS = approvalStatus;
-  if (linkedIssueIds.length > 0) env.CREWFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
-  refreshCrewforgeWorkspaceEnvForExecution({
+  if (wakeTaskId) env.CORPFORGE_TASK_ID = wakeTaskId;
+  if (issueWorkMode) env.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
+  if (wakeReason) env.CORPFORGE_WAKE_REASON = wakeReason;
+  if (wakeCommentId) env.CORPFORGE_WAKE_COMMENT_ID = wakeCommentId;
+  if (approvalId) env.CORPFORGE_APPROVAL_ID = approvalId;
+  if (approvalStatus) env.CORPFORGE_APPROVAL_STATUS = approvalStatus;
+  if (linkedIssueIds.length > 0) env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
+  refreshCorpForgeWorkspaceEnvForExecution({
     env,
     envConfig,
     workspaceCwd: effectiveWorkspaceCwd,
@@ -333,9 +333,9 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     executionCwd: effectiveExecutionCwd,
   });
   if (authToken) {
-    env.CREWFORGE_API_KEY = authToken;
+    env.CORPFORGE_API_KEY = authToken;
   }
-  // Materialize custom Pi providers (CREWFORGE_PI_PROVIDERS) into a managed
+  // Materialize custom Pi providers (CORPFORGE_PI_PROVIDERS) into a managed
   // PI_CODING_AGENT_DIR before runtimeEnv is computed, so both local validation
   // and the spawned Pi process resolve models against the managed models.json.
   const preparedRuntimeConfig = await preparePiRuntimeConfig({ env });
@@ -348,7 +348,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     attributionExtension = await preparePiOpenRouterExtension();
     let attributionExtensionPath = attributionExtension.extensionPath;
     // Prepend installed skill `bin/` dirs to PATH so an agent's bash tool can
-    // invoke skill binaries (e.g. `crewforge-get-issue`) by name. Without this,
+    // invoke skill binaries (e.g. `corpforge-get-issue`) by name. Without this,
     // any pi_local agent whose AGENTS.md calls a skill command via bash hits
     // exit 127 "command not found". Only include skills that ensurePiSkillsInjected
     // actually linked — otherwise non-injected skills' binaries would be reachable
@@ -357,7 +357,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     const skillBinDirs = piSkillEntries
       .filter((entry) => injectedSkillKeys.has(entry.key) && entry.source.length > 0)
       .map((entry) => path.join(entry.source, "bin"));
-    const mergedEnv = ensurePathInEnv({ ...sanitizeInheritedCrewforgeEnv(process.env), ...env });
+    const mergedEnv = ensurePathInEnv({ ...sanitizeInheritedCorpForgeEnv(process.env), ...env });
     const pathKey =
       typeof mergedEnv.Path === "string" && mergedEnv.Path.length > 0 && !mergedEnv.PATH
         ? "Path"
@@ -420,14 +420,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     let remoteRuntimeRootDir: string | null = null;
     let localSkillsDir: string | null = null;
     let remoteSkillsDir: string | null = null;
-    let crewforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCrewforgeBridge>> = null;
+    let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpForgeBridge>> = null;
 
     if (executionTargetIsRemote) {
       try {
         localSkillsDir = await buildPiSkillsDir(config);
         await onLog(
           "stdout",
-          `[crewforge] Syncing workspace and Pi runtime assets to ${describeAdapterExecutionTarget(executionTarget)}.\n`,
+          `[corpforge] Syncing workspace and Pi runtime assets to ${describeAdapterExecutionTarget(executionTarget)}.\n`,
         );
         const preparedRemoteRuntime = await prepareAdapterExecutionTargetRuntime({
           runId,
@@ -460,7 +460,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         restoreRemoteWorkspace = () =>
           preparedRemoteRuntime.restoreWorkspace((line) => onLog("stdout", line));
         effectiveExecutionCwd = preparedRemoteRuntime.workspaceRemoteDir ?? effectiveExecutionCwd;
-        refreshCrewforgeWorkspaceEnvForExecution({
+        refreshCorpForgeWorkspaceEnvForExecution({
           env,
           envConfig,
           workspaceCwd: effectiveWorkspaceCwd,
@@ -493,8 +493,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       }
     }
     const runtimeExecutionTarget = overrideAdapterExecutionTargetRemoteCwd(executionTarget, effectiveExecutionCwd);
-    if (executionTargetIsRemote && adapterExecutionTargetUsesCrewforgeBridge(runtimeExecutionTarget)) {
-      crewforgeBridge = await startAdapterExecutionTargetCrewforgeBridge({
+    if (executionTargetIsRemote && adapterExecutionTargetUsesCorpForgeBridge(runtimeExecutionTarget)) {
+      corpforgeBridge = await startAdapterExecutionTargetCorpForgeBridge({
         runId,
         target: runtimeExecutionTarget,
         enableSandboxDuplexBridge: adapterExecutionTargetEnablesSandboxDuplexBridge(runtimeExecutionTarget),
@@ -502,14 +502,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         runtimeRootDir: remoteRuntimeRootDir,
         adapterKey: "pi",
         timeoutSec,
-        hostApiToken: env.CREWFORGE_API_KEY,
+        hostApiToken: env.CORPFORGE_API_KEY,
         onLog,
       });
-      if (crewforgeBridge) {
-        Object.assign(env, crewforgeBridge.env);
+      if (corpforgeBridge) {
+        Object.assign(env, corpforgeBridge.env);
         loggedEnv = buildInvocationEnvForLogs(env, {
           runtimeEnv: Object.fromEntries(
-            Object.entries(ensurePathInEnv({ ...sanitizeInheritedCrewforgeEnv(process.env), ...env })).filter(
+            Object.entries(ensurePathInEnv({ ...sanitizeInheritedCorpForgeEnv(process.env), ...env })).filter(
               (entry): entry is [string, string] => typeof entry[1] === "string",
             ),
           ),
@@ -557,13 +557,13 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     if (runtimeSessionId && !canResumeSession) {
       const staleSessionCwdNote =
         savedSessionCwd !== null && !sessionHeaderCwdMatches
-          ? ` Pi stored cwd "${savedSessionCwd}" in the session header, so Crewforge will start a fresh session for "${effectiveExecutionCwd}".`
+          ? ` Pi stored cwd "${savedSessionCwd}" in the session header, so CorpForge will start a fresh session for "${effectiveExecutionCwd}".`
           : "";
       await onLog(
         "stdout",
         executionTargetIsRemote
-          ? `[crewforge] Pi session "${runtimeSessionId}" does not match the current remote execution state and will not be resumed in "${effectiveExecutionCwd}".${staleSessionCwdNote} Starting a fresh remote session.\n`
-          : `[crewforge] Pi session "${runtimeSessionId}" was saved for cwd "${runtimeSessionCwd}" and will not be resumed in "${effectiveExecutionCwd}".${staleSessionCwdNote}\n`,
+          ? `[corpforge] Pi session "${runtimeSessionId}" does not match the current remote execution state and will not be resumed in "${effectiveExecutionCwd}".${staleSessionCwdNote} Starting a fresh remote session.\n`
+          : `[corpforge] Pi session "${runtimeSessionId}" was saved for cwd "${runtimeSessionCwd}" and will not be resumed in "${effectiveExecutionCwd}".${staleSessionCwdNote}\n`,
       );
     }
 
@@ -604,14 +604,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
           `The above agent instructions were loaded from ${resolvedInstructionsFilePath}. ` +
           `Resolve any relative file references from ${instructionsFileDir}.\n\n` +
           (context.conversationMode === true
-            ? DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE
-            : DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE);
+            ? DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE
+            : DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE);
       } catch (err) {
         instructionsReadFailed = true;
         const reason = err instanceof Error ? err.message : String(err);
         await onLog(
           "stdout",
-          `[crewforge] Warning: could not read agent instructions file "${resolvedInstructionsFilePath}": ${reason}\n`,
+          `[corpforge] Warning: could not read agent instructions file "${resolvedInstructionsFilePath}": ${reason}\n`,
         );
         // Fall back to base prompt template
         systemPromptExtension = promptTemplate;
@@ -632,7 +632,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     };
     const renderedSystemPromptExtension = renderTemplate(systemPromptExtension, templateData);
     const systemOwnsDefaultPolicy = !hasCustomPromptTemplate || Boolean(resolvedInstructionsFilePath && !instructionsReadFailed);
-    const sessionHandoffNote = asString(context.crewforgeSessionHandoffMarkdown, "").trim();
+    const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
 
     const commandNotes = (() => {
       const notes = [...preparedRuntimeConfig.notes];
@@ -683,7 +683,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     const runAttempt = async (sessionFile: string) => {
       const attemptResumedSession = canResumeSession && sessionFile === sessionPath;
       await hydrateFreshSessionHandoff(ctx, { resumedSession: attemptResumedSession });
-      const attemptSections = selectCrewforgePromptSections(context, {
+      const attemptSections = selectCorpForgePromptSections(context, {
         resumedSession: attemptResumedSession,
         includeCommunicationGuidance: false,
         includeExecutionContract: systemOwnsDefaultPolicy ? false : undefined,
@@ -693,7 +693,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         : "";
       const attemptWakePrompt = attemptSections.wakePrompt;
       const attemptRenderedHeartbeatPrompt = attemptResumedSession && attemptWakePrompt.length > 0
-        || isCrewforgeRecoveryWakePayload(context.crewforgeWake)
+        || isCorpForgeRecoveryWakePayload(context.corpforgeWake)
         || !hasCustomPromptTemplate
         ? ""
         : renderTemplate(promptTemplate, templateData);
@@ -777,8 +777,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         onSpawn,
         onRuntimeProgress: ctx.onRuntimeProgress,
         onLog: accountingLog,
-        runLogTail: crewforgeBridge?.runLogTail,
-        settleRunDisposition: crewforgeBridge?.settleRunDisposition,
+        runLogTail: corpforgeBridge?.runLogTail,
+        settleRunDisposition: corpforgeBridge?.settleRunDisposition,
       });
       await accountingLog.flush();
 
@@ -885,7 +885,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       ) {
         await onLog(
           "stdout",
-          `[crewforge] Pi session "${runtimeSessionId}" is unavailable; retrying with a fresh session.\n`,
+          `[corpforge] Pi session "${runtimeSessionId}" is unavailable; retrying with a fresh session.\n`,
         );
         const newSessionPath = executionTargetIsRemote && remoteRuntimeRootDir
           ? buildRemoteSessionPath(remoteRuntimeRootDir, agent.id, new Date().toISOString())
@@ -917,7 +917,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         await providerStop.collectBeforeRestore();
       } finally {
         await Promise.all([
-          crewforgeBridge?.stop(),
+          corpforgeBridge?.stop(),
           restoreRemoteWorkspace?.(),
           localSkillsDir ? fs.rm(path.dirname(localSkillsDir), { recursive: true, force: true }).catch(() => undefined) : Promise.resolve(),
         ]);

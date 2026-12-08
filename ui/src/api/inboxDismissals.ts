@@ -1,4 +1,4 @@
-import type { InboxDismissal } from "@crewforge/shared";
+import type { InboxDismissal } from "@corpforge/shared";
 import { api } from "./client";
 
 export const inboxDismissalsApi = {

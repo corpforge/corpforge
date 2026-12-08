@@ -1,4 +1,4 @@
-import { agents, companies, createDb, type Db } from "@crewforge/db";
+import { agents, companies, createDb, type Db } from "@corpforge/db";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startAgentLifecycle } from "../index.js";
@@ -14,7 +14,7 @@ const support = await getEmbeddedPostgresTestSupport();
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
   let db: Db;
   beforeAll(async () => {
-    database = await startEmbeddedPostgresTestDatabase("crewforge-lifecycle-policy-");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-lifecycle-policy-");
     db = createDb(database.connectionString);
   }, 90_000);
   afterAll(async () => { await database?.cleanup(); });

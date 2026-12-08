@@ -1,4 +1,4 @@
-import { safeWorkspaceRestorePath } from "@crewforge/shared";
+import { safeWorkspaceRestorePath } from "@corpforge/shared";
 
 export function workspaceRestoreMarkerDetail(input: {
   result: Record<string, unknown> | null | undefined;

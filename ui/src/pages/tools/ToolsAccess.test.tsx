@@ -21,7 +21,7 @@ vi.mock("@/context/BreadcrumbContext", () => ({
 vi.mock("@/context/CompanyContext", () => ({
   useCompany: () => ({
     selectedCompanyId: "company-1",
-    selectedCompany: { id: "company-1", name: "Crewforge" },
+    selectedCompany: { id: "company-1", name: "CorpForge" },
   }),
 }));
 

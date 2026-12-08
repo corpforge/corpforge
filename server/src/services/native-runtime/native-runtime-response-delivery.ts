@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
-import { heartbeatRuns, nativeRunFinalizations, type Db } from "@crewforge/db";
-import type { HarnessRuntimeRequestResolution } from "../../vendor/crewforge-runner/index.js";
+import { heartbeatRuns, nativeRunFinalizations, type Db } from "@corpforge/db";
+import type { HarnessRuntimeRequestResolution } from "../../vendor/corpforge-runner/index.js";
 import { accessService } from "../access.js";
 import { loadConfig } from "../../config.js";
 import { conflict } from "../../errors.js";

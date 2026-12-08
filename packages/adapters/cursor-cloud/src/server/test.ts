@@ -3,8 +3,8 @@ import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
   AdapterEnvironmentTestResult,
-} from "@crewforge/adapter-utils";
-import { asString, parseObject } from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils";
+import { asString, parseObject } from "@corpforge/adapter-utils/server-utils";
 
 function summarizeStatus(checks: AdapterEnvironmentCheck[]): AdapterEnvironmentTestResult["status"] {
   if (checks.some((check) => check.level === "error")) return "fail";

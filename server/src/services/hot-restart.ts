@@ -1,11 +1,11 @@
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { readLinuxProcessStartedAt, type LinuxProcessStartOptions } from "../vendor/crewforge-runner/index.js";
+import { readLinuxProcessStartedAt, type LinuxProcessStartOptions } from "../vendor/corpforge-runner/index.js";
 import {
-  resolveCrewforgeHomeDir,
-  resolveCrewforgeInstanceId,
-  resolveCrewforgeInstanceRoot,
+  resolveCorpForgeHomeDir,
+  resolveCorpForgeInstanceId,
+  resolveCorpForgeInstanceRoot,
 } from "../home-paths.js";
 
 export const HOT_RESTART_INTENT_FILENAME = "hot-restart-intent.json";
@@ -78,11 +78,11 @@ export type HotRestartReport = {
 };
 
 function resolveHotRestartPath(filename: string, homeDir?: string) {
-  return path.join(resolveCrewforgeInstanceRoot({ homeDir }), filename);
+  return path.join(resolveCorpForgeInstanceRoot({ homeDir }), filename);
 }
 
 function resolveLegacyHotRestartPath(filename: string, homeDir?: string) {
-  return path.join(resolveCrewforgeHomeDir(homeDir), filename);
+  return path.join(resolveCorpForgeHomeDir(homeDir), filename);
 }
 
 export function resolveHotRestartIntentPath(homeDir?: string) {
@@ -472,7 +472,7 @@ export async function readHotRestartIntent(homeDir?: string) {
   if (!instanceIntent) {
     // The home-root marker predates instances. Only the default instance may
     // consume it without an instance-root request to correlate against.
-    return resolveCrewforgeInstanceId() === "default" ? legacyIntent : null;
+    return resolveCorpForgeInstanceId() === "default" ? legacyIntent : null;
   }
   if (!legacyIntent || !isSameHotRestartRequest(instanceIntent, legacyIntent)) {
     return instanceIntent;
@@ -529,7 +529,7 @@ export async function writeHotRestartIntent(input: {
   };
   const instancePath = resolveHotRestartIntentPath(input.homeDir);
   const legacyPath = resolveLegacyHotRestartIntentPath(input.homeDir);
-  // The legacy location is shared by every instance under CREWFORGE_HOME.
+  // The legacy location is shared by every instance under CORPFORGE_HOME.
   // Claim it without replacement so concurrent staged restarts fail closed
   // instead of making the first old server consume another instance's PID.
   await withHotRestartPathLock(legacyPath, () => claimLegacyHotRestartIntent(legacyPath, intent));

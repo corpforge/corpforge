@@ -2,8 +2,8 @@ import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
   AdapterEnvironmentTestResult,
-} from "@crewforge/adapter-utils";
-import { asString } from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils";
+import { asString } from "@corpforge/adapter-utils/server-utils";
 import {
   allowsInsecureRemoteHttp,
   isLoopbackHostname,
@@ -95,7 +95,7 @@ export async function testEnvironment(
       code: "hermes_gateway_dashboard_root_mapped",
       level: "info",
       message: `Default Hermes dashboard root mapped to API base ${parsed.toString()}.`,
-      hint: "Hermes dashboard routes such as /chat are browser UI routes. Crewforge gateway calls use /api/health and /api/v1/runs.",
+      hint: "Hermes dashboard routes such as /chat are browser UI routes. CorpForge gateway calls use /api/health and /api/v1/runs.",
     });
   }
 
@@ -148,7 +148,7 @@ export async function testEnvironment(
         : `Hermes Gateway health endpoint returned HTTP ${response.status}.`,
       hint: response.ok
         ? undefined
-        : "Check apiBaseUrl, API_SERVER_KEY, and that the Hermes API server is reachable from Crewforge.",
+        : "Check apiBaseUrl, API_SERVER_KEY, and that the Hermes API server is reachable from CorpForge.",
     });
   } catch (err) {
     checks.push({
@@ -156,7 +156,7 @@ export async function testEnvironment(
       level: "error",
       message: "Could not reach Hermes Gateway health endpoint.",
       detail: errorDetail(err),
-      hint: "Check apiBaseUrl and make sure the Hermes API server is running where Crewforge can reach it.",
+      hint: "Check apiBaseUrl and make sure the Hermes API server is running where CorpForge can reach it.",
     });
   }
 

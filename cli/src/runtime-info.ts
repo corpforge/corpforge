@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { resolveCrewforgeInstanceRoot } from "./config/home.js";
+import { resolveCorpForgeInstanceRoot } from "./config/home.js";
 
-export const CREWFORGE_RUNTIME_INFO_FILENAME = "runtime-info.json";
+export const CORPFORGE_RUNTIME_INFO_FILENAME = "runtime-info.json";
 
-export type CrewforgeRuntimeInfo = {
+export type CorpForgeRuntimeInfo = {
   schemaVersion: 1;
   instanceId: string;
   pid: number;
@@ -15,10 +15,10 @@ export type CrewforgeRuntimeInfo = {
 };
 
 export function resolveRuntimeInfoPath(instanceId?: string): string {
-  return path.join(resolveCrewforgeInstanceRoot(instanceId), CREWFORGE_RUNTIME_INFO_FILENAME);
+  return path.join(resolveCorpForgeInstanceRoot(instanceId), CORPFORGE_RUNTIME_INFO_FILENAME);
 }
 
-function parseRuntimeInfo(value: unknown): CrewforgeRuntimeInfo | null {
+function parseRuntimeInfo(value: unknown): CorpForgeRuntimeInfo | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   if (
@@ -35,10 +35,10 @@ function parseRuntimeInfo(value: unknown): CrewforgeRuntimeInfo | null {
   ) {
     return null;
   }
-  return record as CrewforgeRuntimeInfo;
+  return record as CorpForgeRuntimeInfo;
 }
 
-export function readRuntimeInfo(instanceId?: string, filePath = resolveRuntimeInfoPath(instanceId)): CrewforgeRuntimeInfo | null {
+export function readRuntimeInfo(instanceId?: string, filePath = resolveRuntimeInfoPath(instanceId)): CorpForgeRuntimeInfo | null {
   try {
     const info = parseRuntimeInfo(JSON.parse(fs.readFileSync(filePath, "utf8")));
     if (!info) return null;
@@ -50,7 +50,7 @@ export function readRuntimeInfo(instanceId?: string, filePath = resolveRuntimeIn
 }
 
 export function writeRuntimeInfo(
-  info: CrewforgeRuntimeInfo,
+  info: CorpForgeRuntimeInfo,
   filePath = resolveRuntimeInfoPath(info.instanceId),
 ): void {
   const directoryPath = path.dirname(filePath);

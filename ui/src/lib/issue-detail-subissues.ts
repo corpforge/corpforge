@@ -1,4 +1,4 @@
-import type { Issue, IssueDisplayStatus, IssueStatus } from "@crewforge/shared";
+import type { Issue, IssueDisplayStatus, IssueStatus } from "@corpforge/shared";
 import { workflowSort } from "./workflow-sort";
 
 export type SubIssueProgressTargetKind = "next" | "blocked";

@@ -1,4 +1,4 @@
-import { JsonRpcCallError, environmentResumeErrorData } from "@crewforge/plugin-sdk";
+import { JsonRpcCallError, environmentResumeErrorData } from "@corpforge/plugin-sdk";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
@@ -13,8 +13,8 @@ import {
   heartbeatRuns,
   plugins,
   projects,
-} from "@crewforge/db";
-import type { Environment } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { Environment } from "@corpforge/shared";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 import { environmentRuntimeService } from "../services/environment-runtime.ts";
@@ -28,7 +28,7 @@ vi.mock("../services/native-runtime/native-harness-backup-storage.js", () => ({
     Boolean(input.stamp && (input.stamp as { authorizedProviderLeaseId?: unknown }).authorizedProviderLeaseId === input.providerLeaseId)),
 }));
 
-const externalTestDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_ENVIRONMENT_RUNTIME_TEST_DATABASE_URL");
+const externalTestDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_ENVIRONMENT_RUNTIME_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalTestDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -87,15 +87,15 @@ describeEmbeddedPostgres("reusable sandbox resume failure replacement", () => {
     const providerConfig = { provider: "fake-plugin", image: "fake:test", timeoutMs: 300_000, reuseLease: true };
     await db.insert(companies).values({ id: companyId, name: "Acme", status: "active" });
     await db.insert(agents).values({ id: agentId, companyId, name: "Coder", role: "engineer", status: "active",
-      adapterType: "crewforge_runner", adapterConfig: {}, runtimeConfig: {}, permissions: {} });
-    await db.insert(environments).values({ id: environmentId, name: "Crewforge Sandbox", driver: "sandbox", status: "active",
+      adapterType: "corpforge_runner", adapterConfig: {}, runtimeConfig: {}, permissions: {} });
+    await db.insert(environments).values({ id: environmentId, name: "CorpForge Sandbox", driver: "sandbox", status: "active",
       config: providerConfig });
     await db.insert(plugins).values({
       id: pluginId, pluginKey: "acme.reusable-sandbox-provider", packageName: "@acme/reusable-sandbox-provider",
       version: "1.0.0", apiVersion: 1, categories: ["automation"], status: "ready", installOrder: 1, updatedAt: new Date(),
       manifestJson: {
         id: "acme.reusable-sandbox-provider", apiVersion: 1, version: "1.0.0", displayName: "Reusable Sandbox Provider",
-        description: "Test provider", author: "Crewforge", categories: ["automation"],
+        description: "Test provider", author: "CorpForge", categories: ["automation"],
         capabilities: ["environment.drivers.register"], entrypoints: { worker: "dist/worker.js" },
         environmentDrivers: [{ driverKey: "fake-plugin", kind: "sandbox_provider", displayName: "Fake Plugin",
           supportsReusableLeases: true,
@@ -110,7 +110,7 @@ describeEmbeddedPostgres("reusable sandbox resume failure replacement", () => {
       { id: previousRunId, companyId, agentId, invocationSource: "assignment", status: "running" },
       { id: runId, companyId, agentId, invocationSource: "assignment", status: "running" },
     ]);
-    const environment: Environment = { id: environmentId, name: "Crewforge Sandbox", description: null, driver: "sandbox",
+    const environment: Environment = { id: environmentId, name: "CorpForge Sandbox", description: null, driver: "sandbox",
       status: "active", config: providerConfig, envVars: {}, metadata: null, createdAt: new Date(), updatedAt: new Date() };
     // The previous run creates the sandbox through the real acquisition path,
     // so the preserved lease carries exactly the identity production records.
@@ -118,11 +118,11 @@ describeEmbeddedPostgres("reusable sandbox resume failure replacement", () => {
       isRunning: () => true,
       call: async (_pluginId: string, method: string) => {
         if (method !== "environmentAcquireLease") throw new Error(`Unexpected plugin method: ${method}`);
-        return { providerLeaseId, metadata: { ...providerConfig, sandboxId: providerLeaseId, remoteCwd: "/home/daytona/crewforge-workspace" } };
+        return { providerLeaseId, metadata: { ...providerConfig, sandboxId: providerLeaseId, remoteCwd: "/home/daytona/corpforge-workspace" } };
       },
       getWorker: () => ({ supportedMethods: ["environmentResumeLease", "environmentReleaseLease", "environmentDestroyLease"] }),
     } as unknown as PluginWorkerManager });
-    const created = await priming.acquireRunLease({ companyId, environment, issueId: null, agentId, adapterType: "crewforge_runner",
+    const created = await priming.acquireRunLease({ companyId, environment, issueId: null, agentId, adapterType: "corpforge_runner",
       heartbeatRunId: previousRunId, persistedExecutionWorkspace: { id: executionWorkspaceId, mode: "isolated_workspace" } });
     // The run then ended after a clean final save and left its lease-bound
     // harness backup stamp. A lease saved by an older release has no
@@ -132,7 +132,7 @@ describeEmbeddedPostgres("reusable sandbox resume failure replacement", () => {
       ...(shape.leaseStatus === "released" ? metadata : created.lease.metadata),
       remoteWorkspaceId: executionWorkspaceId,
       ...(shape.backupStamp === false ? {} : { nativeHarnessBackup: {
-        schema: "crewforge.native-harness-backup-stamp.v2", sourceProviderLeaseId: providerLeaseId,
+        schema: "corpforge.native-harness-backup-stamp.v2", sourceProviderLeaseId: providerLeaseId,
         authorizedProviderLeaseId: providerLeaseId,
       } }),
     }))!;
@@ -146,9 +146,9 @@ describeEmbeddedPostgres("reusable sandbox resume failure replacement", () => {
     // This run already holds the workspace writer slot (reserved before the
     // environment is acquired); the saved version is the previous run's save.
     await db.update(executionWorkspaces).set({ metadata: { remoteWorkspace: {
-      schema: "crewforge.remote-workspace.v1", epoch: 2, snapshotId: shape.snapshot === null ? null : snapshotId,
+      schema: "corpforge.remote-workspace.v1", epoch: 2, snapshotId: shape.snapshot === null ? null : snapshotId,
       source: { kind: "empty" }, writerRunId: runId, dirty: shape.dirty ?? false,
-      location: { environmentId, leaseId: lease.id, providerLeaseId, remoteCwd: "/home/daytona/crewforge-workspace/.crewforge-workspaces/w" },
+      location: { environmentId, leaseId: lease.id, providerLeaseId, remoteCwd: "/home/daytona/corpforge-workspace/.corpforge-workspaces/w" },
     } } }).where(eq(executionWorkspaces.id, executionWorkspaceId));
     return { companyId, agentId, environment, pluginId, runId, executionWorkspaceId, lease, providerLeaseId };
   }
@@ -161,7 +161,7 @@ describeEmbeddedPostgres("reusable sandbox resume failure replacement", () => {
       if (method === "environmentAcquireLease") {
         if (options.acquireFails) throw new JsonRpcCallError({ code: -32000, message: "create refused" });
         return { providerLeaseId: "replacement-sandbox", metadata: { provider: "fake-plugin", image: "fake:test",
-          timeoutMs: 300_000, reuseLease: true, remoteCwd: "/home/daytona/crewforge-workspace" } };
+          timeoutMs: 300_000, reuseLease: true, remoteCwd: "/home/daytona/corpforge-workspace" } };
       }
       throw new Error(`Unexpected plugin method: ${method}`);
     });
@@ -174,7 +174,7 @@ describeEmbeddedPostgres("reusable sandbox resume failure replacement", () => {
   function acquire(seeded: Awaited<ReturnType<typeof seed>>, runtime: ReturnType<typeof environmentRuntimeService>,
     runId = seeded.runId) {
     return runtime.acquireRunLease({ companyId: seeded.companyId, environment: seeded.environment, issueId: null,
-      agentId: seeded.agentId, adapterType: "crewforge_runner", heartbeatRunId: runId,
+      agentId: seeded.agentId, adapterType: "corpforge_runner", heartbeatRunId: runId,
       persistedExecutionWorkspace: { id: seeded.executionWorkspaceId, mode: "isolated_workspace" } });
   }
 
@@ -254,7 +254,7 @@ describeEmbeddedPostgres("reusable sandbox resume failure replacement", () => {
     const seeded = await seed();
     const { call, runtime } = worker(seeded, async (attempt) => {
       if (attempt === 1) throw new JsonRpcCallError({ code: -32000, message: "Sandbox state change in progress" });
-      return { providerLeaseId: seeded.providerLeaseId, metadata: { remoteCwd: "/home/daytona/crewforge-workspace" } };
+      return { providerLeaseId: seeded.providerLeaseId, metadata: { remoteCwd: "/home/daytona/corpforge-workspace" } };
     });
     const acquired = await acquire(seeded, runtime);
     expect(acquired.lease.providerLeaseId).toBe(seeded.providerLeaseId);

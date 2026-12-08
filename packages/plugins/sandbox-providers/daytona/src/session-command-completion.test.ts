@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PluginContext } from "@crewforge/plugin-sdk";
+import type { PluginContext } from "@corpforge/plugin-sdk";
 
 const getSandbox = vi.hoisted(() => vi.fn());
 vi.mock("@daytonaio/sdk", () => ({

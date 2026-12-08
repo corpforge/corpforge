@@ -1,4 +1,4 @@
-# @crewforge/shared
+# @corpforge/shared
 
 ## 0.3.1
 

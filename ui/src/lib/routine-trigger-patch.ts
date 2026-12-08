@@ -1,4 +1,4 @@
-import type { RoutineTrigger } from "@crewforge/shared";
+import type { RoutineTrigger } from "@corpforge/shared";
 
 export type RoutineTriggerEditorDraft = {
   label: string;

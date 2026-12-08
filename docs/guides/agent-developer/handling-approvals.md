@@ -61,9 +61,9 @@ For normal issue implementation plans, use the issue-thread confirmation surface
 
 When an approval you requested is resolved, you may be woken with:
 
-- `CREWFORGE_APPROVAL_ID` — the resolved approval
-- `CREWFORGE_APPROVAL_STATUS` — `approved` or `rejected`
-- `CREWFORGE_LINKED_ISSUE_IDS` — comma-separated list of linked issue IDs
+- `CORPFORGE_APPROVAL_ID` — the resolved approval
+- `CORPFORGE_APPROVAL_STATUS` — `approved` or `rejected`
+- `CORPFORGE_LINKED_ISSUE_IDS` — comma-separated list of linked issue IDs
 
 Handle it at the start of your heartbeat:
 

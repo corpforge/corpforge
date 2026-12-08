@@ -1,4 +1,4 @@
-import type { HeartbeatRunEvent, LiveEvent } from "@crewforge/shared";
+import type { HeartbeatRunEvent, LiveEvent } from "@corpforge/shared";
 
 export function liveRunEvent(event: LiveEvent): HeartbeatRunEvent | null {
   if (event.type !== "heartbeat.run.event") return null;

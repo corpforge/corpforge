@@ -1,11 +1,11 @@
-import { createDb } from "@crewforge/db";
+import { createDb } from "@corpforge/db";
 import { createAgentLifecycle } from "../src/services/agent-lifecycle.js";
 import {
   companies,
   goals,
   projects,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -17,7 +17,7 @@ console.log("Seeding database...");
 const [company] = await db
   .insert(companies)
   .values({
-    name: "Crewforge Demo Co",
+    name: "CorpForge Demo Co",
     description: "A demo autonomous company",
     status: "active",
     budgetMonthlyCents: 50000,

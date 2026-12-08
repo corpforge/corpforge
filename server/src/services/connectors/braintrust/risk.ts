@@ -1,4 +1,4 @@
-import type { ToolRiskLevel } from "@crewforge/shared";
+import type { ToolRiskLevel } from "@corpforge/shared";
 
 // Reviewed against Braintrust's hosted MCP tool reference on 2026-10-21:
 // https://www.braintrust.dev/docs/integrations/developer-tools/mcp#tools

@@ -8,7 +8,7 @@ missing managed-connection bindings.
 Start from a fresh worktree with dependencies installed:
 
 ```sh
-pnpm exec tsx cli/src/index.ts test-drive --data-dir /tmp/crewforge-hiring-qa --no-browser
+pnpm exec tsx cli/src/index.ts test-drive --data-dir /tmp/corpforge-hiring-qa --no-browser
 ```
 
 Use the URL printed at startup. Test-drive may choose another available port when
@@ -44,7 +44,7 @@ HIRING_AI_LIVE=1 HIRING_AI_RUNNER=native HIRING_AI_TEST_URL=http://127.0.0.1:310
 ```
 
 This uses native Codex and native ACPX/Claude. It verifies native run persistence,
-managed API hiring, native `create_task` delegation, and `crewforge_finish`
+managed API hiring, native `create_task` delegation, and `corpforge_finish`
 completion. Set `HIRING_AI_ENVIRONMENT=daytona` to exercise the same native path
 remotely. The default remains legacy CLI adapters; it also asserts that successful
 runs stayed on the legacy path. A single native parent scenario exercises both
@@ -59,7 +59,7 @@ image digest. See `tests/runner-e2e/README.md` for the image publication workflo
 pnpm -C packages/plugins/sandbox-providers/daytona build
 HIRING_AI_LIVE=1 HIRING_AI_ENVIRONMENT=daytona \
   HIRING_AI_TEST_URL=http://127.0.0.1:3100 \
-  HIRING_AI_DAYTONA_IMAGE=ghcr.io/crewforge/crewforge-daytona-runner@sha256:YOUR_DIGEST \
+  HIRING_AI_DAYTONA_IMAGE=ghcr.io/corpforge/corpforge-daytona-runner@sha256:YOUR_DIGEST \
   pnpm exec playwright test --config tests/hiring-ai-connections/playwright.config.ts --grep 'daytona:'
 ```
 
@@ -78,8 +78,8 @@ destination directory without starting the container:
 ```sh
 mkdir -p /tmp/hiring-native-artifacts
 hiring_image_container=$(docker create "$HIRING_AI_DAYTONA_IMAGE" /bin/true)
-docker cp "$hiring_image_container:/opt/crewforge-runner/provider-pack" /tmp/hiring-native-artifacts/provider-pack
-docker cp "$hiring_image_container:/usr/local/bin/crewforge-runnerd" /tmp/hiring-native-artifacts/crewforge-runnerd
+docker cp "$hiring_image_container:/opt/corpforge-runner/provider-pack" /tmp/hiring-native-artifacts/provider-pack
+docker cp "$hiring_image_container:/usr/local/bin/corpforge-runnerd" /tmp/hiring-native-artifacts/corpforge-runnerd
 docker rm "$hiring_image_container"
 ```
 
@@ -87,8 +87,8 @@ Add these settings to the disposable instance's `instances/default/.env`, alongs
 the native API-tools flag, and restart test-drive:
 
 ```dotenv
-CREWFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH=/tmp/hiring-native-artifacts/provider-pack
-CREWFORGE_RUNNER_REMOTE_BINARY_PATH=/tmp/hiring-native-artifacts/crewforge-runnerd
+CORPFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH=/tmp/hiring-native-artifacts/provider-pack
+CORPFORGE_RUNNER_REMOTE_BINARY_PATH=/tmp/hiring-native-artifacts/corpforge-runnerd
 ```
 
 Run the Daytona command with `HIRING_AI_RUNNER=native` and
@@ -108,7 +108,7 @@ pnpm exec vitest run server/src/__tests__/agent-hire-ai-connections.test.ts \
   server/src/services/execution-recovery-attempt.test.ts \
   server/src/services/native-runtime/runner-api.integration.test.ts \
   ui/src/features/connections/ConnectionIntentInteractionBody.test.tsx
-pnpm --filter @crewforge/ui exec storybook dev -p 6010 -c storybook/.storybook --ci --no-open
+pnpm --filter @corpforge/ui exec storybook dev -p 6010 -c storybook/.storybook --ci --no-open
 HIRING_AI_STORYBOOK_URL=http://127.0.0.1:6010 \
   pnpm exec playwright test --config tests/hiring-ai-connections/playwright.config.ts --grep storybook
 ```

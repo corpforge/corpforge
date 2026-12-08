@@ -4,7 +4,7 @@ import {
   aiConnectionCatalogSlug,
   isAiConnectionCompatible,
   type AiConnectionBinding,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   Select,
   SelectContent,

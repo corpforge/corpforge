@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import type { Db } from "@crewforge/db";
-import { heartbeatRuns, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { heartbeatRuns, issues } from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { isAiAuthenticationBlocked } from "../ai-auth-failure.js";

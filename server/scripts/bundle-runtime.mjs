@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const serverDir = join(scriptDir, "..");
 
-const REQUIRE_SHIM = "import { createRequire as __crewforgeCreateRequire } from 'node:module'; const require = __crewforgeCreateRequire(import.meta.url);";
+const REQUIRE_SHIM = "import { createRequire as __corpforgeCreateRequire } from 'node:module'; const require = __corpforgeCreateRequire(import.meta.url);";
 
 export function preserveModuleLocation(source, file) {
   return source
@@ -20,7 +20,7 @@ function runtimeEntry(entry) {
   return {
     name: "runtime-entry",
     setup(builder) {
-      builder.onResolve({ filter: /^crewforge-runtime-entry$/ }, () => ({ path: "crewforge-runtime-entry", namespace: "runtime-entry" }));
+      builder.onResolve({ filter: /^corpforge-runtime-entry$/ }, () => ({ path: "corpforge-runtime-entry", namespace: "runtime-entry" }));
       builder.onLoad({ filter: /.*/, namespace: "runtime-entry" }, () => ({
         contents: `process.argv[1] = ${JSON.stringify(entry)};\nawait import(${JSON.stringify(entry)});\n`,
         loader: "js",
@@ -73,10 +73,10 @@ function externalizeThirdParty(isBundled, runtimeDir) {
 
 /** @param {{ entry: string, outdir: string, maintenanceEntry?: string, ephemeralMigrationEntry?: string,
  * nativeHarnessPrestageEntry?: string, onlineWorkspaceMigrationEntry?: string, isBundled?: (specifier: string) => boolean }} options */
-export async function bundleRuntime({ entry, outdir, maintenanceEntry, ephemeralMigrationEntry, nativeHarnessPrestageEntry, onlineWorkspaceMigrationEntry, isBundled = (specifier) => specifier.startsWith("@crewforge/") }) {
+export async function bundleRuntime({ entry, outdir, maintenanceEntry, ephemeralMigrationEntry, nativeHarnessPrestageEntry, onlineWorkspaceMigrationEntry, isBundled = (specifier) => specifier.startsWith("@corpforge/") }) {
   await rm(outdir, { recursive: true, force: true });
   const result = await build({
-    entryPoints: { index: "crewforge-runtime-entry", server: entry, ...(maintenanceEntry ? { "agent-files": maintenanceEntry } : {}),
+    entryPoints: { index: "corpforge-runtime-entry", server: entry, ...(maintenanceEntry ? { "agent-files": maintenanceEntry } : {}),
       ...(ephemeralMigrationEntry ? { "ephemeral-migration": ephemeralMigrationEntry } : {}),
       ...(nativeHarnessPrestageEntry ? { "native-harness-prestage": nativeHarnessPrestageEntry } : {}),
       ...(onlineWorkspaceMigrationEntry ? { "online-workspace-migration": onlineWorkspaceMigrationEntry } : {}) },

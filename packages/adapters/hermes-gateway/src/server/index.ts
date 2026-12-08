@@ -6,4 +6,4 @@ export {
   resolveSessionKey,
   sessionCodec,
   testEnvironment,
-} from "@crewforge/hermes-crewforge-adapter/gateway/server";
+} from "@corpforge/hermes-corpforge-adapter/gateway/server";

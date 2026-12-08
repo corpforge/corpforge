@@ -8,16 +8,16 @@ import { mkdtemp, readFile, rm, statfs } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { crashPoint } from "@crewforge/shared/crash-points";
+import { crashPoint } from "@corpforge/shared/crash-points";
 import {
   companies, environmentLeases, executionWorkspaces, executionWorkspaceSnapshots, heartbeatRuns, issues, workspaceOperations, type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   readRemoteWorkspaceAuthority, remoteWorkspaceSourceSchema,
   type RemoteWorkspaceAuthority, type RemoteWorkspaceRunReference, type RemoteWorkspaceSource,
   type EnvironmentLease,
-} from "@crewforge/shared";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+} from "@corpforge/shared";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 import { getStorageService, type StorageService } from "../storage/index.js";
 import { loadConfig } from "../config.js";
 import { conflict, forbidden, HttpError, unprocessable } from "../errors.js";
@@ -50,14 +50,14 @@ import { proveRemoteWorkspaceUnchanged, readUnchangedBaseline, UNCHANGED_BASELIN
   type UnchangedBaseline } from "./remote-workspace-unchanged-proof.js";
 import { wakeWorkspaceBusyWaitersInTx } from "../modules/run-dispatch/index.js";
 
-export { readRemoteWorkspaceAuthority, type RemoteWorkspaceAuthority, type RemoteWorkspaceSource } from "@crewforge/shared";
+export { readRemoteWorkspaceAuthority, type RemoteWorkspaceAuthority, type RemoteWorkspaceSource } from "@corpforge/shared";
 export { remoteWorkspaceRepositoryPath } from "./remote-workspace-transport.js";
 export { clearRemoteWorkspaceLocationForReleasedLease } from "./remote-workspace-snapshot-retention.js";
 type Workspace = Pick<typeof executionWorkspaces.$inferSelect, "id" | "companyId" | "metadata" | "sourceIssueId" | "projectId" | "projectWorkspaceId">;
 type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 const object = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
-const SAVE_WORK_SCHEMA = "crewforge.remote-workspace-save-work.v1";
-const SAVE_TIMING_SCHEMA = "crewforge.remote-workspace-save-timing.v1";
+const SAVE_WORK_SCHEMA = "corpforge.remote-workspace-save-work.v1";
+const SAVE_TIMING_SCHEMA = "corpforge.remote-workspace-save-timing.v1";
 
 /** Per-phase durations of the latest settled save invocation, kept in the operation's local metadata. */
 type RemoteWorkspaceSaveTiming = RemoteWorkspaceSavePhaseTiming & {
@@ -69,7 +69,7 @@ type RemoteWorkspaceSaveTiming = RemoteWorkspaceSavePhaseTiming & {
   /** Where the upload spent its time, and the storage requests it sent. */
   storage?: WorkspaceSnapshotStorageTiming;
 };
-const RETIRED_SAVE_SCHEMA = "crewforge.remote-workspace-retired-save.v1";
+const RETIRED_SAVE_SCHEMA = "corpforge.remote-workspace-retired-save.v1";
 type SaveWork = { schema: typeof SAVE_WORK_SCHEMA; activeIds: string[]; unknown: boolean; quiescedAt: string | null;
   owners?: Record<string, ControllerProcess> };
 const liveSaveInvocationIds = new Set<string>();
@@ -97,12 +97,12 @@ export function shouldUseRemoteWorkspaces(input: {
   adapterType: string; environmentDriver: string | null; experimentalEnabled: boolean; existingWorkspace?: { metadata?: Record<string, unknown> | null } | null;
 }) {
   const enrolled = readRemoteWorkspaceAuthority(input.existingWorkspace?.metadata) !== null;
-  if (enrolled && (input.adapterType !== "crewforge_runner" || input.environmentDriver !== "sandbox")) {
+  if (enrolled && (input.adapterType !== "corpforge_runner" || input.environmentDriver !== "sandbox")) {
     throw conflict("This workspace requires its native sandbox execution environment.", { code: "remote_workspace_execution_required" });
   }
   if (enrolled) return true;
   // Existing host authority changes only through the explicit import workflow.
-  if (input.existingWorkspace || !input.experimentalEnabled || input.adapterType !== "crewforge_runner"
+  if (input.existingWorkspace || !input.experimentalEnabled || input.adapterType !== "corpforge_runner"
     || input.environmentDriver !== "sandbox") return false;
   return configuredRemoteWorkspacePersistence() !== null;
 }
@@ -111,18 +111,18 @@ export function assertEphemeralWorkspaceExecution(input: {
   externalConversation: boolean; adapterType: string;
   pluginTaskWorkspace: boolean; remoteAuthority: boolean;
 }) {
-  if (process.env.CREWFORGE_EPHEMERAL_SERVER !== "true" || input.externalConversation) return;
+  if (process.env.CORPFORGE_EPHEMERAL_SERVER !== "true" || input.externalConversation) return;
   // Runtime selection has not promoted a fresh run yet. Validate storage here;
-  if (input.adapterType !== "crewforge_runner"
+  if (input.adapterType !== "corpforge_runner"
     || (!input.pluginTaskWorkspace && !input.remoteAuthority)) {
-    throw unprocessable("Volume-free servers require native Crewforge Runner execution with remote workspace storage.",
+    throw unprocessable("Volume-free servers require native CorpForge Runner execution with remote workspace storage.",
       { code: "ephemeral_execution_configuration_required" });
   }
 }
 
 export function assertEphemeralNativeRuntime(native: boolean) {
-  if (process.env.CREWFORGE_EPHEMERAL_SERVER === "true" && !native) {
-    throw unprocessable("Volume-free servers require native Crewforge Runner execution with remote workspace storage.",
+  if (process.env.CORPFORGE_EPHEMERAL_SERVER === "true" && !native) {
+    throw unprocessable("Volume-free servers require native CorpForge Runner execution with remote workspace storage.",
       { code: "ephemeral_execution_configuration_required" });
   }
 }
@@ -130,7 +130,7 @@ export function assertEphemeralNativeRuntime(native: boolean) {
 function configuredRemoteWorkspacePersistence(storage?: StorageService) {
   const config = loadConfig();
   const databaseUrl = config.databaseUrl?.trim();
-  const keyFilePath = process.env.CREWFORGE_SECRETS_MASTER_KEY?.trim() ? null : config.secretsMasterKeyFilePath;
+  const keyFilePath = process.env.CORPFORGE_SECRETS_MASTER_KEY?.trim() ? null : config.secretsMasterKeyFilePath;
   if ((storage?.provider ?? config.storageProvider) !== "s3" || !databaseUrl || !/^postgres(?:ql)?:\/\//.test(databaseUrl)
     || (keyFilePath !== null && !existsSync(keyFilePath))) {
     return null;
@@ -147,7 +147,7 @@ export function assertRemoteWorkspacePersistence(storage: StorageService = getSt
 
 function reference(workspaceId: string, authority: RemoteWorkspaceAuthority, state: "prepared" | "saved"): RemoteWorkspaceRunReference {
   if (!authority.location) throw new Error("remote_workspace_location_missing");
-  return { schema: "crewforge.remote-workspace-run.v1", workspaceId, epoch: authority.epoch,
+  return { schema: "corpforge.remote-workspace-run.v1", workspaceId, epoch: authority.epoch,
     leaseId: authority.location.leaseId, providerLeaseId: authority.location.providerLeaseId,
     remoteCwd: authority.location.remoteCwd, state, snapshotId: authority.snapshotId };
 }
@@ -218,7 +218,7 @@ export async function reserveRemoteWorkspace(input: {
       const [shared] = await tx.select({ id: executionWorkspaces.id }).from(executionWorkspaces).where(and(
         eq(executionWorkspaces.companyId, input.companyId), eq(executionWorkspaces.projectWorkspaceId, input.projectWorkspaceId),
         eq(executionWorkspaces.mode, "shared_workspace"), eq(executionWorkspaces.status, "active"),
-        sql`${executionWorkspaces.metadata}->'remoteWorkspace'->>'schema' = 'crewforge.remote-workspace.v1'`,
+        sql`${executionWorkspaces.metadata}->'remoteWorkspace'->>'schema' = 'corpforge.remote-workspace.v1'`,
       )).limit(1);
       selected = shared?.id ?? null;
       selectedSharedSource = selected !== null;
@@ -276,7 +276,7 @@ export async function reserveRemoteWorkspace(input: {
       return saved!;
     }
     const id = input.fresh?.attemptId ?? randomUUID();
-    const initial: RemoteWorkspaceAuthority = { schema: "crewforge.remote-workspace.v1", epoch: 1,
+    const initial: RemoteWorkspaceAuthority = { schema: "corpforge.remote-workspace.v1", epoch: 1,
       snapshotId: null, source, location: null, writerRunId: input.runId, dirty: false };
     const [workspace] = await tx.insert(executionWorkspaces).values({ id, companyId: input.companyId, sourceIssueId: input.issueId,
       projectId: input.projectId, projectWorkspaceId: input.projectWorkspaceId, mode: input.mode ?? "isolated_workspace",
@@ -376,7 +376,7 @@ function publishedWorkspaceDirectory(workspace: Workspace & Pick<typeof executio
   if (!publishedRoot) return null;
   const directory = path.posix.basename(publishedRoot);
   const suffix = directory.slice(workspace.id.length);
-  if (!path.posix.isAbsolute(publishedRoot) || path.posix.basename(path.posix.dirname(publishedRoot)) !== ".crewforge-workspaces"
+  if (!path.posix.isAbsolute(publishedRoot) || path.posix.basename(path.posix.dirname(publishedRoot)) !== ".corpforge-workspaces"
     || !directory.startsWith(workspace.id) || (suffix !== "" && !/^-[1-9][0-9]*-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(suffix))) {
     throw new Error("remote_workspace_published_path_invalid");
   }
@@ -439,7 +439,7 @@ export async function prepareRemoteWorkspace(input: {
   const migration = input.workspace.metadata?.nativeWorkspaceMigration
     ? await readNativeWorkspaceMigration(input.db, input.workspace) : null;
   if (migration && migration.remoteCwd !== target.remoteCwd) throw new Error("native_workspace_migration_target_changed");
-  const remoteRoot = sameAllocation ? initial.location!.remoteCwd : migration?.remoteCwd ?? path.posix.join(target.remoteCwd, ".crewforge-workspaces",
+  const remoteRoot = sameAllocation ? initial.location!.remoteCwd : migration?.remoteCwd ?? path.posix.join(target.remoteCwd, ".corpforge-workspaces",
     publishedWorkspaceDirectory(input.workspace, initial) ?? `${input.workspace.id}-${initial.epoch}-${input.lease.id}`);
   const preparationIdentity = createHash("sha256").update(JSON.stringify([input.workspace.companyId, input.workspace.id,
     input.runId, initial.epoch, input.lease.id, input.lease.providerLeaseId, remoteRoot, initial.source])).digest("hex");
@@ -550,7 +550,7 @@ export async function prepareRemoteWorkspace(input: {
           ...await attachPreservedRemoteWorkspaceSnapshots({ ...scope, runId: input.runId, workspaceId: input.workspace.id }),
         ];
         for (const item of recovered) {
-          const relative = `.crewforge-recovered/${item.operationId}`;
+          const relative = `.corpforge-recovered/${item.operationId}`;
           await input.assertOwned?.();
           const provenance = await readFile(path.join(item.path, "provenance.json"), "utf8");
           const exists = await hasRemoteRecoveryAttachment({ target, remoteCwd: remoteRoot, operationId: item.operationId,
@@ -609,7 +609,7 @@ export async function prepareRemoteWorkspace(input: {
       const metadata = { epoch: authority.epoch, snapshotId: initial.snapshotId,
         exportCleanup: { ...authority.location, stagingRoot: restoredExport.stagingRoot,
           state: restoredExport.cleanupPending ? "pending" : "cleaned" },
-        restoreTiming: { schema: "crewforge.remote-workspace-restore-timing.v1", ...restoreTiming } };
+        restoreTiming: { schema: "corpforge.remote-workspace-restore-timing.v1", ...restoreTiming } };
       if (existing) await tx.update(workspaceOperations).set({ status: "succeeded", metadata, finishedAt: new Date(), updatedAt: new Date() })
         .where(eq(workspaceOperations.id, existing.id));
       else await tx.insert(workspaceOperations).values({ id: restoredExport.operationId, companyId: workspace.companyId,

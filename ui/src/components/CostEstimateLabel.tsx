@@ -1,4 +1,4 @@
-import type { CostByAgent } from "@crewforge/shared";
+import type { CostByAgent } from "@corpforge/shared";
 import { Badge } from "./ui/badge";
 
 /** Use this group's ledger counts, never the page-wide estimate count. */

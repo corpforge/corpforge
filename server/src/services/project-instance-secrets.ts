@@ -9,8 +9,8 @@ import {
   projectWorkspaces,
   resourceLifecycleEvents,
   type Db,
-} from "@crewforge/db";
-import type { ResourceLifecycleEvent } from "@crewforge/plugin-sdk";
+} from "@corpforge/db";
+import type { ResourceLifecycleEvent } from "@corpforge/plugin-sdk";
 import { z } from "zod";
 import { secretService } from "./secrets.js";
 import { persistActivity, type ActivityPublication } from "./activity-log.js";

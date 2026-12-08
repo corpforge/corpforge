@@ -1,4 +1,4 @@
-import { legacyIssueThreadInteractionResolverPolicyAlias } from "@crewforge/shared";
+import { legacyIssueThreadInteractionResolverPolicyAlias } from "@corpforge/shared";
 import type { LiveRunForIssue } from "../api/heartbeats";
 import type {
   IssueChatComment,
@@ -861,7 +861,7 @@ function createConnectionAuthorizationInteraction(
         type: "custom",
         key: "connection:gmail-abc:user:user-dotta",
         label: "Connect Gmail",
-        href: "https://accounts.google.com/o/oauth2/v2/auth?client_id=crewforge",
+        href: "https://accounts.google.com/o/oauth2/v2/auth?client_id=corpforge",
       },
     },
     ...rest,

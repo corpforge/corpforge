@@ -7,7 +7,7 @@ const finite = value => typeof value === 'number' && Number.isFinite(value) && v
 const stamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const layers = ['workerQuiet', 'eligibility', 'databaseSuspension', 'hostSuspension', 'backupPersistence', 'inboundWake', 'timedWake', 'returnToIdle'];
 const result = (verdict, reason) => ({ verdict, reason });
-const announcementFeed = 'https://pages.crewforge.ing/announcements/v1/current.json';
+const announcementFeed = 'https://pages.corpforge.ing/announcements/v1/current.json';
 const observedAnnouncement = announcement => announcement?.intercepted === true
   && Array.isArray(announcement.requests) && announcement.requests.length > 0
   && announcement.requests.every(url => url === announcementFeed)
@@ -183,7 +183,7 @@ export function evaluateSleepQualification(receipt, expected) {
     const storage = provider.storage;
     if (output.hostSuspension.verdict === 'VERIFIED' && storage?.identityVerified === true
       && storage.volumeId && storage.beforeVolumeId === storage.volumeId && storage.afterVolumeId === storage.volumeId
-      && storage.mountPath === '/crewforge' && storage.backupsEnabledBefore === true && storage.backupsEnabledAfter === true
+      && storage.mountPath === '/corpforge' && storage.backupsEnabledBefore === true && storage.backupsEnabledAfter === true
       && /^[a-f0-9]{64}$/.test(storage.sentinelBefore ?? '') && storage.sentinelBefore === storage.sentinelAfter
       && inRun(storage.beforeAt) && inRun(storage.afterAt) && Date.parse(storage.beforeAt) < Date.parse(provider.observedAt)
       && Date.parse(storage.afterAt) > Date.parse(provider.observedAt)) {

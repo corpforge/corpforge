@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { heartbeatRuns } from "@crewforge/db";
+import { heartbeatRuns } from "@corpforge/db";
 
 export const runTaskContextColumn = sql<Record<string, unknown>>`jsonb_build_object(
   'issueId', ${heartbeatRuns.contextSnapshot}->'issueId',

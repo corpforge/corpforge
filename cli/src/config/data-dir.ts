@@ -3,7 +3,7 @@ import {
   expandHomePrefix,
   resolveDefaultConfigPath,
   resolveDefaultContextPath,
-  resolveCrewforgeInstanceId,
+  resolveCorpForgeInstanceId,
 } from "./home.js";
 
 export interface DataDirOptionLike {
@@ -26,21 +26,21 @@ export function applyDataDirOverride(
   if (!rawDataDir) return null;
 
   const resolvedDataDir = path.resolve(expandHomePrefix(rawDataDir));
-  process.env.CREWFORGE_HOME = resolvedDataDir;
+  process.env.CORPFORGE_HOME = resolvedDataDir;
 
   if (support.hasConfigOption) {
-    const hasConfigOverride = Boolean(options.config?.trim()) || Boolean(process.env.CREWFORGE_CONFIG?.trim());
+    const hasConfigOverride = Boolean(options.config?.trim()) || Boolean(process.env.CORPFORGE_CONFIG?.trim());
     if (!hasConfigOverride) {
-      const instanceId = resolveCrewforgeInstanceId(options.instance);
-      process.env.CREWFORGE_INSTANCE_ID = instanceId;
-      process.env.CREWFORGE_CONFIG = resolveDefaultConfigPath(instanceId);
+      const instanceId = resolveCorpForgeInstanceId(options.instance);
+      process.env.CORPFORGE_INSTANCE_ID = instanceId;
+      process.env.CORPFORGE_CONFIG = resolveDefaultConfigPath(instanceId);
     }
   }
 
   if (support.hasContextOption) {
-    const hasContextOverride = Boolean(options.context?.trim()) || Boolean(process.env.CREWFORGE_CONTEXT?.trim());
+    const hasContextOverride = Boolean(options.context?.trim()) || Boolean(process.env.CORPFORGE_CONTEXT?.trim());
     if (!hasContextOverride) {
-      process.env.CREWFORGE_CONTEXT = resolveDefaultContextPath();
+      process.env.CORPFORGE_CONTEXT = resolveDefaultContextPath();
     }
   }
 

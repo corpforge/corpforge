@@ -42,8 +42,8 @@ export class CloudPortfolioError extends HttpError {
     error?: unknown,
   ) {
     super(502, kind === "invalid_response"
-      ? "Crewforge Cloud portfolio returned invalid JSON"
-      : "Crewforge Cloud portfolio request failed", {
+      ? "CorpForge Cloud portfolio returned invalid JSON"
+      : "CorpForge Cloud portfolio request failed", {
       code: kind === "invalid_response" ? "cloud_portfolio_invalid_response" : "cloud_portfolio_upstream_error",
     });
     Error.captureStackTrace?.(this, CloudPortfolioError);

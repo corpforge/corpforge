@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agents,
   pluginManagedResources,
@@ -7,7 +7,7 @@ import {
   projects,
   routines,
   routineTriggers,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   CreateRoutineTrigger,
   PluginManagedResourceRef,
@@ -16,8 +16,8 @@ import type {
   Routine,
   RoutineManagedByPlugin,
   RoutineStatus,
-} from "@crewforge/shared";
-import { ROUTINE_STATUSES } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { ROUTINE_STATUSES } from "@corpforge/shared";
 import { notFound, unprocessable } from "../errors.js";
 import { logActivity } from "./activity-log.js";
 import { routineService } from "./routines.js";
@@ -28,7 +28,7 @@ const MANAGED_ROUTINE_RESOURCE_KIND = "routine";
 interface PluginManagedRoutineServiceOptions {
   pluginId: string;
   pluginKey: string;
-  manifest?: import("@crewforge/shared").CrewforgePluginManifestV1 | null;
+  manifest?: import("@corpforge/shared").CorpForgePluginManifestV1 | null;
   pluginWorkerManager?: PluginWorkerManager;
 }
 

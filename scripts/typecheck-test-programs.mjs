@@ -45,9 +45,9 @@ export const LOCKED_PROVIDERS = ["packages/plugins/sandbox-providers/daytona"];
 export const PROGRAMS = [
   "packages/db/tsconfig.test.json",
   "packages/kv-demo-mcp-server/tsconfig.test.json",
-  "packages/crewforge-runner/tsconfig.browser.test.json",
-  "packages/crewforge-runner/tsconfig.surfaces.test.json",
-  "packages/crewforge-runner/tsconfig.test.json",
+  "packages/corpforge-runner/tsconfig.browser.test.json",
+  "packages/corpforge-runner/tsconfig.surfaces.test.json",
+  "packages/corpforge-runner/tsconfig.test.json",
   "packages/plugins/examples/plugin-orchestration-smoke-example/tsconfig.test.json",
   "packages/plugins/plugin-workspace-diff/tsconfig.test.json",
   "packages/plugins/sdk/tsconfig.test.json",
@@ -60,8 +60,8 @@ export const PROGRAMS = [
 export const CHECKED_ELSEWHERE = ["server/src/"];
 
 const PREPARE_STEPS = [
-  ["--filter", "@crewforge/plugin-sdk", "ensure-build-deps"],
-  ["--filter", "@crewforge/crewforge-runner", "run", "ensure:eval-build-deps"],
+  ["--filter", "@corpforge/plugin-sdk", "ensure-build-deps"],
+  ["--filter", "@corpforge/corpforge-runner", "run", "ensure:eval-build-deps"],
 ];
 // Replacing a provider's standalone node_modules would otherwise ask for confirmation.
 const INSTALL_ARGS = ["install", "--frozen-lockfile", "--ignore-scripts", "--prefer-offline", "--config.confirmModulesPurge=false"];

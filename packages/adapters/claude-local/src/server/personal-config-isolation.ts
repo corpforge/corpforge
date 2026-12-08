@@ -8,7 +8,7 @@
  */
 export function buildPersonalConfigIsolationArgs(input: {
   enabled: boolean;
-  /** Crewforge already passes its own `--mcp-config ... --strict-mcp-config`. */
+  /** CorpForge already passes its own `--mcp-config ... --strict-mcp-config`. */
   hasRuntimeMcpServers: boolean;
 }): string[] {
   if (!input.enabled) return [];

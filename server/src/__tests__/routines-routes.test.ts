@@ -136,7 +136,7 @@ const mockGetTelemetryClient = vi.hoisted(() => vi.fn());
 function registerModuleMocks() {
   vi.doMock("../routes/authz.js", async () => vi.importActual("../routes/authz.js"));
 
-  vi.doMock("@crewforge/shared/telemetry", () => ({
+  vi.doMock("@corpforge/shared/telemetry", () => ({
     trackRoutineCreated: mockTrackRoutineCreated,
     trackErrorHandlerCrash: vi.fn(),
   }));
@@ -196,7 +196,7 @@ describe("routine routes", () => {
 
   beforeEach(() => {
     vi.resetModules();
-    vi.doUnmock("@crewforge/shared/telemetry");
+    vi.doUnmock("@corpforge/shared/telemetry");
     vi.doUnmock("../telemetry.js");
     vi.doUnmock("../services/access.js");
     vi.doUnmock("../services/index.js");

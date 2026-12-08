@@ -599,14 +599,14 @@ describe("CompanyEnvironments — test provider button", () => {
     mockEnvironmentsApi.probe.mockResolvedValue({
       ok: true,
       driver: "sandbox",
-      summary: "Connected to Daytona sandbox crewforge-probe.",
+      summary: "Connected to Daytona sandbox corpforge-probe.",
       details: {
         provider: "daytona",
         diagnostics: [],
         metadata: {
           provider: "daytona",
           sandboxId: "473167E9",
-          sandboxName: "crewforge-probe",
+          sandboxName: "corpforge-probe",
         },
       },
     });
@@ -622,7 +622,7 @@ describe("CompanyEnvironments — test provider button", () => {
     await flushReact();
 
     expect(mockEnvironmentsApi.probe).toHaveBeenCalledExactlyOnceWith("env-1", "company-1");
-    expect(container.textContent).toContain("Connected to Daytona sandbox crewforge-probe.");
+    expect(container.textContent).toContain("Connected to Daytona sandbox corpforge-probe.");
     expect(container.textContent).not.toContain("Verified temporary daytona sandbox");
     expect(container.textContent).not.toContain("Test probes clean up the validation sandbox after the check");
     expect(container.textContent).not.toContain("provider dashboard");
@@ -645,7 +645,7 @@ describe("CompanyEnvironments — test provider button", () => {
         metadata: {
           provider: "daytona",
           sandboxId: "473167E9",
-          sandboxName: "crewforge-probe",
+          sandboxName: "corpforge-probe",
         },
       },
     });
@@ -1233,7 +1233,7 @@ describe("CompanyEnvironments — test provider button", () => {
       expect(dialog?.textContent).not.toContain("id 12345678-90a");
       expect(
         dialog?.querySelector(
-          "[title='Provider snapshot ref redacted-template-ref (Crewforge template 12345678-90ab-cdef-1234-567890abcdef)']",
+          "[title='Provider snapshot ref redacted-template-ref (CorpForge template 12345678-90ab-cdef-1234-567890abcdef)']",
         ),
       ).toBeTruthy();
       expect(findButton(dialog!, "Refresh")).toBeTruthy();
@@ -1839,7 +1839,7 @@ describe("CompanyEnvironments — test provider button", () => {
     });
 
     mockEnvironmentsApi.list.mockRejectedValue(
-      new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }),
+      new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }),
     );
     await act(async () => {
       await queryClient.invalidateQueries();
@@ -1851,7 +1851,7 @@ describe("CompanyEnvironments — test provider button", () => {
     expect(container.textContent).toContain("Alpha");
     expect(container.textContent).toContain("Beta");
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
     expect(container.textContent).not.toContain("tenant_app_unavailable");
   });
 

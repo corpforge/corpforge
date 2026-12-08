@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { applyConnectorSkills, isConnectorSkill, resolveConnectorAssignments } from "./connector-runtime.js";
 
 const resolvers = vi.hoisted(() => ({
@@ -63,10 +63,10 @@ describe("Obsidian notes skill", () => {
       { id: "vault-2", connectionId: "vault-2", label: "Deliverables vault" },
     ]);
     const assignments = await resolveConnectorAssignments({} as Db, { companyId: "company", agentId: "agent", runId: "run", issueId: "issue" });
-    expect(assignments).toMatchObject([{ key: "obsidian", skillKey: "enrik-0/crewforge/obsidian-notes", tools: [] }]);
+    expect(assignments).toMatchObject([{ key: "obsidian", skillKey: "corpforge/corpforge/obsidian-notes", tools: [] }]);
 
     const config = await applyConnectorSkills({}, [], assignments);
-    const skill = config.crewforgeRuntimeSkills.find(entry => entry.key === "enrik-0/crewforge/obsidian-notes");
+    const skill = config.corpforgeRuntimeSkills.find(entry => entry.key === "corpforge/corpforge/obsidian-notes");
     expect(skill).toMatchObject({ runtimeName: "obsidian-notes", sourceStatus: "available" });
     const markdown = await readFile(path.join(skill!.source, "SKILL.md"), "utf8");
     expect(markdown).toContain("name: obsidian-notes");
@@ -80,7 +80,7 @@ describe("Obsidian notes skill", () => {
     const assignments = await resolveConnectorAssignments({} as Db, { companyId: "company", agentId: "agent", runId: "run", issueId: "issue" });
     expect(assignments).toEqual([]);
     const config = await applyConnectorSkills({}, [], assignments);
-    expect(config.crewforgeRuntimeSkills).toEqual([]);
-    expect(isConnectorSkill("enrik-0/crewforge/obsidian-notes")).toBe(true);
+    expect(config.corpforgeRuntimeSkills).toEqual([]);
+    expect(isConnectorSkill("corpforge/corpforge/obsidian-notes")).toBe(true);
   });
 });

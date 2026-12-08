@@ -3,10 +3,10 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import request from "supertest";
 import { and, eq } from "drizzle-orm";
-import { agentWakeupRequests, executionWorkspaces, heartbeatRuns, issues } from "@crewforge/db";
+import { agentWakeupRequests, executionWorkspaces, heartbeatRuns, issues } from "@corpforge/db";
 import { heartbeatService } from "./heartbeat.js";
 import { describe, expect, it, vi } from "vitest";
-import type { AdapterSandboxExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterSandboxExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 import { readSystemRecovery } from "./system-recovery-state.js";
 import { recoverRetainedWorkspace } from "./workspace-recovery.js";
 import { readWorkspaceRecovery } from "./workspace-recovery-receipt.js";
@@ -56,7 +56,7 @@ describe("saved-work recovery on a full sandbox disk", () => {
     expect(readRemoteWorkspaceAuthority(workspaceAfter.metadata)?.snapshotId)
       .toBe(readRemoteWorkspaceAuthority(workspaceBefore.metadata)?.snapshotId ?? null);
     expect(await readFile(path.join(f.remote, "saved.txt"), "utf8")).toBe("finished work\n");
-    const staging = path.join(f.remote, ".crewforge-runtime", "workspace-snapshots");
+    const staging = path.join(f.remote, ".corpforge-runtime", "workspace-snapshots");
     for (const attempt of await readdir(staging).catch(() => [] as string[]))
       expect((await readdir(path.join(staging, attempt))).filter(name => name.startsWith("capture-"))).toEqual([]);
 

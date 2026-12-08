@@ -1,4 +1,4 @@
-import { connectionInstructionsConfig } from "@crewforge/shared";
+import { connectionInstructionsConfig } from "@corpforge/shared";
 
 type ConfiguredConnection = { config: Record<string, unknown>; transportConfig?: Record<string, unknown> };
 

@@ -26,8 +26,8 @@ import type {
   CompanySkillProjectScanResult,
   Project,
   ProjectWorkspace,
-} from "@crewforge/shared";
-import { normalizeAgentUrlKey } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { normalizeAgentUrlKey } from "@corpforge/shared";
 import { Link } from "@/lib/router";
 import { ApiError } from "../../api/client";
 import { companySkillsApi } from "../../api/companySkills";

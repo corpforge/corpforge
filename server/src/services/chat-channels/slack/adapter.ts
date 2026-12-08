@@ -7,7 +7,7 @@ import { SlackAdapter } from "@chat-adapter/slack";
 import type { AdapterPostableMessage, LinkPreview, RawMessage } from "chat";
 import { slackSelectionMessage } from "./cards.js";
 
-export class CrewforgeSlackAdapter extends SlackAdapter {
+export class CorpForgeSlackAdapter extends SlackAdapter {
   override async openModal(triggerId: string, modal: ModalElement, contextId?: string): Promise<{ viewId: string }> {
     const current = slackFormOpenContext();
     if (!current) {
@@ -47,7 +47,7 @@ export class CrewforgeSlackAdapter extends SlackAdapter {
   }
 
   // The SDK polls for an optional Slack unfurl for two seconds before it
-  // delivers a message containing a URL. Crewforge accepts the message text,
+  // delivers a message containing a URL. CorpForge accepts the message text,
   // links and files directly; preview metadata is not part of task admission.
   protected override async enrichLinks(links: LinkPreview[]): Promise<LinkPreview[]> {
     return links;

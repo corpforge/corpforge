@@ -12,7 +12,7 @@ This specification is an extension of the Agent Skills specification, not a repl
 
 It defines how company-, team-, and agent-level package structure composes around the existing `SKILL.md` model.
 
-This specification is vendor-neutral. It is intended to be usable by any agent-company runtime, not only Crewforge.
+This specification is vendor-neutral. It is intended to be usable by any agent-company runtime, not only CorpForge.
 
 The format is designed to:
 
@@ -21,7 +21,7 @@ The format is designed to:
 - require no central registry
 - support attribution and pinned references to upstream files
 - extend the existing Agent Skills ecosystem without redefining it
-- be useful outside Crewforge
+- be useful outside CorpForge
 
 ## 2. Core Principles
 
@@ -66,7 +66,7 @@ projects/<slug>/PROJECT.md
 projects/<slug>/tasks/<slug>/TASK.md
 tasks/<slug>/TASK.md
 skills/<slug>/SKILL.md
-.crewforge.yaml
+.corpforge.yaml
 
 HEARTBEAT.md
 SOUL.md
@@ -268,11 +268,11 @@ recurring: true
 ### Recurring Tasks
 
 - the base package only needs to say whether a task is recurring
-- vendors may attach the actual schedule / trigger / runtime fidelity in a vendor extension such as `.crewforge.yaml`
+- vendors may attach the actual schedule / trigger / runtime fidelity in a vendor extension such as `.corpforge.yaml`
 - this keeps `TASK.md` portable while still allowing richer runtime systems to round-trip their own automation details
 - legacy packages may still use `schedule.recurrence` during transition, but exporters should prefer `recurring: true`
 
-Example Crewforge extension:
+Example CorpForge extension:
 
 ```yaml
 routines:
@@ -293,8 +293,8 @@ A skill package must remain a valid Agent Skills package.
 Rules:
 
 - `SKILL.md` should follow the Agent Skills spec
-- Crewforge must not require extra top-level fields for skill validity
-- Crewforge-specific extensions must live under `metadata.crewforge` or `metadata.sources`
+- CorpForge must not require extra top-level fields for skill validity
+- CorpForge-specific extensions must live under `metadata.corpforge` or `metadata.sources`
 - a skill directory may include `scripts/`, `references/`, and `assets/` exactly as the Agent Skills ecosystem expects
 - tools implementing this spec should treat `skills.sh` compatibility as a first-class goal rather than inventing a parallel skill format
 
@@ -310,7 +310,7 @@ allowed-tools:
   - Read
   - Grep
 metadata:
-  crewforge:
+  corpforge:
     tags:
       - engineering
       - review
@@ -418,10 +418,10 @@ Suggested import UI behavior:
 
 Vendor-specific data should live outside the base package shape.
 
-For Crewforge, the preferred fidelity extension is:
+For CorpForge, the preferred fidelity extension is:
 
 ```text
-.crewforge.yaml
+.corpforge.yaml
 ```
 
 Example uses:
@@ -433,18 +433,18 @@ Example uses:
 - budgets
 - approval policies
 - project execution workspace policies
-- issue/task Crewforge-only metadata
+- issue/task CorpForge-only metadata
 
 Rules:
 
 - the base package must remain readable without the extension
 - tools that do not understand a vendor extension should ignore it
-- Crewforge tools may emit the vendor extension by default as a sidecar while keeping the base markdown clean
+- CorpForge tools may emit the vendor extension by default as a sidecar while keeping the base markdown clean
 
-Suggested Crewforge shape:
+Suggested CorpForge shape:
 
 ```yaml
-schema: crewforge/v1
+schema: corpforge/v1
 agents:
   claudecoder:
     adapter:
@@ -472,13 +472,13 @@ routines:
         timezone: America/Chicago
 ```
 
-Additional rules for Crewforge exporters:
+Additional rules for CorpForge exporters:
 
 - do not duplicate `promptTemplate` when `AGENTS.md` already contains the agent instructions
 - do not export provider-specific secret bindings such as `secretId`, `version`, or `type: secret_ref`
 - export env inputs as portable declarations with `required` or `optional` semantics and optional defaults
 - warn on system-dependent values such as absolute commands and absolute `PATH` overrides
-- omit empty and default-valued Crewforge fields when possible
+- omit empty and default-valued CorpForge fields when possible
 
 ## 16. Export Rules
 
@@ -491,7 +491,7 @@ A compliant exporter should:
 - preserve task descriptions and recurring-task declarations when exporting tasks
 - omit empty/default fields
 - default to the vendor-neutral base package
-- Crewforge exporters should emit `.crewforge.yaml` as a sidecar by default
+- CorpForge exporters should emit `.corpforge.yaml` as a sidecar by default
 - preserve attribution and source references
 - prefer `referenced` over silent vendoring for third-party content
 - preserve `SKILL.md` as-is when exporting compatible skills
@@ -528,9 +528,9 @@ Rules:
 - lock files are generated artifacts, not canonical authoring input
 - the markdown package remains the source of truth
 
-## 19. Crewforge Mapping
+## 19. CorpForge Mapping
 
-Crewforge can map this spec to its runtime model like this:
+CorpForge can map this spec to its runtime model like this:
 
 - base package:
   - `COMPANY.md` -> company metadata
@@ -540,24 +540,24 @@ Crewforge can map this spec to its runtime model like this:
   - `TASK.md` -> starter issue/task definition, or recurring task template when `recurring: true`
   - `SKILL.md` -> imported skill package
   - `sources[]` -> provenance and pinned upstream refs
-- Crewforge extension:
-  - `.crewforge.yaml` -> adapter config, runtime config, env input declarations, permissions, budgets, routine triggers, and other Crewforge-specific fidelity
+- CorpForge extension:
+  - `.corpforge.yaml` -> adapter config, runtime config, env input declarations, permissions, budgets, routine triggers, and other CorpForge-specific fidelity
 
-Inline Crewforge-only metadata that must live inside a shared markdown file should use:
+Inline CorpForge-only metadata that must live inside a shared markdown file should use:
 
-- `metadata.crewforge`
+- `metadata.corpforge`
 
-That keeps the base format broader than Crewforge.
+That keeps the base format broader than CorpForge.
 
-This specification itself remains vendor-neutral and intended for any agent-company runtime, not only Crewforge.
+This specification itself remains vendor-neutral and intended for any agent-company runtime, not only CorpForge.
 
 ## 20. Cutover
 
-Crewforge should cut over to this markdown-first package model as the primary portability format.
+CorpForge should cut over to this markdown-first package model as the primary portability format.
 
-`crewforge.manifest.json` does not need to be preserved as a compatibility requirement for the future package system.
+`corpforge.manifest.json` does not need to be preserved as a compatibility requirement for the future package system.
 
-For Crewforge, this should be treated as a hard cutover in product direction rather than a long-lived dual-format strategy.
+For CorpForge, this should be treated as a hard cutover in product direction rather than a long-lived dual-format strategy.
 
 ## 21. Minimal Example
 
@@ -583,7 +583,7 @@ lean-dev-shop/
 Optional:
 
 ```text
-.crewforge.yaml
+.corpforge.yaml
 ```
 ```
 

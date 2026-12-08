@@ -89,6 +89,6 @@ export function applyJourneyOptions(options: WaveOptions, input: { matrix: boole
 
 export function planMatrixWave(waveId: string, options: WaveOptions, createdAt = new Date()): WavePlan {
   const tasks = withProviderFaultRules(planMatrixTasks(options), options);
-  return { schema: "crewforge.restart-chaos.wave-plan/v1", waveId, seed: options.seed, createdAt: createdAt.toISOString(),
+  return { schema: "corpforge.restart-chaos.wave-plan/v1", waveId, seed: options.seed, createdAt: createdAt.toISOString(),
     options: { ...options, tasks: tasks.length }, tasks };
 }

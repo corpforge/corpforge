@@ -88,9 +88,9 @@ test("other commands and other platforms spawn directly", () => {
 });
 
 test("debug binaries carry the .exe suffix only on Windows", () => {
-  assert.equal(binaryFileName("crewforge-runnerd", "win32"), "crewforge-runnerd.exe");
-  assert.equal(binaryFileName("crewforge-runnerd", "linux"), "crewforge-runnerd");
-  assert.equal(binaryFileName("crewforge-runnerd", "darwin"), "crewforge-runnerd");
+  assert.equal(binaryFileName("corpforge-runnerd", "win32"), "corpforge-runnerd.exe");
+  assert.equal(binaryFileName("corpforge-runnerd", "linux"), "corpforge-runnerd");
+  assert.equal(binaryFileName("corpforge-runnerd", "darwin"), "corpforge-runnerd");
 });
 
 test("pnpm can be started on this platform", () => {

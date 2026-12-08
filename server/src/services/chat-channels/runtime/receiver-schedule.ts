@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, ne, or } from "drizzle-orm";
-import { chatEndpoints, chatEndpointLeases, toolConnections, type Db } from "@crewforge/db";
-import type { ChatProvider } from "@crewforge/shared";
+import { chatEndpoints, chatEndpointLeases, toolConnections, type Db } from "@corpforge/db";
+import type { ChatProvider } from "@corpforge/shared";
 import { RECEIVER_LEASE_KEYS, receiverLeaseKey } from "./receiver-policy.js";
 import type { ReceiverScope } from "./receiver-work-notifications.js";
 

@@ -1,5 +1,5 @@
 type SetupDraft = { pauseReason?: unknown; metadata?: unknown };
-export type PendingAgentSetupChoice = { adapterType: "crewforge_runner"; runnerProvider: "antigravity"; runner: "auto" };
+export type PendingAgentSetupChoice = { adapterType: "corpforge_runner"; runnerProvider: "antigravity"; runner: "auto" };
 
 /** Display and navigation intent only; never an execution configuration. */
 export function pendingAgentSetupChoice(agent: SetupDraft | null | undefined): PendingAgentSetupChoice | undefined {
@@ -7,8 +7,8 @@ export function pendingAgentSetupChoice(agent: SetupDraft | null | undefined): P
   const metadata = agent.metadata as Record<string, unknown>;
   if (metadata.setupAdapterPending !== true || !metadata.setupAdapterChoice || typeof metadata.setupAdapterChoice !== "object") return;
   const choice = metadata.setupAdapterChoice as Record<string, unknown>;
-  if (choice.adapterType === "crewforge_runner" && choice.runnerProvider === "antigravity" && choice.runner === "auto") {
-    return { adapterType: "crewforge_runner", runnerProvider: "antigravity", runner: "auto" };
+  if (choice.adapterType === "corpforge_runner" && choice.runnerProvider === "antigravity" && choice.runner === "auto") {
+    return { adapterType: "corpforge_runner", runnerProvider: "antigravity", runner: "auto" };
   }
 }
 

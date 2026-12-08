@@ -1,4 +1,4 @@
-import type { heartbeatRuns } from "@crewforge/db";
+import type { heartbeatRuns } from "@corpforge/db";
 import { proveOwnerGone, type LocalOwnerStamp, type OwnerProof, type ProcessProbe } from "./owner-proof.js";
 import { runProcessOwnerStamp } from "./native-runtime/native-owner-stamps.js";
 

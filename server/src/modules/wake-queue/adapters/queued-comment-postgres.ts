@@ -10,9 +10,9 @@ import { notifyInstructionCollection } from "../../../services/instruction-colle
 import { notifyChatInboundWakeNotices } from "../../../services/chat-inbound-wake-notice-notifications.js";
 import { notifyChatRunMilestones } from "../../../services/chat-run-milestone-notifications.js";
 import { and, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agentWakeupRequests, agents, heartbeatRuns, issueComments, issues } from "@crewforge/db";
-import type { IssueComment, IssueQueuedCommentQueue } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agentWakeupRequests, agents, heartbeatRuns, issueComments, issues } from "@corpforge/db";
+import type { IssueComment, IssueQueuedCommentQueue } from "@corpforge/shared";
 import {
   buildQueuedCommentQueueSnapshot,
   decideQueuedCommentQueueSteering,

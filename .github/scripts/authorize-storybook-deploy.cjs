@@ -1,8 +1,8 @@
 // Run before building, and again inside the protected deployment job on reruns.
 module.exports = async function authorizeStorybookDeploy({ github, context }) {
   const fail = (message) => { throw new Error(message); };
-  if (context.repo.owner !== "crewforge" || context.repo.repo !== "crewforge") {
-    fail("Storybook publishing is restricted to enrik-0/crewforge.");
+  if (context.repo.owner !== "corpforge" || context.repo.repo !== "corpforge") {
+    fail("Storybook publishing is restricted to corpforge/corpforge.");
   }
   if (context.eventName !== "workflow_dispatch" || !context.ref.startsWith("refs/heads/")) {
     fail("Storybook publishing requires a manual run from a repository branch.");

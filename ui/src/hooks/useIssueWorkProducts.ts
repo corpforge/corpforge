@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { IssueWorkProduct } from "@crewforge/shared";
+import type { IssueWorkProduct } from "@corpforge/shared";
 import { issuesApi } from "@/api/issues";
 import { queryKeys } from "@/lib/queryKeys";
 import { keepPreviousDataForSameQueryTail } from "@/lib/query-placeholder-data";

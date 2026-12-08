@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
-import type { ToolConnection } from "@crewforge/shared";
-import { findComposioCatalogApp, type AggregatorAppCatalogEntry } from "@crewforge/shared/aggregator-app-catalog";
+import type { ToolConnection } from "@corpforge/shared";
+import { findComposioCatalogApp, type AggregatorAppCatalogEntry } from "@corpforge/shared/aggregator-app-catalog";
 import { toolsApi } from "@/api/tools";
 import { queryKeys } from "@/lib/queryKeys";
 import { COMPOSIO_APP_MANAGEMENT_URL } from "@/lib/aggregator-app-setup";

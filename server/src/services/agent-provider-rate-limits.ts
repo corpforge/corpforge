@@ -1,12 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agentRuntimeState, agents } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agentRuntimeState, agents } from "@corpforge/db";
 import {
   PROVIDER_RATE_LIMITS_STATE_KEY,
   mergeProviderRateLimitSnapshots,
   providerRateLimitSnapshotFromNotice,
   readProviderRateLimits,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { publishLiveEvent } from "./live-events.js";
 
 /**

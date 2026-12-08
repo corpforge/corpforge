@@ -4,7 +4,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CompanySecret, EnvBinding } from "@crewforge/shared";
+import type { CompanySecret, EnvBinding } from "@corpforge/shared";
 import { EnvironmentVariablesEditor } from "./index";
 import { SecretPicker } from "./SecretPicker";
 
@@ -44,7 +44,7 @@ function makeSecret(id: string, overrides: Partial<CompanySecret> = {}): Company
     name: id.toUpperCase(),
     provider: "local_encrypted",
     status: "active",
-    managedMode: "crewforge_managed",
+    managedMode: "corpforge_managed",
     externalRef: null,
     providerConfigId: null,
     providerMetadata: null,
@@ -165,7 +165,7 @@ describe("EnvironmentVariablesEditor", () => {
 
   it("keeps long secret names clear of the latest version control", () => {
     const longSecret = makeSecret("long", {
-      name: "/crewforge-cloud/prod/provider/resend/api-key-with-a-very-long-name",
+      name: "/corpforge-cloud/prod/provider/resend/api-key-with-a-very-long-name",
       latestVersion: 4,
     });
 
@@ -567,7 +567,7 @@ describe("EnvironmentVariablesEditor", () => {
   it("renders name warnings as a row spanning the name and value columns", () => {
     render(
       <EnvironmentVariablesEditor
-        value={{ CREWFORGE_PAGE_BASE_URL: { type: "plain", value: "https://pages.crewforge.ing" } }}
+        value={{ CORPFORGE_PAGE_BASE_URL: { type: "plain", value: "https://pages.corpforge.ing" } }}
         secrets={secrets}
         onChange={() => {}}
         onCreateSecret={async () => secrets[0]}
@@ -837,8 +837,8 @@ describe("EnvironmentVariablesEditor", () => {
   });
 
   it("lets slash-delimited secrets be browsed by folder and exposes full paths on hover", async () => {
-    const cloudProviderKey = "/crewforge-cloud/prod/provider/aws-access-key-id";
-    const cloudMigrationKey = "/crewforge-cloud/prod/migration/postgres-url";
+    const cloudProviderKey = "/corpforge-cloud/prod/provider/aws-access-key-id";
+    const cloudMigrationKey = "/corpforge-cloud/prod/migration/postgres-url";
     const onSelect = vi.fn();
     render(
       <SecretPicker
@@ -846,7 +846,7 @@ describe("EnvironmentVariablesEditor", () => {
         secrets={[
           makeSecret("provider-key", { name: cloudProviderKey, key: cloudProviderKey }),
           makeSecret("migration-key", { name: cloudMigrationKey, key: cloudMigrationKey }),
-          makeSecret("plain-key", { name: "crewforge-page-aws-access-key-id", key: "crewforge-page-aws-access-key-id" }),
+          makeSecret("plain-key", { name: "corpforge-page-aws-access-key-id", key: "corpforge-page-aws-access-key-id" }),
         ]}
         onSelect={onSelect}
         onCreateNew={() => {}}
@@ -864,19 +864,19 @@ describe("EnvironmentVariablesEditor", () => {
       );
     const rowTitle = (item: HTMLElement | undefined) => item?.querySelector<HTMLElement>("[title]")?.getAttribute("title");
 
-    expect(rowTitle(itemByText("crewforge-cloud"))).toBe("/crewforge-cloud");
-    expect(rowTitle(itemByText("crewforge-page-aws-access-key-id"))).toBe(
-      "crewforge-page-aws-access-key-id",
+    expect(rowTitle(itemByText("corpforge-cloud"))).toBe("/corpforge-cloud");
+    expect(rowTitle(itemByText("corpforge-page-aws-access-key-id"))).toBe(
+      "corpforge-page-aws-access-key-id",
     );
 
-    itemByText("crewforge-cloud")!.click();
+    itemByText("corpforge-cloud")!.click();
     await flush();
-    expect(rowTitle(itemByText("prod"))).toBe("/crewforge-cloud/prod");
+    expect(rowTitle(itemByText("prod"))).toBe("/corpforge-cloud/prod");
 
     itemByText("prod")!.click();
     await flush();
-    expect(rowTitle(itemByText("provider"))).toBe("/crewforge-cloud/prod/provider");
-    expect(rowTitle(itemByText("migration"))).toBe("/crewforge-cloud/prod/migration");
+    expect(rowTitle(itemByText("provider"))).toBe("/corpforge-cloud/prod/provider");
+    expect(rowTitle(itemByText("migration"))).toBe("/corpforge-cloud/prod/migration");
 
     itemByText("provider")!.click();
     await flush();
@@ -889,14 +889,14 @@ describe("EnvironmentVariablesEditor", () => {
   });
 
   it("keeps secret search global while browsing starts at slash folders", async () => {
-    const cloudMigrationKey = "/crewforge-cloud/prod/migration/postgres-url";
+    const cloudMigrationKey = "/corpforge-cloud/prod/migration/postgres-url";
     render(
       <SecretPicker
         secretId=""
         secrets={[
           makeSecret("provider-key", {
-            name: "/crewforge-cloud/prod/provider/aws-access-key-id",
-            key: "/crewforge-cloud/prod/provider/aws-access-key-id",
+            name: "/corpforge-cloud/prod/provider/aws-access-key-id",
+            key: "/corpforge-cloud/prod/provider/aws-access-key-id",
           }),
           makeSecret("migration-key", { name: cloudMigrationKey, key: cloudMigrationKey }),
         ]}
@@ -909,7 +909,7 @@ describe("EnvironmentVariablesEditor", () => {
     const combobox = container.querySelector<HTMLElement>('[role="combobox"]')!;
     combobox.focus();
     await flush();
-    expect(document.body.textContent).toContain("crewforge-cloud");
+    expect(document.body.textContent).toContain("corpforge-cloud");
     expect(document.body.textContent).not.toContain("postgres-url");
 
     const search = document.querySelector<HTMLInputElement>('input[placeholder="Search secrets…"]')!;

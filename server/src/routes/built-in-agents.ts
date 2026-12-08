@@ -1,6 +1,6 @@
 import { Router, type Request } from "express";
-import type { Db } from "@crewforge/db";
-import { builtInAgentEmptyMutationSchema, builtInAgentProvisionSchema, builtInAgentResetSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { builtInAgentEmptyMutationSchema, builtInAgentProvisionSchema, builtInAgentResetSchema } from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import { forbidden, notFound } from "../errors.js";
 import { accessService, instanceSettingsService, logActivity } from "../services/index.js";

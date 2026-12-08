@@ -1,20 +1,20 @@
 # Vercel Connect credential source
 
-Audience: Crewforge operators and engineers enabling Vercel Connect for outbound
+Audience: CorpForge operators and engineers enabling Vercel Connect for outbound
 remote MCP apps.
 
 Vercel Connect is an optional credential authority inside Apps v2. Operators
-create, attach, authorize, and inspect connectors in Vercel. Crewforge records
+create, attach, authorize, and inspect connectors in Vercel. CorpForge records
 only the connector ID/UID and reviewed, redacted grant metadata, then requests a
 short-lived provider token while listing or calling tools. Provider bearers do
-not enter Crewforge secrets, connection config, agent config, prompts, API
+not enter CorpForge secrets, connection config, agent config, prompts, API
 responses, activity rows, or audit details.
 
 This is an opt-in exception to the normal instance-vault custody rule, not a new
 connection model. Profiles, policies, ask-first approvals, changed-tool
 quarantine, resource filters, installs, and audit continue to use Apps v2.
 
-> **Preview UI paused:** Crewforge currently withholds Vercel Connect from Apps
+> **Preview UI paused:** CorpForge currently withholds Vercel Connect from Apps
 > Browse and redirects `/apps/vercel-connect` back to Apps. The persisted model,
 > runtime resolver, and existing-connection management remain in place so saved
 > references are not orphaned. New operator setup is intentionally unavailable
@@ -22,27 +22,27 @@ quarantine, resource filters, installs, and audit continue to use Apps v2.
 
 ## Deployment configuration
 
-Crewforge pins `@vercel/connect` to `0.6.1`.
+CorpForge pins `@vercel/connect` to `0.6.1`.
 
 | Setting | Meaning |
 | --- | --- |
-| `CREWFORGE_VERCEL_CONNECT_ENABLED=true` | Enables the backend capability for controlled testing and existing connections. It does not currently expose a customer-facing setup entry. |
+| `CORPFORGE_VERCEL_CONNECT_ENABLED=true` | Enables the backend capability for controlled testing and existing connections. It does not currently expose a customer-facing setup entry. |
 | `VERCEL_OIDC_TOKEN` | Workload identity injected by Vercel and preferred when present. |
-| `CREWFORGE_VERCEL_CONNECT_ACCESS_TOKEN` | BYO instance bootstrap authority for deployments without Vercel workload OIDC. |
-| `CREWFORGE_INSTANCE_ID` | Included in derived pseudonymous user subjects when configured. |
+| `CORPFORGE_VERCEL_CONNECT_ACCESS_TOKEN` | BYO instance bootstrap authority for deployments without Vercel workload OIDC. |
+| `CORPFORGE_INSTANCE_ID` | Included in derived pseudonymous user subjects when configured. |
 
 The feature flag gates creation only. Existing Vercel-backed connections keep
 resolving when the flag is later disabled, provided workload OIDC or the BYO
 access token is still valid. Missing or invalid authority fails closed and a
 health check marks the connection degraded. Page views never probe Vercel.
 
-Treat `CREWFORGE_VERCEL_CONNECT_ACCESS_TOKEN` like any other deployment
+Treat `CORPFORGE_VERCEL_CONNECT_ACCESS_TOKEN` like any other deployment
 bootstrap secret: inject it through the host/container secret facility, rotate
-it outside Crewforge, and never put it in `company_secrets`, app config, task
+it outside CorpForge, and never put it in `company_secrets`, app config, task
 text, logs, or screenshots. A conventional Vercel personal access token is not
 automatically Connect authority just because it has a long lifetime or broad
 scope; validate the exact token type against `getConnectorMetadata` before
-rollout. Crewforge prefers workload OIDC whenever both authorities are present,
+rollout. CorpForge prefers workload OIDC whenever both authorities are present,
 so a stale fallback token cannot shadow a healthy workload identity.
 
 For local development, link the checkout to the Vercel project and pull a fresh
@@ -57,7 +57,7 @@ The downloaded OIDC token is intentionally short-lived. Pull it again when it
 expires; do not extend or copy it into a year-long secret. On Vercel deployments,
 the platform injects and refreshes workload identity automatically. Provider
 tokens returned by Connect are also short-lived and are refreshed through the
-normal SDK cache path rather than persisted by Crewforge.
+normal SDK cache path rather than persisted by CorpForge.
 
 ## Operator setup (currently withheld from the product UI)
 
@@ -66,38 +66,38 @@ not available from Apps while the preview UI is paused.
 
 1. Open [Vercel Connect](https://vercel.com/connect), create the provider
    connector, and attach it to the project/environments allowed to run
-   Crewforge. Vercel remains the inventory and management UI.
-2. In a future reviewed build, Crewforge will expose one isolated Vercel Connect
+   CorpForge. Vercel remains the inventory and management UI.
+2. In a future reviewed build, CorpForge will expose one isolated Vercel Connect
    setup entry. Native PostHog, Linear, Notion, and other provider setup screens
    will not show Vercel as a credential option. The retained pilot definitions
    cover PostHog, Linear, and Notion.
 3. Choose the reviewed app, open the Vercel handoff if needed, and paste only
-   the connector UID (for example `notion/crewforge`) or connector ID (`scl_…`).
-4. Crewforge calls `getConnectorMetadata` and rejects missing, unattached, or
+   the connector UID (for example `notion/corpforge`) or connector ID (`scl_…`).
+4. CorpForge calls `getConnectorMetadata` and rejects missing, unattached, or
    wrong-service connectors. It does not copy Vercel's forms or arbitrary vendor
    metadata.
 5. For a user OAuth connector, continue through Vercel authorization. The
    callback is one-time and bound to the company, actor, and board session. For
-   app/API-key connectors, Crewforge verifies setup with a token request. If an
-   installation is required, complete it in Vercel and retry; Crewforge does not
+   app/API-key connectors, CorpForge verifies setup with a token request. If an
+   installation is required, complete it in Vercel and retry; CorpForge does not
    use the experimental installation API.
-6. Review the discovered catalog and complete the existing Crewforge access,
+6. Review the discovered catalog and complete the existing CorpForge access,
    resource-filter, risk, and agent-install steps.
 
-V1 requires one dedicated app-subject connector per Crewforge connection. Do
-not reuse an app-subject connector across Crewforge companies. Multi-installation
+V1 requires one dedicated app-subject connector per CorpForge connection. Do
+not reuse an app-subject connector across CorpForge companies. Multi-installation
 routing and shared app-subject connectors are intentionally deferred.
 
 ## Runtime and subject binding
 
-Crewforge selects the effective connection grant before requesting a token. It
-derives user-subject IDs from the Crewforge instance, company, connection, grant
+CorpForge selects the effective connection grant before requesting a token. It
+derives user-subject IDs from the CorpForge instance, company, connection, grant
 kind, and responsible user. Organization OAuth uses a company-scoped
-pseudonymous user subject; personal OAuth adds the Crewforge user. App/API-key
+pseudonymous user subject; personal OAuth adds the CorpForge user. App/API-key
 methods use Vercel's `app` subject. Neither browsers nor agents may supply these
 subject identifiers.
 
-Token resolution uses the SDK cache plus Crewforge single-flight deduplication.
+Token resolution uses the SDK cache plus CorpForge single-flight deduplication.
 Normal catalog refreshes and invocations use cached valid tokens. Setup,
 explicit health checks, and the one retry following an upstream `401` force a
 fresh request. The `401` retry first evicts the matching cache entry and never
@@ -108,11 +108,11 @@ indicator (for example, `https://mcp.posthog.com/mcp`, without transport-only
 query parameters). This binds consent and returned scopes to the reviewed MCP
 service instead of accidentally receiving only generic identity scopes. For a
 custom PostHog OAuth connector, configure a public client with token auth method
-`none` and PKCE `S256`; Crewforge sends the canonical resource plus reviewed
+`none` and PKCE `S256`; CorpForge sends the canonical resource plus reviewed
 `scopes: ["*"]`, allowing PostHog to select the MCP scopes for that resource.
 
 The reviewed app definition controls the exact token scopes and header
-placement. Crewforge injects the bearer only after the connection grant,
+placement. CorpForge injects the bearer only after the connection grant,
 profile, policy, approval, resource filter, and catalog entry have been
 selected. Stored grant metadata is limited to subject type, optional
 installation/tenant IDs, token ID, expiry, and last verification time. The
@@ -120,12 +120,12 @@ pseudonymous subject ID is server-only and redacted from APIs.
 
 ## Recovery and removal
 
-Stable Crewforge reason codes include:
+Stable CorpForge reason codes include:
 
 | Code | Operator action |
 | --- | --- |
 | `vercel_connect_unavailable` | Restore workload OIDC or the BYO access token. |
-| `vercel_connect_auth_failed` | Repair or refresh Crewforge's Vercel authority, and verify that the configured token type is accepted by Connect. |
+| `vercel_connect_auth_failed` | Repair or refresh CorpForge's Vercel authority, and verify that the configured token type is accepted by Connect. |
 | `vercel_connect_connector_not_found` | Attach the pasted connector to the correct Vercel project/environment. |
 | `vercel_connect_authorization_required` | Reauthorize the responsible identity in Vercel Connect. |
 | `vercel_connect_installation_required` | Complete the provider installation in Vercel, then run **Check again**. |
@@ -133,12 +133,12 @@ Stable Crewforge reason codes include:
 
 Revocation or missing user authorization marks the grant
 `needs_reauthorization` and blocks calls. When a responsible user is known,
-Crewforge creates the existing authorization interaction. Reconnect UI sends
+CorpForge creates the existing authorization interaction. Reconnect UI sends
 the operator to Vercel and an explicit health check; it never asks for a
 provider key.
 
 Removing an app disables local access and clears token caches before best-effort
-external cleanup. Crewforge revokes subjects it generated for user-mode
+external cleanup. CorpForge revokes subjects it generated for user-mode
 connectors. App-subject connector cleanup remains in Vercel and is called out in
 the removal receipt. Audit history remains available.
 
@@ -161,9 +161,9 @@ existing vault-backed connections automatically; source migration needs a later
 atomic revoke-and-rollback workflow.
 
 Vercel webhook triggers, generic REST/OpenAPI execution, connector inventory
-synchronization, Crewforge-hosted relay services, and Vercel's experimental
+synchronization, CorpForge-hosted relay services, and Vercel's experimental
 installation API are outside V1.
 
 Vercel bills Connect by token requests. Link operators to Vercel's live
 [Connect page](https://vercel.com/connect) and [pricing documentation](https://vercel.com/docs/pricing)
-instead of copying rates into Crewforge documentation.
+instead of copying rates into CorpForge documentation.

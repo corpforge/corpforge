@@ -1,4 +1,4 @@
-import type { SecretProvider, SecretProviderDescriptor } from "@crewforge/shared";
+import type { SecretProvider, SecretProviderDescriptor } from "@corpforge/shared";
 import { awsSecretsManagerProvider } from "./aws-secrets-manager-provider.js";
 import { localEncryptedProvider } from "./local-encrypted-provider.js";
 import {

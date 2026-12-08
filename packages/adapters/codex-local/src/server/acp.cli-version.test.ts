@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 
 const { ensureAdapterExecutionTargetCommandResolvable, runAdapterExecutionTargetProcess } = vi.hoisted(() => ({
   ensureAdapterExecutionTargetCommandResolvable: vi.fn(async () => {}),
@@ -17,9 +17,9 @@ const { ensureAdapterExecutionTargetCommandResolvable, runAdapterExecutionTarget
   })),
 }));
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return { ...actual, ensureAdapterExecutionTargetCommandResolvable, runAdapterExecutionTargetProcess };
 });
@@ -30,10 +30,10 @@ describe("codex ACP lane model CLI floor", () => {
   let cwd: string;
 
   beforeEach(async () => {
-    cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-acp-version-"));
-    vi.stubEnv("CODEX_HOME", await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-acp-home-")));
-    vi.stubEnv("CREWFORGE_HOME", await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-acp-instance-")));
-    vi.stubEnv("CREWFORGE_INSTANCE_ID", "default");
+    cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-acp-version-"));
+    vi.stubEnv("CODEX_HOME", await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-acp-home-")));
+    vi.stubEnv("CORPFORGE_HOME", await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-acp-instance-")));
+    vi.stubEnv("CORPFORGE_INSTANCE_ID", "default");
   });
 
   afterEach(async () => {
@@ -112,7 +112,7 @@ describe("codex ACP lane model CLI floor", () => {
           OPENAI_API_KEY: "sk-test",
           PATH: "/opt/codex-0.160.0/bin:/usr/local/bin:/usr/bin",
           CODEX_HOME: "/remote/codex-home",
-          CREWFORGE_CODEX_ACP_NETWORK_ACCESS: false,
+          CORPFORGE_CODEX_ACP_NETWORK_ACCESS: false,
         },
       },
       executionTarget: sandboxTarget(),

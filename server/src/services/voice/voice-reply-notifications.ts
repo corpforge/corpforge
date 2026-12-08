@@ -1,4 +1,4 @@
-import type { ChatProvider } from "@crewforge/shared";
+import type { ChatProvider } from "@corpforge/shared";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "../delivery-work-notifications.js";
 
 export type VoiceReplyScope = { kind: "session" | "endpoint" | "connection" | "company" | "conversation"; id: string };

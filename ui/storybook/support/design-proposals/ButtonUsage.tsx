@@ -1,5 +1,5 @@
 import { useState } from "react";
-import inventory from "virtual:crewforge-button-usage";
+import inventory from "virtual:corpforge-button-usage";
 import { Input } from "@/components/ui/input";
 import type { ButtonPlaygroundSettings } from "./ButtonSamples";
 

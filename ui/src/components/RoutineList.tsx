@@ -1,4 +1,4 @@
-import type { AgentAppearance } from "@crewforge/shared";
+import type { AgentAppearance } from "@corpforge/shared";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import type { ReactNode } from "react";
 import { MoreHorizontal, Play } from "lucide-react";

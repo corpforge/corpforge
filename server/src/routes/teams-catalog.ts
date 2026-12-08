@@ -1,10 +1,10 @@
 import { Router, type Request } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   catalogTeamInstallSchema,
   catalogTeamListQuerySchema,
   catalogTeamPreviewSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import { accessService, agentService } from "../services/index.js";
 import {

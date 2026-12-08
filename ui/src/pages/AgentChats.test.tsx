@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import { recordAgentChatVisit } from "@/lib/recent-agent-chats";
 import { AgentChats } from "./AgentChats";
 
@@ -64,9 +64,9 @@ beforeEach(() => {
   state.navigate.mockReset();
   for (const id of ["alice", "bob", "removed", "retired-id"])
     recordAgentChatVisit("company-a", "user-a", id, null);
-  localStorage.setItem("crewforge.recentAgentChats:company-a:user-a", "[]");
-  localStorage.setItem("crewforge.recentAgentChats:company-b:user-a", "[]");
-  localStorage.setItem("crewforge.recentAgentChats:company-a:user-b", "[]");
+  localStorage.setItem("corpforge.recentAgentChats:company-a:user-a", "[]");
+  localStorage.setItem("corpforge.recentAgentChats:company-b:user-a", "[]");
+  localStorage.setItem("corpforge.recentAgentChats:company-a:user-b", "[]");
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);

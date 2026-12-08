@@ -1,35 +1,35 @@
 {
-  "name": "@crewforge/plugin-orchestration-smoke-example",
+  "name": "@corpforge/plugin-orchestration-smoke-example",
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "description": "First-party smoke plugin for orchestration-grade Crewforge plugin APIs",
+  "description": "First-party smoke plugin for orchestration-grade CorpForge plugin APIs",
   "scripts": {
-    "prebuild": "pnpm --filter @crewforge/plugin-sdk ensure-build-deps",
+    "prebuild": "pnpm --filter @corpforge/plugin-sdk ensure-build-deps",
     "build": "node ./esbuild.config.mjs",
     "build:rollup": "rollup -c",
     "dev": "node ./esbuild.config.mjs --watch",
-    "dev:ui": "crewforge-plugin-dev-server --root . --ui-dir dist/ui --port 4177",
+    "dev:ui": "corpforge-plugin-dev-server --root . --ui-dir dist/ui --port 4177",
     "test": "vitest run --config ./vitest.config.ts",
-    "typecheck": "pnpm --filter @crewforge/plugin-sdk ensure-build-deps && tsc --noEmit"
+    "typecheck": "pnpm --filter @corpforge/plugin-sdk ensure-build-deps && tsc --noEmit"
   },
-  "crewforgePlugin": {
+  "corpforgePlugin": {
     "manifest": "./dist/manifest.js",
     "worker": "./dist/worker.js",
     "ui": "./dist/ui/"
   },
   "keywords": [
-    "crewforge",
+    "corpforge",
     "plugin",
     "connector"
   ],
-  "author": "Crewforge",
+  "author": "CorpForge",
   "license": "MIT",
   "dependencies": {
-    "@crewforge/plugin-sdk": "workspace:*"
+    "@corpforge/plugin-sdk": "workspace:*"
   },
   "devDependencies": {
-    "@crewforge/shared": "workspace:*",
+    "@corpforge/shared": "workspace:*",
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-typescript": "^12.1.2",
     "@types/node": "^24.0.0",

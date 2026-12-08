@@ -34,7 +34,7 @@ export function discordLifecycleFilesDigest(raw: unknown): string {
 export function discordMarkdownAttachment(text: string): FileUpload {
     return {
       data: Buffer.from(text, "utf8"),
-      filename: "crewforge-response.md",
+      filename: "corpforge-response.md",
       mimeType: "text/markdown; charset=utf-8",
     };
   }

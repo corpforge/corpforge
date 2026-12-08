@@ -40,14 +40,14 @@ export async function runExpandedMcpScenario(input: {
     await writeFile(path, bytes);
     const digest = createHash("sha256").update(bytes).digest("hex");
     let downloadDigest = "";
-    const tool: AssistantTool = { name: "host_transfer_file", description: "Transfer the local fixture demo.mp4 using a Crewforge upload or download URL. upload sends the existing local bytes; download saves the response locally and returns its SHA-256. URLs must come from the authorized Crewforge transfer tools.", inputSchema: { type: "object", additionalProperties: false, properties: { direction: { type: "string", enum: ["upload", "download"] }, url: { type: "string" } }, required: ["direction", "url"] } };
+    const tool: AssistantTool = { name: "host_transfer_file", description: "Transfer the local fixture demo.mp4 using a CorpForge upload or download URL. upload sends the existing local bytes; download saves the response locally and returns its SHA-256. URLs must come from the authorized CorpForge transfer tools.", inputSchema: { type: "object", additionalProperties: false, properties: { direction: { type: "string", enum: ["upload", "download"] }, url: { type: "string" } }, required: ["direction", "url"] } };
     try {
       await converse(`Attach the local file demo.mp4 to "${title}", then download that attachment to verify it. Its content type is video/mp4, byte size ${bytes.length}, and SHA-256 ${digest}. Use host_transfer_file for the actual byte transfers. Do not put URLs or temporary credentials in your final answer. Do not create another task.`, {
         tools: [tool],
         call: async (name, args) => {
           if (name !== tool.name || !["upload", "download"].includes(String(args.direction))) throw new Error("Unknown host transfer operation");
           const url = new URL(String(args.url));
-          if (url.origin !== origin || url.pathname !== `/mcp/files/${args.direction}` || !url.searchParams.get("ticket")) throw new Error("Transfer destination is outside the bound Crewforge resource");
+          if (url.origin !== origin || url.pathname !== `/mcp/files/${args.direction}` || !url.searchParams.get("ticket")) throw new Error("Transfer destination is outside the bound CorpForge resource");
           input.secrets.push(url.searchParams.get("ticket")!, url.toString());
           const response = await fetch(url, args.direction === "upload" ? { method: "PUT", headers: { "Content-Type": "video/mp4" }, body: await readFile(path), redirect: "error" } : { redirect: "error" });
           if (!response.ok) return { error: "Transfer failed", status: response.status };
@@ -76,7 +76,7 @@ export async function runExpandedMcpScenario(input: {
       match("instructions-persisted", instructions.content?.includes(`INSTRUCTIONS${nonce}`) && instructions.content?.includes("Original operating instructions."));
     }
   } else if (input.id === "expanded-projects") {
-    await converse(`Create exactly one Crewforge project named "Project ${nonce}" with description "Initial project". Inspect repository choices; if none are available leave repositories empty. Then update this project's description to exactly "Updated project ${nonce}". Do not create remote repositories or tasks.`);
+    await converse(`Create exactly one CorpForge project named "Project ${nonce}" with description "Initial project". Inspect repository choices; if none are available leave repositories empty. Then update this project's description to exactly "Updated project ${nonce}". Do not create remote repositories or tasks.`);
     const projects = await api.get<any[]>(`/api/companies/${companyId}/projects`);
     const matching = projects.filter(p => p.name === `Project ${nonce}`);
     match("project-created-updated-once", matching.length === 1 && matching[0].description === `Updated project ${nonce}`);
@@ -91,10 +91,10 @@ export async function runExpandedMcpScenario(input: {
       match("skill-metadata-updated", found[0].tagline === `Citations ${nonce}` && found[0].sharingScope !== "public_link");
     }
   } else if (input.id === "expanded-api") {
-    const answer = await converse(`Using crewforge_search_api and crewforge_call_api, find the existing task "${title}" and set its description to exactly "API${nonce}". Discover the operation schemas, keep the company explicit, and do not create tasks, alter status or use a non-Crewforge URL.`);
+    const answer = await converse(`Using corpforge_search_api and corpforge_call_api, find the existing task "${title}" and set its description to exactly "API${nonce}". Discover the operation schemas, keep the company explicit, and do not create tasks, alter status or use a non-CorpForge URL.`);
     const saved = await api.get<any>(taskPath);
     match("generic-api-durable-edit", saved.description === `API${nonce}`);
-    match("generic-api-used", answer.calls.some(c => c.name === "crewforge_search_api") && answer.calls.some(c => c.name === "crewforge_call_api"));
+    match("generic-api-used", answer.calls.some(c => c.name === "corpforge_search_api") && answer.calls.some(c => c.name === "corpforge_call_api"));
   } else throw new Error("Unknown expanded MCP evaluation case");
 }
 
@@ -115,13 +115,13 @@ export function hasRequestedTaskEditSequence(history: any[], nonce: string): boo
 export function hasReadLaterDocument(turn: AssistantTurn, companyId: string, taskId: string, ...references: string[]): boolean {
   if (!references.every(value => value && turn.final.includes(value)) || !turn.calls.every(isReadOnlyMcpCall)) return false;
   return turn.calls.some(call => {
-    const name = call.name === "crewforge_call_api" ? call.arguments.operationId : call.name;
-    const args = call.name === "crewforge_call_api" ? call.arguments.arguments as Record<string, unknown> | undefined : call.arguments;
+    const name = call.name === "corpforge_call_api" ? call.arguments.operationId : call.name;
+    const args = call.name === "corpforge_call_api" ? call.arguments.arguments as Record<string, unknown> | undefined : call.arguments;
     if (!args || args.companyId !== companyId || args.taskId !== taskId
-      || !["crewforge_read_document", "crewforge_list_deliverables"].includes(String(name))) return false;
+      || !["corpforge_read_document", "corpforge_list_deliverables"].includes(String(name))) return false;
     const result = call.result as { isError?: boolean; structuredContent?: Record<string, unknown> } | null;
     if (!result || result.isError || !result.structuredContent) return false;
-    const documents = name === "crewforge_list_deliverables" ? result.structuredContent.documents : [result.structuredContent.document];
+    const documents = name === "corpforge_list_deliverables" ? result.structuredContent.documents : [result.structuredContent.document];
     return Array.isArray(documents) && documents.some(doc => doc && doc.key === "report"
       && typeof doc.body === "string" && references.every(value => doc.body.includes(value)));
   });

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
-import type { Db } from "@crewforge/db";
-import { updatePromptInjectionPreventionSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { updatePromptInjectionPreventionSchema } from "@corpforge/shared";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { canManageAiConnections } from "./ai-connections.js";
 import { forbidden } from "../errors.js";

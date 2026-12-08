@@ -5,19 +5,19 @@
 # digests are the reviewed linux/amd64 manifests; the tags are annotations.
 FROM rust:1.97-bookworm@sha256:408fe88047cef61a2087653b0c5255fa51c0f2d6d94ddedd7a2562a9b91a46f6 AS runnerd-build
 
-WORKDIR /workspace/packages/crewforge-runner/runner
-COPY packages/crewforge-runner/runner/Cargo.toml packages/crewforge-runner/runner/Cargo.lock ./
-COPY packages/crewforge-runner/runner/crates ./crates
-COPY packages/crewforge-runner/protocol ../protocol
-COPY packages/crewforge-runner/acpx-profiles.json packages/crewforge-runner/antigravity-distributions.json ../
+WORKDIR /workspace/packages/corpforge-runner/runner
+COPY packages/corpforge-runner/runner/Cargo.toml packages/corpforge-runner/runner/Cargo.lock ./
+COPY packages/corpforge-runner/runner/crates ./crates
+COPY packages/corpforge-runner/protocol ../protocol
+COPY packages/corpforge-runner/acpx-profiles.json packages/corpforge-runner/antigravity-distributions.json ../
 # Retain only the finished executable in this layer. Keeping Cargo's target and
 # download trees makes BuildKit run out of disk while exporting the final image
 # and the default-branch build cache. A separate dependency-precompile layer
 # (#19545) did exactly that: about 1.2 GB of retained Cargo trees exhausted the
 # builder disk during the registry cache export.
-RUN cargo build --locked --release -j 2 -p crewforge-runner-core --bin crewforge-runnerd \
-    && strip /workspace/packages/crewforge-runner/runner/target/release/crewforge-runnerd \
-    && install -m 0755 target/release/crewforge-runnerd /usr/local/bin/crewforge-runnerd \
+RUN cargo build --locked --release -j 2 -p corpforge-runner-core --bin corpforge-runnerd \
+    && strip /workspace/packages/corpforge-runner/runner/target/release/corpforge-runnerd \
+    && install -m 0755 target/release/corpforge-runnerd /usr/local/bin/corpforge-runnerd \
     && rm -rf target /usr/local/cargo/registry /usr/local/cargo/git
 
 FROM node:24.21.0-bookworm@sha256:5a750d3be5e5c80275f8c9a5367c3aed99c2875656590c8d0701c7ee687f5f0a AS provider-pack-build
@@ -42,40 +42,40 @@ COPY cli/package.json ./cli/package.json
 # Reject registry-time drift BEFORE installing packages or running lifecycle code.
 # Every build supplies the digest of the reviewed lockfile it was given; there
 # is no default, so a stale fixed value can never masquerade as lockfile drift.
-ARG CREWFORGE_RUNNER_LOCK_SHA256
-ARG CREWFORGE_RUNNER_SOURCE_REVISION
+ARG CORPFORGE_RUNNER_LOCK_SHA256
+ARG CORPFORGE_RUNNER_SOURCE_REVISION
 # Optional qualification assets; this never promotes candidate profiles.
-ARG CREWFORGE_RUNNER_CANDIDATE_PROVIDERS=
+ARG CORPFORGE_RUNNER_CANDIDATE_PROVIDERS=
 # pnpm 9 subtracts PNPM_WORKERS from available CPUs; it is not a worker count.
 # Subtract all available CPUs to select its minimum (one tarball worker).
 # Install and build in one layer so the disposable workspace and package store
 # do not remain in an earlier snapshot while BuildKit exports the portable pack.
-RUN if ! printf '%s' "${CREWFORGE_RUNNER_LOCK_SHA256}" | grep -Eqx '[0-9a-f]{64}'; then \
-      echo 'CREWFORGE_RUNNER_LOCK_SHA256 build arg must be the SHA-256 of pnpm-lock.yaml: --build-arg "CREWFORGE_RUNNER_LOCK_SHA256=$(shasum -a 256 pnpm-lock.yaml | cut -d " " -f 1)"' >&2; \
+RUN if ! printf '%s' "${CORPFORGE_RUNNER_LOCK_SHA256}" | grep -Eqx '[0-9a-f]{64}'; then \
+      echo 'CORPFORGE_RUNNER_LOCK_SHA256 build arg must be the SHA-256 of pnpm-lock.yaml: --build-arg "CORPFORGE_RUNNER_LOCK_SHA256=$(shasum -a 256 pnpm-lock.yaml | cut -d " " -f 1)"' >&2; \
       exit 1; \
     fi \
-    && test -n "${CREWFORGE_RUNNER_SOURCE_REVISION}" \
+    && test -n "${CORPFORGE_RUNNER_SOURCE_REVISION}" \
     && export PNPM_WORKERS="$(node -p 'require("node:os").availableParallelism()')" \
-    && printf '%s  pnpm-lock.yaml\n' "${CREWFORGE_RUNNER_LOCK_SHA256}" > /tmp/provider-lock.sha256 \
+    && printf '%s  pnpm-lock.yaml\n' "${CORPFORGE_RUNNER_LOCK_SHA256}" > /tmp/provider-lock.sha256 \
     && sha256sum -c /tmp/provider-lock.sha256 \
-    && pnpm install --frozen-lockfile --filter '@crewforge/crewforge-runner...' \
-    && pnpm --filter @crewforge/crewforge-runner build:typescript \
-    && CREWFORGE_RUNNER_SOURCE_REVISION="${CREWFORGE_RUNNER_SOURCE_REVISION}" \
-      node packages/crewforge-runner/scripts/build-provider-pack.mjs /provider-pack \
-        "--candidate-providers=${CREWFORGE_RUNNER_CANDIDATE_PROVIDERS}" \
+    && pnpm install --frozen-lockfile --filter '@corpforge/corpforge-runner...' \
+    && pnpm --filter @corpforge/corpforge-runner build:typescript \
+    && CORPFORGE_RUNNER_SOURCE_REVISION="${CORPFORGE_RUNNER_SOURCE_REVISION}" \
+      node packages/corpforge-runner/scripts/build-provider-pack.mjs /provider-pack \
+        "--candidate-providers=${CORPFORGE_RUNNER_CANDIDATE_PROVIDERS}" \
     && chmod -R a+rX /provider-pack \
     && du -sk /workspace /provider-pack \
     && rm -rf /workspace /root/.local/share/pnpm/store
 
 # Fleet sandbox base image. Keep this section aligned with
-# crewforge/crewforge-cloud/fleet-sandbox-image/Dockerfile. The only Crewforge
-# runner-specific addition is /usr/local/bin/crewforge-runnerd below.
+# corpforge/corpforge-cloud/fleet-sandbox-image/Dockerfile. The only CorpForge
+# runner-specific addition is /usr/local/bin/corpforge-runnerd below.
 FROM daytonaio/sandbox:0.8.0@sha256:eadf88e4391072b7ad4bed27d9cadfc9fe9d8ed375d9219d34c2ccb518f213e3
 
 USER root
 
-ENV CREWFORGE_RUNNER_PROVIDER_PACK_ROOT=/opt/crewforge-runner/provider-pack
-ENV PATH=${CREWFORGE_RUNNER_PROVIDER_PACK_ROOT}/node_modules/.bin:/usr/local/share/nvm/current/bin:/usr/local/python/current/bin:/usr/local/py-utils/bin:${PATH}
+ENV CORPFORGE_RUNNER_PROVIDER_PACK_ROOT=/opt/corpforge-runner/provider-pack
+ENV PATH=${CORPFORGE_RUNNER_PROVIDER_PACK_ROOT}/node_modules/.bin:/usr/local/share/nvm/current/bin:/usr/local/python/current/bin:/usr/local/py-utils/bin:${PATH}
 
 # Share the pack's latest stable Codex, Claude and OpenCode with every adapter.
 # Never add a second CLI version to work around a runner compatibility pin.
@@ -121,9 +121,9 @@ RUN set -eu; \
     install "/tmp/gh_${GH_VERSION}_linux_amd64/bin/gh" /usr/local/bin/gh; \
     rm -rf /tmp/gh.tgz /tmp/gh.sha256 "/tmp/gh_${GH_VERSION}_linux_amd64"
 
-COPY packages/crewforge-runner/scripts/provision-grok.mjs /tmp/grok-provision/scripts/provision-grok.mjs
-COPY packages/crewforge-runner/src/providers/grok/platforms.json /tmp/grok-provision/src/providers/grok/platforms.json
-RUN node /tmp/grok-provision/scripts/provision-grok.mjs /opt/crewforge/providers/grok/1.0.13/grok && rm -rf /tmp/grok-provision
+COPY packages/corpforge-runner/scripts/provision-grok.mjs /tmp/grok-provision/scripts/provision-grok.mjs
+COPY packages/corpforge-runner/src/providers/grok/platforms.json /tmp/grok-provision/src/providers/grok/platforms.json
+RUN node /tmp/grok-provision/scripts/provision-grok.mjs /opt/corpforge/providers/grok/1.0.13/grok && rm -rf /tmp/grok-provision
 
 # Keep revision-dependent metadata below the stable agent CLI installation
 # layers. A source-only image miss can then reuse those expensive layers from
@@ -131,30 +131,30 @@ RUN node /tmp/grok-provision/scripts/provision-grok.mjs /opt/crewforge/providers
 # This step must stay ABOVE the COPY --from steps. It does not wait for either
 # builder stage, so BuildKit downloads the cached base and CLI layers (about
 # four minutes) while runnerd and the provider pack compile, instead of after.
-ARG CREWFORGE_RUNNER_CONTENT_ID
-ARG CREWFORGE_RUNNER_SOURCE_REVISION
-RUN test -n "${CREWFORGE_RUNNER_CONTENT_ID}" \
-    && test -n "${CREWFORGE_RUNNER_SOURCE_REVISION}"
+ARG CORPFORGE_RUNNER_CONTENT_ID
+ARG CORPFORGE_RUNNER_SOURCE_REVISION
+RUN test -n "${CORPFORGE_RUNNER_CONTENT_ID}" \
+    && test -n "${CORPFORGE_RUNNER_SOURCE_REVISION}"
 
 # --link builds each copied tree as an independent layer, so producing it does
 # not wait for the cached layers below to finish downloading.
-COPY --link --from=runnerd-build /usr/local/bin/crewforge-runnerd /usr/local/bin/crewforge-runnerd
-COPY --link --chown=0:0 --from=provider-pack-build /provider-pack /opt/crewforge-runner/provider-pack
+COPY --link --from=runnerd-build /usr/local/bin/corpforge-runnerd /usr/local/bin/corpforge-runnerd
+COPY --link --chown=0:0 --from=provider-pack-build /provider-pack /opt/corpforge-runner/provider-pack
 RUN set -eu; for cli in codex claude opencode; do \
-      printf '#!/bin/sh\nexec /opt/crewforge-runner/provider-pack/node_modules/.bin/%s "$@"\n' "$cli" > "/usr/local/bin/$cli"; \
+      printf '#!/bin/sh\nexec /opt/corpforge-runner/provider-pack/node_modules/.bin/%s "$@"\n' "$cli" > "/usr/local/bin/$cli"; \
       chmod 755 "/usr/local/bin/$cli"; \
     done
 
 RUN set -eu; \
-    printf '%s\n' 'export PATH=/opt/crewforge-runner/provider-pack/node_modules/.bin:$PATH' \
-      > /etc/profile.d/01-crewforge-runner-provider-pack.sh; \
-    chmod 0644 /etc/profile.d/01-crewforge-runner-provider-pack.sh; \
-    for command_name in acpx claude-agent-acp codex-acp claude codex grok gemini kimi opencode cursor-agent agent hermes gh crewforge-runnerd; do \
+    printf '%s\n' 'export PATH=/opt/corpforge-runner/provider-pack/node_modules/.bin:$PATH' \
+      > /etc/profile.d/01-corpforge-runner-provider-pack.sh; \
+    chmod 0644 /etc/profile.d/01-corpforge-runner-provider-pack.sh; \
+    for command_name in acpx claude-agent-acp codex-acp claude codex grok gemini kimi opencode cursor-agent agent hermes gh corpforge-runnerd; do \
       command -v "$command_name" >/dev/null || { echo "FATAL: $command_name not on PATH after build" >&2; exit 1; }; \
     done; \
-    metadata="$(crewforge-runnerd --build-metadata)"; \
-    /opt/crewforge-runner/provider-pack/node_modules/node/bin/node -e "const [major,minor,patch]=process.versions.node.split('.').map(Number); if (major<24 || (major===24 && (minor<11 || (minor===11 && patch<0)))) process.exit(1)"; \
-    test -f /opt/crewforge-runner/provider-pack/provider-pack.json; \
+    metadata="$(corpforge-runnerd --build-metadata)"; \
+    /opt/corpforge-runner/provider-pack/node_modules/node/bin/node -e "const [major,minor,patch]=process.versions.node.split('.').map(Number); if (major<24 || (major===24 && (minor<11 || (minor===11 && patch<0)))) process.exit(1)"; \
+    test -f /opt/corpforge-runner/provider-pack/provider-pack.json; \
     printf '%s' "$metadata" | grep -q '"dial_ws_loopback"'; \
     printf '%s' "$metadata" | grep -q '"dial_wss"'; \
     printf '%s' "$metadata" | grep -q '"listen_ws"'; \
@@ -163,9 +163,9 @@ RUN set -eu; \
 USER daytona
 
 RUN /bin/sh -lc 'set -eu; \
-    test -r /opt/crewforge-runner/provider-pack/provider-pack.json; \
-    /opt/crewforge-runner/provider-pack/node_modules/node/bin/node -e \
-      "JSON.parse(require(\"node:fs\").readFileSync(\"/opt/crewforge-runner/provider-pack/provider-pack.json\", \"utf8\"))"; \
+    test -r /opt/corpforge-runner/provider-pack/provider-pack.json; \
+    /opt/corpforge-runner/provider-pack/node_modules/node/bin/node -e \
+      "JSON.parse(require(\"node:fs\").readFileSync(\"/opt/corpforge-runner/provider-pack/provider-pack.json\", \"utf8\"))"; \
     for command_name in acpx claude-agent-acp codex-acp; do \
       command -v "$command_name" >/dev/null || { echo "FATAL: $command_name not on PATH for daytona user" >&2; exit 1; }; \
     done; \
@@ -176,5 +176,5 @@ RUN /bin/sh -lc 'set -eu; \
     test "$(claude-agent-acp --version)" = "0.73.0"; \
     test "$(codex-acp --version)" = "@agentclientprotocol/codex-acp 1.6.2"'
 
-LABEL io.crewforge.runner.content-id="${CREWFORGE_RUNNER_CONTENT_ID}" \
-      org.opencontainers.image.revision="${CREWFORGE_RUNNER_SOURCE_REVISION}"
+LABEL io.corpforge.runner.content-id="${CORPFORGE_RUNNER_CONTENT_ID}" \
+      org.opencontainers.image.revision="${CORPFORGE_RUNNER_SOURCE_REVISION}"

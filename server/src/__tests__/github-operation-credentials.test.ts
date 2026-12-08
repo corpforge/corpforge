@@ -26,8 +26,8 @@ import {
   toolConnectionInstalls,
   toolConnections,
   userSecretDefinitions,
-} from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET } from "@crewforge/shared";
+} from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -51,7 +51,7 @@ const vault = vi.hoisted(() => ({
   resolveSecretValue: vi.fn(async () => "test-dedicated-token"),
 }));
 vi.mock("../services/secrets.js", () => ({ secretService: () => vault }));
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_GITHUB_CREDENTIAL_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_GITHUB_CREDENTIAL_TEST_DATABASE_URL");
 const support = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
 (support.supported ? describe : describe.skip)(
   "operation-time GitHub credential resolution",
@@ -60,11 +60,11 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
       db: ReturnType<typeof createDb>;
     beforeAll(async () => {
       vi.stubEnv(
-        "CREWFORGE_AGENT_JWT_SECRET",
+        "CORPFORGE_AGENT_JWT_SECRET",
         "test-github-broker-signing-secret",
       );
       if (!external) database = await startEmbeddedPostgresTestDatabase(
-        "crewforge-github-operation-",
+        "corpforge-github-operation-",
       );
       db = createDb(external ?? database!.connectionString);
     }, 30_000);
@@ -775,8 +775,8 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
         scope: input, target: null, cwd: process.cwd(), env: { PATH: process.env.PATH },
         resolveCredentials: (binding) => resolveGitHubOperationCredentials(db, binding),
       });
-      const post = () => fetch(`${broker.env.CREWFORGE_GITHUB_BROKER_URL}/runtime-tools/github/credentials`, {
-        method: "POST", headers: { authorization: `Bearer ${broker.env.CREWFORGE_GITHUB_BRIDGE_TOKEN}` },
+      const post = () => fetch(`${broker.env.CORPFORGE_GITHUB_BROKER_URL}/runtime-tools/github/credentials`, {
+        method: "POST", headers: { authorization: `Bearer ${broker.env.CORPFORGE_GITHUB_BRIDGE_TOKEN}` },
       });
       try {
         const releaseA = broker.activate(input);
@@ -859,7 +859,7 @@ const support = external ? { supported: true } : await getEmbeddedPostgresTestSu
         (
           await post()
             .set("Authorization", "Bearer bridge-host-token")
-            .set("x-crewforge-github-capability", token)
+            .set("x-corpforge-github-capability", token)
         ).status,
       ).toBe(200);
       await switchTo(input, "B");

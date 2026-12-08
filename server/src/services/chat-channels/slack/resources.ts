@@ -1,4 +1,4 @@
-import { chatEndpointResources, type Db } from "@crewforge/db";
+import { chatEndpointResources, type Db } from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
 import type { EndpointRow } from "../runtime-types.js";
 import type { ChatProviderLifecycleEffect } from "../../chat-provider-lifecycle.js";

@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { logger } from "./logger.js";
 import {
   applyCloudRuntimeIdentityAssertion,

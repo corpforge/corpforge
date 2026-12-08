@@ -7,27 +7,27 @@ import { oauthConfig } from "../oauth/metadata.js";
 import { projectedConnectionHeaders } from "../connection-methods.js";
 import { nativeProviderCatalogFor } from "../../native-provider-catalogs.js";
 import { restConnectorFor } from "../../connectors/rest-registry.js";
-import { GOOGLE_WORKSPACE_SERVICES, googleWorkspaceServiceGranted, googleWorkspaceToolName, googleWorkspaceGrantedScopes, isGoogleWorkspaceToolGranted, type GoogleWorkspaceService } from "@crewforge/shared";
+import { GOOGLE_WORKSPACE_SERVICES, googleWorkspaceServiceGranted, googleWorkspaceToolName, googleWorkspaceGrantedScopes, isGoogleWorkspaceToolGranted, type GoogleWorkspaceService } from "@corpforge/shared";
 import { isInsufficientConnectionScope, INSUFFICIENT_CONNECTION_SCOPE_MESSAGE } from "../../connection-permission-errors.js";
 import { mcpDiscoveryHttpFailure, withMcpConnectionFailure } from "../../mcp-connection-failure.js";
-import { BROWSER_USE_TOOLS } from "@crewforge/shared";
+import { BROWSER_USE_TOOLS } from "@corpforge/shared";
 import { browserUseClient, isBrowserUseConnection } from "../../browser-use-client.js";
 import { COGNEE_STDIO_TEMPLATE, cogneeCloudUrl } from "../../cognee-connection.js";
 import {
   OBSIDIAN_VAULT_TEMPLATE_ID, ObsidianVaultConfigError, obsidianToolAvailable, readObsidianVaultSettings,
 } from "../../obsidian-connection.js";
-import { isMemoryConnectorId } from "@crewforge/shared";
+import { isMemoryConnectorId } from "@corpforge/shared";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { connectionGrants, toolConnections } from "@crewforge/db";
-import { GOOGLE_WORKSPACE_CONNECTOR_PROFILES, getConnectableAppDefinition } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { connectionGrants, toolConnections } from "@corpforge/db";
+import { GOOGLE_WORKSPACE_CONNECTOR_PROFILES, getConnectableAppDefinition } from "@corpforge/shared";
 import { badRequest, HttpError, unprocessable } from "../../../errors.js";
 import { isSlackMcpAccessDisabledResponse } from "../../slack-mcp-error.js";
 import { initializeMcpHttpSession, McpHttpInitializationError, getMcpHttpSession, forgetMcpHttpSessions, readMcpHttpResponse, mcpHttpRequestHeaders } from "../../mcp-http.js";
 import { secretService } from "../../secrets.js";
 import { agentmailApi } from "../../agentmail-api.js";
 import { createRailwayClient, discoverRailwayWorkspace, isRailwayConnection, normalizeRailwayToolName, RAILWAY_TOOLS, RAILWAY_TOOL_PREFIX, RailwayError } from "../../railway.js";
-import { isCrewforgeCloudConnectorStrategy } from "../../crewforge-cloud-connector.js";
+import { isCorpForgeCloudConnectorStrategy } from "../../corpforge-cloud-connector.js";
 import { vercelTokenRequest, type VercelConnectClient } from "../../vercel-connect.js";
 
 import type { ToolAccessAudit } from "../audit.js";
@@ -115,7 +115,7 @@ export function createToolCatalogDiscovery(db: Db, { now, audit, secrets, creden
     // Pinned to the address the guard approved: `config.url` is operator-supplied,
     // so a second DNS resolution here would reopen the rebinding window that
     // PAP-17098 closed for the OAuth endpoints.
-    let listRequestId = "crewforge-catalog-refresh";
+    let listRequestId = "corpforge-catalog-refresh";
     let sessionHeaders = headers;
     const sendRemote = (init: RequestInit) => withMcpConnectionFailure(() => requestRemoteHttpEndpoint(new URL(endpoint), init));
     const sendToolsList = (requestHeaders: Record<string, string>, cursor?: string) => {
@@ -158,7 +158,7 @@ export function createToolCatalogDiscovery(db: Db, { now, audit, secrets, creden
           const sessionHeaders = await initializeMcpHttpSession({
             send: sendRemote,
             headers,
-            requestId: "crewforge-catalog-refresh",
+            requestId: "corpforge-catalog-refresh",
           });
           response = await sendToolsList(sessionHeaders);
           usedInitializedSession = response.ok;
@@ -227,7 +227,7 @@ export function createToolCatalogDiscovery(db: Db, { now, audit, secrets, creden
     if (
       response.status === 401 &&
       connection.authKind === "oauth" &&
-      connection.credentialSource === "crewforge_vault"
+      connection.credentialSource === "corpforge_vault"
     ) {
       headers = {
         ...projectedConnectionHeaders(connection),
@@ -238,7 +238,7 @@ export function createToolCatalogDiscovery(db: Db, { now, audit, secrets, creden
       response = await sendToolsList(headers);
       if (
         response.status === 401 &&
-        isCrewforgeCloudConnectorStrategy(oauthConfig(connection).strategy)
+        isCorpForgeCloudConnectorStrategy(oauthConfig(connection).strategy)
       ) {
         const grant = await vaultGrantForConnection(connection, actor);
         if (grant) {
@@ -333,13 +333,13 @@ export function createToolCatalogDiscovery(db: Db, { now, audit, secrets, creden
       if (!cursor) break;
       if (seenCursors.has(cursor) || page >= 99 || descriptors.length > 20_000) throw new HttpError(502, "Remote MCP tool catalog pagination did not finish", { code: "mcp_catalog_pagination" });
       seenCursors.add(cursor);
-      listRequestId = `crewforge-catalog-refresh-${page + 1}`;
+      listRequestId = `corpforge-catalog-refresh-${page + 1}`;
       response = await sendToolsList(sessionHeaders, cursor);
       if (!response.ok) throw mcpDiscoveryHttpFailure(response, "Remote MCP catalog page could not be read");
     }
     if (!isRailwayConnection(connection)) return descriptors;
     if (descriptors.some((tool) => normalizeRailwayToolName(tool.name).startsWith(RAILWAY_TOOL_PREFIX))) {
-      throw unprocessable("Railway advertised a reserved Crewforge action name. Refresh is blocked pending review.", { code: "railway_tool_name_collision" });
+      throw unprocessable("Railway advertised a reserved CorpForge action name. Refresh is blocked pending review.", { code: "railway_tool_name_collision" });
     }
     let apiStatus = "available";
     let apiMessage = "Direct Railway service, log, and deployment tools are available.";
@@ -365,7 +365,7 @@ export function createToolCatalogDiscovery(db: Db, { now, audit, secrets, creden
   }
 
   async function validateCogneeConnection(connection: typeof toolConnections.$inferSelect, actor?: ActorInfo, probe = true) {
-    if (connection.config.templateId !== "crewforge.cognee-cloud") return;
+    if (connection.config.templateId !== "corpforge.cognee-cloud") return;
     const grant = await vaultGrantForConnection(connection, actor);
     const refs = grant?.credentialSecretRefs ?? connection.credentialSecretRefs;
     const values: Record<string, string> = {};

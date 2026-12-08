@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, notInArray, or, sql, type SQL } from "drizzle-orm";
-import { agents, companies, decisions, decisionTargetIssues, issues, issueThreadInteractions, projects, type Db } from "@crewforge/db";
-import type { DecisionHistoryItem, DecisionHistoryPage, DecisionHistoryQuery } from "@crewforge/shared";
+import { agents, companies, decisions, decisionTargetIssues, issues, issueThreadInteractions, projects, type Db } from "@corpforge/db";
+import type { DecisionHistoryItem, DecisionHistoryPage, DecisionHistoryQuery } from "@corpforge/shared";
 import { issueReadSqlCondition, type AuthorizationActor } from "./authorization.js";
 import { badRequest } from "../errors.js";
 

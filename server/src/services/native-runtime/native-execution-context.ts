@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { PluginEnvironmentTaskExecutionContext } from "@crewforge/plugin-sdk";
-import type { NativeExecutionInput } from "../../vendor/crewforge-runner/index.js";
+import type { PluginEnvironmentTaskExecutionContext } from "@corpforge/plugin-sdk";
+import type { NativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 
 export class NativeExecutionContext {
   readonly id = randomUUID();

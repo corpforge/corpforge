@@ -1,6 +1,6 @@
-import { requiresExecutionReconciliation } from "@crewforge/shared";
+import { requiresExecutionReconciliation } from "@corpforge/shared";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import type { ExternalObjectSummary, Issue, IssueRecoveryAction } from "@crewforge/shared";
+import type { ExternalObjectSummary, Issue, IssueRecoveryAction } from "@corpforge/shared";
 import { Link } from "@/lib/router";
 import { Archive, Flag, CircleAlert } from "lucide-react";
 import {

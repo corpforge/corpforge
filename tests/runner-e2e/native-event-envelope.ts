@@ -4,8 +4,8 @@ export function isValidNativePrpEnvelope(
 ) {
   const version = envelope.schemaVersion;
   const validSchema =
-    (envelope.schema === "crewforge.prp.event.v1" && version === 1) ||
-    (envelope.schema === "crewforge.prp.event.v2" && version === 2);
+    (envelope.schema === "corpforge.prp.event.v1" && version === 1) ||
+    (envelope.schema === "corpforge.prp.event.v2" && version === 2);
   return validSchema && protocolSchemaVersion === version;
 }
 

@@ -13,7 +13,7 @@ import {
 /**
  * Deterministic browser coverage for the native chat-connector UI.
  *
- * Provider APIs are deliberately not contacted here. The shared Crewforge
+ * Provider APIs are deliberately not contacted here. The shared CorpForge
  * server supplies the company, agent, and connector catalog, while a small
  * stateful route fixture emulates the chat-control-plane responses. Live
  * provider webhook and credential qualification belongs in the manual runbook
@@ -50,7 +50,7 @@ export const PROVIDERS: ProviderCase[] = [
     name: "Slack",
     accountLabel: "Acme Workspace",
     botLabel: "Maya",
-    botUsername: "maya-crewforge",
+    botUsername: "maya-corpforge",
     resourceLabel: "#product",
     secondaryResourceLabel: "#support",
     resourceType: "channel",
@@ -63,15 +63,15 @@ export const PROVIDERS: ProviderCase[] = [
     provider: "github",
     slug: "github-code-review-bot",
     name: "GitHub",
-    accountLabel: "crewforge-ai",
+    accountLabel: "corpforge-ai",
     botLabel: "Maya",
     // GitHub's API returns the actor login with this suffix, while people
     // invoke the App with the bare slug.
-    botUsername: "maya-crewforge[bot]",
-    resourceLabel: "crewforge-ai/crewforge",
-    secondaryResourceLabel: "crewforge-ai/chat-e2e",
+    botUsername: "maya-corpforge[bot]",
+    resourceLabel: "corpforge-ai/corpforge",
+    secondaryResourceLabel: "corpforge-ai/chat-e2e",
     resourceType: "repository",
-    externalUrl: "https://github.com/crewforge-ai/crewforge/issues/123",
+    externalUrl: "https://github.com/corpforge-ai/corpforge/issues/123",
     setupHeading: /Create or connect a GitHub App/i,
     setupButton: "Connect and verify",
     chatAndTool: false,
@@ -82,7 +82,7 @@ export const PROVIDERS: ProviderCase[] = [
     name: "Microsoft Teams",
     accountLabel: "Acme Tenant",
     botLabel: "Maya",
-    botUsername: "maya-crewforge",
+    botUsername: "maya-corpforge",
     resourceLabel: "Product / General",
     secondaryResourceLabel: "Product / Incidents",
     resourceType: "channel",
@@ -97,7 +97,7 @@ export const PROVIDERS: ProviderCase[] = [
     name: "Discord",
     accountLabel: "Clawd",
     botLabel: "Maya",
-    botUsername: "maya-crewforge",
+    botUsername: "maya-corpforge",
     resourceLabel: "#general",
     secondaryResourceLabel: "#support",
     resourceType: "channel",
@@ -111,13 +111,13 @@ export const PROVIDERS: ProviderCase[] = [
     provider: "telegram",
     slug: "telegram",
     name: "Telegram",
-    accountLabel: "@maya_crewforge_bot",
+    accountLabel: "@maya_corpforge_bot",
     botLabel: "Maya",
-    botUsername: "maya_crewforge_bot",
+    botUsername: "maya_corpforge_bot",
     resourceLabel: "Maya test chat",
     secondaryResourceLabel: "Maya group chat",
     resourceType: "direct_message",
-    externalUrl: "https://t.me/maya_crewforge_bot",
+    externalUrl: "https://t.me/maya_corpforge_bot",
     setupHeading: /Create Maya in Telegram/i,
     setupButton: "Connect bot",
     chatAndTool: false,
@@ -151,9 +151,9 @@ export const PROVIDER_LIFECYCLE_COPY: Record<
   },
   telegram: {
     reconnect:
-      "Reconnect verifies this same BotFather bot and automatically refreshes its Crewforge webhook and command menu.",
+      "Reconnect verifies this same BotFather bot and automatically refreshes its CorpForge webhook and command menu.",
     remove:
-      "queues durable removal of its Telegram webhook and command menu. After Telegram confirms that cleanup, Crewforge retires the saved token",
+      "queues durable removal of its Telegram webhook and command menu. After Telegram confirms that cleanup, CorpForge retires the saved token",
   },
 };
 
@@ -287,7 +287,7 @@ export function endpointFixture(provider: ProviderCase, seed: Seed) {
       slackAccount: undefined as Record<string, unknown> | undefined,
       slackAvatar: undefined as Record<string, unknown> | undefined,
       github: undefined as Record<string, unknown> | undefined,
-      slackOAuthCallbackUri: "https://crewforge.example.test/api/chat-slack/oauth/callback",
+      slackOAuthCallbackUri: "https://corpforge.example.test/api/chat-slack/oauth/callback",
       step: "provider_setup",
       authorizationUrl:
         provider.provider === "telegram"
@@ -300,8 +300,8 @@ export function endpointFixture(provider: ProviderCase, seed: Seed) {
                 ? "https://discord.com/developers/applications"
                 : "https://api.slack.com/apps",
       providerUrl: provider.externalUrl,
-      webhookUrl: `https://crewforge.example.test/api/chat-webhooks/public-${provider.provider}/${provider.provider}`,
-      messagingEndpoint: `https://crewforge.example.test/api/chat-webhooks/public-${provider.provider}/microsoft-teams`,
+      webhookUrl: `https://corpforge.example.test/api/chat-webhooks/public-${provider.provider}/${provider.provider}`,
+      messagingEndpoint: `https://corpforge.example.test/api/chat-webhooks/public-${provider.provider}/microsoft-teams`,
       command: provider.provider === "slack" ? "/maya-public" : undefined,
       testStartedAt: null as string | null,
       webhookVerifiedAt: null as string | null,
@@ -374,9 +374,9 @@ export async function installChatControlPlaneMock(
     slackCreations: 0, slackInstallations: 0,
     setSlackInstalled: () => {
       slackIdentityLinked = true;
-      endpoint.setup.slackAccount = { externalUserId: "UINSTALLER", crewforgeUserId: "local-board", status: "linked", welcomeStatus: "sent", dmChannelId: "DE2E" };
+      endpoint.setup.slackAccount = { externalUserId: "UINSTALLER", corpforgeUserId: "local-board", status: "linked", welcomeStatus: "sent", dmChannelId: "DE2E" };
       endpoint.setup.slackRegistration = { status: "configured", appId: "AE2E", managementUrl: "https://api.slack.com/apps/AE2E" };
-      Object.assign(endpoint, { status: "verifying", providerAccountId: "TE2E", botExternalId: "UE2E", botUsername: "maya-crewforge" });
+      Object.assign(endpoint, { status: "verifying", providerAccountId: "TE2E", botExternalId: "UE2E", botUsername: "maya-corpforge" });
     },
     setSlackUncertain: () => { endpoint.setup.slackRegistration = { status: "uncertain", errorCode: "slack_creation_uncertain", managementUrl: "https://api.slack.com/apps" }; },
     failNextGitHubEndpointRead: false,
@@ -467,7 +467,7 @@ export async function installChatControlPlaneMock(
         await fulfill(route, githubConfiguration); return;
       }
       if (operation === "progress") {
-        Object.assign(endpoint.setup, { github: { appSlug: githubAppConnected ? "maya-crewforge" : undefined, stage: body.stage, managementUrl: "https://github.com/settings/installations/2468" } });
+        Object.assign(endpoint.setup, { github: { appSlug: githubAppConnected ? "maya-corpforge" : undefined, stage: body.stage, managementUrl: "https://github.com/settings/installations/2468" } });
         await fulfill(route, endpoint); return;
       }
       if (operation === "app") {
@@ -475,8 +475,8 @@ export async function installChatControlPlaneMock(
         state.configuredCredentialKeys = Object.keys(body).sort();
         if (state.setupAttempts === 1) { await fulfill(route, { error: "GitHub rejected the supplied App credentials." }, 422); return; }
         githubAppConnected = true;
-        Object.assign(endpoint, { status: "attention", botExternalId: "123456", botUsername: "maya-crewforge[bot]", botLabel: "Maya" });
-        Object.assign(endpoint.setup, { github: { stage: "install", appSlug: "maya-crewforge", installationUrl: "https://github.com/apps/maya-crewforge/installations/new", managementUrl: "https://github.com/settings/installations/2468" } });
+        Object.assign(endpoint, { status: "attention", botExternalId: "123456", botUsername: "maya-corpforge[bot]", botLabel: "Maya" });
+        Object.assign(endpoint.setup, { github: { stage: "install", appSlug: "maya-corpforge", installationUrl: "https://github.com/apps/maya-corpforge/installations/new", managementUrl: "https://github.com/settings/installations/2468" } });
         await fulfill(route, endpoint); return;
       }
       if (operation === "repositories") {
@@ -569,7 +569,7 @@ export async function installChatControlPlaneMock(
     }
 
     if (pathname === `/api/companies/${seed.companyId}/chat-slack/setup-options`) {
-      await fulfill(route, { managedAvailable: managedSlack, defaultMethod: managedSlack ? "managed" : "automatic", workspaces: managedSlack ? [{ grantId: "11111111-1111-4111-8111-111111111111", workspaceId: "TE2E", workspaceName: "Crewforge", userId: "UINSTALLER" }] : [] }); return;
+      await fulfill(route, { managedAvailable: managedSlack, defaultMethod: managedSlack ? "managed" : "automatic", workspaces: managedSlack ? [{ grantId: "11111111-1111-4111-8111-111111111111", workspaceId: "TE2E", workspaceName: "CorpForge", userId: "UINSTALLER" }] : [] }); return;
     }
     if (pathname === `/api/chat-endpoints/${endpoint.id}/slack/managed/provision`) {
       const body = bodyOf(route);
@@ -721,7 +721,7 @@ export async function installChatControlPlaneMock(
       return;
     }
     if (pathname === `/api/chat-endpoints/${endpoint.id}/principals/principal-slack-self/link-intent` && method === "POST") {
-      await fulfill(route, { confirmationUrl: `https://crewforge.example.test/${seed.prefix}/chat-identity/confirm?token=e2e-self` });
+      await fulfill(route, { confirmationUrl: `https://corpforge.example.test/${seed.prefix}/chat-identity/confirm?token=e2e-self` });
       return;
     }
     if (pathname === "/api/chat-identity-links/confirm" && method === "POST") {
@@ -765,7 +765,7 @@ export async function installChatControlPlaneMock(
           ...(provider.provider === "slack" && (slackIdentityLinked || endpoint.setup.step === "test") ? [{
             id: "link-slack-self", principalId: "principal-slack-self", externalLabel: "Test operator",
             externalDetail: "operator@slack", lastConnectAt: new Date().toISOString(),
-            crewforgeUserId: slackIdentityLinked ? "local-board" : null,
+            corpforgeUserId: slackIdentityLinked ? "local-board" : null,
             status: slackIdentityLinked ? "linked" : "pending",
           }] : []),
           {
@@ -773,8 +773,8 @@ export async function installChatControlPlaneMock(
             principalId: `principal-${provider.provider}`,
             externalLabel: "Ada Lovelace",
             externalDetail: `ada@${provider.provider}`,
-            crewforgeUserId: null,
-            crewforgeUserLabel: null,
+            corpforgeUserId: null,
+            corpforgeUserLabel: null,
             status: "pending",
           },
           {
@@ -782,12 +782,12 @@ export async function installChatControlPlaneMock(
             principalId: `principal-${provider.provider}-linked`,
             externalLabel: "Grace Hopper",
             externalDetail: `grace@${provider.provider}`,
-            crewforgeUserId:
+            corpforgeUserId:
               state.revokedPrincipalId ===
               `principal-${provider.provider}-linked`
                 ? null
-                : "crewforge-user-grace",
-            crewforgeUserLabel:
+                : "corpforge-user-grace",
+            corpforgeUserLabel:
               state.revokedPrincipalId ===
               `principal-${provider.provider}-linked`
                 ? null
@@ -810,7 +810,7 @@ export async function installChatControlPlaneMock(
     ) {
       state.linkIntentPrincipalId = `principal-${provider.provider}`;
       await fulfill(route, {
-        confirmationUrl: `https://crewforge.example.test/${seed.prefix}/chat-identity/confirm?token=e2e-redacted`,
+        confirmationUrl: `https://corpforge.example.test/${seed.prefix}/chat-identity/confirm?token=e2e-redacted`,
       });
       return;
     }
@@ -933,7 +933,7 @@ export async function fillProviderSetup(page: Page, provider: ProviderCase) {
       "Choose GitHub App private key file",
     );
     await privateKeyFile.setInputFiles({
-      name: "crewforge-test.pem",
+      name: "corpforge-test.pem",
       mimeType: "application/x-pem-file",
       buffer: Buffer.alloc(64 * 1024 + 1, "x"),
     });
@@ -947,7 +947,7 @@ export async function fillProviderSetup(page: Page, provider: ProviderCase) {
     await page.getByRole("button", { name: "Choose .pem file" }).click();
     const fileChooser = await fileChooserPromise;
     await fileChooser.setFiles({
-      name: "crewforge-test.pem",
+      name: "corpforge-test.pem",
       mimeType: "application/x-pem-file",
       buffer: Buffer.from(GITHUB_PRIVATE_KEY_FIXTURE),
     });
@@ -966,7 +966,7 @@ export async function fillProviderSetup(page: Page, provider: ProviderCase) {
     await expect(page.locator("body")).not.toContainText(
       GITHUB_PRIVATE_KEY_FIXTURE,
     );
-    await expect(page.locator("body")).not.toContainText("crewforge-test.pem");
+    await expect(page.locator("body")).not.toContainText("corpforge-test.pem");
     await page.getByRole("button", { name: provider.setupButton }).click();
     await expect(page.getByRole("alert")).toContainText("Connection failed");
     await page
@@ -1011,7 +1011,7 @@ export async function fillProviderSetup(page: Page, provider: ProviderCase) {
     ) as { webApplicationInfo?: { id?: string; resource?: string } };
     expect(manifest.webApplicationInfo).toEqual({
       id: clientId,
-      resource: "https://crewforge.ing",
+      resource: "https://corpforge.ing",
     });
     await expect(
       page.getByRole("button", { name: "Copy manifest settings" }),
@@ -1050,11 +1050,11 @@ export async function expectSetupRail(page: Page, newDraft = false) {
 }
 
 export function expectedSlackManifest(webhookUrl: string) {
-  return JSON.stringify(buildSlackAppManifest({ app: { appName: "maya-crewforge", botName: "maya", command: "/maya" }, agentName: "Maya", webhookUrl }), null, 2);
+  return JSON.stringify(buildSlackAppManifest({ app: { appName: "maya-corpforge", botName: "maya", command: "/maya" }, agentName: "Maya", webhookUrl }), null, 2);
 }
 
 export async function expectMinimumProviderSetup(page: Page, provider: ProviderCase) {
-  const webhookUrl = `https://crewforge.example.test/api/chat-webhooks/public-${provider.provider}/${provider.provider}`;
+  const webhookUrl = `https://corpforge.example.test/api/chat-webhooks/public-${provider.provider}/${provider.provider}`;
   if (provider.provider === "slack") {
     const steps = page.getByRole("navigation", { name: "Connection setup progress" });
     await steps.getByRole("button", { name: /Choose agent/ }).click();
@@ -1095,7 +1095,7 @@ export async function expectMinimumProviderSetup(page: Page, provider: ProviderC
 
   if (provider.provider === "microsoft-teams") {
     const messagingEndpoint =
-      "https://crewforge.example.test/api/chat-webhooks/public-microsoft-teams/microsoft-teams";
+      "https://corpforge.example.test/api/chat-webhooks/public-microsoft-teams/microsoft-teams";
     await expect(
       page.getByText(messagingEndpoint, { exact: true }),
     ).toBeVisible();
@@ -1145,10 +1145,10 @@ export async function expectMinimumProviderSetup(page: Page, provider: ProviderC
       ],
       webApplicationInfo: {
         id: "<application-client-id>",
-        resource: "https://crewforge.ing",
+        resource: "https://corpforge.ing",
       },
     });
-    expect(manifest).not.toContain("api://crewforge-chat/");
+    expect(manifest).not.toContain("api://corpforge-chat/");
     expect(manifest).not.toContain("supportsTargetedMessages");
     await expect(
       page.getByRole("button", { name: "Copy manifest settings" }),
@@ -1235,7 +1235,7 @@ export async function expectProviderTryInstructions(
   provider: ProviderCase,
 ) {
   if (provider.provider === "slack") {
-    for (const text of ["Open a channel and invite @maya-crewforge if needed.", "@maya-crewforge you there?", "Continue the conversation in the thread."]) {
+    for (const text of ["Open a channel and invite @maya-corpforge if needed.", "@maya-corpforge you there?", "Continue the conversation in the thread."]) {
       await expect(page.getByText(text, { exact: true })).toBeVisible();
     }
     await expect(page.getByRole("button", { name: "Copy message" })).toBeVisible();
@@ -1246,19 +1246,19 @@ export async function expectProviderTryInstructions(
     provider.provider === "github"
         ? [
             "Open an installed issue or pull request.",
-            "Mention @maya-crewforge in a comment.",
+            "Mention @maya-corpforge in a comment.",
             "Add another comment to continue the same task.",
           ]
         : provider.provider === "microsoft-teams"
           ? [
               "Open an installed channel and start a new post.",
-              "Mention @maya-crewforge in the post.",
+              "Mention @maya-corpforge in the post.",
               "Reply once beneath the post.",
             ]
           : provider.provider === "discord"
             ? [
                 "Open a text channel where the bot is installed.",
-                "Mention @maya-crewforge in a new root message.",
+                "Mention @maya-corpforge in a new root message.",
                 "Reply once inside Maya's new Discord thread.",
               ]
             : [

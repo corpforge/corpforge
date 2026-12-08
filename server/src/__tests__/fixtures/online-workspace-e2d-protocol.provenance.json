@@ -30,8 +30,8 @@
     "virtualModuleSideEffects": false
   },
   "externalImports": [
-    "@crewforge/db",
-    "@crewforge/shared/home-paths",
+    "@corpforge/db",
+    "@corpforge/shared/home-paths",
     "drizzle-orm",
     "node:async_hooks",
     "node:crypto",

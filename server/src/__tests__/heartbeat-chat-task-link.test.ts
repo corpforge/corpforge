@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildCrewforgeTaskMarkdown } from "../services/heartbeat.js";
+import { buildCorpForgeTaskMarkdown } from "../services/heartbeat.js";
 import { runtimeCanonicalOrigin } from "../services/cloud-runtime-identity.js";
 import { readConfigFile } from "../config-file.js";
 
@@ -23,15 +23,15 @@ describe("external chat task link context", () => {
   it.each(["slack", "discord", "telegram", "agentmail"])(
     "supplies the public task link for fresh and resumed %s turns",
     (externalChatProvider) => {
-      vi.stubEnv("CREWFORGE_AUTH_PUBLIC_BASE_URL", "https://pool.example");
-      vi.stubEnv("CREWFORGE_API_URL", "http://localhost:3100");
+      vi.stubEnv("CORPFORGE_AUTH_PUBLIC_BASE_URL", "https://pool.example");
+      vi.stubEnv("CORPFORGE_API_URL", "http://localhost:3100");
       vi.mocked(runtimeCanonicalOrigin).mockReturnValue("https://vanity.example");
       for (const includeDescription of [true, false]) {
         for (const nativeRunner of [true, false]) {
-          const markdown = buildCrewforgeTaskMarkdown({ issue, externalChatProvider, nativeRunner, includeDescription });
+          const markdown = buildCorpForgeTaskMarkdown({ issue, externalChatProvider, nativeRunner, includeDescription });
           expect(markdown).toContain("Public task URL: https://vanity.example/issues/task-123");
           expect(markdown).toContain("use this exact URL");
-          expect(markdown).toContain("Opening it still requires Crewforge access");
+          expect(markdown).toContain("Opening it still requires CorpForge access");
           expect(markdown).not.toContain("https://pool.example");
           expect(markdown).not.toContain("http://localhost:3100");
         }
@@ -42,11 +42,11 @@ describe("external chat task link context", () => {
   it.each(["", "http://localhost:3100", "https://board.internal", "https://user:secret@board.example"])(
     "does not invent a task link from missing or unsafe configuration (%s)",
     (publicUrl) => {
-      for (const name of ["CREWFORGE_AUTH_PUBLIC_BASE_URL", "BETTER_AUTH_URL", "BETTER_AUTH_BASE_URL", "CREWFORGE_PUBLIC_URL", "CREWFORGE_MANAGED_RUNTIME_PUBLIC_URL"]) vi.stubEnv(name, "");
-      vi.stubEnv("CREWFORGE_PUBLIC_URL", publicUrl);
-      vi.stubEnv("CREWFORGE_API_URL", "https://api.example");
-      vi.stubEnv("CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL", "https://ingress.example");
-      const markdown = buildCrewforgeTaskMarkdown({ issue, externalChatProvider: "slack" });
+      for (const name of ["CORPFORGE_AUTH_PUBLIC_BASE_URL", "BETTER_AUTH_URL", "BETTER_AUTH_BASE_URL", "CORPFORGE_PUBLIC_URL", "CORPFORGE_MANAGED_RUNTIME_PUBLIC_URL"]) vi.stubEnv(name, "");
+      vi.stubEnv("CORPFORGE_PUBLIC_URL", publicUrl);
+      vi.stubEnv("CORPFORGE_API_URL", "https://api.example");
+      vi.stubEnv("CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL", "https://ingress.example");
+      const markdown = buildCorpForgeTaskMarkdown({ issue, externalChatProvider: "slack" });
       expect(markdown).toContain("No public task URL is configured");
       expect(markdown).toContain("do not invent a URL");
       expect(markdown).not.toContain("Public task URL:");

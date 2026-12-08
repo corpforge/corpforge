@@ -1,8 +1,8 @@
 import type {
   IssueThreadInteractionCanonicalResolverPolicy,
   IssueThreadInteractionResolverPolicy,
-} from "@crewforge/shared";
-import { normalizeIssueThreadInteractionResolverPolicy } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { normalizeIssueThreadInteractionResolverPolicy } from "@corpforge/shared";
 import { HttpError } from "../errors.js";
 
 export const ISSUE_THREAD_INTERACTION_RESOLUTION_DENIAL_CODES = [

@@ -89,49 +89,49 @@ importers:
       '@clack/prompts':
         specifier: ^1.7.0
         version: 1.7.0
-      '@crewforge/adapter-claude-local':
+      '@corpforge/adapter-claude-local':
         specifier: workspace:*
         version: link:../packages/adapters/claude-local
-      '@crewforge/adapter-codex-local':
+      '@corpforge/adapter-codex-local':
         specifier: workspace:*
         version: link:../packages/adapters/codex-local
-      '@crewforge/adapter-cursor-cloud':
+      '@corpforge/adapter-cursor-cloud':
         specifier: workspace:*
         version: link:../packages/adapters/cursor-cloud
-      '@crewforge/adapter-cursor-local':
+      '@corpforge/adapter-cursor-local':
         specifier: workspace:*
         version: link:../packages/adapters/cursor-local
-      '@crewforge/adapter-gemini-local':
+      '@corpforge/adapter-gemini-local':
         specifier: workspace:*
         version: link:../packages/adapters/gemini-local
-      '@crewforge/adapter-grok-local':
+      '@corpforge/adapter-grok-local':
         specifier: workspace:*
         version: link:../packages/adapters/grok-local
-      '@crewforge/adapter-kimi-local':
+      '@corpforge/adapter-kimi-local':
         specifier: workspace:*
         version: link:../packages/adapters/kimi-local
-      '@crewforge/adapter-openclaw-gateway':
+      '@corpforge/adapter-openclaw-gateway':
         specifier: workspace:*
         version: link:../packages/adapters/openclaw-gateway
-      '@crewforge/adapter-opencode-local':
+      '@corpforge/adapter-opencode-local':
         specifier: workspace:*
         version: link:../packages/adapters/opencode-local
-      '@crewforge/adapter-pi-local':
+      '@corpforge/adapter-pi-local':
         specifier: workspace:*
         version: link:../packages/adapters/pi-local
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../packages/adapter-utils
-      '@crewforge/db':
+      '@corpforge/db':
         specifier: workspace:*
         version: link:../packages/db
-      '@crewforge/hermes-crewforge-adapter':
+      '@corpforge/hermes-corpforge-adapter':
         specifier: workspace:*
         version: link:../packages/adapters/hermes
-      '@crewforge/server':
+      '@corpforge/server':
         specifier: workspace:*
         version: link:../server
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../packages/shared
       commander:
@@ -162,7 +162,7 @@ importers:
 
   packages/adapter-utils:
     dependencies:
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../shared
       acpx:
@@ -196,10 +196,10 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 0.129.0
         version: 0.129.0(zod@4.6.7)
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../../shared
       picocolors:
@@ -218,10 +218,10 @@ importers:
       '@agentclientprotocol/codex-acp':
         specifier: ^1.6.2
         version: 1.6.2(patch_hash=6kjtycdwqt3wajhwygspoqkzd4)
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../../shared
       picocolors:
@@ -237,7 +237,7 @@ importers:
 
   packages/adapters/cursor-cloud:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
       '@cursor/sdk':
@@ -256,7 +256,7 @@ importers:
 
   packages/adapters/cursor-local:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
       picocolors:
@@ -272,7 +272,7 @@ importers:
 
   packages/adapters/gemini-local:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
       picocolors:
@@ -288,10 +288,10 @@ importers:
 
   packages/adapters/grok-local:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../../shared
       picocolors:
@@ -307,7 +307,7 @@ importers:
 
   packages/adapters/hermes:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
       picocolors:
@@ -326,7 +326,7 @@ importers:
 
   packages/adapters/hermes-gateway:
     dependencies:
-      '@crewforge/hermes-crewforge-adapter':
+      '@corpforge/hermes-corpforge-adapter':
         specifier: workspace:*
         version: link:../hermes
     devDependencies:
@@ -342,7 +342,7 @@ importers:
 
   packages/adapters/kimi-local:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
       picocolors:
@@ -358,7 +358,7 @@ importers:
 
   packages/adapters/openclaw-gateway:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
       picocolors:
@@ -380,7 +380,7 @@ importers:
 
   packages/adapters/opencode-local:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
       picocolors:
@@ -396,7 +396,7 @@ importers:
 
   packages/adapters/pi-local:
     dependencies:
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../../adapter-utils
       picocolors:
@@ -410,7 +410,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/crewforge-eval-kernel:
+  packages/corpforge-eval-kernel:
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -419,7 +419,7 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/crewforge-runner:
+  packages/corpforge-runner:
     dependencies:
       '@agentclientprotocol/claude-agent-acp':
         specifier: 0.73.0
@@ -462,9 +462,9 @@ importers:
         specifier: 1.0.88
         version: 1.0.88
     devDependencies:
-      '@crewforge/crewforge-eval-kernel':
+      '@corpforge/corpforge-eval-kernel':
         specifier: workspace:*
-        version: link:../crewforge-eval-kernel
+        version: link:../corpforge-eval-kernel
       '@playwright/test':
         specifier: ^1.61.1
         version: 1.62.1
@@ -504,7 +504,7 @@ importers:
 
   packages/db:
     dependencies:
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../shared
       drizzle-orm:
@@ -576,7 +576,7 @@ importers:
 
   packages/mcp-server:
     dependencies:
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../shared
       '@modelcontextprotocol/sdk':
@@ -596,9 +596,9 @@ importers:
         specifier: ^5.0.3
         version: 5.0.3(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@30.0.1(@noble/hashes@2.4.0))(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/plugins/create-crewforge-plugin:
+  packages/plugins/create-corpforge-plugin:
     dependencies:
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../sdk
     devDependencies:
@@ -609,9 +609,9 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  packages/plugins/crewforge-plugin-fake-sandbox:
+  packages/plugins/corpforge-plugin-fake-sandbox:
     dependencies:
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../sdk
     devDependencies:
@@ -627,7 +627,7 @@ importers:
 
   packages/plugins/examples/plugin-authoring-smoke-example:
     dependencies:
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../../sdk
     devDependencies:
@@ -673,7 +673,7 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.11
         version: 6.43.11
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../../sdk
       '@lezer/highlight':
@@ -707,7 +707,7 @@ importers:
 
   packages/plugins/examples/plugin-hello-world-example:
     dependencies:
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../../sdk
     devDependencies:
@@ -732,10 +732,10 @@ importers:
 
   packages/plugins/examples/plugin-kitchen-sink-example:
     dependencies:
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../../sdk
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../../../shared
     devDependencies:
@@ -763,7 +763,7 @@ importers:
 
   packages/plugins/plugin-llm-wiki:
     devDependencies:
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../sdk
       '@rollup/plugin-node-resolve':
@@ -802,7 +802,7 @@ importers:
 
   packages/plugins/plugin-workspace-diff:
     dependencies:
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../sdk
       '@pierre/diffs':
@@ -836,7 +836,7 @@ importers:
 
   packages/plugins/sdk:
     dependencies:
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../../shared
       zod:
@@ -874,7 +874,7 @@ importers:
 
   packages/skills-catalog:
     dependencies:
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -947,52 +947,52 @@ importers:
       '@chat-adapter/telegram':
         specifier: 4.39.0
         version: 4.39.0(patch_hash=kdruywrzyloq22i33ufp4rzkiy)(ai@7.0.130(zod@4.6.7))(zod@4.6.7)
-      '@crewforge/adapter-claude-local':
+      '@corpforge/adapter-claude-local':
         specifier: workspace:*
         version: link:../packages/adapters/claude-local
-      '@crewforge/adapter-codex-local':
+      '@corpforge/adapter-codex-local':
         specifier: workspace:*
         version: link:../packages/adapters/codex-local
-      '@crewforge/adapter-cursor-cloud':
+      '@corpforge/adapter-cursor-cloud':
         specifier: workspace:*
         version: link:../packages/adapters/cursor-cloud
-      '@crewforge/adapter-cursor-local':
+      '@corpforge/adapter-cursor-local':
         specifier: workspace:*
         version: link:../packages/adapters/cursor-local
-      '@crewforge/adapter-gemini-local':
+      '@corpforge/adapter-gemini-local':
         specifier: workspace:*
         version: link:../packages/adapters/gemini-local
-      '@crewforge/adapter-grok-local':
+      '@corpforge/adapter-grok-local':
         specifier: workspace:*
         version: link:../packages/adapters/grok-local
-      '@crewforge/adapter-kimi-local':
+      '@corpforge/adapter-kimi-local':
         specifier: workspace:*
         version: link:../packages/adapters/kimi-local
-      '@crewforge/adapter-openclaw-gateway':
+      '@corpforge/adapter-openclaw-gateway':
         specifier: workspace:*
         version: link:../packages/adapters/openclaw-gateway
-      '@crewforge/adapter-opencode-local':
+      '@corpforge/adapter-opencode-local':
         specifier: workspace:*
         version: link:../packages/adapters/opencode-local
-      '@crewforge/adapter-pi-local':
+      '@corpforge/adapter-pi-local':
         specifier: workspace:*
         version: link:../packages/adapters/pi-local
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../packages/adapter-utils
-      '@crewforge/db':
+      '@corpforge/db':
         specifier: workspace:*
         version: link:../packages/db
-      '@crewforge/hermes-crewforge-adapter':
+      '@corpforge/hermes-corpforge-adapter':
         specifier: workspace:*
         version: link:../packages/adapters/hermes
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../packages/plugins/sdk
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../packages/shared
-      '@crewforge/skills-catalog':
+      '@corpforge/skills-catalog':
         specifier: workspace:*
         version: link:../packages/skills-catalog
       '@discordjs/ws':
@@ -1135,9 +1135,9 @@ importers:
         specifier: 1.1.0
         version: 1.1.0
     devDependencies:
-      '@crewforge/crewforge-runner':
+      '@corpforge/corpforge-runner':
         specifier: workspace:*
-        version: link:../packages/crewforge-runner
+        version: link:../packages/corpforge-runner
       '@opentelemetry/context-async-hooks':
         specifier: 2.10.0
         version: 2.10.0(@opentelemetry/api@1.9.1)
@@ -1216,43 +1216,43 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.11
         version: 6.43.11
-      '@crewforge/adapter-claude-local':
+      '@corpforge/adapter-claude-local':
         specifier: workspace:*
         version: link:../packages/adapters/claude-local
-      '@crewforge/adapter-codex-local':
+      '@corpforge/adapter-codex-local':
         specifier: workspace:*
         version: link:../packages/adapters/codex-local
-      '@crewforge/adapter-cursor-cloud':
+      '@corpforge/adapter-cursor-cloud':
         specifier: workspace:*
         version: link:../packages/adapters/cursor-cloud
-      '@crewforge/adapter-cursor-local':
+      '@corpforge/adapter-cursor-local':
         specifier: workspace:*
         version: link:../packages/adapters/cursor-local
-      '@crewforge/adapter-gemini-local':
+      '@corpforge/adapter-gemini-local':
         specifier: workspace:*
         version: link:../packages/adapters/gemini-local
-      '@crewforge/adapter-grok-local':
+      '@corpforge/adapter-grok-local':
         specifier: workspace:*
         version: link:../packages/adapters/grok-local
-      '@crewforge/adapter-kimi-local':
+      '@corpforge/adapter-kimi-local':
         specifier: workspace:*
         version: link:../packages/adapters/kimi-local
-      '@crewforge/adapter-openclaw-gateway':
+      '@corpforge/adapter-openclaw-gateway':
         specifier: workspace:*
         version: link:../packages/adapters/openclaw-gateway
-      '@crewforge/adapter-opencode-local':
+      '@corpforge/adapter-opencode-local':
         specifier: workspace:*
         version: link:../packages/adapters/opencode-local
-      '@crewforge/adapter-pi-local':
+      '@corpforge/adapter-pi-local':
         specifier: workspace:*
         version: link:../packages/adapters/pi-local
-      '@crewforge/adapter-utils':
+      '@corpforge/adapter-utils':
         specifier: workspace:*
         version: link:../packages/adapter-utils
-      '@crewforge/hermes-crewforge-adapter':
+      '@corpforge/hermes-corpforge-adapter':
         specifier: workspace:*
         version: link:../packages/adapters/hermes
-      '@crewforge/shared':
+      '@corpforge/shared':
         specifier: workspace:*
         version: link:../packages/shared
       '@dnd-kit/core':
@@ -1358,7 +1358,7 @@ importers:
         specifier: 13.6.32
         version: 13.6.32
     devDependencies:
-      '@crewforge/plugin-sdk':
+      '@corpforge/plugin-sdk':
         specifier: workspace:*
         version: link:../packages/plugins/sdk
       '@lexical/rich-text':

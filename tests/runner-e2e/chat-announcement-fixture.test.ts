@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { announcementManifestSchema, isAnnouncementEligible } from "../../packages/shared/src/announcements.js";
 import { runnerExecutionById } from "./catalog.js";
 import { CHAT_ANNOUNCEMENT_FEED_URL, CHAT_ANNOUNCEMENT_MANIFEST, CHAT_ANNOUNCEMENT_SCENARIO } from "./chat-announcement-fixture.js";
-import { buildCrewforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
+import { buildCorpForgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
 import type { ChatCatalogContext } from "./chat-catalog-contract.js";
 import { navigationBoundaryIdentityCases } from "./chat-catalog-domains/identity-navigation-boundaries.js";
 
@@ -10,27 +10,27 @@ describe("singleton announcement fixture admission", () => {
   const selected = runnerExecutionById(`chat-features.runner-opencode.local.${CHAT_ANNOUNCEMENT_SCENARIO}`);
   const unrelated = runnerExecutionById("chat-features.runner-opencode.local.skills.author-skill");
   it("the actual process and server boundaries admit only the selected public staging feed", () => {
-    const source = { CREWFORGE_ANNOUNCEMENTS_ENABLED: "false", CREWFORGE_ANNOUNCEMENTS_FEED_URL: "https://ambient.invalid/private-feed" };
+    const source = { CORPFORGE_ANNOUNCEMENTS_ENABLED: "false", CORPFORGE_ANNOUNCEMENTS_FEED_URL: "https://ambient.invalid/private-feed" };
     const process = buildRunnerE2EProcessEnvironment(source, [selected]);
-    const server = buildCrewforgeServerEnvironment(process);
-    expect(server.CREWFORGE_ANNOUNCEMENTS_ENABLED).toBe("true");
-    expect(server.CREWFORGE_ANNOUNCEMENTS_FEED_URL).toBe(CHAT_ANNOUNCEMENT_FEED_URL);
-    expect(source.CREWFORGE_ANNOUNCEMENTS_FEED_URL).toBe("https://ambient.invalid/private-feed");
-    const url = new URL(server.CREWFORGE_ANNOUNCEMENTS_FEED_URL!);
+    const server = buildCorpForgeServerEnvironment(process);
+    expect(server.CORPFORGE_ANNOUNCEMENTS_ENABLED).toBe("true");
+    expect(server.CORPFORGE_ANNOUNCEMENTS_FEED_URL).toBe(CHAT_ANNOUNCEMENT_FEED_URL);
+    expect(source.CORPFORGE_ANNOUNCEMENTS_FEED_URL).toBe("https://ambient.invalid/private-feed");
+    const url = new URL(server.CORPFORGE_ANNOUNCEMENTS_FEED_URL!);
     expect(url.protocol).toBe("https:"); expect(url.username + url.password + url.search + url.hash).toBe("");
     expect(url.pathname).toContain("/announcements/staging/chat-dismissal-eval-");
     expect(url.pathname).not.toBe("/announcements/v1/current.json");
   });
   it.each(["unrelated", "mixed", "empty", "wrong suite"])("keeps announcements disabled for %s selections", selection => {
     const executions = selection === "unrelated" ? [unrelated] : selection === "mixed" ? [selected, unrelated] : selection === "wrong suite" ? [{ ...selected, suite: { ...selected.suite, id: "other" } }] : [];
-    const process = buildRunnerE2EProcessEnvironment({ CREWFORGE_ANNOUNCEMENTS_ENABLED: "true" }, executions);
-    expect(buildCrewforgeServerEnvironment(process).CREWFORGE_ANNOUNCEMENTS_ENABLED).toBe("false");
+    const process = buildRunnerE2EProcessEnvironment({ CORPFORGE_ANNOUNCEMENTS_ENABLED: "true" }, executions);
+    expect(buildCorpForgeServerEnvironment(process).CORPFORGE_ANNOUNCEMENTS_ENABLED).toBe("false");
   });
   it("uses a valid public synthetic publication without expiry or product-version tricks", () => {
     const manifest = announcementManifestSchema.parse(CHAT_ANNOUNCEMENT_MANIFEST);
     expect(manifest.announcement).not.toBeNull();
     expect(isAnnouncementEligible(manifest.announcement!, "2026.1017.0", Date.parse("2026-11-03T00:00:00Z"))).toBe(true);
-    expect(manifest.announcement).not.toHaveProperty("minimumCrewforgeVersion");
+    expect(manifest.announcement).not.toHaveProperty("minimumCorpForgeVersion");
     expect(manifest.announcement).not.toHaveProperty("expiresAt");
     expect(manifest.announcement!.primaryAction).toEqual({ kind: "route", label: "Explore your projects", path: "/projects" });
   });

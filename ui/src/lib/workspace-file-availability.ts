@@ -1,4 +1,4 @@
-import type { ResolvedWorkspaceResource, WorkspaceFileSelector } from "@crewforge/shared";
+import type { ResolvedWorkspaceResource, WorkspaceFileSelector } from "@corpforge/shared";
 import type { ParsedWorkspaceFileRef } from "./workspace-file-parser";
 
 /** Server cap on `POST /file-resources/availability` (`queries` max length). */

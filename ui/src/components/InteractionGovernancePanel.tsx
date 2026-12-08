@@ -6,7 +6,7 @@ import {
   type IssueThreadInteractionCanonicalResolverPolicy,
   type IssueThreadInteractionKind,
   type IssueThreadInteractionResolverPolicy,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   Select,
   SelectContent,

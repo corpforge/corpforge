@@ -2,7 +2,7 @@
  * Server-side execution logic for the Hermes Agent adapter.
  *
  * Spawns `hermes chat -q "..." -Q` as a child process, streams output,
- * and returns structured results to Crewforge.
+ * and returns structured results to CorpForge.
  *
  * Verified CLI flags (hermes chat):
  *   -q/--query         single query (non-interactive)
@@ -25,20 +25,20 @@ import type {
   AdapterExecutionContext,
   AdapterExecutionResult,
   UsageSummary,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 
 import {
   runChildProcess,
-  buildCrewforgeEnv,
+  buildCorpForgeEnv,
   buildRuntimeToolsEnv,
   renderTemplate,
   ensureAbsoluteDirectory,
-  DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
+  DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   joinPromptSections,
-  selectCrewforgePromptSections,
-  stringifyCrewforgeWakePayload,
-  isCrewforgeRecoveryWakePayload,
-} from "@crewforge/adapter-utils/server-utils";
+  selectCorpForgePromptSections,
+  stringifyCorpForgeWakePayload,
+  isCorpForgeRecoveryWakePayload,
+} from "@corpforge/adapter-utils/server-utils";
 
 import {
   HERMES_CLI,
@@ -52,7 +52,7 @@ import {
   detectModel,
   resolveProvider,
 } from "./detect-model.js";
-import { reconcileHermesCrewforgeSkills } from "./skills.js";
+import { reconcileHermesCorpForgeSkills } from "./skills.js";
 
 // ---------------------------------------------------------------------------
 // Config helpers
@@ -90,29 +90,29 @@ export function resolveHermesCommand(config: Record<string, unknown>): string {
 // ---------------------------------------------------------------------------
 
 const HERMES_RUNTIME_IDENTITY_TEMPLATE = [
-  'You are "{{agent.name}}", an AI agent employee in a Crewforge-managed company.',
+  'You are "{{agent.name}}", an AI agent employee in a CorpForge-managed company.',
   "",
-  "Crewforge runtime identity:",
+  "CorpForge runtime identity:",
   "- Agent ID: {{agent.id}}",
   "- Company ID: {{agent.companyId}}",
   "- Run ID: {{run.id}}",
-  "- API base: {{crewforgeApiUrl}}",
+  "- API base: {{corpforgeApiUrl}}",
 ].join("\n");
 
 // Hermes applies this overlay at each API call, including after compaction,
 // without storing it in conversation history. Keep run/task deltas in -q.
 const HERMES_SYSTEM_PROMPT_TEMPLATE = [
-  "Crewforge API guidance:",
-  "- Use `curl` from the terminal for Crewforge API calls; browser/web extraction tools may not reach localhost.",
-  "- Use `$CREWFORGE_API_URL`, `$CREWFORGE_API_KEY`, and `$CREWFORGE_RUN_ID`; do not hard-code local ports or copy secrets into comments.",
+  "CorpForge API guidance:",
+  "- Use `curl` from the terminal for CorpForge API calls; browser/web extraction tools may not reach localhost.",
+  "- Use `$CORPFORGE_API_URL`, `$CORPFORGE_API_KEY`, and `$CORPFORGE_RUN_ID`; do not hard-code local ports or copy secrets into comments.",
   "- Displayed command logs may redact secrets; rely on environment variables instead of printed token values.",
-  "- Include `-H \"Authorization: Bearer $CREWFORGE_API_KEY\"` on API requests.",
-  "- Include `-H \"X-Crewforge-Run-Id: $CREWFORGE_RUN_ID\"` on mutating issue requests.",
+  "- Include `-H \"Authorization: Bearer $CORPFORGE_API_KEY\"` on API requests.",
+  "- Include `-H \"X-CorpForge-Run-Id: $CORPFORGE_RUN_ID\"` on mutating issue requests.",
   "- For multiline comments or status updates, preserve newlines with `jq --arg` or a heredoc-fed helper rather than hand-escaping JSON.",
   "",
   "Safe multiline update pattern:",
   "```bash",
-  "api=\"${CREWFORGE_API_URL%/}\"",
+  "api=\"${CORPFORGE_API_URL%/}\"",
   "case \"$api\" in */api) ;; *) api=\"$api/api\" ;; esac",
   "",
   "body=$(cat <<'MD'",
@@ -123,14 +123,14 @@ const HERMES_SYSTEM_PROMPT_TEMPLATE = [
   "MD",
   ")",
   "jq -n --arg status done --arg comment \"$body\" '{status:$status, comment:$comment}' | \\",
-  "  curl -sS -X PATCH \"$api/issues/$CREWFORGE_TASK_ID\" \\",
-  "    -H \"Authorization: Bearer $CREWFORGE_API_KEY\" \\",
-  "    -H \"X-Crewforge-Run-Id: $CREWFORGE_RUN_ID\" \\",
+  "  curl -sS -X PATCH \"$api/issues/$CORPFORGE_TASK_ID\" \\",
+  "    -H \"Authorization: Bearer $CORPFORGE_API_KEY\" \\",
+  "    -H \"X-CorpForge-Run-Id: $CORPFORGE_RUN_ID\" \\",
   "    -H \"Content-Type: application/json\" \\",
   "    --data-binary @-",
   "```",
   "",
-  DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
+  DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
 ].join("\n");
 
 function renderConditionalSections(template: string, vars: Record<string, unknown>): string {
@@ -163,24 +163,24 @@ export function buildPrompt(
   const projectName = cfgString(context.projectName) || cfgString(ctx.config?.projectName) || "";
 
   // Build API URL — ensure it has the /api path
-  let crewforgeApiUrl =
-    cfgString(config.crewforgeApiUrl) ||
-    process.env.CREWFORGE_API_URL ||
+  let corpforgeApiUrl =
+    cfgString(config.corpforgeApiUrl) ||
+    process.env.CORPFORGE_API_URL ||
     "http://127.0.0.1:3100/api";
   // Ensure /api suffix
-  if (!crewforgeApiUrl.endsWith("/api")) {
-    crewforgeApiUrl = crewforgeApiUrl.replace(/\/+$/, "") + "/api";
+  if (!corpforgeApiUrl.endsWith("/api")) {
+    corpforgeApiUrl = corpforgeApiUrl.replace(/\/+$/, "") + "/api";
   }
 
-  const { taskContextNote: taskContextMarkdown, wakePrompt } = selectCrewforgePromptSections(context, {
+  const { taskContextNote: taskContextMarkdown, wakePrompt } = selectCorpForgePromptSections(context, {
     resumedSession: options.resumedSession === true,
     includeCommunicationGuidance: true,
   });
   // Keep the historical variable available to custom templates. Automatic
   // assembly uses the ownership-aware assignment variant below.
-  const crewforgeTaskMarkdown = cfgString(context.crewforgeTaskMarkdown)?.trim() || "";
-  const sessionHandoffMarkdown = cfgString(context.crewforgeSessionHandoffMarkdown)?.trim() || "";
-  const wakePayloadJson = stringifyCrewforgeWakePayload(context.crewforgeWake) || "";
+  const corpforgeTaskMarkdown = cfgString(context.corpforgeTaskMarkdown)?.trim() || "";
+  const sessionHandoffMarkdown = cfgString(context.corpforgeSessionHandoffMarkdown)?.trim() || "";
+  const wakePayloadJson = stringifyCorpForgeWakePayload(context.corpforgeWake) || "";
 
   const vars: Record<string, unknown> = {
     agentId: ctx.agent?.id || "",
@@ -198,18 +198,18 @@ export function buildPrompt(
     commentId,
     wakeReason,
     projectName,
-    crewforgeApiUrl,
-    crewforgeWakePrompt: wakePrompt,
-    crewforgeTaskMarkdown,
-    taskContext: crewforgeTaskMarkdown,
+    corpforgeApiUrl,
+    corpforgeWakePrompt: wakePrompt,
+    corpforgeTaskMarkdown,
+    taskContext: corpforgeTaskMarkdown,
     taskContextMarkdown,
-    crewforgeWakeJson: wakePayloadJson,
+    corpforgeWakeJson: wakePayloadJson,
     wakePayloadJson,
-    crewforgeApiKeyEnv: "CREWFORGE_API_KEY",
-    crewforgeRunIdEnv: "CREWFORGE_RUN_ID",
+    corpforgeApiKeyEnv: "CORPFORGE_API_KEY",
+    corpforgeRunIdEnv: "CORPFORGE_RUN_ID",
   };
 
-  const rendered = template && !isCrewforgeRecoveryWakePayload(context.crewforgeWake)
+  const rendered = template && !isCorpForgeRecoveryWakePayload(context.corpforgeWake)
     ? renderTemplate(renderConditionalSections(template, vars), vars)
     : "";
   return joinPromptSections([
@@ -257,7 +257,7 @@ function cleanResponse(raw: string): string {
     .filter((line) => {
       const t = line.trim();
       if (!t) return true; // keep blank lines for paragraph separation
-      if (t.startsWith("[tool]") || t.startsWith("[hermes]") || t.startsWith("[crewforge]")) return false;
+      if (t.startsWith("[tool]") || t.startsWith("[hermes]") || t.startsWith("[corpforge]")) return false;
       if (t.startsWith("session_id:")) return false;
       if (/^\[\d{4}-\d{2}-\d{2}T/.test(t)) return false;
       if (/^\[done\]\s*┊/.test(t)) return false;
@@ -364,19 +364,19 @@ export async function execute(
 
   // The server adds this runtime inventory at the run boundary. Requiring the
   // marker avoids touching a developer's real Hermes home in direct unit or
-  // library calls that did not opt into Crewforge runtime skills.
-  if (Object.prototype.hasOwnProperty.call(config, "crewforgeRuntimeSkills")) {
+  // library calls that did not opt into CorpForge runtime skills.
+  if (Object.prototype.hasOwnProperty.call(config, "corpforgeRuntimeSkills")) {
     try {
-      const selectedSkills = await reconcileHermesCrewforgeSkills(config);
+      const selectedSkills = await reconcileHermesCorpForgeSkills(config);
       if (selectedSkills.length > 0) {
         await ctx.onLog(
           "stdout",
-          `[hermes] Reconciled ${selectedSkills.length} Crewforge-managed skill(s) into the Hermes skills home.\n`,
+          `[hermes] Reconciled ${selectedSkills.length} CorpForge-managed skill(s) into the Hermes skills home.\n`,
         );
       }
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
-      await ctx.onLog("stderr", `[hermes] Cannot start without the required Crewforge-managed skills: ${reason}\n`);
+      await ctx.onLog("stderr", `[hermes] Cannot start without the required CorpForge-managed skills: ${reason}\n`);
       throw err;
     }
   }
@@ -412,8 +412,8 @@ export async function execute(
     model,
   });
 
-  // ── Load agent instructions file (Crewforge instruction bundles) ──────
-  // Crewforge can materialize managed instructions into instructionsFilePath;
+  // ── Load agent instructions file (CorpForge instruction bundles) ──────
+  // CorpForge can materialize managed instructions into instructionsFilePath;
   // when present, reapply that bundle through Hermes's native system overlay.
   const instructionsFilePath = cfgString(config.instructionsFilePath);
   let agentInstructions = "";
@@ -430,7 +430,7 @@ export async function execute(
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       // Non-fatal: log to stdout with an explicit "Warning:" prefix so the
-      // Crewforge UI doesn't render this as a red error (stderr output is
+      // CorpForge UI doesn't render this as a red error (stderr output is
       // surfaced as an error signal even when execution continues).
       await ctx.onLog(
         "stdout",
@@ -442,10 +442,10 @@ export async function execute(
   // ── Build prompt ───────────────────────────────────────────────────────
   const userEnvForPrompt = config.env as Record<string, unknown> | undefined;
   const promptConfig: Record<string, unknown> = { ...config };
-  if (!cfgString(promptConfig.crewforgeApiUrl) && userEnvForPrompt && typeof userEnvForPrompt === "object") {
-    const configuredCrewforgeApiUrl = cfgEnvString(userEnvForPrompt.CREWFORGE_API_URL);
-    if (configuredCrewforgeApiUrl) {
-      promptConfig.crewforgeApiUrl = configuredCrewforgeApiUrl;
+  if (!cfgString(promptConfig.corpforgeApiUrl) && userEnvForPrompt && typeof userEnvForPrompt === "object") {
+    const configuredCorpForgeApiUrl = cfgEnvString(userEnvForPrompt.CORPFORGE_API_URL);
+    if (configuredCorpForgeApiUrl) {
+      promptConfig.corpforgeApiUrl = configuredCorpForgeApiUrl;
     }
   }
 
@@ -485,7 +485,7 @@ export async function execute(
   args.push("--source", "tool");
 
   // Bypass Hermes dangerous-command approval prompts.
-  // Crewforge agents run as non-interactive subprocesses with no TTY,
+  // CorpForge agents run as non-interactive subprocesses with no TTY,
   // so approval prompts would always timeout and deny legitimate commands
   // (curl, python3 -c, etc.). Agents operate in a sandbox — the approval
   // system is designed for human-attended interactive sessions.
@@ -500,13 +500,13 @@ export async function execute(
   const env: Record<string, string> = {
     ...(process.env as Record<string, string>),
     ...(userEnv && typeof userEnv === "object" ? userEnv : {}),
-    ...buildCrewforgeEnv(ctx.agent, ctx.agentIdentity),
+    ...buildCorpForgeEnv(ctx.agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
   };
 
   // Scope the overlay to this child process. Read the current bundle on every
   // invocation; never infer its availability from a persisted session ID.
-  // Preserve an operator's explicit overlay before Crewforge's instructions.
+  // Preserve an operator's explicit overlay before CorpForge's instructions.
   env.HERMES_EPHEMERAL_SYSTEM_PROMPT = joinPromptSections([
     env.HERMES_EPHEMERAL_SYSTEM_PROMPT,
     agentInstructions,
@@ -515,26 +515,26 @@ export async function execute(
     }),
   ]);
 
-  if (ctx.runId) env.CREWFORGE_RUN_ID = ctx.runId;
+  if (ctx.runId) env.CORPFORGE_RUN_ID = ctx.runId;
 
-  // CREWFORGE_API_KEY is never accepted from config — the harness-minted run
-  // token is the only source of Crewforge API identity.
-  delete env.CREWFORGE_API_KEY;
+  // CORPFORGE_API_KEY is never accepted from config — the harness-minted run
+  // token is the only source of CorpForge API identity.
+  delete env.CORPFORGE_API_KEY;
   // Wake context travels in the prompt; drop both inherited and configured copies.
-  delete env.CREWFORGE_WAKE_PAYLOAD_JSON;
-  if ((ctx as any).authToken) env.CREWFORGE_API_KEY = (ctx as any).authToken;
+  delete env.CORPFORGE_WAKE_PAYLOAD_JSON;
+  if ((ctx as any).authToken) env.CORPFORGE_API_KEY = (ctx as any).authToken;
 
   // BUG FIX: Read task context from ctx.context (wake context), not ctx.config (adapter config)
   const ctxContext = (ctx as any).context || {};
   const envTaskId = cfgString(ctxContext.taskId) || cfgString(ctxContext.issueId) || cfgString(ctx.config?.taskId);
-  if (envTaskId) env.CREWFORGE_TASK_ID = envTaskId;
+  if (envTaskId) env.CORPFORGE_TASK_ID = envTaskId;
   const envWakeReason = cfgString(ctxContext.wakeReason) || cfgString(ctx.config?.wakeReason);
-  if (envWakeReason) env.CREWFORGE_WAKE_REASON = envWakeReason;
+  if (envWakeReason) env.CORPFORGE_WAKE_REASON = envWakeReason;
   const envCommentId = cfgString(ctxContext.commentId) || cfgString(ctxContext.wakeCommentId) || cfgString(ctx.config?.commentId);
-  if (envCommentId) env.CREWFORGE_WAKE_COMMENT_ID = envCommentId;
+  if (envCommentId) env.CORPFORGE_WAKE_COMMENT_ID = envCommentId;
 
   // ── Resolve working directory ──────────────────────────────────────────
-  const workspace = ctx.context?.crewforgeWorkspace;
+  const workspace = ctx.context?.corpforgeWorkspace;
   const workspaceCwd = workspace && typeof workspace === "object"
     ? cfgString((workspace as Record<string, unknown>).cwd)
     : undefined;
@@ -560,7 +560,7 @@ export async function execute(
 
   // ── Execute ────────────────────────────────────────────────────────────
   // Hermes writes non-error noise to stderr (MCP init, INFO logs, etc).
-  // Crewforge renders all stderr as red/error in the UI.
+  // CorpForge renders all stderr as red/error in the UI.
   // Wrap onLog to reclassify benign stderr lines as stdout.
   const wrappedOnLog = async (stream: "stdout" | "stderr", chunk: string) => {
     if (stream === "stderr") {
@@ -630,7 +630,7 @@ export async function execute(
     executionResult.summary = parsed.response.slice(0, 2000);
   }
 
-  // Set resultJson so Crewforge can persist run metadata (used for UI display + auto-comments)
+  // Set resultJson so CorpForge can persist run metadata (used for UI display + auto-comments)
   executionResult.resultJson = {
     result: parsed.response || "",
     session_id: parsed.sessionId || null,

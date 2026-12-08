@@ -27,9 +27,9 @@ export function validateSshComputerReceipt(value: unknown, request: Pick<SshComp
   return r;
 }
 export async function privateSshComputer(request: SshComputerRequest) {
-  const directory = await mkdtemp(path.join(tmpdir(), "crewforge-computer-private-"));
+  const directory = await mkdtemp(path.join(tmpdir(), "corpforge-computer-private-"));
   try {
-    const filename = path.join(directory, "request.json"); await writeFile(filename, JSON.stringify({ ...request, executablePath: process.env.CREWFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE ?? chromium.executablePath() }), { mode: 0o600 });
+    const filename = path.join(directory, "request.json"); await writeFile(filename, JSON.stringify({ ...request, executablePath: process.env.CORPFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE ?? chromium.executablePath() }), { mode: 0o600 });
     let output: string;
     try { output = (await promisify(execFile)(process.execPath, ["--import", fileURLToPath(new URL("../../../server/node_modules/tsx/dist/loader.mjs", import.meta.url)), fileURLToPath(new URL("./runtime-computers-private-worker.ts", import.meta.url)), filename],
       { timeout: 240000, maxBuffer: 32768, env: { PATH: process.env.PATH ?? "", HOME: directory, TMPDIR: directory, NODE_ENV: "test", DO_NOT_TRACK: "1" } })).stdout; }

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { toolAccessAuditEvents, toolRuntimeSlots } from "@crewforge/db";
-import type { DeploymentExposure, DeploymentMode, ToolRuntimeSlotStatus } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { toolAccessAuditEvents, toolRuntimeSlots } from "@corpforge/db";
+import type { DeploymentExposure, DeploymentMode, ToolRuntimeSlotStatus } from "@corpforge/shared";
 import { logActivity } from "./activity-log.js";
 
 const ACTIVE_SLOT_STATUSES: ToolRuntimeSlotStatus[] = ["starting", "running", "idle"];
@@ -134,8 +134,8 @@ export function createToolRuntimeSupervisor(db: Db, options: ToolRuntimeSupervis
   const deploymentExposure = options.deploymentExposure ?? "private";
   const trustedLocalStdioRuntimeHost =
     options.trustedLocalStdioRuntimeHost
-    ?? process.env.CREWFORGE_TRUSTED_MCP_RUNTIME_HOST
-    ?? process.env.CREWFORGE_TOOL_RUNTIME_TRUSTED_HOST
+    ?? process.env.CORPFORGE_TRUSTED_MCP_RUNTIME_HOST
+    ?? process.env.CORPFORGE_TOOL_RUNTIME_TRUSTED_HOST
     ?? null;
   const hostId = options.hostId ?? trustedLocalStdioRuntimeHost ?? process.env.HOSTNAME ?? "local-host";
   const idleTtlMs = numberOption(options.idleTtlMs, DEFAULT_IDLE_TTL_MS, 1);
@@ -407,7 +407,7 @@ export function createToolRuntimeSupervisor(db: Db, options: ToolRuntimeSupervis
       .update(toolRuntimeSlots)
       .set({
         status: "running",
-        provider: "crewforge",
+        provider: "corpforge",
         providerRef,
         processId: null,
         healthStatus: "ok",
@@ -497,9 +497,9 @@ export function createToolRuntimeSupervisor(db: Db, options: ToolRuntimeSupervis
         runtimeKind: "local_stdio",
         status: "stopped",
         reuseKey: input.connectionKey,
-        provider: "crewforge",
+        provider: "corpforge",
         providerRef: null,
-        commandTemplateKey: input.commandTemplateKey ?? "crewforge.local-stdio-fixture",
+        commandTemplateKey: input.commandTemplateKey ?? "corpforge.local-stdio-fixture",
         healthStatus: "unchecked",
         metadata: {
           fixture: "slow-stateful-stdio",
@@ -707,7 +707,7 @@ export function createToolRuntimeSupervisor(db: Db, options: ToolRuntimeSupervis
     ): Promise<T> {
       const row = await ensureRunningSlot({
         ...input,
-        commandTemplateKey: "crewforge.slow-stateful-stdio",
+        commandTemplateKey: "corpforge.slow-stateful-stdio",
       });
       const metadata = asRecord(row.metadata);
       const handle: RuntimeSlotHandle = {

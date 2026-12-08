@@ -6,7 +6,7 @@ import {
   parseMarkdown,
   stringifyMarkdown,
 } from "chat";
-import type { SafeChatPublicationPayload } from "@crewforge/shared";
+import type { SafeChatPublicationPayload } from "@corpforge/shared";
 import {
   nativePublicationTextFits,
   renderPublicationTransportText,

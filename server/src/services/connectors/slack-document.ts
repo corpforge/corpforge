@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { chatActions, type Db } from "@crewforge/db";
+import { chatActions, type Db } from "@corpforge/db";
 import { forbidden } from "../../errors.js";
 import type { SlackTaskAuthority } from "./slack-authority.js";
 import {

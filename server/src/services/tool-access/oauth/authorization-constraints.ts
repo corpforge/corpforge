@@ -1,8 +1,8 @@
 import { oauthConfig, sameOAuthIssuer } from "./metadata.js";
 import type { OAuthProviderEndpoints } from "./types.js";
 import { createHash, randomBytes } from "node:crypto";
-import { toolConnections } from "@crewforge/db";
-import type { AppDefinition } from "@crewforge/shared";
+import { toolConnections } from "@corpforge/db";
+import type { AppDefinition } from "@corpforge/shared";
 import { badRequest, unprocessable } from "../../../errors.js";
 
 export function assertOAuthRedirectConstraints(

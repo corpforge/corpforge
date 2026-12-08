@@ -11,37 +11,37 @@ import {
   renderSystemdUnit,
 } from "../services/service-manager.js";
 import { resolveRestartExpectedVersion, withHotRestartLock } from "../commands/service.js";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpForgeConfig } from "../config/schema.js";
 import { buildLocalHealthUrl } from "../utils/health-url.js";
 
 const config = {
   server: { host: "127.0.0.1", port: 3100 },
-} as CrewforgeConfig;
+} as CorpForgeConfig;
 
-let previousCrewforgeHome: string | undefined;
+let previousCorpForgeHome: string | undefined;
 let previousServiceManaged: string | undefined;
 
 beforeEach(() => {
-  previousCrewforgeHome = process.env.CREWFORGE_HOME;
-  previousServiceManaged = process.env.CREWFORGE_SERVICE_MANAGED;
-  process.env.CREWFORGE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-service-restart-"));
+  previousCorpForgeHome = process.env.CORPFORGE_HOME;
+  previousServiceManaged = process.env.CORPFORGE_SERVICE_MANAGED;
+  process.env.CORPFORGE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-service-restart-"));
 });
 
 afterEach(() => {
-  if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-  else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-  if (previousServiceManaged === undefined) delete process.env.CREWFORGE_SERVICE_MANAGED;
-  else process.env.CREWFORGE_SERVICE_MANAGED = previousServiceManaged;
+  if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
+  else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+  if (previousServiceManaged === undefined) delete process.env.CORPFORGE_SERVICE_MANAGED;
+  else process.env.CORPFORGE_SERVICE_MANAGED = previousServiceManaged;
 });
 
 function managerFixture(active = true) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-service-doctor-"));
-  const definitionPath = path.join(root, "crewforge.service");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-service-doctor-"));
+  const definitionPath = path.join(root, "corpforge.service");
   fs.writeFileSync(definitionPath, "unit");
   return {
     platform: "systemd" as const,
     instanceId: "default",
-    serviceName: "crewforge.service",
+    serviceName: "corpforge.service",
     definitionPath,
     renderDefinition: () => "unit",
     install: vi.fn(async () => ({ changed: false })),
@@ -51,7 +51,7 @@ function managerFixture(active = true) {
     restart: vi.fn(async () => undefined),
     status: vi.fn(async () => ({
       platform: "systemd" as const,
-      serviceName: "crewforge.service",
+      serviceName: "corpforge.service",
       installed: true,
       active,
       enabled: true,
@@ -65,7 +65,7 @@ function managerFixture(active = true) {
 
 describe("service health doctor checks", () => {
   it("skips live service checks during the managed unit's own activation", async () => {
-    process.env.CREWFORGE_SERVICE_MANAGED = "1";
+    process.env.CORPFORGE_SERVICE_MANAGED = "1";
     const detect = vi.fn();
     const probe = vi.fn();
     await expect(serviceHealthChecks(config, { detect, probe })).resolves.toEqual([]);
@@ -102,7 +102,7 @@ describe("service health doctor checks", () => {
   });
 
   it("reclaims restart locks left by terminated processes", async () => {
-    const lockPath = path.join(process.env.CREWFORGE_HOME!, "instances", "default", "hot-restart.lock");
+    const lockPath = path.join(process.env.CORPFORGE_HOME!, "instances", "default", "hot-restart.lock");
     fs.mkdirSync(path.dirname(lockPath), { recursive: true });
     fs.writeFileSync(lockPath, "424242:stale-token\n");
     const callback = vi.fn(async () => "restarted");
@@ -144,7 +144,7 @@ describe("service health doctor checks", () => {
       expect.objectContaining({
         name: "Service runtime",
         status: "fail",
-        message: expect.stringContaining("another Crewforge process"),
+        message: expect.stringContaining("another CorpForge process"),
       }),
     );
   });
@@ -170,7 +170,7 @@ describe("service runtime shim awareness", () => {
     return {
       platform: "launchd" as const,
       instanceId: "default",
-      serviceName: "ing.crewforge.crewforge",
+      serviceName: "ing.corpforge.corpforge",
       definitionPath: "/tmp/nonexistent-definition.plist",
       renderDefinition: () => "plist",
       install: vi.fn(async () => ({ changed: false })),
@@ -180,7 +180,7 @@ describe("service runtime shim awareness", () => {
       restart: vi.fn(async () => undefined),
       status: vi.fn(async () => ({
         platform: "launchd" as const,
-        serviceName: "ing.crewforge.crewforge",
+        serviceName: "ing.corpforge.corpforge",
         installed: true,
         active: false,
         enabled: true,
@@ -201,12 +201,12 @@ describe("service runtime shim awareness", () => {
     const runtime = results.find((r) => r.name === "Service runtime");
     expect(runtime?.status).toBe("fail");
     expect(runtime?.message).toContain("no executable exists at");
-    expect(runtime?.repairHint).toContain("crewforge install");
+    expect(runtime?.repairHint).toContain("corpforge install");
   });
 
   it("diagnoses against the executable recorded in the definition, not the current env", async () => {
     const manager = inactiveManager();
-    manager.installedExecutablePath = vi.fn(async () => "/custom/bin/crewforge");
+    manager.installedExecutablePath = vi.fn(async () => "/custom/bin/corpforge");
     const shimPresent = vi.fn(async () => false);
     const results = await serviceHealthChecks({} as never, {
       detect: vi.fn(async () => ({ supported: true as const, manager: manager as never })),
@@ -214,11 +214,11 @@ describe("service runtime shim awareness", () => {
       shimPresent,
     });
     const runtime = results.find((r) => r.name === "Service runtime");
-    expect(shimPresent).toHaveBeenCalledWith("/custom/bin/crewforge");
-    expect(runtime?.message).toContain("/custom/bin/crewforge");
-    expect(runtime?.repairHint).toContain("/custom/bin/crewforge");
-    expect(runtime?.repairHint).toContain("unset CREWFORGE_SHIM_PATH");
-    expect(runtime?.repairHint).toContain("`crewforge install` followed by `crewforge service install`");
+    expect(shimPresent).toHaveBeenCalledWith("/custom/bin/corpforge");
+    expect(runtime?.message).toContain("/custom/bin/corpforge");
+    expect(runtime?.repairHint).toContain("/custom/bin/corpforge");
+    expect(runtime?.repairHint).toContain("unset CORPFORGE_SHIM_PATH");
+    expect(runtime?.repairHint).toContain("`corpforge install` followed by `corpforge service install`");
   });
 
   it("attributes a healthy foreign responder instead of reporting Healthy", async () => {
@@ -229,27 +229,27 @@ describe("service runtime shim awareness", () => {
     });
     const healthResult = results.find((r) => r.name === "Service health");
     expect(healthResult?.status).toBe("warn");
-    expect(healthResult?.message).toContain("but not from ing.crewforge.crewforge");
+    expect(healthResult?.message).toContain("but not from ing.corpforge.corpforge");
     const runtime = results.find((r) => r.name === "Service runtime");
-    expect(runtime?.message).toContain("serving another Crewforge process");
+    expect(runtime?.message).toContain("serving another CorpForge process");
   });
 });
 
 describe("definition executable extraction", () => {
   it("round-trips through both renderers", () => {
-    const unit = renderSystemdUnit({ instanceId: "default", shimPath: "/custom/bin/crewforge", homeDir: "/home/x/.crewforge" });
-    expect(extractExecutableFromSystemdUnit(unit)).toBe("/custom/bin/crewforge");
-    const plist = renderLaunchdPlist({ instanceId: "default", shimPath: "/custom/bin/crewforge", homeDir: "/home/x/.crewforge", stdoutPath: "/tmp/o.log", stderrPath: "/tmp/e.log" });
-    expect(extractExecutableFromLaunchdPlist(plist)).toBe("/custom/bin/crewforge");
+    const unit = renderSystemdUnit({ instanceId: "default", shimPath: "/custom/bin/corpforge", homeDir: "/home/x/.corpforge" });
+    expect(extractExecutableFromSystemdUnit(unit)).toBe("/custom/bin/corpforge");
+    const plist = renderLaunchdPlist({ instanceId: "default", shimPath: "/custom/bin/corpforge", homeDir: "/home/x/.corpforge", stdoutPath: "/tmp/o.log", stderrPath: "/tmp/e.log" });
+    expect(extractExecutableFromLaunchdPlist(plist)).toBe("/custom/bin/corpforge");
     expect(extractExecutableFromSystemdUnit("garbage")).toBe(null);
     expect(extractExecutableFromLaunchdPlist("garbage")).toBe(null);
   });
 
   it("round-trips paths the renderers escape", () => {
-    const hostile = '/tmp/we"ird $pa%th & <x>/crewforge';
-    const unit = renderSystemdUnit({ instanceId: "default", shimPath: hostile, homeDir: "/home/x/.crewforge" });
+    const hostile = '/tmp/we"ird $pa%th & <x>/corpforge';
+    const unit = renderSystemdUnit({ instanceId: "default", shimPath: hostile, homeDir: "/home/x/.corpforge" });
     expect(extractExecutableFromSystemdUnit(unit)).toBe(hostile);
-    const plist = renderLaunchdPlist({ instanceId: "default", shimPath: hostile, homeDir: "/home/x/.crewforge", stdoutPath: "/tmp/o.log", stderrPath: "/tmp/e.log" });
+    const plist = renderLaunchdPlist({ instanceId: "default", shimPath: hostile, homeDir: "/home/x/.corpforge", stdoutPath: "/tmp/o.log", stderrPath: "/tmp/e.log" });
     expect(extractExecutableFromLaunchdPlist(plist)).toBe(hostile);
   });
 });

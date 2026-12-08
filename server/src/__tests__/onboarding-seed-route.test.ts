@@ -9,7 +9,7 @@ import {
   goals,
   issues,
   projects,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { onboardingSeedRoutes } from "../routes/onboarding-seed.js";
 import { logActivity } from "../services/activity-log.js";
 import {
@@ -94,12 +94,12 @@ describeEmbeddedPostgres("POST /api/companies/:companyId/onboarding-seed", () =>
     expect(companyAgents[0]?.title).toBe("Chief of Staff");
     expect(companyAgents[0]?.role).toBe("ceo");
     expect(companyAgents[0]?.adapterConfig).toMatchObject({
-      crewforgeSkillSync: {
+      corpforgeSkillSync: {
         desiredSkills: expect.arrayContaining([
-          "enrik-0/crewforge/crewforge-board",
-          "enrik-0/crewforge/crewforge-converting-plans-to-tasks",
-          "enrik-0/crewforge/crewforge-create-agent",
-          "enrik-0/crewforge/para-memory-files",
+          "corpforge/corpforge/corpforge-board",
+          "corpforge/corpforge/corpforge-converting-plans-to-tasks",
+          "corpforge/corpforge/corpforge-create-agent",
+          "corpforge/corpforge/para-memory-files",
         ]),
       },
     });
@@ -127,8 +127,8 @@ describeEmbeddedPostgres("POST /api/companies/:companyId/onboarding-seed", () =>
   });
 
   it("uses the qualified Claude default for an unsupported seed adapter override", async () => {
-    const previous = process.env.CREWFORGE_ONBOARDING_SEED_ADAPTER_TYPE;
-    process.env.CREWFORGE_ONBOARDING_SEED_ADAPTER_TYPE = "crewforge_runner";
+    const previous = process.env.CORPFORGE_ONBOARDING_SEED_ADAPTER_TYPE;
+    process.env.CORPFORGE_ONBOARDING_SEED_ADAPTER_TYPE = "corpforge_runner";
     try {
       const { companyId, app } = await seedCompany();
 
@@ -137,32 +137,32 @@ describeEmbeddedPostgres("POST /api/companies/:companyId/onboarding-seed", () =>
       expect(response.status).toBe(200);
       const companyAgents = await ctx.db.select().from(agents).where(eq(agents.companyId, companyId));
       expect(companyAgents).toHaveLength(1);
-      expect(companyAgents[0]).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5" } });
+      expect(companyAgents[0]).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5" } });
     } finally {
       if (previous === undefined) {
-        delete process.env.CREWFORGE_ONBOARDING_SEED_ADAPTER_TYPE;
+        delete process.env.CORPFORGE_ONBOARDING_SEED_ADAPTER_TYPE;
       } else {
-        process.env.CREWFORGE_ONBOARDING_SEED_ADAPTER_TYPE = previous;
+        process.env.CORPFORGE_ONBOARDING_SEED_ADAPTER_TYPE = previous;
       }
     }
   });
 
   it("uses the creation default for server-seeded Codex", async () => {
-    const previous = process.env.CREWFORGE_ONBOARDING_SEED_ADAPTER_TYPE;
-    process.env.CREWFORGE_ONBOARDING_SEED_ADAPTER_TYPE = "codex_local";
+    const previous = process.env.CORPFORGE_ONBOARDING_SEED_ADAPTER_TYPE;
+    process.env.CORPFORGE_ONBOARDING_SEED_ADAPTER_TYPE = "codex_local";
     try {
       const { companyId, app } = await seedCompany();
       const response = await post(app, companyId, SEED);
       expect(response.status).toBe(200);
       const [agent] = await ctx.db.select().from(agents).where(eq(agents.companyId, companyId));
-      expect(agent).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "codex" } });
-      expect(agent?.adapterConfig).toMatchObject({ crewforgeSkillSync: { desiredSkills: expect.arrayContaining(["enrik-0/crewforge/crewforge-create-agent"]) } });
+      expect(agent).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "codex" } });
+      expect(agent?.adapterConfig).toMatchObject({ corpforgeSkillSync: { desiredSkills: expect.arrayContaining(["corpforge/corpforge/corpforge-create-agent"]) } });
       expect((await post(app, companyId, SEED)).body.changed).toBe(false);
       const [replayed] = await ctx.db.select().from(agents).where(eq(agents.companyId, companyId));
       expect(replayed?.adapterConfig).toEqual(agent?.adapterConfig);
     } finally {
-      if (previous === undefined) delete process.env.CREWFORGE_ONBOARDING_SEED_ADAPTER_TYPE;
-      else process.env.CREWFORGE_ONBOARDING_SEED_ADAPTER_TYPE = previous;
+      if (previous === undefined) delete process.env.CORPFORGE_ONBOARDING_SEED_ADAPTER_TYPE;
+      else process.env.CORPFORGE_ONBOARDING_SEED_ADAPTER_TYPE = previous;
     }
   });
 
@@ -363,13 +363,13 @@ describeEmbeddedPostgres("POST /api/companies/:companyId/onboarding-seed", () =>
   it("never reads the seed from a trusted Cloud header", async () => {
     const { companyId, app } = await seedCompany();
 
-    // The `x-crewforge-cloud-*` set is the trusted identity channel, derived
+    // The `x-corpforge-cloud-*` set is the trusted identity channel, derived
     // server-side. A mission planted there must be ignored entirely — only the
     // body is read.
     const response = await request(app)
       .post(`/api/companies/${companyId}/onboarding-seed`)
-      .set("x-crewforge-cloud-mission", "Header-supplied mission")
-      .set("x-crewforge-cloud-crewforge-company-name", "Header-supplied mission")
+      .set("x-corpforge-cloud-mission", "Header-supplied mission")
+      .set("x-corpforge-cloud-corpforge-company-name", "Header-supplied mission")
       .send({ revision: "f".repeat(32), mission: "Body-supplied mission" });
 
     expect(response.status).toBe(200);

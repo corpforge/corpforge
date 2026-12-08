@@ -35,12 +35,12 @@ describe("createCachedViteHtmlRenderer", () => {
   });
 
   it("ignores retired snippet settings in branded development HTML", async () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-vite-html-"));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-vite-html-"));
     tempDirs.push(tempDir);
     fs.writeFileSync(path.join(tempDir, "index.html"), "<html><body>App</body></html>");
-    vi.stubEnv("CREWFORGE_MANAGED_CONFIG", "{}");
-    vi.stubEnv("CREWFORGE_CLOUD_UI_SNIPPET", '<script src="https://example.com/legacy-plain.js"></script>');
-    vi.stubEnv("CREWFORGE_CLOUD_UI_SNIPPET_B64", Buffer.from('<script src="https://example.com/legacy-encoded.js"></script>').toString("base64"));
+    vi.stubEnv("CORPFORGE_MANAGED_CONFIG", "{}");
+    vi.stubEnv("CORPFORGE_CLOUD_UI_SNIPPET", '<script src="https://example.com/legacy-plain.js"></script>');
+    vi.stubEnv("CORPFORGE_CLOUD_UI_SNIPPET_B64", Buffer.from('<script src="https://example.com/legacy-encoded.js"></script>').toString("base64"));
     const renderer = createCachedViteHtmlRenderer({
       vite: { watcher: createWatcher(), transformIndexHtml: async (_url, html) => html },
       uiRoot: tempDir,
@@ -51,7 +51,7 @@ describe("createCachedViteHtmlRenderer", () => {
       expect(html).toContain("App");
       expect(html).not.toContain("legacy-plain.js");
       expect(html).not.toContain("legacy-encoded.js");
-      vi.stubEnv("CREWFORGE_CLOUD_UI_SNIPPET", undefined);
+      vi.stubEnv("CORPFORGE_CLOUD_UI_SNIPPET", undefined);
 
       expect(await renderer.render("/issues")).not.toContain("legacy-encoded.js");
     } finally {
@@ -60,7 +60,7 @@ describe("createCachedViteHtmlRenderer", () => {
   });
 
   it("caches the branded template until index.html changes while transforming every request", async () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-vite-html-"));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-vite-html-"));
     tempDirs.push(tempDir);
     const indexPath = path.join(tempDir, "index.html");
     fs.writeFileSync(
@@ -76,7 +76,7 @@ describe("createCachedViteHtmlRenderer", () => {
         '<script type="module" src="/@vite/client"></script>\n<script type="module" src="/src/main.tsx"></script>',
       ),
     );
-    const brandHtml = vi.fn((html: string) => html.replace("<body>", '<body data-brand="crewforge">'));
+    const brandHtml = vi.fn((html: string) => html.replace("<body>", '<body data-brand="corpforge">'));
     const vite: ViteWatcherHost = {
       watcher,
       transformIndexHtml,
@@ -88,7 +88,7 @@ describe("createCachedViteHtmlRenderer", () => {
     const first = await renderer.render("/");
     const second = await renderer.render("/issues");
     expect(first).toBe(second);
-    expect(first).toContain('data-brand="crewforge"');
+    expect(first).toContain('data-brand="corpforge"');
     expect(first.match(/\/@vite\/client/g)?.length).toBe(1);
     expect(brandHtml).toHaveBeenCalledTimes(1);
     expect(transformIndexHtml).toHaveBeenCalledTimes(3);
@@ -115,7 +115,7 @@ describe("createCachedViteHtmlRenderer", () => {
   });
 
   it("runs Vite's HTML transform on every render so HMR entry timestamps stay current", async () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-vite-html-"));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-vite-html-"));
     tempDirs.push(tempDir);
     fs.writeFileSync(
       path.join(tempDir, "index.html"),

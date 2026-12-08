@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, open, readFile, rename, rm, writeFile } from "no
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
-import { withDirectoryMergeLock } from "@crewforge/adapter-utils/workspace-restore-merge";
+import { withDirectoryMergeLock } from "@corpforge/adapter-utils/workspace-restore-merge";
 import {
   grokHomeHasUsableAuth,
   parseGrokAuthPayload,
@@ -94,7 +94,7 @@ export async function checkStagedGrokCredentialReadiness(
   if (authBytes.length === 0) {
     return { ready: false, reason: "empty_credential" };
   }
-  const scratchHome = await mkdtemp(path.join(os.tmpdir(), "crewforge-grok-login-readiness-"));
+  const scratchHome = await mkdtemp(path.join(os.tmpdir(), "corpforge-grok-login-readiness-"));
   try {
     await mkdir(scratchHome, { recursive: true, mode: READINESS_HOME_DIR_MODE });
     await writeFile(path.join(scratchHome, AUTH_FILE_NAME), authBytes, {
@@ -343,7 +343,7 @@ export async function promoteGrokDeviceLoginCredential(
   // 3. Only a user-initiated login seeds the company slot.
   if (!userInitiated) {
     await log(
-      "[crewforge] Grok device-login promotion: skipped (an automatic background login never seeds a company slot).",
+      "[corpforge] Grok device-login promotion: skipped (an automatic background login never seeds a company slot).",
     );
     return "background_skipped";
   }
@@ -352,7 +352,7 @@ export async function promoteGrokDeviceLoginCredential(
   const soleOwner = await isSoleActiveOwner();
   if (!soleOwner) {
     await log(
-      "[crewforge] Grok device-login promotion: skipped (the session no longer holds the sole active claim on the slot).",
+      "[corpforge] Grok device-login promotion: skipped (the session no longer holds the sole active claim on the slot).",
     );
     return "not_sole_owner";
   }
@@ -389,13 +389,13 @@ export async function promoteGrokDeviceLoginCredential(
       const existingState = await readExistingHomeState(authPath);
       if (existingState.kind === "unreadable") {
         await log(
-          "[crewforge] Grok device-login promotion: kept the company credential home (the existing file is present but this step cannot read it as a usable Grok credential).",
+          "[corpforge] Grok device-login promotion: kept the company credential home (the existing file is present but this step cannot read it as a usable Grok credential).",
         );
         return "kept_foreign_identity";
       }
       if (existingState.kind === "identity" && existingState.identityKey !== payload.identityKey) {
         await log(
-          "[crewforge] Grok device-login promotion: kept the company credential home (the login is a different account than the one already set for this company).",
+          "[corpforge] Grok device-login promotion: kept the company credential home (the login is a different account than the one already set for this company).",
         );
         return "kept_foreign_identity";
       }
@@ -406,16 +406,16 @@ export async function promoteGrokDeviceLoginCredential(
         const wrote = await writeSameIdentityCredentialIfFresher(authBytes, authPath);
         if (!wrote) {
           await log(
-            "[crewforge] Grok device-login promotion: kept the company credential home (the existing same-identity credential is not older than the device-login credential).",
+            "[corpforge] Grok device-login promotion: kept the company credential home (the existing same-identity credential is not older than the device-login credential).",
           );
           return "kept";
         }
-        await log("[crewforge] Grok device-login promotion: wrote the company credential home at mode 0600.");
+        await log("[corpforge] Grok device-login promotion: wrote the company credential home at mode 0600.");
         return "promoted";
       }
 
       await writeAuthFileAtomically(authPath, authBytes);
-      await log("[crewforge] Grok device-login promotion: wrote the company credential home at mode 0600.");
+      await log("[corpforge] Grok device-login promotion: wrote the company credential home at mode 0600.");
       return "promoted";
     },
     env,

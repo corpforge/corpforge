@@ -35,7 +35,7 @@ import {
   chatConversations,
   issues,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { setCloudRuntimeConfigSnapshot } from "../services/cloud-runtime-config-snapshot.js";
 import { actorMiddleware } from "../middleware/auth.js";
 import {
@@ -72,7 +72,7 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 const url = resolveExternalTestDatabaseUrl(
-  "CREWFORGE_INCOMING_WAKE_TEST_DATABASE_URL",
+  "CORPFORGE_INCOMING_WAKE_TEST_DATABASE_URL",
 );
 const support = url
   ? { supported: true }
@@ -117,8 +117,8 @@ function verified(incomingWake = capability): VerifiedIdleCapabilities {
     compactJws: token,
     expectedAction: "task-drain:read",
     env: {
-      CREWFORGE_CLOUD_STACK_ID: "fixture-stack",
-      CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: JSON.stringify({
+      CORPFORGE_CLOUD_STACK_ID: "fixture-stack",
+      CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: JSON.stringify({
         keys: [
           {
             ...pair.publicKey.export({ format: "jwk" }),
@@ -145,8 +145,8 @@ function verified(incomingWake = capability): VerifiedIdleCapabilities {
         );
       db = createDb(url ?? database!.connectionString, { maxConnections: 4 });
       await db.execute(sql`SELECT 1 FROM agent_api_keys LIMIT 1`); // Coordinator migrates the fresh fixture; no embedded fallback.
-      vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "fixture-only");
-      vi.stubEnv("CREWFORGE_CLOUD_STACK_ID", "fixture-stack");
+      vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "fixture-only");
+      vi.stubEnv("CORPFORGE_CLOUD_STACK_ID", "fixture-stack");
       setCloudRuntimeConfigSnapshot({ version: 1, revision: 0, config: null });
     });
     afterAll(async () => {
@@ -480,11 +480,11 @@ function verified(incomingWake = capability): VerifiedIdleCapabilities {
       const applicationId = randomUUID(),
         connectionId = randomUUID(),
         grantId = randomUUID();
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_INSTANCE_ID", "fixture-instance");
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", "fixture");
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY", "fixture");
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_ENVIRONMENT", "test");
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_BASE_URL", "http://127.0.0.1");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID", "fixture-instance");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", "fixture");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY", "fixture");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_ENVIRONMENT", "test");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_BASE_URL", "http://127.0.0.1");
       const botConnectionId = randomUUID(),
         endpointId = randomUUID(),
         registration = "b".repeat(43);
@@ -632,11 +632,11 @@ function verified(incomingWake = capability): VerifiedIdleCapabilities {
           providerTenant: { github },
           status: "active",
         });
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_INSTANCE_ID", "fixture-instance");
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", "fixture");
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY", "fixture");
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_ENVIRONMENT", "test");
-      vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_BASE_URL", "http://127.0.0.1");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID", "fixture-instance");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", "fixture");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY", "fixture");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_ENVIRONMENT", "test");
+      vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_BASE_URL", "http://127.0.0.1");
       const brokerCap: IdleIncomingWakeCapability = {
         ...capability,
         routes: ["github-broker-events-v1", "tenant-api-http-v2"],

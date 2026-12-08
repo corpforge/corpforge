@@ -21,7 +21,7 @@ import {
   issueQuestionResponseDeliveries,
   issueThreadInteractions,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -34,7 +34,7 @@ import {
   questionResponseDeliveryService,
 } from "../services/question-response-delivery.js";
 
-const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_QUESTION_DELIVERY_TEST_DATABASE_URL");
+const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_QUESTION_DELIVERY_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported
   ? describe
@@ -67,7 +67,7 @@ describeEmbeddedPostgres("question response delivery", () => {
 
   beforeAll(async () => {
     if (!externalDatabaseUrl) {
-      tempDb = await startEmbeddedPostgresTestDatabase("crewforge-question-delivery-");
+      tempDb = await startEmbeddedPostgresTestDatabase("corpforge-question-delivery-");
     }
     db = createDb(externalDatabaseUrl ?? tempDb!.connectionString);
   }, 20_000);
@@ -225,7 +225,7 @@ describeEmbeddedPostgres("question response delivery", () => {
             },
           ],
           questionSet: {
-            schema: "crewforge.question_set.v1",
+            schema: "corpforge.question_set.v1",
             title: "Server choices",
             questions: [
               {
@@ -523,7 +523,7 @@ describeEmbeddedPostgres("question response delivery", () => {
 
   it("resolves an in-flight native input request before creating a continuation", async () => {
     const seeded = await seed({
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       runtimeMode: "native",
       sourceStatus: "running",
     });
@@ -551,7 +551,7 @@ describeEmbeddedPostgres("question response delivery", () => {
 
   it("keeps native input delivery pending while its PRP session is unavailable", async () => {
     const seeded = await seed({
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       runtimeMode: "native",
       sourceStatus: "running",
     });
@@ -1228,7 +1228,7 @@ describeEmbeddedPostgres("question response delivery", () => {
     const seeded = await seed();
     const envelope = buildQuestionResponseDeliveryEnvelope(seeded.interaction);
     expect(envelope.response).toEqual({
-      schema: "crewforge.question_response.v1",
+      schema: "corpforge.question_response.v1",
       answers: {
         purpose: { text: "Internal API" },
         runtime: { selectedOptionIds: ["node"] },

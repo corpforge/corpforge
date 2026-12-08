@@ -1,16 +1,16 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpForgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const PLUGIN_ID = "crewforge.kubernetes-sandbox-provider";
+const PLUGIN_ID = "corpforge.kubernetes-sandbox-provider";
 const PLUGIN_VERSION = "0.1.0-alpha.1";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpForgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: PLUGIN_VERSION,
   displayName: "Kubernetes Sandbox (alpha)",
   description:
-    "Built on kubernetes-sigs/agent-sandbox (v1alpha1). ALPHA — expect breaking changes as the upstream CRD evolves. Falls back to stable batch/v1 Job mode for clusters without agent-sandbox installed. First-party Crewforge sandbox-provider plugin for Kubernetes.",
-  author: "Crewforge",
+    "Built on kubernetes-sigs/agent-sandbox (v1alpha1). ALPHA — expect breaking changes as the upstream CRD evolves. Falls back to stable batch/v1 Job mode for clusters without agent-sandbox installed. First-party CorpForge sandbox-provider plugin for Kubernetes.",
+  author: "CorpForge",
   categories: ["automation"],
   capabilities: ["environment.drivers.register"],
   entrypoints: {
@@ -29,17 +29,17 @@ const manifest: CrewforgePluginManifestV1 = {
           inCluster: {
             type: "boolean",
             description:
-              "When true, the plugin uses the in-pod ServiceAccount credentials. Requires crewforge-server to be running inside the target cluster.",
+              "When true, the plugin uses the in-pod ServiceAccount credentials. Requires corpforge-server to be running inside the target cluster.",
           },
           kubeconfig: {
             type: "string",
             format: "secret-ref",
             description:
-              "Inline kubeconfig YAML. Paste a kubeconfig or an existing Crewforge secret reference; pasted values are stored as company secrets.",
+              "Inline kubeconfig YAML. Paste a kubeconfig or an existing CorpForge secret reference; pasted values are stored as company secrets.",
           },
           namespacePrefix: {
             type: "string",
-            description: "Prefix for the per-company tenant namespace (default: crewforge-).",
+            description: "Prefix for the per-company tenant namespace (default: corpforge-).",
           },
           companySlug: {
             type: "string",
@@ -47,7 +47,7 @@ const manifest: CrewforgePluginManifestV1 = {
           },
           imageRegistry: {
             type: "string",
-            description: "Override the default registry for agent runtime images (default: ghcr.io/crewforge).",
+            description: "Override the default registry for agent runtime images (default: ghcr.io/corpforge).",
           },
           imageAllowList: {
             type: "array",

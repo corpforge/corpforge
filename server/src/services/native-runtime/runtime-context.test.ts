@@ -2,11 +2,11 @@ import fs from "node:fs/promises";
 import { mkdtemp, mkdir, readFile, readdir, chmod, lstat, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
-  CREWFORGE_OPERATIONAL_SKILL_KEY,
-  type CrewforgeSkillEntry,
-} from "@crewforge/adapter-utils/server-utils";
+  CORPFORGE_OPERATIONAL_SKILL_KEY,
+  type CorpForgeSkillEntry,
+} from "@corpforge/adapter-utils/server-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const serviceMocks = vi.hoisted(() => ({
@@ -45,7 +45,7 @@ import { withRunExecutionTiming } from "../execution-preparation-timing.js";
 import { buildNativeRuntimeContext, resolveNativeRuntimeMcpSnapshot } from "./runtime-context.js";
 
 const temporaryRoots: string[] = [];
-let previousCrewforgeHome: string | undefined;
+let previousCorpForgeHome: string | undefined;
 let previousInstanceId: string | undefined;
 
 async function makeTreeWritable(target: string): Promise<void> {
@@ -66,12 +66,12 @@ beforeEach(async () => {
   serviceMocks.readCommittedForRuntime.mockResolvedValue(null);
   serviceMocks.githubBotConnectionIdsForRun.mockResolvedValue(new Set());
   serviceMocks.spekoToolsForSession.mockResolvedValue([]);
-  previousCrewforgeHome = process.env.CREWFORGE_HOME;
-  previousInstanceId = process.env.CREWFORGE_INSTANCE_ID;
-  const root = await mkdtemp(path.join(tmpdir(), "crewforge-native-context-"));
+  previousCorpForgeHome = process.env.CORPFORGE_HOME;
+  previousInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+  const root = await mkdtemp(path.join(tmpdir(), "corpforge-native-context-"));
   temporaryRoots.push(root);
-  process.env.CREWFORGE_HOME = root;
-  process.env.CREWFORGE_INSTANCE_ID = "runtime_context_test";
+  process.env.CORPFORGE_HOME = root;
+  process.env.CORPFORGE_INSTANCE_ID = "runtime_context_test";
   serviceMocks.getEffectiveToolAssignmentsForAgent.mockResolvedValue({
     agentId: "agent-1",
     profiles: [],
@@ -90,10 +90,10 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-  else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-  if (previousInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-  else process.env.CREWFORGE_INSTANCE_ID = previousInstanceId;
+  if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
+  else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+  if (previousInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+  else process.env.CORPFORGE_INSTANCE_ID = previousInstanceId;
   // A rejected Promise.all does not cancel the other materializers. Let their
   // bounded local writes settle before removing the read-only asset tree.
   await new Promise((resolve) => setTimeout(resolve, 25));
@@ -115,7 +115,7 @@ describe("buildNativeRuntimeContext", () => {
     });
     const context = await buildNativeRuntimeContext({
       db: {} as Db,
-      agent: { id: "agent-1", companyId: "company-1", name: "Reviewer", adapterType: "crewforge_runner", adapterConfig: { instructionsBundleMode: "managed" } },
+      agent: { id: "agent-1", companyId: "company-1", name: "Reviewer", adapterType: "corpforge_runner", adapterConfig: { instructionsBundleMode: "managed" } },
       runId: "run-1", runtimeConfig: {}, runtimeSkillEntries: [],
     });
     expect(await readFile(path.join(context.instructions.bundle.rootPath, context.instructions.entryPath), "utf8"))
@@ -147,7 +147,7 @@ describe("buildNativeRuntimeContext", () => {
     await writeFile(path.join(workingRoot, "instructions/CHARter.md"), "Original instructions.\n");
     const context = await buildNativeRuntimeContext({
       db: {} as Db,
-      agent: { id: "agent-1", companyId: "company-1", name: "Reviewer", adapterType: "crewforge_runner", adapterConfig: {} },
+      agent: { id: "agent-1", companyId: "company-1", name: "Reviewer", adapterType: "corpforge_runner", adapterConfig: {} },
       runId: "run-1",
       runtimeConfig: {},
       runtimeSkillEntries: [],
@@ -188,7 +188,7 @@ describe("buildNativeRuntimeContext", () => {
           id: "agent-1",
           companyId: "company-1",
           name: "Reviewer",
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           adapterConfig: {},
         },
         runId: "run-1",
@@ -243,7 +243,7 @@ describe("buildNativeRuntimeContext", () => {
         id: "agent-1",
         companyId: "company-1",
         name: "Reviewer",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: {},
       },
       runId: "run-1",
@@ -263,7 +263,7 @@ describe("buildNativeRuntimeContext", () => {
         "references/policy.md": "Company policy sibling.\n",
       },
     });
-    const sourceRoot = await mkdtemp(path.join(tmpdir(), "crewforge-native-skill-"));
+    const sourceRoot = await mkdtemp(path.join(tmpdir(), "corpforge-native-skill-"));
     temporaryRoots.push(sourceRoot);
     const selectedRoot = path.join(sourceRoot, "reviewer");
     const unselectedRoot = path.join(sourceRoot, "unused");
@@ -272,7 +272,7 @@ describe("buildNativeRuntimeContext", () => {
     await writeFile(path.join(selectedRoot, "SKILL.md"), "# Reviewer\nUse the checklist.\n");
     await writeFile(path.join(selectedRoot, "references", "checklist.md"), "- Verify tests\n");
     await writeFile(path.join(unselectedRoot, "SKILL.md"), "# Not selected\n");
-    const entries: CrewforgeSkillEntry[] = [
+    const entries: CorpForgeSkillEntry[] = [
       { key: "company-1/reviewer", runtimeName: "reviewer", source: selectedRoot, versionId: "version-1" },
       { key: "company-1/unused", runtimeName: "unused", source: unselectedRoot, versionId: "version-2" },
     ];
@@ -282,11 +282,11 @@ describe("buildNativeRuntimeContext", () => {
         id: "agent-1",
         companyId: "company-1",
         name: "Reviewer",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: {},
       },
       runId: "run-1",
-      runtimeConfig: { crewforgeSkillSync: { desiredSkills: ["company-1/reviewer"] } },
+      runtimeConfig: { corpforgeSkillSync: { desiredSkills: ["company-1/reviewer"] } },
       runtimeSkillEntries: entries,
     };
 
@@ -345,8 +345,8 @@ describe("buildNativeRuntimeContext", () => {
   it("does not materialize assigned skills or external MCP in preconfigured mode", async () => {
     serviceMocks.exportFiles.mockResolvedValue({ entryFile: "AGENTS.md", files: { "AGENTS.md": "Test\n" } });
     const context = await buildNativeRuntimeContext({ db: {} as Db,
-      agent: { id: "agent-1", companyId: "company-1", name: "Reviewer", adapterType: "crewforge_runner", adapterConfig: {} },
-      runId: "run-1", runtimeConfig: { homeMode: "preconfigured", crewforgeSkillSync: { desiredSkills: ["missing"] } },
+      agent: { id: "agent-1", companyId: "company-1", name: "Reviewer", adapterType: "corpforge_runner", adapterConfig: {} },
+      runId: "run-1", runtimeConfig: { homeMode: "preconfigured", corpforgeSkillSync: { desiredSkills: ["missing"] } },
       runtimeSkillEntries: [{ key: "missing", runtimeName: "missing", source: "/does/not/exist", sourceStatus: "missing" }],
     });
     expect(context.skills).toEqual([]);
@@ -362,14 +362,14 @@ describe("buildNativeRuntimeContext", () => {
         id: "agent-1",
         companyId: "company-1",
         name: "Reviewer",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: {},
       },
       runId: "run-1",
     };
     await expect(buildNativeRuntimeContext({
       ...base,
-      runtimeConfig: { crewforgeSkillSync: { desiredSkills: ["company-1/missing"] } },
+      runtimeConfig: { corpforgeSkillSync: { desiredSkills: ["company-1/missing"] } },
       runtimeSkillEntries: [{
         key: "company-1/missing",
         runtimeName: "missing",
@@ -378,20 +378,20 @@ describe("buildNativeRuntimeContext", () => {
         missingDetail: "assigned skill checkout is unavailable",
       }],
     })).rejects.toThrow("assigned skill checkout is unavailable");
-    const supportedRoot = await mkdtemp(path.join(tmpdir(), "crewforge-native-supported-skill-"));
+    const supportedRoot = await mkdtemp(path.join(tmpdir(), "corpforge-native-supported-skill-"));
     temporaryRoots.push(supportedRoot);
     await writeFile(path.join(supportedRoot, "SKILL.md"), "# Supported\n");
     const context = await buildNativeRuntimeContext({
       ...base,
       runtimeConfig: {
-        crewforgeSkillSync: {
-          desiredSkills: [CREWFORGE_OPERATIONAL_SKILL_KEY, "company-1/supported"],
+        corpforgeSkillSync: {
+          desiredSkills: [CORPFORGE_OPERATIONAL_SKILL_KEY, "company-1/supported"],
         },
       },
       runtimeSkillEntries: [
         {
-          key: CREWFORGE_OPERATIONAL_SKILL_KEY,
-          runtimeName: "crewforge",
+          key: CORPFORGE_OPERATIONAL_SKILL_KEY,
+          runtimeName: "corpforge",
           source: "/unused",
         },
         {
@@ -473,7 +473,7 @@ it("keeps instructions, selected skills, and MCP concurrent and distinguishes co
   await writeFile(path.join(source, "SKILL.md"), "Private skill fixture");
   const input = {
     db: {} as Db, agent: { id: "agent-1", companyId: "company-1", name: "Reviewer", adapterConfig: {} },
-    runId: "concurrent-context", runtimeConfig: { crewforgeSkillSync: { desiredSkills: ["selected"] } },
+    runId: "concurrent-context", runtimeConfig: { corpforgeSkillSync: { desiredSkills: ["selected"] } },
     runtimeSkillEntries: [{ key: "selected", runtimeName: "selected", source }],
   };
   const pending = withRunExecutionTiming(input.runId, () => buildNativeRuntimeContext(input));

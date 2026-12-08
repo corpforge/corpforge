@@ -1,10 +1,10 @@
 import type { CurrentBoardAccess } from "../api/access";
-import type { Issue, Project } from "@crewforge/shared";
+import type { Issue, Project } from "@corpforge/shared";
 import type {
   IssueAccessGrant,
   IssueAccessGrantAgentVisibility,
   IssueAccessGrantSource,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 /**
  * Client mirror of the server's `issueGrantAgentVisibility`

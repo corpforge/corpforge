@@ -15,7 +15,7 @@ import {
   issueRecoveryActions,
   nativeRunFinalizations,
   subscribeDatabaseWork,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { issueRecoveryActionService } from "../issue-recovery-actions.js";
 import { agentExecutionsHaveStopped } from "../agent-execution-stop.js";
@@ -44,7 +44,7 @@ describe("failed native run owner release", () => {
   let agentId: string;
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("crewforge-native-owner-release-");
+    temporary = await startEmbeddedPostgresTestDatabase("corpforge-native-owner-release-");
     db = createDb(temporary.connectionString);
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
   afterAll(async () => temporary?.cleanup());
@@ -80,7 +80,7 @@ describe("failed native run owner release", () => {
       errorCode: input.errorCode ?? null, error: input.error ?? null,
       runnerProfileJson: {
         mode: "native",
-        nativeExecutionInput: { schema: "crewforge.native-execution-input.v1", binding: { runId } },
+        nativeExecutionInput: { schema: "corpforge.native-execution-input.v1", binding: { runId } },
         sessionCheckpoint: { backendKind: "codex_app_server", sessionId: "persisted-session", identity: { runId },
           providerSessionId: "provider-session", activeTurnId: "active-turn" },
       },

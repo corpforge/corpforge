@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import type { DecisionHistoryItem, DecisionHistoryPage } from "@crewforge/shared";
+import type { DecisionHistoryItem, DecisionHistoryPage } from "@corpforge/shared";
 import { ArrowUpRight, Check, MessageSquare, RotateCcw, X } from "lucide-react";
 import { api, detachInflightGet } from "@/api/client";
 import { Link } from "@/lib/router";

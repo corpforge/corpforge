@@ -102,14 +102,14 @@ test("join helper redacts known secrets without exposing raw key material", () =
 HERMES_GATEWAY_API_KEY="gateway-secret"
 CLAIM_SECRET="claim-secret"
 AGENT_API_KEY="agent-secret"
-CREWFORGE_API_KEY="crewforge-secret"
-CREWFORGE_AUTH_HEADER="Bearer board-secret"
-CREWFORGE_COOKIE="session=board-cookie"
-output="$(redact_text "gateway-secret claim-secret agent-secret crewforge-secret Bearer board-secret session=board-cookie")"
+CORPFORGE_API_KEY="corpforge-secret"
+CORPFORGE_AUTH_HEADER="Bearer board-secret"
+CORPFORGE_COOKIE="session=board-cookie"
+output="$(redact_text "gateway-secret claim-secret agent-secret corpforge-secret Bearer board-secret session=board-cookie")"
 [[ "$output" != *"gateway-secret"* ]]
 [[ "$output" != *"claim-secret"* ]]
 [[ "$output" != *"agent-secret"* ]]
-[[ "$output" != *"crewforge-secret"* ]]
+[[ "$output" != *"corpforge-secret"* ]]
 [[ "$output" != *"board-secret"* ]]
 [[ "$output" != *"board-cookie"* ]]
 [[ "$output" == *"[redacted len=14]"* ]]

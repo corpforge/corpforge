@@ -4,7 +4,7 @@ import { initializeMcpHttpSession, mcpHttpRequestHeaders, parseMcpHttpResponseBo
 
 export const RAILWAY_MCP_URL = "https://mcp.railway.com";
 export const RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2";
-export const RAILWAY_TOOL_PREFIX = "crewforge-railway-";
+export const RAILWAY_TOOL_PREFIX = "corpforge-railway-";
 /** Reserve time for target checks while staying inside the gateway's 60s cap. */
 export function railwayCommandBudgetMs(parameters: unknown): number {
   const seconds = parameters && typeof parameters === "object" ? (parameters as Record<string, unknown>).timeoutSeconds : undefined;
@@ -31,7 +31,7 @@ export function isRailwayConnection(connection: {
   config: Record<string, unknown>;
 }): boolean {
   return connection.transport === "mcp_remote" && connection.authKind === "oauth"
-    && connection.credentialSource === "crewforge_vault"
+    && connection.credentialSource === "corpforge_vault"
     && connection.config.sourceTemplateKey === "railway"
     && connection.config.connectionMethodKey === "mcp-oauth"
     && isRailwayEndpoint(connection.config.url);
@@ -133,17 +133,17 @@ const instanceFields = "id environmentId serviceId serviceName source { repo } l
 
 /** All query documents are authored here. Caller input is only ever variables. */
 export const RAILWAY_QUERIES = {
-  projects: `query CrewforgeRailwayProjects($workspaceId:String!,$first:Int!,$after:String) { projects(workspaceId:$workspaceId,first:$first,after:$after) { edges { node { id name workspaceId } } ${pageInfo} } }`,
-  services: `query CrewforgeRailwayServices($projectId:String!,$first:Int!,$after:String) { project(id:$projectId) { id services(first:$first,after:$after) { edges { node { id name projectId } } ${pageInfo} } } }`,
-  environments: `query CrewforgeRailwayEnvironments($projectId:String!,$first:Int!,$after:String) { project(id:$projectId) { id environments(first:$first,after:$after) { edges { node { id name projectId } } ${pageInfo} } } }`,
-  target: `query CrewforgeRailwayTarget($projectId:String!,$environmentId:String!,$serviceId:String!) { project(id:$projectId) { id } environment(id:$environmentId) { id projectId } service(id:$serviceId) { id projectId } serviceInstance(environmentId:$environmentId,serviceId:$serviceId) { ${instanceFields} } }`,
-  deployment: `query CrewforgeRailwayDeployment($deploymentId:String!) { deployment(id:$deploymentId) { ${deploymentFields} instances { id } } }`,
-  deployments: `query CrewforgeRailwayDeployments($input:DeploymentListInput!,$first:Int!,$after:String) { deployments(input:$input,first:$first,after:$after) { edges { node { ${deploymentFields} } } ${pageInfo} } }`,
-  buildLogs: `query CrewforgeRailwayBuildLogs($deploymentId:String!,$limit:Int!,$startDate:DateTime,$endDate:DateTime,$filter:String) { buildLogs(deploymentId:$deploymentId,limit:$limit,startDate:$startDate,endDate:$endDate,filter:$filter) { timestamp message severity } }`,
-  runtimeLogs: `query CrewforgeRailwayRuntimeLogs($deploymentId:String!,$limit:Int!,$startDate:DateTime,$endDate:DateTime,$filter:String) { deploymentLogs(deploymentId:$deploymentId,limit:$limit,startDate:$startDate,endDate:$endDate,filter:$filter) { timestamp message severity } }`,
-  redeploy: `mutation CrewforgeRailwayRedeploy($deploymentId:String!) { deploymentRedeploy(id:$deploymentId,usePreviousImageTag:true) { id status } }`,
-  restart: `mutation CrewforgeRailwayRestart($deploymentId:String!) { deploymentRestart(id:$deploymentId) }`,
-  rollback: `mutation CrewforgeRailwayRollback($deploymentId:String!) { deploymentRollback(id:$deploymentId) }`,
+  projects: `query CorpForgeRailwayProjects($workspaceId:String!,$first:Int!,$after:String) { projects(workspaceId:$workspaceId,first:$first,after:$after) { edges { node { id name workspaceId } } ${pageInfo} } }`,
+  services: `query CorpForgeRailwayServices($projectId:String!,$first:Int!,$after:String) { project(id:$projectId) { id services(first:$first,after:$after) { edges { node { id name projectId } } ${pageInfo} } } }`,
+  environments: `query CorpForgeRailwayEnvironments($projectId:String!,$first:Int!,$after:String) { project(id:$projectId) { id environments(first:$first,after:$after) { edges { node { id name projectId } } ${pageInfo} } } }`,
+  target: `query CorpForgeRailwayTarget($projectId:String!,$environmentId:String!,$serviceId:String!) { project(id:$projectId) { id } environment(id:$environmentId) { id projectId } service(id:$serviceId) { id projectId } serviceInstance(environmentId:$environmentId,serviceId:$serviceId) { ${instanceFields} } }`,
+  deployment: `query CorpForgeRailwayDeployment($deploymentId:String!) { deployment(id:$deploymentId) { ${deploymentFields} instances { id } } }`,
+  deployments: `query CorpForgeRailwayDeployments($input:DeploymentListInput!,$first:Int!,$after:String) { deployments(input:$input,first:$first,after:$after) { edges { node { ${deploymentFields} } } ${pageInfo} } }`,
+  buildLogs: `query CorpForgeRailwayBuildLogs($deploymentId:String!,$limit:Int!,$startDate:DateTime,$endDate:DateTime,$filter:String) { buildLogs(deploymentId:$deploymentId,limit:$limit,startDate:$startDate,endDate:$endDate,filter:$filter) { timestamp message severity } }`,
+  runtimeLogs: `query CorpForgeRailwayRuntimeLogs($deploymentId:String!,$limit:Int!,$startDate:DateTime,$endDate:DateTime,$filter:String) { deploymentLogs(deploymentId:$deploymentId,limit:$limit,startDate:$startDate,endDate:$endDate,filter:$filter) { timestamp message severity } }`,
+  redeploy: `mutation CorpForgeRailwayRedeploy($deploymentId:String!) { deploymentRedeploy(id:$deploymentId,usePreviousImageTag:true) { id status } }`,
+  restart: `mutation CorpForgeRailwayRestart($deploymentId:String!) { deploymentRestart(id:$deploymentId) }`,
+  rollback: `mutation CorpForgeRailwayRollback($deploymentId:String!) { deploymentRollback(id:$deploymentId) }`,
 };
 
 function record(value: unknown): Record<string, any> {
@@ -174,12 +174,12 @@ export async function discoverRailwayWorkspace(options: RailwayClientOptions): P
   const headers = { Authorization: options.authorization };
   const list = (requestHeaders: Record<string, string>) => send({
     method: "POST", headers: mcpHttpRequestHeaders(requestHeaders),
-    body: JSON.stringify({ jsonrpc: "2.0", id: "crewforge-railway-workspace-probe", method: "tools/call", params: { name: "list-workspaces", arguments: {} } }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: "corpforge-railway-workspace-probe", method: "tools/call", params: { name: "list-workspaces", arguments: {} } }),
   });
   let response = await list(headers);
   if (response.status === 400) {
     await response.body?.cancel();
-    response = await list(await initializeMcpHttpSession({ send, headers, requestId: "crewforge-railway-workspace-probe" }));
+    response = await list(await initializeMcpHttpSession({ send, headers, requestId: "corpforge-railway-workspace-probe" }));
   }
   if (!response.ok) {
     await response.body?.cancel();

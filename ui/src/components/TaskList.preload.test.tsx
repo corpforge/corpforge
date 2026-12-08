@@ -2,7 +2,7 @@
 import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createIssue } from "../../storybook/fixtures/crewforgeData";
+import { createIssue } from "../../storybook/fixtures/corpforgeData";
 import { TaskList, topRenderedTaskRefs, type TaskListItem } from "./TaskList";
 import { TooltipProvider } from "./ui/tooltip";
 

@@ -1,6 +1,6 @@
 import { and, eq, notInArray } from "drizzle-orm";
-import { agents, builtInManagedResources, userCompanyPreferences, type Db } from "@crewforge/db";
-import type { ProjectEnvironmentOptions } from "@crewforge/shared";
+import { agents, builtInManagedResources, userCompanyPreferences, type Db } from "@corpforge/db";
+import type { ProjectEnvironmentOptions } from "@corpforge/shared";
 import { conflict } from "../errors.js";
 import { environmentService } from "./environments.js";
 import { instanceSettingsService } from "./instance-settings.js";
@@ -40,7 +40,7 @@ export async function projectEnvironmentOptions(db: Db, companyId: string, actor
   if (forcedKubernetes) {
     preferred = environments.find(environment => environment.driver === "sandbox" && environment.metadata?.managedKubernetesSandbox === true);
   } else if (managedOnly && (!preferred || preferred.driver === "local")) {
-    preferred = environments.find(environment => environment.driver === "sandbox" && environment.metadata?.managedByCrewforge === true);
+    preferred = environments.find(environment => environment.driver === "sandbox" && environment.metadata?.managedByCorpForge === true);
   }
 
   const groups: ProjectEnvironmentOptions["groups"] = [];

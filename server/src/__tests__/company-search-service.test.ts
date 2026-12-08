@@ -17,8 +17,8 @@ import {
   labels,
   projectAccessMembers,
   projects,
-} from "@crewforge/db";
-import { companySearchQuerySchema, COMPANY_SEARCH_MAX_QUERY_LENGTH } from "@crewforge/shared";
+} from "@corpforge/db";
+import { companySearchQuerySchema, COMPANY_SEARCH_MAX_QUERY_LENGTH } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -31,7 +31,7 @@ import {
 import { issueReadSqlCondition, projectReadSqlCondition } from "../services/authorization.js";
 import { issueService } from "../services/issues.js";
 
-const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_COMPANY_SEARCH_TEST_DATABASE_URL");
+const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_COMPANY_SEARCH_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -84,7 +84,7 @@ describeEmbeddedPostgres("companySearchService", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    if (!externalDatabaseUrl) tempDb = await startEmbeddedPostgresTestDatabase("crewforge-company-search-");
+    if (!externalDatabaseUrl) tempDb = await startEmbeddedPostgresTestDatabase("corpforge-company-search-");
     db = createDb(externalDatabaseUrl ?? tempDb!.connectionString, { maxConnections: 6 });
     // External suites can reuse this dedicated database sequentially. Match
     // the fresh embedded fixture before this suite creates its own rows.
@@ -111,7 +111,7 @@ describeEmbeddedPostgres("companySearchService", () => {
     await tempDb?.cleanup();
   });
 
-  async function createCompany(name = "Crewforge") {
+  async function createCompany(name = "CorpForge") {
     const companyId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
@@ -207,7 +207,7 @@ describeEmbeddedPostgres("companySearchService", () => {
     await createAgent(companyId, { name: "Launch agent", updatedAt: new Date(now) });
     await createProject(companyId, { name: "Launch project", updatedAt: new Date(now + 1_000) });
     const holder = await createIssue(companyId, { title: "Artifact holder" });
-    await db.insert(issueWorkProducts).values({ companyId, issueId: holder, type: "artifact", provider: "crewforge",
+    await db.insert(issueWorkProducts).values({ companyId, issueId: holder, type: "artifact", provider: "corpforge",
       title: "Launch artifact", status: "ready", updatedAt: new Date(now + 2_000) });
     const query = companySearchQuerySchema.parse({ q: "launch", scope: "all", sort: "updated", limit: 1, offset: 1 });
     const mixed = await svc.search(companyId, { ...query, limit: 10, offset: 0 });
@@ -236,8 +236,8 @@ describeEmbeddedPostgres("companySearchService", () => {
   });
 
   it.each(["all", "comments", "documents"] as const)("preserves issue-result-only %s text matching and read boundaries", async scope => {
-    const previous = process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-    process.env.CREWFORGE_ISSUE_PRIVACY_MODE = "enforce";
+    const previous = process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+    process.env.CORPFORGE_ISSUE_PRIVACY_MODE = "enforce";
     try {
       const companyId = await createCompany();
       const comment = await createIssue(companyId, { title: "Comment context" });
@@ -263,8 +263,8 @@ describeEmbeddedPostgres("companySearchService", () => {
       expect(result.results.every(row => row.type === "issue")).toBe(true);
       expect(result.countsByType).toMatchObject({ agent: 0, project: 0, artifact: 0 });
     } finally {
-      if (previous === undefined) delete process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-      else process.env.CREWFORGE_ISSUE_PRIVACY_MODE = previous;
+      if (previous === undefined) delete process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+      else process.env.CORPFORGE_ISSUE_PRIVACY_MODE = previous;
     }
   });
 
@@ -395,8 +395,8 @@ describeEmbeddedPostgres("companySearchService", () => {
   });
 
   it("keeps private task artifacts out of an unrelated member's search", async () => {
-    const previousMode = process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-    process.env.CREWFORGE_ISSUE_PRIVACY_MODE = "enforce";
+    const previousMode = process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+    process.env.CORPFORGE_ISSUE_PRIVACY_MODE = "enforce";
     try {
       const companyId = await createCompany();
       const agentId = await createAgent(companyId, { name: "Private Writer" });
@@ -420,8 +420,8 @@ describeEmbeddedPostgres("companySearchService", () => {
       expect(owner.results.filter(row => row.type === "artifact")).toHaveLength(1);
       expect(owner.countsByType.artifact).toBe(1);
     } finally {
-      if (previousMode === undefined) delete process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-      else process.env.CREWFORGE_ISSUE_PRIVACY_MODE = previousMode;
+      if (previousMode === undefined) delete process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+      else process.env.CORPFORGE_ISSUE_PRIVACY_MODE = previousMode;
     }
   });
 
@@ -964,8 +964,8 @@ describeEmbeddedPostgres("companySearchService", () => {
   });
 
   it("pushes private issue filtering into list, count, and company search queries", async () => {
-    const previousMode = process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-    process.env.CREWFORGE_ISSUE_PRIVACY_MODE = "enforce";
+    const previousMode = process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+    process.env.CORPFORGE_ISSUE_PRIVACY_MODE = "enforce";
     try {
       const companyId = await createCompany();
       const ownerId = `owner-${randomUUID()}`;
@@ -1012,14 +1012,14 @@ describeEmbeddedPostgres("companySearchService", () => {
       );
       expect(result.results.map((row) => row.id)).toEqual([openId]);
     } finally {
-      if (previousMode === undefined) delete process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-      else process.env.CREWFORGE_ISSUE_PRIVACY_MODE = previousMode;
+      if (previousMode === undefined) delete process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+      else process.env.CORPFORGE_ISSUE_PRIVACY_MODE = previousMode;
     }
   });
 
   it("pushes private project filtering into project search and counts", async () => {
-    const previousMode = process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-    process.env.CREWFORGE_ISSUE_PRIVACY_MODE = "enforce";
+    const previousMode = process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+    process.env.CORPFORGE_ISSUE_PRIVACY_MODE = "enforce";
     try {
       const companyId = await createCompany();
       const memberId = `member-${randomUUID()}`;
@@ -1053,8 +1053,8 @@ describeEmbeddedPostgres("companySearchService", () => {
       expect(memberResult.results.map((row) => row.id)).toEqual(expect.arrayContaining([openId, privateId]));
       expect(memberResult.countsByType.project).toBe(2);
     } finally {
-      if (previousMode === undefined) delete process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-      else process.env.CREWFORGE_ISSUE_PRIVACY_MODE = previousMode;
+      if (previousMode === undefined) delete process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+      else process.env.CORPFORGE_ISSUE_PRIVACY_MODE = previousMode;
     }
   });
 });

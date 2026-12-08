@@ -1,5 +1,5 @@
 import { readTaskPanelActivations } from "../services/plugin-task-panels.js";
-import { plugins, heartbeatRunEvents } from "@crewforge/db";
+import { plugins, heartbeatRunEvents } from "@corpforge/db";
 import { subscribeCompanyLiveEvents } from "../services/live-events.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { homedir } from "node:os";
@@ -17,8 +17,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   agentApiKeys, agents, authUsers, companies, companyMemberships, createDb,
   heartbeatRuns, issueAccessGrants, issues, type Db,
-} from "@crewforge/db";
-import * as schema from "@crewforge/db/schema/index";
+} from "@corpforge/db";
+import * as schema from "@corpforge/db/schema/index";
 import { setupLiveEventsWebSocketServer } from "../realtime/live-events-ws.js";
 import { publishLiveEvent } from "../services/live-events.js";
 import { authorizationService, type AuthorizationActor } from "../services/authorization.js";
@@ -28,21 +28,21 @@ import { startRecoveryPostgres } from "./helpers/recovery-postgres.js";
 describe("live-event run read boundaries", () => {
   let temporary: Awaited<ReturnType<typeof startRecoveryPostgres>>;
   let db: Db;
-  const previousPrivacy = process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-  const previousMasterKey = process.env.CREWFORGE_SECRETS_MASTER_KEY;
+  const previousPrivacy = process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+  const previousMasterKey = process.env.CORPFORGE_SECRETS_MASTER_KEY;
 
   beforeAll(async () => {
     temporary = await startRecoveryPostgres("live-event-run-reads-");
     db = createDb(temporary.connectionString);
-    process.env.CREWFORGE_ISSUE_PRIVACY_MODE = "enforce";
-    process.env.CREWFORGE_SECRETS_MASTER_KEY = randomBytes(32).toString("base64");
+    process.env.CORPFORGE_ISSUE_PRIVACY_MODE = "enforce";
+    process.env.CORPFORGE_SECRETS_MASTER_KEY = randomBytes(32).toString("base64");
   }, 120_000);
 
   afterAll(async () => {
-    if (previousPrivacy === undefined) delete process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-    else process.env.CREWFORGE_ISSUE_PRIVACY_MODE = previousPrivacy;
-    if (previousMasterKey === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY;
-    else process.env.CREWFORGE_SECRETS_MASTER_KEY = previousMasterKey;
+    if (previousPrivacy === undefined) delete process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+    else process.env.CORPFORGE_ISSUE_PRIVACY_MODE = previousPrivacy;
+    if (previousMasterKey === undefined) delete process.env.CORPFORGE_SECRETS_MASTER_KEY;
+    else process.env.CORPFORGE_SECRETS_MASTER_KEY = previousMasterKey;
     await temporary?.cleanup();
   });
 
@@ -332,7 +332,7 @@ describe("live-event run read boundaries", () => {
       const baseline = queries.length;
       publishLiveEvent({ companyId, type: "heartbeat.run.event", payload: sourcePayload }); await barrier();
       expect(messages.some(message => message.type === "heartbeat.run.event")).toBe(false);
-      expect(queries.slice(baseline).some(query => query.includes("crewforgeSecretRedactions") || query.includes('from "instance_settings"'))).toBe(false);
+      expect(queries.slice(baseline).some(query => query.includes("corpforgeSecretRedactions") || query.includes('from "instance_settings"'))).toBe(false);
       socket.send(JSON.stringify({ type: "live.interests", version: 1, revision: 2, runIds: [run.id] }));
       await expect.poll(() => messages.some(message => message.type === "live.subscribed" && message.revision === 2)).toBe(true);
       publishLiveEvent({ companyId, type: "heartbeat.run.event", payload: sourcePayload }); await barrier();

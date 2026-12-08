@@ -4,16 +4,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, companies, createDb, heartbeatRuns, issueComments, issues, nativeRunResults } from "@crewforge/db";
-import { createNativeSessionBackend, type NativeExecutionInput, type PrpEvent, type PrpStructuredRunResult } from "../../vendor/crewforge-runner/index.js";
+import { agents, companies, createDb, heartbeatRuns, issueComments, issues, nativeRunResults } from "@corpforge/db";
+import { createNativeSessionBackend, type NativeExecutionInput, type PrpEvent, type PrpStructuredRunResult } from "../../vendor/corpforge-runner/index.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { assertCurrentWakeCommentsRead, READ_CURRENT_WAKE_COMMENTS_TOOL_DEFINITION, resolveCurrentWakeCommentsBinding, type CurrentWakeCommentsPage } from "./current-wake-comments.js";
 import { nativeCompletionFeedback } from "./native-completion-feedback.js";
-import { CrewforgeRunnerToolAuthority } from "./crewforge-runner-tool-authority.js";
+import { CorpForgeRunnerToolAuthority } from "./corpforge-runner-tool-authority.js";
 
 const support = await getEmbeddedPostgresTestSupport();
 const report: PrpStructuredRunResult = {
-  schema: "crewforge.run_result.v1", reportedWorkDisposition: "done", summary: "Answered the accepted message.",
+  schema: "corpforge.run_result.v1", reportedWorkDisposition: "done", summary: "Answered the accepted message.",
   completionClaim: { contractRevision: "test", objectiveSatisfied: true, criteria: [], remainingWork: [] },
   evidence: [], verification: [], attentionRequests: [], artifacts: [],
 };
@@ -22,7 +22,7 @@ describe.skipIf(!support.supported)("current-wake completion feedback", () => {
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
   let db: ReturnType<typeof createDb>;
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("crewforge-wake-feedback-");
+    temporary = await startEmbeddedPostgresTestDatabase("corpforge-wake-feedback-");
     db = createDb(temporary.connectionString);
   }, 120_000);
   afterAll(async () => { await db?.$client.end({ timeout: 0 }); await temporary?.cleanup(); });
@@ -30,13 +30,13 @@ describe.skipIf(!support.supported)("current-wake completion feedback", () => {
   async function seed(bodies = ["Read this complete accepted message."], fallbackFetchNeeded = true) {
     const companyId = randomUUID(), agentId = randomUUID(), issueId = randomUUID(), runId = randomUUID();
     await db.insert(companies).values({ id: companyId, name: "Wake feedback", issuePrefix: `WF${companyId.slice(0, 6)}` });
-    await db.insert(agents).values({ id: agentId, companyId, name: "Reader", adapterType: "crewforge_runner", status: "running" });
+    await db.insert(agents).values({ id: agentId, companyId, name: "Reader", adapterType: "corpforge_runner", status: "running" });
     await db.insert(issues).values({ id: issueId, companyId, title: "Answer the accepted message", status: "in_progress", assigneeAgentId: agentId });
     const comments = await db.insert(issueComments).values(bodies.map(body => ({ companyId, issueId, body, authorType: "user" as const, authorUserId: "local-board" }))).returning();
     const commentIds = comments.map(comment => comment.id);
     await db.insert(heartbeatRuns).values({ id: runId, companyId, agentId, nativeIssueId: issueId,
       runtimeMode: "native", status: "running", resultJson: { existingEvidence: "keep" }, contextSnapshot: {
-        issueId, crewforgeExternalChatExecutionBound: true, crewforgeWake: {
+        issueId, corpforgeExternalChatExecutionBound: true, corpforgeWake: {
           externalChatProvider: "github", checkedOutByHarness: false, externalChatExecutionBound: true,
           fallbackFetchNeeded, truncated: fallbackFetchNeeded, commentIds, latestCommentId: commentIds.at(-1),
           commentWindow: { requestedCount: commentIds.length, includedCount: commentIds.length, missingCount: 0 },
@@ -45,7 +45,7 @@ describe.skipIf(!support.supported)("current-wake completion feedback", () => {
     await db.update(issues).set({ executionRunId: runId, executionLockedAt: new Date() }).where(eq(issues.id, issueId));
     const binding = { companyId, agentId, issueId, runId };
     const wake = await resolveCurrentWakeCommentsBinding(db, binding);
-    const authority = new CrewforgeRunnerToolAuthority(db, { ...binding, currentWakeComments: wake ?? undefined });
+    const authority = new CorpForgeRunnerToolAuthority(db, { ...binding, currentWakeComments: wake ?? undefined });
     let reads = 0;
     const read = async (cursor?: string | null) => authority.execute({ tool: "read_current_wake_comments", callId: `read-${++reads}`, arguments: { cursor } }) as Promise<CurrentWakeCommentsPage>;
     return { ...binding, comments, wake, read, authority };
@@ -130,7 +130,7 @@ describe.skipIf(!support.supported)("current-wake completion feedback", () => {
       error => (error as Error).message,
     );
     expect(correction).toContain("If the reader reports that the snapshot changed, restart without a cursor");
-    await expect(value.read(second.nextCursor)).rejects.toThrow("crewforge_current_wake_comments_snapshot_changed");
+    await expect(value.read(second.nextCursor)).rejects.toThrow("corpforge_current_wake_comments_snapshot_changed");
     const restarted = await value.read();
     expect(restarted).toMatchObject({ complete: true, nextCursor: null });
     expect(restarted.comments[0]?.bodyChunk).toBe("A revised request");
@@ -168,14 +168,14 @@ describe.skipIf(!support.supported)("current-wake completion feedback", () => {
 
   it("delivers corrective MCP feedback and completes one OpenCode turn after the real paginated reader", async () => {
     const value = await seed(["A".repeat(16_001)]);
-    const root = await mkdtemp(join(tmpdir(), "crewforge-wake-feedback-provider-"));
+    const root = await mkdtemp(join(tmpdir(), "corpforge-wake-feedback-provider-"));
     const command = join(root, "fake-opencode-server.mjs");
-    await copyFile(new URL("../../../../packages/crewforge-runner/test/fixtures/fake-opencode-server.mjs", import.meta.url), command);
+    await copyFile(new URL("../../../../packages/corpforge-runner/test/fixtures/fake-opencode-server.mjs", import.meta.url), command);
     await chmod(command, 0o755);
     const order: string[] = [];
     const sessionId = randomUUID();
     const execution: NativeExecutionInput = {
-      schema: "crewforge.native-execution-input.v1",
+      schema: "corpforge.native-execution-input.v1",
       binding: { companyId: value.companyId, issueId: value.issueId, runId: value.runId, agentId: value.agentId, executionWorkspaceId: randomUUID() },
       task: { identifier: "WF-1", title: "Read and answer the accepted message", description: null, prompt: "current-wake-completion-feedback", workMode: "standard" },
       workspace: { cwd: root, repoUrl: null, repoRef: null, branchName: null },

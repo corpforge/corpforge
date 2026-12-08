@@ -11,7 +11,7 @@ const {
   restoreWorkspaceFromSshExecution,
   runSshCommand,
   syncDirectoryToSsh,
-  startAdapterExecutionTargetCrewforgeBridge,
+  startAdapterExecutionTargetCorpForgeBridge,
 } = vi.hoisted(() => ({
   runChildProcess: vi.fn(async () => ({
     exitCode: 0,
@@ -41,19 +41,19 @@ const {
     exitCode: 0,
   })),
   syncDirectoryToSsh: vi.fn(async () => undefined),
-  startAdapterExecutionTargetCrewforgeBridge: vi.fn(async () => ({
+  startAdapterExecutionTargetCorpForgeBridge: vi.fn(async () => ({
     env: {
-      CREWFORGE_API_URL: "http://127.0.0.1:4310",
-      CREWFORGE_API_KEY: "bridge-token",
-      CREWFORGE_API_BRIDGE_MODE: "queue_v1",
+      CORPFORGE_API_URL: "http://127.0.0.1:4310",
+      CORPFORGE_API_KEY: "bridge-token",
+      CORPFORGE_API_BRIDGE_MODE: "queue_v1",
     },
     stop: async () => {},
   })),
 }));
 
-vi.mock("@crewforge/adapter-utils/server-utils", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/server-utils")>(
-    "@crewforge/adapter-utils/server-utils",
+vi.mock("@corpforge/adapter-utils/server-utils", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/server-utils")>(
+    "@corpforge/adapter-utils/server-utils",
   );
   return {
     ...actual,
@@ -63,9 +63,9 @@ vi.mock("@crewforge/adapter-utils/server-utils", async () => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/ssh", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/ssh")>(
-    "@crewforge/adapter-utils/ssh",
+vi.mock("@corpforge/adapter-utils/ssh", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/ssh")>(
+    "@corpforge/adapter-utils/ssh",
   );
   return {
     ...actual,
@@ -76,13 +76,13 @@ vi.mock("@crewforge/adapter-utils/ssh", async () => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
-    startAdapterExecutionTargetCrewforgeBridge,
+    startAdapterExecutionTargetCorpForgeBridge,
   };
 });
 
@@ -101,11 +101,11 @@ describe("gemini remote execution", () => {
   });
 
   it("prepares the workspace, syncs Gemini skills, and restores workspace changes for remote SSH execution", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-gemini-remote-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-gemini-remote-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const alternateWorkspaceDir = path.join(rootDir, "workspace-other");
-    const managedRemoteWorkspace = "/remote/workspace/.crewforge-runtime/runs/run-1/workspace";
+    const managedRemoteWorkspace = "/remote/workspace/.corpforge-runtime/runs/run-1/workspace";
     await mkdir(workspaceDir, { recursive: true });
     await mkdir(alternateWorkspaceDir, { recursive: true });
 
@@ -133,21 +133,21 @@ describe("gemini remote execution", () => {
         },
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
-        crewforgeWorkspaces: [
+        corpforgeWorkspaces: [
           {
             workspaceId: "workspace-1",
             cwd: workspaceDir,
-            repoUrl: "https://github.com/enrik-0/crewforge.git",
+            repoUrl: "https://github.com/corpforge/corpforge.git",
             repoRef: "main",
           },
           {
             workspaceId: "workspace-2",
             cwd: alternateWorkspaceDir,
-            repoUrl: "https://github.com/enrik-0/crewforge.git",
+            repoUrl: "https://github.com/corpforge/corpforge.git",
             repoRef: "feature/other",
           },
         ],
@@ -181,7 +181,7 @@ describe("gemini remote execution", () => {
     expect(prepareWorkspaceForSshExecution).toHaveBeenCalledTimes(1);
     expect(syncDirectoryToSsh).toHaveBeenCalledTimes(1);
     expect(syncDirectoryToSsh).toHaveBeenCalledWith(expect.objectContaining({
-      remoteDir: `${managedRemoteWorkspace}/.crewforge-runtime/gemini/skills`,
+      remoteDir: `${managedRemoteWorkspace}/.corpforge-runtime/gemini/skills`,
       followSymlinks: true,
     }));
     expect(runSshCommand).toHaveBeenCalledWith(
@@ -205,35 +205,35 @@ describe("gemini remote execution", () => {
     const call = runChildProcess.mock.calls[0] as unknown as
       | [string, string, string[], { env: Record<string, string>; remoteExecution?: { remoteCwd: string } | null }]
       | undefined;
-    expect(call?.[3].env.CREWFORGE_WORKSPACE_CWD).toBe(managedRemoteWorkspace);
-    expect(JSON.parse(call?.[3].env.CREWFORGE_WORKSPACES_JSON ?? "[]")).toEqual([
+    expect(call?.[3].env.CORPFORGE_WORKSPACE_CWD).toBe(managedRemoteWorkspace);
+    expect(JSON.parse(call?.[3].env.CORPFORGE_WORKSPACES_JSON ?? "[]")).toEqual([
       {
         workspaceId: "workspace-1",
         cwd: managedRemoteWorkspace,
-        repoUrl: "https://github.com/enrik-0/crewforge.git",
+        repoUrl: "https://github.com/corpforge/corpforge.git",
         repoRef: "main",
       },
       {
         workspaceId: "workspace-2",
-        repoUrl: "https://github.com/enrik-0/crewforge.git",
+        repoUrl: "https://github.com/corpforge/corpforge.git",
         repoRef: "feature/other",
       },
     ]);
-    expect(call?.[3].env.CREWFORGE_API_URL).toBe("http://127.0.0.1:4310");
-    expect(call?.[3].env.CREWFORGE_API_BRIDGE_MODE).toBe("queue_v1");
+    expect(call?.[3].env.CORPFORGE_API_URL).toBe("http://127.0.0.1:4310");
+    expect(call?.[3].env.CORPFORGE_API_BRIDGE_MODE).toBe("queue_v1");
     expect(call?.[3].env.GEMINI_CLI_TRUST_WORKSPACE).toBe("true");
     expect(call?.[3].env.TERM).toBe("xterm-256color");
     expect(call?.[3].env.COLORTERM).toBe("truecolor");
     expect(call?.[3].env.NO_BROWSER).toBe("1");
     expect(call?.[3].env).not.toHaveProperty("NO_COLOR");
     expect(call?.[3].remoteExecution?.remoteCwd).toBe(managedRemoteWorkspace);
-    expect(startAdapterExecutionTargetCrewforgeBridge).toHaveBeenCalledTimes(1);
+    expect(startAdapterExecutionTargetCorpForgeBridge).toHaveBeenCalledTimes(1);
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledTimes(1);
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("pre-selects gemini-api-key auth in the managed HOME for sandbox execution", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-gemini-sandbox-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-gemini-sandbox-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     await mkdir(workspaceDir, { recursive: true });
@@ -286,7 +286,7 @@ describe("gemini remote execution", () => {
         env: { GEMINI_API_KEY: "test-key" },
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -308,14 +308,14 @@ describe("gemini remote execution", () => {
     expect(settingsWrite).toBeDefined();
     expect(settingsWrite).toContain("gemini-api-key");
     // The managed HOME lives under the per-run runtime root, never a real home.
-    expect(settingsWrite).toContain(".crewforge-runtime");
+    expect(settingsWrite).toContain(".corpforge-runtime");
   });
 
   it("resumes saved Gemini sessions for remote SSH execution only when the identity matches", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-gemini-remote-resume-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-gemini-remote-resume-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
-    const managedRemoteWorkspace = "/remote/workspace/.crewforge-runtime/runs/run-ssh-resume/workspace";
+    const managedRemoteWorkspace = "/remote/workspace/.corpforge-runtime/runs/run-ssh-resume/workspace";
     await mkdir(workspaceDir, { recursive: true });
 
     await execute({
@@ -348,7 +348,7 @@ describe("gemini remote execution", () => {
         command: "gemini",
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -374,7 +374,7 @@ describe("gemini remote execution", () => {
   });
 
   it("restores the remote workspace if skills sync fails after workspace prep", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-gemini-remote-sync-fail-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-gemini-remote-sync-fail-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     await mkdir(workspaceDir, { recursive: true });
@@ -400,7 +400,7 @@ describe("gemini remote execution", () => {
         command: "gemini",
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },

@@ -1,4 +1,4 @@
-import { joinRequests } from "@crewforge/db";
+import { joinRequests } from "@corpforge/db";
 
 type JoinRequestLike = Pick<
   typeof joinRequests.$inferSelect,

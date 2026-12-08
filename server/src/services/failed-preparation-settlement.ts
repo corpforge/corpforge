@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { heartbeatRunEvents, heartbeatRuns, type Db } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import { heartbeatRunEvents, heartbeatRuns, type Db } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 
 type Source = Pick<typeof heartbeatRuns.$inferSelect, "id" | "companyId" | "agentId" | "error">;
 

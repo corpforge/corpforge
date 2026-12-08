@@ -115,7 +115,7 @@ describe("ordinary ACPX image artifacts", () => {
 });
 
 describe("standard remote provider pack discovery", () => {
-  const roots = ["/opt/crewforge-runner/provider-pack", "/home/operator/.local/share/crewforge-runner/provider-pack"];
+  const roots = ["/opt/corpforge-runner/provider-pack", "/home/operator/.local/share/corpforge-runner/provider-pack"];
   it.each(["old manifest", "modified artifact", "failed link"])("tries the matching home pack after %s rejects /opt", async reason => {
     const verifyAndLink = vi.fn(async (root: string) => {
       if (root === roots[0]) throw new Error(reason);

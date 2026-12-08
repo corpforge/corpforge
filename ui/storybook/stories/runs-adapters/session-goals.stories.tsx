@@ -5,7 +5,7 @@ import type {
   RunnerGoalPendingAction,
   RunnerGoalProjection,
   RunnerGoalStatus,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   RunnerGoalWidget,
   type RunnerGoalControl,
@@ -32,7 +32,7 @@ function projection(input: {
   return {
     issueId: "issue-story-goal",
     agentId: "agent-story-goal",
-    adapterType: "crewforge_runner",
+    adapterType: "corpforge_runner",
     sessionId: "session-story-goal",
     capability: input.capability ?? codexCapability,
     goal: status
@@ -169,7 +169,7 @@ const meta = {
           "Capability, status, active-turn, and pending-control states for the issue composer session-goal widget.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "runs-adapters/session"
       ],

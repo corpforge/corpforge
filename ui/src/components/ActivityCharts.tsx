@@ -1,4 +1,4 @@
-import type { DashboardRunActivityDay, HeartbeatRun } from "@crewforge/shared";
+import type { DashboardRunActivityDay, HeartbeatRun } from "@corpforge/shared";
 
 /* ---- Utilities ---- */
 

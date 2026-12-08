@@ -33,13 +33,13 @@ describe("device-login credential export", () => {
   });
 
   async function makeInstanceRoot(): Promise<string> {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-proof-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-proof-"));
     cleanupDirs.push(dir);
     return dir;
   }
 
   function envFor(instanceHome: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-    return { CREWFORGE_HOME: instanceHome, CREWFORGE_INSTANCE_ID: "default", ...extra };
+    return { CORPFORGE_HOME: instanceHome, CORPFORGE_INSTANCE_ID: "default", ...extra };
   }
 
   function subscriptionAuth(input: { accountId: string; lastRefresh?: string; marker?: string }): Buffer {

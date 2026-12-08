@@ -1,7 +1,7 @@
 import type { Message, Thread } from "chat";
 import type { ChatSdkMessageCallbackEvent } from "../chat-sdk-runtime.js";
-import type { Db, chatEndpoints } from "@crewforge/db";
-import type { ToolCredentialSecretRef, ChatEndpointSetupState, ChatEndpointCallbackSurfaces } from "@crewforge/shared";
+import type { Db, chatEndpoints } from "@corpforge/db";
+import type { ToolCredentialSecretRef, ChatEndpointSetupState, ChatEndpointCallbackSurfaces } from "@corpforge/shared";
 import type { ChatEndpointRuntime } from "../voice/voice-runtime.js";
 
 export type EndpointRow = typeof chatEndpoints.$inferSelect;

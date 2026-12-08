@@ -7,10 +7,10 @@ import { vercelConnectResourcesFor } from "../vercel-credentials.js";
 import type { ActorInfo } from "../types.js";
 import { oauthConfig } from "../oauth/metadata.js";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, connectionGrantMembers, connectionGrantDelegations, connectionGrants, authUsers, companyMemberships, toolAccessAuditEvents, toolConnections } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agents, connectionGrantMembers, connectionGrantDelegations, connectionGrants, authUsers, companyMemberships, toolAccessAuditEvents, toolConnections } from "@corpforge/db";
 import { badRequest, conflict, forbidden, notFound, unprocessable } from "../../../errors.js";
-import { isCrewforgeCloudConnectorStrategy } from "../../crewforge-cloud-connector.js";
+import { isCorpForgeCloudConnectorStrategy } from "../../corpforge-cloud-connector.js";
 import { vercelTokenRequest, type VercelConnectClient } from "../../vercel-connect.js";
 
 import type { createConnectionCredentialValidation } from "./credential-validation.js";
@@ -155,7 +155,7 @@ replaceConnectionGrantMembers: async (
         // Serialize replacements before taking the current audience snapshot.
         // Otherwise a second replacement could read the old rows, wait behind
         // an in-flight replacement, and then miss locking a newly-added member.
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${"crewforge.connection_grant_audience:" + grant.id}, 0))`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${"corpforge.connection_grant_audience:" + grant.id}, 0))`);
         const existingAudience = await tx
           .select()
           .from(connectionGrantMembers)
@@ -528,10 +528,10 @@ replaceConnectionGrantMembers: async (
           }
         }
       } else if (
-        isCrewforgeCloudConnectorStrategy(oauthConfig(connection).strategy)
+        isCorpForgeCloudConnectorStrategy(oauthConfig(connection).strategy)
       ) {
         // Google revocation is client-wide for a user. The managed Workspace
-        // profiles intentionally share one Crewforge-owned client, so revoking
+        // profiles intentionally share one CorpForge-owned client, so revoking
         // one token here could invalidate unrelated Gmail, Drive, and Calendar
         // grants. A per-profile removal is therefore local-only. A future
         // provider-level disconnect must warn that it removes every profile.

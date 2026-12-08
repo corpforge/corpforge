@@ -15,10 +15,10 @@ describe("directoryMergeLockTimeoutDiagnosticsFor", () => {
   });
 
   it("reduces a real lock timeout to allowlisted holder diagnostics without its path or process id", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-lock-report-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-lock-report-"));
     cleanupDirs.push(rootDir);
-    vi.stubEnv("CREWFORGE_HOME", path.join(rootDir, "home"));
-    vi.stubEnv("CREWFORGE_INSTANCE_ID", "test-instance");
+    vi.stubEnv("CORPFORGE_HOME", path.join(rootDir, "home"));
+    vi.stubEnv("CORPFORGE_INSTANCE_ID", "test-instance");
     const targetDir = path.join(rootDir, "target");
     await mkdir(targetDir);
     const contender = vi.fn();

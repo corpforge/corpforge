@@ -12,9 +12,9 @@ afterEach(async () => {
 });
 
 async function fixture(diskBacked: boolean) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-unchanged-restore-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-unchanged-restore-"));
   roots.push(root);
-  vi.stubEnv("CREWFORGE_HOME", path.join(root, "home"));
+  vi.stubEnv("CORPFORGE_HOME", path.join(root, "home"));
   const target = path.join(root, "target"), source = path.join(root, "source");
   await fs.mkdir(target); await fs.mkdir(source);
   await fs.writeFile(path.join(target, "file"), "baseline");

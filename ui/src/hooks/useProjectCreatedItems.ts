@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
-import type { ActivityEvent, Project } from "@crewforge/shared";
+import type { ActivityEvent, Project } from "@corpforge/shared";
 import { projectsApi } from "@/api/projects";
 import { queryKeys } from "@/lib/queryKeys";
 import { projectCreatedItems } from "@/components/task-chat/project-created-items";

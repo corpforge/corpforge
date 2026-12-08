@@ -1,4 +1,4 @@
-import { CREWFORGE_RUNNER_ACPX_PROFILES } from "@crewforge/adapter-utils";
+import { CORPFORGE_RUNNER_ACPX_PROFILES } from "@corpforge/adapter-utils";
 const CLOUD_ADAPTERS = new Set([
   "claude_local",
   "codex_local",
@@ -19,13 +19,13 @@ export function isNewAgentAdapterAllowed(
   }: { cloud: boolean; nativeRunnerEnabled: boolean; openAiDotEnabled?: boolean; museEnabled?: boolean; runnerProvider?: string;
     candidateHarnesses?: readonly { agent: "antigravity"; model: string }[] },
 ) {
-  if (type === "openai_dot" || (type === "crewforge_runner" && runnerProvider === "openai_dot")) {
+  if (type === "openai_dot" || (type === "corpforge_runner" && runnerProvider === "openai_dot")) {
     return openAiDotEnabled;
   }
-  if (type === "muse" || (type === "crewforge_runner" && runnerProvider === "muse")) return museEnabled && nativeRunnerEnabled;
-  if (type === "crewforge_runner" && runnerProvider === "antigravity") return CREWFORGE_RUNNER_ACPX_PROFILES.some(profile => profile.value === "antigravity" && profile.qualified)
+  if (type === "muse" || (type === "corpforge_runner" && runnerProvider === "muse")) return museEnabled && nativeRunnerEnabled;
+  if (type === "corpforge_runner" && runnerProvider === "antigravity") return CORPFORGE_RUNNER_ACPX_PROFILES.some(profile => profile.value === "antigravity" && profile.qualified)
     || Boolean(candidateHarnesses?.some(candidate => candidate.agent === "antigravity" && candidate.model));
-  if (type === "crewforge_runner") return runnerProvider === "copilot" || nativeRunnerEnabled;
+  if (type === "corpforge_runner") return runnerProvider === "copilot" || nativeRunnerEnabled;
   if (cloud && type === "cursor_cloud") return nativeRunnerEnabled;
   if (cloud) return CLOUD_ADAPTERS.has(type);
   return true;

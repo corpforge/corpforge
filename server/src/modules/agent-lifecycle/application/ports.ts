@@ -1,4 +1,4 @@
-import type { AgentLifecycleOperation, AgentLifecycleState } from "@crewforge/shared";
+import type { AgentLifecycleOperation, AgentLifecycleState } from "@corpforge/shared";
 import type { LifecycleCommand } from "../domain/policy.js";
 
 export interface LifecycleAgent {

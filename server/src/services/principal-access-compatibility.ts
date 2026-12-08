@@ -1,7 +1,7 @@
 import { and, eq, inArray, notInArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, companyMemberships, principalPermissionGrants } from "@crewforge/db";
-import type { PermissionKey, PrincipalType } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents, companyMemberships, principalPermissionGrants } from "@corpforge/db";
+import type { PermissionKey, PrincipalType } from "@corpforge/shared";
 import { grantsForHumanRole, normalizeHumanRole } from "./company-member-roles.js";
 
 type GrantInput = {

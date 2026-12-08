@@ -1,9 +1,9 @@
-# `@crewforge/plugin-boxd`
+# `@corpforge/plugin-boxd`
 
-boxd sandbox provider for Crewforge. [boxd](https://boxd.sh) runs each sandbox
+boxd sandbox provider for CorpForge. [boxd](https://boxd.sh) runs each sandbox
 as an isolated KVM microVM. This package lives alongside E2B, Daytona and the
 other sandbox providers, outside the root pnpm workspace. It uses the
-[`@boxd-sh/sdk`](https://www.npmjs.com/package/@boxd-sh/sdk) package. Crewforge's
+[`@boxd-sh/sdk`](https://www.npmjs.com/package/@boxd-sh/sdk) package. CorpForge's
 CI release pipeline publishes this plugin to npm.
 
 ## Install from npm
@@ -12,7 +12,7 @@ Once a stable release is available, install the package from the Plugins page
 by name, or use the CLI:
 
 ```sh
-crewforge plugin install @crewforge/plugin-boxd
+corpforge plugin install @corpforge/plugin-boxd
 ```
 
 Before the first stable release, the `latest` tag can still point to the
@@ -20,8 +20,8 @@ Before the first stable release, the `latest` tag can still point to the
 no plugin functionality. Check the published tags and choose a real release:
 
 ```sh
-npm view @crewforge/plugin-boxd dist-tags --json
-crewforge plugin install @crewforge/plugin-boxd --version <published-version>
+npm view @corpforge/plugin-boxd dist-tags --json
+corpforge plugin install @corpforge/plugin-boxd --version <published-version>
 ```
 
 Replace `<published-version>` with the version shown for the desired tag, such
@@ -31,7 +31,7 @@ and bootstrap process.
 
 ## Build and install locally
 
-Requires Node 24.11+, pnpm, and an installed Crewforge checkout.
+Requires Node 24.11+, pnpm, and an installed CorpForge checkout.
 
 ```sh
 cd packages/plugins/sandbox-providers/boxd
@@ -41,11 +41,11 @@ pnpm test
 pnpm build
 ```
 
-From the Crewforge checkout, with your instance running:
+From the CorpForge checkout, with your instance running:
 
 ```sh
-node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts plugin install /absolute/path/to/crewforge/packages/plugins/sandbox-providers/boxd
-node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts plugin inspect crewforge.boxd-sandbox-provider
+node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts plugin install /absolute/path/to/corpforge/packages/plugins/sandbox-providers/boxd
+node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts plugin inspect corpforge.boxd-sandbox-provider
 ```
 
 ## Configure an environment
@@ -54,9 +54,9 @@ Configure boxd under **Instance Settings -> Environments**, not from the
 plugin page. Select the `boxd` provider.
 
 - `apiKey`: a boxd API key. Create one with
-  `boxd auth keys create crewforge --org <org>`. Each key belongs to one org,
-  and machines are created in that org. Crewforge saves a pasted key as a
-  company secret. `BOXD_API_KEY` on the Crewforge host is an optional fallback
+  `boxd auth keys create corpforge --org <org>`. Each key belongs to one org,
+  and machines are created in that org. CorpForge saves a pasted key as a
+  company secret. `BOXD_API_KEY` on the CorpForge host is an optional fallback
   when the environment has no key.
 - `reuseLease`: default `false`. With `false`, the plugin deletes the machine
   when the run ends. With `true`, the plugin suspends the machine when the run
@@ -69,7 +69,7 @@ plugin page. Select the `boxd` provider.
   4/16 GB or 8/32 GB. A blank value uses the org default. A snapshot keeps its
   own size.
 - `org`: optional org name or ID. A blank value uses the API key's org.
-- `namePrefix`: machine name prefix, `crewforge` by default.
+- `namePrefix`: machine name prefix, `corpforge` by default.
 - `timeoutMs`: default command timeout, 3600000 ms by default.
 
 The default boxd image is Ubuntu 24.04 with Node 24, `tar`, `git`, Docker,
@@ -87,9 +87,9 @@ timer, and a probe whose machine could not be deleted reports a failure.
   metadata endpoint, no in-VM `boxd` CLI and no boxd integrations, and other
   machines in the org cannot reach it over the private network. The API key
   stays in the plugin worker and never enters the machine.
-- Machines carry the labels `crewforge-provider=boxd`,
-  `crewforge-environment=<id>` and `crewforge-run=<id>`. Use
-  `boxd machine list --label crewforge-provider=boxd` to find them.
+- Machines carry the labels `corpforge-provider=boxd`,
+  `corpforge-environment=<id>` and `corpforge-run=<id>`. Use
+  `boxd machine list --label corpforge-provider=boxd` to find them.
 - Commands run through `sh` in the workspace, with quoted arguments,
   per-command environment, staged stdin, and separate stdout and stderr. A
   command timeout ends the remote process group and returns `timedOut: true`.

@@ -143,8 +143,8 @@ measure provider work, whole-run latency, or hosted performance.
 ## Local profile comparison on 2026-11-02
 
 The profile and app-attention paths were re-profiled together after
-[#18681](https://github.com/enrik-0/crewforge/pull/18681) and
-[#18673](https://github.com/enrik-0/crewforge/pull/18673). Both fixes replace
+[#18681](https://github.com/corpforge/corpforge/pull/18681) and
+[#18673](https://github.com/corpforge/corpforge/pull/18673). Both fixes replace
 nested selector scans with indexes that live for one computation.
 
 The comparison used Node 24.22.2 on macOS arm64. Service modules were compiled
@@ -184,11 +184,11 @@ the repository root in a disposable worktree. The compile step writes local
 contain the baseline and pending-fix commits named above.
 
 ```sh
-git fetch https://github.com/enrik-0/crewforge.git refs/pull/18681/head
+git fetch https://github.com/corpforge/corpforge.git refs/pull/18681/head
 pnpm install --frozen-lockfile
 node server/scripts/profile-tool-projection/compile.mjs
-node --expose-gc --import ./server/scripts/profile-tool-projection/register.mjs server/scripts/profile-tool-projection/benchmark.mjs --output-dir /tmp/crewforge-tool-projection --repeat 5
-node --expose-gc --import ./server/scripts/profile-tool-projection/register.mjs server/scripts/profile-tool-projection/responsiveness.mjs --output-dir /tmp/crewforge-tool-projection
+node --expose-gc --import ./server/scripts/profile-tool-projection/register.mjs server/scripts/profile-tool-projection/benchmark.mjs --output-dir /tmp/corpforge-tool-projection --repeat 5
+node --expose-gc --import ./server/scripts/profile-tool-projection/register.mjs server/scripts/profile-tool-projection/responsiveness.mjs --output-dir /tmp/corpforge-tool-projection
 ```
 
 The compile step writes the baseline and pending-only owner modules beside
@@ -217,7 +217,7 @@ comparison does not establish a page-load percentage or production capacity.
 Use a matched deployment window to confirm the effect on user requests.
 
 Both benchmark scripts use the test database helper. Set
-`CREWFORGE_TEST_POSTGRES_ADMIN_URL` to use a local PostgreSQL server; otherwise
+`CORPFORGE_TEST_POSTGRES_ADMIN_URL` to use a local PostgreSQL server; otherwise
 they create and remove an embedded test database. The helper creates a unique
 disposable database and removes it afterward. Benchmark setup and fixture
 insertion are outside the timing samples.

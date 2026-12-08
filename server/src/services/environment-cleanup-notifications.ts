@@ -1,8 +1,8 @@
 import { and, eq, or, sql } from "drizzle-orm";
-import { environmentLeases } from "@crewforge/db";
+import { environmentLeases } from "@corpforge/db";
 import { notifyLiveResourceRecovery } from "./live-run-recovery-notifications.js";
 import { notifyNativeEnvironmentSettlement, type NativeEnvironmentSettlementScope } from "./native-environment-settlement-notifications.js";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 import { notifyQueuedRunDispatch } from "./run-dispatch-notifications.js";
 
@@ -13,7 +13,7 @@ export async function notifyEnvironmentCleanup(transaction: object, scope?: Envi
   if (scope && (scope.runId || scope.leaseId) && typeof (transaction as Db).select === "function") {
     // A stopped/released allocation can still owe shutdown workspace preservation.
     // Its peer's owning release must reactivate that exact marker as well.
-    const pendingShutdown = sql<boolean>`${environmentLeases.metadata}#>>'{legacyShutdownWorkspaceSettlement,schema}' = 'crewforge.legacy-shutdown-workspace-settlement.v1'
+    const pendingShutdown = sql<boolean>`${environmentLeases.metadata}#>>'{legacyShutdownWorkspaceSettlement,schema}' = 'corpforge.legacy-shutdown-workspace-settlement.v1'
       and ${environmentLeases.metadata}#>>'{legacyShutdownWorkspaceSettlement,state}' = 'pending'
       and ${environmentLeases.metadata}#>>'{legacyShutdownWorkspaceSettlement,runId}' = ${environmentLeases.heartbeatRunId}::text`;
     const peers = await (transaction as Db).select({ id: environmentLeases.id, companyId: environmentLeases.companyId,

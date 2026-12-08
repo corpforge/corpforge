@@ -7,8 +7,8 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     headless: true,
-    ...(process.env.CREWFORGE_PLAYWRIGHT_CHANNEL
-      ? { channel: process.env.CREWFORGE_PLAYWRIGHT_CHANNEL }
+    ...(process.env.CORPFORGE_PLAYWRIGHT_CHANNEL
+      ? { channel: process.env.CORPFORGE_PLAYWRIGHT_CHANNEL }
       : {}),
   },
   outputDir: "./test-results",

@@ -1,15 +1,15 @@
 import fs from "node:fs";
 import {
   DEPLOYMENT_MODES,
-  findCrewforgeConfigKeyWarnings,
-  crewforgeConfigSchema,
-  type CrewforgeConfig,
+  findCorpForgeConfigKeyWarnings,
+  corpforgeConfigSchema,
+  type CorpForgeConfig,
   type DeploymentMode,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { ZodError } from "zod";
-import { resolveCrewforgeConfigPath } from "./paths.js";
+import { resolveCorpForgeConfigPath } from "./paths.js";
 import { isCloudManagedInstance } from "./services/cloud-instance.js";
-import { getCloudRuntimeConfigSnapshot, toCrewforgeConfig } from "./services/cloud-runtime-config-snapshot.js";
+import { getCloudRuntimeConfigSnapshot, toCorpForgeConfig } from "./services/cloud-runtime-config-snapshot.js";
 
 function formatConfigValidationError(error: ZodError): string {
   return error.issues
@@ -21,22 +21,22 @@ function formatConfigValidationError(error: ZodError): string {
 }
 
 interface ConfigFileWithProvenance {
-  config: CrewforgeConfig;
+  config: CorpForgeConfig;
   explicitStorageS3Bucket: boolean;
 }
 
 export function readConfigFile(options: { includeProvenance: true }): ConfigFileWithProvenance | null;
-export function readConfigFile(): CrewforgeConfig | null;
-export function readConfigFile(options?: { includeProvenance: true }): CrewforgeConfig | ConfigFileWithProvenance | null {
+export function readConfigFile(): CorpForgeConfig | null;
+export function readConfigFile(options?: { includeProvenance: true }): CorpForgeConfig | ConfigFileWithProvenance | null {
   if (isCloudManagedInstance()) {
     const saved = getCloudRuntimeConfigSnapshot().config;
-    const config = toCrewforgeConfig(saved);
+    const config = toCorpForgeConfig(saved);
     // A stored snapshot is canonical configuration, including its bucket.
     // It must not inherit local-file provenance or inspect an old home.
     return config && options?.includeProvenance ? { config, explicitStorageS3Bucket: true } : config;
   }
 
-  const configPath = resolveCrewforgeConfigPath();
+  const configPath = resolveCorpForgeConfigPath();
 
   if (!fs.existsSync(configPath)) return null;
 
@@ -45,12 +45,12 @@ export function readConfigFile(options?: { includeProvenance: true }): Crewforge
     raw = JSON.parse(fs.readFileSync(configPath, "utf-8"));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid Crewforge config at ${configPath}: failed to read or parse JSON: ${reason}`);
+    throw new Error(`Invalid CorpForge config at ${configPath}: failed to read or parse JSON: ${reason}`);
   }
 
   try {
-    const config = crewforgeConfigSchema.parse(raw);
-    for (const warning of findCrewforgeConfigKeyWarnings(config)) {
+    const config = corpforgeConfigSchema.parse(raw);
+    for (const warning of findCorpForgeConfigKeyWarnings(config)) {
       console.warn(
         `Unknown config key ${warning.path}; did you mean ${warning.suggestion}? It will be preserved.`,
       );
@@ -58,13 +58,13 @@ export function readConfigFile(options?: { includeProvenance: true }): Crewforge
     if (options?.includeProvenance) {
       // Schema validation above establishes the input shape, but fills omitted
       // buckets with a default. Keep only that provenance at the file boundary.
-      const input = raw as Partial<CrewforgeConfig>;
+      const input = raw as Partial<CorpForgeConfig>;
       return { config, explicitStorageS3Bucket: input.storage?.s3?.bucket !== undefined };
     }
     return config;
   } catch (error) {
     if (error instanceof ZodError) {
-      throw new Error(`Invalid Crewforge config at ${configPath}: ${formatConfigValidationError(error)}`);
+      throw new Error(`Invalid CorpForge config at ${configPath}: ${formatConfigValidationError(error)}`);
     }
 
     throw error;
@@ -73,7 +73,7 @@ export function readConfigFile(options?: { includeProvenance: true }): Crewforge
 
 /** Resolve the same deployment mode without loading config.ts's dotenv/startup side effects. */
 export function resolveDeploymentMode(fileConfig = readConfigFile()): DeploymentMode {
-  const fromEnv = process.env.CREWFORGE_DEPLOYMENT_MODE;
+  const fromEnv = process.env.CORPFORGE_DEPLOYMENT_MODE;
   return fromEnv && DEPLOYMENT_MODES.includes(fromEnv as DeploymentMode)
     ? fromEnv as DeploymentMode
     : fileConfig?.server.deploymentMode ?? "local_trusted";

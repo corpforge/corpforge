@@ -2,13 +2,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { providerTraceRecords } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { providerTraceRecords } from "@corpforge/db";
 import type {
   ProviderTraceFrame,
   ProviderTraceMetadata,
-} from "@crewforge/shared";
-import { resolveCrewforgeInstanceRoot } from "../home-paths.js";
+} from "@corpforge/shared";
+import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
 import { createProviderTraceObjectStore, objectProviderTraceRef, importingProviderTraceRef, providerTraceCleanupRef, type ProviderTraceObjectStore } from "./provider-trace-object-store.js";
 import { isObjectJournalBusyError, type ObjectJournalIOPriority } from "./object-byte-journal.js";
 import { resolveRunEvidenceStorage } from "./run-evidence-storage.js";
@@ -31,7 +31,7 @@ type TraceRow = typeof providerTraceRecords.$inferSelect;
 function traceRoot() {
   return (
     process.env.PROVIDER_TRACE_BASE_PATH ??
-    path.resolve(resolveCrewforgeInstanceRoot(), "data", "provider-traces")
+    path.resolve(resolveCorpForgeInstanceRoot(), "data", "provider-traces")
   );
 }
 
@@ -53,7 +53,7 @@ function rehydrationTracePath(traceRef: string) {
 
 function asMetadata(row: TraceRow): ProviderTraceMetadata {
   return {
-    schema: "crewforge.provider_trace_metadata.v1",
+    schema: "corpforge.provider_trace_metadata.v1",
     id: row.id,
     runId: row.runId,
     companyId: row.companyId,

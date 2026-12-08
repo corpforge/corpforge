@@ -13,9 +13,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.settings.mockResolvedValue({ defaultEnvironmentId: "environment" });
   mocks.list.mockResolvedValue([
-    { id: "eligible", name: "Setup computer", adapterType: "crewforge_runner", lifecycleState: "verifying", defaultEnvironmentId: null },
-    { id: "foreign-env", name: "Another computer", adapterType: "crewforge_runner", lifecycleState: "ready", defaultEnvironmentId: "another" },
-    { id: "pending", name: "Pending computer", adapterType: "crewforge_runner", lifecycleState: "pending", defaultEnvironmentId: "environment" },
+    { id: "eligible", name: "Setup computer", adapterType: "corpforge_runner", lifecycleState: "verifying", defaultEnvironmentId: null },
+    { id: "foreign-env", name: "Another computer", adapterType: "corpforge_runner", lifecycleState: "ready", defaultEnvironmentId: "another" },
+    { id: "pending", name: "Pending computer", adapterType: "corpforge_runner", lifecycleState: "pending", defaultEnvironmentId: "environment" },
   ]);
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -37,7 +37,7 @@ it("keeps selection work linear across a company-sized agent list", async () => 
   let reads = 0;
   const agents = Array.from({ length: 600 }, (_, index) => ({
     get id() { if (++reads > 50000) throw new Error("Agent selection exceeded its linear work bound"); return `computer-${index}`; },
-    name: `Computer ${index}`, adapterType: "crewforge_runner", lifecycleState: "ready", defaultEnvironmentId: "environment",
+    name: `Computer ${index}`, adapterType: "corpforge_runner", lifecycleState: "ready", defaultEnvironmentId: "environment",
   }));
   mocks.list.mockResolvedValue(agents);
   mount(); await settle();

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { agents, applyPendingMigrations, closeRegisteredClients, companies, createDb, heartbeatRuns } from "@crewforge/db";
+import { agents, applyPendingMigrations, closeRegisteredClients, companies, createDb, heartbeatRuns } from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -15,7 +15,7 @@ vi.mock("../../sentry.js", () => ({
 import { reportRunFailure } from "../run-failure-report.js";
 import { PROJECT_ACCESS_DENIED } from "../project-access-denial.js";
 
-const testDatabaseUrl = process.env.CREWFORGE_TEST_DATABASE_URL;
+const testDatabaseUrl = process.env.CORPFORGE_TEST_DATABASE_URL;
 const embeddedPostgresSupport = testDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -31,7 +31,7 @@ describeEmbeddedPostgres("reportRunFailure low-trust project denials", () => {
       await applyPendingMigrations(testDatabaseUrl);
       db = createDb(testDatabaseUrl);
     } else {
-      tempDb = await startEmbeddedPostgresTestDatabase("crewforge-run-failure-project-access-");
+      tempDb = await startEmbeddedPostgresTestDatabase("corpforge-run-failure-project-access-");
       db = createDb(tempDb.connectionString);
     }
   }, 20_000);
@@ -42,12 +42,12 @@ describeEmbeddedPostgres("reportRunFailure low-trust project denials", () => {
       ["PATH", "HOME", "USER", "USERNAME", "LOGNAME", "USERPROFILE", "TMPDIR", "TEMP", "TMP"]
         .flatMap((key) => inheritedEnv[key] === undefined ? [] : [[key, inheritedEnv[key]]]),
     );
-    process.env.CREWFORGE_SENTRY_RUN_FAILURES = "unexpected";
+    process.env.CORPFORGE_SENTRY_RUN_FAILURES = "unexpected";
     companyId = randomUUID();
     agentId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
       defaultResponsibleUserId: "responsible-user",
@@ -121,7 +121,7 @@ describeEmbeddedPostgres("reportRunFailure low-trust project denials", () => {
   });
 
   it("reports project denials when every run failure is reported", async () => {
-    vi.stubEnv("CREWFORGE_SENTRY_RUN_FAILURES", "all");
+    vi.stubEnv("CORPFORGE_SENTRY_RUN_FAILURES", "all");
     await reportRunFailure(db, projectAccessDeniedRun(), { phase: "setup" });
     expect(mockCaptureRunFailure).toHaveBeenCalledTimes(1);
   });

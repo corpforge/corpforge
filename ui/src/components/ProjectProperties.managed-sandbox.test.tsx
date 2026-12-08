@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Project, ProjectCodebase } from "@crewforge/shared";
+import type { Project, ProjectCodebase } from "@corpforge/shared";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
@@ -33,16 +33,16 @@ vi.mock("../context/CompanyContext", () => ({
 vi.mock("./environment-variables-editor", () => ({ EnvironmentVariablesEditor: () => null }));
 vi.mock("./InlineEditor", () => ({ InlineEditor: ({ value }: { value?: ReactNode }) => <div>{value}</div> }));
 
-const LOCAL_FOLDER = "/Users/crewforge/projects/test-project";
-const MANAGED_FOLDER = "/var/crewforge/checkouts/test-project";
+const LOCAL_FOLDER = "/Users/corpforge/projects/test-project";
+const MANAGED_FOLDER = "/var/corpforge/checkouts/test-project";
 
 function makeCodebase(overrides: Partial<ProjectCodebase> = {}): ProjectCodebase {
   return {
     workspaceId: "workspace-1",
-    repoUrl: "https://github.com/enrik-0/crewforge",
+    repoUrl: "https://github.com/corpforge/corpforge",
     repoRef: "master",
     defaultRef: "origin/master",
-    repoName: "enrik-0/crewforge",
+    repoName: "corpforge/corpforge",
     localFolder: LOCAL_FOLDER,
     managedFolder: MANAGED_FOLDER,
     effectiveLocalFolder: LOCAL_FOLDER,

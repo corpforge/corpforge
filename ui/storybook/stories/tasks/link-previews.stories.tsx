@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { recognizeLinkPreview, type LinkPreviewState } from "@crewforge/shared";
+import { recognizeLinkPreview, type LinkPreviewState } from "@corpforge/shared";
 import { MarkdownBody } from "@/components/MarkdownBody";
 import { LinkPreviewProvider } from "@/context/LinkPreviewContext";
 import { startPersistedQueryCache } from "@/lib/persisted-query-cache";
@@ -66,7 +66,7 @@ const meta = {
     return fixture.cleanup;
   },
   parameters: {
-    crewforge: {
+    corpforge: {
       capabilities: ["tasks/discussion"], status: "current", implementation: "production", boundary: "fixtures",
       notes: "Production MarkdownBody, LinkPreviewProvider, query cache, and anchored hover card. HTTP fixtures cover deferred lookup, shared duplicate status, known PR states, loading, unavailable and failed reads. Real pointer and keyboard interactions are checked in tests/storybook-visual/link-previews.spec.ts. No live GitHub authorization, task persistence, or provider mutations.",
     },
@@ -78,7 +78,7 @@ type Story = StoryObj<typeof meta>;
 export const Neutral: Story = {};
 export const ReloadCache: Story = {
   render: args => <PersistedPreviewExample {...args} />,
-  parameters: { crewforge: { notes: "Production browser read-cache persistence with fixture account/company identity. Load a PR, then reload this iframe to retain the learned status. Fresh previews reuse their original read time; stale previews refresh only on hover or focus. No live provider authorization is claimed." } },
+  parameters: { corpforge: { notes: "Production browser read-cache persistence with fixture account/company identity. Load a PR, then reload this iframe to retain the learned status. Fresh previews reuse their original read time; stale previews refresh only on hover or focus. No live provider authorization is claimed." } },
 };
 export const Open: Story = {};
 export const Merged: Story = { args: { state: "merged" } };

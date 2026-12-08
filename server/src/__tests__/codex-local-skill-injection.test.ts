@@ -2,18 +2,18 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ensureCodexSkillsInjected } from "@crewforge/adapter-codex-local/server";
+import { ensureCodexSkillsInjected } from "@corpforge/adapter-codex-local/server";
 
 async function makeTempDir(prefix: string): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
 }
 
-async function createCrewforgeRepoSkill(root: string, skillName: string) {
+async function createCorpForgeRepoSkill(root: string, skillName: string) {
   await fs.mkdir(path.join(root, "server"), { recursive: true });
   await fs.mkdir(path.join(root, "packages", "adapter-utils"), { recursive: true });
   await fs.mkdir(path.join(root, "skills", skillName), { recursive: true });
   await fs.writeFile(path.join(root, "pnpm-workspace.yaml"), "packages:\n  - packages/*\n", "utf8");
-  await fs.writeFile(path.join(root, "package.json"), '{"name":"crewforge"}\n', "utf8");
+  await fs.writeFile(path.join(root, "package.json"), '{"name":"corpforge"}\n', "utf8");
   await fs.writeFile(
     path.join(root, "skills", skillName, "SKILL.md"),
     `---\nname: ${skillName}\n---\n`,
@@ -31,8 +31,8 @@ async function createCustomSkill(root: string, skillName: string) {
 }
 
 describe("codex local adapter skill injection", () => {
-  const crewforgeKey = "enrik-0/crewforge/crewforge";
-  const createAgentKey = "enrik-0/crewforge/crewforge-create-agent";
+  const corpforgeKey = "corpforge/corpforge/corpforge";
+  const createAgentKey = "corpforge/corpforge/corpforge-create-agent";
   const cleanupDirs = new Set<string>();
 
   afterEach(async () => {
@@ -40,18 +40,18 @@ describe("codex local adapter skill injection", () => {
     cleanupDirs.clear();
   });
 
-  it("repairs a Codex Crewforge skill symlink that still points at another live checkout", async () => {
-    const currentRepo = await makeTempDir("crewforge-codex-current-");
-    const oldRepo = await makeTempDir("crewforge-codex-old-");
-    const skillsHome = await makeTempDir("crewforge-codex-home-");
+  it("repairs a Codex CorpForge skill symlink that still points at another live checkout", async () => {
+    const currentRepo = await makeTempDir("corpforge-codex-current-");
+    const oldRepo = await makeTempDir("corpforge-codex-old-");
+    const skillsHome = await makeTempDir("corpforge-codex-home-");
     cleanupDirs.add(currentRepo);
     cleanupDirs.add(oldRepo);
     cleanupDirs.add(skillsHome);
 
-    await createCrewforgeRepoSkill(currentRepo, "crewforge");
-    await createCrewforgeRepoSkill(currentRepo, "crewforge-create-agent");
-    await createCrewforgeRepoSkill(oldRepo, "crewforge");
-    await fs.symlink(path.join(oldRepo, "skills", "crewforge"), path.join(skillsHome, "crewforge"));
+    await createCorpForgeRepoSkill(currentRepo, "corpforge");
+    await createCorpForgeRepoSkill(currentRepo, "corpforge-create-agent");
+    await createCorpForgeRepoSkill(oldRepo, "corpforge");
+    await fs.symlink(path.join(oldRepo, "skills", "corpforge"), path.join(skillsHome, "corpforge"));
 
     const logs: Array<{ stream: "stdout" | "stderr"; chunk: string }> = [];
     await ensureCodexSkillsInjected(
@@ -62,75 +62,75 @@ describe("codex local adapter skill injection", () => {
         skillsHome,
         skillsEntries: [
           {
-            key: crewforgeKey,
-            runtimeName: "crewforge",
-            source: path.join(currentRepo, "skills", "crewforge"),
+            key: corpforgeKey,
+            runtimeName: "corpforge",
+            source: path.join(currentRepo, "skills", "corpforge"),
           },
           {
             key: createAgentKey,
-            runtimeName: "crewforge-create-agent",
-            source: path.join(currentRepo, "skills", "crewforge-create-agent"),
+            runtimeName: "corpforge-create-agent",
+            source: path.join(currentRepo, "skills", "corpforge-create-agent"),
           },
         ],
       },
     );
 
-    expect(await fs.realpath(path.join(skillsHome, "crewforge"))).toBe(
-      await fs.realpath(path.join(currentRepo, "skills", "crewforge")),
+    expect(await fs.realpath(path.join(skillsHome, "corpforge"))).toBe(
+      await fs.realpath(path.join(currentRepo, "skills", "corpforge")),
     );
-    expect(await fs.realpath(path.join(skillsHome, "crewforge-create-agent"))).toBe(
-      await fs.realpath(path.join(currentRepo, "skills", "crewforge-create-agent")),
+    expect(await fs.realpath(path.join(skillsHome, "corpforge-create-agent"))).toBe(
+      await fs.realpath(path.join(currentRepo, "skills", "corpforge-create-agent")),
     );
     expect(logs).toContainEqual(
       expect.objectContaining({
         stream: "stdout",
-        chunk: expect.stringContaining('Repaired Codex skill "crewforge"'),
+        chunk: expect.stringContaining('Repaired Codex skill "corpforge"'),
       }),
     );
     expect(logs).toContainEqual(
       expect.objectContaining({
         stream: "stdout",
-        chunk: expect.stringContaining('Injected Codex skill "crewforge-create-agent"'),
+        chunk: expect.stringContaining('Injected Codex skill "corpforge-create-agent"'),
       }),
     );
   });
 
-  it("preserves a custom Codex skill symlink outside Crewforge repo checkouts", async () => {
-    const currentRepo = await makeTempDir("crewforge-codex-current-");
-    const customRoot = await makeTempDir("crewforge-codex-custom-");
-    const skillsHome = await makeTempDir("crewforge-codex-home-");
+  it("preserves a custom Codex skill symlink outside CorpForge repo checkouts", async () => {
+    const currentRepo = await makeTempDir("corpforge-codex-current-");
+    const customRoot = await makeTempDir("corpforge-codex-custom-");
+    const skillsHome = await makeTempDir("corpforge-codex-home-");
     cleanupDirs.add(currentRepo);
     cleanupDirs.add(customRoot);
     cleanupDirs.add(skillsHome);
 
-    await createCrewforgeRepoSkill(currentRepo, "crewforge");
-    await createCustomSkill(customRoot, "crewforge");
-    await fs.symlink(path.join(customRoot, "custom", "crewforge"), path.join(skillsHome, "crewforge"));
+    await createCorpForgeRepoSkill(currentRepo, "corpforge");
+    await createCustomSkill(customRoot, "corpforge");
+    await fs.symlink(path.join(customRoot, "custom", "corpforge"), path.join(skillsHome, "corpforge"));
 
     await ensureCodexSkillsInjected(async () => {}, {
       skillsHome,
       skillsEntries: [{
-        key: crewforgeKey,
-        runtimeName: "crewforge",
-        source: path.join(currentRepo, "skills", "crewforge"),
+        key: corpforgeKey,
+        runtimeName: "corpforge",
+        source: path.join(currentRepo, "skills", "corpforge"),
       }],
     });
 
-    expect(await fs.realpath(path.join(skillsHome, "crewforge"))).toBe(
-      await fs.realpath(path.join(customRoot, "custom", "crewforge")),
+    expect(await fs.realpath(path.join(skillsHome, "corpforge"))).toBe(
+      await fs.realpath(path.join(customRoot, "custom", "corpforge")),
     );
   });
 
-  it("prunes broken symlinks for unavailable Crewforge repo skills before Codex starts", async () => {
-    const currentRepo = await makeTempDir("crewforge-codex-current-");
-    const oldRepo = await makeTempDir("crewforge-codex-old-");
-    const skillsHome = await makeTempDir("crewforge-codex-home-");
+  it("prunes broken symlinks for unavailable CorpForge repo skills before Codex starts", async () => {
+    const currentRepo = await makeTempDir("corpforge-codex-current-");
+    const oldRepo = await makeTempDir("corpforge-codex-old-");
+    const skillsHome = await makeTempDir("corpforge-codex-home-");
     cleanupDirs.add(currentRepo);
     cleanupDirs.add(oldRepo);
     cleanupDirs.add(skillsHome);
 
-    await createCrewforgeRepoSkill(currentRepo, "crewforge");
-    await createCrewforgeRepoSkill(oldRepo, "agent-browser");
+    await createCorpForgeRepoSkill(currentRepo, "corpforge");
+    await createCorpForgeRepoSkill(oldRepo, "agent-browser");
     const staleTarget = path.join(oldRepo, "skills", "agent-browser");
     await fs.symlink(staleTarget, path.join(skillsHome, "agent-browser"));
     await fs.rm(staleTarget, { recursive: true, force: true });
@@ -143,9 +143,9 @@ describe("codex local adapter skill injection", () => {
       {
         skillsHome,
         skillsEntries: [{
-          key: crewforgeKey,
-          runtimeName: "crewforge",
-          source: path.join(currentRepo, "skills", "crewforge"),
+          key: corpforgeKey,
+          runtimeName: "corpforge",
+          source: path.join(currentRepo, "skills", "corpforge"),
         }],
       },
     );
@@ -161,14 +161,14 @@ describe("codex local adapter skill injection", () => {
     );
   });
 
-  it("preserves other live Crewforge skill symlinks in the shared workspace skill directory", async () => {
-    const currentRepo = await makeTempDir("crewforge-codex-current-");
-    const skillsHome = await makeTempDir("crewforge-codex-home-");
+  it("preserves other live CorpForge skill symlinks in the shared workspace skill directory", async () => {
+    const currentRepo = await makeTempDir("corpforge-codex-current-");
+    const skillsHome = await makeTempDir("corpforge-codex-home-");
     cleanupDirs.add(currentRepo);
     cleanupDirs.add(skillsHome);
 
-    await createCrewforgeRepoSkill(currentRepo, "crewforge");
-    await createCrewforgeRepoSkill(currentRepo, "agent-browser");
+    await createCorpForgeRepoSkill(currentRepo, "corpforge");
+    await createCorpForgeRepoSkill(currentRepo, "agent-browser");
     await fs.symlink(
       path.join(currentRepo, "skills", "agent-browser"),
       path.join(skillsHome, "agent-browser"),
@@ -177,13 +177,13 @@ describe("codex local adapter skill injection", () => {
     await ensureCodexSkillsInjected(async () => {}, {
       skillsHome,
       skillsEntries: [{
-        key: crewforgeKey,
-        runtimeName: "crewforge",
-        source: path.join(currentRepo, "skills", "crewforge"),
+        key: corpforgeKey,
+        runtimeName: "corpforge",
+        source: path.join(currentRepo, "skills", "corpforge"),
       }],
     });
 
-    expect((await fs.lstat(path.join(skillsHome, "crewforge"))).isSymbolicLink()).toBe(true);
+    expect((await fs.lstat(path.join(skillsHome, "corpforge"))).isSymbolicLink()).toBe(true);
     expect((await fs.lstat(path.join(skillsHome, "agent-browser"))).isSymbolicLink()).toBe(true);
     expect(await fs.realpath(path.join(skillsHome, "agent-browser"))).toBe(
       await fs.realpath(path.join(currentRepo, "skills", "agent-browser")),

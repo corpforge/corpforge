@@ -13,10 +13,10 @@ initial prompt.
 
 The escape hatch is enabled by default. No environment variable is required.
 The native `hire_agent` tool shares this availability policy.
-Set `CREWFORGE_RUNNER_API_TOOLS_ENABLED=false` on the server to disable these
+Set `CORPFORGE_RUNNER_API_TOOLS_ENABLED=false` on the server to disable these
 tools. An explicit `true` also enables them; other explicit values fail closed.
 
-Operators can restrict availability with `CREWFORGE_RUNNER_API_TOOLS_COMPANY_IDS`,
+Operators can restrict availability with `CORPFORGE_RUNNER_API_TOOLS_COMPANY_IDS`,
 a comma-separated list of company UUIDs. An unset list allows every company;
 an explicitly empty list allows none. IDs must match exactly. This restriction
 also applies when the enabled flag is unset.
@@ -108,7 +108,7 @@ change count too. Attaching an asset converts its reservation to actual stored
 bytes; deleting the asset frees that capacity. Small binary snapshots also need
 storage admission. Ordinary inline text/JSON and existing-asset pages do not.
 
-Operators can set `CREWFORGE_RUNNER_API_COMPANY_CAPTURE_MAX_BYTES` to a positive
+Operators can set `CORPFORGE_RUNNER_API_COMPANY_CAPTURE_MAX_BYTES` to a positive
 safe integer of at least 1 GiB. Invalid values fall back to 20 GiB. No zero or
 unlimited setting is accepted. This quota covers API snapshots, not all company
 attachments. Storage capacity and backend limits still apply.
@@ -251,7 +251,7 @@ exports or binary API downloads. It does not raise attachment upload limits or
 limit files an agent creates and edits inside its workspace. Saved asset downloads
 stream from storage and support byte ranges, including video seeking.
 
-`CREWFORGE_ATTACHMENT_MAX_BYTES` separately defaults to 10 MiB for uploads and
+`CORPFORGE_ATTACHMENT_MAX_BYTES` separately defaults to 10 MiB for uploads and
 native file handoffs. `call_api` uploads also have their own 10 MiB limit. Several
 upload and handoff paths buffer complete files in memory; raising those defaults
 to GiB sizes requires streaming ingestion and corresponding admission/budget
@@ -357,7 +357,7 @@ provider projections and generated compatibility checks include both tools.
 
 ## Verification and paid evals
 
-The companion `crewforge-evals` worktree contains `evals/runner-api-tools`.
+The companion `corpforge-evals` worktree contains `evals/runner-api-tools`.
 Its README documents explicit case/model selectors, the cumulative budget ledger,
 fixture reset, progressive batches, and Evalbook generation. No command defaults
 to running the entire paid suite. Capability, forced operation contracts and

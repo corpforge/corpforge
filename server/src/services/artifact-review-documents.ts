@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { assets, documentRevisions, documents, issueAttachments, issueDocuments } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { assets, documentRevisions, documents, issueAttachments, issueDocuments } from "@corpforge/db";
 import {
   MARKDOWN_REVIEW_DOCUMENT_MAX_BYTES,
   artifactReviewDocumentKey,
@@ -9,7 +9,7 @@ import {
   isMarkdownAttachmentContent,
   type AttachmentArtifactWorkProductMetadata,
   type IssueWorkProduct,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   HttpError,
   conflict,
@@ -163,7 +163,7 @@ export function artifactReviewDocumentService(db: Db, storage: StorageService) {
       }
       const metadata = getAttachmentArtifactWorkProductMetadata(workProduct);
       if (!metadata) {
-        throw unprocessable("Work product is not an attachment-backed Crewforge artifact", {
+        throw unprocessable("Work product is not an attachment-backed CorpForge artifact", {
           code: "not_attachment_backed_artifact",
           workProductId: workProduct.id,
         });

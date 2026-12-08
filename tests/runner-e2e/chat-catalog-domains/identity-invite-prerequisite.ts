@@ -4,7 +4,7 @@ export const invitationIncident = Object.freeze({
   // #20343 carries #17848 (invitation bearer path redaction in HTTP logs) onto
   // master after #13742 changed the redactor. Pin the bytes that redact
   // /invites/<token> paths and referrers; any other redactor stays blocked.
-  corePr: "https://github.com/enrik-0/crewforge/pull/20343",
+  corePr: "https://github.com/corpforge/corpforge/pull/20343",
   priorProof: "tests/runner-e2e/results/chat-catalog-campaign/operations/agent-feedback-privacy-cause-68e.json",
   priorProofSha256: "9f0fa4432438411567e51987c0c239f0e0ef9513c0dce80623707486978bfe16",
   affectedBaseline: "8373d7867963674ff960d2345d0d28086f799bc7",

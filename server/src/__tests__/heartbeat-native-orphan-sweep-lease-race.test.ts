@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, closeLivenessDb, companies, createDb, heartbeatRunEvents, heartbeatRuns, issues, nativeRunFinalizations } from "@crewforge/db";
+import { agents, closeLivenessDb, companies, createDb, heartbeatRunEvents, heartbeatRuns, issues, nativeRunFinalizations } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { heartbeatService } from "../services/heartbeat.ts";
 import {
@@ -35,7 +35,7 @@ describeEmbeddedPostgres("another server's orphan sweep racing the owner's lease
   let agentId!: string;
 
   beforeAll(async () => {
-    const started = await startEmbeddedPostgresTestDatabase("crewforge-orphan-sweep-lease-race-");
+    const started = await startEmbeddedPostgresTestDatabase("corpforge-orphan-sweep-lease-race-");
     stopDatabase = started.cleanup;
     db = createDb(started.connectionString);
     owner = createDb(started.connectionString);
@@ -44,7 +44,7 @@ describeEmbeddedPostgres("another server's orphan sweep racing the owner's lease
     await db.insert(companies).values({ id: companyId, name: "Sweep race", issuePrefix: "SWR",
       requireBoardApprovalForNewAgents: false });
     await db.insert(agents).values({ id: agentId, companyId, name: "Runner", role: "engineer", status: "running",
-      adapterType: "crewforge_runner", adapterConfig: { provider: "codex" }, runtimeConfig: {}, permissions: {} });
+      adapterType: "corpforge_runner", adapterConfig: { provider: "codex" }, runtimeConfig: {}, permissions: {} });
   }, 120_000);
 
   afterAll(async () => {

@@ -11,7 +11,7 @@
  * The pre-fix modules are loaded from --baseline-ref. The script fails unless
  * both versions return the same waits.
  *
- *   pnpm --filter @crewforge/server exec tsx ../scripts/benchmark-chat-bound-authorization.ts --baseline-ref=<pre-fix commit>
+ *   pnpm --filter @corpforge/server exec tsx ../scripts/benchmark-chat-bound-authorization.ts --baseline-ref=<pre-fix commit>
  *
  * Optional sizes: WAITS (default 20), PEOPLE (5), NOISE_DELIVERIES (50000),
  * EVENT_KIB (6), POOL (10), PAIRS (15), CONCURRENT_PAGES (8).
@@ -68,7 +68,7 @@ try {
   await sql.unsafe(`insert into chat_external_principals (id, company_id, provider, provider_account_id, external_id, kind)
     select gen_random_uuid(), $1::uuid, 'slack', 'guild-1', 'person-' || g, 'user' from generate_series(1, $2::int) g`,
   [f.companyId, PEOPLE]);
-  await sql.unsafe(`insert into chat_identity_links (company_id, endpoint_id, principal_id, crewforge_user_id, status)
+  await sql.unsafe(`insert into chat_identity_links (company_id, endpoint_id, principal_id, corpforge_user_id, status)
     select $1::uuid, $2::uuid, id, 'user-' || external_id, 'linked' from chat_external_principals
     where company_id = $1::uuid and external_id like 'person-%'`, [f.companyId, f.endpointId]);
   await sql.unsafe(`insert into company_memberships (company_id, principal_type, principal_id, status, membership_role)
@@ -85,7 +85,7 @@ try {
       select issue_id, $1::uuid, 'wait ' || g, 'in_review', $2::uuid, 100 + g, 'RCB-' || (100 + g), decision_id from w),
     r as (insert into heartbeat_runs (id, company_id, agent_id, status, native_issue_id, context_snapshot)
       select run_id, $1::uuid, $2::uuid, 'succeeded', issue_id, jsonb_build_object('source', 'chat:slack',
-        'crewforgeHarnessCheckedOut', true, 'wakeCommentIds', jsonb_build_array(comment_id),
+        'corpforgeHarnessCheckedOut', true, 'wakeCommentIds', jsonb_build_array(comment_id),
         'prompt', repeat('x', 4096)) from w),
     d as (insert into status_decisions (id, company_id, issue_id, run_id, assessment_id, decision_version, policy_version,
         from_status, to_status, reason_code, decision_json, decision_digest, application_state, applied_at)

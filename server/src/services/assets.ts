@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { assets } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { assets } from "@corpforge/db";
 
 export function assetService(db: Db) {
   return {

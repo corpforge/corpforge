@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { assertAgentInteraction } from "./agent-interaction-policy.js";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   documentAnnotationAnchorSnapshots,
   documentAnnotationComments,
@@ -10,7 +10,7 @@ import {
   issueComments,
   issueDocuments,
   routineDocuments,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   anchorSnapshotToSelector,
   remapDocumentAnchor,
@@ -22,7 +22,7 @@ import {
   CreateDocumentAnnotationComment,
   CreateDocumentAnnotationThread,
   UpdateDocumentAnnotationThread,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { conflict, notFound, unprocessable } from "../errors.js";
 
 type ActorInput = {

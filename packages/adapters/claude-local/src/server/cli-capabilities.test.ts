@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 function slowClaude() {
-  const cwd = mkdtempSync(path.join(os.tmpdir(), "crewforge-slow-claude-"));
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "corpforge-slow-claude-"));
   directories.push(cwd);
   const command = path.join(cwd, "claude");
   writeFileSync(command, `#!${process.execPath}\nsetTimeout(() => {

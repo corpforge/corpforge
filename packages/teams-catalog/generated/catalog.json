@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "packageName": "@crewforge/teams-catalog",
+  "packageName": "@corpforge/teams-catalog",
   "packageVersion": "0.1.0",
   "generatedAt": "2026-12-07T21:27:56.414Z",
   "teams": [
     {
-      "id": "crewforge:bundled:company-defaults:core-exec-team",
-      "key": "crewforge/bundled/company-defaults/core-exec-team",
+      "id": "corpforge:bundled:company-defaults:core-exec-team",
+      "key": "corpforge/bundled/company-defaults/core-exec-team",
       "kind": "bundled",
       "category": "company-defaults",
       "slug": "core-exec-team",
       "name": "Core Exec Team",
-      "description": "Default leadership and engineering team for bootstrapping a Crewforge company with a CEO, CTO, QA Engineer, starter project, and a recurring CEO heartbeat review task.",
+      "description": "Default leadership and engineering team for bootstrapping a CorpForge company with a CEO, CTO, QA Engineer, starter project, and a recurring CEO heartbeat review task.",
       "path": "catalog/bundled/company-defaults/core-exec-team",
       "entrypoint": "TEAM.md",
       "schema": "agentcompanies/v1",
@@ -55,8 +55,8 @@
             "cto"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:software-development:github-pr-workflow",
-          "catalogSkillKey": "crewforge/bundled/software-development/github-pr-workflow"
+          "catalogSkillId": "corpforge:bundled:software-development:github-pr-workflow",
+          "catalogSkillKey": "corpforge/bundled/software-development/github-pr-workflow"
         },
         {
           "type": "catalog",
@@ -65,8 +65,8 @@
             "ceo"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:crewforge-operations:issue-triage",
-          "catalogSkillKey": "crewforge/bundled/crewforge-operations/issue-triage"
+          "catalogSkillId": "corpforge:bundled:corpforge-operations:issue-triage",
+          "catalogSkillKey": "corpforge/bundled/corpforge-operations/issue-triage"
         },
         {
           "type": "catalog",
@@ -75,8 +75,8 @@
             "qa"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:quality:qa-acceptance",
-          "catalogSkillKey": "crewforge/bundled/quality/qa-acceptance"
+          "catalogSkillId": "corpforge:bundled:quality:qa-acceptance",
+          "catalogSkillKey": "corpforge/bundled/quality/qa-acceptance"
         },
         {
           "type": "catalog",
@@ -86,8 +86,8 @@
             "cto"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:crewforge-operations:task-planning",
-          "catalogSkillKey": "crewforge/bundled/crewforge-operations/task-planning"
+          "catalogSkillId": "corpforge:bundled:corpforge-operations:task-planning",
+          "catalogSkillKey": "corpforge/bundled/corpforge-operations/task-planning"
         }
       ],
       "envInputs": [],
@@ -135,8 +135,8 @@
       "contentHash": "sha256:c49ca2d1b9c3609e311520feded637b1c9cfece522ab3e47f41d801da6bd3813"
     },
     {
-      "id": "crewforge:bundled:product:product-design",
-      "key": "crewforge/bundled/product/product-design",
+      "id": "corpforge:bundled:product:product-design",
+      "key": "corpforge/bundled/product/product-design",
       "kind": "bundled",
       "category": "product",
       "slug": "product-design",
@@ -182,8 +182,8 @@
             "ux-designer"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:optional:product:design-critique",
-          "catalogSkillKey": "crewforge/optional/product/design-critique"
+          "catalogSkillId": "corpforge:optional:product:design-critique",
+          "catalogSkillKey": "corpforge/optional/product/design-critique"
         },
         {
           "type": "catalog",
@@ -192,8 +192,8 @@
             "ux-designer"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:crewforge-operations:task-planning",
-          "catalogSkillKey": "crewforge/bundled/crewforge-operations/task-planning"
+          "catalogSkillId": "corpforge:bundled:corpforge-operations:task-planning",
+          "catalogSkillKey": "corpforge/bundled/corpforge-operations/task-planning"
         },
         {
           "type": "catalog",
@@ -202,8 +202,8 @@
             "ux-designer"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:product:wireframe",
-          "catalogSkillKey": "crewforge/bundled/product/wireframe"
+          "catalogSkillId": "corpforge:bundled:product:wireframe",
+          "catalogSkillKey": "corpforge/bundled/product/wireframe"
         }
       ],
       "envInputs": [],
@@ -239,8 +239,8 @@
       "contentHash": "sha256:d8af3c6bf907806cf9886be1bd94c11a2973bd1fe36aabd8fa729a45a90e6e04"
     },
     {
-      "id": "crewforge:bundled:software-development:product-engineering",
-      "key": "crewforge/bundled/software-development/product-engineering",
+      "id": "corpforge:bundled:software-development:product-engineering",
+      "key": "corpforge/bundled/software-development/product-engineering",
       "kind": "bundled",
       "category": "software-development",
       "slug": "product-engineering",
@@ -290,8 +290,8 @@
             "senior-coder"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:docs:doc-maintenance",
-          "catalogSkillKey": "crewforge/bundled/docs/doc-maintenance"
+          "catalogSkillId": "corpforge:bundled:docs:doc-maintenance",
+          "catalogSkillKey": "corpforge/bundled/docs/doc-maintenance"
         },
         {
           "type": "catalog",
@@ -301,8 +301,8 @@
             "senior-coder"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:software-development:github-pr-workflow",
-          "catalogSkillKey": "crewforge/bundled/software-development/github-pr-workflow"
+          "catalogSkillId": "corpforge:bundled:software-development:github-pr-workflow",
+          "catalogSkillKey": "corpforge/bundled/software-development/github-pr-workflow"
         },
         {
           "type": "catalog",
@@ -311,8 +311,8 @@
             "qa"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:quality:qa-acceptance",
-          "catalogSkillKey": "crewforge/bundled/quality/qa-acceptance"
+          "catalogSkillId": "corpforge:bundled:quality:qa-acceptance",
+          "catalogSkillKey": "corpforge/bundled/quality/qa-acceptance"
         },
         {
           "type": "catalog",
@@ -321,8 +321,8 @@
             "cto"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:crewforge-operations:task-planning",
-          "catalogSkillKey": "crewforge/bundled/crewforge-operations/task-planning"
+          "catalogSkillId": "corpforge:bundled:corpforge-operations:task-planning",
+          "catalogSkillKey": "corpforge/bundled/corpforge-operations/task-planning"
         }
       ],
       "envInputs": [],
@@ -335,7 +335,7 @@
           "sha256": "0d1a60396ec6337f199d9cb0877f146e0143d187cf4f97410bb6de96ae7faa20"
         },
         {
-          "path": ".crewforge.yaml",
+          "path": ".corpforge.yaml",
           "kind": "extension",
           "sizeBytes": 81,
           "sha256": "62d6faad28484dab83721755e3abcd54ce399a226f70664069eb9e63cb3af46d"
@@ -376,8 +376,8 @@
       "contentHash": "sha256:409eaf0576419a6915566bdf894510758daf8873b40646dbf0747d6ed4fe140f"
     },
     {
-      "id": "crewforge:optional:communications:speko-company-phone-agent",
-      "key": "crewforge/optional/communications/speko-company-phone-agent",
+      "id": "corpforge:optional:communications:speko-company-phone-agent",
+      "key": "corpforge/optional/communications/speko-company-phone-agent",
       "kind": "optional",
       "category": "communications",
       "slug": "speko-company-phone-agent",
@@ -448,8 +448,8 @@
       "contentHash": "sha256:9cff1859817c10f7a499704084cfa870010d26ff2591344118dd1b2685429394"
     },
     {
-      "id": "crewforge:optional:content:content-machine",
-      "key": "crewforge/optional/content/content-machine",
+      "id": "corpforge:optional:content:content-machine",
+      "key": "corpforge/optional/content/content-machine",
       "kind": "optional",
       "category": "content",
       "slug": "content-machine",

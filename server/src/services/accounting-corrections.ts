@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { costAdjustments, costEvents, decisionInvocations, promptInjectionInvocations, fastResponseRequests, heartbeatRuns, issues, type Db } from "@crewforge/db";
-import { normalizeCents } from "@crewforge/shared";
+import { costAdjustments, costEvents, decisionInvocations, promptInjectionInvocations, fastResponseRequests, heartbeatRuns, issues, type Db } from "@corpforge/db";
+import { normalizeCents } from "@corpforge/shared";
 import { conflict, notFound } from "../errors.js";
 import { receiptFingerprint } from "./receipt-fingerprint.js";
 import { logActivity, type ActivityPublication } from "./activity-log.js";

@@ -106,7 +106,7 @@ export function runtimeCommit(root) {
 
 export function shellTasks(company) {
   return [
-    { identifier: `${company.issuePrefix}-1`, title: "Crewforge onboarding" },
+    { identifier: `${company.issuePrefix}-1`, title: "CorpForge onboarding" },
     { identifier: `${company.issuePrefix}-2`, title: `Develop ${company.name} brand strategy and designer brief` },
     { identifier: `${company.issuePrefix}-3`, title: `Create visual directions and first ${company.name} brand deck` },
   ];
@@ -166,8 +166,8 @@ export function assembleContext({ root, slug, title, group, surfaces, directions
     company,
     tasks: shellTasks(company),
     tag: `[${slug}-directions]`,
-    publicUrl: `https://crewforge-${slug}-directions.vercel.app`,
-    vercelProject: `crewforge-${slug}-directions`,
+    publicUrl: `https://corpforge-${slug}-directions.vercel.app`,
+    vercelProject: `corpforge-${slug}-directions`,
     forceCount: Boolean(forceCount),
     provenance: provenance ?? { runtimeCommit: runtimeCommit(root), skillVersion: SKILL_VERSION, createdAt: today.toISOString().slice(0, 10) },
   };

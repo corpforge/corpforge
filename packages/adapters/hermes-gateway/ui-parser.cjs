@@ -1,1 +1,1 @@
-module.exports = require("@crewforge/hermes-crewforge-adapter/gateway/ui-parser");
+module.exports = require("@corpforge/hermes-corpforge-adapter/gateway/ui-parser");

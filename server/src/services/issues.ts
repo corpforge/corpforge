@@ -1,7 +1,7 @@
 import { recordMcpAttachmentCleanup, type McpAttachmentCleanup } from "./public-mcp/upload-cleanup.js";
 import { assertAgentInteraction } from "./agent-interaction-policy.js";
 import { currentPluginInteractionOrigin } from "./plugin-interaction-context.js";
-import type { IssueDisplayStatus } from "@crewforge/shared";
+import type { IssueDisplayStatus } from "@corpforge/shared";
 import { issueDisplayStatusSql } from "./issue-display-status.js";
 import { notifyStrandedAgentStatus, notifyActiveRunSilence } from "./live-run-recovery-notifications.js";
 import { finishedIdleWake } from "./idle-work-proof.js";
@@ -39,7 +39,7 @@ import { automaticReadRecoveryCleanupCondition, directHumanCommentCondition, hum
 import { resolveProjectDefaultWorkspaceId } from "./project-default-workspace.js";
 import { type AuthorizationActor, executionWorkspaceReadSqlCondition, projectReadSqlCondition } from "./authorization.js";
 import { assertExecutionWorkspaceRecordAccess, assertTaskWorkspaceSourceProjectAccess } from "./task-workspace-access.js";
-import { type TaskWorkspaceSelection, type TaskWorkspaceIntent } from "@crewforge/shared";
+import { type TaskWorkspaceSelection, type TaskWorkspaceIntent } from "@corpforge/shared";
 import { executionWorkspaceService } from "./execution-workspaces.js";
 import { notifyChatPublicationWork } from "./chat-work-notifications.js";
 import { notifyTerminalWorkspaceWork } from "./terminal-workspace-work.js";
@@ -56,8 +56,8 @@ import { parseTaskSearch, taskSearchCtes, taskSearchScore } from "./task-search.
 import { createdFromIssueCondition } from "./issue-creation-origin.js";
 import { loadRunBoundIssue } from "./issue-creation-source.js";
 import { executionProjectionsForRuns } from "./execution-projection.js";
-import type { ExecutionProjection } from "@crewforge/shared";
-import type { IssueParentAdjustment } from "@crewforge/shared";
+import type { ExecutionProjection } from "@corpforge/shared";
+import type { IssueParentAdjustment } from "@corpforge/shared";
 import {
   confirmPlacement,
   planIssueParentChange,
@@ -94,7 +94,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   activityLog,
   chatActions,
@@ -142,7 +142,7 @@ import {
   projects,
   toolConnections,
   workspaceOperations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   AcceptedPlanDecomposition,
   IssueComment,
@@ -159,7 +159,7 @@ import type {
   IssueWatchdogSummary,
   LowTrustBoundary,
   SuccessfulRunHandoffState,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   clampIssueRequestDepth,
   extractAgentMentionIds,
@@ -170,7 +170,7 @@ import {
   isAgentCreatedIssue,
   isUuidLike,
   normalizeIssueIdentifier as normalizeIssueReferenceIdentifier,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { conflict, forbidden, HttpError, notFound, unprocessable } from "../errors.js";
 import { isForeignKeyViolation } from "../db-errors.js";
 import { logger } from "../middleware/logger.js";
@@ -366,8 +366,8 @@ function wakeRequestTargetsIssue(issueId: string) {
   return sql`(
     ${agentWakeupRequests.payload} ->> 'issueId' = ${issueId}
     or ${agentWakeupRequests.payload} ->> 'taskId' = ${issueId}
-    or ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'issueId' = ${issueId}
-    or ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'taskId' = ${issueId}
+    or ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'issueId' = ${issueId}
+    or ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'taskId' = ${issueId}
   )`;
 }
 
@@ -1131,7 +1131,7 @@ async function freshChatSourceAfterPublishedControl(
   } catch (error) {
     if (
       error instanceof Error &&
-      /^crewforge_runner_chat_attachment_(binding|destination|principal)_denied$/.test(
+      /^corpforge_runner_chat_attachment_(binding|destination|principal)_denied$/.test(
         error.message,
       )
     )
@@ -1692,7 +1692,7 @@ export function isExplicitExternalAgentComment(
   metadata: IssueCommentMetadata | null | undefined,
 ): boolean {
   const reason = metadata?.authorizationReason?.trim() ?? "";
-  return reason === "crewforge_runner_protocol" || reason.startsWith("allow_");
+  return reason === "corpforge_runner_protocol" || reason.startsWith("allow_");
 }
 
 type SelectedChatPresentationAttachment = {
@@ -1738,7 +1738,7 @@ async function listSelectedChatPresentationAttachments(
         eq(issueComments.authorAgentId, input.agentId),
         isNull(issueComments.deletedAt),
         sql<boolean>`(
-          coalesce(${issueComments.metadata}->>'authorizationReason', '') = 'crewforge_runner_protocol'
+          coalesce(${issueComments.metadata}->>'authorizationReason', '') = 'corpforge_runner_protocol'
           or left(coalesce(${issueComments.metadata}->>'authorizationReason', ''), 6) = 'allow_'
         )`,
       ),
@@ -3144,9 +3144,9 @@ function inboxVisibleForUserCondition(companyId: string, userId: string) {
 }
 
 const LEGACY_PLUGIN_OPERATION_ORIGIN_KINDS = [
-  "plugin:crewforge.content-machine:case",
-  "plugin:crewforge.content-machine:evaluation",
-  "plugin:crewforge.content-machine:source-sync",
+  "plugin:corpforge.content-machine:case",
+  "plugin:corpforge.content-machine:evaluation",
+  "plugin:corpforge.content-machine:source-sync",
 ] as const;
 
 function nonPluginOperationIssueCondition() {
@@ -4778,8 +4778,8 @@ async function listIssueReviewAttentionMap(
         issueId: sql<string | null>`coalesce(
           ${agentWakeupRequests.payload} ->> 'issueId',
           ${agentWakeupRequests.payload} ->> 'taskId',
-          ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'issueId',
-          ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'taskId'
+          ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'issueId',
+          ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'taskId'
         )`,
         agentId: agentWakeupRequests.agentId,
         status: agentWakeupRequests.status,
@@ -4799,8 +4799,8 @@ async function listIssueReviewAttentionMap(
             sql<string>`coalesce(
           ${agentWakeupRequests.payload} ->> 'issueId',
           ${agentWakeupRequests.payload} ->> 'taskId',
-          ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'issueId',
-          ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'taskId'
+          ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'issueId',
+          ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'taskId'
         )`,
             reviewIds,
           ),
@@ -5935,8 +5935,8 @@ async function listIssueBlockedInboxAttentionMap(
             issueId: sql<string | null>`coalesce(
               ${agentWakeupRequests.payload} ->> 'issueId',
               ${agentWakeupRequests.payload} ->> 'taskId',
-              ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'issueId',
-              ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'taskId'
+              ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'issueId',
+              ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'taskId'
             )`,
             agentId: agentWakeupRequests.agentId,
             status: agentWakeupRequests.status,
@@ -5952,8 +5952,8 @@ async function listIssueBlockedInboxAttentionMap(
                 sql<string>`coalesce(
               ${agentWakeupRequests.payload} ->> 'issueId',
               ${agentWakeupRequests.payload} ->> 'taskId',
-              ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'issueId',
-              ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'taskId'
+              ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'issueId',
+              ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'taskId'
             )`,
                 graphIssueIds,
               ),
@@ -9462,8 +9462,8 @@ export function issueService(db: Db) {
           coalesce(
             wake.payload ->> 'issueId',
             wake.payload ->> 'taskId',
-            wake.payload -> '_crewforgeWakeContext' ->> 'issueId',
-            wake.payload -> '_crewforgeWakeContext' ->> 'taskId'
+            wake.payload -> '_corpforgeWakeContext' ->> 'issueId',
+            wake.payload -> '_corpforgeWakeContext' ->> 'taskId'
           )
         `;
         const rawWakeRows = Array.from(
@@ -10599,8 +10599,8 @@ export function issueService(db: Db) {
             issueData.projectId = workspaceSource.projectId;
           }
           // Workspace linkage is only inheritable inside the source project. A
-          // cross-project child (for example, a Crewforge ID issue created from
-          // a Crewforge App parent) must fall through to its own project's
+          // cross-project child (for example, a CorpForge ID issue created from
+          // a CorpForge App parent) must fall through to its own project's
           // default workspaces, otherwise the inherited ids fail the
           // project-match assertions below and the create is impossible without
           // the caller naming the target workspaces explicitly.
@@ -11971,8 +11971,8 @@ export function issueService(db: Db) {
             eq(agentWakeupRequests.companyId, receiptExisting.companyId), eq(agentWakeupRequests.requestedByActorType, "user"),
             sql`(${sql.raw(finishedIdleWake("agent_wakeup_requests"))}) IS NOT TRUE`,
             sql`coalesce(${agentWakeupRequests.payload}->>'issueId', ${agentWakeupRequests.payload}->>'taskId',
-              ${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'issueId',
-              ${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'taskId') = ${id}`,
+              ${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'issueId',
+              ${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'taskId') = ${id}`,
           )).for("update");
           for (const agentId of new Set<string>(affectedWakes.map((wake: { agentId: string }) => wake.agentId)))
             await notifyStrandedAgentStatus(tx, { companyId: receiptExisting.companyId, agentId });
@@ -11981,8 +11981,8 @@ export function issueService(db: Db) {
             .where(and(eq(agentWakeupRequests.companyId, receiptExisting.companyId),
               eq(agentWakeupRequests.requestedByActorType, "user"),
               sql`coalesce(${agentWakeupRequests.payload}->>'issueId', ${agentWakeupRequests.payload}->>'taskId',
-                ${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'issueId',
-                ${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'taskId') = ${id}`));
+                ${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'issueId',
+                ${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'taskId') = ${id}`));
         }
         // Reasserting Blocked or changing its blockers is a fresh decision even
         // when the status string stays the same. Invalidate recovery's prior
@@ -13411,7 +13411,7 @@ export function issueService(db: Db) {
         createdAt?: Date | string | null;
         clientRequestId?: string;
         proactiveChatMessage?: { sourceTaskId: string; userId: string };
-        /** Server-only: authenticated Crewforge messages also belong in the Slack thread. */
+        /** Server-only: authenticated CorpForge messages also belong in the Slack thread. */
         mirrorToSlack?: boolean;
       },
       dbOrTx: any = db,
@@ -13949,9 +13949,9 @@ export function issueService(db: Db) {
       // Only an explicitly authored comment from the run causally woken by an
       // inbound chat message is automatically publishable. Presentation,
       // recovery, automation, and ordinary internal agent comments stay in
-      // Crewforge even while a bound conversation is active.
+      // CorpForge even while a bound conversation is active.
       if (authorType === "agent" && isExplicitExternalAgentComment(metadata)) {
-        // An external-chat run may perform ordinary Crewforge lifecycle or
+        // An external-chat run may perform ordinary CorpForge lifecycle or
         // bookkeeping writes before its adapter result is finalized. Those
         // writes remain internal: only heartbeat's selected final presentation
         // may consume this provider response slot. Explicit board "Send to
@@ -14245,7 +14245,7 @@ export function issueService(db: Db) {
                 companyId: issue.companyId,
                 issueId: issue.id,
                 type: "artifact",
-                provider: "crewforge",
+                provider: "corpforge",
                 externalId: attachment.id,
                 title: asset.originalFilename ?? "Attachment",
                 status: "active",

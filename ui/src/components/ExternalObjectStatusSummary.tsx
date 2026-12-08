@@ -1,4 +1,4 @@
-import type { ExternalObjectSummary } from "@crewforge/shared";
+import type { ExternalObjectSummary } from "@corpforge/shared";
 import {
   dominantExternalObjectTone,
   externalObjectCategoryLabel,

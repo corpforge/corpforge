@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, mkdir, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { agents, companies, createDb, environments, environmentLeases, heartbeatRuns, issues, projects, projectWorkspaces, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, type Db } from "@crewforge/db";
+import { agents, companies, createDb, environments, environmentLeases, heartbeatRuns, issues, projects, projectWorkspaces, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, type Db } from "@corpforge/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
-import { resolveCrewforgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpForgeInstanceRoot } from "../../home-paths.js";
 import { environmentService } from "../environments.js";
 import { executionWorkspaceService } from "../execution-workspaces.js";
 import { instanceSettingsService } from "../instance-settings.js";
@@ -29,9 +29,9 @@ describe.skipIf(!support.supported)("heartbeat environment selection boundary", 
   let home: string;
   beforeAll(async () => {
     home = await mkdtemp(join(tmpdir(), "heartbeat-environment-selection-"));
-    vi.stubEnv("CREWFORGE_HOME", home);
-    vi.stubEnv("CREWFORGE_INSTANCE_ID", "environment-selection");
-    await mkdir(resolveCrewforgeInstanceRoot(), { recursive: true });
+    vi.stubEnv("CORPFORGE_HOME", home);
+    vi.stubEnv("CORPFORGE_INSTANCE_ID", "environment-selection");
+    await mkdir(resolveCorpForgeInstanceRoot(), { recursive: true });
     database = await startEmbeddedPostgresTestDatabase("heartbeat-environment-selection-");
     db = createDb(database.connectionString);
     await db.execute(sql`set client_min_messages = warning`);
@@ -75,7 +75,7 @@ describe.skipIf(!support.supported)("heartbeat environment selection boundary", 
         issue: { id: issue.id, identifier: "ENV-1", title: issue.title, description: null, workMode: "standard" },
         taskPrompt: "Continue the same task", normalizedSessionId: randomUUID(), provider: "codex",
         workspace: { id: workspaceId, cwd: home, repoUrl: null, repoRef: null, branchName: null },
-        completionContract: { id: randomUUID(), sha256: `sha256:${"a".repeat(64)}`, schemaVersion: "crewforge.run-result.v1", contract: { revision: "1", objective: "Select the environment", criteria: [{ id: "objective", requirement: "Preserve the workspace" }] } },
+        completionContract: { id: randomUUID(), sha256: `sha256:${"a".repeat(64)}`, schemaVersion: "corpforge.run-result.v1", contract: { revision: "1", objective: "Select the environment", criteria: [{ id: "objective", requirement: "Preserve the workspace" }] } },
         runtimeContext: nativeRuntimeContextFixture(),
       }) };
     };
@@ -118,7 +118,7 @@ describe.skipIf(!support.supported)("heartbeat environment selection boundary", 
     await db.update(projects).set({ environmentId: next.id }).where(eq(projects.id, f.project.id));
     const [lease] = await db.insert(environmentLeases).values({ companyId: f.project.companyId, environmentId: local.id,
       heartbeatRunId: f.input.run.id, issueId: f.issue.id, executionWorkspaceId: saved.id, metadata: { agentId: f.input.agent.id } }).returning();
-    f.input.run.contextSnapshot = { crewforgeEnvironment: { id: local.id, leaseId: lease.id } };
+    f.input.run.contextSnapshot = { corpforgeEnvironment: { id: local.id, leaseId: lease.id } };
     expect((await selectHeartbeatEnvironment(db, f.input)).environmentResolution).toEqual({ environmentId: local.id, source: "run" });
     await db.update(environmentLeases).set({ metadata: { agentId: randomUUID() } }).where(eq(environmentLeases.id, lease.id));
     await expect(selectHeartbeatEnvironment(db, f.input)).rejects.toThrow("Cannot restore the admitted execution environment");
@@ -304,7 +304,7 @@ describe.skipIf(!support.supported)("heartbeat environment selection boundary", 
     const { input, issue, workspace } = await fixture();
     const source = await workspace();
     const [sandbox] = await db.insert(environments).values({ name: `External controller ${provider}`, driver: "sandbox", status: "active", config: { provider: "fake" } }).returning();
-    input.agent.adapterType = "crewforge_runner";
+    input.agent.adapterType = "corpforge_runner";
     input.agent.adapterConfig = { provider };
     input.agent.defaultEnvironmentId = sandbox.id;
     input.task.issueRef!.executionWorkspaceId = source.id;
@@ -343,7 +343,7 @@ describe.skipIf(!support.supported)("heartbeat environment selection boundary", 
   it("returns the task-owned local chat root before workspace realization", async () => {
     const { input, issue } = await fixture();
     await db.update(issues).set({ originKind: "chat_channel", projectId: null }).where(eq(issues.id, issue.id));
-    input.agent.adapterType = "crewforge_runner";
+    input.agent.adapterType = "corpforge_runner";
     input.task.executionProjectId = null;
     input.task.workspaceProjectContext = null;
     const result = await selectHeartbeatEnvironment(db, input);
@@ -362,7 +362,7 @@ describe.skipIf(!support.supported)("heartbeat environment selection boundary", 
     input.task.workspaceProjectContext = { hasWorkspace: true };
     input.task.hasSelectedWorkspaceSource = true;
     input.task.taskWorkspaceIntent = intent;
-    input.agent.adapterType = "crewforge_runner";
+    input.agent.adapterType = "corpforge_runner";
     input.policy.requestedExecutionWorkspaceMode = "isolated_workspace";
     input.config.sourceWorkspaceConfig = { workspaceStrategy: { type: strategy } };
     if (strategy === "project_primary") {

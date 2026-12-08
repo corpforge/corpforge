@@ -1,8 +1,8 @@
 import { redactedVercelGrant } from "../vercel-credentials.js";
-import { connectionPurposeTransportSchema } from "@crewforge/shared";
-import { connectionGrants, toolConnectionInstalls, toolConnections } from "@crewforge/db";
-import type { ToolConnection, ToolConnectionInstall } from "@crewforge/shared";
-import { isRetiredComposioConnection, RETIRED_COMPOSIO_MESSAGE } from "@crewforge/shared";
+import { connectionPurposeTransportSchema } from "@corpforge/shared";
+import { connectionGrants, toolConnectionInstalls, toolConnections } from "@corpforge/db";
+import type { ToolConnection, ToolConnectionInstall } from "@corpforge/shared";
+import { isRetiredComposioConnection, RETIRED_COMPOSIO_MESSAGE } from "@corpforge/shared";
 
 export function toConnection(row: typeof toolConnections.$inferSelect): ToolConnection {
   connectionPurposeTransportSchema.parse(row);

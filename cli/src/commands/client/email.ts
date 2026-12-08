@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { Command } from "commander";
-import { emailSendSchema } from "@crewforge/shared";
+import { emailSendSchema } from "@corpforge/shared";
 import {
   addCommonClientOptions,
   resolveCommandContext,

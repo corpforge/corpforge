@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import type { AiConnectionUsage, AiConnectionUsageLimit, AiManagedConnectionSummary } from "@crewforge/shared";
-import { supportsAiConnectionUsage } from "@crewforge/shared";
+import type { AiConnectionUsage, AiConnectionUsageLimit, AiManagedConnectionSummary } from "@corpforge/shared";
+import { supportsAiConnectionUsage } from "@corpforge/shared";
 import { aiConnectionsApi } from "@/api/ai-connections";
 import { describeError } from "@/api/errors";
 import { Button } from "@/components/ui/button";

@@ -47,5 +47,5 @@ export async function prepareDaytonaController(input: { image: string; repositor
   input.timeline.add("daytona_image_matched", { image: input.image, contentId: artifacts.contentId, localContentId, sourceRevision: artifacts.sourceRevision,
     runnerdSha256: artifacts.runnerdSha256, providerPackDigest: artifacts.providerPackDigest, platformManifestDigest: artifacts.platformManifestDigest });
   ensureDaytonaPlugin(input.repositoryRoot, input.timeline);
-  return { CREWFORGE_RUNNER_REMOTE_BINARY_PATH: artifacts.runnerdPath, CREWFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH: artifacts.providerPackPath };
+  return { CORPFORGE_RUNNER_REMOTE_BINARY_PATH: artifacts.runnerdPath, CORPFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH: artifacts.providerPackPath };
 }

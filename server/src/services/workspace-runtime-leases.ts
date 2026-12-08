@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { executionWorkspaceRuntimeLeases, heartbeatRuns, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { executionWorkspaceRuntimeLeases, heartbeatRuns, issues } from "@corpforge/db";
 import { conflict } from "../errors.js";
 
 type ExecutionWorkspaceRuntimeLeaseRow = typeof executionWorkspaceRuntimeLeases.$inferSelect;

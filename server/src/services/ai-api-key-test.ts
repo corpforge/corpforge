@@ -1,4 +1,4 @@
-import type { AiProvider } from "@crewforge/shared";
+import type { AiProvider } from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
 
 /** Fixed provider endpoints; credentials are never sent to a caller-supplied URL or through a redirect. */

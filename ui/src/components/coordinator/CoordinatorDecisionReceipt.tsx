@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check } from "lucide-react";
-import type { DecisionHistoryItem } from "@crewforge/shared";
+import type { DecisionHistoryItem } from "@corpforge/shared";
 
 /** A recorded decision links to its context; it is not a second approval form. */
 export function CoordinatorDecisionReceipt({ item, onOpen }: { item: DecisionHistoryItem; onOpen: (href: string) => void }) {

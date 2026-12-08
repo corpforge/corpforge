@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { SelectedFields } from "drizzle-orm/pg-core";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   assets,
   agents,
@@ -22,7 +22,7 @@ import {
   issues,
   issueWorkProducts,
   runIdentityContexts,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   isAllowedContentType,
@@ -45,8 +45,8 @@ import { readPreservedNativeResultFinalization } from "./preserved-native-result
 // saved provider profiles, or run output. Keep the nested wake proof narrow too.
 const responseWaitContextKeys = ["source", "issueId", "wakeReason", "wakeCommentId", "wakeCommentIds",
   "interactionId", "interactionKind", "interactionStatus", "sourceRunId", "sourceCommentId",
-  "externalChatContinuation", "crewforgeExternalChatQuestionResponse", "crewforgeHarnessCheckedOut",
-  "crewforgeExternalChatExecutionBound"] as const;
+  "externalChatContinuation", "corpforgeExternalChatQuestionResponse", "corpforgeHarnessCheckedOut",
+  "corpforgeExternalChatExecutionBound"] as const;
 const responseWaitRun = {
   id: heartbeatRuns.id, companyId: heartbeatRuns.companyId, agentId: heartbeatRuns.agentId,
   nativeIssueId: heartbeatRuns.nativeIssueId, issueId: heartbeatRuns.issueId, status: heartbeatRuns.status,
@@ -55,12 +55,12 @@ const responseWaitRun = {
     then (select coalesce(jsonb_object_agg(field.key, field.value), '{}'::jsonb)
       from jsonb_each(${heartbeatRuns.contextSnapshot}) as field(key, value)
       where field.key in (${sql.join(responseWaitContextKeys.map(key => sql`${key}`), sql`, `)}))
-      || jsonb_build_object('crewforgeWake', jsonb_build_object(
-        'checkedOutByHarness', ${heartbeatRuns.contextSnapshot}#>'{crewforgeWake,checkedOutByHarness}',
-        'externalChatExecutionBound', ${heartbeatRuns.contextSnapshot}#>'{crewforgeWake,externalChatExecutionBound}',
-        'externalChatProvider', ${heartbeatRuns.contextSnapshot}#>'{crewforgeWake,externalChatProvider}',
-        'issue', jsonb_build_object('id', ${heartbeatRuns.contextSnapshot}#>'{crewforgeWake,issue,id}'),
-        'commentIds', ${heartbeatRuns.contextSnapshot}#>'{crewforgeWake,commentIds}'))
+      || jsonb_build_object('corpforgeWake', jsonb_build_object(
+        'checkedOutByHarness', ${heartbeatRuns.contextSnapshot}#>'{corpforgeWake,checkedOutByHarness}',
+        'externalChatExecutionBound', ${heartbeatRuns.contextSnapshot}#>'{corpforgeWake,externalChatExecutionBound}',
+        'externalChatProvider', ${heartbeatRuns.contextSnapshot}#>'{corpforgeWake,externalChatProvider}',
+        'issue', jsonb_build_object('id', ${heartbeatRuns.contextSnapshot}#>'{corpforgeWake,issue,id}'),
+        'commentIds', ${heartbeatRuns.contextSnapshot}#>'{corpforgeWake,commentIds}'))
     else null end`,
 };
 
@@ -90,7 +90,7 @@ export const LIST_CHAT_ATTACHMENTS_TOOL_DEFINITION = Object.freeze({
     additionalProperties: false,
   },
   annotations: {
-    semanticContract: "crewforge.server-chat-attachment-reuse.v1",
+    semanticContract: "corpforge.server-chat-attachment-reuse.v1",
     operationId: LIST_CHAT_ATTACHMENTS_TOOL_NAME,
     version: 1,
     exposure: "run_scoped",
@@ -114,7 +114,7 @@ export const REUSE_CHAT_ATTACHMENT_TOOL_DEFINITION = Object.freeze({
     additionalProperties: false,
   },
   annotations: {
-    semanticContract: "crewforge.server-chat-attachment-reuse.v1",
+    semanticContract: "corpforge.server-chat-attachment-reuse.v1",
     operationId: REUSE_CHAT_ATTACHMENT_TOOL_NAME,
     version: 1,
     exposure: "run_scoped",
@@ -154,7 +154,7 @@ type AuthorizationResource = Pick<typeof chatEndpointResources.$inferSelect,
 
 class ExternalChatWaitAuthorizationContentionError extends Error {
   constructor() {
-    super("crewforge_external_chat_wait_authorization_contended");
+    super("corpforge_external_chat_wait_authorization_contended");
     this.name = "ExternalChatWaitAuthorizationContentionError";
   }
 }
@@ -200,7 +200,7 @@ export type ListedChatAttachmentPage = {
 };
 
 type ListCursor = {
-  schema: "crewforge.chat-attachment-list-cursor.v1";
+  schema: "corpforge.chat-attachment-list-cursor.v1";
   conversationId: string;
   sourceCommentId: string | null;
   createdAt: string;
@@ -281,7 +281,7 @@ function decodeListCursor(
 ): ListCursor | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== "string" || value.length === 0 || value.length > 1024) {
-    throw new Error("crewforge_runner_chat_attachment_cursor_invalid");
+    throw new Error("corpforge_runner_chat_attachment_cursor_invalid");
   }
   try {
     const parsed = record(
@@ -291,7 +291,7 @@ function decodeListCursor(
       typeof parsed.createdAt === "string" ? parsed.createdAt : "";
     const parsedDate = new Date(createdAt);
     if (
-      parsed.schema !== "crewforge.chat-attachment-list-cursor.v1" ||
+      parsed.schema !== "corpforge.chat-attachment-list-cursor.v1" ||
       parsed.conversationId !== conversationId ||
       (parsed.sourceCommentId ?? null) !== sourceCommentId ||
       Number.isNaN(parsedDate.getTime()) ||
@@ -302,7 +302,7 @@ function decodeListCursor(
     }
     return parsed as ListCursor;
   } catch {
-    throw new Error("crewforge_runner_chat_attachment_cursor_invalid");
+    throw new Error("corpforge_runner_chat_attachment_cursor_invalid");
   }
 }
 
@@ -415,7 +415,7 @@ async function principalAuthorized(
   const linkQuery = tx
     .select({
       status: chatIdentityLinks.status,
-      userId: chatIdentityLinks.crewforgeUserId,
+      userId: chatIdentityLinks.corpforgeUserId,
     })
     .from(chatIdentityLinks)
     .where(
@@ -567,9 +567,9 @@ function boundRunLinksTemplate(tx: Db, lockMode: AuthorizationLockMode) {
 }
 
 const boundChatAuthorizationDenials = new Set([
-  "crewforge_runner_chat_attachment_binding_denied",
-  "crewforge_runner_chat_attachment_destination_denied",
-  "crewforge_runner_chat_attachment_principal_denied",
+  "corpforge_runner_chat_attachment_binding_denied",
+  "corpforge_runner_chat_attachment_destination_denied",
+  "corpforge_runner_chat_attachment_principal_denied",
 ]);
 
 /** True for the three policy denials of bound-run chat authorization. Database
@@ -588,7 +588,7 @@ async function boundRunAuthorizationRequest(
   let context = record(contextSnapshot);
   if (context.source === "issue.interaction.respond") {
     const answer = await resolveExternalChatQuestionResponse(tx, binding, context, lockMode);
-    if (!answer) throw new Error("crewforge_runner_chat_attachment_binding_denied");
+    if (!answer) throw new Error("corpforge_runner_chat_attachment_binding_denied");
     context = answer.authorizationContext;
   }
   const source = typeof context.source === "string" ? context.source : "";
@@ -596,11 +596,11 @@ async function boundRunAuthorizationRequest(
   const commentIds = wakeCommentIds(context);
   if (
     !provider ||
-    (context.crewforgeHarnessCheckedOut !== true &&
-      context.crewforgeExternalChatExecutionBound !== true) ||
+    (context.corpforgeHarnessCheckedOut !== true &&
+      context.corpforgeExternalChatExecutionBound !== true) ||
     commentIds.length === 0
   ) {
-    throw new Error("crewforge_runner_chat_attachment_binding_denied");
+    throw new Error("corpforge_runner_chat_attachment_binding_denied");
   }
   return { provider, commentIds };
 }
@@ -681,22 +681,22 @@ async function authorizeBoundRunLinks(
     !commentIds.every((id) => linkedCommentIds.has(id)) ||
     links.some((row) => !row.principalId)
   ) {
-    throw new Error("crewforge_runner_chat_attachment_binding_denied");
+    throw new Error("corpforge_runner_chat_attachment_binding_denied");
   }
   const conversation = links[0]!.conversation;
   const endpoint = links[0]!.endpoint;
   if (!currentSetupTestAcceptsBoundDeliveries(endpoint, links)) {
-    throw new Error("crewforge_runner_chat_attachment_binding_denied");
+    throw new Error("corpforge_runner_chat_attachment_binding_denied");
   }
   const resource = conversation.resourceId
     ? await reads.resource(endpoint, conversation.resourceId)
     : null;
   if (!destinationAllowed(endpoint, conversation, resource)) {
-    throw new Error("crewforge_runner_chat_attachment_destination_denied");
+    throw new Error("corpforge_runner_chat_attachment_destination_denied");
   }
   for (const principalId of new Set(links.map((row) => row.principalId!))) {
     if (!(await reads.principal(endpoint, principalId))) {
-      throw new Error("crewforge_runner_chat_attachment_principal_denied");
+      throw new Error("corpforge_runner_chat_attachment_principal_denied");
     }
   }
   return { conversationId: conversation.id, endpointId: endpoint.id };
@@ -737,7 +737,7 @@ export async function authorizeChatConversationsForBoundRuns(
   runs: Array<{ binding: ChatReuseBinding; contextSnapshot: unknown }>,
 ): Promise<Array<AuthorizedConversation | null>> {
   if (runs.some((run) => run.binding.companyId !== companyId)) {
-    throw new Error("crewforge_runner_chat_authorization_batch_company_mismatch");
+    throw new Error("corpforge_runner_chat_authorization_batch_company_mismatch");
   }
   const deniedAsNull = (error: unknown) => {
     if (isBoundChatAuthorizationDenial(error)) return null;
@@ -784,7 +784,7 @@ function externalChatWaitCandidate(
   const source = typeof context.source === "string" ? context.source : "";
   const provider = boundExternalChatProvider(source);
   const commentIds = wakeCommentIds(context);
-  const wake = record(context.crewforgeWake);
+  const wake = record(context.corpforgeWake);
   const wakeIssue = record(wake.issue);
   const payloadCommentIds = Array.isArray(wake.commentIds)
     ? wake.commentIds.filter(
@@ -795,9 +795,9 @@ function externalChatWaitCandidate(
   if (
     !provider ||
     !(
-      (context.crewforgeHarnessCheckedOut === true &&
+      (context.corpforgeHarnessCheckedOut === true &&
         wake.checkedOutByHarness === true) ||
-      (context.crewforgeExternalChatExecutionBound === true &&
+      (context.corpforgeExternalChatExecutionBound === true &&
         wake.externalChatExecutionBound === true)
     ) ||
     commentIds.length === 0 ||
@@ -872,7 +872,7 @@ export async function resolveExternalChatResponseWaitAuthorizationInTransaction(
   if (
     run &&
     record(run.contextSnapshot).source === "issue.interaction.respond" &&
-    record(run.contextSnapshot).crewforgeExternalChatQuestionResponse &&
+    record(run.contextSnapshot).corpforgeExternalChatQuestionResponse &&
     !answerContext
   )
     return "revoked";
@@ -981,9 +981,9 @@ export async function resolveExternalChatResponseWaitAuthorizationInTransaction(
     if (
       error instanceof Error &&
       [
-        "crewforge_runner_chat_attachment_binding_denied",
-        "crewforge_runner_chat_attachment_destination_denied",
-        "crewforge_runner_chat_attachment_principal_denied",
+        "corpforge_runner_chat_attachment_binding_denied",
+        "corpforge_runner_chat_attachment_destination_denied",
+        "corpforge_runner_chat_attachment_principal_denied",
       ].includes(error.message)
     ) {
       return "revoked";
@@ -1201,7 +1201,7 @@ async function loadSource(
     .for("update")
     .limit(1);
   if (!sourceComment) {
-    throw new Error("crewforge_runner_chat_attachment_source_denied");
+    throw new Error("corpforge_runner_chat_attachment_source_denied");
   }
   const [row] = await tx
     .select({
@@ -1247,7 +1247,7 @@ async function loadSource(
     !isAllowedContentType(normalizeContentType(row.contentType)) ||
     !/^[a-f0-9]{64}$/iu.test(row.sha256)
   ) {
-    throw new Error("crewforge_runner_chat_attachment_source_denied");
+    throw new Error("corpforge_runner_chat_attachment_source_denied");
   }
   const sourceWithParent = {
     sourceCommentId,
@@ -1268,7 +1268,7 @@ async function loadSource(
   if (
     !(await sourceLineageExists(tx, binding, conversation, sourceWithParent))
   ) {
-    throw new Error("crewforge_runner_chat_attachment_source_denied");
+    throw new Error("corpforge_runner_chat_attachment_source_denied");
   }
   const { parentCommentId: _parentCommentId, ...source } = sourceWithParent;
   return source;
@@ -1319,7 +1319,7 @@ export async function listAuthorizedChatAttachments(input: {
         current.actorStatus,
       )
     ) {
-      throw new Error("crewforge_runner_tool_binding_not_authorized");
+      throw new Error("corpforge_runner_tool_binding_not_authorized");
     }
     const conversation = await authorizeChatConversationForBoundRun(
       tx as unknown as Db,
@@ -1473,7 +1473,7 @@ export async function listAuthorizedChatAttachments(input: {
         // Metadata listing omits deleted, oversized, or no-longer-lineaged files.
         if (
           !(error instanceof Error) ||
-          error.message !== "crewforge_runner_chat_attachment_source_denied"
+          error.message !== "corpforge_runner_chat_attachment_source_denied"
         ) {
           throw error;
         }
@@ -1486,7 +1486,7 @@ export async function listAuthorizedChatAttachments(input: {
       nextCursor:
         hasMore && lastScanned
           ? encodeListCursor({
-              schema: "crewforge.chat-attachment-list-cursor.v1",
+              schema: "corpforge.chat-attachment-list-cursor.v1",
               conversationId: conversation.conversationId,
               sourceCommentId: sourceFilter,
               createdAt: lastScanned.createdAt.toISOString(),
@@ -1537,7 +1537,7 @@ async function readSourceBytes(
   const acquisitionTimer = setTimeout(() => {
     acquisitionTimedOut = true;
     rejectAcquisition(
-      new Error("crewforge_runner_chat_attachment_source_read_timed_out"),
+      new Error("corpforge_runner_chat_attachment_source_read_timed_out"),
     );
   }, timeoutMs);
   acquisitionTimer.unref?.();
@@ -1555,7 +1555,7 @@ async function readSourceBytes(
   }
   const timeout = setTimeout(() => {
     object.stream.destroy(
-      new Error("crewforge_runner_chat_attachment_source_read_timed_out"),
+      new Error("corpforge_runner_chat_attachment_source_read_timed_out"),
     );
   }, timeoutMs);
   timeout.unref?.();
@@ -1568,7 +1568,7 @@ async function readSourceBytes(
       if (total > source.byteSize || total > MAX_ATTACHMENT_BYTES) {
         object.stream.destroy();
         throw new Error(
-          "crewforge_runner_chat_attachment_source_size_mismatch",
+          "corpforge_runner_chat_attachment_source_size_mismatch",
         );
       }
       chunks.push(buffer);
@@ -1586,7 +1586,7 @@ async function readSourceBytes(
       object.stream.destroy();
     }
     throw new Error(
-      "crewforge_runner_chat_attachment_source_integrity_mismatch",
+      "corpforge_runner_chat_attachment_source_integrity_mismatch",
     );
   }
   return body;
@@ -1630,7 +1630,7 @@ async function putStorageObjectWithin(
   const timer = setTimeout(() => {
     timedOut = true;
     rejectTimeout(
-      new Error("crewforge_runner_chat_attachment_storage_write_timed_out"),
+      new Error("corpforge_runner_chat_attachment_storage_write_timed_out"),
     );
   }, timeoutMs);
   timer.unref?.();
@@ -1684,7 +1684,7 @@ export async function prepareReusedChatAttachment(input: {
     )
     .limit(1);
   if (!issue)
-    throw new Error("crewforge_runner_chat_attachment_binding_denied");
+    throw new Error("corpforge_runner_chat_attachment_binding_denied");
   const storage = input.storage ?? getStorageService();
   const storageTimeoutMs =
     typeof input.storageTimeoutMs === "number" &&
@@ -1715,7 +1715,7 @@ export async function prepareReusedChatAttachment(input: {
       stored.sha256.toLowerCase() !== input.source.sha256.toLowerCase() ||
       stored.contentType !== input.source.contentType
     ) {
-      throw new Error("crewforge_runner_chat_attachment_storage_mismatch");
+      throw new Error("corpforge_runner_chat_attachment_storage_mismatch");
     }
     const attachment = await issueService(input.db).createAttachment({
       issueId: input.binding.issueId,
@@ -1732,7 +1732,7 @@ export async function prepareReusedChatAttachment(input: {
       !attachment.artifactWorkProductId ||
       attachment.originatingRunId !== input.binding.runId
     ) {
-      throw new Error("crewforge_runner_chat_attachment_origin_not_persisted");
+      throw new Error("corpforge_runner_chat_attachment_origin_not_persisted");
     }
     const [workProduct] = await input.db
       .select({ metadata: issueWorkProducts.metadata })
@@ -1748,7 +1748,7 @@ export async function prepareReusedChatAttachment(input: {
       .for("update")
       .limit(1);
     if (!workProduct) {
-      throw new Error("crewforge_runner_chat_attachment_origin_not_persisted");
+      throw new Error("corpforge_runner_chat_attachment_origin_not_persisted");
     }
     await input.db.transaction(async tx => {
       await notifyIssueRecovery(tx, { companyId: input.binding.companyId });
@@ -1779,7 +1779,7 @@ export async function prepareReusedChatAttachment(input: {
       { agentId: input.binding.agentId, runId: input.binding.runId },
       {
         attachmentIds: [attachment.id],
-        authorizationReason: "crewforge_runner_protocol",
+        authorizationReason: "corpforge_runner_protocol",
         metadata: { version: 1, sections: [], attachmentPreparation: { attachmentId: attachment.id } },
       },
       input.db,

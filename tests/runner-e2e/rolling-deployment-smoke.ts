@@ -31,7 +31,7 @@ const root = await createRunnerE2ETemporaryRoot();
 const reportPath = path.join(root, "rolling-deployment-evidence.json");
 const checks: { name: string; passed: boolean; error?: string }[] = [];
 const report: Record<string, unknown> = {
-  schema: "crewforge.e2e.rolling-deployment-smoke/v1", startedAt: new Date().toISOString(),
+  schema: "corpforge.e2e.rolling-deployment-smoke/v1", startedAt: new Date().toISOString(),
   sourceRevision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: repositoryRoot, encoding: "utf8" }).trim(),
   sourceDirty: execFileSync("git", ["status", "--porcelain"], { cwd: repositoryRoot, encoding: "utf8" }).trim().length > 0,
   sourcePatchSha256: patchHash.digest("hex"), nodeVersion: process.version,
@@ -68,8 +68,8 @@ async function check(name: string, run: () => Promise<void>) {
   await saveReport();
 }
 try {
-  const storageFile = process.env.CREWFORGE_ROLLING_TEST_STORAGE_CONFIG;
-  if (!storageFile) throw new Error("Set CREWFORGE_ROLLING_TEST_STORAGE_CONFIG to private disposable S3 connection JSON");
+  const storageFile = process.env.CORPFORGE_ROLLING_TEST_STORAGE_CONFIG;
+  if (!storageFile) throw new Error("Set CORPFORGE_ROLLING_TEST_STORAGE_CONFIG to private disposable S3 connection JSON");
   const storage = JSON.parse(await readFile(storageFile, "utf8")) as {
     endpoint: string; accessKeyId: string; secretAccessKey: string;
   };
@@ -83,8 +83,8 @@ try {
   await s3.send(new CreateBucketCommand({ Bucket: bucket })); bucketCreated = true;
   storageProxy = await startRollingStorageProxy(storage.endpoint);
   const setupStarted = performance.now();
-  if (process.env.CREWFORGE_ROLLING_TEST_DATABASE_CONFIG) {
-    const { url } = JSON.parse(await readFile(process.env.CREWFORGE_ROLLING_TEST_DATABASE_CONFIG, "utf8")) as { url: string };
+  if (process.env.CORPFORGE_ROLLING_TEST_DATABASE_CONFIG) {
+    const { url } = JSON.parse(await readFile(process.env.CORPFORGE_ROLLING_TEST_DATABASE_CONFIG, "utf8")) as { url: string };
     const configPath = path.join(root, "database-owner/config.json");
     const owned = await createExternalControllerDatabase({ adminUrl: url, temporaryRoot: root,
       configPath, serverPort: await reserveRunnerE2EServerPort() });
@@ -97,20 +97,20 @@ try {
   }
   proxy = await startRollingDeploymentProxy();
   const sharedEnvironment = {
-    CREWFORGE_DURABLE_AGENT_FILES: "true",
-    CREWFORGE_SHARED_UI_ASSETS: "true",
-    CREWFORGE_DATABASE_LISTEN_URL: database.connectionString,
-    CREWFORGE_SECRETS_MASTER_KEY: randomBytes(32).toString("base64"),
-    CREWFORGE_AGENT_JWT_SECRET: randomUUID(), CREWFORGE_DECISION_SIGNING_SECRET: randomUUID(),
-    CREWFORGE_TOOL_ACTION_SIGNING_SECRET: randomUUID(), BETTER_AUTH_SECRET: randomUUID(),
-    CREWFORGE_STORAGE_PROVIDER: "s3", CREWFORGE_STORAGE_S3_BUCKET: bucket,
-    CREWFORGE_STORAGE_S3_REGION: "us-east-1", CREWFORGE_STORAGE_S3_ENDPOINT: storageProxy.endpoint,
-    CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE: "true", AWS_ACCESS_KEY_ID: storage.accessKeyId,
+    CORPFORGE_DURABLE_AGENT_FILES: "true",
+    CORPFORGE_SHARED_UI_ASSETS: "true",
+    CORPFORGE_DATABASE_LISTEN_URL: database.connectionString,
+    CORPFORGE_SECRETS_MASTER_KEY: randomBytes(32).toString("base64"),
+    CORPFORGE_AGENT_JWT_SECRET: randomUUID(), CORPFORGE_DECISION_SIGNING_SECRET: randomUUID(),
+    CORPFORGE_TOOL_ACTION_SIGNING_SECRET: randomUUID(), BETTER_AUTH_SECRET: randomUUID(),
+    CORPFORGE_STORAGE_PROVIDER: "s3", CORPFORGE_STORAGE_S3_BUCKET: bucket,
+    CORPFORGE_STORAGE_S3_REGION: "us-east-1", CORPFORGE_STORAGE_S3_ENDPOINT: storageProxy.endpoint,
+    CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE: "true", AWS_ACCESS_KEY_ID: storage.accessKeyId,
     AWS_SECRET_ACCESS_KEY: storage.secretAccessKey, AWS_EC2_METADATA_DISABLED: "true",
     RUN_LOG_S3_BUCKET: bucket, RUN_LOG_S3_ENDPOINT: storage.endpoint,
     RUN_LOG_S3_REGION: "us-east-1", RUN_LOG_S3_FORCE_PATH_STYLE: "true",
   };
-  const browserEnabled = process.env.CREWFORGE_ROLLING_TEST_BROWSER === "true";
+  const browserEnabled = process.env.CORPFORGE_ROLLING_TEST_BROWSER === "true";
   report.artifactKind = browserEnabled ? "compiled-server-with-workspace-dependencies" : "source";
   const omittedAssets = browserEnabled ? (await readdir(path.join(repositoryRoot, "ui/dist/assets"))).filter(name => /^CompanyActivity(?:\.production)?-[^.]+\.js$/.test(name)) : [];
   if (browserEnabled && !omittedAssets.length) throw new Error("Build the UI before browser qualification");
@@ -118,7 +118,7 @@ try {
     const server = await startRollingDeploymentProcess({ root, name, repositoryRoot,
       databaseUrl: database!.connectionString, ingressOrigin: proxy!.origin,
       ...(browserEnabled ? { browser: name === "A" ? {} : { omitAssets: omittedAssets } } : {}),
-      sharedEnvironment: { ...sharedEnvironment, CREWFORGE_EPHEMERAL_SERVER: String(durableAgentFiles), CREWFORGE_DURABLE_AGENT_FILES: String(durableAgentFiles) } });
+      sharedEnvironment: { ...sharedEnvironment, CORPFORGE_EPHEMERAL_SERVER: String(durableAgentFiles), CORPFORGE_DURABLE_AGENT_FILES: String(durableAgentFiles) } });
     processes.push(server);
     report[`${name}Ready`] = await server.waitForReady();
     return server;
@@ -155,7 +155,7 @@ try {
   await check("Unready replacement leaves the healthy server serving", async () => {
     const unready = await startRollingDeploymentProcess({ root, name: "unready", repositoryRoot,
       databaseUrl: database!.connectionString, ingressOrigin: proxy!.origin,
-      sharedEnvironment: { ...sharedEnvironment, CREWFORGE_EPHEMERAL_SERVER: "true", CREWFORGE_DECISION_SIGNING_SECRET: "" } });
+      sharedEnvironment: { ...sharedEnvironment, CORPFORGE_EPHEMERAL_SERVER: "true", CORPFORGE_DECISION_SIGNING_SECRET: "" } });
     processes.push(unready);
     await assert.rejects(unready.waitForReady(), /exited before readiness/);
     assert.equal((await api(proxy!.origin, `/issues/${task.id}`)).id, task.id);

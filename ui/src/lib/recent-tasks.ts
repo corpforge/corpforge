@@ -1,8 +1,8 @@
-import type { Issue, IssueStatus, IssueSummary } from "@crewforge/shared";
+import type { Issue, IssueStatus, IssueSummary } from "@corpforge/shared";
 
-export const RECENT_TASKS_UPDATED_EVENT = "crewforge:recent-tasks-updated";
-const STORAGE_PREFIX = "crewforge.recentTasks.v2:";
-const LEGACY_STORAGE_PREFIX = "crewforge.recentTasks:";
+export const RECENT_TASKS_UPDATED_EVENT = "corpforge:recent-tasks-updated";
+const STORAGE_PREFIX = "corpforge.recentTasks.v2:";
+const LEGACY_STORAGE_PREFIX = "corpforge.recentTasks:";
 
 export interface RecentTaskEntry {
   id: string;

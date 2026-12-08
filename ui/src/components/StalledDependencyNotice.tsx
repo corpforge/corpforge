@@ -1,4 +1,4 @@
-import type { Issue, IssueBlockerStalledWakeContext } from "@crewforge/shared";
+import type { Issue, IssueBlockerStalledWakeContext } from "@corpforge/shared";
 import { useQueries } from "@tanstack/react-query";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Link } from "@/lib/router";

@@ -1,4 +1,4 @@
-import type { DashboardSummary } from "@crewforge/shared";
+import type { DashboardSummary } from "@corpforge/shared";
 import { api } from "./client";
 
 export const dashboardApi = {

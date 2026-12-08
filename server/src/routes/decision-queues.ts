@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   addDecisionQueueItemSchema,
   createDecisionQueueSchema,
@@ -8,7 +8,7 @@ import {
   updateDecisionQueueSchema,
   updateDecisionRetentionSchema,
   updateDecisionTriageSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { forbidden } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import { buildIssuePropertiesPanelKey } from "./issue-properties-panel-key";
 
 function createIssue(overrides: Partial<Issue> = {}) {
@@ -95,12 +95,12 @@ describe("buildIssuePropertiesPanelKey", () => {
           name: "PAP-1 workspace",
           status: "active",
           deliveryState: "unknown",
-          cwd: "/tmp/crewforge/PAP-1",
+          cwd: "/tmp/corpforge/PAP-1",
           repoUrl: null,
           baseRef: "master",
           branchName: "PAP-1-workspace",
           providerType: "git_worktree",
-          providerRef: "/tmp/crewforge/PAP-1",
+          providerRef: "/tmp/corpforge/PAP-1",
           derivedFromExecutionWorkspaceId: null,
           lastUsedAt: new Date("2026-04-12T12:01:00.000Z"),
           openedAt: new Date("2026-04-12T12:01:00.000Z"),

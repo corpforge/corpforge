@@ -1,7 +1,7 @@
 # Pi steering after a restart: known limit and follow-up
 
 Status: accepted limit, 2026-11-07. Follow-up planned for the next Pi re-qualification.
-Context: [#19962](https://github.com/enrik-0/crewforge/pull/19962) (restart recovery delivers unread steered messages) and [#19970](https://github.com/enrik-0/crewforge/pull/19970) (automatic steering).
+Context: [#19962](https://github.com/corpforge/corpforge/pull/19962) (restart recovery delivers unread steered messages) and [#19970](https://github.com/corpforge/corpforge/pull/19970) (automatic steering).
 
 ## Summary
 
@@ -20,7 +20,7 @@ Context: [#19962](https://github.com/enrik-0/crewforge/pull/19962) (restart reco
 
 1. In pi-acp, forward Pi's native user `message_start` as an ACP update with Pi-native provenance, for the turn's own input and for each delivered steer.
 2. Map it through acpx, the ACPX sidecar and the Rust ACPX backend to a `userMessage` item in the run log.
-3. The existing rule in `packages/crewforge-runner/src/steering-delivery.ts` then covers Pi unchanged. The first `userMessage` of a turn is its own input; each later one reads a steer.
+3. The existing rule in `packages/corpforge-runner/src/steering-delivery.ts` then covers Pi unchanged. The first `userMessage` of a turn is its own input; each later one reads a steer.
 4. Add a red/green test with a Pi fixture: a steer read before the crash is not delivered again, and an unread one is delivered once.
 
 Cost, which is why this waits for a re-qualification:

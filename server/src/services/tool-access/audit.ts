@@ -1,6 +1,6 @@
 import type { ActorInfo } from "./types.js";
-import type { Db } from "@crewforge/db";
-import { toolAccessAuditEvents } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { toolAccessAuditEvents } from "@corpforge/db";
 import { recordToolRuntimeAuditWriteFailure } from "../tool-runtime-metrics.js";
 
 export function createToolAccessAudit(db: Db) {

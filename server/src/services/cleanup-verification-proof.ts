@@ -1,5 +1,5 @@
-export const CLEANUP_VERIFICATION_KEY = "crewforgeCleanupVerification";
-export const CLEANUP_VERIFICATION_SCHEMA = "crewforge.cleanup-verification.v1";
+export const CLEANUP_VERIFICATION_KEY = "corpforgeCleanupVerification";
+export const CLEANUP_VERIFICATION_SCHEMA = "corpforge.cleanup-verification.v1";
 export const CLEANUP_ROW_STAMP_FORMAT = 'YYYY-MM-DD"T"HH24:MI:SS.US';
 
 /** Provider-supplied metadata cannot create host verification evidence. */

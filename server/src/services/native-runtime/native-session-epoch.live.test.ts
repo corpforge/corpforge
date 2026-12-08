@@ -3,7 +3,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
-import { agents, agentTaskSessions, companies, heartbeatRuns, issues } from "@crewforge/db";
+import { agents, agentTaskSessions, companies, heartbeatRuns, issues } from "@corpforge/db";
 import { expect, it } from "vitest";
 import { startRunnerApiTestServer } from "../../__tests__/helpers/runner-api-server.js";
 import { createIsolatedTestHome } from "../../__tests__/helpers/isolated-test-home.js";
@@ -12,29 +12,29 @@ import { issueService } from "../issues.js";
 import { instanceSettingsService } from "../instance-settings.js";
 import { closeIdleWarmNativeSessionsForRestart } from "./native-session-executor.js";
 
-it.skipIf(process.env.CREWFORGE_LIVE_SESSION_EPOCH !== "true")("publishes a fresh live Codex session and resumes its saved file", async () => {
+it.skipIf(process.env.CORPFORGE_LIVE_SESSION_EPOCH !== "true")("publishes a fresh live Codex session and resumes its saved file", async () => {
   const home = createIsolatedTestHome(), root = home.home;
-  const lifecycleMode = process.env.CREWFORGE_LIVE_SESSION_LIFECYCLE === "per_turn" ? "per_turn" : "warm";
-  const keys = ["CREWFORGE_HOME", "CODEX_HOME", "CREWFORGE_API_URL", "CREWFORGE_AGENT_JWT_SECRET", "CREWFORGE_TELEMETRY_DISABLED"];
+  const lifecycleMode = process.env.CORPFORGE_LIVE_SESSION_LIFECYCLE === "per_turn" ? "per_turn" : "warm";
+  const keys = ["CORPFORGE_HOME", "CODEX_HOME", "CORPFORGE_API_URL", "CORPFORGE_AGENT_JWT_SECRET", "CORPFORGE_TELEMETRY_DISABLED"];
   const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   let server: Awaited<ReturnType<typeof startRunnerApiTestServer>> | undefined;
   let heartbeat: ReturnType<typeof heartbeatService> | undefined;
   try {
     const codexHome = join(root, "codex");
     await mkdir(codexHome, { mode: 0o700 });
-    await copyFile(join(process.env.CREWFORGE_LIVE_CODEX_HOME ?? join(homedir(), ".codex"), "auth.json"), join(codexHome, "auth.json"));
+    await copyFile(join(process.env.CORPFORGE_LIVE_CODEX_HOME ?? join(homedir(), ".codex"), "auth.json"), join(codexHome, "auth.json"));
     await writeFile(join(codexHome, "config.toml"), 'model_reasoning_effort = "low"\n');
     process.env.CODEX_HOME = codexHome;
-    process.env.CREWFORGE_HOME = join(root, "instance");
-    process.env.CREWFORGE_AGENT_JWT_SECRET = randomUUID();
-    process.env.CREWFORGE_TELEMETRY_DISABLED = "1";
+    process.env.CORPFORGE_HOME = join(root, "instance");
+    process.env.CORPFORGE_AGENT_JWT_SECRET = randomUUID();
+    process.env.CORPFORGE_TELEMETRY_DISABLED = "1";
     server = await startRunnerApiTestServer({ deploymentMode: "local_trusted" });
-    process.env.CREWFORGE_API_URL = server.apiUrl;
+    process.env.CORPFORGE_API_URL = server.apiUrl;
     const fixture = await server.fixture({ connectionScenario: "fresh" });
     const db = server.db;
     await db.update(issues).set({ executionRunId: null, executionWorkspaceSettings: { mode: "shared_workspace" },
       title: "Preserve one verification file across native sessions",
-      description: "Follow the latest comment's single file step. The deliverable is epoch.txt in this workspace. Read the file to verify the step. Complete this step with crewforge_finish, reportedWorkDisposition done, and file evidence. Do not do later steps or repeat earlier steps.",
+      description: "Follow the latest comment's single file step. The deliverable is epoch.txt in this workspace. Read the file to verify the step. Complete this step with corpforge_finish, reportedWorkDisposition done, and file evidence. Do not do later steps or repeat earlier steps.",
     }).where(eq(issues.id, fixture.issueId));
     await db.update(heartbeatRuns).set({ status: "succeeded", finishedAt: new Date() }).where(eq(heartbeatRuns.id, fixture.runId));
     await db.update(companies).set({ defaultResponsibleUserId: fixture.userId }).where(eq(companies.id, fixture.companyId));
@@ -78,7 +78,7 @@ it.skipIf(process.env.CREWFORGE_LIVE_SESSION_EPOCH !== "true")("publishes a fres
     expect(completed[2].providerSessionId).toBe(completed[1].providerSessionId);
     const evidence = { passed: true, model: "gpt-6.1-sol", lifecycleMode, provider: "real local Codex login", platform: `${process.platform}-${process.arch}`,
       turns: 3, freshSessionPublished: true, ordinaryFollowupResumedFreshSession: true, exactFileLines: 3, completed };
-    if (process.env.CREWFORGE_LIVE_EVIDENCE_PATH) await writeFile(process.env.CREWFORGE_LIVE_EVIDENCE_PATH, JSON.stringify(evidence, null, 2) + "\n");
+    if (process.env.CORPFORGE_LIVE_EVIDENCE_PATH) await writeFile(process.env.CORPFORGE_LIVE_EVIDENCE_PATH, JSON.stringify(evidence, null, 2) + "\n");
     console.log(JSON.stringify(evidence));
   } finally {
     await heartbeat?.drainActiveRunExecutions();

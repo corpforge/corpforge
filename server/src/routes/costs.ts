@@ -1,17 +1,17 @@
 import { importProviderDailyCosts } from "../services/provider-billing-import.js";
-import { subscriptionPriceSchema, mergeSubscriptionsSchema } from "@crewforge/shared";
+import { subscriptionPriceSchema, mergeSubscriptionsSchema } from "@corpforge/shared";
 import { subscriptionService } from "../services/subscriptions.js";
 import { subscriptionCostReport } from "../services/subscription-report.js";
 import { refreshCompanySubscriptions } from "../services/subscription-refresh.js";
 import { canManageAiConnections } from "./ai-connections.js";
-import { importProviderCostsSchema } from "@crewforge/shared";
+import { importProviderCostsSchema } from "@corpforge/shared";
 import { accountingIntegrityService } from "../services/accounting-integrity.js";
 import { costDataQualityReport } from "../services/cost-data-quality.js";
 import { billingReconciliationService } from "../services/billing-reconciliation.js";
-import { adjustCostSchema, importBillingInvoiceSchema, repairAccountingSchema, retryAccountingSchema } from "@crewforge/shared";
+import { adjustCostSchema, importBillingInvoiceSchema, repairAccountingSchema, retryAccountingSchema } from "@corpforge/shared";
 import { Router } from "express";
 import { z } from "zod";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   createCostEventSchema,
   createFinanceEventSchema,
@@ -19,7 +19,7 @@ import {
   resolveBudgetIncidentSchema,
   updateBudgetSchema,
   upsertBudgetPolicySchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import {
   budgetService,

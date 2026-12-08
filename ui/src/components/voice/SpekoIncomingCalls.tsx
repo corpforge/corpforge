@@ -3,7 +3,7 @@ import { describeError } from "@/api/errors";
 import { Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { VoiceInboundCall } from "@crewforge/shared";
+import type { VoiceInboundCall } from "@corpforge/shared";
 import { voicePhoneApi } from "@/api/voicePhone";
 import { issuesApi } from "@/api/issues";
 import { Button } from "@/components/ui/button";

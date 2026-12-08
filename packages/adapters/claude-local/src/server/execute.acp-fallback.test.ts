@@ -47,9 +47,9 @@ vi.mock("./acp.js", () => ({
       : { engine: "acp", explicit: false },
 }));
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
@@ -100,9 +100,9 @@ describe("claude_local ACP startup fallback", () => {
     expect(runAdapterExecutionTargetProcess).not.toHaveBeenCalled();
   });
 
-  it("trusts the Crewforge API URL when network access is allowlisted", async () => {
-    const crewforgeApiUrl = "http://127.0.0.1:4310";
-    vi.stubEnv("CREWFORGE_API_URL", crewforgeApiUrl);
+  it("trusts the CorpForge API URL when network access is allowlisted", async () => {
+    const corpforgeApiUrl = "http://127.0.0.1:4310";
+    vi.stubEnv("CORPFORGE_API_URL", corpforgeApiUrl);
     const ctx = buildContext({ engine: "cli", networkScope: "allowlist" });
 
     await execute(ctx as never);
@@ -116,7 +116,7 @@ describe("claude_local ACP startup fallback", () => {
       expect.objectContaining({
         localProcessSandbox: expect.objectContaining({
           networkScope: "allowlist",
-          networkTrustedUrls: [crewforgeApiUrl],
+          networkTrustedUrls: [corpforgeApiUrl],
         }),
       }),
     );

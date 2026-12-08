@@ -1,11 +1,11 @@
 import { access, mkdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AdapterEnvironmentTestContext } from "@crewforge/adapter-utils";
+import type { AdapterEnvironmentTestContext } from "@corpforge/adapter-utils";
 
 const mocks = vi.hoisted(() => ({ probe: vi.fn(), admission: vi.fn(), credentials: vi.fn(), copyBack: vi.fn(), remove: vi.fn(), turn: vi.fn(), warn: vi.fn() }));
 vi.mock("../middleware/logger.js", () => ({ logger: { warn: mocks.warn } }));
-vi.mock("../vendor/crewforge-runner/index.js", async original => ({
+vi.mock("../vendor/corpforge-runner/index.js", async original => ({
   ...await original<object>(), probeNativeRunnerEnvironment: mocks.probe,
 }));
 vi.mock("../services/native-runtime/acpx-qualification.js", () => ({ resolveAntigravityCandidateAdmission: mocks.admission }));
@@ -13,16 +13,16 @@ vi.mock("../services/native-runtime/antigravity-runner-credentials.js", () => ({
   prepareAntigravityRunnerCredentials: mocks.credentials, antigravityCredentialTurn: mocks.turn,
 }));
 vi.mock("../services/native-runtime/native-codex-runner.js", () => ({
-  resolveCrewforgeRunnerBinary: () => "/owned/runnerd",
-  resolveCrewforgeRunnerBinaryAsync: async () => "/owned/runnerd",
+  resolveCorpForgeRunnerBinary: () => "/owned/runnerd",
+  resolveCorpForgeRunnerBinaryAsync: async () => "/owned/runnerd",
 }));
 import { antigravityConnectionProbeFailure, testAntigravityConnection } from "../services/antigravity-connection-probe.js";
-import { NativeEnvironmentProbeCleanupError, resolveAcpxRuntimeRoot } from "../vendor/crewforge-runner/index.js";
+import { NativeEnvironmentProbeCleanupError, resolveAcpxRuntimeRoot } from "../vendor/corpforge-runner/index.js";
 
 const model = "exact-google-model";
 const admission = { agent: "antigravity", model, companyId: "company-1" };
 const roots: string[] = [];
-const context: AdapterEnvironmentTestContext = { companyId: "company-1", adapterType: "crewforge_runner",
+const context: AdapterEnvironmentTestContext = { companyId: "company-1", adapterType: "corpforge_runner",
   config: { provider: "acpx", acpxAgent: "antigravity", model, env: { GEMINI_HOME: "/selected/provider", PATH: "/selected/bin" } },
   managedAiCredentialHome: "/selected/provider", executionTarget: null,
 };
@@ -31,7 +31,7 @@ const receipt = { provider: "acpx", providerDriver: "acpx_runtime", effectiveMod
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.admission.mockReturnValue(admission);
-  mocks.credentials.mockImplementation(async input => ({ environment: { ...input.environment, CREWFORGE_ACPX_ANTIGRAVITY_AUTH_JSON_SECRET: "fixture-managed-credential" }, home: "/selected/provider", credential: "fixture-managed-credential" }));
+  mocks.credentials.mockImplementation(async input => ({ environment: { ...input.environment, CORPFORGE_ACPX_ANTIGRAVITY_AUTH_JSON_SECRET: "fixture-managed-credential" }, home: "/selected/provider", credential: "fixture-managed-credential" }));
   mocks.turn.mockImplementation(() => ({ copyBack: mocks.copyBack, remove: mocks.remove }));
   mocks.probe.mockImplementation(async options => {
     roots.push(options.runtimeDirectory);
@@ -52,7 +52,7 @@ describe("Google Antigravity setup admission", () => {
       result: { code: "command_execution_failed", message: "failed to start ACPX provider: ACPX sidecar command session.open was rejected (retryable=false, classification=admission_installation)" } } });
     const result = antigravityConnectionProbeFailure("company-1", error);
     expect(result).toMatchObject({ status: "fail", checks: [{ code: "antigravity_installation_check_failed",
-      message: "Crewforge could not complete the local Google Antigravity installation check.", hint: expect.stringContaining("instance operator") }] });
+      message: "CorpForge could not complete the local Google Antigravity installation check.", hint: expect.stringContaining("instance operator") }] });
     expect(mocks.warn).toHaveBeenCalledExactlyOnceWith({ companyId: "company-1", code: "antigravity_installation_check_failed",
       errorClass: "Error", commandCode: "command_execution_failed", classification: "admission_installation", retryable: false },
     "Antigravity installation check failed before account verification");
@@ -97,7 +97,7 @@ describe("Google Antigravity setup admission", () => {
       expect((await stat(root)).mode & 0o777).toBe(0o700);
       expect((await stat(options.transportOptions.acpxRuntimeDirectory)).mode & 0o777).toBe(0o700);
       expect(options).toMatchObject({ provider: "acpx", model, admissionOnly: true,
-        environment: { PATH: "/selected/bin", CREWFORGE_ACPX_ANTIGRAVITY_AUTH_JSON_SECRET: "fixture-managed-credential" },
+        environment: { PATH: "/selected/bin", CORPFORGE_ACPX_ANTIGRAVITY_AUTH_JSON_SECRET: "fixture-managed-credential" },
         transportOptions: { runnerBinary: "/owned/runnerd", acpxAgent: "antigravity", acpxCandidateAdmission: admission,
           acpxPermissionMode: "approve-reads", acpxPermissionModePinned: true } });
       expect(options.environment.GEMINI_API_KEY).toBeUndefined();
@@ -134,7 +134,7 @@ describe("Google Antigravity setup admission", () => {
     mocks.admission.mockReturnValue(undefined);
     await expect(testAntigravityConnection(context, model)).rejects.toThrow("not available for this company");
     await expect(testAntigravityConnection({ ...context, executionTarget: { kind: "remote" } as AdapterEnvironmentTestContext["executionTarget"] }, model))
-      .rejects.toThrow("requires the Crewforge host");
+      .rejects.toThrow("requires the CorpForge host");
     expect(mocks.credentials).not.toHaveBeenCalled();
     expect(mocks.probe).not.toHaveBeenCalled();
   });

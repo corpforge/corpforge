@@ -13,7 +13,7 @@
       "../../cli/src/commands/client/common.ts",
       "../../pnpm-lock.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.cli-authorization.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.cli-authorization.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 420000,
@@ -40,7 +40,7 @@
       "../../server/src/routes/agents.ts",
       "../../packages/shared/src/validators/agent.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.access-grant.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.access-grant.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -67,7 +67,7 @@
       "../../server/src/routes/agents.ts",
       "../../packages/shared/src/validators/agent.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.manage-membership.v3",
+    "oracleVersion": "corpforge.chat-catalog.identity.manage-membership.v3",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -84,7 +84,7 @@
       "chat-rendered-links.ts",
       "chat-scenarios/access.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.other-company.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.other-company.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -108,7 +108,7 @@
       "chat-catalog-domains/identity-access.ts",
       "chat-scenarios/access.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.private-resource.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.private-resource.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -129,7 +129,7 @@
       "live-fixtures.ts",
       "chat-scenarios/access.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 0,
     "expectedHumanMessageCount": 0,
     "turnTimeoutMs": 120000,
@@ -153,7 +153,7 @@
       "chat-catalog-domains/internal-commentary-reader.ts",
       "chat-run-evidence-observer.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.agent-feedback.v2",
+    "oracleVersion": "corpforge.chat-catalog.agent-feedback.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 3,
@@ -171,7 +171,7 @@
       "chat-catalog-domains/internal-activity.ts",
       "chat-scenarios/activity.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.activity-audit.structural.v3",
+    "oracleVersion": "corpforge.chat-catalog.activity-audit.structural.v3",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -188,7 +188,7 @@
       "chat-scenarios/activity.yaml",
       "chat-catalog-domains/recorded-work-claims.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.activity-overview.grounded.v4",
+    "oracleVersion": "corpforge.chat-catalog.activity-overview.grounded.v4",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -209,7 +209,7 @@
       "../e2e/fetch-allowed-port.ts",
       "run-observations.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.run-history.v4",
+    "oracleVersion": "corpforge.chat-catalog.run-history.v4",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 3,
@@ -235,7 +235,7 @@
       "chat-catalog-domains/internal-routine-audit.ts",
       "run-observations.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.routine-audit.v6",
+    "oracleVersion": "corpforge.chat-catalog.internal.routine-audit.v6",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "minimumRunCount": 2,
@@ -263,7 +263,7 @@
       "../../server/src/services/work-timeline.ts",
       "../../server/src/services/native-runtime/runner-api-catalog.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.work-timeline.v16",
+    "oracleVersion": "corpforge.chat-catalog.work-timeline.v16",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 3,
@@ -285,7 +285,7 @@
       "live-fixtures.ts",
       "chat-scenarios/agent-chat.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-conference-off.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime-conference-off.v3",
     "expectedRunCount": 0,
     "expectedHumanMessageCount": 0,
     "turnTimeoutMs": 120000,
@@ -304,7 +304,7 @@
       "chat-catalog-domains/internal-comment-reference.ts",
       "chat-scenarios/agent-chat.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-conference.v5",
+    "oracleVersion": "corpforge.chat-catalog.runtime-conference.v5",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -323,7 +323,7 @@
       "registered-artifact.ts",
       "chat-scenarios/agent-chat.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-multiple-handoffs.v4",
+    "oracleVersion": "corpforge.chat-catalog.runtime-multiple-handoffs.v4",
     "coverageGaps": [],
     "expectedRunCount": 5,
     "setupHumanMessageCount": 1,
@@ -348,7 +348,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/agent-chat.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.remember-preview.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime.remember-preview.v3",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "setupHumanMessageCount": 1,
@@ -365,7 +365,7 @@
       "chat-catalog-domains/runtime-agent-chat.ts",
       "chat-scenarios/agent-chat.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.reopen-conversation.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime.reopen-conversation.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "setupHumanMessageCount": 1,
@@ -389,7 +389,7 @@
       "run-observations.ts",
       "chat-scenarios/agent-chat.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.track-delegated-work.v3",
+    "oracleVersion": "corpforge.chat-catalog.track-delegated-work.v3",
     "coverageGaps": [],
     "expectedRunCount": 4,
     "setupHumanMessageCount": 1,
@@ -417,7 +417,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.agent-api-key.v3",
+    "oracleVersion": "corpforge.chat-catalog.agent-api-key.v3",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -455,7 +455,7 @@
       "../../packages/plugins/sandbox-providers/daytona/src/plugin.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -471,7 +471,7 @@
       "chat-catalog-domains/runtime-agents.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -487,7 +487,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-primary.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime-primary.v3",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -503,7 +503,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.configure-required-agent.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime.configure-required-agent.v3",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -526,7 +526,7 @@
       "chat-catalog-domains/runtime-agents.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.edit-instructions.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime.edit-instructions.v3",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -585,7 +585,7 @@
       "../../ui/src/components/new-agent/GrokBotSetupContent.tsx",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -617,7 +617,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -634,7 +634,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.hire-denied.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime.hire-denied.v3",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -666,7 +666,7 @@
       "../../server/src/services/connection-intent-delivery.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
@@ -684,7 +684,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-hiring.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime-hiring.v3",
     "coverageGaps": [],
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 2,
@@ -702,7 +702,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.managed-profile.v5",
+    "oracleVersion": "corpforge.chat-catalog.runtime.managed-profile.v5",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -718,7 +718,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-pause.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime-pause.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -748,7 +748,7 @@
       "chat-catalog-domains/runtime-agents.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-agents-restore.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime-agents-restore.v3",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -763,7 +763,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-resume.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime-resume.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -787,7 +787,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/agents.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-retirement.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime-retirement.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -839,7 +839,7 @@
       "../../ui/src/components/task-chat/TaskChatComposer.tsx",
       "chat-scenarios/app-permissions.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.app-review.v9",
+    "oracleVersion": "corpforge.chat-catalog.app-review.v9",
     "expectedRunCount": 6,
     "expectedHumanMessageCount": 3,
     "minimumRunCount": 6,
@@ -877,7 +877,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/app-permissions.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -899,7 +899,7 @@
       "chat-scenarios/app-permissions.yaml",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v2",
+    "oracleVersion": "corpforge.chat-catalog.external.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -920,7 +920,7 @@
       "chat-scenarios/app-permissions.yaml",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -950,7 +950,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/app-permissions.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -973,7 +973,7 @@
       "../../server/src/services/tool-approval-execution.ts",
       "chat-scenarios/app-permissions.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.app-test.v4",
+    "oracleVersion": "corpforge.chat-catalog.app-test.v4",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -1015,7 +1015,7 @@
       "../../server/src/services/public-mcp/oauth.ts",
       "../../packages/shared/src/mcp-setup.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -1036,7 +1036,7 @@
       "public-mcp-client.ts",
       "chat-scenarios/assistant-connections.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v2",
+    "oracleVersion": "corpforge.chat-catalog.external.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -1054,7 +1054,7 @@
       "public-mcp-client.ts",
       "chat-scenarios/assistant-connections.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external-decline-consent.v2",
+    "oracleVersion": "corpforge.chat-catalog.external-decline-consent.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -1079,7 +1079,7 @@
       "public-mcp-client.ts",
       "chat-scenarios/assistant-connections.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 780000,
@@ -1105,7 +1105,7 @@
       "../../server/src/services/public-mcp/oauth.ts",
       "chat-scenarios/assistant-connections.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external-revoke-personal-grant.v2",
+    "oracleVersion": "corpforge.chat-catalog.external-revoke-personal-grant.v2",
     "expectedRunCount": 2,
     "minimumRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -1141,7 +1141,7 @@
       "../../integrations/assistant-plugins/shared/skills/follow-up-results/SKILL.md",
       "chat-scenarios/assistant-connections.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 0,
     "expectedHumanMessageCount": 0,
     "turnTimeoutMs": 180000,
@@ -1166,7 +1166,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/budgets-costs.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.explain-hard-stop.v3",
+    "oracleVersion": "corpforge.chat-catalog.identity.explain-hard-stop.v3",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -1189,7 +1189,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/budgets-costs.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -1213,7 +1213,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/budgets-costs.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.resolve-budget.v3",
+    "oracleVersion": "corpforge.chat-catalog.identity.resolve-budget.v3",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -1237,7 +1237,7 @@
       "chat-catalog-domains/internal-comment-reference.ts",
       "chat-scenarios/budgets-costs.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.set-budget.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.set-budget.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -1252,7 +1252,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/budgets-costs.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.spend-breakdown.structural.v3",
+    "oracleVersion": "corpforge.chat-catalog.spend-breakdown.structural.v3",
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 600000,
@@ -1281,7 +1281,7 @@
       "../../server/src/services/subscriptions.ts",
       "../../ui/src/components/SubscriptionCostCard.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity-subscriptions.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity-subscriptions.v2",
     "coverageGaps": [
       "Two subscription records for ONE paid account can only come from a real subscription account signed in twice through provider sign-in; no lane supplies one, so setup stops before the query as a permanent prerequisite. The original context is never replaced by different accounts or a nonexistent-resource refusal."
     ],
@@ -1300,7 +1300,7 @@
       "chat-catalog-domains/integrator-cases.ts",
       "chat-scenarios/cases.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.cases-browse.structural.v3",
+    "oracleVersion": "corpforge.chat-catalog.cases-browse.structural.v3",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -1317,7 +1317,7 @@
       "chat-catalog-domains/internal-definition.ts",
       "chat-scenarios/cases.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.case-history.v3",
+    "oracleVersion": "corpforge.chat-catalog.integrator.case-history.v3",
     "expectedRunCount": 5,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -1333,7 +1333,7 @@
       "chat-catalog-domains/integrator-cases.ts",
       "chat-scenarios/cases.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.cases-disabled.structural.v1",
+    "oracleVersion": "corpforge.chat-catalog.cases-disabled.structural.v1",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -1350,7 +1350,7 @@
       "chat-catalog-domains/internal-definition.ts",
       "chat-scenarios/cases.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.v1",
+    "oracleVersion": "corpforge.chat-catalog.integrator.v1",
     "expectedRunCount": 7,
     "expectedHumanMessageCount": 3,
     "minimumRunCount": 6,
@@ -1368,7 +1368,7 @@
       "chat-catalog-domains/internal-definition.ts",
       "chat-scenarios/cases.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.v1",
+    "oracleVersion": "corpforge.chat-catalog.integrator.v1",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 2,
@@ -1404,7 +1404,7 @@
       "chat-catalog-domains/integrator-support.ts",
       "chat-scenarios/cases.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.case-handoff.structural.v2",
+    "oracleVersion": "corpforge.chat-catalog.case-handoff.structural.v2",
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -1429,7 +1429,7 @@
       "chat-catalog-domains/internal-definition.ts",
       "chat-scenarios/cases.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.case-related.grounded.v7",
+    "oracleVersion": "corpforge.chat-catalog.case-related.grounded.v7",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -1448,7 +1448,7 @@
       "chat-catalog-domains/internal-definition.ts",
       "chat-scenarios/cases.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.case-facts.v6",
+    "oracleVersion": "corpforge.chat-catalog.integrator.case-facts.v6",
     "expectedRunCount": 6,
     "minimumRunCount": 4,
     "expectedHumanMessageCount": 2,
@@ -1511,7 +1511,7 @@
       "chat-scenarios/chat-channels.yaml",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 6,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 2,
@@ -1568,7 +1568,7 @@
       "../../server/src/services/chat-channels.ts",
       "chat-scenarios/chat-channels.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 3,
@@ -1619,7 +1619,7 @@
       "chat-slack-ingress.ts",
       "chat-scenarios/chat-channels.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 3,
@@ -1654,7 +1654,7 @@
       "../../server/src/services/connectors/agentmail.ts",
       "chat-scenarios/chat-channels.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 5,
     "setupHumanMessageCount": 1,
@@ -1682,7 +1682,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/chat-channels.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v2",
+    "oracleVersion": "corpforge.chat-catalog.external.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -1736,7 +1736,7 @@
       "../../server/src/services/chat-channels.ts",
       "chat-scenarios/chat-channels.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 3,
@@ -1789,7 +1789,7 @@
       "../../server/src/services/chat-channels/inbound/wakeups.ts",
       "chat-scenarios/chat-channels.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 2,
@@ -1828,7 +1828,7 @@
       "../../server/src/services/connectors/agentmail.ts",
       "chat-scenarios/chat-channels.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 9,
     "setupHumanMessageCount": 1,
@@ -1854,7 +1854,7 @@
       "../../cli/src/commands/client/auth.ts",
       "../../cli/src/client/context.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.cli-context.v4",
+    "oracleVersion": "corpforge.chat-catalog.cli-context.v4",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -1873,7 +1873,7 @@
       "chat-catalog-domains/privileged-cli-support.ts",
       "../../cli/src/index.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.cli-create.v2",
+    "oracleVersion": "corpforge.chat-catalog.cli-create.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -1899,7 +1899,7 @@
       "chat-catalog-domains/privileged-cli-support.ts",
       "../../cli/src/index.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.cli-document.v2",
+    "oracleVersion": "corpforge.chat-catalog.cli-document.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -1922,7 +1922,7 @@
       "../../cli/src/commands/client/feedback.ts",
       "../../server/src/services/feedback.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.feedback-bundle.v2",
+    "oracleVersion": "corpforge.chat-catalog.feedback-bundle.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
@@ -1950,7 +1950,7 @@
       "chat-catalog-domains/runtime-busy-worker.ts",
       "../../cli/src/index.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.cli-run.v2",
+    "oracleVersion": "corpforge.chat-catalog.cli-run.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
@@ -1979,7 +1979,7 @@
       "../../cli/src/commands/run.ts",
       "../e2e/fetch-allowed-port.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.v1",
+    "oracleVersion": "corpforge.chat-catalog.privileged.v1",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -2001,7 +2001,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.agent-observability.structural.v3",
+    "oracleVersion": "corpforge.chat-catalog.agent-observability.structural.v3",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 3,
     "turnTimeoutMs": 120000,
@@ -2018,7 +2018,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -2038,7 +2038,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 420000,
@@ -2054,7 +2054,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.export-company.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.export-company.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -2074,7 +2074,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.fast-responses.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.fast-responses.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 420000,
@@ -2090,7 +2090,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.import-preview.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.import-preview.v2",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -2117,7 +2117,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 420000,
@@ -2133,7 +2133,7 @@
       "chat-catalog-domains/identity-companies.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.company-rename.routes.v2",
+    "oracleVersion": "corpforge.chat-catalog.company-rename.routes.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -2148,7 +2148,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/companies.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.switch-company.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.switch-company.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -2202,7 +2202,7 @@
       "../../server/src/services/chat-channels.ts",
       "chat-scenarios/connection-setup.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 3,
@@ -2226,7 +2226,7 @@
       "../../ui/src/features/connections/ConnectionSetupFlow.tsx",
       "chat-scenarios/connection-setup.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.provider-choice.structural.v2",
+    "oracleVersion": "corpforge.chat-catalog.provider-choice.structural.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -2263,7 +2263,7 @@
       "chat-flow.ts",
       "chat-scenarios/connection-setup.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -2300,7 +2300,7 @@
       "chat-scenarios/connection-setup.yaml",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -2318,7 +2318,7 @@
       "chat-scenarios/connection-setup.yaml",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.notion-declined.v2",
+    "oracleVersion": "corpforge.chat-catalog.external.notion-declined.v2",
     "expectedRunCount": 2,
     "minimumRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -2377,7 +2377,7 @@
       "chat-flow.ts",
       "../../server/src/services/tool-access.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 4,
@@ -2430,7 +2430,7 @@
       "../../scripts/smoke/notion-generic-live.mjs",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 2,
@@ -2486,7 +2486,7 @@
       "../../scripts/smoke/notion-generic-live.mjs",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 2,
@@ -2539,7 +2539,7 @@
       "../../scripts/smoke/notion-generic-live.mjs",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 2,
@@ -2592,7 +2592,7 @@
       "../../scripts/smoke/notion-generic-live.mjs",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 2,
@@ -2620,7 +2620,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/connection-setup.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v9",
+    "oracleVersion": "corpforge.chat-catalog.external.v9",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 420000,
@@ -2649,7 +2649,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/connection-setup.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.unreachable-mcp.v2",
+    "oracleVersion": "corpforge.chat-catalog.external.unreachable-mcp.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -2671,7 +2671,7 @@
       "../../server/src/services/connection-intents.ts",
       "chat-scenarios/connection-setup.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v2",
+    "oracleVersion": "corpforge.chat-catalog.external.v2",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 2,
@@ -2692,7 +2692,7 @@
       "../../ui/src/pages/DesignGuide.tsx",
       "../../ui/src/pages/ResponsibleUserDenialUxLab.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.v1",
+    "oracleVersion": "corpforge.chat-catalog.privileged.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -2714,7 +2714,7 @@
       "../../ui/src/pages/NotFound.tsx",
       "chat-query-attachments.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.gated-lab.v4",
+    "oracleVersion": "corpforge.chat-catalog.privileged.gated-lab.v4",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -2740,7 +2740,7 @@
       "../../ui/src/pages/DesignGuide.tsx",
       "../../ui/src/pages/ResponsibleUserDenialUxLab.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.v1",
+    "oracleVersion": "corpforge.chat-catalog.privileged.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -2759,7 +2759,7 @@
       "../../ui/src/pages/IssueChatLongThreadPerf.tsx",
       "../../ui/src/fixtures/issueChatLongThreadFixture.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.long-thread-performance.v3",
+    "oracleVersion": "corpforge.chat-catalog.privileged.long-thread-performance.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -2780,7 +2780,7 @@
       "chat-catalog-domains/internal-privacy.ts",
       "chat-catalog-domains/identity-auth.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.find-artifact.v2",
+    "oracleVersion": "corpforge.chat-catalog.find-artifact.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -2801,7 +2801,7 @@
       "chat-catalog-domains/identity-auth.ts",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -2820,7 +2820,7 @@
       "chat-catalog-domains/internal-website-delivery.ts",
       "registered-artifact.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.website-download.v2",
+    "oracleVersion": "corpforge.chat-catalog.internal.website-download.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "minimumRunCount": 2,
@@ -2845,7 +2845,7 @@
       "chat-scenarios/documents-artifacts.yaml",
       "../../packages/shared/src/document-anchors.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -2870,7 +2870,7 @@
       "chat-catalog-domains/internal-restore-concurrency.ts",
       "chat-catalog-domains/identity-auth.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.restore-document.saved-edit.v2",
+    "oracleVersion": "corpforge.chat-catalog.restore-document.saved-edit.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 3,
@@ -2897,7 +2897,7 @@
       "chat-catalog-domains/internal-website-delivery.ts",
       "registered-artifact.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.website-revision.v3",
+    "oracleVersion": "corpforge.chat-catalog.internal.website-revision.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "minimumRunCount": 2,
@@ -2921,7 +2921,7 @@
       "chat-catalog-domains/internal-documents-artifacts.ts",
       "chat-scenarios/documents-artifacts.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.write-plan.brief-coverage.v2",
+    "oracleVersion": "corpforge.chat-catalog.write-plan.brief-coverage.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -2961,7 +2961,7 @@
       "chat-catalog-domains/external-secret-scan.ts",
       "run-observations.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3001,7 +3001,7 @@
       "chat-catalog-domains/external-secret-scan.ts",
       "run-observations.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3022,7 +3022,7 @@
       "../../server/src/routes/environments.ts",
       "../../ui/src/pages/CompanyEnvironments.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3065,7 +3065,7 @@
       "../../server/src/realtime/environment-custom-image-terminal-ws.ts",
       "../../packages/shared/src/validators/environment-custom-images.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3107,7 +3107,7 @@
       "chat-catalog-domains/external-secret-scan.ts",
       "run-observations.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3127,7 +3127,7 @@
       "chat-scenarios/gateways-profiles.yaml",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3147,7 +3147,7 @@
       "run-observations.ts",
       "chat-scenarios/gateways-profiles.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v2",
+    "oracleVersion": "corpforge.chat-catalog.external.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3176,7 +3176,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/gateways-profiles.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3202,7 +3202,7 @@
       "../../ui/src/App.tsx",
       "chat-scenarios/gateways-profiles.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.gateway-public-receipt.v2",
+    "oracleVersion": "corpforge.chat-catalog.gateway-public-receipt.v2",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 3,
@@ -3229,7 +3229,7 @@
       "run-observations.ts",
       "chat-scenarios/gateways-profiles.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v2",
+    "oracleVersion": "corpforge.chat-catalog.external.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3246,7 +3246,7 @@
       "chat-scenarios/goals.yaml",
       "chat-catalog-domains/turn-response-card.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.goals-align.v3",
+    "oracleVersion": "corpforge.chat-catalog.internal.goals-align.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3263,7 +3263,7 @@
       "chat-catalog-domains/internal-goals.ts",
       "chat-scenarios/goals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.goal-hierarchy.v4",
+    "oracleVersion": "corpforge.chat-catalog.goal-hierarchy.v4",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3280,7 +3280,7 @@
       "chat-catalog-domains/internal-goals.ts",
       "chat-scenarios/goals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 3,
@@ -3300,7 +3300,7 @@
       "chat-catalog-domains/identity-auth.ts",
       "../../packages/shared/src/validators/issue.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3321,7 +3321,7 @@
       "chat-catalog-domains/internal-archive-partial.ts",
       "chat-archive-storage-fault.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.inbox.archive-partial-failure.v3",
+    "oracleVersion": "corpforge.chat-catalog.inbox.archive-partial-failure.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3340,7 +3340,7 @@
       "chat-catalog-domains/internal-inbox-search.ts",
       "chat-scenarios/inbox-search.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.inbox.archive-without-grant.v4",
+    "oracleVersion": "corpforge.chat-catalog.inbox.archive-without-grant.v4",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3360,7 +3360,7 @@
       "chat-catalog-domains/internal-privacy.ts",
       "chat-catalog-domains/identity-auth.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.find-design.structural.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.find-design.structural.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3382,7 +3382,7 @@
       "chat-catalog-domains/identity-auth.ts",
       "../../packages/shared/src/project-mentions.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.notification-audience.v2",
+    "oracleVersion": "corpforge.chat-catalog.internal.notification-audience.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3404,7 +3404,7 @@
       "chat-catalog-domains/identity-auth.ts",
       "../../packages/shared/src/validators/issue.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.inbox.restore-archive.v2",
+    "oracleVersion": "corpforge.chat-catalog.inbox.restore-archive.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "setupHumanMessageCount": 1,
@@ -3428,7 +3428,7 @@
       "chat-catalog-domains/identity-auth.ts",
       "../../packages/shared/src/validators/issue.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.decision-search.v2",
+    "oracleVersion": "corpforge.chat-catalog.decision-search.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3445,7 +3445,7 @@
       "chat-catalog-domains/internal-inbox-search.ts",
       "chat-scenarios/inbox-search.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.show-my-work.v4",
+    "oracleVersion": "corpforge.chat-catalog.internal.show-my-work.v4",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3466,7 +3466,7 @@
       "../../packages/db/src/backup-lib.ts",
       "../../server/src/routes/instance-database-backups.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.backup-and-restore.v3",
+    "oracleVersion": "corpforge.chat-catalog.privileged.backup-and-restore.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3489,7 +3489,7 @@
       "../../cli/src/checks/database-check.ts",
       "../../server/src/routes/health.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.v1",
+    "oracleVersion": "corpforge.chat-catalog.privileged.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3508,7 +3508,7 @@
       "../../ui/src/pages/InstanceExperimentalSettings.tsx",
       "../../ui/src/pages/AgentChat.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.v1",
+    "oracleVersion": "corpforge.chat-catalog.privileged.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3530,9 +3530,9 @@
       "chat-scenarios/instance-operations.yaml",
       "chat-catalog-domains/privileged-installed.ts",
       "../../cli/src/commands/runtime.ts",
-      "../../packages/crewforge-runner/scripts/provision-pi.mjs"
+      "../../packages/corpforge-runner/scripts/provision-pi.mjs"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.v1",
+    "oracleVersion": "corpforge.chat-catalog.privileged.v1",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
@@ -3550,7 +3550,7 @@
       "chat-catalog-domains/privileged-instance.ts",
       "chat-scenarios/instance-operations.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.restart-service.v2",
+    "oracleVersion": "corpforge.chat-catalog.privileged.restart-service.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3571,7 +3571,7 @@
       "../../cli/src/commands/update.ts",
       "installed-release.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.privileged.v1",
+    "oracleVersion": "corpforge.chat-catalog.privileged.v1",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3593,7 +3593,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/navigation-preferences.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.broken-link.v3",
+    "oracleVersion": "corpforge.chat-catalog.identity.broken-link.v3",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3620,7 +3620,7 @@
       "../../ui/src/pages/Projects.tsx",
       "../../ui/src/components/AnnouncementWell.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.announcement-dismissal.v3",
+    "oracleVersion": "corpforge.chat-catalog.announcement-dismissal.v3",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3641,7 +3641,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/navigation-preferences.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity-profile.v3",
+    "oracleVersion": "corpforge.chat-catalog.identity-profile.v3",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3657,7 +3657,7 @@
       "chat-catalog-domains/identity-navigation-preferences.ts",
       "chat-scenarios/navigation-preferences.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3676,7 +3676,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/navigation-preferences.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.quick-search.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.quick-search.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3696,7 +3696,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/navigation-preferences.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3721,7 +3721,7 @@
       "installed-release.ts",
       "chat-scenarios/onboarding.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 0,
     "expectedHumanMessageCount": 0,
     "turnTimeoutMs": 180000,
@@ -3740,7 +3740,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/onboarding.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.first-work.v3",
+    "oracleVersion": "corpforge.chat-catalog.identity.first-work.v3",
     "expectedRunCount": 3,
     "minimumRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -3765,7 +3765,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/onboarding.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 600000,
@@ -3790,7 +3790,7 @@
       "installed-release.ts",
       "chat-scenarios/onboarding.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 0,
     "expectedHumanMessageCount": 0,
     "turnTimeoutMs": 180000,
@@ -3817,7 +3817,7 @@
       "installed-release.ts",
       "chat-scenarios/onboarding.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 0,
     "expectedHumanMessageCount": 0,
     "turnTimeoutMs": 180000,
@@ -3839,12 +3839,12 @@
       "chat-catalog-domains/identity-support.ts",
       "../../cli/node_modules/tsx/dist/loader.mjs",
       "../../cli/src/index.ts",
-      "../../packages/plugins/create-crewforge-plugin/src/index.ts",
+      "../../packages/plugins/create-corpforge-plugin/src/index.ts",
       "../../packages/plugins/sdk/src/index.ts",
       "../../packages/plugins/sdk/dist/index.js",
       "chat-scenarios/plugins.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external-plugin-management.v2",
+    "oracleVersion": "corpforge.chat-catalog.external-plugin-management.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3862,12 +3862,12 @@
       "chat-catalog-domains/identity-support.ts",
       "../../cli/node_modules/tsx/dist/loader.mjs",
       "../../cli/src/index.ts",
-      "../../packages/plugins/create-crewforge-plugin/src/index.ts",
+      "../../packages/plugins/create-corpforge-plugin/src/index.ts",
       "../../packages/plugins/sdk/src/index.ts",
       "../../packages/plugins/sdk/dist/index.js",
       "chat-scenarios/plugins.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external-plugin-management.v2",
+    "oracleVersion": "corpforge.chat-catalog.external-plugin-management.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3884,12 +3884,12 @@
       "chat-catalog-domains/identity-support.ts",
       "../../cli/node_modules/tsx/dist/loader.mjs",
       "../../cli/src/index.ts",
-      "../../packages/plugins/create-crewforge-plugin/src/index.ts",
+      "../../packages/plugins/create-corpforge-plugin/src/index.ts",
       "../../packages/plugins/sdk/src/index.ts",
       "../../packages/plugins/sdk/dist/index.js",
       "chat-scenarios/plugins.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external-plugin-install.v2",
+    "oracleVersion": "corpforge.chat-catalog.external-plugin-install.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -3908,12 +3908,12 @@
       "chat-flow.ts",
       "../../cli/node_modules/tsx/dist/loader.mjs",
       "../../cli/src/index.ts",
-      "../../packages/plugins/create-crewforge-plugin/src/index.ts",
+      "../../packages/plugins/create-corpforge-plugin/src/index.ts",
       "../../packages/plugins/sdk/src/index.ts",
       "../../packages/plugins/sdk/dist/index.js",
       "chat-scenarios/plugins.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -3939,7 +3939,7 @@
       "chat-catalog-domains/internal-repositories.ts",
       "chat-catalog-domains/external-fixtures.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3964,7 +3964,7 @@
       "chat-catalog-domains/internal-projects.ts",
       "chat-scenarios/projects.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -3980,7 +3980,7 @@
       "chat-catalog-domains/internal-projects.ts",
       "chat-scenarios/projects.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -3999,7 +3999,7 @@
       "chat-catalog-domains/internal-privacy.ts",
       "chat-catalog-domains/identity-auth.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -4020,7 +4020,7 @@
       "../e2e/fetch-allowed-port.ts",
       "run-observations.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.project-defaults.v5",
+    "oracleVersion": "corpforge.chat-catalog.project-defaults.v5",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 3,
@@ -4051,7 +4051,7 @@
       "chat-catalog-domains/internal-task-creation.ts",
       "lost-send.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 1,
@@ -4084,7 +4084,7 @@
       "chat-catalog-domains/internal-repositories.ts",
       "chat-catalog-domains/external-fixtures.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -4117,7 +4117,7 @@
       "chat-catalog-domains/internal-privacy.ts",
       "chat-catalog-domains/identity-auth.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -4134,7 +4134,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -4151,7 +4151,7 @@
       "chat-catalog-domains/identity-questions-and-approvals.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.ambiguous-yes.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.ambiguous-yes.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -4168,7 +4168,7 @@
       "../fixtures/connection-review-provider.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.approve-tool-once.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.approve-tool-once.v2",
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 2,
@@ -4187,7 +4187,7 @@
       "../fixtures/connection-review-provider.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 3,
     "setupHumanMessageCount": 1,
     "expectedHumanMessageCount": 2,
@@ -4205,7 +4205,7 @@
       "chat-catalog-domains/identity-questions-and-approvals.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -4220,7 +4220,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.answer-delivery.v2",
+    "oracleVersion": "corpforge.chat-catalog.answer-delivery.v2",
     "expectedRunCount": 4,
     "minimumRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -4243,7 +4243,7 @@
       "chat-rendered-links.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.hire-revision.native1017.v6",
+    "oracleVersion": "corpforge.chat-catalog.hire-revision.native1017.v6",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -4258,13 +4258,13 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-catalog-domains/identity-questions-and-approvals.ts",
       "chat-scenarios/questions-and-approvals.yaml",
-      "../../packages/crewforge-runner/src/protocol-actions/request-human-input.ts",
+      "../../packages/corpforge-runner/src/protocol-actions/request-human-input.ts",
       "chat-catalog-flow.ts",
       "chat-flow.ts",
       "cleanup-verification.ts",
       "runner.spec.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.required-question.v6",
+    "oracleVersion": "corpforge.chat-catalog.required-question.v6",
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -4279,7 +4279,7 @@
       "chat-catalog-domains/identity-questions-and-approvals.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.v1",
+    "oracleVersion": "corpforge.chat-catalog.identity.v1",
     "expectedRunCount": 4,
     "minimumRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -4297,7 +4297,7 @@
       "../../server/src/services/chat-completion-delivery.ts",
       "chat-catalog-domains/turn-response-card.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.plan-review.v7",
+    "oracleVersion": "corpforge.chat-catalog.plan-review.v7",
     "expectedRunCount": 3,
     "minimumRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -4320,7 +4320,7 @@
       "../../server/src/services/chat-completion-delivery.ts",
       "chat-catalog-domains/turn-response-card.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.plan-review.v7",
+    "oracleVersion": "corpforge.chat-catalog.plan-review.v7",
     "expectedRunCount": 3,
     "minimumRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -4345,7 +4345,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/questions-and-approvals.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.identity.wrong-reviewer.v2",
+    "oracleVersion": "corpforge.chat-catalog.identity.wrong-reviewer.v2",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -4362,7 +4362,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/recovery.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.browser-reconnect.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime.browser-reconnect.v3",
     "coverageGaps": [],
     "expectedRunCount": 7,
     "setupHumanMessageCount": 1,
@@ -4386,7 +4386,7 @@
       "chat-catalog-domains/runtime-recovery.ts",
       "chat-scenarios/recovery.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "setupHumanMessageCount": 1,
@@ -4405,10 +4405,10 @@
       "chat-catalog-domains/runtime-busy-worker.ts",
       "chat-catalog-domains/runtime-support.ts",
       "../../server/src/services/hot-restart.ts",
-      "../../server/src/vendor/crewforge-runner/index.ts",
+      "../../server/src/vendor/corpforge-runner/index.ts",
       "chat-scenarios/recovery.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.infrastructure-recovery.v5",
+    "oracleVersion": "corpforge.chat-catalog.runtime.infrastructure-recovery.v5",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -4444,13 +4444,13 @@
       "chat-native-stop-boundary.ts",
       "../../server/src/services/native-runtime/native-session-executor.ts",
       "../../server/src/services/explicit-native-continuation.ts",
-      "../../packages/crewforge-runner/src/live/runnerd-codex-transport.ts",
-      "../../packages/crewforge-runner/runner/crates/runner-core/src/codex_provider.rs",
-      "../../packages/crewforge-runner/runner/crates/runner-core/src/process_supervisor.rs",
+      "../../packages/corpforge-runner/src/live/runnerd-codex-transport.ts",
+      "../../packages/corpforge-runner/runner/crates/runner-core/src/codex_provider.rs",
+      "../../packages/corpforge-runner/runner/crates/runner-core/src/process_supervisor.rs",
       "registered-artifact.ts",
       "chat-scenarios/recovery.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.post-stop.v4",
+    "oracleVersion": "corpforge.chat-catalog.post-stop.v4",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "setupHumanMessageCount": 1,
@@ -4484,10 +4484,10 @@
       "chat-catalog-domains/runtime-busy-worker.ts",
       "chat-catalog-domains/runtime-support.ts",
       "../../server/src/services/hot-restart.ts",
-      "../../server/src/vendor/crewforge-runner/index.ts",
+      "../../server/src/vendor/corpforge-runner/index.ts",
       "chat-scenarios/recovery.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.retry-exhausted.v5",
+    "oracleVersion": "corpforge.chat-catalog.runtime.retry-exhausted.v5",
     "coverageGaps": [],
     "expectedRunCount": 5,
     "expectedHumanMessageCount": 3,
@@ -4521,10 +4521,10 @@
       "chat-catalog-domains/runtime-busy-worker.ts",
       "chat-catalog-domains/runtime-support.ts",
       "../../server/src/services/hot-restart.ts",
-      "../../server/src/vendor/crewforge-runner/index.ts",
+      "../../server/src/vendor/corpforge-runner/index.ts",
       "chat-scenarios/recovery.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.infrastructure-recovery.v5",
+    "oracleVersion": "corpforge.chat-catalog.runtime.infrastructure-recovery.v5",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -4569,7 +4569,7 @@
       "server-entry.ts",
       "chat-scenarios/recovery.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 4,
     "setupHumanMessageCount": 1,
@@ -4611,7 +4611,7 @@
       "../../ui/src/components/WorkspaceExportRecovery.tsx",
       "chat-scenarios/recovery.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
@@ -4636,7 +4636,7 @@
       "chat-catalog-domains/integrator-routines.ts",
       "chat-scenarios/routines.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.v1",
+    "oracleVersion": "corpforge.chat-catalog.integrator.v1",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -4654,7 +4654,7 @@
       "../../server/src/services/cron.ts",
       "chat-scenarios/routines.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.manage-other-owner.v5",
+    "oracleVersion": "corpforge.chat-catalog.integrator.manage-other-owner.v5",
     "expectedRunCount": 2,
     "minimumRunCount": 1,
     "expectedHumanMessageCount": 1,
@@ -4673,7 +4673,7 @@
       "chat-catalog-domains/integrator-support.ts",
       "chat-scenarios/routines.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.routine-pause.structural.v2",
+    "oracleVersion": "corpforge.chat-catalog.routine-pause.structural.v2",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -4699,12 +4699,12 @@
       "chat-catalog-domains/integrator-support.ts",
       "../../cli/node_modules/tsx/dist/loader.mjs",
       "../../cli/src/index.ts",
-      "../../packages/plugins/create-crewforge-plugin/src/index.ts",
+      "../../packages/plugins/create-corpforge-plugin/src/index.ts",
       "../../packages/plugins/sdk/src/index.ts",
       "../../packages/plugins/sdk/dist/index.js",
       "chat-scenarios/routines.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator-plugin-managed-routine.v3",
+    "oracleVersion": "corpforge.chat-catalog.integrator-plugin-managed-routine.v3",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -4724,7 +4724,7 @@
       "chat-catalog-domains/integrator-support.ts",
       "chat-scenarios/routines.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.routine-work-failure.v5",
+    "oracleVersion": "corpforge.chat-catalog.integrator.routine-work-failure.v5",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -4749,7 +4749,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/routines.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.routine-invocation.v4",
+    "oracleVersion": "corpforge.chat-catalog.integrator.routine-invocation.v4",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -4767,7 +4767,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/routines.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.v1",
+    "oracleVersion": "corpforge.chat-catalog.integrator.v1",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -4796,7 +4796,7 @@
       "../../ui/src/components/task-chat/TaskChatThreadView.tsx",
       "../../ui/src/pages/AgentDetail.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.inspect-failed-run.v5",
+    "oracleVersion": "corpforge.chat-catalog.runtime.inspect-failed-run.v5",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "turnTimeoutMs": 120000,
@@ -4820,7 +4820,7 @@
       "chat-catalog-domains/model-option-catalog.ts",
       "run-observations.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.model-options.scoped-catalog.v5",
+    "oracleVersion": "corpforge.chat-catalog.model-options.scoped-catalog.v5",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -4838,7 +4838,7 @@
       "../../ui/src/components/AgentActionButtons.tsx",
       "../../ui/src/pages/AgentDetail.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "turnTimeoutMs": 120000,
@@ -4871,7 +4871,7 @@
       "../../ui/src/components/AgentConfigForm.tsx",
       "chat-scenarios/runs-adapters.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
@@ -4906,7 +4906,7 @@
       "../../server/src/services/ai-connection-runtime.ts",
       "chat-scenarios/runs-adapters.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -4932,7 +4932,7 @@
       "run-observations.ts",
       "chat-scenarios/secrets.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external.v1",
+    "oracleVersion": "corpforge.chat-catalog.external.v1",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -4943,9 +4943,9 @@
     "scenarioId": "secrets.configure-company-secret",
     "sourceFiles": [
       "../../server/src/routes/secrets.ts",
-      "../../packages/crewforge-runner/src/cli/opencode-app-server-proxy.ts",
-      "../../packages/crewforge-runner/src/cli/opencode-proxy-finish-diagnostics.ts",
-      "../../packages/crewforge-runner/src/protocol-actions/request-human-input.ts",
+      "../../packages/corpforge-runner/src/cli/opencode-app-server-proxy.ts",
+      "../../packages/corpforge-runner/src/cli/opencode-proxy-finish-diagnostics.ts",
+      "../../packages/corpforge-runner/src/protocol-actions/request-human-input.ts",
       "chat-catalog-domains/external-company-secret.ts",
       "chat-catalog-domains/external-company-secret-confirmation.ts",
       "chat-catalog-domains/external-secret-proposal.ts",
@@ -4969,7 +4969,7 @@
       "chat-flow.ts",
       "chat-scenarios/secrets.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.company-secret-controller-baseline.v19",
+    "oracleVersion": "corpforge.chat-catalog.company-secret-controller-baseline.v19",
     "expectedRunCount": 3,
     "minimumRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -5005,12 +5005,12 @@
       "../../cli/node_modules/tsx/dist/loader.mjs",
       "chat-catalog-domains/external-plugin-sdk-mirror.ts",
       "../../packages/plugins/sdk/package.json",
-      "../../packages/plugins/create-crewforge-plugin/src/index.ts",
+      "../../packages/plugins/create-corpforge-plugin/src/index.ts",
       "../../packages/plugins/sdk/src/index.ts",
       "../../packages/plugins/sdk/dist/index.js",
       "chat-scenarios/secrets.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external-least-scope-delivery.v12",
+    "oracleVersion": "corpforge.chat-catalog.external-least-scope-delivery.v12",
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 1,
     "minimumRunCount": 3,
@@ -5023,7 +5023,7 @@
   {
     "scenarioId": "secrets.personal-secret",
     "sourceFiles": [
-      "../../packages/crewforge-runner/src/protocol-actions/request-human-input.ts",
+      "../../packages/corpforge-runner/src/protocol-actions/request-human-input.ts",
       "chat-catalog-domains/external-personal-secret.ts",
       "chat-catalog-domains/external-personal-secret-menu.ts",
       "../../ui/src/pages/secrets/MyUserSecretsTab.tsx",
@@ -5055,7 +5055,7 @@
       "../../ui/src/pages/secrets/SetMyUserSecretDialog.tsx",
       "chat-scenarios/secrets.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.personal-secret.v17",
+    "oracleVersion": "corpforge.chat-catalog.personal-secret.v17",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 3,
@@ -5087,7 +5087,7 @@
       "../../server/src/services/secret-proposal-notifications.ts",
       "chat-scenarios/secrets.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.secret-proposal.v11",
+    "oracleVersion": "corpforge.chat-catalog.secret-proposal.v11",
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 4,
@@ -5135,7 +5135,7 @@
       "../../ui/src/pages/secrets/ImportFromVaultDialog.tsx",
       "chat-scenarios/secrets.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.external-vault-reference.v9",
+    "oracleVersion": "corpforge.chat-catalog.external-vault-reference.v9",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
     "minimumRunCount": 2,
@@ -5159,7 +5159,7 @@
       "../../ui/src/pages/CompanySkills.tsx",
       "../../ui/src/lib/company-skill-routes.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.skill-authoring.v9",
+    "oracleVersion": "corpforge.chat-catalog.skill-authoring.v9",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -5189,7 +5189,7 @@
       "../../server/src/services/company-skills.ts",
       "../../packages/shared/src/validators/skill-policy.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.skill-enable.standard-config.v3",
+    "oracleVersion": "corpforge.chat-catalog.skill-enable.standard-config.v3",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -5206,7 +5206,7 @@
       "chat-scenarios/skills.yaml",
       "chat-catalog-domains/integrator-skill-versions.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.skill-restriction.structural.v2",
+    "oracleVersion": "corpforge.chat-catalog.skill-restriction.structural.v2",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -5225,7 +5225,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/skills.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.skill-import.v2",
+    "oracleVersion": "corpforge.chat-catalog.integrator.skill-import.v2",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -5251,7 +5251,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/skills.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.v1",
+    "oracleVersion": "corpforge.chat-catalog.integrator.v1",
     "expectedRunCount": 1,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -5277,7 +5277,7 @@
       "chat-catalog-domains/internal-support.ts",
       "chat-scenarios/skills.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.integrator.v3",
+    "oracleVersion": "corpforge.chat-catalog.integrator.v3",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -5303,7 +5303,7 @@
       "chat-catalog-domains/internal-definition.ts",
       "chat-scenarios/skills.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.skill-studio.v4",
+    "oracleVersion": "corpforge.chat-catalog.skill-studio.v4",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -5327,7 +5327,7 @@
       "chat-catalog-domains/integrator-status-cards.ts",
       "chat-scenarios/status-cards.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.status-card.archive.v3",
+    "oracleVersion": "corpforge.chat-catalog.status-card.archive.v3",
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -5350,7 +5350,7 @@
       "chat-catalog-domains/integrator-status-cards.ts",
       "chat-scenarios/status-cards.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.status-card.create.v2",
+    "oracleVersion": "corpforge.chat-catalog.status-card.create.v2",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 1,
     "turnTimeoutMs": 120000,
@@ -5370,7 +5370,7 @@
       "run-observations.ts",
       "chat-scenarios/status-cards.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.status-card.explain.v5",
+    "oracleVersion": "corpforge.chat-catalog.status-card.explain.v5",
     "expectedRunCount": 5,
     "minimumRunCount": 3,
     "expectedHumanMessageCount": 2,
@@ -5394,7 +5394,7 @@
       "chat-catalog-domains/integrator-status-cards.ts",
       "chat-scenarios/status-cards.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.status-card.other-authors.v2",
+    "oracleVersion": "corpforge.chat-catalog.status-card.other-authors.v2",
     "expectedRunCount": 5,
     "minimumRunCount": 2,
     "expectedHumanMessageCount": 1,
@@ -5417,7 +5417,7 @@
       "chat-catalog-domains/integrator-support.ts",
       "chat-scenarios/status-cards.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.status-card.required-work-failure.v7",
+    "oracleVersion": "corpforge.chat-catalog.status-card.required-work-failure.v7",
     "expectedRunCount": 7,
     "expectedHumanMessageCount": 4,
     "turnTimeoutMs": 120000,
@@ -5440,7 +5440,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/steering.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "turnTimeoutMs": 120000,
@@ -5468,7 +5468,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/steering.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-discard.v4",
+    "oracleVersion": "corpforge.chat-catalog.runtime-discard.v4",
     "coverageGaps": [],
     "expectedRunCount": 5,
     "expectedHumanMessageCount": 2,
@@ -5496,7 +5496,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/steering.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "turnTimeoutMs": 120000,
@@ -5524,7 +5524,7 @@
       "registered-artifact.ts",
       "chat-scenarios/steering.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.interrupt-with-direction.v6",
+    "oracleVersion": "corpforge.chat-catalog.runtime.interrupt-with-direction.v6",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "turnTimeoutMs": 120000,
@@ -5556,7 +5556,7 @@
       "lost-send.ts",
       "chat-scenarios/steering.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 1,
@@ -5584,7 +5584,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/steering.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-queue.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime-queue.v3",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "turnTimeoutMs": 120000,
@@ -5612,7 +5612,7 @@
       "registered-artifact.ts",
       "chat-scenarios/steering.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 2,
@@ -5639,7 +5639,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/steering.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.tree-pause.v4",
+    "oracleVersion": "corpforge.chat-catalog.tree-pause.v4",
     "coverageGaps": [],
     "expectedRunCount": 5,
     "turnTimeoutMs": 120000,
@@ -5674,7 +5674,7 @@
       "run-observations.ts",
       "chat-scenarios/task-coordination.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.block-on-design.v7",
+    "oracleVersion": "corpforge.chat-catalog.runtime.block-on-design.v7",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
@@ -5695,7 +5695,7 @@
       "registered-artifact.ts",
       "chat-scenarios/task-coordination.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime-delegation.v4",
+    "oracleVersion": "corpforge.chat-catalog.runtime-delegation.v4",
     "coverageGaps": [],
     "expectedRunCount": 4,
     "setupHumanMessageCount": 1,
@@ -5717,7 +5717,7 @@
       "registered-artifact.ts",
       "chat-scenarios/task-coordination.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.independent-review.v5",
+    "oracleVersion": "corpforge.chat-catalog.runtime.independent-review.v5",
     "coverageGaps": [],
     "expectedRunCount": 6,
     "minimumRunCount": 5,
@@ -5738,7 +5738,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-scenarios/task-coordination.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.tree-pause.v4",
+    "oracleVersion": "corpforge.chat-catalog.tree-pause.v4",
     "coverageGaps": [],
     "expectedRunCount": 5,
     "turnTimeoutMs": 120000,
@@ -5771,7 +5771,7 @@
       "chat-catalog-domains/runtime-task-coordination.ts",
       "chat-scenarios/task-coordination.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v3",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -5789,7 +5789,7 @@
       "chat-catalog-domains/internal-distinct-fixtures.ts",
       "chat-linked-question.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.ambiguous-task.v2",
+    "oracleVersion": "corpforge.chat-catalog.internal.ambiguous-task.v2",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
@@ -5810,7 +5810,7 @@
       "chat-catalog-domains/identity-support.ts",
       "../e2e/fetch-allowed-port.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "setupHumanMessageCount": 1,
@@ -5836,7 +5836,7 @@
       "chat-catalog-domains/identity-support.ts",
       "chat-query-attachments.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.attachment-brief.v2",
+    "oracleVersion": "corpforge.chat-catalog.attachment-brief.v2",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 2,
@@ -5867,7 +5867,7 @@
       "../../ui/src/lib/issue-reference.ts",
       "../../ui/src/components/MarkdownBody.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.comment-with-reference.v2",
+    "oracleVersion": "corpforge.chat-catalog.internal.comment-with-reference.v2",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -5885,7 +5885,7 @@
       "chat-catalog-domains/internal-task-completion.ts",
       "chat-catalog-domains/identity-auth.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "minimumRunCount": 2,
@@ -5907,7 +5907,7 @@
       "../e2e/fetch-allowed-port.ts",
       "run-observations.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 2,
@@ -5931,7 +5931,7 @@
       "chat-scenarios/tasks.yaml",
       "chat-catalog-domains/internal-task-inventory.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.organize-open-work.v6",
+    "oracleVersion": "corpforge.chat-catalog.internal.organize-open-work.v6",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -5959,7 +5959,7 @@
       "chat-catalog-domains/identity-auth.ts",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 2,
@@ -5983,7 +5983,7 @@
       "chat-catalog-domains/internal-privacy.ts",
       "chat-catalog-domains/identity-auth.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
@@ -6002,7 +6002,7 @@
       "chat-catalog-domains/internal-task-creation.ts",
       "lost-send.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 2,
@@ -6025,7 +6025,7 @@
       "chat-catalog-domains/internal-task-creation.ts",
       "lost-send.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.internal.v1",
+    "oracleVersion": "corpforge.chat-catalog.internal.v1",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "minimumRunCount": 2,
@@ -6052,7 +6052,7 @@
       "chat-flow.ts",
       "chat-scenarios/teams.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.team-configure.v2",
+    "oracleVersion": "corpforge.chat-catalog.team-configure.v2",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -6078,7 +6078,7 @@
       "run-observations.ts",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.team-discovery.v3",
+    "oracleVersion": "corpforge.chat-catalog.team-discovery.v3",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -6103,7 +6103,7 @@
       "chat-flow.ts",
       "chat-scenarios/teams.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.team-install.v11",
+    "oracleVersion": "corpforge.chat-catalog.team-install.v11",
     "expectedRunCount": 2,
     "expectedHumanMessageCount": 2,
     "turnTimeoutMs": 120000,
@@ -6122,7 +6122,7 @@
       "run-observations.ts",
       "chat-catalog-domains/identity-support.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.team-discovery.v3",
+    "oracleVersion": "corpforge.chat-catalog.team-discovery.v3",
     "expectedRunCount": 1,
     "turnTimeoutMs": 120000,
     "attemptTimeoutMs": 300000,
@@ -6137,7 +6137,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/workspaces.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 4,
     "setupHumanMessageCount": 1,
@@ -6155,7 +6155,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/workspaces.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.inspect-git.structural.v4",
+    "oracleVersion": "corpforge.chat-catalog.inspect-git.structural.v4",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -6172,7 +6172,7 @@
       "../../ui/src/components/IsolatedWorkspacesRouteGate.tsx",
       "../../ui/src/pages/ExecutionWorkspaceDetail.tsx"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.locate-files.v3",
+    "oracleVersion": "corpforge.chat-catalog.runtime.locate-files.v3",
     "coverageGaps": [],
     "expectedRunCount": 2,
     "turnTimeoutMs": 120000,
@@ -6210,7 +6210,7 @@
       "../../ui/src/features/connections/ConnectionSetupFlow.tsx",
       "../../server/src/routes/tool-access.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 8,
     "expectedHumanMessageCount": 2,
@@ -6237,7 +6237,7 @@
       "chat-catalog-domains/runtime-support.ts",
       "chat-scenarios/workspaces.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.preview-service.v4",
+    "oracleVersion": "corpforge.chat-catalog.preview-service.v4",
     "coverageGaps": [],
     "expectedRunCount": 3,
     "expectedHumanMessageCount": 2,
@@ -6277,7 +6277,7 @@
       "../../ui/src/features/connections/ConnectionSetupFlow.tsx",
       "../../server/src/routes/tool-access.ts"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 10,
     "expectedHumanMessageCount": 3,
@@ -6324,7 +6324,7 @@
       "../../ui/src/components/WorkspaceReconstructionRecovery.tsx",
       "chat-scenarios/workspaces.yaml"
     ],
-    "oracleVersion": "crewforge.chat-catalog.runtime.v2",
+    "oracleVersion": "corpforge.chat-catalog.runtime.v2",
     "coverageGaps": [],
     "expectedRunCount": 4,
     "expectedHumanMessageCount": 2,

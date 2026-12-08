@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { ChatSetupSidebar } from "@/components/chat/ChatSetupNavigation";
 import { ChatSetupSidebarProvider } from "@/context/ChatSetupSidebarContext";
 import { type ChatEndpoint } from "@/api/chatEndpoints";
-import { storybookAgents, storybookAuthSession } from "./crewforgeData";
-import { defaultSlackAppConfiguration } from "@crewforge/shared";
+import { storybookAgents, storybookAuthSession } from "./corpforgeData";
+import { defaultSlackAppConfiguration } from "@corpforge/shared";
 
 export type SlackSetupScenario = "choose" | "create" | "manual" | "install" | "declined" | "approval_denied" | "manager_reauthorize" | "manager_authorization_failed" | "uncertain" | "manifest_pending" | "recovery" | "verify" | "avatar_failed" | "welcome_failed" | "success" | "complete";
 
@@ -39,7 +39,7 @@ export function SlackSetupFixture({ scenario = "create", managed = false, manage
     const installed = () => {
       created(); endpoint.setup!.slackRegistration!.status = "configured";
       linked = true;
-      endpoint.setup!.slackAccount = { externalUserId: "UPERSON", crewforgeUserId: storybookAuthSession.user.id, status: "linked", welcomeStatus: scenario === "welcome_failed" ? "failed" : "sent", ...(scenario === "welcome_failed" ? {} : { dmChannelId: "DSTORY" }) };
+      endpoint.setup!.slackAccount = { externalUserId: "UPERSON", corpforgeUserId: storybookAuthSession.user.id, status: "linked", welcomeStatus: scenario === "welcome_failed" ? "failed" : "sent", ...(scenario === "welcome_failed" ? {} : { dmChannelId: "DSTORY" }) };
       endpoint.status = "verifying"; endpoint.providerAccountId = "TSTORY"; endpoint.botExternalId = "USTORY"; endpoint.botUsername = "maya";
     };
     if (["install", "declined", "approval_denied", "recovery", "manifest_pending"].includes(scenario)) created();
@@ -62,7 +62,7 @@ export function SlackSetupFixture({ scenario = "create", managed = false, manage
       if (path === "/api/companies/company-storybook/chat-slack/setup-options") {
         if (optionsDelayMs) await new Promise(resolve => setTimeout(resolve, optionsDelayMs));
         if (optionsError) return Response.json({ error: "Slack setup unavailable" }, { status: 503 });
-        return Response.json({ managedAvailable: managed && managedAvailable, defaultMethod: managed ? "managed" : "automatic", workspaces: managed && authorized ? Array.from({ length: Math.max(1, workspaceCount) }, (_, i) => ({ grantId: i ? "22222222-2222-4222-8222-222222222222" : grantId, workspaceId: `TSTORY${i}`, workspaceName: i ? "Research workspace" : "Crewforge", userId: "UPERSON" })) : [] });
+        return Response.json({ managedAvailable: managed && managedAvailable, defaultMethod: managed ? "managed" : "automatic", workspaces: managed && authorized ? Array.from({ length: Math.max(1, workspaceCount) }, (_, i) => ({ grantId: i ? "22222222-2222-4222-8222-222222222222" : grantId, workspaceId: `TSTORY${i}`, workspaceName: i ? "Research workspace" : "CorpForge", userId: "UPERSON" })) : [] });
       }
       if (path === "/api/chat-endpoints/slack-story/slack/managed/authorize") {
         if (scenario === "manager_authorization_failed" && !authorizationReturned && !authorizationFailed) {
@@ -108,7 +108,7 @@ export function SlackSetupFixture({ scenario = "create", managed = false, manage
       }
       if (path === "/api/chat-endpoints/slack-story/principals") return Response.json([{
         id: "slack-person", principalId: "slack-person", externalLabel: "Preview person", externalDetail: "Preview workspace",
-        status: linked ? "linked" : "pending", crewforgeUserId: linked ? storybookAuthSession.user.id : null,
+        status: linked ? "linked" : "pending", corpforgeUserId: linked ? storybookAuthSession.user.id : null,
         lastConnectAt: new Date().toISOString(),
       }]);
       if (path.endsWith("/slack-person/link-intent")) return Response.json({ confirmationUrl: "https://board.example/confirm?token=fixture" });

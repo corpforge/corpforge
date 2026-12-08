@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { statusCardRefreshPolicySchema } from "@crewforge/shared";
+import { statusCardRefreshPolicySchema } from "@corpforge/shared";
 import {
   chooseStatusCardUpdateKind,
   diffStatusCardFingerprint,

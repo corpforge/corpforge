@@ -14,12 +14,12 @@
  *
  * Usage:
  *   tsx packages/db/scripts/clean-poisoned-claude-sessions.ts \
- *     --config /path/to/crewforge/config.json \
+ *     --config /path/to/corpforge/config.json \
  *     [--claude-config-dir ~/.claude] \
  *     [--dry-run] [--json]
  *
- * Or in a Crewforge checkout shell:
- *   pnpm --filter @crewforge/db exec tsx scripts/clean-poisoned-claude-sessions.ts --dry-run
+ * Or in a CorpForge checkout shell:
+ *   pnpm --filter @corpforge/db exec tsx scripts/clean-poisoned-claude-sessions.ts --dry-run
  *
  * Exits 0 on success even when nothing was healed. Idempotent.
  */
@@ -193,8 +193,8 @@ const USAGE = `Usage:
   tsx packages/db/scripts/clean-poisoned-claude-sessions.ts [flags]
 
 Flags:
-  --config <path>            Path to crewforge config.json (defaults to
-                             $CREWFORGE_HOME/instances/default/config.json or
+  --config <path>            Path to corpforge config.json (defaults to
+                             $CORPFORGE_HOME/instances/default/config.json or
                              the standard locations).
   --database-url <url>       Override DB connection string entirely.
   --claude-config-dir <path> Override Claude CLI config dir (default:
@@ -220,16 +220,16 @@ function readDatabaseUrlFromConfig(configPath: string): string {
     return parsed.database.connectionString;
   }
   const port = parsed.database?.embeddedPostgresPort ?? 54329;
-  return `postgres://crewforge:crewforge@127.0.0.1:${port}/crewforge`;
+  return `postgres://corpforge:corpforge@127.0.0.1:${port}/corpforge`;
 }
 
 function defaultConfigPath(): string | null {
   const candidates: string[] = [];
   const home = os.homedir();
-  if (process.env.CREWFORGE_HOME) {
-    candidates.push(path.join(process.env.CREWFORGE_HOME, "config.json"));
+  if (process.env.CORPFORGE_HOME) {
+    candidates.push(path.join(process.env.CORPFORGE_HOME, "config.json"));
   }
-  candidates.push(path.join(home, ".crewforge", "instances", "default", "config.json"));
+  candidates.push(path.join(home, ".corpforge", "instances", "default", "config.json"));
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
   }
@@ -289,7 +289,7 @@ async function main(argv: string[]): Promise<void> {
     (configPath ? readDatabaseUrlFromConfig(configPath) : null);
   if (!databaseUrl) {
     throw new Error(
-      "Unable to resolve database URL. Pass --database-url or --config <crewforge config.json>.",
+      "Unable to resolve database URL. Pass --database-url or --config <corpforge config.json>.",
     );
   }
   const claudeConfigDir = resolveClaudeConfigDir(process.env, args.claudeConfigDir ?? undefined);

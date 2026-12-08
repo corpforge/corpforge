@@ -1,4 +1,4 @@
-import type { ChatProvider } from "@crewforge/shared";
+import type { ChatProvider } from "@corpforge/shared";
 import type { Author } from "chat";
 import { normalizeMicrosoftTeamsExternalPrincipalId } from "../chat-teams-credentials.js";
 

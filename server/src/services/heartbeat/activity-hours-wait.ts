@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, agentWakeupRequests, companies, heartbeatRuns } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agents, agentWakeupRequests, companies, heartbeatRuns } from "@corpforge/db";
 import {
   activityHoursStaggerMs,
   isWithinActivityHours,
   nextActivityHoursStart,
   parseCompanyActivitySchedule,
   type CompanyActivitySchedule,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { logger } from "../../middleware/logger.js";
 import { AI_CONNECTION_POOL_WAIT_RETRY_REASON } from "../../modules/run-dispatch/index.js";
 import { parseObject } from "../../adapters/utils.js";
@@ -100,7 +100,7 @@ export function createActivityHoursWait(db: Db, deps: ActivityHoursWaitDependenc
     const startAtIso = startAt.toISOString();
     const message = periodicCheck
       ? `Outside the company's activity hours. The next window opens at ${opensAt.toISOString()}; this periodic check was skipped.`
-      : `Outside the company's activity hours. Crewforge will start this work at ${startAtIso}.`;
+      : `Outside the company's activity hours. CorpForge will start this work at ${startAtIso}.`;
     const cancelled = await setRunStatusIfRunning(run.id, "cancelled", {
       error: message, errorCode: ACTIVITY_HOURS_WAIT_ERROR_CODE, finishedAt: now,
       resultJson: {

@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   HONEYCOMB_RUN_HASH_ATTRIBUTE,
   buildHoneycombRunQueryUrl,
-  hashCrewforgeRunId,
+  hashCorpForgeRunId,
 } from "./honeycomb-run-link";
 
 describe("Honeycomb run links", () => {
   it("uses the same 12-character SHA-256 run hash as the tracer", async () => {
     await expect(
-      hashCrewforgeRunId("abc", webcrypto.subtle as unknown as SubtleCrypto),
+      hashCorpForgeRunId("abc", webcrypto.subtle as unknown as SubtleCrypto),
     ).resolves.toBe("ba7816bf8f01");
   });
 
@@ -24,13 +24,13 @@ describe("Honeycomb run links", () => {
 
     expect(url.origin).toBe("https://ui.honeycomb.io");
     expect(url.pathname).toBe(
-      "/crewforge/environments/test/datasets/crewforge/",
+      "/corpforge/environments/test/datasets/corpforge/",
     );
     expect(query.calculations).toEqual([{ op: "COUNT" }]);
     expect(query.breakdowns).toEqual(["trace.trace_id"]);
     expect(query.filter_combination).toBe("AND");
     expect(query.filters).toEqual([
-      { column: "service.name", op: "=", value: "crewforge" },
+      { column: "service.name", op: "=", value: "corpforge" },
       { column: "name", op: "in", value: ["task.run", "task.provider_session", "task.execution_attempt", "task.workspace_finalization", "task.response_presentation"] },
       {
         column: HONEYCOMB_RUN_HASH_ATTRIBUTE,

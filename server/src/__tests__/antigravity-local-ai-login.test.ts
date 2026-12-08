@@ -2,12 +2,12 @@ import { access, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AiConnectionLoginIntent } from "@crewforge/shared";
+import type { AiConnectionLoginIntent } from "@corpforge/shared";
 import type { LocalBrowserLoginState } from "../services/local-ai-browser-login.js";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 const mocks = vi.hoisted(() => ({ root: vi.fn(), browser: vi.fn(), credential: vi.fn(), save: vi.fn(), notify: vi.fn(), activity: vi.fn() }));
-vi.mock("../home-paths.js", () => ({ resolveCrewforgeInstanceRoot: mocks.root }));
+vi.mock("../home-paths.js", () => ({ resolveCorpForgeInstanceRoot: mocks.root }));
 vi.mock("../services/local-ai-browser-login.js", () => ({ startLocalBrowserLogin: mocks.browser }));
 vi.mock("../services/local-ai-credentials.js", () => ({ readVerifiedLocalAiCredentialDetails: mocks.credential }));
 vi.mock("../services/ai-connections.js", () => ({ aiConnectionService: () => ({ save: mocks.save }) }));
@@ -75,7 +75,7 @@ function database() {
 }
 
 async function fixture() {
-  const root = await realpath(await mkdtemp(join(tmpdir(), "crewforge-google-local-login-service-"))); roots.push(root);
+  const root = await realpath(await mkdtemp(join(tmpdir(), "corpforge-google-local-login-service-"))); roots.push(root);
   mocks.root.mockReturnValue(root);
   let release: () => void;
   const retirement = new Promise<void>(resolve => { release = resolve; });

@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "..");
 const manifestPath = join(repoRoot, "scripts", "release-package-manifest.json");
 const roots = ["packages", "server", "ui", "cli"];
-const CHANNEL_ENTRYPOINT_PACKAGE = "crewforge";
+const CHANNEL_ENTRYPOINT_PACKAGE = "corpforge";
 
 function readJson(filePath) {
   return JSON.parse(readFileSync(filePath, "utf8"));
@@ -80,12 +80,12 @@ function loadReleaseManifest() {
   });
 }
 
-// Sections whose @crewforge workspace deps are rewritten to the calver release
+// Sections whose @corpforge workspace deps are rewritten to the calver release
 // version by replaceWorkspaceDeps() and that consumers resolve at install time.
 const RESOLVED_DEP_SECTIONS = ["dependencies", "optionalDependencies", "peerDependencies"];
 
 // A publishFromCi:true package gets republished at the unified calver version every
-// release, and every @crewforge/* workspace: dep it declares is rewritten to that
+// release, and every @corpforge/* workspace: dep it declares is rewritten to that
 // same calver version. If the target is NOT publishFromCi:true it never gets a calver
 // publish, so the rewritten spec points at a version that will never exist on npm and
 // the package becomes uninstallable. Detect those edges so the release fails fast
@@ -102,7 +102,7 @@ function findUnpublishableWorkspaceEdges(packages) {
       if (!deps) continue;
 
       for (const [depName, spec] of Object.entries(deps)) {
-        if (!depName.startsWith("@crewforge/")) continue;
+        if (!depName.startsWith("@corpforge/")) continue;
         if (typeof spec !== "string" || !spec.startsWith("workspace:")) continue;
         if (publishFromCiByName.get(depName) === true) continue;
 
@@ -235,7 +235,7 @@ function replaceWorkspaceDeps(deps, version) {
   const next = { ...deps };
 
   for (const [name, value] of Object.entries(next)) {
-    if (!name.startsWith("@crewforge/")) continue;
+    if (!name.startsWith("@corpforge/")) continue;
     if (typeof value !== "string" || !value.startsWith("workspace:")) continue;
     next[name] = version;
   }

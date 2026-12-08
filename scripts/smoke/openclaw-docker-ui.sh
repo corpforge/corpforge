@@ -61,7 +61,7 @@ OPENCLAW_IMAGE="${OPENCLAW_IMAGE:-openclaw:local}"
 OPENCLAW_TMP_DIR="${OPENCLAW_TMP_DIR:-${TMPDIR:-/tmp}}"
 OPENCLAW_TMP_DIR="${OPENCLAW_TMP_DIR%/}"
 OPENCLAW_TMP_DIR="${OPENCLAW_TMP_DIR:-/tmp}"
-OPENCLAW_CONFIG_DIR="${OPENCLAW_CONFIG_DIR:-$OPENCLAW_TMP_DIR/openclaw-crewforge-smoke}"
+OPENCLAW_CONFIG_DIR="${OPENCLAW_CONFIG_DIR:-$OPENCLAW_TMP_DIR/openclaw-corpforge-smoke}"
 OPENCLAW_WORKSPACE_DIR="${OPENCLAW_WORKSPACE_DIR:-$OPENCLAW_CONFIG_DIR/workspace}"
 OPENCLAW_GATEWAY_PORT="${OPENCLAW_GATEWAY_PORT:-18789}"
 OPENCLAW_BRIDGE_PORT="${OPENCLAW_BRIDGE_PORT:-18790}"
@@ -76,8 +76,8 @@ OPENCLAW_DISABLE_DEVICE_AUTH="${OPENCLAW_DISABLE_DEVICE_AUTH:-1}"
 OPENCLAW_MODEL_PRIMARY="${OPENCLAW_MODEL_PRIMARY:-openai/gpt-5.2}"
 OPENCLAW_MODEL_FALLBACK="${OPENCLAW_MODEL_FALLBACK:-openai/gpt-5.2-chat-latest}"
 OPENCLAW_RESET_STATE="${OPENCLAW_RESET_STATE:-1}"
-CREWFORGE_HOST_PORT="${CREWFORGE_HOST_PORT:-3100}"
-CREWFORGE_HOST_FROM_CONTAINER="${CREWFORGE_HOST_FROM_CONTAINER:-host.docker.internal}"
+CORPFORGE_HOST_PORT="${CORPFORGE_HOST_PORT:-3100}"
+CORPFORGE_HOST_FROM_CONTAINER="${CORPFORGE_HOST_FROM_CONTAINER:-host.docker.internal}"
 
 case "$OPENCLAW_DISABLE_DEVICE_AUTH" in
   1|true|TRUE|True|yes|YES|Yes)
@@ -189,7 +189,7 @@ OPENCLAW_IMAGE=$OPENCLAW_IMAGE
 OPENAI_API_KEY=$OPENAI_API_KEY
 EOF
 
-COMPOSE_OVERRIDE="${OPENCLAW_DOCKER_DIR}/.crewforge-openclaw.override.yml"
+COMPOSE_OVERRIDE="${OPENCLAW_DOCKER_DIR}/.corpforge-openclaw.override.yml"
 cat > "$COMPOSE_OVERRIDE" <<EOF
 services:
   openclaw-gateway:
@@ -209,14 +209,14 @@ compose() {
     "$@"
 }
 
-detect_crewforge_base_url() {
+detect_corpforge_base_url() {
   local bridge_gateway candidate health_url
   bridge_gateway="$(docker network inspect openclaw-docker_default --format '{{(index .IPAM.Config 0).Gateway}}' 2>/dev/null || true)"
-  for candidate in "$CREWFORGE_HOST_FROM_CONTAINER" "$bridge_gateway"; do
+  for candidate in "$CORPFORGE_HOST_FROM_CONTAINER" "$bridge_gateway"; do
     [[ -n "$candidate" ]] || continue
-    health_url="http://${candidate}:${CREWFORGE_HOST_PORT}/api/health"
+    health_url="http://${candidate}:${CORPFORGE_HOST_PORT}/api/health"
     if compose exec -T openclaw-gateway node -e "fetch('${health_url}').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
-      echo "http://${candidate}:${CREWFORGE_HOST_PORT}"
+      echo "http://${candidate}:${CORPFORGE_HOST_PORT}"
       return 0
     fi
   done
@@ -241,7 +241,7 @@ if [[ "$READY" != "1" ]]; then
   fail "gateway did not become healthy in ${OPENCLAW_WAIT_SECONDS}s"
 fi
 
-crewforge_base_url="$(detect_crewforge_base_url || true)"
+corpforge_base_url="$(detect_corpforge_base_url || true)"
 dashboard_output="$(compose run --rm openclaw-cli dashboard --no-open)"
 dashboard_url="$(grep -Eo 'https?://[^[:space:]]+#token=[^[:space:]]+' <<<"$dashboard_output" | head -n1 || true)"
 if [[ -z "$dashboard_url" ]]; then
@@ -266,20 +266,20 @@ Model:
   ${OPENCLAW_MODEL_PRIMARY} (fallback: ${OPENCLAW_MODEL_FALLBACK})
 State:
   OPENCLAW_RESET_STATE=$OPENCLAW_RESET_STATE
-Crewforge URL for OpenClaw container:
+CorpForge URL for OpenClaw container:
 EOF
-  if [[ -n "$crewforge_base_url" ]]; then
+  if [[ -n "$corpforge_base_url" ]]; then
     cat <<EOF
-  $crewforge_base_url
+  $corpforge_base_url
   (Use this base URL for invite/onboarding links from inside OpenClaw Docker.)
 EOF
   else
     cat <<EOF
-  Auto-detect failed. Try: http://host.docker.internal:${CREWFORGE_HOST_PORT}
-  (Do not use http://127.0.0.1:${CREWFORGE_HOST_PORT} inside the container.)
-  If Crewforge rejects the host, run on host machine:
-    pnpm crewforge allowed-hostname host.docker.internal
-  Then restart Crewforge and re-run this script.
+  Auto-detect failed. Try: http://host.docker.internal:${CORPFORGE_HOST_PORT}
+  (Do not use http://127.0.0.1:${CORPFORGE_HOST_PORT} inside the container.)
+  If CorpForge rejects the host, run on host machine:
+    pnpm corpforge allowed-hostname host.docker.internal
+  Then restart CorpForge and re-run this script.
 EOF
   fi
   cat <<EOF
@@ -299,20 +299,20 @@ Model:
   ${OPENCLAW_MODEL_PRIMARY} (fallback: ${OPENCLAW_MODEL_FALLBACK})
 State:
   OPENCLAW_RESET_STATE=$OPENCLAW_RESET_STATE
-Crewforge URL for OpenClaw container:
+CorpForge URL for OpenClaw container:
 EOF
-  if [[ -n "$crewforge_base_url" ]]; then
+  if [[ -n "$corpforge_base_url" ]]; then
     cat <<EOF
-  $crewforge_base_url
+  $corpforge_base_url
   (Use this base URL for invite/onboarding links from inside OpenClaw Docker.)
 EOF
   else
     cat <<EOF
-  Auto-detect failed. Try: http://host.docker.internal:${CREWFORGE_HOST_PORT}
-  (Do not use http://127.0.0.1:${CREWFORGE_HOST_PORT} inside the container.)
-  If Crewforge rejects the host, run on host machine:
-    pnpm crewforge allowed-hostname host.docker.internal
-  Then restart Crewforge and re-run this script.
+  Auto-detect failed. Try: http://host.docker.internal:${CORPFORGE_HOST_PORT}
+  (Do not use http://127.0.0.1:${CORPFORGE_HOST_PORT} inside the container.)
+  If CorpForge rejects the host, run on host machine:
+    pnpm corpforge allowed-hostname host.docker.internal
+  Then restart CorpForge and re-run this script.
 EOF
   fi
   cat <<EOF

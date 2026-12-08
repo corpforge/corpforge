@@ -1,7 +1,7 @@
 # Automatic Slack app setup
 
 New Slack bot drafts default to automatic setup. Existing drafts without a
-`slackSetupMethod` remain manual. Crewforge uses Slack's Manifest API and OAuth
+`slackSetupMethod` remain manual. CorpForge uses Slack's Manifest API and OAuth
 v2 directly; neither the operator nor the assisting agent needs the Slack CLI.
 
 ## Operator setup
@@ -13,18 +13,18 @@ v2 directly; neither the operator nor the assisting agent needs the Slack CLI.
 2. On App configuration access token, select **Get your App configuration access token**. In
    [Slack app settings](https://api.slack.com/apps), open **Your App Configuration
    Tokens → Generate Token**, select the workspace, and paste the temporary
-   **Access Token** directly into Crewforge's password field. Do not supply
+   **Access Token** directly into CorpForge's password field. Do not supply
    its refresh token. Select **Create Slack app**.
-3. After creation and configuration succeed, Crewforge advances to **Install Slack app**
+3. After creation and configuration succeed, CorpForge advances to **Install Slack app**
    and opens Slack installation in a new window. Approve installation in the intended
    workspace. If the window is blocked or closed, select **Install in Slack**.
    If workspace policy requires administrator approval, return to this saved
-   draft when approval is available. The existing app is reused. Crewforge links
-   the Slack account returned by OAuth to the signed-in Crewforge account that
+   draft when approval is available. The existing app is reused. CorpForge links
+   the Slack account returned by OAuth to the signed-in CorpForge account that
    started installation and sends one welcome DM: “Hi, I’m <agent name>. Your Slack
-   account is connected to Crewforge.” Use your own Slack account.
+   account is connected to CorpForge.” Use your own Slack account.
 4. On **Send a message to your agent**, select **Open Slack** and send a message.
-   Crewforge checks incoming events automatically. A signed message event from the
+   CorpForge checks incoming events automatically. A signed message event from the
    saved app/workspace or Slack's signed challenge completes the check. The same
    fourth screen then shows **Success** with a checkmark and **Done**; there is no
    separate Try it screen. The welcome-message event can complete this check before
@@ -45,11 +45,11 @@ Slack nevertheless delivered an event, and the operator confirmed receiving an
 agent response without clicking Retry. A manifest update alone never advances verification.
 Manual creation continues to use the full canonical manifest.
 
-Slack's settings-page Request URL verification remains distinct from Crewforge's
+Slack's settings-page Request URL verification remains distinct from CorpForge's
 connection check. Automatic setup accepts an authenticated message/app-mention
 event only after the runtime accepts the request, with the current signing secret,
 expected app/workspace/bot binding, current callback URL, and active connection.
-Manual setup retains the signed-challenge requirement. Crewforge
+Manual setup retains the signed-challenge requirement. CorpForge
 can answer a signed challenge as soon as creation has saved the signing secret,
 even before OAuth installation finishes. This path performs no Slack API calls
 and does not initialize the bot runtime or wait for the creation operation's lease.
@@ -60,7 +60,7 @@ durable pending/sending/sent state. Repeated challenges do not send another DM; 
 not block setup or replay automatically. Background recovery processes pending
 messages and quarantines sends interrupted by a restart.
 
-Crewforge captures the signing secret and client secret from creation and obtains
+CorpForge captures the signing secret and client secret from creation and obtains
 the bot token during installation. Durable secrets are stored in the company
 vault and are not returned by setup APIs or added to the agent prompt. The
 temporary configuration token is used for app creation, `apps.manifest.update`, and `apps.icon.set`, then
@@ -78,7 +78,7 @@ is saved, so an existing-app draft reopens at credential entry. Agent instructio
 
 **Invite people** copies instructions for the saved app’s `connect` command.
 Each recipient gets their own expiring confirmation link in Slack and confirms
-their identity while signed in to Crewforge. New organization members require
+their identity while signed in to CorpForge. New organization members require
 membership approval. Existing members can self-link; disconnecting an identity
 does not permanently block that member from reconnecting. Guest access remains
 a separate, explicit setting for restricted work.
@@ -90,14 +90,14 @@ agents receive this saved command on each fresh or resumed turn, alongside the
 confirmation and membership-approval instructions. If the saved command is
 unavailable, they refer the connection manager to **Access → Invite people**
 instead of guessing from the agent name. Inviting a person or bot to a Slack
-channel does not grant that person Crewforge access.
+channel does not grant that person CorpForge access.
 
 **Allowed Channels** updates every five seconds while Slack Settings is open.
 Inviting the bot to a new channel enables replies and writes there automatically;
-no additional Crewforge configuration is required. An explicit off switch stays
+no additional CorpForge configuration is required. An explicit off switch stays
 off across repeated invitations, reconnects, and inventory refreshes.
 
-A bare @mention starts a normal agent conversation. Crewforge creates the task,
+A bare @mention starts a normal agent conversation. CorpForge creates the task,
 subscribes to the Slack thread, and starts the agent; later replies in that thread
 continue the same task without another mention. Normal account and channel access
 rules still apply, and repeated Slack deliveries do not create duplicate tasks.
@@ -112,19 +112,19 @@ For a thread that was split before this fix, later replies continue its latest
 saved task. Earlier tasks remain separate; this change does not merge history
 or copy messages from the surrounding DM into a new thread.
 
-Agents can ask interactive questions in Slack through Crewforge's saved
+Agents can ask interactive questions in Slack through CorpForge's saved
 `ask_user_questions` interactions. Native runners use `request_human_input`;
 legacy adapters use the issue-interactions API documented in the injected
-Crewforge skill. Slack shows native answer buttons or an **Answer questions**
+CorpForge skill. Slack shows native answer buttons or an **Answer questions**
 button and form, depending on the question and connection capabilities.
 Submitting an answer wakes the assigned agent on the same task.
 This works even when the adapter's built-in question tool is unavailable.
 
 The app icon upload and Settings download use the agent’s 512×512 PNG on
-Crewforge’s dark-mode background (`#171717`). Slack flattens transparent app icons
+CorpForge’s dark-mode background (`#171717`). Slack flattens transparent app icons
 onto white, so this export has an opaque background before upload. Normal
-Crewforge avatars retain transparency. Existing Slack apps need an icon re-upload
-to adopt the new background; changing Crewforge does not replace their saved icon.
+CorpForge avatars retain transparency. Existing Slack apps need an icon re-upload
+to adopt the new background; changing CorpForge does not replace their saved icon.
 
 
 ## Deployment
@@ -136,17 +136,17 @@ the browser cannot supply a manifest, scopes, or callback destination.
 - The OAuth redirect is `<canonical board origin>/api/chat-slack/oauth/callback`.
   It uses the existing authenticated board callback path and Cloud bootstrap
   checks. Keep board authentication enabled.
-- Webhook URLs use `CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL` when configured, otherwise
+- Webhook URLs use `CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL` when configured, otherwise
   the canonical board origin. They end in `/api/chat-webhooks/<publicId>/slack`.
   A separate webhook ingress must route signed webhook requests to the instance.
 - Avatar upload renders the assigned agent's preset PNG on the server and sends
   its bytes through `apps.icon.set` as multipart form data. Slack does not need to
   fetch an image from the tenant's authenticated board origin. The image is
-  512 × 512 with the Crewforge dark background. The temporary configuration
+  512 × 512 with the CorpForge dark background. The temporary configuration
   token stays in the Authorization header and is discarded after setup.
 - Cloud resolves its current canonical origin from its claimed runtime identity.
   Self-hosted deployments use the configured authentication public base URL
-  (`CREWFORGE_AUTH_PUBLIC_BASE_URL` or `CREWFORGE_PUBLIC_URL`).
+  (`CORPFORGE_AUTH_PUBLIC_BASE_URL` or `CORPFORGE_PUBLIC_URL`).
   Both URLs must have valid certificates and be reachable by their intended
   callers. A private Tailscale Serve address is insufficient for Slack webhooks.
 - Origin changes invalidate outstanding authorization attempts. Restore the saved
@@ -163,7 +163,7 @@ the browser cannot supply a manifest, scopes, or callback destination.
 | App created; installation declined/pending | Install the saved app again. No configuration token is needed. |
 | Revoked bot token or uninstalled app | Start fresh installation authorization for the same saved app. Existing workspace, bot, and account bindings are preserved; consent started before revocation cannot restore the connection. |
 | Authorization expired or code exchange uncertain | Start fresh installation authorization. Used codes are never replayed. |
-| Credentials saved; connection check failed | Use Retry connecting. Crewforge reuses vaulted credentials. If Slack access changed or the token was revoked, use Authorize in Slack again for the same app. |
+| Credentials saved; connection check failed | Use Retry connecting. CorpForge reuses vaulted credentials. If Slack access changed or the token was revoked, use Authorize in Slack again for the same app. |
 | Wrong app/workspace/bot or missing scopes | Correct the installation of this app. Activation remains blocked. |
 | Avatar upload failed or interrupted | Continue setup with the saved app. Optionally upload the avatar from Settings later. The configuration token is not retained for retries. |
 | Existing or revoked personal account link conflicts | Manage account links in Access settings. Installation never overwrites someone else’s link or restores a revoked link. |
@@ -219,12 +219,12 @@ confirmed a real agent reply without clicking Retry. The new automatic advanceme
 based on that kind of event is covered by fixtures; the operator subsequently confirmed live automatic advancement after another message.
 Same-thread follow-up, reauthorization, and removal qualification remain outstanding.
 
-For live acceptance, use an isolated HTTPS Crewforge instance, a dedicated test
+For live acceptance, use an isolated HTTPS CorpForge instance, a dedicated test
 app, and an explicitly authorized Slack workspace and destination. Have the user
 enter the configuration token directly. Verify app creation, consent return,
 signed URL verification, avatar status, automatic installer linking, welcome DM,
 a real message and same-thread follow-up, the assigned agent run, and Slack delivery. Resume an
-interrupted setup, reauthorize the same app, and remove the Crewforge connection
+interrupted setup, reauthorize the same app, and remove the CorpForge connection
 with an outstanding attempt. Record sanitized IDs/links and outcomes, without
 secret fields, OAuth codes, or provider payloads. Record live results separately
 from deterministic fixtures.

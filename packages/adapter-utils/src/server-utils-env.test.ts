@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeInheritedCrewforgeEnv } from "./server-utils.js";
+import { sanitizeInheritedCorpForgeEnv } from "./server-utils.js";
 
-describe("sanitizeInheritedCrewforgeEnv", () => {
-  it("drops the host-only Crewforge CLI command pointer", () => {
-    expect(sanitizeInheritedCrewforgeEnv({
-      CREWFORGE_CMD: "node /missing/crewforge/dist/index.js",
-      CREWFORGE_RUNTIME_API_URL: "http://127.0.0.1:3100",
+describe("sanitizeInheritedCorpForgeEnv", () => {
+  it("drops the host-only CorpForge CLI command pointer", () => {
+    expect(sanitizeInheritedCorpForgeEnv({
+      CORPFORGE_CMD: "node /missing/corpforge/dist/index.js",
+      CORPFORGE_RUNTIME_API_URL: "http://127.0.0.1:3100",
       PATH: "/usr/bin",
     })).toEqual({
-      CREWFORGE_RUNTIME_API_URL: "http://127.0.0.1:3100",
+      CORPFORGE_RUNTIME_API_URL: "http://127.0.0.1:3100",
       PATH: "/usr/bin",
     });
   });

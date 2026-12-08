@@ -1,4 +1,4 @@
-import type { ProviderQuotaResult } from "@crewforge/shared";
+import type { ProviderQuotaResult } from "@corpforge/shared";
 import { formatDateTime } from "../lib/utils";
 import { QuotaBar } from "./QuotaBar";
 import { quotaUnavailableMessage } from "../lib/quota-refresh";

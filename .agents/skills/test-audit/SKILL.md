@@ -21,8 +21,8 @@ attribution is in [NOTICE.md](NOTICE.md).
 - Multiple owners, agents, or PRs: also read [CAMPAIGN.md](CAMPAIGN.md). Declare
   whether the work is a targeted sweep or an exhaustive subsystem audit.
 - Validation and cost claims: read [references/validation.md](references/validation.md).
-- Crewforge commands, invariants, and delivery: read
-  [references/crewforge.md](references/crewforge.md) alongside repository instructions.
+- CorpForge commands, invariants, and delivery: read
+  [references/corpforge.md](references/corpforge.md) alongside repository instructions.
 
 ## Decision gate
 

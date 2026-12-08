@@ -1,6 +1,6 @@
 import { startNativeSessionExecutionLeaseRenewal, type NativeExecutionLeaseRenewal } from "./native-execution-lease.js";
 import { eq } from "drizzle-orm";
-import { createDb, closeLivenessDb, livenessDb, nativeRunFinalizations } from "@crewforge/db";
+import { createDb, closeLivenessDb, livenessDb, nativeRunFinalizations } from "@corpforge/db";
 import { beforeAll, expect, it, vi } from "vitest";
 import { nativeRestartFixture, describeEmbeddedPostgres } from "../../__tests__/helpers/native-restart.js";
 

@@ -1,5 +1,5 @@
-import { centsToUsd, unitsToCents, usdToUnits } from "@crewforge/shared";
-import type { AdapterUsageCheckpoint } from "@crewforge/adapter-utils";
+import { centsToUsd, unitsToCents, usdToUnits } from "@corpforge/shared";
+import type { AdapterUsageCheckpoint } from "@corpforge/adapter-utils";
 
 // Immutable, reviewed rate card. Existing receipts retain their selected rates.
 // https://developers.openai.com/api/docs/pricing (retrieved 2026-09-30)

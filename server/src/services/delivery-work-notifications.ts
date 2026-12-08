@@ -1,4 +1,4 @@
-import { signalDatabaseWork, subscribeDatabaseWork } from "@crewforge/db/work-signals";
+import { signalDatabaseWork, subscribeDatabaseWork } from "@corpforge/db/work-signals";
 
 /** Topics for existing durable queues; register intent before their writes. */
 export const DELIVERY_QUEUES = {

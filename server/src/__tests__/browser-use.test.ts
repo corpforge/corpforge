@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, it, expect, vi } from "vitest";
-import { BROWSER_USE_TOOLS } from "@crewforge/shared";
+import { BROWSER_USE_TOOLS } from "@corpforge/shared";
 import {
   browserUseClient,
   browserUseCostCap,

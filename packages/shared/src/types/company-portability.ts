@@ -280,7 +280,7 @@ export interface CompanyPortabilityExportResult {
   manifest: CompanyPortabilityManifest;
   files: Record<string, CompanyPortabilityFileEntry>;
   warnings: string[];
-  crewforgeExtensionPath: string;
+  corpforgeExtensionPath: string;
 }
 
 export interface CompanyPortabilityExportPreviewFile {
@@ -301,7 +301,7 @@ export interface CompanyPortabilityExportPreviewResult {
     issues: number;
   };
   warnings: string[];
-  crewforgeExtensionPath: string;
+  corpforgeExtensionPath: string;
 }
 
 export type CompanyPortabilitySource =

@@ -84,7 +84,7 @@ API: `present` — representative operation IDs:
 - `PATCH /api/issues/{id}`.
 - `POST /api/issues/{id}/interactions`.
 
-Agent access: `partial` — Native crewforge_finish/crewforge_block and assigned
+Agent access: `partial` — Native corpforge_finish/corpforge_block and assigned
 resolve_review; legacy agent REST disposition.
 
 Policy: Task visibility/mutation, task-assignment and ownership policy; review audience

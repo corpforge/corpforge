@@ -1,16 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import type { Issue, CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { Issue, CorpForgePluginManifestV1 } from "@corpforge/shared";
 import { createTestHarness } from "../../../packages/plugins/sdk/src/testing.js";
 
-function manifest(capabilities: CrewforgePluginManifestV1["capabilities"]): CrewforgePluginManifestV1 {
+function manifest(capabilities: CorpForgePluginManifestV1["capabilities"]): CorpForgePluginManifestV1 {
   return {
-    id: "crewforge.test-orchestration",
+    id: "corpforge.test-orchestration",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Test Orchestration",
     description: "Test plugin",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities,
     entrypoints: { worker: "./dist/worker.js" },
@@ -77,7 +77,7 @@ describe("plugin SDK orchestration contract", () => {
       blockedByIssueIds: [blockerIssueId],
     });
 
-    expect(created.originKind).toBe("plugin:crewforge.test-orchestration");
+    expect(created.originKind).toBe("plugin:corpforge.test-orchestration");
     expect(created.originId).toBe("mission-alpha");
     expect(created.billingCode).toBe("mission:alpha");
     expect(created.assigneeUserId).toBe("board-user");
@@ -124,14 +124,14 @@ describe("plugin SDK orchestration contract", () => {
     const created = await harness.ctx.issues.create({
       companyId,
       title: "Generated issue",
-      originKind: "plugin:crewforge.test-orchestration:feature",
+      originKind: "plugin:corpforge.test-orchestration:feature",
     });
 
-    expect(created.originKind).toBe("plugin:crewforge.test-orchestration:feature");
+    expect(created.originKind).toBe("plugin:corpforge.test-orchestration:feature");
     await expect(
       harness.ctx.issues.list({
         companyId,
-        originKind: "plugin:crewforge.test-orchestration:feature",
+        originKind: "plugin:corpforge.test-orchestration:feature",
       }),
     ).resolves.toHaveLength(1);
     await expect(
@@ -140,14 +140,14 @@ describe("plugin SDK orchestration contract", () => {
         title: "Spoofed issue",
         originKind: "plugin:other.plugin:feature",
       }),
-    ).rejects.toThrow("Plugin may only use originKind values under plugin:crewforge.test-orchestration");
+    ).rejects.toThrow("Plugin may only use originKind values under plugin:corpforge.test-orchestration");
     await expect(
       harness.ctx.issues.update(
         created.id,
         { originKind: "plugin:other.plugin:feature" },
         companyId,
       ),
-    ).rejects.toThrow("Plugin may only use originKind values under plugin:crewforge.test-orchestration");
+    ).rejects.toThrow("Plugin may only use originKind values under plugin:corpforge.test-orchestration");
   });
 
   it("supports generic plugin operation issue visibility in the test harness", async () => {
@@ -163,7 +163,7 @@ describe("plugin SDK orchestration contract", () => {
       originId: "operation-1",
     });
 
-    expect(created.originKind).toBe("plugin:crewforge.test-orchestration:operation");
+    expect(created.originKind).toBe("plugin:corpforge.test-orchestration:operation");
     expect(created.originId).toBe("operation-1");
   });
 

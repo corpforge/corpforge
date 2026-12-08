@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import type { IssueDocument } from "@crewforge/shared";
+import type { IssueDocument } from "@corpforge/shared";
 import type { MentionOption } from "@/components/MarkdownEditor";
 import { IssueThreadInteractionCard } from "@/components/IssueThreadInteractionCard";
 import { AppLogo } from "@/pages/apps/AppLogo";

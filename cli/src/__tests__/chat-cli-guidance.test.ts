@@ -58,7 +58,7 @@ function resolve(program: Command, text: string): { path: string; error?: string
 
 describe("chat CLI guidance", () => {
   const program = cliProgram();
-  const commands = guidance.split("npx crewforge ").slice(1).map(rest => resolve(program, rest.slice(0, 400)));
+  const commands = guidance.split("npx corpforge ").slice(1).map(rest => resolve(program, rest.slice(0, 400)));
 
   it("names the commands a person runs for tasks, documents, runs and context", () => {
     const paths = commands.map(row => row.path);

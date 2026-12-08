@@ -49,14 +49,14 @@ test.skipIf(process.platform === "win32")("testEnvironment accepts config.comman
 });
 
 // The fake CLI is a shell script, and a .cmd file cannot receive the multi-line prompt.
-test.skipIf(process.platform === "win32")("execute renders prompt API base from adapter env CREWFORGE_API_URL", async () => {
+test.skipIf(process.platform === "win32")("execute renders prompt API base from adapter env CORPFORGE_API_URL", async () => {
   const tempDir = await mkdtemp(path.join(os.tmpdir(), "hermes-prompt-api-url-"));
   const cliPath = path.join(tempDir, "fake-hermes");
   const argvPath = path.join(tempDir, "argv.txt");
-  const originalApiUrl = process.env.CREWFORGE_API_URL;
+  const originalApiUrl = process.env.CORPFORGE_API_URL;
 
   try {
-    process.env.CREWFORGE_API_URL = "https://public.example.com/api";
+    process.env.CORPFORGE_API_URL = "https://public.example.com/api";
     await writeFile(
       cliPath,
       [
@@ -79,7 +79,7 @@ test.skipIf(process.platform === "win32")("execute renders prompt API base from 
       config: {
         hermesCommand: cliPath,
         env: {
-          CREWFORGE_API_URL: { type: "plain", value: "http://127.0.0.1:3101" },
+          CORPFORGE_API_URL: { type: "plain", value: "http://127.0.0.1:3101" },
         },
       },
       runtime: {},
@@ -91,9 +91,9 @@ test.skipIf(process.platform === "win32")("execute renders prompt API base from 
     expect(argv).not.toContain("https://public.example.com/api");
   } finally {
     if (originalApiUrl === undefined) {
-      delete process.env.CREWFORGE_API_URL;
+      delete process.env.CORPFORGE_API_URL;
     } else {
-      process.env.CREWFORGE_API_URL = originalApiUrl;
+      process.env.CORPFORGE_API_URL = originalApiUrl;
     }
     await rm(tempDir, { recursive: true, force: true });
   }

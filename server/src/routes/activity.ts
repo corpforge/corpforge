@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
-import type { Db } from "@crewforge/db";
-import { normalizeIssueIdentifier } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { normalizeIssueIdentifier } from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import { activityService, normalizeActivityLimit } from "../services/activity.js";
 import { assertAuthenticated, assertBoard, assertCompanyAccess, getAccessibleResource, getActorInfo, hasCompanyAccess } from "./authz.js";

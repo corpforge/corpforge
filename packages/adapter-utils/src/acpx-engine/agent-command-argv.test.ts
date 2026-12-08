@@ -32,7 +32,7 @@ describe("splitAgentCommandToArgv", () => {
 
 describe("resolveWindowsNodeLaunchCommand", () => {
   function withInstall(run: (bin: string, script: string) => Promise<void>) {
-    const root = mkdtempSync(path.join(tmpdir(), "Crewforge Desktop "));
+    const root = mkdtempSync(path.join(tmpdir(), "CorpForge Desktop "));
     const packageDir = path.join(root, "node_modules", "@agentclientprotocol", "claude-agent-acp");
     const bin = path.join(root, "node_modules", ".bin", "claude-agent-acp.cmd");
     const script = path.join(packageDir, "dist", "index.js");
@@ -72,8 +72,8 @@ describe("resolveAgentRegistryOverride", () => {
 
   it("keeps an unquoted executable path with spaces as a single argv entry", () => {
     // The built-in agent bin resolves to a bare path, and the Windows installer
-    // puts it under "...\\Crewforge Desktop\\...".
-    const dir = mkdtempSync(path.join(tmpdir(), "crewforge argv "));
+    // puts it under "...\\CorpForge Desktop\\...".
+    const dir = mkdtempSync(path.join(tmpdir(), "corpforge argv "));
     try {
       const bin = path.join(dir, "claude-agent-acp.cmd");
       writeFileSync(bin, "");

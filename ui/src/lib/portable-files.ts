@@ -1,4 +1,4 @@
-import type { CompanyPortabilityFileEntry } from "@crewforge/shared";
+import type { CompanyPortabilityFileEntry } from "@corpforge/shared";
 
 const contentTypeByExtension: Record<string, string> = {
   ".gif": "image/gif",

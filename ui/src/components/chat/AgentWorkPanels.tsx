@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpDown, File, FileText, Image, Search, Video } from "lucide-react";
-import type { CompanyArtifact, Issue } from "@crewforge/shared";
+import type { CompanyArtifact, Issue } from "@corpforge/shared";
 import { artifactsApi } from "@/api/artifacts";
 import { issuesApi } from "@/api/issues";
 import { IssueFiltersPopover } from "@/components/IssueFiltersPopover";

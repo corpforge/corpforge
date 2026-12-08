@@ -21,10 +21,10 @@ export async function readEvalAttemptPhase(file: string, expected: Identity): Pr
 }
 
 export async function beginEvalAgentPhase(executionId: string, env: NodeJS.ProcessEnv = process.env) {
-  const file = env.CREWFORGE_E2E_GATEWAY_PHASE_PATH;
-  if (!file && !env.CREWFORGE_E2E_GATEWAY_BASE_URL) return;
-  if (!file || !env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID) throw new Error("Missing eval phase checkpoint");
-  const identity = await readEvalAttemptPhase(file, { executionId, attemptId: env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID });
+  const file = env.CORPFORGE_E2E_GATEWAY_PHASE_PATH;
+  if (!file && !env.CORPFORGE_E2E_GATEWAY_BASE_URL) return;
+  if (!file || !env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID) throw new Error("Missing eval phase checkpoint");
+  const identity = await readEvalAttemptPhase(file, { executionId, attemptId: env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID });
   if (identity.phase === "agent") return;
   const temporary = `${file}.${randomUUID()}.tmp`;
   try {

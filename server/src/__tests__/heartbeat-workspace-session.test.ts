@@ -5,8 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it, vi } from "vitest";
-import type { agents } from "@crewforge/db";
-import { sessionCodec as codexSessionCodec } from "@crewforge/adapter-codex-local/server";
+import type { agents } from "@corpforge/db";
+import { sessionCodec as codexSessionCodec } from "@corpforge/adapter-codex-local/server";
 import { resolveDefaultAgentWorkspaceDir } from "../home-paths.js";
 import {
   applyPersistedExecutionWorkspaceConfig,
@@ -41,7 +41,7 @@ import {
   stripWorkspaceRuntimeFromExecutionRunConfig,
   shouldResetTaskSessionForModelChange,
   stripConfiguredModelFromSessionParams,
-  stripCrewforgeSessionMetadataFromSessionParams,
+  stripCorpForgeSessionMetadataFromSessionParams,
   normalizeSessionParams,
   isTaskSessionCredentialCompatible,
   shouldResetTaskSessionForWake,
@@ -140,7 +140,7 @@ async function runGit(cwd: string, args: string[]) {
 }
 
 async function createGitCheckout(options: { withRemote: boolean }) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-push-preflight-"));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-push-preflight-"));
   await runGit(root, ["init"]);
   if (options.withRemote) {
     await runGit(root, ["remote", "add", "origin", "https://github.com/example/repo.git"]);
@@ -383,13 +383,13 @@ describe("assertGitSensitiveAdapterWorkspaceValid", () => {
 
   it("rejects a git worktree persisted workspace when the checked-out branch differs from the recorded branch", async () => {
     const repoRoot = await createGitCheckout({ withRemote: false });
-    const worktreeParent = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-branch-worktree-"));
+    const worktreeParent = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-branch-worktree-"));
     const worktreePath = path.join(worktreeParent, "workspace");
     const recordedBranch = "PAP-1-recorded-branch";
     const actualBranch = "PAP-1-push-pr-head";
     try {
       await runGit(repoRoot, ["config", "user.email", "test@example.com"]);
-      await runGit(repoRoot, ["config", "user.name", "Crewforge Test"]);
+      await runGit(repoRoot, ["config", "user.name", "CorpForge Test"]);
       await fs.writeFile(path.join(repoRoot, "README.md"), "initial\n", "utf8");
       await runGit(repoRoot, ["add", "README.md"]);
       await runGit(repoRoot, ["commit", "-m", "Initial commit"]);
@@ -428,7 +428,7 @@ describe("assertGitSensitiveAdapterWorkspaceValid", () => {
 
   it("rejects a workspace-linked issue when adapter cwd has no git metadata", async () => {
     const input = buildWorkspaceValidationInput();
-    const cwd = "/tmp/crewforge-workspace-without-git-metadata";
+    const cwd = "/tmp/corpforge-workspace-without-git-metadata";
 
     await expectWorkspaceValidationFailure(
       buildWorkspaceValidationInput({
@@ -558,7 +558,7 @@ describe("assertGitWorktreeBaseWorkspaceReady", () => {
   });
 
   it("rejects isolated git worktrees when the resolved base is not a git checkout", async () => {
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-non-git-workspace-"));
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-non-git-workspace-"));
     try {
       await expect(assertGitWorktreeBaseWorkspaceReady({
         requestedExecutionWorkspaceMode: "isolated_workspace",
@@ -605,7 +605,7 @@ describe("assertGitWorktreeBaseWorkspaceReady", () => {
   }
 
   it("marks a proven non-Git local path as an owner configuration conflict without changing the failure", async () => {
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-local-path-policy-"));
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-local-path-policy-"));
     try {
       await expect(assertGitWorktreeBaseWorkspaceReady(configuredLocalPathInput(cwd))).rejects.toMatchObject({
         code: "workspace_validation_failed",
@@ -620,7 +620,7 @@ describe("assertGitWorktreeBaseWorkspaceReady", () => {
 
   it.each(["legacy", "repository", "fallback", "materialization", "session", "unbound"])(
     "does not mark ambiguous non-Git workspace evidence as a configuration-only failure: %s", async (kind) => {
-      const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-ambiguous-workspace-"));
+      const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-ambiguous-workspace-"));
       try {
         const input = configuredLocalPathInput(cwd);
         if (kind === "legacy") input.anchor!.localPathOnlyWorkspace = undefined;
@@ -638,8 +638,8 @@ describe("assertGitWorktreeBaseWorkspaceReady", () => {
 
   it.each(["missing_git", "permission", "git_error", "killed", "missing_directory"])(
     "does not classify a Git or filesystem failure as an owner-only configuration mismatch: %s", async (kind) => {
-      const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-git-probe-failure-"));
-      const bin = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-git-probe-bin-"));
+      const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-git-probe-failure-"));
+      const bin = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-git-probe-bin-"));
       try {
         if (kind !== "missing_git" && kind !== "missing_directory") {
           const command = kind === "killed"
@@ -670,7 +670,7 @@ describe("assertGitWorktreeBaseWorkspaceReady", () => {
 
   it.each(["empty_metadata", "missing_head", "damaged_head", "dangling_metadata", "ancestor_metadata", "bare_metadata"])(
     "keeps real broken repository metadata reportable even when Git says not a repository: %s", async (kind) => {
-      const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-broken-local-repo-"));
+      const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-broken-local-repo-"));
       try {
         let cwd = root;
         if (kind === "missing_head" || kind === "damaged_head") {
@@ -753,7 +753,7 @@ describe("assertGitWorktreeBaseWorkspaceReady", () => {
   it("keeps the not-a-git-checkout reason for a fallback with no failed materialization attempt", async () => {
     // A configured path that is simply unavailable is not a clone failure; the message must
     // not steer the operator toward repairing clone access.
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-unavailable-path-fallback-"));
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-unavailable-path-fallback-"));
     try {
       await expect(assertGitWorktreeBaseWorkspaceReady({
         requestedExecutionWorkspaceMode: "isolated_workspace",
@@ -878,7 +878,7 @@ describe("assertGitWorktreeBaseWorkspaceReady", () => {
   });
 
   it("does not require git for shared project-primary workspaces", async () => {
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-shared-workspace-"));
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-shared-workspace-"));
     try {
       await expect(assertGitWorktreeBaseWorkspaceReady({
         requestedExecutionWorkspaceMode: "shared_workspace",
@@ -953,7 +953,7 @@ describe("assertGitWorktreeBaseWorkspaceReady", () => {
 describe("buildAnchorFallbackWorkspaceNotes", () => {
   it("reports materialization failures ahead of the generic no-cwd note", () => {
     expect(buildAnchorFallbackWorkspaceNotes({
-      fallbackCwd: "/crewforge/workspaces/agent-1",
+      fallbackCwd: "/corpforge/workspaces/agent-1",
       preferredWorkspaceWarning: null,
       materializationFailures: [{
         projectWorkspaceId: "workspace-1",
@@ -963,7 +963,7 @@ describe("buildAnchorFallbackWorkspaceNotes", () => {
       missingProjectCwds: [],
       hasConfiguredProjectCwd: false,
     })).toEqual([
-      'Failed to prepare the project workspace checkout: fatal: could not read Username. Using fallback workspace "/crewforge/workspaces/agent-1" for this run.',
+      'Failed to prepare the project workspace checkout: fatal: could not read Username. Using fallback workspace "/corpforge/workspaces/agent-1" for this run.',
     ]);
   });
 
@@ -1073,7 +1073,7 @@ describe("requiresPushCapabilityPreflight", () => {
     expect(requiresPushCapabilityPreflight({
       adapterType: "codex_local",
       issueId: "issue-1",
-      explicitRunScopedSkillKeys: ["crewforge/bundled/software-development/github-pr-workflow"],
+      explicitRunScopedSkillKeys: ["corpforge/bundled/software-development/github-pr-workflow"],
     })).toBe(true);
 
     expect(requiresPushCapabilityPreflight({
@@ -1085,7 +1085,7 @@ describe("requiresPushCapabilityPreflight", () => {
     expect(requiresPushCapabilityPreflight({
       adapterType: "cursor-cloud",
       issueId: "issue-1",
-      explicitRunScopedSkillKeys: ["crewforge/bundled/software-development/github-pr-workflow"],
+      explicitRunScopedSkillKeys: ["corpforge/bundled/software-development/github-pr-workflow"],
     })).toBe(false);
   });
 });
@@ -1526,7 +1526,7 @@ function buildWorkspaceConfigMetadata(
       type: "git_worktree",
       baseRef: "origin/main",
       branchTemplate: "{{issue.identifier}}-{{slug}}",
-      worktreeParentDir: ".crewforge/worktrees",
+      worktreeParentDir: ".corpforge/worktrees",
     },
     repoUrl: "https://github.com/example/repo.git",
     repoRef: "origin/main",
@@ -1662,7 +1662,7 @@ describe("effective run execution workspace config freshness", () => {
           type: "git_worktree",
           baseRef: "origin/main",
           branchTemplate: "custom-{{issue.identifier}}",
-          worktreeParentDir: ".crewforge/worktrees",
+          worktreeParentDir: ".corpforge/worktrees",
         },
       }),
     },
@@ -1680,7 +1680,7 @@ describe("effective run execution workspace config freshness", () => {
           type: "git_worktree",
           baseRef: "origin/release",
           branchTemplate: "{{issue.identifier}}-{{slug}}",
-          worktreeParentDir: ".crewforge/worktrees",
+          worktreeParentDir: ".corpforge/worktrees",
         },
       }),
     },
@@ -1721,7 +1721,7 @@ describe("effective run execution workspace config freshness", () => {
         type: "git_worktree",
         baseRef: "origin/release",
         branchTemplate: "{{issue.identifier}}-{{slug}}",
-        worktreeParentDir: ".crewforge/worktrees",
+        worktreeParentDir: ".corpforge/worktrees",
       },
       configSnapshot: {
         provisionCommand: "pnpm install --frozen-lockfile",
@@ -1785,7 +1785,7 @@ describe("effective run execution workspace config freshness", () => {
         type: "git_worktree",
         baseRef: "origin/release",
         branchTemplate: "{{issue.identifier}}-{{slug}}",
-        worktreeParentDir: ".crewforge/worktrees",
+        worktreeParentDir: ".corpforge/worktrees",
       },
     });
     const decision = resolveExecutionWorkspaceConfigFreshness({
@@ -2185,7 +2185,7 @@ describe("shouldResetTaskSessionForModelChange", () => {
         configuredModel: "gpt-5.4-mini",
         taskSessionParams: {
           sessionId: "thread-1",
-          __crewforgeConfiguredModel: "opencode/mimo-v2-pro-free",
+          __corpforgeConfiguredModel: "opencode/mimo-v2-pro-free",
         },
       }),
     ).toBe(true);
@@ -2197,7 +2197,7 @@ describe("shouldResetTaskSessionForModelChange", () => {
         configuredModel: "gpt-5.4-mini",
         taskSessionParams: {
           sessionId: "thread-1",
-        __crewforgeConfiguredModel: "gpt-5.4-mini",
+        __corpforgeConfiguredModel: "gpt-5.4-mini",
         },
       }),
     ).toBe(false);
@@ -2220,7 +2220,7 @@ describe("shouldResetTaskSessionForModelChange", () => {
         configuredModel: null,
         taskSessionParams: {
           sessionId: "thread-1",
-          __crewforgeConfiguredModel: "gpt-5.4-mini",
+          __corpforgeConfiguredModel: "gpt-5.4-mini",
         },
       }),
     ).toBe(false);
@@ -2292,9 +2292,9 @@ async function buildSessionConfigMetadata(
     ],
     runtimeSkills: [
       {
-        key: "crewforge",
-        runtimeName: "crewforge",
-        source: "/tmp/crewforge/runtime-skills/crewforge",
+        key: "corpforge",
+        runtimeName: "corpforge",
+        source: "/tmp/corpforge/runtime-skills/corpforge",
         versionId: null,
         currentVersionId: "skill-version-1",
         sourceStatus: "available",
@@ -2316,19 +2316,19 @@ function sessionParamsWithConfigMetadata(
 ) {
   return {
     sessionId: "thread-1",
-    __crewforgeConfiguredModel: configuredModel,
-    __crewforgeConfigFingerprint: metadata.fingerprint,
-    __crewforgeConfigFingerprintVersion: metadata.version,
-    __crewforgeConfigCategories: metadata.categories,
-    __crewforgeConfigCategoryFingerprints: metadata.categoryFingerprints,
+    __corpforgeConfiguredModel: configuredModel,
+    __corpforgeConfigFingerprint: metadata.fingerprint,
+    __corpforgeConfigFingerprintVersion: metadata.version,
+    __corpforgeConfigCategories: metadata.categories,
+    __corpforgeConfigCategoryFingerprints: metadata.categoryFingerprints,
   };
 }
 
 describe("effective run session config freshness", () => {
   it("resets legacy sessions after connection instructions change or disappear", async () => {
-    const first = await buildSessionConfigMetadata({ effectiveAdapterConfig: { crewforgeConnectionInstructions: { text: "Use the handbook.", digest: "before" } } });
+    const first = await buildSessionConfigMetadata({ effectiveAdapterConfig: { corpforgeConnectionInstructions: { text: "Use the handbook.", digest: "before" } } });
     for (const instructions of [null, { text: "Use the updated handbook.", digest: "after" }]) {
-      const next = await buildSessionConfigMetadata({ effectiveAdapterConfig: { crewforgeConnectionInstructions: instructions } });
+      const next = await buildSessionConfigMetadata({ effectiveAdapterConfig: { corpforgeConnectionInstructions: instructions } });
       expect(resolveTaskSessionConfigFreshness({ hasTaskSession: true, configuredModel: "gpt-5.4-mini", taskSessionParams: sessionParamsWithConfigMetadata(first), configMetadata: next }).reset).toBe(true);
     }
   });
@@ -2564,7 +2564,7 @@ describe("effective run session config freshness", () => {
       configuredModel: "gpt-5.4-mini",
       taskSessionParams: {
         sessionId: "thread-1",
-        __crewforgeConfiguredModel: "gpt-5.4-mini",
+        __corpforgeConfiguredModel: "gpt-5.4-mini",
       },
       configMetadata: metadata,
     });
@@ -2597,7 +2597,7 @@ describe("effective run session config freshness", () => {
       configuredModel: "gpt-5.4-mini",
       taskSessionParams: {
         sessionId: "thread-1",
-        __crewforgeConfiguredModel: "gpt-5.4-mini",
+        __corpforgeConfiguredModel: "gpt-5.4-mini",
       },
       configMetadata: metadata,
       preserveLegacySessionWithoutConfigMetadata: true,
@@ -2660,9 +2660,9 @@ describe("effective run session config freshness", () => {
         metadata: await buildSessionConfigMetadata({
           runtimeSkills: [
             {
-              key: "crewforge",
-              runtimeName: "crewforge",
-              source: "/tmp/crewforge/runtime-skills/crewforge",
+              key: "corpforge",
+              runtimeName: "corpforge",
+              source: "/tmp/corpforge/runtime-skills/corpforge",
               versionId: null,
               currentVersionId: "skill-version-2",
               sourceStatus: "available",
@@ -2687,7 +2687,7 @@ describe("effective run session config freshness", () => {
   });
 
   it("detects instructions content drift without storing the contents", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-session-fingerprint-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-session-fingerprint-"));
     const instructionsPath = path.join(root, "AGENTS.md");
     await fs.writeFile(instructionsPath, "Version one instructions.\n", "utf8");
     const base = await buildSessionConfigMetadata({
@@ -2726,13 +2726,13 @@ describe("effective run session config freshness", () => {
 
   it("retains a session across relocated durable instruction and versioned skill caches", async () => {
     const metadata = (home: string, contentHash = "sha256:entry-v1", versionId = "skill-version-1") => {
-      const runtimeSkills = [{ key: "crewforge", runtimeName: "crewforge", versionId,
+      const runtimeSkills = [{ key: "corpforge", runtimeName: "corpforge", versionId,
         currentVersionId: versionId, source: `${home}/packages/skill`, sourceStatus: "available" }];
       return buildSessionConfigMetadata({
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         effectiveAdapterConfig: { model: "gpt-5.4-mini", instructionsBundleMode: "managed",
           instructionsRootPath: `${home}/instructions`, instructionsFilePath: `${home}/instructions/AGENTS.md`,
-          instructionsEntryFile: "AGENTS.md", crewforgeRuntimeSkills: runtimeSkills },
+          instructionsEntryFile: "AGENTS.md", corpforgeRuntimeSkills: runtimeSkills },
         managedInstructions: { entryFile: "AGENTS.md", contentHash },
         runtimeSkills,
       });
@@ -2755,11 +2755,11 @@ describe("effective run session config freshness", () => {
     await fs.writeFile(path.join(root, "AGENTS.md"), body);
     const config = { model: "gpt-5.4-mini", instructionsBundleMode: "managed", instructionsRootPath: root,
       instructionsFilePath: path.join(root, "AGENTS.md"), instructionsEntryFile: "AGENTS.md" };
-    const before = await buildSessionConfigMetadata({ adapterType: "crewforge_runner", effectiveAdapterConfig: config });
+    const before = await buildSessionConfigMetadata({ adapterType: "corpforge_runner", effectiveAdapterConfig: config });
     await fs.rm(root, { recursive: true });
     const managedInstructions = { entryFile: "AGENTS.md", contentHash: "sha256:" + createHash("sha256").update(body).digest("hex") };
     const metadata = (contentHash = managedInstructions.contentHash, model = config.model, retainManagedInstructionPaths = false) =>
-      buildSessionConfigMetadata({ adapterType: "crewforge_runner", effectiveAdapterConfig: { ...config, model },
+      buildSessionConfigMetadata({ adapterType: "corpforge_runner", effectiveAdapterConfig: { ...config, model },
         managedInstructions: { ...managedInstructions, contentHash }, retainManagedInstructionPaths });
     const after = await metadata();
     const decide = (current: SessionConfigMetadata, compatible: SessionConfigMetadata[] = []) => resolveTaskSessionConfigFreshness({
@@ -2772,7 +2772,7 @@ describe("effective run session config freshness", () => {
   });
 
   it("does not read unbounded legacy instructions paths for config fingerprints", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-session-fingerprint-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-session-fingerprint-"));
     const instructionsPath = path.join(root, "AGENTS.md");
     await fs.writeFile(instructionsPath, "Legacy direct-path instructions.\n", "utf8");
     const metadata = await buildSessionConfigMetadata({
@@ -2808,7 +2808,7 @@ describe("stripConfiguredModelFromSessionParams", () => {
     expect(
       stripConfiguredModelFromSessionParams({
         sessionId: "thread-1",
-        __crewforgeConfiguredModel: "gpt-5.4-mini",
+        __corpforgeConfiguredModel: "gpt-5.4-mini",
       }),
     ).toEqual({ sessionId: "thread-1" });
   });
@@ -2819,15 +2819,15 @@ describe("stripConfiguredModelFromSessionParams", () => {
   });
 
   it("returns a copy without mutating the input", () => {
-    const input = { sessionId: "thread-1", __crewforgeConfiguredModel: "gpt-5.4-mini" };
+    const input = { sessionId: "thread-1", __corpforgeConfiguredModel: "gpt-5.4-mini" };
     const result = stripConfiguredModelFromSessionParams(input);
     expect(result).not.toBe(input);
-    expect(input.__crewforgeConfiguredModel).toBe("gpt-5.4-mini");
+    expect(input.__corpforgeConfiguredModel).toBe("gpt-5.4-mini");
   });
 
   it("returns an empty object when only the internal model key is present (caller must normalize)", () => {
     const stripped = stripConfiguredModelFromSessionParams({
-      __crewforgeConfiguredModel: "gpt-5.4-mini",
+      __corpforgeConfiguredModel: "gpt-5.4-mini",
     });
     expect(stripped).toEqual({});
     // Callers that forward params to adapters must normalize {} back to null so
@@ -2836,18 +2836,18 @@ describe("stripConfiguredModelFromSessionParams", () => {
   });
 });
 
-describe("stripCrewforgeSessionMetadataFromSessionParams", () => {
-  it("removes all internal Crewforge session metadata before adapter invocation", () => {
+describe("stripCorpForgeSessionMetadataFromSessionParams", () => {
+  it("removes all internal CorpForge session metadata before adapter invocation", () => {
     expect(
-      stripCrewforgeSessionMetadataFromSessionParams({
+      stripCorpForgeSessionMetadataFromSessionParams({
         sessionId: "thread-1",
         cwd: "/tmp/project",
-        crewforgeAiCredentialIdentity: "grant:user:generation",
-        __crewforgeConfiguredModel: "gpt-5.4-mini",
-        __crewforgeConfigFingerprint: "v1:sha256:abc",
-        __crewforgeConfigFingerprintVersion: 1,
-        __crewforgeConfigCategories: ["adapterConfig"],
-        __crewforgeConfigCategoryFingerprints: { adapterConfig: "v1:sha256:def" },
+        corpforgeAiCredentialIdentity: "grant:user:generation",
+        __corpforgeConfiguredModel: "gpt-5.4-mini",
+        __corpforgeConfigFingerprint: "v1:sha256:abc",
+        __corpforgeConfigFingerprintVersion: 1,
+        __corpforgeConfigCategories: ["adapterConfig"],
+        __corpforgeConfigCategoryFingerprints: { adapterConfig: "v1:sha256:def" },
       }),
     ).toEqual({
       sessionId: "thread-1",
@@ -2858,7 +2858,7 @@ describe("stripCrewforgeSessionMetadataFromSessionParams", () => {
 
 describe("isTaskSessionCredentialCompatible", () => {
   it("retains the server-owned identity even when the Codex codec drops it", () => {
-    const saved = { sessionId: "thread-1", crewforgeAiCredentialIdentity: "grant:user:generation" };
+    const saved = { sessionId: "thread-1", corpforgeAiCredentialIdentity: "grant:user:generation" };
     const decoded = codexSessionCodec.deserialize(saved);
     expect(decoded).toEqual({ sessionId: "thread-1" });
     expect(isTaskSessionCredentialCompatible(saved, "grant:user:generation")).toBe(true);
@@ -2868,9 +2868,9 @@ describe("isTaskSessionCredentialCompatible", () => {
     undefined,
     null,
     {},
-    { crewforgeAiCredentialIdentity: "other-grant:user:generation" },
-    { crewforgeAiCredentialIdentity: "grant:other-user:generation" },
-    { crewforgeAiCredentialIdentity: "grant:user:new-generation" },
+    { corpforgeAiCredentialIdentity: "other-grant:user:generation" },
+    { corpforgeAiCredentialIdentity: "grant:other-user:generation" },
+    { corpforgeAiCredentialIdentity: "grant:user:new-generation" },
   ])("requires the same saved grant, responsible user, and credential generation: %j", (saved) => {
     expect(isTaskSessionCredentialCompatible(saved, "grant:user:generation")).toBe(false);
   });
@@ -2932,7 +2932,7 @@ describe("comment wake batching", () => {
         wakeReason: "issue_commented",
         wakeCommentId: "comment-1",
         wakeCommentIds: ["comment-1"],
-        crewforgeWake: {
+        corpforgeWake: {
           latestCommentId: "comment-1",
         },
       },
@@ -2946,7 +2946,7 @@ describe("comment wake batching", () => {
     expect(merged.wakeCommentIds).toEqual(["comment-1", "comment-2"]);
     expect(merged.commentId).toBe("comment-2");
     expect(merged.wakeCommentId).toBe("comment-2");
-    expect(merged.crewforgeWake).toBeUndefined();
+    expect(merged.corpforgeWake).toBeUndefined();
   });
 
   it("keeps forceFreshSession sticky once any coalesced wake requests it", () => {
@@ -3287,7 +3287,7 @@ describe("formatRuntimeWorkspaceWarningLog", () => {
   it("emits informational workspace warnings on stdout", () => {
     expect(formatRuntimeWorkspaceWarningLog("Using fallback workspace")).toEqual({
       stream: "stdout",
-      chunk: "[crewforge] Using fallback workspace\n",
+      chunk: "[corpforge] Using fallback workspace\n",
     });
   });
 });
@@ -3329,7 +3329,7 @@ describe("prioritizeProjectWorkspaceCandidatesForRun", () => {
 });
 
 describe("parseSessionCompactionPolicy", () => {
-  it("disables Crewforge-managed rotation by default for codex and claude local", () => {
+  it("disables CorpForge-managed rotation by default for codex and claude local", () => {
     expect(parseSessionCompactionPolicy(buildAgent("codex_local"))).toEqual({
       enabled: true,
       maxSessionRuns: 0,
@@ -3406,7 +3406,7 @@ describe("isWorkspaceSyncConflictFailure", () => {
 
 describe("native lifecycle default and saved task sessions", () => {
   const native = (lifecycle: Record<string, unknown>) => buildSessionConfigMetadata({
-    adapterType: "crewforge_runner",
+    adapterType: "corpforge_runner",
     effectiveAdapterConfig: { provider: "codex", model: "gpt-6.1-sol", codexPermissionMode: "never", ...lifecycle },
   });
 

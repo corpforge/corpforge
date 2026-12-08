@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AdapterExecutionTarget } from "./execution-target.js";
 import {
   buildDirectRunnerConnectUrl,
-  resolveCrewforgeRunnerTransport,
+  resolveCorpForgeRunnerTransport,
   type RunnerIngressEndpoint,
 } from "./runner-connectivity.js";
 
@@ -31,9 +31,9 @@ function ingress(): RunnerIngressEndpoint {
   return endpoint;
 }
 
-describe("crewforge runner transport routing", () => {
+describe("corpforge runner transport routing", () => {
   it("keeps same-host runnerd on plaintext loopback", async () => {
-    const result = await resolveCrewforgeRunnerTransport({
+    const result = await resolveCorpForgeRunnerTransport({
       target: { kind: "local" },
       runId: "00000000-0000-4000-8000-000000000001",
       localConnectUrl:
@@ -54,11 +54,11 @@ describe("crewforge runner transport routing", () => {
       effectiveCapabilities: capabilities,
       getRunnerIngressEndpoint,
     };
-    const result = await resolveCrewforgeRunnerTransport({
+    const result = await resolveCorpForgeRunnerTransport({
       target,
       runId: "00000000-0000-4000-8000-000000000001",
       localConnectUrl: "ws://127.0.0.1/unused",
-      runnerPublicUrl: "wss://crewforge.example.test",
+      runnerPublicUrl: "wss://corpforge.example.test",
       runnerIngressAuthorized: true,
     });
     expect(result.mode).toBe("provider_ingress");
@@ -76,7 +76,7 @@ describe("crewforge runner transport routing", () => {
       getRunnerIngressEndpoint: vi.fn(async () => ingress()),
     };
 
-    const result = await resolveCrewforgeRunnerTransport({
+    const result = await resolveCorpForgeRunnerTransport({
       target,
       runId: "00000000-0000-4000-8000-000000000001",
       localConnectUrl: "ws://127.0.0.1/unused",
@@ -98,11 +98,11 @@ describe("crewforge runner transport routing", () => {
       getRunnerIngressEndpoint,
     };
     await expect(
-      resolveCrewforgeRunnerTransport({
+      resolveCorpForgeRunnerTransport({
         target,
         runId: "00000000-0000-4000-8000-000000000001",
         localConnectUrl: "ws://127.0.0.1/unused",
-        runnerPublicUrl: "wss://crewforge.example.test",
+        runnerPublicUrl: "wss://corpforge.example.test",
         runnerIngressAuthorized: false,
         enableRunnerPreviewIngress: true,
       }),
@@ -111,9 +111,9 @@ describe("crewforge runner transport routing", () => {
       target,
       runId: "00000000-0000-4000-8000-000000000002",
       localConnectUrl: "ws://127.0.0.1/unused",
-    } as Parameters<typeof resolveCrewforgeRunnerTransport>[0];
+    } as Parameters<typeof resolveCorpForgeRunnerTransport>[0];
     await expect(
-      resolveCrewforgeRunnerTransport(missingAuthorization),
+      resolveCorpForgeRunnerTransport(missingAuthorization),
     ).rejects.toMatchObject({ code: "runner_ingress_unavailable" });
     expect(getRunnerIngressEndpoint).not.toHaveBeenCalled();
   });
@@ -134,19 +134,19 @@ describe("crewforge runner transport routing", () => {
         strictHostKeyChecking: true,
       },
     };
-    const result = await resolveCrewforgeRunnerTransport({
+    const result = await resolveCorpForgeRunnerTransport({
       target,
       runId: "00000000-0000-4000-8000-000000000001",
       localConnectUrl: "ws://127.0.0.1/unused",
-      runnerPublicUrl: "wss://crewforge.example.test/runner-base/",
-      runnerCaBundlePath: "/etc/crewforge/runner-ca.pem",
+      runnerPublicUrl: "wss://corpforge.example.test/runner-base/",
+      runnerCaBundlePath: "/etc/corpforge/runner-ca.pem",
       runnerIngressAuthorized: false,
     });
     expect(result).toEqual({
       mode: "direct_outbound",
       connectUrl:
-        "wss://crewforge.example.test/runner-base/api/runner/v1/connect/00000000-0000-4000-8000-000000000001",
-      caBundlePath: "/etc/crewforge/runner-ca.pem",
+        "wss://corpforge.example.test/runner-base/api/runner/v1/connect/00000000-0000-4000-8000-000000000001",
+      caBundlePath: "/etc/corpforge/runner-ca.pem",
     });
   });
 
@@ -163,11 +163,11 @@ describe("crewforge runner transport routing", () => {
       },
     };
     await expect(
-      resolveCrewforgeRunnerTransport({
+      resolveCorpForgeRunnerTransport({
         target,
         runId: "00000000-0000-4000-8000-000000000001",
         localConnectUrl: "ws://127.0.0.1/unused",
-        runnerPublicUrl: "wss://crewforge.example.test",
+        runnerPublicUrl: "wss://corpforge.example.test",
         runnerIngressAuthorized: true,
       }),
     ).rejects.toThrow("preview unavailable");
@@ -186,21 +186,21 @@ describe("crewforge runner transport routing", () => {
       },
     };
     await expect(
-      resolveCrewforgeRunnerTransport({
+      resolveCorpForgeRunnerTransport({
         target,
         runId: "00000000-0000-4000-8000-000000000001",
         localConnectUrl: "ws://127.0.0.1/unused",
-        runnerPublicUrl: "wss://crewforge.example.test",
+        runnerPublicUrl: "wss://corpforge.example.test",
         runnerIngressAuthorized: true,
       }),
     ).rejects.toMatchObject({ code: "runner_ingress_unavailable" });
   });
 
   it.each([
-    "ws://crewforge.example.test",
-    "wss://user@crewforge.example.test",
-    "wss://crewforge.example.test?token=secret",
-    "wss://crewforge.example.test#fragment",
+    "ws://corpforge.example.test",
+    "wss://user@corpforge.example.test",
+    "wss://corpforge.example.test?token=secret",
+    "wss://corpforge.example.test#fragment",
   ])("rejects unsafe direct runner URL %s", (runnerPublicUrl) => {
     expect(() =>
       buildDirectRunnerConnectUrl({

@@ -1,11 +1,11 @@
 const REQUIRED_ENVIRONMENT = [
-  "CREWFORGE_E2E_BASE_URL",
-  "CREWFORGE_E2E_EMAIL",
-  "CREWFORGE_DEV_LOGIN_PASSWORD",
-  "CREWFORGE_API_URL",
-  "CREWFORGE_API_KEY",
-  "CREWFORGE_RUN_ID",
-  "CREWFORGE_TASK_ID",
+  "CORPFORGE_E2E_BASE_URL",
+  "CORPFORGE_E2E_EMAIL",
+  "CORPFORGE_DEV_LOGIN_PASSWORD",
+  "CORPFORGE_API_URL",
+  "CORPFORGE_API_KEY",
+  "CORPFORGE_RUN_ID",
+  "CORPFORGE_TASK_ID",
 ];
 
 // Agent secret APIs expose access.notion_generic_flow_test_account under this
@@ -119,21 +119,21 @@ export function preflightNotionGenericLive(environment = process.env) {
     throw new NotionGenericLivePreflightError("missing_environment", { missing });
   }
 
-  const base = explicitHttpsOrigin(requiredValue(environment, "CREWFORGE_E2E_BASE_URL"), "unsafe_base_url");
-  const api = explicitHttpsOrigin(requiredValue(environment, "CREWFORGE_API_URL"), "unsafe_api_url");
+  const base = explicitHttpsOrigin(requiredValue(environment, "CORPFORGE_E2E_BASE_URL"), "unsafe_base_url");
+  const api = explicitHttpsOrigin(requiredValue(environment, "CORPFORGE_API_URL"), "unsafe_api_url");
 
-  const email = requiredValue(environment, "CREWFORGE_E2E_EMAIL");
-  if (!email.includes("@")) throw new NotionGenericLivePreflightError("invalid_crewforge_email");
+  const email = requiredValue(environment, "CORPFORGE_E2E_EMAIL");
+  if (!email.includes("@")) throw new NotionGenericLivePreflightError("invalid_corpforge_email");
 
   return {
     baseUrl: base.origin,
     apiBaseUrl: `${api.origin}/api`,
     callbackUrl: `${base.origin}/api/tools/oauth/callback`,
-    crewforgeEmail: email,
-    crewforgePassword: environment.CREWFORGE_DEV_LOGIN_PASSWORD,
-    agentApiKey: environment.CREWFORGE_API_KEY,
-    runId: environment.CREWFORGE_RUN_ID,
-    taskId: environment.CREWFORGE_TASK_ID,
+    corpforgeEmail: email,
+    corpforgePassword: environment.CORPFORGE_DEV_LOGIN_PASSWORD,
+    agentApiKey: environment.CORPFORGE_API_KEY,
+    runId: environment.CORPFORGE_RUN_ID,
+    taskId: environment.CORPFORGE_TASK_ID,
     secretBindingKey: NOTION_SECRET_BINDING_KEY,
   };
 }

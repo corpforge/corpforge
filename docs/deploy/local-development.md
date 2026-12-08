@@ -1,9 +1,9 @@
 ---
 title: Local Development
-summary: Set up Crewforge for local development
+summary: Set up CorpForge for local development
 ---
 
-Run Crewforge locally with zero external dependencies.
+Run CorpForge locally with zero external dependencies.
 
 ## Prerequisites
 
@@ -22,27 +22,27 @@ This starts:
 - **API server** at `http://localhost:3100`
 - **UI** served by the API server in dev middleware mode (same origin)
 
-No Docker or external database required. Crewforge uses embedded PostgreSQL automatically.
+No Docker or external database required. CorpForge uses embedded PostgreSQL automatically.
 
 ## One-Command Bootstrap
 
 For a first-time install:
 
 ```sh
-pnpm crewforge run
+pnpm corpforge run
 ```
 
 This does:
 
 1. Auto-onboards if config is missing
-2. Runs `crewforge doctor` with repair enabled
+2. Runs `corpforge doctor` with repair enabled
 3. Starts the server when checks pass
 
 ## Bind Presets In Dev
 
 Default `pnpm dev` stays in `local_trusted` with loopback-only binding.
 
-To open Crewforge to a private network with login enabled:
+To open CorpForge to a private network with login enabled:
 
 ```sh
 pnpm dev --bind lan
@@ -64,7 +64,7 @@ pnpm dev --authenticated-private
 Allow additional private hostnames:
 
 ```sh
-npx crewforge allowed-hostname dotta-macbook-pro
+npx corpforge allowed-hostname dotta-macbook-pro
 ```
 
 For full setup and troubleshooting, see [Tailscale Private Access](/deploy/tailscale-private-access).
@@ -84,26 +84,26 @@ curl http://localhost:3100/api/companies
 For safer parallel local experiments, initialize a dedicated worktree instance instead of reusing your main checkout:
 
 ```sh
-npx crewforge worktree:make local-lab --seed-mode minimal
-cd ~/crewforge-local-lab
-pnpm crewforge worktree env                       # inspect generated env exports
-eval "$(npx crewforge worktree env)"             # bash/zsh
-pnpm crewforge run
-pnpm crewforge doctor
+npx corpforge worktree:make local-lab --seed-mode minimal
+cd ~/corpforge-local-lab
+pnpm corpforge worktree env                       # inspect generated env exports
+eval "$(npx corpforge worktree env)"             # bash/zsh
+pnpm corpforge run
+pnpm corpforge doctor
 ```
 
 If the experiment gets noisy, repair or reseed the worktree without touching the main branch:
 
 ```sh
 # worktree repair rebuilds the local checkout metadata, so run the checked-out CLI through the direct-exec form.
-node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts worktree repair --branch crewforge-local-lab
-npx crewforge worktree reseed --from . --to crewforge-local-lab
+node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts worktree repair --branch corpforge-local-lab
+npx corpforge worktree reseed --from . --to corpforge-local-lab
 ```
 
 When done, shut it down and remove the isolated state explicitly:
 
 ```sh
-npx crewforge worktree:cleanup local-lab --force
+npx corpforge worktree:cleanup local-lab --force
 ```
 
 ## Reset Dev Data
@@ -111,7 +111,7 @@ npx crewforge worktree:cleanup local-lab --force
 To wipe local data and start fresh:
 
 ```sh
-rm -rf ~/.crewforge/instances/default/db
+rm -rf ~/.corpforge/instances/default/db
 pnpm dev
 ```
 
@@ -119,14 +119,14 @@ pnpm dev
 
 | Data | Path |
 |------|------|
-| Config | `~/.crewforge/instances/default/config.json` |
-| Database | `~/.crewforge/instances/default/db` |
-| Storage | `~/.crewforge/instances/default/data/storage` |
-| Secrets key | `~/.crewforge/instances/default/secrets/master.key` |
-| Logs | `~/.crewforge/instances/default/logs` |
+| Config | `~/.corpforge/instances/default/config.json` |
+| Database | `~/.corpforge/instances/default/db` |
+| Storage | `~/.corpforge/instances/default/data/storage` |
+| Secrets key | `~/.corpforge/instances/default/secrets/master.key` |
+| Logs | `~/.corpforge/instances/default/logs` |
 
 Override with environment variables:
 
 ```sh
-CREWFORGE_HOME=/custom/path CREWFORGE_INSTANCE_ID=dev pnpm crewforge run
+CORPFORGE_HOME=/custom/path CORPFORGE_INSTANCE_ID=dev pnpm corpforge run
 ```

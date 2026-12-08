@@ -31,7 +31,7 @@ import {
   routineRuns,
   routines,
   routineTriggers,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -101,7 +101,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-routines-e2e-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-routines-e2e-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -141,7 +141,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
 
   beforeEach(() => {
     vi.resetModules();
-    vi.doUnmock("@crewforge/shared/telemetry");
+    vi.doUnmock("@corpforge/shared/telemetry");
     vi.doUnmock("../telemetry.js");
     vi.doUnmock("../services/access.js");
     vi.doUnmock("../services/issues.js");
@@ -221,7 +221,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix,
       requireBoardApprovalForNewAgents: false,
     });
@@ -373,8 +373,8 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
   it.each(["bearer", "hmac_sha256", "github_hmac", "none"] as const)(
     "authenticates %s HTTP deliveries, persists payloads, and enforces trigger lifecycle",
     async (signingMode) => {
-      vi.stubEnv("CREWFORGE_API_URL", "http://localhost:3100");
-      vi.stubEnv("CREWFORGE_IN_WORKTREE", "false");
+      vi.stubEnv("CORPFORGE_API_URL", "http://localhost:3100");
+      vi.stubEnv("CORPFORGE_IN_WORKTREE", "false");
       const { companyId, agentId, projectId, userId } = await seedFixture();
       const board = await createApp({ type: "board", source: "local_implicit", userId, isInstanceAdmin: true });
       const created = await request(board).post(`/api/companies/${companyId}/routines`).send({
@@ -409,7 +409,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
         const req = request(ingress).post(path).set("Content-Type", "application/json");
         if (signingMode === "bearer") req.set("Authorization", `Bearer ${secret}`);
         if (signingMode === "hmac_sha256") {
-          req.set("X-Crewforge-Timestamp", ts).set("X-Crewforge-Signature",
+          req.set("X-CorpForge-Timestamp", ts).set("X-CorpForge-Signature",
             `sha256=${createHmac("sha256", secret).update(`${ts}.`).update(raw).digest("hex")}`);
         }
         if (signingMode === "github_hmac") req.set("X-Hub-Signature-256",
@@ -423,7 +423,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
       if (signingMode === "hmac_sha256") {
         expect((await delivery(undefined, raw, "1")).status).toBe(401);
         const malformed = await request(ingress).post(path).set("Content-Type", "application/json")
-          .set("X-Crewforge-Timestamp", timestamp).set("X-Crewforge-Signature", "é".repeat(64)).send(raw);
+          .set("X-CorpForge-Timestamp", timestamp).set("X-CorpForge-Signature", "é".repeat(64)).send(raw);
         expect(malformed.status).toBe(401);
       }
       expect((await request(ingress).post(path).type("text").send(raw)).status).toBe(415);
@@ -461,9 +461,9 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
   );
 
   it("uses the normal public webhook for verified caller provenance and routine-wide receipts", async () => {
-    vi.stubEnv("CREWFORGE_API_URL", "http://localhost:3100");
-    vi.stubEnv("CREWFORGE_IN_WORKTREE", "false");
-    vi.stubEnv("CREWFORGE_AGENT_JWT_SECRET", randomUUID().repeat(2));
+    vi.stubEnv("CORPFORGE_API_URL", "http://localhost:3100");
+    vi.stubEnv("CORPFORGE_IN_WORKTREE", "false");
+    vi.stubEnv("CORPFORGE_AGENT_JWT_SECRET", randomUUID().repeat(2));
     const { companyId, agentId, projectId, userId } = await seedFixture();
     const board = await createApp({ type: "board", source: "local_implicit", userId, isInstanceAdmin: true });
     const created = await request(board).post(`/api/companies/${companyId}/routines`).send({
@@ -481,7 +481,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
     const delivery = (config: typeof a.body, scope = "routine") => request(publicApp)
       .post(new URL(config.secretMaterial.webhookUrl).pathname)
       .set("Authorization", `Bearer ${config.secretMaterial.webhookSecret}`)
-      .set("X-Crewforge-Source-Run-Token", token).set("X-Crewforge-Idempotency-Scope", scope)
+      .set("X-CorpForge-Source-Run-Token", token).set("X-CorpForge-Idempotency-Scope", scope)
       .set("Idempotency-Key", "external-occurrence-1").send({ event: "any-provider.failure", createdByRunId: randomUUID() });
     expect((await delivery(a.body, "global")).status).toBe(400);
     const first = await delivery(a.body), retry = await delivery(b.body);
@@ -500,7 +500,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
   });
 
   it("preserves the authenticated caller and upstream routine through the routine HTTP API", async () => {
-    vi.stubEnv("CREWFORGE_AGENT_JWT_SECRET", randomUUID().repeat(2));
+    vi.stubEnv("CORPFORGE_AGENT_JWT_SECRET", randomUUID().repeat(2));
     const { companyId, agentId, projectId, userId } = await seedFixture();
     const board = await createApp({ type: "board", source: "local_implicit", userId, isInstanceAdmin: true });
     const create = (title: string) => request(board).post(`/api/companies/${companyId}/routines`)
@@ -526,8 +526,8 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
   });
 
   it("keeps setup deliveries out of runs, persists test receipts, and restores removed triggers", async () => {
-    vi.stubEnv("CREWFORGE_API_URL", "http://localhost:3100");
-    vi.stubEnv("CREWFORGE_IN_WORKTREE", "false");
+    vi.stubEnv("CORPFORGE_API_URL", "http://localhost:3100");
+    vi.stubEnv("CORPFORGE_IN_WORKTREE", "false");
     const { companyId, agentId, projectId, userId } = await seedFixture();
     const board = await createApp({ type: "board", source: "local_implicit", userId, isInstanceAdmin: true });
     const created = await request(board).post(`/api/companies/${companyId}/routines`).send({
@@ -739,13 +739,13 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
 
     const runRes = await postRoutineRun(app, createRes.body.id, {
       source: "manual",
-      variables: { repo: "crewforge" },
+      variables: { repo: "corpforge" },
     });
 
     expect(runRes.status).toBe(202);
     expect(runRes.body.triggerPayload).toEqual({
       variables: {
-        repo: "crewforge",
+        repo: "corpforge",
         priority: "high",
       },
     });
@@ -755,7 +755,7 @@ describeEmbeddedPostgres("routine routes end-to-end", () => {
       .from(issues)
       .where(eq(issues.id, runRes.body.linkedIssueId));
 
-    expect(issue?.description).toBe("Review crewforge for high bugs");
+    expect(issue?.description).toBe("Review corpforge for high bugs");
   });
 
   it("defaults activity gates and rejects invalid activity gate values", async () => {

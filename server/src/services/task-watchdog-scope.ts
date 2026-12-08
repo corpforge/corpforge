@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { heartbeatRuns, issues, issueWatchdogs } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { heartbeatRuns, issues, issueWatchdogs } from "@corpforge/db";
 
 const MAX_WATCHDOG_SCOPE_ANCESTRY_DEPTH = 100;
 export const TASK_WATCHDOG_ORIGIN_KIND = "task_watchdog";

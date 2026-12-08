@@ -17,13 +17,13 @@ describe("concurrent git worktree creation", () => {
 
   /** A clone of an origin repository: each new branch from origin/main records its upstream in .git/config. */
   async function clonedRepository() {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-worktree-race-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-worktree-race-"));
     roots.push(root);
     const origin = path.join(root, "origin");
     await fs.mkdir(origin);
     await git(origin, ["init", "--initial-branch", "main"]);
-    await git(origin, ["config", "user.email", "crewforge@example.com"]);
-    await git(origin, ["config", "user.name", "Crewforge Test"]);
+    await git(origin, ["config", "user.email", "corpforge@example.com"]);
+    await git(origin, ["config", "user.name", "CorpForge Test"]);
     await fs.writeFile(path.join(origin, "README.md"), "hello\n");
     await git(origin, ["add", "README.md"]);
     await git(origin, ["commit", "-m", "Initial commit"]);

@@ -8,10 +8,10 @@ import {
   assertWorkspaceRealizationLifecycle,
   assertExecutionLifecycle,
   assertEnvironmentError,
-} from "@crewforge/plugin-sdk/testing";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+} from "@corpforge/plugin-sdk/testing";
+import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
 
-const FAKE_MANIFEST: CrewforgePluginManifestV1 = {
+const FAKE_MANIFEST: CorpForgePluginManifestV1 = {
   id: "test-env-plugin",
   apiVersion: 1,
   version: "0.1.0",

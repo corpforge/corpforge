@@ -10,7 +10,7 @@ import type {
   PluginDatabaseMigrationStatus,
   PluginDatabaseNamespaceMode,
   PluginDatabaseNamespaceStatus,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { plugins } from "./plugins.js";
 
 /**

@@ -1,7 +1,7 @@
 import type { IncomingMessage, Server as HttpServer } from "node:http";
 import { createRequire } from "node:module";
 import type { Duplex } from "node:stream";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { conflict, unprocessable } from "../errors.js";
 import { logger } from "../middleware/logger.js";
 import {
@@ -100,8 +100,8 @@ interface AuthenticatedTerminalContext {
 }
 
 interface IncomingMessageWithTerminalContext extends IncomingMessage {
-  crewforgeWebSocketHandled?: boolean;
-  crewforgeTerminalUpgradeContext?: TerminalUpgradeContext;
+  corpforgeWebSocketHandled?: boolean;
+  corpforgeTerminalUpgradeContext?: TerminalUpgradeContext;
 }
 
 const require = createRequire(import.meta.url);
@@ -501,7 +501,7 @@ export function setupEnvironmentCustomImageTerminalWebSocketServer(
   const sshConnector = opts.sshConnector ?? createSsh2EnvironmentCustomImageSshConnector();
 
   wss.on("connection", (socket: TerminalWsSocket, req: IncomingMessage) => {
-    const upgradeContext = (req as IncomingMessageWithTerminalContext).crewforgeTerminalUpgradeContext;
+    const upgradeContext = (req as IncomingMessageWithTerminalContext).corpforgeTerminalUpgradeContext;
     if (!upgradeContext) {
       socket.close(1008, "missing context");
       return;
@@ -727,7 +727,7 @@ export function setupEnvironmentCustomImageTerminalWebSocketServer(
     const path = parseTerminalPath(url.pathname);
     if (!path) return;
 
-    reqWithContext.crewforgeWebSocketHandled = true;
+    reqWithContext.corpforgeWebSocketHandled = true;
     const logPath = safeUpgradePath(req.url);
 
     const onRawSocketError = (err: Error) => {
@@ -749,7 +749,7 @@ export function setupEnvironmentCustomImageTerminalWebSocketServer(
       return;
     }
 
-    reqWithContext.crewforgeTerminalUpgradeContext = {
+    reqWithContext.corpforgeTerminalUpgradeContext = {
       setupSessionId: path.setupSessionId,
       terminalSessionId,
       initialCols,

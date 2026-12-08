@@ -5,7 +5,7 @@ import type {
   WorkspaceFileListMode,
   WorkspaceFileListResponse,
   WorkspaceFileSelector,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api, type RequestOptions } from "./client";
 
 export interface FileResourceQuery {

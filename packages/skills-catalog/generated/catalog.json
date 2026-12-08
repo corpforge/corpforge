@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "packageName": "@crewforge/skills-catalog",
+  "packageName": "@corpforge/skills-catalog",
   "packageVersion": "0.3.1",
   "generatedAt": "2026-12-07T21:29:38.513Z",
   "skills": [
     {
-      "id": "crewforge:bundled:crewforge-operations:issue-triage",
-      "key": "crewforge/bundled/crewforge-operations/issue-triage",
+      "id": "corpforge:bundled:corpforge-operations:issue-triage",
+      "key": "corpforge/bundled/corpforge-operations/issue-triage",
       "kind": "bundled",
-      "category": "crewforge-operations",
+      "category": "corpforge-operations",
       "slug": "issue-triage",
       "name": "issue-triage",
-      "description": "Triage Crewforge inbox issues that are stale, blocked, in-review, or assigned-but-not-progressing, and decide a single next action per issue (resume, reassign, unblock, escalate, or close).",
-      "path": "catalog/bundled/crewforge-operations/issue-triage",
+      "description": "Triage CorpForge inbox issues that are stale, blocked, in-review, or assigned-but-not-progressing, and decide a single next action per issue (resume, reassign, unblock, escalate, or close).",
+      "path": "catalog/bundled/corpforge-operations/issue-triage",
       "entrypoint": "SKILL.md",
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
@@ -24,7 +24,7 @@
       ],
       "requires": [],
       "tags": [
-        "crewforge",
+        "corpforge",
         "triage",
         "inbox",
         "workflow"
@@ -40,14 +40,14 @@
       "contentHash": "sha256:582deeda66044412fe246991c19b601c6ff3848f91a2e2a5694925974ff8e44b"
     },
     {
-      "id": "crewforge:bundled:crewforge-operations:reflection-coach",
-      "key": "crewforge/bundled/crewforge-operations/reflection-coach",
+      "id": "corpforge:bundled:corpforge-operations:reflection-coach",
+      "key": "corpforge/bundled/corpforge-operations/reflection-coach",
       "kind": "bundled",
-      "category": "crewforge-operations",
+      "category": "corpforge-operations",
       "slug": "reflection-coach",
       "name": "reflection-coach",
       "description": "Reflect on another agent's recent execution record and propose the smallest durable instruction, skill, or tool-description change. Use for evidence-backed coaching proposals, never hot-swaps.",
-      "path": "catalog/bundled/crewforge-operations/reflection-coach",
+      "path": "catalog/bundled/corpforge-operations/reflection-coach",
       "entrypoint": "SKILL.md",
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
@@ -58,7 +58,7 @@
       ],
       "requires": [],
       "tags": [
-        "crewforge",
+        "corpforge",
         "reflection",
         "coaching",
         "agents",
@@ -75,14 +75,14 @@
       "contentHash": "sha256:bf65e6e018e06053081d8cdc5301ecdaefcd2e85c12fd6aa709c74fbc31e9f58"
     },
     {
-      "id": "crewforge:bundled:crewforge-operations:status-card-query",
-      "key": "crewforge/bundled/crewforge-operations/status-card-query",
+      "id": "corpforge:bundled:corpforge-operations:status-card-query",
+      "key": "corpforge/bundled/corpforge-operations/status-card-query",
       "kind": "bundled",
-      "category": "crewforge-operations",
+      "category": "corpforge-operations",
       "slug": "status-card-query",
       "name": "status-card-query",
-      "description": "Create and maintain agent-authored Crewforge status cards, or compile a prose interest prompt into bounded CompanySearchQuery objects and write the first summary from the assigned Summarizer run.",
-      "path": "catalog/bundled/crewforge-operations/status-card-query",
+      "description": "Create and maintain agent-authored CorpForge status cards, or compile a prose interest prompt into bounded CompanySearchQuery objects and write the first summary from the assigned Summarizer run.",
+      "path": "catalog/bundled/corpforge-operations/status-card-query",
       "entrypoint": "SKILL.md",
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
@@ -93,7 +93,7 @@
       ],
       "requires": [],
       "tags": [
-        "crewforge",
+        "corpforge",
         "status",
         "search",
         "reporting",
@@ -110,14 +110,14 @@
       "contentHash": "sha256:ce0b748d6cff0fd544894d5eb28f19fa197e752c64b546c5e28c98b7afae4e74"
     },
     {
-      "id": "crewforge:bundled:crewforge-operations:summarize-status",
-      "key": "crewforge/bundled/crewforge-operations/summarize-status",
+      "id": "corpforge:bundled:corpforge-operations:summarize-status",
+      "key": "corpforge/bundled/corpforge-operations/summarize-status",
       "kind": "bundled",
-      "category": "crewforge-operations",
+      "category": "corpforge-operations",
       "slug": "summarize-status",
       "name": "summarize-status",
-      "description": "Write a short, colloquial summary for a Crewforge summary slot: open with the 1–3 specific, concrete actions the reader needs to take right now to unblock the work, then a brief plain-language status, streaming progress as it works.",
-      "path": "catalog/bundled/crewforge-operations/summarize-status",
+      "description": "Write a short, colloquial summary for a CorpForge summary slot: open with the 1–3 specific, concrete actions the reader needs to take right now to unblock the work, then a brief plain-language status, streaming progress as it works.",
+      "path": "catalog/bundled/corpforge-operations/summarize-status",
       "entrypoint": "SKILL.md",
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
@@ -128,7 +128,7 @@
       ],
       "requires": [],
       "tags": [
-        "crewforge",
+        "corpforge",
         "summary",
         "status",
         "reporting",
@@ -145,14 +145,14 @@
       "contentHash": "sha256:4a7f8cb24bb8c01764e0650bc4000aac2fa21781a88cc8a4091619370835c7e9"
     },
     {
-      "id": "crewforge:bundled:crewforge-operations:task-planning",
-      "key": "crewforge/bundled/crewforge-operations/task-planning",
+      "id": "corpforge:bundled:corpforge-operations:task-planning",
+      "key": "corpforge/bundled/corpforge-operations/task-planning",
       "kind": "bundled",
-      "category": "crewforge-operations",
+      "category": "corpforge-operations",
       "slug": "task-planning",
       "name": "task-planning",
-      "description": "Write or revise a useful Crewforge plan with a clear outcome and verification. Use when a plan is requested or uncertainty needs resolving before execution.",
-      "path": "catalog/bundled/crewforge-operations/task-planning",
+      "description": "Write or revise a useful CorpForge plan with a clear outcome and verification. Use when a plan is requested or uncertainty needs resolving before execution.",
+      "path": "catalog/bundled/corpforge-operations/task-planning",
       "entrypoint": "SKILL.md",
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
@@ -164,7 +164,7 @@
       ],
       "requires": [],
       "tags": [
-        "crewforge",
+        "corpforge",
         "planning",
         "issues",
         "delegation"
@@ -180,8 +180,8 @@
       "contentHash": "sha256:ce83d9ea5d0fd633fc72a891421d53b72eefd681328f93754f3d21ed5acdd855"
     },
     {
-      "id": "crewforge:bundled:docs:doc-maintenance",
-      "key": "crewforge/bundled/docs/doc-maintenance",
+      "id": "corpforge:bundled:docs:doc-maintenance",
+      "key": "corpforge/bundled/docs/doc-maintenance",
       "kind": "bundled",
       "category": "docs",
       "slug": "doc-maintenance",
@@ -214,14 +214,14 @@
       "contentHash": "sha256:4640734e02f19e6fd3cf883776c501dad80ee175411f0a6684616db92f5f98a4"
     },
     {
-      "id": "crewforge:bundled:product:crewforge-capsules",
-      "key": "crewforge/bundled/product/crewforge-capsules",
+      "id": "corpforge:bundled:product:corpforge-capsules",
+      "key": "corpforge/bundled/product/corpforge-capsules",
       "kind": "bundled",
       "category": "product",
-      "slug": "crewforge-capsules",
-      "name": "crewforge-capsules",
-      "description": "Generate, implement, or review Crewforge capsule visuals. Use for capsule art, agent capsules, heartbeat status capsules, identicons, capsule banks, or brand-usage validation.",
-      "path": "catalog/bundled/product/crewforge-capsules",
+      "slug": "corpforge-capsules",
+      "name": "corpforge-capsules",
+      "description": "Generate, implement, or review CorpForge capsule visuals. Use for capsule art, agent capsules, heartbeat status capsules, identicons, capsule banks, or brand-usage validation.",
+      "path": "catalog/bundled/product/corpforge-capsules",
       "entrypoint": "SKILL.md",
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
@@ -234,7 +234,7 @@
       ],
       "requires": [],
       "tags": [
-        "crewforge",
+        "corpforge",
         "brand",
         "capsules",
         "agents",
@@ -276,8 +276,8 @@
       "contentHash": "sha256:7a9def615e8cb4425dfb692f190019af0cfe547f173aa3ed410f832f25d209c4"
     },
     {
-      "id": "crewforge:bundled:product:wireframe",
-      "key": "crewforge/bundled/product/wireframe",
+      "id": "corpforge:bundled:product:wireframe",
+      "key": "corpforge/bundled/product/wireframe",
       "kind": "bundled",
       "category": "product",
       "slug": "wireframe",
@@ -348,8 +348,8 @@
       "contentHash": "sha256:a7dbbec0255cf977a5afeea031f1a4ca8cb7115d04b4dff7c1bd99c4b4ac51d2"
     },
     {
-      "id": "crewforge:bundled:quality:qa-acceptance",
-      "key": "crewforge/bundled/quality/qa-acceptance",
+      "id": "corpforge:bundled:quality:qa-acceptance",
+      "key": "corpforge/bundled/quality/qa-acceptance",
       "kind": "bundled",
       "category": "quality",
       "slug": "qa-acceptance",
@@ -383,8 +383,8 @@
       "contentHash": "sha256:777ee10c4759b8decc0158fac6af6f9365115cc54158260c3d868b0dc3a7b011"
     },
     {
-      "id": "crewforge:bundled:software-development:github-pr-workflow",
-      "key": "crewforge/bundled/software-development/github-pr-workflow",
+      "id": "corpforge:bundled:software-development:github-pr-workflow",
+      "key": "corpforge/bundled/software-development/github-pr-workflow",
       "kind": "bundled",
       "category": "software-development",
       "slug": "github-pr-workflow",
@@ -416,8 +416,8 @@
       "contentHash": "sha256:d1d420fdde893065a2cf14659ed45ad2134828f393a7d272bdca0e8451db4c15"
     },
     {
-      "id": "crewforge:optional:browser:agent-browser",
-      "key": "crewforge/optional/browser/agent-browser",
+      "id": "corpforge:optional:browser:agent-browser",
+      "key": "corpforge/optional/browser/agent-browser",
       "kind": "optional",
       "category": "browser",
       "slug": "agent-browser",
@@ -451,8 +451,8 @@
       "contentHash": "sha256:8abd42a5ef911a6b1f2d583f5ff48ef7a1f2f96a90c0753a760a7f82e574ba50"
     },
     {
-      "id": "crewforge:optional:content:release-announcement",
-      "key": "crewforge/optional/content/release-announcement",
+      "id": "corpforge:optional:content:release-announcement",
+      "key": "corpforge/optional/content/release-announcement",
       "kind": "optional",
       "category": "content",
       "slug": "release-announcement",
@@ -486,8 +486,8 @@
       "contentHash": "sha256:4371a454090a48df020948359fc73a2ea4941722d3d9d91d8706d432509a552c"
     },
     {
-      "id": "crewforge:optional:content:simplified-english",
-      "key": "crewforge/optional/content/simplified-english",
+      "id": "corpforge:optional:content:simplified-english",
+      "key": "corpforge/optional/content/simplified-english",
       "kind": "optional",
       "category": "content",
       "slug": "simplified-english",
@@ -522,13 +522,13 @@
       "contentHash": "sha256:3450958602501cc14e07ccf7dd99ef2db7c326d9e55063f170eaec471bcddf40"
     },
     {
-      "id": "crewforge:optional:finance:ramp",
-      "key": "crewforge/optional/finance/ramp",
+      "id": "corpforge:optional:finance:ramp",
+      "key": "corpforge/optional/finance/ramp",
       "kind": "optional",
       "category": "finance",
       "slug": "ramp",
       "name": "ramp",
-      "description": "Fetch and follow Ramp's published agent playbooks inside Crewforge, with mandatory approval gates for spend, incorporation, cards, account setup, and other financial actions.",
+      "description": "Fetch and follow Ramp's published agent playbooks inside CorpForge, with mandatory approval gates for spend, incorporation, cards, account setup, and other financial actions.",
       "path": "catalog/optional/finance/ramp",
       "entrypoint": "SKILL.md",
       "trustLevel": "markdown_only",
@@ -559,8 +559,8 @@
       "contentHash": "sha256:364ed26cf799c533534b5eebb92ac79010590da1c8334415503b750b082b1c48"
     },
     {
-      "id": "crewforge:optional:product:design-critique",
-      "key": "crewforge/optional/product/design-critique",
+      "id": "corpforge:optional:product:design-critique",
+      "key": "corpforge/optional/product/design-critique",
       "kind": "optional",
       "category": "product",
       "slug": "design-critique",
@@ -594,8 +594,8 @@
       "contentHash": "sha256:817b6a9f37ca81f3ae38a03f724b1cb94b7b247977c01abf26352797a0c62f2d"
     },
     {
-      "id": "crewforge:optional:research:last30days",
-      "key": "crewforge/optional/research/last30days",
+      "id": "corpforge:optional:research:last30days",
+      "key": "corpforge/optional/research/last30days",
       "kind": "optional",
       "category": "research",
       "slug": "last30days",
@@ -1115,13 +1115,13 @@
       }
     },
     {
-      "id": "crewforge:optional:software-development:prepare-mcp-integration",
-      "key": "crewforge/optional/software-development/prepare-mcp-integration",
+      "id": "corpforge:optional:software-development:prepare-mcp-integration",
+      "key": "corpforge/optional/software-development/prepare-mcp-integration",
       "kind": "optional",
       "category": "software-development",
       "slug": "prepare-mcp-integration",
       "name": "prepare-mcp-integration",
-      "description": "Prepare MCP/vendor integrations through cited research, a content PR, exact-revision human approval, and one governed Crewforge connector PR per approved connection. Use for new integration research and delivery; not for ad hoc connector coding that bypasses the playbooks.",
+      "description": "Prepare MCP/vendor integrations through cited research, a content PR, exact-revision human approval, and one governed CorpForge connector PR per approved connection. Use for new integration research and delivery; not for ad hoc connector coding that bypasses the playbooks.",
       "path": "catalog/optional/software-development/prepare-mcp-integration",
       "entrypoint": "SKILL.md",
       "trustLevel": "markdown_only",

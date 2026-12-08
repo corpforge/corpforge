@@ -3,12 +3,12 @@ import { readOAuthWindowOutcome } from "@/lib/oauthWindowOutcome";
 import { bindAccount } from "@/lib/account-scope";
 import { StepHeader } from "./ConnectionSetupHeader";
 import { GoogleWorkspaceServicesDialog } from "./GoogleWorkspaceServices";
-import type { GoogleWorkspaceServiceSelection } from "@crewforge/shared";
+import type { GoogleWorkspaceServiceSelection } from "@corpforge/shared";
 export { StepHeader } from "./ConnectionSetupHeader";
 import { ConnectionInstructionsEditor } from "./ConnectionInstructions";
-import { connectionInstructionsConfig, defaultConnectionAgentInstructions, type ConnectionAgentInstructions } from "@crewforge/shared";
+import { connectionInstructionsConfig, defaultConnectionAgentInstructions, type ConnectionAgentInstructions } from "@corpforge/shared";
 import { RemoteMcpProductionSetup } from "./remote-mcp/RemoteMcpProductionSetup";
-import { findAggregatorApp } from "@crewforge/shared/aggregator-app-catalog";
+import { findAggregatorApp } from "@corpforge/shared/aggregator-app-catalog";
 import { useMemoryConnectorsEnabled } from "@/hooks/useMemoryConnectorsEnabled";
 import { useConnectorAvailability } from "@/hooks/useConnectorAvailability";
 import { AiConnectionCredentialStep } from "@/components/ai-connections/AiConnectionCredentialStep";
@@ -44,7 +44,7 @@ import type {
   ToolConnectionCredentialSource,
   ToolConnectionCreateCapabilities,
   ToolOAuthStartResult,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   aiConnectionMetadataSchema,
   isRemoteMcpConnectorId,
@@ -60,7 +60,7 @@ import {
   getAvailableConnectionMethods,
   getRecommendedConnectionMethod,
   isGoogleWorkspaceConnectorProfileId,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { useNavigate, useParams, useSearchParams } from "@/lib/router";
 import { useCompany } from "@/context/CompanyContext";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";
@@ -128,7 +128,7 @@ type EnrollmentAccessState = {
 };
 
 function enrollmentAccessStorageKey(appKey: string): string {
-  return `crewforge.connector-enrollment-access:${appKey}`;
+  return `corpforge.connector-enrollment-access:${appKey}`;
 }
 
 function validEnrollmentAccessState(value: unknown): value is EnrollmentAccessState {
@@ -193,7 +193,7 @@ function oauthCallbackErrorMessage(outcome: string | null, code: string | null):
     return "Authorization was cancelled or declined. Your saved connection was not changed.";
   }
   if (code === "github_installation_required") {
-    return "GitHub access is required. Install Crewforge and grant at least one repository, then try again.";
+    return "GitHub access is required. Install CorpForge and grant at least one repository, then try again.";
   }
   return "Authorization did not complete. Your saved connection is still here, so you can try again.";
 }
@@ -459,8 +459,8 @@ function recommendedManagedConnectorMethod(
       ? entry.methods.filter(
           (candidate) =>
             (candidate.purpose ?? "tool") === "tool" &&
-            (candidate.oauthStrategy === "crewforge_cloud_connector" ||
-              candidate.oauthStrategy === "crewforge_id_connector"),
+            (candidate.oauthStrategy === "corpforge_cloud_connector" ||
+              candidate.oauthStrategy === "corpforge_id_connector"),
         )
       : [],
   );
@@ -542,7 +542,7 @@ export function readConnectionIntentOAuthOutcome(
     outcome?: unknown;
   };
   if (
-    message.type !== "crewforge.connection-intent.oauth"
+    message.type !== "corpforge.connection-intent.oauth"
     || message.interactionId !== interactionId
   ) return null;
   return message.outcome === "connected"
@@ -559,7 +559,7 @@ export interface ConnectionSetupFlowProps {
   connectionSettings?: ReactNode;
   additionalSettingsValid?: boolean;
   upstreamServiceName?: string;
-  aiConnection?: import("@crewforge/shared").AiConnectionBinding | Pick<import("@crewforge/shared").AiConnectionBinding, "provider" | "method" | "mode">;
+  aiConnection?: import("@corpforge/shared").AiConnectionBinding | Pick<import("@corpforge/shared").AiConnectionBinding, "provider" | "method" | "mode">;
   /** A company service requires a company-owned credential. Existing grants are never broadened. */
   requiredAiOwnership?: "shared";
   /** Provider-specific authentication inside the existing access/setup shell. Undefined retains the standard credential form. */
@@ -571,7 +571,7 @@ export interface ConnectionSetupFlowProps {
   requestedAgentId?: string;
   /** Task requester must be included without restricting the audience to it. */
   requiredAgentId?: string;
-  setupAccess?: import("@crewforge/shared").ConnectionIntentInteraction["payload"]["setupAccess"];
+  setupAccess?: import("@corpforge/shared").ConnectionIntentInteraction["payload"]["setupAccess"];
   interactionId?: string;
   forceNewConnection?: boolean;
   existingConnections?: ConnectionIntentSetupConnection[];
@@ -599,7 +599,7 @@ export function ConnectionSetupFlow(props: ConnectionSetupFlowProps = {}) {
   const source = (props.serviceSlug || searchParams.get("source") || params.appKey || searchParams.get("appKey"))?.trim() || undefined;
   const draftId = useMemo(() => {
     if (interactionId && isRemoteMcpConnectorId(source)) {
-      try { return sessionStorage.getItem(`crewforge:mcp-intent-draft:${selectedCompanyId}:${interactionId}`); } catch { /* Storage may be disabled. */ }
+      try { return sessionStorage.getItem(`corpforge:mcp-intent-draft:${selectedCompanyId}:${interactionId}`); } catch { /* Storage may be disabled. */ }
     }
     return null;
   }, [interactionId, selectedCompanyId, source]);
@@ -632,7 +632,7 @@ export function ConnectionSetupFlow(props: ConnectionSetupFlowProps = {}) {
     if (!memory.loaded) return <p className="p-6 text-sm text-muted-foreground">Loading connection settings…</p>;
     if (!memory.enabled) return <p role="status" className="p-6 text-sm text-muted-foreground">Enable memory connectors in Settings → Experimental to set up this connection.</p>;
   }
-  if (!props.byoOnly && (props.credentialSource ?? "crewforge_vault") === "crewforge_vault"
+  if (!props.byoOnly && (props.credentialSource ?? "corpforge_vault") === "corpforge_vault"
     && isRemoteMcpConnectorId(provider) && (!method || isRemoteMcpConnectorMethod(provider, method))) {
     const target = findAggregatorApp(provider, searchParams.get("targetToolkit"));
     return <RemoteMcpProductionSetup key={`${interactionId || "page"}:${provider}`} {...props} upstreamServiceName={props.upstreamServiceName ?? target?.name} interactionId={interactionId} providerId={provider} connection={existing.data} />;
@@ -645,7 +645,7 @@ function StandardConnectionSetupFlow({
   connectionSettings,
   additionalSettingsValid = true,
   byoOnly = false,
-  credentialSource = "crewforge_vault",
+  credentialSource = "corpforge_vault",
   host = "page",
   serviceSlug,
   requestedAgentId,
@@ -703,7 +703,7 @@ function StandardConnectionSetupFlow({
       : null;
   const vercelConnectMode = credentialSource === "vercel_connect";
   const directOAuthCandidate = serviceSlug ?? sourceSlug;
-  const directOAuthSource = credentialSource === "crewforge_vault"
+  const directOAuthSource = credentialSource === "corpforge_vault"
     && isMcpDirectOAuthConnectSlug(directOAuthCandidate)
     ? directOAuthCandidate
     : null;
@@ -747,7 +747,7 @@ function StandardConnectionSetupFlow({
   const [linkNeedsKey, setLinkNeedsKey] = useState(false);
   const [linkKey, setLinkKey] = useState("");
   // Generic ("connect your own MCP server") flow state. `authMode: auto` is the
-  // simple path: Crewforge probes the endpoint and branches on what it finds.
+  // simple path: CorpForge probes the endpoint and branches on what it finds.
   const [linkAuthMode, setLinkAuthMode] = useState<GenericMcpAuthMode>("auto");
   const [linkHeaders, setLinkHeaders] = useState<CustomHeaderRow[]>(() => [newCustomHeaderRow()]);
   const [linkOAuthClientId, setLinkOAuthClientId] = useState("");
@@ -853,7 +853,7 @@ function StandardConnectionSetupFlow({
     const popup = oauthPopupRef.current;
     if (!popup || popup.closed) {
       setOAuthPhase("error");
-      setOAuthError("Crewforge couldn’t open the sign-in window. Open sign-in in a new tab to continue.");
+      setOAuthError("CorpForge couldn’t open the sign-in window. Open sign-in in a new tab to continue.");
       onPhaseChange?.("needs_retry");
       return;
     }
@@ -893,7 +893,7 @@ function StandardConnectionSetupFlow({
       if (target.kind === "reauthentication") {
         const destination = oauthPopupRef.current;
         if (!destination || destination.closed || !start.handoff) {
-          throw new Error("Crewforge couldn’t preserve this sign-in while refreshing your account.");
+          throw new Error("CorpForge couldn’t preserve this sign-in while refreshing your account.");
         }
         savePendingCloudHandoff(start.handoff.session, destination.sessionStorage);
         setOAuthPhase("starting");
@@ -1017,7 +1017,7 @@ function StandardConnectionSetupFlow({
    * definition — the generic path stays available either way.
    */
   const useMatchedGalleryEntry = (picked: AppDefinition) => {
-    if (host === "page" && !connectionIntentId && credentialSource === "crewforge_vault" && isRemoteMcpConnectorId(picked.slug)) {
+    if (host === "page" && !connectionIntentId && credentialSource === "corpforge_vault" && isRemoteMcpConnectorId(picked.slug)) {
       navigate(`/apps/connect?source=${picked.slug}`);
       return;
     }
@@ -1035,7 +1035,7 @@ function StandardConnectionSetupFlow({
       navigate(withConnectionIntent("/apps/connect?source=zapier", connectionIntentId));
       return;
     }
-    if (credentialSource === "crewforge_vault" && canUseAutomaticOAuthFastPath(picked)) {
+    if (credentialSource === "corpforge_vault" && canUseAutomaticOAuthFastPath(picked)) {
       navigate(appSourceConnectHref(picked.slug, connectionIntentId));
       return;
     }
@@ -1129,14 +1129,14 @@ function StandardConnectionSetupFlow({
   ));
   const requestedDefinitionUsesManagedConnector = !selectedCustomOAuth && !selectedRuntimeAuth && Boolean(
     fullRequestedDefinition?.methods.some((candidate) =>
-      candidate.oauthStrategy === "crewforge_cloud_connector"
-      || candidate.oauthStrategy === "crewforge_id_connector"
+      candidate.oauthStrategy === "corpforge_cloud_connector"
+      || candidate.oauthStrategy === "corpforge_id_connector"
     ),
   );
   const entryAdvertisesManagedConnector = Boolean(
     entry?.methods.some((candidate) =>
-      candidate.oauthStrategy === "crewforge_cloud_connector"
-      || candidate.oauthStrategy === "crewforge_id_connector"
+      candidate.oauthStrategy === "corpforge_cloud_connector"
+      || candidate.oauthStrategy === "corpforge_id_connector"
     ),
   );
   // Before a self-hosted instance enrolls, the server intentionally withholds
@@ -1214,7 +1214,7 @@ function StandardConnectionSetupFlow({
     onSuccess: (status) => {
       if (!status.verificationUrl) {
         closeEnrollmentPopup();
-        setConnectorEnrollmentError("Crewforge Cloud did not return an enrollment link. Try again.");
+        setConnectorEnrollmentError("CorpForge Cloud did not return an enrollment link. Try again.");
         return;
       }
       openConnectorEnrollment(status.verificationUrl);
@@ -1357,8 +1357,8 @@ function StandardConnectionSetupFlow({
   const entryAutomaticOAuthMethod = selectedSetupMethod && connectionMethodSupportsAutomaticOAuth(selectedSetupMethod)
     ? selectedSetupMethod
     : automaticOAuthMethod(entry);
-  const automaticOAuthEntry = credentialSource === "crewforge_vault" && entryAutomaticOAuthMethod ? entry : null;
-  const directOAuthEntry = credentialSource === "crewforge_vault" && canUseAutomaticOAuthFastPath(entry) ? entry : null;
+  const automaticOAuthEntry = credentialSource === "corpforge_vault" && entryAutomaticOAuthMethod ? entry : null;
+  const directOAuthEntry = credentialSource === "corpforge_vault" && canUseAutomaticOAuthFastPath(entry) ? entry : null;
   const directOAuthLookupPending = Boolean(directOAuthSource) && (
     !applicationsQuery.isFetchedAfterMount || !connectionsQuery.isFetchedAfterMount
   );
@@ -1497,7 +1497,7 @@ function StandardConnectionSetupFlow({
           ...(connectionMethodKey ? { connectionMethodKey } : {}),
           name: connectionName,
           credentialSource,
-          ...(credentialSource === "crewforge_vault" ? { credentialValues: credentials } : {}),
+          ...(credentialSource === "corpforge_vault" ? { credentialValues: credentials } : {}),
           ...(credentialSource === "vercel_connect"
             ? { vercelConnect: { connector: vercelConnector.trim() } }
             : {}),
@@ -1559,7 +1559,7 @@ function StandardConnectionSetupFlow({
       // A resumable draft already owns its identity and install reach. Replacing
       // those choices with this page's defaults would turn "finish setup" into a
       // silent access change. Fresh connections still persist the Access step
-      // before the browser leaves Crewforge.
+      // before the browser leaves CorpForge.
       if (result.auth?.kind === "oauth" && !resumeConnectionId && !reconnectConnectionId) {
         await applyAccessInstalls(result.connectionId);
       }
@@ -1695,8 +1695,8 @@ function StandardConnectionSetupFlow({
     });
     const requestedEntryAdvertisesManagedConnector = Boolean(
       requestedEntry?.methods.some((candidate) =>
-        candidate.oauthStrategy === "crewforge_cloud_connector"
-        || candidate.oauthStrategy === "crewforge_id_connector"
+        candidate.oauthStrategy === "corpforge_cloud_connector"
+        || candidate.oauthStrategy === "corpforge_id_connector"
       ),
     );
     // The enrollment lookup decides whether a hidden managed method means
@@ -1722,7 +1722,7 @@ function StandardConnectionSetupFlow({
         : null
     ) ?? recommendedSetupConnectionMethod(methods);
     const method = methods.length === 1 ? methods[0]! : null;
-    const automaticOAuth = credentialSource === "crewforge_vault" && Boolean(automaticOAuthMethod(requestedEntry));
+    const automaticOAuth = credentialSource === "corpforge_vault" && Boolean(automaticOAuthMethod(requestedEntry));
     const vercelUnavailable = isVercelConnectUnavailable({
       credentialSource,
       available: galleryQuery.data.credentialSources?.vercelConnect.available === true,
@@ -1810,7 +1810,7 @@ function StandardConnectionSetupFlow({
     if (automaticOAuth && directOAuthRetryingRef.current) return;
     if (automaticOAuth && (applicationsView.kind === "error" || connectionsView.kind === "error")) {
       setOAuthPhase("error");
-      setOAuthError("Crewforge couldn’t check for an existing connection. Try again.");
+      setOAuthError("CorpForge couldn’t check for an existing connection. Try again.");
       setStep("key");
       return;
     }
@@ -1995,7 +1995,7 @@ function StandardConnectionSetupFlow({
       <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-semibold text-foreground">Couldn’t load connection setup</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Crewforge couldn’t check the retained connection. The retained connection was not changed.
+          CorpForge couldn’t check the retained connection. The retained connection was not changed.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button
@@ -2095,7 +2095,7 @@ function StandardConnectionSetupFlow({
       <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-semibold text-foreground">Couldn’t load connection setup</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Crewforge couldn’t load the provider details needed to restore this connection. The retained connection was not changed.
+          CorpForge couldn’t load the provider details needed to restore this connection. The retained connection was not changed.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button type="button" onClick={galleryView.retry} disabled={galleryView.isFetching}>
@@ -2114,7 +2114,7 @@ function StandardConnectionSetupFlow({
       <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-6">
         <h2 className="text-lg font-semibold text-foreground">This connection can’t be reconnected</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Crewforge no longer has a supported setup method for this retained connection. The retained connection was not changed.
+          CorpForge no longer has a supported setup method for this retained connection. The retained connection was not changed.
         </p>
         <Button type="button" variant="outline" className="mt-5" onClick={() => navigate("/apps")}>
           Back to apps
@@ -2420,7 +2420,7 @@ function StandardConnectionSetupFlow({
             oauthPopupRef.current?.close();
             oauthPopupRef.current = null;
             setOAuthPhase("error");
-            setOAuthError("Crewforge couldn’t check for an existing connection. Try again.");
+            setOAuthError("CorpForge couldn’t check for an existing connection. Try again.");
           } finally {
             if (pendingOAuthLookupRef.current === lookup) {
               if (!isCurrentLookup()) {
@@ -2609,7 +2609,7 @@ function StandardConnectionSetupFlow({
         <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-6">
           <h2 className="text-lg font-semibold text-foreground">{entry.name} sign-in is unavailable</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            This instance is connected to Crewforge, but {entry.name} sign-in is not currently available. Try again shortly or contact your instance administrator.
+            This instance is connected to CorpForge, but {entry.name} sign-in is not currently available. Try again shortly or contact your instance administrator.
           </p>
           {customOAuthMethod ? (
             <Button type="button" variant="link" className="mt-4 h-auto p-0 text-xs" onClick={() => setConnectionMethodKey(customOAuthMethod.key)}>
@@ -2633,10 +2633,10 @@ function StandardConnectionSetupFlow({
               </div>
               <div className="min-w-0">
                 <h2 className="text-lg font-semibold text-foreground">
-                  Connect with Crewforge
+                  Connect with CorpForge
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  You must connect this instance to Crewforge to connect to {entry.name} (you only need to do this once).
+                  You must connect this instance to CorpForge to connect to {entry.name} (you only need to do this once).
                 </p>
               </div>
             </div>
@@ -2649,7 +2649,7 @@ function StandardConnectionSetupFlow({
 
             {connectorEnrollmentView.kind === "error" || connectorEnrollmentError ? (
               <InlineBanner tone="danger" className="mt-4">
-                {connectorEnrollmentError ?? "Crewforge couldn’t check Cloud registration. Try again."}
+                {connectorEnrollmentError ?? "CorpForge couldn’t check Cloud registration. Try again."}
               </InlineBanner>
             ) : null}
 
@@ -2681,7 +2681,7 @@ function StandardConnectionSetupFlow({
                 {startConnectorEnrollment.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {connectorEnrollmentQuery.data?.status === "pending"
                   ? "Continue"
-                  : "Connect with Crewforge"}
+                  : "Connect with CorpForge"}
               </Button>
             </div>
           </div>
@@ -2932,15 +2932,15 @@ export function OAuthConnectStateScreen({
     ? {
         title: resuming
           ? `Finish connecting ${serverName}`
-          : `Connect ${serverName} to Crewforge`,
+          : `Connect ${serverName} to CorpForge`,
         body: resuming
           ? `Your connection is saved. Continue in ${serverName} to approve access; its identity and agent access will stay the same.`
-          : `Crewforge will open ${serverName} so you can choose a workspace and approve access.`,
+          : `CorpForge will open ${serverName} so you can choose a workspace and approve access.`,
       }
     : phase === "starting"
       ? {
           title: "Preparing secure sign-in",
-          body: `Crewforge is creating a secure ${serverName} connection.`,
+          body: `CorpForge is creating a secure ${serverName} connection.`,
         }
       : phase === "redirecting"
         ? {
@@ -2951,7 +2951,7 @@ export function OAuthConnectStateScreen({
           }
         : {
             title: `${serverName} couldn’t connect`,
-            body: error ?? "Crewforge couldn’t start secure sign-in. Try again.",
+            body: error ?? "CorpForge couldn’t start secure sign-in. Try again.",
           };
 
   return (
@@ -2991,7 +2991,7 @@ export function OAuthConnectStateScreen({
             {recoveryActions.installationUrl ? (
               <Button type="button" variant="outline" asChild>
                 <a href={recoveryActions.installationUrl} target="_blank" rel="noreferrer">
-                  Install Crewforge on GitHub
+                  Install CorpForge on GitHub
                   <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
                 </a>
               </Button>
@@ -3170,7 +3170,7 @@ function GalleryStep({
             <div>
               <h2 className="text-lg font-bold tracking-tight">Connect through Vercel</h2>
               <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                Create and manage the provider connector in Vercel. Crewforge stores its reference and applies agent access, policy, approval, and audit controls here.
+                Create and manage the provider connector in Vercel. CorpForge stores its reference and applies agent access, policy, approval, and audit controls here.
               </p>
             </div>
             {vercelConnectAvailability ? (
@@ -3357,7 +3357,7 @@ function normalizeAppLink(value: string): string | null {
  * key?" — because that is all most servers need. Everything protocol-shaped lives
  * behind "Advanced authentication", and no OAuth/DCR/CIMD jargon appears on the
  * consumer path: the operator picks how the server authenticates, not which RFC
- * Crewforge will use to satisfy it.
+ * CorpForge will use to satisfy it.
  *
  * The endpoint host and the "Unverified server" label stay visible the whole way
  * through, so the operator can always see whose server they are about to let
@@ -3446,7 +3446,7 @@ function LinkConnectStep({
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <AppLogo name={matchedEntry.name} logoUrl={matchedEntry.branding.logoUrl} darkLogoUrl={matchedEntry.branding.darkLogoUrl} size={24} />
-            <span className="truncate">Crewforge has a guided setup for {matchedEntry.name}.</span>
+            <span className="truncate">CorpForge has a guided setup for {matchedEntry.name}.</span>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onUseMatchedEntry}>
             Use {matchedEntry.name}
@@ -3477,7 +3477,7 @@ function LinkConnectStep({
                 className="mt-2 h-11 font-mono"
               />
               <p className="mt-2 text-xs text-muted-foreground">
-                Grant this key read and write access to the resources your agents need. Crewforge cannot increase its permissions.
+                Grant this key read and write access to the resources your agents need. CorpForge cannot increase its permissions.
               </p>
             </div>
           </div>
@@ -3553,8 +3553,8 @@ function LinkConnectStep({
             {authMode === "oauth" ? (
               <div className="space-y-4">
                 <p className="text-xs text-muted-foreground">
-                  Crewforge sets sign-in up on its own whenever the server allows it. Only fill these in when the
-                  server's docs tell you to register Crewforge yourself first.
+                  CorpForge sets sign-in up on its own whenever the server allows it. Only fill these in when the
+                  server's docs tell you to register CorpForge yourself first.
                 </p>
                 <div>
                   <label className="text-sm font-medium text-foreground" htmlFor="generic-mcp-client-id">
@@ -3606,15 +3606,15 @@ function LinkConnectStep({
 
 /**
  * What the operator is choosing is how the *server* authenticates, in its own
- * terms. Crewforge decides internally whether that means a preconfigured client,
+ * terms. CorpForge decides internally whether that means a preconfigured client,
  * a client ID metadata document, dynamic registration, or the credentials pasted
  * below — none of which belongs on this screen.
  */
 const GENERIC_AUTH_MODE_OPTIONS: Array<{ mode: GenericMcpAuthMode; label: string; hint: string }> = [
   {
     mode: "auto",
-    label: "Let Crewforge check",
-    hint: "Crewforge asks the server what it needs and walks you through it. Start here.",
+    label: "Let CorpForge check",
+    hint: "CorpForge asks the server what it needs and walks you through it. Start here.",
   },
   {
     mode: "none",
@@ -3624,17 +3624,17 @@ const GENERIC_AUTH_MODE_OPTIONS: Array<{ mode: GenericMcpAuthMode; label: string
   {
     mode: "bearer",
     label: "Key or token",
-    hint: "Crewforge sends your key as an Authorization header.",
+    hint: "CorpForge sends your key as an Authorization header.",
   },
   {
     mode: "custom_headers",
     label: "Custom headers",
-    hint: "For servers that name their own headers. Values are stored as Crewforge secrets and can\u2019t be read back.",
+    hint: "For servers that name their own headers. Values are stored as CorpForge secrets and can\u2019t be read back.",
   },
   {
     mode: "oauth",
     label: "Browser sign-in",
-    hint: "You\u2019ll sign in at the provider. Add a client ID and secret only if the provider requires you to register Crewforge first.",
+    hint: "You\u2019ll sign in at the provider. Add a client ID and secret only if the provider requires you to register CorpForge first.",
   },
 ];
 
@@ -3825,7 +3825,7 @@ function KeyStep({
   const hasAlternateMethods = capabilityGroups.length > 1 || capabilityMethods.length > 1;
   const capabilitySelection = capabilityGroups.length > 1 ? (
     <div>
-      <label className="text-sm font-medium text-foreground">What should Crewforge be able to do?</label>
+      <label className="text-sm font-medium text-foreground">What should CorpForge be able to do?</label>
       <RadioCardGroup
         ariaLabel={`Access level for ${entry.name}`}
         className="mt-2"
@@ -3846,7 +3846,7 @@ function KeyStep({
     </div>
   ) : null;
   const managedOAuthMethod = capabilityMethods.find((candidate) =>
-    candidate.oauthStrategy === "crewforge_cloud_connector",
+    candidate.oauthStrategy === "corpforge_cloud_connector",
   );
   const customerOAuthMethod = managedOAuthMethod && capabilityMethods.find((candidate) =>
     connectionMethodAcceptsCustomerOAuthClient(candidate)
@@ -3864,7 +3864,7 @@ function KeyStep({
       disabled={submitting}
       onClick={() => onMethodChange(usingCustomOAuth ? managedOAuthMethod : customerOAuthMethod)}
     >
-      {usingCustomOAuth ? "Use Crewforge instead" : `Use your own ${isGoogleWorkspaceConnectorProfileId(managedOAuthMethod.connectorProfile ?? "") ? "Google" : entry.name} OAuth app`}
+      {usingCustomOAuth ? "Use CorpForge instead" : `Use your own ${isGoogleWorkspaceConnectorProfileId(managedOAuthMethod.connectorProfile ?? "") ? "Google" : entry.name} OAuth app`}
     </Button>
   ) : capabilityMethods.length > 1 ? (
     // PAP-659 C1: the ranked default is already selected. This stays as the
@@ -4015,7 +4015,7 @@ function KeyStep({
 
       <div className="space-y-6">
         {managedAsana ? (
-          <p className="text-sm text-muted-foreground">Sign in with Asana to choose your workspace and connect it to Crewforge.</p>
+          <p className="text-sm text-muted-foreground">Sign in with Asana to choose your workspace and connect it to CorpForge.</p>
         ) : null}
         {method?.capabilityProfile && (
           <p className="text-sm text-muted-foreground">
@@ -4027,7 +4027,7 @@ function KeyStep({
             <div>
               <div className="text-sm font-medium text-foreground">Create or attach the connector in Vercel</div>
               <p className="mt-1 text-xs text-muted-foreground">
-                Crewforge does not copy Vercel’s setup forms. Finish connector setup there, then paste its UID below.
+                CorpForge does not copy Vercel’s setup forms. Finish connector setup there, then paste its UID below.
               </p>
               <a
                 href={vercelConnectAvailability.manageUrl}
@@ -4052,7 +4052,7 @@ function KeyStep({
                 className="mt-2 h-11 font-mono"
               />
               <p className="mt-2 text-xs text-muted-foreground">
-                Crewforge validates the connector and stores only its reference and redacted verification metadata.
+                CorpForge validates the connector and stores only its reference and redacted verification metadata.
               </p>
             </div>
           </div>
@@ -4189,13 +4189,13 @@ function OAuthClientFields({
         </div>
         {/*
           When these fields are required it is a provider limitation, not a step
-          Crewforge chose to add. Say so, so the extra work reads as the
+          CorpForge chose to add. Say so, so the extra work reads as the
           exception it is rather than as this connector's normal path.
         */}
         <p className="mt-1 text-xs text-muted-foreground">
           {method.oauthClientSecretRequired ? method.guidanceMd : required
-            ? `${entry.name} does not let Crewforge register itself automatically, so this connector needs an OAuth app you create. Add the callback URL below in ${entry.name}, then paste the client details back here.`
-            : `Register Crewforge's callback URI in ${entry.name}, then enter the customer-owned client details.`}
+            ? `${entry.name} does not let CorpForge register itself automatically, so this connector needs an OAuth app you create. Add the callback URL below in ${entry.name}, then paste the client details back here.`
+            : `Register CorpForge's callback URI in ${entry.name}, then enter the customer-owned client details.`}
         </p>
         {method.consoleLinks?.register ? (
           <a
@@ -4211,7 +4211,7 @@ function OAuthClientFields({
       </div>
       {callbackUrl ? (
         <div>
-          <label className="text-sm font-medium text-foreground">Crewforge callback URL</label>
+          <label className="text-sm font-medium text-foreground">CorpForge callback URL</label>
           <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row">
             <div
               title={callbackUrl}

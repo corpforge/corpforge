@@ -13,9 +13,9 @@ let root: string;
 
 beforeEach(async () => {
   root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "pc-empty-retention-")));
-  vi.stubEnv("CREWFORGE_HOME", path.join(root, "home"));
-  vi.stubEnv("CREWFORGE_INSTANCE_ID", "empty-retention-test");
-  vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+  vi.stubEnv("CORPFORGE_HOME", path.join(root, "home"));
+  vi.stubEnv("CORPFORGE_INSTANCE_ID", "empty-retention-test");
+  vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
 });
 
 afterEach(async () => {

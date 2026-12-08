@@ -93,11 +93,11 @@ describe("DocumentAnnotationLayer", () => {
       await new Promise((resolve) => window.requestAnimationFrame(resolve));
     });
 
-    const highlights = Array.from(container.querySelectorAll(".crewforge-doc-annotation-highlight"));
+    const highlights = Array.from(container.querySelectorAll(".corpforge-doc-annotation-highlight"));
     expect(highlights).toHaveLength(4);
 
     for (const highlight of highlights) {
-      expect(highlight.className).toBe("crewforge-doc-annotation-highlight absolute");
+      expect(highlight.className).toBe("corpforge-doc-annotation-highlight absolute");
       expect(highlight.className).not.toContain("outline");
       expect(highlight.className).not.toContain("shadow");
     }
@@ -141,8 +141,8 @@ describe("DocumentAnnotationLayer", () => {
       await new Promise((resolve) => window.requestAnimationFrame(resolve));
     });
 
-    expect(container.querySelector(".crewforge-doc-annotation-highlight")).toBeNull();
-    expect(container.querySelector(".crewforge-doc-annotation-hit-target")).toBeNull();
+    expect(container.querySelector(".corpforge-doc-annotation-highlight")).toBeNull();
+    expect(container.querySelector(".corpforge-doc-annotation-hit-target")).toBeNull();
   });
 
   it("does not capture annotation comments from editable selections", async () => {
@@ -286,15 +286,15 @@ describe("DocumentAnnotationLayer", () => {
       await new Promise((resolve) => window.requestAnimationFrame(resolve));
     });
 
-    expect(container.querySelector(".crewforge-doc-annotation-highlight")).not.toBeNull();
-    expect(container.querySelector(".crewforge-doc-annotation-hit-target")).not.toBeNull();
-    const openHighlightCall = setHighlight.mock.calls.find(([name]) => name === "crewforge-doc-annotation-open");
+    expect(container.querySelector(".corpforge-doc-annotation-highlight")).not.toBeNull();
+    expect(container.querySelector(".corpforge-doc-annotation-hit-target")).not.toBeNull();
+    const openHighlightCall = setHighlight.mock.calls.find(([name]) => name === "corpforge-doc-annotation-open");
     expect(openHighlightCall).toBeTruthy();
     expect((openHighlightCall?.[1] as MockHighlight).ranges).toHaveLength(1);
 
     await act(async () => root?.unmount());
     root = null;
-    expect(deleteHighlight).toHaveBeenCalledWith("crewforge-doc-annotation-open");
+    expect(deleteHighlight).toHaveBeenCalledWith("corpforge-doc-annotation-open");
 
     (globalThis as { CSS?: unknown }).CSS = originalCss;
     (globalThis as { Highlight?: unknown }).Highlight = originalHighlight;

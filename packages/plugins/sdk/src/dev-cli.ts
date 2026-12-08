@@ -32,7 +32,7 @@ async function main() {
   });
 
   // eslint-disable-next-line no-console
-  console.log(`Crewforge plugin dev server listening at ${server.url}`);
+  console.log(`CorpForge plugin dev server listening at ${server.url}`);
 
   const shutdown = async () => {
     await server.close();

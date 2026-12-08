@@ -8,7 +8,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import type { CompanySecret, UserSecretDefinition } from "@crewforge/shared";
+import type { CompanySecret, UserSecretDefinition } from "@corpforge/shared";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,

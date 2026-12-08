@@ -1,5 +1,5 @@
-import { resolveCrewforgeRunnerIdleTimeoutMs } from "@crewforge/adapter-utils";
-import type { Environment } from "@crewforge/shared";
+import { resolveCorpForgeRunnerIdleTimeoutMs } from "@corpforge/adapter-utils";
+import type { Environment } from "@corpforge/shared";
 import { REMOTE_RUNNER_RECONNECT_GRACE_MS } from "./native-runtime/native-runner-recovery-contract.js";
 import { defaultsRemoteSandboxRunToWarm, resolveWarmProviderSelection } from "./native-runtime/native-warm-capability.js";
 
@@ -67,7 +67,7 @@ export function runnerLifecycleDefaultNeedsLeaseProbe(
   admittedLifecycleMode?: "warm" | "per_turn",
   managedAiCredentialIdentity?: string,
 ): boolean {
-  if (adapterType !== "crewforge_runner" || environment.driver !== "sandbox") return false;
+  if (adapterType !== "corpforge_runner" || environment.driver !== "sandbox") return false;
   if (explicitLifecycleMode(environment.config ?? {}, adapterConfig, admittedLifecycleMode)) return false;
   return sandboxRunDefaultsToWarm(adapterConfig, { reusableLeaseSupported: true, managedAiCredentialIdentity });
 }
@@ -84,14 +84,14 @@ export function resolveRunnerEnvironmentForRun<T extends Pick<Environment, "driv
   managedAiCredentialIdentity?: string,
   defaultContext: Pick<RunnerLifecycleDefaultContext, "reusableLeaseSupported"> = {},
 ): T {
-  if (adapterType !== "crewforge_runner" || !["sandbox", "plugin"].includes(environment.driver)) return environment;
+  if (adapterType !== "corpforge_runner" || !["sandbox", "plugin"].includes(environment.driver)) return environment;
   const config = environment.config ?? {};
   const lifecycleMode = resolveRunnerLifecycleModeForRun(environment, adapterConfig, admittedLifecycleMode,
     { ...defaultContext, managedAiCredentialIdentity });
   // Warm tasks need a managed credential identity; recovery keeps its admitted policy.
   if (environment.driver === "plugin") return { ...environment, config: { ...config,
     runnerLifecycleMode: admittedLifecycleMode ?? (managedAiCredentialIdentity && lifecycleMode !== "per_turn" ? "warm" : "per_turn"),
-    runnerIdleTimeoutMs: resolveCrewforgeRunnerIdleTimeoutMs(config.runnerIdleTimeoutMs ?? adapterConfig.idleTimeoutMs),
+    runnerIdleTimeoutMs: resolveCorpForgeRunnerIdleTimeoutMs(config.runnerIdleTimeoutMs ?? adapterConfig.idleTimeoutMs),
   } };
   if (lifecycleMode !== "warm") return environment;
   return {
@@ -117,10 +117,10 @@ export function resolveWarmRunnerIdleTimeoutMsForRun(
   admittedLifecycleMode?: "warm" | "per_turn",
   defaultContext: RunnerLifecycleDefaultContext = {},
 ): number | undefined {
-  if (adapterType !== "crewforge_runner" || environment.driver !== "sandbox") return undefined;
+  if (adapterType !== "corpforge_runner" || environment.driver !== "sandbox") return undefined;
   const config = environment.config ?? {};
   if (resolveRunnerLifecycleModeForRun(environment, adapterConfig, admittedLifecycleMode, defaultContext) !== "warm") return undefined;
-  return resolveCrewforgeRunnerIdleTimeoutMs(config.runnerIdleTimeoutMs ?? adapterConfig.idleTimeoutMs);
+  return resolveCorpForgeRunnerIdleTimeoutMs(config.runnerIdleTimeoutMs ?? adapterConfig.idleTimeoutMs);
 }
 
 /**
@@ -135,6 +135,6 @@ export function resolveRunnerReconnectGraceMsForRun(
   environment: Pick<Environment, "driver">,
   adapterType: string,
 ): number | undefined {
-  if (adapterType !== "crewforge_runner" || environment.driver !== "sandbox") return undefined;
+  if (adapterType !== "corpforge_runner" || environment.driver !== "sandbox") return undefined;
   return REMOTE_RUNNER_RECONNECT_GRACE_MS;
 }

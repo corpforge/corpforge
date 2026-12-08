@@ -1,6 +1,6 @@
 import type { Thread } from "chat";
 
-import { chatEndpointResources } from "@crewforge/db";
+import { chatEndpointResources } from "@corpforge/db";
 import type { EndpointRow, DbTransaction, DbOrTransaction } from "../runtime-types.js";
 
 type DestinationAdmissionInput = {

@@ -17,7 +17,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     runId,
     context,
     connectionInstructions: context.connectionInstructions ?? null,
-    ...(ctx.runtimeTools ? { crewforgeRuntimeTools: ctx.runtimeTools } : {}),
+    ...(ctx.runtimeTools ? { corpforgeRuntimeTools: ctx.runtimeTools } : {}),
   };
 
   const controller = new AbortController();

@@ -1,5 +1,5 @@
-import type { AdapterEnvironmentTestResult } from "@crewforge/shared";
-import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "@crewforge/shared";
+import type { AdapterEnvironmentTestResult } from "@corpforge/shared";
+import { ADAPTER_AUTH_MISSING_CHECK_CODE } from "@corpforge/shared";
 import { agentsApi } from "../api/agents";
 
 /** Readiness alone does not authenticate a provider. Reuse the provider's key
@@ -8,10 +8,10 @@ export async function testAgentSetup(input: {
   companyId: string;
   agentId?: string;
   adapterType: string;
-  runner?: import("@crewforge/shared").AgentRunnerChoice;
+  runner?: import("@corpforge/shared").AgentRunnerChoice;
   providerAdapter: string;
   adapterConfig: Record<string, unknown>;
-  aiConnection?: import("@crewforge/shared").AiRuntimeConnectionBinding;
+  aiConnection?: import("@corpforge/shared").AiRuntimeConnectionBinding;
   testCredentials?: Record<string, string>;
   environmentId: string | null;
 }): Promise<AdapterEnvironmentTestResult> {
@@ -48,8 +48,8 @@ export async function testAgentSetup(input: {
       adapterConfig: {
         ...input.adapterConfig,
         engine: "cli",
-        ...(input.adapterType === "crewforge_runner" && input.providerAdapter === "grok_local"
-          ? { command: "/opt/crewforge/providers/grok/1.0.13/grok" }
+        ...(input.adapterType === "corpforge_runner" && input.providerAdapter === "grok_local"
+          ? { command: "/opt/corpforge/providers/grok/1.0.13/grok" }
           : {}),
       },
     },

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { agents, authUsers, companies, companyMemberships, createDb, executionWorkspaceRepositoryAccess,
   executionWorkspaces, issues, projects, projectWorkspaces, projectAccessMembers, principalPermissionGrants,
-  EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@crewforge/db";
+  EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@corpforge/db";
 import { projectService } from "../services/projects.js";
 import { assertTaskWorkspaceExecutionAccess, assertTaskWorkspaceSourceProjectAccess } from "../services/task-workspace-access.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
@@ -18,10 +18,10 @@ const support = await getEmbeddedPostgresTestSupport();
   let db: ReturnType<typeof createDb>;
   let root: string;
   beforeAll(async () => {
-    vi.stubEnv("CREWFORGE_ISSUE_PRIVACY_MODE", "enforce");
-    database = await startEmbeddedPostgresTestDatabase("crewforge-configured-provenance-");
+    vi.stubEnv("CORPFORGE_ISSUE_PRIVACY_MODE", "enforce");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-configured-provenance-");
     db = createDb(database.connectionString);
-    root = await mkdtemp(path.join(tmpdir(), "crewforge-configured-provenance-"));
+    root = await mkdtemp(path.join(tmpdir(), "corpforge-configured-provenance-"));
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
   afterAll(async () => {
     vi.unstubAllEnvs();

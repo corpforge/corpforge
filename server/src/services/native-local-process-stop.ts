@@ -1,6 +1,6 @@
 import { notifyLiveRunRecovery } from "./live-run-recovery-notifications.js";
 import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { environmentLeases, heartbeatRunEvents, heartbeatRuns, nativeRunFinalizations, type Db } from "@crewforge/db";
+import { environmentLeases, heartbeatRunEvents, heartbeatRuns, nativeRunFinalizations, type Db } from "@corpforge/db";
 import { notifyRetainedNativeSessionCleanup } from "./retained-native-session-cleanup-notifications.js";
 import { appendHeartbeatRunEvent } from "./heartbeat-run-events.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
@@ -168,7 +168,7 @@ export async function unidentifiedLocalLaunchRefusals(db: Db, runs: Unidentified
     if (run.runtimeMode !== "native" || !run.finishedAt || !FINISHED_RUN_STATUSES.has(run.status))
       result.set(run.id, { code: "run_not_finished", message: "Only a finished run's stop can be confirmed." });
     else if (run.processPid || run.processGroupId)
-      result.set(run.id, { code: "process_identity_recorded", message: "This run recorded its process. Crewforge verifies that process itself." });
+      result.set(run.id, { code: "process_identity_recorded", message: "This run recorded its process. CorpForge verifies that process itself." });
     else candidates.push(run);
   }
   if (!candidates.length) return result;

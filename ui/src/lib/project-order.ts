@@ -1,9 +1,9 @@
-import type { Project } from "@crewforge/shared";
+import type { Project } from "@corpforge/shared";
 
-export const PROJECT_ORDER_UPDATED_EVENT = "crewforge:project-order-updated";
-export const PROJECT_SORT_MODE_UPDATED_EVENT = "crewforge:project-sort-mode-updated";
-const PROJECT_ORDER_STORAGE_PREFIX = "crewforge.projectOrder";
-const PROJECT_SORT_MODE_STORAGE_PREFIX = "crewforge.projectSortMode";
+export const PROJECT_ORDER_UPDATED_EVENT = "corpforge:project-order-updated";
+export const PROJECT_SORT_MODE_UPDATED_EVENT = "corpforge:project-sort-mode-updated";
+const PROJECT_ORDER_STORAGE_PREFIX = "corpforge.projectOrder";
+const PROJECT_SORT_MODE_STORAGE_PREFIX = "corpforge.projectSortMode";
 const ANONYMOUS_USER_ID = "anonymous";
 
 export type ProjectSidebarSortMode = "top" | "alphabetical" | "recent";

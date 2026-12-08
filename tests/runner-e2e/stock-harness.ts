@@ -5,17 +5,17 @@ import { readStockInstructionVariant } from "./stock-harness-instruction-variant
 
 // These are an independent product contract, not imports of the implementation
 // constants. Otherwise a larger shipped manual could silently update the oracle.
-export const STOCK_HIRE_IDENTITY = "You are an agent in a Crewforge company.\n";
+export const STOCK_HIRE_IDENTITY = "You are an agent in a CorpForge company.\n";
 export const STOCK_TEMPLATE_IDENTITY = "You are agent";
-const SKILL_SOURCES = ["../../skills/crewforge/SKILL.md", "../../skills/crewforge/references/issue-documents.md",
-  "../../scripts/crewforge-issue-update.sh", "../../skills/crewforge/scripts/crewforge-issue-update.sh"];
+const SKILL_SOURCES = ["../../skills/corpforge/SKILL.md", "../../skills/corpforge/references/issue-documents.md",
+  "../../scripts/corpforge-issue-update.sh", "../../skills/corpforge/scripts/corpforge-issue-update.sh"];
 export function stockHarnessSkillSources() {
   return SKILL_SOURCES.map(source => {
     try {
       return { path: source.replace(/^\.\.\/\.\.\//, ""), present: true,
         sha256: createHash("sha256").update(readFileSync(new URL(source, import.meta.url))).digest("hex") };
     } catch (error) {
-      if ((source.endsWith("/references/issue-documents.md") || source === "../../skills/crewforge/scripts/crewforge-issue-update.sh")
+      if ((source.endsWith("/references/issue-documents.md") || source === "../../skills/corpforge/scripts/corpforge-issue-update.sh")
         && (error as NodeJS.ErrnoException).code === "ENOENT")
         return { path: source.replace(/^\.\.\/\.\.\//, ""), present: false, sha256: null };
       throw error;
@@ -42,7 +42,7 @@ export function productionDefaultHireProfile(profile: RunnerProfileFixture): Run
 }
 
 export interface StockHarnessEvidence {
-  schema: "crewforge.stock-harness.v1";
+  schema: "corpforge.stock-harness.v1";
   generation: "legacy" | "native";
   agentId: string;
   budgets: { companyMonthlyCents: unknown; agentMonthlyCents: unknown };
@@ -89,12 +89,12 @@ export function gradeStockHarness(evidence: StockHarnessEvidence, instructionVar
       check("historical-invocation-classification", prompts.length > 0 && classified,
         "Every invocation needs public run-scoped conversation mode and explicit template-delivery metrics.");
       check("historical-startup-contract", classified && fresh.length > 0 && fresh.every(row => row.conversationMode
-        ? String(row.prompt).includes("Continue your Crewforge conversation using the supplied chat mode directive.") &&
+        ? String(row.prompt).includes("Continue your CorpForge conversation using the supplied chat mode directive.") &&
           String(row.prompt).includes("After 2 consecutive failures of the same control-plane write")
         : String(row.prompt).includes("Execution contract:") && String(row.prompt).includes("Final disposition checklist:")),
       `Check each of ${fresh.length} fresh invocations against its historical task or conversation template.`);
       check("historical-continuation-contract", classified && resumed.every(row =>
-        String(row.prompt).includes("## Crewforge Resume Delta") && (row.conversationMode
+        String(row.prompt).includes("## CorpForge Resume Delta") && (row.conversationMode
           ? !String(row.prompt).includes("Execution contract:")
           : String(row.prompt).includes("Execution contract: take concrete action") &&
             String(row.prompt).includes("a successful process exit or final response is not sufficient"))),
@@ -145,7 +145,7 @@ export async function captureStockHarness(input: {
     throw new Error("Stock invocation mode receipt is missing or bound to a different run/company/agent.");
   }
   return {
-    schema: "crewforge.stock-harness.v1", generation: input.generation,
+    schema: "corpforge.stock-harness.v1", generation: input.generation,
     budgets: { companyMonthlyCents: company.budgetMonthlyCents, agentMonthlyCents: agent.budgetMonthlyCents },
     agentId: input.agentId, bundle: { entryFile: bundle.entryFile, files }, runIds: input.runIds,
     invocations: events.flatMap(({ runId, rows, run }) => rows.filter(row => row.eventType === "adapter.invoke")
@@ -165,18 +165,18 @@ export function stockHarnessSourceDigest() {
     "../../packages/adapter-utils/src/acpx-engine/execute.ts",
     "../../packages/adapter-utils/src/acpx-engine/ephemeral-session-environment.ts",
     "../../packages/adapter-utils/src/acpx-engine/ephemeral-session-environment.test.ts",
-    "../../packages/crewforge-runner/scripts/generate-capability-contract.mjs",
-    "../../packages/crewforge-runner/scripts/check-capability-inventory.mjs",
-    "../../packages/crewforge-runner/scripts/lib/capability-inventory.mjs",
-    "../../packages/crewforge-runner/spec/capability/source-contract.json",
-    "../../packages/crewforge-runner/spec/capability/capabilities.yaml",
-    "../../packages/crewforge-runner/spec/capability/eval-traceability.yaml",
-    "../../packages/crewforge-runner/spec/capability/mcp-tool-map.yaml",
-    "../../packages/crewforge-runner/spec/capability/inventory.schema.json",
-    "../../packages/crewforge-runner/src/generated/capability-contract.ts",
-    "../../packages/crewforge-runner/docs/capability-contract.md",
+    "../../packages/corpforge-runner/scripts/generate-capability-contract.mjs",
+    "../../packages/corpforge-runner/scripts/check-capability-inventory.mjs",
+    "../../packages/corpforge-runner/scripts/lib/capability-inventory.mjs",
+    "../../packages/corpforge-runner/spec/capability/source-contract.json",
+    "../../packages/corpforge-runner/spec/capability/capabilities.yaml",
+    "../../packages/corpforge-runner/spec/capability/eval-traceability.yaml",
+    "../../packages/corpforge-runner/spec/capability/mcp-tool-map.yaml",
+    "../../packages/corpforge-runner/spec/capability/inventory.schema.json",
+    "../../packages/corpforge-runner/src/generated/capability-contract.ts",
+    "../../packages/corpforge-runner/docs/capability-contract.md",
     ...["capabilities.yaml", "mcp-tool-map.yaml", "eval-traceability.yaml", "capability-contract.md", "downstream-handoff.md"]
-      .map(file => `../../packages/crewforge-runner/generated/capability/${file}`),
+      .map(file => `../../packages/corpforge-runner/generated/capability/${file}`),
     "../../server/src/onboarding-assets/default/AGENTS.md",
     "../../packages/adapter-utils/src/server-utils.ts",
     "../../packages/shared/src/connection-intent-guidance.ts",

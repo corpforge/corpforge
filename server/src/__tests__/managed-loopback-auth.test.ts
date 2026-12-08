@@ -1,4 +1,4 @@
-import { createDb } from "@crewforge/db";
+import { createDb } from "@corpforge/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Config } from "../config.js";
 import { createBetterAuthInstance } from "../auth/better-auth.js";
@@ -41,7 +41,7 @@ describeEmbeddedPostgres("managed runtime loopback auth cookies", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-managed-loopback-auth-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-managed-loopback-auth-");
   }, 20_000);
 
   afterAll(async () => {
@@ -51,8 +51,8 @@ describeEmbeddedPostgres("managed runtime loopback auth cookies", () => {
 
   it("uses a loopback sign-in cookie on the next request while keeping the public cookie secure", async () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "managed-loopback-auth-test-secret");
-    vi.stubEnv("CREWFORGE_MANAGED_RUNTIME_PUBLIC_URL", publicOrigin);
-    vi.stubEnv("CREWFORGE_PUBLIC_URL", "");
+    vi.stubEnv("CORPFORGE_MANAGED_RUNTIME_PUBLIC_URL", publicOrigin);
+    vi.stubEnv("CORPFORGE_PUBLIC_URL", "");
 
     const db = createDb(tempDb!.connectionString);
     const config = {

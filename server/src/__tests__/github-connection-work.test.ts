@@ -7,10 +7,10 @@ import { createServer, type Server } from "node:http";
 import { once } from "node:events";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
-import { applyPendingMigrations, agents, companies, activityLog, companySecrets, connectionEventDeliveries, connectionGrants, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, resourceLifecycleEvents, toolApplications, toolConnections } from "@crewforge/db";
+import { applyPendingMigrations, agents, companies, activityLog, companySecrets, connectionEventDeliveries, connectionGrants, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, resourceLifecycleEvents, toolApplications, toolConnections } from "@corpforge/db";
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 import { createGitHubGrantContinuity, githubGrantContinuityDeadline, githubContinuityRevision } from "../services/tool-access/github-grant-continuity.js";
-import { createCrewforgeCloudConnector } from "../services/crewforge-cloud-connector.js";
+import { createCorpForgeCloudConnector } from "../services/corpforge-cloud-connector.js";
 import { githubConnectionEventService } from "../services/github-connection-events.js";
 import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
 import { registerGitHubConnectionContinuityWork, registerGitHubConnectionEventWork } from "../services/github-connection-work.js";
@@ -20,11 +20,11 @@ import { createOAuthRefreshLeases } from "../services/tool-access/oauth/refresh-
 import { createOAuthGrantRefresh } from "../services/tool-access/oauth/grant-refresh.js";
 import { secretService } from "../services/secrets.js";
 import { writeConnectionCredential } from "../services/connection-credentials.js";
-import { GITHUB_CONNECTOR_PROFILES } from "@crewforge/shared";
+import { GITHUB_CONNECTOR_PROFILES } from "@corpforge/shared";
 import { notifyToolConnectionHealth } from "../services/tool-connection-health-notifications.js";
 import { idleWorkSnapshot } from "../services/task-admission.js";
 
-const databaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_GITHUB_WORK_TEST_DATABASE_URL");
+const databaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_GITHUB_WORK_TEST_DATABASE_URL");
 const embeddedSupport = databaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeDatabase = embeddedSupport.supported ? describe : describe.skip;
 
@@ -44,7 +44,7 @@ describeDatabase("GitHub coordinator with PostgreSQL and controlled Cloud HTTP (
   let companyIds: string[] = [];
   beforeAll(async () => {
     if (databaseUrl) await applyPendingMigrations(databaseUrl);
-    else temporaryDatabase = await startEmbeddedPostgresTestDatabase("crewforge-github-work-");
+    else temporaryDatabase = await startEmbeddedPostgresTestDatabase("corpforge-github-work-");
     // Only scheduler time is virtual here. Driver housekeeping must not expire
     // a real socket connection while that fake clock advances across idle windows.
     db = createDb(databaseUrl ?? temporaryDatabase!.connectionString, {
@@ -129,7 +129,7 @@ describeDatabase("GitHub coordinator with PostgreSQL and controlled Cloud HTTP (
         userId: "42", login: "octocat", installationCount: ids.length, repositoryCount: 1, repositorySelection: "all", installationIds: ids,
         installationOwnerLogins: ["octocat"], accessRevision: randomUUID(), lastAccessRefreshAt: new Date().toISOString(), webhookHealth: "healthy",
       } } }).returning();
-    const connector = createCrewforgeCloudConnector({ config: { baseUrl: origin, instanceId: "instance", environment: "test",
+    const connector = createCorpForgeCloudConnector({ config: { baseUrl: origin, instanceId: "instance", environment: "test",
       signPrivateKey: signing.privateKey.export({ format: "jwk" }).d!, sealPrivateKey: sealing.privateKey.export({ format: "jwk" }).d! } });
     type Dependencies = Parameters<typeof createGitHubGrantContinuity>[1];
     const dependencies: Dependencies = {
@@ -177,7 +177,7 @@ describeDatabase("GitHub coordinator with PostgreSQL and controlled Cloud HTTP (
   it("rereads unchanged access on a scheduled refresh without advancing agent runtime revisions", async () => {
     const f = await fixture(["101"]);
     const agentId = randomUUID();
-    await db.insert(agents).values({ id: agentId, companyId: f.company.id, name: "Runtime fixture", adapterType: "crewforge_runner" });
+    await db.insert(agents).values({ id: agentId, companyId: f.company.id, name: "Runtime fixture", adapterType: "corpforge_runner" });
     vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => String(url).startsWith("https://api.github.com")
       ? realFetch(`${origin}${new URL(String(url)).pathname}${new URL(String(url)).search}`, init) : realFetch(url, init));
     const actor = { actorType: "system", actorId: "tool_health_sweep" } as const;
@@ -332,14 +332,14 @@ describeDatabase("GitHub coordinator with PostgreSQL and controlled Cloud HTTP (
 
   it("preserves webhook removal debt across an actual signed, held Cloud token rotation and lease cleanup", async () => {
     const f = await fixture(["101"]);
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "01234567890123456789012345678901");
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "01234567890123456789012345678901");
     const refs = [];
     for (const path of ["oauth.access_token", "oauth.refresh_token"]) {
       const saved = await writeConnectionCredential(db, { companyId: f.company.id, connectionName: "GitHub", configPath: path, label: path, value: path, ownerUserId: "owner" });
       refs.push({ configPath: path, secretId: saved.secret.id, versionSelector: "latest" as const });
     }
-    const [connection] = await db.update(toolConnections).set({ credentialSource: "crewforge_vault", config: { ...f.connection.config,
-      oauth: { strategy: "crewforge_cloud_connector", connectorProfile: "github.code" } } }).where(eq(toolConnections.id, f.connection.id)).returning();
+    const [connection] = await db.update(toolConnections).set({ credentialSource: "corpforge_vault", config: { ...f.connection.config,
+      oauth: { strategy: "corpforge_cloud_connector", connectorProfile: "github.code" } } }).where(eq(toolConnections.id, f.connection.id)).returning();
     const [grant] = await db.update(connectionGrants).set({ credentialSecretRefs: refs }).where(eq(connectionGrants.id, f.grant.id)).returning();
     const getConnection = async () => (await db.select().from(toolConnections).where(eq(toolConnections.id, connection!.id)))[0]!;
     const store = createOAuthCredentialStore(db, secretService(db));
@@ -545,7 +545,7 @@ describeDatabase("GitHub coordinator with PostgreSQL and controlled Cloud HTTP (
 
   it("renews an installation created without metadata using the saved connection expiry", async () => {
     const f = await fixture();
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "01234567890123456789012345678901");
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "01234567890123456789012345678901");
     try {
       const refs = [];
       for (const path of ["oauth.access_token", "oauth.refresh_token"]) {
@@ -553,7 +553,7 @@ describeDatabase("GitHub coordinator with PostgreSQL and controlled Cloud HTTP (
           value: path === "oauth.refresh_token" ? "saved-refresh" : "expired-access" });
         refs.push({ configPath: path, secretId: saved.secret.id, versionSelector: "latest" as const });
       }
-      await db.update(toolConnections).set({ credentialSource: "crewforge_vault", credentialPolicy: "shared", config: { oauth: {
+      await db.update(toolConnections).set({ credentialSource: "corpforge_vault", credentialPolicy: "shared", config: { oauth: {
         provider: "fixture", tokenUrl: `${origin}/oauth/token`, clientId: "fixture-client", clientRegistrationSource: "dcr", clientTokenEndpointAuthMethod: "none",
         expiresAt: new Date(Date.now() - 60_000).toISOString(),
       } } }).where(eq(toolConnections.id, f.connection.id));

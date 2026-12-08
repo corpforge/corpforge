@@ -1,5 +1,5 @@
-import type { Db } from "@crewforge/db";
-import type { LiveEvent } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import type { LiveEvent } from "@corpforge/shared";
 import { redactCurrentUserValue } from "../log-redaction.js";
 import { redactEventPayload } from "../redaction.js";
 import { instanceSettingsService } from "./instance-settings.js";

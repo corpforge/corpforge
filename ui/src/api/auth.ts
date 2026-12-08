@@ -5,7 +5,7 @@ import {
   readBoardBootstrap,
   type CurrentUserProfile,
   type UpdateCurrentUserProfile,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { redactUrlSecrets } from "@/lib/redact-url-secrets";
 import { tenantSessionRecovery } from "@/lib/tenant-session-recovery";
 import { apiFetch } from "./client";

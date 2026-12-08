@@ -94,7 +94,7 @@ export function SidebarShell({
   collapsed = false,
   peeking = false,
   resizable = false,
-  storageKey = "crewforge.sidebar.width",
+  storageKey = "corpforge.sidebar.width",
   className,
   onPanelMouseEnter,
   onPanelMouseLeave,

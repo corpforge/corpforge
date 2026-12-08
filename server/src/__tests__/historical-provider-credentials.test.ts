@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { companies, companySecrets, companySecretVersions, createDb } from "@crewforge/db";
-import type { SandboxEnvironmentConfig } from "@crewforge/shared";
+import { companies, companySecrets, companySecretVersions, createDb } from "@corpforge/db";
+import type { SandboxEnvironmentConfig } from "@corpforge/shared";
 const resolve = vi.hoisted(() => vi.fn());
 vi.mock("../services/secrets.js", () => ({ secretService: () => ({ resolveSecretValueForSandboxCleanup: resolve }) }));
 import { historicalProviderCredentials } from "../services/historical-provider-credentials.js";

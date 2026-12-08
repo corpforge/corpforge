@@ -4,7 +4,7 @@ sys.dont_write_bytecode=True
 EXPECTED_SOURCE_SHA256='8e0795215e9c0cc93045cdc9b33579a5b7ebfa447a4372354bd35f4f29e29b77'
 
 def run(fault,config,allow_signal):
- state={'schema':'crewforge.kimi11.remote-fault-diagnostic.v1','qualification':False,'stage':'inspect','status':'FAIL','failingGuard':None,'errno':None,'signalAttempted':False,'signalDispatched':False,'receipt':None,'externalModelCalls':0}
+ state={'schema':'corpforge.kimi11.remote-fault-diagnostic.v1','qualification':False,'stage':'inspect','status':'FAIL','failingGuard':None,'errno':None,'signalAttempted':False,'signalDispatched':False,'receipt':None,'externalModelCalls':0}
  original_signal=getattr(fault.signal,'pidfd_send_signal',None);original_inspect=fault.inspect;original_open=getattr(fault.os,'pidfd_open',None);inspections=0
  def inspect(config):
   nonlocal inspections
@@ -42,7 +42,7 @@ ALLOWED_GUARDS=frozenset(['ancestry', 'ancestry_birth', 'ancestry_changed', 'arg
 
 if __name__=='__main__':
  from types import ModuleType
- result={'schema':'crewforge.kimi11.remote-fault-diagnostic.v1','qualification':False,'stage':'input','status':'FAIL','failingGuard':None,'errno':None,'signalAttempted':False,'signalDispatched':False,'receipt':None,'externalModelCalls':0}
+ result={'schema':'corpforge.kimi11.remote-fault-diagnostic.v1','qualification':False,'stage':'input','status':'FAIL','failingGuard':None,'errno':None,'signalAttempted':False,'signalDispatched':False,'receipt':None,'externalModelCalls':0}
  try:
   if len(sys.argv)!=3 or len(sys.argv[1])>131072 or len(sys.argv[2])>131072:raise ValueError()
   source=base64.b64decode(sys.argv[1],validate=True)

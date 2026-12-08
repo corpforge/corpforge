@@ -64,7 +64,7 @@ const meta = {
           "Shows local development recovery surfaces, including the restart-required banner and its manual restart action.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "instance-operations/server-service"
       ],

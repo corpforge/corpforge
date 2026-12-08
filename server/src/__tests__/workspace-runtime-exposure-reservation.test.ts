@@ -28,13 +28,13 @@
  * pair there under an open lease with no listener bound, which is the exact
  * incident this file reproduces, so a scan that starts there could seize a
  * pair a live instance still owns. The scan also rejects a port that any
- * local Crewforge instance's on-disk service registry still names, even with
+ * local CorpForge instance's on-disk service registry still names, even with
  * no listener bound — the same open-lease shape, for a real instance instead
  * of this suite's own fixture, which a listener-only probe cannot see. Guests
  * do bind the two selected pairs on loopback, so the readiness and exposure
  * lifecycle is exercised for real; they are reaped in `afterEach`. A pair
  * that reads free at discovery can still be taken by another process before
- * the guest binds it; this suite does not close that window. `CREWFORGE_HOME`
+ * the guest binds it; this suite does not close that window. `CORPFORGE_HOME`
  * is redirected to a temp dir so the local-service registry never touches the
  * real instance on this host.
  */
@@ -54,14 +54,14 @@ import {
   projects,
   workspaceRuntimeServices,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import {
   deriveViteHmrPort,
   RUNTIME_EXPOSURE_APP_PORT_MAX,
   RUNTIME_EXPOSURE_APP_PORT_MIN,
   RUNTIME_EXPOSURE_HMR_PORT_OFFSET,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import type { BrokerClient, BrokerListenerRequest } from "../services/runtime-exposure/broker-client.js";
 import { readListenerBindFacts } from "../services/runtime-exposure/loopback-listener.js";
@@ -97,18 +97,18 @@ let NEXT_APP_PORT: number;
 let NEXT_HMR_PORT: number;
 
 /**
- * The real, unredirected Crewforge home directory. `beforeEach` later points
- * `CREWFORGE_HOME` at a throwaway temp dir for the suite under test, so this
+ * The real, unredirected CorpForge home directory. `beforeEach` later points
+ * `CORPFORGE_HOME` at a throwaway temp dir for the suite under test, so this
  * must be read before that happens. Mirrors the default in
- * `resolveCrewforgeHomeDir`.
+ * `resolveCorpForgeHomeDir`.
  */
-const REAL_CREWFORGE_HOME = process.env.CREWFORGE_TEST_HOST_HOME?.trim()
-  || process.env.CREWFORGE_HOME?.trim()
-  || path.join(os.homedir(), ".crewforge");
+const REAL_CORPFORGE_HOME = process.env.CORPFORGE_TEST_HOST_HOME?.trim()
+  || process.env.CORPFORGE_HOME?.trim()
+  || path.join(os.homedir(), ".corpforge");
 
 /**
- * Every port a local Crewforge instance's on-disk service registry currently
- * records, read once per case from the real, unredirected Crewforge home. A
+ * Every port a local CorpForge instance's on-disk service registry currently
+ * records, read once per case from the real, unredirected CorpForge home. A
  * registry record survives a stopped process with no listener, so it can
  * still name the port even after the exact "listener-free lease" condition
  * this suite reproduces. A listener-only scan cannot see that: it would treat
@@ -117,7 +117,7 @@ const REAL_CREWFORGE_HOME = process.env.CREWFORGE_TEST_HOST_HOME?.trim()
  */
 async function readLocallyLeasedPorts(): Promise<Set<number>> {
   const leased = new Set<number>();
-  const instancesDir = path.join(REAL_CREWFORGE_HOME, "instances");
+  const instancesDir = path.join(REAL_CORPFORGE_HOME, "instances");
   let instanceEntries: Dirent[];
   try {
     instanceEntries = await fs.readdir(instancesDir, { withFileTypes: true });
@@ -263,7 +263,7 @@ const DECLARED_EXPOSE = {
   type: "tailscale_https",
   hostname: "auto",
   publicPort: "same",
-  includeCrewforgeViteHmr: true,
+  includeCorpForgeViteHmr: true,
   failurePolicy: "fail_closed",
 } as const;
 
@@ -288,7 +288,7 @@ const GUEST_COMMAND =
     let db: Db;
     let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
     let previousHttpsMode: string | undefined;
-    let previousCrewforgeHome: string | undefined;
+    let previousCorpForgeHome: string | undefined;
     let previousInstanceId: string | undefined;
     /**
      * An EMPTY workspace root, never the repo checkout.
@@ -298,13 +298,13 @@ const GUEST_COMMAND =
      * blow the test timeout and has nothing to do with what is under test.
      */
     let workspaceRoot: string;
-    let crewforgeHome: string;
+    let corpforgeHome: string;
 
     beforeAll(async () => {
       tempDb = await startEmbeddedPostgresTestDatabase("pap17419-reservation-");
       db = createDb(tempDb.connectionString);
-      previousHttpsMode = process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS;
-      process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS = "auto";
+      previousHttpsMode = process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS;
+      process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS = "auto";
     }, 60_000);
 
     beforeEach(async () => {
@@ -318,31 +318,31 @@ const GUEST_COMMAND =
       NEXT_HMR_PORT = deriveViteHmrPort(NEXT_APP_PORT);
 
       workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "pap17419-workspace-"));
-      crewforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "pap17419-home-"));
+      corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "pap17419-home-"));
       // Redirect the local-service registry into a throwaway instance. Without
       // this the suite would write runtime-service records into the real
-      // Crewforge instance on this host and could confuse a live server.
-      previousCrewforgeHome = process.env.CREWFORGE_HOME;
-      previousInstanceId = process.env.CREWFORGE_INSTANCE_ID;
-      process.env.CREWFORGE_HOME = crewforgeHome;
-      process.env.CREWFORGE_INSTANCE_ID = `pap17419-${randomUUID()}`;
+      // CorpForge instance on this host and could confuse a live server.
+      previousCorpForgeHome = process.env.CORPFORGE_HOME;
+      previousInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+      process.env.CORPFORGE_HOME = corpforgeHome;
+      process.env.CORPFORGE_INSTANCE_ID = `pap17419-${randomUUID()}`;
     });
 
     afterAll(async () => {
-      if (previousHttpsMode === undefined) delete process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS;
-      else process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS = previousHttpsMode;
+      if (previousHttpsMode === undefined) delete process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS;
+      else process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS = previousHttpsMode;
       await tempDb?.cleanup();
     });
 
     afterEach(async () => {
       // Terminate first, while the suite's fake broker is still installed.
       await resetRuntimeServicesForTests({ terminateProcesses: true });
-      if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-      if (previousInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-      else process.env.CREWFORGE_INSTANCE_ID = previousInstanceId;
+      if (previousCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpForgeHome;
+      if (previousInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousInstanceId;
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      await fs.rm(crewforgeHome, { recursive: true, force: true });
+      await fs.rm(corpforgeHome, { recursive: true, force: true });
       await db.delete(workspaceRuntimeServices);
       await db.delete(executionWorkspaces);
       await db.delete(projectWorkspaces);
@@ -367,11 +367,11 @@ const GUEST_COMMAND =
 
       await db.insert(companies).values({
         id: companyId,
-        name: "Crewforge",
+        name: "CorpForge",
         issuePrefix: `Q${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
         requireBoardApprovalForNewAgents: false,
       });
-      await db.insert(projects).values({ id: projectId, companyId, name: "Crewforge App", status: "in_progress" });
+      await db.insert(projects).values({ id: projectId, companyId, name: "CorpForge App", status: "in_progress" });
       await db.insert(projectWorkspaces).values({
         id: projectWorkspaceId,
         companyId,
@@ -436,7 +436,7 @@ const GUEST_COMMAND =
     function startInput(seed: Awaited<ReturnType<typeof seedIncident>>, executionWorkspaceId: string) {
       return {
         invocationId: "pap-17419-reservation",
-        actor: { id: null, name: "Crewforge", companyId: seed.companyId },
+        actor: { id: null, name: "CorpForge", companyId: seed.companyId },
         issue: null,
         db,
         workspace: {

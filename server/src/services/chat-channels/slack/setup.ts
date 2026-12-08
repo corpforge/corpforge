@@ -4,7 +4,7 @@ import type { EndpointRow, SlackCallbackSurface, InternalSetupState } from "../r
 
 import type {
   ChatEndpointCallbackSurfaces,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export function slackSetupState(input: {
   endpoint: Pick<

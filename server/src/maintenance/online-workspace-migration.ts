@@ -4,7 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { and, eq, sql } from "drizzle-orm";
-import { closeRegisteredClients, createDb, executionWorkspaces, inspectMigrations, type Db } from "@crewforge/db";
+import { closeRegisteredClients, createDb, executionWorkspaces, inspectMigrations, type Db } from "@corpforge/db";
 import { z } from "zod";
 import { readBuildCommit } from "../build-commit.js";
 import { loadCloudBootstrapConfig, loadConfig } from "../config.js";
@@ -19,7 +19,7 @@ import { initializeNativeHarnessPrestageKey } from "./native-harness-prestage-ru
 
 const commit = z.string().regex(/^[a-f0-9]{40}$/);
 const requestSchema = z.object({
-  schema: z.literal("crewforge.online-workspace-migration.v1"),
+  schema: z.literal("corpforge.online-workspace-migration.v1"),
   toolCommit: commit,
   toolRoot: z.string().min(1).max(4096),
   source: z.object({ commit, deploymentId: z.string().uuid() }).strict(),
@@ -182,7 +182,7 @@ export async function assertOnlineMigrationRuntime(request: OnlineWorkspaceMigra
     "server", tree, "maintenance", `online-workspace-migration.${tree === "src" ? "ts" : "js"}`))) {
     throw new Error("online_migration_tool_root_mismatch");
   }
-  if (readBuildCommit({ environmentCommit: null, buildCommitPath: path.join(root, ".crewforge-build-commit"),
+  if (readBuildCommit({ environmentCommit: null, buildCommitPath: path.join(root, ".corpforge-build-commit"),
     buildInfoPath: path.join(root, "server", "dist", "build-info.json") }) !== request.toolCommit) throw new Error("online_migration_tool_commit_mismatch");
   if (process.env.RAILWAY_DEPLOYMENT_ID !== request.source.deploymentId) throw new Error("online_migration_source_deployment_changed");
   const response = await fetch(`http://127.0.0.1:${process.env.PORT || 3100}/api/health`, { signal: AbortSignal.timeout(5000) });
@@ -205,7 +205,7 @@ export function onlineWorkspaceMigrationReceipt(result: unknown) {
 }
 
 export async function runOnlineWorkspaceMigrationEntry(args = process.argv.slice(2)) {
-  if (process.env.CREWFORGE_ONLINE_WORKSPACE_MIGRATION !== "true" || args.length !== 1) {
+  if (process.env.CORPFORGE_ONLINE_WORKSPACE_MIGRATION !== "true" || args.length !== 1) {
     throw new Error("online_migration_explicit_request_required");
   }
   const file = await fs.open(args[0], constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -251,10 +251,10 @@ export async function runOnlineWorkspaceMigrationEntry(args = process.argv.slice
   }
 }
 
-if (process.env.CREWFORGE_ONLINE_WORKSPACE_MIGRATION === "true") {
+if (process.env.CORPFORGE_ONLINE_WORKSPACE_MIGRATION === "true") {
   await runOnlineWorkspaceMigrationEntry().catch(error => {
     const reason = error instanceof Error && /^[a-z_]{1,120}(?::[a-z_,]{1,1000})?$/.test(error.message) ? error.message : "online_migration_failed";
-    console.error(JSON.stringify({ schema: "crewforge.online-workspace-migration.v1", state: "blocked", reason, enrollmentReady: false,
+    console.error(JSON.stringify({ schema: "corpforge.online-workspace-migration.v1", state: "blocked", reason, enrollmentReady: false,
       ...(reason === "online_migration_committed_receipt_requires_reconciliation" ? { publicationMayHaveCommitted: true } : {}) }));
     process.exitCode = 1;
   });

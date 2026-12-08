@@ -1,3 +1,3 @@
 /// <reference types="vite/client" />
 
-declare const __CREWFORGE_BUILD_COMMIT__: string | null;
+declare const __CORPFORGE_BUILD_COMMIT__: string | null;

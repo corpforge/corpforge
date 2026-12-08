@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { dashboardService } from "../services/dashboard.js";
 import {
   DEFAULT_RECOVERY_RATE_THRESHOLD_PERCENT,

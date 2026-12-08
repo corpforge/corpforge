@@ -2,7 +2,7 @@ import express from "express";
 import request from "supertest";
 import { fileResourceRoutes } from "../routes/file-resources.js";
 import { errorHandler } from "../middleware/index.js";
-import { EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@crewforge/db";
+import { EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@corpforge/db";
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { execFileSync } from "node:child_process";
@@ -11,14 +11,14 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, authUsers, companies, companyMemberships, createDb, environments, executionWorkspaces, heartbeatRuns, issues, issueAccessGrants, principalPermissionGrants, projects, projectAccessMembers, projectWorkspaces } from "@crewforge/db";
-import { setExpensiveWorkspaceGitExecutor } from "@crewforge/adapter-utils/git-workspace-sync";
-import { buildProjectMentionHref } from "@crewforge/shared";
+import { agents, authUsers, companies, companyMemberships, createDb, environments, executionWorkspaces, heartbeatRuns, issues, issueAccessGrants, principalPermissionGrants, projects, projectAccessMembers, projectWorkspaces } from "@corpforge/db";
+import { setExpensiveWorkspaceGitExecutor } from "@corpforge/adapter-utils/git-workspace-sync";
+import { buildProjectMentionHref } from "@corpforge/shared";
 import { createWorkspaceGitOperationScheduler, WorkspaceGitScanError } from "../services/workspace-git-operation-scheduler.js";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { heartbeatService } from "../services/heartbeat.ts";
 import { createHeartbeatWorkspaceResolver } from "../services/heartbeat/workspaces.js";
-import { resolveManagedProjectWorkspaceDir, resolveCrewforgeInstanceRoot } from "../home-paths.js";
+import { resolveManagedProjectWorkspaceDir, resolveCorpForgeInstanceRoot } from "../home-paths.js";
 import { issueService } from "../services/issues.js";
 import { accessService } from "../services/access.js";
 import { instanceSettingsService } from "../services/instance-settings.ts";
@@ -42,9 +42,9 @@ suite("heartbeat physical workspace source trust", () => {
   let root: string;
   let heartbeat: ReturnType<typeof heartbeatService>;
   beforeAll(async () => {
-    root = await mkdtemp(path.join(os.tmpdir(), "crewforge-project-repos-"));
-    vi.stubEnv("CREWFORGE_HOME", path.join(root, "home"));
-    vi.stubEnv("CREWFORGE_MULTI_PROJECT_WORKSPACE_SYNC", "false");
+    root = await mkdtemp(path.join(os.tmpdir(), "corpforge-project-repos-"));
+    vi.stubEnv("CORPFORGE_HOME", path.join(root, "home"));
+    vi.stubEnv("CORPFORGE_MULTI_PROJECT_WORKSPACE_SYNC", "false");
     database = await startEmbeddedPostgresTestDatabase("project-repositories");
     db = createDb(database.connectionString);
     await db.insert(authUsers).values({ id: "responsible-user", name: "Fixture owner", email: "owner@example.test", createdAt: new Date(), updatedAt: new Date() });
@@ -64,7 +64,7 @@ suite("heartbeat physical workspace source trust", () => {
   afterEach(async () => {
     await drainHeartbeatRunsToQuiescence(db, heartbeat);
     setExpensiveWorkspaceGitExecutor(null);
-    vi.stubEnv("CREWFORGE_MULTI_PROJECT_WORKSPACE_SYNC", "false");
+    vi.stubEnv("CORPFORGE_MULTI_PROJECT_WORKSPACE_SYNC", "false");
     await instanceSettingsService(db).updateExperimental({
       enableIsolatedWorkspaces: false,
       enableIsolatedWorkspacesByDefault: false,
@@ -131,7 +131,7 @@ suite("heartbeat physical workspace source trust", () => {
       expect(await driver.getRun(run!.id)).toMatchObject({ status: "succeeded", error: null });
       const calls = execute.mock.calls.filter(([input]) => input.runId === run!.id);
       expect(calls).toHaveLength(1);
-      expect(calls[0][0].context.crewforgeEnvironment.driver).toBe("sandbox");
+      expect(calls[0][0].context.corpforgeEnvironment.driver).toBe("sandbox");
       await expect(readFile(path.join(cwd, "provision-ran"), "utf8")).rejects.toMatchObject({ code: "ENOENT" });
     } else {
       expect(await driver.getRun(run!.id)).toMatchObject({ status: "succeeded", error: null });
@@ -216,7 +216,7 @@ suite("heartbeat physical workspace source trust", () => {
     expect(await readFile(path.join(cwd, "source.txt"), "utf8")).toBe("read-only source bytes");
     const calls = execute.mock.calls.filter(([input]) => input.runId === run!.id);
     expect(calls).toHaveLength(1);
-    expect(calls[0][0].context.crewforgeEnvironment.driver).toBe(placement === "sandbox" ? "sandbox" : "local");
+    expect(calls[0][0].context.corpforgeEnvironment.driver).toBe(placement === "sandbox" ? "sandbox" : "local");
     if (!implicitDefault) await expect(readFile(marker, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
     else expect(await readFile(marker, "utf8")).toBe("host-script-ran");
     await rm(marker, { force: true });

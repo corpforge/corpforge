@@ -1,4 +1,4 @@
-import { defaultSlackAppConfiguration } from "@crewforge/shared";
+import { defaultSlackAppConfiguration } from "@corpforge/shared";
 
 export function slackBotNameForAgent(agentName: string): string {
   return defaultSlackAppConfiguration(agentName).botName;

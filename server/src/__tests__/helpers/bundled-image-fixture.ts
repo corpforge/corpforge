@@ -1,24 +1,24 @@
 import { mkdtempSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { CorpForgePluginManifestV1 } from "@corpforge/shared";
 import { BUNDLED_PLUGIN_CATALOG, resolveBundledPluginInstalls } from "../../services/bundled-plugins.js";
 import { distributionBundleDigest, readDistributionPluginCatalog } from "../../services/distribution-plugin-catalog.js";
 import { derivePluginDatabaseNamespace } from "../../services/plugin-database.js";
 import { createBundledPluginPackageResolver } from "../../services/bundled-plugin-package.js";
 
-export function bundledImageFixture(manifestOverrides: Partial<CrewforgePluginManifestV1> = {}) {
+export function bundledImageFixture(manifestOverrides: Partial<CorpForgePluginManifestV1> = {}) {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "bundled-image-")));
   const packageRoot = path.join(root, "distribution", "fixture");
-  const manifest: CrewforgePluginManifestV1 = {
-    id: "crewforge.image-fixture", apiVersion: 1, version: "1.0.0", displayName: "Image Fixture",
-    description: "Image package relocation fixture", author: "Crewforge", categories: ["automation"], capabilities: ["issues.read"],
+  const manifest: CorpForgePluginManifestV1 = {
+    id: "corpforge.image-fixture", apiVersion: 1, version: "1.0.0", displayName: "Image Fixture",
+    description: "Image package relocation fixture", author: "CorpForge", categories: ["automation"], capabilities: ["issues.read"],
     entrypoints: { worker: "dist/worker.js", ui: "dist/ui" }, ...manifestOverrides,
   };
   mkdirSync(path.join(packageRoot, "dist", "ui"), { recursive: true });
   writeFileSync(path.join(packageRoot, "package.json"), JSON.stringify({
-    name: "@crewforge/plugin-image-fixture", version: manifest.version, type: "module",
-    crewforgePlugin: { manifest: "dist/manifest.js", ...manifest.entrypoints },
+    name: "@corpforge/plugin-image-fixture", version: manifest.version, type: "module",
+    corpforgePlugin: { manifest: "dist/manifest.js", ...manifest.entrypoints },
   }));
   writeFileSync(path.join(packageRoot, "dist", "manifest.js"), `export default ${JSON.stringify(manifest)};`);
   writeFileSync(path.join(packageRoot, "dist", "worker.js"), `import readline from "node:readline";
@@ -45,6 +45,6 @@ else {
   const catalog = readDistributionPluginCatalog(root, BUNDLED_PLUGIN_CATALOG);
   const installs = resolveBundledPluginInstalls(["fixture"], { catalogRoot: root, enforceCatalogRoot: true, env: {}, distributionPlugins: catalog });
   const resolver = createBundledPluginPackageResolver(installs);
-  const registration = { pluginKey: manifest.id, packageName: "@crewforge/plugin-image-fixture", version: manifest.version, manifestJson: manifest };
+  const registration = { pluginKey: manifest.id, packageName: "@corpforge/plugin-image-fixture", version: manifest.version, manifestJson: manifest };
   return { root, packageRoot, manifest, catalog, installs, resolver, registration };
 }

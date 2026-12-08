@@ -1,16 +1,16 @@
 # AWS Secrets Manager Provider
 
-Operational contract for the hosted `aws_secrets_manager` secret provider used by Crewforge Cloud.
+Operational contract for the hosted `aws_secrets_manager` secret provider used by CorpForge Cloud.
 
 ## Scope
 
-- Hosted provider for Crewforge-managed company and user-scoped secrets when Crewforge Cloud runs on AWS.
+- Hosted provider for CorpForge-managed company and user-scoped secrets when CorpForge Cloud runs on AWS.
 - Source of truth for secret values is AWS Secrets Manager, not Postgres.
-- Crewforge stores only metadata needed for ownership, bindings, version selection, audit, and runtime resolution.
-- AWS provider bootstrap credentials are deployment/runtime credentials, not Crewforge-managed company secrets.
+- CorpForge stores only metadata needed for ownership, bindings, version selection, audit, and runtime resolution.
+- AWS provider bootstrap credentials are deployment/runtime credentials, not CorpForge-managed company secrets.
 - Remote import for existing AWS secrets is metadata-only. Preview/import uses
-  AWS inventory metadata and creates Crewforge external references; it does not
-  copy plaintext into Crewforge.
+  AWS inventory metadata and creates CorpForge external references; it does not
+  copy plaintext into CorpForge.
 - Per-company AWS provider vaults (named instances of `aws_secrets_manager`
   with their own region, namespace, prefix, KMS key id, and tags) are managed
   in the board UI under `Company Settings → Secrets → Provider vaults`. See
@@ -21,41 +21,41 @@ Operational contract for the hosted `aws_secrets_manager` secret provider used b
 
 ## Bootstrap Trust Model
 
-The AWS provider has a chicken-and-egg boundary: Crewforge cannot use
+The AWS provider has a chicken-and-egg boundary: CorpForge cannot use
 `company_secrets` to unlock the AWS provider that stores those secrets. The
-initial AWS trust must exist before the Crewforge server starts.
+initial AWS trust must exist before the CorpForge server starts.
 
 Allowed bootstrap locations:
 
-- Infrastructure IAM or workload identity attached to the Crewforge server
+- Infrastructure IAM or workload identity attached to the CorpForge server
   runtime.
-- Process environment or orchestrator secret store used to start the Crewforge
+- Process environment or orchestrator secret store used to start the CorpForge
   server.
 - Local AWS SDK sources such as `AWS_PROFILE`, AWS SSO/shared config, web
   identity, container metadata, or instance metadata.
 - Short-lived shell credentials for local development only.
 
 Do not ask operators to paste AWS root credentials or long-lived IAM user access
-keys into the Crewforge board UI. Do not store those bootstrap keys in
+keys into the CorpForge board UI. Do not store those bootstrap keys in
 `company_secrets`.
 
-## Crewforge Cloud Bootstrap
+## CorpForge Cloud Bootstrap
 
-Crewforge Cloud must provision the AWS backing resources before any board user
+CorpForge Cloud must provision the AWS backing resources before any board user
 can create AWS-backed company secrets:
 
 1. Create or select the deployment KMS key.
-2. Create the Crewforge server runtime role for the deployment.
+2. Create the CorpForge server runtime role for the deployment.
 3. Attach a minimum IAM policy scoped to the deployment Secrets Manager prefix
    and the configured KMS key.
 4. Configure the server runtime with the non-secret provider environment
    variables below.
-5. Run `crewforge doctor` or the provider health endpoint from the deployed
+5. Run `corpforge doctor` or the provider health endpoint from the deployed
    runtime and confirm that the provider reports the expected region, prefix,
    deployment id, KMS setting, and AWS SDK credential source.
 
-Once this is in place, the board UI can create Crewforge-managed AWS secrets and
-Crewforge will write them under the deployment/company namespace.
+Once this is in place, the board UI can create CorpForge-managed AWS secrets and
+CorpForge will write them under the deployment/company namespace.
 
 ## Self-Hosted And Local Bootstrap
 
@@ -70,57 +70,57 @@ chain. Preferred sources are role-based:
 Local development can use:
 
 ```sh
-aws sso login --profile crewforge-dev
-AWS_PROFILE=crewforge-dev \
-CREWFORGE_SECRETS_PROVIDER=aws_secrets_manager \
-CREWFORGE_SECRETS_AWS_REGION=us-east-1 \
-CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID=dev-local \
-CREWFORGE_SECRETS_AWS_KMS_KEY_ID=arn:aws:kms:us-east-1:123456789012:key/abcd-... \
+aws sso login --profile corpforge-dev
+AWS_PROFILE=corpforge-dev \
+CORPFORGE_SECRETS_PROVIDER=aws_secrets_manager \
+CORPFORGE_SECRETS_AWS_REGION=us-east-1 \
+CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID=dev-local \
+CORPFORGE_SECRETS_AWS_KMS_KEY_ID=arn:aws:kms:us-east-1:123456789012:key/abcd-... \
 pnpm dev
 ```
 
 Temporary `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` environment credentials
 are acceptable only as a local break-glass or short-lived test source. They
-should not be written to Crewforge config, committed to `.env` files, stored in
-`company_secrets`, or used as the default Crewforge Cloud bootstrap path.
+should not be written to CorpForge config, committed to `.env` files, stored in
+`company_secrets`, or used as the default CorpForge Cloud bootstrap path.
 
 ## Deployment Config
 
 Required environment variables:
 
 ```sh
-CREWFORGE_SECRETS_PROVIDER=aws_secrets_manager
-CREWFORGE_SECRETS_AWS_REGION=us-east-1
-CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID=prod-us-1
-CREWFORGE_SECRETS_AWS_KMS_KEY_ID=arn:aws:kms:us-east-1:123456789012:key/abcd-...
+CORPFORGE_SECRETS_PROVIDER=aws_secrets_manager
+CORPFORGE_SECRETS_AWS_REGION=us-east-1
+CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID=prod-us-1
+CORPFORGE_SECRETS_AWS_KMS_KEY_ID=arn:aws:kms:us-east-1:123456789012:key/abcd-...
 ```
 
 Optional environment variables:
 
 ```sh
-CREWFORGE_SECRETS_AWS_PREFIX=crewforge
-CREWFORGE_SECRETS_AWS_ENVIRONMENT=production
-CREWFORGE_SECRETS_AWS_PROVIDER_OWNER=crewforge
-CREWFORGE_SECRETS_AWS_ENDPOINT=
-CREWFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS=30
+CORPFORGE_SECRETS_AWS_PREFIX=corpforge
+CORPFORGE_SECRETS_AWS_ENVIRONMENT=production
+CORPFORGE_SECRETS_AWS_PROVIDER_OWNER=corpforge
+CORPFORGE_SECRETS_AWS_ENDPOINT=
+CORPFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS=30
 ```
 
-Naming convention for Crewforge-managed secrets:
+Naming convention for CorpForge-managed secrets:
 
 ```text
-crewforge/{deploymentId}/{companyId}/{secretKey}
+corpforge/{deploymentId}/{companyId}/{secretKey}
 ```
 
-Tag set for Crewforge-managed secrets:
+Tag set for CorpForge-managed secrets:
 
-- `crewforge:managed-by=crewforge`
-- `crewforge:provider-owner=<owner tag>`
-- `crewforge:deployment-id=<deployment id>`
-- `crewforge:company-id=<company id>`
-- `crewforge:secret-key=<secret key>`
-- `crewforge:environment=<environment tag>`
+- `corpforge:managed-by=corpforge`
+- `corpforge:provider-owner=<owner tag>`
+- `corpforge:deployment-id=<deployment id>`
+- `corpforge:company-id=<company id>`
+- `corpforge:secret-key=<secret key>`
+- `corpforge:environment=<environment tag>`
 
-When the user-secret service creates Crewforge-managed AWS values, keep them
+When the user-secret service creates CorpForge-managed AWS values, keep them
 under the same deployment/company namespace. The secret-key segment should be
 non-sensitive and collision-safe for the user-secret value, normally derived
 from the definition key plus an opaque credential-owner subject. Do not put
@@ -131,10 +131,10 @@ For operator-owned external references, prefer a separate approved prefix such
 as:
 
 ```text
-crewforge-ext/<environment>/<company-id>/user-secrets/<definition-key>/<opaque-owner-id>
+corpforge-ext/<environment>/<company-id>/user-secrets/<definition-key>/<opaque-owner-id>
 ```
 
-Crewforge stores the external ref and provider version as metadata. Treat those
+CorpForge stores the external ref and provider version as metadata. Treat those
 fields as secret-adjacent: they must be redacted from comments, activity logs,
 run transcripts, issue documents, and broad board views unless a route is
 explicitly designed to show sanitized provider metadata.
@@ -143,9 +143,9 @@ explicitly designed to show sanitized provider metadata.
 
 Launch posture:
 
-- One Crewforge app role per deployment.
+- One CorpForge app role per deployment.
 - One deployment-scoped KMS key per deployment at launch.
-- Future per-company KMS keys remain compatible because Crewforge stores provider refs and version metadata separately from values.
+- Future per-company KMS keys remain compatible because CorpForge stores provider refs and version metadata separately from values.
 
 Minimum IAM boundary:
 
@@ -153,12 +153,12 @@ Minimum IAM boundary:
 - Scope resources to the deployment prefix:
 
 ```text
-arn:aws:secretsmanager:<region>:<account-id>:secret:crewforge/<deployment-id>/*
+arn:aws:secretsmanager:<region>:<account-id>:secret:corpforge/<deployment-id>/*
 ```
 
 - Allow `kms:Encrypt`, `kms:Decrypt`, `kms:GenerateDataKey`, and `kms:DescribeKey` for the configured deployment CMK.
 - Deny wildcard access outside the deployment prefix.
-- Prefer workload identity / role-based auth. Do not store AWS credentials inline in Crewforge config.
+- Prefer workload identity / role-based auth. Do not store AWS credentials inline in CorpForge config.
 
 Example minimum policy shape:
 
@@ -167,7 +167,7 @@ Example minimum policy shape:
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "CrewforgeDeploymentSecrets",
+      "Sid": "CorpForgeDeploymentSecrets",
       "Effect": "Allow",
       "Action": [
         "secretsmanager:CreateSecret",
@@ -175,10 +175,10 @@ Example minimum policy shape:
         "secretsmanager:GetSecretValue",
         "secretsmanager:DeleteSecret"
       ],
-      "Resource": "arn:aws:secretsmanager:<region>:<account-id>:secret:crewforge/<deployment-id>/*"
+      "Resource": "arn:aws:secretsmanager:<region>:<account-id>:secret:corpforge/<deployment-id>/*"
     },
     {
-      "Sid": "CrewforgeDeploymentKms",
+      "Sid": "CorpForgeDeploymentKms",
       "Effect": "Allow",
       "Action": [
         "kms:Encrypt",
@@ -194,8 +194,8 @@ Example minimum policy shape:
 
 Operational expectation:
 
-- Crewforge-managed secrets may be deleted only by Crewforge or an operator with equivalent break-glass access.
-- External references may resolve through Crewforge runtime, but Crewforge should not delete the external secret resource.
+- CorpForge-managed secrets may be deleted only by CorpForge or an operator with equivalent break-glass access.
+- External references may resolve through CorpForge runtime, but CorpForge should not delete the external secret resource.
 
 ## Remote Import Inventory IAM
 
@@ -203,7 +203,7 @@ Remote import preview needs one additional AWS permission:
 
 ```json
 {
-  "Sid": "CrewforgeRemoteSecretInventory",
+  "Sid": "CorpForgeRemoteSecretInventory",
   "Effect": "Allow",
   "Action": "secretsmanager:ListSecrets",
   "Resource": "*"
@@ -224,11 +224,11 @@ Remote import preview/import must not call:
 
 Those permissions are only needed later when a bound runtime resolves an
 imported external reference. For imported refs, scope read permissions to the
-operator-approved external prefixes that Crewforge is allowed to consume:
+operator-approved external prefixes that CorpForge is allowed to consume:
 
 ```json
 {
-  "Sid": "CrewforgeResolveImportedExternalReferences",
+  "Sid": "CorpForgeResolveImportedExternalReferences",
   "Effect": "Allow",
   "Action": "secretsmanager:GetSecretValue",
   "Resource": [
@@ -239,82 +239,82 @@ operator-approved external prefixes that Crewforge is allowed to consume:
 
 If selected external secrets use customer-managed KMS keys, also grant
 `kms:Decrypt` and `kms:DescribeKey` on those keys. Keep managed write/delete
-permissions scoped to `crewforge/<deployment-id>/*`; do not broaden them for
+permissions scoped to `corpforge/<deployment-id>/*`; do not broaden them for
 remote import.
 
-The same rule applies to user-scoped external refs. Crewforge derives the
+The same rule applies to user-scoped external refs. CorpForge derives the
 responsible user and credential owner before resolution, but AWS IAM still
 decides whether the runtime role can read the selected ARN/path. If the runtime
-role can read a broad external prefix, that access is broader than Crewforge's
+role can read a broad external prefix, that access is broader than CorpForge's
 metadata policy. Use dedicated provider vaults, accounts, Regions, prefixes,
 KMS keys, or runtime roles when provider-side isolation must match a
 user-secret boundary.
 
 Safe scoping guidance:
 
-- Prefer one Crewforge runtime role per environment/account.
+- Prefer one CorpForge runtime role per environment/account.
 - Point provider vaults at the intended AWS account and Region instead of a
   broad central admin role.
 - Enable `ListSecrets` only in accounts where inventory exposure is acceptable.
 - Keep preview/import board-only; agent API keys must not call these routes.
 - Treat AWS tag/name filters as search UX only, not permission enforcement.
 
-Crewforge also blocks importing refs under its own managed namespace as
-external references. Use the Crewforge-managed flow for
-`crewforge/{deploymentId}/{companyId}/{secretKey}` resources.
+CorpForge also blocks importing refs under its own managed namespace as
+external references. Use the CorpForge-managed flow for
+`corpforge/{deploymentId}/{companyId}/{secretKey}` resources.
 
 ## Existing AWS Secrets
 
 V1 keeps existing AWS Secrets Manager entries as **linked external references**, not adopted
-Crewforge-managed resources.
+CorpForge-managed resources.
 
-Use the Crewforge-managed flow when Crewforge should create and rotate the value. The AWS
+Use the CorpForge-managed flow when CorpForge should create and rotate the value. The AWS
 secret name is derived from deployment and company scope:
 
 ```text
-crewforge/{deploymentId}/{companyId}/{secretKey}
+corpforge/{deploymentId}/{companyId}/{secretKey}
 ```
 
 Use the external-reference flow when the secret already exists at an operator-owned path such
 as:
 
 ```text
-/crewforge-bench/anthropic_api_key
+/corpforge-bench/anthropic_api_key
 ```
 
-In that mode Crewforge stores only the path or ARN, resolves it at runtime, and records
-redacted access events. Operators rotate the actual value in AWS. Update the Crewforge
+In that mode CorpForge stores only the path or ARN, resolves it at runtime, and records
+redacted access events. Operators rotate the actual value in AWS. Update the CorpForge
 reference only when the AWS path, ARN, or pinned provider version changes.
 
-Crewforge does not currently offer an "adopt existing AWS secret" flow that takes over future
+CorpForge does not currently offer an "adopt existing AWS secret" flow that takes over future
 `PutSecretValue` writes for an arbitrary existing secret. Adding that later requires explicit
-confirmation UX, scope validation, expected Crewforge tags, and security/cloud-ops review.
+confirmation UX, scope validation, expected CorpForge tags, and security/cloud-ops review.
 
 ## Data Custody
 
-- Crewforge stores `externalRef`, `providerVersionRef`, provider id, fingerprint hash, status, and binding metadata.
-- Crewforge does not store AWS secret plaintext in `company_secret_versions.material`.
+- CorpForge stores `externalRef`, `providerVersionRef`, provider id, fingerprint hash, status, and binding metadata.
+- CorpForge does not store AWS secret plaintext in `company_secret_versions.material`.
 - Runtime resolution fetches the value from AWS only when a bound consumer needs it.
 
 ## Rotation Runbook
 
-Manual Crewforge-managed rotation:
+Manual CorpForge-managed rotation:
 
-1. Write the new value through the Crewforge secret rotate flow.
-2. Crewforge creates a new AWS secret version with `PutSecretValue`.
-3. Crewforge records the new `providerVersionRef` in `company_secret_versions`.
-4. Re-run or restart affected workloads that consume `latest`, or pin consumers to a specific Crewforge version before rollout when you need staged release safety.
+1. Write the new value through the CorpForge secret rotate flow.
+2. CorpForge creates a new AWS secret version with `PutSecretValue`.
+3. CorpForge records the new `providerVersionRef` in `company_secret_versions`.
+4. Re-run or restart affected workloads that consume `latest`, or pin consumers to a specific CorpForge version before rollout when you need staged release safety.
 
 Guidance:
 
-- Prefer pinned Crewforge secret versions for risky rollouts.
+- Prefer pinned CorpForge secret versions for risky rollouts.
 - Treat provider-native automatic rotation as a later enhancement; current V1 flow is explicit create-new-version plus controlled rollout.
 
 ## Backup And Restore Runbook
 
 What must survive:
 
-- Crewforge database metadata for secret ownership, bindings, status, and provider version refs.
+- CorpForge database metadata for secret ownership, bindings, status, and provider version refs.
 - User-secret definitions, declarations, `company_secrets.scope = 'user'`
   value rows, owner user ids, responsible-user snapshots, access-event
   metadata, and provider version refs.
@@ -324,13 +324,13 @@ What must survive:
 
 Restore checklist:
 
-1. Restore Crewforge database metadata.
+1. Restore CorpForge database metadata.
 2. Confirm the same AWS Secrets Manager namespace still exists.
 3. Confirm any linked user-scoped external prefixes still exist.
-4. Confirm the Crewforge runtime role can call `GetSecretValue` on the restored
+4. Confirm the CorpForge runtime role can call `GetSecretValue` on the restored
    managed prefix and approved external prefixes.
 5. Confirm the role still has decrypt access to the CMKs referenced by
-   `CREWFORGE_SECRETS_AWS_KMS_KEY_ID` and by any external user-secret values.
+   `CORPFORGE_SECRETS_AWS_KMS_KEY_ID` and by any external user-secret values.
 6. Run the live smoke below or a targeted runtime secret resolution test for
    both a company secret and a user-secret value.
 
@@ -375,14 +375,14 @@ Potential incidents:
 
 Response steps:
 
-1. Stop or pause affected Crewforge runs.
-2. Audit recent Crewforge secret access events for impacted secret ids and consumers.
+1. Stop or pause affected CorpForge runs.
+2. Audit recent CorpForge secret access events for impacted secret ids and consumers.
    For user-scoped incidents, include `credentialOwnerUserId`,
    `responsibleUserId`, and `userSecretDefinitionId` in the review.
 3. Audit AWS CloudTrail for `ListSecrets`, `GetSecretValue`,
    `PutSecretValue`, and `DeleteSecret` calls on the relevant vault account,
    Region, deployment prefix, and approved external prefixes.
-4. Rotate impacted secrets in AWS through Crewforge-managed versioning.
+4. Rotate impacted secrets in AWS through CorpForge-managed versioning.
 5. Re-scope IAM and KMS policies before resuming normal traffic.
 6. If a value may have reached an agent transcript or external system, treat it as exposed and rotate immediately.
 
@@ -393,13 +393,13 @@ This is safe to skip locally. Run it only against a dedicated AWS test namespace
 Prerequisites:
 
 - AWS credentials or workload identity with the deployment-scoped IAM permissions above.
-- `CREWFORGE_SECRETS_PROVIDER=aws_secrets_manager`
-- The required `CREWFORGE_SECRETS_AWS_*` environment variables set.
+- `CORPFORGE_SECRETS_PROVIDER=aws_secrets_manager`
+- The required `CORPFORGE_SECRETS_AWS_*` environment variables set.
 
 Suggested smoke:
 
-1. Create a test secret through the Crewforge board or API under a throwaway company.
-2. Confirm the resulting AWS secret name matches `crewforge/{deploymentId}/{companyId}/{secretKey}`.
-3. Rotate the secret once and confirm a new `providerVersionRef` appears in Crewforge metadata.
+1. Create a test secret through the CorpForge board or API under a throwaway company.
+2. Confirm the resulting AWS secret name matches `corpforge/{deploymentId}/{companyId}/{secretKey}`.
+3. Rotate the secret once and confirm a new `providerVersionRef` appears in CorpForge metadata.
 4. Resolve the secret through a bound runtime path, not by adding a general-purpose reveal endpoint.
 5. Delete the throwaway secret and confirm AWS schedules deletion with the configured recovery window.

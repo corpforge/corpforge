@@ -21,7 +21,7 @@ function valid() {
       conversationId: "conversation",
       issueId: "slack-source",
       humanCommentId: "human",
-      linkedCrewforgeUserId: "person",
+      linkedCorpForgeUserId: "person",
       providerCalls: 1,
       provider: {
         workspaceId: "T123",
@@ -139,7 +139,7 @@ function valid() {
         activationUiVisible: true,
         endpointActive: true,
         identityWasAlreadyLinked: true,
-        crewforgeUserId: "person",
+        corpforgeUserId: "person",
       },
       principalUserId: "person",
       connectAt: "2031-02-14T10:00:02Z",
@@ -282,7 +282,7 @@ it("projects only closed authorization status and exact designated identity, nev
   const binding = {
     disposable: true as const,
     resourceIds: ["T123", "UBOT"],
-    credentialEnv: ["CREWFORGE_CHAT_EVAL_SLACK_BOT"],
+    credentialEnv: ["CORPFORGE_CHAT_EVAL_SLACK_BOT"],
     prerequisites: { workspaceId: "T123", botUserId: "UBOT" },
   };
   expect(

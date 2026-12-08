@@ -2,7 +2,7 @@ import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceE
 import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from "react";
 import type { SidePanelContentMode } from "@/components/side-panel";
 
-const STORAGE_KEY = "crewforge:panel-visible";
+const STORAGE_KEY = "corpforge:panel-visible";
 
 interface PanelContextValue {
   panelContent: ReactNode | null;

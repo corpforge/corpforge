@@ -85,5 +85,5 @@ valor y coste, y llévala al CEO. **Nunca** metas trabajo nuevo en una tarea en 
   (casos límite, qué entra y qué no, nombre, formato de datos, idioma, plataformas…). No hay límite
   de preguntas; aunque la petición parezca clara, suele haber algo que confirmar. Lo que decidas
   suponer queda escrito en "Supuestos y riesgos".
-- Publica `PRODUCT.md` como **documento de la tarea** en Crewforge (clave `product`) y pide la
+- Publica `PRODUCT.md` como **documento de la tarea** en CorpForge (clave `product`) y pide la
   aprobación apuntando a ese documento. Si lo editas en el repo, actualiza también el documento.

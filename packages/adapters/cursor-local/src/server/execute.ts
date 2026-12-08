@@ -1,10 +1,10 @@
-import { createProviderStoppedBoundary } from "@crewforge/adapter-utils/provider-stopped-boundary";
-import { createUsageCheckpointLog } from "@crewforge/adapter-utils/usage-checkpoint";
+import { createProviderStoppedBoundary } from "@corpforge/adapter-utils/provider-stopped-boundary";
+import { createUsageCheckpointLog } from "@corpforge/adapter-utils/usage-checkpoint";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { inferOpenAiCompatibleBiller, type AdapterExecutionContext, type AdapterExecutionResult } from "@crewforge/adapter-utils";
+import { inferOpenAiCompatibleBiller, type AdapterExecutionContext, type AdapterExecutionResult } from "@corpforge/adapter-utils";
 import {
   adapterExecutionTargetIsRemote,
   adapterExecutionTargetRemoteCwd,
@@ -12,7 +12,7 @@ import {
   adapterExecutionTargetSessionIdentity,
   adapterExecutionTargetSessionMatches,
   adapterExecutionTargetUsesManagedHome,
-  adapterExecutionTargetUsesCrewforgeBridge,
+  adapterExecutionTargetUsesCorpForgeBridge,
   describeAdapterExecutionTarget,
   ensureAdapterExecutionTargetCommandResolvable,
   ensureAdapterExecutionTargetRuntimeCommandInstalled,
@@ -25,34 +25,34 @@ import {
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
   runAdapterExecutionTargetShellCommand,
-  startAdapterExecutionTargetCrewforgeBridge,
-} from "@crewforge/adapter-utils/execution-target";
+  startAdapterExecutionTargetCorpForgeBridge,
+} from "@corpforge/adapter-utils/execution-target";
 import {
   asString,
   asNumber,
   asStringArray,
   parseObject,
-  buildCrewforgeEnv,
+  buildCorpForgeEnv,
   buildRuntimeToolsEnv,
   buildInvocationEnvForLogs,
   ensureAbsoluteDirectory,
-  ensureCrewforgeSkillSymlink,
+  ensureCorpForgeSkillSymlink,
   ensurePathInEnv,
-  refreshCrewforgeWorkspaceEnvForExecution,
-  isCrewforgeSkillSourceMissing,
-  readCrewforgeRuntimeSkillEntries,
-  readCrewforgeIssueWorkModeFromContext,
-  resolveLegacyCrewforgeDesiredSkillNames,
+  refreshCorpForgeWorkspaceEnvForExecution,
+  isCorpForgeSkillSourceMissing,
+  readCorpForgeRuntimeSkillEntries,
+  readCorpForgeIssueWorkModeFromContext,
+  resolveLegacyCorpForgeDesiredSkillNames,
   removeMaintainerOnlySkillSymlinks,
   renderTemplate,
   hydrateFreshSessionHandoff,
-  selectCrewforgePromptSections,
+  selectCorpForgePromptSections,
   selectInitialCommunicationGuidance,
-  isCrewforgeRecoveryWakePayload,
-  DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
-  DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE,
+  isCorpForgeRecoveryWakePayload,
+  DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
+  DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
   joinPromptSections,
-} from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils/server-utils";
 import { DEFAULT_CURSOR_LOCAL_MODEL, SANDBOX_INSTALL_COMMAND } from "../index.js";
 import { firstCursorDiagnosticLine, parseCursorJsonl, createCursorJsonlParser, isCursorUnknownSessionError } from "./parse.js";
 import { prepareCursorSandboxCommand } from "./remote-command.js";
@@ -100,14 +100,14 @@ function normalizeMode(rawMode: string): "plan" | "ask" | null {
   return null;
 }
 
-function renderCrewforgeEnvNote(env: Record<string, string>): string {
-  const crewforgeKeys = Object.keys(env)
-    .filter((key) => key.startsWith("CREWFORGE_"))
+function renderCorpForgeEnvNote(env: Record<string, string>): string {
+  const corpforgeKeys = Object.keys(env)
+    .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
-  if (crewforgeKeys.length === 0) return "";
+  if (corpforgeKeys.length === 0) return "";
   return [
-    "Crewforge runtime note:",
-    `The following CREWFORGE_* environment variables are available in this run: ${crewforgeKeys.join(", ")}`,
+    "CorpForge runtime note:",
+    `The following CORPFORGE_* environment variables are available in this run: ${corpforgeKeys.join(", ")}`,
     "Do not assume these variables are missing without checking your shell environment.",
     "",
     "",
@@ -115,14 +115,14 @@ function renderCrewforgeEnvNote(env: Record<string, string>): string {
 }
 
 async function buildCursorSkillsDir(config: Record<string, unknown>): Promise<string> {
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-cursor-skills-"));
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-skills-"));
   const target = path.join(tmp, "skills");
   await fs.mkdir(target, { recursive: true });
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredNames = new Set(resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries));
+  const availableEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredNames = new Set(resolveLegacyCorpForgeDesiredSkillNames(config, availableEntries));
   for (const entry of availableEntries) {
     if (!desiredNames.has(entry.key)) continue;
-    if (isCrewforgeSkillSourceMissing(entry)) continue;
+    if (isCorpForgeSkillSourceMissing(entry)) continue;
     await fs.symlink(entry.source, path.join(target, entry.runtimeName));
   }
   return target;
@@ -148,7 +148,7 @@ export async function ensureCursorSkillsInjected(
             runtimeName: entry.name,
             source: path.join(options.skillsDir!, entry.name),
           }))
-      : await readCrewforgeRuntimeSkillEntries({}, __moduleDir));
+      : await readCorpForgeRuntimeSkillEntries({}, __moduleDir));
   if (skillsEntries.length === 0) return;
 
   const skillsHome = options.skillsHome ?? resolveCursorSkillsHome({});
@@ -157,7 +157,7 @@ export async function ensureCursorSkillsInjected(
   } catch (err) {
     await onLog(
       "stderr",
-      `[crewforge] Failed to prepare Cursor skills directory ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
+      `[corpforge] Failed to prepare Cursor skills directory ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
     );
     return;
   }
@@ -168,24 +168,24 @@ export async function ensureCursorSkillsInjected(
   for (const skillName of removedSkills) {
     await onLog(
       "stderr",
-      `[crewforge] Removed maintainer-only Cursor skill "${skillName}" from ${skillsHome}\n`,
+      `[corpforge] Removed maintainer-only Cursor skill "${skillName}" from ${skillsHome}\n`,
     );
   }
   const linkSkill = options.linkSkill ?? ((source: string, target: string) => fs.symlink(source, target));
   for (const entry of skillsEntries) {
     const target = path.join(skillsHome, entry.runtimeName);
     try {
-      const result = await ensureCrewforgeSkillSymlink(entry.source, target, linkSkill);
+      const result = await ensureCorpForgeSkillSymlink(entry.source, target, linkSkill);
       if (result === "skipped") continue;
 
       await onLog(
         "stderr",
-        `[crewforge] ${result === "repaired" ? "Repaired" : "Injected"} Cursor skill "${entry.key}" into ${skillsHome}\n`,
+        `[corpforge] ${result === "repaired" ? "Repaired" : "Injected"} Cursor skill "${entry.key}" into ${skillsHome}\n`,
       );
     } catch (err) {
       await onLog(
         "stderr",
-        `[crewforge] Failed to inject Cursor skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
+        `[corpforge] Failed to inject Cursor skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
   }
@@ -203,22 +203,22 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const promptTemplate = asString(
     config.promptTemplate,
     context.conversationMode === true
-      ? DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE
-      : DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
+      ? DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE
+      : DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   );
   let command = asString(config.command, "agent");
   const model = asString(config.model, DEFAULT_CURSOR_LOCAL_MODEL).trim();
   const mode = normalizeMode(asString(config.mode, ""));
 
-  const workspaceContext = parseObject(context.crewforgeWorkspace);
+  const workspaceContext = parseObject(context.corpforgeWorkspace);
   const workspaceCwd = asString(workspaceContext.cwd, "");
   const workspaceSource = asString(workspaceContext.source, "");
   const workspaceId = asString(workspaceContext.workspaceId, "");
   const workspaceRepoUrl = asString(workspaceContext.repoUrl, "");
   const workspaceRepoRef = asString(workspaceContext.repoRef, "");
   const agentHome = asString(workspaceContext.agentHome, "");
-  const workspaceHints = Array.isArray(context.crewforgeWorkspaces)
-    ? context.crewforgeWorkspaces.filter(
+  const workspaceHints = Array.isArray(context.corpforgeWorkspaces)
+    ? context.corpforgeWorkspaces.filter(
         (value): value is Record<string, unknown> => typeof value === "object" && value !== null,
       )
     : [];
@@ -228,12 +228,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const cwd = effectiveWorkspaceCwd || configuredCwd || process.cwd();
   let effectiveExecutionCwd = adapterExecutionTargetRemoteCwd(executionTarget, cwd);
   await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
-  const cursorSkillEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredCursorSkillNames = resolveLegacyCrewforgeDesiredSkillNames(config, cursorSkillEntries);
+  const cursorSkillEntries = await readCorpForgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredCursorSkillNames = resolveLegacyCorpForgeDesiredSkillNames(config, cursorSkillEntries);
   if (!executionTargetIsRemote) {
     await ensureCursorSkillsInjected(onLog, {
       skillsEntries: cursorSkillEntries.filter(
-        (entry) => desiredCursorSkillNames.includes(entry.key) && !isCrewforgeSkillSourceMissing(entry),
+        (entry) => desiredCursorSkillNames.includes(entry.key) && !isCorpForgeSkillSourceMissing(entry),
       ),
       skillsHome: resolveCursorSkillsHome(config),
     });
@@ -241,10 +241,10 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
   const envConfig = parseObject(config.env);
   let env: Record<string, string> = {
-    ...buildCrewforgeEnv(agent, ctx.agentIdentity),
+    ...buildCorpForgeEnv(agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
   };
-  env.CREWFORGE_RUN_ID = runId;
+  env.CORPFORGE_RUN_ID = runId;
   const wakeTaskId =
     (typeof context.taskId === "string" && context.taskId.trim().length > 0 && context.taskId.trim()) ||
     (typeof context.issueId === "string" && context.issueId.trim().length > 0 && context.issueId.trim()) ||
@@ -268,29 +268,29 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCrewforgeIssueWorkModeFromContext(context);
+  const issueWorkMode = readCorpForgeIssueWorkModeFromContext(context);
   if (wakeTaskId) {
-    env.CREWFORGE_TASK_ID = wakeTaskId;
+    env.CORPFORGE_TASK_ID = wakeTaskId;
   }
   if (issueWorkMode) {
-    env.CREWFORGE_ISSUE_WORK_MODE = issueWorkMode;
+    env.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
   }
   if (wakeReason) {
-    env.CREWFORGE_WAKE_REASON = wakeReason;
+    env.CORPFORGE_WAKE_REASON = wakeReason;
   }
   if (wakeCommentId) {
-    env.CREWFORGE_WAKE_COMMENT_ID = wakeCommentId;
+    env.CORPFORGE_WAKE_COMMENT_ID = wakeCommentId;
   }
   if (approvalId) {
-    env.CREWFORGE_APPROVAL_ID = approvalId;
+    env.CORPFORGE_APPROVAL_ID = approvalId;
   }
   if (approvalStatus) {
-    env.CREWFORGE_APPROVAL_STATUS = approvalStatus;
+    env.CORPFORGE_APPROVAL_STATUS = approvalStatus;
   }
   if (linkedIssueIds.length > 0) {
-    env.CREWFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
+    env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
   }
-  refreshCrewforgeWorkspaceEnvForExecution({
+  refreshCorpForgeWorkspaceEnvForExecution({
     env,
     envConfig,
     workspaceCwd: effectiveWorkspaceCwd,
@@ -304,7 +304,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     executionCwd: effectiveExecutionCwd,
   });
   if (authToken) {
-    env.CREWFORGE_API_KEY = authToken;
+    env.CORPFORGE_API_KEY = authToken;
   }
   const timeoutSec = resolveAdapterExecutionTargetTimeoutSec(
     executionTarget,
@@ -348,14 +348,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   let restoreRemoteWorkspace: (() => Promise<void>) | null = null;
   let localSkillsDir: string | null = null;
   let remoteRuntimeRootDir: string | null = null;
-  let crewforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCrewforgeBridge>> = null;
+  let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpForgeBridge>> = null;
 
   if (executionTargetIsRemote) {
     try {
       localSkillsDir = await buildCursorSkillsDir(config);
       await onLog(
         "stdout",
-        `[crewforge] Syncing workspace and Cursor runtime assets to ${describeAdapterExecutionTarget(executionTarget)}.\n`,
+        `[corpforge] Syncing workspace and Cursor runtime assets to ${describeAdapterExecutionTarget(executionTarget)}.\n`,
       );
       const preparedExecutionTargetRuntime = await prepareAdapterExecutionTargetRuntime({
         runId,
@@ -376,7 +376,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       restoreRemoteWorkspace = () =>
         preparedExecutionTargetRuntime.restoreWorkspace((line) => onLog("stdout", line));
       effectiveExecutionCwd = preparedExecutionTargetRuntime.workspaceRemoteDir ?? effectiveExecutionCwd;
-      refreshCrewforgeWorkspaceEnvForExecution({
+      refreshCorpForgeWorkspaceEnvForExecution({
         env,
         envConfig,
         workspaceCwd: effectiveWorkspaceCwd,
@@ -454,8 +454,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     includeRuntimeKeys: ["HOME"],
     resolvedCommand,
   });
-  if (executionTargetIsRemote && adapterExecutionTargetUsesCrewforgeBridge(runtimeExecutionTarget)) {
-    crewforgeBridge = await startAdapterExecutionTargetCrewforgeBridge({
+  if (executionTargetIsRemote && adapterExecutionTargetUsesCorpForgeBridge(runtimeExecutionTarget)) {
+    corpforgeBridge = await startAdapterExecutionTargetCorpForgeBridge({
       runId,
       target: runtimeExecutionTarget,
       enableSandboxDuplexBridge: adapterExecutionTargetEnablesSandboxDuplexBridge(runtimeExecutionTarget),
@@ -463,11 +463,11 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       runtimeRootDir: remoteRuntimeRootDir,
       adapterKey: "cursor",
       timeoutSec,
-      hostApiToken: env.CREWFORGE_API_KEY,
+      hostApiToken: env.CORPFORGE_API_KEY,
       onLog,
     });
-    if (crewforgeBridge) {
-      Object.assign(env, crewforgeBridge.env);
+    if (corpforgeBridge) {
+      Object.assign(env, corpforgeBridge.env);
       loggedEnv = buildInvocationEnvForLogs(env, {
         runtimeEnv: ensurePathInEnv({ ...process.env, ...env }),
         includeRuntimeKeys: ["HOME"],
@@ -488,12 +488,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   if (executionTargetIsRemote && runtimeSessionId && !canResumeSession) {
     await onLog(
       "stdout",
-      `[crewforge] Cursor session "${runtimeSessionId}" does not match the current remote execution identity and will not be resumed in "${effectiveExecutionCwd}". Starting a fresh remote session.\n`,
+      `[corpforge] Cursor session "${runtimeSessionId}" does not match the current remote execution identity and will not be resumed in "${effectiveExecutionCwd}". Starting a fresh remote session.\n`,
     );
   } else if (runtimeSessionId && !canResumeSession) {
     await onLog(
       "stdout",
-      `[crewforge] Cursor session "${runtimeSessionId}" was saved for cwd "${runtimeSessionCwd}" and will not be resumed in "${effectiveExecutionCwd}".\n`,
+      `[corpforge] Cursor session "${runtimeSessionId}" was saved for cwd "${runtimeSessionCwd}" and will not be resumed in "${effectiveExecutionCwd}".\n`,
     );
   }
 
@@ -513,7 +513,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       const reason = err instanceof Error ? err.message : String(err);
       await onLog(
         "stdout",
-        `[crewforge] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
+        `[corpforge] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
       );
     }
   }
@@ -561,23 +561,23 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       !resumedSession && bootstrapPromptTemplate.trim().length > 0
         ? renderTemplate(bootstrapPromptTemplate, templateData).trim()
         : "";
-    const { taskContextNote, wakePrompt } = selectCrewforgePromptSections(context, {
+    const { taskContextNote, wakePrompt } = selectCorpForgePromptSections(context, {
       resumedSession,
       includeCommunicationGuidance: false,
     });
     const shouldUseResumeDeltaPrompt = resumedSession && wakePrompt.length > 0;
-    const renderedPrompt = shouldUseResumeDeltaPrompt || isCrewforgeRecoveryWakePayload(context.crewforgeWake)
+    const renderedPrompt = shouldUseResumeDeltaPrompt || isCorpForgeRecoveryWakePayload(context.corpforgeWake)
       ? ""
       : renderTemplate(promptTemplate, templateData);
-    const sessionHandoffNote = asString(context.crewforgeSessionHandoffMarkdown, "").trim();
-    const crewforgeEnvNote = renderCrewforgeEnvNote(env);
+    const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
+    const corpforgeEnvNote = renderCorpForgeEnvNote(env);
     const basePrompt = joinPromptSections([
       instructionsPrefix,
       renderedBootstrapPrompt,
       wakePrompt,
       taskContextNote,
       sessionHandoffNote,
-      crewforgeEnvNote,
+      corpforgeEnvNote,
       renderedPrompt,
     ]);
     return {
@@ -589,7 +589,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         wakePromptChars: wakePrompt.length,
         taskContextChars: taskContextNote.length,
         sessionHandoffChars: sessionHandoffNote.length,
-        runtimeNoteChars: crewforgeEnvNote.length,
+        runtimeNoteChars: corpforgeEnvNote.length,
         heartbeatPromptChars: renderedPrompt.length,
       },
     };
@@ -681,8 +681,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         }
         await flushStdoutChunk(chunk);
       },
-      runLogTail: crewforgeBridge?.runLogTail,
-      settleRunDisposition: crewforgeBridge?.settleRunDisposition,
+      runLogTail: corpforgeBridge?.runLogTail,
+      settleRunDisposition: corpforgeBridge?.settleRunDisposition,
     });
     await flushStdoutChunk("", true);
     await accountingLog.flush();
@@ -797,7 +797,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     ) {
       await onLog(
         "stdout",
-        `[crewforge] Cursor resume session "${sessionId}" is unavailable; retrying with a fresh session.\n`,
+        `[corpforge] Cursor resume session "${sessionId}" is unavailable; retrying with a fresh session.\n`,
       );
       const retry = await runAttempt(null);
       return toResult(retry, true);
@@ -807,13 +807,13 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     try {
       await providerStop.collectBeforeRestore();
     } finally {
-      if (crewforgeBridge) {
-        await crewforgeBridge.stop();
+      if (corpforgeBridge) {
+        await corpforgeBridge.stop();
       }
       if (restoreRemoteWorkspace) {
         await onLog(
           "stdout",
-          `[crewforge] Restoring workspace changes from ${describeAdapterExecutionTarget(executionTarget)}.\n`,
+          `[corpforge] Restoring workspace changes from ${describeAdapterExecutionTarget(executionTarget)}.\n`,
         );
         await restoreRemoteWorkspace();
       }

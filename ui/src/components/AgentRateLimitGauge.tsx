@@ -3,7 +3,7 @@ import {
   summarizeProviderRateLimits,
   type ProviderRateLimitSnapshot,
   type ProviderRateLimitSummary,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";

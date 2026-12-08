@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CrewforgePluginManifestV1, PluginRecord, PluginStatus } from "@crewforge/shared";
+import type { CorpForgePluginManifestV1, PluginRecord, PluginStatus } from "@corpforge/shared";
 import { createManagedBundledPluginWorkerRecovery } from "../app.js";
 import { listReadyPluginEnvironmentDrivers } from "../services/plugin-environment-driver.js";
 import { pluginLoader, type PluginLoader } from "../services/plugin-loader.js";
@@ -20,15 +20,15 @@ vi.mock("../services/plugin-registry.js", () => ({
 }));
 
 const PLUGIN_ID = "plugin-daytona";
-const PLUGIN_KEY = "crewforge.daytona-sandbox-provider";
+const PLUGIN_KEY = "corpforge.daytona-sandbox-provider";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpForgePluginManifestV1 = {
   id: PLUGIN_KEY,
   apiVersion: 1,
   version: "1.0.0",
   displayName: "Daytona Sandbox Provider",
   description: "Provides Daytona-backed sandboxes.",
-  author: "Crewforge",
+  author: "CorpForge",
   categories: ["automation"],
   capabilities: ["environment.drivers.register"],
   entrypoints: { worker: "dist/worker.js" },
@@ -154,7 +154,7 @@ describe("listReadyPluginEnvironmentDrivers worker recovery", () => {
       db: {} as never,
       workerManager: worker.workerManager,
       recoverMissingWorker: {
-        pluginKeys: ["crewforge.kubernetes-sandbox-provider"],
+        pluginKeys: ["corpforge.kubernetes-sandbox-provider"],
         startWorker,
       },
     });
@@ -367,7 +367,7 @@ describe("listReadyPluginEnvironmentDrivers worker recovery", () => {
   it("lets callers suppress shared error-state writes on activation failure", async () => {
     const plugin = {
       ...createPlugin("ready"),
-      packageName: "@crewforge/missing-sandbox-provider",
+      packageName: "@corpforge/missing-sandbox-provider",
       packagePath: null,
       version: "1.0.0",
     };
@@ -417,9 +417,9 @@ describe("listReadyPluginEnvironmentDrivers worker recovery", () => {
       fs.writeFileSync(
         path.join(fixtureDir, "package.json"),
         JSON.stringify({
-          name: "@crewforge/daytona-sandbox-provider",
+          name: "@corpforge/daytona-sandbox-provider",
           version: "1.0.0",
-          crewforgePlugin: { manifest: "manifest.mjs" },
+          corpforgePlugin: { manifest: "manifest.mjs" },
         }),
       );
       fs.writeFileSync(
@@ -431,7 +431,7 @@ describe("listReadyPluginEnvironmentDrivers worker recovery", () => {
 
       const plugin = {
         ...createPlugin("ready"),
-        packageName: "@crewforge/daytona-sandbox-provider",
+        packageName: "@corpforge/daytona-sandbox-provider",
         packagePath: fixtureDir,
         version: "1.0.0",
       };
@@ -499,7 +499,7 @@ describe("listReadyPluginEnvironmentDrivers worker recovery", () => {
         createPlugin("ready"),
         createPlugin("ready", {
           id: "plugin-modal",
-          pluginKey: "crewforge.modal-sandbox-provider",
+          pluginKey: "corpforge.modal-sandbox-provider",
         }),
       ];
       mockRegistry.list.mockResolvedValue(plugins);
@@ -510,7 +510,7 @@ describe("listReadyPluginEnvironmentDrivers worker recovery", () => {
         db: {} as never,
         workerManager: worker.workerManager,
         recoverMissingWorker: {
-          pluginKeys: [PLUGIN_KEY, "crewforge.modal-sandbox-provider"],
+          pluginKeys: [PLUGIN_KEY, "corpforge.modal-sandbox-provider"],
           startWorker,
           timeoutMs: 25,
         },

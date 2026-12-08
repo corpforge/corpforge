@@ -32,10 +32,10 @@ describe("chat run milestone projection", () => {
         errorCode: "low_trust_isolation_unavailable",
         milestone: "failed",
         issueId: "issue-1",
-        publicBaseUrl: "https://crewforge.example/path",
+        publicBaseUrl: "https://corpforge.example/path",
       }),
     ).toBe(
-      "Maya couldn't safely start this turn because this task was started for an unlinked external guest and isolated guest execution isn't available. Ask a Crewforge admin to create a private identity link for this account or enable isolated guest execution, then start a new task. Open the task in Crewforge: https://crewforge.example/issues/issue-1",
+      "Maya couldn't safely start this turn because this task was started for an unlinked external guest and isolated guest execution isn't available. Ask a CorpForge admin to create a private identity link for this account or enable isolated guest execution, then start a new task. Open the task in CorpForge: https://corpforge.example/issues/issue-1",
     );
     expect(
       safeMilestoneText({
@@ -46,7 +46,7 @@ describe("chat run milestone projection", () => {
         publicBaseUrl: null,
       }),
     ).toBe(
-      "Maya couldn't safely start this turn because this task was started for an unlinked external guest and isolated guest execution isn't available. Ask a Crewforge admin to create a private identity link for this account or enable isolated guest execution, then start a new task. Open the task in Crewforge for details.",
+      "Maya couldn't safely start this turn because this task was started for an unlinked external guest and isolated guest execution isn't available. Ask a CorpForge admin to create a private identity link for this account or enable isolated guest execution, then start a new task. Open the task in CorpForge for details.",
     );
   });
 
@@ -58,12 +58,12 @@ describe("chat run milestone projection", () => {
       issueId: "issue-1",
     });
     expect(text).toBe(
-      "Maya couldn't safely continue this turn. A Crewforge admin needs to review the run before it can be retried. Open the task in Crewforge for details.",
+      "Maya couldn't safely continue this turn. A CorpForge admin needs to review the run before it can be retried. Open the task in CorpForge for details.",
     );
     expect(text).not.toMatch(/digest|source.seq|semantic|replay.conflict/i);
   });
 
-  it("keeps every other run failure generic outside Crewforge", () => {
+  it("keeps every other run failure generic outside CorpForge", () => {
     expect(
       safeMilestoneText({
         agentName: "Maya",
@@ -72,15 +72,15 @@ describe("chat run milestone projection", () => {
         issueId: "issue-1",
       }),
     ).toBe(
-      "Maya stopped before completing this turn. Open the task in Crewforge for details.",
+      "Maya stopped before completing this turn. Open the task in CorpForge for details.",
     );
   });
 
   it.each([
-    [null, " Open the task in Crewforge for details."],
+    [null, " Open the task in CorpForge for details."],
     [
-      "https://crewforge.example",
-      " Open the task in Crewforge: https://crewforge.example/issues/issue-1",
+      "https://corpforge.example",
+      " Open the task in CorpForge: https://corpforge.example/issues/issue-1",
     ],
   ])(
     "explains retained-session recovery without encouraging duplicate requests (%s)",
@@ -93,7 +93,7 @@ describe("chat run milestone projection", () => {
         publicBaseUrl,
       });
       expect(text).toBe(
-        "Maya couldn't start this turn because an earlier session needs recovery. Your request is saved. Ask a Crewforge admin to recover that session before retrying; sending the request again won't repair it." +
+        "Maya couldn't start this turn because an earlier session needs recovery. Your request is saved. Ask a CorpForge admin to recover that session before retrying; sending the request again won't repair it." +
           suffix,
       );
       expect(text).not.toMatch(
@@ -119,12 +119,12 @@ describe("chat run milestone projection", () => {
         issueId: "issue-1",
       }),
     ).toBe(
-      "Maya needs a Crewforge admin to safely recover this turn before more work can start. Open the task in Crewforge for details.",
+      "Maya needs a CorpForge admin to safely recover this turn before more work can start. Open the task in CorpForge for details.",
     );
   });
 
   it.each(["server_shutdown_interrupted", "lease_released_before_terminal"])(
-    "keeps interruption bookkeeping for %s inside Crewforge",
+    "keeps interruption bookkeeping for %s inside CorpForge",
     (errorCode) => {
       expect(
         safeMilestoneText({
@@ -134,7 +134,7 @@ describe("chat run milestone projection", () => {
           issueId: "issue-1",
         }),
       ).toBe(
-        "Maya stopped before completing this turn. Open the task in Crewforge for details.",
+        "Maya stopped before completing this turn. Open the task in CorpForge for details.",
       );
     },
   );
@@ -148,7 +148,7 @@ describe("chat run milestone projection", () => {
         issueId: "issue-1",
       }),
     ).toBe(
-      "Maya couldn't complete this turn because the model provider's usage allowance is exhausted. A Crewforge admin needs to restore capacity before retrying. Open the task in Crewforge for details.",
+      "Maya couldn't complete this turn because the model provider's usage allowance is exhausted. A CorpForge admin needs to restore capacity before retrying. Open the task in CorpForge for details.",
     );
   });
 
@@ -170,7 +170,7 @@ describe("chat run milestone projection", () => {
         milestone: "completed",
         issueId: "issue-1",
       }),
-    ).toBe("Maya has no final response to show yet. Open the task in Crewforge for details.");
+    ).toBe("Maya has no final response to show yet. Open the task in CorpForge for details.");
   });
 });
 
@@ -193,7 +193,7 @@ describe("chat agent comment publication authorization", () => {
   });
 
   it.each([
-    "crewforge_runner_protocol",
+    "corpforge_runner_protocol",
     "allow_visible_issue_write",
     "allow_scoped_agent_write",
     "allow_chat_run_presentation",
@@ -207,7 +207,7 @@ describe("chat agent comment publication authorization", () => {
     "",
     null,
   ])(
-    "keeps an internal agent comment with reason %s inside Crewforge",
+    "keeps an internal agent comment with reason %s inside CorpForge",
     (reason) => {
       expect(isExplicitExternalAgentComment(metadata(reason))).toBe(false);
     },

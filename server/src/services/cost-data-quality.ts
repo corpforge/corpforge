@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import type { CostDataQualityItem, CostDataQualityReport } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import type { CostDataQualityItem, CostDataQualityReport } from "@corpforge/shared";
 import { resolveCostDateRange, type CostDateRange } from "./cost-date-range.js";
 import { withAccountingReadSnapshot } from "./accounting-transaction.js";
 

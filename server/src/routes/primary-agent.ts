@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { agents, companies, type Db } from "@crewforge/db";
+import { agents, companies, type Db } from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
-import { updatePrimaryAgentSchema } from "@crewforge/shared";
+import { updatePrimaryAgentSchema } from "@corpforge/shared";
 import { forbidden, notFound } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { accessService } from "../services/access.js";

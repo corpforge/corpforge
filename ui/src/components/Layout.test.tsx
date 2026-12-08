@@ -28,8 +28,8 @@ const mockNavigate = vi.hoisted(() => vi.fn());
 const mockSetSelectedCompanyId = vi.hoisted(() => vi.fn());
 const mockSetSidebarOpen = vi.hoisted(() => vi.fn());
 const mockCompanyState = vi.hoisted(() => ({
-  companies: [{ id: "company-1", issuePrefix: "PAP", name: "Crewforge" }],
-  selectedCompany: { id: "company-1", issuePrefix: "PAP", name: "Crewforge" },
+  companies: [{ id: "company-1", issuePrefix: "PAP", name: "CorpForge" }],
+  selectedCompany: { id: "company-1", issuePrefix: "PAP", name: "CorpForge" },
   selectedCompanyId: "company-1",
 }));
 const mockPluginSlots = vi.hoisted(() => ({
@@ -328,12 +328,12 @@ describe("Layout", () => {
     document.body.appendChild(container);
     currentPathname = "/PAP/dashboard";
     mockCompanyState.companies = [
-      { id: "company-1", issuePrefix: "PAP", name: "Crewforge" },
+      { id: "company-1", issuePrefix: "PAP", name: "CorpForge" },
     ];
     mockCompanyState.selectedCompany = {
       id: "company-1",
       issuePrefix: "PAP",
-      name: "Crewforge",
+      name: "CorpForge",
     };
     mockCompanyState.selectedCompanyId = "company-1";
     mockHealthApi.get.mockResolvedValue({
@@ -1172,13 +1172,13 @@ describe("Layout", () => {
   it("uses the route company context for plugin route sidebars on the first render", async () => {
     currentPathname = "/ALT/wiki";
     mockCompanyState.companies = [
-      { id: "company-1", issuePrefix: "PAP", name: "Crewforge" },
+      { id: "company-1", issuePrefix: "PAP", name: "CorpForge" },
       { id: "company-2", issuePrefix: "ALT", name: "Alternate" },
     ];
     mockCompanyState.selectedCompany = {
       id: "company-1",
       issuePrefix: "PAP",
-      name: "Crewforge",
+      name: "CorpForge",
     };
     mockCompanyState.selectedCompanyId = "company-1";
     mockPluginSlots.slots = [

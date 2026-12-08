@@ -131,7 +131,7 @@ Findings:
 
 One wave ran on Daytona with the same reconciler and budget instrumentation: `w-20261108T012041-s9301`. Its setup:
 - the controller ran at docs head `197e5165a4` (runner content ID `0a65c1e5…`);
-- the signed `image_only` runner image `ghcr.io/crewforge/crewforge-daytona-runner@sha256:35823e49…` was built from master `1de794c` with the same content ID;
+- the signed `image_only` runner image `ghcr.io/corpforge/corpforge-daytona-runner@sha256:35823e49…` was built from master `1de794c` with the same content ID;
 - 6 tasks on codex, claude and opencode;
 - faults: K2 ×2, K1 ×2, and two long K4 holds (498 s and 399 s, so outages of 575 s and 573 s, past both the 5-minute Daytona auto-stop and the 7-minute reconnect grace);
 - load 10.8–15.5, except the last fault at 60, caused by other sessions' processes.
@@ -177,7 +177,7 @@ A Daytona budget needs a dedicated remote baseline. Restart recovery is 5–10×
 
 **Wave `w-20261108T083036-s9401`.** Setup:
 - controller at master `8475826d2d`;
-- signed `image_only` image `ghcr.io/crewforge/crewforge-daytona-runner@sha256:c24059f1…` (content ID `abc82e78…`, revision `838e9bf3d2`);
+- signed `image_only` image `ghcr.io/corpforge/corpforge-daytona-runner@sha256:c24059f1…` (content ID `abc82e78…`, revision `838e9bf3d2`);
 - 6 tasks;
 - faults: K1, K4 (167 s hold, 175 s outage), K2, K1, K1, K4 (280 s hold, 287 s outage).
 

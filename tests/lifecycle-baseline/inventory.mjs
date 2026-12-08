@@ -21,9 +21,9 @@ export const lanes = {
   runner: {
     files: [
       "tests/lifecycle-baseline/runner.test.ts",
-      "packages/crewforge-runner/src/native-session-runtime.test.ts",
-      "packages/crewforge-runner/src/protocol/result-normalization.test.ts",
-      "packages/crewforge-runner/src/contracts/completion-result.test.ts",
+      "packages/corpforge-runner/src/native-session-runtime.test.ts",
+      "packages/corpforge-runner/src/protocol/result-normalization.test.ts",
+      "packages/corpforge-runner/src/contracts/completion-result.test.ts",
     ],
   },
   integration: {
@@ -66,7 +66,7 @@ const integ = (name, pattern = ".") =>
 const runner = (pattern) =>
   ref(
     "runner",
-    "packages/crewforge-runner/src/native-session-runtime.test.ts",
+    "packages/corpforge-runner/src/native-session-runtime.test.ts",
     pattern,
   );
 export const scenarios = [

@@ -300,7 +300,7 @@ describe("compact mode", () => {
 });
 
 describe("tool_execution_update liveness", () => {
-  it("compact emits schema-distinct Crewforge progress at 0/5000ms boundaries", () => {
+  it("compact emits schema-distinct CorpForge progress at 0/5000ms boundaries", () => {
     let now = 0;
     const compact = createPiStdoutCompactor("compact", { now: () => now });
     const line = toolExecutionUpdate("tc-1", "a".repeat(50_000));
@@ -315,7 +315,7 @@ describe("tool_execution_update liveness", () => {
     expect(beforeBoundary).toBeNull();
     expect(atBoundary).not.toBeNull();
     expect(JSON.parse(first!)).toEqual({
-      type: "crewforge_progress",
+      type: "corpforge_progress",
       sourceEventType: "tool_execution_update",
       toolCallId: "tc-1",
     });
@@ -328,7 +328,7 @@ describe("tool_execution_update liveness", () => {
   });
 });
 
-describe("replay through Crewforge parsers", () => {
+describe("replay through CorpForge parsers", () => {
   const raw = buildTranscript();
 
   it("compact preserves full parsePiJsonl output (finalMessage, usage, toolCalls, errors, messages)", () => {
@@ -348,9 +348,9 @@ describe("replay through Crewforge parsers", () => {
     expect(render(filterTranscript(raw, "compact"))).toEqual(render(raw));
   });
 
-  it("Crewforge progress events stay out of the UI transcript", () => {
+  it("CorpForge progress events stay out of the UI transcript", () => {
     const event = {
-      type: "crewforge_progress",
+      type: "corpforge_progress",
       sourceEventType: "tool_execution_update",
       toolCallId: "tc-1",
     };

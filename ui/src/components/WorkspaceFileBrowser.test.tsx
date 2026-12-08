@@ -4,7 +4,7 @@ import { useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
-import type { Project, ProjectWorkspace, WorkspaceFileListDirectoryItem, WorkspaceFileListFileItem, WorkspaceFileListItem, WorkspaceFileListResponse } from "@crewforge/shared";
+import type { Project, ProjectWorkspace, WorkspaceFileListDirectoryItem, WorkspaceFileListFileItem, WorkspaceFileListItem, WorkspaceFileListResponse } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceFileBrowser, describeUnavailable } from "./WorkspaceFileBrowser";
 import { ApiError } from "@/api/client";
@@ -122,9 +122,9 @@ function createWorkspace(overrides: Partial<ProjectWorkspace> = {}): ProjectWork
     id: "workspace-content",
     companyId: "company-1",
     projectId: "project-content",
-    name: "Crewforge Content",
+    name: "CorpForge Content",
     sourceType: "local_path",
-    cwd: "/srv/crewforge/home/crewforge/crewforge-content",
+    cwd: "/srv/corpforge/home/corpforge/corpforge-content",
     repoUrl: null,
     repoRef: null,
     defaultRef: null,
@@ -148,11 +148,11 @@ function createProject(overrides: Partial<Project> = {}): Project {
   return {
     id: "project-content",
     companyId: "company-1",
-    urlKey: "crewforge-content",
+    urlKey: "corpforge-content",
     goalId: null,
     goalIds: [],
     goals: [],
-    name: "Crewforge Content",
+    name: "CorpForge Content",
     description: null,
     status: "in_progress",
     leadAgentId: null,
@@ -388,13 +388,13 @@ describe("WorkspaceFileBrowser", () => {
       ok(availableResponse([
         createItem({
           title: "tweet.md",
-          relativePath: "videos/90-days-crewforge/tweet.md",
-          displayPath: "videos/90-days-crewforge/tweet.md",
+          relativePath: "videos/90-days-corpforge/tweet.md",
+          displayPath: "videos/90-days-corpforge/tweet.md",
         }),
         createItem({
-          title: "90-days-crewforge-1x1.mp4",
-          relativePath: "videos/90-days-crewforge/out/90-days-crewforge-1x1.mp4",
-          displayPath: "videos/90-days-crewforge/out/90-days-crewforge-1x1.mp4",
+          title: "90-days-corpforge-1x1.mp4",
+          relativePath: "videos/90-days-corpforge/out/90-days-corpforge-1x1.mp4",
+          displayPath: "videos/90-days-corpforge/out/90-days-corpforge-1x1.mp4",
           previewKind: "video",
         }),
       ])),
@@ -404,10 +404,10 @@ describe("WorkspaceFileBrowser", () => {
 
     expect(container.querySelector('[role="tree"]')).not.toBeNull();
     expect(container.textContent).toContain("videos");
-    expect(container.textContent).toContain("90-days-crewforge");
+    expect(container.textContent).toContain("90-days-corpforge");
     expect(container.textContent).toContain("tweet.md");
-    expect(container.textContent).toContain("90-days-crewforge-1x1.mp4");
-    expect(container.textContent).not.toContain("videos/90-days-crewforge/tweet.md");
+    expect(container.textContent).toContain("90-days-corpforge-1x1.mp4");
+    expect(container.textContent).not.toContain("videos/90-days-corpforge/tweet.md");
 
     const videosFolder = Array.from(container.querySelectorAll('button[role="treeitem"]')).find(
       (el) => el.getAttribute("title") === "videos",
@@ -429,8 +429,8 @@ describe("WorkspaceFileBrowser", () => {
   it("hides source controls, folder headings, workspace labels, and timestamps", () => {
     useQueryMock.mockReturnValue(ok(availableResponse([
       createItem({
-        relativePath: "videos/90-days-crewforge/tweet.md",
-        displayPath: "videos/90-days-crewforge/tweet.md",
+        relativePath: "videos/90-days-corpforge/tweet.md",
+        displayPath: "videos/90-days-corpforge/tweet.md",
       }),
     ])));
 
@@ -718,12 +718,12 @@ describe("WorkspaceFileBrowser", () => {
   it("opens a result from a selected other project workspace", () => {
     const contentItem = createItem({
       relativePath: "content-os/cases/active/2026-06-06-pap-10199-bundled-skills/README.md",
-      displayPath: "Crewforge Content / content-os/cases/active/2026-06-06-pap-10199-bundled-skills/README.md",
-      workspaceLabel: "Crewforge Content",
+      displayPath: "CorpForge Content / content-os/cases/active/2026-06-06-pap-10199-bundled-skills/README.md",
+      workspaceLabel: "CorpForge Content",
       workspaceKind: "project_workspace",
       workspaceId: "workspace-content",
       projectId: "project-content",
-      projectName: "Crewforge Content",
+      projectName: "CorpForge Content",
     });
     useQueryMock.mockImplementation((options: { queryKey: readonly unknown[] }) => {
       if (options.queryKey[0] === "projects") return ok([createProject()]);
@@ -737,7 +737,7 @@ describe("WorkspaceFileBrowser", () => {
     });
 
     expect(container.textContent).not.toContain("Other project");
-    expect(container.textContent).toContain("Crewforge Content / Crewforge Content");
+    expect(container.textContent).toContain("CorpForge Content / CorpForge Content");
     const listCall = useQueryMock.mock.calls.find(([options]) => options.queryKey?.[3] === "list");
     expect(listCall?.[0].queryKey[4]).toMatchObject({
       workspace: "project",
@@ -765,12 +765,12 @@ describe("WorkspaceFileBrowser", () => {
     const folderPath = "content-os/cases/active/2026-06-06-pap-10199-bundled-skills/";
     const contentItem = createItem({
       relativePath: `${folderPath}README.md`,
-      displayPath: `Crewforge Content / ${folderPath}README.md`,
-      workspaceLabel: "Crewforge Content",
+      displayPath: `CorpForge Content / ${folderPath}README.md`,
+      workspaceLabel: "CorpForge Content",
       workspaceKind: "project_workspace",
       workspaceId: "workspace-content",
       projectId: "project-content",
-      projectName: "Crewforge Content",
+      projectName: "CorpForge Content",
     });
     useQueryMock.mockImplementation((options: { queryKey: readonly unknown[] }) => {
       if (options.queryKey[0] === "projects") return ok([createProject()]);

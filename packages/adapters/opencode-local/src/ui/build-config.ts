@@ -1,4 +1,4 @@
-import { buildAdapterEnvConfig, type CreateConfigValues } from "@crewforge/adapter-utils";
+import { buildAdapterEnvConfig, type CreateConfigValues } from "@corpforge/adapter-utils";
 
 function parseCommaArgs(value: string): string[] {
   return value
@@ -14,12 +14,12 @@ export function buildOpenCodeLocalConfig(v: CreateConfigValues): Record<string, 
   if (v.model) ac.model = v.model;
   if (v.thinkingEffort) ac.variant = v.thinkingEffort;
   ac.dangerouslySkipPermissions = v.dangerouslySkipPermissions;
-  const nativeSelected = v.runner === "crewforge"
-    || ((v.runner === undefined || v.runner === "auto") && v.resolvedRunner === "crewforge");
+  const nativeSelected = v.runner === "corpforge"
+    || ((v.runner === undefined || v.runner === "auto") && v.resolvedRunner === "corpforge");
   if (nativeSelected) {
     if (v.adapterSchemaValues?.opencodePermissionMode !== undefined) ac.opencodePermissionMode = v.adapterSchemaValues.opencodePermissionMode;
-    if (v.crewforgeRunnerLifecycleMode !== undefined) ac.lifecycleMode = v.crewforgeRunnerLifecycleMode;
-    if (v.crewforgeRunnerIdleTimeoutMs !== undefined) ac.idleTimeoutMs = v.crewforgeRunnerIdleTimeoutMs;
+    if (v.corpforgeRunnerLifecycleMode !== undefined) ac.lifecycleMode = v.corpforgeRunnerLifecycleMode;
+    if (v.corpforgeRunnerIdleTimeoutMs !== undefined) ac.idleTimeoutMs = v.corpforgeRunnerIdleTimeoutMs;
   }
   // OpenCode sessions can run until the CLI exits naturally; keep timeout disabled (0)
   // and rely on graceSec for termination handling when a timeout is configured elsewhere.

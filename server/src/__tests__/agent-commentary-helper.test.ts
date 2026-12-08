@@ -18,10 +18,10 @@ describe("standalone Node commentary helper", () => {
   const token = "private-helper-test-token";
 
   beforeAll(async () => {
-    root = await mkdtemp(join(tmpdir(), "crewforge-node-feedback-"));
+    root = await mkdtemp(join(tmpdir(), "corpforge-node-feedback-"));
     helper = join(root, "submit-agent-commentary.mjs");
     // An installed skill must work outside the repository/package boundary.
-    await copyFile(fileURLToPath(new URL("../../../skills/crewforge/scripts/submit-agent-commentary.mjs", import.meta.url)), helper);
+    await copyFile(fileURLToPath(new URL("../../../skills/corpforge/scripts/submit-agent-commentary.mjs", import.meta.url)), helper);
   });
   afterAll(async () => { await rm(root, { recursive: true, force: true }); });
   afterEach(async () => {
@@ -39,7 +39,7 @@ describe("standalone Node commentary helper", () => {
     const server = createServer(async (request, response) => {
       const chunks: Buffer[] = [];
       for await (const chunk of request) chunks.push(chunk);
-      requests.push({ url: request.url, method: request.method, authorization: request.headers.authorization, runId: request.headers["x-crewforge-run-id"], payload: JSON.parse(Buffer.concat(chunks).toString("utf8")) });
+      requests.push({ url: request.url, method: request.method, authorization: request.headers.authorization, runId: request.headers["x-corpforge-run-id"], payload: JSON.parse(Buffer.concat(chunks).toString("utf8")) });
       reply(response);
     });
     servers.push(server);
@@ -54,7 +54,7 @@ describe("standalone Node commentary helper", () => {
       const child = spawn(process.execPath, [helper, ...args], {
         cwd: root,
         // No Python, shell, or other executable is available through PATH.
-        env: { ...process.env, PATH: "", CREWFORGE_API_URL: apiUrl, CREWFORGE_API_KEY: token, CREWFORGE_COMPANY_ID: companyId, CREWFORGE_RUN_ID: runId, ...env },
+        env: { ...process.env, PATH: "", CORPFORGE_API_URL: apiUrl, CORPFORGE_API_KEY: token, CORPFORGE_COMPANY_ID: companyId, CORPFORGE_RUN_ID: runId, ...env },
         stdio: "pipe",
       });
       let out = "", err = "";
@@ -93,8 +93,8 @@ describe("standalone Node commentary helper", () => {
 
   it.each([
     ["invalid kind", ["unknown"], {}],
-    ["missing credential", ["complaint"], { CREWFORGE_API_KEY: "" }],
-    ["invalid run", ["complaint"], { CREWFORGE_RUN_ID: "not-a-run" }],
+    ["missing credential", ["complaint"], { CORPFORGE_API_KEY: "" }],
+    ["invalid run", ["complaint"], { CORPFORGE_RUN_ID: "not-a-run" }],
   ] as const)("rejects %s without making a request", async (_name, args, env) => {
     const target = await endpoint();
     expect(await run(target.url, "private body", [...args], env)).toEqual({ code: 0, out: "", err: diagnostic });

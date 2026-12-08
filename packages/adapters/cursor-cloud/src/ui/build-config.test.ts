@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CreateConfigValues } from "@crewforge/adapter-utils";
+import type { CreateConfigValues } from "@corpforge/adapter-utils";
 import { buildCursorCloudConfig } from "./build-config.js";
 
 function makeValues(overrides: Partial<CreateConfigValues> = {}): CreateConfigValues {
@@ -45,7 +45,7 @@ describe("buildCursorCloudConfig", () => {
         bootstrapPrompt: "bootstrap",
         model: "gpt-5.4",
         adapterSchemaValues: {
-          repoUrl: "https://github.com/enrik-0/crewforge.git",
+          repoUrl: "https://github.com/corpforge/corpforge.git",
           runtimeEnvType: "pool",
           runtimeEnvName: "trusted-workers",
           autoCreatePR: true,
@@ -58,7 +58,7 @@ describe("buildCursorCloudConfig", () => {
       promptTemplate: "hello {{agent.name}}",
       bootstrapPromptTemplate: "bootstrap",
       model: "gpt-5.4",
-      repoUrl: "https://github.com/enrik-0/crewforge.git",
+      repoUrl: "https://github.com/corpforge/corpforge.git",
       runtimeEnvType: "pool",
       runtimeEnvName: "trusted-workers",
       autoCreatePR: true,

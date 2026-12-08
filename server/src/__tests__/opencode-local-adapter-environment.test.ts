@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { testEnvironment } from "@crewforge/adapter-opencode-local/server";
+import { testEnvironment } from "@corpforge/adapter-opencode-local/server";
 
 describe("opencode_local environment diagnostics", () => {
   it("reports a missing working directory as an error when cwd is absolute", async () => {
     const cwd = path.join(
       os.tmpdir(),
-      `crewforge-opencode-local-cwd-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      `corpforge-opencode-local-cwd-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       "workspace",
     );
 
@@ -30,7 +30,7 @@ describe("opencode_local environment diagnostics", () => {
   });
 
   it("treats an empty OPENAI_API_KEY override as missing", async () => {
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-opencode-env-empty-key-"));
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-opencode-env-empty-key-"));
     // This case tests environment precedence, not model-discovery retry delays.
     const fakeOpencode = path.join(cwd, "opencode");
     await fs.writeFile(fakeOpencode, "#!/bin/sh\necho openai/test-model\n", { mode: 0o755 });
@@ -65,8 +65,8 @@ describe("opencode_local environment diagnostics", () => {
   }, 10_000);
 
   it("classifies ProviderModelNotFoundError probe output as model-unavailable warning", async () => {
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-opencode-env-probe-cwd-"));
-    const binDir = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-opencode-env-probe-bin-"));
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-opencode-env-probe-cwd-"));
+    const binDir = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-opencode-env-probe-bin-"));
     const fakeOpencode = path.join(binDir, "opencode");
     const script = [
       "#!/bin/sh",

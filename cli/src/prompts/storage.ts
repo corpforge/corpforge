@@ -1,9 +1,9 @@
 import * as p from "@clack/prompts";
 import type { StorageConfig } from "../config/schema.js";
-import { resolveDefaultStorageDir, resolveCrewforgeInstanceId } from "../config/home.js";
+import { resolveDefaultStorageDir, resolveCorpForgeInstanceId } from "../config/home.js";
 
 function defaultStorageBaseDir(): string {
-  return resolveDefaultStorageDir(resolveCrewforgeInstanceId());
+  return resolveDefaultStorageDir(resolveCorpForgeInstanceId());
 }
 
 export function defaultStorageConfig(): StorageConfig {
@@ -13,7 +13,7 @@ export function defaultStorageConfig(): StorageConfig {
       baseDir: defaultStorageBaseDir(),
     },
     s3: {
-      bucket: "crewforge",
+      bucket: "corpforge",
       region: "us-east-1",
       endpoint: undefined,
       prefix: "",
@@ -74,12 +74,12 @@ export async function promptStorage(current?: StorageConfig): Promise<StorageCon
     };
   }
 
-  const bucketDefault = base.s3.bucket || "crewforge";
+  const bucketDefault = base.s3.bucket || "corpforge";
   const regionDefault = base.s3.region || "us-east-1";
   const bucket = await p.text({
     message: "S3 bucket",
     defaultValue: bucketDefault,
-    placeholder: "crewforge",
+    placeholder: "corpforge",
     validate: (value) => {
       if ((value || bucketDefault).trim().length === 0) return "Bucket is required";
     },
@@ -118,7 +118,7 @@ export async function promptStorage(current?: StorageConfig): Promise<StorageCon
   const prefix = await p.text({
     message: "Object key prefix (optional)",
     defaultValue: base.s3.prefix ?? "",
-    placeholder: "crewforge/",
+    placeholder: "corpforge/",
   });
 
   if (p.isCancel(prefix)) {

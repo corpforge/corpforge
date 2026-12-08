@@ -6,7 +6,7 @@ export const callApiInputDigest = (input: Record<string, unknown>) => nativeSha2
 /**
  * Record-bound read receipts that survive run-event redaction.
  *
- * CrewforgeControlPlanePort saves call_api inputs and results with their
+ * CorpForgeControlPlanePort saves call_api inputs and results with their
  * payloads replaced by a SHA-256 digest; only the operationId, ok and status
  * remain. A read is therefore tied to a record by recomputing the digest of
  * every input that names it (path parameter by id or identifier, with no query
@@ -50,10 +50,10 @@ export function recordParams(name: string, ...values: Array<string | null | unde
 
 /**
  * Dedicated task read tools and the call_api input the server builds for them
- * (taskBridgeApiRequest in crewforge-runner-tool-authority.ts). Their saved
+ * (taskBridgeApiRequest in corpforge-runner-tool-authority.ts). Their saved
  * tool_use keeps the plaintext taskId, while the result carries the same
  * redacted receipt (apiOperationId, ok, status) as call_api. Harnesses may
- * namespace the name (crewforge_get_task, mcp__crewforge__get_task).
+ * namespace the name (corpforge_get_task, mcp__corpforge__get_task).
  */
 const TASK_READ_TOOLS: Readonly<Record<string, string>> = {
   get_task: "GET /api/issues/{id}",
@@ -61,7 +61,7 @@ const TASK_READ_TOOLS: Readonly<Record<string, string>> = {
   read_task_document: "GET /api/issues/{id}/documents/{key}",
 };
 function taskReadTool(name: unknown): string | undefined {
-  const match = typeof name === "string" ? /^(?:[A-Za-z0-9_-]*__)?(?:crewforge_)?([a-z_]+)$/.exec(name) : null;
+  const match = typeof name === "string" ? /^(?:[A-Za-z0-9_-]*__)?(?:corpforge_)?([a-z_]+)$/.exec(name) : null;
   return match && Object.hasOwn(TASK_READ_TOOLS, match[1]!) ? match[1] : undefined;
 }
 function taskReadInput(tool: string, input: Record<string, unknown>): Record<string, unknown> | undefined {

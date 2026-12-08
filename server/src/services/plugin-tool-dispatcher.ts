@@ -22,12 +22,12 @@
  * @see PLUGIN_SPEC.md §13.10 — `executeTool`
  */
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import type {
-  CrewforgePluginManifestV1,
+  CorpForgePluginManifestV1,
   PluginRecord,
-} from "@crewforge/shared";
-import type { ToolRunContext, ToolResult } from "@crewforge/plugin-sdk";
+} from "@corpforge/shared";
+import type { ToolRunContext, ToolResult } from "@corpforge/plugin-sdk";
 import type { PluginWorkerManager } from "./plugin-worker-manager.js";
 import type { PluginLifecycleManager } from "./plugin-lifecycle.js";
 import {
@@ -160,7 +160,7 @@ export interface PluginToolDispatcher {
    */
   registerPluginTools(
     pluginKey: string,
-    manifest: CrewforgePluginManifestV1,
+    manifest: CorpForgePluginManifestV1,
     pluginDbId: string,
   ): void;
 
@@ -434,7 +434,7 @@ export function createPluginToolDispatcher(
 
     registerPluginTools(
       pluginKey: string,
-      manifest: CrewforgePluginManifestV1,
+      manifest: CorpForgePluginManifestV1,
       pluginDbId: string,
     ): void {
       registry.registerPlugin(pluginKey, manifest, pluginDbId);

@@ -1,4 +1,4 @@
-import type { InboxAgentPolicy, UpdateInboxAgentPolicy } from "@crewforge/shared";
+import type { InboxAgentPolicy, UpdateInboxAgentPolicy } from "@corpforge/shared";
 import { api } from "./client";
 
 /**

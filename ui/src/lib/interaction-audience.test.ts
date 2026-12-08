@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AttentionItem, AttentionResolverAudience } from "@crewforge/shared";
+import type { AttentionItem, AttentionResolverAudience } from "@corpforge/shared";
 import type { RequestConfirmationInteraction } from "./issue-thread-interactions";
 import {
   DEFAULT_RESOLVER_POLICY,

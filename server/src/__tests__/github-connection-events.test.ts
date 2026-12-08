@@ -16,18 +16,18 @@ import {
   EMBEDDED_POSTGRES_TEST_TIMEOUT_MS,
   toolApplications,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import { githubConnectionEventService } from "../services/github-connection-events.js";
 import { subscribeCompanyLiveEvents } from "../services/live-events.js";
 import { logger } from "../middleware/logger.js";
-import type { CrewforgeCloudConnector } from "../services/crewforge-cloud-connector.js";
+import type { CorpForgeCloudConnector } from "../services/corpforge-cloud-connector.js";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 
-const externalTestDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_GITHUB_EVENTS_TEST_DATABASE_URL");
+const externalTestDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_GITHUB_EVENTS_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalTestDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -36,7 +36,7 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    if (!externalTestDatabaseUrl) tempDb = await startEmbeddedPostgresTestDatabase("crewforge-github-events-");
+    if (!externalTestDatabaseUrl) tempDb = await startEmbeddedPostgresTestDatabase("corpforge-github-events-");
     if (externalTestDatabaseUrl) await applyPendingMigrations(externalTestDatabaseUrl);
     db = createDb(externalTestDatabaseUrl ?? tempDb!.connectionString, { maxConnections: 1 });
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
@@ -64,7 +64,7 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
     const applicationId = randomUUID();
     const connectionId = randomUUID();
     const grantId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Crewforge", issuePrefix: "GHE" });
+    await db.insert(companies).values({ id: companyId, name: "CorpForge", issuePrefix: "GHE" });
     await db.insert(toolApplications).values({
       id: applicationId,
       companyId,
@@ -96,7 +96,7 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
       status: "active",
       isDefault: false,
       providerTenant: {
-        oauth: { strategy: "crewforge_cloud_connector", accessTokenExpiresAt: null },
+        oauth: { strategy: "corpforge_cloud_connector", accessTokenExpiresAt: null },
         github: {
           userId: "42",
           login: "octocat",
@@ -104,8 +104,8 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
           repositoryCount: 3,
           repositorySelection: "selected",
           installationIds: ["101"],
-          installationOwnerLogins: ["crewforge"],
-          repositories: [{ id: "203", fullName: "crewforge/removed", installationId: "101" }],
+          installationOwnerLogins: ["corpforge"],
+          repositories: [{ id: "203", fullName: "corpforge/removed", installationId: "101" }],
           webhookHealth: "pending",
         },
       },
@@ -113,14 +113,14 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
     const [issue] = await db.insert(issues).values({ companyId, title: "Merge release", status: "in_progress" }).returning();
     const [confirmation] = await db.insert(issueThreadInteractions).values({ companyId, issueId: issue!.id,
       kind: "request_confirmation", title: "Confirm pull request merged", continuationPolicy: "none",
-      payload: { version: 1, prompt: "Confirm https://github.com/enrik-0/crewforge/pull/123 is merged" } }).returning();
+      payload: { version: 1, prompt: "Confirm https://github.com/corpforge/corpforge/pull/123 is merged" } }).returning();
     const externalObjectId = randomUUID();
     await db.insert(externalObjects).values({
       id: externalObjectId,
       companyId,
       providerKey: "github",
       objectType: "pull_request",
-      externalId: "enrik-0/crewforge#pull/123",
+      externalId: "corpforge/corpforge#pull/123",
       statusCategory: "open",
       statusTone: "info",
       data: { provider: "github", marker: "preserved" },
@@ -136,13 +136,13 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
       createdAt: "2026-09-04T12:00:00.000Z",
       bindingIds: [`${grantId}_101`],
       payload: {
-        repository: "enrik-0/crewforge",
+        repository: "corpforge/corpforge",
         number: 123,
         state: "closed",
         merged: true,
         mergedAt: "2026-09-04T11:59:00.000Z",
         updatedAt: "2026-09-04T11:59:01.000Z",
-        url: "https://github.com/enrik-0/crewforge/pull/123",
+        url: "https://github.com/corpforge/corpforge/pull/123",
         headRef: "feature",
         headSha: "a".repeat(40),
         baseRef: "master",
@@ -163,7 +163,7 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
       setWebhookBinding: vi.fn(async () => undefined),
       leaseEvents: vi.fn(async () => ({ leaseId: `lease-${++poll}`, events: [leasedEvent], failedEventIds: ["undecryptable-delivery"] })),
       acknowledgeEvents: vi.fn(async () => 1),
-    } as unknown as CrewforgeCloudConnector;
+    } as unknown as CorpForgeCloudConnector;
     let currentTime = new Date("2026-09-04T12:00:05.000Z");
     const service = githubConnectionEventService(db, { connector, now: () => currentTime });
 
@@ -228,13 +228,13 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
       attempts: 1,
       provider: "github",
       normalizedPayload: {
-        repository: "enrik-0/crewforge",
+        repository: "corpforge/corpforge",
         number: 123,
         state: "closed",
         merged: true,
         mergedAt: "2026-09-04T11:59:00.000Z",
         updatedAt: "2026-09-04T11:59:01.000Z",
-        url: "https://github.com/enrik-0/crewforge/pull/123",
+        url: "https://github.com/corpforge/corpforge/pull/123",
         headRef: "feature",
         headSha: "a".repeat(40),
         baseRef: "master",
@@ -281,7 +281,7 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
     const applicationId = randomUUID();
     const connectionId = randomUUID();
     const grantId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Crewforge", issuePrefix: "GHI" });
+    await db.insert(companies).values({ id: companyId, name: "CorpForge", issuePrefix: "GHI" });
     await db.insert(toolApplications).values({
       id: applicationId,
       companyId,
@@ -314,7 +314,7 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
       status: "active",
       isDefault: false,
       providerTenant: {
-        oauth: { strategy: "crewforge_cloud_connector", accessTokenExpiresAt: null },
+        oauth: { strategy: "corpforge_cloud_connector", accessTokenExpiresAt: null },
         github: {
           userId: "42",
           login: "octocat",
@@ -322,8 +322,8 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
           repositoryCount: 3,
           repositorySelection: "selected",
           installationIds: ["101"],
-          installationOwnerLogins: ["crewforge"],
-          repositories: [{ id: "203", fullName: "crewforge/removed", installationId: "101" }],
+          installationOwnerLogins: ["corpforge"],
+          repositories: [{ id: "203", fullName: "corpforge/removed", installationId: "101" }],
           webhookHealth: "pending",
         },
       },
@@ -363,7 +363,7 @@ describeEmbeddedPostgres("GitHub connection event delivery", () => {
         return ({ leaseId: `lease-${++poll}`, events: [leasedEvent] });
       }),
       acknowledgeEvents: vi.fn(async () => 1),
-    } as unknown as CrewforgeCloudConnector;
+    } as unknown as CorpForgeCloudConnector;
     let currentTime = new Date("2026-09-04T12:00:05.000Z");
     const service = githubConnectionEventService(db, { connector, now: () => currentTime });
 

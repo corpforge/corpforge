@@ -1,4 +1,4 @@
-import type { VoiceSession, VoiceSessionMedia, VoiceSessionNotification } from "@crewforge/shared";
+import type { VoiceSession, VoiceSessionMedia, VoiceSessionNotification } from "@corpforge/shared";
 import { api } from "./client";
 
 const base = (companyId: string) => `/companies/${encodeURIComponent(companyId)}/voice-sessions`;

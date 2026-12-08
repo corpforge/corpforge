@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { Router } from "express";
 import type { NextFunction, Request, Response } from "express";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   assets,
   agentApiKeys,
@@ -29,7 +29,7 @@ import {
   invites,
   joinRequests,
   principalPermissionGrants,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   EXTERNAL_AGENT_TOOL_GUIDANCE,
   acceptInviteSchema,
@@ -49,8 +49,8 @@ import {
   updateUserCompanyAccessSchema,
   PERMISSION_KEYS,
   isUuidLike,
-} from "@crewforge/shared";
-import type { DeploymentExposure, DeploymentMode, HumanCompanyMembershipRole } from "@crewforge/shared";
+} from "@corpforge/shared";
+import type { DeploymentExposure, DeploymentMode, HumanCompanyMembershipRole } from "@corpforge/shared";
 import {
   forbidden,
   conflict,
@@ -64,7 +64,7 @@ import { runtimeCanonicalOrigin } from "../services/cloud-runtime-identity.js";
 
 /**
  * Floor: when the hosting operator hides the Instance Access surface
- * (`instance.access` in CREWFORGE_HIDDEN_SETTINGS), instance-admin user
+ * (`instance.access` in CORPFORGE_HIDDEN_SETTINGS), instance-admin user
  * management is rejected alongside it — user administration then belongs to
  * the operator's own control plane. Applies to the Access page's reads too;
  * invite and company-membership routes are company-scoped and stay open.
@@ -194,8 +194,8 @@ function isSafeSkillName(skillName: string): boolean {
   return /^[a-z0-9][a-z0-9._-]*$/.test(skillName);
 }
 
-/** Resolve the Crewforge repo skills directory (built-in / managed skills). */
-function resolveCrewforgeSkillsDir(): string | null {
+/** Resolve the CorpForge repo skills directory (built-in / managed skills). */
+function resolveCorpForgeSkillsDir(): string | null {
   const moduleDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(moduleDir, "../../skills"),         // published
@@ -234,7 +234,7 @@ function parseSkillFrontmatter(markdown: string): { description: string } {
 interface AvailableSkill {
   name: string;
   description: string;
-  isCrewforgeManaged: boolean;
+  isCorpForgeManaged: boolean;
 }
 
 /** Discover all available Claude Code skills from CLAUDE_HOME or ~/.claude. */
@@ -248,14 +248,14 @@ function resolveClaudeSkillsDir(): string {
 
 function listAvailableSkills(): AvailableSkill[] {
   const claudeSkillsDir = resolveClaudeSkillsDir();
-  const crewforgeSkillsDir = resolveCrewforgeSkillsDir();
+  const corpforgeSkillsDir = resolveCorpForgeSkillsDir();
 
-  // Build set of Crewforge-managed skill names
-  const crewforgeSkillNames = new Set<string>();
-  if (crewforgeSkillsDir) {
+  // Build set of CorpForge-managed skill names
+  const corpforgeSkillNames = new Set<string>();
+  if (corpforgeSkillsDir) {
     try {
-      for (const entry of fs.readdirSync(crewforgeSkillsDir, { withFileTypes: true })) {
-        if (entry.isDirectory()) crewforgeSkillNames.add(entry.name);
+      for (const entry of fs.readdirSync(corpforgeSkillsDir, { withFileTypes: true })) {
+        if (entry.isDirectory()) corpforgeSkillNames.add(entry.name);
       }
     } catch { /* skip */ }
   }
@@ -276,17 +276,17 @@ function listAvailableSkills(): AvailableSkill[] {
       skills.push({
         name: entry.name,
         description,
-        isCrewforgeManaged: crewforgeSkillNames.has(entry.name),
+        isCorpForgeManaged: corpforgeSkillNames.has(entry.name),
       });
     }
   } catch { /* Claude skills directory doesn't exist */ }
 
-  if (crewforgeSkillsDir) {
+  if (corpforgeSkillsDir) {
     const existingNames = new Set(skills.map((skill) => skill.name));
     try {
-      for (const entry of fs.readdirSync(crewforgeSkillsDir, { withFileTypes: true })) {
+      for (const entry of fs.readdirSync(corpforgeSkillsDir, { withFileTypes: true })) {
         if (!entry.isDirectory() || entry.name.startsWith(".") || existingNames.has(entry.name)) continue;
-        const skillMdPath = path.join(crewforgeSkillsDir, entry.name, "SKILL.md");
+        const skillMdPath = path.join(corpforgeSkillsDir, entry.name, "SKILL.md");
         let description = "";
         try {
           const md = fs.readFileSync(skillMdPath, "utf8");
@@ -295,10 +295,10 @@ function listAvailableSkills(): AvailableSkill[] {
         skills.push({
           name: entry.name,
           description,
-          isCrewforgeManaged: true,
+          isCorpForgeManaged: true,
         });
       }
-    } catch { /* skip Crewforge skills directory */ }
+    } catch { /* skip CorpForge skills directory */ }
   }
 
   skills.sort((a, b) => a.name.localeCompare(b.name));
@@ -546,7 +546,7 @@ function generateEd25519PrivateKeyPem(): string {
 export function buildJoinDefaultsPayloadForAccept(input: {
   adapterType: string | null;
   defaultsPayload: unknown;
-  crewforgeApiUrl?: unknown;
+  corpforgeApiUrl?: unknown;
   inboundOpenClawAuthHeader?: string | null;
   inboundOpenClawTokenHeader?: string | null;
 }): unknown {
@@ -558,9 +558,9 @@ export function buildJoinDefaultsPayloadForAccept(input: {
     ? { ...(input.defaultsPayload as Record<string, unknown>) }
     : ({} as Record<string, unknown>);
 
-  if (!nonEmptyTrimmedString(merged.crewforgeApiUrl)) {
-    const legacyCrewforgeApiUrl = nonEmptyTrimmedString(input.crewforgeApiUrl);
-    if (legacyCrewforgeApiUrl) merged.crewforgeApiUrl = legacyCrewforgeApiUrl;
+  if (!nonEmptyTrimmedString(merged.corpforgeApiUrl)) {
+    const legacyCorpForgeApiUrl = nonEmptyTrimmedString(input.corpforgeApiUrl);
+    if (legacyCorpForgeApiUrl) merged.corpforgeApiUrl = legacyCorpForgeApiUrl;
   }
   const mergedHeaders = normalizeHeaderMap(merged.headers) ?? {};
 
@@ -677,10 +677,10 @@ export function canReplayOpenClawGatewayInviteAccept(input: {
 export function assertLegacyAgentInviteAdapterType(
   adapterType: string | null | undefined,
 ) {
-  if (adapterType === "crewforge_runner") {
+  if (adapterType === "corpforge_runner") {
     throw badRequest(
-      "Crewforge Runner is not available through agent invite onboarding.",
-      { code: "crewforge_runner_invite_onboarding_disabled" },
+      "CorpForge Runner is not available through agent invite onboarding.",
+      { code: "corpforge_runner_invite_onboarding_disabled" },
     );
   }
 }
@@ -713,8 +713,8 @@ function summarizeOpenClawGatewayDefaultsForLog(defaultsPayload: unknown) {
     present: Boolean(defaults),
     keys: defaults ? Object.keys(defaults).sort() : [],
     url: defaults ? nonEmptyTrimmedString(defaults.url) : null,
-    crewforgeApiUrl: defaults
-      ? nonEmptyTrimmedString(defaults.crewforgeApiUrl)
+    corpforgeApiUrl: defaults
+      ? nonEmptyTrimmedString(defaults.corpforgeApiUrl)
       : null,
     headerKeys: headers ? Object.keys(headers).sort() : [],
     sessionKeyStrategy: defaults
@@ -800,7 +800,7 @@ export function normalizeAgentDefaultsForJoin(input: {
               code: "hermes_gateway_dashboard_root_mapped",
               level: "info",
               message: `Default Hermes dashboard root mapped to API base ${apiBaseUrl.toString()}`,
-              hint: "Hermes dashboard and /chat routes are browser UI routes. Crewforge gateway calls use /api/health and /api/v1/runs.",
+              hint: "Hermes dashboard and /chat routes are browser UI routes. CorpForge gateway calls use /api/health and /api/v1/runs.",
             });
           }
           if (apiBaseUrl.protocol === "http:" && !isLoopbackHost(apiBaseUrl.hostname)) {
@@ -1046,35 +1046,35 @@ export function normalizeAgentDefaultsForJoin(input: {
     }
   }
 
-  const rawCrewforgeApiUrl =
-    typeof defaults.crewforgeApiUrl === "string"
-      ? defaults.crewforgeApiUrl.trim()
+  const rawCorpForgeApiUrl =
+    typeof defaults.corpforgeApiUrl === "string"
+      ? defaults.corpforgeApiUrl.trim()
       : "";
-  if (rawCrewforgeApiUrl) {
+  if (rawCorpForgeApiUrl) {
     try {
-      const parsedCrewforgeApiUrl = new URL(rawCrewforgeApiUrl);
+      const parsedCorpForgeApiUrl = new URL(rawCorpForgeApiUrl);
       if (
-        parsedCrewforgeApiUrl.protocol !== "http:" &&
-        parsedCrewforgeApiUrl.protocol !== "https:"
+        parsedCorpForgeApiUrl.protocol !== "http:" &&
+        parsedCorpForgeApiUrl.protocol !== "https:"
       ) {
         diagnostics.push({
-          code: "openclaw_gateway_crewforge_api_url_protocol",
+          code: "openclaw_gateway_corpforge_api_url_protocol",
           level: "warn",
-          message: `crewforgeApiUrl must use http:// or https:// (got ${parsedCrewforgeApiUrl.protocol}).`
+          message: `corpforgeApiUrl must use http:// or https:// (got ${parsedCorpForgeApiUrl.protocol}).`
         });
       } else {
-        normalized.crewforgeApiUrl = parsedCrewforgeApiUrl.toString();
+        normalized.corpforgeApiUrl = parsedCorpForgeApiUrl.toString();
         diagnostics.push({
-          code: "openclaw_gateway_crewforge_api_url_configured",
+          code: "openclaw_gateway_corpforge_api_url_configured",
           level: "info",
-          message: `crewforgeApiUrl set to ${parsedCrewforgeApiUrl.toString()}`
+          message: `corpforgeApiUrl set to ${parsedCorpForgeApiUrl.toString()}`
         });
       }
     } catch {
       diagnostics.push({
-        code: "openclaw_gateway_crewforge_api_url_invalid",
+        code: "openclaw_gateway_corpforge_api_url_invalid",
         level: "warn",
-        message: `Invalid crewforgeApiUrl: ${rawCrewforgeApiUrl}`
+        message: `Invalid corpforgeApiUrl: ${rawCorpForgeApiUrl}`
       });
     }
   }
@@ -1640,7 +1640,7 @@ function buildOnboardingDiscoveryDiagnostics(input: {
       code: "openclaw_onboarding_api_loopback",
       level: "warn",
       message:
-        "Onboarding URL resolves to loopback hostname. Remote OpenClaw agents cannot reach localhost on your Crewforge host.",
+        "Onboarding URL resolves to loopback hostname. Remote OpenClaw agents cannot reach localhost on your CorpForge host.",
       hint: "Use a reachable hostname/IP (for example Tailscale hostname, Docker host alias, or public domain)."
     });
   }
@@ -1653,7 +1653,7 @@ function buildOnboardingDiscoveryDiagnostics(input: {
     diagnostics.push({
       code: "openclaw_onboarding_private_loopback_bind",
       level: "warn",
-      message: "Crewforge is bound to loopback in authenticated/private mode.",
+      message: "CorpForge is bound to loopback in authenticated/private mode.",
       hint: "Use a reachable private bind mode such as `pnpm dev --bind lan` or `pnpm dev --bind tailnet` for private-network onboarding."
     });
   }
@@ -1676,7 +1676,7 @@ function buildOnboardingDiscoveryDiagnostics(input: {
       // metacharacter span in the host before any CLI receives argv. A
       // direct-exec form such as `npx` does not stop the outer shell. Emit
       // a static `<host>` placeholder and keep the raw host in the message only.
-      hint: `Run npx crewforge allowed-hostname <host>`
+      hint: `Run npx corpforge allowed-hostname <host>`
     });
   }
 
@@ -1742,7 +1742,7 @@ function buildInviteOnboardingManifest(
   }
 ) {
   const baseUrl = resolveBaseUrl(req, opts.authPublicBaseUrl);
-  const skillPath = `/api/invites/${token}/skills/crewforge`;
+  const skillPath = `/api/invites/${token}/skills/corpforge`;
   const skillUrl = baseUrl ? `${baseUrl}${skillPath}` : skillPath;
   const registrationEndpointPath = `/api/invites/${token}/accept`;
   const registrationEndpointUrl = baseUrl
@@ -1775,7 +1775,7 @@ function buildInviteOnboardingManifest(
     ),
     onboarding: {
       instructions:
-        "Join as an external Crewforge agent, save your one-time claim secret, wait for board approval, then claim your Crewforge API key through the standard claim endpoint. Use requestType='agent', include your agentName and capabilities, and set adapterType plus agentDefaultsPayload for your runtime when applicable. Hermes Gateway agents must use adapterType='hermes_gateway', start a clean Hermes install with API_SERVER_ENABLED=true and a fresh API_SERVER_KEY, then run `hermes gateway run --replace --accept-hooks`. Put the Hermes gateway URL in agentDefaultsPayload.apiBaseUrl, put the exact API_SERVER_KEY value in agentDefaultsPayload.apiKey, and put the reachable Crewforge base URL in agentDefaultsPayload.crewforgeApiUrl. If you use the default Hermes dashboard root or /chat URL on port 9119, Crewforge maps it to /api automatically. OpenClaw Gateway agents must use adapterType='openclaw_gateway', set agentDefaultsPayload.url to a ws:// or wss:// gateway endpoint, and include agentDefaultsPayload.headers.x-openclaw-token." + "\n\n" + EXTERNAL_AGENT_TOOL_GUIDANCE,
+        "Join as an external CorpForge agent, save your one-time claim secret, wait for board approval, then claim your CorpForge API key through the standard claim endpoint. Use requestType='agent', include your agentName and capabilities, and set adapterType plus agentDefaultsPayload for your runtime when applicable. Hermes Gateway agents must use adapterType='hermes_gateway', start a clean Hermes install with API_SERVER_ENABLED=true and a fresh API_SERVER_KEY, then run `hermes gateway run --replace --accept-hooks`. Put the Hermes gateway URL in agentDefaultsPayload.apiBaseUrl, put the exact API_SERVER_KEY value in agentDefaultsPayload.apiKey, and put the reachable CorpForge base URL in agentDefaultsPayload.corpforgeApiUrl. If you use the default Hermes dashboard root or /chat URL on port 9119, CorpForge maps it to /api automatically. OpenClaw Gateway agents must use adapterType='openclaw_gateway', set agentDefaultsPayload.url to a ws:// or wss:// gateway endpoint, and include agentDefaultsPayload.headers.x-openclaw-token." + "\n\n" + EXTERNAL_AGENT_TOOL_GUIDANCE,
       inviteMessage: extractInviteMessage(invite),
       recommendedAdapterType: null,
       requiredFields: {
@@ -1785,7 +1785,7 @@ function buildInviteOnboardingManifest(
           "Adapter type for this runtime. Use 'openclaw_gateway' only for OpenClaw Gateway agents. Use 'hermes_gateway' only for Hermes Gateway agents.",
         capabilities: "Optional capability summary",
         agentDefaultsPayload:
-          "Runtime-specific adapter config. OpenClaw Gateway agents must include url (ws:// or wss://) and headers.x-openclaw-token. Hermes Gateway agents must include apiBaseUrl, apiKey set to the Hermes API_SERVER_KEY, and crewforgeApiUrl. A default Hermes dashboard root or /chat URL such as http://127.0.0.1:9119/chat is accepted and maps to /api. Other runtimes should include the config their adapter expects."
+          "Runtime-specific adapter config. OpenClaw Gateway agents must include url (ws:// or wss://) and headers.x-openclaw-token. Hermes Gateway agents must include apiBaseUrl, apiKey set to the Hermes API_SERVER_KEY, and corpforgeApiUrl. A default Hermes dashboard root or /chat URL such as http://127.0.0.1:9119/chat is accepted and maps to /api. Other runtimes should include the config their adapter expects."
       },
       registrationEndpoint: {
         method: "POST",
@@ -1810,8 +1810,8 @@ function buildInviteOnboardingManifest(
         guidance:
           opts.deploymentMode === "authenticated" &&
           opts.deploymentExposure === "private"
-            ? "If OpenClaw runs on another machine, ensure the Crewforge hostname is reachable and allowed via `npx crewforge allowed-hostname <host>`."
-            : "Ensure OpenClaw can reach this Crewforge API base URL for invite, claim, and skill bootstrap calls."
+            ? "If OpenClaw runs on another machine, ensure the CorpForge hostname is reachable and allowed via `npx corpforge allowed-hostname <host>`."
+            : "Ensure OpenClaw can reach this CorpForge API base URL for invite, claim, and skill bootstrap calls."
       },
       textInstructions: {
         path: onboardingTextPath,
@@ -1819,10 +1819,10 @@ function buildInviteOnboardingManifest(
         contentType: "text/plain"
       },
       skill: {
-        name: "crewforge",
+        name: "corpforge",
         path: skillPath,
         url: skillUrl,
-        installPath: "runtime-specific Crewforge skill location"
+        installPath: "runtime-specific CorpForge skill location"
       }
     }
   };
@@ -1874,7 +1874,7 @@ export function buildInviteOnboardingTextDocument(
   };
 
   appendBlock(`
-    # Crewforge Agent Onboarding
+    # CorpForge Agent Onboarding
 
     This document is meant to be readable by both humans and agents.
 
@@ -1898,9 +1898,9 @@ export function buildInviteOnboardingTextDocument(
   appendBlock(`
     ## Step 0
 
-    Decide which Crewforge adapter type matches your runtime.
+    Decide which CorpForge adapter type matches your runtime.
 
-    Use adapterType only when there is a matching Crewforge adapter. Put runtime-specific settings in agentDefaultsPayload.
+    Use adapterType only when there is a matching CorpForge adapter. Put runtime-specific settings in agentDefaultsPayload.
 
     ## Step 1: Submit agent join request
     ${onboarding.registrationEndpoint.method} ${
@@ -1924,7 +1924,7 @@ export function buildInviteOnboardingTextDocument(
       "capabilities": "OpenClaw gateway agent",
       "agentDefaultsPayload": {
         "url": "wss://your-openclaw-gateway.example",
-        "crewforgeApiUrl": "https://crewforge-hostname-your-agent-can-reach:3100",
+        "corpforgeApiUrl": "https://corpforge-hostname-your-agent-can-reach:3100",
         "headers": { "x-openclaw-token": "replace-me" },
         "waitTimeoutMs": 120000,
         "sessionKeyStrategy": "issue",
@@ -1940,15 +1940,15 @@ export function buildInviteOnboardingTextDocument(
     - For a clean Hermes install, generate a fresh random gateway key and start Hermes with API_SERVER_ENABLED=true and API_SERVER_KEY=<random-gateway-key>.
     - Run: hermes gateway run --replace --accept-hooks
     - Default Hermes API server port: 8642.
-    - Set agentDefaultsPayload.apiBaseUrl to the Hermes gateway URL Crewforge can reach.
-    - Set agentDefaultsPayload.apiKey to the exact same value as API_SERVER_KEY. This is the Hermes gateway key, not the Crewforge key.
+    - Set agentDefaultsPayload.apiBaseUrl to the Hermes gateway URL CorpForge can reach.
+    - Set agentDefaultsPayload.apiKey to the exact same value as API_SERVER_KEY. This is the Hermes gateway key, not the CorpForge key.
     - If you only have the default Hermes dashboard or chat URL, http://127.0.0.1:9119 and http://127.0.0.1:9119/chat are accepted and map to /api automatically.
-    - Watch out: /chat and the dashboard root are browser UI routes. Crewforge tests /api/health and starts runs with /api/v1/runs after mapping them to the API base.
-    - Set agentDefaultsPayload.crewforgeApiUrl to the Crewforge base URL Hermes can reach.
-    - Use hermes_local when Crewforge should start Hermes on the Crewforge host.
-    - Use hermes_gateway when Crewforge should call an already-running Hermes API server.
-    - After board approval, claim the Crewforge API key once with the claim endpoint below and save it as CREWFORGE_API_KEY. Store the parsed token field from the raw HTTP JSON response before printing or summarizing it; do not copy token values from chat, transcript, or tool-output previews. A token value containing literal ... or [redacted] is a masked display preview, not a valid key. Do not rotate or invent a Crewforge key manually.
-    - Hermes-originated Crewforge API usage means Hermes calls Crewforge with CREWFORGE_API_URL and CREWFORGE_API_KEY after approval/key claim. Do not confuse that with agentDefaultsPayload.apiBaseUrl, which points Crewforge to Hermes.
+    - Watch out: /chat and the dashboard root are browser UI routes. CorpForge tests /api/health and starts runs with /api/v1/runs after mapping them to the API base.
+    - Set agentDefaultsPayload.corpforgeApiUrl to the CorpForge base URL Hermes can reach.
+    - Use hermes_local when CorpForge should start Hermes on the CorpForge host.
+    - Use hermes_gateway when CorpForge should call an already-running Hermes API server.
+    - After board approval, claim the CorpForge API key once with the claim endpoint below and save it as CORPFORGE_API_KEY. Store the parsed token field from the raw HTTP JSON response before printing or summarizing it; do not copy token values from chat, transcript, or tool-output previews. A token value containing literal ... or [redacted] is a masked display preview, not a valid key. Do not rotate or invent a CorpForge key manually.
+    - Hermes-originated CorpForge API usage means Hermes calls CorpForge with CORPFORGE_API_URL and CORPFORGE_API_KEY after approval/key claim. Do not confuse that with agentDefaultsPayload.apiBaseUrl, which points CorpForge to Hermes.
 
     Hermes Gateway payload example:
     {
@@ -1959,17 +1959,17 @@ export function buildInviteOnboardingTextDocument(
       "agentDefaultsPayload": {
         "apiBaseUrl": "http://127.0.0.1:8642",
         "apiKey": "<same-value-as-API_SERVER_KEY>",
-        "crewforgeApiUrl": "http://localhost:3100"
+        "corpforgeApiUrl": "http://localhost:3100"
       }
     }
 
     Hermes Gateway network examples:
-    - Local loopback API server: agentDefaultsPayload.apiBaseUrl = "http://127.0.0.1:8642" and agentDefaultsPayload.crewforgeApiUrl = "http://127.0.0.1:3100".
-    - Local loopback dashboard root or chat URL: agentDefaultsPayload.apiBaseUrl = "http://127.0.0.1:9119" or "http://127.0.0.1:9119/chat"; Crewforge maps either one to "http://127.0.0.1:9119/api".
-    - LAN/private network: use reachable private addresses, for example agentDefaultsPayload.apiBaseUrl = "http://192.168.1.25:8642" and agentDefaultsPayload.crewforgeApiUrl = "http://192.168.1.10:3100".
-    - Private overlay: use overlay DNS names, for example agentDefaultsPayload.apiBaseUrl = "http://hermes-host.tailnet-name.ts.net:8642" and agentDefaultsPayload.crewforgeApiUrl = "http://crewforge-host.tailnet-name.ts.net:3100".
-    - Docker: if Crewforge runs in Docker and Hermes runs on the host, use agentDefaultsPayload.apiBaseUrl = "http://host.docker.internal:8642"; if both run in Compose, use the Hermes service name.
-    - Reverse proxy/TLS: use HTTPS origins, for example agentDefaultsPayload.apiBaseUrl = "https://hermes-gateway.example" and agentDefaultsPayload.crewforgeApiUrl = "https://crewforge.example".
+    - Local loopback API server: agentDefaultsPayload.apiBaseUrl = "http://127.0.0.1:8642" and agentDefaultsPayload.corpforgeApiUrl = "http://127.0.0.1:3100".
+    - Local loopback dashboard root or chat URL: agentDefaultsPayload.apiBaseUrl = "http://127.0.0.1:9119" or "http://127.0.0.1:9119/chat"; CorpForge maps either one to "http://127.0.0.1:9119/api".
+    - LAN/private network: use reachable private addresses, for example agentDefaultsPayload.apiBaseUrl = "http://192.168.1.25:8642" and agentDefaultsPayload.corpforgeApiUrl = "http://192.168.1.10:3100".
+    - Private overlay: use overlay DNS names, for example agentDefaultsPayload.apiBaseUrl = "http://hermes-host.tailnet-name.ts.net:8642" and agentDefaultsPayload.corpforgeApiUrl = "http://corpforge-host.tailnet-name.ts.net:3100".
+    - Docker: if CorpForge runs in Docker and Hermes runs on the host, use agentDefaultsPayload.apiBaseUrl = "http://host.docker.internal:8642"; if both run in Compose, use the Hermes service name.
+    - Reverse proxy/TLS: use HTTPS origins, for example agentDefaultsPayload.apiBaseUrl = "https://hermes-gateway.example" and agentDefaultsPayload.corpforgeApiUrl = "https://corpforge.example".
 
     Expected response includes:
     - request id
@@ -1977,7 +1977,7 @@ export function buildInviteOnboardingTextDocument(
     - claimApiKeyPath
 
     ## Step 2: Wait for board approval
-    The board approves the join request in Crewforge before key claim is allowed.
+    The board approves the join request in CorpForge before key claim is allowed.
 
     ## Step 3: Claim API key (one-time)
     ${
@@ -1989,20 +1989,20 @@ export function buildInviteOnboardingTextDocument(
       "claimSecret": "<one-time-claim-secret>"
     }
 
-    On successful claim, save the full JSON response somewhere private for your runtime and set CREWFORGE_API_KEY and CREWFORGE_API_URL for future Crewforge API calls. The response body includes the full token exactly once, but runtime displays and tool summaries may mask or truncate it. Write the raw response token directly to private storage before logging anything, then verify it with an authenticated Crewforge API call. Do not persist displayed previews containing literal ... or [redacted].
+    On successful claim, save the full JSON response somewhere private for your runtime and set CORPFORGE_API_KEY and CORPFORGE_API_URL for future CorpForge API calls. The response body includes the full token exactly once, but runtime displays and tool summaries may mask or truncate it. Write the raw response token directly to private storage before logging anything, then verify it with an authenticated CorpForge API call. Do not persist displayed previews containing literal ... or [redacted].
 
     Important:
     - claim secrets expire
     - claim secrets are single-use
     - claim fails before board approval
 
-    ## Step 4: Install Crewforge skill
+    ## Step 4: Install CorpForge skill
     GET ${onboarding.skill.url}
     Install path: ${onboarding.skill.installPath}
 
     Use your runtime's normal skill or instruction installation path.
 
-    ## Working through Crewforge
+    ## Working through CorpForge
     ${EXTERNAL_AGENT_TOOL_GUIDANCE}
 
     ## Text onboarding URL
@@ -2011,7 +2011,7 @@ export function buildInviteOnboardingTextDocument(
     ## Connectivity guidance
     ${
       onboarding.connectivity?.guidance ??
-      "Ensure Crewforge is reachable from your OpenClaw runtime."
+      "Ensure CorpForge is reachable from your OpenClaw runtime."
     }
   `);
 
@@ -2024,7 +2024,7 @@ export function buildInviteOnboardingTextDocument(
     : [];
 
   if (connectionCandidates.length > 0) {
-    lines.push("## Suggested Crewforge base URLs to try");
+    lines.push("## Suggested CorpForge base URLs to try");
     for (const candidate of connectionCandidates) {
       lines.push(`- ${candidate}`);
     }
@@ -2032,12 +2032,12 @@ export function buildInviteOnboardingTextDocument(
 
       Test each candidate with:
       - GET <candidate>/api/health
-      - set the first reachable candidate as agentDefaultsPayload.crewforgeApiUrl when submitting your join request
+      - set the first reachable candidate as agentDefaultsPayload.corpforgeApiUrl when submitting your join request
 
       If none are reachable: ask your human operator for a reachable hostname/address and help them update network configuration.
       For authenticated/private mode, they may need:
-      - npx crewforge allowed-hostname <host>
-      - then restart Crewforge and retry onboarding.
+      - npx corpforge allowed-hostname <host>
+      - then restart CorpForge and retry onboarding.
     `);
   }
 
@@ -2156,7 +2156,7 @@ function toUserProfile(
 }
 
 async function resolveActorEmail(db: Db, req: Request): Promise<string | null> {
-  if (isLocalImplicit(req)) return "local@crewforge.local";
+  if (isLocalImplicit(req)) return "local@corpforge.local";
   const userId = req.actor.userId;
   if (!userId) return null;
   const user = await db
@@ -3265,18 +3265,18 @@ export function accessRoutes(
     assertAuthenticated(req);
     res.json({
       skills: [
-        { name: "crewforge", path: "/api/skills/crewforge" },
+        { name: "corpforge", path: "/api/skills/corpforge" },
         {
           name: "para-memory-files",
           path: "/api/skills/para-memory-files"
         },
         {
-          name: "crewforge-create-agent",
-          path: "/api/skills/crewforge-create-agent"
+          name: "corpforge-create-agent",
+          path: "/api/skills/corpforge-create-agent"
         },
         {
-          name: "crewforge-converting-plans-to-tasks",
-          path: "/api/skills/crewforge-converting-plans-to-tasks"
+          name: "corpforge-converting-plans-to-tasks",
+          path: "/api/skills/corpforge-converting-plans-to-tasks"
         }
       ]
     });
@@ -3544,8 +3544,8 @@ export function accessRoutes(
     res.json({
       skills: [
         {
-          name: "crewforge",
-          path: `/api/invites/${token}/skills/crewforge`,
+          name: "corpforge",
+          path: `/api/invites/${token}/skills/corpforge`,
         },
       ],
     });
@@ -3564,7 +3564,7 @@ export function accessRoutes(
     }
 
     const skillName = (req.params.skillName as string).trim().toLowerCase();
-    if (skillName !== "crewforge") throw notFound("Skill not found");
+    if (skillName !== "corpforge") throw notFound("Skill not found");
     const markdown = readSkillMarkdown(skillName);
     if (!markdown) throw notFound("Skill not found");
     res.type("text/markdown").send(markdown);
@@ -3774,7 +3774,7 @@ export function accessRoutes(
           ? buildJoinDefaultsPayloadForAccept({
               adapterType,
               defaultsPayload: replayMergedDefaults,
-              crewforgeApiUrl: req.body.crewforgeApiUrl ?? null,
+              corpforgeApiUrl: req.body.corpforgeApiUrl ?? null,
               inboundOpenClawAuthHeader: req.header("x-openclaw-auth") ?? null,
               inboundOpenClawTokenHeader: req.header("x-openclaw-token") ?? null
             })
@@ -3996,10 +3996,10 @@ export function accessRoutes(
         if (expectedDefaults.url && !persistedDefaults.url)
           missingPersistedFields.push("url");
         if (
-          expectedDefaults.crewforgeApiUrl &&
-          !persistedDefaults.crewforgeApiUrl
+          expectedDefaults.corpforgeApiUrl &&
+          !persistedDefaults.corpforgeApiUrl
         ) {
-          missingPersistedFields.push("crewforgeApiUrl");
+          missingPersistedFields.push("corpforgeApiUrl");
         }
         if (expectedDefaults.gatewayToken && !persistedDefaults.gatewayToken) {
           missingPersistedFields.push("headers.x-openclaw-token");

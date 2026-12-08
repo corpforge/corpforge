@@ -103,20 +103,20 @@ describe("BreadcrumbContext", () => {
     expect(renderCounts).toHaveLength(3);
   });
 
-  it("builds page titles with the selected company name before Crewforge", () => {
+  it("builds page titles with the selected company name before CorpForge", () => {
     expect(buildDocumentTitle([{ label: "Inbox" }], "Anachronist Wiki")).toBe(
-      "Inbox • Anachronist Wiki • Crewforge",
+      "Inbox • Anachronist Wiki • CorpForge",
     );
     expect(
       buildDocumentTitle(
         [{ label: "Issues", href: "/issues" }, { label: "PAP-3515" }],
         "Anachronist Wiki",
       ),
-    ).toBe("PAP-3515 • Issues • Anachronist Wiki • Crewforge");
+    ).toBe("PAP-3515 • Issues • Anachronist Wiki • CorpForge");
   });
 
   it("omits blank company names from page titles", () => {
-    expect(buildDocumentTitle([{ label: "Inbox" }], "  ")).toBe("Inbox • Crewforge");
-    expect(buildDocumentTitle([], null)).toBe("Crewforge");
+    expect(buildDocumentTitle([{ label: "Inbox" }], "  ")).toBe("Inbox • CorpForge");
+    expect(buildDocumentTitle([], null)).toBe("CorpForge");
   });
 });

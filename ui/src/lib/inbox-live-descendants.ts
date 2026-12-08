@@ -1,4 +1,4 @@
-import type { Issue, IssueBlockerAttention } from "@crewforge/shared";
+import type { Issue, IssueBlockerAttention } from "@corpforge/shared";
 
 type InboxLiveDescendantIssue = Pick<Issue, "status" | "blockerAttention" | "liveDescendantCount">;
 

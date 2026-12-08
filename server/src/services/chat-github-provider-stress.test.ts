@@ -55,7 +55,7 @@ function signedGitHubRequest(
   const resolvedDeliveryId =
     deliveryId ??
     `delivery-${String((payload.comment as { id?: unknown } | undefined)?.id ?? "event")}`;
-  return new Request("https://crewforge.example/github", {
+  return new Request("https://corpforge.example/github", {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -84,10 +84,10 @@ function commentPayload(input: {
       body: input.body,
       created_at: "2026-09-05T12:00:00Z",
       updated_at: "2026-09-05T12:00:00Z",
-      html_url: `https://github.com/crewforge/chat-e2e/issues/${input.number}#issuecomment-${input.commentId}`,
+      html_url: `https://github.com/corpforge/chat-e2e/issues/${input.number}#issuecomment-${input.commentId}`,
       user: {
         id: userId,
-        login: userId === 9001 ? "maya-crewforge[bot]" : "alex-e2e",
+        login: userId === 9001 ? "maya-corpforge[bot]" : "alex-e2e",
         type: userId === 9001 ? "Bot" : "User",
       },
     },
@@ -100,12 +100,12 @@ function commentPayload(input: {
     repository: {
       id: 97531,
       name: "chat-e2e",
-      full_name: "crewforge/chat-e2e",
-      owner: { id: 1357, login: "crewforge" },
+      full_name: "corpforge/chat-e2e",
+      owner: { id: 1357, login: "corpforge" },
     },
     sender: {
       id: userId,
-      login: userId === 9001 ? "maya-crewforge[bot]" : "alex-e2e",
+      login: userId === 9001 ? "maya-corpforge[bot]" : "alex-e2e",
     },
   };
 }
@@ -123,7 +123,7 @@ describe("GitHub published adapter stress contract", () => {
           JSON.stringify({
             id: 1,
             content: "+1",
-            user: { id: 9001, login: "maya-crewforge[bot]" },
+            user: { id: 9001, login: "maya-corpforge[bot]" },
           }),
           { status: 201, headers: { "content-type": "application/json" } },
         );
@@ -150,7 +150,7 @@ describe("GitHub published adapter stress contract", () => {
         provider: "github",
         // GitHub App actors are reported as `<slug>[bot]`, but users invoke
         // them with the human-facing `@<slug>` mention.
-        userName: "maya-crewforge",
+        userName: "maya-corpforge",
         credentials: {
           botUserId: 9001,
           token: "github-token-never-logged",
@@ -168,7 +168,7 @@ describe("GitHub published adapter stress contract", () => {
       {
         event: "issue_comment" as const,
         payload: commentPayload({
-          body: "@maya-crewforge issue root",
+          body: "@maya-corpforge issue root",
           commentId: 4201,
           number: 42,
         }),
@@ -176,7 +176,7 @@ describe("GitHub published adapter stress contract", () => {
       {
         event: "issue_comment" as const,
         payload: commentPayload({
-          body: "@maya-crewforge PR root",
+          body: "@maya-corpforge PR root",
           commentId: 4301,
           number: 43,
           pullRequest: true,
@@ -185,7 +185,7 @@ describe("GitHub published adapter stress contract", () => {
       {
         event: "pull_request_review_comment" as const,
         payload: commentPayload({
-          body: `@maya-crewforge inline root\n\n<img width="1254" height="1254" alt="Image" src="${uploadedImageUrl}" />\n\n[media-qa-0907.txt](${uploadedTextUrl})`,
+          body: `@maya-corpforge inline root\n\n<img width="1254" height="1254" alt="Image" src="${uploadedImageUrl}" />\n\n[media-qa-0907.txt](${uploadedTextUrl})`,
           commentId: 4401,
           number: 43,
           pullRequest: true,
@@ -237,7 +237,7 @@ describe("GitHub published adapter stress contract", () => {
       ).toBe(200);
     }
     const selfEvent = commentPayload({
-      body: "@maya-crewforge outbound self event",
+      body: "@maya-corpforge outbound self event",
       commentId: 4203,
       number: 42,
       senderId: 9001,
@@ -259,32 +259,32 @@ describe("GitHub published adapter stress contract", () => {
     ).toEqual([
       {
         id: "4201",
-        threadId: "github:crewforge/chat-e2e:issue:42",
+        threadId: "github:corpforge/chat-e2e:issue:42",
         trigger: "mention",
       },
       {
         id: "4301",
-        threadId: "github:crewforge/chat-e2e:43",
+        threadId: "github:corpforge/chat-e2e:43",
         trigger: "mention",
       },
       {
         id: "4401",
-        threadId: "github:crewforge/chat-e2e:43:rc:4401",
+        threadId: "github:corpforge/chat-e2e:43:rc:4401",
         trigger: "mention",
       },
       {
         id: "4202",
-        threadId: "github:crewforge/chat-e2e:issue:42",
+        threadId: "github:corpforge/chat-e2e:issue:42",
         trigger: "subscribed_message",
       },
       {
         id: "4302",
-        threadId: "github:crewforge/chat-e2e:43",
+        threadId: "github:corpforge/chat-e2e:43",
         trigger: "subscribed_message",
       },
       {
         id: "4402",
-        threadId: "github:crewforge/chat-e2e:43:rc:4401",
+        threadId: "github:corpforge/chat-e2e:43:rc:4401",
         trigger: "subscribed_message",
       },
     ]);
@@ -330,7 +330,7 @@ describe("GitHub published adapter stress contract", () => {
         if (
           method === "POST" &&
           url.endsWith(
-            "/repos/crewforge/chat-e2e/pulls/43/comments/4401/replies",
+            "/repos/corpforge/chat-e2e/pulls/43/comments/4401/replies",
           )
         ) {
           return Response.json(
@@ -341,7 +341,7 @@ describe("GitHub published adapter stress contract", () => {
               updated_at: "2026-09-05T12:01:00Z",
               user: {
                 id: 9001,
-                login: "maya-crewforge[bot]",
+                login: "maya-corpforge[bot]",
                 type: "Bot",
               },
             },
@@ -350,7 +350,7 @@ describe("GitHub published adapter stress contract", () => {
         }
         if (
           method === "PATCH" &&
-          url.endsWith("/repos/crewforge/chat-e2e/pulls/comments/9901")
+          url.endsWith("/repos/corpforge/chat-e2e/pulls/comments/9901")
         ) {
           return Response.json({
             id: 9901,
@@ -359,7 +359,7 @@ describe("GitHub published adapter stress contract", () => {
             updated_at: "2026-09-05T12:02:00Z",
             user: {
               id: 9001,
-              login: "maya-crewforge[bot]",
+              login: "maya-corpforge[bot]",
               type: "Bot",
             },
           });
@@ -375,7 +375,7 @@ describe("GitHub published adapter stress contract", () => {
       persistence: memoryPersistence(),
       providerConfig: {
         provider: "github",
-        userName: "maya-crewforge",
+        userName: "maya-corpforge",
         credentials: {
           botUserId: 9001,
           token: "github-token-never-logged",
@@ -386,7 +386,7 @@ describe("GitHub published adapter stress contract", () => {
 
     try {
       const sent = await runtime
-        .thread("github:crewforge/chat-e2e:43:rc:4401")
+        .thread("github:corpforge/chat-e2e:43:rc:4401")
         .post({ markdown: "inline result" });
       expect(sent.id).toBe("9901");
       const edited = await sent.edit({ markdown: "final inline result" });
@@ -394,11 +394,11 @@ describe("GitHub published adapter stress contract", () => {
       expect(providerRequests).toEqual([
         {
           method: "POST",
-          url: "https://api.github.com/repos/crewforge/chat-e2e/pulls/43/comments/4401/replies",
+          url: "https://api.github.com/repos/corpforge/chat-e2e/pulls/43/comments/4401/replies",
         },
         {
           method: "PATCH",
-          url: "https://api.github.com/repos/crewforge/chat-e2e/pulls/comments/9901",
+          url: "https://api.github.com/repos/corpforge/chat-e2e/pulls/comments/9901",
         },
       ]);
     } finally {
@@ -420,7 +420,7 @@ describe("GitHub published adapter stress contract", () => {
       persistence: memoryPersistence(),
       providerConfig: {
         provider: "github",
-        userName: "maya-crewforge",
+        userName: "maya-corpforge",
         credentials: {
           botUserId: 9001,
           token: "github-token-never-logged",
@@ -430,12 +430,12 @@ describe("GitHub published adapter stress contract", () => {
     });
     await runtime.initialize();
     const newer = commentPayload({
-      body: "@maya-crewforge newer comment delivered first",
+      body: "@maya-corpforge newer comment delivered first",
       commentId: 5102,
       number: 51,
     });
     const older = commentPayload({
-      body: "@maya-crewforge older root delivered late",
+      body: "@maya-corpforge older root delivered late",
       commentId: 5101,
       number: 51,
     });
@@ -456,15 +456,15 @@ describe("GitHub published adapter stress contract", () => {
       ).toEqual([
         {
           id: "5102",
-          threadId: "github:crewforge/chat-e2e:issue:51",
+          threadId: "github:corpforge/chat-e2e:issue:51",
         },
         {
           id: "5101",
-          threadId: "github:crewforge/chat-e2e:issue:51",
+          threadId: "github:corpforge/chat-e2e:issue:51",
         },
         {
           id: "5101",
-          threadId: "github:crewforge/chat-e2e:issue:51",
+          threadId: "github:corpforge/chat-e2e:issue:51",
         },
       ]);
     } finally {

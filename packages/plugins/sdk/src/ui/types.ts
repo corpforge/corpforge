@@ -1,7 +1,7 @@
 /**
- * Crewforge plugin UI SDK — types for plugin frontend components.
+ * CorpForge plugin UI SDK — types for plugin frontend components.
  *
- * Plugin UI bundles import from `@crewforge/plugin-sdk/ui`.  This subpath
+ * Plugin UI bundles import from `@corpforge/plugin-sdk/ui`.  This subpath
  * provides the bridge hooks, component prop interfaces, and error types that
  * plugin React components use to communicate with the host.
  *
@@ -23,7 +23,7 @@ import type {
   PluginBridgeErrorCode,
   PluginLauncherBounds,
   PluginLauncherRenderEnvironment,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type {
   PluginLauncherRenderContextSnapshot,
   PluginModalBoundsRequest,
@@ -35,7 +35,7 @@ export type {
   PluginBridgeErrorCode,
   PluginLauncherBounds,
   PluginLauncherRenderEnvironment,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 export type {
   PluginLauncherRenderContextSnapshot,
   PluginModalBoundsRequest,
@@ -142,7 +142,7 @@ export interface PluginRenderEnvironmentContext
 // ---------------------------------------------------------------------------
 
 /**
- * Options for host-managed Crewforge navigation from plugin UI.
+ * Options for host-managed CorpForge navigation from plugin UI.
  */
 export interface HostNavigationOptions {
   /** Replace the current history entry instead of pushing a new one. */
@@ -196,7 +196,7 @@ export interface HostLocation {
  */
 export interface HostNavigation {
   /**
-   * Resolve a Crewforge-internal path using the active company prefix.
+   * Resolve a CorpForge-internal path using the active company prefix.
    *
    * For example, in company `PAP`, `resolveHref("/wiki")` returns
    * `"/PAP/wiki"`, while `resolveHref("/PAP/wiki")` stays unchanged.

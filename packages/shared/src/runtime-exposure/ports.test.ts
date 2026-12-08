@@ -8,7 +8,7 @@ import {
   buildRuntimeExposureHealthUrl,
   buildRuntimeExposureUrl,
   deriveViteHmrPort,
-  deriveCrewforgeViteHmrPort,
+  deriveCorpForgeViteHmrPort,
   isAllowedRuntimeExposurePort,
   isRuntimeExposureAppPort,
   isRuntimeExposureHmrPort,
@@ -50,19 +50,19 @@ describe("runtime exposure port policy", () => {
     expect(() => deriveViteHmrPort(52000)).toThrow(RangeError);
   });
 
-  it("shares the generic Crewforge HMR derivation with high-port overflow fallback", () => {
-    expect(deriveCrewforgeViteHmrPort(3_100)).toBe(13_100);
-    expect(deriveCrewforgeViteHmrPort(55_535)).toBe(65_535);
-    expect(deriveCrewforgeViteHmrPort(55_536)).toBe(45_536);
-    expect(() => deriveCrewforgeViteHmrPort(0)).toThrow(/valid TCP port/);
+  it("shares the generic CorpForge HMR derivation with high-port overflow fallback", () => {
+    expect(deriveCorpForgeViteHmrPort(3_100)).toBe(13_100);
+    expect(deriveCorpForgeViteHmrPort(55_535)).toBe(65_535);
+    expect(deriveCorpForgeViteHmrPort(55_536)).toBe(45_536);
+    expect(() => deriveCorpForgeViteHmrPort(0)).toThrow(/valid TCP port/);
   });
 
   it("builds https URLs on the non-standard port", () => {
-    expect(buildRuntimeExposureUrl("crewforge-dev.tail29c1aa.ts.net", 42010)).toBe(
-      "https://crewforge-dev.tail29c1aa.ts.net:42010",
+    expect(buildRuntimeExposureUrl("corpforge-dev.tail29c1aa.ts.net", 42010)).toBe(
+      "https://corpforge-dev.tail29c1aa.ts.net:42010",
     );
-    expect(buildRuntimeExposureHealthUrl("crewforge-dev.tail29c1aa.ts.net", 42010)).toBe(
-      "https://crewforge-dev.tail29c1aa.ts.net:42010/api/health",
+    expect(buildRuntimeExposureHealthUrl("corpforge-dev.tail29c1aa.ts.net", 42010)).toBe(
+      "https://corpforge-dev.tail29c1aa.ts.net:42010/api/health",
     );
   });
 

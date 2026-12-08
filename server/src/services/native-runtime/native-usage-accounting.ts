@@ -1,5 +1,5 @@
-import { usdToUnits } from "@crewforge/shared";
-import type { NativeExecutionInput, PrpEvent } from "../../vendor/crewforge-runner/index.js";
+import { usdToUnits } from "@corpforge/shared";
+import type { NativeExecutionInput, PrpEvent } from "../../vendor/corpforge-runner/index.js";
 const record = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
 function numericUsageField(

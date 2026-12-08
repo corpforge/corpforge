@@ -21,7 +21,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   assets,
@@ -30,7 +30,7 @@ import {
   chatDeliveries,
   issueComments,
   issueAttachments,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   isAllowedContentType,

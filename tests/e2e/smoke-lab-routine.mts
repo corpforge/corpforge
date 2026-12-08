@@ -28,9 +28,9 @@
  *   SMOKE_BUDGET_MS=600000             hard timeout for the browser run
  *
  * Control plane where failure issues + amber notes are recorded (the REAL
- * Crewforge company — provided in every routine run's env):
- *   CREWFORGE_API_URL, CREWFORGE_API_KEY, CREWFORGE_COMPANY_ID, CREWFORGE_RUN_ID
- *   ROUTINE_ISSUE_ID=<uuid>            issue to record against (default CREWFORGE_TASK_ID)
+ * CorpForge company — provided in every routine run's env):
+ *   CORPFORGE_API_URL, CORPFORGE_API_KEY, CORPFORGE_COMPANY_ID, CORPFORGE_RUN_ID
+ *   ROUTINE_ISSUE_ID=<uuid>            issue to record against (default CORPFORGE_TASK_ID)
  *   SMOKE_OWNER_DEFAULT / SMOKE_OWNER_UI / SMOKE_OWNER_CTO  owner overrides
  *   SMOKE_DRY_RUN=1                    log the control-plane writes, don't perform them
  */
@@ -47,13 +47,13 @@ const ONLY = process.env.SMOKE_ONLY ?? "";
 const DRY = process.env.SMOKE_DRY_RUN === "1";
 
 const CP_BASE = (() => {
-  const b = (process.env.CREWFORGE_API_URL ?? "").replace(/\/$/, "");
+  const b = (process.env.CORPFORGE_API_URL ?? "").replace(/\/$/, "");
   return b.replace(/\/api$/, "");
 })();
-const CP_KEY = process.env.CREWFORGE_API_KEY ?? "";
-const CP_COMPANY = process.env.CREWFORGE_COMPANY_ID ?? "";
-const CP_RUN = process.env.CREWFORGE_RUN_ID ?? "";
-const ROUTINE_ISSUE_ID = process.env.ROUTINE_ISSUE_ID ?? process.env.CREWFORGE_TASK_ID ?? "";
+const CP_KEY = process.env.CORPFORGE_API_KEY ?? "";
+const CP_COMPANY = process.env.CORPFORGE_COMPANY_ID ?? "";
+const CP_RUN = process.env.CORPFORGE_RUN_ID ?? "";
+const ROUTINE_ISSUE_ID = process.env.ROUTINE_ISSUE_ID ?? process.env.CORPFORGE_TASK_ID ?? "";
 
 // Owning coder per plan (§5): S1/S4 governance+catalog = CodexCoder; S2 UI = ClaudeCoder;
 // escalation fallback = CTO. Steps recorded by the runner are governance/API behaviours,
@@ -96,7 +96,7 @@ async function cp(method: string, apiPath: string, body?: Json): Promise<any> {
     headers: {
       "content-type": "application/json",
       authorization: `Bearer ${CP_KEY}`,
-      "x-crewforge-run-id": CP_RUN,
+      "x-corpforge-run-id": CP_RUN,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -148,7 +148,7 @@ async function cpUploadAsset(file: string): Promise<string | null> {
     form.append("namespace", "smoke-lab");
     const res = await fetch(`${CP_BASE}/api/companies/${CP_COMPANY}/assets/images`, {
       method: "POST",
-      headers: { authorization: `Bearer ${CP_KEY}`, "x-crewforge-run-id": CP_RUN },
+      headers: { authorization: `Bearer ${CP_KEY}`, "x-corpforge-run-id": CP_RUN },
       body: form as any,
     });
     if (!res.ok) {
@@ -174,7 +174,7 @@ async function cpAttach(issueId: string, file: string): Promise<boolean> {
     form.append("file", new Blob([buf], { type: "image/png" }), path.basename(file));
     const res = await fetch(`${CP_BASE}/api/companies/${CP_COMPANY}/issues/${issueId}/attachments`, {
       method: "POST",
-      headers: { authorization: `Bearer ${CP_KEY}`, "x-crewforge-run-id": CP_RUN },
+      headers: { authorization: `Bearer ${CP_KEY}`, "x-corpforge-run-id": CP_RUN },
       body: form as any,
     });
     if (!res.ok) {

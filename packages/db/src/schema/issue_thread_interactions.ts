@@ -4,7 +4,7 @@ import type {
   IssueThreadInteractionPayload,
   IssueThreadInteractionResolverPolicyProvenance,
   IssueThreadInteractionResult,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { sql } from "drizzle-orm";
 import { pgTable, uuid, text, timestamp, jsonb, index, uniqueIndex } from "drizzle-orm/pg-core";
 import { agents } from "./agents.js";

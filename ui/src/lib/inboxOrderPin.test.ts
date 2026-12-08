@@ -1,4 +1,4 @@
-import type { Approval, HeartbeatRun, Issue, JoinRequest } from "@crewforge/shared";
+import type { Approval, HeartbeatRun, Issue, JoinRequest } from "@corpforge/shared";
 import { describe, expect, it } from "vitest";
 import {
   getInboxWorkItemKey,

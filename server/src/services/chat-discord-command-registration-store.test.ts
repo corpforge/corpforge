@@ -1,4 +1,4 @@
-import { reconcileDatabaseWork } from "@crewforge/db";
+import { reconcileDatabaseWork } from "@corpforge/db";
 import { idleWorkSnapshot } from "./task-admission.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 import { discordCommandSchedule } from "./chat-channels/discord/command-schedule.js";
@@ -27,8 +27,8 @@ import {
   startEmbeddedPostgresTestDatabase,
   toolApplications,
   toolConnections,
-} from "@crewforge/db";
-import { discordCrewforgeCommandDefinition } from "./chat-discord-command-registration.js";
+} from "@corpforge/db";
+import { discordCorpForgeCommandDefinition } from "./chat-discord-command-registration.js";
 import {
   readDiscordCommandRegistrationDeadline,
   readRegisteredDiscordCommandRegistration,
@@ -36,7 +36,7 @@ import {
   type StoredDiscordCommandRegistrationOptions,
 } from "./chat-discord-command-registration-store.js";
 
-const external = process.env.CREWFORGE_TEST_DATABASE_URL;
+const external = process.env.CORPFORGE_TEST_DATABASE_URL;
 const support = external
   ? { supported: true }
   : await getEmbeddedPostgresTestSupport();
@@ -54,7 +54,7 @@ suite("Discord command ownership store (real PostgreSQL, no network)", () => {
     if (external) db = createDb(external);
     else {
       temporary = await startEmbeddedPostgresTestDatabase(
-        "crewforge-discord-command-store-",
+        "corpforge-discord-command-store-",
       );
       db = createDb(temporary.connectionString);
     }
@@ -280,8 +280,8 @@ suite("Discord command ownership store (real PostgreSQL, no network)", () => {
       ownerId: string;
       receipt: Record<string, unknown>;
     };
-    const prior = discordCrewforgeCommandDefinition(registration.ownerId);
-    prior.options[2]!.description = "Close the current Crewforge task";
+    const prior = discordCorpForgeCommandDefinition(registration.ownerId);
+    prior.options[2]!.description = "Close the current CorpForge task";
     const remote = f.remote[0]!;
     f.remote[0] = {
       ...prior,
@@ -321,7 +321,7 @@ suite("Discord command ownership store (real PostgreSQL, no network)", () => {
       receipt: { commandId: remote.id },
     });
     expect(f.remote[0]).toMatchObject(
-      discordCrewforgeCommandDefinition(registration.ownerId),
+      discordCorpForgeCommandDefinition(registration.ownerId),
     );
   });
 
@@ -543,7 +543,7 @@ suite("Discord command ownership store (real PostgreSQL, no network)", () => {
     await f.reconcile();
     f.remote[0] = {
       ...f.remote[0],
-      ...discordCrewforgeCommandDefinition("b".repeat(32)),
+      ...discordCorpForgeCommandDefinition("b".repeat(32)),
     };
     f.options.force = true;
     expect(await f.reconcile()).toMatchObject({ kind: "conflict" });

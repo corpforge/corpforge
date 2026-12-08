@@ -39,7 +39,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
@@ -51,12 +51,12 @@ import {
   chatPublications,
   chatTeamsFileTransfers,
   issueThreadInteractions,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatAdapterCapabilities,
   ChatProvider,
   SafeChatPublicationPayload,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   isTelegramDraftStopped,
@@ -545,7 +545,7 @@ export function createChatPublicationWorker(db: Db, options: PublicationWorkerOp
                 .update(chatPublications)
                 .set({
                   state: "cancelled",
-                  redactedError: "Direct messages are disabled in Crewforge",
+                  redactedError: "Direct messages are disabled in CorpForge",
                   updatedAt: new Date(),
                 })
                 .where(
@@ -580,7 +580,7 @@ export function createChatPublicationWorker(db: Db, options: PublicationWorkerOp
                 .update(chatPublications)
                 .set({
                   state: "cancelled",
-                  redactedError: "Destination is disabled in Crewforge",
+                  redactedError: "Destination is disabled in CorpForge",
                   updatedAt: new Date(),
                 })
                 .where(
@@ -669,7 +669,7 @@ export function createChatPublicationWorker(db: Db, options: PublicationWorkerOp
         }
         // Status is sampled when it reaches the head of the provider lane,
         // not when the command was admitted. If an already-streaming final
-        // publication won the race, this reply reflects Crewforge's latest
+        // publication won the race, this reply reflects CorpForge's latest
         // authoritative task state after that earlier send commits.
         let payload = await currentTaskControlPayload(publication);
         await withCredentialMutationLease(

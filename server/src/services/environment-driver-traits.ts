@@ -14,7 +14,7 @@
  * instead of a driver-name condition.
  */
 
-import type { EnvironmentDriver } from "@crewforge/shared";
+import type { EnvironmentDriver } from "@corpforge/shared";
 import type { SandboxCapabilityKey } from "./environment-runtime.js";
 
 /**

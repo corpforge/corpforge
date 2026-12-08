@@ -1,6 +1,6 @@
-import { companies, statusCards, statusCardUpdates, type Db } from "@crewforge/db";
+import { companies, statusCards, statusCardUpdates, type Db } from "@corpforge/db";
 import { eq, sql } from "drizzle-orm";
-import { statusCardRefreshPolicySchema } from "@crewforge/shared";
+import { statusCardRefreshPolicySchema } from "@corpforge/shared";
 import type { DeadlineReconciliationSnapshot } from "./deadline-reconciliation.js";
 import { idleDeadlineRowLimit, isFutureIdleDeadline, type IdleDeadlineSnapshot } from "./idle-deadline-types.js";
 

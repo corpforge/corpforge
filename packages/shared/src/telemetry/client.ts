@@ -9,10 +9,10 @@ import type {
   TelemetryState,
 } from "./types.js";
 import { type ResolvedTelemetryCaps, resolveCaps } from "./config.js";
-import { CREWFORGE_EVENTS } from "./generated/crewforge-telemetry.js";
+import { CORPFORGE_EVENTS } from "./generated/corpforge-telemetry.js";
 
 const DEFAULT_ENDPOINTS = [
-  "https://telemetry.crewforge.ing/ingest",
+  "https://telemetry.corpforge.ing/ingest",
   "https://rusqrrg391.execute-api.us-east-1.amazonaws.com/ingest",
 ] as const;
 // Queue-pressure valve: auto-flush once this many events are buffered. This is
@@ -112,7 +112,7 @@ export class TelemetryClient {
   }
 
   /**
-   * Tracks first-party Crewforge telemetry events registered in the generated
+   * Tracks first-party CorpForge telemetry events registered in the generated
    * backend event schema.
    */
   track<K extends TelemetryEventName>(eventName: K, ...args: TrackArgs<K>): void {
@@ -128,7 +128,7 @@ export class TelemetryClient {
    * client would discard anyway.
    */
   isRegisteredEventName(eventName: string): boolean {
-    return Object.hasOwn(CREWFORGE_EVENTS, eventName);
+    return Object.hasOwn(CORPFORGE_EVENTS, eventName);
   }
 
   /**
@@ -212,7 +212,7 @@ export class TelemetryClient {
   private buildEnvelope(events: TelemetryEvent[], batchId?: string): TelemetryEventEnvelope {
     const state = this.getState();
     return {
-      app: this.config.app ?? "crewforge",
+      app: this.config.app ?? "corpforge",
       schemaVersion: this.config.schemaVersion ?? "1",
       installId: state.installId,
       version: this.version,

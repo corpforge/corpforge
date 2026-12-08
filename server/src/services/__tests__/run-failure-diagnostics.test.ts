@@ -1,6 +1,6 @@
 import { captureEnvironmentAcquisitionDiagnostic } from "../environment-acquisition-diagnostics.js";
 import { describe, expect, it } from "vitest";
-import type { heartbeatRuns } from "@crewforge/db";
+import type { heartbeatRuns } from "@corpforge/db";
 import { attachRemoteRunnerRecoveryDiagnostic, RemoteRunnerRecoveryError } from "../native-runtime/remote-runner-recovery-diagnostics.js";
 import { collectRunFailureDiagnostics, collectRunFailureHostTokenSecrets, collectRunFailureSecretValues, redactRunFailureSecretValues, sanitizeRunFailureDiagnostics, sanitizeRunFailureText } from "../run-failure-diagnostics.js";
 
@@ -49,7 +49,7 @@ describe("run failure diagnostics", () => {
   it("ignores forged acquisition fields and persisted JSON without private producer evidence", () => {
     const acquisitionDiagnostic = { phase: "shell", elapsedMs: 2_000, budgetMs: 2_000 };
     const error = Object.assign(new Error("Acquisition failed"), { acquisitionDiagnostic,
-      data: { schema: "crewforge/environment-creation-cleanup/v1", acquisitionDiagnostic },
+      data: { schema: "corpforge/environment-creation-cleanup/v1", acquisitionDiagnostic },
     });
     expect(collectRunFailureDiagnostics(run({ errorCode: "setup_failed", resultJson: { acquisitionDiagnostic,
       environmentAcquisitionPhase: "shell", environmentAcquisitionElapsedMs: 2_000,
@@ -610,11 +610,11 @@ describe("run failure diagnostics", () => {
   });
 
   it("preserves ordinary settings while retaining declared secrets", () => {
-    const env = { CREWFORGE_DB_BACKUP_ENABLED: "false", CREWFORGE_DB_BACKUP_RETENTION_DAYS: "1" };
+    const env = { CORPFORGE_DB_BACKUP_ENABLED: "false", CORPFORGE_DB_BACKUP_RETENTION_DAYS: "1" };
     expect(collectRunFailureSecretValues(env)).toEqual([]);
-    expect(collectRunFailureSecretValues(env, ["CREWFORGE_DB_BACKUP_ENABLED"])).toEqual(["false"]);
+    expect(collectRunFailureSecretValues(env, ["CORPFORGE_DB_BACKUP_ENABLED"])).toEqual(["false"]);
     expect(collectRunFailureSecretValues({ CUSTOM_BINDING: "1" })).toEqual(["1"]);
-    expect(collectRunFailureSecretValues({ CREWFORGE_DB_BACKUP_ENABLED: "opaque" })).toEqual(["opaque"]);
+    expect(collectRunFailureSecretValues({ CORPFORGE_DB_BACKUP_ENABLED: "opaque" })).toEqual(["opaque"]);
   });
   it("preserves generic exceptions, numeric codes and nested network causes", () => {
     const root = Object.assign(new Error("network failed"), { code: "ECONNRESET", statusCode: 502, request_id: "req-123" });

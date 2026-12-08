@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AiConnectionList, AiManagedConnectionSummary, AiProvider, ToolConnection } from "@crewforge/shared";
-import { aiConnectionRouterPluginKey } from "@crewforge/shared";
+import type { AiConnectionList, AiManagedConnectionSummary, AiProvider, ToolConnection } from "@corpforge/shared";
+import { aiConnectionRouterPluginKey } from "@corpforge/shared";
 import { aiConnectionsApi } from "@/api/ai-connections";
 import { describeError } from "@/api/errors";
 import { useOptionalToastActions } from "@/context/ToastContext";

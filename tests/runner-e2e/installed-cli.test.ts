@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runnerMatrix } from "./catalog.js";
 import { assertInstalledCliSelection, installedCliKeys, probeInstalledCodexStartup, verifyInstalledCli } from "./installed-cli.js";
-import { buildCrewforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
+import { buildCorpForgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
 const cells = runnerMatrix.filter(e => !isRollingWebDeployment(e) && !isLegacyWorkspaceMigration(e) && e.profile.id === "runner-acpx-pi"
   // The explicit reliability facade cell is not an installed-CLI Pi qualification case.
   && e.task.explicitGroup === undefined);
@@ -22,12 +22,12 @@ afterEach(async () => {
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 async function fixture() {
   const root = await realpath(await mkdtemp(join(tmpdir(), "e2e-installed-cli-"))); roots.push(root);
-  const cli = join(root, "node_modules/crewforge"); const server = join(root, "node_modules/@crewforge/server");
+  const cli = join(root, "node_modules/corpforge"); const server = join(root, "node_modules/@corpforge/server");
   await mkdir(join(cli, "dist"), { recursive: true }); await mkdir(join(server, "dist"), { recursive: true });
-  await writeFile(join(cli, "package.json"), JSON.stringify({ name: "crewforge", version: "1.2.3", type: "module", bin: { crewforge: "./dist/index.js" } }));
-  await writeFile(join(server, "package.json"), JSON.stringify({ name: "@crewforge/server", version: "1.2.3", type: "module", exports: { ".": { import: "./dist/index.js" } } }));
+  await writeFile(join(cli, "package.json"), JSON.stringify({ name: "corpforge", version: "1.2.3", type: "module", bin: { corpforge: "./dist/index.js" } }));
+  await writeFile(join(server, "package.json"), JSON.stringify({ name: "@corpforge/server", version: "1.2.3", type: "module", exports: { ".": { import: "./dist/index.js" } } }));
   await writeFile(join(cli, "dist/index.js"), "// installed public CLI"); await writeFile(join(server, "dist/index.js"), "// installed public server");
-  const env = { CREWFORGE_RUNNER_E2E_INSTALLED_CLI: join(cli, "dist/index.js"), CREWFORGE_RUNNER_E2E_INSTALLED_CLI_SHA256: hash("// installed public CLI"), CREWFORGE_RUNNER_E2E_INSTALLED_SERVER_ROOT: server, CREWFORGE_RUNNER_E2E_INSTALLED_SERVER_SHA256: hash("// installed public server") };
+  const env = { CORPFORGE_RUNNER_E2E_INSTALLED_CLI: join(cli, "dist/index.js"), CORPFORGE_RUNNER_E2E_INSTALLED_CLI_SHA256: hash("// installed public CLI"), CORPFORGE_RUNNER_E2E_INSTALLED_SERVER_ROOT: server, CORPFORGE_RUNNER_E2E_INSTALLED_SERVER_SHA256: hash("// installed public server") };
   return { root, cli, server, env };
 }
 it("admits all26 current Pi cases through pinned installed public CLI/server with no overrides", async () => {
@@ -40,7 +40,7 @@ it("admits existing Codex onboarding, useful-file revision and restart journeys 
     const cell = runnerMatrix.find(e => e.id === id)!;
     expect(cell).toBeDefined();
     expect(await verifyInstalledCli(env, [cell])).toMatchObject({ serverRoot: server, defaultRuntimeResolution: true, qualificationOverride: false });
-    for (const key of ["CREWFORGE_RUNNER_BINARY", "NODE_PATH"]) expect(() => assertInstalledCliSelection({ ...env, [key]: "foreign" }, [cell])).toThrow("forbids");
+    for (const key of ["CORPFORGE_RUNNER_BINARY", "NODE_PATH"]) expect(() => assertInstalledCliSelection({ ...env, [key]: "foreign" }, [cell])).toThrow("forbids");
   }
   for (const id of ["first-task.legacy-codex.local.task-card-accept", "first-task.runner-codex.local.interview-first-response", "everyday-workflows.runner-codex.daytona.build-revise"]) {
     const cell = runnerMatrix.find(e => e.id === id)!;
@@ -57,33 +57,33 @@ it("admits only the 20 agreed Copilot cells through normal installed resolution 
   for (const cell of selected) {
     expect(await verifyInstalledCli(env, [cell])).toMatchObject({ serverRoot: server, defaultRuntimeResolution: true, qualificationOverride: false });
     const child = buildRunnerE2EProcessEnvironment(env, [cell]);
-    expect(child.CREWFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
-    for (const key of ["CREWFORGE_RUNNER_BINARY", "CREWFORGE_RUNNER_REMOTE_BINARY_PATH", "CREWFORGE_RUNNER_ACPX_QUALIFICATION", "NODE_PATH"]) {
+    expect(child.CORPFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
+    for (const key of ["CORPFORGE_RUNNER_BINARY", "CORPFORGE_RUNNER_REMOTE_BINARY_PATH", "CORPFORGE_RUNNER_ACPX_QUALIFICATION", "NODE_PATH"]) {
       expect(() => assertInstalledCliSelection({ ...env, [key]: "foreign" }, [cell])).toThrow("forbids");
     }
     expect(() => assertInstalledCliSelection(env, [{ ...cell, id: `${cell.id}-unreviewed` }])).toThrow("explicit supported");
   }
 });
 it("qualified providers drop ambient admission without granting custom model overrides", () => {
-  for (const cell of cells) expect(buildRunnerE2EProcessEnvironment({ CREWFORGE_RUNNER_ACPX_QUALIFICATION: "ambient" }, [cell]).CREWFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
+  for (const cell of cells) expect(buildRunnerE2EProcessEnvironment({ CORPFORGE_RUNNER_ACPX_QUALIFICATION: "ambient" }, [cell]).CORPFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
   for (const agent of ["copilot"]) {
     const cell = runnerMatrix.find(e => e.profile.qualificationCandidate === agent)!;
-    expect(buildRunnerE2EProcessEnvironment({ CREWFORGE_RUNNER_ACPX_QUALIFICATION: "ambient" }, [cell]).CREWFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
+    expect(buildRunnerE2EProcessEnvironment({ CORPFORGE_RUNNER_ACPX_QUALIFICATION: "ambient" }, [cell]).CORPFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
   }
   const changed = { ...cells[0]!, profile: { ...cells[0]!.profile, model: "custom/explicit-model" } };
-  expect(buildRunnerE2EProcessEnvironment({}, [changed]).CREWFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
+  expect(buildRunnerE2EProcessEnvironment({}, [changed]).CORPFORGE_RUNNER_ACPX_QUALIFICATION).toBeUndefined();
 });
 it("rejects partial authority, unsupported cells and every runtime/path override", async () => {
   const { env } = await fixture();
   for (const key of installedCliKeys) { const changed = { ...env, [key]: undefined }; await expect(verifyInstalledCli(changed, [cells[0]!])).rejects.toThrow("complete pins"); }
   expect(() => assertInstalledCliSelection(env, [])).toThrow("explicit supported Pi");
   expect(() => assertInstalledCliSelection(env, [runnerMatrix.find(e => e.profile.qualificationCandidate === "cursor")!])).toThrow("explicit supported Pi");
-  for (const key of ["CREWFORGE_RUNNER_BINARY", "CREWFORGE_RUNNER_REMOTE_BINARY_PATH", "CREWFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH", "CREWFORGE_RUNNER_ACPX_QUALIFICATION", "CREWFORGE_ACPX_BUILTIN_ROOT", "CREWFORGE_ACPX_PROVIDER_PACKAGE_ROOT", "CREWFORGE_ACPX_PROVIDER_PACKAGE_MANIFEST", "NODE_OPTIONS", "NODE_PATH"]) await expect(verifyInstalledCli({ ...env, [key]: "foreign" }, [cells[0]!])).rejects.toThrow("forbids");
+  for (const key of ["CORPFORGE_RUNNER_BINARY", "CORPFORGE_RUNNER_REMOTE_BINARY_PATH", "CORPFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH", "CORPFORGE_RUNNER_ACPX_QUALIFICATION", "CORPFORGE_ACPX_BUILTIN_ROOT", "CORPFORGE_ACPX_PROVIDER_PACKAGE_ROOT", "CORPFORGE_ACPX_PROVIDER_PACKAGE_MANIFEST", "NODE_OPTIONS", "NODE_PATH"]) await expect(verifyInstalledCli({ ...env, [key]: "foreign" }, [cells[0]!])).rejects.toThrow("forbids");
 });
 it("rejects stale bytes and another server root instead of falling back to source", async () => {
   const f = await fixture(); const other = await fixture();
-  await expect(verifyInstalledCli({ ...f.env, CREWFORGE_RUNNER_E2E_INSTALLED_SERVER_ROOT: other.server }, [cells[0]!])).rejects.toThrow("foreign server");
-  await expect(verifyInstalledCli({ ...f.env, CREWFORGE_RUNNER_E2E_INSTALLED_CLI_SHA256: "0".repeat(64) }, [cells[0]!])).rejects.toThrow("reviewed pins");
+  await expect(verifyInstalledCli({ ...f.env, CORPFORGE_RUNNER_E2E_INSTALLED_SERVER_ROOT: other.server }, [cells[0]!])).rejects.toThrow("foreign server");
+  await expect(verifyInstalledCli({ ...f.env, CORPFORGE_RUNNER_E2E_INSTALLED_CLI_SHA256: "0".repeat(64) }, [cells[0]!])).rejects.toThrow("reviewed pins");
   await writeFile(join(f.server, "dist/index.js"), "changed");
   await expect(verifyInstalledCli(f.env, [cells[0]!])).rejects.toThrow("reviewed pins");
 });
@@ -92,18 +92,18 @@ it("rejects linked entrypoints and source-export package identities", async () =
   await rm(join(f.cli, "dist/index.js")); await symlink(join(other.cli, "dist/index.js"), join(f.cli, "dist/index.js"));
   await expect(verifyInstalledCli(f.env, [cells[0]!])).rejects.toThrow("canonical and unlinked");
   await rm(join(f.cli, "dist/index.js")); await writeFile(join(f.cli, "dist/index.js"), "// installed public CLI");
-  await writeFile(join(f.server, "package.json"), JSON.stringify({ name: "@crewforge/server", version: "1.2.3", exports: { ".": "./src/index.ts" } }));
+  await writeFile(join(f.server, "package.json"), JSON.stringify({ name: "@corpforge/server", version: "1.2.3", exports: { ".": "./src/index.ts" } }));
   await expect(verifyInstalledCli(f.env, [cells[0]!])).rejects.toThrow("public package identity");
 });
 it("keeps installed proof inputs out of the production server environment", async () => {
-  const { env } = await fixture(); const server = buildCrewforgeServerEnvironment(env);
+  const { env } = await fixture(); const server = buildCorpForgeServerEnvironment(env);
   for (const key of installedCliKeys) expect(server[key]).toBeUndefined();
   await expect(verifyInstalledCli({}, [])).resolves.toBeUndefined();
 });
 
 it.skipIf(process.platform === "win32")("rejects a FIFO entrypoint without waiting for a writer", async () => {
-  const f = await fixture(); await rm(f.env.CREWFORGE_RUNNER_E2E_INSTALLED_CLI);
-  execFileSync("/usr/bin/mkfifo", [f.env.CREWFORGE_RUNNER_E2E_INSTALLED_CLI], { timeout: 5000, env: {} });
+  const f = await fixture(); await rm(f.env.CORPFORGE_RUNNER_E2E_INSTALLED_CLI);
+  execFileSync("/usr/bin/mkfifo", [f.env.CORPFORGE_RUNNER_E2E_INSTALLED_CLI], { timeout: 5000, env: {} });
   await expect(verifyInstalledCli(f.env, [cells[0]!])).rejects.toThrow("bounded regular file");
 });
 
@@ -133,8 +133,8 @@ it("startup-only accepts only explicit uncredentialed local hello and zero retri
 
 async function startupFixture(mode: "normal" | "wrong-model" | "ambient-codex" | "startup-and-cleanup-failed" | "cleanup-failed" = "normal") {
   const f = await fixture();
-  const vendor = join(f.server, "dist/vendor/crewforge-runner");
-  const daemon = join(vendor, "bin", `${process.platform}-${process.arch}`, "crewforge-runnerd");
+  const vendor = join(f.server, "dist/vendor/corpforge-runner");
+  const daemon = join(vendor, "bin", `${process.platform}-${process.arch}`, "corpforge-runnerd");
   const codex = join(f.root, "node_modules/@openai/codex/bin/codex");
   const observations = join(f.root, "startup-observations.json");
   await mkdir(join(vendor, "bin", `${process.platform}-${process.arch}`), { recursive: true });
@@ -143,7 +143,7 @@ async function startupFixture(mode: "normal" | "wrong-model" | "ambient-codex" |
   await writeFile(daemon, "fixture-daemon");
   await writeFile(codex, "#!/bin/sh\nprintf 'codex-cli 0.149.5\\n'\n");
   await chmod(codex, 0o755);
-  await writeFile(join(f.server, "dist/services/native-runtime/native-codex-runner.js"), `export function resolveCrewforgeRunnerBinary() { return ${JSON.stringify(daemon)}; }`);
+  await writeFile(join(f.server, "dist/services/native-runtime/native-codex-runner.js"), `export function resolveCorpForgeRunnerBinary() { return ${JSON.stringify(daemon)}; }`);
   await writeFile(join(vendor, "index.js"), `
     import {writeFileSync} from "node:fs";
     const state={calls:[],environmentKeys:[],fileAuthPinned:false};let retired=false;
@@ -162,7 +162,7 @@ async function startupFixture(mode: "normal" | "wrong-model" | "ambient-codex" |
         ${mode === "startup-and-cleanup-failed" ? 'throw new Error("fixture original provider startup failure");' : ''}
         const model=${JSON.stringify(mode === "wrong-model" ? "wrong-model" : "gpt-6.1-sol")};
         return {ids:()=>({driverSessionId:"PRIVATE-DRIVER-ID",providerSessionId:"PRIVATE-PROVIDER-ID"}),
-          events:()=>({async *[Symbol.asyncIterator](){yield {eventType:"session.started",payload:{context:{model,sandbox:{permissionProfile:{id:"crewforge-runner-workspace-read-only"}}}}};}}),
+          events:()=>({async *[Symbol.asyncIterator](){yield {eventType:"session.started",payload:{context:{model,sandbox:{permissionProfile:{id:"corpforge-runner-workspace-read-only"}}}}};}}),
           startTurn(){state.calls.push("FORBIDDEN-TURN");save();throw new Error("No provider turn is permitted");},
           async close(){retired=true;state.calls.push("session-close");save();${mode === "cleanup-failed" ? 'throw new Error("fixture session cleanup failure");' : ''}}};}
     }
@@ -176,7 +176,7 @@ it.skipIf(process.platform === "win32")("installed native startup uses closed ho
   expect(receipt).toMatchObject({ nativeSessionStarted: true, cleanupConfirmed: true, providerTurns: 0, credentialsUsed: false,
     codexVersion: "codex-cli 0.149.5", defaultRuntimeResolution: true, reasoningEffortExercised: false });
   expect(await readFile(f.observations, "utf8").then(JSON.parse)).toMatchObject({ calls: ["open", "session-close"], fileAuthPinned: true,
-    environmentKeys: ["CODEX_HOME", "HOME", "LC_ALL", "CREWFORGE_RUNNER_NETWORK_ACCESS", "PATH", "TMPDIR", "TZ"] });
+    environmentKeys: ["CODEX_HOME", "HOME", "LC_ALL", "CORPFORGE_RUNNER_NETWORK_ACCESS", "PATH", "TMPDIR", "TZ"] });
   expect(JSON.stringify(receipt)).not.toMatch(/PRIVATE-(?:DRIVER|PROVIDER)-ID/);
 });
 

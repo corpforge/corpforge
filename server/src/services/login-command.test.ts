@@ -86,7 +86,7 @@ describe("validateLoginSessionHome", () => {
   it("rejects an empty, relative, traversal, whitespace, control, or metacharacter candidate", () => {
     const candidates = [
       "",
-      "crewforge-adapter-login/" + UUID,
+      "corpforge-adapter-login/" + UUID,
       `${LOGIN_SESSION_HOME_ROOT}/../${UUID}`,
       `${LOGIN_SESSION_HOME_ROOT}/${UUID}/..`,
       `${LOGIN_SESSION_HOME_ROOT}/ ${UUID}`,

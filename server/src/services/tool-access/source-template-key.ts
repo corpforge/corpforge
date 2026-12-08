@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { toolApplications, toolConnections } from "@crewforge/db";
+import { toolApplications, toolConnections } from "@corpforge/db";
 
 /** Match connection setup's provider identity precedence. Select only this
  * value with a company-scoped connection/application join, never credentials. */

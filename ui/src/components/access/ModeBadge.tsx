@@ -1,4 +1,4 @@
-import type { DeploymentExposure, DeploymentMode } from "@crewforge/shared";
+import type { DeploymentExposure, DeploymentMode } from "@corpforge/shared";
 import { Badge } from "@/components/ui/badge";
 
 export function ModeBadge({

@@ -1,5 +1,5 @@
-import { toolCatalogEntries } from "@crewforge/db";
-import type { ToolCatalogEntry } from "@crewforge/shared";
+import { toolCatalogEntries } from "@corpforge/db";
+import type { ToolCatalogEntry } from "@corpforge/shared";
 
 export function toCatalogEntry(
   row: typeof toolCatalogEntries.$inferSelect,

@@ -1,6 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
-import { agentConfigRevisions, type Db, type agents, type agentTaskSessions, type heartbeatRuns, type issues, type projects } from "@crewforge/db";
-import type { AiConnectionBinding, AiRuntimeConnectionBinding } from "@crewforge/shared";
+import { agentConfigRevisions, type Db, type agents, type agentTaskSessions, type heartbeatRuns, type issues, type projects } from "@corpforge/db";
+import type { AiConnectionBinding, AiRuntimeConnectionBinding } from "@corpforge/shared";
 import { getServerAdapter } from "../../adapters/index.js";
 import type { prepareManagedAiRuntime } from "../ai-connection-runtime.js";
 import { aiConnectionSessionCompatibilityInputs, managedAiSessionIdentityCompatible } from "../ai-connection-session.js";
@@ -14,7 +14,7 @@ import {
 import {
   buildEffectiveRunSessionConfigMetadata, readConfigFingerprintFromSessionParams,
   readConfiguredModelFromAdapterConfig, resolveTaskSessionConfigFreshness,
-  stripCrewforgeSessionMetadataFromSessionParams, type EffectiveRunSessionConfigMetadata,
+  stripCorpForgeSessionMetadataFromSessionParams, type EffectiveRunSessionConfigMetadata,
 } from "./workspaces.js";
 import type { HeartbeatWorkspacePreparationInput, prepareHeartbeatWorkspace } from "./workspace-preparation.js";
 import type { prepareHeartbeatTaskContext } from "./task-context.js";
@@ -170,7 +170,7 @@ export async function prepareHeartbeatSession(db: Db, input: HeartbeatSessionPre
       agentConfigRevision: sessionConfigMetadataInput.agentConfigRevision,
       issueOverrides: issueAssigneeOverrides, originalIssueOverrides: originalAiIssueOverrides,
       binding: aiBinding, router: requestedAiBinding?.mode === "router",
-      storedIdentity: taskSession.sessionParamsJson?.crewforgeAiCredentialIdentity,
+      storedIdentity: taskSession.sessionParamsJson?.corpforgeAiCredentialIdentity,
       sessionIdentity: managedAiRuntime.sessionIdentity, credentialIdentity: managedAiRuntime.identity, revisions,
     });
     compatibleConfigMetadata.push(...await Promise.all(candidates.flatMap(candidate => [
@@ -182,7 +182,7 @@ export async function prepareHeartbeatSession(db: Db, input: HeartbeatSessionPre
   }
   const configuredModel =
     readConfiguredModelFromAdapterConfig(runtimeConfig);
-  if (context.refreshTools === true && agent.adapterType !== "crewforge_runner") {
+  if (context.refreshTools === true && agent.adapterType !== "corpforge_runner") {
     const capability = getServerAdapter(agent.adapterType).supportsToolRefreshOnResume;
     const canRefresh = typeof capability === "function" ? capability(runtimeConfig) : capability === true;
     if (!canRefresh) context.forceFreshSession = true;
@@ -218,7 +218,7 @@ export async function prepareHeartbeatSession(db: Db, input: HeartbeatSessionPre
       : null) ??
     normalizeResumeParamsForAdapter(
       agent.adapterType,
-      stripCrewforgeSessionMetadataFromSessionParams(
+      stripCorpForgeSessionMetadataFromSessionParams(
         sessionCodec.deserialize(
           taskSessionForRun?.sessionParamsJson ?? null,
         ),
@@ -226,9 +226,9 @@ export async function prepareHeartbeatSession(db: Db, input: HeartbeatSessionPre
     );
   // Legacy plugins can consume the existing context field on a known-fresh
   // dispatch. Built-ins also load lazily if their resume attempt fails.
-  if (agent.adapterType !== "crewforge_runner" && !previousSessionParams && getFreshSessionHandoff) {
+  if (agent.adapterType !== "corpforge_runner" && !previousSessionParams && getFreshSessionHandoff) {
     const handoff = await getFreshSessionHandoff();
-    if (handoff) context.crewforgeFreshSessionHandoffMarkdown = handoff;
+    if (handoff) context.corpforgeFreshSessionHandoffMarkdown = handoff;
   }
   return { sessionConfigMetadata, configuredModel, sessionConfigFreshness, resetTaskSession, sessionResetReason, taskSessionForRun, getFreshSessionHandoff, previousSessionParams };
 }
@@ -299,7 +299,7 @@ export async function resolveHeartbeatAdapterSession(input: HeartbeatAdapterSess
     readNonEmptyString(runtimeSessionParams?.sessionId) ??
     runtimeSessionFallback;
   let runtimeSessionParamsForAdapter = normalizeSessionParams(
-    stripCrewforgeSessionMetadataFromSessionParams(runtimeSessionParams),
+    stripCorpForgeSessionMetadataFromSessionParams(runtimeSessionParams),
   );
 
   const sessionCompaction = await evaluateSessionCompaction({
@@ -309,10 +309,10 @@ export async function resolveHeartbeatAdapterSession(input: HeartbeatAdapterSess
     continuationSummaryBody: continuationSummary?.body ?? null,
   });
   if (sessionCompaction.rotate) {
-    context.crewforgeSessionHandoffMarkdown =
+    context.corpforgeSessionHandoffMarkdown =
       sessionCompaction.handoffMarkdown;
-    context.crewforgeSessionRotationReason = sessionCompaction.reason;
-    context.crewforgePreviousSessionId =
+    context.corpforgeSessionRotationReason = sessionCompaction.reason;
+    context.corpforgePreviousSessionId =
       previousSessionDisplayId ?? runtimeSessionIdForAdapter;
     runtimeSessionIdForAdapter = null;
     runtimeSessionParamsForAdapter = null;
@@ -323,13 +323,13 @@ export async function resolveHeartbeatAdapterSession(input: HeartbeatAdapterSess
       );
     }
   } else {
-    delete context.crewforgeSessionHandoffMarkdown;
-    delete context.crewforgeSessionRotationReason;
-    delete context.crewforgePreviousSessionId;
+    delete context.corpforgeSessionHandoffMarkdown;
+    delete context.corpforgeSessionRotationReason;
+    delete context.corpforgePreviousSessionId;
   }
 
   const taskSessionCredentialCompatible = !managedAiRuntime || managedAiSessionIdentityCompatible(
-    taskSession?.sessionParamsJson?.crewforgeAiCredentialIdentity,
+    taskSession?.sessionParamsJson?.corpforgeAiCredentialIdentity,
     managedAiRuntime.sessionIdentity,
     managedAiRuntime.identity,
   );

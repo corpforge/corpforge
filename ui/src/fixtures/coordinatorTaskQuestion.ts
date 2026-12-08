@@ -1,4 +1,4 @@
-import type { AttentionItem } from "@crewforge/shared";
+import type { AttentionItem } from "@corpforge/shared";
 import { pendingAskUserQuestionsInteraction } from "./issueThreadInteractionFixtures";
 
 export const coordinatorTaskQuestion = {

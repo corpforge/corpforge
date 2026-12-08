@@ -1,4 +1,4 @@
-import { envBindingSchema, type SecretProjectionClass, type SecretVersionSelector } from "@crewforge/shared";
+import { envBindingSchema, type SecretProjectionClass, type SecretVersionSelector } from "@corpforge/shared";
 
 interface AgentSecretBindingSyncService {
   syncSecretRefsForTarget?: (

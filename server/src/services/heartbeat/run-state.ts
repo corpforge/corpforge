@@ -16,11 +16,11 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   type BillingType,
   type CostStatus,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   agents,
   agentConfigRevisions,
@@ -30,7 +30,7 @@ import {
   heartbeatRuns,
   workspaceRestoreFailureCodesSql,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { notFound } from "../../errors.js";
 import { logger } from "../../middleware/logger.js";
 import { getServerAdapter } from "../../adapters/index.js";
@@ -53,9 +53,9 @@ import {
   hasSessionCompactionThresholds,
   resolveSessionCompactionPolicy,
   type SessionCompactionPolicy,
-} from "@crewforge/adapter-utils";
-import { isUuidLike } from "@crewforge/shared";
-import { HEARTBEAT_RUN_LIST_DEFAULT_LIMIT, HEARTBEAT_RUN_LIST_MAX_LIMIT } from "@crewforge/shared";
+} from "@corpforge/adapter-utils";
+import { isUuidLike } from "@corpforge/shared";
+import { HEARTBEAT_RUN_LIST_DEFAULT_LIMIT, HEARTBEAT_RUN_LIST_MAX_LIMIT } from "@corpforge/shared";
 import { isUnsafeSessionWorkspaceCwd } from "../session-workspace-cwd.js";
 import { presentStorageFailureMessage } from "../../storage/storage-unavailable.js";
 
@@ -239,8 +239,8 @@ const heartbeatRunSafeResultJsonColumn = sql<Record<string, unknown> | null>`
             'errorMessage', left(${heartbeatRuns.resultJson} #>> '{instructionSave,errorMessage}', 1024),
             'storageWarning', left(${heartbeatRuns.resultJson} #>> '{instructionSave,storageWarning}', 1024)
           )) end,
-        'workspaceRestoreRecovery', case when ${heartbeatRuns.resultJson} #>> '{workspaceRestoreRecovery,schema}' = 'crewforge.workspace-restore-recovery.v1'
-          then jsonb_build_object('schema', 'crewforge.workspace-restore-recovery.v1') end,
+        'workspaceRestoreRecovery', case when ${heartbeatRuns.resultJson} #>> '{workspaceRestoreRecovery,schema}' = 'corpforge.workspace-restore-recovery.v1'
+          then jsonb_build_object('schema', 'corpforge.workspace-restore-recovery.v1') end,
         'workspaceRestoreFailure', case when ${heartbeatRuns.resultJson} ->> 'workspaceRestoreFailure'
           in (${workspaceRestoreFailureCodesSql})
           then ${heartbeatRuns.resultJson} -> 'workspaceRestoreFailure' end,
@@ -1482,7 +1482,7 @@ export function createHeartbeatRunState(db: Db) {
       readNonEmptyString(summarizeRunErrorForModel(latestRun.error, latestRun.terminalFailureCategory));
 
     const handoffMarkdown = [
-      "Crewforge session handoff:",
+      "CorpForge session handoff:",
       `- Previous session: ${sessionId}`,
       issueId ? `- Issue: ${issueId}` : "",
       `- Rotation reason: ${reason}`,

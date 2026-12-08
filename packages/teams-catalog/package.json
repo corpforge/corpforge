@@ -1,14 +1,14 @@
 {
-  "name": "@crewforge/teams-catalog",
+  "name": "@corpforge/teams-catalog",
   "version": "0.1.0",
   "license": "MIT",
-  "homepage": "https://github.com/enrik-0/crewforge",
+  "homepage": "https://github.com/corpforge/corpforge",
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/teams-catalog"
   },
   "type": "module",

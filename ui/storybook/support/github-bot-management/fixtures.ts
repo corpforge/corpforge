@@ -2,7 +2,7 @@ import {
   defaultGitHubReviewPolicy,
   type GitHubChatConfiguration,
   type GitHubTaskReview,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type {
   ChatEndpoint,
   ChatEndpointResource,
@@ -10,7 +10,7 @@ import type {
   ChatIdentityLink,
 } from "@/api/chatEndpoints";
 import { STORYBOOK_COMPANY_ID } from "../../fixtures/onboardingDraft";
-import { storybookAgents } from "../../fixtures/crewforgeData";
+import { storybookAgents } from "../../fixtures/corpforgeData";
 
 export const agent = { ...storybookAgents[0], name: "Maya" };
 export const endpoint: ChatEndpoint = {
@@ -90,8 +90,8 @@ export const links: ChatIdentityLink[] = [
     githubUserId: "42",
     githubLogin: "mayacoder",
     externalLabel: "mayacoder",
-    crewforgeUserId: "user-board",
-    crewforgeUserLabel: "Maya Chen",
+    corpforgeUserId: "user-board",
+    corpforgeUserLabel: "Maya Chen",
     status: "linked",
   },
   {
@@ -100,8 +100,8 @@ export const links: ChatIdentityLink[] = [
     githubUserId: "43",
     githubLogin: "vin-dev",
     externalLabel: "vin-dev",
-    crewforgeUserId: "vin-member",
-    crewforgeUserLabel: "Vin Patel",
+    corpforgeUserId: "vin-member",
+    corpforgeUserLabel: "Vin Patel",
     status: "linked",
   },
 ];

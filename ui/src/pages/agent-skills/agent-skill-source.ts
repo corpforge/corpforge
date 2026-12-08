@@ -1,6 +1,6 @@
 import { Boxes, Folder, Link2, Paperclip, type LucideIcon } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
-import type { CompanySkillListItem } from "@crewforge/shared";
+import type { CompanySkillListItem } from "@corpforge/shared";
 
 export interface AgentSkillSourceMeta {
   icon: LucideIcon;
@@ -103,8 +103,8 @@ export function buildAgentSkillSourceMeta(skill: SourceSkill): AgentSkillSourceM
     return { icon: Link2, label: hostLabel(skill.sourceLabel) ?? hostLabel(skill.sourceLocator) ?? "URL" };
   }
 
-  if (skill.sourceBadge === "crewforge") {
-    return { icon: Paperclip, label: skill.sourceLabel?.trim() || "Crewforge managed" };
+  if (skill.sourceBadge === "corpforge") {
+    return { icon: Paperclip, label: skill.sourceLabel?.trim() || "CorpForge managed" };
   }
 
   if (skill.sourceBadge === "catalog" || skill.sourceType === "catalog") {

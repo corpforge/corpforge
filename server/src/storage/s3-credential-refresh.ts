@@ -36,6 +36,6 @@ export function refreshS3CredentialsOnRejection(client: S3Client): void {
         throw error;
       }
     },
-    { step: "initialize", priority: "low", name: "crewforgeS3CredentialRefresh" },
+    { step: "initialize", priority: "low", name: "corpforgeS3CredentialRefresh" },
   );
 }

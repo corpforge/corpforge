@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Issue, Project } from "@crewforge/shared";
+import type { Issue, Project } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   IssuesList,
@@ -414,7 +414,7 @@ describe("IssuesList", () => {
     mockIssuesApi.list.mockImplementation((_company, filters) => filters.ids && filters.projection === "index"
       ? new Promise<Issue[]>((resolve) => { resolveAncestors = resolve; }) : Promise.resolve([]));
     const view = (rows: Issue[]) => <IssuesList issues={rows} agents={[]} projects={[]}
-      viewStateKey="crewforge:test-issues" enableAgentCreatedVisibilityFilter rowPresentation="task"
+      viewStateKey="corpforge:test-issues" enableAgentCreatedVisibilityFilter rowPresentation="task"
       onUpdateIssue={() => undefined} />;
     const { root, queryClient } = renderWithQueryClient(view([first]), container);
     await waitForAssertion(() => expect(mockIssuesApi.list).toHaveBeenCalledWith("company-1",
@@ -436,14 +436,14 @@ describe("IssuesList", () => {
 
   it.each([true, false])("URL sorting overrides saved sorting and handles direction clicks (streamlined=%s)", async (enableStreamlinedUi) => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableStreamlinedUi, enableExternalObjects: false });
-    localStorage.setItem("crewforge:test-issues:company-1", JSON.stringify({ sortField: "title", sortDir: "asc" }));
+    localStorage.setItem("corpforge:test-issues:company-1", JSON.stringify({ sortField: "title", sortDir: "asc" }));
     const issues = [
       createIssue({ id: "older", title: "Alpha older task", createdAt: new Date("2026-01-01") }),
       createIssue({ id: "newer", title: "Zulu newer task", createdAt: new Date("2026-02-01") }),
     ];
     const onSortChange = vi.fn();
     const { root, queryClient } = renderWithQueryClient(<IssuesList issues={issues} agents={[]} projects={[]}
-      viewStateKey="crewforge:test-issues" sort={{ sortField: "created", sortDir: "desc" }}
+      viewStateKey="corpforge:test-issues" sort={{ sortField: "created", sortDir: "desc" }}
       onSortChange={onSortChange} onUpdateIssue={() => undefined} />, container);
     const titles = () => [...container.querySelectorAll('[data-testid="issue-row"]')].map(row => row.textContent);
     await waitForAssertion(() => expect(titles()[0]).toContain("Zulu newer task"));
@@ -452,7 +452,7 @@ describe("IssuesList", () => {
     await act(() => [...document.querySelectorAll("button")].find(button => button.textContent?.startsWith("Created"))!.click());
     expect(onSortChange).toHaveBeenLastCalledWith({ sortField: "created", sortDir: "asc" });
     await act(() => root.render(<QueryClientProvider client={queryClient}><TooltipProvider>
-      <IssuesList issues={issues} agents={[]} projects={[]} viewStateKey="crewforge:test-issues"
+      <IssuesList issues={issues} agents={[]} projects={[]} viewStateKey="corpforge:test-issues"
         sort={{ sortField: "created", sortDir: "asc" }} onSortChange={onSortChange} onUpdateIssue={() => undefined} />
     </TooltipProvider></QueryClientProvider>));
     await waitForAssertion(() => expect(titles()[0]).toContain("Alpha older task"));
@@ -497,12 +497,12 @@ describe("IssuesList", () => {
     localStorage.setItem(
       taskCollectionPreferencesStorageKey({
         companyId: "company-1",
-        collectionKey: "crewforge:test-issues",
+        collectionKey: "corpforge:test-issues",
       }),
       JSON.stringify({
         version: 1,
         companyId: "company-1",
-        collectionKey: "crewforge:test-issues",
+        collectionKey: "corpforge:test-issues",
         viewState: { viewMode: "board" },
         columns: [],
       }),
@@ -514,7 +514,7 @@ describe("IssuesList", () => {
         isLoading={false}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         toolbarPresentation="collection"
         onUpdateIssue={() => undefined}
@@ -557,7 +557,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -580,7 +580,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -608,7 +608,7 @@ describe("IssuesList", () => {
         issues={[parent, child]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -634,7 +634,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         toolbarPresentation="collection"
         onUpdateIssue={() => undefined}
       />,
@@ -654,7 +654,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -680,7 +680,7 @@ describe("IssuesList", () => {
     const failedIssue = createIssue({ id: "issue-failed", identifier: "PAP-10", title: "Failed external object" });
     const freshIssue = createIssue({ id: "issue-fresh", identifier: "PAP-11", title: "Fresh external object" });
     const noObjectIssue = createIssue({ id: "issue-none", identifier: "PAP-12", title: "No external object" });
-    localStorage.setItem("crewforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
+    localStorage.setItem("corpforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
     mockExternalObjectsApi.getIssueSummaries.mockResolvedValue({
       summaries: {
         "issue-failed": {
@@ -711,7 +711,7 @@ describe("IssuesList", () => {
         issues={[failedIssue, freshIssue, noObjectIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -750,11 +750,11 @@ describe("IssuesList", () => {
 
   it.each([null, 429, 503])("offers retry after a settled external-status failure while reachable (%s)", async status => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableStreamlinedUi: true, enableExternalObjects: true });
-    localStorage.setItem("crewforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
+    localStorage.setItem("corpforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
     mockExternalObjectsApi.getIssueSummaries.mockRejectedValue(status === null ? new Error("Status lookup unavailable") : new ApiError("temporarily_unavailable", status, null));
     const { root, queryClient } = renderWithQueryClient(<IssuesList
       issues={[createIssue({ id: "issue-failed", title: "Matching task after retry" })]}
-      agents={[]} projects={[]} viewStateKey="crewforge:test-issues" rowPresentation="task"
+      agents={[]} projects={[]} viewStateKey="corpforge:test-issues" rowPresentation="task"
       onUpdateIssue={() => undefined}
     />, container);
     await waitForAssertion(() => expect(container.textContent).toContain("Unable to filter tasks by external status"));
@@ -774,10 +774,10 @@ describe("IssuesList", () => {
 
   it("retries feature discovery before applying a saved external-status filter", async () => {
     mockInstanceSettingsApi.getExperimental.mockRejectedValue(new ApiError("rate_limited", 429, null));
-    localStorage.setItem("crewforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
+    localStorage.setItem("corpforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
     mockExternalObjectsApi.getIssueSummaries.mockResolvedValue({ summaries: { "issue-failed": { total: 1, byStatusCategory: { failed: 1 }, objects: [] } } });
     const { root, queryClient } = renderWithQueryClient(<IssuesList
-      issues={[createIssue({ id: "issue-failed", title: "Recovered filtered task" })]} agents={[]} projects={[]} viewStateKey="crewforge:test-issues"
+      issues={[createIssue({ id: "issue-failed", title: "Recovered filtered task" })]} agents={[]} projects={[]} viewStateKey="corpforge:test-issues"
       onUpdateIssue={() => undefined}
     />, container);
     try {
@@ -792,11 +792,11 @@ describe("IssuesList", () => {
 
   it("keeps an initial external-status outage in a quiet loading state", async () => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableStreamlinedUi: true, enableExternalObjects: true });
-    localStorage.setItem("crewforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
+    localStorage.setItem("corpforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
     mockExternalObjectsApi.getIssueSummaries.mockRejectedValue(new ApiError("tenant_app_unavailable", 503, null));
     const store = createConnectivityStore({ browserOnline: false });
     const { root, queryClient } = renderWithQueryClient(<ConnectivityProvider store={store}><IssuesList
-      issues={[createIssue({ id: "issue-failed" })]} agents={[]} projects={[]} viewStateKey="crewforge:test-issues"
+      issues={[createIssue({ id: "issue-failed" })]} agents={[]} projects={[]} viewStateKey="corpforge:test-issues"
       onUpdateIssue={() => undefined}
     /></ConnectivityProvider>, container);
     try {
@@ -810,10 +810,10 @@ describe("IssuesList", () => {
 
   it.each([429, 503])("retains filtered rows after a cached external-status %s", async status => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableStreamlinedUi: true, enableExternalObjects: true });
-    localStorage.setItem("crewforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
+    localStorage.setItem("corpforge:test-issues:company-1", JSON.stringify({ externalObjectStatuses: ["failed"] }));
     mockExternalObjectsApi.getIssueSummaries.mockResolvedValue({ summaries: { "issue-failed": { total: 1, byStatusCategory: { failed: 1 }, objects: [] } } });
     const { root, queryClient } = renderWithQueryClient(<IssuesList
-      issues={[createIssue({ id: "issue-failed", title: "Retained filtered task" })]} agents={[]} projects={[]} viewStateKey="crewforge:test-issues"
+      issues={[createIssue({ id: "issue-failed", title: "Retained filtered task" })]} agents={[]} projects={[]} viewStateKey="corpforge:test-issues"
       onUpdateIssue={() => undefined}
     />, container);
     try {
@@ -837,7 +837,7 @@ describe("IssuesList", () => {
       return [];
     });
     const { root, queryClient } = renderWithQueryClient(<IssuesList
-      issues={[parent]} agents={[]} projects={[]} viewStateKey="crewforge:test-tree"
+      issues={[parent]} agents={[]} projects={[]} viewStateKey="corpforge:test-tree"
       enableAgentCreatedVisibilityFilter onUpdateIssue={() => undefined}
     />, container);
     try {
@@ -864,7 +864,7 @@ describe("IssuesList", () => {
         issues={[localIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         initialSearch="server"
         onUpdateIssue={() => undefined}
       />,
@@ -898,7 +898,7 @@ describe("IssuesList", () => {
         issues={[localIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         initialSearch="server"
         searchFilters={{ parentId: "parent-1" }}
         onUpdateIssue={() => undefined}
@@ -929,7 +929,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         baseCreateIssueDefaults={{ parentId: "parent-1", projectId: "project-1" }}
         createIssueLabel="Sub-issue"
         onUpdateIssue={() => undefined}
@@ -964,7 +964,7 @@ describe("IssuesList", () => {
 
   it("uses workspace group defaults when creating an issue from a grouped section", async () => {
     localStorage.setItem(
-      "crewforge:test-issues:company-1",
+      "corpforge:test-issues:company-1",
       JSON.stringify({ groupBy: "workspace", sortField: "updated", sortDir: "desc" }),
     );
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableIsolatedWorkspaces: true });
@@ -985,7 +985,7 @@ describe("IssuesList", () => {
     });
     const project = {
       id: "project-1",
-      name: "Crewforge App",
+      name: "CorpForge App",
       color: null,
       workspaces: [{ id: "project-workspace-1", name: "Primary workspace" }],
       primaryWorkspace: { id: "project-workspace-1" },
@@ -997,7 +997,7 @@ describe("IssuesList", () => {
         issues={[issue]}
         agents={[]}
         projects={[project]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -1070,7 +1070,7 @@ describe("IssuesList", () => {
         issues={[cancelledIssue, blockedIssue, nextIssue, doneIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         showProgressSummary
         onUpdateIssue={() => undefined}
       />,
@@ -1126,7 +1126,7 @@ describe("IssuesList", () => {
         issues={[issueBlocked, issueActive, issueDone]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         defaultSortField="workflow"
         onUpdateIssue={() => undefined}
       />,
@@ -1156,7 +1156,7 @@ describe("IssuesList", () => {
         issues={[createIssue({ id: "issue-1", identifier: "PAP-1", title: "Task one" })]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -1233,7 +1233,7 @@ describe("IssuesList", () => {
         issues={[secondChild, firstChild]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         defaultSortField="workflow"
         onUpdateIssue={() => undefined}
       />,
@@ -1323,7 +1323,7 @@ describe("IssuesList", () => {
         issues={[issueBlocked, thirdBlocker, secondBlocker, firstBlocker, issueDone]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         defaultSortField="workflow"
         onUpdateIssue={() => undefined}
       />,
@@ -1382,7 +1382,7 @@ describe("IssuesList", () => {
         issues={[grandchild, nextRoot, firstRoot, parent]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         defaultSortField="workflow"
         onUpdateIssue={() => undefined}
       />,
@@ -1412,7 +1412,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         showProgressSummary
         onUpdateIssue={() => undefined}
       />,
@@ -1449,7 +1449,7 @@ describe("IssuesList", () => {
         ]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         showProgressSummary
         onUpdateIssue={() => undefined}
       />,
@@ -1478,7 +1478,7 @@ describe("IssuesList", () => {
         issues={[localIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onSearchChange={onSearchChange}
         onUpdateIssue={() => undefined}
       />,
@@ -1529,7 +1529,7 @@ describe("IssuesList", () => {
     );
 
     localStorage.setItem(
-      "crewforge:test-issues:company-1",
+      "corpforge:test-issues:company-1",
       JSON.stringify({ statuses: ["done"] }),
     );
     mockIssuesApi.list.mockResolvedValue(serverIssues);
@@ -1539,7 +1539,7 @@ describe("IssuesList", () => {
         issues={[]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         initialSearch="server"
         onUpdateIssue={() => undefined}
       />,
@@ -1557,7 +1557,7 @@ describe("IssuesList", () => {
 
   it("loads board issues with a separate result limit for each status column", async () => {
     localStorage.setItem(
-      "crewforge:test-issues:company-1",
+      "corpforge:test-issues:company-1",
       JSON.stringify({ viewMode: "board" }),
     );
 
@@ -1588,7 +1588,7 @@ describe("IssuesList", () => {
         issues={[parentIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         enableAgentCreatedVisibilityFilter
         onUpdateIssue={() => undefined}
       />,
@@ -1626,7 +1626,7 @@ describe("IssuesList", () => {
 
   it("uses compact cards and collapsed cold lanes for high-volume boards", async () => {
     localStorage.setItem(
-      "crewforge:test-issues:company-1",
+      "corpforge:test-issues:company-1",
       JSON.stringify({ viewMode: "board" }),
     );
 
@@ -1649,7 +1649,7 @@ describe("IssuesList", () => {
         issues={[]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -1671,7 +1671,7 @@ describe("IssuesList", () => {
 
   it("lets board users choose the per-column page size", async () => {
     localStorage.setItem(
-      "crewforge:test-issues:company-1",
+      "corpforge:test-issues:company-1",
       JSON.stringify({ viewMode: "board" }),
     );
 
@@ -1680,7 +1680,7 @@ describe("IssuesList", () => {
         issues={[createIssue({ id: "issue-page-size", title: "Page size issue" })]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -1721,7 +1721,7 @@ describe("IssuesList", () => {
       }));
     });
 
-    expect(localStorage.getItem("crewforge:test-issues:company-1")).toContain("\"boardColumnPageSize\":25");
+    expect(localStorage.getItem("corpforge:test-issues:company-1")).toContain("\"boardColumnPageSize\":25");
 
     act(() => {
       root.unmount();
@@ -1730,7 +1730,7 @@ describe("IssuesList", () => {
 
   it("shows a refinement hint when a board column hits its server cap", async () => {
     localStorage.setItem(
-      "crewforge:test-issues:company-1",
+      "corpforge:test-issues:company-1",
       JSON.stringify({ viewMode: "board" }),
     );
 
@@ -1753,7 +1753,7 @@ describe("IssuesList", () => {
         issues={[]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -1782,7 +1782,7 @@ describe("IssuesList", () => {
         issues={manyIssues}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -1817,7 +1817,7 @@ describe("IssuesList", () => {
       return rows;
     });
     const { root } = renderWithQueryClient(
-      <IssuesList issues={[parent]} agents={[]} projects={[]} viewStateKey="crewforge:test-tree"
+      <IssuesList issues={[parent]} agents={[]} projects={[]} viewStateKey="corpforge:test-tree"
         enableAgentCreatedVisibilityFilter onUpdateIssue={() => undefined} />,
       container,
     );
@@ -1854,7 +1854,7 @@ describe("IssuesList", () => {
         issues={manyIssues}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -1905,7 +1905,7 @@ describe("IssuesList", () => {
         issues={manyIssues}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -1950,7 +1950,7 @@ describe("IssuesList", () => {
         issues={visibleIssues}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         hasMoreIssues
         onLoadMoreIssues={onLoadMoreIssues}
         onUpdateIssue={() => undefined}
@@ -2000,7 +2000,7 @@ describe("IssuesList", () => {
         issues={[parentIssue, childIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -2024,7 +2024,7 @@ describe("IssuesList", () => {
   });
 
   it("uses context-scoped persisted column visibility", async () => {
-    localStorage.setItem("crewforge:test-issues:company-1:issue-columns", JSON.stringify(["id", "assignee"]));
+    localStorage.setItem("corpforge:test-issues:company-1:issue-columns", JSON.stringify(["id", "assignee"]));
 
     const assignedIssue = createIssue({
       id: "issue-assigned",
@@ -2038,7 +2038,7 @@ describe("IssuesList", () => {
         issues={[assignedIssue]}
         agents={[{ id: "agent-1", name: "Agent One" }]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -2060,7 +2060,7 @@ describe("IssuesList", () => {
   });
 
   it("shows human assignee names from company member profiles", async () => {
-    localStorage.setItem("crewforge:test-issues:company-1:issue-columns", JSON.stringify(["id", "assignee"]));
+    localStorage.setItem("corpforge:test-issues:company-1:issue-columns", JSON.stringify(["id", "assignee"]));
     mockAccessApi.listUserDirectory.mockResolvedValue({
       users: [
         {
@@ -2088,7 +2088,7 @@ describe("IssuesList", () => {
         issues={[assignedIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -2105,7 +2105,7 @@ describe("IssuesList", () => {
 
   it("preserves stored grouping across refresh when initial assignees are applied", async () => {
     localStorage.setItem(
-      "crewforge:test-issues:company-1",
+      "corpforge:test-issues:company-1",
       JSON.stringify({ groupBy: "status", sortField: "updated", sortDir: "desc" }),
     );
 
@@ -2117,7 +2117,7 @@ describe("IssuesList", () => {
         issues={[todoIssue, doneIssue]}
         agents={[{ id: "agent-1", name: "Agent One" }]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         initialAssignees={["agent-1"]}
         onUpdateIssue={() => undefined}
       />,
@@ -2137,7 +2137,7 @@ describe("IssuesList", () => {
   });
 
   it("filters the list to a single workspace when a workspace name is clicked", async () => {
-    localStorage.setItem("crewforge:test-issues:company-1:issue-columns", JSON.stringify(["id", "workspace"]));
+    localStorage.setItem("corpforge:test-issues:company-1:issue-columns", JSON.stringify(["id", "workspace"]));
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableIsolatedWorkspaces: true });
     mockExecutionWorkspacesApi.listSummaries.mockResolvedValue([
       {
@@ -2174,7 +2174,7 @@ describe("IssuesList", () => {
         issues={[alphaIssue, betaIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -2211,12 +2211,12 @@ describe("IssuesList", () => {
     localStorage.setItem(
       taskCollectionPreferencesStorageKey({
         companyId: "company-1",
-        collectionKey: "crewforge:test-issues",
+        collectionKey: "corpforge:test-issues",
       }),
       JSON.stringify({
         version: 1,
         companyId: "company-1",
-        collectionKey: "crewforge:test-issues",
+        collectionKey: "corpforge:test-issues",
         viewState: {
           workspaces: ["workspace-alpha"],
         },
@@ -2241,7 +2241,7 @@ describe("IssuesList", () => {
         issues={[alphaIssue, betaIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -2276,7 +2276,7 @@ describe("IssuesList", () => {
         issues={[alphaIssue, betaIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         initialWorkspaces={["workspace-alpha"]}
         onUpdateIssue={() => undefined}
       />,
@@ -2299,7 +2299,7 @@ describe("IssuesList", () => {
     const manual = createIssue({ id: "manual-result", title: "Manual report", originKind: "manual", createdByUserId: "person" });
     mockIssuesApi.list.mockResolvedValue([routine, manual]);
     const { root, queryClient } = renderWithQueryClient(<IssuesList
-      issues={[routine, manual]} agents={[]} projects={[]} viewStateKey="crewforge:test-issues"
+      issues={[routine, manual]} agents={[]} projects={[]} viewStateKey="corpforge:test-issues"
       routineTasksOnly enableAgentCreatedVisibilityFilter initialSearch="report"
       onUpdateIssue={() => undefined}
     />, container);
@@ -2335,7 +2335,7 @@ describe("IssuesList", () => {
   it.each([true, false])("keeps visibility controls and fetching preferences synchronized (streamlined=%s)", async (streamlined) => {
     mockInstanceSettingsApi.getExperimental.mockResolvedValue({ enableStreamlinedUi: streamlined });
     function PreferenceProbe() {
-      const included = useShowAgentCreatedTasks("company-1", "crewforge:test-issues");
+      const included = useShowAgentCreatedTasks("company-1", "corpforge:test-issues");
       return <span data-testid="creation-preference">{String(included)}</span>;
     }
     const manualIssue = createIssue({
@@ -2357,7 +2357,7 @@ describe("IssuesList", () => {
         issues={[manualIssue, routineIssue]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         enableAgentCreatedVisibilityFilter
         onUpdateIssue={() => undefined}
       /></>,
@@ -2396,7 +2396,7 @@ describe("IssuesList", () => {
       expect(container.textContent).toContain("Routine issue");
       expect(container.querySelector("[data-testid='creation-preference']")?.textContent).toBe("true");
     });
-    const preferenceKey = taskCollectionPreferencesStorageKey({ companyId: "company-1", collectionKey: "crewforge:test-issues" });
+    const preferenceKey = taskCollectionPreferencesStorageKey({ companyId: "company-1", collectionKey: "corpforge:test-issues" });
     const envelope = JSON.parse(localStorage.getItem(preferenceKey)!);
     await act(async () => {
       localStorage.setItem(preferenceKey, JSON.stringify({ ...envelope, viewState: { ...envelope.viewState, showAgentCreatedTasks: false } }));
@@ -2419,7 +2419,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         initialSearch="bug"
         onUpdateIssue={() => undefined}
       />,
@@ -2455,7 +2455,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         initialSearch=""
         onUpdateIssue={() => undefined}
       />,
@@ -2493,7 +2493,7 @@ describe("IssuesList", () => {
         issues={[createIssue()]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -2519,7 +2519,7 @@ describe("IssuesList", () => {
         issues={[createIssue({ status: "in_progress" })]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         onUpdateIssue={() => undefined}
       />,
       container,
@@ -2557,7 +2557,7 @@ describe("IssuesList", () => {
         ]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -2582,7 +2582,7 @@ describe("IssuesList", () => {
   });
 
   it("can hide date group separators from the persisted Columns option", async () => {
-    const collectionKey = "crewforge:test-issues";
+    const collectionKey = "corpforge:test-issues";
     localStorage.setItem(
       taskCollectionPreferencesStorageKey({
         companyId: "company-1",
@@ -2638,7 +2638,7 @@ describe("IssuesList", () => {
         ]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -2671,7 +2671,7 @@ describe("IssuesList", () => {
         ]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,
@@ -2709,7 +2709,7 @@ describe("IssuesList", () => {
         ]}
         agents={[]}
         projects={[]}
-        viewStateKey="crewforge:test-issues"
+        viewStateKey="corpforge:test-issues"
         rowPresentation="task"
         onUpdateIssue={() => undefined}
       />,

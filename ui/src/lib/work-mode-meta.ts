@@ -1,4 +1,4 @@
-import type { IssueWorkMode } from "@crewforge/shared";
+import type { IssueWorkMode } from "@corpforge/shared";
 import { ClipboardList, Hammer, MessageCircleQuestion, type LucideIcon } from "lucide-react";
 
 export type WorkModeTone = "neutral" | "ask" | "planning";

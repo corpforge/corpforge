@@ -3,15 +3,15 @@ import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AdapterExecutionContext, AdapterInvocationMeta } from "@crewforge/adapter-utils";
-import { runChildProcess } from "@crewforge/adapter-utils/server-utils";
+import type { AdapterExecutionContext, AdapterInvocationMeta } from "@corpforge/adapter-utils";
+import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
 
 // Every test in this file needs a real teardown, so the mock below delegates
 // to the actual factory by default. Only the wiring test further down reads
 // the call arguments; it does not change this behavior.
 const mockCreateWorkspaceRestoreTeardown = vi.hoisted(() => vi.fn());
 
-vi.mock("@crewforge/adapter-utils/workspace-restore-teardown", async (importOriginal) => {
+vi.mock("@corpforge/adapter-utils/workspace-restore-teardown", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   mockCreateWorkspaceRestoreTeardown.mockImplementation(
     actual.createWorkspaceRestoreTeardown as (...args: unknown[]) => unknown,
@@ -83,8 +83,8 @@ type FakeRuntimeTurn = {
 
 const tempRoots: string[] = [];
 const originalNodeVersion = process.version;
-const originalCrewforgeHome = process.env.CREWFORGE_HOME;
-const originalCrewforgeInstanceId = process.env.CREWFORGE_INSTANCE_ID;
+const originalCorpForgeHome = process.env.CORPFORGE_HOME;
+const originalCorpForgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
 const originalCodexHome = process.env.CODEX_HOME;
 const originalOpenAiApiKey = process.env.OPENAI_API_KEY;
 
@@ -112,11 +112,11 @@ function subscriptionAuthJson(accountId: string, lastRefresh: string, marker: st
 }
 
 // Enumerate the host staged-home temp dirs `stageCodexHomeForSync` created for a
-// given runId (`crewforge-codex-home-sync-<runId>-<random>` under os.tmpdir()).
+// given runId (`corpforge-codex-home-sync-<runId>-<random>` under os.tmpdir()).
 // A unique per-test runId scopes the match to this run's staging dirs only, so
 // the assertion is not disturbed by other tests/processes sharing the tmp dir.
 async function listCodexHomeSyncDirs(runId: string): Promise<string[]> {
-  const prefix = `crewforge-codex-home-sync-${runId}-`;
+  const prefix = `corpforge-codex-home-sync-${runId}-`;
   const entries = await fs.readdir(os.tmpdir());
   return entries.filter((name) => name.startsWith(prefix)).map((name) => path.join(os.tmpdir(), name));
 }
@@ -131,10 +131,10 @@ function setNodeVersion(version: string): void {
 
 afterEach(async () => {
   setNodeVersion(originalNodeVersion);
-  if (originalCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-  else process.env.CREWFORGE_HOME = originalCrewforgeHome;
-  if (originalCrewforgeInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-  else process.env.CREWFORGE_INSTANCE_ID = originalCrewforgeInstanceId;
+  if (originalCorpForgeHome === undefined) delete process.env.CORPFORGE_HOME;
+  else process.env.CORPFORGE_HOME = originalCorpForgeHome;
+  if (originalCorpForgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+  else process.env.CORPFORGE_INSTANCE_ID = originalCorpForgeInstanceId;
   if (originalCodexHome === undefined) delete process.env.CODEX_HOME;
   else process.env.CODEX_HOME = originalCodexHome;
   if (originalOpenAiApiKey === undefined) delete process.env.OPENAI_API_KEY;
@@ -233,8 +233,8 @@ class FakeRuntime {
 async function makeTempRoot(prefix: string) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
   tempRoots.push(root);
-  process.env.CREWFORGE_HOME = path.join(root, "crewforge-home");
-  process.env.CREWFORGE_INSTANCE_ID = "test";
+  process.env.CORPFORGE_HOME = path.join(root, "corpforge-home");
+  process.env.CORPFORGE_INSTANCE_ID = "test";
   return root;
 }
 
@@ -276,8 +276,8 @@ function buildContext(root: string, overrides: Partial<AdapterExecutionContext> 
     },
     context: {
       issueId: "issue-1",
-      crewforgeTaskMarkdown: "Task context",
-      crewforgeWorkspace: {
+      corpforgeTaskMarkdown: "Task context",
+      corpforgeWorkspace: {
         cwd: root,
         source: "project_workspace",
         workspaceId: "workspace-1",
@@ -290,7 +290,7 @@ function buildContext(root: string, overrides: Partial<AdapterExecutionContext> 
 
 describe("codex_local ACP lane", () => {
   it("keeps ACP selected and reports unavailable prerequisites for default and explicit engines", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-default-");
+    const root = await makeTempRoot("corpforge-codex-acp-default-");
     const commandPath = path.join(root, "bin", "codex-acp");
     await fs.mkdir(path.dirname(commandPath), { recursive: true });
     await fs.writeFile(commandPath, "#!/usr/bin/env sh\n", "utf8");
@@ -467,19 +467,19 @@ describe("codex_local ACP lane", () => {
 
   it("enables workspace networking for ACP without changing other env settings", () => {
     expect(buildCodexAcpConfig({ env: { CUSTOM: "kept" } })).toMatchObject({
-      env: { CUSTOM: "kept", CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "true" },
+      env: { CUSTOM: "kept", CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "true" },
     });
   });
 
   it.each([
-    { env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } },
+    { env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } },
     { extraArgs: ["-c", "sandbox_workspace_write.network_access=false"] },
     { extraArgs: ["--config=sandbox_workspace_write.network_access=false"] },
     { args: ["-csandbox_workspace_write.network_access=false"] },
     { extraArgs: ["-c", "sandbox_workspace_write.network_access=true", "-c", "sandbox_workspace_write.network_access=false"] },
   ])("preserves explicit ACP network denial %j", (config) => {
     expect(buildCodexAcpConfig(config)).toMatchObject({
-      env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" },
+      env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" },
     });
   });
 
@@ -535,7 +535,7 @@ describe("codex_local ACP lane", () => {
   });
 
   it("reports ACP prerequisites for the ACP lane", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-env-");
+    const root = await makeTempRoot("corpforge-codex-acp-env-");
     const commandPath = path.join(root, "bin", "codex-acp");
     await fs.mkdir(path.dirname(commandPath), { recursive: true });
     await fs.writeFile(commandPath, "#!/usr/bin/env sh\n", "utf8");
@@ -574,12 +574,12 @@ describe("codex_local ACP lane", () => {
   });
 
   it("detects shared managed Codex auth in ACP environment tests", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-managed-auth-");
+    const root = await makeTempRoot("corpforge-codex-acp-managed-auth-");
     const commandPath = path.join(root, "bin", "codex-acp");
     const sharedCodexHome = path.join(root, "shared-codex-home");
     const managedAgentHome = path.join(
       root,
-      "crewforge-home",
+      "corpforge-home",
       "instances",
       "test",
       "companies",
@@ -622,13 +622,13 @@ describe("codex_local ACP lane", () => {
     );
   });
 
-  it("explains the Crewforge server credential boundary when ACP auth is missing", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-missing-auth-");
+  it("explains the CorpForge server credential boundary when ACP auth is missing", async () => {
+    const root = await makeTempRoot("corpforge-codex-acp-missing-auth-");
     const commandPath = path.join(root, "bin", "codex-acp");
     const sharedCodexHome = path.join(root, "shared-codex-home");
     const managedAgentHome = path.join(
       root,
-      "crewforge-home",
+      "corpforge-home",
       "instances",
       "test",
       "companies",
@@ -660,18 +660,18 @@ describe("codex_local ACP lane", () => {
       expect.objectContaining({
         code: "codex_acp_credentials_missing",
         level: "warn",
-        message: expect.stringContaining("Crewforge server"),
+        message: expect.stringContaining("CorpForge server"),
         hint: expect.stringContaining("separate Codex/chat session"),
       }),
     );
   });
 
   it("emits the canonical adapter_auth_missing check for a missing-auth sandbox target", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-sandbox-missing-auth-");
+    const root = await makeTempRoot("corpforge-codex-acp-sandbox-missing-auth-");
     const sharedCodexHome = path.join(root, "shared-codex-home");
     const managedAgentHome = path.join(
       root,
-      "crewforge-home",
+      "corpforge-home",
       "instances",
       "test",
       "companies",
@@ -726,7 +726,7 @@ describe("codex_local ACP lane", () => {
   });
 
   it("executes through ACPX with Codex session config and ephemeral skills", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-exec-");
+    const root = await makeTempRoot("corpforge-codex-acp-exec-");
     const skill = await createRuntimeSkill(root);
     const runtimes: FakeRuntime[] = [];
     const meta: AdapterInvocationMeta[] = [];
@@ -750,8 +750,8 @@ describe("codex_local ACP lane", () => {
         modelReasoningEffort: "high",
         fastMode: true,
         promptTemplate: "Do the assigned work.",
-        crewforgeRuntimeSkills: [skill],
-        crewforgeSkillSync: { desiredSkills: [skill.key] },
+        corpforgeRuntimeSkills: [skill],
+        corpforgeSkillSync: { desiredSkills: [skill.key] },
       },
       onMeta: async (payload: AdapterInvocationMeta) => {
         meta.push(payload);
@@ -794,7 +794,7 @@ describe("codex_local ACP lane", () => {
   });
 
   it("sends assignment-owned markdown and ordered distinct wake comments at the ACP boundary", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-context-owner-");
+    const root = await makeTempRoot("corpforge-codex-acp-context-owner-");
     const runtimes: FakeRuntime[] = [];
     const execute = createCodexAcpExecutor({
       createRuntime: (options: FakeRuntimeOptions) => {
@@ -816,7 +816,7 @@ describe("codex_local ACP lane", () => {
     // The adapter receives server-rendered fields. Keep the server builder's
     // own tests in the server package; adapter packages compile independently.
     const assignmentMarkdown = [
-      "Crewforge task context:",
+      "CorpForge task context:",
       `- Issue: ${JSON.stringify(issue.identifier)}`,
       `- Title: ${JSON.stringify(issue.title)}`,
       "", "Issue description:", "```text", issue.description, "```",
@@ -828,9 +828,9 @@ describe("codex_local ACP lane", () => {
     const result = await execute(buildContext(root, {
       context: {
         issueId: issue.id,
-        crewforgeTaskMarkdown: historicalMarkdown,
-        crewforgeTaskMarkdownAssignment: assignmentMarkdown,
-        crewforgeWake: {
+        corpforgeTaskMarkdown: historicalMarkdown,
+        corpforgeTaskMarkdownAssignment: assignmentMarkdown,
+        corpforgeWake: {
           reason: "issue_commented",
           issue: { ...issue, status: "in_progress" },
           comments: comments.map((comment, index) => ({
@@ -841,7 +841,7 @@ describe("codex_local ACP lane", () => {
           commentWindow: { requestedCount: 2, includedCount: 2, missingCount: 0 },
           fallbackFetchNeeded: false,
         },
-        crewforgeTurnContext: {
+        corpforgeTurnContext: {
           version: 1,
           assignment: { owner: "task_markdown" },
           events: {
@@ -852,7 +852,7 @@ describe("codex_local ACP lane", () => {
             ],
           },
         },
-        crewforgeWorkspace: { cwd: root, source: "project_workspace", workspaceId: "workspace-1" },
+        corpforgeWorkspace: { cwd: root, source: "project_workspace", workspaceId: "workspace-1" },
       },
     }));
     expect(result.exitCode).toBe(0);
@@ -862,9 +862,9 @@ describe("codex_local ACP lane", () => {
     expect(prompt).toContain("Repeat phrase Repeat phrase");
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("creates the ACP session on the in-sandbox workspace cwd for runner-backed remote runs", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-remote-cwd-");
+    const root = await makeTempRoot("corpforge-codex-acp-remote-cwd-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
     await fs.mkdir(localCwd, { recursive: true });
@@ -894,8 +894,8 @@ describe("codex_local ACP lane", () => {
         },
         context: {
           issueId: "issue-1",
-          crewforgeTaskMarkdown: "Task context",
-          crewforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
+          corpforgeTaskMarkdown: "Task context",
+          corpforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
         },
         executionTarget: {
           kind: "remote",
@@ -916,9 +916,9 @@ describe("codex_local ACP lane", () => {
     expect(runtimes[0]?.ensureInputs[0]?.cwd).not.toBe(localCwd);
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("seeds the managed Codex home into the sandbox and repoints CODEX_HOME to the in-sandbox path", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-home-seed-");
+    const root = await makeTempRoot("corpforge-codex-acp-home-seed-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
     const sourceHome = path.join(root, "codex-home");
@@ -953,7 +953,7 @@ describe("codex_local ACP lane", () => {
         },
         context: {
           issueId: "issue-1",
-          crewforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
+          corpforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
         },
         executionTarget: {
           kind: "remote",
@@ -975,7 +975,7 @@ describe("codex_local ACP lane", () => {
     // the host managed home; it is NOT the host CODEX_HOME.
     expect(remappedCodexHome).not.toBe(sourceHome);
     expect(remappedCodexHome).not.toBe(sharedHostHome);
-    expect(remappedCodexHome).toContain(".crewforge-runtime");
+    expect(remappedCodexHome).toContain(".corpforge-runtime");
     // Seeded: the credential materialized into the in-sandbox home (the local
     // runner uses the host FS, so the in-sandbox path is a real host path).
     await expect(fs.readFile(path.join(remappedCodexHome, "auth.json"), "utf8")).resolves.toContain(
@@ -985,9 +985,9 @@ describe("codex_local ACP lane", () => {
     expect(Object.keys(meta[0]?.env ?? {}).filter((key) => key.startsWith("XDG_"))).toEqual([]);
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("copies a strictly-newer sandbox Codex auth back to the shared host on teardown", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-copyback-newer-");
+    const root = await makeTempRoot("corpforge-codex-acp-copyback-newer-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
     const sourceHome = path.join(root, "codex-home");
@@ -1026,7 +1026,7 @@ describe("codex_local ACP lane", () => {
         },
         context: {
           issueId: "issue-1",
-          crewforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
+          corpforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
         },
         executionTarget: {
           kind: "remote",
@@ -1050,9 +1050,9 @@ describe("codex_local ACP lane", () => {
     expect(mode).toBe(0o600);
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("does not copy an API-key run's sandbox auth into the shared subscription home", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-key-copyback-");
+    const root = await makeTempRoot("corpforge-codex-acp-key-copyback-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
     const keyHome = path.join(root, "api-key-home");
@@ -1083,7 +1083,7 @@ describe("codex_local ACP lane", () => {
       },
       context: {
         issueId: "issue-1",
-        crewforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
+        corpforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
       },
       executionTarget: {
         kind: "remote",
@@ -1099,9 +1099,9 @@ describe("codex_local ACP lane", () => {
     expect(await fs.readFile(path.join(sharedHostHome, "auth.json"), "utf8")).toBe(sharedAuth);
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("keeps the shared host Codex auth when the sandbox copy is not strictly newer", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-copyback-older-");
+    const root = await makeTempRoot("corpforge-codex-acp-copyback-older-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
     const sourceHome = path.join(root, "codex-home");
@@ -1140,7 +1140,7 @@ describe("codex_local ACP lane", () => {
         },
         context: {
           issueId: "issue-1",
-          crewforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
+          corpforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
         },
         executionTarget: {
           kind: "remote",
@@ -1159,7 +1159,7 @@ describe("codex_local ACP lane", () => {
     expect(hostAuth.tokens.refresh_token).toBe("ref-host-newer");
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("keeps the host staged Codex home after a clean teardown so a compatible resume can reuse it", async () => {
     // Session-re-staging guardrail: the per-run copy-back (`teardown`) must NOT
     // remove the host staged-home temp dir — that removal moved to the one-time
@@ -1167,7 +1167,7 @@ describe("codex_local ACP lane", () => {
     // turn the engine caches the staged runtime warm and its host staged home is
     // still on disk for the next compatible resume to reuse.
     const runId = `run-keep-staged-home-${randomUUID()}`;
-    const root = await makeTempRoot("crewforge-codex-acp-keep-staged-");
+    const root = await makeTempRoot("corpforge-codex-acp-keep-staged-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
     const sourceHome = path.join(root, "codex-home");
@@ -1209,7 +1209,7 @@ describe("codex_local ACP lane", () => {
         },
         context: {
           issueId: "issue-1",
-          crewforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
+          corpforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
         },
         executionTarget: {
           kind: "remote",
@@ -1239,14 +1239,14 @@ describe("codex_local ACP lane", () => {
     await Promise.all(stagedDirs.map((dir) => fs.rm(dir, { recursive: true, force: true })));
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("removes the host staged Codex home when a failed turn drops the staged runtime", async () => {
     // The complementary guardrail: when the staged runtime IS dropped (here, a
     // failed turn), the one-time `disposeStaged` fires and removes the host
     // staged-home temp dir — while the per-run copy-back (`teardown`) STILL fires
     // on the unclean exit path, so a rotated sandbox credential is never lost.
     const runId = `run-drop-staged-home-${randomUUID()}`;
-    const root = await makeTempRoot("crewforge-codex-acp-drop-staged-");
+    const root = await makeTempRoot("corpforge-codex-acp-drop-staged-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
     const sourceHome = path.join(root, "codex-home");
@@ -1288,7 +1288,7 @@ describe("codex_local ACP lane", () => {
         },
         context: {
           issueId: "issue-1",
-          crewforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
+          corpforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
         },
         executionTarget: {
           kind: "remote",
@@ -1313,7 +1313,7 @@ describe("codex_local ACP lane", () => {
     expect(hostAuth.tokens.refresh_token).toBe("ref-sandbox-newer");
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("passes the Codex-specific teardown messages to the shared workspace-restore-teardown factory", async () => {
     // Wiring test only: `createWorkspaceRestoreTeardown` owns the
     // classify-and-redact contract, proven once for all three adapters by its
@@ -1322,7 +1322,7 @@ describe("codex_local ACP lane", () => {
     // Clear the shared, hoisted mock first: earlier tests in this file also
     // call through it, and a leftover call could hide a real wiring bug.
     mockCreateWorkspaceRestoreTeardown.mockClear();
-    const root = await makeTempRoot("crewforge-codex-acp-teardown-wiring-");
+    const root = await makeTempRoot("corpforge-codex-acp-teardown-wiring-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
     await fs.mkdir(localCwd, { recursive: true });
@@ -1345,7 +1345,7 @@ describe("codex_local ACP lane", () => {
         },
         context: {
           issueId: "issue-1",
-          crewforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
+          corpforgeWorkspace: { cwd: localCwd, source: "project_workspace", workspaceId: "workspace-1" },
         },
         executionTarget: {
           kind: "remote",
@@ -1361,8 +1361,8 @@ describe("codex_local ACP lane", () => {
     expect(result.exitCode).toBe(0);
     expect(mockCreateWorkspaceRestoreTeardown).toHaveBeenCalledWith(
       expect.objectContaining({
-        startMessage: "[crewforge] Restoring workspace changes and Codex auth from the sandbox.\n",
-        failurePrefix: "[crewforge] Codex ACP teardown restore/copy-back failed",
+        startMessage: "[corpforge] Restoring workspace changes and Codex auth from the sandbox.\n",
+        failurePrefix: "[corpforge] Codex ACP teardown restore/copy-back failed",
       }),
     );
   });
@@ -1390,7 +1390,7 @@ describe("codex_local ACP lane", () => {
   });
 
   it("classifies ACP refresh-token auth failures", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-refresh-token-");
+    const root = await makeTempRoot("corpforge-codex-acp-refresh-token-");
     const execute = createCodexAcpExecutor({
       createRuntime: (options: FakeRuntimeOptions) => new FakeRuntime(
         options,
@@ -1412,7 +1412,7 @@ describe("codex_local ACP lane", () => {
   });
 
   it("resumes compatible ACP sessions on later Codex ACP runs", async () => {
-    const root = await makeTempRoot("crewforge-codex-acp-resume-");
+    const root = await makeTempRoot("corpforge-codex-acp-resume-");
     const runtimes: FakeRuntime[] = [];
     const execute = createCodexAcpExecutor({
       createRuntime: (options: FakeRuntimeOptions) => {
@@ -1442,7 +1442,7 @@ describe("resolveCodexAcpBillingIdentity", () => {
   it.each([["openrouter", "api_key", "openrouter"], ["custom", "api_key", "unknown"], ["local", "none", "unknown"]])("classifies managed %s/%s independently of host authentication", (kind, auth, biller) => {
     expect(resolveCodexAcpBillingIdentity({ config: {
       managedAiRouting: { kind, auth },
-      env: { OPENAI_API_KEY: "", CREWFORGE_AI_PROVIDER_KEY: auth === "none" ? "" : "fixture" },
+      env: { OPENAI_API_KEY: "", CORPFORGE_AI_PROVIDER_KEY: auth === "none" ? "" : "fixture" },
     } })).toEqual({ provider: "openai", biller, billingType: "api" });
   });
   const originalOpenAiKey = process.env.OPENAI_API_KEY;

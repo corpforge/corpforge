@@ -39,10 +39,10 @@ export type {
   QuotaWindow,
   ProviderQuotaResult,
   TranscriptEntry,
-  CrewforgeQuestion,
-  CrewforgeQuestionOption,
-  CrewforgeQuestionResponse,
-  CrewforgeQuestionSet,
+  CorpForgeQuestion,
+  CorpForgeQuestionOption,
+  CorpForgeQuestionResponse,
+  CorpForgeQuestionSet,
   StdoutLineParser,
   CLIAdapterModule,
   CreateConfigValues,
@@ -116,42 +116,42 @@ export type {
   LoginRunnerRaceResult,
 } from "./login-runner-lifecycle.js";
 export {
-  CREWFORGE_RUNNER_IDLE_TIMEOUT_DEFAULT_MS,
-  CREWFORGE_RUNNER_IDLE_TIMEOUT_MAX_MS,
-  CREWFORGE_RUNNER_DEFAULT_MODELS,
-  CREWFORGE_RUNNER_PERMISSION_CAPABILITIES,
-  CREWFORGE_RUNNER_ACPX_PROFILES,
-  isCrewforgeRunnerProvider,
-  resolveCrewforgeRunnerIdleTimeoutMs,
-  resolveCrewforgeRunnerModel,
-  crewforgeRunnerTransitionConfig,
-  crewforgeRunnerFollowsLifecycleDefault,
+  CORPFORGE_RUNNER_IDLE_TIMEOUT_DEFAULT_MS,
+  CORPFORGE_RUNNER_IDLE_TIMEOUT_MAX_MS,
+  CORPFORGE_RUNNER_DEFAULT_MODELS,
+  CORPFORGE_RUNNER_PERMISSION_CAPABILITIES,
+  CORPFORGE_RUNNER_ACPX_PROFILES,
+  isCorpForgeRunnerProvider,
+  resolveCorpForgeRunnerIdleTimeoutMs,
+  resolveCorpForgeRunnerModel,
+  corpforgeRunnerTransitionConfig,
+  corpforgeRunnerFollowsLifecycleDefault,
   normalizeLegacyRunnerProvider,
-  resolveCrewforgeRunnerPermissionMode,
-  resolveCrewforgeRunnerCursorMode,
-  resolveCrewforgeRunnerPiThinkingLevel,
-} from "./crewforge-runner-permissions.js";
+  resolveCorpForgeRunnerPermissionMode,
+  resolveCorpForgeRunnerCursorMode,
+  resolveCorpForgeRunnerPiThinkingLevel,
+} from "./corpforge-runner-permissions.js";
 export {
-  CREWFORGE_RUNNER_INGRESS_PORT,
-  CREWFORGE_RUNNER_CONNECT_PATH_PREFIX,
-  CrewforgeRunnerTransportError,
+  CORPFORGE_RUNNER_INGRESS_PORT,
+  CORPFORGE_RUNNER_CONNECT_PATH_PREFIX,
+  CorpForgeRunnerTransportError,
   buildDirectRunnerConnectUrl,
-  resolveCrewforgeRunnerTransport,
+  resolveCorpForgeRunnerTransport,
 } from "./runner-connectivity.js";
 export type {
   SecretHeader,
   RunnerIngressEndpoint,
-  CrewforgeRunnerTransport,
+  CorpForgeRunnerTransport,
 } from "./runner-connectivity.js";
 export type {
   AcpxPermissionMode,
   CodexPermissionMode,
   OpenCodePermissionMode,
-  CrewforgeRunnerPermissionCapability,
-  CrewforgeRunnerPermissionMode,
-  CrewforgeRunnerPermissionOption,
-  CrewforgeRunnerProvider,
-} from "./crewforge-runner-permissions.js";
+  CorpForgeRunnerPermissionCapability,
+  CorpForgeRunnerPermissionMode,
+  CorpForgeRunnerPermissionOption,
+  CorpForgeRunnerProvider,
+} from "./corpforge-runner-permissions.js";
 // Keep the root adapter-utils entry browser-safe because the UI imports it.
 // The sandbox callback bridge stays available via its dedicated subpath export.
 export type {

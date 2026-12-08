@@ -499,7 +499,7 @@ export interface SlackIngressReceipt {
   conversationId: string;
   issueId: string;
   humanCommentId: string;
-  linkedCrewforgeUserId: string;
+  linkedCorpForgeUserId: string;
   provider: {
     workspaceId: string;
     channelId: string;
@@ -554,7 +554,7 @@ export function slackIngressMatches(input: {
     b.assignedAgentLocked === true &&
     comment.id === r.humanCommentId &&
     comment.body === input.canonicalQuery &&
-    comment.authorUserId === r.linkedCrewforgeUserId &&
+    comment.authorUserId === r.linkedCorpForgeUserId &&
     comment.metadata?.sourceChannel === "slack" &&
     /^\d+\.\d{6}$/.test(r.provider.threadId) &&
     /^\d+\.\d{6}$/.test(r.provider.canonicalMessageId) &&

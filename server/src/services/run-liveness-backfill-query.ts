@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { activityLog, heartbeatRuns } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { activityLog, heartbeatRuns } from "@corpforge/db";
 
 /**
  * Finished runs of one issue that have no liveness classification yet.

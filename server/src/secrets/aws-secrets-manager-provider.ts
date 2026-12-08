@@ -1,6 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import { S3Client } from "@aws-sdk/client-s3";
-import type { DeploymentMode, SecretProviderConfigDiscoveryPreviewResult } from "@crewforge/shared";
+import type { DeploymentMode, SecretProviderConfigDiscoveryPreviewResult } from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
 import type {
   PreparedSecretVersion,
@@ -16,10 +16,10 @@ import type {
 import { SecretProviderClientError } from "./types.js";
 
 const AWS_SECRETS_MANAGER_SCHEME = "aws_secrets_manager_v1";
-const DEFAULT_PREFIX = "crewforge";
-const DEFAULT_OWNER_TAG = "crewforge";
+const DEFAULT_PREFIX = "corpforge";
+const DEFAULT_OWNER_TAG = "corpforge";
 const DEFAULT_VERSION_STAGE = "AWSCURRENT";
-const CREWFORGE_PENDING_VERSION_STAGE = "CREWFORGE_PENDING";
+const CORPFORGE_PENDING_VERSION_STAGE = "CORPFORGE_PENDING";
 const DEFAULT_DELETE_RECOVERY_WINDOW_DAYS = 30;
 const AWS_SECRETS_MANAGER_REQUEST_TIMEOUT_MS = 30_000;
 const AWS_CREDENTIAL_CACHE_TTL_MS = 5 * 60_000;
@@ -27,9 +27,9 @@ const AWS_CREDENTIAL_EXPIRATION_SKEW_MS = 60_000;
 const PROVIDER_CONFIG_DISCOVERY_SAMPLE_LIMIT = 3;
 const PROVIDER_CONFIG_DISCOVERY_CANDIDATE_LIMIT = 6;
 const AWS_RUNTIME_CREDENTIAL_WARNING =
-  "AWS bootstrap credentials must be available to the Crewforge server runtime through the AWS SDK default credential provider chain: IAM role/workload identity, AWS_PROFILE/SSO/shared credentials, web identity, container/instance metadata, or short-lived shell credentials.";
+  "AWS bootstrap credentials must be available to the CorpForge server runtime through the AWS SDK default credential provider chain: IAM role/workload identity, AWS_PROFILE/SSO/shared credentials, web identity, container/instance metadata, or short-lived shell credentials.";
 const AWS_CREDENTIAL_CUSTODY_WARNING =
-  "Do not store AWS root credentials or long-lived IAM user access keys in Crewforge company_secrets; the AWS provider bootstrap belongs in deployment infrastructure, the process environment, an AWS profile, or the orchestrator secret store.";
+  "Do not store AWS root credentials or long-lived IAM user access keys in CorpForge company_secrets; the AWS provider bootstrap belongs in deployment infrastructure, the process environment, an AWS profile, or the orchestrator secret store.";
 
 interface AwsSecretsManagerMaterial extends StoredSecretVersionMaterial {
   scheme: typeof AWS_SECRETS_MANAGER_SCHEME;
@@ -293,18 +293,18 @@ function readProviderVaultConfig(input: SecretProviderVaultRuntimeConfig): AwsSe
   if (!region) {
     throw unprocessable("AWS Secrets Manager provider vault requires non-secret config: region");
   }
-  const recoveryWindowRaw = process.env.CREWFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS?.trim();
+  const recoveryWindowRaw = process.env.CORPFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS?.trim();
   const recoveryWindow = recoveryWindowRaw ? Number(recoveryWindowRaw) : DEFAULT_DELETE_RECOVERY_WINDOW_DAYS;
   if (!Number.isFinite(recoveryWindow) || recoveryWindow < 7 || recoveryWindow > 30) {
     throw unprocessable(
-      "CREWFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS must be an integer between 7 and 30",
+      "CORPFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS must be an integer between 7 and 30",
     );
   }
 
   return {
     region,
     endpoint:
-      process.env.CREWFORGE_SECRETS_AWS_ENDPOINT?.trim() ||
+      process.env.CORPFORGE_SECRETS_AWS_ENDPOINT?.trim() ||
       `https://secretsmanager.${region}.amazonaws.com`,
     deploymentId: sanitizePathSegment(
       asOptionalNonEmptyString(input.config.namespace) ?? input.id,
@@ -325,22 +325,22 @@ function readProviderVaultConfig(input: SecretProviderVaultRuntimeConfig): AwsSe
 
 function getAwsConfigReadiness() {
   const region = (
-    process.env.CREWFORGE_SECRETS_AWS_REGION ??
+    process.env.CORPFORGE_SECRETS_AWS_REGION ??
     process.env.AWS_REGION ??
     process.env.AWS_DEFAULT_REGION
   )?.trim();
-  const deploymentId = process.env.CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID?.trim();
-  const kmsKeyId = process.env.CREWFORGE_SECRETS_AWS_KMS_KEY_ID?.trim();
+  const deploymentId = process.env.CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID?.trim();
+  const kmsKeyId = process.env.CORPFORGE_SECRETS_AWS_KMS_KEY_ID?.trim();
   const missingConfig: string[] = [];
 
   if (!region) {
-    missingConfig.push("CREWFORGE_SECRETS_AWS_REGION or AWS_REGION/AWS_DEFAULT_REGION");
+    missingConfig.push("CORPFORGE_SECRETS_AWS_REGION or AWS_REGION/AWS_DEFAULT_REGION");
   }
   if (!deploymentId) {
-    missingConfig.push("CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID");
+    missingConfig.push("CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID");
   }
   if (!kmsKeyId) {
-    missingConfig.push("CREWFORGE_SECRETS_AWS_KMS_KEY_ID");
+    missingConfig.push("CORPFORGE_SECRETS_AWS_KMS_KEY_ID");
   }
 
   return {
@@ -376,11 +376,11 @@ function describeDetectedAwsCredentialSources() {
 function loadAwsSecretsManagerConfig(): AwsSecretsManagerConfig {
   const readiness = getAwsConfigReadiness();
   const region =
-    process.env.CREWFORGE_SECRETS_AWS_REGION?.trim() ||
+    process.env.CORPFORGE_SECRETS_AWS_REGION?.trim() ||
     process.env.AWS_REGION?.trim() ||
     process.env.AWS_DEFAULT_REGION?.trim();
-  const deploymentId = process.env.CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID?.trim();
-  const kmsKeyId = process.env.CREWFORGE_SECRETS_AWS_KMS_KEY_ID?.trim();
+  const deploymentId = process.env.CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID?.trim();
+  const kmsKeyId = process.env.CORPFORGE_SECRETS_AWS_KMS_KEY_ID?.trim();
 
   if (readiness.missingConfig.length > 0) {
     throw unprocessable(
@@ -389,42 +389,42 @@ function loadAwsSecretsManagerConfig(): AwsSecretsManagerConfig {
   }
   if (!region) {
     throw unprocessable(
-      "AWS Secrets Manager provider requires CREWFORGE_SECRETS_AWS_REGION or AWS_REGION",
+      "AWS Secrets Manager provider requires CORPFORGE_SECRETS_AWS_REGION or AWS_REGION",
     );
   }
   if (!deploymentId) {
     throw unprocessable(
-      "AWS Secrets Manager provider requires CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID",
+      "AWS Secrets Manager provider requires CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID",
     );
   }
   if (!kmsKeyId) {
     throw unprocessable(
-      "AWS Secrets Manager provider requires CREWFORGE_SECRETS_AWS_KMS_KEY_ID",
+      "AWS Secrets Manager provider requires CORPFORGE_SECRETS_AWS_KMS_KEY_ID",
     );
   }
 
-  const recoveryWindowRaw = process.env.CREWFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS?.trim();
+  const recoveryWindowRaw = process.env.CORPFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS?.trim();
   const recoveryWindow = recoveryWindowRaw ? Number(recoveryWindowRaw) : DEFAULT_DELETE_RECOVERY_WINDOW_DAYS;
   if (!Number.isFinite(recoveryWindow) || recoveryWindow < 7 || recoveryWindow > 30) {
     throw unprocessable(
-      "CREWFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS must be an integer between 7 and 30",
+      "CORPFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS must be an integer between 7 and 30",
     );
   }
 
   return {
     region,
     endpoint:
-      process.env.CREWFORGE_SECRETS_AWS_ENDPOINT?.trim() ||
+      process.env.CORPFORGE_SECRETS_AWS_ENDPOINT?.trim() ||
       `https://secretsmanager.${region}.amazonaws.com`,
     deploymentId,
-    prefix: sanitizePathSegment(process.env.CREWFORGE_SECRETS_AWS_PREFIX?.trim() || DEFAULT_PREFIX),
+    prefix: sanitizePathSegment(process.env.CORPFORGE_SECRETS_AWS_PREFIX?.trim() || DEFAULT_PREFIX),
     kmsKeyId,
     environmentTag:
-      process.env.CREWFORGE_SECRETS_AWS_ENVIRONMENT?.trim() ||
+      process.env.CORPFORGE_SECRETS_AWS_ENVIRONMENT?.trim() ||
       process.env.NODE_ENV?.trim() ||
       "unknown",
     providerOwnerTag:
-      process.env.CREWFORGE_SECRETS_AWS_PROVIDER_OWNER?.trim() || DEFAULT_OWNER_TAG,
+      process.env.CORPFORGE_SECRETS_AWS_PROVIDER_OWNER?.trim() || DEFAULT_OWNER_TAG,
     deleteRecoveryWindowDays: recoveryWindow,
   };
 }
@@ -504,7 +504,7 @@ function assertNotManagedNamespaceExternalRef(
 ) {
   if (!isManagedSecretNamespaceRef(config, externalRef)) return;
   throw unprocessable(
-    "AWS Crewforge-managed namespace secrets cannot be imported as external references",
+    "AWS CorpForge-managed namespace secrets cannot be imported as external references",
   );
 }
 
@@ -536,12 +536,12 @@ function buildManagedSecretTags(
 ): AwsSecretsManagerTag[] {
   if (!context) return [];
   return [
-    { Key: "crewforge:managed-by", Value: "crewforge" },
-    { Key: "crewforge:provider-owner", Value: config.providerOwnerTag },
-    { Key: "crewforge:deployment-id", Value: config.deploymentId },
-    { Key: "crewforge:company-id", Value: context.companyId },
-    { Key: "crewforge:secret-key", Value: context.secretKey },
-    { Key: "crewforge:environment", Value: config.environmentTag },
+    { Key: "corpforge:managed-by", Value: "corpforge" },
+    { Key: "corpforge:provider-owner", Value: config.providerOwnerTag },
+    { Key: "corpforge:deployment-id", Value: config.deploymentId },
+    { Key: "corpforge:company-id", Value: context.companyId },
+    { Key: "corpforge:secret-key", Value: context.secretKey },
+    { Key: "corpforge:environment", Value: config.environmentTag },
   ];
 }
 
@@ -631,13 +631,13 @@ function pathSegments(name: string) {
 function inferPathSignals(entry: AwsSecretsManagerListSecretEntry, tags: Map<string, string>) {
   const name = entry.Name?.trim() || entry.ARN?.trim() || "";
   const segments = pathSegments(name);
-  const crewforgeDeploymentId = tagValue(tags, ["crewforge:deployment-id"]);
-  const crewforgeManaged = tagValue(tags, ["crewforge:managed-by"])?.toLowerCase() === "crewforge";
+  const corpforgeDeploymentId = tagValue(tags, ["corpforge:deployment-id"]);
+  const corpforgeManaged = tagValue(tags, ["corpforge:managed-by"])?.toLowerCase() === "corpforge";
 
-  if (crewforgeDeploymentId || crewforgeManaged) {
+  if (corpforgeDeploymentId || corpforgeManaged) {
     return {
       prefix: segments[0] ?? DEFAULT_PREFIX,
-      namespace: crewforgeDeploymentId ?? segments[1] ?? null,
+      namespace: corpforgeDeploymentId ?? segments[1] ?? null,
     };
   }
 
@@ -685,22 +685,22 @@ function discoverAwsProviderConfigCandidates(input: {
     environmentTag: string | null;
     ownerTag: string | null;
     kmsKeyId: string | null;
-    crewforgeManaged: boolean;
-    crewforgeCompanyId: string | null;
+    corpforgeManaged: boolean;
+    corpforgeCompanyId: string | null;
   };
 
   const skippedWarnings: string[] = [];
-  let skippedForeignCrewforgeSampleCount = 0;
+  let skippedForeignCorpForgeSampleCount = 0;
   const samples: DiscoverySample[] = [];
 
   for (const entry of input.entries) {
     const name = entry.Name?.trim() || entry.ARN?.trim();
     if (!name) continue;
     const tags = normalizeAwsTags(entry.Tags);
-    const crewforgeManaged = tagValue(tags, ["crewforge:managed-by"])?.toLowerCase() === "crewforge";
-    const crewforgeCompanyId = tagValue(tags, ["crewforge:company-id"]);
-    if (crewforgeManaged && crewforgeCompanyId !== input.companyId) {
-      skippedForeignCrewforgeSampleCount += 1;
+    const corpforgeManaged = tagValue(tags, ["corpforge:managed-by"])?.toLowerCase() === "corpforge";
+    const corpforgeCompanyId = tagValue(tags, ["corpforge:company-id"]);
+    if (corpforgeManaged && corpforgeCompanyId !== input.companyId) {
+      skippedForeignCorpForgeSampleCount += 1;
       continue;
     }
     const path = inferPathSignals(entry, tags);
@@ -710,17 +710,17 @@ function discoverAwsProviderConfigCandidates(input: {
       tags,
       prefix: path.prefix,
       namespace: path.namespace,
-      environmentTag: tagValue(tags, ["crewforge:environment", "environment", "env", "stage"]),
-      ownerTag: tagValue(tags, ["crewforge:provider-owner", "owner", "team", "service", "application"]),
+      environmentTag: tagValue(tags, ["corpforge:environment", "environment", "env", "stage"]),
+      ownerTag: tagValue(tags, ["corpforge:provider-owner", "owner", "team", "service", "application"]),
       kmsKeyId: asOptionalNonEmptyString(entry.KmsKeyId),
-      crewforgeManaged,
-      crewforgeCompanyId,
+      corpforgeManaged,
+      corpforgeCompanyId,
     });
   }
 
-  if (skippedForeignCrewforgeSampleCount > 0) {
+  if (skippedForeignCorpForgeSampleCount > 0) {
     skippedWarnings.push(
-      `Skipped ${skippedForeignCrewforgeSampleCount} Crewforge-managed AWS secret sample(s) that were not tagged for this company.`,
+      `Skipped ${skippedForeignCorpForgeSampleCount} CorpForge-managed AWS secret sample(s) that were not tagged for this company.`,
     );
   }
 
@@ -764,8 +764,8 @@ function discoverAwsProviderConfigCandidates(input: {
       if (kmsKeys.length > 1 && !draftKmsKeyId) {
         candidateWarnings.push("Sampled AWS secrets use multiple KMS keys; choose the intended KMS key before saving.");
       }
-      if (group.some((sample) => sample.crewforgeManaged && sample.crewforgeCompanyId === input.companyId)) {
-        candidateWarnings.push("Sample includes Crewforge-managed secrets for this company; do not import them as external references.");
+      if (group.some((sample) => sample.corpforgeManaged && sample.corpforgeCompanyId === input.companyId)) {
+        candidateWarnings.push("Sample includes CorpForge-managed secrets for this company; do not import them as external references.");
       }
 
       return {
@@ -798,8 +798,8 @@ function discoverAwsProviderConfigCandidates(input: {
           kmsKeyId: kmsKeyId ?? null,
           hasKmsKey: kmsKeys.length > 0,
           sampleCount: group.length,
-          crewforgeManagedSampleCount: group.filter((sample) => sample.crewforgeManaged).length,
-          skippedForeignCrewforgeSampleCount,
+          corpforgeManagedSampleCount: group.filter((sample) => sample.corpforgeManaged).length,
+          skippedForeignCorpForgeSampleCount,
         },
         warnings: candidateWarnings,
       };
@@ -817,7 +817,7 @@ function discoverAwsProviderConfigCandidates(input: {
     provider: "aws_secrets_manager",
     nextToken: input.nextToken,
     sampledSecretCount: samples.length,
-    skippedForeignCrewforgeSampleCount,
+    skippedForeignCorpForgeSampleCount,
     candidates,
     warnings,
   };
@@ -1031,7 +1031,7 @@ export function createAwsSecretsManagerProvider(
     }
     const config = resolveConfig(input?.providerConfig);
     if (!config.prefix) {
-      warnings.push("CREWFORGE_SECRETS_AWS_PREFIX should be set to a deployment-scoped prefix");
+      warnings.push("CORPFORGE_SECRETS_AWS_PREFIX should be set to a deployment-scoped prefix");
     }
     return { ok: true, warnings };
   }
@@ -1071,8 +1071,8 @@ export function createAwsSecretsManagerProvider(
           detectedCredentialSources: readiness.credentialSources,
         },
         backupGuidance: [
-          "Back up Crewforge metadata separately from AWS-managed secrets.",
-          "Restoring access requires the Crewforge database plus the same AWS secret namespace and KMS permissions.",
+          "Back up CorpForge metadata separately from AWS-managed secrets.",
+          "Restoring access requires the CorpForge database plus the same AWS secret namespace and KMS permissions.",
         ],
       };
     } catch (error) {
@@ -1103,16 +1103,16 @@ export function createAwsSecretsManagerProvider(
           requiredProviderConfig: input?.providerConfig
             ? ["region"]
             : [
-                "CREWFORGE_SECRETS_AWS_REGION or AWS_REGION/AWS_DEFAULT_REGION",
-                "CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID",
-                "CREWFORGE_SECRETS_AWS_KMS_KEY_ID",
+                "CORPFORGE_SECRETS_AWS_REGION or AWS_REGION/AWS_DEFAULT_REGION",
+                "CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID",
+                "CORPFORGE_SECRETS_AWS_KMS_KEY_ID",
               ],
           optionalProviderConfig: [
-            "CREWFORGE_SECRETS_AWS_PREFIX",
-            "CREWFORGE_SECRETS_AWS_ENVIRONMENT",
-            "CREWFORGE_SECRETS_AWS_PROVIDER_OWNER",
-            "CREWFORGE_SECRETS_AWS_ENDPOINT",
-            "CREWFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS",
+            "CORPFORGE_SECRETS_AWS_PREFIX",
+            "CORPFORGE_SECRETS_AWS_ENVIRONMENT",
+            "CORPFORGE_SECRETS_AWS_PROVIDER_OWNER",
+            "CORPFORGE_SECRETS_AWS_ENDPOINT",
+            "CORPFORGE_SECRETS_AWS_DELETE_RECOVERY_DAYS",
           ],
           credentialSource: "AWS SDK default credential provider chain",
           detectedCredentialSources: readiness.credentialSources,
@@ -1138,7 +1138,7 @@ export function createAwsSecretsManagerProvider(
           Name: secretId,
           SecretString: input.value,
           ...(config.kmsKeyId ? { KmsKeyId: config.kmsKeyId } : {}),
-          Description: input.context ? `Crewforge secret ${input.context.secretName}` : undefined,
+          Description: input.context ? `CorpForge secret ${input.context.secretName}` : undefined,
           Tags: buildManagedSecretTags(config, input.context),
         };
         const created = await gateway.createSecret({
@@ -1170,7 +1170,7 @@ export function createAwsSecretsManagerProvider(
         const created = await gateway.putSecretValue({
           SecretId: secretId,
           SecretString: input.value,
-          VersionStages: [CREWFORGE_PENDING_VERSION_STAGE],
+          VersionStages: [CORPFORGE_PENDING_VERSION_STAGE],
         });
         const normalizedSecretId = created.ARN ?? created.Name ?? secretId;
         return {
@@ -1201,7 +1201,7 @@ export function createAwsSecretsManagerProvider(
           VersionStage: DEFAULT_VERSION_STAGE,
         });
         // No VersionStages: the new version becomes AWSCURRENT so every consumer of the
-        // referenced secret (not just Crewforge) picks up the new value.
+        // referenced secret (not just CorpForge) picks up the new value.
         const created = await gateway.putSecretValue({
           SecretId: secretId,
           SecretString: input.value,
@@ -1359,7 +1359,7 @@ export function createAwsSecretsManagerProvider(
           if (material.versionId && gateway.updateSecretVersionStage) {
             await gateway.updateSecretVersionStage({
               SecretId: secretId,
-              VersionStage: CREWFORGE_PENDING_VERSION_STAGE,
+              VersionStage: CORPFORGE_PENDING_VERSION_STAGE,
               RemoveFromVersionId: material.versionId,
             });
           }

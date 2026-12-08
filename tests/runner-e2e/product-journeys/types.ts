@@ -57,7 +57,7 @@ export interface JourneyEvidence {
   onboardingPreAcceptance?: import("./onboarding-pre-acceptance.js").OnboardingPreAcceptanceEvidence;
 }
 export interface OnboardingArtifactEvidence {
-  schema: "crewforge.product-journey.artifact/v1";
+  schema: "corpforge.product-journey.artifact/v1";
   id: string;
   originatingRunId: string;
   filename: "connection-proof.json";

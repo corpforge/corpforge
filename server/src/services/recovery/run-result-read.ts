@@ -1,4 +1,4 @@
-import { heartbeatRuns } from "@crewforge/db";
+import { heartbeatRuns } from "@corpforge/db";
 import { sql } from "drizzle-orm";
 
 const recoveryResultKeys = [

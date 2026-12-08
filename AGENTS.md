@@ -7,7 +7,7 @@ The invariants and rules below record what has been decided so far. If you think
 
 ## 1. Purpose
 
-Crewforge is a control plane for AI-agent companies.
+CorpForge is a control plane for AI-agent companies.
 The code and its tests are the source of truth for current behavior.
 The focused docs under `doc/` are background. They can be out of date, so do not treat them as requirements when they disagree with the code or with the task.
 
@@ -58,12 +58,12 @@ Greptile setup.
 - `packages/adapters/`: agent adapter implementations (Claude, Codex, Cursor, etc.)
 - `packages/adapter-utils/`: shared adapter utilities
 - `packages/plugins/`: plugin system packages
-- `packages/skills-catalog/`: app-shipped skills catalog (`@crewforge/skills-catalog`)
-- `packages/teams-catalog/`: app-shipped teams catalog (`@crewforge/teams-catalog`)
-- `cli/`: `crewforge` CLI package (published bin, agent-facing commands)
-- `skills/`: Crewforge runtime/operational skills (not part of the app catalog)
+- `packages/skills-catalog/`: app-shipped skills catalog (`@corpforge/skills-catalog`)
+- `packages/teams-catalog/`: app-shipped teams catalog (`@corpforge/teams-catalog`)
+- `cli/`: `corpforge` CLI package (published bin, agent-facing commands)
+- `skills/`: CorpForge runtime/operational skills (not part of the app catalog)
 - `doc/`: operational and product docs
-- `doc/plans/`: dated repo plan docs, named `YYYY-MM-DD-slug.md`. A plan for a Crewforge issue goes in the issue's `plan` document instead.
+- `doc/plans/`: dated repo plan docs, named `YYYY-MM-DD-slug.md`. A plan for a CorpForge issue goes in the issue's `plan` document instead.
 - `rules/`: scoped repository rules (see section 2)
 
 ## 4. Dev Setup
@@ -144,8 +144,8 @@ Follow these rules:
   interrupted attempts are never passes.
 - **Report gaps.** If anything cannot be run, explicitly report what was not run
   and why.
-- **Attach deliverables.** When you work a Crewforge issue and produce a file for
-  the user to inspect, attach it as the `crewforge` skill and
+- **Attach deliverables.** When you work a CorpForge issue and produce a file for
+  the user to inspect, attach it as the `corpforge` skill and
   `doc/AGENT-ARTIFACTS.md` describe. A local filesystem path is not enough.
 
 Broad local checks:

@@ -48,7 +48,7 @@ describe("stdin file race (parent PAP-4037)", () => {
   // directly. The child command is `cat`, so every byte the poller writes to
   // the child stdin comes back as a `data` frame.
   async function startPollerWrapper(options?: { maxRetries?: number }) {
-    const sessionDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-stdin-poll-"));
+    const sessionDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-stdin-poll-"));
     cleanupDirs.push(sessionDir);
     const stdinDir = path.join(sessionDir, "stdin");
     await mkdir(stdinDir, { recursive: true });
@@ -61,11 +61,11 @@ describe("stdin file race (parent PAP-4037)", () => {
 
     const env: Record<string, string> = {
       ...process.env,
-      CREWFORGE_PROCESS_SESSION_DIR: sessionDir,
-      CREWFORGE_PROCESS_SESSION_COMMAND_B64: commandPayload,
+      CORPFORGE_PROCESS_SESSION_DIR: sessionDir,
+      CORPFORGE_PROCESS_SESSION_COMMAND_B64: commandPayload,
     };
     if (options?.maxRetries != null) {
-      env.CREWFORGE_PROCESS_SESSION_STDIN_MAX_RETRIES = String(options.maxRetries);
+      env.CORPFORGE_PROCESS_SESSION_STDIN_MAX_RETRIES = String(options.maxRetries);
     }
 
     const child = spawn(process.execPath, [wrapperPath], {
@@ -317,7 +317,7 @@ describe("stdin file race (parent PAP-4037)", () => {
   }
 
   it("serializes host stdin writes so a slow earlier write still lands first", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-stdin-host-order-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-stdin-host-order-"));
     cleanupDirs.push(rootDir);
     // The child echoes every stdin byte to stdout, so the wrapper reports the
     // exact bytes and order the child received on its stdin.
@@ -349,7 +349,7 @@ describe("stdin file race (parent PAP-4037)", () => {
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: "run-stdin-host-order",
       target,
-      runtimeRootDir: path.posix.join(rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -415,7 +415,7 @@ describe("stdin file race (parent PAP-4037)", () => {
   });
 
   it("holds stdinEnd on stop until an earlier pending stdin write lands first", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-stdin-stop-order-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-stdin-stop-order-"));
     cleanupDirs.push(rootDir);
     const childPath = path.join(rootDir, "echo-child.mjs");
     await writeFile(childPath, "process.stdin.on('data', (c) => process.stdout.write(c));\n", "utf8");
@@ -448,7 +448,7 @@ describe("stdin file race (parent PAP-4037)", () => {
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: "run-stdin-stop-order",
       target,
-      runtimeRootDir: path.posix.join(rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -505,7 +505,7 @@ describe("stdin file race (parent PAP-4037)", () => {
   ])(
     "recovers a transient %s failure (%s) without repeating or reordering stdin",
     async (stage, failure) => {
-      const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-stdin-retry-"));
+      const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-stdin-retry-"));
       cleanupDirs.push(rootDir);
       const childPath = path.join(rootDir, "echo-child.mjs");
       await writeFile(childPath, "process.stdin.on('data', (c) => process.stdout.write(c));\n", "utf8");
@@ -574,7 +574,7 @@ describe("stdin file race (parent PAP-4037)", () => {
         }
         await waitFor(async () => {
           const files = await readdir(path.join(rootDir, "runtime", "process-sessions"), { recursive: true });
-          return files.every((file) => !file.endsWith(".crewforge-upload.b64") && !file.endsWith(".crewforge-upload.decoded"));
+          return files.every((file) => !file.endsWith(".corpforge-upload.b64") && !file.endsWith(".corpforge-upload.decoded"));
         });
       } finally {
         peer?.destroy();
@@ -598,7 +598,7 @@ describe("stdin file race (parent PAP-4037)", () => {
     ["Remote command failed: sensitive-input", 1],
     ["Provider never responds", 1],
   ] as const)("bounds input failure %s to %i attempts and stops later writes", async (failure, expectedAttempts) => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-stdin-failed-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-stdin-failed-"));
     cleanupDirs.push(rootDir);
     let attempts = 0;
     let laterWrite = false;
@@ -647,7 +647,7 @@ describe("stdin file race (parent PAP-4037)", () => {
   }, 15_000);
 
   it("stops after exhausted input retries even when failure logging stalls", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-stdin-log-stall-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-stdin-log-stall-"));
     cleanupDirs.push(rootDir);
     let attempts = 0;
     let loggingStarted = false;
@@ -705,7 +705,7 @@ describe("stdin file race (parent PAP-4037)", () => {
   // ---- Host atomic-write tests ------------------------------------------
 
   it.each(["fails", "stalls"])("preserves the upload failure when best-effort cleanup %s", async (cleanupMode) => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-upload-cleanup-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-upload-cleanup-"));
     cleanupDirs.push(rootDir);
     const local = createLocalSandboxRunner();
     const uploadFailure = new Error("Request failed with status code 502");
@@ -792,7 +792,7 @@ describe("stdin file race (parent PAP-4037)", () => {
   }
 
   it("finalizes the command-managed host write with an atomic rename onto the .json path", async () => {
-    const remoteRoot = await mkdtemp(path.join(os.tmpdir(), "crewforge-stdin-host-cmd-"));
+    const remoteRoot = await mkdtemp(path.join(os.tmpdir(), "corpforge-stdin-host-cmd-"));
     cleanupDirs.push(remoteRoot);
     const stdinDir = path.join(remoteRoot, "stdin");
     await mkdir(stdinDir, { recursive: true });
@@ -821,11 +821,11 @@ describe("stdin file race (parent PAP-4037)", () => {
     expect(finalizeScript).toBeDefined();
     expect(finalizeScript).toContain(`mv `);
     expect(finalizeScript).not.toContain(`> '${jsonPath}'`);
-    expect(finalizeScript).toMatch(/> '[^']+\.crewforge-upload\.decoded'/);
+    expect(finalizeScript).toMatch(/> '[^']+\.corpforge-upload\.decoded'/);
   });
 
   it("never exposes a partial .json file under a concurrent reader (command-managed host write)", async () => {
-    const remoteRoot = await mkdtemp(path.join(os.tmpdir(), "crewforge-stdin-host-race-"));
+    const remoteRoot = await mkdtemp(path.join(os.tmpdir(), "corpforge-stdin-host-race-"));
     cleanupDirs.push(remoteRoot);
     const stdinDir = path.join(remoteRoot, "stdin");
     await mkdir(stdinDir, { recursive: true });
@@ -963,7 +963,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   async function getFakeBirthtimePreloadPath(): Promise<string> {
     if (!fakeBirthtimePreloadPath) {
       fakeBirthtimePreloadPath = (async () => {
-        const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-birthtime-preload-"));
+        const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-birthtime-preload-"));
         fakeBirthtimePreloadDir = dir;
         const preloadPath = path.join(dir, "fake-birthtime-preload.cjs");
         await writeFile(
@@ -971,9 +971,9 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
           [
             `const fs = require("fs");`,
             `const path = require("path");`,
-            `const target = process.env.CREWFORGE_TEST_FAKE_BIRTHTIME_TARGET;`,
-            `const mode = process.env.CREWFORGE_TEST_FAKE_BIRTHTIME_MODE;`,
-            `const sessionDir = process.env.CREWFORGE_PROCESS_SESSION_DIR;`,
+            `const target = process.env.CORPFORGE_TEST_FAKE_BIRTHTIME_TARGET;`,
+            `const mode = process.env.CORPFORGE_TEST_FAKE_BIRTHTIME_MODE;`,
+            `const sessionDir = process.env.CORPFORGE_PROCESS_SESSION_DIR;`,
             `if (target && mode && sessionDir) {`,
             `  const resolvedTarget = path.resolve(target === "stdinDir" ? path.join(sessionDir, "stdin") : sessionDir);`,
             `  const originalLstat = fs.promises.lstat.bind(fs.promises);`,
@@ -1002,15 +1002,15 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   let probeLifetimePreloadPath: Promise<string> | null = null;
   async function getProbeLifetimePreloadPath(): Promise<string> {
     probeLifetimePreloadPath ??= (async () => {
-      const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-lifetime-preload-"));
+      const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-lifetime-preload-"));
       probeLifetimePreloadDir = dir;
       const preloadPath = path.join(dir, "probe-lifetime-preload.cjs");
       await writeFile(preloadPath, [
         `const fs = require("fs");`,
         `const path = require("path");`,
-        `const mode = process.env.CREWFORGE_TEST_PROBE_LIFETIME;`,
-        `const sessionDir = process.env.CREWFORGE_PROCESS_SESSION_DIR;`,
-        `const probePath = path.join(sessionDir, ".crewforge-birthtime-probe-" + process.pid + "-1");`,
+        `const mode = process.env.CORPFORGE_TEST_PROBE_LIFETIME;`,
+        `const sessionDir = process.env.CORPFORGE_PROCESS_SESSION_DIR;`,
+        `const probePath = path.join(sessionDir, ".corpforge-birthtime-probe-" + process.pid + "-1");`,
         `const tracePath = path.join(sessionDir, ".probe-lifetime.json");`,
         `const events = [];`,
         `let probeHandle;`,
@@ -1076,7 +1076,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   async function getProbeSwapPreloadPath(): Promise<string> {
     if (!probeSwapPreloadPath) {
       probeSwapPreloadPath = (async () => {
-        const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-swap-preload-"));
+        const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-swap-preload-"));
         probeSwapPreloadDir = dir;
         const preloadPath = path.join(dir, "probe-swap-preload.cjs");
         await writeFile(
@@ -1084,11 +1084,11 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
           [
             `const fs = require("fs");`,
             `const path = require("path");`,
-            `const mode = process.env.CREWFORGE_TEST_PROBE_SWAP_MODE;`,
-            `const seq = process.env.CREWFORGE_TEST_PROBE_SWAP_SEQ;`,
-            `const symlinkTarget = process.env.CREWFORGE_TEST_PROBE_SWAP_SYMLINK_TARGET;`,
+            `const mode = process.env.CORPFORGE_TEST_PROBE_SWAP_MODE;`,
+            `const seq = process.env.CORPFORGE_TEST_PROBE_SWAP_SEQ;`,
+            `const symlinkTarget = process.env.CORPFORGE_TEST_PROBE_SWAP_SYMLINK_TARGET;`,
             `if (mode && seq) {`,
-            `  const expectedName = ".crewforge-birthtime-probe-" + process.pid + "-" + seq;`,
+            `  const expectedName = ".corpforge-birthtime-probe-" + process.pid + "-" + seq;`,
             `  let swapped = false;`,
             `  const originalLstat = fs.promises.lstat.bind(fs.promises);`,
             `  fs.promises.lstat = async (candidatePath, opts) => {`,
@@ -1127,7 +1127,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   async function getFstatFailurePreloadPath(): Promise<string> {
     if (!fstatFailurePreloadPath) {
       fstatFailurePreloadPath = (async () => {
-        const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-fstat-failure-preload-"));
+        const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-fstat-failure-preload-"));
         fstatFailurePreloadDir = dir;
         const preloadPath = path.join(dir, "fstat-failure-preload.cjs");
         await writeFile(
@@ -1135,9 +1135,9 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
           [
             `const fs = require("fs");`,
             `const path = require("path");`,
-            `const seq = process.env.CREWFORGE_TEST_FSTAT_FAILURE_SEQ;`,
+            `const seq = process.env.CORPFORGE_TEST_FSTAT_FAILURE_SEQ;`,
             `if (seq) {`,
-            `  const expectedName = ".crewforge-birthtime-probe-" + process.pid + "-" + seq;`,
+            `  const expectedName = ".corpforge-birthtime-probe-" + process.pid + "-" + seq;`,
             `  const originalOpen = fs.promises.open.bind(fs.promises);`,
             `  fs.promises.open = async (targetPath, flags, mode) => {`,
             `    const handle = await originalOpen(targetPath, flags, mode);`,
@@ -1190,7 +1190,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     fstatFailure?: { seq: 1 | 2 };
     probeLifetime?: "success" | "stat_failure" | "path_failure" | "remove_failure";
   }) {
-    const sessionDir = await mkdtemp(path.join(options?.parentDir ?? os.tmpdir(), "crewforge-wrapper-lifecycle-"));
+    const sessionDir = await mkdtemp(path.join(options?.parentDir ?? os.tmpdir(), "corpforge-wrapper-lifecycle-"));
     cleanupDirs.push(sessionDir);
     const stdinDir = path.join(sessionDir, "stdin");
     const eventsDir = path.join(sessionDir, "events");
@@ -1205,30 +1205,30 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
 
     const env: Record<string, string> = {
       ...process.env,
-      CREWFORGE_PROCESS_SESSION_DIR: sessionDir,
-      CREWFORGE_PROCESS_SESSION_COMMAND_B64: commandPayload,
+      CORPFORGE_PROCESS_SESSION_DIR: sessionDir,
+      CORPFORGE_PROCESS_SESSION_COMMAND_B64: commandPayload,
     };
-    if (options?.maxRetries != null) env.CREWFORGE_PROCESS_SESSION_STDIN_MAX_RETRIES = String(options.maxRetries);
-    if (options?.terminateGraceMs != null) env.CREWFORGE_PROCESS_SESSION_TERMINATE_GRACE_MS = String(options.terminateGraceMs);
+    if (options?.maxRetries != null) env.CORPFORGE_PROCESS_SESSION_STDIN_MAX_RETRIES = String(options.maxRetries);
+    if (options?.terminateGraceMs != null) env.CORPFORGE_PROCESS_SESSION_TERMINATE_GRACE_MS = String(options.terminateGraceMs);
 
     const execArgv: string[] = [];
     if (options?.fakeBirthtime) {
-      env.CREWFORGE_TEST_FAKE_BIRTHTIME_TARGET = options.fakeBirthtime.target;
-      env.CREWFORGE_TEST_FAKE_BIRTHTIME_MODE = options.fakeBirthtime.mode;
+      env.CORPFORGE_TEST_FAKE_BIRTHTIME_TARGET = options.fakeBirthtime.target;
+      env.CORPFORGE_TEST_FAKE_BIRTHTIME_MODE = options.fakeBirthtime.mode;
       execArgv.push("--require", await getFakeBirthtimePreloadPath());
     }
     if (options?.probeSwap) {
-      env.CREWFORGE_TEST_PROBE_SWAP_SEQ = String(options.probeSwap.seq);
-      env.CREWFORGE_TEST_PROBE_SWAP_MODE = options.probeSwap.mode;
-      if (options.probeSwap.symlinkTarget) env.CREWFORGE_TEST_PROBE_SWAP_SYMLINK_TARGET = options.probeSwap.symlinkTarget;
+      env.CORPFORGE_TEST_PROBE_SWAP_SEQ = String(options.probeSwap.seq);
+      env.CORPFORGE_TEST_PROBE_SWAP_MODE = options.probeSwap.mode;
+      if (options.probeSwap.symlinkTarget) env.CORPFORGE_TEST_PROBE_SWAP_SYMLINK_TARGET = options.probeSwap.symlinkTarget;
       execArgv.push("--require", await getProbeSwapPreloadPath());
     }
     if (options?.probeLifetime) {
-      env.CREWFORGE_TEST_PROBE_LIFETIME = options.probeLifetime;
+      env.CORPFORGE_TEST_PROBE_LIFETIME = options.probeLifetime;
       execArgv.push("--require", await getProbeLifetimePreloadPath());
     }
     if (options?.fstatFailure) {
-      env.CREWFORGE_TEST_FSTAT_FAILURE_SEQ = String(options.fstatFailure.seq);
+      env.CORPFORGE_TEST_FSTAT_FAILURE_SEQ = String(options.fstatFailure.seq);
       execArgv.push("--require", await getFstatFailurePreloadPath());
     }
 
@@ -1372,7 +1372,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: input.runId,
       target,
-      runtimeRootDir: path.posix.join(input.rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(input.rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -1401,7 +1401,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   });
 
   itOnPosixHost("T2 leaves neither the wrapper nor a stubborn child alive after stop()", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-stubborn-child-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-stubborn-child-"));
     cleanupDirs.push(rootDir);
     const runner = createLocalSandboxRunner();
     const session = await startTrackedBridgeSession({
@@ -1413,7 +1413,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     // The emitted wrapper script's own path is unique to this test (it lives
     // under this test's fresh temp root), so a `ps` grep on it identifies
     // only this test's wrapper process, not a sibling test's.
-    const wrapperScriptSubstring = path.posix.join(rootDir, ".crewforge-runtime", "acpx", "process-sessions");
+    const wrapperScriptSubstring = path.posix.join(rootDir, ".corpforge-runtime", "acpx", "process-sessions");
     try {
       expect(isPidAlive(session.pid)).toBe(true);
       await waitFor(async () => (await findLivePidsByArgvSubstring(wrapperScriptSubstring)).length > 0, 4_000);
@@ -1445,7 +1445,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   });
 
   it("T4 stopping one session leaves a sibling session's wrapper and child alive", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-session-isolation-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-session-isolation-"));
     cleanupDirs.push(rootDir);
     const runner = createLocalSandboxRunner();
     const sessionA = await startTrackedBridgeSession({
@@ -1477,7 +1477,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   }, 15_000);
 
   itOnPosixHost("T5 still writes both control messages, finishes fast, and warns never after a forged exit event the live poll reads early", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-forged-exit-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-forged-exit-"));
     cleanupDirs.push(rootDir);
     const childPath = path.join(rootDir, "quiet-child.mjs");
     await writeFile(childPath, "process.stdin.resume();\n", "utf8");
@@ -1498,7 +1498,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: "run-forged-exit",
       target,
-      runtimeRootDir: path.posix.join(rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -1532,7 +1532,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     await bridge!.stop();
     const elapsedMs = Date.now() - start;
 
-    const finalizeWrites = scripts.filter((script) => script.includes("base64 -d") && script.includes(".crewforge-upload.decoded"));
+    const finalizeWrites = scripts.filter((script) => script.includes("base64 -d") && script.includes(".corpforge-upload.decoded"));
     // stdinEnd, then shutdown: both control messages still land.
     expect(finalizeWrites.length).toBeGreaterThanOrEqual(2);
     const removeScript = scripts.find((script) => script.trim().startsWith("rm -rf"));
@@ -1547,7 +1547,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   }, 10_000);
 
   it("T14 a forged exit event alone does not shorten the wait when the wrapper never truly runs", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-forged-only-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-forged-only-"));
     cleanupDirs.push(rootDir);
     const childPath = path.join(rootDir, "quiet-child.mjs");
     await writeFile(childPath, "process.stdin.resume();\n", "utf8");
@@ -1597,7 +1597,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: "run-forged-only",
       target,
-      runtimeRootDir: path.posix.join(rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -1641,7 +1641,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   }, 10_000);
 
   it("T6 issues no operating-system signal from the host during stop()", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-no-signal-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-no-signal-"));
     cleanupDirs.push(rootDir);
     const childPath = path.join(rootDir, "quiet-child.mjs");
     await writeFile(childPath, "process.stdin.resume();\n", "utf8");
@@ -1661,7 +1661,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: "run-no-signal",
       target,
-      runtimeRootDir: path.posix.join(rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -1706,7 +1706,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   });
 
   it("T9 exits with an error event when sessionDir is a symbolic link", async () => {
-    const targetDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-symlink-target-"));
+    const targetDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-symlink-target-"));
     cleanupDirs.push(targetDir);
     const linkDir = `${targetDir}-link`;
     const { symlink } = await import("node:fs/promises");
@@ -1722,8 +1722,8 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
       cwd: targetDir,
       env: {
         ...process.env,
-        CREWFORGE_PROCESS_SESSION_DIR: linkDir,
-        CREWFORGE_PROCESS_SESSION_COMMAND_B64: commandPayload,
+        CORPFORGE_PROCESS_SESSION_DIR: linkDir,
+        CORPFORGE_PROCESS_SESSION_COMMAND_B64: commandPayload,
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -1757,7 +1757,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
       command: process.execPath,
       args: [
         "-e",
-        "process.stdout.write(JSON.stringify(Object.keys(process.env).filter((k) => k.startsWith('CREWFORGE_PROCESS_SESSION'))));process.exit(0)",
+        "process.stdout.write(JSON.stringify(Object.keys(process.env).filter((k) => k.startsWith('CORPFORGE_PROCESS_SESSION'))));process.exit(0)",
       ],
     });
     await waitFor(() => wrapper.frames.some((frame) => frame.type === "exit"), 4_000);
@@ -1813,7 +1813,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   // the file-poll loop stopped re-arming right after it delivered the
   // `exit` event and so never read the `shutdownAck` file that followed it.
   it("T12 stop() finishes well inside the shutdown budget and logs no warning after a normal child exit", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-normal-exit-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-normal-exit-"));
     cleanupDirs.push(rootDir);
     const childPath = path.join(rootDir, "quick-exit-child.mjs");
     await writeFile(childPath, "process.exit(0);\n", "utf8");
@@ -1832,7 +1832,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: "run-normal-exit",
       target,
-      runtimeRootDir: path.posix.join(rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -1862,7 +1862,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   // remove `sessionDir`. The fix must not turn the bounded wait into an
   // unconditional skip.
   it("T13 warns and still removes sessionDir when the wrapper never acknowledges and never exits", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-never-acks-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-never-acks-"));
     cleanupDirs.push(rootDir);
     const childPath = path.join(rootDir, "quiet-child.mjs");
     await writeFile(childPath, "process.stdin.resume();\n", "utf8");
@@ -1913,7 +1913,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: "run-never-acks",
       target,
-      runtimeRootDir: path.posix.join(rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -1959,7 +1959,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   // gap, because it is set fresh on every inode allocation even when the
   // allocator reissues an old inode number.
   itOnPosixHost("T15 latches on a lost session identity: a recreated control directory cannot keep the wrapper or its child alive", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-lost-identity-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-lost-identity-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t15-child.pid");
     const childPath = path.join(rootDir, "t15-child.mjs");
@@ -2064,7 +2064,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     const bridge = await startAdapterExecutionTargetProcessSessionBridge({
       runId: "run-lost-identity",
       target,
-      runtimeRootDir: path.posix.join(rootDir, ".crewforge-runtime", "acpx"),
+      runtimeRootDir: path.posix.join(rootDir, ".corpforge-runtime", "acpx"),
       adapterKey: "acpx",
       command: process.execPath,
       args: [childPath],
@@ -2085,7 +2085,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     await waitFor(async () => (await readFile(pidFile, "utf8").catch(() => "")).trim().length > 0, 8_000);
     const pid = Number.parseInt((await readFile(pidFile, "utf8")).trim(), 10);
     expect(isPidAlive(pid)).toBe(true);
-    const wrapperScriptSubstring = path.posix.join(rootDir, ".crewforge-runtime", "acpx", "process-sessions");
+    const wrapperScriptSubstring = path.posix.join(rootDir, ".corpforge-runtime", "acpx", "process-sessions");
     await waitFor(async () => (await findLivePidsByArgvSubstring(wrapperScriptSubstring)).length > 0, 4_000);
 
     await bridge!.stop();
@@ -2143,7 +2143,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   }
 
   it("T16 accepts a zero creation time when the filesystem does not report birth time", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-birthtime-zero-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-birthtime-zero-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t16-child.pid");
     const childPath = path.join(rootDir, "t16-child.mjs");
@@ -2174,7 +2174,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   }, 15_000);
 
   it("T17 fails closed at capture when the reported creation time follows the change time, so a change-time copy never passes as a real creation time", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-birthtime-followctime-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-birthtime-followctime-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t17-child.pid");
     const childPath = path.join(rootDir, "t17-child.mjs");
@@ -2202,7 +2202,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     // temp directory: the test denies traversal on that parent, and doing
     // that to the shared OS temp directory would break every other process
     // on the host that also uses it.
-    const parentDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-eacces-sessiondir-"));
+    const parentDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-eacces-sessiondir-"));
     cleanupDirs.push(parentDir);
     const pidFile = path.join(parentDir, "t18-child.pid");
     const childPath = path.join(parentDir, "t18-child.mjs");
@@ -2233,7 +2233,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
 
   itOnPosixHost("T19 latches on an EACCES lstat failure on stdinDir during verification, even though sessionDir itself still stats cleanly", async () => {
     const wrapperOptions = { outputToStdout: false as const, terminateGraceMs: 200 };
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-eacces-stdindir-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-eacces-stdindir-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t19-child.pid");
     const childPath = path.join(rootDir, "t19-child.mjs");
@@ -2256,13 +2256,13 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   }, 15_000);
 
   it("T20 refuses to write through a probe path a sandbox peer pre-created as a symbolic link, and leaves that link and its target untouched", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-symlink-race-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-symlink-race-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t20-child.pid");
     const childPath = path.join(rootDir, "t20-child.mjs");
     await writeFile(childPath, trackedChildSource(pidFile), "utf8");
 
-    const sessionDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-symlink-session-"));
+    const sessionDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-symlink-session-"));
     cleanupDirs.push(sessionDir);
     const stdinDir = path.join(sessionDir, "stdin");
     await mkdir(stdinDir, { recursive: true });
@@ -2282,15 +2282,15 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
       cwd: sessionDir,
       env: {
         ...process.env,
-        CREWFORGE_PROCESS_SESSION_DIR: sessionDir,
-        CREWFORGE_PROCESS_SESSION_COMMAND_B64: commandPayload,
+        CORPFORGE_PROCESS_SESSION_DIR: sessionDir,
+        CORPFORGE_PROCESS_SESSION_COMMAND_B64: commandPayload,
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
 
     // Wins the race to the probe path against the wrapper's own probe write.
     // nextProbeFileName() is deterministic: it names
-    // ".crewforge-birthtime-probe-<pid>-1" on the wrapper's first probe call,
+    // ".corpforge-birthtime-probe-<pid>-1" on the wrapper's first probe call,
     // which always targets sessionDir. child.pid is available synchronously
     // right after spawn() returns, well before the freshly spawned process
     // has loaded Node or parsed its own script, so this synchronous
@@ -2298,7 +2298,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     // sandbox peer racing to pre-create the path would have, so it gives the
     // strongest proof: the real wrapper process, under the real race, must
     // still refuse to follow the link.
-    const probePath = path.join(sessionDir, `.crewforge-birthtime-probe-${child.pid}-1`);
+    const probePath = path.join(sessionDir, `.corpforge-birthtime-probe-${child.pid}-1`);
     symlinkSync(probeLinkTarget, probePath);
 
     let stderrText = "";
@@ -2329,7 +2329,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   // the last time before deciding whether to remove it.
 
   it("T21 still removes its own probe file normally when no peer ever replaces it", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-no-swap-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-no-swap-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t21-child.pid");
     const childPath = path.join(rootDir, "t21-child.mjs");
@@ -2342,13 +2342,13 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     });
     await waitForTrackedChildPid(pidFile);
 
-    const probePath = path.join(wrapper.sessionDir, `.crewforge-birthtime-probe-${wrapper.pid}-1`);
+    const probePath = path.join(wrapper.sessionDir, `.corpforge-birthtime-probe-${wrapper.pid}-1`);
     await waitFor(async () => !(await lstat(probePath).then(() => true).catch(() => false)), 4_000);
     await expect(lstat(probePath)).rejects.toThrow();
   }, 15_000);
 
   it("T22 leaves a peer's replacement file untouched instead of deleting it", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-swap-file-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-swap-file-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t22-child.pid");
     const childPath = path.join(rootDir, "t22-child.mjs");
@@ -2362,7 +2362,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     });
     await waitForTrackedChildPid(pidFile);
 
-    const probePath = path.join(wrapper.sessionDir, `.crewforge-birthtime-probe-${wrapper.pid}-1`);
+    const probePath = path.join(wrapper.sessionDir, `.corpforge-birthtime-probe-${wrapper.pid}-1`);
     await waitFor(async () => (await readFile(probePath, "utf8").catch(() => null)) === "peer-owned-content", 4_000);
     // The wrapper's own cleanup call already ran (the preload only swaps the
     // path the moment the wrapper itself checks it). This delay proves that
@@ -2372,7 +2372,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   }, 15_000);
 
   it("T23 leaves a peer's replacement directory untouched instead of deleting it", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-swap-dir-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-swap-dir-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t23-child.pid");
     const childPath = path.join(rootDir, "t23-child.mjs");
@@ -2386,14 +2386,14 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     });
     await waitForTrackedChildPid(pidFile);
 
-    const probePath = path.join(wrapper.sessionDir, `.crewforge-birthtime-probe-${wrapper.pid}-1`);
+    const probePath = path.join(wrapper.sessionDir, `.corpforge-birthtime-probe-${wrapper.pid}-1`);
     await waitFor(async () => await lstat(probePath).then((stats) => stats.isDirectory()).catch(() => false), 4_000);
     await delay(200);
     expect((await lstat(probePath)).isDirectory()).toBe(true);
   }, 15_000);
 
   it("T24 leaves a peer's replacement symbolic link and its target untouched instead of deleting or following it", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-swap-symlink-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-swap-symlink-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t24-child.pid");
     const childPath = path.join(rootDir, "t24-child.mjs");
@@ -2411,7 +2411,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     });
     await waitForTrackedChildPid(pidFile);
 
-    const probePath = path.join(wrapper.sessionDir, `.crewforge-birthtime-probe-${wrapper.pid}-1`);
+    const probePath = path.join(wrapper.sessionDir, `.corpforge-birthtime-probe-${wrapper.pid}-1`);
     await waitFor(async () => await lstat(probePath).then((stats) => stats.isSymbolicLink()).catch(() => false), 4_000);
     await delay(200);
     expect((await lstat(probePath)).isSymbolicLink()).toBe(true);
@@ -2420,7 +2420,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   }, 15_000);
 
   it("T25 fails closed at capture when its own probe file's identity cannot be read, so no orphan wrapper or child ever starts polling", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-fstat-failure-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-fstat-failure-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t25-child.pid");
     const childPath = path.join(rootDir, "t25-child.mjs");
@@ -2446,7 +2446,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     // remove it by path alone: it leaves the file exactly as it created it,
     // rather than risking removal of a different entry a peer may have put
     // at the same path.
-    const probePath = path.join(wrapper.sessionDir, `.crewforge-birthtime-probe-${wrapper.pid}-1`);
+    const probePath = path.join(wrapper.sessionDir, `.corpforge-birthtime-probe-${wrapper.pid}-1`);
     expect((await lstat(probePath)).isFile()).toBe(true);
   }, 15_000);
 
@@ -2462,7 +2462,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
       const checks = events.filter((event) => event.kind === "path");
       expect(checks).toEqual(mode === "stat_failure" ? [] : [{ kind: "path", descriptorOpen: true }]);
       expect(events.filter((event) => event.kind === "closed")).toEqual([{ kind: "closed", descriptorClosed: true }]);
-      const probePath = path.join(wrapper.sessionDir, `.crewforge-birthtime-probe-${wrapper.pid}-1`);
+      const probePath = path.join(wrapper.sessionDir, `.corpforge-birthtime-probe-${wrapper.pid}-1`);
       if (mode === "success") {
         await expect(lstat(probePath)).rejects.toThrow();
       } else {

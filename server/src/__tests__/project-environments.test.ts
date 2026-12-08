@@ -4,7 +4,7 @@ import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { agents, authUsers, companyMemberships, builtInManagedResources, companies, createDb, environments, instanceSettings, plugins, projects, userCompanyPreferences } from "@crewforge/db";
+import { agents, authUsers, companyMemberships, builtInManagedResources, companies, createDb, environments, instanceSettings, plugins, projects, userCompanyPreferences } from "@corpforge/db";
 import { projectEnvironmentOptions, resolveProjectEnvironment } from "../services/project-environments.js";
 import { assertProjectStorageEnvironment, projectStorageForEnvironment } from "../services/project-workspace-provider.js";
 import { environmentRunOrchestrator } from "../services/environment-run-orchestrator.js";
@@ -243,7 +243,7 @@ describe.skipIf(!support.supported)("project environment compatibility", () => {
 
   it("honors managed-only and forced Kubernetes execution policy", async () => {
     const f = await fixture();
-    await db.update(environments).set({ metadata: { managedByCrewforge: true, managedKubernetesSandbox: true } }).where(eq(environments.id, f.sandbox.id));
+    await db.update(environments).set({ metadata: { managedByCorpForge: true, managedKubernetesSandbox: true } }).where(eq(environments.id, f.sandbox.id));
     await db.update(instanceSettings).set({ defaultEnvironmentId: f.local.id, experimental: { enableManagedSandboxOnly: true } });
     const managed = await projectEnvironmentOptions(db, f.companyId);
     expect(managed.defaultEnvironmentId).toBe(f.sandbox.id);

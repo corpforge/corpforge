@@ -8,7 +8,7 @@ import {
   environments,
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   createDbSetupTokenCleanupStore,
   SetupTokenSessionService,

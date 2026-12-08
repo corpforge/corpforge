@@ -4,7 +4,7 @@ import request from "supertest";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { activityLog, agents, authUsers, companies, companyMemberships, createDb,
-  principalPermissionGrants, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@crewforge/db";
+  principalPermissionGrants, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@corpforge/db";
 import { agentPermissionGrantRoutes } from "../routes/agent-permission-grants.js";
 import { agentCommentaryRoutes } from "../routes/agent-commentary.js";
 import { errorHandler } from "../middleware/error-handler.js";

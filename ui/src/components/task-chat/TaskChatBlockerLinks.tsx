@@ -1,10 +1,10 @@
 import type {
   IssueBlockerAttentionIssueSummary,
   IssueRelationIssueSummary,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
-import { ISSUE_SUMMARIES_MAX_IDS } from "@crewforge/shared";
+import { ISSUE_SUMMARIES_MAX_IDS } from "@corpforge/shared";
 import { issuesApi } from "@/api/issues";
 import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceEnabled";
 import { createIssueDetailPath } from "@/lib/issueDetailBreadcrumb";

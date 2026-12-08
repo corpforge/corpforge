@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { CHAT_PRIVATE_INPUTS_ENV } from "./chat-private-inputs.js";
 import {
-  buildCrewforgeServerEnvironment,
+  buildCorpForgeServerEnvironment,
   buildRunnerE2EProcessEnvironment,
 } from "./harness-env.js";
 import {
@@ -30,10 +30,10 @@ function binding() {
       "arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789012",
     ],
     credentialEnv: [
-      "CREWFORGE_CHAT_EVAL_AWS_ACCESS",
-      "CREWFORGE_CHAT_EVAL_AWS_SECRET",
-      "CREWFORGE_CHAT_EVAL_AWS_SESSION",
-      "CREWFORGE_CHAT_EVAL_VAULT_EXPECTED",
+      "CORPFORGE_CHAT_EVAL_AWS_ACCESS",
+      "CORPFORGE_CHAT_EVAL_AWS_SECRET",
+      "CORPFORGE_CHAT_EVAL_AWS_SESSION",
+      "CORPFORGE_CHAT_EVAL_VAULT_EXPECTED",
     ],
     prerequisites: {
       provider: "aws_secrets_manager",
@@ -43,16 +43,16 @@ function binding() {
         "arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789012",
       secretReference:
         "arn:aws:secretsmanager:us-east-1:123456789012:secret:disposable/deployment-AbCdEf",
-      accessKeyIdEnv: "CREWFORGE_CHAT_EVAL_AWS_ACCESS",
-      secretAccessKeyEnv: "CREWFORGE_CHAT_EVAL_AWS_SECRET",
-      sessionTokenEnv: "CREWFORGE_CHAT_EVAL_AWS_SESSION",
-      expectedValueEnv: "CREWFORGE_CHAT_EVAL_VAULT_EXPECTED",
+      accessKeyIdEnv: "CORPFORGE_CHAT_EVAL_AWS_ACCESS",
+      secretAccessKeyEnv: "CORPFORGE_CHAT_EVAL_AWS_SECRET",
+      sessionTokenEnv: "CORPFORGE_CHAT_EVAL_AWS_SESSION",
+      expectedValueEnv: "CORPFORGE_CHAT_EVAL_VAULT_EXPECTED",
     },
   };
 }
 async function fixture() {
   const root = await mkdtemp(
-    path.join(tmpdir(), "crewforge-runner-e2e-vault-control-"),
+    path.join(tmpdir(), "corpforge-runner-e2e-vault-control-"),
   );
   roots.push(root);
   const directory = path.join(root, "selected-private-inputs");
@@ -63,10 +63,10 @@ async function fixture() {
     version: 1,
     executionId: vaultExecutionId,
     references: {
-      CREWFORGE_CHAT_EVAL_AWS_ACCESS: "ASIA1234567890123456",
-      CREWFORGE_CHAT_EVAL_AWS_SECRET: "synthetic-selected-secret-key",
-      CREWFORGE_CHAT_EVAL_AWS_SESSION: "synthetic-selected-session-token",
-      CREWFORGE_CHAT_EVAL_VAULT_EXPECTED: "synthetic-vault-oracle-only",
+      CORPFORGE_CHAT_EVAL_AWS_ACCESS: "ASIA1234567890123456",
+      CORPFORGE_CHAT_EVAL_AWS_SECRET: "synthetic-selected-secret-key",
+      CORPFORGE_CHAT_EVAL_AWS_SESSION: "synthetic-selected-session-token",
+      CORPFORGE_CHAT_EVAL_VAULT_EXPECTED: "synthetic-vault-oracle-only",
     },
     external: { schemaVersion: 1, providers: { vault: b } },
     declaredReferenceNames: b.credentialEnv,
@@ -90,7 +90,7 @@ async function fixture() {
         [CHAT_PRIVATE_INPUTS_ENV]: filename,
         AWS_ACCESS_KEY_ID: "AMBIENT-DO-NOT-USE",
         AWS_PROFILE: "unrelated-personal-profile",
-        CREWFORGE_SECRETS_AWS_ENDPOINT: "http://unrelated.test",
+        CORPFORGE_SECRETS_AWS_ENDPOINT: "http://unrelated.test",
       },
     },
   };
@@ -99,22 +99,22 @@ it("supplies only explicitly selected server credentials/config and excludes ora
   const f = await fixture(),
     env = await readSelectedVaultServerEnvironment(f.input);
   expect(env.AWS_ACCESS_KEY_ID).toBe(
-    f.envelope.references.CREWFORGE_CHAT_EVAL_AWS_ACCESS,
+    f.envelope.references.CORPFORGE_CHAT_EVAL_AWS_ACCESS,
   );
   expect(env.AWS_SECRET_ACCESS_KEY).toBe(
-    f.envelope.references.CREWFORGE_CHAT_EVAL_AWS_SECRET,
+    f.envelope.references.CORPFORGE_CHAT_EVAL_AWS_SECRET,
   );
   expect(env.AWS_SESSION_TOKEN).toBe(
-    f.envelope.references.CREWFORGE_CHAT_EVAL_AWS_SESSION,
+    f.envelope.references.CORPFORGE_CHAT_EVAL_AWS_SESSION,
   );
   expect(env.AWS_EC2_METADATA_DISABLED).toBe("true");
   expect(env.AWS_PROFILE).toBeUndefined();
-  expect(env.CREWFORGE_SECRETS_AWS_ENDPOINT).toBeUndefined();
+  expect(env.CORPFORGE_SECRETS_AWS_ENDPOINT).toBeUndefined();
   expect(JSON.stringify(env)).not.toContain(
-    f.envelope.references.CREWFORGE_CHAT_EVAL_VAULT_EXPECTED,
+    f.envelope.references.CORPFORGE_CHAT_EVAL_VAULT_EXPECTED,
   );
   expect(
-    Object.keys(env).some((name) => name.startsWith("CREWFORGE_CHAT_EVAL_")),
+    Object.keys(env).some((name) => name.startsWith("CORPFORGE_CHAT_EVAL_")),
   ).toBe(false);
   expect(env.AWS_CONFIG_FILE).toBe(env.AWS_SHARED_CREDENTIALS_FILE);
 });
@@ -127,7 +127,7 @@ it("keeps missing selected inputs as reserved setup prerequisites without using 
     }),
   ).toEqual({});
   f.envelope.setupBlockers = [
-    "missing-external-reference:CREWFORGE_CHAT_EVAL_AWS_ACCESS",
+    "missing-external-reference:CORPFORGE_CHAT_EVAL_AWS_ACCESS",
   ];
   await f.save();
   expect(await readSelectedVaultServerEnvironment(f.input)).toEqual({});
@@ -187,12 +187,12 @@ it("scrubs ambient AWS and vault SDK config while preserving explicit unrelated 
     AWS_PROFILE: "personal",
     AWS_CONTAINER_CREDENTIALS_FULL_URI: "https://unrelated.test",
     AWS_WEB_IDENTITY_TOKEN_FILE: "/private/personal-token",
-    CREWFORGE_SECRETS_AWS_ENDPOINT: "https://unrelated.test",
+    CORPFORGE_SECRETS_AWS_ENDPOINT: "https://unrelated.test",
     KEEP: "yes",
   };
-  expect(buildCrewforgeServerEnvironment(ambient)).toEqual({ KEEP: "yes" });
+  expect(buildCorpForgeServerEnvironment(ambient)).toEqual({ KEEP: "yes" });
   expect(
-    buildCrewforgeServerEnvironment(ambient, {
+    buildCorpForgeServerEnvironment(ambient, {
       AWS_ACCESS_KEY_ID: "explicit-selected",
     }).AWS_ACCESS_KEY_ID,
   ).toBe("explicit-selected");
@@ -206,7 +206,7 @@ it("scrubs ambient AWS and vault SDK config while preserving explicit unrelated 
   expect(
     Object.keys(chat).some(
       (name) =>
-        name.startsWith("AWS_") || name.startsWith("CREWFORGE_SECRETS_AWS_"),
+        name.startsWith("AWS_") || name.startsWith("CORPFORGE_SECRETS_AWS_"),
     ),
   ).toBe(false);
   const other = buildRunnerE2EProcessEnvironment(ambient, [
@@ -221,7 +221,7 @@ it("scrubs ambient AWS and vault SDK config while preserving explicit unrelated 
 it("binds the OpenCode vault envelope to the exact selected new execution, never the prior campaign", async () => {
   const f = await fixture();
   f.input.executionIds = [vaultExecutionIds[1]!]; f.envelope.executionId = vaultExecutionIds[1]!; await f.save();
-  expect(await readSelectedVaultServerEnvironment(f.input)).toHaveProperty("AWS_ACCESS_KEY_ID", f.envelope.references.CREWFORGE_CHAT_EVAL_AWS_ACCESS);
+  expect(await readSelectedVaultServerEnvironment(f.input)).toHaveProperty("AWS_ACCESS_KEY_ID", f.envelope.references.CORPFORGE_CHAT_EVAL_AWS_ACCESS);
   f.envelope.executionId = vaultExecutionId; await f.save();
   await expect(readSelectedVaultServerEnvironment(f.input)).rejects.toThrow();
 });

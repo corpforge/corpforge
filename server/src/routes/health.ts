@@ -1,10 +1,10 @@
 import { supportsLocalAiLogin } from "../services/local-ai-login-policy.js";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
-import { heartbeatRuns, instanceUserRoles, invites } from "@crewforge/db";
-import type { DeploymentExposure, DeploymentMode } from "@crewforge/shared";
+import { heartbeatRuns, instanceUserRoles, invites } from "@corpforge/db";
+import type { DeploymentExposure, DeploymentMode } from "@corpforge/shared";
 import {
   readPersistedDevServerStatus,
   removeDevServerRestartRequest,
@@ -62,7 +62,7 @@ function matchesSharedToken(expectedToken: string | undefined | null, providedTo
 }
 
 function hasDevServerStatusToken(providedToken: string | undefined) {
-  return matchesSharedToken(process.env.CREWFORGE_DEV_SERVER_STATUS_TOKEN, providedToken);
+  return matchesSharedToken(process.env.CORPFORGE_DEV_SERVER_STATUS_TOKEN, providedToken);
 }
 
 /**
@@ -105,7 +105,7 @@ function getCloudHealthStatus(env: CloudInstanceEnv) {
 
   return {
     managed: true as const,
-    managedBy: "crewforge-cloud" as const,
+    managedBy: "corpforge-cloud" as const,
     stackSlug: context.stackSlug,
     cloudBaseUrl: context.cloudOrigin,
     ...(runtimeIdentity ? {
@@ -258,7 +258,7 @@ export function healthRoutes(
     // can read which commit this server is running without authenticating.
     const commit = serverInfo.git.available ? serverInfo.git.fullSha : null;
     const exposeDevServerDetails =
-      exposeFullDetails || hasDevServerStatusToken(req.get("x-crewforge-dev-server-status-token"));
+      exposeFullDetails || hasDevServerStatusToken(req.get("x-corpforge-dev-server-status-token"));
     // Workspace readiness names the instance and execution workspace that
     // answered, so it rides the protected responses only. Public health stays
     // redacted: an anonymous caller still learns liveness and nothing else.

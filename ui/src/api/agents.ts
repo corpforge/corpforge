@@ -1,5 +1,5 @@
-import type { AgentPublicIdentity } from "@crewforge/shared";
-import type { AgentProjectAccess } from "@crewforge/shared";
+import type { AgentPublicIdentity } from "@corpforge/shared";
+import type { AgentProjectAccess } from "@corpforge/shared";
 import type {
   Agent,
   EnvironmentProbeResult,
@@ -37,8 +37,8 @@ import type {
   AgentConfigRevision,
   ClearAgentErrorResponse,
   AgentApiKeyScope,
-} from "@crewforge/shared";
-import { isUuidLike, normalizeAgentUrlKey } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { isUuidLike, normalizeAgentUrlKey } from "@corpforge/shared";
 import { ApiError, api, type RequestOptions } from "./client";
 
 export interface AgentKey {
@@ -117,7 +117,7 @@ export const agentsApi = {
   qualifyRunner: (id: string, expectedEnvironmentId: string, companyId?: string) =>
     api.post<EnvironmentProbeResult>(agentPath(id, companyId, "/qualify-runner"), { expectedEnvironmentId }),
   setAvatar: (companyId: string, agentId: string, imageBase64: string | null) =>
-    api.put<{ agentId: string; appearance: import("@crewforge/shared").AgentAppearance; avatarUrl: string }>(`/companies/${companyId}/agents/${agentId}/avatar`, { imageBase64 }),
+    api.put<{ agentId: string; appearance: import("@corpforge/shared").AgentAppearance; avatarUrl: string }>(`/companies/${companyId}/agents/${agentId}/avatar`, { imageBase64 }),
   getIdentity: (id: string, companyId?: string) =>
     api.get<AgentPublicIdentity | null>(agentPath(id, companyId, "/identity")),
   adoptAiConnection: (agentId: string, interactionId: string, connectionId: string, companyId: string) =>
@@ -154,7 +154,7 @@ export const agentsApi = {
     }
   },
   getConfiguration: (id: string, companyId?: string) =>
-    api.get<import("@crewforge/shared").AgentConfigurationResponse>(agentPath(id, companyId, "/configuration")),
+    api.get<import("@corpforge/shared").AgentConfigurationResponse>(agentPath(id, companyId, "/configuration")),
   listConfigRevisions: (id: string, companyId?: string) =>
     api.get<AgentConfigRevision[]>(agentPath(id, companyId, "/config-revisions")),
   getConfigRevision: (id: string, revisionId: string, companyId?: string) =>
@@ -165,10 +165,10 @@ export const agentsApi = {
     api.post<Agent>(`/companies/${companyId}/agents`, data),
   hire: (companyId: string, data: Record<string, unknown>) =>
     api.post<AgentHireResponse>(`/companies/${companyId}/agent-hires`, data),
-  updateRuntimeSettings: (id: string, runtimeSettings: import("@crewforge/shared").AgentRuntimeSettingsPatch, companyId: string) =>
+  updateRuntimeSettings: (id: string, runtimeSettings: import("@corpforge/shared").AgentRuntimeSettingsPatch, companyId: string) =>
     api.patch<Agent>(agentPath(id, companyId), { runtimeSettings }),
   update: (id: string, data: Record<string, unknown>, companyId?: string) =>
-    api.patch<Agent & import("@crewforge/shared").AgentConfigurationResponse>(agentPath(id, companyId), data),
+    api.patch<Agent & import("@corpforge/shared").AgentConfigurationResponse>(agentPath(id, companyId), data),
   updatePermissions: (id: string, data: AgentPermissionUpdate, companyId?: string) =>
     api.patch<AgentDetail>(agentPath(id, companyId, "/permissions"), data),
   instructionsBundle: (id: string, companyId?: string) =>
@@ -241,7 +241,7 @@ export const agentsApi = {
   adapterModels: (
     companyId: string,
     type: string,
-    options?: { refresh?: boolean; environmentId?: string | null; provider?: string; acpxAgent?: string; aiConnection?: import("@crewforge/shared").AiConnectionBinding; agentId?: string; poolId?: string },
+    options?: { refresh?: boolean; environmentId?: string | null; provider?: string; acpxAgent?: string; aiConnection?: import("@corpforge/shared").AiConnectionBinding; agentId?: string; poolId?: string },
   ) => {
     const params = new URLSearchParams();
     if (options?.refresh) params.set("refresh", "1");
@@ -268,8 +268,8 @@ export const agentsApi = {
     type: string,
     data: {
       adapterConfig: Record<string, unknown>;
-      runner?: import("@crewforge/shared").AgentRunnerChoice;
-      aiConnection?: import("@crewforge/shared").AiRuntimeConnectionBinding;
+      runner?: import("@corpforge/shared").AgentRunnerChoice;
+      aiConnection?: import("@corpforge/shared").AiRuntimeConnectionBinding;
       agentId?: string;
       testCredentials?: Record<string, string>;
       environmentId?: string | null;
@@ -332,7 +332,7 @@ export const agentsApi = {
   startAdapterAuthLogin: (
     companyId: string,
     type: string,
-    data: { environmentId: string; agentId?: string; ttlSeconds?: number; aiConnection?: import("@crewforge/shared").AiConnectionLoginIntent },
+    data: { environmentId: string; agentId?: string; ttlSeconds?: number; aiConnection?: import("@corpforge/shared").AiConnectionLoginIntent },
   ) =>
     api.post<AdapterAuthSessionResponse>(
       `/companies/${encodeURIComponent(companyId)}/adapters/${encodeURIComponent(type)}/login-sessions`,
@@ -375,7 +375,7 @@ export const agentsApi = {
     ),
   startClaudeSetupTokenLogin: (
     companyId: string,
-    data: { environmentId: string; agentId?: string; overwrite?: ClaudeSetupTokenOverwrite; aiConnection?: import("@crewforge/shared").AiConnectionLoginIntent },
+    data: { environmentId: string; agentId?: string; overwrite?: ClaudeSetupTokenOverwrite; aiConnection?: import("@corpforge/shared").AiConnectionLoginIntent },
   ) =>
     api.post<ClaudeSetupTokenSessionOwnerResponse>(
       `/companies/${encodeURIComponent(companyId)}/setup-token-login-sessions`,
@@ -421,5 +421,5 @@ export const agentsApi = {
 export interface AvailableSkill {
   name: string;
   description: string;
-  isCrewforgeManaged: boolean;
+  isCorpForgeManaged: boolean;
 }

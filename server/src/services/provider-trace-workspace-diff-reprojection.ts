@@ -1,11 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { heartbeatRunEvents } from "@crewforge/db";
-import { parseCodexTurnDiff } from "../vendor/crewforge-runner/index.js";
+import type { Db } from "@corpforge/db";
+import { heartbeatRunEvents } from "@corpforge/db";
+import { parseCodexTurnDiff } from "../vendor/corpforge-runner/index.js";
 import { appendHeartbeatRunEvent } from "./heartbeat-run-events.js";
 
 type WorkspaceDiffPayload = {
-  schema: "crewforge.workspace.diff.v1";
+  schema: "corpforge.workspace.diff.v1";
   changeSetId: string;
   revision: number;
   source: "runner_verified";
@@ -86,7 +86,7 @@ export function projectCodexWorkspaceDiffsFromTrace(
     turns.set(turnId, {
       turnId,
       payload: {
-        schema: "crewforge.workspace.diff.v1",
+        schema: "corpforge.workspace.diff.v1",
         changeSetId: `${turnId}:workspace`,
         revision,
         source: "runner_verified",

@@ -8,7 +8,7 @@ import {
   agents,
   boardApiKeys,
   heartbeatRuns,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { actorMiddleware } from "../middleware/auth.js";
 import { errorHandler } from "../middleware/error-handler.js";
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
@@ -146,14 +146,14 @@ function craftAgentJwtWithoutResponsibleClaim(input: {
     run_id: input.runId,
     iat: now,
     exp: now + (input.expiresInSeconds ?? 3600),
-    iss: "crewforge",
-    aud: "crewforge-api",
+    iss: "corpforge",
+    aud: "corpforge-api",
   };
   const headerB64 = Buffer.from(JSON.stringify(header), "utf8").toString("base64url");
   const claimsB64 = Buffer.from(JSON.stringify(claims), "utf8").toString("base64url");
   const signingInput = `${headerB64}.${claimsB64}`;
   // Sign with the same per-instance, per-company key the server derives. The
-  // instance defaults to "default" (beforeEach clears CREWFORGE_INSTANCE_ID),
+  // instance defaults to "default" (beforeEach clears CORPFORGE_INSTANCE_ID),
   // matching the live control plane this middleware test exercises. This helper
   // only omits the responsible_user_id claim — it is not a cross-instance token.
   const signingKey = createHmac("sha256", input.secret).update(`jwt:default:${input.companyId}`).digest("hex");
@@ -162,25 +162,25 @@ function craftAgentJwtWithoutResponsibleClaim(input: {
 }
 
 describe("agent auth middleware", () => {
-  const originalSecret = process.env.CREWFORGE_AGENT_JWT_SECRET;
-  const originalTtl = process.env.CREWFORGE_AGENT_JWT_TTL_SECONDS;
-  const originalInstanceId = process.env.CREWFORGE_INSTANCE_ID;
+  const originalSecret = process.env.CORPFORGE_AGENT_JWT_SECRET;
+  const originalTtl = process.env.CORPFORGE_AGENT_JWT_TTL_SECONDS;
+  const originalInstanceId = process.env.CORPFORGE_INSTANCE_ID;
 
   beforeEach(() => {
-    process.env.CREWFORGE_AGENT_JWT_SECRET = "auth-middleware-secret";
-    process.env.CREWFORGE_AGENT_JWT_TTL_SECONDS = "3600";
+    process.env.CORPFORGE_AGENT_JWT_SECRET = "auth-middleware-secret";
+    process.env.CORPFORGE_AGENT_JWT_TTL_SECONDS = "3600";
     // Pin the control-plane instance so mint/verify (and the hand-crafted
     // legacy token helper) all derive keys under the "default" live instance.
-    delete process.env.CREWFORGE_INSTANCE_ID;
+    delete process.env.CORPFORGE_INSTANCE_ID;
   });
 
   afterEach(() => {
-    if (originalSecret === undefined) delete process.env.CREWFORGE_AGENT_JWT_SECRET;
-    else process.env.CREWFORGE_AGENT_JWT_SECRET = originalSecret;
-    if (originalTtl === undefined) delete process.env.CREWFORGE_AGENT_JWT_TTL_SECONDS;
-    else process.env.CREWFORGE_AGENT_JWT_TTL_SECONDS = originalTtl;
-    if (originalInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-    else process.env.CREWFORGE_INSTANCE_ID = originalInstanceId;
+    if (originalSecret === undefined) delete process.env.CORPFORGE_AGENT_JWT_SECRET;
+    else process.env.CORPFORGE_AGENT_JWT_SECRET = originalSecret;
+    if (originalTtl === undefined) delete process.env.CORPFORGE_AGENT_JWT_TTL_SECONDS;
+    else process.env.CORPFORGE_AGENT_JWT_TTL_SECONDS = originalTtl;
+    if (originalInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+    else process.env.CORPFORGE_INSTANCE_ID = originalInstanceId;
   });
 
   it.each([
@@ -213,7 +213,7 @@ describe("agent auth middleware", () => {
 
     const res = await request(createApp(db, "local_trusted"))
       .get("/actor")
-      .set("X-Crewforge-Run-Id", runId);
+      .set("X-CorpForge-Run-Id", runId);
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ type: "board", userId: "local-board", runId });
@@ -338,7 +338,7 @@ describe("agent auth middleware", () => {
     const runId = randomUUID();
     const { db } = createDbState({ agent: { id: agentId, companyId } });
     const token = craftAgentJwtWithoutResponsibleClaim({
-      secret: process.env.CREWFORGE_AGENT_JWT_SECRET!,
+      secret: process.env.CORPFORGE_AGENT_JWT_SECRET!,
       agentId,
       companyId,
       adapterType: "codex_local",
@@ -367,7 +367,7 @@ describe("agent auth middleware", () => {
     const res = await request(createApp(db))
       .get("/actor")
       .set("Authorization", `Bearer ${token}`)
-      .set("X-Crewforge-Run-Id", runId);
+      .set("X-CorpForge-Run-Id", runId);
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
@@ -397,7 +397,7 @@ describe("agent auth middleware", () => {
     const res = await request(createApp(db))
       .get("/actor")
       .set("Authorization", `Bearer ${token}`)
-      .set("X-Crewforge-Run-Id", runId);
+      .set("X-CorpForge-Run-Id", runId);
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
@@ -423,7 +423,7 @@ describe("agent auth middleware", () => {
     const res = await request(createApp(db))
       .get("/actor")
       .set("Authorization", `Bearer ${token}`)
-      .set("X-Crewforge-Run-Id", spoofedRunId);
+      .set("X-CorpForge-Run-Id", spoofedRunId);
 
     expect(res.status).toBe(422);
     expect(res.body.code).toBe("agent_jwt_run_id_mismatch");
@@ -453,7 +453,7 @@ describe("agent auth middleware", () => {
     const res = await request(createApp(db))
       .get("/actor")
       .set("Authorization", `Bearer ${token}`)
-      .set("X-Crewforge-Run-Id", spoofedRunId);
+      .set("X-CorpForge-Run-Id", spoofedRunId);
 
     expect(res.status).toBe(422);
     expect(res.body.code).toBe("agent_jwt_run_id_mismatch");
@@ -481,7 +481,7 @@ describe("agent auth middleware", () => {
       run: { id: runId, companyId, agentId, responsibleUserId: "user-legacy" },
     });
     const token = craftAgentJwtWithoutResponsibleClaim({
-      secret: process.env.CREWFORGE_AGENT_JWT_SECRET!,
+      secret: process.env.CORPFORGE_AGENT_JWT_SECRET!,
       agentId,
       companyId,
       adapterType: "codex_local",
@@ -511,20 +511,20 @@ describe("agent auth middleware", () => {
       run: { id: runId, companyId, agentId, responsibleUserId: "user-claim" },
     });
 
-    process.env.CREWFORGE_INSTANCE_ID = "pap-12899-worktree";
+    process.env.CORPFORGE_INSTANCE_ID = "pap-12899-worktree";
     const forkToken = createLocalAgentJwt(agentId, companyId, "codex_local", runId, "user-claim");
     expect(forkToken).not.toBeNull();
 
-    process.env.CREWFORGE_INSTANCE_ID = "default";
+    process.env.CORPFORGE_INSTANCE_ID = "default";
     const app = createApp(db);
     const readRes = await request(app)
       .get(`/companies/${companyId}/issues/${issueId}`)
       .set("Authorization", `Bearer ${forkToken}`)
-      .set("X-Crewforge-Run-Id", runId);
+      .set("X-CorpForge-Run-Id", runId);
     const writeRes = await request(app)
       .patch(`/companies/${companyId}/issues/${issueId}`)
       .set("Authorization", `Bearer ${forkToken}`)
-      .set("X-Crewforge-Run-Id", runId)
+      .set("X-CorpForge-Run-Id", runId)
       .send({ title: "should not write" });
 
     expect(readRes.status).toBe(401);

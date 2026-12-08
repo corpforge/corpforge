@@ -1,15 +1,15 @@
 import { and, desc, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   chatConversations,
   chatEndpoints,
   chatPublications,
-} from "@crewforge/db";
-import type { ExternalChannelBindingSummary } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { ExternalChannelBindingSummary } from "@corpforge/shared";
 import { chatProviderConversationUrl } from "./chat-provider-links.js";
 
 /**
- * Derive the task-facing chat binding from durable Crewforge records. The
+ * Derive the task-facing chat binding from durable CorpForge records. The
  * company predicate is intentionally part of the lookup so callers cannot use
  * a globally unique task id as a cross-company discovery oracle.
  */

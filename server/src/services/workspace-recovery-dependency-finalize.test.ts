@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import type { AdapterSandboxExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterSandboxExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 import { randomUUID } from "node:crypto";
-import { activityLog, heartbeatRuns, issueRelations, issues, workspaceOperations } from "@crewforge/db";
+import { activityLog, heartbeatRuns, issueRelations, issues, workspaceOperations } from "@corpforge/db";
 import { DELIVERY_QUEUES } from "./delivery-work-notifications.js";
 import { issueService } from "./issues.js";
 import { recoveryService } from "./recovery/service.js";

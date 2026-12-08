@@ -8,8 +8,8 @@ import {
   connectionGrants,
   companySecrets,
   toolConnectionInstalls,
-} from "@crewforge/db";
-import type { EmailConnectionInput, EmailCredentialOption } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { EmailConnectionInput, EmailCredentialOption } from "@corpforge/shared";
 import { badRequest, forbidden, HttpError, notFound } from "../errors.js";
 import { secretService } from "./secrets.js";
 import { lockToolConnectionRuntimeInputs, toolAccessService } from "./tool-access.js";

@@ -2,19 +2,19 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { verifyWorkspaceWorkerStopReceipt, requestWorkspaceWorkerStopProof, currentWorkspaceWorker, isRetainedWorkspaceWorkerStopProof } from "./native-workspace-platform-proof.js";
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-const env = { CREWFORGE_CLOUD_STACK_ID: "stack", CREWFORGE_CLOUD_API_ORIGIN: "https://cloud.example", CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "fixture-token", CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: JSON.stringify({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "test", alg: "EdDSA", use: "sig" }] }) };
+const env = { CORPFORGE_CLOUD_STACK_ID: "stack", CORPFORGE_CLOUD_API_ORIGIN: "https://cloud.example", CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "fixture-token", CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: JSON.stringify({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "test", alg: "EdDSA", use: "sig" }] }) };
 const worker = { provider: "railway" as const, projectId: "project", environmentId: "environment", serviceId: "service", deploymentId: "old-deployment" };
 const binding = { runId: "run", ownerToken: "owner", worker };
 const now = new Date("2099-01-01T00:00:00Z");
 function receipt(overrides = {}) {
-  const header = Buffer.from(JSON.stringify({ alg: "EdDSA", kid: "test", typ: "crewforge-workspace-worker-stop+jwt" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify({ v: 1, iss: "crewforge-cloud", aud: "crewforge-workspace-worker-stop/v1", sub: "stack", ...binding, stopped: true, iat: now.getTime()/1000, exp: now.getTime()/1000+60, ...overrides })).toString("base64url");
+  const header = Buffer.from(JSON.stringify({ alg: "EdDSA", kid: "test", typ: "corpforge-workspace-worker-stop+jwt" })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ v: 1, iss: "corpforge-cloud", aud: "corpforge-workspace-worker-stop/v1", sub: "stack", ...binding, stopped: true, iat: now.getTime()/1000, exp: now.getTime()/1000+60, ...overrides })).toString("base64url");
   return `${header}.${payload}.${sign(null, Buffer.from(`${header}.${payload}`), privateKey).toString("base64url")}`;
 }
 describe("workspace platform stop proof", () => {
   it("accepts only signed proof for the exact stack, owner, run and full stopped deployment", () => {
     expect(verifyWorkspaceWorkerStopReceipt(receipt(), binding, env, now)).toMatchObject({ stopped: true, worker });
-    for (const invalid of [{ sub: "other-stack" }, { runId: "other-run" }, { ownerToken: "other-owner" }, { stopped: false }, { exp: now.getTime()/1000-1 }, { worker: { ...worker, deploymentId: "other" } }, { aud: "crewforge-cloud-control/v1" }]) {
+    for (const invalid of [{ sub: "other-stack" }, { runId: "other-run" }, { ownerToken: "other-owner" }, { stopped: false }, { exp: now.getTime()/1000-1 }, { worker: { ...worker, deploymentId: "other" } }, { aud: "corpforge-cloud-control/v1" }]) {
       expect(verifyWorkspaceWorkerStopReceipt(receipt(invalid), binding, env, now)).toBeNull();
     }
     expect(verifyWorkspaceWorkerStopReceipt(receipt().slice(0,-5)+"wrong", binding, env, now)).toBeNull();
@@ -43,10 +43,10 @@ describe("workspace platform stop proof", () => {
   it("does not schedule platform verification without a supported authenticated endpoint", async () => {
     for (const unavailable of [
       {},
-      { ...env, CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "" },
-      { ...env, CREWFORGE_CLOUD_API_ORIGIN: "http://cloud.example" },
-      { ...env, CREWFORGE_CLOUD_API_ORIGIN: "https://user:password@cloud.example" },
-      { ...env, CREWFORGE_CLOUD_API_ORIGIN: "not a URL" },
+      { ...env, CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "" },
+      { ...env, CORPFORGE_CLOUD_API_ORIGIN: "http://cloud.example" },
+      { ...env, CORPFORGE_CLOUD_API_ORIGIN: "https://user:password@cloud.example" },
+      { ...env, CORPFORGE_CLOUD_API_ORIGIN: "not a URL" },
     ]) {
       const fetchImpl = vi.fn();
       expect(await requestWorkspaceWorkerStopProof(binding, { env: unavailable, now, fetchImpl }))

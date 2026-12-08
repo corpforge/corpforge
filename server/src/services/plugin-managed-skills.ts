@@ -1,15 +1,15 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   pluginManagedResources,
-} from "@crewforge/db";
-import { joinFrontmatterBlock, normalizeAgentUrlKey, splitFrontmatterBlock } from "@crewforge/shared";
+} from "@corpforge/db";
+import { joinFrontmatterBlock, normalizeAgentUrlKey, splitFrontmatterBlock } from "@corpforge/shared";
 import type {
   CompanySkill,
-  CrewforgePluginManifestV1,
+  CorpForgePluginManifestV1,
   PluginManagedSkillDeclaration,
   PluginManagedSkillResolution,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { notFound } from "../errors.js";
 import { logActivity } from "./activity-log.js";
 import { companySkillService } from "./company-skills.js";
@@ -19,7 +19,7 @@ const MANAGED_SKILL_RESOURCE_KIND = "skill";
 interface PluginManagedSkillServiceOptions {
   pluginId: string;
   pluginKey: string;
-  manifest?: CrewforgePluginManifestV1 | null;
+  manifest?: CorpForgePluginManifestV1 | null;
 }
 
 function pluginKeySlug(pluginKey: string) {

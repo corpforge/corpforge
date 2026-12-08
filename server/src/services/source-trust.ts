@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, heartbeatRuns, projects } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agents, heartbeatRuns, projects } from "@corpforge/db";
 import {
   LOW_TRUST_REVIEW_PRESET,
   type SourceTrustMetadata,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { forbidden } from "../errors.js";
 import { readObject } from "../lib/objects.js";
 import { resolveCoreTrustPreset } from "./trust-preset-resolver.js";

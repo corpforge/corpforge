@@ -36,7 +36,7 @@ export function statusPageUrl({ title, detail = "", log = "", busy = false }) {
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Crewforge</title>
+<title>CorpForge</title>
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;

@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
-import { completionContracts, heartbeatRuns } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { completionContracts, heartbeatRuns } from "@corpforge/db";
 
 import { ensureNativeCompletionContract } from "./completion-contracts.js";
 import { NATIVE_RUNTIME_RESOLVER_VERSION } from "./runtime-mode.js";
@@ -129,10 +129,10 @@ export async function prepareNativeHeartbeatRun(input: {
         runtimeMode: "native",
         runtimeModeResolverVersion:
           locked.runtimeModeResolverVersion ?? NATIVE_RUNTIME_RESOLVER_VERSION,
-        runtimeModeReason: locked.runtimeModeReason ?? "explicit_crewforge_runner",
+        runtimeModeReason: locked.runtimeModeReason ?? "explicit_corpforge_runner",
         runtimeModeResolvedAt: locked.runtimeModeResolvedAt ?? new Date(),
         runnerProfileJson: {
-          schema: "crewforge.runner.profile.v1",
+          schema: "corpforge.runner.profile.v1",
           provider: "codex",
           turnId,
           itemId,

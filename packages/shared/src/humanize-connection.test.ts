@@ -14,7 +14,7 @@ describe("humanizeConnectionDisplayName", () => {
   });
 
   it("drops the `Plugin:` prefix and title-cases the package leaf", () => {
-    expect(humanizeConnectionDisplayName("Plugin: crewforge.plugin-briefs")).toBe("Briefs");
+    expect(humanizeConnectionDisplayName("Plugin: corpforge.plugin-briefs")).toBe("Briefs");
     expect(humanizeConnectionDisplayName("Plugin: acme.plugin-weekly-report")).toBe(
       "Weekly Report",
     );

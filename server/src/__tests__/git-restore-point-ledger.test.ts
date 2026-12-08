@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { agents, companies, createDb, executionWorkspaceRestorePoints, issues } from "@crewforge/db";
+import { agents, companies, createDb, executionWorkspaceRestorePoints, issues } from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -43,7 +43,7 @@ describeEmbeddedPostgres("git restore point retention", () => {
   } as unknown as StorageService;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-git-restore-point-ledger-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-git-restore-point-ledger-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 

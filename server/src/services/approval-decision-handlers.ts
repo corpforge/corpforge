@@ -1,4 +1,4 @@
-import type { approvals } from "@crewforge/db";
+import type { approvals } from "@corpforge/db";
 
 type ApprovalRecord = typeof approvals.$inferSelect;
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cloudAppUrl, cloudPortfolioManageUrl, cloudStackCreateUrl, cloudStackInviteUrl, cloudStackEntryUrl, tenantSignInReturnPath } from "./cloudLinks";
 
 describe("cloudLinks", () => {
-  it.each(["https://my.crewforge.app", "https://my-staging.crewforge.app", "http://cloud.localhost:3200"])(
+  it.each(["https://my.corpforge.app", "https://my-staging.corpforge.app", "http://cloud.localhost:3200"])(
     "renews the session through the configured Cloud origin %s", (origin) => {
       const url = new URL(cloudStackEntryUrl(`${origin}/control-plane`, "team", "/TEST/issues/TEST-1?tab=activity#comment")!);
       expect(url.origin).toBe(origin);
@@ -19,15 +19,15 @@ describe("cloudLinks", () => {
 
   it("requires complete Cloud metadata", () => {
     expect(cloudStackEntryUrl(null, "team", "/")).toBeNull();
-    expect(cloudStackEntryUrl("https://my.crewforge.app", null, "/")).toBeNull();
+    expect(cloudStackEntryUrl("https://my.corpforge.app", null, "/")).toBeNull();
     expect(cloudStackEntryUrl("javascript:alert(1)", "team", "/")).toBeNull();
   });
   it("resolves stack links against the cloud origin", () => {
-    expect(cloudStackCreateUrl("https://app.crewforge.app")).toBe(
-      "https://app.crewforge.app/stacks/new",
+    expect(cloudStackCreateUrl("https://app.corpforge.app")).toBe(
+      "https://app.corpforge.app/stacks/new",
     );
-    expect(cloudPortfolioManageUrl("https://app.crewforge.app")).toBe(
-      "https://app.crewforge.app/orgs?manage=1",
+    expect(cloudPortfolioManageUrl("https://app.corpforge.app")).toBe(
+      "https://app.corpforge.app/orgs?manage=1",
     );
     expect(cloudPortfolioManageUrl(null)).toBeNull();
   });

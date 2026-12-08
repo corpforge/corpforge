@@ -1,4 +1,4 @@
-import type { IssueRecoveryAction, IssueRecoveryActionKind } from "@crewforge/shared";
+import type { IssueRecoveryAction, IssueRecoveryActionKind } from "@corpforge/shared";
 import { Eye, OctagonAlert, RefreshCw, TriangleAlert } from "lucide-react";
 import {
   readRecoveryRetryLineage,

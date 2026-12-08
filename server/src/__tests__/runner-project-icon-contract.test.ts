@@ -2,9 +2,9 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import {
   capabilitySemanticToolDescriptor,
-  crewforgeSemanticAction,
-} from "@crewforge/crewforge-runner";
-import { PROJECT_ICON_NAMES } from "@crewforge/shared";
+  corpforgeSemanticAction,
+} from "@corpforge/corpforge-runner";
+import { PROJECT_ICON_NAMES } from "@corpforge/shared";
 
 // Cross-package parity belongs at the App boundary: the standalone runner
 // must not import the App's shared package, even from its own tests.
@@ -13,7 +13,7 @@ describe("runner project icon contract", () => {
     const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, strict: true });
     for (const schema of [
       capabilitySemanticToolDescriptor("create_project")!.inputSchema,
-      crewforgeSemanticAction("create_project")!.inputSchema,
+      corpforgeSemanticAction("create_project")!.inputSchema,
     ]) {
       const validate = ajv.compile(schema);
       const input = { name: "Onboarding", idempotencyKey: "onboarding" };

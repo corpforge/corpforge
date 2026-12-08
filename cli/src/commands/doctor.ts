@@ -1,6 +1,6 @@
 import * as p from "@clack/prompts";
 import pc from "picocolors";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpForgeConfig } from "../config/schema.js";
 import { readConfig, resolveConfigPath } from "../config/store.js";
 import {
   agentJwtSecretCheck,
@@ -17,8 +17,8 @@ import {
   storageCheck,
   type CheckResult,
 } from "../checks/index.js";
-import { loadCrewforgeEnvFile } from "../config/env.js";
-import { printCrewforgeCliBanner } from "../utils/banner.js";
+import { loadCorpForgeEnvFile } from "../config/env.js";
+import { printCorpForgeCliBanner } from "../utils/banner.js";
 import { printUpdateNotice } from "../update-notice.js";
 
 const STATUS_ICON = {
@@ -33,11 +33,11 @@ export async function doctor(opts: {
   yes?: boolean;
 }): Promise<{ passed: number; warned: number; failed: number }> {
   await printUpdateNotice(opts.config);
-  printCrewforgeCliBanner();
-  p.intro(pc.bgCyan(pc.black(" crewforge doctor ")));
+  printCorpForgeCliBanner();
+  p.intro(pc.bgCyan(pc.black(" corpforge doctor ")));
 
   const configPath = resolveConfigPath(opts.config);
-  loadCrewforgeEnvFile(configPath);
+  loadCorpForgeEnvFile(configPath);
   const results: CheckResult[] = [];
 
   // 1. Config check (must pass before others)
@@ -49,7 +49,7 @@ export async function doctor(opts: {
     return printSummary(results);
   }
 
-  let config: CrewforgeConfig;
+  let config: CorpForgeConfig;
   try {
     config = readConfig(opts.config)!;
   } catch (err) {
@@ -58,7 +58,7 @@ export async function doctor(opts: {
       status: "fail",
       message: `Could not read config: ${err instanceof Error ? err.message : String(err)}`,
       canRepair: false,
-      repairHint: "Run `crewforge configure --section database` or `crewforge onboard`",
+      repairHint: "Run `corpforge configure --section database` or `corpforge onboard`",
     };
     results.push(readResult);
     printResult(readResult);
@@ -193,7 +193,7 @@ async function runRepairableCheck(input: {
   if (!repaired) return result;
 
   // Repairs may create/update the adjacent .env file or other local resources.
-  loadCrewforgeEnvFile(input.configPath);
+  loadCorpForgeEnvFile(input.configPath);
   result = await input.run();
   printResult(result);
   return result;

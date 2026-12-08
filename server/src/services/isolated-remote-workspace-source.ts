@@ -1,11 +1,11 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
-import type { TaskWorkspaceIntent } from "@crewforge/shared";
+import type { TaskWorkspaceIntent } from "@corpforge/shared";
 import { isGitHubHttpsRemoteUrl, type GitRemoteAuthProvider } from "./git-credentials.js";
-import { resolveCrewforgeInstanceRoot } from "../home-paths.js";
+import { resolveCorpForgeInstanceRoot } from "../home-paths.js";
 import { materializeManagedProjectWorkspace } from "./managed-repository-checkout.js";
 import { measureRunPhase } from "./execution-preparation-timing.js";
 import { isRestrictedWorkspaceSourceDenial } from "./workspace-source-restriction.js";
@@ -17,7 +17,7 @@ export function isolatedRemoteSourcePath(companyId: string, issueId: string): st
   if ([companyId, issueId].some(id => !/^[a-zA-Z0-9_-]+$/.test(id))) {
     throw new Error("Invalid isolated repository source identity");
   }
-  return path.join(resolveCrewforgeInstanceRoot(), "isolated-repository-sources", companyId, issueId, "checkout");
+  return path.join(resolveCorpForgeInstanceRoot(), "isolated-repository-sources", companyId, issueId, "checkout");
 }
 
 export function recordedIsolatedRemoteSource(input: {
@@ -29,7 +29,7 @@ export function recordedIsolatedRemoteSource(input: {
   const value = input.metadata?.isolatedRemoteSource;
   if (value === undefined) return null;
   const source = value as Record<string, unknown> | null;
-  if (!source || source.schema !== "crewforge.isolated-remote-source.v1"
+  if (!source || source.schema !== "corpforge.isolated-remote-source.v1"
     || !input.companyId || !input.sourceIssueId || source.companyId !== input.companyId
     || source.issueId !== input.sourceIssueId || source.repoUrl !== input.repoUrl) {
     throw new Error("Recorded isolated repository source identity changed");
@@ -38,7 +38,7 @@ export function recordedIsolatedRemoteSource(input: {
 }
 
 async function assertRemoteSourceIdentity(cwd: string, repoUrl: string) {
-  const root = resolveCrewforgeInstanceRoot();
+  const root = resolveCorpForgeInstanceRoot();
   const canonicalCwd = await fs.realpath(cwd);
   if (canonicalCwd !== path.join(await fs.realpath(root), path.relative(root, cwd))) {
     throw new Error("Isolated repository source path changed");
@@ -93,7 +93,7 @@ export async function materializeIsolatedRemoteWorkspaceSource(input: {
 }): Promise<string> {
   const cwd = isolatedRemoteSourcePath(input.companyId, input.issueId);
   const canonicalCwd = await measureRunPhase("workspace.materialize.directories", async () => {
-    const root = resolveCrewforgeInstanceRoot();
+    const root = resolveCorpForgeInstanceRoot();
     await fs.mkdir(root, { recursive: true });
     const canonicalRoot = await fs.realpath(root);
     let parent = canonicalRoot;
@@ -120,7 +120,7 @@ export async function materializeIsolatedRemoteWorkspaceSource(input: {
   const result = await materializeManagedProjectWorkspace(canonicalCwd, {
     repoUrl: input.repoUrl, resolveGitAuth: input.resolveGitAuth,
     objectCacheCompanyDirectory: isGitHubHttpsRemoteUrl(input.repoUrl)
-      ? path.join(await fs.realpath(resolveCrewforgeInstanceRoot()), "repository-object-cache", input.companyId) : undefined,
+      ? path.join(await fs.realpath(resolveCorpForgeInstanceRoot()), "repository-object-cache", input.companyId) : undefined,
   });
   if (result.warning) throw new Error("Isolated repository source is not a Git checkout");
   await measureRunPhase("workspace.materialize.source_identity", () => assertRemoteSourceIdentity(cwd, input.repoUrl));

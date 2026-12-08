@@ -1,5 +1,5 @@
-import type { IssueExecutionPolicy, IssueExecutionStageParticipant, IssueExecutionStagePrincipal } from "@crewforge/shared";
-import { issueExecutionPolicySchema } from "@crewforge/shared";
+import type { IssueExecutionPolicy, IssueExecutionStageParticipant, IssueExecutionStagePrincipal } from "@corpforge/shared";
+import { issueExecutionPolicySchema } from "@corpforge/shared";
 import { parseAssigneeValue } from "./assignees.js";
 import { createUuid as newId } from "./uuid.js";
 

@@ -3,11 +3,11 @@ import fsSync from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { mergeCrewforgeConfig, crewforgeConfigSchema } from "@crewforge/shared";
+import { mergeCorpForgeConfig, corpforgeConfigSchema } from "@corpforge/shared";
 import {
   updateEnvFileContents,
   writeEnvFileAtomicallyIfChanged,
-} from "@crewforge/shared/env-file";
+} from "@corpforge/shared/env-file";
 import { resourceStatus, stockHash } from "../services/managed-resource-drift.js";
 import { agentInstructionsService, resolveManagedInstructionsRoot } from "../services/agent-instructions.js";
 
@@ -17,7 +17,7 @@ import { agentInstructionsService, resolveManagedInstructionsRoot } from "../ser
  * Seeds hand edits across every formerly-destructive setup/sync surface, reruns the
  * setup/sync mechanism, and asserts each edit survives. Each block drives the SAME
  * production code the writers/reconcilers use:
- *   - config.json          -> mergeCrewforgeConfig + crewforgeConfigSchema (shared core
+ *   - config.json          -> mergeCorpForgeConfig + corpforgeConfigSchema (shared core
  *                             used by BOTH writers: cli/src/config/store.ts:writeConfig
  *                             and server/src/worktree-config.ts:writeConfigFile)
  *   - .env                 -> updateEnvFileContents + writeEnvFileAtomicallyIfChanged
@@ -49,8 +49,8 @@ afterEach(async () => {
       cleanupDirs.delete(dir);
     }),
   );
-  delete process.env.CREWFORGE_HOME;
-  delete process.env.CREWFORGE_INSTANCE_ID;
+  delete process.env.CORPFORGE_HOME;
+  delete process.env.CORPFORGE_INSTANCE_ID;
 });
 
 const BASE_CONFIG = {
@@ -62,11 +62,11 @@ const BASE_CONFIG = {
 
 /** Emulates a writer round-trip on disk: parse the update, merge over the parsed source. */
 function writerRoundTrip(configPath: string, update: unknown): void {
-  const parsedUpdate = crewforgeConfigSchema.parse(update);
-  const source = crewforgeConfigSchema.parse(
+  const parsedUpdate = corpforgeConfigSchema.parse(update);
+  const source = corpforgeConfigSchema.parse(
     JSON.parse(fsSync.readFileSync(configPath, "utf8")),
   );
-  const next = crewforgeConfigSchema.parse(mergeCrewforgeConfig(source, parsedUpdate));
+  const next = corpforgeConfigSchema.parse(mergeCorpForgeConfig(source, parsedUpdate));
   fsSync.writeFileSync(configPath, JSON.stringify(next, null, 2) + "\n");
 }
 
@@ -76,7 +76,7 @@ describe("setup/sync rerun survival — cross-cutting", () => {
     const configPath = path.join(dir, "config.json");
 
     // Seed a config that carries operator extension keys the schema does not know about.
-    const seeded = crewforgeConfigSchema.parse({
+    const seeded = corpforgeConfigSchema.parse({
       ...BASE_CONFIG,
       customTopLevel: { keepMe: true, nested: [1, 2, 3] },
       server: { ...BASE_CONFIG.server, customServerKey: "operator-owned" },
@@ -149,8 +149,8 @@ describe("setup/sync rerun survival — cross-cutting", () => {
 
   it("keeps operator edits and additions when managed instructions reconciliation detects drift", async () => {
     const home = await tmp("pap16587-instr-home-");
-    process.env.CREWFORGE_HOME = home;
-    process.env.CREWFORGE_INSTANCE_ID = "test-instance";
+    process.env.CORPFORGE_HOME = home;
+    process.env.CORPFORGE_INSTANCE_ID = "test-instance";
 
     const svc = agentInstructionsService();
     const agent = { id: "agent-1", companyId: "company-1", name: "Agent 1", adapterConfig: {} };

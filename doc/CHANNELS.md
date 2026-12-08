@@ -1,15 +1,15 @@
 # Release Channels
 
-Crewforge ships on four channels. Pick the one that matches your appetite for
+CorpForge ships on four channels. Pick the one that matches your appetite for
 freshness versus stability — switching is just a matter of which version you
 install.
 
 | Channel | What it is | Updates | npm | Docker |
 | --- | --- | --- | --- | --- |
-| `stable` | The recommended release | every week or two | `crewforge@latest` | `ghcr.io/enrik-0/crewforge:latest` |
-| `beta` | Release candidates soaking before stable | when promoted | `crewforge@beta` | `ghcr.io/enrik-0/crewforge:beta` |
-| `nightly` | Yesterday's merges, smoke-tested as a unit | once a night | `crewforge@nightly` | `ghcr.io/enrik-0/crewforge:nightly` |
-| `canary` | Every merge to `master`, as it happens | many times a day | `crewforge@canary` | `ghcr.io/enrik-0/crewforge:canary` |
+| `stable` | The recommended release | every week or two | `corpforge@latest` | `ghcr.io/corpforge/corpforge:latest` |
+| `beta` | Release candidates soaking before stable | when promoted | `corpforge@beta` | `ghcr.io/corpforge/corpforge:beta` |
+| `nightly` | Yesterday's merges, smoke-tested as a unit | once a night | `corpforge@nightly` | `ghcr.io/corpforge/corpforge:nightly` |
+| `canary` | Every merge to `master`, as it happens | many times a day | `corpforge@canary` | `ghcr.io/corpforge/corpforge:canary` |
 
 ## Choosing a channel
 
@@ -38,19 +38,19 @@ but it's available to anyone who wants the newest bits and accepts the risk.
 npm / npx:
 
 ```bash
-npx crewforge@latest onboard    # stable
-npx crewforge@beta onboard
-npx crewforge@nightly onboard
-npx crewforge@canary onboard
+npx corpforge@latest onboard    # stable
+npx corpforge@beta onboard
+npx corpforge@nightly onboard
+npx corpforge@canary onboard
 ```
 
 Docker:
 
 ```bash
-docker pull ghcr.io/enrik-0/crewforge:latest    # stable
-docker pull ghcr.io/enrik-0/crewforge:beta
-docker pull ghcr.io/enrik-0/crewforge:nightly
-docker pull ghcr.io/enrik-0/crewforge:canary
+docker pull ghcr.io/corpforge/corpforge:latest    # stable
+docker pull ghcr.io/corpforge/corpforge:beta
+docker pull ghcr.io/corpforge/corpforge:nightly
+docker pull ghcr.io/corpforge/corpforge:canary
 ```
 
 Every image is also published as `:sha-<short-sha>` for exact pinning, and
@@ -59,7 +59,7 @@ stable images additionally get `:YYYY.MDD.P` version tags.
 ## Seeing where you are
 
 ```bash
-npx crewforge channels
+npx corpforge channels
 ```
 
 prints every channel with the version it currently resolves to, the install

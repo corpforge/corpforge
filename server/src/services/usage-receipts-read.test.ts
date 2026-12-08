@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, companies, createDb, heartbeatRuns, runUsageReceipts, type Db } from "@crewforge/db";
+import { agents, companies, createDb, heartbeatRuns, runUsageReceipts, type Db } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../__tests__/helpers/embedded-postgres.js";
 import { withOperationAccountingTransaction } from "./accounting-transaction.js";
 import { appendHeartbeatRunEvent } from "./heartbeat-run-events.js";
@@ -26,7 +26,7 @@ describe.skipIf(!support.supported)("usage receipt PostgreSQL reads", () => {
       resultJson: { stdout: payload }, stdoutExcerpt: payload, stderrExcerpt: payload };
     await db.insert(heartbeatRuns).values({ id: runId, companyId, agentId, status: "running", ...evidence,
       usageJson: { accountingReceiptSourceId: sourceId, accountingReceiptSequence: 0, preserved: "receipt metadata" } });
-    const receipt = (sequence: number): UsageReceiptEnvelope => ({ schema: "crewforge/accounting-receipt/v1",
+    const receipt = (sequence: number): UsageReceiptEnvelope => ({ schema: "corpforge/accounting-receipt/v1",
       id: randomUUID(), companyId, runId, sourceId, sequence, receivedAt: new Date().toISOString(), adapterType: "process",
       receipt: { complete: false, usageBasis: "per_run", costUsd: sequence / 100, billingType: "metered_api" } });
     return { companyId, agentId, runId, evidence, receipt };

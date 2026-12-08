@@ -1,4 +1,4 @@
-import type { ChatProvider } from "@crewforge/shared";
+import type { ChatProvider } from "@corpforge/shared";
 
 export interface ChatProviderResourceInventoryItem {
   providerResourceId: string;
@@ -167,7 +167,7 @@ export async function getSlackBotChannel(input: {
 /**
  * Exchange a GitHub App JWT for a short-lived installation token and list the
  * repositories selected for that installation. The token never leaves this
- * function and is never persisted in Crewforge.
+ * function and is never persisted in CorpForge.
  */
 export async function listGitHubInstallationRepositories(input: {
   appJwt: string;

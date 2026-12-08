@@ -7,7 +7,7 @@ import {
   trackInstallCompleted,
   trackCompanyImported,
 } from "../../packages/shared/src/telemetry/index.js";
-import { resolveCrewforgeInstanceRoot } from "./config/home.js";
+import { resolveCorpForgeInstanceRoot } from "./config/home.js";
 import { readConfig } from "./config/store.js";
 import { cliVersion } from "./version.js";
 
@@ -19,7 +19,7 @@ export function initTelemetry(fileConfig?: { enabled?: boolean }): TelemetryClie
   const config = resolveTelemetryConfig(fileConfig);
   if (!config.enabled) return null;
 
-  const stateDir = path.join(resolveCrewforgeInstanceRoot(), "telemetry");
+  const stateDir = path.join(resolveCorpForgeInstanceRoot(), "telemetry");
   client = new TelemetryClient(config, () => loadOrCreateState(stateDir, cliVersion), cliVersion);
   return client;
 }

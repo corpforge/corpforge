@@ -15,8 +15,8 @@ import { notifyCompanyRetentionWork } from "./retention-work-notifications.js";
 import { notifyToolReviewChange } from "./tool-review-work-notifications.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 import { agentObservabilityService } from "./agent-observability.js";
-import { withAccountHomeSecretMutationLock } from "@crewforge/adapter-codex-local/server";
-import type { Db } from "@crewforge/db";
+import { withAccountHomeSecretMutationLock } from "@corpforge/adapter-codex-local/server";
+import type { Db } from "@corpforge/db";
 import { eq, inArray } from "drizzle-orm";
 import { createAgentLifecycle, processAgentLifecycle } from "./agent-lifecycle.js";
 import { requestRestorePointDeletion } from "./git-restore-point-ledger.js";
@@ -60,7 +60,7 @@ import {
   routineTriggers,
   routineRevisions,
   routines,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 export async function deleteCompany(db: Db, id: string) {
   const lifecycle = createAgentLifecycle(db);

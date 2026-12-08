@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { readEnvFile, resolveDesktopConfig } from "./config.mjs";
 
 function makeRepo(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-desktop-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-desktop-"));
   for (const [relative, content] of Object.entries(files)) {
     const target = path.join(root, relative);
     fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -52,7 +52,7 @@ test("defaults to the repository that contains the desktop package", () => {
 });
 
 test("reads the port from the env file and lets the process env win", () => {
-  const root = makeRepo({ ...SOURCE_SERVER, ".crewforge/.env": "PORT=3200\nDATABASE_URL=from-file\n" });
+  const root = makeRepo({ ...SOURCE_SERVER, ".corpforge/.env": "PORT=3200\nDATABASE_URL=from-file\n" });
   const desktopDir = path.join(root, "desktop");
   const fromFile = resolveDesktopConfig({ env: {}, desktopDir });
   assert.equal(fromFile.expectedUrl, "http://127.0.0.1:3200");
@@ -66,16 +66,16 @@ test("reads the port from the env file and lets the process env win", () => {
 test("turns on the Vite middleware only when no built UI exists", () => {
   const withoutUi = makeRepo(SOURCE_SERVER);
   const desktopDir = path.join(withoutUi, "desktop");
-  assert.equal(resolveDesktopConfig({ env: {}, desktopDir }).serverEnv.CREWFORGE_UI_DEV_MIDDLEWARE, "true");
+  assert.equal(resolveDesktopConfig({ env: {}, desktopDir }).serverEnv.CORPFORGE_UI_DEV_MIDDLEWARE, "true");
   assert.equal(
-    resolveDesktopConfig({ env: { CREWFORGE_UI_DEV_MIDDLEWARE: "false" }, desktopDir }).serverEnv
-      .CREWFORGE_UI_DEV_MIDDLEWARE,
+    resolveDesktopConfig({ env: { CORPFORGE_UI_DEV_MIDDLEWARE: "false" }, desktopDir }).serverEnv
+      .CORPFORGE_UI_DEV_MIDDLEWARE,
     "false",
   );
 
   const withUi = makeRepo({ ...SOURCE_SERVER, "ui/dist/index.html": "" });
   assert.equal(
-    resolveDesktopConfig({ env: {}, desktopDir: path.join(withUi, "desktop") }).serverEnv.CREWFORGE_UI_DEV_MIDDLEWARE,
+    resolveDesktopConfig({ env: {}, desktopDir: path.join(withUi, "desktop") }).serverEnv.CORPFORGE_UI_DEV_MIDDLEWARE,
     undefined,
   );
 });
@@ -95,10 +95,10 @@ test("honours the repository, env file, URL and Node overrides", () => {
   const other = makeRepo({ ...SOURCE_SERVER, "custom.env": "PORT=3400\n" });
   const config = resolveDesktopConfig({
     env: {
-      CREWFORGE_DESKTOP_REPO_ROOT: other,
-      CREWFORGE_DESKTOP_ENV_FILE: path.join(other, "custom.env"),
-      CREWFORGE_DESKTOP_URL: "http://127.0.0.1:9999/",
-      CREWFORGE_DESKTOP_NODE: "C:/node/node.exe",
+      CORPFORGE_DESKTOP_REPO_ROOT: other,
+      CORPFORGE_DESKTOP_ENV_FILE: path.join(other, "custom.env"),
+      CORPFORGE_DESKTOP_URL: "http://127.0.0.1:9999/",
+      CORPFORGE_DESKTOP_NODE: "C:/node/node.exe",
     },
     desktopDir: path.join(os.tmpdir(), "elsewhere", "desktop"),
   });
@@ -111,7 +111,7 @@ test("honours the repository, env file, URL and Node overrides", () => {
 test("a packaged build runs its bundled server with Electron as Node and keeps its env file in the user data dir", () => {
   const runtime = makeRepo({ "server/dist/index.js": "", "server/ui-dist/index.html": "" });
   const userData = makeRepo({ ".env": "PORT=3777\n" });
-  const execPath = path.join(runtime, "Crewforge Desktop.exe");
+  const execPath = path.join(runtime, "CorpForge Desktop.exe");
   const packaged = { runtimeDir: runtime, userDataDir: userData, execPath };
   const config = resolveDesktopConfig({ env: {}, desktopDir: path.join(runtime, "app.asar"), packaged });
   assert.equal(config.repoRoot, runtime);
@@ -120,10 +120,10 @@ test("a packaged build runs its bundled server with Electron as Node and keeps i
   assert.equal(config.serverEnv.ELECTRON_RUN_AS_NODE, "1");
   assert.equal(config.envFile, path.join(userData, ".env"));
   assert.equal(config.expectedUrl, "http://127.0.0.1:3777");
-  assert.equal(config.serverEnv.CREWFORGE_UI_DEV_MIDDLEWARE, undefined);
+  assert.equal(config.serverEnv.CORPFORGE_UI_DEV_MIDDLEWARE, undefined);
 
   const custom = resolveDesktopConfig({
-    env: { CREWFORGE_DESKTOP_NODE: "node" },
+    env: { CORPFORGE_DESKTOP_NODE: "node" },
     desktopDir: path.join(runtime, "app.asar"),
     packaged,
   });
@@ -133,27 +133,27 @@ test("a packaged build runs its bundled server with Electron as Node and keeps i
 
 test("a packaged build creates the agent JWT secret once and keeps it in its env file", () => {
   const runtime = makeRepo({ "server/dist/index.js": "" });
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-desktop-data-"));
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-desktop-data-"));
   const packaged = { runtimeDir: runtime, userDataDir: userData, execPath: path.join(runtime, "app.exe") };
   const resolve = (env = {}) => resolveDesktopConfig({ env, desktopDir: path.join(runtime, "app.asar"), packaged });
 
   const first = resolve();
-  const secret = first.serverEnv.CREWFORGE_AGENT_JWT_SECRET;
+  const secret = first.serverEnv.CORPFORGE_AGENT_JWT_SECRET;
   assert.ok(secret && secret.length >= 32, "a secret of at least 32 characters is generated");
-  assert.equal(readEnvFile(path.join(userData, ".env")).CREWFORGE_AGENT_JWT_SECRET, secret);
+  assert.equal(readEnvFile(path.join(userData, ".env")).CORPFORGE_AGENT_JWT_SECRET, secret);
 
   // Later starts reuse it: agent keys issued under the old secret stay valid.
-  assert.equal(resolve().serverEnv.CREWFORGE_AGENT_JWT_SECRET, secret);
+  assert.equal(resolve().serverEnv.CORPFORGE_AGENT_JWT_SECRET, secret);
 
   // A secret from the process environment wins and is not written to the file.
-  const inherited = resolve({ CREWFORGE_AGENT_JWT_SECRET: "from-the-environment" });
-  assert.equal(inherited.serverEnv.CREWFORGE_AGENT_JWT_SECRET, "from-the-environment");
-  assert.equal(readEnvFile(path.join(userData, ".env")).CREWFORGE_AGENT_JWT_SECRET, secret);
+  const inherited = resolve({ CORPFORGE_AGENT_JWT_SECRET: "from-the-environment" });
+  assert.equal(inherited.serverEnv.CORPFORGE_AGENT_JWT_SECRET, "from-the-environment");
+  assert.equal(readEnvFile(path.join(userData, ".env")).CORPFORGE_AGENT_JWT_SECRET, secret);
 });
 
 test("auto update is on for an installed build and off when running from a checkout", () => {
   const runtime = makeRepo({ "server/dist/index.js": "" });
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-desktop-data-"));
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-desktop-data-"));
   const packaged = { runtimeDir: runtime, userDataDir: userData, execPath: path.join(runtime, "app.exe") };
   const desktopDir = path.join(runtime, "app.asar");
 
@@ -167,15 +167,15 @@ test("auto update is on for an installed build and off when running from a check
 
 test("auto update can be turned off, or pointed at another feed, from the environment", () => {
   const runtime = makeRepo({ "server/dist/index.js": "" });
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-desktop-data-"));
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-desktop-data-"));
   const packaged = { runtimeDir: runtime, userDataDir: userData, execPath: path.join(runtime, "app.exe") };
   const desktopDir = path.join(runtime, "app.asar");
 
-  const off = resolveDesktopConfig({ env: { CREWFORGE_DESKTOP_AUTO_UPDATE: "0" }, desktopDir, packaged });
+  const off = resolveDesktopConfig({ env: { CORPFORGE_DESKTOP_AUTO_UPDATE: "0" }, desktopDir, packaged });
   assert.equal(off.autoUpdate.enabled, false);
 
   const mirrored = resolveDesktopConfig({
-    env: { CREWFORGE_DESKTOP_UPDATE_URL: "http://127.0.0.1:8766/" },
+    env: { CORPFORGE_DESKTOP_UPDATE_URL: "http://127.0.0.1:8766/" },
     desktopDir,
     packaged,
   });
@@ -185,6 +185,6 @@ test("auto update can be turned off, or pointed at another feed, from the enviro
 test("an unpackaged run never writes a secret into the repository env file", () => {
   const repo = makeRepo({ ...SOURCE_SERVER });
   const config = resolveDesktopConfig({ env: {}, desktopDir: path.join(repo, "desktop") });
-  assert.equal(config.serverEnv.CREWFORGE_AGENT_JWT_SECRET, undefined);
-  assert.equal(fs.existsSync(path.join(repo, ".crewforge", ".env")), false);
+  assert.equal(config.serverEnv.CORPFORGE_AGENT_JWT_SECRET, undefined);
+  assert.equal(fs.existsSync(path.join(repo, ".corpforge", ".env")), false);
 });

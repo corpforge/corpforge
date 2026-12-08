@@ -1,4 +1,4 @@
-import type { WorkTimelineResult } from "@crewforge/shared";
+import type { WorkTimelineResult } from "@corpforge/shared";
 import { api, type RequestOptions } from "./client";
 
 export interface WorkTimelineParams {

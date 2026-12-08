@@ -17,9 +17,9 @@ Examples:
 Environment overrides:
   KEEP_TEMP=1                 Keep the temp directory and detached worktree for debugging
   PC_TEST_ROOT=/tmp/custom    Base temp directory to use
-  PC_DATA=/tmp/data           Crewforge data dir to use
-  CREWFORGE_HOST=127.0.0.1    Host passed to the onboarded server
-  CREWFORGE_PORT=3232         Port passed to the onboarded server
+  PC_DATA=/tmp/data           CorpForge data dir to use
+  CORPFORGE_HOST=127.0.0.1    Host passed to the onboarded server
+  CORPFORGE_PORT=3232         Port passed to the onboarded server
 
 Notes:
   - Defaults to the current committed ref (HEAD), not uncommitted local edits.
@@ -40,14 +40,14 @@ fi
 TARGET_COMMIT="$(git -C "$REPO_ROOT" rev-parse --verify "${TARGET_REF}^{commit}")"
 
 export KEEP_TEMP="${KEEP_TEMP:-0}"
-export PC_TEST_ROOT="${PC_TEST_ROOT:-$(mktemp -d /tmp/crewforge-clean-ref.XXXXXX)}"
+export PC_TEST_ROOT="${PC_TEST_ROOT:-$(mktemp -d /tmp/corpforge-clean-ref.XXXXXX)}"
 export PC_HOME="${PC_HOME:-$PC_TEST_ROOT/home}"
 export PC_CACHE="${PC_CACHE:-$PC_TEST_ROOT/npm-cache}"
-export PC_DATA="${PC_DATA:-$PC_TEST_ROOT/crewforge-data}"
+export PC_DATA="${PC_DATA:-$PC_TEST_ROOT/corpforge-data}"
 export PC_REPO="${PC_REPO:-$PC_TEST_ROOT/repo}"
-export CREWFORGE_HOST="${CREWFORGE_HOST:-127.0.0.1}"
-export CREWFORGE_PORT="${CREWFORGE_PORT:-3100}"
-export CREWFORGE_OPEN_ON_LISTEN="${CREWFORGE_OPEN_ON_LISTEN:-false}"
+export CORPFORGE_HOST="${CORPFORGE_HOST:-127.0.0.1}"
+export CORPFORGE_PORT="${CORPFORGE_PORT:-3100}"
+export CORPFORGE_OPEN_ON_LISTEN="${CORPFORGE_OPEN_ON_LISTEN:-false}"
 
 cleanup() {
   if [ "$KEEP_TEMP" = "1" ]; then
@@ -68,8 +68,8 @@ echo "PC_TEST_ROOT: $PC_TEST_ROOT"
 echo "PC_HOME: $PC_HOME"
 echo "PC_DATA: $PC_DATA"
 echo "PC_REPO: $PC_REPO"
-echo "CREWFORGE_HOST: $CREWFORGE_HOST"
-echo "CREWFORGE_PORT: $CREWFORGE_PORT"
+echo "CORPFORGE_HOST: $CORPFORGE_HOST"
+echo "CORPFORGE_PORT: $CORPFORGE_PORT"
 
 git -C "$REPO_ROOT" worktree add --detach "$PC_REPO" "$TARGET_COMMIT"
 
@@ -80,7 +80,7 @@ env \
   HOME="$PC_HOME" \
   npm_config_cache="$PC_CACHE" \
   npm_config_userconfig="$PC_HOME/.npmrc" \
-  HOST="$CREWFORGE_HOST" \
-  PORT="$CREWFORGE_PORT" \
-  CREWFORGE_OPEN_ON_LISTEN="$CREWFORGE_OPEN_ON_LISTEN" \
-  pnpm crewforge onboard --yes --data-dir "$PC_DATA"
+  HOST="$CORPFORGE_HOST" \
+  PORT="$CORPFORGE_PORT" \
+  CORPFORGE_OPEN_ON_LISTEN="$CORPFORGE_OPEN_ON_LISTEN" \
+  pnpm corpforge onboard --yes --data-dir "$PC_DATA"

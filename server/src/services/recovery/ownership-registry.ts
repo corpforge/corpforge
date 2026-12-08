@@ -19,8 +19,8 @@ import {
   workspaceOperations,
   workspaceRuntimeServices,
   type Db,
-} from "@crewforge/db";
-import { EXECUTION_RECONCILIATION_CAUSES } from "@crewforge/shared";
+} from "@corpforge/db";
+import { EXECUTION_RECONCILIATION_CAUSES } from "@corpforge/shared";
 import { currentControllerBootId, readControllerProcess } from "../controller-process-identity.js";
 import { isRemoteWorkspaceSaveInvocationLive } from "../remote-workspaces.js";
 import { idleAccountingSpoolPath, idleOrphanSpoolPath } from "../idle-local-work.js";

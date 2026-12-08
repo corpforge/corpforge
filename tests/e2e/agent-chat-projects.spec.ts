@@ -367,7 +367,7 @@ for (const selection of [
         await request.post(`/api/companies/${f.company.id}/secrets`, {
           data: {
             name: "Deterministic GitHub credential",
-            value: "crewforge-e2e-repository-fixture",
+            value: "corpforge-e2e-repository-fixture",
           },
         }),
       );

@@ -56,7 +56,7 @@ import {
   issueAttachments,
   assets,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { startEmbeddedPostgresTestDatabase } from "../helpers/embedded-postgres.js";
 import {
   chatChannelService,
@@ -92,17 +92,17 @@ describe("iMessage Photon channel control plane", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
   let db: ReturnType<typeof createDb>;
   let secrets: string;
-  const oldKey = process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
+  const oldKey = process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
   const services: ChatChannelService[] = [];
   const coordinators: ReturnType<typeof createDeliveryWorkCoordinator>[] = [];
   const companyIds: string[] = [];
   beforeAll(async () => {
-    const external = resolveExternalTestDatabaseUrl("CREWFORGE_PHOTON_TEST_DATABASE_URL");
-    if (!external) database = await startEmbeddedPostgresTestDatabase("crewforge-photon-");
+    const external = resolveExternalTestDatabaseUrl("CORPFORGE_PHOTON_TEST_DATABASE_URL");
+    if (!external) database = await startEmbeddedPostgresTestDatabase("corpforge-photon-");
     if (external) await applyPendingMigrations(external);
     db = createDb(external ?? database!.connectionString);
     secrets = await mkdtemp(path.join(tmpdir(), "photon-secrets-"));
-    process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = path.join(
+    process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = path.join(
       secrets,
       "master.key",
     );
@@ -122,8 +122,8 @@ describe("iMessage Photon channel control plane", () => {
     await database?.cleanup();
     if (secrets) await rm(secrets, { recursive: true, force: true });
     if (oldKey === undefined)
-      delete process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
-    else process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = oldKey;
+      delete process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
+    else process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = oldKey;
   });
   async function setup(shared = false) {
     const companyId = randomUUID(),
@@ -142,7 +142,7 @@ describe("iMessage Photon channel control plane", () => {
       name: "Photon Agent",
       role: "engineer",
       status: "idle",
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: {},
       runtimeConfig: {},
       permissions: {},
@@ -263,7 +263,7 @@ describe("iMessage Photon channel control plane", () => {
     const makeService = () => {
       const service = chatChannelService(db, {
         runtime,
-        publicBaseUrl: "https://crewforge.example",
+        publicBaseUrl: "https://corpforge.example",
         heartbeat: { wakeup },
         storage,
         scheduleDeferredWork: () => {},
@@ -1190,8 +1190,8 @@ describe("iMessage Photon channel control plane", () => {
         issueId: conversation.issueId,
         wakeCommentId: sourceCommentId,
         wakeCommentIds: [sourceCommentId],
-        crewforgeExternalChatExecutionBound: true,
-        crewforgeWake: {
+        corpforgeExternalChatExecutionBound: true,
+        corpforgeWake: {
           externalChatProvider: "imessage-photon",
           externalChatExecutionBound: true,
         },
@@ -1323,7 +1323,7 @@ describe("iMessage Photon channel control plane", () => {
       .where(
         and(
           eq(chatIdentityLinks.endpointId, t.endpoint.id),
-          eq(chatIdentityLinks.crewforgeUserId, second),
+          eq(chatIdentityLinks.corpforgeUserId, second),
         ),
       );
     expect(

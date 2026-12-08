@@ -1,7 +1,7 @@
-# Crewforge assistant plugins
+# CorpForge assistant plugins
 
 One shared set of workflows, with packages for OpenAI (ChatGPT/Codex) and Claude.
-The packages use only individually exposed first-party Crewforge tools. Agent
+The packages use only individually exposed first-party CorpForge tools. Agent
 impersonation and generic connected-tool execution are not included.
 
 ## Build
@@ -11,7 +11,7 @@ impersonation and generic connected-tool execution are not included.
 node integrations/assistant-plugins/build.mjs
 
 # Replace with the operator's actual deployed endpoint before testing remotely:
-node integrations/assistant-plugins/build.mjs https://YOUR-CREWFORGE-HOST/mcp/crewforge
+node integrations/assistant-plugins/build.mjs https://YOUR-CORPFORGE-HOST/mcp/corpforge
 ```
 
 The builder accepts a fixed HTTPS endpoint (HTTP loopback is allowed for local
@@ -25,15 +25,15 @@ output has `.claude-plugin/plugin.json` and `.mcp.json`. The MCP endpoint is the
 same for both. No lifecycle hook, embedded UI or client-side executor is needed.
 
 See [server setup and release gates](../../doc/public-mcp.md). Configure the
-client to request `crewforge:read crewforge:write offline_access` for delegation
-and refresh, or just `crewforge:read` for a read-only connection. The person may
+client to request `corpforge:read corpforge:write offline_access` for delegation
+and refresh, or just `corpforge:read` for a read-only connection. The person may
 decline write access during consent. Use each client's normal OAuth connection
 flow; do not put agent keys or browser cookies into plugin manifests.
 
 ## Distribution
 
-Package `openai/crewforge/` and `claude/crewforge/` separately. Before publishing,
-build against the stable Crewforge-owned public endpoint and complete the
+Package `openai/corpforge/` and `claude/corpforge/` separately. Before publishing,
+build against the stable CorpForge-owned public endpoint and complete the
 provider's review metadata, branding, privacy/support links and live tests.
 Submit the Claude remote connector and workflow plugin separately, paired by
 server URL. OpenAI currently supports one connected MCP server per public

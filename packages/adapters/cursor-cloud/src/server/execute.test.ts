@@ -1,7 +1,7 @@
 import { generateKeyPairSync, sign, verify } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AdapterExecutionContext } from "@crewforge/adapter-utils";
-import { createPromptContextFixture } from "@crewforge/adapter-utils/test-fixtures/prompt-context";
+import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
+import { createPromptContextFixture } from "@corpforge/adapter-utils/test-fixtures/prompt-context";
 import { execute } from "./execute.js";
 
 type MockRunOptions = {
@@ -102,7 +102,7 @@ function createContext(
       CURSOR_API_KEY: "cursor-secret",
       EXTRA_FLAG: "1",
     },
-    repoUrl: "https://github.com/enrik-0/crewforge.git",
+    repoUrl: "https://github.com/corpforge/corpforge.git",
     repoStartingRef: "main",
     runtimeEnvType: "cloud",
     promptTemplate: "Do the work for {{agent.name}}",
@@ -120,7 +120,7 @@ function createContext(
     runtime,
     config,
     context,
-    authToken: "crewforge-run-jwt",
+    authToken: "corpforge-run-jwt",
     onLog: async (stream, chunk) => {
       logs.push({ stream, chunk });
     },
@@ -153,8 +153,8 @@ describe("cursor_cloud execute", () => {
     ctx.context = {
       ...ctx.context,
       conversationMode: true,
-      crewforgeTaskMarkdown: directive,
-      crewforgeWake: {
+      corpforgeTaskMarkdown: directive,
+      corpforgeWake: {
         reason: "issue_commented",
         issue: { id: "issue-1", workMode: "planning", status: "in_progress" },
         interactionKind: "request_confirmation",
@@ -191,18 +191,18 @@ describe("cursor_cloud execute", () => {
     createMock.mockResolvedValue(sdkAgent);
     const ctx = createContext();
     const description = "start " + "context ".repeat(25_000) + " end";
-    ctx.config.env = { CURSOR_API_KEY: "cursor-secret", CREWFORGE_WAKE_PAYLOAD_JSON: description };
-    ctx.context.crewforgeWake = {
+    ctx.config.env = { CURSOR_API_KEY: "cursor-secret", CORPFORGE_WAKE_PAYLOAD_JSON: description };
+    ctx.context.corpforgeWake = {
       reason: "issue_assigned",
       issue: { id: "issue-1", description },
     };
     const result = await execute(ctx);
     expect(result.exitCode).toBe(0);
-    expect(createMock.mock.calls[0]?.[0]?.cloud?.envVars).not.toHaveProperty("CREWFORGE_WAKE_PAYLOAD_JSON");
+    expect(createMock.mock.calls[0]?.[0]?.cloud?.envVars).not.toHaveProperty("CORPFORGE_WAKE_PAYLOAD_JSON");
     expect(sdkAgent.send.mock.calls[0]?.[0]).toContain(description);
   });
 
-  it("creates a fresh Cursor agent and injects Crewforge env without CURSOR_API_KEY", async () => {
+  it("creates a fresh Cursor agent and injects CorpForge env without CURSOR_API_KEY", async () => {
     const run = createMockRun({
       agentId: "agent-fresh",
       streamMessages: [
@@ -225,23 +225,23 @@ describe("cursor_cloud execute", () => {
     expect(getRunMock).not.toHaveBeenCalled();
     expect(createMock.mock.calls[0]?.[0]).toMatchObject({
       apiKey: "cursor-secret",
-      name: "Crewforge Cursor Cloud Agent",
+      name: "CorpForge Cursor Cloud Agent",
       model: { id: "gpt-5.4" },
       cloud: {
         env: { type: "cloud" },
-        repos: [{ url: "https://github.com/enrik-0/crewforge.git", startingRef: "main" }],
+        repos: [{ url: "https://github.com/corpforge/corpforge.git", startingRef: "main" }],
       },
     });
     expect(createMock.mock.calls[0]?.[0]?.cloud?.envVars).toMatchObject({
       EXTRA_FLAG: "1",
-      CREWFORGE_RUN_ID: "run-heartbeat-1",
-      CREWFORGE_TASK_ID: "issue-1",
-      CREWFORGE_WAKE_REASON: "issue_commented",
-      CREWFORGE_API_KEY: "crewforge-run-jwt",
+      CORPFORGE_RUN_ID: "run-heartbeat-1",
+      CORPFORGE_TASK_ID: "issue-1",
+      CORPFORGE_WAKE_REASON: "issue_commented",
+      CORPFORGE_API_KEY: "corpforge-run-jwt",
     });
     // When a run JWT is present the callback URL is retained so the worker can
-    // authenticate its Crewforge API calls.
-    expect(createMock.mock.calls[0]?.[0]?.cloud?.envVars).toHaveProperty("CREWFORGE_API_URL");
+    // authenticate its CorpForge API calls.
+    expect(createMock.mock.calls[0]?.[0]?.cloud?.envVars).toHaveProperty("CORPFORGE_API_URL");
     expect(createMock.mock.calls[0]?.[0]?.cloud?.envVars).not.toHaveProperty("CURSOR_API_KEY");
 
     expect(result).toMatchObject({
@@ -255,7 +255,7 @@ describe("cursor_cloud execute", () => {
         latestRunId: "run-123",
         runtime: "cloud",
         envType: "cloud",
-        repos: [{ url: "https://github.com/enrik-0/crewforge.git", startingRef: "main" }],
+        repos: [{ url: "https://github.com/corpforge/corpforge.git", startingRef: "main" }],
       },
     });
     expect(ctx.logs.map((entry) => entry.chunk)).toEqual(
@@ -279,23 +279,23 @@ describe("cursor_cloud execute", () => {
     const ctx = createContext({ agentIdentity: identity });
     ctx.config.env = {
       CURSOR_API_KEY: "cursor-secret",
-      CREWFORGE_AGENT_KEY_ID: "configured-override",
-      CREWFORGE_AGENT_PRIVATE_KEY: "configured-override",
-      crewforge_agent_private_key: "configured-override",
+      CORPFORGE_AGENT_KEY_ID: "configured-override",
+      CORPFORGE_AGENT_PRIVATE_KEY: "configured-override",
+      corpforge_agent_private_key: "configured-override",
     };
 
     await execute(ctx);
 
     const env = createMock.mock.calls[0]?.[0]?.cloud?.envVars;
     expect(env).toMatchObject({
-      CREWFORGE_AGENT_KEY_ID: identity.keyId,
-      CREWFORGE_AGENT_PUBLIC_KEY: identity.publicKeyPem,
-      CREWFORGE_AGENT_PRIVATE_KEY: identity.privateKeyPem,
+      CORPFORGE_AGENT_KEY_ID: identity.keyId,
+      CORPFORGE_AGENT_PUBLIC_KEY: identity.publicKeyPem,
+      CORPFORGE_AGENT_PRIVATE_KEY: identity.privateKeyPem,
     });
-    expect(env).not.toHaveProperty("crewforge_agent_private_key");
+    expect(env).not.toHaveProperty("corpforge_agent_private_key");
     const challenge = Buffer.from("managed cloud identity");
     expect(verify(null, challenge, identity.publicKeyPem,
-      sign(null, challenge, env.CREWFORGE_AGENT_PRIVATE_KEY))).toBe(true);
+      sign(null, challenge, env.CORPFORGE_AGENT_PRIVATE_KEY))).toBe(true);
     const privateBody = identity.privateKeyPem.split("\n")[1];
     expect(JSON.stringify([ctx.meta, ctx.logs, sdkAgent.send.mock.calls])).not.toContain(privateBody);
   });
@@ -339,7 +339,7 @@ describe("cursor_cloud execute", () => {
     expect(onDispatch.mock.invocationCallOrder[0]).toBeLessThan(createMock.mock.invocationCallOrder[0]!);
   });
 
-  it("omits the Crewforge API callback when no run JWT is issued (remote worker cannot call home)", async () => {
+  it("omits the CorpForge API callback when no run JWT is issued (remote worker cannot call home)", async () => {
     const run = createMockRun({ agentId: "agent-no-jwt" });
     const sdkAgent = createMockSdkAgent({ agentId: "agent-no-jwt", sendRun: run });
     createMock.mockResolvedValue(sdkAgent);
@@ -351,14 +351,14 @@ describe("cursor_cloud execute", () => {
     await execute(ctx);
 
     const envVars = (createMock.mock.calls[0]?.[0]?.cloud?.envVars ?? {}) as Record<string, string>;
-    expect(envVars).not.toHaveProperty("CREWFORGE_API_KEY");
-    expect(envVars).not.toHaveProperty("CREWFORGE_API_URL");
-    expect(envVars).not.toHaveProperty("CREWFORGE_API_BRIDGE_MODE");
-    // Informational Crewforge env (non-credential) still flows through.
+    expect(envVars).not.toHaveProperty("CORPFORGE_API_KEY");
+    expect(envVars).not.toHaveProperty("CORPFORGE_API_URL");
+    expect(envVars).not.toHaveProperty("CORPFORGE_API_BRIDGE_MODE");
+    // Informational CorpForge env (non-credential) still flows through.
     expect(envVars).toMatchObject({
-      CREWFORGE_RUN_ID: "run-heartbeat-1",
-      CREWFORGE_AGENT_ID: "agent-1",
-      CREWFORGE_COMPANY_ID: "company-1",
+      CORPFORGE_RUN_ID: "run-heartbeat-1",
+      CORPFORGE_AGENT_ID: "agent-1",
+      CORPFORGE_COMPANY_ID: "company-1",
     });
   });
 
@@ -377,7 +377,7 @@ describe("cursor_cloud execute", () => {
           latestRunId: "run-previous",
           runtime: "cloud",
           envType: "cloud",
-          repos: [{ url: "https://github.com/enrik-0/crewforge.git", startingRef: "main" }],
+          repos: [{ url: "https://github.com/corpforge/corpforge.git", startingRef: "main" }],
         },
       },
     });
@@ -437,7 +437,7 @@ describe("cursor_cloud execute", () => {
           latestRunId: "run-attached",
           runtime: "cloud",
           envType: "cloud",
-          repos: [{ url: "https://github.com/enrik-0/crewforge.git", startingRef: "main" }],
+          repos: [{ url: "https://github.com/corpforge/corpforge.git", startingRef: "main" }],
         },
       },
     });
@@ -469,7 +469,7 @@ describe("cursor_cloud execute", () => {
     expect(ctx.meta[0]?.context).toMatchObject({
       cursorCloud: {
         canReuseSession: true,
-        repoUrl: "https://github.com/enrik-0/crewforge.git",
+        repoUrl: "https://github.com/corpforge/corpforge.git",
       },
     });
   });
@@ -499,12 +499,12 @@ describe("cursor_cloud execute", () => {
     const result = await execute(createContext());
 
     expect(result.exitCode).toBe(1);
-    expect(result.errorMessage).toContain("Cursor's GitHub integration can access https://github.com/enrik-0/crewforge.git");
+    expect(result.errorMessage).toContain("Cursor's GitHub integration can access https://github.com/corpforge/corpforge.git");
     expect(result.errorMessage).toContain("https://cursor.com/dashboard/cloud-agents");
     expect(sdkAgent.send).toHaveBeenCalledTimes(1);
   });
 
-  it("maps non-finished Cursor results to failing Crewforge runs", async () => {
+  it("maps non-finished Cursor results to failing CorpForge runs", async () => {
     const cancelledRun = createMockRun({
       id: "run-cancelled",
       agentId: "agent-cancelled",

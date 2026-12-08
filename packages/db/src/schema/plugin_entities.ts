@@ -9,10 +9,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { companies } from "./companies.js";
 import { plugins } from "./plugins.js";
-import type { PluginStateScopeKind } from "@crewforge/shared";
+import type { PluginStateScopeKind } from "@corpforge/shared";
 
 /**
- * `plugin_entities` table — persistent high-level mapping between Crewforge
+ * `plugin_entities` table — persistent high-level mapping between CorpForge
  * objects and external plugin-defined entities.
  *
  * This table is used by plugins (e.g. `linear`, `github`) to store pointers

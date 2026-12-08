@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { instanceExperimentalSettingsSchema } from "@crewforge/shared";
-import type { Db } from "@crewforge/db";
+import { instanceExperimentalSettingsSchema } from "@corpforge/shared";
+import type { Db } from "@corpforge/db";
 import { projectIdleStatusCardSchedule, readIdleStatusCardSchedule, type IdleStatusCardRow } from "../services/status-card-idle-schedule.js";
 
 vi.mock("../services/status-cards.js", () => ({ statusCardService: vi.fn(() => ({ tickDueStatusCards: vi.fn() })) }));

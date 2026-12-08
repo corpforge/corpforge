@@ -17,7 +17,7 @@ function writePackage(packageDir: string, type: string): void {
     name: `fixture-${type}`,
     type: "module",
     exports: { ".": "./index.mjs", "./ui-parser": "./ui-parser.mjs" },
-    crewforge: { adapterUiParser: "1.0.0" },
+    corpforge: { adapterUiParser: "1.0.0" },
   }));
   fs.writeFileSync(path.join(packageDir, "index.mjs"), `
     import fs from "node:fs";
@@ -44,9 +44,9 @@ function writePackage(packageDir: string, type: string): void {
 // managed signal, so it reads and runs no persisted adapter package. The 90s
 // limit is three times the slowest measured cold import.
 beforeAll(async () => {
-  const warmHome = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-cloud-adapters-warm-"));
-  vi.stubEnv("CREWFORGE_HOME", warmHome);
-  vi.stubEnv("CREWFORGE_MANAGED_CONFIG", "");
+  const warmHome = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-cloud-adapters-warm-"));
+  vi.stubEnv("CORPFORGE_HOME", warmHome);
+  vi.stubEnv("CORPFORGE_MANAGED_CONFIG", "");
   try {
     const registry = await import("./registry.js");
     await registry.waitForExternalAdapters();
@@ -60,10 +60,10 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.resetModules();
-  vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", undefined);
-  vi.stubEnv("CREWFORGE_MANAGED_CONFIG", undefined);
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-cloud-adapters-"));
-  vi.stubEnv("CREWFORGE_HOME", home);
+  vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", undefined);
+  vi.stubEnv("CORPFORGE_MANAGED_CONFIG", undefined);
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-cloud-adapters-"));
+  vi.stubEnv("CORPFORGE_HOME", home);
   sentinel = path.join(home, "external-code-executed");
   localPackage = path.join(home, "local-package");
   npmPackage = path.join(home, "adapter-plugins", "node_modules", "fixture-npm");
@@ -83,10 +83,10 @@ afterEach(() => {
 });
 
 describe("Cloud image adapter boundary", () => {
-  it.each(["CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "CREWFORGE_MANAGED_CONFIG"])(
+  it.each(["CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "CORPFORGE_MANAGED_CONFIG"])(
     "cold boots built-ins without reading or executing persisted packages with %s",
     async (signal) => {
-      vi.stubEnv(signal, signal === "CREWFORGE_MANAGED_CONFIG" ? "" : "test-token");
+      vi.stubEnv(signal, signal === "CORPFORGE_MANAGED_CONFIG" ? "" : "test-token");
       const registrationBefore = fs.readFileSync(storePath, "utf8");
       const reads = vi.spyOn(fs, "readFileSync");
       const registry = await import("./registry.js");
@@ -151,7 +151,7 @@ describe("Cloud image adapter boundary", () => {
     await loader.loadExternalAdapterPackage("fixture-local", localPackage);
     expect(loader.getUiParserSource("codex_local")).toBe(parserSource);
     expect(store.listAdapterPlugins()).toHaveLength(2);
-    vi.stubEnv("CREWFORGE_MANAGED_CONFIG", "{}");
+    vi.stubEnv("CORPFORGE_MANAGED_CONFIG", "{}");
     expect(store.listAdapterPlugins()).toEqual([]);
     expect(loader.getUiParserSource("codex_local")).toBeUndefined();
     expect(loader.getOrExtractUiParserSource("codex_local")).toBeUndefined();

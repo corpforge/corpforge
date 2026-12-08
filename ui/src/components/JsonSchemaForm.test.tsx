@@ -281,16 +281,16 @@ describe("JsonSchemaForm secret-ref rendering", () => {
               apiKey: { type: "string", format: "secret-ref" },
               sshPort: {
                 type: "number",
-                "x-crewforge-advanced": true,
-                "x-crewforge-group": "SSH access",
+                "x-corpforge-advanced": true,
+                "x-corpforge-group": "SSH access",
               },
               namePrefix: {
                 type: "string",
-                "x-crewforge-advanced": true,
+                "x-corpforge-advanced": true,
               },
             },
           }}
-          values={{ apiKey: "", sshPort: 22, namePrefix: "crewforge" }}
+          values={{ apiKey: "", sshPort: 22, namePrefix: "corpforge" }}
           onChange={() => {}}
         />,
       );
@@ -333,7 +333,7 @@ describe("JsonSchemaForm secret-ref rendering", () => {
         apiKey: { type: "string" as const, format: "secret-ref" as const },
         sshPort: {
           type: "number" as const,
-          "x-crewforge-advanced": true,
+          "x-corpforge-advanced": true,
         },
       },
     };

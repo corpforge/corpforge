@@ -710,11 +710,11 @@
       "darkAsset": "/brands/apps/daytona-dark.svg"
     },
     {
-      "slug": "crewforge-notebook",
-      "provider": "Crewforge Notebook",
+      "slug": "corpforge-notebook",
+      "provider": "CorpForge Notebook",
       "catalogVisible": true,
-      "localAsset": "/brands/apps/crewforge-notebook.svg",
-      "darkAsset": "/brands/apps/crewforge-notebook-dark.svg"
+      "localAsset": "/brands/apps/corpforge-notebook.svg",
+      "darkAsset": "/brands/apps/corpforge-notebook-dark.svg"
     },
     {
       "slug": "unikraft",

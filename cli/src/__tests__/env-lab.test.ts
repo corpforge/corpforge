@@ -134,10 +134,10 @@ describe("env-lab cleanup command hint", () => {
   it("never restores the unsafe pnpm invocation forms", () => {
     const command = buildEnvLabCleanupCommand();
 
-    // The bare `pnpm crewforge` script form is unsafe. The `pnpm exec` form
+    // The bare `pnpm corpforge` script form is unsafe. The `pnpm exec` form
     // does not resolve the CLI binary. Keep both out of the hint.
-    expect(command).not.toContain("pnpm crewforge");
-    expect(command).not.toContain("pnpm exec crewforge");
+    expect(command).not.toContain("pnpm corpforge");
+    expect(command).not.toContain("pnpm exec corpforge");
   });
 
   // A checkout path can hold shell metacharacters. A contributor copies the hint
@@ -231,13 +231,13 @@ describe("env-lab cleanup command hint", () => {
 });
 
 describe("env-lab doctor cleanup hint instance", () => {
-  const originalInstanceId = process.env.CREWFORGE_INSTANCE_ID;
+  const originalInstanceId = process.env.CORPFORGE_INSTANCE_ID;
 
   afterEach(() => {
     if (originalInstanceId === undefined) {
-      delete process.env.CREWFORGE_INSTANCE_ID;
+      delete process.env.CORPFORGE_INSTANCE_ID;
     } else {
-      process.env.CREWFORGE_INSTANCE_ID = originalInstanceId;
+      process.env.CORPFORGE_INSTANCE_ID = originalInstanceId;
     }
     vi.restoreAllMocks();
   });
@@ -255,10 +255,10 @@ describe("env-lab doctor cleanup hint instance", () => {
     return messages;
   }
 
-  it("pins the CREWFORGE_INSTANCE_ID instance when opts.instance is absent", async () => {
-    // The doctor diagnoses the instance that `CREWFORGE_INSTANCE_ID` selects.
+  it("pins the CORPFORGE_INSTANCE_ID instance when opts.instance is absent", async () => {
+    // The doctor diagnoses the instance that `CORPFORGE_INSTANCE_ID` selects.
     // The cleanup hint must target that instance, not the default instance.
-    process.env.CREWFORGE_INSTANCE_ID = "env-selected-instance";
+    process.env.CORPFORGE_INSTANCE_ID = "env-selected-instance";
     const messages = captureDoctorMessages();
 
     await envLabDoctorCommand({ instance: undefined });
@@ -270,10 +270,10 @@ describe("env-lab doctor cleanup hint instance", () => {
     expect(cleanup).toContain("env-selected-instance");
   });
 
-  it("pins the explicit instance over CREWFORGE_INSTANCE_ID", async () => {
+  it("pins the explicit instance over CORPFORGE_INSTANCE_ID", async () => {
     // An explicit `--instance` flag overrides the environment variable, so the
     // hint targets the explicit instance the doctor inspected.
-    process.env.CREWFORGE_INSTANCE_ID = "env-selected-instance";
+    process.env.CORPFORGE_INSTANCE_ID = "env-selected-instance";
     const messages = captureDoctorMessages();
 
     await envLabDoctorCommand({ instance: "explicit-instance" });

@@ -1,15 +1,15 @@
 import { createHash } from "node:crypto";
 
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   assets,
   heartbeatRuns,
   issueAttachments,
   issueComments,
   issues,
-} from "@crewforge/db";
-import type { SourceTrustMetadata } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { SourceTrustMetadata } from "@corpforge/shared";
 
 import { createRunSecretRedactionRegistry } from "../run-secret-redaction.js";
 import { sanitizeQuarantinedCommentForHigherTrust } from "../source-trust.js";
@@ -18,9 +18,9 @@ import { getNativeReviewAssignment, readNativeReviewAssignmentContext } from "./
 export const READ_CURRENT_WAKE_COMMENTS_TOOL_NAME =
   "read_current_wake_comments";
 export const CURRENT_WAKE_COMMENTS_BINDING_SCHEMA =
-  "crewforge.current-wake-comments-binding.v1";
+  "corpforge.current-wake-comments-binding.v1";
 export const CURRENT_WAKE_COMMENTS_RECEIPT_SCHEMA =
-  "crewforge.current-wake-comments-receipt.v1";
+  "corpforge.current-wake-comments-receipt.v1";
 export const NATIVE_CURRENT_WAKE_COMMENTS_UNREAD = "native_current_wake_comments_unread";
 export const NATIVE_CURRENT_WAKE_COMMENTS_CHANGED_AFTER_READ = "native_current_wake_comments_changed_after_read";
 
@@ -72,7 +72,7 @@ export const READ_CURRENT_WAKE_COMMENTS_TOOL_DEFINITION = Object.freeze({
     additionalProperties: false,
   },
   annotations: {
-    semanticContract: "crewforge.server-current-wake-comments.v1",
+    semanticContract: "corpforge.server-current-wake-comments.v1",
     operationId: READ_CURRENT_WAKE_COMMENTS_TOOL_NAME,
     version: 1,
     exposure: "run_scoped",
@@ -116,7 +116,7 @@ type CurrentWakeCommentsSnapshot = {
 };
 
 type CurrentWakeCommentsCursor = {
-  schema: "crewforge.current-wake-comments-cursor.v1";
+  schema: "corpforge.current-wake-comments-cursor.v1";
   bindingDigest: string;
   snapshotDigest: string;
   commentIndex: number;
@@ -130,7 +130,7 @@ type CurrentWakeCommentChunk = Omit<CurrentWakeComment, "body"> & {
 };
 
 export type CurrentWakeCommentsPage = {
-  schema: "crewforge.current-wake-comments-page.v1";
+  schema: "corpforge.current-wake-comments-page.v1";
   bindingDigest: string;
   snapshotDigest: string;
   requestedCount: number;
@@ -227,7 +227,7 @@ function attachmentImportNotice(
   const reasons = entries
     .map(([reason, count]) => `${reason.replaceAll("_", " ")}: ${count}`)
     .join(", ");
-  return `Crewforge could not import every attachment from this exact external message: ${omitted} attachment${omitted === 1 ? " was" : "s were"} omitted (${reasons}). Treat omitted attachments as unavailable; do not infer their contents or substitute an older workspace file.`;
+  return `CorpForge could not import every attachment from this exact external message: ${omitted} attachment${omitted === 1 ? " was" : "s were"} omitted (${reasons}). Treat omitted attachments as unavailable; do not infer their contents or substitute an older workspace file.`;
 }
 
 function bindingDigest(input: {
@@ -296,7 +296,7 @@ export async function resolveCurrentWakeCommentsBinding(
     return null;
   }
 
-  const wake = record(record(bound.run.contextSnapshot).crewforgeWake);
+  const wake = record(record(bound.run.contextSnapshot).corpforgeWake);
   const provider = nonEmptyString(wake.externalChatProvider);
   const commentIds = commentIdsFromWakePayload(wake);
   const attachmentOmissions = attachmentOmissionsFromWakePayload(
@@ -311,7 +311,7 @@ export async function resolveCurrentWakeCommentsBinding(
       !(
         wake.externalChatExecutionBound === true &&
         record(bound.run.contextSnapshot)
-          .crewforgeExternalChatExecutionBound === true
+          .corpforgeExternalChatExecutionBound === true
       )) ||
     wake.fallbackFetchNeeded !== true ||
     commentIds.length === 0 ||
@@ -355,14 +355,14 @@ function decodeCursor(
     value.length === 0 ||
     value.length > MAX_CURSOR_CHARS
   ) {
-    throw new Error("crewforge_current_wake_comments_cursor_invalid");
+    throw new Error("corpforge_current_wake_comments_cursor_invalid");
   }
   try {
     const parsed = record(
       JSON.parse(Buffer.from(value, "base64url").toString("utf8")),
     );
     if (
-      parsed.schema !== "crewforge.current-wake-comments-cursor.v1" ||
+      parsed.schema !== "corpforge.current-wake-comments-cursor.v1" ||
       parsed.bindingDigest !== binding.bindingDigest ||
       parsed.snapshotDigest !== snapshotDigest ||
       !Number.isSafeInteger(parsed.commentIndex) ||
@@ -370,17 +370,17 @@ function decodeCursor(
       Number(parsed.commentIndex) < 0 ||
       Number(parsed.bodyOffset) < 0
     ) {
-      throw new Error("crewforge_current_wake_comments_cursor_invalid");
+      throw new Error("corpforge_current_wake_comments_cursor_invalid");
     }
     return parsed as CurrentWakeCommentsCursor;
   } catch (error) {
     if (
       error instanceof Error &&
-      error.message === "crewforge_current_wake_comments_cursor_invalid"
+      error.message === "corpforge_current_wake_comments_cursor_invalid"
     ) {
       throw error;
     }
-    throw new Error("crewforge_current_wake_comments_cursor_invalid");
+    throw new Error("corpforge_current_wake_comments_cursor_invalid");
   }
 }
 
@@ -396,7 +396,7 @@ function parseReceipt(value: unknown): CurrentWakeCommentsReceipt | null {
     ) ||
     !(receipt.nextCursor === null || typeof receipt.nextCursor === "string") ||
     typeof receipt.complete !== "boolean" ||
-    result.schema !== "crewforge.current-wake-comments-page.v1"
+    result.schema !== "corpforge.current-wake-comments-page.v1"
   ) {
     return null;
   }
@@ -473,7 +473,7 @@ async function currentWakeCommentsSnapshot(
       filename: attachment.filename?.trim() || "attachment",
       contentType: attachment.contentType,
       byteSize: attachment.byteSize,
-      // This closed reader intentionally has no general Crewforge API key.
+      // This closed reader intentionally has no general CorpForge API key.
       // Inline wake attachments are staged separately by the native harness;
       // overflow attachments remain visible as metadata so the agent can be
       // truthful rather than claiming it inspected bytes it cannot access.
@@ -548,7 +548,7 @@ function buildPage(
   let commentIndex = cursor?.commentIndex ?? 0;
   let bodyOffset = cursor?.bodyOffset ?? 0;
   if (commentIndex > snapshot.comments.length) {
-    throw new Error("crewforge_current_wake_comments_cursor_invalid");
+    throw new Error("corpforge_current_wake_comments_cursor_invalid");
   }
   const chunks: CurrentWakeCommentChunk[] = [];
   let remainingChars = MAX_PAGE_BODY_CHARS;
@@ -560,7 +560,7 @@ function buildPage(
   ) {
     const comment = snapshot.comments[commentIndex]!;
     if (bodyOffset > comment.body.length) {
-      throw new Error("crewforge_current_wake_comments_cursor_invalid");
+      throw new Error("corpforge_current_wake_comments_cursor_invalid");
     }
     const remainingBody = comment.body.slice(bodyOffset);
     const chunkSize = Math.min(
@@ -589,14 +589,14 @@ function buildPage(
   const nextCursor = complete
     ? null
     : encodeCursor({
-        schema: "crewforge.current-wake-comments-cursor.v1",
+        schema: "corpforge.current-wake-comments-cursor.v1",
         bindingDigest: binding.bindingDigest,
         snapshotDigest: snapshot.snapshotDigest,
         commentIndex,
         bodyOffset,
       });
   return {
-    schema: "crewforge.current-wake-comments-page.v1",
+    schema: "corpforge.current-wake-comments-page.v1",
     bindingDigest: binding.bindingDigest,
     snapshotDigest: snapshot.snapshotDigest,
     requestedCount: binding.commentIds.length,
@@ -620,7 +620,7 @@ export async function readCurrentWakeComments(
       typeof request.cursor === "string"
     )
   ) {
-    throw new Error("crewforge_current_wake_comments_input_invalid");
+    throw new Error("corpforge_current_wake_comments_input_invalid");
   }
   const inputCursor = request.cursor ?? null;
 
@@ -657,7 +657,7 @@ export async function readCurrentWakeComments(
       locked.issueAssigneeAgentId !== binding.agentId ||
       locked.issueExecutionRunId !== binding.runId
     ) {
-      throw new Error("crewforge_current_wake_comments_binding_not_authorized");
+      throw new Error("corpforge_current_wake_comments_binding_not_authorized");
     }
     const currentBinding = await resolveCurrentWakeCommentsBinding(
       tx as unknown as Db,
@@ -672,7 +672,7 @@ export async function readCurrentWakeComments(
       !currentBinding ||
       currentBinding.bindingDigest !== binding.bindingDigest
     ) {
-      throw new Error("crewforge_current_wake_comments_binding_changed");
+      throw new Error("corpforge_current_wake_comments_binding_changed");
     }
 
     const snapshot = await currentWakeCommentsSnapshot(
@@ -695,15 +695,15 @@ export async function readCurrentWakeComments(
         prior.snapshotDigest !== snapshot.snapshotDigest)
     ) {
       if (inputCursor !== null) {
-        throw new Error("crewforge_current_wake_comments_snapshot_changed");
+        throw new Error("corpforge_current_wake_comments_snapshot_changed");
       }
     } else if (!prior && inputCursor !== null) {
-      throw new Error("crewforge_current_wake_comments_cursor_out_of_order");
+      throw new Error("corpforge_current_wake_comments_cursor_out_of_order");
     } else if (prior && prior.nextCursor !== inputCursor) {
       throw new Error(
         prior.complete
-          ? "crewforge_current_wake_comments_already_complete"
-          : "crewforge_current_wake_comments_cursor_out_of_order",
+          ? "corpforge_current_wake_comments_already_complete"
+          : "corpforge_current_wake_comments_cursor_out_of_order",
       );
     }
 

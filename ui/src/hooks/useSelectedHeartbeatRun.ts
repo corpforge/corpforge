@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { HeartbeatRun } from "@crewforge/shared";
+import type { HeartbeatRun } from "@corpforge/shared";
 import { heartbeatsApi } from "../api/heartbeats";
 import { queryKeys } from "../lib/queryKeys";
 

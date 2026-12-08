@@ -18,20 +18,20 @@ function write(file, content = "x") {
 
 test("a seed keeps third-party crates and loses every unit of the workspace crate", t => {
   const target = path.join(scratch(t), "target");
-  const bins = ["crewforge-runnerd", "fake-codex-app-server"];
+  const bins = ["corpforge-runnerd", "fake-codex-app-server"];
   for (const profile of ["debug", "release"]) {
     const base = path.join(target, profile);
     write(path.join(base, ".fingerprint/serde-0123/lib-serde"));
-    write(path.join(base, ".fingerprint/crewforge-runner-core-0123/lib-crewforge_runner_core"));
-    write(path.join(base, ".fingerprint/crewforge-runner-core-4567/bin-crewforge-runnerd"));
+    write(path.join(base, ".fingerprint/corpforge-runner-core-0123/lib-corpforge_runner_core"));
+    write(path.join(base, ".fingerprint/corpforge-runner-core-4567/bin-corpforge-runnerd"));
     write(path.join(base, "deps/libserde-0123.rlib"));
-    write(path.join(base, "deps/libcrewforge_runner_core-0123.rlib"));
-    write(path.join(base, "deps/crewforge_runnerd-0123"));
+    write(path.join(base, "deps/libcorpforge_runner_core-0123.rlib"));
+    write(path.join(base, "deps/corpforge_runnerd-0123"));
     write(path.join(base, "deps/fake_codex_app_server-0123.d"));
     write(path.join(base, "build/ring-0123/out/lib.a"));
-    write(path.join(base, "incremental/crewforge_runner_core-0123/s"));
-    write(path.join(base, "crewforge-runnerd"));
-    write(path.join(base, "crewforge-runnerd.d"));
+    write(path.join(base, "incremental/corpforge_runner_core-0123/s"));
+    write(path.join(base, "corpforge-runnerd"));
+    write(path.join(base, "corpforge-runnerd.d"));
     write(path.join(base, ".cargo-lock"));
   }
   write(path.join(target, "tmp/scratch"));
@@ -45,7 +45,7 @@ test("a seed keeps third-party crates and loses every unit of the workspace crat
     assert.deepEqual(readdirSync(path.join(base, "deps")), ["libserde-0123.rlib"]);
     assert.ok(existsSync(path.join(base, "build/ring-0123/out/lib.a")));
     assert.deepEqual(readdirSync(path.join(base, "incremental")), []);
-    for (const gone of ["crewforge-runnerd", "crewforge-runnerd.d", ".cargo-lock"]) assert.equal(existsSync(path.join(base, gone)), false);
+    for (const gone of ["corpforge-runnerd", "corpforge-runnerd.d", ".cargo-lock"]) assert.equal(existsSync(path.join(base, gone)), false);
   }
   assert.equal(existsSync(path.join(target, "tmp")), false);
   assert.ok(existsSync(path.join(target, "CACHEDIR.TAG")));
@@ -92,9 +92,9 @@ test("keys depend on content and repo-relative paths, not the checkout location"
 });
 
 test("the cache directory follows the environment and can be turned off", () => {
-  assert.equal(cacheRoot({ CREWFORGE_AGENT_CACHE: "0" }), null);
-  assert.equal(cacheRoot({ CREWFORGE_AGENT_CACHE_DIR: "/tmp/agent-cache" }), "/tmp/agent-cache");
-  assert.equal(cacheRoot({ XDG_CACHE_HOME: "/tmp/xdg" }), "/tmp/xdg/crewforge/agent-build");
+  assert.equal(cacheRoot({ CORPFORGE_AGENT_CACHE: "0" }), null);
+  assert.equal(cacheRoot({ CORPFORGE_AGENT_CACHE_DIR: "/tmp/agent-cache" }), "/tmp/agent-cache");
+  assert.equal(cacheRoot({ XDG_CACHE_HOME: "/tmp/xdg" }), "/tmp/xdg/corpforge/agent-build");
 });
 
 test("pruning keeps the most recently used entries and anything in use", t => {

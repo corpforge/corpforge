@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Solo una ejecución manual con skip_llm desmarcado llama a Claude.
-      CREWFORGE_E2E_SKIP_LLM: ${{ (github.event_name != 'workflow_dispatch' || inputs.skip_llm) && 'true' || 'false' }}
+      CORPFORGE_E2E_SKIP_LLM: ${{ (github.event_name != 'workflow_dispatch' || inputs.skip_llm) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -44,7 +44,7 @@ jobs:
 
       - name: Run e2e tests
         env:
-          CREWFORGE_PLAYWRIGHT_CHANNEL: "chrome"
+          CORPFORGE_PLAYWRIGHT_CHANNEL: "chrome"
           ANTHROPIC_API_KEY: ${{ github.event_name == 'workflow_dispatch' && !inputs.skip_llm && secrets.ANTHROPIC_API_KEY || '' }}
         run: pnpm run test:e2e
 

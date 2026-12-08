@@ -18,11 +18,11 @@ describe("describeToolInput", () => {
       describeToolInput("command_execution", {
         description: "Inspect the issue chat thread layout classes",
         command: "zsh -lc 'sed -n \"1,220p\" ui/src/components/IssueChatThread.tsx'",
-        cwd: "/workspace/crewforge",
+        cwd: "/workspace/corpforge",
       }),
     ).toEqual([
       { label: "Intent", value: "Inspect the issue chat thread layout classes", tone: "default" },
-      { label: "Directory", value: "/workspace/crewforge", tone: "default" },
+      { label: "Directory", value: "/workspace/corpforge", tone: "default" },
     ]);
   });
 

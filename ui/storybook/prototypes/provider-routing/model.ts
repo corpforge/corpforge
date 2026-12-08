@@ -228,7 +228,7 @@ export function compatibility(
     connection.provider === "bedrock" &&
     !["codex", "claude", "opencode"].includes(harness)
   )
-    return "Bedrock support has not been verified for this harness in Crewforge.";
+    return "Bedrock support has not been verified for this harness in CorpForge.";
   if (
     !harnesses
       .find((item) => item.value === harness)!

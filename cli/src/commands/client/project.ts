@@ -1,6 +1,6 @@
 import { Command } from "commander";
-import type { Project } from "@crewforge/shared";
-import { createProjectSchema, updateProjectSchema } from "@crewforge/shared";
+import type { Project } from "@corpforge/shared";
+import { createProjectSchema, updateProjectSchema } from "@corpforge/shared";
 import {
   addCommonClientOptions,
   apiPath,

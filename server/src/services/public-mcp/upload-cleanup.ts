@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { mcpAttachmentUploads, type Db } from "@crewforge/db";
+import { mcpAttachmentUploads, type Db } from "@corpforge/db";
 import type { StorageService } from "../../storage/types.js";
 
 type AttachmentStorage = {

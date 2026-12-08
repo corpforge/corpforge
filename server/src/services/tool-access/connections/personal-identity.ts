@@ -1,8 +1,8 @@
 import { connectionActorUserId } from "../actor.js";
 import type { ActorInfo } from "../types.js";
 import { and, desc, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { connectionGrants, toolConnections } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { connectionGrants, toolConnections } from "@corpforge/db";
 import { forbidden } from "../../../errors.js";
 
 import { actorBinding } from "../actor.js";

@@ -1,10 +1,10 @@
 ---
 name: Core Exec Team
-description: Default leadership and engineering team for bootstrapping a Crewforge company with a CEO, CTO, QA Engineer, starter project, and a recurring CEO heartbeat review task.
+description: Default leadership and engineering team for bootstrapping a CorpForge company with a CEO, CTO, QA Engineer, starter project, and a recurring CEO heartbeat review task.
 schema: agentcompanies/v1
 slug: core-exec-team
 category: company-defaults
-key: crewforge/bundled/company-defaults/core-exec-team
+key: corpforge/bundled/company-defaults/core-exec-team
 manager: agents/ceo/AGENTS.md
 includes:
   - agents/cto/AGENTS.md
@@ -21,15 +21,15 @@ tags:
   - engineering
   - qa
 requiredSkills:
-  - crewforge/bundled/crewforge-operations/task-planning
-  - crewforge/bundled/crewforge-operations/issue-triage
-  - crewforge/bundled/software-development/github-pr-workflow
-  - crewforge/bundled/quality/qa-acceptance
+  - corpforge/bundled/corpforge-operations/task-planning
+  - corpforge/bundled/corpforge-operations/issue-triage
+  - corpforge/bundled/software-development/github-pr-workflow
+  - corpforge/bundled/quality/qa-acceptance
 ---
 
 # Core Exec Team
 
-The Core Exec Team is the bundled default install for a new Crewforge company. It boots the smallest org that can take a board prompt, plan it, implement it, and verify it.
+The Core Exec Team is the bundled default install for a new CorpForge company. It boots the smallest org that can take a board prompt, plan it, implement it, and verify it.
 
 ## Contents
 

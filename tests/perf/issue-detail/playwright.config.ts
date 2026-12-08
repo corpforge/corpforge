@@ -3,8 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
-const PORT = Number(process.env.CREWFORGE_ISSUE_PERF_PORT ?? 3201);
-const EXTERNAL_URL = process.env.CREWFORGE_ISSUE_PERF_BASE_URL;
+const PORT = Number(process.env.CORPFORGE_ISSUE_PERF_PORT ?? 3201);
+const EXTERNAL_URL = process.env.CORPFORGE_ISSUE_PERF_BASE_URL;
 if (EXTERNAL_URL) {
   const target = new URL(EXTERNAL_URL);
   if (
@@ -12,16 +12,16 @@ if (EXTERNAL_URL) {
     !["localhost", "127.0.0.1", "[::1]"].includes(target.hostname) ||
     target.username || target.password || target.search || target.hash || target.pathname !== "/"
   ) {
-    throw new Error("CREWFORGE_ISSUE_PERF_BASE_URL must be a loopback origin for a disposable local instance; these tests create fixtures.");
+    throw new Error("CORPFORGE_ISSUE_PERF_BASE_URL must be a loopback origin for a disposable local instance; these tests create fixtures.");
   }
 }
 const BASE_URL = EXTERNAL_URL ?? `http://127.0.0.1:${PORT}`;
-const CREWFORGE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-issue-perf-home-"));
-const CREWFORGE_INSTANCE_ID = "playwright-issue-perf";
-const CREWFORGE_CONFIG = path.join(CREWFORGE_HOME, "instances", CREWFORGE_INSTANCE_ID, "config.json");
+const CORPFORGE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-issue-perf-home-"));
+const CORPFORGE_INSTANCE_ID = "playwright-issue-perf";
+const CORPFORGE_CONFIG = path.join(CORPFORGE_HOME, "instances", CORPFORGE_INSTANCE_ID, "config.json");
 
-process.env.CREWFORGE_HOME = CREWFORGE_HOME;
-process.env.CREWFORGE_CONFIG = CREWFORGE_CONFIG;
+process.env.CORPFORGE_HOME = CORPFORGE_HOME;
+process.env.CORPFORGE_CONFIG = CORPFORGE_CONFIG;
 
 export default defineConfig({
   testDir: ".",
@@ -35,7 +35,7 @@ export default defineConfig({
     headless: true,
   },
   webServer: EXTERNAL_URL ? undefined : {
-    command: "pnpm crewforge onboard --yes --run",
+    command: "pnpm corpforge onboard --yes --run",
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
@@ -45,15 +45,15 @@ export default defineConfig({
       ...process.env,
       NODE_ENV: "development",
       PORT: String(PORT),
-      CREWFORGE_OPEN_ON_LISTEN: "false",
-      CREWFORGE_HOME,
-      CREWFORGE_INSTANCE_ID,
-      CREWFORGE_CONFIG,
-      CREWFORGE_AGENT_JWT_SECRET: "playwright-issue-perf-agent-jwt-secret",
-      CREWFORGE_TOOL_ACTION_SIGNING_SECRET: "playwright-issue-perf-tool-action-signing-secret",
-      CREWFORGE_BIND: "loopback",
-      CREWFORGE_DEPLOYMENT_MODE: "local_trusted",
-      CREWFORGE_DEPLOYMENT_EXPOSURE: "private",
+      CORPFORGE_OPEN_ON_LISTEN: "false",
+      CORPFORGE_HOME,
+      CORPFORGE_INSTANCE_ID,
+      CORPFORGE_CONFIG,
+      CORPFORGE_AGENT_JWT_SECRET: "playwright-issue-perf-agent-jwt-secret",
+      CORPFORGE_TOOL_ACTION_SIGNING_SECRET: "playwright-issue-perf-tool-action-signing-secret",
+      CORPFORGE_BIND: "loopback",
+      CORPFORGE_DEPLOYMENT_MODE: "local_trusted",
+      CORPFORGE_DEPLOYMENT_EXPOSURE: "private",
     },
   },
   outputDir: "../../../test-results/issue-detail-perf/playwright",

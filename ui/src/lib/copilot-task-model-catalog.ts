@@ -1,8 +1,8 @@
-import { aiConnectionBindingSchema, type Agent } from "@crewforge/shared";
+import { aiConnectionBindingSchema, type Agent } from "@corpforge/shared";
 
 /** Task overrides must discover models through the assignee's saved connection. */
 export function copilotTaskModelCatalogOptions(agent: Agent | null | undefined) {
-  if (agent?.adapterType !== "crewforge_runner"
+  if (agent?.adapterType !== "corpforge_runner"
     || agent.adapterConfig.provider !== "acpx"
     || agent.adapterConfig.acpxAgent !== "copilot") return undefined;
   return {

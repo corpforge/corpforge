@@ -1,9 +1,9 @@
 import type { DbTransaction } from "../types.js";
 import { captureRunIdentity, runIdentityBrokerFields } from "../../run-identity.js";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { connectionTokenIssuances, companyMemberships, heartbeatRuns, toolConnections, toolProfileBindings, toolProfileEntries, toolProfiles } from "@crewforge/db";
-import type { ConnectionTokenIssuancePath } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { connectionTokenIssuances, companyMemberships, heartbeatRuns, toolConnections, toolProfileBindings, toolProfileEntries, toolProfiles } from "@corpforge/db";
+import type { ConnectionTokenIssuancePath } from "@corpforge/shared";
 import { forbidden, HttpError } from "../../../errors.js";
 import { narrowestScopeBindings, profileIdsInBindingOrder } from "../../tool-profile-binding-precedence.js";
 
@@ -94,7 +94,7 @@ export function createTokenBrokerAdmission(db: Db, now: () => Date) {
       throw forbidden("Agent run is not active");
     }
     const snapshot = asRecord(run.contextSnapshot);
-    const crewforgeIssue = asRecord(snapshot.crewforgeIssue);
+    const corpforgeIssue = asRecord(snapshot.corpforgeIssue);
     const responsibleUserId = run.activeIdentityContextId
       ? run.responsibleUserId
       : (runSnapshotString(
@@ -103,7 +103,7 @@ export function createTokenBrokerAdmission(db: Db, now: () => Date) {
           "responsible_user_id",
         ) ??
         runSnapshotString(
-          crewforgeIssue,
+          corpforgeIssue,
           "responsibleUserId",
           "responsible_user_id",
         ) ??
@@ -141,10 +141,10 @@ export function createTokenBrokerAdmission(db: Db, now: () => Date) {
       run,
       issueId:
         runSnapshotString(snapshot, "issueId") ??
-        runSnapshotString(crewforgeIssue, "id"),
+        runSnapshotString(corpforgeIssue, "id"),
       projectId:
         runSnapshotString(snapshot, "projectId") ??
-        runSnapshotString(crewforgeIssue, "projectId"),
+        runSnapshotString(corpforgeIssue, "projectId"),
       routineId: runSnapshotString(snapshot, "routineId"),
       responsibleUserId,
     };

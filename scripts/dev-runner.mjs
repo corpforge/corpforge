@@ -16,9 +16,9 @@ const autoRestartPollIntervalMs = 2500;
 const gracefulShutdownTimeoutMs = 10_000;
 const changedPathSampleLimit = 5;
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const devServerStatusFilePath = path.join(repoRoot, ".crewforge", "dev-server-status.json");
+const devServerStatusFilePath = path.join(repoRoot, ".corpforge", "dev-server-status.json");
 const devServerStatusToken = mode === "dev" ? randomUUID() : null;
-const devServerStatusTokenHeader = "x-crewforge-dev-server-status-token";
+const devServerStatusTokenHeader = "x-corpforge-dev-server-status-token";
 
 const watchedDirectories = [
   "cli",
@@ -52,7 +52,7 @@ const ignoredDirectoryNames = new Set([
 ]);
 
 const ignoredRelativePaths = new Set([
-  ".crewforge/dev-server-status.json",
+  ".corpforge/dev-server-status.json",
 ]);
 
 const tailscaleAuthFlagNames = new Set([
@@ -80,28 +80,28 @@ if (process.env.npm_config_authenticated_private === "true") {
 
 const env = {
   ...process.env,
-  CREWFORGE_UI_DEV_MIDDLEWARE: "true",
+  CORPFORGE_UI_DEV_MIDDLEWARE: "true",
 };
 
 if (mode === "dev") {
-  env.CREWFORGE_DEV_SERVER_STATUS_FILE = devServerStatusFilePath;
-  env.CREWFORGE_DEV_SERVER_STATUS_TOKEN = devServerStatusToken ?? "";
+  env.CORPFORGE_DEV_SERVER_STATUS_FILE = devServerStatusFilePath;
+  env.CORPFORGE_DEV_SERVER_STATUS_TOKEN = devServerStatusToken ?? "";
 }
 
 if (mode === "watch") {
-  delete env.CREWFORGE_DEV_SERVER_STATUS_TOKEN;
-  env.CREWFORGE_MIGRATION_PROMPT ??= "never";
-  env.CREWFORGE_MIGRATION_AUTO_APPLY ??= "true";
+  delete env.CORPFORGE_DEV_SERVER_STATUS_TOKEN;
+  env.CORPFORGE_MIGRATION_PROMPT ??= "never";
+  env.CORPFORGE_MIGRATION_AUTO_APPLY ??= "true";
 }
 
 if (tailscaleAuth) {
-  env.CREWFORGE_DEPLOYMENT_MODE = "authenticated";
-  env.CREWFORGE_DEPLOYMENT_EXPOSURE = "private";
-  env.CREWFORGE_AUTH_BASE_URL_MODE = "auto";
+  env.CORPFORGE_DEPLOYMENT_MODE = "authenticated";
+  env.CORPFORGE_DEPLOYMENT_EXPOSURE = "private";
+  env.CORPFORGE_AUTH_BASE_URL_MODE = "auto";
   env.HOST = "0.0.0.0";
-  console.log("[crewforge] dev mode: authenticated/private (tailscale-friendly) on 0.0.0.0");
+  console.log("[corpforge] dev mode: authenticated/private (tailscale-friendly) on 0.0.0.0");
 } else {
-  console.log("[crewforge] dev mode: local_trusted (default)");
+  console.log("[corpforge] dev mode: local_trusted (default)");
 }
 
 const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
@@ -291,14 +291,14 @@ async function runPnpm(args, options = {}) {
 
 async function getMigrationStatusPayload() {
   const status = await runPnpm(
-    ["--filter", "@crewforge/db", "exec", "tsx", "src/migration-status.ts", "--json"],
+    ["--filter", "@corpforge/db", "exec", "tsx", "src/migration-status.ts", "--json"],
     { env },
   );
   if (status.code !== 0) {
     process.stderr.write(
       status.stderr ||
         status.stdout ||
-        `[crewforge] Command failed with code ${status.code}: pnpm --filter @crewforge/db exec tsx src/migration-status.ts --json\n`,
+        `[corpforge] Command failed with code ${status.code}: pnpm --filter @corpforge/db exec tsx src/migration-status.ts --json\n`,
     );
     process.exit(status.code);
   }
@@ -309,7 +309,7 @@ async function getMigrationStatusPayload() {
     process.stderr.write(
       status.stderr ||
         status.stdout ||
-        "[crewforge] migration-status returned invalid JSON payload\n",
+        "[corpforge] migration-status returned invalid JSON payload\n",
     );
     throw toError(error, "Unable to parse migration-status JSON output");
   }
@@ -327,7 +327,7 @@ async function refreshPendingMigrations() {
 
 async function maybePreflightMigrations(options = {}) {
   const interactive = options.interactive ?? mode === "watch";
-  const autoApply = options.autoApply ?? env.CREWFORGE_MIGRATION_AUTO_APPLY === "true";
+  const autoApply = options.autoApply ?? env.CORPFORGE_MIGRATION_AUTO_APPLY === "true";
   const exitOnDecline = options.exitOnDecline ?? mode === "watch";
 
   const payload = await refreshPendingMigrations();
@@ -360,7 +360,7 @@ async function maybePreflightMigrations(options = {}) {
   if (!shouldApply) {
     if (exitOnDecline) {
       process.stderr.write(
-        `[crewforge] Pending migrations detected (${formatPendingMigrationSummary(pendingMigrations)}). ` +
+        `[corpforge] Pending migrations detected (${formatPendingMigrationSummary(pendingMigrations)}). ` +
           "Refusing to start watch mode against a stale schema.\n",
       );
       process.exit(1);
@@ -388,9 +388,9 @@ async function maybePreflightMigrations(options = {}) {
 }
 
 async function buildPluginSdk() {
-  console.log("[crewforge] building plugin sdk...");
+  console.log("[corpforge] building plugin sdk...");
   const result = await runPnpm(
-    ["--filter", "@crewforge/plugin-sdk", "build"],
+    ["--filter", "@corpforge/plugin-sdk", "build"],
     { stdio: "inherit" },
   );
   if (result.signal) {
@@ -398,7 +398,7 @@ async function buildPluginSdk() {
     return;
   }
   if (result.code !== 0) {
-    console.error("[crewforge] plugin sdk build failed");
+    console.error("[corpforge] plugin sdk build failed");
     process.exit(result.code);
   }
 }
@@ -470,7 +470,7 @@ async function startServerChild() {
   const serverScript = mode === "watch" ? "dev:watch" : "dev";
   child = spawn(
     pnpmBin,
-    ["--filter", "@crewforge/server", serverScript, ...forwardedArgs],
+    ["--filter", "@corpforge/server", serverScript, ...forwardedArgs],
     { stdio: "inherit", env, shell: process.platform === "win32" },
   );
 

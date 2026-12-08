@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import { chatEndpoints, toolConnections, type Db } from "@crewforge/db";
+import { chatEndpoints, toolConnections, type Db } from "@corpforge/db";
 import {
   SLACK_TOOLS,
   SLACK_BOT_TOOL_SCOPES,
   type SlackToolCapabilities,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { notFound } from "../../errors.js";
 import { secretService } from "../secrets.js";
 import { slackClient } from "./slack-client.js";

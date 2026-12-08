@@ -74,7 +74,7 @@ const excludedAdapters = new Set([
   "claude_managed",
   "aws_agentcore",
   "acpx_local",
-  "crewforge_runner",
+  "corpforge_runner",
   "cursor_cloud",
 ]);
 
@@ -216,7 +216,7 @@ function AgentRoutingFields({
       </fieldset>
       {nativePending && (
         <Notice error>
-          This harness is not yet available through Crewforge Runner. Select a
+          This harness is not yet available through CorpForge Runner. Select a
           supported harness or configure its legacy adapter.
         </Notice>
       )}

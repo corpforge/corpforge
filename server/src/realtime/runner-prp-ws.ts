@@ -4,7 +4,7 @@ import type { Duplex } from "node:stream";
 import type {
   DurablePrpControlPlane,
   HarnessRuntimeRequestResolution,
-} from "../vendor/crewforge-runner/index.js";
+} from "../vendor/corpforge-runner/index.js";
 import {
   assertNativeRuntimeRequestResolverAuthorized,
   type NativeRuntimeRequestResolver,
@@ -36,7 +36,7 @@ interface CurrentLiveAuthority {
 }
 
 interface RunnerPrpUpgradeRequest extends IncomingMessage {
-  crewforgeWebSocketHandled?: boolean;
+  corpforgeWebSocketHandled?: boolean;
 }
 
 const registrations = new Map<string, RegisteredAuthority>();
@@ -78,12 +78,12 @@ export function setupRunnerPrpWebSocketServer(
   server.on(
     "upgrade",
     (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-      const url = new URL(request.url ?? "/", "http://crewforge.invalid");
+      const url = new URL(request.url ?? "/", "http://corpforge.invalid");
       if (!url.pathname.startsWith(CONNECT_PATH_PREFIX)) return;
 
       const ownedRequest = request as RunnerPrpUpgradeRequest;
-      if (ownedRequest.crewforgeWebSocketHandled) return;
-      ownedRequest.crewforgeWebSocketHandled = true;
+      if (ownedRequest.corpforgeWebSocketHandled) return;
+      ownedRequest.corpforgeWebSocketHandled = true;
       socket.on("error", (error) => {
         logger.warn(
           { errorName: error.name },

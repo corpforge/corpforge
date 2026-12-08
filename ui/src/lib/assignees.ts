@@ -1,4 +1,4 @@
-import type { ActivityEvent } from "@crewforge/shared";
+import type { ActivityEvent } from "@corpforge/shared";
 
 export interface AssigneeSelection {
   assigneeAgentId: string | null;

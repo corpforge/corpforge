@@ -7,7 +7,7 @@ import type {
   ToolCatalogEntry,
   ToolPolicy,
   ToolProfileEffectiveSummary,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 
@@ -322,7 +322,7 @@ describe("AgentToolsTab", () => {
             repositoryCount: 1,
             repositorySelection: "selected",
             installationIds: ["456"],
-            installationOwnerLogins: ["crewforge"],
+            installationOwnerLogins: ["corpforge"],
           },
         },
       }],

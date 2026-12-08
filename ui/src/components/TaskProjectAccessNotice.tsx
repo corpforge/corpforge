@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { TaskInterruptionPresentation } from "@crewforge/shared";
+import type { TaskInterruptionPresentation } from "@corpforge/shared";
 import { agentsApi } from "../api/agents";
 import { useNavigate } from "../lib/router";
 import { queryKeys } from "../lib/queryKeys";

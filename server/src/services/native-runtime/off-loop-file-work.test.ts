@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { resolveRemoteCrewforgeRunnerBinary } from "./native-codex-runner.js";
+import { resolveRemoteCorpForgeRunnerBinary } from "./native-codex-runner.js";
 import { stageRemoteRunnerDirectory, syncRemoteRunnerDirectoryOut } from "./native-session-executor.js";
 import {
   binaryTargetFromHeader,
@@ -53,7 +53,7 @@ describe.skipIf(process.platform === "win32")("run-path file work stays off the 
   let originalPath: string | undefined;
 
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "crewforge-off-loop-"));
+    root = mkdtempSync(join(tmpdir(), "corpforge-off-loop-"));
     originalPath = process.env.PATH;
     clearCachedFileSha256();
   });
@@ -74,7 +74,7 @@ describe.skipIf(process.platform === "win32")("run-path file work stays off the 
 
   it("checks the remote daemon's target without blocking while its file is slow to read", async () => {
     // A FIFO whose writer waits stands in for a binary on a stalled disk.
-    const binary = join(root, "crewforge-runnerd");
+    const binary = join(root, "corpforge-runnerd");
     execFileSync("mkfifo", [binary]);
     const header = join(root, "header");
     writeFileSync(header, linuxX64Header());
@@ -83,7 +83,7 @@ describe.skipIf(process.platform === "win32")("run-path file work stays off the 
 
     let resolved = "";
     const gap = await longestTimerGapDuring(async () => {
-      resolved = await resolveRemoteCrewforgeRunnerBinary({ runner: runner as never, remoteCwd: "/workspace", configuredPath: binary });
+      resolved = await resolveRemoteCorpForgeRunnerBinary({ runner: runner as never, remoteCwd: "/workspace", configuredPath: binary });
     });
     writer.kill();
 
@@ -141,7 +141,7 @@ describe.skipIf(process.platform === "win32")("run-path file work stays off the 
 describe.skipIf(process.platform === "win32")("off-loop file helpers", () => {
   let root: string;
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), "crewforge-off-loop-helpers-"));
+    root = mkdtempSync(join(tmpdir(), "corpforge-off-loop-helpers-"));
     clearCachedFileSha256();
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));

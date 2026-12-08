@@ -10,22 +10,22 @@ describe("parseAdapterRegistryEnv", () => {
     expect(parseAdapterRegistryEnv({})).toBeNull();
   });
 
-  it("parses inline CREWFORGE_ADAPTERS JSON", () => {
-    const r = parseAdapterRegistryEnv({ CREWFORGE_ADAPTERS: ENTRY });
+  it("parses inline CORPFORGE_ADAPTERS JSON", () => {
+    const r = parseAdapterRegistryEnv({ CORPFORGE_ADAPTERS: ENTRY });
     expect(r).toHaveLength(1);
     expect(r?.[0].adapterType).toBe("opencode_local");
     expect(r?.[0].enabled).toBe(true);
   });
 
   it("throws on malformed JSON (fail loud)", () => {
-    expect(() => parseAdapterRegistryEnv({ CREWFORGE_ADAPTERS: "{not json" })).toThrow(
-      /CREWFORGE_ADAPTERS/,
+    expect(() => parseAdapterRegistryEnv({ CORPFORGE_ADAPTERS: "{not json" })).toThrow(
+      /CORPFORGE_ADAPTERS/,
     );
   });
 
   it("throws on schema-invalid content (fail loud)", () => {
     expect(() =>
-      parseAdapterRegistryEnv({ CREWFORGE_ADAPTERS: JSON.stringify([{ enabled: true }]) }),
-    ).toThrow(/CREWFORGE_ADAPTERS/);
+      parseAdapterRegistryEnv({ CORPFORGE_ADAPTERS: JSON.stringify([{ enabled: true }]) }),
+    ).toThrow(/CORPFORGE_ADAPTERS/);
   });
 });

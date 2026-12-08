@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Discord (#dev)
-    url: https://discord.gg/crewforge
+    url: https://discord.gg/corpforge
     about: Design discussions, questions, and feature coordination before opening a PR
   - name: Roadmap
-    url: https://github.com/enrik-0/crewforge/blob/master/ROADMAP.md
+    url: https://github.com/corpforge/corpforge/blob/master/ROADMAP.md
     about: Check the roadmap before requesting a feature

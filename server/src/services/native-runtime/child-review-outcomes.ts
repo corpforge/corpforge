@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { heartbeatRuns, issues, issueThreadInteractions, statusDecisions, type Db } from "@crewforge/db";
-import type { ExecutionContinuationEnvelope } from "@crewforge/shared";
+import { heartbeatRuns, issues, issueThreadInteractions, statusDecisions, type Db } from "@corpforge/db";
+import type { ExecutionContinuationEnvelope } from "@corpforge/shared";
 import { issueReadSqlCondition, type AuthorizationActor } from "../authorization.js";
 
 /** Recorded decisions are evidence for the parent, never new review authority. */

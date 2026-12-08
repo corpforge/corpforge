@@ -22,10 +22,10 @@ vi.mock("@chat-adapter/discord", () => ({
     captures.discordConfigs.push(config);
     return {
       name: "discord",
-      crewforgeCompatibilityRevision:
+      corpforgeCompatibilityRevision:
         config.botToken === "unpatched-discord"
           ? undefined
-          : "crewforge-discord-v6",
+          : "corpforge-discord-v6",
       async ensureRootThread(
         channelId: string,
         messageId: string,
@@ -295,7 +295,7 @@ describe("Chat SDK endpoint runtime", () => {
     const runtime = createChatSdkEndpointRuntime(
       baseOptions({
         provider: "slack",
-        userName: "crewforge-agent",
+        userName: "corpforge-agent",
         credentials: {
           botToken: "xoxb-test",
           signingSecret: "signing-secret",
@@ -312,7 +312,7 @@ describe("Chat SDK endpoint runtime", () => {
       botUserId: "U123",
       mode: "webhook",
       nativeStreaming: true,
-      userName: "crewforge-agent",
+      userName: "corpforge-agent",
       webClientOptions: {
         rejectRateLimitedCalls: true,
         retryConfig: { retries: 0 },
@@ -328,7 +328,7 @@ describe("Chat SDK endpoint runtime", () => {
     createChatSdkEndpointRuntime(
       baseOptions({
         provider: "github",
-        userName: "crewforge-agent[bot]",
+        userName: "corpforge-agent[bot]",
         credentials: {
           token: "github-token",
           webhookSecret: "github-secret",
@@ -339,7 +339,7 @@ describe("Chat SDK endpoint runtime", () => {
     expect(captures.githubConfigs[0]).toMatchObject({
       token: "github-token",
       webhookSecret: "github-secret",
-      userName: "crewforge-agent",
+      userName: "corpforge-agent",
     });
   });
 
@@ -392,7 +392,7 @@ describe("Chat SDK endpoint runtime", () => {
       expectedKey: "discord",
       providerConfig: {
         provider: "discord" as const,
-        userName: "crewforge-agent",
+        userName: "corpforge-agent",
         credentials: {
           applicationId: "123456789012345678",
           botToken: "discord-token",
@@ -404,7 +404,7 @@ describe("Chat SDK endpoint runtime", () => {
       expectedKey: "github",
       providerConfig: {
         provider: "github" as const,
-        userName: "crewforge-agent[bot]",
+        userName: "corpforge-agent[bot]",
         credentials: { token: "github-token", webhookSecret: "github-secret" },
       },
     },
@@ -412,7 +412,7 @@ describe("Chat SDK endpoint runtime", () => {
       expectedKey: "teams",
       providerConfig: {
         provider: "microsoft-teams" as const,
-        userName: "Crewforge Agent",
+        userName: "CorpForge Agent",
         credentials: {
           appId: "teams-app",
           appPassword: "teams-password",
@@ -425,7 +425,7 @@ describe("Chat SDK endpoint runtime", () => {
       expectedKey: "telegram",
       providerConfig: {
         provider: "telegram" as const,
-        userName: "crewforge_agent_bot",
+        userName: "corpforge_agent_bot",
         credentials: {
           botToken: "telegram-token",
           secretToken: "telegram-secret",
@@ -447,7 +447,7 @@ describe("Chat SDK endpoint runtime", () => {
     const onDiscordGatewayEvent = vi.fn();
     const options = baseOptions({
       provider: "discord",
-      userName: "crewforge-agent",
+      userName: "corpforge-agent",
       credentials: {
         apiUrl: "https://discord.example.test/api/v10",
         applicationId: "123456789012345678",
@@ -462,7 +462,7 @@ describe("Chat SDK endpoint runtime", () => {
       apiUrl: "https://discord.example.test/api/v10",
       applicationId: "123456789012345678",
       botToken: "discord-token",
-      userName: "crewforge-agent",
+      userName: "corpforge-agent",
     });
     expect(captures.discordConfigs[0]).not.toHaveProperty("guildId");
     expect(captures.discordConfigs[0]).not.toHaveProperty("publicKey");
@@ -533,7 +533,7 @@ describe("Chat SDK endpoint runtime", () => {
       createChatSdkEndpointRuntime(
         baseOptions({
           provider: "discord",
-          userName: "crewforge-agent",
+          userName: "corpforge-agent",
           credentials: {
             applicationId: "123456789012345678",
             botToken: "unpatched-discord",
@@ -555,7 +555,7 @@ describe("Chat SDK endpoint runtime", () => {
         createChatSdkEndpointRuntime(
           baseOptions({
             provider: "telegram",
-            userName: "crewforge-agent",
+            userName: "corpforge-agent",
             credentials: {
               botToken,
               secretToken: "synthetic-secret",
@@ -570,7 +570,7 @@ describe("Chat SDK endpoint runtime", () => {
     const runtime = createChatSdkEndpointRuntime(
       baseOptions({
         provider: "discord",
-        userName: "crewforge-agent",
+        userName: "corpforge-agent",
         credentials: {
           applicationId: "123456789012345678",
           botToken: "discord-token",
@@ -591,7 +591,7 @@ describe("Chat SDK endpoint runtime", () => {
     const runtime = createChatSdkEndpointRuntime({
       ...baseOptions({
         provider: "discord",
-        userName: "crewforge-agent",
+        userName: "corpforge-agent",
         credentials: {
           applicationId: "123456789012345678",
           botToken: "discord-token",
@@ -620,7 +620,7 @@ describe("Chat SDK endpoint runtime", () => {
       const runtime = createChatSdkEndpointRuntime(
         baseOptions({
           provider: "discord",
-          userName: "crewforge-agent",
+          userName: "corpforge-agent",
           credentials: {
             applicationId: "123456789012345678",
             botToken: "discord-token",
@@ -654,7 +654,7 @@ describe("Chat SDK endpoint runtime", () => {
     const runtime = createChatSdkEndpointRuntime(
       baseOptions({
         provider: "discord",
-        userName: "crewforge-agent",
+        userName: "corpforge-agent",
         credentials: {
           applicationId: "123456789012345678",
           botToken: "gateway-start-failure",
@@ -677,7 +677,7 @@ describe("Chat SDK endpoint runtime", () => {
       const runtime = createChatSdkEndpointRuntime(
         baseOptions({
           provider: "discord",
-          userName: "crewforge-agent",
+          userName: "corpforge-agent",
           credentials: {
             applicationId: "123456789012345678",
             botToken: "gateway-fatal",
@@ -700,7 +700,7 @@ describe("Chat SDK endpoint runtime", () => {
     createChatSdkEndpointRuntime({
       ...baseOptions({
         provider: "microsoft-teams",
-        userName: "Crewforge Agent",
+        userName: "CorpForge Agent",
         credentials: { appId: "app", appPassword: "password" },
       }),
       callbacks: { onMessage },
@@ -751,7 +751,7 @@ describe("Chat SDK endpoint runtime", () => {
     const runtime = createChatSdkEndpointRuntime({
       ...baseOptions({
         provider: "microsoft-teams",
-        userName: "Crewforge Agent",
+        userName: "CorpForge Agent",
         credentials: {
           appId: "app",
           appPassword: "password",
@@ -819,7 +819,7 @@ describe("Chat SDK endpoint runtime", () => {
     createChatSdkEndpointRuntime({
       ...baseOptions({
         provider: "telegram",
-        userName: "crewforge_bot",
+        userName: "corpforge_bot",
         credentials: { botToken: "token", secretToken: "secret" },
       }),
       callbacks: {
@@ -858,7 +858,7 @@ describe("Chat SDK endpoint runtime", () => {
     const firstChat = captures.chats[0] as unknown as { shutdownCalls: number };
     const response = await registry.handleWebhook(
       "endpoint-1",
-      new Request("https://crewforge.test/api/chat/webhooks/endpoint-1", {
+      new Request("https://corpforge.test/api/chat/webhooks/endpoint-1", {
         method: "POST",
       }),
     );
@@ -947,7 +947,7 @@ describe("Chat SDK endpoint runtime", () => {
           expect(sdkShutdown).toHaveBeenCalledOnce();
           await expect(first.initialize()).rejects.toThrow(/retired/);
           await expect(
-            first.handleWebhook(new Request("https://crewforge.test/webhook")),
+            first.handleWebhook(new Request("https://corpforge.test/webhook")),
           ).rejects.toThrow(/retired/);
           expect(initialize).toHaveBeenCalledOnce();
           if (operation === "replace") {
@@ -1021,7 +1021,7 @@ describe("Chat SDK endpoint runtime", () => {
         return new Response("accepted", { status: 202 });
       };
       const ingress = first
-        .handleWebhook(new Request("https://crewforge.test/webhook"))
+        .handleWebhook(new Request("https://corpforge.test/webhook"))
         .then(
           (response) => response.status,
           (error: Error) => error.message,
@@ -1102,7 +1102,7 @@ describe("Chat SDK endpoint runtime", () => {
       });
       try {
         const outcome = await runtime
-          .handleWebhook(new Request("https://crewforge.test/webhook"))
+          .handleWebhook(new Request("https://corpforge.test/webhook"))
           .then(
             (response) => response.status,
             (error: Error) => error.message,
@@ -1132,7 +1132,7 @@ describe("Chat SDK endpoint runtime", () => {
       const webhook = await registry
         .handleWebhook(
           "endpoint-1",
-          new Request("https://crewforge.test/webhook"),
+          new Request("https://corpforge.test/webhook"),
         )
         .then(
           () => "accepted",
@@ -1371,7 +1371,7 @@ describe("Chat SDK endpoint runtime", () => {
     let responseSettled = false;
     const responsePromise = runtime
       .handleWebhook(
-        new Request("https://crewforge.test/api/chat/webhooks/endpoint-1", {
+        new Request("https://corpforge.test/api/chat/webhooks/endpoint-1", {
           method: "POST",
         }),
       )
@@ -1433,7 +1433,7 @@ describe("Chat SDK endpoint runtime", () => {
     let responseSettled = false;
     const responsePromise = runtime
       .handleWebhook(
-        new Request("https://crewforge.test/api/chat/webhooks/endpoint-1", {
+        new Request("https://corpforge.test/api/chat/webhooks/endpoint-1", {
           method: "POST",
         }),
         { waitUntil: externalWaitUntil },
@@ -1488,7 +1488,7 @@ describe("Chat SDK endpoint runtime", () => {
     };
 
     const first = await runtime.handleWebhook(
-      new Request("https://crewforge.test/api/chat/webhooks/endpoint-1", {
+      new Request("https://corpforge.test/api/chat/webhooks/endpoint-1", {
         method: "POST",
       }),
     );
@@ -1497,7 +1497,7 @@ describe("Chat SDK endpoint runtime", () => {
     expect(await first.text()).toContain("durably accept");
 
     const retried = await runtime.handleWebhook(
-      new Request("https://crewforge.test/api/chat/webhooks/endpoint-1", {
+      new Request("https://corpforge.test/api/chat/webhooks/endpoint-1", {
         method: "POST",
       }),
     );
@@ -1546,7 +1546,7 @@ describe("Chat SDK endpoint runtime", () => {
 
     let settled = false;
     const responsePromise = runtime
-      .handleWebhook(new Request("https://crewforge.test/telegram"))
+      .handleWebhook(new Request("https://corpforge.test/telegram"))
       .then((response) => {
         settled = true;
         return response;
@@ -1596,7 +1596,7 @@ describe("Chat SDK endpoint runtime", () => {
     };
 
     const response = await runtime.handleWebhook(
-      new Request("https://crewforge.test/telegram", {
+      new Request("https://corpforge.test/telegram", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -1641,7 +1641,7 @@ describe("Chat SDK endpoint runtime", () => {
 
     const startedAt = Date.now();
     const response = await runtime.handleWebhook(
-      new Request("https://crewforge.test/telegram"),
+      new Request("https://corpforge.test/telegram"),
     );
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("1");
@@ -1655,7 +1655,7 @@ describe("Chat SDK endpoint runtime", () => {
     await expect(
       registry.handleWebhook(
         "missing",
-        new Request("https://crewforge.test/api/chat/webhooks/missing", {
+        new Request("https://corpforge.test/api/chat/webhooks/missing", {
           method: "POST",
         }),
       ),

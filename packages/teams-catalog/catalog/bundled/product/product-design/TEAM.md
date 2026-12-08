@@ -4,7 +4,7 @@ description: Bundled product design team with a Principal Product Designer who o
 schema: agentcompanies/v1
 slug: product-design
 category: product
-key: crewforge/bundled/product/product-design
+key: corpforge/bundled/product/product-design
 manager: agents/ux-designer/AGENTS.md
 includes:
   - projects/product-design/PROJECT.md
@@ -18,9 +18,9 @@ tags:
   - ux
   - product
 requiredSkills:
-  - crewforge/bundled/product/wireframe
-  - crewforge/optional/product/design-critique
-  - crewforge/bundled/crewforge-operations/task-planning
+  - corpforge/bundled/product/wireframe
+  - corpforge/optional/product/design-critique
+  - corpforge/bundled/corpforge-operations/task-planning
 ---
 
 # Product Design
@@ -41,4 +41,4 @@ A minimal design team built around a single Principal Product Designer. Install 
 
 ## Migration notes
 
-Derived from the `UXDesigner` template in `skills/crewforge-create-agent/references/agents/uxdesigner.md`. The agent has a short role description; installed design skills carry its work procedures. The catalog remains at trust level `markdown_only`. Adapter type is intentionally omitted from frontmatter; the import preview lets operators pick `claude_local`, `codex_local`, or another adapter at install time.
+Derived from the `UXDesigner` template in `skills/corpforge-create-agent/references/agents/uxdesigner.md`. The agent has a short role description; installed design skills carry its work procedures. The catalog remains at trust level `markdown_only`. Adapter type is intentionally omitted from frontmatter; the import preview lets operators pick `claude_local`, `codex_local`, or another adapter at install time.

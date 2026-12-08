@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { instanceUserRoles } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { instanceUserRoles } from "@corpforge/db";
 
 type FirstAdminTransaction = Pick<Db, "execute" | "select" | "insert" | "update">;
 

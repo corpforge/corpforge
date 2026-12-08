@@ -4,7 +4,7 @@ import type {
   SmokeRunStepPath,
   SmokeRunStepStatus,
   SmokeRunTrigger,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { companies } from "./companies.js";
 
 export const smokeRuns = pgTable(

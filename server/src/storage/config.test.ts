@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crewforgeConfigSchema } from "@crewforge/shared";
+import { corpforgeConfigSchema } from "@corpforge/shared";
 import { loadStorageConfig } from "./config.js";
 import { resolveRunEvidenceStorage } from "../services/run-evidence-storage.js";
 import {
@@ -12,7 +12,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const file = crewforgeConfigSchema.parse({
+const file = corpforgeConfigSchema.parse({
   $meta: { version: 1, updatedAt: "2026-10-30T00:00:00Z", source: "configure" },
   database: { mode: "embedded-postgres" },
   logging: { mode: "file" },
@@ -30,8 +30,8 @@ const file = crewforgeConfigSchema.parse({
 });
 describe("shared instance storage configuration", () => {
   it("reuses the saved Cloud storage profile after its legacy config file is gone", () => {
-    vi.stubEnv("CREWFORGE_MANAGED_CONFIG", "");
-    vi.stubEnv("CREWFORGE_CONFIG", "/nonexistent/legacy-config.json");
+    vi.stubEnv("CORPFORGE_MANAGED_CONFIG", "");
+    vi.stubEnv("CORPFORGE_CONFIG", "/nonexistent/legacy-config.json");
     for (const name of [
       "PROVIDER",
       "S3_BUCKET",
@@ -40,7 +40,7 @@ describe("shared instance storage configuration", () => {
       "S3_PREFIX",
       "S3_FORCE_PATH_STYLE",
     ])
-      vi.stubEnv(`CREWFORGE_STORAGE_${name}`, undefined);
+      vi.stubEnv(`CORPFORGE_STORAGE_${name}`, undefined);
     setCloudRuntimeConfigSnapshot({
       version: 1,
       revision: 4,
@@ -69,12 +69,12 @@ describe("shared instance storage configuration", () => {
   it("preserves environment precedence and an explicit false path-style setting", () => {
     expect(
       loadStorageConfig(file, {
-        CREWFORGE_STORAGE_PROVIDER: "s3",
-        CREWFORGE_STORAGE_S3_BUCKET: "stack-env",
-        CREWFORGE_STORAGE_S3_REGION: "us-east-1",
-        CREWFORGE_STORAGE_S3_ENDPOINT: "https://other.example.test",
-        CREWFORGE_STORAGE_S3_PREFIX: "",
-        CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE: "false",
+        CORPFORGE_STORAGE_PROVIDER: "s3",
+        CORPFORGE_STORAGE_S3_BUCKET: "stack-env",
+        CORPFORGE_STORAGE_S3_REGION: "us-east-1",
+        CORPFORGE_STORAGE_S3_ENDPOINT: "https://other.example.test",
+        CORPFORGE_STORAGE_S3_PREFIX: "",
+        CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE: "false",
       }),
     ).toMatchObject({
       storageProvider: "s3",

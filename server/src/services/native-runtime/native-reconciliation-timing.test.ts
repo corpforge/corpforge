@@ -67,7 +67,7 @@ describe("native reconciliation pass timing", () => {
     const calls = handles.startSpan.mock.calls;
     expect(calls[0]).toEqual([
       "controller.native_reconciliation",
-      { startTime: 10_000, attributes: { "crewforge.native_reconciliation.scoped": false, "crewforge.native_reconciliation.candidates": 187 } },
+      { startTime: 10_000, attributes: { "corpforge.native_reconciliation.scoped": false, "corpforge.native_reconciliation.candidates": 187 } },
       "root",
     ]);
     const pass = handles.startSpan.mock.results[0]!.value;

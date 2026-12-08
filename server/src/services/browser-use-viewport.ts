@@ -5,7 +5,7 @@ import {
   type BrowserUseViewportPreset,
   type BrowserUseViewportRequest,
   type BrowserUseViewportState,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   BrowserUseError,
   type BrowserUseRequest,

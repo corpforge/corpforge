@@ -1,14 +1,14 @@
 import { AgentLoginTarget } from "./AgentLoginTarget";
-import { environmentSupportsLoginPty } from "@crewforge/shared";
+import { environmentSupportsLoginPty } from "@corpforge/shared";
 import { useAdapterLoginCancellation } from "./useAdapterLoginCancellation";
 import { ACCOUNT_BOUND_MODEL_DISCOVERY_QUERY_OPTIONS, isAccountBoundAcpxAgent } from "@/lib/native-model-catalog";
 import { useConnectionModels } from "./ai-connections/useConnectionModels";
-import { agentHarnessType, agentRunner, crewforgeRunnerProfileForHarness, normalizeClaudeRunnerOptions, type AgentRunnerChoice } from "@crewforge/shared";
+import { agentHarnessType, agentRunner, corpforgeRunnerProfileForHarness, normalizeClaudeRunnerOptions, type AgentRunnerChoice } from "@corpforge/shared";
 import { adaptersApi } from "../api/adapters";
 import { canQualifyRunnerEnvironment, qualifyRunnerEnvironment } from "../lib/qualify-claude-setup";
-import { aiRoutingHarness } from "@crewforge/shared";
+import { aiRoutingHarness } from "@corpforge/shared";
 import { AiConnectionField } from "./ai-connections/AiConnectionField";
-import { aiConnectionBindingSchema, aiRuntimeConnectionBindingSchema } from "@crewforge/shared";
+import { aiConnectionBindingSchema, aiRuntimeConnectionBindingSchema } from "@corpforge/shared";
 import { testAgentSetup } from "@/lib/test-agent-setup";
 import { setupEfforts } from "../lib/agent-setup-fields";
 import { RuntimeTestCard } from "./RuntimeTestCard";
@@ -27,8 +27,8 @@ import type {
   EnvBinding,
   EnvSecretRefBinding,
   Environment,
-} from "@crewforge/shared";
-import { AGENT_DEFAULT_MAX_CONCURRENT_RUNS, supportedEnvironmentDriversForAdapter, isValidBrowserCode, ADAPTER_AUTH_MISSING_CHECK_CODE } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { AGENT_DEFAULT_MAX_CONCURRENT_RUNS, supportedEnvironmentDriversForAdapter, isValidBrowserCode, ADAPTER_AUTH_MISSING_CHECK_CODE } from "@corpforge/shared";
 import type { AdapterModel } from "../api/agents";
 import { agentsApi } from "../api/agents";
 import { ApiError } from "../api/client";
@@ -40,12 +40,12 @@ import { assetsApi } from "../api/assets";
 import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
   DEFAULT_CODEX_LOCAL_MODEL,
-} from "@crewforge/adapter-codex-local";
-import { DEFAULT_CLAUDE_LOCAL_MODEL } from "@crewforge/adapter-claude-local";
-import { DEFAULT_CURSOR_LOCAL_MODEL } from "@crewforge/adapter-cursor-local";
-import { DEFAULT_GEMINI_LOCAL_MODEL } from "@crewforge/adapter-gemini-local";
-import { DEFAULT_KIMI_LOCAL_MODEL } from "@crewforge/adapter-kimi-local";
-import { DEFAULT_OPENCODE_LOCAL_MODEL } from "@crewforge/adapter-opencode-local";
+} from "@corpforge/adapter-codex-local";
+import { DEFAULT_CLAUDE_LOCAL_MODEL } from "@corpforge/adapter-claude-local";
+import { DEFAULT_CURSOR_LOCAL_MODEL } from "@corpforge/adapter-cursor-local";
+import { DEFAULT_GEMINI_LOCAL_MODEL } from "@corpforge/adapter-gemini-local";
+import { DEFAULT_KIMI_LOCAL_MODEL } from "@corpforge/adapter-kimi-local";
+import { DEFAULT_OPENCODE_LOCAL_MODEL } from "@corpforge/adapter-opencode-local";
 import { QueryErrorState, useQueryView } from "@/components/QueryView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,14 +105,14 @@ import { codexReasoningEffortOptions } from "../lib/codex-reasoning-effort";
 
 /* ---- Create mode values ---- */
 
-// Canonical type lives in @crewforge/adapter-utils; re-exported here
+// Canonical type lives in @corpforge/adapter-utils; re-exported here
 // so existing imports from this file keep working.
-export type { CreateConfigValues } from "@crewforge/adapter-utils";
+export type { CreateConfigValues } from "@corpforge/adapter-utils";
 import {
-  CREWFORGE_RUNNER_PERMISSION_CAPABILITIES,
-  crewforgeRunnerTransitionConfig,
+  CORPFORGE_RUNNER_PERMISSION_CAPABILITIES,
+  corpforgeRunnerTransitionConfig,
   type CreateConfigValues,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import { Badge } from "@/components/ui/badge";
 
 /* ---- Props ---- */
@@ -183,14 +183,14 @@ const emptyOverlay: AgentConfigOverlay = {
 const EMPTY_ENV: Record<string, EnvBinding> = {};
 
 export function supportsAdapterModelRefresh(adapterType: string): boolean {
-  return adapterType === "claude_local" || adapterType === "codex_local" || adapterType === "crewforge_runner" || adapterType === "opencode_local";
+  return adapterType === "claude_local" || adapterType === "codex_local" || adapterType === "corpforge_runner" || adapterType === "opencode_local";
 }
 
-export function resolveCrewforgeRunnerTransitionModel(
+export function resolveCorpForgeRunnerTransitionModel(
   previousAdapterType: string,
   previousModel: unknown,
 ): string {
-  return crewforgeRunnerTransitionConfig(previousAdapterType, previousModel).model as string;
+  return corpforgeRunnerTransitionConfig(previousAdapterType, previousModel).model as string;
 }
 
 function isOverlayDirty(o: AgentConfigOverlay): boolean {
@@ -420,9 +420,9 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
     // their current value in edit mode, but the picker does not offer a fresh
     // native selection until the explicit experimental opt-in is known true.
     if (experimentalSettings?.enableNativeRunner !== true) {
-      next.add("crewforge_runner");
+      next.add("corpforge_runner");
     }
-    if (experimentalSettings?.enableOpenAiDot !== true || disabledTypes.has("crewforge_runner")) {
+    if (experimentalSettings?.enableOpenAiDot !== true || disabledTypes.has("corpforge_runner")) {
       next.add("openai_dot");
     }
     return next;
@@ -501,7 +501,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const runnerUpgraded = currentRunnerUpgrade?.status === "upgraded";
   const runnerUpgradeError = currentRunnerUpgrade?.error;
   useEffect(() => {
-    if (!isCreate && props.agent.adapterType !== "crewforge_runner") {
+    if (!isCreate && props.agent.adapterType !== "corpforge_runner") {
       setRunnerUpgrade(current => current?.agentId === props.agent.id ? null : current);
     }
   }, [isCreate, !isCreate ? props.agent.id : undefined, !isCreate ? props.agent.adapterType : undefined]);
@@ -644,7 +644,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const effectiveConfig = isCreate ? props.values.adapterSchemaValues ?? {} : { ...config, ...overlay.adapterConfig };
   const harnessType = agentHarnessType(adapterType, effectiveConfig);
   const isCodexHarness = harnessType === "codex_local";
-  const runnerProfile = crewforgeRunnerProfileForHarness(harnessType);
+  const runnerProfile = corpforgeRunnerProfileForHarness(harnessType);
   const isRunnerHarness = Boolean(runnerProfile);
   const rawCurrentDefaultEnvironmentId = isCreate
     ? props.values.defaultEnvironmentId ?? ""
@@ -663,9 +663,9 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const runnerAvailability = runnerDiscovery.data?.find(item => item.type === harnessType);
   const runner: AgentRunnerChoice = isCreate ? props.values.runner ?? "auto" : overlay.runner ?? agentRunner(adapterType);
   const fieldsAdapterType = isRunnerHarness
-    ? (runner === "crewforge" || (runner === "auto" && runnerAvailability?.defaultRunner === "crewforge") ? "crewforge_runner" : harnessType)
+    ? (runner === "corpforge" || (runner === "auto" && runnerAvailability?.defaultRunner === "corpforge") ? "corpforge_runner" : harnessType)
     : adapterType;
-  const isCursorCloudRunner = harnessType === "cursor_cloud" && fieldsAdapterType === "crewforge_runner";
+  const isCursorCloudRunner = harnessType === "cursor_cloud" && fieldsAdapterType === "corpforge_runner";
   useEffect(() => {
     if (props.mode !== "create" || !isCursorCloudRunner || !props.values.defaultEnvironmentId) return;
     props.onChange({ defaultEnvironmentId: "" });
@@ -678,18 +678,18 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   }, [props.mode, harnessType, isRunnerHarness, runner, runnerAvailability?.defaultRunner,
     isCreate ? props.values.resolvedRunner : undefined, isCreate ? props.onChange : undefined]);
   // A Runner-only environment, such as a plugin environment that runs Runner
-  // tasks, offers no Legacy runner. Switch a Legacy choice to Crewforge Runner
+  // tasks, offers no Legacy runner. Switch a Legacy choice to CorpForge Runner
   // so the test and the save both resolve the Runner.
   const legacyRunnerUnavailable = isRunnerHarness && runner === "legacy"
     && runnerAvailability?.supportedRunners !== undefined && !runnerAvailability.supportedRunners.includes("legacy");
   useEffect(() => {
     if (!legacyRunnerUnavailable) return;
-    if (props.mode === "create") props.onChange({ runner: "crewforge" });
-    else setOverlay(prev => ({ ...prev, runner: "crewforge" }));
+    if (props.mode === "create") props.onChange({ runner: "corpforge" });
+    else setOverlay(prev => ({ ...prev, runner: "corpforge" }));
   }, [legacyRunnerUnavailable, props.mode, props.mode === "create" ? props.onChange : undefined]);
   const getCapabilities = useAdapterCapabilities();
   const adapterCaps = getCapabilities(isRunnerHarness ? harnessType : adapterType);
-  const runnerProvider = adapterType === "crewforge_runner"
+  const runnerProvider = adapterType === "corpforge_runner"
     ? String(isCreate ? props.values.adapterSchemaValues?.provider ?? "codex"
       : eff("adapterConfig", "provider", config.provider === "acpx" && config.acpxAgent === "codex" ? "codex" : config.provider ?? "codex"))
     : undefined;
@@ -932,7 +932,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
     () => environments.find((environment) => environment.id === effectiveLoginEnvironmentId) ?? null,
     [environments, effectiveLoginEnvironmentId],
   );
-  const nativeRunnerAvailability = runnerDiscovery.data?.find(item => item.type === "crewforge_runner");
+  const nativeRunnerAvailability = runnerDiscovery.data?.find(item => item.type === "corpforge_runner");
   const upgradeEnvironment = forcedKubernetes ? kubernetesEnvironment : effectiveLoginEnvironment;
   const upgradeEnvironmentId = upgradeEnvironment?.id ?? null;
   const upgradeEnvironmentChanged = !isCreate && !forcedKubernetes
@@ -951,7 +951,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
     && ["codex_local", "claude_local", "grok_local"].includes(props.agent.adapterType)
     && adapterType === props.agent.adapterType
     && !(runnerDiscoveryView.kind === "error")
-    && (runnerAvailability?.defaultRunner === "crewforge" || canQualifyRunnerUpgrade);
+    && (runnerAvailability?.defaultRunner === "corpforge" || canQualifyRunnerUpgrade);
   const upgradeRunner = async () => {
     if (isCreate || runnerUpgradePending || upgradeEnvironmentChanged) return;
     const agentId = props.agent.id;
@@ -962,7 +962,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
         ? { ...overlay, adapterConfig: { ...overlay.adapterConfig, env: flushedEnv } }
         : overlay;
       const pendingTarget = runnerSettingsTargetRef.current;
-      if (runnerAvailability?.defaultRunner !== "crewforge") {
+      if (runnerAvailability?.defaultRunner !== "corpforge") {
         if (!canQualifyRunnerUpgrade || !upgradeEnvironmentId || !selectedCompanyId) {
           throw new Error("Could not determine which environment to verify. Retry the upgrade.");
         }
@@ -974,9 +974,9 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
         });
         if (!qualified) throw new Error("Agent settings changed during verification. Retry the upgrade with the current settings.");
         queryClient.setQueryData(queryKeys.adapters.availability(selectedCompanyId, rawCurrentDefaultEnvironmentId || null), qualified.adapters);
-        if (qualified.runner !== "crewforge") throw new Error("This environment does not support Crewforge Runner. Your agent still uses Legacy runner.");
+        if (qualified.runner !== "corpforge") throw new Error("This environment does not support CorpForge Runner. Your agent still uses Legacy runner.");
       }
-      await props.onSave({ ...buildAgentUpdatePatch(props.agent, nextOverlay), runner: "crewforge" });
+      await props.onSave({ ...buildAgentUpdatePatch(props.agent, nextOverlay), runner: "corpforge" });
       setRunnerUpgrade(current => current?.agentId === agentId ? { agentId, status: "upgraded" } : current);
     } catch (error) {
       setRunnerUpgrade(current => current?.agentId === agentId ? {
@@ -1037,20 +1037,20 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const inheritedEnvironmentLabel = instanceDefaultEnvironment
     ? environmentDisplayLabel(instanceDefaultEnvironment)
     : managedSandboxOnly
-      ? "Crewforge Sandbox"
+      ? "CorpForge Sandbox"
       : "Local";
 
   const modelProvider = adapterType === "opencode_local" && aiConnectionBindingSchema.safeParse(
     (overlay.runtime.runtimeConfig as Record<string, unknown> | undefined)?.aiConnection ?? runtimeConfig.aiConnection,
   ).data?.provider === "openrouter" ? "openrouter" : runnerProvider;
-  const runnerAcpxAgent = adapterType === "crewforge_runner" && runnerProvider === "acpx"
+  const runnerAcpxAgent = adapterType === "corpforge_runner" && runnerProvider === "acpx"
     ? String(isCreate ? props.values.adapterSchemaValues?.acpxAgent ?? "claude" : eff("adapterConfig", "acpxAgent", config.acpxAgent ?? "claude")) : undefined;
   const modelAiBinding = aiConnectionBindingSchema.safeParse((overlay.runtime.runtimeConfig as Record<string, unknown> | undefined)?.aiConnection ?? runtimeConfig.aiConnection).data;
   const accountBoundCatalog = isAccountBoundAcpxAgent(runnerAcpxAgent);
   const modelCacheIdentity = accountBoundCatalog ? `${modelProvider}:${runnerAcpxAgent}:${isCreate ? "new" : props.agent.id}:${JSON.stringify(modelAiBinding ?? null)}` : runnerAcpxAgent ? `${modelProvider}:${runnerAcpxAgent}` : modelProvider;
   const connectionModels = useConnectionModels(isExternalRunner ? null : selectedCompanyId, isCreate ? undefined : modelAiBinding, aiRoutingHarness(adapterType, runnerProvider, runnerAcpxAgent));
   // Fetch adapter models for the effective provider, including unsaved changes.
-  const modelAdapterType = accountBoundCatalog ? "crewforge_runner" : isRunnerHarness ? harnessType : adapterType;
+  const modelAdapterType = accountBoundCatalog ? "corpforge_runner" : isRunnerHarness ? harnessType : adapterType;
   // A saved OpenCode agent's catalog comes from its own command, cwd and env, so
   // it cannot share a cache entry with another agent, with the agent-less list or
   // with an earlier version of this configuration.
@@ -1107,7 +1107,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
       }
       return agentsApi.detectModel(selectedCompanyId, adapterType);
     },
-    enabled: Boolean(selectedCompanyId && isLocal && adapterType !== "opencode_local" && adapterType !== "crewforge_runner"),
+    enabled: Boolean(selectedCompanyId && isLocal && adapterType !== "opencode_local" && adapterType !== "corpforge_runner"),
   });
   const detectedModel = detectedModelData?.model ?? null;
   const detectedModelCandidates = detectedModelData?.candidates ?? [];
@@ -1126,9 +1126,9 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
     isCreate,
     adapterType: fieldsAdapterType,
     hideRunnerHarness: isRunnerHarness,
-    values: isCreate ? { ...props.values, ...(runnerProfile && fieldsAdapterType === "crewforge_runner" ? { adapterSchemaValues: { ...props.values.adapterSchemaValues, ...runnerProfile } } : {}) } : null,
+    values: isCreate ? { ...props.values, ...(runnerProfile && fieldsAdapterType === "corpforge_runner" ? { adapterSchemaValues: { ...props.values.adapterSchemaValues, ...runnerProfile } } : {}) } : null,
     set: isCreate ? (patch: Partial<CreateConfigValues>) => props.onChange(patch) : null,
-    config: runnerProfile && fieldsAdapterType === "crewforge_runner" ? { ...config, ...runnerProfile } : config,
+    config: runnerProfile && fieldsAdapterType === "corpforge_runner" ? { ...config, ...runnerProfile } : config,
     eff: eff as <T>(group: "adapterConfig", field: string, original: T) => T,
     // Harness transitions supply the new harness's default model. Resolve
     // user-selected model IDs in ModelDropdown, not through the previous
@@ -1148,11 +1148,11 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const [runPolicyAdvancedOpen, setRunPolicyAdvancedOpen] = useState(false);
   const [configurationAdvancedOpen, setConfigurationAdvancedOpen] = useState(false);
   const configSchema = useConfigSchema(adapterType);
-  const hasLocalAdvancedFields = isLocal && (!isRunnerHarness || fieldsAdapterType !== "crewforge_runner");
+  const hasLocalAdvancedFields = isLocal && (!isRunnerHarness || fieldsAdapterType !== "corpforge_runner");
   const hasConfigurationAdvancedFields = hasLocalAdvancedFields
     || adapterType === "process"
     || (adapterType === "claude_local" && !hideHostPaths && (isCreate ? props.values.claudeEngine : eff("adapterConfig", "engine", config.engine)) === "acp")
-    || (fieldsAdapterType !== "crewforge_runner" && configSchema?.fields.some((field) => schemaFieldSection(field.key) === "advanced"));
+    || (fieldsAdapterType !== "corpforge_runner" && configSchema?.fields.some((field) => schemaFieldSection(field.key) === "advanced"));
   const renderAdapterFields = (section: AdapterConfigSection) => (
     <>
       {adapterType === "claude_local" && <ClaudeLocalAdvancedFields {...adapterFieldProps} section={section} />}
@@ -1259,10 +1259,10 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
         (overlay.runtime.runtimeConfig as Record<string, unknown> | undefined)?.aiConnection ?? props.agent.runtimeConfig.aiConnection,
       ).data;
       const testRunnerSelection = isCursorCloudRunner
-        ? { runner: "crewforge" as const }
+        ? { runner: "corpforge" as const }
         : isRunnerHarness && (isCreate ? runner !== "auto" : overlay.runner !== undefined) ? { runner } : {};
-      if (!isCreate && props.agent.adapterType === "crewforge_runner" && adapterType === "crewforge_runner"
-        && runnerAvailability?.defaultRunner !== "crewforge"
+      if (!isCreate && props.agent.adapterType === "corpforge_runner" && adapterType === "corpforge_runner"
+        && runnerAvailability?.defaultRunner !== "corpforge"
         && !isExternalRunner && aiConnection?.mode !== "router" && !isDirty && environmentId && canQualifyRunnerEnvironment(environmentList.find(environment => environment.id === environmentId))) {
         const target = runnerSettingsTargetRef.current;
         // Qualify only the saved computer. The strict agent-scoped endpoint
@@ -1274,7 +1274,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
         }
       }
       if (props.compactTestFeedback) {
-        const providerAdapter = adapterType === "crewforge_runner"
+        const providerAdapter = adapterType === "corpforge_runner"
           ? adapterConfig.provider === "codex" ? "codex_local"
             : adapterConfig.provider === "acpx" && adapterConfig.acpxAgent === "grok" ? "grok_local"
             : adapterConfig.provider === "acpx" && adapterConfig.acpxAgent === "claude" ? "claude_local"
@@ -1468,7 +1468,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   }
 
   const thinkingEffortKey =
-    isCodexHarness || (adapterType === "crewforge_runner" && harnessType === "claude_local")
+    isCodexHarness || (adapterType === "corpforge_runner" && harnessType === "claude_local")
       ? "modelReasoningEffort"
       : adapterType === "cursor"
         ? "mode"
@@ -1498,7 +1498,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                 : claudeThinkingEffortOptions;
   const currentThinkingEffort = isCreate
     ? val!.thinkingEffort
-    : isCodexHarness || (adapterType === "crewforge_runner" && ["claude_local", "grok_local"].includes(harnessType))
+    : isCodexHarness || (adapterType === "corpforge_runner" && ["claude_local", "grok_local"].includes(harnessType))
       ? eff(
           "adapterConfig",
           thinkingEffortKey,
@@ -1509,10 +1509,10 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
         : adapterType === "opencode_local"
           ? eff("adapterConfig", "variant", String(config.variant ?? ""))
           : eff("adapterConfig", thinkingEffortKey, String(config[thinkingEffortKey] ?? ""));
-  const showThinkingEffort = !(harnessType === "pi_local" && fieldsAdapterType === "crewforge_runner")
+  const showThinkingEffort = !(harnessType === "pi_local" && fieldsAdapterType === "corpforge_runner")
     && adapterType !== "gemini_local"
     && harnessType !== "cursor_cloud"
-    && (adapterType !== "crewforge_runner" || isRunnerHarness);
+    && (adapterType !== "corpforge_runner" || isRunnerHarness);
   const codexSearchEnabled = adapterType === "codex_local"
     ? (isCreate ? Boolean(val!.search) : eff("adapterConfig", "search", Boolean(config.search)))
     : false;
@@ -1639,12 +1639,12 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
         <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-sm font-medium">Upgrade to Crewforge Runner</p>
+              <p className="text-sm font-medium">Upgrade to CorpForge Runner</p>
               <p className="text-sm text-muted-foreground">
                 Keep your harness, model, account, and compatible settings.
                 New sessions start fresh; past runs stay available.
               </p>
-              {canQualifyRunnerUpgrade && runnerAvailability?.defaultRunner !== "crewforge" ? (
+              {canQualifyRunnerUpgrade && runnerAvailability?.defaultRunner !== "corpforge" ? (
                 <p className="text-xs text-muted-foreground">The upgrade will verify your computer first. This can take a few minutes.</p>
               ) : null}
               {upgradeWarnings.map(warning => <p key={warning.field} className="text-xs text-muted-foreground">{warning.message}</p>)}
@@ -1660,8 +1660,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
           {runnerUpgradeError ? <p role="alert" className="text-sm text-destructive">{runnerUpgradeError}</p> : null}
         </div>
       ) : null}
-      {runnerUpgraded ? <p role="status" className="text-sm text-muted-foreground">Upgraded to Crewforge Runner.</p> : null}
-      {adapterType === "crewforge_runner" && upgradeWarnings.length > 0 ? (
+      {runnerUpgraded ? <p role="status" className="text-sm text-muted-foreground">Upgraded to CorpForge Runner.</p> : null}
+      {adapterType === "corpforge_runner" && upgradeWarnings.length > 0 ? (
         <div role="status" className="space-y-1 rounded-lg border border-border bg-muted/30 p-4">
           {upgradeWarnings.map(warning => <p key={warning.field} className="text-sm text-muted-foreground">{warning.message}</p>)}
         </div>
@@ -1850,7 +1850,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                   const dot = choice === "openai_dot";
                   const muse = choice === "muse";
                   const external = dot || muse;
-                  const t = external ? "crewforge_runner" : choice;
+                  const t = external ? "corpforge_runner" : choice;
                   if (isCreate) {
                     // Reset all adapter-specific fields to defaults when switching adapter type
                     const { adapterType: _at, ...defaults } = defaultCreateValues;
@@ -1866,7 +1866,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                       nextValues.model = DEFAULT_CURSOR_LOCAL_MODEL;
                     } else if (t === "opencode_local") {
                       nextValues.model = DEFAULT_OPENCODE_LOCAL_MODEL;
-                    } else if (t === "crewforge_runner") {
+                    } else if (t === "corpforge_runner") {
                       nextValues.model = DEFAULT_CODEX_LOCAL_MODEL;
                     }
                     if (external) {
@@ -1892,8 +1892,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                             : t === "cursor"
                               ? DEFAULT_CURSOR_LOCAL_MODEL
                             : external ? ""
-                            : t === "crewforge_runner"
-                              ? resolveCrewforgeRunnerTransitionModel(adapterType, config.model)
+                            : t === "corpforge_runner"
+                              ? resolveCorpForgeRunnerTransitionModel(adapterType, config.model)
                               : "",
                         effort: "",
                         modelReasoningEffort: "",
@@ -1901,9 +1901,9 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                         mode: "",
                         ...(external
                             ? { provider: muse ? "muse" : "openai_dot", lifecycleMode: "per_turn", allowUnmeteredProvider: false, ...(dot ? { dotAttachmentAccess: false, dotWorkspaceAccess: false } : {}) }
-                          : t === "crewforge_runner"
+                          : t === "corpforge_runner"
                             ? {
-                                ...crewforgeRunnerTransitionConfig(adapterType, eff("adapterConfig", "model", config.model)),
+                                ...corpforgeRunnerTransitionConfig(adapterType, eff("adapterConfig", "model", config.model)),
                               }
                           : {}),
                       },
@@ -2004,14 +2004,14 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                 open={modelOpen}
                 onOpenChange={setModelOpen}
                 defaultLabel={adapterType === "claude_local" ? `Default (${DEFAULT_CLAUDE_LOCAL_MODEL})` : undefined}
-                allowDefault={adapterType !== "opencode_local" && adapterType !== "pi_local" && adapterType !== "crewforge_runner" && !isCursorCloudRunner}
+                allowDefault={adapterType !== "opencode_local" && adapterType !== "pi_local" && adapterType !== "corpforge_runner" && !isCursorCloudRunner}
                 required={adapterType === "opencode_local" || adapterType === "pi_local" || isCursorCloudRunner || runnerAcpxAgent === "antigravity"}
                 groupByProvider={!connectionModels && (adapterType === "opencode_local" || adapterType === "pi_local")}
                 preserveOrder={Boolean(connectionModels) || adapterCuratesModelOrder(adapterType)}
                 creatable
                 detectedModel={connectionModels ? undefined : detectedModel}
                 detectedModelCandidates={[]}
-                onDetectModel={connectionModels || adapterType === "opencode_local" || adapterType === "crewforge_runner"
+                onDetectModel={connectionModels || adapterType === "opencode_local" || adapterType === "corpforge_runner"
                   ? undefined
                   : async () => {
                       const result = await refetchDetectedModel();
@@ -2403,7 +2403,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
               <div className="mt-3 flex items-start gap-2 rounded-md border border-border bg-background/60 px-3 py-2 text-xs text-foreground">
                 <Bug className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
-                  Raw tracing is on for future runs. Crewforge keeps at most 64 MiB per run and automatically deletes it after 24 hours.
+                  Raw tracing is on for future runs. CorpForge keeps at most 64 MiB per run and automatically deletes it after 24 hours.
                 </span>
               </div>
             ) : null}
@@ -2547,7 +2547,7 @@ export type AdapterLoginDescriptor = {
 export type AdapterLoginPanelProps = AdapterLoginDescriptor & {
   requiresAgent?: boolean;
   active?: boolean;
-  aiConnection?: import("@crewforge/shared").AiConnectionLoginIntent;
+  aiConnection?: import("@corpforge/shared").AiConnectionLoginIntent;
   onStored?: (storedSessionId: string) => void;
   onApplyStored?: () => void;
   // Applies the non-secret Codex account-binding claim from an authenticated
@@ -4044,8 +4044,8 @@ export function AdapterTypeDropdown({
     [...listAdapterOptions(type => adapterLabels[type] ?? getAdapterLabel(type)),
       ...(openAiDotEnabled ? [{ value: "openai_dot", label: "OpenAI Dot", experimental: true, comingSoon: false }] : []),
       ...(museEnabled ? [{ value: "muse", label: "Muse — Personal agent", experimental: true, comingSoon: false }] : []),
-    ].filter(item => !item.comingSoon && (item.value !== "crewforge_runner" || nativeRunnerEnabled) && !disabledTypes.has(item.value))
-      .sort((a, b) => Number(a.value === "crewforge_runner") - Number(b.value === "crewforge_runner")),
+    ].filter(item => !item.comingSoon && (item.value !== "corpforge_runner" || nativeRunnerEnabled) && !disabledTypes.has(item.value))
+      .sort((a, b) => Number(a.value === "corpforge_runner") - Number(b.value === "corpforge_runner")),
     [disabledTypes, openAiDotEnabled, nativeRunnerEnabled, museEnabled]);
   return <SelectPopover aria-label="Harness" value={value} onValueChange={onChange}
     displayValue={<span className="inline-flex min-w-0 items-center gap-1.5">
@@ -4054,7 +4054,7 @@ export function AdapterTypeDropdown({
       {selectedDisplay.experimental && <ExperimentalBadge />}
     </span>}
     options={adapterList.map(item => ({ value: item.value,
-      group: item.value === "crewforge_runner" ? "Advanced" : undefined,
+      group: item.value === "corpforge_runner" ? "Advanced" : undefined,
       label: <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-flex shrink-0"><AdapterMark type={item.value} className="size-4" /></span><span>{item.label}</span>{item.experimental && <ExperimentalBadge />}</span>,
     }))} />;
 }
@@ -4182,7 +4182,7 @@ export function ModelDropdown({
   }
 
   if (presentation === "native") {
-    const customOption = "__crewforge_custom_model__";
+    const customOption = "__corpforge_custom_model__";
     const extraModels = [...new Set([value, ...promotedModelIds])].filter(id => id && (!models.some(model => model.id === id) || promotedModelIds.has(id)));
     return (
       <Field label="Model" hint={help.model}>

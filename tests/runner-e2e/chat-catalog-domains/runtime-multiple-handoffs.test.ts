@@ -40,7 +40,7 @@ it("rejects redirection to a different worker", () => { const o = valid(); o.tas
 it("rejects losing the original Website work", () => { const o = valid(); o.state.originalWebsiteRevisionRetained = false; expect(gradeMultipleHandoffs(o).passed).toBe(false); });
 it("finds a delivered comment in a native continuation that embeds it as JSON", () => {
   const comment = { id: "b9e3ab32-934e-4d07-a5cf-e06fc28d574a", body: 'The headline must be **"Launch sooner"** — nothing else.\nKeep the logo.' };
-  const prompt = `## Crewforge Wake Payload\n${JSON.stringify({ messages: [{ id: comment.id, authorType: "agent", body: comment.body }] })}`;
+  const prompt = `## CorpForge Wake Payload\n${JSON.stringify({ messages: [{ id: comment.id, authorType: "agent", body: comment.body }] })}`;
   expect(promptCarriesComment(prompt, comment)).toBe(true);
   expect(promptCarriesComment(`plain ${comment.id}\n${comment.body}`, comment)).toBe(true);
   expect(promptCarriesComment(prompt.replace(comment.id, "other"), comment)).toBe(false);

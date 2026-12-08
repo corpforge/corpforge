@@ -1,20 +1,20 @@
 {
-  "name": "@crewforge/google-sheets-mcp-server",
+  "name": "@corpforge/google-sheets-mcp-server",
   "version": "0.1.0",
   "license": "MIT",
-  "homepage": "https://github.com/enrik-0/crewforge",
+  "homepage": "https://github.com/corpforge/corpforge",
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/google-sheets-mcp-server"
   },
   "type": "module",
   "bin": {
-    "crewforge-google-sheets-mcp-server": "./dist/stdio.js",
-    "crewforge-google-sheets-mcp-http-server": "./dist/http-server.js"
+    "corpforge-google-sheets-mcp-server": "./dist/stdio.js",
+    "corpforge-google-sheets-mcp-http-server": "./dist/http-server.js"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -22,8 +22,8 @@
   "publishConfig": {
     "access": "public",
     "bin": {
-      "crewforge-google-sheets-mcp-server": "./dist/stdio.js",
-      "crewforge-google-sheets-mcp-http-server": "./dist/http-server.js"
+      "corpforge-google-sheets-mcp-server": "./dist/stdio.js",
+      "corpforge-google-sheets-mcp-http-server": "./dist/http-server.js"
     },
     "exports": {
       ".": {

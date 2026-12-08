@@ -1,6 +1,6 @@
 import { pluginIdleManifestGeneration, type IdlePluginCatalogEntry } from "./plugin-idle-catalog.js";
-import type { PluginJobDeclaration } from "@crewforge/shared";
-import { plugins, pluginJobs, type Db } from "@crewforge/db";
+import type { PluginJobDeclaration } from "@corpforge/shared";
+import { plugins, pluginJobs, type Db } from "@corpforge/db";
 import { eq, getTableColumns, sql } from "drizzle-orm";
 import { validateCron } from "./cron.js";
 import { idleDeadlineRowLimit, isFutureIdleDeadline, type IdleDeadlineSnapshot } from "./idle-deadline-types.js";

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { expect, it } from "vitest";
-import { issues } from "@crewforge/db";
+import { issues } from "@corpforge/db";
 import { issueRoutes } from "../routes/issues.js";
 import {
   describeEmbeddedPostgres,
@@ -12,7 +12,7 @@ import {
 } from "./helpers/route-test-harness.js";
 
 describeEmbeddedPostgres("issue list parentIssueId query alias", () => {
-  const ctx = useEmbeddedPostgres("crewforge-issues-parent-id-alias-", {
+  const ctx = useEmbeddedPostgres("corpforge-issues-parent-id-alias-", {
     resetEach: resetCompanyIssueFixtures,
   });
 

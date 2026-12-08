@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import { unprocessable } from "../errors.js";
 import { logActivity } from "../services/activity-log.js";

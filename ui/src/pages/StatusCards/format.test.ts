@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StatusCardUpdate } from "@crewforge/shared";
+import type { StatusCardUpdate } from "@corpforge/shared";
 
 import {
   estimateStatusCardCost,

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ToolMcpGatewayWithTokens } from "@crewforge/shared";
+import type { ToolMcpGatewayWithTokens } from "@corpforge/shared";
 import { ToastProvider } from "@/context/ToastContext";
 import { queryKeys } from "@/lib/queryKeys";
 import { GatewaysTab } from "@/pages/tools/GatewaysTab";
@@ -73,8 +73,8 @@ const POPULATED: ToolMcpGatewayWithTokens[] = [
         label: "Cursor",
         config: {
           mcpServers: {
-            "crewforge-engineering-inbox": {
-              url: "https://crewforge.app/api/mcp/gateways/engineering-inbox",
+            "corpforge-engineering-inbox": {
+              url: "https://corpforge.app/api/mcp/gateways/engineering-inbox",
               headers: { Authorization: "Bearer YOUR_TOKEN" },
             },
           },
@@ -86,8 +86,8 @@ const POPULATED: ToolMcpGatewayWithTokens[] = [
         label: "Claude Desktop",
         config: {
           mcpServers: {
-            "crewforge-engineering-inbox": {
-              url: "https://crewforge.app/api/mcp/gateways/engineering-inbox",
+            "corpforge-engineering-inbox": {
+              url: "https://corpforge.app/api/mcp/gateways/engineering-inbox",
               headers: { Authorization: "Bearer YOUR_TOKEN" },
             },
           },
@@ -99,9 +99,9 @@ const POPULATED: ToolMcpGatewayWithTokens[] = [
         label: "VS Code",
         config: {
           servers: {
-            "crewforge-engineering-inbox": {
+            "corpforge-engineering-inbox": {
               type: "http",
-              url: "https://crewforge.app/api/mcp/gateways/engineering-inbox",
+              url: "https://corpforge.app/api/mcp/gateways/engineering-inbox",
               headers: { Authorization: "Bearer YOUR_TOKEN" },
             },
           },
@@ -134,8 +134,8 @@ const POPULATED: ToolMcpGatewayWithTokens[] = [
         label: "Claude Code",
         config: {
           mcpServers: {
-            "crewforge-support-ops": {
-              url: "https://crewforge.app/api/mcp/gateways/support-ops",
+            "corpforge-support-ops": {
+              url: "https://corpforge.app/api/mcp/gateways/support-ops",
               headers: { Authorization: "Bearer YOUR_TOKEN" },
             },
           },
@@ -245,7 +245,7 @@ const meta: Meta = {
   id: "tools-gateways-pap-11182",
   title: "Apps, channels, and extensions/Tool gateways and access profiles/Tools/Gateways (PAP-11182)",
   parameters: { layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "gateways-profiles/gateway"
       ],

@@ -16,7 +16,7 @@ import {
   type DeploymentMode,
   type SecretProvider,
   type StorageProvider,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   backupInvalidConfig,
   configExists,
@@ -25,8 +25,8 @@ import {
   writeConfig,
 } from "../config/store.js";
 import {
-  findCrewforgeConfigKeyWarnings,
-  type CrewforgeConfig,
+  findCorpForgeConfigKeyWarnings,
+  type CorpForgeConfig,
 } from "../config/schema.js";
 import { ensureAgentJwtSecret, ensureToolActionSigningSecret, resolveAgentJwtEnvFile } from "../config/env.js";
 import { ensureLocalSecretsKeyFile } from "../config/secrets-key.js";
@@ -43,10 +43,10 @@ import {
   resolveDefaultBackupDir,
   resolveDefaultEmbeddedPostgresDir,
   resolveDefaultLogsDir,
-  resolveCrewforgeInstanceId,
+  resolveCorpForgeInstanceId,
 } from "../config/home.js";
 import { bootstrapCeoInvite } from "./auth-bootstrap-ceo.js";
-import { printCrewforgeCliBanner } from "../utils/banner.js";
+import { printCorpForgeCliBanner } from "../utils/banner.js";
 import {
   getTelemetryClient,
   trackInstallStarted,
@@ -70,41 +70,41 @@ type OnboardOptions = {
   installService?: boolean;
 };
 
-type OnboardDefaults = Pick<CrewforgeConfig, "database" | "logging" | "server" | "auth" | "storage" | "secrets">;
+type OnboardDefaults = Pick<CorpForgeConfig, "database" | "logging" | "server" | "auth" | "storage" | "secrets">;
 
 const TAILNET_BIND_WARNING =
-  "No Tailscale address was detected during setup. The saved config will stay on loopback until Tailscale is available or CREWFORGE_TAILNET_BIND_HOST is set.";
+  "No Tailscale address was detected during setup. The saved config will stay on loopback until Tailscale is available or CORPFORGE_TAILNET_BIND_HOST is set.";
 
 const ONBOARD_ENV_KEYS = [
-  "CREWFORGE_PUBLIC_URL",
+  "CORPFORGE_PUBLIC_URL",
   "DATABASE_URL",
-  "CREWFORGE_DB_BACKUP_ENABLED",
-  "CREWFORGE_DB_BACKUP_INTERVAL_MINUTES",
-  "CREWFORGE_DB_BACKUP_RETENTION_DAYS",
-  "CREWFORGE_DB_BACKUP_DIR",
-  "CREWFORGE_DEPLOYMENT_MODE",
-  "CREWFORGE_DEPLOYMENT_EXPOSURE",
-  "CREWFORGE_BIND",
-  "CREWFORGE_BIND_HOST",
-  "CREWFORGE_TAILNET_BIND_HOST",
+  "CORPFORGE_DB_BACKUP_ENABLED",
+  "CORPFORGE_DB_BACKUP_INTERVAL_MINUTES",
+  "CORPFORGE_DB_BACKUP_RETENTION_DAYS",
+  "CORPFORGE_DB_BACKUP_DIR",
+  "CORPFORGE_DEPLOYMENT_MODE",
+  "CORPFORGE_DEPLOYMENT_EXPOSURE",
+  "CORPFORGE_BIND",
+  "CORPFORGE_BIND_HOST",
+  "CORPFORGE_TAILNET_BIND_HOST",
   "HOST",
   "PORT",
   "SERVE_UI",
-  "CREWFORGE_ALLOWED_HOSTNAMES",
-  "CREWFORGE_AUTH_BASE_URL_MODE",
-  "CREWFORGE_AUTH_PUBLIC_BASE_URL",
+  "CORPFORGE_ALLOWED_HOSTNAMES",
+  "CORPFORGE_AUTH_BASE_URL_MODE",
+  "CORPFORGE_AUTH_PUBLIC_BASE_URL",
   "BETTER_AUTH_URL",
   "BETTER_AUTH_BASE_URL",
-  "CREWFORGE_STORAGE_PROVIDER",
-  "CREWFORGE_STORAGE_LOCAL_DIR",
-  "CREWFORGE_STORAGE_S3_BUCKET",
-  "CREWFORGE_STORAGE_S3_REGION",
-  "CREWFORGE_STORAGE_S3_ENDPOINT",
-  "CREWFORGE_STORAGE_S3_PREFIX",
-  "CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE",
-  "CREWFORGE_SECRETS_PROVIDER",
-  "CREWFORGE_SECRETS_STRICT_MODE",
-  "CREWFORGE_SECRETS_MASTER_KEY_FILE",
+  "CORPFORGE_STORAGE_PROVIDER",
+  "CORPFORGE_STORAGE_LOCAL_DIR",
+  "CORPFORGE_STORAGE_S3_BUCKET",
+  "CORPFORGE_STORAGE_S3_REGION",
+  "CORPFORGE_STORAGE_S3_ENDPOINT",
+  "CORPFORGE_STORAGE_S3_PREFIX",
+  "CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE",
+  "CORPFORGE_SECRETS_PROVIDER",
+  "CORPFORGE_SECRETS_STRICT_MODE",
+  "CORPFORGE_SECRETS_MASTER_KEY_FILE",
 ] as const;
 
 function parseBooleanFromEnv(rawValue: string | undefined): boolean | null {
@@ -116,8 +116,8 @@ function parseBooleanFromEnv(rawValue: string | undefined): boolean | null {
 }
 
 async function runOnboardedForeground(configPath: string): Promise<void> {
-  const previousOpenOnListen = process.env.CREWFORGE_OPEN_ON_LISTEN;
-  const browserDisabled = parseBooleanFromEnv(process.env.CREWFORGE_NO_BROWSER) === true;
+  const previousOpenOnListen = process.env.CORPFORGE_OPEN_ON_LISTEN;
+  const browserDisabled = parseBooleanFromEnv(process.env.CORPFORGE_NO_BROWSER) === true;
   const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
 
   // The server consumes this flag in its listen callback. Keep it scoped to
@@ -125,9 +125,9 @@ async function runOnboardedForeground(configPath: string): Promise<void> {
   // tab. Explicit configuration wins over the interactive default, while the
   // broad no-browser switch wins over an earlier explicit opt-in.
   if (browserDisabled) {
-    process.env.CREWFORGE_OPEN_ON_LISTEN = "false";
+    process.env.CORPFORGE_OPEN_ON_LISTEN = "false";
   } else if (interactive && previousOpenOnListen === undefined) {
-    process.env.CREWFORGE_OPEN_ON_LISTEN = "true";
+    process.env.CORPFORGE_OPEN_ON_LISTEN = "true";
   }
 
   try {
@@ -135,9 +135,9 @@ async function runOnboardedForeground(configPath: string): Promise<void> {
     await runCommand({ config: configPath, repair: true, yes: true });
   } finally {
     if (previousOpenOnListen === undefined) {
-      delete process.env.CREWFORGE_OPEN_ON_LISTEN;
+      delete process.env.CORPFORGE_OPEN_ON_LISTEN;
     } else {
-      process.env.CREWFORGE_OPEN_ON_LISTEN = previousOpenOnListen;
+      process.env.CORPFORGE_OPEN_ON_LISTEN = previousOpenOnListen;
     }
   }
 }
@@ -159,7 +159,7 @@ function resolvePathFromEnv(rawValue: string | undefined): string | null {
   return path.resolve(expandHomePrefix(rawValue.trim()));
 }
 
-function describeServerBinding(server: Pick<CrewforgeConfig["server"], "bind" | "customBindHost" | "host" | "port">): string {
+function describeServerBinding(server: Pick<CorpForgeConfig["server"], "bind" | "customBindHost" | "host" | "port">): string {
   const bind = server.bind ?? inferBindModeFromHost(server.host);
   const detail =
     bind === "custom"
@@ -176,30 +176,30 @@ function quickstartDefaultsFromEnv(opts?: { preferTrustedLocal?: boolean }): {
   ignoredEnvKeys: Array<{ key: string; reason: string }>;
 } {
   const preferTrustedLocal = opts?.preferTrustedLocal ?? false;
-  const instanceId = resolveCrewforgeInstanceId();
+  const instanceId = resolveCorpForgeInstanceId();
   const defaultStorage = defaultStorageConfig();
   const defaultSecrets = defaultSecretsConfig();
   const databaseUrl = process.env.DATABASE_URL?.trim() || undefined;
   const publicUrl = preferTrustedLocal
     ? undefined
     : (
-      process.env.CREWFORGE_PUBLIC_URL?.trim() ||
-      process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL?.trim() ||
+      process.env.CORPFORGE_PUBLIC_URL?.trim() ||
+      process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL?.trim() ||
       process.env.BETTER_AUTH_URL?.trim() ||
       process.env.BETTER_AUTH_BASE_URL?.trim() ||
       undefined
     );
   const deploymentMode = preferTrustedLocal
     ? "local_trusted"
-    : (parseEnumFromEnv<DeploymentMode>(process.env.CREWFORGE_DEPLOYMENT_MODE, DEPLOYMENT_MODES) ?? "local_trusted");
+    : (parseEnumFromEnv<DeploymentMode>(process.env.CORPFORGE_DEPLOYMENT_MODE, DEPLOYMENT_MODES) ?? "local_trusted");
   const deploymentExposureFromEnv = parseEnumFromEnv<DeploymentExposure>(
-    process.env.CREWFORGE_DEPLOYMENT_EXPOSURE,
+    process.env.CORPFORGE_DEPLOYMENT_EXPOSURE,
     DEPLOYMENT_EXPOSURES,
   );
   const deploymentExposure =
     deploymentMode === "local_trusted" ? "private" : (deploymentExposureFromEnv ?? "private");
-  const bindFromEnv = parseEnumFromEnv<BindMode>(process.env.CREWFORGE_BIND, BIND_MODES);
-  const customBindHostFromEnv = process.env.CREWFORGE_BIND_HOST?.trim() || undefined;
+  const bindFromEnv = parseEnumFromEnv<BindMode>(process.env.CORPFORGE_BIND, BIND_MODES);
+  const customBindHostFromEnv = process.env.CORPFORGE_BIND_HOST?.trim() || undefined;
   const hostFromEnv = process.env.HOST?.trim() || undefined;
   const configuredBindHost = customBindHostFromEnv ?? hostFromEnv;
   const bind = preferTrustedLocal
@@ -213,16 +213,16 @@ function quickstartDefaultsFromEnv(opts?: { preferTrustedLocal?: boolean }): {
     bind,
     host: hostFromEnv ?? (bind === "loopback" ? "127.0.0.1" : "0.0.0.0"),
     customBindHost: customBindHostFromEnv,
-    tailnetBindHost: process.env.CREWFORGE_TAILNET_BIND_HOST?.trim(),
+    tailnetBindHost: process.env.CORPFORGE_TAILNET_BIND_HOST?.trim(),
   });
   const authPublicBaseUrl = publicUrl;
   const authBaseUrlModeFromEnv = parseEnumFromEnv<AuthBaseUrlMode>(
-    process.env.CREWFORGE_AUTH_BASE_URL_MODE,
+    process.env.CORPFORGE_AUTH_BASE_URL_MODE,
     AUTH_BASE_URL_MODES,
   );
   const authBaseUrlMode = authBaseUrlModeFromEnv ?? (authPublicBaseUrl ? "explicit" : "auto");
-  const allowedHostnamesFromEnv = process.env.CREWFORGE_ALLOWED_HOSTNAMES
-    ? process.env.CREWFORGE_ALLOWED_HOSTNAMES
+  const allowedHostnamesFromEnv = process.env.CORPFORGE_ALLOWED_HOSTNAMES
+    ? process.env.CORPFORGE_ALLOWED_HOSTNAMES
       .split(",")
       .map((value) => value.trim().toLowerCase())
       .filter((value) => value.length > 0)
@@ -237,19 +237,19 @@ function quickstartDefaultsFromEnv(opts?: { preferTrustedLocal?: boolean }): {
     })()
     : null;
   const storageProvider =
-    parseEnumFromEnv<StorageProvider>(process.env.CREWFORGE_STORAGE_PROVIDER, STORAGE_PROVIDERS) ??
+    parseEnumFromEnv<StorageProvider>(process.env.CORPFORGE_STORAGE_PROVIDER, STORAGE_PROVIDERS) ??
     defaultStorage.provider;
   const secretsProvider =
-    parseEnumFromEnv<SecretProvider>(process.env.CREWFORGE_SECRETS_PROVIDER, SECRET_PROVIDERS) ??
+    parseEnumFromEnv<SecretProvider>(process.env.CORPFORGE_SECRETS_PROVIDER, SECRET_PROVIDERS) ??
     defaultSecrets.provider;
-  const databaseBackupEnabled = parseBooleanFromEnv(process.env.CREWFORGE_DB_BACKUP_ENABLED) ?? true;
+  const databaseBackupEnabled = parseBooleanFromEnv(process.env.CORPFORGE_DB_BACKUP_ENABLED) ?? true;
   const databaseBackupIntervalMinutes = Math.max(
     1,
-    parseNumberFromEnv(process.env.CREWFORGE_DB_BACKUP_INTERVAL_MINUTES) ?? 60,
+    parseNumberFromEnv(process.env.CORPFORGE_DB_BACKUP_INTERVAL_MINUTES) ?? 60,
   );
   const databaseBackupRetentionDays = Math.max(
     1,
-    parseNumberFromEnv(process.env.CREWFORGE_DB_BACKUP_RETENTION_DAYS) ?? 30,
+    parseNumberFromEnv(process.env.CORPFORGE_DB_BACKUP_RETENTION_DAYS) ?? 30,
   );
   const defaults: OnboardDefaults = {
     database: {
@@ -261,7 +261,7 @@ function quickstartDefaultsFromEnv(opts?: { preferTrustedLocal?: boolean }): {
         enabled: databaseBackupEnabled,
         intervalMinutes: databaseBackupIntervalMinutes,
         retentionDays: databaseBackupRetentionDays,
-        dir: resolvePathFromEnv(process.env.CREWFORGE_DB_BACKUP_DIR) ?? resolveDefaultBackupDir(instanceId),
+        dir: resolvePathFromEnv(process.env.CORPFORGE_DB_BACKUP_DIR) ?? resolveDefaultBackupDir(instanceId),
       },
     },
     logging: {
@@ -287,24 +287,24 @@ function quickstartDefaultsFromEnv(opts?: { preferTrustedLocal?: boolean }): {
       provider: storageProvider,
       localDisk: {
         baseDir:
-          resolvePathFromEnv(process.env.CREWFORGE_STORAGE_LOCAL_DIR) ?? defaultStorage.localDisk.baseDir,
+          resolvePathFromEnv(process.env.CORPFORGE_STORAGE_LOCAL_DIR) ?? defaultStorage.localDisk.baseDir,
       },
       s3: {
-        bucket: process.env.CREWFORGE_STORAGE_S3_BUCKET ?? defaultStorage.s3.bucket,
-        region: process.env.CREWFORGE_STORAGE_S3_REGION ?? defaultStorage.s3.region,
-        endpoint: process.env.CREWFORGE_STORAGE_S3_ENDPOINT ?? defaultStorage.s3.endpoint,
-        prefix: process.env.CREWFORGE_STORAGE_S3_PREFIX ?? defaultStorage.s3.prefix,
+        bucket: process.env.CORPFORGE_STORAGE_S3_BUCKET ?? defaultStorage.s3.bucket,
+        region: process.env.CORPFORGE_STORAGE_S3_REGION ?? defaultStorage.s3.region,
+        endpoint: process.env.CORPFORGE_STORAGE_S3_ENDPOINT ?? defaultStorage.s3.endpoint,
+        prefix: process.env.CORPFORGE_STORAGE_S3_PREFIX ?? defaultStorage.s3.prefix,
         forcePathStyle:
-          parseBooleanFromEnv(process.env.CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE) ??
+          parseBooleanFromEnv(process.env.CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE) ??
           defaultStorage.s3.forcePathStyle,
       },
     },
     secrets: {
       provider: secretsProvider,
-      strictMode: parseBooleanFromEnv(process.env.CREWFORGE_SECRETS_STRICT_MODE) ?? defaultSecrets.strictMode,
+      strictMode: parseBooleanFromEnv(process.env.CORPFORGE_SECRETS_STRICT_MODE) ?? defaultSecrets.strictMode,
       localEncrypted: {
         keyFilePath:
-          resolvePathFromEnv(process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE) ??
+          resolvePathFromEnv(process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE) ??
           defaultSecrets.localEncrypted.keyFilePath,
       },
     },
@@ -313,14 +313,14 @@ function quickstartDefaultsFromEnv(opts?: { preferTrustedLocal?: boolean }): {
   if (preferTrustedLocal) {
     const forcedLocalReason = "Ignored because --yes quickstart forces trusted local loopback defaults";
     for (const key of [
-      "CREWFORGE_DEPLOYMENT_MODE",
-      "CREWFORGE_DEPLOYMENT_EXPOSURE",
-      "CREWFORGE_BIND",
-      "CREWFORGE_BIND_HOST",
+      "CORPFORGE_DEPLOYMENT_MODE",
+      "CORPFORGE_DEPLOYMENT_EXPOSURE",
+      "CORPFORGE_BIND",
+      "CORPFORGE_BIND_HOST",
       "HOST",
-      "CREWFORGE_AUTH_BASE_URL_MODE",
-      "CREWFORGE_AUTH_PUBLIC_BASE_URL",
-      "CREWFORGE_PUBLIC_URL",
+      "CORPFORGE_AUTH_BASE_URL_MODE",
+      "CORPFORGE_AUTH_PUBLIC_BASE_URL",
+      "CORPFORGE_PUBLIC_URL",
       "BETTER_AUTH_URL",
       "BETTER_AUTH_BASE_URL",
     ] as const) {
@@ -329,21 +329,21 @@ function quickstartDefaultsFromEnv(opts?: { preferTrustedLocal?: boolean }): {
       }
     }
   }
-  if (deploymentMode === "local_trusted" && process.env.CREWFORGE_DEPLOYMENT_EXPOSURE !== undefined) {
+  if (deploymentMode === "local_trusted" && process.env.CORPFORGE_DEPLOYMENT_EXPOSURE !== undefined) {
     ignoredEnvKeys.push({
-      key: "CREWFORGE_DEPLOYMENT_EXPOSURE",
+      key: "CORPFORGE_DEPLOYMENT_EXPOSURE",
       reason: "Ignored because deployment mode local_trusted always forces private exposure",
     });
   }
-  if (deploymentMode === "local_trusted" && process.env.CREWFORGE_BIND !== undefined) {
+  if (deploymentMode === "local_trusted" && process.env.CORPFORGE_BIND !== undefined) {
     ignoredEnvKeys.push({
-      key: "CREWFORGE_BIND",
+      key: "CORPFORGE_BIND",
       reason: "Ignored because deployment mode local_trusted always uses loopback reachability",
     });
   }
-  if (deploymentMode === "local_trusted" && process.env.CREWFORGE_BIND_HOST !== undefined) {
+  if (deploymentMode === "local_trusted" && process.env.CORPFORGE_BIND_HOST !== undefined) {
     ignoredEnvKeys.push({
-      key: "CREWFORGE_BIND_HOST",
+      key: "CORPFORGE_BIND_HOST",
       reason: "Ignored because deployment mode local_trusted always uses loopback reachability",
     });
   }
@@ -361,7 +361,7 @@ function quickstartDefaultsFromEnv(opts?: { preferTrustedLocal?: boolean }): {
   return { defaults, usedEnvKeys, ignoredEnvKeys };
 }
 
-function canCreateBootstrapInviteImmediately(config: Pick<CrewforgeConfig, "database" | "server">): boolean {
+function canCreateBootstrapInviteImmediately(config: Pick<CorpForgeConfig, "database" | "server">): boolean {
   return config.server.deploymentMode === "authenticated" && config.database.mode !== "embedded-postgres";
 }
 
@@ -376,7 +376,7 @@ function printManagedInstallHint(): void {
   if (manifest && isManagedExecutable(process.argv[1], manifest)) return;
   if (!isEphemeralNpxExecution()) return;
   p.log.info(
-    `This npx run is temporary. Use ${pc.cyan("crewforge install")} for atomic updates, rollback, and service support.`,
+    `This npx run is temporary. Use ${pc.cyan("corpforge install")} for atomic updates, rollback, and service support.`,
   );
 }
 
@@ -385,24 +385,24 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
     throw new Error(`Unsupported bind preset for onboard: ${opts.bind}. Use loopback, lan, or tailnet.`);
   }
 
-  printCrewforgeCliBanner();
-  p.intro(pc.bgCyan(pc.black(" crewforge onboard ")));
+  printCorpForgeCliBanner();
+  p.intro(pc.bgCyan(pc.black(" corpforge onboard ")));
   const configPath = resolveConfigPath(opts.config);
-  const instance = describeLocalInstancePaths(resolveCrewforgeInstanceId());
+  const instance = describeLocalInstancePaths(resolveCorpForgeInstanceId());
   p.log.message(
     pc.dim(
       `Local home: ${instance.homeDir} | instance: ${instance.instanceId} | config: ${configPath}`,
     ),
   );
 
-  let existingConfig: CrewforgeConfig | null = null;
+  let existingConfig: CorpForgeConfig | null = null;
   let invalidBackupPath: string | undefined;
   if (configExists(opts.config)) {
     p.log.message(pc.dim(`${configPath} exists`));
 
     try {
       existingConfig = readConfig(opts.config);
-      for (const warning of findCrewforgeConfigKeyWarnings(existingConfig)) {
+      for (const warning of findCorpForgeConfigKeyWarnings(existingConfig)) {
         p.log.warn(`Unknown config key ${warning.path}; did you mean ${warning.suggestion}? It will be preserved.`);
       }
     } catch (err) {
@@ -440,22 +440,22 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
 
   if (existingConfig) {
     p.log.message(
-      pc.dim("Existing Crewforge install detected; keeping the current configuration unchanged."),
+      pc.dim("Existing CorpForge install detected; keeping the current configuration unchanged."),
     );
-    p.log.message(pc.dim(`Use ${pc.cyan("crewforge configure")} if you want to change settings.`));
+    p.log.message(pc.dim(`Use ${pc.cyan("corpforge configure")} if you want to change settings.`));
 
     const jwtSecret = ensureAgentJwtSecret(configPath);
     const envFilePath = resolveAgentJwtEnvFile(configPath);
     if (jwtSecret.created) {
-      p.log.success(`Created ${pc.cyan("CREWFORGE_AGENT_JWT_SECRET")} in ${pc.dim(envFilePath)}`);
-    } else if (process.env.CREWFORGE_AGENT_JWT_SECRET?.trim()) {
-      p.log.info(`Using existing ${pc.cyan("CREWFORGE_AGENT_JWT_SECRET")} from environment`);
+      p.log.success(`Created ${pc.cyan("CORPFORGE_AGENT_JWT_SECRET")} in ${pc.dim(envFilePath)}`);
+    } else if (process.env.CORPFORGE_AGENT_JWT_SECRET?.trim()) {
+      p.log.info(`Using existing ${pc.cyan("CORPFORGE_AGENT_JWT_SECRET")} from environment`);
     } else {
-      p.log.info(`Using existing ${pc.cyan("CREWFORGE_AGENT_JWT_SECRET")} in ${pc.dim(envFilePath)}`);
+      p.log.info(`Using existing ${pc.cyan("CORPFORGE_AGENT_JWT_SECRET")} in ${pc.dim(envFilePath)}`);
     }
     const toolActionSigningSecret = ensureToolActionSigningSecret(configPath);
     if (toolActionSigningSecret.created) {
-      p.log.success(`Created ${pc.cyan("CREWFORGE_TOOL_ACTION_SIGNING_SECRET")} in ${pc.dim(envFilePath)}`);
+      p.log.success(`Created ${pc.cyan("CORPFORGE_TOOL_ACTION_SIGNING_SECRET")} in ${pc.dim(envFilePath)}`);
     }
 
     const keyResult = ensureLocalSecretsKeyFile(existingConfig, configPath);
@@ -476,16 +476,16 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
         `Auth URL mode: ${existingConfig.auth.baseUrlMode}${existingConfig.auth.publicBaseUrl ? ` (${existingConfig.auth.publicBaseUrl})` : ""}`,
         `Storage: ${existingConfig.storage.provider}`,
         `Secrets: ${existingConfig.secrets.provider} (strict mode ${existingConfig.secrets.strictMode ? "on" : "off"})`,
-        "Agent auth: CREWFORGE_AGENT_JWT_SECRET configured",
+        "Agent auth: CORPFORGE_AGENT_JWT_SECRET configured",
       ].join("\n"),
       "Configuration ready",
     );
 
     p.note(
       [
-        `Run: ${pc.cyan("crewforge run")}`,
-        `Reconfigure later: ${pc.cyan("crewforge configure")}`,
-        `Diagnose setup: ${pc.cyan("crewforge doctor")}`,
+        `Run: ${pc.cyan("corpforge run")}`,
+        `Reconfigure later: ${pc.cyan("corpforge configure")}`,
+        `Diagnose setup: ${pc.cyan("corpforge doctor")}`,
       ].join("\n"),
       "Next commands",
     );
@@ -499,7 +499,7 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
     let shouldRunNow = !serviceInstalled && (opts.run === true || opts.yes === true);
     if (shouldOfferForegroundStart({ serviceInstalled, startAlreadyDecided: shouldRunNow, invokedByRun: opts.invokedByRun === true, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) })) {
       const answer = await p.confirm({
-        message: "Start Crewforge now?",
+        message: "Start CorpForge now?",
         initialValue: true,
       });
       if (!p.isCancel(answer)) {
@@ -512,7 +512,7 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
       return;
     }
 
-    p.outro("Existing Crewforge setup is ready.");
+    p.outro("Existing CorpForge setup is ready.");
     return;
   }
 
@@ -552,7 +552,7 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
   const tc = getTelemetryClient();
   if (tc) trackInstallStarted(tc);
 
-  let llm: CrewforgeConfig["llm"] | undefined;
+  let llm: CorpForgeConfig["llm"] | undefined;
   const { defaults: derivedDefaults, usedEnvKeys, ignoredEnvKeys } = quickstartDefaultsFromEnv({
     preferTrustedLocal: opts.yes === true && !opts.bind,
   });
@@ -586,12 +586,12 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
       const s = p.spinner();
       s.start("Testing database connection...");
       try {
-        const { createDb } = await import("@crewforge/db");
+        const { createDb } = await import("@corpforge/db");
         const db = createDb(database.connectionString);
         await db.execute("SELECT 1");
         s.stop("Database connection successful");
       } catch {
-        s.stop(pc.yellow("Could not connect to database — you can fix this later with `crewforge doctor`"));
+        s.stop(pc.yellow("Could not connect to database — you can fix this later with `corpforge doctor`"));
       }
     }
 
@@ -687,18 +687,18 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
   const jwtSecret = ensureAgentJwtSecret(configPath);
   const envFilePath = resolveAgentJwtEnvFile(configPath);
   if (jwtSecret.created) {
-    p.log.success(`Created ${pc.cyan("CREWFORGE_AGENT_JWT_SECRET")} in ${pc.dim(envFilePath)}`);
-  } else if (process.env.CREWFORGE_AGENT_JWT_SECRET?.trim()) {
-    p.log.info(`Using existing ${pc.cyan("CREWFORGE_AGENT_JWT_SECRET")} from environment`);
+    p.log.success(`Created ${pc.cyan("CORPFORGE_AGENT_JWT_SECRET")} in ${pc.dim(envFilePath)}`);
+  } else if (process.env.CORPFORGE_AGENT_JWT_SECRET?.trim()) {
+    p.log.info(`Using existing ${pc.cyan("CORPFORGE_AGENT_JWT_SECRET")} from environment`);
   } else {
-    p.log.info(`Using existing ${pc.cyan("CREWFORGE_AGENT_JWT_SECRET")} in ${pc.dim(envFilePath)}`);
+    p.log.info(`Using existing ${pc.cyan("CORPFORGE_AGENT_JWT_SECRET")} in ${pc.dim(envFilePath)}`);
   }
   const toolActionSigningSecret = ensureToolActionSigningSecret(configPath);
   if (toolActionSigningSecret.created) {
-    p.log.success(`Created ${pc.cyan("CREWFORGE_TOOL_ACTION_SIGNING_SECRET")} in ${pc.dim(envFilePath)}`);
+    p.log.success(`Created ${pc.cyan("CORPFORGE_TOOL_ACTION_SIGNING_SECRET")} in ${pc.dim(envFilePath)}`);
   }
 
-  const config: CrewforgeConfig = {
+  const config: CorpForgeConfig = {
     $meta: {
       version: 1,
       updatedAt: new Date().toISOString(),
@@ -741,16 +741,16 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
       `Auth URL mode: ${auth.baseUrlMode}${auth.publicBaseUrl ? ` (${auth.publicBaseUrl})` : ""}`,
       `Storage: ${storage.provider}`,
       `Secrets: ${secrets.provider} (strict mode ${secrets.strictMode ? "on" : "off"})`,
-      "Agent auth: CREWFORGE_AGENT_JWT_SECRET configured",
+      "Agent auth: CORPFORGE_AGENT_JWT_SECRET configured",
     ].join("\n"),
     "Configuration saved",
   );
 
   p.note(
     [
-      `Run: ${pc.cyan("crewforge run")}`,
-      `Reconfigure later: ${pc.cyan("crewforge configure")}`,
-      `Diagnose setup: ${pc.cyan("crewforge doctor")}`,
+      `Run: ${pc.cyan("corpforge run")}`,
+      `Reconfigure later: ${pc.cyan("corpforge configure")}`,
+      `Diagnose setup: ${pc.cyan("corpforge doctor")}`,
     ].join("\n"),
     "Next commands",
   );
@@ -770,7 +770,7 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
   let shouldRunNow = !serviceInstalled && (opts.run === true || opts.yes === true);
   if (shouldOfferForegroundStart({ serviceInstalled, startAlreadyDecided: shouldRunNow, invokedByRun: opts.invokedByRun === true, interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY) })) {
     const answer = await p.confirm({
-      message: "Start Crewforge now?",
+      message: "Start CorpForge now?",
       initialValue: true,
     });
     if (!p.isCancel(answer)) {
@@ -787,8 +787,8 @@ export async function onboard(opts: OnboardOptions): Promise<void> {
     p.log.info(
       [
         "Bootstrap CEO invite will be created after the server starts.",
-        `Next: ${pc.cyan("crewforge run")}`,
-        `Then: ${pc.cyan("crewforge auth bootstrap-ceo")}`,
+        `Next: ${pc.cyan("corpforge run")}`,
+        `Then: ${pc.cyan("corpforge auth bootstrap-ceo")}`,
       ].join("\n"),
     );
   }

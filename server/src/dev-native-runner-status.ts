@@ -4,9 +4,9 @@ import {
   createDb,
   heartbeatRuns,
   nativeRunFinalizations,
-} from "@crewforge/db";
-import { resolveMigrationConnection } from "@crewforge/db/migration-runtime";
-import { localCrewforgeRunnerSupported } from "./lib/agent-runner-platform.js";
+} from "@corpforge/db";
+import { resolveMigrationConnection } from "@corpforge/db/migration-runtime";
+import { localCorpForgeRunnerSupported } from "./lib/agent-runner-platform.js";
 
 import { instanceSettingsService } from "./services/instance-settings.js";
 
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
 
     console.log(
       JSON.stringify({
-        nativeRunnerRequired: localCrewforgeRunnerSupported()
+        nativeRunnerRequired: localCorpForgeRunnerSupported()
           || experimental.enableNativeRunner === true
           || experimental.enableOpenAiDot === true
           || persistedNativeRun,

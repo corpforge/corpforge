@@ -1,19 +1,19 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
-import { applyOnboardingSeedSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { applyOnboardingSeedSchema } from "@corpforge/shared";
 import { validate } from "../middleware/index.js";
 import { onboardingSeedService } from "../services/onboarding-seed.js";
 import { assertCompanyAccess, getActorInfo } from "./authz.js";
 
 /**
- * Receiver for the onboarding seed Crewforge Cloud collects at signup and
+ * Receiver for the onboarding seed CorpForge Cloud collects at signup and
  * pushes into the stack at activation.
  *
  * Authentication is the trusted Cloud envelope, resolved exactly as it is for
- * `POST /api/companies/:companyId/logo`: the `x-crewforge-cloud-*` headers
+ * `POST /api/companies/:companyId/logo`: the `x-corpforge-cloud-*` headers
  * produce a company-scoped actor and `assertCompanyAccess` fails closed for
  * anyone else. The seed itself is customer free text and rides the JSON body
- * only — it is never read from a header. Every `x-crewforge-cloud-*` value is
+ * only — it is never read from a header. Every `x-corpforge-cloud-*` value is
  * derived server-side from the host plus verified domain records, which is
  * what makes that set trustworthy; customer free text must not be mixed into
  * it.

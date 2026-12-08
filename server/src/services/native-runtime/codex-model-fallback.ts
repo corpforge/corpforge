@@ -5,9 +5,9 @@ import {
   minimumCodexCliVersionForModel,
   models,
   normalizeCodexModel,
-} from "@crewforge/adapter-codex-local";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
-import type { CommandManagedRuntimeRunner } from "@crewforge/adapter-utils/command-managed-runtime";
+} from "@corpforge/adapter-codex-local";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
+import type { CommandManagedRuntimeRunner } from "@corpforge/adapter-utils/command-managed-runtime";
 import { createNativeSshCommandRunner } from "./native-ssh-command-runner.js";
 import { isSupportedRemoteCodexVersion, parseCodexCliVersion } from "./codex-runtime-compatibility.js";
 
@@ -53,11 +53,11 @@ export function parseRemoteExecutableCandidate(stdout: string): string | null {
 export async function discoverRemoteExecutable(
   runner: CommandManagedRuntimeRunner,
   cwd: string,
-  name: "crewforge-runnerd" | "codex",
+  name: "corpforge-runnerd" | "codex",
 ): Promise<string | null> {
   const result = await runner.execute({
     command: "sh",
-    args: ["-c", `for candidate in /opt/crewforge-runner/bin/${name} "$HOME/.local/bin/${name}"; do ` +
+    args: ["-c", `for candidate in /opt/corpforge-runner/bin/${name} "$HOME/.local/bin/${name}"; do ` +
       `if [ -x "$candidate" ]; then printf '%s\\n' "$candidate"; exit 0; fi; done; ` +
       `command -v ${name} 2>/dev/null || true`],
     cwd, bypassSession: true, timeoutMs: 10_000,

@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { activityLog, type Db } from "@crewforge/db";
-import type { IssueReviewPolicy } from "@crewforge/shared";
+import { activityLog, type Db } from "@corpforge/db";
+import type { IssueReviewPolicy } from "@corpforge/shared";
 import { forbidden } from "../errors.js";
 
 export interface IssueReviewVerdictActor {

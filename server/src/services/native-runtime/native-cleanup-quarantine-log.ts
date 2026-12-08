@@ -1,4 +1,4 @@
-import { onNativeSessionCleanupQuarantined } from "../../vendor/crewforge-runner/index.js";
+import { onNativeSessionCleanupQuarantined } from "../../vendor/corpforge-runner/index.js";
 
 type QuarantineLogger = { warn: (details: Record<string, unknown>, message: string) => void };
 

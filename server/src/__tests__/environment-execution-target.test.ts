@@ -12,7 +12,7 @@ import {
   measureStartupStep,
   runWithoutActiveStep,
   SANDBOX_STARTUP_SPAN_ATTRS,
-} from "@crewforge/adapter-utils/acpx-engine/startup-timing";
+} from "@corpforge/adapter-utils/acpx-engine/startup-timing";
 import {
   DEFAULT_SANDBOX_REMOTE_CWD,
   resolveEnvironmentExecutionTarget,
@@ -100,13 +100,13 @@ function recordParentContext() {
 describe("resolveEnvironmentExecutionTarget", () => {
   beforeEach(() => {
     mockResolveEnvironmentDriverConfigForRuntime.mockReset();
-    delete process.env.CREWFORGE_API_URL;
-    delete process.env.CREWFORGE_RUNTIME_API_URL;
+    delete process.env.CORPFORGE_API_URL;
+    delete process.env.CORPFORGE_RUNTIME_API_URL;
   });
 
   it("forwards the physical task binding through the plugin task target", async () => {
     const task = vi.fn(async () => ({ kind: "accepted" as const, taskId: "physical-task" }));
-    const target = await resolveEnvironmentExecutionTarget({ db: {} as never, companyId: "company", adapterType: "crewforge_runner",
+    const target = await resolveEnvironmentExecutionTarget({ db: {} as never, companyId: "company", adapterType: "corpforge_runner",
       environment: { id: "environment", driver: "plugin", config: {} }, leaseMetadata: {},
       lease: { id: "lease", companyId: "company", environmentId: "environment", providerLeaseId: "physical-task", metadata: {} } as never,
       environmentRuntime: { supportsTasks: async () => true, task } as never });
@@ -153,7 +153,7 @@ describe("resolveEnvironmentExecutionTarget", () => {
     });
   });
 
-  it("keeps sandbox targets on bridge mode even when lease metadata includes a Crewforge API URL", async () => {
+  it("keeps sandbox targets on bridge mode even when lease metadata includes a CorpForge API URL", async () => {
     mockResolveEnvironmentDriverConfigForRuntime.mockResolvedValue({
       driver: "sandbox",
       config: {
@@ -176,7 +176,7 @@ describe("resolveEnvironmentExecutionTarget", () => {
       },
       leaseId: "lease-1",
       leaseMetadata: {
-        crewforgeApiUrl: "https://crewforge.example.test",
+        corpforgeApiUrl: "https://corpforge.example.test",
       },
       lease: null,
       environmentRuntime: null,
@@ -188,8 +188,8 @@ describe("resolveEnvironmentExecutionTarget", () => {
       providerKey: "fake-plugin",
       remoteCwd: DEFAULT_SANDBOX_REMOTE_CWD,
     });
-    expect(target).not.toHaveProperty("crewforgeApiUrl");
-    expect(target).not.toHaveProperty("crewforgeTransport");
+    expect(target).not.toHaveProperty("corpforgeApiUrl");
+    expect(target).not.toHaveProperty("corpforgeTransport");
   });
 
   it("passes through a provider-declared sandbox shell command from lease metadata", async () => {
@@ -251,12 +251,12 @@ describe("resolveEnvironmentExecutionTarget", () => {
       },
       leaseId: "lease-1",
       leaseMetadata: {
-        remoteCwd: "/home/sandbox/crewforge-workspace",
+        remoteCwd: "/home/sandbox/corpforge-workspace",
         sshAccess: {
           type: "ssh",
           host: "ssh.example.test",
           port: 22,
-          username: "crewforge",
+          username: "corpforge",
         },
       },
       lease: null,
@@ -267,7 +267,7 @@ describe("resolveEnvironmentExecutionTarget", () => {
       kind: "remote",
       transport: "sandbox",
       providerKey: "fake-plugin",
-      remoteCwd: "/home/sandbox/crewforge-workspace",
+      remoteCwd: "/home/sandbox/corpforge-workspace",
     });
   });
 
@@ -342,8 +342,8 @@ describe("resolveEnvironmentExecutionTarget", () => {
       config: {
         host: "ssh.example.test",
         port: 22,
-        username: "crewforge",
-        remoteWorkspacePath: "/srv/crewforge",
+        username: "corpforge",
+        remoteWorkspacePath: "/srv/corpforge",
         privateKey: "PRIVATE KEY",
         knownHosts: "[ssh.example.test]:22 ssh-ed25519 AAAA",
         strictHostKeyChecking: true,
@@ -368,7 +368,7 @@ describe("resolveEnvironmentExecutionTarget", () => {
     expect(target).toMatchObject({
       kind: "remote",
       transport: "ssh",
-      remoteCwd: "/srv/crewforge",
+      remoteCwd: "/srv/corpforge",
     });
   });
 
@@ -378,8 +378,8 @@ describe("resolveEnvironmentExecutionTarget", () => {
       config: {
         host: "ssh.example.test",
         port: 22,
-        username: "crewforge",
-        remoteWorkspacePath: "/srv/crewforge",
+        username: "corpforge",
+        remoteWorkspacePath: "/srv/corpforge",
         privateKey: "PRIVATE KEY",
         knownHosts: "[ssh.example.test]:22 ssh-ed25519 AAAA",
         strictHostKeyChecking: true,
@@ -404,7 +404,7 @@ describe("resolveEnvironmentExecutionTarget", () => {
     expect(target).toMatchObject({
       kind: "remote",
       transport: "ssh",
-      remoteCwd: "/srv/crewforge",
+      remoteCwd: "/srv/corpforge",
     });
   });
 
@@ -414,8 +414,8 @@ describe("resolveEnvironmentExecutionTarget", () => {
       config: {
         host: "ssh.example.test",
         port: 22,
-        username: "crewforge",
-        remoteWorkspacePath: "/srv/crewforge",
+        username: "corpforge",
+        remoteWorkspacePath: "/srv/corpforge",
         privateKey: "PRIVATE KEY",
         knownHosts: "[ssh.example.test]:22 ssh-ed25519 AAAA",
         strictHostKeyChecking: true,
@@ -440,18 +440,18 @@ describe("resolveEnvironmentExecutionTarget", () => {
     expect(target).toMatchObject({
       kind: "remote",
       transport: "ssh",
-      remoteCwd: "/srv/crewforge",
+      remoteCwd: "/srv/corpforge",
       leaseId: "lease-ssh-1",
       environmentId: "env-ssh-1",
       spec: {
         host: "ssh.example.test",
         port: 22,
-        username: "crewforge",
-        remoteWorkspacePath: "/srv/crewforge",
-        remoteCwd: "/srv/crewforge",
+        username: "corpforge",
+        remoteWorkspacePath: "/srv/corpforge",
+        remoteCwd: "/srv/corpforge",
       },
     });
-    expect(target).not.toHaveProperty("crewforgeApiUrl");
+    expect(target).not.toHaveProperty("corpforgeApiUrl");
   });
 
   it("exposes a sandbox runner with single-stream stdin upload disabled", async () => {
@@ -1327,7 +1327,7 @@ describe("resolveEnvironmentExecutionTarget", () => {
   });
 
   // Fire one run-time exec from a bridge continuation that runs after the step
-  // span ended. Each bridge step (`bridge.crewforge`, `bridge.process-session`)
+  // span ended. Each bridge step (`bridge.corpforge`, `bridge.process-session`)
   // starts long-lived work with `criticalPath: false`. The bridge boundary wraps
   // that long-lived work in `runWithoutActiveStep`, exactly as modeled here, so
   // the continuation reads an empty active step. Return the recorded exec span.
@@ -1381,8 +1381,8 @@ describe("resolveEnvironmentExecutionTarget", () => {
     expect(execSpan!.parent).toBeNull();
   });
 
-  it("opens an unparented exec span for a crewforge bridge continuation", async () => {
-    const execSpan = await runContinuationExec("bridge.crewforge", { wrap: true });
+  it("opens an unparented exec span for a corpforge bridge continuation", async () => {
+    const execSpan = await runContinuationExec("bridge.corpforge", { wrap: true });
     expect(execSpan).toBeTruthy();
     expect(execSpan!.parent).toBeNull();
   });

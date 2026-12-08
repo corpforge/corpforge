@@ -158,7 +158,7 @@ describe("command managed runtime", () => {
   });
 
   it("reports a missing sandbox file as ENOENT without masking command failures", async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "crewforge-remote-missing-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "corpforge-remote-missing-"));
     try {
       const { runner } = makeSpawnRunner();
       const client = createCommandManagedRuntimeClient({ runner, commandCwd: root, timeoutMs: 5000 });
@@ -178,17 +178,17 @@ describe("command managed runtime", () => {
     }
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("keeps the runtime overlay out of sandbox workspace sync by default", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-runtime-"));
     cleanupDirs.push(rootDir);
 
     const localWorkspaceDir = path.join(rootDir, "local-workspace");
     const remoteWorkspaceDir = path.join(rootDir, "remote-workspace");
-    await mkdir(path.join(localWorkspaceDir, ".crewforge-runtime"), { recursive: true });
+    await mkdir(path.join(localWorkspaceDir, ".corpforge-runtime"), { recursive: true });
     await mkdir(remoteWorkspaceDir, { recursive: true });
     await writeFile(path.join(localWorkspaceDir, "README.md"), "local workspace\n", "utf8");
-    await writeFile(path.join(localWorkspaceDir, ".crewforge-runtime", "state.json"), "{\"keep\":true}\n", "utf8");
+    await writeFile(path.join(localWorkspaceDir, ".corpforge-runtime", "state.json"), "{\"keep\":true}\n", "utf8");
 
     const calls: Array<{
       command: string;
@@ -222,8 +222,8 @@ describe("command managed runtime", () => {
           (args[0] === "-c" || args[0] === "-lc") &&
           typeof args[1] === "string"
         ) {
-          env.CREWFORGE_TEST_STDIN = input.stdin;
-          args[1] = `printf '%s' \"$CREWFORGE_TEST_STDIN\" | (${args[1]})`;
+          env.CORPFORGE_TEST_STDIN = input.stdin;
+          args[1] = `printf '%s' \"$CORPFORGE_TEST_STDIN\" | (${args[1]})`;
         }
         try {
           const result = await execFile(command, args, {
@@ -273,30 +273,30 @@ describe("command managed runtime", () => {
     });
 
     await expect(readFile(path.join(remoteWorkspaceDir, "README.md"), "utf8")).resolves.toBe("local workspace\n");
-    await expect(readFile(path.join(remoteWorkspaceDir, ".crewforge-runtime", "state.json"), "utf8")).rejects
+    await expect(readFile(path.join(remoteWorkspaceDir, ".corpforge-runtime", "state.json"), "utf8")).rejects
       .toMatchObject({ code: "ENOENT" });
     // The single-stream upload pipes the tarball through exactly one stdin-backed
     // process (the speed fix); nothing else streams stdin.
     expect(calls.filter((call) => call.stdin != null).length).toBe(1);
 
-    await mkdir(path.join(remoteWorkspaceDir, ".crewforge-runtime"), { recursive: true });
+    await mkdir(path.join(remoteWorkspaceDir, ".corpforge-runtime"), { recursive: true });
     await writeFile(path.join(remoteWorkspaceDir, "README.md"), "remote workspace\n", "utf8");
-    await writeFile(path.join(remoteWorkspaceDir, ".crewforge-runtime", "remote-state.json"), "{\"remote\":true}\n", "utf8");
+    await writeFile(path.join(remoteWorkspaceDir, ".corpforge-runtime", "remote-state.json"), "{\"remote\":true}\n", "utf8");
     await prepared.restoreWorkspace();
 
     await expect(readFile(path.join(localWorkspaceDir, "README.md"), "utf8")).resolves.toBe("remote workspace\n");
-    await expect(readFile(path.join(localWorkspaceDir, ".crewforge-runtime", "state.json"), "utf8")).resolves
+    await expect(readFile(path.join(localWorkspaceDir, ".corpforge-runtime", "state.json"), "utf8")).resolves
       .toBe("{\"keep\":true}\n");
-    await expect(readFile(path.join(localWorkspaceDir, ".crewforge-runtime", "remote-state.json"), "utf8")).rejects
+    await expect(readFile(path.join(localWorkspaceDir, ".corpforge-runtime", "remote-state.json"), "utf8")).rejects
       .toMatchObject({ code: "ENOENT" });
     // Restore streams the download through `base64`/onLog (no stdin), so the only
     // stdin-backed call remains the single upload from prepare.
     expect(calls.filter((call) => call.stdin != null).length).toBe(1);
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("stages runtime assets without replacing or restoring an in-place workspace", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-assets-only-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-runtime-assets-only-"));
     cleanupDirs.push(rootDir);
 
     const localWorkspaceDir = path.join(rootDir, "local-workspace");
@@ -332,7 +332,7 @@ describe("command managed runtime", () => {
     });
 
     expect(prepared.workspaceRemoteDir).toBe(remoteWorkspaceDir);
-    expect(prepared.assetDirs.home).toBe(path.join(remoteWorkspaceDir, ".crewforge-runtime", "codex", "home"));
+    expect(prepared.assetDirs.home).toBe(path.join(remoteWorkspaceDir, ".corpforge-runtime", "codex", "home"));
     await expect(readFile(path.join(remoteWorkspaceDir, "README.md"), "utf8")).resolves.toBe(
       "authoritative workspace\n",
     );
@@ -349,9 +349,9 @@ describe("command managed runtime", () => {
     );
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("stages each additional project into an isolated dir on the base64/tar transport, one failure skipped", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-additional-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-runtime-additional-"));
     cleanupDirs.push(rootDir);
 
     const localWorkspaceDir = path.join(rootDir, "local-workspace");
@@ -386,7 +386,7 @@ describe("command managed runtime", () => {
       ],
     });
 
-    const runtimeRootDir = path.posix.join(remoteWorkspaceDir, ".crewforge-runtime", "claude");
+    const runtimeRootDir = path.posix.join(remoteWorkspaceDir, ".corpforge-runtime", "claude");
     expect(Object.keys(prepared.additionalSourceDirs).sort()).toEqual(["one", "two"]);
     expect(prepared.additionalSourceDirs.one).toBe(path.posix.join(runtimeRootDir, "project-one"));
     expect(prepared.additionalSourceDirs.two).toBe(path.posix.join(runtimeRootDir, "project-two"));
@@ -403,9 +403,9 @@ describe("command managed runtime", () => {
     });
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("keeps adapter detection on the profile-backed shell path", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-detect-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-runtime-detect-"));
     cleanupDirs.push(rootDir);
 
     const localWorkspaceDir = path.join(rootDir, "local-workspace");
@@ -434,14 +434,14 @@ describe("command managed runtime", () => {
     expect(calls.some((call) => call.args?.join(" ").includes("echo install"))).toBe(false);
   });
 
-  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  // Not supported with a Windows host: https://github.com/corpforge/corpforge/issues/81
   it.skipIf(process.platform === "win32")("runs setup commands from a stable root cwd when staging into a nested remote workspace dir", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-runtime-nested-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-runtime-nested-"));
     cleanupDirs.push(rootDir);
 
     const localWorkspaceDir = path.join(rootDir, "local-workspace");
     const remoteBaseDir = path.join(rootDir, "remote-base");
-    const remoteWorkspaceDir = path.join(remoteBaseDir, ".crewforge-runtime", "runs", "test", "workspace");
+    const remoteWorkspaceDir = path.join(remoteBaseDir, ".corpforge-runtime", "runs", "test", "workspace");
     await mkdir(localWorkspaceDir, { recursive: true });
     await mkdir(remoteBaseDir, { recursive: true });
     await writeFile(path.join(localWorkspaceDir, "README.md"), "local workspace\n", "utf8");
@@ -465,7 +465,7 @@ describe("command managed runtime", () => {
   });
 
   it("uploads a multi-MB payload in a single process and preserves exact bytes", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-write-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-write-"));
     cleanupDirs.push(rootDir);
     const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
@@ -500,8 +500,8 @@ describe("command managed runtime", () => {
     expect(progress.at(-1)).toEqual({ done: payload.length, total: payload.length });
   });
 
-  it("stages a single-file write to <path>.crewforge-upload then atomically renames it (single-stream path)", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-atomic-"));
+  it("stages a single-file write to <path>.corpforge-upload then atomically renames it (single-stream path)", async () => {
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-atomic-"));
     cleanupDirs.push(rootDir);
     const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
@@ -510,17 +510,17 @@ describe("command managed runtime", () => {
     await client.writeFile(remotePath, toArrayBuffer(Buffer.from("hello atomic\n")));
 
     // Characterization guardrail: the legacy single-file transport must keep its
-    // stage-then-atomic-rename shape (temp .crewforge-upload + `mv -f`).
+    // stage-then-atomic-rename shape (temp .corpforge-upload + `mv -f`).
     const script = (calls[0].args ?? []).join(" ");
-    expect(script).toContain(`${remotePath}.crewforge-upload`);
+    expect(script).toContain(`${remotePath}.corpforge-upload`);
     expect(script).toContain(`trap cleanup EXIT`);
     expect(script).toContain(`mv -f`);
-    expect(script.indexOf(".crewforge-upload")).toBeLessThan(script.indexOf("mv -f"));
+    expect(script.indexOf(".corpforge-upload")).toBeLessThan(script.indexOf("mv -f"));
     expect(await readFile(remotePath, "utf8")).toBe("hello atomic\n");
   });
 
   it("cleans up a staged upload when rename fails", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-upload-cleanup-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-upload-cleanup-"));
     cleanupDirs.push(rootDir);
     const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
@@ -529,7 +529,7 @@ describe("command managed runtime", () => {
     const delegatedExecute = runner.execute.bind(runner);
     runner.execute = async (input) => {
       const script = (input.args ?? []).join(" ");
-      if (script.includes("mv -f") && script.includes(".crewforge-upload.")) {
+      if (script.includes("mv -f") && script.includes(".corpforge-upload.")) {
         calls.push({ command: input.command, args: input.args, cwd: input.cwd, stdin: input.stdin });
         return {
           exitCode: 1,
@@ -547,9 +547,9 @@ describe("command managed runtime", () => {
 
     await expect(client.writeFile(remotePath, toArrayBuffer(payload))).rejects.toThrow(/rename failed/);
 
-    const uploadCall = calls.find((call) => (call.args ?? []).join(" ").includes(".crewforge-upload."));
+    const uploadCall = calls.find((call) => (call.args ?? []).join(" ").includes(".corpforge-upload."));
     expect(uploadCall).toBeDefined();
-    const stagedPath = (uploadCall?.args ?? []).join(" ").match(/([/A-Za-z0-9_.:-]+\.crewforge-upload\.[A-Za-z0-9-]+)/)?.[1];
+    const stagedPath = (uploadCall?.args ?? []).join(" ").match(/([/A-Za-z0-9_.:-]+\.corpforge-upload\.[A-Za-z0-9-]+)/)?.[1];
     expect(stagedPath).toBeDefined();
     await expect(readFile(stagedPath!, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
     expect(calls.some((call) => (call.args ?? []).join(" ").includes(`rm -rf '${stagedPath}'`))).toBe(true);
@@ -557,7 +557,7 @@ describe("command managed runtime", () => {
   });
 
   it("stages a single-file write to a temp then renames it on the chunked fallback path too", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-atomic-fallback-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-atomic-fallback-"));
     cleanupDirs.push(rootDir);
     const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
@@ -568,7 +568,7 @@ describe("command managed runtime", () => {
     await client.writeFile(remotePath, toArrayBuffer(payload));
 
     const scripts = calls.map((call) => (call.args ?? []).join(" "));
-    expect(scripts.some((script) => script.includes(`${remotePath}.crewforge-upload`))).toBe(true);
+    expect(scripts.some((script) => script.includes(`${remotePath}.corpforge-upload`))).toBe(true);
     expect(scripts.some((script) => script.includes(`mv -f`))).toBe(true);
     expect((await readFile(remotePath)).equals(payload)).toBe(true);
   });
@@ -708,7 +708,7 @@ describe("command managed runtime", () => {
   });
 
   it("fallback syncIn tarballs+uploads a directory then runs post-upload commands in order", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-syncin-fallback-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-syncin-fallback-"));
     cleanupDirs.push(rootDir);
     const sourceDir = path.join(rootDir, "source");
     const targetDir = asRemotePath(rootDir, "target");
@@ -742,7 +742,7 @@ describe("command managed runtime", () => {
     // Ordering: upload → untar → command 1 → command 2. The tarball upload is the
     // single stdin-backed call; the untar and the two commands follow it in order.
     const scripts = calls.map((call) => (call.args ?? []).join("\n"));
-    const uploadIdx = scripts.findIndex((s) => s.includes(".crewforge-syncin.tar") && s.includes("base64 -d"));
+    const uploadIdx = scripts.findIndex((s) => s.includes(".corpforge-syncin.tar") && s.includes("base64 -d"));
     const untarIdx = scripts.findIndex((s) => s.includes("tar -xf") && s.includes(targetDir));
     const cmd1Idx = scripts.findIndex((s) => s.includes("1-first"));
     const cmd2Idx = scripts.findIndex((s) => s.includes("2-second"));
@@ -786,7 +786,7 @@ describe("command managed runtime", () => {
   });
 
   it("fallback syncIn writes a mode-constrained file directly to its target and then applies the mode", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-syncin-mode-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-syncin-mode-"));
     cleanupDirs.push(rootDir);
     const sourceFile = path.join(rootDir, "source.txt");
     const targetFile = asRemotePath(rootDir, "target.txt");
@@ -806,8 +806,8 @@ describe("command managed runtime", () => {
     // The write goes straight to the target path. No staging name and no
     // rename step exist between the write and the chmod.
     const scripts = calls.map((call) => (call.args ?? []).join(" "));
-    expect(scripts.some((script) => script.includes(".crewforge-syncin."))).toBe(false);
-    expect(scripts.some((script) => script.includes("mv -f") && script.includes(".crewforge-syncin."))).toBe(
+    expect(scripts.some((script) => script.includes(".corpforge-syncin."))).toBe(false);
+    expect(scripts.some((script) => script.includes("mv -f") && script.includes(".corpforge-syncin."))).toBe(
       false,
     );
     const chmodScript = scripts.find((script) => script.includes("chmod 640"));
@@ -935,7 +935,7 @@ describe("command managed runtime", () => {
   });
 
   it("falls back to chunked upload progress when the runner cannot report mid-stream stdin progress", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-write-fallback-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-write-fallback-"));
     cleanupDirs.push(rootDir);
     const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
@@ -969,7 +969,7 @@ describe("command managed runtime", () => {
   });
 
   it("falls back to bounded chunks when the runner does not explicitly opt in", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-write-fallback-no-progress-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-write-fallback-no-progress-"));
     cleanupDirs.push(rootDir);
     const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
@@ -994,7 +994,7 @@ describe("command managed runtime", () => {
   });
 
   it("downloads in bounded stdout chunks and reports monotonic byte progress to the total", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-read-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-command-read-"));
     cleanupDirs.push(rootDir);
     const remotePath = asRemotePath(rootDir, "download.bin");
 

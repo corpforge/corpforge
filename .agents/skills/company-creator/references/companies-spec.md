@@ -39,7 +39,7 @@ company-package/
 ├── assets/
 ├── scripts/
 ├── references/
-└── .crewforge.yaml          (optional vendor extension)
+└── .corpforge.yaml          (optional vendor extension)
 ```
 
 ## Common Frontmatter Fields

@@ -126,7 +126,7 @@ git commit -m "docs: update documentation for accuracy
 
 - [list each fix briefly]
 
-Co-Authored-By: Crewforge <noreply@crewforge.ing>"
+Co-Authored-By: CorpForge <noreply@corpforge.ing>"
 
 git push -u origin "$BRANCH"
 

@@ -1,4 +1,4 @@
-import type { Goal, Project } from "@crewforge/shared";
+import type { Goal, Project } from "@corpforge/shared";
 
 export const ONBOARDING_PROJECT_NAME = "Onboarding";
 

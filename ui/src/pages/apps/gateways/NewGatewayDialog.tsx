@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ToolMcpGatewayContextScopeType, ToolProfileWithDetails } from "@crewforge/shared";
+import type { ToolMcpGatewayContextScopeType, ToolProfileWithDetails } from "@corpforge/shared";
 import { toolsApi } from "@/api/tools";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
