@@ -76,7 +76,8 @@ describe("createBufferedTextFileWriter", () => {
 });
 
 describeEmbeddedPostgres("runDatabaseBackup", () => {
-  it("preserves a post-pg_dump verification error without falling back or pruning", async () => {
+  // The fake pg_dump is a shell script, which Windows cannot execute directly.
+  it.skipIf(process.platform === "win32")("preserves a post-pg_dump verification error without falling back or pruning", async () => {
     const connectionString = await createTempDatabase();
     const backupDir = createTempDir("checkpoint-pg-dump-");
     const executable = path.join(backupDir, "pg-dump-fixture");
