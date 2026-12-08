@@ -5,16 +5,19 @@
 //
 //   node experiments/test-org/setup.mjs
 
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import os from "node:os";
+import { fileURLToPath } from "node:url";
 import { COMMON, ROLES, GOALS } from "./roles.mjs";
 
 const API = (process.env.CREWFORGE_API ?? "http://localhost:3100").replace(/\/$/, "") + "/api";
-const DATA = process.env.TEST_ORG_DATA ?? "D:/proyectos/test-org-data";
-const SOFTWARE_DIR = process.env.TEST_SOFTWARE_DIR ?? "D:/proyectos/test-software";
-const VIDEO_DIR = process.env.TEST_VIDEO_DIR ?? "D:/proyectos/test-video";
-const CLAUDE_CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude");
+const WORKSPACE = fileURLToPath(new URL("./workspace/", import.meta.url));
+const DATA = process.env.TEST_ORG_DATA ?? path.join(WORKSPACE, "data");
+const SOFTWARE_DIR = process.env.TEST_SOFTWARE_DIR ?? path.join(WORKSPACE, "product");
+const VIDEO_DIR = process.env.TEST_VIDEO_DIR ?? path.join(WORKSPACE, "video");
+const CLAUDE_CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR;
 const COMPANY_NAME = "test";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -33,9 +36,6 @@ async function call(method, route, body) {
 const list = (x) => (Array.isArray(x) ? x : x?.items ?? []);
 const instructionsFor = (r) => `${COMMON}\n---\n\n${r.doc}\n`;
 
-// En Windows la sonda de verificación de Crewforge lanza `claude` con un entorno vacío:
-//  - CLAUDE_CONFIG_DIR (permitida por la sonda) le indica dónde está el login de Claude;
-//  - --append-system-prompt evita que responda "¡Hola!" en vez de "hello" y falle la sonda.
 const buildAdapterConfig = (r) => ({
   engine: "cli",
   model: r.model,
@@ -44,8 +44,8 @@ const buildAdapterConfig = (r) => ({
   graceSec: 30,
   // No cargar plugins, skills, hooks ni MCP personales del operador (las credenciales siguen valiendo).
   isolatePersonalConfig: true,
-  env: { CLAUDE_CONFIG_DIR },
-  extraArgs: ["--append-system-prompt", "Si te piden responder con una palabra concreta, responde exactamente con esa palabra y nada más."],
+  // Solo si el operador guarda su login de Claude fuera de la carpeta por defecto.
+  ...(CLAUDE_CONFIG_DIR ? { env: { CLAUDE_CONFIG_DIR } } : {}),
 });
 
 async function waitReady(id, seconds) {
@@ -81,8 +81,22 @@ const company =
   }));
 console.log(existingCompany ? "Compañía (reutilizada):" : "Compañía creada:", company.id);
 
-await mkdir(SOFTWARE_DIR, { recursive: true });
-await mkdir(VIDEO_DIR, { recursive: true });
+// Los workspaces están dentro del árbol de Crewforge, así que hay que aislarlos de él:
+//  - cada uno es su propio repositorio git (si no, el git de un agente actuaría sobre Crewforge);
+//  - Claude Code no debe cargar las instrucciones de las carpetas superiores (el AGENTS.md de Crewforge).
+function parentInstructionFiles(dir) {
+  const files = [];
+  for (let parent = path.dirname(path.resolve(dir)); parent !== path.dirname(parent); parent = path.dirname(parent)) {
+    for (const name of ["AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md"]) files.push(path.join(parent, name).replaceAll("\\", "/"));
+  }
+  return files;
+}
+for (const dir of [SOFTWARE_DIR, VIDEO_DIR]) {
+  await mkdir(path.join(dir, ".claude"), { recursive: true });
+  if (!existsSync(path.join(dir, ".git"))) execFileSync("git", ["init", "--initial-branch=main"], { cwd: dir, stdio: "inherit" });
+  const settings = path.join(dir, ".claude", "settings.local.json");
+  if (!existsSync(settings)) await writeFile(settings, `${JSON.stringify({ claudeMdExcludes: parentInstructionFiles(dir) }, null, 2)}\n`);
+}
 const projects = existingCompany ? list(await call("GET", `/companies/${company.id}/projects`)) : [];
 const software =
   projects.find((p) => p.name === "Software") ??
