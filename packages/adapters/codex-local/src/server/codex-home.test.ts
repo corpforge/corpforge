@@ -1169,7 +1169,8 @@ process.stdin.on("end", () => {
     } finally { vi.unstubAllEnvs(); await fs.rm(root, { recursive: true, force: true }); }
   });
 
-  it.each([false, true])("preserves remote conversations through real exporter restaging (subscription=%s)", async (mergeAuth) => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32").each([false, true])("preserves remote conversations through real exporter restaging (subscription=%s)", async (mergeAuth) => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-restage-"));
     const stagedHomes: string[] = [];
     try {

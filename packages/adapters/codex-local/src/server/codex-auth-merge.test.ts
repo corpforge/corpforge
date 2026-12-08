@@ -165,7 +165,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     };
   }
 
-  it("keeps a newer same-account sandbox auth.json and installs it atomically with mode 0600", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("keeps a newer same-account sandbox auth.json and installs it atomically with mode 0600", async () => {
     const sandboxAuth = subscriptionAuth({
       accountId: "acct-same",
       lastRefresh: "2026-07-09T02:00:00Z",
@@ -192,7 +193,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     expect(result.writtenPaths.some((entry) => entry.endsWith("codex-auth-merge-decision.cjs"))).toBe(true);
   });
 
-  it("installs same-account host auth when host last_refresh is strictly newer", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("installs same-account host auth when host last_refresh is strictly newer", async () => {
     const sandboxAuth = subscriptionAuth({
       accountId: "acct-same",
       lastRefresh: "2026-07-09T01:00:00Z",
@@ -210,7 +212,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     expect(result.finalMode).toBe(0o600);
   });
 
-  it("installs host auth on identity mismatch, auth-mode mismatch, apikey mode, and unusable sandbox auth", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("installs host auth on identity mismatch, auth-mode mismatch, apikey mode, and unusable sandbox auth", async () => {
     const cases = [
       {
         name: "identity mismatch",
@@ -267,7 +270,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     }
   });
 
-  it("keeps host auth when the sandbox copy is not strictly newer (equal, missing, or unparseable freshness)", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("keeps host auth when the sandbox copy is not strictly newer (equal, missing, or unparseable freshness)", async () => {
     // The extract path stages the sandbox copy as `source` and the host copy as
     // `destination`. The decision predicate only adopts the source when it is
     // strictly fresher, so a tie, a missing last_refresh on either side, or an
@@ -348,7 +352,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     }
   });
 
-  it("installs unusable host auth instead of serving leftover sandbox auth", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("installs unusable host auth instead of serving leftover sandbox auth", async () => {
     const sandboxAuth = subscriptionAuth({
       accountId: "acct-a",
       lastRefresh: "2026-07-09T03:00:00Z",
@@ -389,7 +394,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     }
   });
 
-  it("falls back to the sandbox image's own login when neither host nor prior asset has auth", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("falls back to the sandbox image's own login when neither host nor prior asset has auth", async () => {
     const imageAuth = subscriptionAuth({
       accountId: "acct-image",
       lastRefresh: "2026-07-01T00:00:00Z",
@@ -403,7 +409,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     expect(result.finalMode).toBe(0o600);
   });
 
-  it("prefers shipped host auth over the image's own login", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("prefers shipped host auth over the image's own login", async () => {
     const hostAuth = subscriptionAuth({
       accountId: "acct-host",
       lastRefresh: "2026-07-02T00:00:00Z",
@@ -422,7 +429,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     expect(result.finalAuth).toBe(hostAuth);
   });
 
-  it("prefers a preserved newer prior-lease credential over the image's own login", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("prefers a preserved newer prior-lease credential over the image's own login", async () => {
     const hostAuth = subscriptionAuth({
       accountId: "acct-1",
       lastRefresh: "2026-07-01T00:00:00Z",
@@ -447,7 +455,8 @@ describe("codex home auth merge on sandbox asset extract", () => {
     expect(result.finalAuth).toBe(sandboxAuth);
   });
 
-  it("routes the Codex home asset through a single native syncIn operation whose post-command is the auth-merge (#4, C5/C6)", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("routes the Codex home asset through a single native syncIn operation whose post-command is the auth-merge (#4, C5/C6)", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-native-route-"));
     cleanupDirs.push(rootDir);
     const localWorkspaceDir = path.join(rootDir, "local-workspace");

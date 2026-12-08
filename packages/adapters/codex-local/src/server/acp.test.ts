@@ -862,7 +862,8 @@ describe("codex_local ACP lane", () => {
     expect(prompt).toContain("Repeat phrase Repeat phrase");
   });
 
-  it("creates the ACP session on the in-sandbox workspace cwd for runner-backed remote runs", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("creates the ACP session on the in-sandbox workspace cwd for runner-backed remote runs", async () => {
     const root = await makeTempRoot("crewforge-codex-acp-remote-cwd-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -915,7 +916,8 @@ describe("codex_local ACP lane", () => {
     expect(runtimes[0]?.ensureInputs[0]?.cwd).not.toBe(localCwd);
   });
 
-  it("seeds the managed Codex home into the sandbox and repoints CODEX_HOME to the in-sandbox path", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("seeds the managed Codex home into the sandbox and repoints CODEX_HOME to the in-sandbox path", async () => {
     const root = await makeTempRoot("crewforge-codex-acp-home-seed-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -983,7 +985,8 @@ describe("codex_local ACP lane", () => {
     expect(Object.keys(meta[0]?.env ?? {}).filter((key) => key.startsWith("XDG_"))).toEqual([]);
   });
 
-  it("copies a strictly-newer sandbox Codex auth back to the shared host on teardown", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("copies a strictly-newer sandbox Codex auth back to the shared host on teardown", async () => {
     const root = await makeTempRoot("crewforge-codex-acp-copyback-newer-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -1047,7 +1050,8 @@ describe("codex_local ACP lane", () => {
     expect(mode).toBe(0o600);
   });
 
-  it("does not copy an API-key run's sandbox auth into the shared subscription home", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("does not copy an API-key run's sandbox auth into the shared subscription home", async () => {
     const root = await makeTempRoot("crewforge-codex-acp-key-copyback-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -1095,7 +1099,8 @@ describe("codex_local ACP lane", () => {
     expect(await fs.readFile(path.join(sharedHostHome, "auth.json"), "utf8")).toBe(sharedAuth);
   });
 
-  it("keeps the shared host Codex auth when the sandbox copy is not strictly newer", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("keeps the shared host Codex auth when the sandbox copy is not strictly newer", async () => {
     const root = await makeTempRoot("crewforge-codex-acp-copyback-older-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -1154,7 +1159,8 @@ describe("codex_local ACP lane", () => {
     expect(hostAuth.tokens.refresh_token).toBe("ref-host-newer");
   });
 
-  it("keeps the host staged Codex home after a clean teardown so a compatible resume can reuse it", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("keeps the host staged Codex home after a clean teardown so a compatible resume can reuse it", async () => {
     // Session-re-staging guardrail: the per-run copy-back (`teardown`) must NOT
     // remove the host staged-home temp dir — that removal moved to the one-time
     // `disposeStaged`, fired only when the runtime is dropped. So after a CLEAN
@@ -1233,7 +1239,8 @@ describe("codex_local ACP lane", () => {
     await Promise.all(stagedDirs.map((dir) => fs.rm(dir, { recursive: true, force: true })));
   });
 
-  it("removes the host staged Codex home when a failed turn drops the staged runtime", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("removes the host staged Codex home when a failed turn drops the staged runtime", async () => {
     // The complementary guardrail: when the staged runtime IS dropped (here, a
     // failed turn), the one-time `disposeStaged` fires and removes the host
     // staged-home temp dir — while the per-run copy-back (`teardown`) STILL fires
@@ -1306,7 +1313,8 @@ describe("codex_local ACP lane", () => {
     expect(hostAuth.tokens.refresh_token).toBe("ref-sandbox-newer");
   });
 
-  it("passes the Codex-specific teardown messages to the shared workspace-restore-teardown factory", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("passes the Codex-specific teardown messages to the shared workspace-restore-teardown factory", async () => {
     // Wiring test only: `createWorkspaceRestoreTeardown` owns the
     // classify-and-redact contract, proven once for all three adapters by its
     // own table-driven test in `packages/adapter-utils`. This test proves only

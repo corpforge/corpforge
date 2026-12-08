@@ -191,7 +191,8 @@ describe("sandbox callback bridge", () => {
     }
   });
 
-  it("round-trips localhost bridge requests over the sandbox queue without forwarding the bridge token", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("round-trips localhost bridge requests over the sandbox queue without forwarding the bridge token", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-bridge-runtime-"));
     cleanupDirs.push(rootDir);
 
@@ -1008,7 +1009,8 @@ describe("sandbox callback bridge", () => {
     expect(requestStep).toBeNull();
   });
 
-  it("serializes remote response writes so stop does not recreate a late orphaned response", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("serializes remote response writes so stop does not recreate a late orphaned response", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-bridge-response-lock-"));
     cleanupDirs.push(rootDir);
 
@@ -1091,7 +1093,8 @@ describe("sandbox callback bridge", () => {
     ).resolves.toEqual([]);
   });
 
-  it("rejects non-JSON request bodies and full queues at the bridge server", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("rejects non-JSON request bodies and full queues at the bridge server", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-bridge-server-guards-"));
     cleanupDirs.push(rootDir);
 
@@ -1181,7 +1184,8 @@ describe("sandbox callback bridge", () => {
     });
   });
 
-  it("returns a 502 when the host response times out", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("returns a 502 when the host response times out", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-bridge-timeout-"));
     cleanupDirs.push(rootDir);
 
@@ -1224,7 +1228,8 @@ describe("sandbox callback bridge", () => {
     });
   });
 
-  it("returns a 502 for malformed host response files", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("returns a 502 for malformed host response files", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-bridge-malformed-response-"));
     cleanupDirs.push(rootDir);
 
@@ -2937,7 +2942,8 @@ describe("sandbox callback bridge", () => {
     };
   }
 
-  it("cleans up a timed-out request file and keeps serving after the host recovers", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("cleans up a timed-out request file and keeps serving after the host recovers", async () => {
     const fixture = await prepareGatewayFixture("crewforge-bridge-timeout-clean-");
 
     const bridge = await startSandboxCallbackBridgeServer({
@@ -2993,7 +2999,8 @@ describe("sandbox callback bridge", () => {
     await expect(recovered.json()).resolves.toMatchObject({ ok: true });
   }, 30_000);
 
-  it("sweeps stale request files before rejecting at the queue-depth cap", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("sweeps stale request files before rejecting at the queue-depth cap", async () => {
     const fixture = await prepareGatewayFixture("crewforge-bridge-stale-sweep-");
 
     const bridge = await startSandboxCallbackBridgeServer({
@@ -3751,7 +3758,8 @@ describe("sandbox callback bridge", () => {
     expect(handled).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects a request body over maxBodyBytes on the queue path before it writes the queue file", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("rejects a request body over maxBodyBytes on the queue path before it writes the queue file", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-bridge-queue-maxbody-"));
     cleanupDirs.push(rootDir);
     const localWorkspaceDir = path.join(rootDir, "local-workspace");
@@ -3801,7 +3809,8 @@ describe("sandbox callback bridge", () => {
     expect(requestFiles.filter((name) => name.endsWith(".json"))).toHaveLength(0);
   });
 
-  it("keeps the queue request payload's body field as a plain JSON string", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("keeps the queue request payload's body field as a plain JSON string", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-bridge-queue-body-shape-"));
     cleanupDirs.push(rootDir);
     const localWorkspaceDir = path.join(rootDir, "local-workspace");

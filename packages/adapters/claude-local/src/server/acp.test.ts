@@ -589,7 +589,8 @@ describe("claude_local ACP lane", () => {
     expect(settings.permissions.allow).toEqual(expect.arrayContaining(["Bash(curl:*)", "Bash(env)"]));
   });
 
-  it("stages the skill bundle as a no-follow-symlinks asset for a remote ACP run, and points the prompt at the in-sandbox skill root", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("stages the skill bundle as a no-follow-symlinks asset for a remote ACP run, and points the prompt at the in-sandbox skill root", async () => {
     vi.mocked(prepareAdapterExecutionTargetRuntime).mockClear();
     const root = await makeTempRoot("crewforge-claude-acp-skills-remote-");
     const skill = await createRuntimeSkill(root);
@@ -658,7 +659,8 @@ describe("claude_local ACP lane", () => {
     ).resolves.toContain("review skill");
   });
 
-  it("stages no skills asset for a remote ACP run with no selected skill", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("stages no skills asset for a remote ACP run with no selected skill", async () => {
     vi.mocked(prepareAdapterExecutionTargetRuntime).mockClear();
     const root = await makeTempRoot("crewforge-claude-acp-skills-remote-empty-");
     // An available-but-undesired skill, so the run resolves a real (empty)
@@ -711,7 +713,8 @@ describe("claude_local ACP lane", () => {
     expect(String(runtimes[0]?.startInputs[0]?.text ?? "")).not.toContain("Skill root:");
   });
 
-  it("stages the skill bundle inside the sandbox but never syncs it back into the host workspace", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("stages the skill bundle inside the sandbox but never syncs it back into the host workspace", async () => {
     // The staged skill bundle lives under `.crewforge-runtime/claude/skills`,
     // inside the same in-sandbox directory the workspace restore reads. The
     // restore excludes the whole `.crewforge-runtime` tree
@@ -800,7 +803,8 @@ describe("claude_local ACP lane", () => {
     expect(meta[0]?.env?.ANTHROPIC_MODEL).toBe("claude-fable-5-1");
   });
 
-  it("creates the ACP session on the in-sandbox workspace cwd for runner-backed remote runs", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("creates the ACP session on the in-sandbox workspace cwd for runner-backed remote runs", async () => {
     const root = await makeTempRoot("crewforge-claude-acp-remote-cwd-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -850,7 +854,8 @@ describe("claude_local ACP lane", () => {
     expect(runtimes[0]?.ensureInputs[0]?.cwd).not.toBe(localCwd);
   });
 
-  it("seeds the managed Claude config into the sandbox and repoints CLAUDE_CONFIG_DIR to the in-sandbox path", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("seeds the managed Claude config into the sandbox and repoints CLAUDE_CONFIG_DIR to the in-sandbox path", async () => {
     const root = await makeTempRoot("crewforge-claude-acp-home-seed-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -919,7 +924,8 @@ describe("claude_local ACP lane", () => {
     expect((await fs.stat(toolShellPrefix)).mode & 0o777).toBe(0o700);
   });
 
-  it.each([
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32").each([
     { permissionMode: undefined, hostSettings: true, defaultMode: "bypassPermissions", isSandbox: "1" },
     { permissionMode: "approve-all", hostSettings: false, defaultMode: "bypassPermissions", isSandbox: "1" },
     { permissionMode: "default", hostSettings: true, defaultMode: "bypassPermissions", isSandbox: "1" },
@@ -1010,7 +1016,8 @@ describe("claude_local ACP lane", () => {
     },
   );
 
-  it.each([
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32").each([
     { name: "a host edit during the run", editHost: true },
     { name: "an agent edit in the sandbox", editHost: false },
   ])("keeps $name to the workspace Claude settings and never copies bypassPermissions home", async ({ editHost }) => {
@@ -1076,7 +1083,8 @@ describe("claude_local ACP lane", () => {
     expect(hostSettings.permissions.defaultMode).toBe("default");
   });
 
-  it("keeps an operator CLAUDE_CODE_SHELL_PREFIX and installs no tool shell prefix", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("keeps an operator CLAUDE_CODE_SHELL_PREFIX and installs no tool shell prefix", async () => {
     const root = await makeTempRoot("crewforge-claude-acp-operator-prefix-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -1129,7 +1137,8 @@ describe("claude_local ACP lane", () => {
     ).rejects.toMatchObject({ code: "ENOENT" });
   });
 
-  it("test_claude_acp_seam_registers_workspace_sync_back", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("test_claude_acp_seam_registers_workspace_sync_back", async () => {
     const root = await makeTempRoot("crewforge-claude-acp-syncback-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -1202,7 +1211,8 @@ describe("claude_local ACP lane", () => {
     await expect(fs.readFile(path.join(localCwd, "from-sandbox.txt"), "utf8")).resolves.toBe("synced");
   });
 
-  it("test_claude_acp_teardown_restore_failure_sanitizes_the_run_log", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("test_claude_acp_teardown_restore_failure_sanitizes_the_run_log", async () => {
     // Security regression for a workspace-restore write failure: the run log
     // is readable by any same-company actor, so the teardown must never write
     // the caught error's own message there — that message can carry the host
@@ -1293,7 +1303,8 @@ describe("claude_local ACP lane", () => {
     }
   });
 
-  it("remaps a workspace-relative explicit CLAUDE_CONFIG_DIR onto the in-sandbox workspace path", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("remaps a workspace-relative explicit CLAUDE_CONFIG_DIR onto the in-sandbox workspace path", async () => {
     const root = await makeTempRoot("crewforge-claude-acp-explicit-inworkspace-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
@@ -1359,7 +1370,8 @@ describe("claude_local ACP lane", () => {
     );
   });
 
-  it("ignores a host-only explicit CLAUDE_CONFIG_DIR that cannot reach the sandbox and seeds the managed config instead", async () => {
+  // Not supported with a Windows host: https://github.com/enrik-0/crewforge/issues/81
+  it.skipIf(process.platform === "win32")("ignores a host-only explicit CLAUDE_CONFIG_DIR that cannot reach the sandbox and seeds the managed config instead", async () => {
     const root = await makeTempRoot("crewforge-claude-acp-explicit-hostonly-");
     const localCwd = path.join(root, "worktree");
     const remoteCwd = path.join(root, "remote-workspace");
