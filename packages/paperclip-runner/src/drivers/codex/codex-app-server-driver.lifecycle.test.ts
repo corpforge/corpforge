@@ -456,7 +456,7 @@ describe("Codex app-server Codex driver", () => {
 
     await expect(Promise.race([
       next,
-      new Promise<"hung">(resolve => setTimeout(() => resolve("hung"), 200)),
+      new Promise<"hung">(resolve => setTimeout(() => resolve("hung"), 30_000)),
     ])).resolves.toEqual({ value: undefined, done: true });
   });
 

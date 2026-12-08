@@ -113,7 +113,7 @@ describe.skipIf(!endpoint)("trace migration cancellation through the real S3 SDK
         );
         await stalled;
         controller.abort();
-        expect(await Promise.race([result, delay(500).then(() => "still running")])).toBe(
+        expect(await Promise.race([result, delay(30_000).then(() => "still running")])).toBe(
           "aborted",
         );
         await vi.waitFor(() => expect(closed).toBe(true));

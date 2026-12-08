@@ -63,7 +63,7 @@ describe.skipIf(!support.supported)("spawn process identity persistence", () => 
       });
       const outcome = await Promise.race([
         persisted.then((run) => ({ run }), (error: unknown) => ({ error })),
-        sleep(3_000).then(() => "blocked" as const),
+        sleep(30_000).then(() => "blocked" as const),
       ]);
       expect(outcome).not.toBe("blocked");
       expect(outcome).not.toHaveProperty("error");

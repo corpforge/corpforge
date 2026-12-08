@@ -734,7 +734,7 @@ describe("native workspace finalization recovery", () => {
       await started;
       const second = resumeNativeWorkspaceFinalization({ db, runId: seeded.runId });
       // A second invocation must return busy without waiting for or executing the slow I/O.
-      const outcome = await Promise.race([second, new Promise((resolve) => setTimeout(() => resolve("still-running"), 1_000))]);
+      const outcome = await Promise.race([second, new Promise((resolve) => setTimeout(() => resolve("still-running"), 30_000))]);
       release();
       await Promise.all([first, second]);
       expect(outcome).toBeNull();

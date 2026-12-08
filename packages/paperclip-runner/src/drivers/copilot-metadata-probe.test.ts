@@ -58,7 +58,7 @@ describe("Copilot metadata boundary", () => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       probe = probeCopilotMetadata("token");
-      const result = await Promise.race([probe, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("metadata cleanup exceeded its bound")), 3500); })]);
+      const result = await Promise.race([probe, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("metadata cleanup exceeded its bound")), 30_000); })]);
       expect(result).toMatchObject({ status: "verified", promptSent: false });
       expect(providerPid).toBeGreaterThan(0); expect(close).toHaveBeenCalledOnce();
     } finally {

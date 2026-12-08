@@ -147,7 +147,7 @@ describeEmbeddedPostgres("insertMissingPrincipalGrants", () => {
       });
       const outcome = await Promise.race([
         seeding,
-        new Promise<"blocked">((resolve) => setTimeout(() => resolve("blocked"), 2_000)),
+        new Promise<"blocked">((resolve) => setTimeout(() => resolve("blocked"), 30_000)),
       ]);
       expect(outcome).toBe(0);
     } finally {

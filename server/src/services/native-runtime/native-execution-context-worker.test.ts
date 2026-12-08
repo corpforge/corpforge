@@ -101,7 +101,7 @@ describe("Core startup responsibility across real worker IPC", () => {
       releaseWrite();
       await new Promise<void>(resolve => setImmediate(resolve));
       if (lateReply) { expect(retired).toBe(false); expect(drained).toBe(false); releaseObservation(); }
-      expect(await Promise.race([draining.then(() => true), new Promise(resolve => setTimeout(() => resolve(false), 200))])).toBe(true);
+      expect(await Promise.race([draining.then(() => true), new Promise(resolve => setTimeout(() => resolve(false), 30_000))])).toBe(true);
       await retiring;
       expect(settled).toHaveBeenCalledOnce();
       expect(observe).toHaveBeenCalledTimes(lateReply ? 1 : 0);

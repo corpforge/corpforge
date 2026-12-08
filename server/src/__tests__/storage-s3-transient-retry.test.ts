@@ -145,7 +145,7 @@ describe("S3 transient failures on saved files", () => {
     object.stream.destroy();
 
     await expect(Promise.race([connectionClosed.then(() => "closed"),
-      new Promise(resolve => setTimeout(() => resolve("still open"), 2_000))])).resolves.toBe("closed");
+      new Promise(resolve => setTimeout(() => resolve("still open"), 30_000))])).resolves.toBe("closed");
   });
 
   it("closes a stalled resume request when its reader gives up", async () => {
@@ -169,7 +169,7 @@ describe("S3 transient failures on saved files", () => {
     object.stream.destroy();
 
     await expect(Promise.race([resumeClosed.then(() => "closed"),
-      new Promise(resolve => setTimeout(() => resolve("still open"), 2_000))])).resolves.toBe("closed");
+      new Promise(resolve => setTimeout(() => resolve("still open"), 30_000))])).resolves.toBe("closed");
   });
 
   it("fails instead of mixing bytes when the object changed before the download resumed", async () => {

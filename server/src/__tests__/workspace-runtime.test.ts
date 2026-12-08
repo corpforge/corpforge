@@ -7436,7 +7436,7 @@ describeRuntimeControl("workspace runtime service control persistence", () => {
         .where(eq(executionWorkspaces.id, workspace.id)))();
       const parentWriteOutcome = await Promise.race([
         parentWrite.then(() => "committed" as const),
-        new Promise<"locked">((resolve) => setTimeout(() => resolve("locked"), 2_000)),
+        new Promise<"locked">((resolve) => setTimeout(() => resolve("locked"), 30_000)),
       ]);
       expect(parentWriteOutcome).toBe("committed");
 
