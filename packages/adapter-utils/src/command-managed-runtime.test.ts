@@ -13,6 +13,7 @@ import {
 } from "./command-managed-runtime.js";
 import type { SandboxSyncOperation } from "./sandbox-managed-runtime.js";
 import type { RunProcessResult } from "./server-utils.js";
+import { asRemotePath, localShellCommand, localShellEnv } from "./test-support/local-shell.js";
 
 /**
  * An in-memory fake `CommandManagedDuplexChannel`. It holds no real process; a
@@ -62,11 +63,10 @@ function makeSpawnRunner(options: {
           stdin: input.stdin,
         });
         const startedAt = new Date().toISOString();
-        const command =
-          input.command === "sh" ? "/bin/sh" : input.command === "bash" ? "/bin/bash" : input.command;
+        const command = localShellCommand(input.command);
         const child = spawn(command, input.args ?? [], {
           cwd: input.cwd,
-          env: { ...process.env, ...input.env },
+          env: { ...process.env, ...localShellEnv, ...input.env },
         });
         let stdout = "";
         let stderr = "";
@@ -213,7 +213,7 @@ describe("command managed runtime", () => {
           ...input.env,
         };
         const command =
-          input.command === "sh" ? "/bin/sh" : input.command === "bash" ? "/bin/bash" : input.command;
+          localShellCommand(input.command);
         const args = [...(input.args ?? [])];
         if (
           input.stdin != null &&
@@ -462,7 +462,7 @@ describe("command managed runtime", () => {
   it("uploads a multi-MB payload in a single process and preserves exact bytes", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-write-"));
     cleanupDirs.push(rootDir);
-    const remotePath = path.join(rootDir, "nested", "payload.bin");
+    const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
     const payload = Buffer.alloc(9 * 1024 * 1024);
     for (let i = 0; i < payload.length; i++) payload[i] = i % 256;
@@ -498,7 +498,7 @@ describe("command managed runtime", () => {
   it("stages a single-file write to <path>.crewforge-upload then atomically renames it (single-stream path)", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-atomic-"));
     cleanupDirs.push(rootDir);
-    const remotePath = path.join(rootDir, "nested", "payload.bin");
+    const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
     const { runner, calls } = makeSpawnRunner({ supportsSingleStreamStdinProgress: true });
     const client = createCommandManagedRuntimeClient({ runner, commandCwd: "/", timeoutMs: 30_000 });
@@ -517,7 +517,7 @@ describe("command managed runtime", () => {
   it("cleans up a staged upload when rename fails", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-upload-cleanup-"));
     cleanupDirs.push(rootDir);
-    const remotePath = path.join(rootDir, "nested", "payload.bin");
+    const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
     const payload = Buffer.alloc(3 * 1024 * 1024, 7);
     const { runner, calls } = makeSpawnRunner({ supportsSingleStreamStdinProgress: true });
@@ -544,7 +544,7 @@ describe("command managed runtime", () => {
 
     const uploadCall = calls.find((call) => (call.args ?? []).join(" ").includes(".crewforge-upload."));
     expect(uploadCall).toBeDefined();
-    const stagedPath = (uploadCall?.args ?? []).join(" ").match(/([/A-Za-z0-9_.-]+\.crewforge-upload\.[A-Za-z0-9-]+)/)?.[1];
+    const stagedPath = (uploadCall?.args ?? []).join(" ").match(/([/A-Za-z0-9_.:-]+\.crewforge-upload\.[A-Za-z0-9-]+)/)?.[1];
     expect(stagedPath).toBeDefined();
     await expect(readFile(stagedPath!, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
     expect(calls.some((call) => (call.args ?? []).join(" ").includes(`rm -rf '${stagedPath}'`))).toBe(true);
@@ -554,7 +554,7 @@ describe("command managed runtime", () => {
   it("stages a single-file write to a temp then renames it on the chunked fallback path too", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-atomic-fallback-"));
     cleanupDirs.push(rootDir);
-    const remotePath = path.join(rootDir, "nested", "payload.bin");
+    const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
     const payload = Buffer.alloc(10 * 1024 * 1024);
     for (let i = 0; i < payload.length; i++) payload[i] = i % 256;
@@ -706,8 +706,8 @@ describe("command managed runtime", () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-syncin-fallback-"));
     cleanupDirs.push(rootDir);
     const sourceDir = path.join(rootDir, "source");
-    const targetDir = path.join(rootDir, "target");
-    const markerDir = path.join(rootDir, "markers");
+    const targetDir = asRemotePath(rootDir, "target");
+    const markerDir = asRemotePath(rootDir, "markers");
     await mkdir(path.join(sourceDir, "nested"), { recursive: true });
     await mkdir(markerDir, { recursive: true });
     await writeFile(path.join(sourceDir, "file.txt"), "payload\n", "utf8");
@@ -784,7 +784,7 @@ describe("command managed runtime", () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-syncin-mode-"));
     cleanupDirs.push(rootDir);
     const sourceFile = path.join(rootDir, "source.txt");
-    const targetFile = path.join(rootDir, "target.txt");
+    const targetFile = asRemotePath(rootDir, "target.txt");
     await writeFile(sourceFile, "payload\n", "utf8");
 
     const { runner, calls } = makeSpawnRunner({ supportsSingleStreamStdinProgress: true });
@@ -932,7 +932,7 @@ describe("command managed runtime", () => {
   it("falls back to chunked upload progress when the runner cannot report mid-stream stdin progress", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-write-fallback-"));
     cleanupDirs.push(rootDir);
-    const remotePath = path.join(rootDir, "nested", "payload.bin");
+    const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
     const payload = Buffer.alloc(12 * 1024 * 1024);
     for (let i = 0; i < payload.length; i++) payload[i] = i % 256;
@@ -966,7 +966,7 @@ describe("command managed runtime", () => {
   it("falls back to bounded chunks when the runner does not explicitly opt in", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-write-fallback-no-progress-"));
     cleanupDirs.push(rootDir);
-    const remotePath = path.join(rootDir, "nested", "payload.bin");
+    const remotePath = asRemotePath(rootDir, "nested", "payload.bin");
 
     const payload = Buffer.alloc(12 * 1024 * 1024);
     for (let i = 0; i < payload.length; i++) payload[i] = i % 256;
@@ -991,7 +991,7 @@ describe("command managed runtime", () => {
   it("downloads in bounded stdout chunks and reports monotonic byte progress to the total", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-command-read-"));
     cleanupDirs.push(rootDir);
-    const remotePath = path.join(rootDir, "download.bin");
+    const remotePath = asRemotePath(rootDir, "download.bin");
 
     const payload = Buffer.alloc(7 * 1024 * 1024);
     for (let i = 0; i < payload.length; i++) payload[i] = (i * 7) % 256;

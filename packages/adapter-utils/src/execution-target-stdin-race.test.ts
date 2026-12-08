@@ -14,8 +14,14 @@ import {
 } from "./execution-target.js";
 import { createCommandManagedSandboxCallbackBridgeQueueClient } from "./sandbox-callback-bridge.js";
 import { runChildProcess, type RunProcessResult } from "./server-utils.js";
+import { localShellCommand, localShellInvocation } from "./test-support/local-shell.js";
+
 
 const execFile = promisify(execFileCallback);
+
+// The wrapper runs on the remote Linux host. Cases that observe its process life
+// through `ps`, signals, permissions or removal of open files need a POSIX host.
+const itOnPosixHost = it.skipIf(process.platform === "win32");
 
 // Regression coverage for the stdin file race (parent PAP-4037): the host sends
 // each ACP message as a file in the sandbox stdin directory, and a poller in
@@ -297,12 +303,11 @@ describe("stdin file race (parent PAP-4037)", () => {
         counter += 1;
         const script = input.args?.[1] ?? "";
         if (onExecute) await onExecute(script);
-        const command =
-          input.command === "bash" ? "/bin/bash" : input.command === "sh" ? "/bin/sh" : input.command;
-        return runChildProcess(`stdin-order-run-${counter}`, command, input.args ?? [], {
+        const shell = localShellInvocation(input);
+        return runChildProcess(`stdin-order-run-${counter}`, shell.command, shell.args, {
           cwd: input.cwd ?? process.cwd(),
           env: input.env ?? {},
-          stdin: input.stdin,
+          stdin: shell.stdin,
           timeoutSec: Math.max(1, Math.ceil((input.timeoutMs ?? 30_000) / 1000)),
           graceSec: 5,
           onLog: input.onLog ?? (async () => {}),
@@ -752,13 +757,15 @@ describe("stdin file race (parent PAP-4037)", () => {
         if ((input.command === "sh" || input.command === "bash") && args[0] === "-c" && typeof args[1] === "string") {
           scripts.push(args[1]);
         }
-        const command = input.command === "sh" ? "/bin/sh" : input.command === "bash" ? "/bin/bash" : input.command;
+        const shell = localShellInvocation({ command: input.command, args });
         try {
-          const result = await execFile(command, args, {
+          const pending = execFile(shell.command, shell.args, {
             cwd: input.cwd,
             env: { ...process.env, ...input.env },
             maxBuffer: 32 * 1024 * 1024,
           });
+          pending.child.stdin?.end(shell.stdin);
+          const result = await pending;
           return {
             exitCode: 0,
             signal: null,
@@ -1310,12 +1317,11 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
         counter += 1;
         const script = input.args?.[1] ?? "";
         if (onExecute) await onExecute(script);
-        const command =
-          input.command === "bash" ? "/bin/bash" : input.command === "sh" ? "/bin/sh" : input.command;
-        return runChildProcess(`wrapper-lifecycle-run-${counter}`, command, input.args ?? [], {
+        const shell = localShellInvocation(input);
+        return runChildProcess(`wrapper-lifecycle-run-${counter}`, shell.command, shell.args, {
           cwd: input.cwd ?? process.cwd(),
           env: input.env ?? {},
-          stdin: input.stdin,
+          stdin: shell.stdin,
           timeoutSec: Math.max(1, Math.ceil((input.timeoutMs ?? 30_000) / 1000)),
           graceSec: 5,
           onLog: input.onLog ?? (async () => {}),
@@ -1381,7 +1387,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     return { bridge: bridge!, pid };
   }
 
-  it("T1 exits within a bounded time when its session directory disappears with no message ever sent", async () => {
+  itOnPosixHost("T1 exits within a bounded time when its session directory disappears with no message ever sent", async () => {
     const wrapper = await startWrapperProcess({ outputToStdout: false, terminateGraceMs: 200 });
     // Let the poll loop run a few cycles before the directory disappears.
     await delay(150);
@@ -1394,7 +1400,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     ]);
   });
 
-  it("T2 leaves neither the wrapper nor a stubborn child alive after stop()", async () => {
+  itOnPosixHost("T2 leaves neither the wrapper nor a stubborn child alive after stop()", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-stubborn-child-"));
     cleanupDirs.push(rootDir);
     const runner = createLocalSandboxRunner();
@@ -1470,7 +1476,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     }
   }, 15_000);
 
-  it("T5 still writes both control messages, finishes fast, and warns never after a forged exit event the live poll reads early", async () => {
+  itOnPosixHost("T5 still writes both control messages, finishes fast, and warns never after a forged exit event the live poll reads early", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-forged-exit-"));
     cleanupDirs.push(rootDir);
     const childPath = path.join(rootDir, "quiet-child.mjs");
@@ -1567,12 +1573,11 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
           return { exitCode: 0, signal: null, timedOut: false, stdout: "", stderr: "", pid: null, startedAt: null };
         }
         counter += 1;
-        const command =
-          input.command === "bash" ? "/bin/bash" : input.command === "sh" ? "/bin/sh" : input.command;
-        return runChildProcess(`forged-only-run-${counter}`, command, input.args ?? [], {
+        const shell = localShellInvocation(input);
+        return runChildProcess(`forged-only-run-${counter}`, shell.command, shell.args, {
           cwd: input.cwd ?? process.cwd(),
           env: input.env ?? {},
-          stdin: input.stdin,
+          stdin: shell.stdin,
           timeoutSec: Math.max(1, Math.ceil((input.timeoutMs ?? 30_000) / 1000)),
           graceSec: 5,
           onLog: input.onLog ?? (async () => {}),
@@ -1884,12 +1889,11 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
           return { exitCode: 0, signal: null, timedOut: false, stdout: "", stderr: "", pid: null, startedAt: null };
         }
         counter += 1;
-        const command =
-          input.command === "bash" ? "/bin/bash" : input.command === "sh" ? "/bin/sh" : input.command;
-        return runChildProcess(`never-acks-run-${counter}`, command, input.args ?? [], {
+        const shell = localShellInvocation(input);
+        return runChildProcess(`never-acks-run-${counter}`, shell.command, shell.args, {
           cwd: input.cwd ?? process.cwd(),
           env: input.env ?? {},
-          stdin: input.stdin,
+          stdin: shell.stdin,
           timeoutSec: Math.max(1, Math.ceil((input.timeoutMs ?? 30_000) / 1000)),
           graceSec: 5,
           onLog: input.onLog ?? (async () => {}),
@@ -1954,7 +1958,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
   // then wrongly read as unchanged. The creation time does not have this
   // gap, because it is set fresh on every inode allocation even when the
   // allocator reissues an old inode number.
-  it("T15 latches on a lost session identity: a recreated control directory cannot keep the wrapper or its child alive", async () => {
+  itOnPosixHost("T15 latches on a lost session identity: a recreated control directory cannot keep the wrapper or its child alive", async () => {
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-lost-identity-"));
     cleanupDirs.push(rootDir);
     const pidFile = path.join(rootDir, "t15-child.pid");
@@ -2036,12 +2040,11 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
           return syntheticSuccess;
         }
 
-        const command =
-          input.command === "bash" ? "/bin/bash" : input.command === "sh" ? "/bin/sh" : input.command;
-        return runChildProcess(`lost-identity-run-${counter}`, command, input.args ?? [], {
+        const shell = localShellInvocation(input);
+        return runChildProcess(`lost-identity-run-${counter}`, shell.command, shell.args, {
           cwd: input.cwd ?? process.cwd(),
           env: input.env ?? {},
-          stdin: input.stdin,
+          stdin: shell.stdin,
           timeoutSec: Math.max(1, Math.ceil((input.timeoutMs ?? 30_000) / 1000)),
           graceSec: 5,
           onLog: input.onLog ?? (async () => {}),
@@ -2194,7 +2197,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     expect(wrapper.stderrText()).toMatch(/changed after a probe write/);
   }, 15_000);
 
-  it("T18 latches on an EACCES lstat failure on sessionDir during verification, not only on a removed directory", async () => {
+  itOnPosixHost("T18 latches on an EACCES lstat failure on sessionDir during verification, not only on a removed directory", async () => {
     // sessionDir lives inside a parent this test owns, never the shared OS
     // temp directory: the test denies traversal on that parent, and doing
     // that to the shared OS temp directory would break every other process
@@ -2228,7 +2231,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     expect(wrapper.stderrText()).toMatch(/Latching on a lost process session identity/);
   }, 15_000);
 
-  it("T19 latches on an EACCES lstat failure on stdinDir during verification, even though sessionDir itself still stats cleanly", async () => {
+  itOnPosixHost("T19 latches on an EACCES lstat failure on stdinDir during verification, even though sessionDir itself still stats cleanly", async () => {
     const wrapperOptions = { outputToStdout: false as const, terminateGraceMs: 200 };
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-eacces-stdindir-"));
     cleanupDirs.push(rootDir);
@@ -2447,7 +2450,7 @@ describe("deterministic remote process-session wrapper shutdown (PAP-5316)", () 
     expect((await lstat(probePath)).isFile()).toBe(true);
   }, 15_000);
 
-  it.each(["success", "stat_failure", "path_failure", "remove_failure"] as const)(
+  itOnPosixHost.each(["success", "stat_failure", "path_failure", "remove_failure"] as const)(
     "T26 retains the real probe descriptor through cleanup and closes it (%s)",
     async (mode) => {
       const wrapper = await startWrapperProcess({ outputToStdout: false, probeLifetime: mode });
