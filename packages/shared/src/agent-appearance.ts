@@ -6,8 +6,8 @@ export type CharacterPaletteId = AgentPaletteId | "muted-dream";
 export const AGENT_AVATAR_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512] as const;
 export type AgentAvatarSize = typeof AGENT_AVATAR_SIZES[number];
 export type AgentAvatarBackground = "transparent" | "corpforge-dark";
-/** sRGB PNG equivalent of index.css .dark --background: oklch(0.205 0 0). */
-export const CORPFORGE_DARK_AVATAR_BACKGROUND = "#171717";
+/** sRGB PNG equivalent of index.css .dark --background: oklch(0.19 0.022 285). */
+export const CORPFORGE_DARK_AVATAR_BACKGROUND = "#13121d";
 export const CHARACTER_STATES = ["rest", "idle", "listening", "thinking", "working", "success", "confused", "sleepy", "loading"] as const;
 export type CharacterState = typeof CHARACTER_STATES[number];
 export const agentAppearanceSchema = z.object({
