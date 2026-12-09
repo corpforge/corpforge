@@ -1,3 +1,4 @@
+import { CorpforgeIcon } from "@/components/CorpforgeLockup";
 import { SkillsNavigationTabs } from "@/components/skill-studio/SkillsNavigationTabs";
 import { SkillsToolbar, type DiscoverySort } from "@/components/skill-studio/SkillsToolbar";
 import { SkillBinaryFile } from "../components/SkillBinaryFile";
@@ -158,7 +159,6 @@ import {
   ExternalLink,
   FlaskConical,
   MoreHorizontal,
-  Paperclip,
   Pause,
   Pencil,
   Pin,
@@ -286,7 +286,7 @@ function sourceMeta(sourceBadge: CompanySkillSourceBadge, sourceLabel: string | 
     case "local":
       return { icon: Folder, label: sourceLabel ?? "Folder", managedLabel: "Folder managed" };
     case "corpforge":
-      return { icon: Paperclip, label: sourceLabel ?? "CorpForge", managedLabel: "CorpForge managed" };
+      return { icon: CorpforgeIcon, label: sourceLabel ?? "CorpForge", managedLabel: "CorpForge managed" };
     default:
       return { icon: Boxes, label: sourceLabel ?? "Catalog", managedLabel: "Catalog managed" };
   }

@@ -88,9 +88,7 @@ export function GitHubStarPrompt() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-md" data-testid="github-star-prompt">
         <DialogHeader className="items-center text-center sm:text-center">
-          <div className="mb-2 flex size-14 items-center justify-center rounded-full border border-border bg-muted">
-            <CorpforgeMark decorative className="size-7" />
-          </div>
+          <CorpforgeMark decorative className="mb-2 size-14" />
           <DialogTitle>You completed {STAR_PROMPT_COMPLETED_TASKS} tasks!</DialogTitle>
           <DialogDescription className="max-w-xs">
             If you're enjoying CorpForge, consider giving us a star on GitHub!
