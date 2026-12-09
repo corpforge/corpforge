@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { agents, applyPendingMigrations, companies, companyMemberships, connectionGrants, createDb, ensurePostgresDatabase,
-  heartbeatRuns, issues } from "@corpforge/db";
+  heartbeatRuns, issueThreadInteractions, issues } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { fakeLauncher } from "./helpers/local-browser.js";
 
@@ -21,6 +21,10 @@ const { createToolGatewayService } = await import("../services/tool-gateway.js")
 const { publishLiveEvent } = await import("../services/live-events.js");
 const { LOCAL_BROWSER_TOOLS } = await import("../services/connectors/local-browser/catalog.js");
 const { localBrowserSessions } = await import("../services/connectors/local-browser/client.js");
+const { connectionIntentService } = await import("../services/connection-intents.js");
+const { resolveNativeRuntimeMcpSnapshot } = await import("../services/native-runtime/runtime-context.js");
+const { buildCorpforgeRuntimeMcpServers } = await import("../services/heartbeat/run-preparation.js");
+const { createAssignedMcpTools } = await import("../services/native-runtime/assigned-mcp-tools.js");
 
 const external = process.env.CORPFORGE_TEST_DATABASE_URL;
 const support = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
@@ -58,7 +62,7 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
       expect(tool, name).toBeTruthy();
       return gateway.executeTool({ sessionToken: session.token, tool: tool!.name, parameters, idempotencyKey: randomUUID() });
     };
-    return { company, connected, agent, run, tools, call, launched: fake.current.launched };
+    return { company, connected, agent, issue, run, gateway, tools, call, launched: fake.current.launched };
   }
 
   it("connects without a credential and gives the selected agent every reviewed tool", async () => {
@@ -81,6 +85,39 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
     await db.update(heartbeatRuns).set({ status: "succeeded" }).where(eq(heartbeatRuns.id, f.run.id));
     publishLiveEvent({ companyId: f.company.id, type: "heartbeat.run.status", payload: { runId: f.run.id, status: "succeeded" } });
     await vi.waitFor(() => expect(f.launched[0].closed).toBe(true));
+  }, 30000);
+
+  it("reports a granted connection as ready, completes its card and delivers its tools to the agent runtime", async () => {
+    vi.stubEnv("CORPFORGE_API_URL", "http://127.0.0.1:3100");
+    onTestFinished(() => { vi.unstubAllEnvs(); });
+    const f = await fixture();
+    const intents = connectionIntentService(db);
+    const claims = { sub: f.agent.id, company_id: f.company.id, run_id: f.run.id, responsible_user_id: actor.actorId };
+    expect((await intents.search(claims, "local-browser")).results).toContainEqual(expect.objectContaining({
+      service: "local-browser", state: "ready", connectionId: f.connected.connectionId,
+    }));
+    expect(await intents.request(claims, "local-browser")).toMatchObject({
+      state: "ready", connectionId: f.connected.connectionId, interactionId: null,
+    });
+    const [card] = await db.insert(issueThreadInteractions).values({
+      companyId: f.company.id, issueId: f.issue.id, sourceRunId: f.run.id,
+      kind: "connection_intent", status: "pending", addresseeUserId: actor.actorId,
+      requestedResolverPolicy: "human_only", effectiveResolverPolicy: "human_only",
+      payload: { version: 1, serviceSlug: "local-browser", serviceName: "Local Browser",
+        requestingAgentId: f.agent.id, requestingAgentName: f.agent.name, phase: "requested" },
+    }).returning();
+    expect(await intents.complete(card.id, f.connected.connectionId, actor.actorId, { canManageOrganizationGrant: true })).toMatchObject({
+      status: "accepted", result: { outcome: "connected", connectionId: f.connected.connectionId },
+    });
+
+    const snapshot = await resolveNativeRuntimeMcpSnapshot({ db, agent: f.agent, runId: f.run.id });
+    expect(snapshot.bindingId).not.toBeNull();
+    const servers = await buildCorpforgeRuntimeMcpServers({ db, agent: f.agent, runId: f.run.id, expectedAssignmentDigest: snapshot.digest });
+    expect(servers).toHaveLength(1);
+    const assigned = await createAssignedMcpTools({ gateway: f.gateway,
+      gatewayPublicId: new URL(servers[0].url).pathname.split("/").at(-1)!, bearerToken: servers[0].token! });
+    const found = await assigned.execute({ tool: "corpforge_search_assigned_tools", arguments: { query: "browser navigate" } }) as { tools: Array<{ name: string }> };
+    expect(found.tools.map(tool => tool.name).join(" ")).toContain("browser_navigate");
   }, 30000);
 
   it("refuses every action on a public deployment before starting a browser", async () => {
