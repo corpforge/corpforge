@@ -6413,7 +6413,7 @@ export function createToolGatewayService(
         headers: await resolveCredentialHeaders(session, connection, grant),
         request: (url, init) => options.remoteHttpRequest ? options.remoteHttpRequest(url, init)
           : guardedRemoteHttpFetch(url, init, remoteHttpFetchOptions()),
-        toolName: entry.toolName, parameters, signal, deadlineAt });
+        toolName: entry.toolName, parameters, signal, deadlineAt, deploymentExposure: options.deploymentExposure });
       return { result: { content: JSON.stringify(data), data: { structuredContent: data, transport: "rest_api" } } };
     }
     if (isBrowserUseConnection(connection)) {

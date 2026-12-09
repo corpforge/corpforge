@@ -1,0 +1,81 @@
+import fs from "node:fs/promises";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { executeLocalBrowserTool } from "../services/connectors/local-browser/client.js";
+import { LocalBrowserLaunchError, playwrightChromeLauncher } from "../services/connectors/local-browser/launcher.js";
+import { createLocalBrowserSessions } from "../services/connectors/local-browser/sessions.js";
+import { isPidAlive } from "../services/local-service-supervisor.js";
+import { fakeProcessRecord } from "./helpers/local-browser.js";
+
+/**
+ * Drives the Google Chrome installed on this machine (headless) against a
+ * local page. It proves the real Playwright path, not a fixture. Machines
+ * without Chrome report this suite as skipped with the reason.
+ */
+const PAGE = `<!doctype html><html><head><title>Fixture login</title></head><body>
+<h1>Sign in</h1>
+<label>Email <input name="email"></label>
+<button onclick="document.querySelector('h1').textContent='Welcome ' + document.querySelector('input').value; console.error('fixture console error')">Continue</button>
+</body></html>`;
+
+let server: http.Server;
+let baseUrl = "";
+let chromeMissing: string | null = null;
+let screenshotRoot = "";
+
+beforeAll(async () => {
+  server = http.createServer((_request, response) => { response.writeHead(200, { "Content-Type": "text/html" }); response.end(PAGE); });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  screenshotRoot = await fs.mkdtemp(path.join(os.tmpdir(), "local-browser-shots-"));
+  try {
+    const probe = await playwrightChromeLauncher().launch({ headless: true, timeoutMs: 30_000 });
+    await probe.close();
+  } catch (error) {
+    if (error instanceof LocalBrowserLaunchError && error.code === "local_browser_chrome_missing") chromeMissing = error.message;
+    else throw error;
+  }
+}, 60_000);
+
+afterAll(async () => {
+  await new Promise(resolve => server?.close(resolve));
+  if (screenshotRoot) await fs.rm(screenshotRoot, { recursive: true, force: true });
+});
+
+describe("Local Browser with real Chrome", () => {
+  it("navigates, reads, types, clicks, captures and closes the real browser process", async (context) => {
+    if (chromeMissing) context.skip(chromeMissing);
+    const processRecord = fakeProcessRecord();
+    const sessions = createLocalBrowserSessions({
+      launcher: playwrightChromeLauncher(), headless: () => true, processRecord, screenshotRoot: () => screenshotRoot,
+      subscribe: () => () => undefined,
+    });
+    const call = (toolName: string, parameters: unknown = {}) => executeLocalBrowserTool({
+      binding: { companyId: "company-a", agentId: "agent-a", runId: "run-real", issueId: null },
+      connection: { companyId: "company-a" }, toolName, parameters, deploymentExposure: "private",
+      deadlineAt: Date.now() + 30_000,
+    }, sessions);
+
+    expect(await call("browser_navigate", { url: baseUrl })).toEqual({ url: baseUrl, title: "Fixture login" });
+    const snapshot = await call("browser_snapshot") as { snapshot: string };
+    expect(snapshot.snapshot).toContain('heading "Sign in"');
+    expect(snapshot.snapshot).toContain('button "Continue"');
+
+    await call("browser_type", { selector: "role=textbox[name=\"Email\"]", text: "qa@example.com" });
+    await call("browser_click", { selector: "role=button[name=\"Continue\"]" });
+    expect((await call("browser_snapshot") as { snapshot: string }).snapshot).toContain('heading "Welcome qa@example.com"');
+
+    const shot = await call("browser_screenshot") as { path: string };
+    expect((await fs.readFile(shot.path)).subarray(1, 4).toString()).toBe("PNG");
+    expect(await call("browser_console")).toMatchObject({ entries: [expect.objectContaining({ level: "error", text: "fixture console error" })] });
+
+    const [{ pid }] = [...processRecord.records.values()];
+    expect(isPidAlive(pid)).toBe(true);
+    expect(await call("browser_close")).toEqual({ closed: true });
+    expect(processRecord.records.size).toBe(0);
+    await expect.poll(() => isPidAlive(pid), { timeout: 10_000 }).toBe(false);
+  }, 90_000);
+});

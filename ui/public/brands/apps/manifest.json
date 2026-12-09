@@ -617,6 +617,12 @@
       "localAsset": "/brands/apps/api-key-generic.svg"
     },
     {
+      "slug": "local-browser",
+      "provider": "Local Browser",
+      "catalogVisible": true,
+      "localAsset": "/brands/apps/local-browser.svg"
+    },
+    {
       "slug": "local",
       "provider": "Local endpoint",
       "catalogVisible": true,

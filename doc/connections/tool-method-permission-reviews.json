@@ -420,6 +420,21 @@
       "liveProof": "local-run"
     },
     {
+      "app": "local-browser",
+      "method": "this-computer",
+      "auth": "none",
+      "policy": "no-credential",
+      "requestedScopes": [],
+      "capability": "local-host",
+      "supportedActions": "Open http and https pages in a fresh Google Chrome window on the runtime host, read the page's accessibility tree and console, click, type and save screenshots on that host. One window per agent run, with no saved logins; it closes when the run ends. No script evaluation, file upload or download, or access to the user's own Chrome profile. Refused on public deployments.",
+      "evidence": [
+        "https://playwright.dev/docs/api/class-browsertype#browser-type-launch",
+        "https://playwright.dev/docs/aria-snapshots"
+      ],
+      "reviewedAt": "2026-12-09",
+      "liveProof": "not-run"
+    },
+    {
       "app": "cognee",
       "method": "cloud-local",
       "auth": "api_key",
