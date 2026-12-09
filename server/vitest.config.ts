@@ -51,6 +51,6 @@ export default defineConfig({
       concurrent: false,
       hooks: "list",
     },
-    setupFiles: ["./src/__tests__/setup-supertest.ts", "./src/__tests__/setup-wait-floor.ts"],
+    setupFiles: ["../scripts/vitest-isolate-home.ts", "./src/__tests__/setup-supertest.ts", "./src/__tests__/setup-wait-floor.ts"],
   },
 });

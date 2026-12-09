@@ -1375,7 +1375,7 @@ function bundledFolderLabel(category: string) {
   return category
     .split(/[-_\s]+/)
     .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .map((word) => word === "corpforge" ? "CorpForge" : word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }
 

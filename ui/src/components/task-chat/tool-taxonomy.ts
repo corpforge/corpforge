@@ -118,6 +118,7 @@ function identifierWords(value: string): string[] {
 function sentenceCase(words: readonly string[]): string {
   if (words.length === 0) return "";
   const text = words.map((word) => {
+    if (word === "corpforge") return "CorpForge";
     if (["api", "id", "lsp", "mcp", "pr", "url"].includes(word)) return word.toUpperCase();
     return word;
   }).join(" ");

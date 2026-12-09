@@ -311,7 +311,7 @@ describeEmbeddedPostgres("merged Muse migration histories", () => {
         entry, file: `${entry.tag}.sql`, when: entry.when, hash: await migrationHash(`${entry.tag}.sql`),
       })));
       const prefixIdentity = common.map(({ entry, hash }) => [entry.idx, entry.version, entry.when, entry.tag, entry.breakpoints, hash]);
-      expect(createHash("sha256").update(JSON.stringify(prefixIdentity)).digest("hex")).toBe("741e38ef7fbc8e423f86d39042ff292528270773dcde78b48462915620db9967");
+      expect(createHash("sha256").update(JSON.stringify(prefixIdentity)).digest("hex")).toBe("a8897f19d84d5dc20396f6019ababa0414962f43363d32776d14fa5821eedf92");
       for (const entry of [...mergedMasterTail, ...canonicalMasterTail]) {
         expect(await migrationHash(entry.file)).toBe(entry.hash);
         expect(journal.entries.find(candidate => `${candidate.tag}.sql` === entry.file)?.when).toBe(entry.when);

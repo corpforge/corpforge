@@ -29373,7 +29373,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"environments\".\"driver\" = 'sandbox' AND (\"environments\".\"metadata\" ->> 'managedByCorpForge')::boolean = true",
+          "where": "\"environments\".\"driver\" = 'sandbox' AND (\"environments\".\"metadata\" ->> 'managedByCorpforge')::boolean = true",
           "concurrently": false,
           "method": "btree",
           "with": {}

@@ -1746,7 +1746,7 @@ describe("MarkdownEditor", () => {
     ],
     matchText = "CorpForge App",
     onSubmit?: () => void,
-    typedQuery = "@Cre",
+    typedQuery = "@Cor",
   ): Promise<{ option: HTMLButtonElement; root: ReturnType<typeof createRoot>; menu: HTMLElement }> {
     const root = createRoot(container);
 
@@ -1960,7 +1960,7 @@ describe("MarkdownEditor", () => {
         <Dialog open>
           <DialogContent>
             <DialogTitle>Create task</DialogTitle>
-            <MarkdownEditor value="@Cre" onChange={() => {}} mentions={mentions} />
+            <MarkdownEditor value="@Cor" onChange={() => {}} mentions={mentions} />
           </DialogContent>
         </Dialog>,
       );
@@ -1973,7 +1973,7 @@ describe("MarkdownEditor", () => {
 
     const selection = window.getSelection();
     const range = document.createRange();
-    range.setStart(textNode!, "@Cre".length);
+    range.setStart(textNode!, "@Cor".length);
     range.collapse(true);
     selection?.removeAllRanges();
     selection?.addRange(range);

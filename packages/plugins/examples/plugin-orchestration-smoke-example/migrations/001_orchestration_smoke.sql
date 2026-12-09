@@ -1,4 +1,4 @@
-CREATE TABLE plugin_orchestration_smoke_d0c268d7e9.smoke_runs (
+CREATE TABLE plugin_orchestration_smoke_4609b50f22.smoke_runs (
   id uuid PRIMARY KEY,
   root_issue_id uuid NOT NULL REFERENCES public.issues(id) ON DELETE CASCADE,
   child_issue_id uuid REFERENCES public.issues(id) ON DELETE SET NULL,
