@@ -24,14 +24,14 @@ pnpm test
 pnpm build
 ```
 
-## Install Into Crewforge
+## Install Into CorpForge
 
 Use an absolute local path during development:
 
 ```bash
 curl -X POST http://127.0.0.1:3100/api/plugins/install \
   -H "Content-Type: application/json" \
-  -d '{"packageName":"/absolute/path/to/crewforge/packages/plugins/examples/plugin-orchestration-smoke-example","isLocalPath":true}'
+  -d '{"packageName":"/absolute/path/to/corpforge/packages/plugins/examples/plugin-orchestration-smoke-example","isLocalPath":true}'
 ```
 
 ## Scoped Route Smoke
@@ -39,7 +39,7 @@ curl -X POST http://127.0.0.1:3100/api/plugins/install \
 After the plugin is ready, run the scoped route against an existing issue:
 
 ```bash
-curl -X POST http://127.0.0.1:3100/api/plugins/crewforge.plugin-orchestration-smoke-example/api/issues/<issue-id>/smoke \
+curl -X POST http://127.0.0.1:3100/api/plugins/corpforge.plugin-orchestration-smoke-example/api/issues/<issue-id>/smoke \
   -H "Content-Type: application/json" \
   -d '{"assigneeAgentId":"<agent-id>"}'
 ```

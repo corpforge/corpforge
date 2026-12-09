@@ -1,4 +1,4 @@
-export const SELECTION_DEBUG_STORAGE_KEY = "crewforgeDebugSelection";
+export const SELECTION_DEBUG_STORAGE_KEY = "corpforgeDebugSelection";
 
 type SelectionDebugEvent = {
   at: number;
@@ -26,7 +26,7 @@ type SelectionDebugState = {
 
 declare global {
   interface Window {
-    __crewforgeSelectionDebug?: SelectionDebugState;
+    __corpforgeSelectionDebug?: SelectionDebugState;
   }
 }
 
@@ -97,11 +97,11 @@ export function isSelectionDebugEnabled(): boolean {
 }
 
 export function initializeSelectionDebug(): SelectionDebugState {
-  if (!window.__crewforgeSelectionDebug) {
-    window.__crewforgeSelectionDebug = createState();
-    console.info(`[crewforge selection debug] enabled; set localStorage.${SELECTION_DEBUG_STORAGE_KEY} = "0" and reload to disable`);
+  if (!window.__corpforgeSelectionDebug) {
+    window.__corpforgeSelectionDebug = createState();
+    console.info(`[corpforge selection debug] enabled; set localStorage.${SELECTION_DEBUG_STORAGE_KEY} = "0" and reload to disable`);
   }
-  return window.__crewforgeSelectionDebug;
+  return window.__corpforgeSelectionDebug;
 }
 
 function record(type: string, details: SelectionDebugEvent["details"]): void {
@@ -109,7 +109,7 @@ function record(type: string, details: SelectionDebugEvent["details"]): void {
   const event = { at: now(), type, details };
   state.events.push(event);
   if (state.events.length > MAX_DEBUG_EVENTS) state.events.shift();
-  console.debug("[crewforge selection debug]", event);
+  console.debug("[corpforge selection debug]", event);
 }
 
 export function recordSelectionChange(active: boolean): void {

@@ -8,7 +8,7 @@ import { createEditor, $createParagraphNode, $createTextNode, $createLineBreakNo
 import { registerRichText } from "@lexical/rich-text";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { buildIssueReferenceHref, buildProjectMentionHref, buildRoutineMentionHref, buildSkillMentionHref } from "@crewforge/shared";
+import { buildIssueReferenceHref, buildProjectMentionHref, buildRoutineMentionHref, buildSkillMentionHref } from "@corpforge/shared";
 import {
   computeMentionMenuPosition,
   findClosestAutocompleteAnchor,
@@ -1574,12 +1574,12 @@ describe("MarkdownEditor", () => {
   });
 
   it("keeps mention queries active across spaces", () => {
-    expect(findMentionMatch("Ping @Crewforge App", "Ping @Crewforge App".length)).toEqual({
+    expect(findMentionMatch("Ping @CorpForge App", "Ping @CorpForge App".length)).toEqual({
       trigger: "mention",
       marker: "@",
-      query: "Crewforge App",
+      query: "CorpForge App",
       atPos: 5,
-      endPos: "Ping @Crewforge App".length,
+      endPos: "Ping @CorpForge App".length,
     });
   });
 
@@ -1739,14 +1739,14 @@ describe("MarkdownEditor", () => {
       {
         id: "project:project-123",
         kind: "project" as const,
-        name: "Crewforge App",
+        name: "CorpForge App",
         projectId: "project-123",
         projectColor: "#336699",
       },
     ],
-    matchText = "Crewforge App",
+    matchText = "CorpForge App",
     onSubmit?: () => void,
-    typedQuery = "@Cre",
+    typedQuery = "@Cor",
   ): Promise<{ option: HTMLButtonElement; root: ReturnType<typeof createRoot>; menu: HTMLElement }> {
     const root = createRoot(container);
 
@@ -1817,7 +1817,7 @@ describe("MarkdownEditor", () => {
     });
 
     expect(handleChange).toHaveBeenCalledWith(
-      `[@Crewforge App](${buildProjectMentionHref("project-123", "#336699")}) `,
+      `[@CorpForge App](${buildProjectMentionHref("project-123", "#336699")}) `,
     );
 
     await act(async () => {
@@ -1891,7 +1891,7 @@ describe("MarkdownEditor", () => {
     const handleChange = vi.fn();
     const { option, root } = await openMentionMenuFor(handleChange);
 
-    const menu = option.closest("[data-crewforge-floating-ui]");
+    const menu = option.closest("[data-corpforge-floating-ui]");
     expect(menu).toBeTruthy();
     expect(menu?.className).toContain("pointer-events-auto");
 
@@ -1922,7 +1922,7 @@ describe("MarkdownEditor", () => {
     const mentions = Array.from({ length: 12 }, (_, index) => ({
       id: `project:project-${index}`,
       kind: "project" as const,
-      name: `Crewforge App ${index}`,
+      name: `CorpForge App ${index}`,
       projectId: `project-${index}`,
       projectColor: "#336699",
     }));
@@ -1950,7 +1950,7 @@ describe("MarkdownEditor", () => {
     const mentions = Array.from({ length: 12 }, (_, index) => ({
       id: `project:project-${index}`,
       kind: "project" as const,
-      name: `Crewforge App ${index}`,
+      name: `CorpForge App ${index}`,
       projectId: `project-${index}`,
       projectColor: "#336699",
     }));
@@ -1960,7 +1960,7 @@ describe("MarkdownEditor", () => {
         <Dialog open>
           <DialogContent>
             <DialogTitle>Create task</DialogTitle>
-            <MarkdownEditor value="@Cre" onChange={() => {}} mentions={mentions} />
+            <MarkdownEditor value="@Cor" onChange={() => {}} mentions={mentions} />
           </DialogContent>
         </Dialog>,
       );
@@ -1973,7 +1973,7 @@ describe("MarkdownEditor", () => {
 
     const selection = window.getSelection();
     const range = document.createRange();
-    range.setStart(textNode!, "@Cre".length);
+    range.setStart(textNode!, "@Cor".length);
     range.collapse(true);
     selection?.removeAllRanges();
     selection?.addRange(range);
@@ -2008,7 +2008,7 @@ describe("MarkdownEditor", () => {
     const mentions = Array.from({ length: 60 }, (_, index) => ({
       id: `project:project-${index}`,
       kind: "project" as const,
-      name: `Crewforge App ${index}`,
+      name: `CorpForge App ${index}`,
       projectId: `project-${index}`,
       projectColor: "#336699",
     }));
@@ -2034,7 +2034,7 @@ describe("MarkdownEditor", () => {
     const mentions = Array.from({ length: 12 }, (_, index) => ({
       id: `project:project-${index}`,
       kind: "project" as const,
-      name: `Crewforge App ${index}`,
+      name: `CorpForge App ${index}`,
       projectId: `project-${index}`,
       projectColor: "#336699",
     }));

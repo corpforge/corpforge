@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ToolProfileSummary, ToolProfileWithDetails } from "@crewforge/shared";
+import type { ToolProfileSummary, ToolProfileWithDetails } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -156,13 +156,13 @@ describe("ProfilesIndex", () => {
     setProfilesQuery({
       status: "success",
       data: { profiles: [profile({ name: "Everyday work" })] },
-      error: new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }),
+      error: new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }),
     });
     await render();
 
     expect(container.textContent).toContain("Everyday work");
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
   });
 
   it("shows readable copy and a Retry button for a real error", async () => {

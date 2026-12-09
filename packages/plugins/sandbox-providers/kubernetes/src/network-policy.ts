@@ -1,6 +1,6 @@
 export interface BuildNetworkPolicyInput {
   namespace: string;
-  crewforgeServerNamespace: string;
+  corpforgeServerNamespace: string;
   egressAllowCidrs: string[];
   /**
    * Adapter-configured FQDNs (e.g. `api.anthropic.com`). Standard
@@ -38,20 +38,20 @@ const PRIVATE_AND_LINK_LOCAL_EXCEPT_CIDRS = [
 ];
 
 // Design note: the deny-all baseline blocks all ingress to agent pods.
-// Crewforge-server does NOT push to agent pods — the agent shim makes
-// outbound calls to crewforge-server via the egress allow-list (port 3100).
+// Corpforge-server does NOT push to agent pods — the agent shim makes
+// outbound calls to corpforge-server via the egress allow-list (port 3100).
 // This pull/callback model means no ingress rule is needed. If a future
 // feature requires server→agent push (e.g. forced shutdown, live exec),
-// add a targeted ingress rule here scoped to the crewforge-server pod
+// add a targeted ingress rule here scoped to the corpforge-server pod
 // selector.
 export function buildNetworkPolicyManifests(input: BuildNetworkPolicyInput): Record<string, unknown>[] {
   const denyAll = {
     apiVersion: "networking.k8s.io/v1",
     kind: "NetworkPolicy",
     metadata: {
-      name: "crewforge-deny-all",
+      name: "corpforge-deny-all",
       namespace: input.namespace,
-      labels: { "crewforge.io/managed-by": "crewforge-k8s-plugin" },
+      labels: { "corpforge.io/managed-by": "corpforge-k8s-plugin" },
     },
     spec: {
       podSelector: {},
@@ -64,10 +64,10 @@ export function buildNetworkPolicyManifests(input: BuildNetworkPolicyInput): Rec
     kind: "NetworkPolicy",
     metadata: {
       namespace: input.namespace,
-      labels: { "crewforge.io/managed-by": "crewforge-k8s-plugin" },
+      labels: { "corpforge.io/managed-by": "corpforge-k8s-plugin" },
     },
     spec: {
-      podSelector: { matchLabels: input.podSelector ?? { "crewforge.io/role": "agent" } },
+      podSelector: { matchLabels: input.podSelector ?? { "corpforge.io/role": "agent" } },
       policyTypes: ["Egress"],
       egress: [
         ...(input.includeBaseRules === false ? [] : [{
@@ -85,8 +85,8 @@ export function buildNetworkPolicyManifests(input: BuildNetworkPolicyInput): Rec
         ...(input.includeBaseRules === false ? [] : [{
           to: [
             {
-              namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": input.crewforgeServerNamespace } },
-              podSelector: { matchLabels: { app: "crewforge-server" } },
+              namespaceSelector: { matchLabels: { "kubernetes.io/metadata.name": input.corpforgeServerNamespace } },
+              podSelector: { matchLabels: { app: "corpforge-server" } },
             },
           ],
           ports: [{ protocol: "TCP", port: 3100 }],
@@ -131,7 +131,7 @@ export function buildNetworkPolicyManifests(input: BuildNetworkPolicyInput): Rec
     },
   };
 
-  (egressAllow.metadata as Record<string, unknown>).name = input.name ?? "crewforge-egress-allow";
+  (egressAllow.metadata as Record<string, unknown>).name = input.name ?? "corpforge-egress-allow";
   if (input.ownerReferences) {
     (egressAllow.metadata as Record<string, unknown>).ownerReferences = input.ownerReferences;
   }

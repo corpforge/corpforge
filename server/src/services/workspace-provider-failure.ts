@@ -3,7 +3,7 @@ import {
   PLUGIN_RPC_ERROR_CODES,
   readWorkspaceOperationFailureReason,
   type PluginWorkspaceOperationFailureReason,
-} from "@crewforge/plugin-sdk";
+} from "@corpforge/plugin-sdk";
 import { HttpError } from "../errors.js";
 import { findPluginWorkerUnavailableError, PluginWorkerUnavailableError } from "./plugin-worker-unavailable-error.js";
 

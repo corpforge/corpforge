@@ -2,16 +2,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { runChildProcess } from "@crewforge/adapter-utils/server-utils";
-import { execute } from "@crewforge/adapter-codex-local/server";
-import { buildCrewforgeTaskMarkdown } from "../services/heartbeat.js";
+import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
+import { execute } from "@corpforge/adapter-codex-local/server";
+import { buildCorpforgeTaskMarkdown } from "../services/heartbeat.js";
 import { AGENT_CHAT_DIRECTIVE } from "../services/agent-conversations.js";
 
 async function writeFakeCodexCommand(commandPath: string): Promise<void> {
   const script = `#!/usr/bin/env node
 const fs = require("node:fs");
 
-const capturePath = process.env.CREWFORGE_TEST_CAPTURE_PATH;
+const capturePath = process.env.CORPFORGE_TEST_CAPTURE_PATH;
 const payload = {
   argv: process.argv.slice(2),
   prompt: fs.readFileSync(0, "utf8"),
@@ -19,12 +19,12 @@ const payload = {
   codexConfigContents: process.env.CODEX_HOME && fs.existsSync(process.env.CODEX_HOME + "/config.toml")
     ? fs.readFileSync(process.env.CODEX_HOME + "/config.toml", "utf8")
     : null,
-  crewforgeWakePayloadJson: process.env.CREWFORGE_WAKE_PAYLOAD_JSON || null,
-  crewforgeApiUrl: process.env.CREWFORGE_API_URL || null,
-  crewforgeApiKey: process.env.CREWFORGE_API_KEY || null,
-  crewforgeApiBridgeMode: process.env.CREWFORGE_API_BRIDGE_MODE || null,
-  crewforgeEnvKeys: Object.keys(process.env)
-    .filter((key) => key.startsWith("CREWFORGE_"))
+  corpforgeWakePayloadJson: process.env.CORPFORGE_WAKE_PAYLOAD_JSON || null,
+  corpforgeApiUrl: process.env.CORPFORGE_API_URL || null,
+  corpforgeApiKey: process.env.CORPFORGE_API_KEY || null,
+  corpforgeApiBridgeMode: process.env.CORPFORGE_API_BRIDGE_MODE || null,
+  corpforgeEnvKeys: Object.keys(process.env)
+    .filter((key) => key.startsWith("CORPFORGE_"))
     .sort(),
 };
 if (capturePath) {
@@ -52,11 +52,11 @@ type CapturePayload = {
   prompt: string;
   codexHome: string | null;
   codexConfigContents?: string | null;
-  crewforgeWakePayloadJson: string | null;
-  crewforgeApiUrl?: string | null;
-  crewforgeApiKey?: string | null;
-  crewforgeApiBridgeMode?: string | null;
-  crewforgeEnvKeys: string[];
+  corpforgeWakePayloadJson: string | null;
+  corpforgeApiUrl?: string | null;
+  corpforgeApiKey?: string | null;
+  corpforgeApiBridgeMode?: string | null;
+  corpforgeEnvKeys: string[];
 };
 
 type LogEntry = {
@@ -119,15 +119,15 @@ function createLocalSandboxRunner() {
 }
 
 describe("codex execute", () => {
-  it("uses a Crewforge-managed CODEX_HOME outside worktree mode while preserving shared auth and config", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-default-"));
+  it("uses a Corpforge-managed CODEX_HOME outside worktree mode while preserving shared auth and config", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-default-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
     const sharedCodexHome = path.join(root, "shared-codex-home");
-    const crewforgeHome = path.join(root, "crewforge-home");
+    const corpforgeHome = path.join(root, "corpforge-home");
     const managedCodexHome = path.join(
-      crewforgeHome,
+      corpforgeHome,
       "instances",
       "default",
       "companies",
@@ -141,14 +141,14 @@ describe("codex execute", () => {
     await writeFakeCodexCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCrewforgeHome = process.env.CREWFORGE_HOME;
-    const previousCrewforgeInstanceId = process.env.CREWFORGE_INSTANCE_ID;
-    const previousCrewforgeInWorktree = process.env.CREWFORGE_IN_WORKTREE;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
     const previousCodexHome = process.env.CODEX_HOME;
     process.env.HOME = root;
-    process.env.CREWFORGE_HOME = crewforgeHome;
-    delete process.env.CREWFORGE_INSTANCE_ID;
-    delete process.env.CREWFORGE_IN_WORKTREE;
+    process.env.CORPFORGE_HOME = corpforgeHome;
+    delete process.env.CORPFORGE_INSTANCE_ID;
+    delete process.env.CORPFORGE_IN_WORKTREE;
     process.env.CODEX_HOME = sharedCodexHome;
 
     try {
@@ -173,9 +173,9 @@ describe("codex execute", () => {
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -203,18 +203,18 @@ describe("codex execute", () => {
       expect(logs).toContainEqual(
         expect.objectContaining({
           stream: "stdout",
-          chunk: expect.stringContaining("Using Crewforge-managed Codex home"),
+          chunk: expect.stringContaining("Using Corpforge-managed Codex home"),
         }),
       );
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-      if (previousCrewforgeInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-      else process.env.CREWFORGE_INSTANCE_ID = previousCrewforgeInstanceId;
-      if (previousCrewforgeInWorktree === undefined) delete process.env.CREWFORGE_IN_WORKTREE;
-      else process.env.CREWFORGE_IN_WORKTREE = previousCrewforgeInWorktree;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
+      if (previousCorpforgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
+      else process.env.CORPFORGE_IN_WORKTREE = previousCorpforgeInWorktree;
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
       await fs.rm(root, { recursive: true, force: true });
@@ -222,14 +222,14 @@ describe("codex execute", () => {
   });
 
   it("writes managed MCP gateways into Codex config and warns on overlapping direct entries without logging tokens", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-managed-mcp-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-managed-mcp-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
     const sharedCodexHome = path.join(root, "shared-codex-home");
-    const crewforgeHome = path.join(root, "crewforge-home");
+    const corpforgeHome = path.join(root, "corpforge-home");
     const managedCodexHome = path.join(
-      crewforgeHome,
+      corpforgeHome,
       "instances",
       "default",
       "companies",
@@ -253,14 +253,14 @@ describe("codex execute", () => {
     await writeFakeCodexCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCrewforgeHome = process.env.CREWFORGE_HOME;
-    const previousCrewforgeApiUrl = process.env.CREWFORGE_API_URL;
-    const previousCrewforgeRuntimeApiUrl = process.env.CREWFORGE_RUNTIME_API_URL;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeApiUrl = process.env.CORPFORGE_API_URL;
+    const previousCorpforgeRuntimeApiUrl = process.env.CORPFORGE_RUNTIME_API_URL;
     const previousCodexHome = process.env.CODEX_HOME;
     process.env.HOME = root;
-    process.env.CREWFORGE_HOME = crewforgeHome;
-    process.env.CREWFORGE_API_URL = "http://crewforge.local:3100";
-    process.env.CREWFORGE_RUNTIME_API_URL = "http://crewforge.local:3100";
+    process.env.CORPFORGE_HOME = corpforgeHome;
+    process.env.CORPFORGE_API_URL = "http://corpforge.local:3100";
+    process.env.CORPFORGE_RUNTIME_API_URL = "http://corpforge.local:3100";
     process.env.CODEX_HOME = sharedCodexHome;
 
     try {
@@ -285,15 +285,15 @@ describe("codex execute", () => {
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         runtimeMcp: {
           getServers: () => [
             {
               name: "github",
-              url: "http://crewforge.local:3100/api/tool-gateway/gateways/gateway-1/mcp",
+              url: "http://corpforge.local:3100/api/tool-gateway/gateways/gateway-1/mcp",
               token: "pcgw_secret-managed-token",
               connectionId: "connection-github",
             },
@@ -311,14 +311,14 @@ describe("codex execute", () => {
       const capture = JSON.parse(await fs.readFile(capturePath, "utf8")) as CapturePayload;
       const configText = capture.codexConfigContents ?? "";
       expect(configText).toContain("[mcp_servers.github]");
-      expect(configText).toContain("[mcp_servers.\"crewforge-github\"]");
-      expect(configText).toContain('url = "http://crewforge.local:3100/api/tool-gateway/gateways/gateway-1/mcp"');
+      expect(configText).toContain("[mcp_servers.\"corpforge-github\"]");
+      expect(configText).toContain('url = "http://corpforge.local:3100/api/tool-gateway/gateways/gateway-1/mcp"');
       expect(configText).toContain('Authorization = "Bearer pcgw_secret-managed-token"');
       expect(logs).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             stream: "stderr",
-            chunk: expect.stringContaining("Crewforge cannot enforce policies for that direct entry"),
+            chunk: expect.stringContaining("CorpForge cannot enforce policies for that direct entry"),
           }),
         ]),
       );
@@ -326,12 +326,12 @@ describe("codex execute", () => {
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-      if (previousCrewforgeApiUrl === undefined) delete process.env.CREWFORGE_API_URL;
-      else process.env.CREWFORGE_API_URL = previousCrewforgeApiUrl;
-      if (previousCrewforgeRuntimeApiUrl === undefined) delete process.env.CREWFORGE_RUNTIME_API_URL;
-      else process.env.CREWFORGE_RUNTIME_API_URL = previousCrewforgeRuntimeApiUrl;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeApiUrl === undefined) delete process.env.CORPFORGE_API_URL;
+      else process.env.CORPFORGE_API_URL = previousCorpforgeApiUrl;
+      if (previousCorpforgeRuntimeApiUrl === undefined) delete process.env.CORPFORGE_RUNTIME_API_URL;
+      else process.env.CORPFORGE_RUNTIME_API_URL = previousCorpforgeRuntimeApiUrl;
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
       await fs.rm(root, { recursive: true, force: true });
@@ -339,7 +339,7 @@ describe("codex execute", () => {
   });
 
   it("emits a command note that Codex auto-applies repo-scoped AGENTS.md files", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-notes-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-notes-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
@@ -372,9 +372,9 @@ describe("codex execute", () => {
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -387,7 +387,7 @@ describe("codex execute", () => {
       expect(result.exitCode).toBe(0);
       expect(result.errorMessage).toBeNull();
       expect(commandNotes).toContain(
-        "Codex exec automatically applies repo-scoped AGENTS.md instructions from the current workspace; Crewforge does not currently suppress that discovery.",
+        "Codex exec automatically applies repo-scoped AGENTS.md instructions from the current workspace; CorpForge does not currently suppress that discovery.",
       );
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
@@ -397,7 +397,7 @@ describe("codex execute", () => {
   });
 
   it("logs HOME and the resolved executable path in invocation metadata", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-meta-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-meta-"));
     const workspace = path.join(root, "workspace");
     const binDir = path.join(root, "bin");
     const commandPath = path.join(binDir, "codex");
@@ -435,9 +435,9 @@ describe("codex execute", () => {
           command: "codex",
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -452,7 +452,7 @@ describe("codex execute", () => {
       expect(result.errorMessage).toBeNull();
       expect(loggedCommand).toBe(commandPath);
       expect(loggedEnv.HOME).toBe(root);
-      expect(loggedEnv.CREWFORGE_RESOLVED_COMMAND).toBe(commandPath);
+      expect(loggedEnv.CORPFORGE_RESOLVED_COMMAND).toBe(commandPath);
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
@@ -463,7 +463,7 @@ describe("codex execute", () => {
   });
 
   it("injects bridge env into sandbox-managed remote runs", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-sandbox-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-sandbox-"));
     const localWorkspace = path.join(root, "workspace");
     const remoteWorkspace = path.join(root, "sandbox");
     const binDir = path.join(root, "bin");
@@ -502,9 +502,9 @@ describe("codex execute", () => {
           command: commandPath,
           cwd: localWorkspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         executionTarget: {
@@ -525,10 +525,10 @@ describe("codex execute", () => {
       expect(result.errorMessage).toBeNull();
 
       const capture = JSON.parse(await fs.readFile(capturePath, "utf8")) as CapturePayload;
-      expect(capture.codexHome).toBe(path.join(remoteWorkspace, ".crewforge-runtime", "codex", "home"));
-      expect(capture.crewforgeApiUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
-      expect(capture.crewforgeApiKey).not.toBe("run-jwt-token");
-      expect(capture.crewforgeApiBridgeMode).toBe("queue_v1");
+      expect(capture.codexHome).toBe(path.join(remoteWorkspace, ".corpforge-runtime", "codex", "home"));
+      expect(capture.corpforgeApiUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+      expect(capture.corpforgeApiKey).not.toBe("run-jwt-token");
+      expect(capture.corpforgeApiBridgeMode).toBe("queue_v1");
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
@@ -539,7 +539,7 @@ describe("codex execute", () => {
   });
 
   it.each([false, true])("delivers oversized wake context through stdin (sandbox=%s)", async (sandbox) => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-wake-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-wake-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
@@ -573,17 +573,17 @@ describe("codex execute", () => {
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
-            CREWFORGE_WAKE_PAYLOAD_JSON: description,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_WAKE_PAYLOAD_JSON: description,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {
           issueId: "issue-1",
           taskId: "issue-1",
           wakeReason: "issue_commented",
           wakeCommentId: "comment-2",
-          crewforgeWake: {
+          corpforgeWake: {
             reason: "issue_commented",
             issue: {
               id: "issue-1",
@@ -640,11 +640,11 @@ describe("codex execute", () => {
       expect(result.errorMessage).toBeNull();
 
       const capture = JSON.parse(await fs.readFile(capturePath, "utf8")) as CapturePayload;
-      expect(capture.crewforgeEnvKeys).not.toContain("CREWFORGE_WAKE_PAYLOAD_JSON");
-      expect(capture.crewforgeWakePayloadJson).toBeNull();
+      expect(capture.corpforgeEnvKeys).not.toContain("CORPFORGE_WAKE_PAYLOAD_JSON");
+      expect(capture.corpforgeWakePayloadJson).toBeNull();
       expect(capture.prompt).toContain(description);
       expect(capture.prompt).toContain("- reason: issue_commented");
-      expect(capture.prompt).toContain("## Crewforge Wake Payload");
+      expect(capture.prompt).toContain("## CorpForge Wake Payload");
       expect(capture.prompt).toContain("Use this wake to continue the task, applying new user direction and preserving its approval gates.");
       expect(capture.prompt).toContain("Do not switch to another issue until you have handled this wake.");
       expect(capture.prompt).toContain(
@@ -660,13 +660,13 @@ describe("codex execute", () => {
   });
 
   it("keeps real assignment markdown and current wake events single-owned at the CLI boundary", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-context-owner-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-context-owner-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
     await fs.mkdir(workspace, { recursive: true });
     await writeFakeCodexCommand(commandPath);
-    const markdown = buildCrewforgeTaskMarkdown({
+    const markdown = buildCorpforgeTaskMarkdown({
       issue: { id: "issue-1", identifier: "PAP-900", title: "Repeat phrase Repeat phrase", description: "Repeat phrase Repeat phrase" },
       wakeComments: [
         { id: "comment-a", body: "Same event body." },
@@ -674,7 +674,7 @@ describe("codex execute", () => {
       ],
       includeWakeComments: false,
     });
-    const historicalMarkdown = buildCrewforgeTaskMarkdown({
+    const historicalMarkdown = buildCorpforgeTaskMarkdown({
       issue: { id: "issue-1", identifier: "PAP-900", title: "Repeat phrase Repeat phrase", description: "Repeat phrase Repeat phrase" },
       wakeComments: [
         { id: "comment-a", body: "Same event body." },
@@ -688,14 +688,14 @@ describe("codex execute", () => {
         runtime: { sessionId: null, sessionParams: null, sessionDisplayId: null, taskKey: null },
         config: {
           engine: "cli", command: commandPath, cwd: workspace,
-          env: { CREWFORGE_TEST_CAPTURE_PATH: capturePath },
-          promptTemplate: "Custom template keeps {{crewforgeTaskMarkdown}} and {{crewforgeWakePrompt}}.",
+          env: { CORPFORGE_TEST_CAPTURE_PATH: capturePath },
+          promptTemplate: "Custom template keeps {{corpforgeTaskMarkdown}} and {{corpforgeWakePrompt}}.",
         },
         context: {
           issueId: "issue-1",
-          crewforgeTaskMarkdown: historicalMarkdown,
-          crewforgeTaskMarkdownAssignment: markdown,
-          crewforgeWake: {
+          corpforgeTaskMarkdown: historicalMarkdown,
+          corpforgeTaskMarkdownAssignment: markdown,
+          corpforgeWake: {
             reason: "issue_commented",
             issue: { id: "issue-1", identifier: "PAP-900", title: "Repeat phrase Repeat phrase", description: "Repeat phrase Repeat phrase", status: "in_progress" },
             executionContinuation: {
@@ -719,7 +719,7 @@ describe("codex execute", () => {
             commentWindow: { requestedCount: 2, includedCount: 2, missingCount: 0 },
             fallbackFetchNeeded: false,
           },
-          crewforgeTurnContext: { version: 1, assignment: { owner: "task_markdown" }, events: { owner: "wake_prompt", comments: [{ id: "comment-a", revision: "a" }, { id: "comment-b", revision: "b" }] } },
+          corpforgeTurnContext: { version: 1, assignment: { owner: "task_markdown" }, events: { owner: "wake_prompt", comments: [{ id: "comment-a", revision: "a" }, { id: "comment-b", revision: "b" }] } },
         },
         onLog: async () => {},
       });
@@ -738,7 +738,7 @@ describe("codex execute", () => {
   });
 
   it("classifies remote-compaction high-demand failures as retryable transient upstream errors", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-transient-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-transient-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     await fs.mkdir(workspace, { recursive: true });
@@ -771,7 +771,7 @@ describe("codex execute", () => {
           engine: "cli",
           command: commandPath,
           cwd: workspace,
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -790,7 +790,7 @@ describe("codex execute", () => {
   });
 
   it.each([true, false])("retries missing resume only before a session starts (started=%s)", async (started) => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-resume-stop-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-resume-stop-"));
     const commandPath = path.join(root, "codex");
     const attemptsPath = path.join(root, "attempts");
     await seedSharedCodexAuth(root);
@@ -823,7 +823,7 @@ if (process.argv.includes("resume")) {
   });
 
   it("classifies mid-turn harness crashes as retryable transient upstream errors", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-harness-crash-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-harness-crash-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     await fs.mkdir(workspace, { recursive: true });
@@ -863,7 +863,7 @@ process.exit(1);
           engine: "cli",
           command: commandPath,
           cwd: workspace,
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -885,7 +885,7 @@ process.exit(1);
   });
 
   it("persists retry-not-before metadata for codex provider quota failures", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-usage-limit-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-usage-limit-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     await fs.mkdir(workspace, { recursive: true });
@@ -924,7 +924,7 @@ process.exit(1);
           command: commandPath,
           cwd: workspace,
           model: "gpt-5.3-codex-spark",
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -950,7 +950,7 @@ process.exit(1);
   });
 
   it("classifies Codex refresh-token auth failures without credential telemetry", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-refresh-token-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-refresh-token-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     await fs.mkdir(workspace, { recursive: true });
@@ -980,7 +980,7 @@ process.exit(1);
           engine: "cli",
           command: commandPath,
           cwd: workspace,
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -1000,7 +1000,7 @@ process.exit(1);
   });
 
   it("uses safer invocation settings and a fresh-session handoff for codex transient fallback retries", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-fallback-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-fallback-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
@@ -1038,13 +1038,13 @@ process.exit(1);
           fastMode: true,
           model: "gpt-5.4",
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {
           codexTransientFallbackMode: "fresh_session_safer_invocation",
-          crewforgeContinuationSummary: {
+          corpforgeContinuationSummary: {
             key: "continuation-summary",
             title: "Continuation Summary",
             body: "Issue continuation summary for the next fresh session.",
@@ -1066,7 +1066,7 @@ process.exit(1);
       expect(capture.argv).not.toContain("resume");
       expect(capture.argv).not.toContain('service_tier="fast"');
       expect(capture.argv).not.toContain("features.fast_mode=true");
-      expect(capture.prompt).toContain("Crewforge session handoff:");
+      expect(capture.prompt).toContain("CorpForge session handoff:");
       expect(capture.prompt).toContain("Issue continuation summary for the next fresh session.");
       expect(commandNotes).toContain("Codex transient fallback requested safer invocation settings for this retry.");
       expect(commandNotes).toContain("Codex transient fallback forced a fresh session with a continuation handoff.");
@@ -1078,7 +1078,7 @@ process.exit(1);
   });
 
   it("renders execution-stage wake instructions for reviewer and executor roles", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-stage-wake-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-stage-wake-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
@@ -1110,15 +1110,15 @@ process.exit(1);
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {
           issueId: "issue-1",
           taskId: "issue-1",
           wakeReason: "execution_review_requested",
-          crewforgeWake: {
+          corpforgeWake: {
             reason: "execution_review_requested",
             issue: {
               id: "issue-1",
@@ -1180,15 +1180,15 @@ process.exit(1);
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: executorCapturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: executorCapturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {
           issueId: "issue-1",
           taskId: "issue-1",
           wakeReason: "execution_changes_requested",
-          crewforgeWake: {
+          corpforgeWake: {
             reason: "execution_changes_requested",
             issue: {
               id: "issue-1",
@@ -1235,7 +1235,7 @@ process.exit(1);
   });
 
   it("renders an issue-scoped wake prompt even when the wake has no comments yet", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-issue-wake-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-issue-wake-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
@@ -1267,15 +1267,15 @@ process.exit(1);
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {
           issueId: "issue-1",
           taskId: "issue-1",
           wakeReason: "issue_assigned",
-          crewforgeWake: {
+          corpforgeWake: {
             reason: "issue_assigned",
             issue: {
               id: "issue-1",
@@ -1305,9 +1305,9 @@ process.exit(1);
       expect(result.errorMessage).toBeNull();
 
       const capture = JSON.parse(await fs.readFile(capturePath, "utf8")) as CapturePayload;
-      expect(capture.crewforgeEnvKeys).not.toContain("CREWFORGE_WAKE_PAYLOAD_JSON");
-      expect(capture.crewforgeWakePayloadJson).toBeNull();
-      expect(capture.prompt).toContain("## Crewforge Wake Payload");
+      expect(capture.corpforgeEnvKeys).not.toContain("CORPFORGE_WAKE_PAYLOAD_JSON");
+      expect(capture.corpforgeWakePayloadJson).toBeNull();
+      expect(capture.prompt).toContain("## CorpForge Wake Payload");
       expect(capture.prompt).toContain("Do not switch to another issue until you have handled this wake.");
       expect(capture.prompt).toContain("- issue: PAP-1201 Fix gallery opening for inline images");
       expect(capture.prompt).not.toContain("- pending comments:");
@@ -1324,7 +1324,7 @@ process.exit(1);
   });
 
   it.each([{ conversationMode: false, resumedSession: true }, { conversationMode: true, resumedSession: true }, { conversationMode: true, resumedSession: false }])("retains current task policy (conversation=$conversationMode, resumed=$resumedSession)", async ({ conversationMode, resumedSession }) => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-resume-wake-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-resume-wake-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
@@ -1338,7 +1338,7 @@ process.exit(1);
     await seedSharedCodexAuth(root);
 
     const policy = conversationMode
-      ? buildCrewforgeTaskMarkdown({
+      ? buildCorpforgeTaskMarkdown({
           issue: { id: "issue-1", identifier: null, title: "Chat", workMode: "planning", conversationAgentId: "agent-1" },
           interaction: { kind: "request_confirmation", status: "rejected" },
           planReview: { status: "rejected", reason: "Revise the final note." },
@@ -1373,19 +1373,19 @@ process.exit(1);
           cwd: workspace,
           instructionsFilePath: instructionsPath,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: conversationMode ? undefined : "Follow the crewforge heartbeat.",
+          promptTemplate: conversationMode ? undefined : "Follow the corpforge heartbeat.",
         },
         context: {
           conversationMode,
-          crewforgeTaskMarkdown: `Full description that must not replay\n${policy}`,
-          crewforgeTaskMarkdownCompact: policy,
+          corpforgeTaskMarkdown: `Full description that must not replay\n${policy}`,
+          corpforgeTaskMarkdownCompact: policy,
           issueId: "issue-1",
           taskId: "issue-1",
           wakeReason: "issue_commented",
           wakeCommentId: "comment-2",
-          crewforgeWake: {
+          corpforgeWake: {
             reason: "issue_commented",
             issue: {
               id: "issue-1",
@@ -1430,7 +1430,7 @@ process.exit(1);
       const capture = JSON.parse(await fs.readFile(capturePath, "utf8")) as CapturePayload;
       if (resumedSession) expect(capture.argv).toEqual(expect.arrayContaining(["resume", "codex-session-1", "-"]));
       else expect(capture.argv).not.toContain("resume");
-      expect(capture.prompt).toContain(resumedSession ? "## Crewforge Resume Delta" : "## Crewforge Wake Payload");
+      expect(capture.prompt).toContain(resumedSession ? "## CorpForge Resume Delta" : "## CorpForge Wake Payload");
       expect(capture.prompt).toContain("Do not switch to another issue until you have handled this wake.");
       expect(capture.prompt).toContain("Second comment");
       expect(capture.prompt).toContain(policy);
@@ -1445,10 +1445,10 @@ process.exit(1);
         expect(capture.prompt).not.toContain("Use child issues");
       }
       expect(capture.prompt).not.toContain("Execution contract:");
-      expect(capture.prompt).not.toContain("Follow the crewforge heartbeat.");
+      expect(capture.prompt).not.toContain("Follow the corpforge heartbeat.");
       if (resumedSession) {
         expect(capture.prompt).not.toContain("You are managed instructions.");
-        expect(invocationPrompt).toContain("## Crewforge Resume Delta");
+        expect(invocationPrompt).toContain("## CorpForge Resume Delta");
         expect(invocationNotes).toContain("Skipped stdin instruction reinjection because an existing Codex session is being resumed with a wake delta.");
         expect(promptMetrics.instructionsChars).toBe(0);
         expect(promptMetrics.heartbeatPromptChars).toBe(0);
@@ -1463,21 +1463,21 @@ process.exit(1);
     }
   });
   it("uses a worktree-isolated CODEX_HOME and mounts the operational skill by default", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
     const sharedCodexHome = path.join(root, "shared-codex-home");
-    const crewforgeHome = path.join(root, "crewforge-home");
+    const corpforgeHome = path.join(root, "corpforge-home");
     const isolatedCodexHome = path.join(
-      crewforgeHome,
+      corpforgeHome,
       "instances",
       "worktree-1",
       "companies",
       "company-1",
       "codex-home",
     );
-    const homeSkill = path.join(isolatedCodexHome, "skills", "crewforge");
+    const homeSkill = path.join(isolatedCodexHome, "skills", "corpforge");
     await fs.mkdir(workspace, { recursive: true });
     await fs.mkdir(sharedCodexHome, { recursive: true });
     await fs.writeFile(path.join(sharedCodexHome, "auth.json"), `${fakeCodexAuthJson}\n`, "utf8");
@@ -1485,14 +1485,14 @@ process.exit(1);
     await writeFakeCodexCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCrewforgeHome = process.env.CREWFORGE_HOME;
-    const previousCrewforgeInstanceId = process.env.CREWFORGE_INSTANCE_ID;
-    const previousCrewforgeInWorktree = process.env.CREWFORGE_IN_WORKTREE;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
     const previousCodexHome = process.env.CODEX_HOME;
     process.env.HOME = root;
-    process.env.CREWFORGE_HOME = crewforgeHome;
-    process.env.CREWFORGE_INSTANCE_ID = "worktree-1";
-    process.env.CREWFORGE_IN_WORKTREE = "true";
+    process.env.CORPFORGE_HOME = corpforgeHome;
+    process.env.CORPFORGE_INSTANCE_ID = "worktree-1";
+    process.env.CORPFORGE_IN_WORKTREE = "true";
     process.env.CODEX_HOME = sharedCodexHome;
 
     try {
@@ -1517,9 +1517,9 @@ process.exit(1);
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -1534,14 +1534,14 @@ process.exit(1);
       const capture = JSON.parse(await fs.readFile(capturePath, "utf8")) as CapturePayload;
       expect(capture.codexHome).toBe(isolatedCodexHome);
       expect(capture.argv).toEqual(expect.arrayContaining(["exec", "--json", "-"]));
-      expect(capture.prompt).toContain("Follow the crewforge heartbeat.");
-      expect(capture.crewforgeEnvKeys).toEqual(
+      expect(capture.prompt).toContain("Follow the corpforge heartbeat.");
+      expect(capture.corpforgeEnvKeys).toEqual(
         expect.arrayContaining([
-          "CREWFORGE_AGENT_ID",
-          "CREWFORGE_API_KEY",
-          "CREWFORGE_API_URL",
-          "CREWFORGE_COMPANY_ID",
-          "CREWFORGE_RUN_ID",
+          "CORPFORGE_AGENT_ID",
+          "CORPFORGE_API_KEY",
+          "CORPFORGE_API_URL",
+          "CORPFORGE_COMPANY_ID",
+          "CORPFORGE_RUN_ID",
         ]),
       );
 
@@ -1562,18 +1562,18 @@ process.exit(1);
       expect(logs).toContainEqual(
         expect.objectContaining({
           stream: "stdout",
-          chunk: expect.stringContaining('Injected Codex skill "crewforge"'),
+          chunk: expect.stringContaining('Injected Codex skill "corpforge"'),
         }),
       );
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-      if (previousCrewforgeInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-      else process.env.CREWFORGE_INSTANCE_ID = previousCrewforgeInstanceId;
-      if (previousCrewforgeInWorktree === undefined) delete process.env.CREWFORGE_IN_WORKTREE;
-      else process.env.CREWFORGE_IN_WORKTREE = previousCrewforgeInWorktree;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
+      if (previousCorpforgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
+      else process.env.CORPFORGE_IN_WORKTREE = previousCorpforgeInWorktree;
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
       await fs.rm(root, { recursive: true, force: true });
@@ -1581,7 +1581,7 @@ process.exit(1);
   });
 
   it("isolates connector skills by agent and revision without changing the selected model identity", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-connector-codex-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-connector-codex-"));
     const workspace = path.join(root, "workspace");
     const command = path.join(root, "codex");
     const capture = path.join(root, "capture.json");
@@ -1594,23 +1594,23 @@ process.exit(1);
     await fs.writeFile(path.join(sourceHome, "auth.json"), selectedAuth);
     await fs.writeFile(path.join(skillSource, "SKILL.md"), "# AgentMail\nAssigned inbox one.");
     await writeFakeCodexCommand(command);
-    const keys = ["CREWFORGE_HOME", "CREWFORGE_INSTANCE_ID", "CODEX_HOME"] as const;
+    const keys = ["CORPFORGE_HOME", "CORPFORGE_INSTANCE_ID", "CODEX_HOME"] as const;
     const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-    process.env.CREWFORGE_HOME = path.join(root, "crewforge");
-    process.env.CREWFORGE_INSTANCE_ID = "connectors";
+    process.env.CORPFORGE_HOME = path.join(root, "corpforge");
+    process.env.CORPFORGE_INSTANCE_ID = "connectors";
     process.env.CODEX_HOME = sourceHome;
     const invoke = async (agentId: string, digest: string | null, source = skillSource, connectorSkillInstructions = "") => {
       const config = {
         engine: "cli", command, cwd: workspace,
-        env: { CODEX_HOME: sourceHome, CREWFORGE_TEST_CAPTURE_PATH: capture },
-        crewforgeConnectorSkillDigest: digest,
-        crewforgeSkillSync: { desiredSkills: digest ? ["enrik-0/crewforge/agentmail"] : [] },
-        crewforgeRuntimeSkills: digest ? [{ key: "enrik-0/crewforge/agentmail", runtimeName: "agentmail", source }] : [],
+        env: { CODEX_HOME: sourceHome, CORPFORGE_TEST_CAPTURE_PATH: capture },
+        corpforgeConnectorSkillDigest: digest,
+        corpforgeSkillSync: { desiredSkills: digest ? ["corpforge/corpforge/agentmail"] : [] },
+        corpforgeRuntimeSkills: digest ? [{ key: "corpforge/corpforge/agentmail", runtimeName: "agentmail", source }] : [],
       };
       const result = await execute({ runId: `run-${agentId}-${digest?.slice(0, 1) ?? "none"}`,
         agent: { id: agentId, companyId: "company-1", name: "Email agent", adapterType: "codex_local", adapterConfig: config },
         runtime: { sessionId: null, sessionParams: null, sessionDisplayId: null, taskKey: null },
-        config, context: { crewforgeWake: { connectorSkillInstructions } }, authToken: "test-token", onLog: async () => {},
+        config, context: { corpforgeWake: { connectorSkillInstructions } }, authToken: "test-token", onLog: async () => {},
       });
       expect(result.errorMessage).toBeNull();
       expect(result.exitCode).toBe(0);
@@ -1660,7 +1660,7 @@ process.exit(1);
   });
 
   it.each([false, true])("isolates private skills and keeps custom routing with an explicit credential home: %s", async (explicitHome) => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-private-codex-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-private-codex-"));
     const workspace = path.join(root, "workspace");
     const command = path.join(root, "codex");
     const capture = path.join(root, "capture.json");
@@ -1672,27 +1672,27 @@ process.exit(1);
     await fs.writeFile(path.join(sourceHome, "auth.json"), fakeCodexAuthJson);
     await fs.writeFile(path.join(skillSource, "SKILL.md"), "# AgentMail\nAssigned inbox one.");
     await writeFakeCodexCommand(command);
-    const keys = ["CREWFORGE_HOME", "CREWFORGE_INSTANCE_ID", "CODEX_HOME"] as const;
+    const keys = ["CORPFORGE_HOME", "CORPFORGE_INSTANCE_ID", "CODEX_HOME"] as const;
     const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-    process.env.CREWFORGE_HOME = path.join(root, "crewforge");
-    process.env.CREWFORGE_INSTANCE_ID = "connectors";
+    process.env.CORPFORGE_HOME = path.join(root, "corpforge");
+    process.env.CORPFORGE_INSTANCE_ID = "connectors";
     process.env.CODEX_HOME = sourceHome;
     const invoke = async (agentId: string, digest: string | null, source = skillSource, connectorSkillInstructions = "") => {
       const config = {
         engine: "cli", command, cwd: workspace,
-        env: { ...(explicitHome ? { CODEX_HOME: sourceHome } : {}), CREWFORGE_TEST_CAPTURE_PATH: capture,
-          CREWFORGE_CODEX_PROVIDERS: JSON.stringify({ providers: { test_gateway: {
+        env: { ...(explicitHome ? { CODEX_HOME: sourceHome } : {}), CORPFORGE_TEST_CAPTURE_PATH: capture,
+          CORPFORGE_CODEX_PROVIDERS: JSON.stringify({ providers: { test_gateway: {
             name: "Fixture gateway", base_url: "https://gateway.example/v1", wire_api: "responses",
           } }, model_provider: "test_gateway" }),
         },
 
-        crewforgeSkillSync: { desiredSkills: digest ? ["enrik-0/crewforge/agentmail"] : [] },
-        crewforgeRuntimeSkills: digest ? [{ key: "enrik-0/crewforge/agentmail", runtimeName: "agentmail", source }] : [],
+        corpforgeSkillSync: { desiredSkills: digest ? ["corpforge/corpforge/agentmail"] : [] },
+        corpforgeRuntimeSkills: digest ? [{ key: "corpforge/corpforge/agentmail", runtimeName: "agentmail", source }] : [],
       };
       const result = await execute({ runId: `run-${agentId}-${digest?.slice(0, 1) ?? "none"}`,
         agent: { id: agentId, companyId: "company-1", name: "Email agent", adapterType: "codex_local", adapterConfig: config },
         runtime: { sessionId: null, sessionParams: null, sessionDisplayId: null, taskKey: null },
-        config, context: { crewforgeWake: { connectorSkillInstructions } }, authToken: "test-token", onLog: async () => {},
+        config, context: { corpforgeWake: { connectorSkillInstructions } }, authToken: "test-token", onLog: async () => {},
       });
       expect(result.errorMessage).toBeNull();
       expect(result.exitCode).toBe(0);
@@ -1763,27 +1763,27 @@ process.exit(1);
   });
 
   it("respects an explicit CODEX_HOME config override even in worktree mode", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-execute-explicit-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-execute-explicit-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "codex");
     const capturePath = path.join(root, "capture.json");
     const sharedCodexHome = path.join(root, "shared-codex-home");
     const explicitCodexHome = path.join(root, "explicit-codex-home");
-    const crewforgeHome = path.join(root, "crewforge-home");
+    const corpforgeHome = path.join(root, "corpforge-home");
     await fs.mkdir(workspace, { recursive: true });
     await fs.mkdir(sharedCodexHome, { recursive: true });
     await fs.writeFile(path.join(sharedCodexHome, "auth.json"), `${fakeCodexAuthJson}\n`, "utf8");
     await writeFakeCodexCommand(commandPath);
 
     const previousHome = process.env.HOME;
-    const previousCrewforgeHome = process.env.CREWFORGE_HOME;
-    const previousCrewforgeInstanceId = process.env.CREWFORGE_INSTANCE_ID;
-    const previousCrewforgeInWorktree = process.env.CREWFORGE_IN_WORKTREE;
+    const previousCorpforgeHome = process.env.CORPFORGE_HOME;
+    const previousCorpforgeInstanceId = process.env.CORPFORGE_INSTANCE_ID;
+    const previousCorpforgeInWorktree = process.env.CORPFORGE_IN_WORKTREE;
     const previousCodexHome = process.env.CODEX_HOME;
     process.env.HOME = root;
-    process.env.CREWFORGE_HOME = crewforgeHome;
-    process.env.CREWFORGE_INSTANCE_ID = "worktree-1";
-    process.env.CREWFORGE_IN_WORKTREE = "true";
+    process.env.CORPFORGE_HOME = corpforgeHome;
+    process.env.CORPFORGE_INSTANCE_ID = "worktree-1";
+    process.env.CORPFORGE_IN_WORKTREE = "true";
     process.env.CODEX_HOME = sharedCodexHome;
 
     try {
@@ -1807,12 +1807,12 @@ process.exit(1);
           command: commandPath,
           cwd: workspace,
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
             CODEX_HOME: explicitCodexHome,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
-          crewforgeSkillSync: {
-            desiredSkills: ["crewforge"],
+          promptTemplate: "Follow the corpforge heartbeat.",
+          corpforgeSkillSync: {
+            desiredSkills: ["corpforge"],
           },
         },
         context: {},
@@ -1825,17 +1825,17 @@ process.exit(1);
 
       const capture = JSON.parse(await fs.readFile(capturePath, "utf8")) as CapturePayload;
       expect(capture.codexHome).toBe(explicitCodexHome);
-      expect((await fs.lstat(path.join(explicitCodexHome, "skills", "crewforge"))).isSymbolicLink()).toBe(true);
-      await expect(fs.lstat(path.join(crewforgeHome, "instances", "worktree-1", "codex-home"))).rejects.toThrow();
+      expect((await fs.lstat(path.join(explicitCodexHome, "skills", "corpforge"))).isSymbolicLink()).toBe(true);
+      await expect(fs.lstat(path.join(corpforgeHome, "instances", "worktree-1", "codex-home"))).rejects.toThrow();
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
-      if (previousCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousCrewforgeHome;
-      if (previousCrewforgeInstanceId === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-      else process.env.CREWFORGE_INSTANCE_ID = previousCrewforgeInstanceId;
-      if (previousCrewforgeInWorktree === undefined) delete process.env.CREWFORGE_IN_WORKTREE;
-      else process.env.CREWFORGE_IN_WORKTREE = previousCrewforgeInWorktree;
+      if (previousCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousCorpforgeHome;
+      if (previousCorpforgeInstanceId === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousCorpforgeInstanceId;
+      if (previousCorpforgeInWorktree === undefined) delete process.env.CORPFORGE_IN_WORKTREE;
+      else process.env.CORPFORGE_IN_WORKTREE = previousCorpforgeInWorktree;
       if (previousCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = previousCodexHome;
       await fs.rm(root, { recursive: true, force: true });

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { OnboardingWizard } from "@/components/OnboardingWizard";
 import { PillGuy } from "@/components/onboarding/PillGuy";
 import { Stepper } from "@/components/onboarding/Stepper";
-import { storybookHiredAgent } from "../../fixtures/crewforgeData";
+import { storybookHiredAgent } from "../../fixtures/corpforgeData";
 import { useCompanyListQuery } from "@/api/companies-query";
 import { useDialog } from "@/context/DialogContext";
 import {
@@ -36,7 +36,7 @@ const meta = {
   id: "onboarding-agent-arc",
   title: "Getting started and access/Onboarding and first work/Onboarding/Agent arc",
   parameters: { layout: "centered",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "onboarding/adapter",
         "onboarding/first-task"
@@ -633,7 +633,7 @@ function installCodexPlatformFixture(outcome: CodexPlatformFixtureOutcome) {
       const response = await previous(input, init);
       const environments = await response.json();
       return Response.json(environments.map((environment: { id: string; config: Record<string, unknown> }) => ({ ...environment,
-        config: { ...environment.config, image: `registry.example.test/crewforge@sha256:${"a".repeat(64)}` },
+        config: { ...environment.config, image: `registry.example.test/corpforge@sha256:${"a".repeat(64)}` },
       })));
     }
     if (url.pathname === "/api/adapters" && url.searchParams.get("companyId") === STORYBOOK_COMPANY_ID) {
@@ -641,10 +641,10 @@ function installCodexPlatformFixture(outcome: CodexPlatformFixtureOutcome) {
       receipt.calls.push(qualified ? "discovery-after" : "discovery-before");
       const response = await previous(input, init);
       const adapters = (await response.json()).map((adapter: { type: string }) => adapter.type === "codex_local" ? { ...adapter,
-        defaultRunner: qualified && outcome === "native" ? "crewforge" : "legacy",
-        supportedRunners: qualified && outcome === "native" ? ["crewforge", "legacy"] : ["legacy"],
+        defaultRunner: qualified && outcome === "native" ? "corpforge" : "legacy",
+        supportedRunners: qualified && outcome === "native" ? ["corpforge", "legacy"] : ["legacy"],
       } : adapter);
-      return Response.json([...adapters, { type: "crewforge_runner", loaded: true, disabled: false, source: "builtin", label: "Crewforge Runner", modelsCount: 0 }]);
+      return Response.json([...adapters, { type: "corpforge_runner", loaded: true, disabled: false, source: "builtin", label: "CorpForge Runner", modelsCount: 0 }]);
     }
     if (url.pathname === "/api/environments/environment-storybook-sandbox/probe" && method === "POST") {
       receipt.calls.push("platform");
@@ -661,14 +661,14 @@ function installCodexPlatformFixture(outcome: CodexPlatformFixtureOutcome) {
       receipt.testRequests.push(await payload());
       const response = await previous(input, init);
       const result = await response.json();
-      return Response.json({ ...result, adapterType: outcome === "native" && qualified ? "crewforge_runner" : "codex_local" });
+      return Response.json({ ...result, adapterType: outcome === "native" && qualified ? "corpforge_runner" : "codex_local" });
     }
     if (url.pathname === `/api/companies/${STORYBOOK_COMPANY_ID}/agent-hires` && method === "POST") {
       receipt.calls.push("hire");
       const request = await payload();
       receipt.hireRequests.push(request);
       const native = outcome === "native" && qualified;
-      receipt.createdAdapterType = native ? "crewforge_runner" : "codex_local";
+      receipt.createdAdapterType = native ? "corpforge_runner" : "codex_local";
       const adapterConfig = request.adapterConfig as Record<string, unknown>;
       return Response.json({ agent: { ...storybookHiredAgent, ...request, adapterType: receipt.createdAdapterType,
         adapterConfig: { ...adapterConfig, ...(native ? { provider: "codex" } : {}) } }, approval: null });
@@ -714,7 +714,7 @@ function managedCodexQualificationStory(outcome: CodexPlatformFixtureOutcome): S
         await expect(receipt.testRequests[0]).not.toHaveProperty("runner");
         await expect(receipt.testRequests[0]).toHaveProperty("environmentId", "environment-storybook-sandbox");
         await expect(receipt.hireRequests[0]).not.toHaveProperty("runner");
-        await expect(receipt.createdAdapterType).toBe(outcome === "native" ? "crewforge_runner" : "codex_local");
+        await expect(receipt.createdAdapterType).toBe(outcome === "native" ? "corpforge_runner" : "codex_local");
       }
     },
   };

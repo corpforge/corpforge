@@ -1,18 +1,18 @@
-import { HELLO_PROBE_PROMPT } from "@crewforge/adapter-utils/server-utils";
+import { HELLO_PROBE_PROMPT } from "@corpforge/adapter-utils/server-utils";
 import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
   AdapterEnvironmentTestResult,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   asString,
   parseObject,
   ensurePathInEnv,
-  sanitizeInheritedCrewforgeEnv,
-} from "@crewforge/adapter-utils/server-utils";
+  sanitizeInheritedCorpforgeEnv,
+} from "@corpforge/adapter-utils/server-utils";
 import {
   asStringArray,
-} from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils/server-utils";
 import {
   ensureAdapterExecutionTargetCommandResolvable,
   maybeRunSandboxInstallCommand,
@@ -21,7 +21,7 @@ import {
   runAdapterExecutionTargetProcess,
   describeAdapterExecutionTarget,
   resolveAdapterExecutionTargetCwd,
-} from "@crewforge/adapter-utils/execution-target";
+} from "@corpforge/adapter-utils/execution-target";
 import { discoverPiModelsCached } from "./models.js";
 import { parsePiJsonl } from "./parse.js";
 import { SANDBOX_INSTALL_COMMAND } from "../index.js";
@@ -129,7 +129,7 @@ export async function testEnvironment(
   for (const [key, value] of Object.entries(envConfig)) {
     if (typeof value === "string") env[key] = value;
   }
-  const runtimeEnv = normalizeEnv(ensurePathInEnv({ ...sanitizeInheritedCrewforgeEnv(process.env), ...env }));
+  const runtimeEnv = normalizeEnv(ensurePathInEnv({ ...sanitizeInheritedCorpforgeEnv(process.env), ...env }));
 
   const cwdInvalid = checks.some((check) => check.code === "pi_cwd_invalid");
   if (cwdInvalid) {

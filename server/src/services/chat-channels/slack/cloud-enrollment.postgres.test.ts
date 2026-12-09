@@ -7,14 +7,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { and, eq, sql } from "drizzle-orm";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
-import type { ToolCredentialSecretRef } from "@crewforge/shared";
+import type { ToolCredentialSecretRef } from "@corpforge/shared";
 import { expect, it, vi } from "vitest";
-import { activityLog, agentRuntimeState, agentTaskSessions, agentWakeupRequests, agents, applyPendingMigrations, authUsers, chatConversations, chatDeliveries, chatExternalPrincipals, chatIdentityLinks, chatEndpointResources, chatEndpoints, chatMessageLinks, chatSlackRegistrations, heartbeatRunEvents, heartbeatRuns, companies, companyMemberships, companySecrets, companySkills, costEvents, financeEvents, closeCheckpointDb, closeFileStorageDb, closeLivenessDb, createDb, issueComments, issues, toolApplications, toolConnections } from "@crewforge/db";
+import { activityLog, agentRuntimeState, agentTaskSessions, agentWakeupRequests, agents, applyPendingMigrations, authUsers, chatConversations, chatDeliveries, chatExternalPrincipals, chatIdentityLinks, chatEndpointResources, chatEndpoints, chatMessageLinks, chatSlackRegistrations, heartbeatRunEvents, heartbeatRuns, companies, companyMemberships, companySecrets, companySkills, costEvents, financeEvents, closeCheckpointDb, closeFileStorageDb, closeLivenessDb, createDb, issueComments, issues, toolApplications, toolConnections } from "@corpforge/db";
 import { resolveExternalTestDatabaseUrl } from "../../../lib/dedicated-test-database-url.js";
-import { subscribeDatabaseWork } from "@crewforge/db/work-signals";
+import { subscribeDatabaseWork } from "@corpforge/db/work-signals";
 import { DELIVERY_QUEUES } from "../../delivery-work-notifications.js";
 import { chatCredentialMutationLease } from "../../chat-credential-mutation-lease.js";
-import { createCrewforgeCloudConnector, crewforgeCloudConnectorConfigFromEnv } from "../../crewforge-cloud-connector.js";
+import { createCorpforgeCloudConnector, corpforgeCloudConnectorConfigFromEnv } from "../../corpforge-cloud-connector.js";
 import { chatChannelService } from "../../chat-channels.js";
 import { ChatRuntime } from "../../chat-runtime.js";
 import { heartbeatService } from "../../heartbeat.js";
@@ -26,7 +26,7 @@ import { createSlackCloudEnrollment, stageSlackCloudEnrollmentIntent } from "./c
 import { createSlackCloudEventIngress, dispatchSlackCloudEvent } from "./cloud-ingress.js";
 import type { InternalSetupState } from "../runtime-types.js";
 
-const appUrl = resolveExternalTestDatabaseUrl("CREWFORGE_SLACK_TEST_DATABASE_URL");
+const appUrl = resolveExternalTestDatabaseUrl("CORPFORGE_SLACK_TEST_DATABASE_URL");
 const cloudUrl = resolveExternalTestDatabaseUrl("SLACK_EVENT_TEST_DATABASE_URL");
 const cloudDist = process.env.SLACK_TEST_CLOUD_DIST;
 
@@ -86,7 +86,7 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
       owner: { id: actorId, email: `${id}@example.test` },
       stack: { stackId, accountGroupId: `account-${id}`, stackSlug: stackId, displayName: "Slack fixture", kind: "demo", primaryHost: `${stackId}.example.test`, region: "us-east-1" },
       versionPlan: { appVersion: "fixture", schemaVersion: "fixture", rolloutTrack: "stable" },
-      sleepPolicy: { desiredState: "awake" }, primaryCompany: { crewforgeCompanyId: companyId, displayName: "Fixture", defaultBudgetCents: 0 },
+      sleepPolicy: { desiredState: "awake" }, primaryCompany: { corpforgeCompanyId: companyId, displayName: "Fixture", defaultBudgetCents: 0 },
     });
     await store.putCloudStackInstance({ id: instanceId, kind: "cloud_stack", companyStackId: stackId, environment: "test",
       signPublicKey: signing.publicKey.export({ format: "jwk" }).x!, sealPublicKey: sealing.publicKey.export({ format: "jwk" }).x!,
@@ -100,11 +100,11 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
       authenticate: async () => ({ globalUserId: actorId }), canApproveInstance: async (principal: { globalUserId: string }) => principal.globalUserId === actorId,
       slackEvents: { secrets, secretRefPrefix: "secret:///test/slack" },
       eventWakeEnrollmentEnabled: true, eventWakeDeliveryEnabled: true, wakeCloudStack: wake });
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_INSTANCE_ID", instanceId);
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", signing.privateKey.export({ format: "jwk" }).d!);
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY", sealing.privateKey.export({ format: "jwk" }).d!);
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_ENVIRONMENT", "test");
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_BASE_URL", base);
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID", instanceId);
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", signing.privateKey.export({ format: "jwk" }).d!);
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY", sealing.privateKey.export({ format: "jwk" }).d!);
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_ENVIRONMENT", "test");
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_BASE_URL", base);
     await db.insert(companies).values({ id: companyId, name: "Slack", issuePrefix: `S${id.slice(0, 7)}` });
     await db.insert(authUsers).values({ id: actorId, name: "Slack owner", email: `${id}@owner.example.test`, emailVerified: true, createdAt: now, updatedAt: now });
     await db.insert(companyMemberships).values({ companyId, principalType: "user", principalId: actorId, status: "active", membershipRole: "operator" });
@@ -133,7 +133,7 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
     const request = { rawBody, timestamp, signature: `v0=${createHmac("sha256", signingSecret).update(`v0:${timestamp}:`).update(rawBody).digest("hex")}` };
     const current = await broker.slackEvents.current(instanceId, publicId);
     await expect(broker.slackEvents.receive(current, request)).rejects.toThrow("SLACK_DURABLE_WAKE_UNAVAILABLE");
-    const connector = createCrewforgeCloudConnector({ config: crewforgeCloudConnectorConfigFromEnv()! });
+    const connector = createCorpforgeCloudConnector({ config: corpforgeCloudConnectorConfigFromEnv()! });
     expect(await connector.leaseEvents({ subject: actorId, companyId, eventWakeVersion: 1 })).toBeNull();
     expect(await broker.slackEvents.receive(current, request)).toEqual({ status: 200, duplicate: false });
     await vi.waitFor(() => expect(wake).toHaveBeenCalledOnce());
@@ -145,7 +145,7 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
     const onMessage = vi.fn(async (_event: ChatSdkMessageCallbackEvent) => {});
     runtime = createChatSdkEndpointRuntime({ companyId, endpointId, logger: "silent", callbacks: { onMessage },
       persistence: { read: async () => null, compareAndSet: async () => true, deleteIfVersion: async () => true },
-      providerConfig: { provider: "slack", userName: "crewforge-agent", credentials: { apiUrl: "http://127.0.0.1:1/api/", botToken: "xoxb-fixture", botUserId: "UBOT", signingSecret } } });
+      providerConfig: { provider: "slack", userName: "corpforge-agent", credentials: { apiUrl: "http://127.0.0.1:1/api/", botToken: "xoxb-fixture", botUserId: "UBOT", signingSecret } } });
     await runtime.initialize();
     const transport = stubSlackFixtureTransport(runtime.getProviderAdapter());
     unregister = createSlackCloudEventIngress(db, { withCredentialMutationLease: withLease, resolveCredentials,
@@ -179,11 +179,11 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
       externalConversationId: firstMessage.thread.channelId, externalThreadId: firstMessage.thread.id,
       externalLabel: "Slack fixture", isDirectMessage: firstMessage.thread.isDM });
     secretDirectory = await mkdtemp(path.join(os.tmpdir(), "slack-owner-secrets-"));
-    vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY_FILE", path.join(secretDirectory, "master.key"));
+    vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY_FILE", path.join(secretDirectory, "master.key"));
     const markerPath = path.join(secretDirectory, "normal-process-marker.json");
     const markerText = `slack-domain-once-${id}`;
     await db.update(agents).set({ adapterConfig: { command: process.execPath, cwd: secretDirectory,
-      args: ["--require", fileURLToPath(new URL("../../../__tests__/helpers/slack-cloud/prewire.cjs", import.meta.url)), "-e", `if(process.env.SLACK_GATE_GUARD_PID!==String(process.pid))throw Error("child prewire guard missing");require("node:fs").writeFileSync(${JSON.stringify(markerPath)},JSON.stringify({pid:process.pid,runId:process.env.CREWFORGE_RUN_ID,marker:${JSON.stringify(markerText)}}),{flag:"ax"});console.log(${JSON.stringify(markerText)});`],
+      args: ["--require", fileURLToPath(new URL("../../../__tests__/helpers/slack-cloud/prewire.cjs", import.meta.url)), "-e", `if(process.env.SLACK_GATE_GUARD_PID!==String(process.pid))throw Error("child prewire guard missing");require("node:fs").writeFileSync(${JSON.stringify(markerPath)},JSON.stringify({pid:process.pid,runId:process.env.CORPFORGE_RUN_ID,marker:${JSON.stringify(markerText)}}),{flag:"ax"});console.log(${JSON.stringify(markerText)});`],
       timeoutSec: 10, graceSec: 1 } }).where(eq(agents.id, agentId));
     const vault = secretService(db), refs: ToolCredentialSecretRef[] = [];
     for (const [key, value] of Object.entries({ botToken: "xoxb-fixture", signingSecret })) {
@@ -194,7 +194,7 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
     await db.update(toolConnections).set({ credentialSecretRefs: refs }).where(eq(toolConnections.id, connectionId));
     const [linkedPrincipal] = await db.insert(chatExternalPrincipals).values({ companyId, provider: "slack", providerAccountId: "TTEST",
       externalId: "UOPERATOR", kind: "user", displayName: "Operator" }).returning();
-    await db.insert(chatIdentityLinks).values({ companyId, endpointId, principalId: linkedPrincipal!.id, crewforgeUserId: actorId,
+    await db.insert(chatIdentityLinks).values({ companyId, endpointId, principalId: linkedPrincipal!.id, corpforgeUserId: actorId,
       status: "linked", confirmedAt: now });
     const canonicalCallback = "https://tenant.example/api/chat-webhooks/" + publicId + "/slack";
     await db.update(chatEndpoints).set({ botExternalId: "UBOT", sponsorUserId: actorId, allowGroupChats: true,
@@ -363,7 +363,7 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
     expect(((await endpoint()).setup as InternalSetupState).slackCloudIntent).toMatchObject({ active: false, runtimeGeneration: 5, attempts: 0 });
     await expect(eventOwner.pollOnce({ forDelivery: true })).rejects.toThrow("status=503");
     expect(((await endpoint()).setup as InternalSetupState).slackCloudIntent).toMatchObject({ failureCode: "broker_unavailable", attempts: 1 });
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_BASE_URL", "");
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_BASE_URL", "");
     expect((await normalService.configure(endpointId, { action: "remove" }, actorId)).status).toBe("archived");
     expect(((await endpoint()).setup as InternalSetupState).slackCloudIntent).toMatchObject({ active: false, runtimeGeneration: 6, subject: actorId, attempts: 0 });
     expect(((await endpoint()).setup as InternalSetupState).slackCloudIntent).toMatchObject({ active: false, runtimeGeneration: 6, failureCode: "connector_configuration_unavailable", nextAttemptAt: null });
@@ -371,14 +371,14 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
     expect((await db.select().from(chatSlackRegistrations).where(eq(chatSlackRegistrations.endpointId, endpointId)))[0]!.status).toBe("removed");
     await normalService.shutdown(); normalService = undefined;
     brokerUnavailable = false;
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_BASE_URL", base);
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_BASE_URL", base);
     normalService = chatChannelService(db, { heartbeat: normalHeartbeat, fetch: receiptFetch, publicBaseUrl: "https://tenant.example",
       scheduleDeferredWork: work => { deferred.push(work); } });
     const reconstructedOwner = githubConnectionEventService(db, { connector });
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_INSTANCE_ID", `replacement-${instanceId}`);
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID", `replacement-${instanceId}`);
     await reconstructedOwner.pollOnce({ forDelivery: true });
     expect(((await endpoint()).setup as InternalSetupState).slackCloudIntent).toMatchObject({ instanceId, failureCode: "connector_configuration_unavailable", nextAttemptAt: null });
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_INSTANCE_ID", instanceId);
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID", instanceId);
     await reconstructedOwner.pollOnce({ forDelivery: true });
     expect(reconstructedOwner.nextPollAt()).toBeNull();
     expect(((await endpoint()).setup as InternalSetupState).slackCloudIntent).toBeUndefined();
@@ -389,7 +389,7 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
       runtimeGeneration: 3, teamId: "TTEST", appId: "ATEST", signingSecret })).rejects.toThrow("GENERATION_CHANGED");
 
     const pendingIds = [randomUUID(), randomUUID()];
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_BASE_URL", "");
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_BASE_URL", "");
     for (const [index, pendingId] of pendingIds.entries()) {
       const pendingConnectionId = randomUUID();
       await db.insert(toolConnections).values({ id: pendingConnectionId, companyId, applicationId, name: "Retired Slack", uid: pendingId,
@@ -399,7 +399,7 @@ it.skipIf(!appUrl || !cloudUrl || !cloudDist)("signed Slack enrollment and actua
         setup: { runtimeGeneration: 1, slackCloudInstanceId: instanceId, slackCloudSubject: actorId } as InternalSetupState });
       await db.transaction(tx => stageSlackCloudEnrollmentIntent(tx as unknown as typeof db, pendingId, actorId));
     }
-    vi.stubEnv("CREWFORGE_CLOUD_CONNECTOR_BASE_URL", base);
+    vi.stubEnv("CORPFORGE_CLOUD_CONNECTOR_BASE_URL", base);
     await reconstructedOwner.pollOnce({ forDelivery: true });
     const remaining = await db.select().from(chatEndpoints).where(and(eq(chatEndpoints.companyId, companyId),
       sql`${chatEndpoints.setup}->'slackCloudIntent' is not null`));

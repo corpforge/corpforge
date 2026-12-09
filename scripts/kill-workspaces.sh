@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Kill all local Crewforge workspace runtime service processes.
+# Kill all local CorpForge workspace runtime service processes.
 #
 # This targets managed workspace services such as preview/dev commands started
-# from project or execution workspaces. Use scripts/kill-dev.sh for Crewforge
+# from project or execution workspaces. Use scripts/kill-dev.sh for CorpForge
 # server processes.
 #
 # Usage:
@@ -62,25 +62,25 @@ append_runtime_dir() {
   fi
 }
 
-crewforge_home="$(expand_home "${CREWFORGE_HOME:-$HOME/.crewforge}")"
-crewforge_instance_id="${CREWFORGE_INSTANCE_ID:-default}"
-append_runtime_dir "$crewforge_home/instances/$crewforge_instance_id/runtime-services"
+corpforge_home="$(expand_home "${CORPFORGE_HOME:-$HOME/.corpforge}")"
+corpforge_instance_id="${CORPFORGE_INSTANCE_ID:-default}"
+append_runtime_dir "$corpforge_home/instances/$corpforge_instance_id/runtime-services"
 
-if [[ "${CREWFORGE_KILL_WORKSPACES_ONLY_CURRENT:-}" != "1" ]]; then
+if [[ "${CORPFORGE_KILL_WORKSPACES_ONLY_CURRENT:-}" != "1" ]]; then
   for dir in \
-    "$HOME"/.crewforge/instances/*/runtime-services \
-    "$HOME"/.crewforge-worktrees/instances/*/runtime-services \
-    "$REPO_ROOT"/.crewforge/instances/*/runtime-services \
-    "$REPO_ROOT"/.crewforge/runtime-services/instances/*/runtime-services
+    "$HOME"/.corpforge/instances/*/runtime-services \
+    "$HOME"/.corpforge-worktrees/instances/*/runtime-services \
+    "$REPO_ROOT"/.corpforge/instances/*/runtime-services \
+    "$REPO_ROOT"/.corpforge/runtime-services/instances/*/runtime-services
   do
     append_runtime_dir "$dir"
   done
 
-  for sibling_root in "$REPO_PARENT"/crewforge*; do
+  for sibling_root in "$REPO_PARENT"/corpforge*; do
     [[ -d "$sibling_root" ]] || continue
     for dir in \
-      "$sibling_root"/.crewforge/instances/*/runtime-services \
-      "$sibling_root"/.crewforge/runtime-services/instances/*/runtime-services
+      "$sibling_root"/.corpforge/instances/*/runtime-services \
+      "$sibling_root"/.corpforge/runtime-services/instances/*/runtime-services
     do
       append_runtime_dir "$dir"
     done
@@ -219,12 +219,12 @@ for line in "${record_lines[@]}"; do
 done
 
 if [[ ${#active_files[@]} -eq 0 && ${#stale_files[@]} -eq 0 ]]; then
-  echo "No Crewforge workspace runtime services found."
+  echo "No CorpForge workspace runtime services found."
   exit 0
 fi
 
 if [[ ${#active_files[@]} -gt 0 ]]; then
-  echo "Found ${#active_files[@]} Crewforge workspace runtime service record(s):"
+  echo "Found ${#active_files[@]} CorpForge workspace runtime service record(s):"
   echo ""
   printf '%s\n' "${display_lines[@]}"
   echo ""

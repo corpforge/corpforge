@@ -9,7 +9,7 @@ alwaysApply: false
 ## Scope and purpose
 
 This rule applies to new or changed HTTP routes under `server/src/routes/`.
-Crewforge is a multi-company control plane, so each route must keep one
+CorpForge is a multi-company control plane, so each route must keep one
 company's data away from another company's actors.
 
 ## Auth model

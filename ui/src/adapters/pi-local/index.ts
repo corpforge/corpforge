@@ -1,7 +1,7 @@
 import type { UIAdapterModule } from "../types";
-import { parsePiStdoutLine } from "@crewforge/adapter-pi-local/ui";
+import { parsePiStdoutLine } from "@corpforge/adapter-pi-local/ui";
 import { PiLocalConfigFields } from "./config-fields";
-import { buildPiLocalConfig } from "@crewforge/adapter-pi-local/ui";
+import { buildPiLocalConfig } from "@corpforge/adapter-pi-local/ui";
 
 export const piLocalUIAdapter: UIAdapterModule = {
   type: "pi_local",

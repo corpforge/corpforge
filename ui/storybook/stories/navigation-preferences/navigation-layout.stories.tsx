@@ -39,7 +39,7 @@ import {
   storybookIssues,
   storybookProjects,
   storybookSidebarBadges,
-} from "../../fixtures/crewforgeData";
+} from "../../fixtures/corpforgeData";
 
 function Section({
   eyebrow,
@@ -51,9 +51,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="crewforge-story__frame overflow-hidden">
+    <section className="corpforge-story__frame overflow-hidden">
       <div className="border-b border-border px-5 py-4">
-        <div className="crewforge-story__label">{eyebrow}</div>
+        <div className="corpforge-story__label">{eyebrow}</div>
         <h2 className="mt-1 text-xl font-semibold">{title}</h2>
       </div>
       <div className="p-5">{children}</div>
@@ -220,13 +220,13 @@ function CommandEmptySurface() {
 
 function NavigationLayoutStories() {
   return (
-    <div className="crewforge-story">
+    <div className="corpforge-story">
       <RouteSetter to="/PAP/projects/board-ui/issues" />
-      <main className="crewforge-story__inner max-w-[1320px] space-y-6">
-        <section className="crewforge-story__frame p-6">
+      <main className="corpforge-story__inner max-w-[1320px] space-y-6">
+        <section className="corpforge-story__frame p-6">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div>
-              <div className="crewforge-story__label">Navigation and layout</div>
+              <div className="corpforge-story__label">Navigation and layout</div>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">Sidebar, command, tabs, and mobile chrome</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
                 Fixture-backed navigation states for the board shell: company switching, dense work navigation,
@@ -353,7 +353,7 @@ const meta = {
           "Navigation and layout stories cover the board shell components that orient operators across companies, work surfaces, command search, breadcrumbs, tabs, and mobile navigation.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "navigation-preferences/navigation"
       ],
@@ -377,7 +377,7 @@ export const BoardChromeMatrix: Story = {};
 function SidebarIconAlignmentHarness() {
   return (
     <PluginLauncherProvider>
-      <div className="crewforge-story">
+      <div className="corpforge-story">
         <RouteSetter to="/PAP/projects/board-ui/issues" />
         <div className="flex min-h-[760px] items-start justify-center bg-muted/30 p-8">
           <div

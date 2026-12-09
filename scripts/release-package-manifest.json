@@ -1,177 +1,177 @@
 [
   {
     "dir": "packages/adapter-utils",
-    "name": "@crewforge/adapter-utils",
+    "name": "@corpforge/adapter-utils",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/claude-local",
-    "name": "@crewforge/adapter-claude-local",
+    "name": "@corpforge/adapter-claude-local",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/codex-local",
-    "name": "@crewforge/adapter-codex-local",
+    "name": "@corpforge/adapter-codex-local",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/cursor-cloud",
-    "name": "@crewforge/adapter-cursor-cloud",
+    "name": "@corpforge/adapter-cursor-cloud",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/cursor-local",
-    "name": "@crewforge/adapter-cursor-local",
+    "name": "@corpforge/adapter-cursor-local",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/gemini-local",
-    "name": "@crewforge/adapter-gemini-local",
+    "name": "@corpforge/adapter-gemini-local",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/grok-local",
-    "name": "@crewforge/adapter-grok-local",
+    "name": "@corpforge/adapter-grok-local",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/hermes",
-    "name": "@crewforge/hermes-crewforge-adapter",
+    "name": "@corpforge/hermes-corpforge-adapter",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/hermes-gateway",
-    "name": "@crewforge/adapter-hermes-gateway",
+    "name": "@corpforge/adapter-hermes-gateway",
     "publishFromCi": false
   },
   {
     "dir": "packages/adapters/kimi-local",
-    "name": "@crewforge/adapter-kimi-local",
+    "name": "@corpforge/adapter-kimi-local",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/opencode-local",
-    "name": "@crewforge/adapter-opencode-local",
+    "name": "@corpforge/adapter-opencode-local",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/pi-local",
-    "name": "@crewforge/adapter-pi-local",
+    "name": "@corpforge/adapter-pi-local",
     "publishFromCi": true
   },
   {
     "dir": "packages/adapters/openclaw-gateway",
-    "name": "@crewforge/adapter-openclaw-gateway",
+    "name": "@corpforge/adapter-openclaw-gateway",
     "publishFromCi": true
   },
   {
     "dir": "packages/shared",
-    "name": "@crewforge/shared",
+    "name": "@corpforge/shared",
     "publishFromCi": true
   },
   {
     "dir": "packages/skills-catalog",
-    "name": "@crewforge/skills-catalog",
+    "name": "@corpforge/skills-catalog",
     "publishFromCi": true
   },
   {
     "dir": "packages/teams-catalog",
-    "name": "@crewforge/teams-catalog",
+    "name": "@corpforge/teams-catalog",
     "publishFromCi": true
   },
   {
     "dir": "packages/db",
-    "name": "@crewforge/db",
+    "name": "@corpforge/db",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sdk",
-    "name": "@crewforge/plugin-sdk",
+    "name": "@corpforge/plugin-sdk",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/plugin-workspace-diff",
-    "name": "@crewforge/plugin-workspace-diff",
+    "name": "@corpforge/plugin-workspace-diff",
     "publishFromCi": true
   },
   {
     "dir": "server",
-    "name": "@crewforge/server",
+    "name": "@corpforge/server",
     "publishFromCi": true
   },
   {
     "dir": "cli",
-    "name": "crewforge",
+    "name": "corpforge",
     "publishFromCi": true
   },
   {
     "dir": "packages/mcp-server",
-    "name": "@crewforge/mcp-server",
+    "name": "@corpforge/mcp-server",
     "publishFromCi": true
   },
   {
     "dir": "packages/google-sheets-mcp-server",
-    "name": "@crewforge/google-sheets-mcp-server",
+    "name": "@corpforge/google-sheets-mcp-server",
     "publishFromCi": false
   },
   {
     "dir": "packages/kv-demo-mcp-server",
-    "name": "@crewforge/kv-demo-mcp-server",
+    "name": "@corpforge/kv-demo-mcp-server",
     "publishFromCi": false
   },
   {
-    "dir": "packages/plugins/create-crewforge-plugin",
-    "name": "@crewforge/create-crewforge-plugin",
+    "dir": "packages/plugins/create-corpforge-plugin",
+    "name": "@corpforge/create-corpforge-plugin",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sandbox-providers/boxd",
-    "name": "@crewforge/plugin-boxd",
+    "name": "@corpforge/plugin-boxd",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sandbox-providers/cloudflare",
-    "name": "@crewforge/plugin-cloudflare-sandbox",
+    "name": "@corpforge/plugin-cloudflare-sandbox",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sandbox-providers/createos",
-    "name": "@crewforge/plugin-createos",
+    "name": "@corpforge/plugin-createos",
     "publishFromCi": false
   },
   {
     "dir": "packages/plugins/sandbox-providers/daytona",
-    "name": "@crewforge/plugin-daytona",
+    "name": "@corpforge/plugin-daytona",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sandbox-providers/exe-dev",
-    "name": "@crewforge/plugin-exe-dev",
+    "name": "@corpforge/plugin-exe-dev",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sandbox-providers/e2b",
-    "name": "@crewforge/plugin-e2b",
+    "name": "@corpforge/plugin-e2b",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sandbox-providers/modal",
-    "name": "@crewforge/plugin-modal",
+    "name": "@corpforge/plugin-modal",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sandbox-providers/kubernetes",
-    "name": "@crewforge/plugin-kubernetes",
+    "name": "@corpforge/plugin-kubernetes",
     "publishFromCi": true
   },
   {
     "dir": "packages/plugins/sandbox-providers/novita",
-    "name": "@crewforge/plugin-novita-sandbox",
+    "name": "@corpforge/plugin-novita-sandbox",
     "publishFromCi": true
   },
   {
     "dir": "ui",
-    "name": "@crewforge/ui",
+    "name": "@corpforge/ui",
     "publishFromCi": true
   }
 ]

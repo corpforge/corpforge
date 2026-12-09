@@ -1,19 +1,19 @@
-import { subscribeDatabaseWork } from "@crewforge/db";
+import { subscribeDatabaseWork } from "@corpforge/db";
 import { DELIVERY_QUEUES } from "../services/delivery-work-notifications.js";
 import express from "express";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { activityLog, agentCommentary, documents, issueDocuments } from "@crewforge/db";
+import { activityLog, agentCommentary, documents, issueDocuments } from "@corpforge/db";
 import request from "supertest";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, agentWakeupRequests, authUsers, companies, companyMemberships, createDb, closeRegisteredClients, applyPendingMigrations, externalAgentHolds, heartbeatRuns, issueAccessGrants, issueComments, issues, projects, principalPermissionGrants, mcpOauthGrants, mcpOauthRequests, mcpOauthTokens, dotAgentBindings, dotRunnerAssignments, dotRunnerOperations, museIdleReceipts, museAgentBindings as bindings, museCredentials, museInputDeliveries, museReceiverContactBuckets, museMailboxItems as mailbox, museRunnerAssignments as assignments, museRunnerOperations as operations, nativeRunFinalizations } from "@crewforge/db";
+import { agents, agentWakeupRequests, authUsers, companies, companyMemberships, createDb, closeRegisteredClients, applyPendingMigrations, externalAgentHolds, heartbeatRuns, issueAccessGrants, issueComments, issues, projects, principalPermissionGrants, mcpOauthGrants, mcpOauthRequests, mcpOauthTokens, dotAgentBindings, dotRunnerAssignments, dotRunnerOperations, museIdleReceipts, museAgentBindings as bindings, museCredentials, museInputDeliveries, museReceiverContactBuckets, museMailboxItems as mailbox, museRunnerAssignments as assignments, museRunnerOperations as operations, nativeRunFinalizations } from "@corpforge/db";
 import { heartbeatService } from "../services/heartbeat.js";
 import { startAgentLifecycle } from "../services/agent-lifecycle.js";
 import { agentHarnessVerificationService } from "../services/agent-harness-verification.js";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
-import { MUSE_PUBLIC_ROUTES, MUSE_CLIENT_VERSION, type MuseCredentials } from "@crewforge/shared";
+import { MUSE_PUBLIC_ROUTES, MUSE_CLIENT_VERSION, type MuseCredentials } from "@corpforge/shared";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { museOAuth } from "../services/muse-oauth.js";
 import { createPublicMcpOAuth, hashMcpSecret } from "../services/public-mcp/oauth.js";
@@ -34,10 +34,10 @@ import { boardAuthService } from "../services/board-auth.js";
 import { ensureHumanRoleDefaultGrants } from "../services/principal-access-compatibility.js";
 import { subscribeCompanyLiveEvents } from "../services/live-events.js";
 import { LOW_TRUST_QUARANTINED_BODY, buildLowTrustSourceTrust, buildPromotedSourceTrust, sanitizeQuarantinedCommentForHigherTrust } from "../services/source-trust.js";
-import { CrewforgeRunnerToolAuthority } from "../services/native-runtime/crewforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { documentService } from "../services/documents.js";
 import { assertNoExternalOverlap, withExternalAdmissionGuard } from "../modules/external-agents/index.js";
-import { digestCrewforgeSemanticContent, externalOperationDigest, parseNativeExecutionInput, canonicalNativeRuntimeContextDigest, nativeRuntimePromptDigest, NATIVE_RUNTIME_ASSET_SCHEMA, CREWFORGE_EXECUTION_PROMPT, CREWFORGE_EXECUTION_PROMPT_REVISION, type ExternalProviderOperation } from "../vendor/crewforge-runner/index.js";
+import { digestCorpforgeSemanticContent, externalOperationDigest, parseNativeExecutionInput, canonicalNativeRuntimeContextDigest, nativeRuntimePromptDigest, NATIVE_RUNTIME_ASSET_SCHEMA, CORPFORGE_EXECUTION_PROMPT, CORPFORGE_EXECUTION_PROMPT_REVISION, type ExternalProviderOperation } from "../vendor/corpforge-runner/index.js";
 import { actorMiddleware } from "../middleware/auth.js";
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
 import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordinator.js";
@@ -47,7 +47,7 @@ import { createDeliveryWorkCoordinator } from "../services/delivery-work-coordin
 describe("personal Muse control plane",()=>{
   let temporary:Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>|undefined,db:ReturnType<typeof createDb>,externalDatabaseUrl:string|undefined;
   beforeAll(async()=>{
-    externalDatabaseUrl=process.env.CREWFORGE_MUSE_CONTROL_TEST_DATABASE_URL?.trim();
+    externalDatabaseUrl=process.env.CORPFORGE_MUSE_CONTROL_TEST_DATABASE_URL?.trim();
     if(externalDatabaseUrl){await applyPendingMigrations(externalDatabaseUrl);db=createDb(externalDatabaseUrl);}
     else {temporary=await startEmbeddedPostgresTestDatabase("muse-control-");db=createDb(temporary.connectionString);}
     await instanceSettingsService(db).updateExperimental({enableNativeRunner:true,enableMuse:true});
@@ -56,23 +56,23 @@ describe("personal Muse control plane",()=>{
   async function fixture(ready=true) {
     const operatorId=randomUUID();await db.insert(authUsers).values({id:operatorId,name:"Muse authorizer",email:operatorId+"@example.test",createdAt:new Date(),updatedAt:new Date()});
     const [company]=await db.insert(companies).values({name:"Muse control",issuePrefix:"MU"+operatorId.replaceAll("-","")}).returning();
-    const [agent]=await db.insert(agents).values({companyId:company.id,name:"Muse",role:"engineer",status:"active",adapterType:"crewforge_runner",adapterConfig:{provider:"muse",allowUnmeteredProvider:true,lifecycle:"per_turn"},permissions:{canCreateTasks:true}}).returning();
+    const [agent]=await db.insert(agents).values({companyId:company.id,name:"Muse",role:"engineer",status:"active",adapterType:"corpforge_runner",adapterConfig:{provider:"muse",allowUnmeteredProvider:true,lifecycle:"per_turn"},permissions:{canCreateTasks:true}}).returning();
     await db.insert(companyMemberships).values([{companyId:company.id,principalType:"user",principalId:operatorId,membershipRole:"owner",status:"active"},{companyId:company.id,principalType:"agent",principalId:agent.id,membershipRole:"member",status:"active"}]);
     const ticket=randomBytes(32).toString("base64url");const [binding]=await db.insert(bindings).values({companyId:company.id,agentId:agent.id,operatorId,ticketHash:museCredentialHash(ticket),ticketExpiresAt:new Date(Date.now()+600000)}).returning();
     await db.update(agents).set({adapterConfig:{...agent.adapterConfig,museBindingId:binding.id}}).where(eq(agents.id,agent.id));
-    const identity=museIdentity(db),credentials=await identity.pair(ticket,"2"),broker=museRunnerBroker(db,{publicOrigin:"https://crewforge.example",heartbeat:{wakeup:vi.fn().mockResolvedValue(null),cancelRun:vi.fn()}});
+    const identity=museIdentity(db),credentials=await identity.pair(ticket,"2"),broker=museRunnerBroker(db,{publicOrigin:"https://corpforge.example",heartbeat:{wakeup:vi.fn().mockResolvedValue(null),cancelRun:vi.fn()}});
     if(ready)await db.update(bindings).set({status:"ready",receiverContactAt:new Date(),verifiedReplyAt:new Date()}).where(eq(bindings.id,binding.id));
     return {company,agent,operatorId,binding,ticket,identity,credentials,broker,subject:await identity.authenticate(credentials.accessToken)};
   }
-  function transport(allowLegacyCredentials=false) { const app=express();app.use(museTransportRoutes(db,"https://crewforge.example",{allowLegacyCredentials}));app.use(errorHandler);return app; }
-  const oauthOrigin="https://crewforge.example",oauthResource=oauthOrigin+"/api/muse/v1",oauthCallback="https://authd.example/callback";
+  function transport(allowLegacyCredentials=false) { const app=express();app.use(museTransportRoutes(db,"https://corpforge.example",{allowLegacyCredentials}));app.use(errorHandler);return app; }
+  const oauthOrigin="https://corpforge.example",oauthResource=oauthOrigin+"/api/muse/v1",oauthCallback="https://authd.example/callback";
   async function oauthFixture(ready=false,authorize=true) {
     const f=await fixture(false),ticket=randomBytes(32).toString("base64url");
     // This fixture starts the production OAuth journey from an unredeemed binding.
     await db.delete(museCredentials).where(eq(museCredentials.bindingId,f.binding.id));
     await db.update(bindings).set({status:"pairing",pairedAt:null,workerActivityAt:null,ticketHash:museCredentialHash(ticket),ticketExpiresAt:new Date(Date.now()+600000)}).where(eq(bindings.id,f.binding.id));
     const oauth=museOAuth(db,oauthOrigin),client=await oauth.register({client_name:"Muse authd",redirect_uris:[oauthCallback],token_endpoint_auth_method:"none",grant_types:["authorization_code","refresh_token"]},randomUUID());
-    const verifier=randomBytes(32).toString("base64url"),input={client_id:client.client_id,redirect_uri:oauthCallback,response_type:"code",scope:"crewforge:agent offline_access",state:"opaque-state+/☂",code_challenge:createHash("sha256").update(verifier).digest("base64url"),code_challenge_method:"S256",pairing_ticket:ticket};
+    const verifier=randomBytes(32).toString("base64url"),input={client_id:client.client_id,redirect_uri:oauthCallback,response_type:"code",scope:"corpforge:agent offline_access",state:"opaque-state+/☂",code_challenge:createHash("sha256").update(verifier).digest("base64url"),code_challenge_method:"S256",pairing_ticket:ticket};
     const authorizationUrl=authorize?await oauth.authorize(input):undefined;
     const tokenInput=()=>({grant_type:"authorization_code",client_id:client.client_id,redirect_uri:oauthCallback,code:new URL(authorizationUrl!).searchParams.get("code")!,code_verifier:verifier});
     const tokens=ready?await oauth.token(tokenInput()):undefined;
@@ -134,22 +134,22 @@ describe("personal Muse control plane",()=>{
   function projectWriteExecution(f: Awaited<ReturnType<typeof active>>) {
     const digest="0".repeat(64),now=Date.now();
     const context={
-      prompt:{revision:CREWFORGE_EXECUTION_PROMPT_REVISION,text:CREWFORGE_EXECUTION_PROMPT,digest:nativeRuntimePromptDigest()},
+      prompt:{revision:CORPFORGE_EXECUTION_PROMPT_REVISION,text:CORPFORGE_EXECUTION_PROMPT,digest:nativeRuntimePromptDigest()},
       instructions:{entryPath:"AGENTS.md",bundle:{schema:NATIVE_RUNTIME_ASSET_SCHEMA,digest,manifestDigest:digest,rootPath:"/synthetic/muse-jwt-instructions",fileCount:1,totalBytes:4}},
       skills:[],mcp:{assignmentSetId:"none",digest,bindingId:null},
     };
     const execution=parseNativeExecutionInput({
-      schema:"crewforge.native-execution-input.v8",
+      schema:"corpforge.native-execution-input.v8",
       binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId,issueId:f.issue.id,executionWorkspaceId:randomUUID()},
       task:{identifier:f.issue.identifier??"MUSE-JWT",title:f.issue.title,description:null,prompt:"Read the current actor.",workMode:"standard"},
       provider:{kind:"muse",model:null,bridgeRevision:"muse-v1",binding:{companyId:f.company.id,agentId:f.agent.id,bindingId:f.binding.id,bindingGeneration:f.binding.generation,acceptByUnixMs:now+600000,expiresAtUnixMs:now+3600000}},
       workspace:{access:"none",cwd:null,repoUrl:null,repoRef:null,branchName:null},
       session:{normalizedSessionId:f.ref.normalizedSessionId,driverKind:"muse_external",protocolVersion:1,lifecyclePolicy:{mode:"per_turn",idleTimeoutMs:null}},
       executionMode:"default",planningContext:null,
-      completionContract:{id:randomUUID(),sha256:"sha256:"+digest,schemaVersion:"crewforge.completion-contract.v1",contract:{revision:"1",objective:"Read the actor",criteria:[{id:"actor",requirement:"Read the actor"}]}},
+      completionContract:{id:randomUUID(),sha256:"sha256:"+digest,schemaVersion:"corpforge.completion-contract.v1",contract:{revision:"1",objective:"Read the actor",criteria:[{id:"actor",requirement:"Read the actor"}]}},
       runtimeContext:{...context,aggregateDigest:canonicalNativeRuntimeContextDigest(context)},interactionResponses:[],credentialBindings:[],
     });
-    if(execution.schema!=="crewforge.native-execution-input.v8")throw new Error("Muse JWT fixture is not V8");
+    if(execution.schema!=="corpforge.native-execution-input.v8")throw new Error("Muse JWT fixture is not V8");
     return execution;
   }
   it.each([
@@ -161,8 +161,8 @@ describe("personal Muse control plane",()=>{
     { wait: "receipt", fault: "unchanged", replay: true },
   ] as const)("rechecks Muse project-write authority after a real $wait lock wait ($fault, replay=$replay)", async ({ wait, fault, replay }) => {
     const f = await active(await oauthFixture(true));
-    const previousSecret = process.env.CREWFORGE_AGENT_JWT_SECRET;
-    process.env.CREWFORGE_AGENT_JWT_SECRET = randomBytes(32).toString("hex");
+    const previousSecret = process.env.CORPFORGE_AGENT_JWT_SECRET;
+    process.env.CORPFORGE_AGENT_JWT_SECRET = randomBytes(32).toString("hex");
     let releaseAfterAuth = () => {}, releaseHolder = () => {};
     let holder: Promise<void> | undefined;
     let operation: Promise<{ response?: { status: number; body: Record<string, unknown> }; error?: unknown }> | undefined;
@@ -174,7 +174,7 @@ describe("personal Muse control plane",()=>{
       const execution = projectWriteExecution(f);
       await db.update(heartbeatRuns).set({ runnerProfileJson: { nativeExecutionInput: execution } }).where(eq(heartbeatRuns.id, f.runId));
       await expect(f.broker.assertRunAuthority(execution)).resolves.toBeUndefined();
-      const token = createLocalAgentJwt(f.agent.id, f.company.id, "crewforge_runner", f.runId, f.operatorId, undefined, f.operatorId);
+      const token = createLocalAgentJwt(f.agent.id, f.company.id, "corpforge_runner", f.runId, f.operatorId, undefined, f.operatorId);
       expect(typeof token).toBe("string");
       let armed = false, authenticated = () => {};
       let observedActor: unknown;
@@ -194,7 +194,7 @@ describe("personal Muse control plane",()=>{
       const input = { name: "Muse project authority canary", description: "A bounded project result", idempotencyKey: randomUUID() };
       const receiptKey = `project:${f.company.id}:${f.agent.id}:${f.issue.id}:${input.idempotencyKey}`;
       const send = (body = input) => request(app).post(`/api/companies/${f.company.id}/projects`)
-        .set("Authorization", "Bearer " + token).set("X-Crewforge-Run-Id", f.runId).send(body);
+        .set("Authorization", "Bearer " + token).set("X-Corpforge-Run-Id", f.runId).send(body);
       let priorId: string | undefined;
       if (replay) {
         const first = await send();
@@ -289,14 +289,14 @@ describe("personal Muse control plane",()=>{
       releaseAfterAuth();
       releaseHolder();
       await Promise.allSettled([holder, operation].filter(value => value !== undefined));
-      if (previousSecret === undefined) delete process.env.CREWFORGE_AGENT_JWT_SECRET;
-      else process.env.CREWFORGE_AGENT_JWT_SECRET = previousSecret;
+      if (previousSecret === undefined) delete process.env.CORPFORGE_AGENT_JWT_SECRET;
+      else process.env.CORPFORGE_AGENT_JWT_SECRET = previousSecret;
       await f.detach();
     }
   }, 15000);
   it("authenticates current Muse V8 JWT actors and denies changed native bindings and grants",async()=>{
-    const f=await active(await oauthFixture(true)),previousSecret=process.env.CREWFORGE_AGENT_JWT_SECRET;
-    process.env.CREWFORGE_AGENT_JWT_SECRET=randomBytes(32).toString("hex");
+    const f=await active(await oauthFixture(true)),previousSecret=process.env.CORPFORGE_AGENT_JWT_SECRET;
+    process.env.CORPFORGE_AGENT_JWT_SECRET=randomBytes(32).toString("hex");
     try {
       await ensureHumanRoleDefaultGrants(db,{companyId:f.company.id,principalId:f.operatorId,membershipRole:"owner",grantedByUserId:f.operatorId});
       expect((await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe("accepted");
@@ -304,30 +304,30 @@ describe("personal Muse control plane",()=>{
       // scheduler admission, or runtime-asset qualification is claimed here.
       const digest="0".repeat(64),now=Date.now();
       const context={
-        prompt:{revision:CREWFORGE_EXECUTION_PROMPT_REVISION,text:CREWFORGE_EXECUTION_PROMPT,digest:nativeRuntimePromptDigest()},
+        prompt:{revision:CORPFORGE_EXECUTION_PROMPT_REVISION,text:CORPFORGE_EXECUTION_PROMPT,digest:nativeRuntimePromptDigest()},
         instructions:{entryPath:"AGENTS.md",bundle:{schema:NATIVE_RUNTIME_ASSET_SCHEMA,digest,manifestDigest:digest,rootPath:"/synthetic/muse-jwt-instructions",fileCount:1,totalBytes:4}},
         skills:[],mcp:{assignmentSetId:"none",digest,bindingId:null},
       };
       const execution=parseNativeExecutionInput({
-        schema:"crewforge.native-execution-input.v8",
+        schema:"corpforge.native-execution-input.v8",
         binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId,issueId:f.issue.id,executionWorkspaceId:randomUUID()},
         task:{identifier:f.issue.identifier??"MUSE-JWT",title:f.issue.title,description:null,prompt:"Read the current actor.",workMode:"standard"},
         provider:{kind:"muse",model:null,bridgeRevision:"muse-v1",binding:{companyId:f.company.id,agentId:f.agent.id,bindingId:f.binding.id,bindingGeneration:f.binding.generation,acceptByUnixMs:now+600000,expiresAtUnixMs:now+3600000}},
         workspace:{access:"none",cwd:null,repoUrl:null,repoRef:null,branchName:null},
         session:{normalizedSessionId:f.ref.normalizedSessionId,driverKind:"muse_external",protocolVersion:1,lifecyclePolicy:{mode:"per_turn",idleTimeoutMs:null}},
         executionMode:"default",planningContext:null,
-        completionContract:{id:randomUUID(),sha256:"sha256:"+digest,schemaVersion:"crewforge.completion-contract.v1",contract:{revision:"1",objective:"Read the actor",criteria:[{id:"actor",requirement:"Read the actor"}]}},
+        completionContract:{id:randomUUID(),sha256:"sha256:"+digest,schemaVersion:"corpforge.completion-contract.v1",contract:{revision:"1",objective:"Read the actor",criteria:[{id:"actor",requirement:"Read the actor"}]}},
         runtimeContext:{...context,aggregateDigest:canonicalNativeRuntimeContextDigest(context)},interactionResponses:[],credentialBindings:[],
       });
-      if(execution.schema!=="crewforge.native-execution-input.v8")throw new Error("Muse JWT fixture is not V8");
+      if(execution.schema!=="corpforge.native-execution-input.v8")throw new Error("Muse JWT fixture is not V8");
       const profile={nativeExecutionInput:execution};
       await db.update(heartbeatRuns).set({runnerProfileJson:profile}).where(eq(heartbeatRuns.id,f.runId));
       await expect(f.broker.assertRunAuthority(execution)).resolves.toBeUndefined();
-      const token=createLocalAgentJwt(f.agent.id,f.company.id,"crewforge_runner",f.runId,f.operatorId,undefined,f.operatorId);
+      const token=createLocalAgentJwt(f.agent.id,f.company.id,"corpforge_runner",f.runId,f.operatorId,undefined,f.operatorId);
       expect(typeof token).toBe("string");
       const app=express();app.use(actorMiddleware(db,{deploymentMode:"authenticated",resolveSession:async()=>null}));
       app.get("/actor",(req,res)=>res.json(req.actor));app.use(errorHandler);
-      const read=()=>request(app).get("/actor").set("Authorization","Bearer "+token).set("X-Crewforge-Run-Id",f.runId);
+      const read=()=>request(app).get("/actor").set("Authorization","Bearer "+token).set("X-Corpforge-Run-Id",f.runId);
       const positive=await read();
       expect(positive.status).toBe(200);expect(positive.body).toMatchObject({type:"agent",source:"agent_jwt",companyId:f.company.id,agentId:f.agent.id,runId:f.runId,authorizingUserId:f.operatorId,onBehalfOfUserId:f.operatorId});
       const beforeHolds=await db.select().from(externalAgentHolds).where(eq(externalAgentHolds.assignmentId,f.assignment.id));
@@ -339,14 +339,14 @@ describe("personal Muse control plane",()=>{
       expect((await read()).status).toBe(200);
       // This remains a valid V8 shape, but names a different current run.
       const otherRun={...execution,binding:{...execution.binding,runId:randomUUID()}};
-      expect(parseNativeExecutionInput(otherRun).schema).toBe("crewforge.native-execution-input.v8");
+      expect(parseNativeExecutionInput(otherRun).schema).toBe("corpforge.native-execution-input.v8");
       await db.update(heartbeatRuns).set({runnerProfileJson:{nativeExecutionInput:otherRun}}).where(eq(heartbeatRuns.id,f.runId));
       const wrongRun=await read();expect(wrongRun.status).toBe(403);expect(wrongRun.body).toEqual({error:"Muse native tool authority is unavailable"});
       await db.update(heartbeatRuns).set({runnerProfileJson:profile}).where(eq(heartbeatRuns.id,f.runId));
       expect((await read()).status).toBe(200);
-      const otherAuthorizer=createLocalAgentJwt(f.agent.id,f.company.id,"crewforge_runner",f.runId,f.operatorId,undefined,randomUUID());
+      const otherAuthorizer=createLocalAgentJwt(f.agent.id,f.company.id,"corpforge_runner",f.runId,f.operatorId,undefined,randomUUID());
       expect(typeof otherAuthorizer).toBe("string");
-      const wrongAuthorizer=await request(app).get("/actor").set("Authorization","Bearer "+otherAuthorizer).set("X-Crewforge-Run-Id",f.runId);
+      const wrongAuthorizer=await request(app).get("/actor").set("Authorization","Bearer "+otherAuthorizer).set("X-Corpforge-Run-Id",f.runId);
       expect(wrongAuthorizer.status).toBe(403);expect(wrongAuthorizer.body).toEqual({error:"Muse native tool authority is unavailable"});
       // A synthetic current-DB grant revocation must affect the same signed JWT.
       await db.update(mcpOauthGrants).set({revokedAt:new Date()}).where(eq(mcpOauthGrants.id,f.binding.grantId!));
@@ -356,7 +356,7 @@ describe("personal Muse control plane",()=>{
       expect(await db.select().from(activityLog).where(eq(activityLog.companyId,f.company.id)).orderBy(activityLog.id)).toEqual(beforeActivity);
       expect((await db.select({status:heartbeatRuns.status,runtimeMode:heartbeatRuns.runtimeMode,runnerProfileJson:heartbeatRuns.runnerProfileJson,resultJson:heartbeatRuns.resultJson}).from(heartbeatRuns).where(eq(heartbeatRuns.id,f.runId)))[0]).toMatchObject({status:"running",runtimeMode:"native",runnerProfileJson:profile,resultJson:null});
     }finally{
-      if(previousSecret===undefined)delete process.env.CREWFORGE_AGENT_JWT_SECRET;else process.env.CREWFORGE_AGENT_JWT_SECRET=previousSecret;
+      if(previousSecret===undefined)delete process.env.CORPFORGE_AGENT_JWT_SECRET;else process.env.CORPFORGE_AGENT_JWT_SECRET=previousSecret;
       await f.detach();
     }
   });
@@ -369,7 +369,7 @@ describe("personal Muse control plane",()=>{
       const writerContext={issueId:f.issue.id,...(lowTrust?{executionPolicy}:{})};
       await db.update(heartbeatRuns).set({contextSnapshot:writerContext}).where(eq(heartbeatRuns.id,f.runId));
       const execution={binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId},provider:{binding:f.ref}};
-      const checks:string[]=[],authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
+      const checks:string[]=[],authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
         museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:async(database=db)=>{
           await f.broker.assertRunAuthority(execution,database);checks.push(database===db?"discovery":"transaction");
         }});
@@ -397,7 +397,7 @@ describe("personal Muse control plane",()=>{
       });
       expect(await authority.execute({...call,callId:randomUUID()})).toEqual(first);
       expect(await snapshot()).toEqual(committed);
-      await expect(authority.execute({...call,callId:randomUUID(),arguments:{...call.arguments,body:body+" changed"}})).rejects.toThrow("crewforge_runner_tool_idempotency_conflict");
+      await expect(authority.execute({...call,callId:randomUUID(),arguments:{...call.arguments,body:body+" changed"}})).rejects.toThrow("corpforge_runner_tool_idempotency_conflict");
       expect(await snapshot()).toEqual(committed);
       const history=await authority.execute({tool:"get_task_history",callId:randomUUID(),arguments:{limit:50}}) as {comments:Array<{id:string,body:string,sourceTrust:unknown}>};
       expect(history.comments).toHaveLength(1);
@@ -411,12 +411,12 @@ describe("personal Muse control plane",()=>{
         ]);
         // Construct a distinct, genuinely standard read context. This is a DB
         // read fixture, not scheduler admission, a handoff, or worker release.
-        const [reader]=await db.insert(agents).values({companyId:f.company.id,name:"Standard history reader",role:"engineer",status:"active",adapterType:"crewforge_runner",adapterConfig:{provider:"codex"}}).returning();
+        const [reader]=await db.insert(agents).values({companyId:f.company.id,name:"Standard history reader",role:"engineer",status:"active",adapterType:"corpforge_runner",adapterConfig:{provider:"codex"}}).returning();
         await db.insert(companyMemberships).values({companyId:f.company.id,principalType:"agent",principalId:reader.id,membershipRole:"member",status:"active"});
         const readerRunId=randomUUID();
         await db.insert(heartbeatRuns).values({id:readerRunId,companyId:f.company.id,agentId:reader.id,status:"running",runtimeMode:"native",nativeIssueId:f.issue.id,responsibleUserId:f.operatorId,contextSnapshot:{issueId:f.issue.id}});
         await db.update(issues).set({assigneeAgentId:reader.id,executionRunId:readerRunId,checkoutRunId:readerRunId}).where(eq(issues.id,f.issue.id));
-        const readerAuthority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:reader.id,issueId:f.issue.id,runId:readerRunId});
+        const readerAuthority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:reader.id,issueId:f.issue.id,runId:readerRunId});
         const stored=await db.select().from(issueComments).where(eq(issueComments.issueId,f.issue.id)).orderBy(issueComments.id);
         const read=await readerAuthority.execute({tool:"get_task_history",callId:randomUUID(),arguments:{limit:50}}) as {comments:Array<{id:string,body:string,sourceTrust:unknown}>};
         expect(read.comments.find(row=>row.id===comment.id)).toMatchObject({body:LOW_TRUST_QUARANTINED_BODY,sourceTrust:expectedTrust});
@@ -438,7 +438,7 @@ describe("personal Muse control plane",()=>{
     try {
       expect((await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe("accepted");
       const execution={binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId},provider:{binding:f.ref}};
-      const checks:string[]=[],authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
+      const checks:string[]=[],authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
         museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:async(database=db)=>{
           await museRunnerBroker(database,{publicOrigin:oauthOrigin}).assertRunAuthority(execution);
           checks.push(database===db?"discovery":"transaction");
@@ -501,7 +501,7 @@ describe("personal Muse control plane",()=>{
     try {
       expect((await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe("accepted");
       const execution={binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId},provider:{binding:f.ref}};
-      const checks:string[]=[],authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
+      const checks:string[]=[],authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
         museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:async(database=db)=>{
           checks.push(database===db?"discovery":"transaction");await f.broker.assertRunAuthority(execution,database);
         }});
@@ -571,7 +571,7 @@ describe("personal Muse control plane",()=>{
       await db.update(agents).set({adapterConfig:{provider:"codex"}}).where(eq(agents.id,f.agent.id));
       await db.update(heartbeatRuns).set({driverKind:"codex_app_server"}).where(eq(heartbeatRuns.id,f.runId));
       const assertBridgeAuthority=vi.fn(async()=>{throw new Error("Muse authority must not guard this ordinary native binding");});
-      const authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,assertBridgeAuthority});
+      const authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,assertBridgeAuthority});
       const call={tool:"write_document",callId:randomUUID(),arguments:{key:"report",title:"Report",body:"Ordinary native document",baseRevisionId:null,idempotencyKey:randomUUID()}};
       const result=await authority.execute(call);expect(result).toMatchObject({disposition:"applied",document:{body:call.arguments.body}});
       expect(await authority.execute({...call,callId:randomUUID()})).toEqual(result);
@@ -599,7 +599,7 @@ describe("personal Muse control plane",()=>{
       const execution={binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId},provider:{binding:f.ref}};
       let armed=false,txChecks=0,nativePid=0,idlePid=0,ready=()=>{};
       const entered=new Promise<void>(resolve=>{ready=resolve;}),gate=new Promise<void>(resolve=>{release=resolve;});
-      const authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
+      const authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
         museRuntime:true,externalAuthorizingUserId:f.operatorId,stopTaskForReassignment,enqueueWakeup,
         assertBridgeAuthority:async(database=db)=>{
           await f.broker.assertRunAuthority(execution,database);
@@ -628,7 +628,7 @@ describe("personal Muse control plane",()=>{
       armed=true;native=authority.execute({...call,callId:randomUUID()}).then(result=>({result}),error=>({error}));
       await expect.poll(()=>nativePid,{timeout:5000,interval:25}).toBeGreaterThan(0);
       await entered;
-      const admissionKey=`crewforge:external-admission:${f.company.id}:${f.agent.id}`;
+      const admissionKey=`corpforge:external-admission:${f.company.id}:${f.agent.id}`;
       const nativeAdmission=await db.execute<{pid:number}>(sql`select pid from pg_locks where pid=${nativePid} and locktype='advisory' and granted and objsubid=1
         and classid=((hashtextextended(${admissionKey},0)>>32)&4294967295)::oid and objid=(hashtextextended(${admissionKey},0)&4294967295)::oid`);
       expect(nativeAdmission).toHaveLength(1);
@@ -647,7 +647,7 @@ describe("personal Muse control plane",()=>{
       release();
       const [nativeOutcome,idleOutcome]=await Promise.all([native,idle]);
       const observed=JSON.stringify({phase,nativePid,idlePid,nativeCode:(nativeOutcome.error as {cause?:{code?:string};code?:string}|undefined)?.cause?.code??(nativeOutcome.error as {code?:string}|undefined)?.code,idleCode:(idleOutcome.error as {cause?:{code?:string};code?:string}|undefined)?.cause?.code??(idleOutcome.error as {code?:string}|undefined)?.code});
-      expect(nativeOutcome.error,observed).toMatchObject({status:409,message:"crewforge_runner_reassignment_conflict: target is busy; retry after current work settles"});
+      expect(nativeOutcome.error,observed).toMatchObject({status:409,message:"corpforge_runner_reassignment_conflict: target is busy; retry after current work settles"});
       expect(idleOutcome.error,observed).toBeUndefined();expect(idleOutcome.result).toMatchObject({status:"commented",issueId:target.id});
       expect(await readTarget()).toEqual(beforeTarget);expect(await readReassignments()).toEqual(beforeReassignments);
       const [afterRun]=await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id,f.runId));
@@ -691,7 +691,7 @@ describe("personal Muse control plane",()=>{
       });
       await locked;
       const assertBridgeAuthority=vi.fn(async()=>{throw new Error("Muse authority must not guard ordinary reassignment");});
-      const authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,assertBridgeAuthority,stopTaskForReassignment:vi.fn(async()=>{})});
+      const authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,assertBridgeAuthority,stopTaskForReassignment:vi.fn(async()=>{})});
       const call={tool:"reassign_task",callId:randomUUID(),arguments:{taskId:target.id,assigneeActorId:null,assigneeUserId:f.operatorId,expectedAssigneeActorId:f.agent.id,expectedStatusVersion:0,reason:"Ordinary handoff",idempotencyKey:randomUUID()}};
       native=authority.execute(call).then(result=>({result}),error=>({error}));
       await expect.poll(async()=>{
@@ -714,7 +714,7 @@ describe("personal Muse control plane",()=>{
     try {
       expect((await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe("accepted");
       const execution={binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId},provider:{binding:f.ref}};
-      const authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
+      const authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
         museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:(database=db)=>f.broker.assertRunAuthority(execution,database)});
       const call={tool:"create_task",callId:randomUUID(),arguments:{title:"Native child",idempotencyKey:randomUUID()}};
       const command={version:1 as const,command:"task.create" as const,requestId:randomUUID(),title:"Idle child",parentId:f.issue.id};
@@ -785,7 +785,7 @@ describe("personal Muse control plane",()=>{
     try {
       expect((await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe("accepted");
       const execution={binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId},provider:{binding:f.ref}};
-      const authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
+      const authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
         museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:(database=db)=>f.broker.assertRunAuthority(execution,database)});
       let ready=()=>{};const locked=new Promise<void>(resolve=>{ready=resolve;}),gate=new Promise<void>(resolve=>{release=resolve;});
       holder=db.transaction(async tx=>{
@@ -811,7 +811,7 @@ describe("personal Muse control plane",()=>{
     try {
       expect((await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe("accepted");
       const execution={binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId},provider:{binding:f.ref}};
-      const checks:string[]=[],authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
+      const checks:string[]=[],authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
         museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:async(database=db)=>{
           await f.broker.assertRunAuthority(execution,database);checks.push(database===db?"discovery":"transaction");
         }});
@@ -875,7 +875,7 @@ describe("personal Muse control plane",()=>{
     try {
       expect((await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe("accepted");
       const execution={binding:{companyId:f.company.id,agentId:f.agent.id,runId:f.runId},provider:{binding:f.ref}};
-      const checks:string[]=[],authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
+      const checks:string[]=[],authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:f.issue.id,runId:f.runId,
         museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:async(database=db)=>{
           await f.broker.assertRunAuthority(execution,database);checks.push(database===db?"discovery":"transaction");
         }});
@@ -915,8 +915,8 @@ describe("personal Muse control plane",()=>{
     await db.update(bindings).set({qualificationId,qualificationStartedAt:new Date(expiresAt.getTime()-86_400_000),qualificationExpiresAt:expiresAt}).where(eq(bindings.id,f.binding.id));
     await f.broker.endQualification({companyId:f.company.id,agentId:f.agent.id,bindingId:f.binding.id,qualificationId,operatorId:f.operatorId});
     const [binding]=await db.select().from(bindings).where(eq(bindings.id,f.binding.id));
-    const input={bindingId:binding.id,generation:binding.generation,expectedRevision:binding.revision,qualificationId,hookScript:`~/hooks/scripts/crewforge-muse-${binding.id}.sh`,detectorRemoved:true as const,
-      observation:{method:"hooks.list" as const,includeDisabled:true as const,hookId:"crewforge-synthetic-hook",outcome:"exact_hook_absent" as const,observedAt:new Date().toISOString(),sha256:"d".repeat(64)}};
+    const input={bindingId:binding.id,generation:binding.generation,expectedRevision:binding.revision,qualificationId,hookScript:`~/hooks/scripts/corpforge-muse-${binding.id}.sh`,detectorRemoved:true as const,
+      observation:{method:"hooks.list" as const,includeDisabled:true as const,hookId:"corpforge-synthetic-hook",outcome:"exact_hook_absent" as const,observedAt:new Date().toISOString(),sha256:"d".repeat(64)}};
     const app=express();app.use(express.json());app.use(async(req,_res,next)=>{
       const access=await boardAuthService(db).resolveBoardAccess(f.operatorId);
       Object.assign(req,{actor:{type:"board",source:"session",userId:access.user?.id,userName:access.user?.name??null,userEmail:access.user?.email??null,companyIds:access.companyIds,memberships:access.memberships,isInstanceAdmin:access.isInstanceAdmin}});next();
@@ -1133,7 +1133,7 @@ describe("personal Muse control plane",()=>{
     expect((await db.select().from(bindings).where(eq(bindings.id,f.binding.id)))[0].workerCursor).toBe(batch.nextCursor);
   });
   it("filters current idle task visibility even with global privacy disabled",async()=>{
-    vi.stubEnv("CREWFORGE_ISSUE_PRIVACY_MODE","off");const f=await fixture();
+    vi.stubEnv("CORPFORGE_ISSUE_PRIVACY_MODE","off");const f=await fixture();
     const other=randomUUID();await db.insert(authUsers).values({id:other,name:"other",email:other+"@example.test",createdAt:new Date(),updatedAt:new Date()});
     const [issue]=await db.insert(issues).values({companyId:f.company.id,title:"secret",visibility:"private",responsibleUserId:other,assigneeAgentId:f.agent.id}).returning();
     expect((await f.broker.inspect(f.subject,{version:1,query:"task.list"}) as {tasks:unknown[]}).tasks).toEqual([]);
@@ -1204,7 +1204,7 @@ describe("personal Muse control plane",()=>{
       await db.update(agents).set({permissions:{trustPreset:"low_trust_review",authorizationPolicy:{trustBoundary:{mode:"low_trust_review",companyId:f.company.id,projectIds:[project.id]}}}}).where(eq(agents.id,f.agent.id));
       await db.update(issues).set({visibility:"private"}).where(eq(issues.id,f.issue.id));
       await db.update(heartbeatRuns).set({contextSnapshot:{issueId:f.issue.id}}).where(eq(heartbeatRuns.id,f.runId));
-      const [wake]=await db.insert(agentWakeupRequests).values({companyId:f.company.id,agentId:f.agent.id,runId:f.runId,source:"assignment",status:"claimed",requestedByActorType:"user",requestedByActorId:f.operatorId,payload:{issueId:f.issue.id,_crewforgeWakeContext:{source:"issue.update"}}}).returning();
+      const [wake]=await db.insert(agentWakeupRequests).values({companyId:f.company.id,agentId:f.agent.id,runId:f.runId,source:"assignment",status:"claimed",requestedByActorType:"user",requestedByActorId:f.operatorId,payload:{issueId:f.issue.id,_corpforgeWakeContext:{source:"issue.update"}}}).returning();
       const idleRequest={version:1 as const,query:"task.read" as const,issueId:f.issue.id,runId:f.runId};
       await expect(f.broker.inspect(f.subject,idleRequest)).rejects.toThrow("unavailable");
       expect(await f.broker.inspect(f.subject,{version:1,query:"assignment.read",assignmentId:f.assignment.id})).toMatchObject({assignmentId:f.assignment.id,status:"offered"});
@@ -1267,7 +1267,7 @@ describe("personal Muse control plane",()=>{
     const runId=randomUUID();
     await db.insert(heartbeatRuns).values({id:runId,companyId:f.company.id,agentId:f.agent.id,nativeIssueId:coordination.id,responsibleUserId:f.operatorId,status:"running",runtimeMode:"native",invocationSource:"assignment"});
     await db.update(issues).set({executionRunId:runId}).where(eq(issues.id,coordination.id));
-    const authority=new CrewforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:coordination.id,runId,museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:async()=>{}});
+    const authority=new CorpforgeRunnerToolAuthority(db,{companyId:f.company.id,agentId:f.agent.id,issueId:coordination.id,runId,museRuntime:true,externalAuthorizingUserId:f.operatorId,assertBridgeAuthority:async()=>{}});
     const before=await authority.execute({tool:"get_task_history",callId:"restricted-history",arguments:{limit:50}}) as {comments:Array<{id:string,body:string}>};
     expect(before.comments.find(comment=>comment.id===comments[0].id)?.body).toBe(commentCommand.body);
     await db.update(agents).set({permissions:{canCreateTasks:true}}).where(eq(agents.id,f.agent.id));
@@ -1540,7 +1540,7 @@ describe("personal Muse control plane",()=>{
   it.each([false,true])("excludes fenced historical answers from pending health while retaining stop barriers:effects=%s",async(nativeEffectsUnknown)=>{
     const f=await active();try {
       await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()});
-      const requestId="cancelled_question",response={schema:"crewforge.question_response.v1",answers:[]},inputDigest=digestCrewforgeSemanticContent({requestId,turnId:f.ref.turnId,response});
+      const requestId="cancelled_question",response={schema:"corpforge.question_response.v1",answers:[]},inputDigest=digestCorpforgeSemanticContent({requestId,turnId:f.ref.turnId,response});
       await f.port.inputAvailable({sourceEventId:randomUUID(),payload:{binding:f.ref,requestId,turnId:f.ref.turnId,inputDigest,response}});
       const [answer]=await db.select().from(museInputDeliveries).where(eq(museInputDeliveries.assignmentId,f.assignment.id));
       expect((await f.broker.bindingForAgent(f.company.id,f.agent.id))!.pendingInputs).toBe(1);
@@ -1565,7 +1565,7 @@ describe("personal Muse control plane",()=>{
   it("persists canonical input before ACK and separates client proof from exact native input",async()=>{
     const f=await active();try {
       await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()});
-      const requestId="native_question",response={schema:"crewforge.question_response.v1",answers:[]},inputDigest=digestCrewforgeSemanticContent({requestId,turnId:f.ref.turnId,response});
+      const requestId="native_question",response={schema:"corpforge.question_response.v1",answers:[]},inputDigest=digestCorpforgeSemanticContent({requestId,turnId:f.ref.turnId,response});
       await f.port.inputAvailable({sourceEventId:randomUUID(),payload:{binding:f.ref,requestId,turnId:f.ref.turnId,inputDigest,response}});
       expect(await db.select().from(museInputDeliveries).where(eq(museInputDeliveries.assignmentId,f.assignment.id))).toHaveLength(1);
       await expect(f.broker.act(f.subject,{version:1,command:"finish",assignmentId:f.assignment.id,requestId:randomUUID(),result:{}})).rejects.toThrow("input");
@@ -1664,7 +1664,7 @@ describe("personal Muse control plane",()=>{
       const [after]=await db.select().from(externalAgentHolds).where(eq(externalAgentHolds.assignmentId,f.assignment.id));
       expect(after.workerReportedAt).toBeInstanceOf(Date);expect(after.workerUnknown).toBe(true);
       expect(after.nativeEffectsUnknown).toBe(true);expect(after.releasedAt).toBeNull();
-      await expect(f.broker.act(subject,{version:1,command:"tool",assignmentId:f.assignment.id,requestId:randomUUID(),name:"crewforge_task_read",arguments:{}})).rejects.toThrow();
+      await expect(f.broker.act(subject,{version:1,command:"tool",assignmentId:f.assignment.id,requestId:randomUUID(),name:"corpforge_task_read",arguments:{}})).rejects.toThrow();
     }finally{await f.detach();}
   });
 
@@ -1914,7 +1914,7 @@ describe("personal Muse control plane",()=>{
   it.each(["prior_window","overlapping_window","unreleased_effect_hold"] as const)("retains historical pending-input qualification periods without blocking later proven idle:%s",async(kind)=>{
     const f=await active();try {
       await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()});
-      const requestId="historical_question",response={schema:"crewforge.question_response.v1",answers:[]},inputDigest=digestCrewforgeSemanticContent({requestId,turnId:f.ref.turnId,response});
+      const requestId="historical_question",response={schema:"corpforge.question_response.v1",answers:[]},inputDigest=digestCorpforgeSemanticContent({requestId,turnId:f.ref.turnId,response});
       await f.port.inputAvailable({sourceEventId:randomUUID(),payload:{binding:f.ref,requestId,turnId:f.ref.turnId,inputDigest,response}});
       if(kind==="unreleased_effect_hold")await db.insert(operations).values({companyId:f.company.id,assignmentId:f.assignment.id,requestId:randomUUID(),digest:"pending",command:{action:"tool"},status:"pending"});
       await f.port.dispatch({sourceEventId:randomUUID(),payload:{kind:"authority_revoked",binding:f.ref}});
@@ -2439,27 +2439,27 @@ describe("personal Muse control plane",()=>{
 
   it("serves opaque public wake digests while worker and cleanup APIs still require private bearer authority",async()=>{
     const f=await active();try {
-      const app=transport(),reply=await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id);
+      const app=transport(),reply=await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id);
       expect(reply.status).toBe(200);expect(Object.keys(reply.body)).toEqual(["version","signal"]);expect(Object.keys(reply.body.signal)).toEqual(["reference"]);
       const [item]=await db.select().from(mailbox).where(eq(mailbox.assignmentId,f.assignment.id));
       expect(reply.body.signal.reference).toBe("sha256:"+createHash("sha256").update(`${f.binding.id}:1:${item.sourceEventId}:${item.signalAttempt}`).digest("hex"));
       expect(JSON.stringify(reply.body)).not.toContain(f.assignment.id);expect(JSON.stringify(reply.body)).not.toContain(f.issue.title);
-      expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id)).body).toEqual(reply.body);
+      expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id)).body).toEqual(reply.body);
       expect((await request(app).get("/api/muse/v1/signal")).status).toBe(400);
-      expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding","invalid")).status).toBe(400);
-      expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",randomUUID())).status).toBe(410);
+      expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding","invalid")).status).toBe(400);
+      expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",randomUUID())).status).toBe(410);
       expect((await request(app).get("/api/muse/v1/signal?binding="+f.binding.id)).status).toBe(404);
-      expect((await request(app).post("/api/muse/v1/commands").set("X-Crewforge-Muse-Binding",f.binding.id).send({version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe(401);
-      expect((await request(app).post("/api/muse/v1/detector-cleanup").set("X-Crewforge-Muse-Binding",f.binding.id).send({version:1,bindingId:f.binding.id,generation:1,requestId:randomUUID(),detectorRemoved:true})).status).toBe(401);
-      expect((await request(app).post("/api/muse/v1/queries").set("X-Crewforge-Muse-Binding",f.binding.id).send({version:1,query:"identify"})).status).toBe(401);
-      expect((await request(app).post("/api/muse/v1/cleanup").set("X-Crewforge-Muse-Binding",f.binding.id).send({version:1,command:"control.inspect"})).status).toBe(401);
+      expect((await request(app).post("/api/muse/v1/commands").set("X-Corpforge-Muse-Binding",f.binding.id).send({version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()})).status).toBe(401);
+      expect((await request(app).post("/api/muse/v1/detector-cleanup").set("X-Corpforge-Muse-Binding",f.binding.id).send({version:1,bindingId:f.binding.id,generation:1,requestId:randomUUID(),detectorRemoved:true})).status).toBe(401);
+      expect((await request(app).post("/api/muse/v1/queries").set("X-Corpforge-Muse-Binding",f.binding.id).send({version:1,query:"identify"})).status).toBe(401);
+      expect((await request(app).post("/api/muse/v1/cleanup").set("X-Corpforge-Muse-Binding",f.binding.id).send({version:1,command:"control.inspect"})).status).toBe(401);
     }finally{await f.detach();}
   });
   it.each(["input", "challenge"] as const)("signals pending stop control while paused and keeps ordinary %s quiet",async(kind)=>{
     const oauth=await oauthFixture(true),f=await active(oauth);try {
       await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()});
       if(kind==="input") {
-        const requestId="paused_question",response={schema:"crewforge.question_response.v1",answers:[]},inputDigest=digestCrewforgeSemanticContent({requestId,turnId:f.ref.turnId,response});
+        const requestId="paused_question",response={schema:"corpforge.question_response.v1",answers:[]},inputDigest=digestCorpforgeSemanticContent({requestId,turnId:f.ref.turnId,response});
         await f.port.inputAvailable({sourceEventId:randomUUID(),payload:{binding:f.ref,requestId,turnId:f.ref.turnId,inputDigest,response}});
       } else {
         const state=(await f.broker.bindingForAgent(f.company.id,f.agent.id))!;
@@ -2467,7 +2467,7 @@ describe("personal Muse control plane",()=>{
       }
       await f.port.dispatch({sourceEventId:randomUUID(),payload:{kind:"authority_revoked",binding:f.ref}});
       await db.update(agents).set({status:"paused"}).where(eq(agents.id,f.agent.id));
-      const app=transport(),poll=()=>request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id);
+      const app=transport(),poll=()=>request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id);
       const first=await poll();expect(first.status).toBe(200);expect(first.body.signal?.reference).toMatch(/^sha256:/);
       const [stop]=await db.select().from(mailbox).where(and(eq(mailbox.bindingId,f.binding.id),eq(mailbox.kind,"authority_revoked")));
       expect(stop.signalAttempt).toBe(1);expect(stop.signalNotifiedAt).toBeInstanceOf(Date);
@@ -2488,8 +2488,8 @@ describe("personal Muse control plane",()=>{
       await f.broker.act(f.subject,{version:1,command:"accept",assignmentId:f.assignment.id,requestId:randomUUID()});
       const state=(await f.broker.bindingForAgent(f.company.id,f.agent.id))!;
       await f.broker.verify(f.company.id,f.agent.id,{bindingId:f.binding.id,generation:1,expectedRevision:state.revision});
-      const nativeRequestId="disabled_question",response={schema:"crewforge.question_response.v1",answers:{answer:{text:"PRIVATE pending input canary"}}};
-      const inputDigest=digestCrewforgeSemanticContent({requestId:nativeRequestId,turnId:f.ref.turnId,response});
+      const nativeRequestId="disabled_question",response={schema:"corpforge.question_response.v1",answers:{answer:{text:"PRIVATE pending input canary"}}};
+      const inputDigest=digestCorpforgeSemanticContent({requestId:nativeRequestId,turnId:f.ref.turnId,response});
       await f.port.inputAvailable({sourceEventId:randomUUID(),payload:{binding:f.ref,requestId:nativeRequestId,turnId:f.ref.turnId,inputDigest,response}});
       await db.insert(operations).values({companyId:f.company.id,assignmentId:f.assignment.id,requestId:randomUUID(),digest:"pending",command:{action:"tool"},status:"pending"});
       await instanceSettingsService(db).updateExperimental({[flag]:false});
@@ -2500,7 +2500,7 @@ describe("personal Muse control plane",()=>{
       const [hold]=await db.select().from(externalAgentHolds).where(eq(externalAgentHolds.assignmentId,f.assignment.id));
       const [stop]=await db.select().from(mailbox).where(and(eq(mailbox.bindingId,f.binding.id),eq(mailbox.kind,"authority_revoked")));
       const authorization="Bearer "+oauth.tokens!.access_token;
-      const poll=()=>request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id);
+      const poll=()=>request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id);
       const [signal,inbox,inspection]=await Promise.all([
         poll(),request(app).post("/api/muse/v1/queries").set("Authorization",authorization).send({version:1,query:"mailbox",after:0}),
         request(app).post("/api/muse/v1/cleanup").set("Authorization",authorization).send({version:1,command:"control.inspect"}),
@@ -2516,8 +2516,8 @@ describe("personal Muse control plane",()=>{
         {query:"task.document.read",issueId:f.issue.id,key:"memo"},{query:"operation.receipt",assignmentId:f.assignment.id,requestId:f.sent[0].requestId}];
       for(const query of workQueries)expect((await request(app).post("/api/muse/v1/queries").set("Authorization",authorization).send({version:1,...query})).status).toBe(503);
       const workCommands=[{command:"accept",assignmentId:f.assignment.id},{command:"progress",assignmentId:f.assignment.id,text:"no new effect"},
-        {command:"tool",assignmentId:f.assignment.id,name:"read_task",input:{}},{command:"finish",assignmentId:f.assignment.id,result:{schema:"crewforge.run_result.v1"}},
-        {command:"request_user_input",assignmentId:f.assignment.id,nativeRequestId:"new_question",questionSet:{schema:"crewforge.question_set.v1",questions:[{id:"answer",prompt:"No new question",required:true,answerMode:"text"}]}},
+        {command:"tool",assignmentId:f.assignment.id,name:"read_task",input:{}},{command:"finish",assignmentId:f.assignment.id,result:{schema:"corpforge.run_result.v1"}},
+        {command:"request_user_input",assignmentId:f.assignment.id,nativeRequestId:"new_question",questionSet:{schema:"corpforge.question_set.v1",questions:[{id:"answer",prompt:"No new question",required:true,answerMode:"text"}]}},
         {command:"consume_input",assignmentId:f.assignment.id,nativeRequestId,inputDigest,continuationReceiptId:randomUUID(),continuationPersisted:true},
         {command:"challenge.confirm",nonce:"unchanged-private-challenge"},{command:"work.request",issueId:f.issue.id},
         {command:"task.comment",issueId:f.issue.id,body:"No idle effect"},{command:"task.create",title:"No idle task"}];
@@ -2558,7 +2558,7 @@ describe("personal Muse control plane",()=>{
       for(const command of [{command:"control.inspect"},{command:"worker.quiescent",boundary:hold.stopBoundary,requestId:randomUUID()}])expect((await request(app).post("/api/muse/v1/cleanup").set("Authorization",authorization).send({version:1,...command})).status).toBe(expected);
       expect((await request(app).post("/api/muse/v1/queries").set("Authorization",authorization).send({version:1,query:"mailbox",after:0})).status).toBe(expected);
       const [saved]=await db.select().from(externalAgentHolds).where(eq(externalAgentHolds.id,hold.id));expect(saved.workerReportedAt).toBeNull();expect(saved.stopBoundary).toEqual(hold.stopBoundary);expect(f.sent).toHaveLength(1);
-      const signal=await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id);
+      const signal=await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id);
       if(["grant_revoked","connection_revoked","refresh_expired","membership_lost","resource_changed"].includes(fault))expect(signal.status).toBe(410);
       else expect(signal.body).toEqual({version:1,signal:null});
     }finally{await instanceSettingsService(db).updateExperimental({enableMuse:true,enableNativeRunner:true});await f.detach();}
@@ -2594,7 +2594,7 @@ describe("personal Muse control plane",()=>{
   it.each(["enableMuse","enableNativeRunner"] as const)("disabled stop control requires a durable fence before using %s current credentials",async flag=>{
     const f=await oauthFixture(true),app=transport();try {
       await instanceSettingsService(db).updateExperimental({[flag]:false});
-      expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id)).body).toEqual({version:1,signal:null});
+      expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id)).body).toEqual({version:1,signal:null});
       expect((await request(app).post("/api/muse/v1/queries").set("Authorization","Bearer "+f.tokens!.access_token).send({version:1,query:"mailbox",after:0})).status).toBe(403);
       expect((await request(app).post("/api/muse/v1/cleanup").set("Authorization","Bearer "+f.tokens!.access_token).send({version:1,command:"control.inspect"})).status).toBe(403);
     }finally{await instanceSettingsService(db).updateExperimental({enableMuse:true,enableNativeRunner:true});}
@@ -2619,7 +2619,7 @@ describe("personal Muse control plane",()=>{
     await f.broker.verify(f.company.id,f.agent.id,{bindingId:f.binding.id,generation:1,expectedRevision:state.revision});
     const [challenge]=await db.select().from(mailbox).where(and(eq(mailbox.bindingId,f.binding.id),eq(mailbox.kind,"readiness_challenge")));
     await db.update(bindings).set({challengeExpiresAt:new Date(Date.now()-1)}).where(eq(bindings.id,f.binding.id));
-    const poll=()=>request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id);
+    const poll=()=>request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id);
     expect((await poll()).body).toEqual({version:1,signal:null});
     const ack=await request(app).post("/api/muse/v1/queries").set("Authorization","Bearer "+f.tokens!.access_token).send({version:1,query:"mailbox",after:challenge.id});
     expect(ack.status).toBe(200);
@@ -2635,7 +2635,7 @@ describe("personal Muse control plane",()=>{
     expect(challenges).toHaveLength(2);
     const current=(await db.select().from(bindings).where(eq(bindings.id,f.binding.id)))[0];
     expect(museCredentialHash(String(challenges[1].references.nonce))).toBe(current.challengeHash);
-    const poll=()=>request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id);
+    const poll=()=>request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id);
     const first=await poll(),second=await poll();expect(first.status).toBe(200);expect(first.body.signal?.reference).toMatch(/^sha256:/);expect(second.body).toEqual(first.body);
     const saved=await db.select().from(mailbox).where(and(eq(mailbox.bindingId,f.binding.id),eq(mailbox.kind,"readiness_challenge"))).orderBy(mailbox.id);
     expect(saved.map(item=>item.signalAttempt)).toEqual([0,1]);
@@ -2646,7 +2646,7 @@ describe("personal Muse control plane",()=>{
 
   it("keeps paused and feature-disabled public receivers idle, resumes them, and fences lost current authority",async()=>{
     const f=await active();try {
-      const app=transport(),poll=()=>request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id);
+      const app=transport(),poll=()=>request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id);
       await db.update(agents).set({status:"paused"}).where(eq(agents.id,f.agent.id));expect((await poll()).body).toEqual({version:1,signal:null});
       await db.update(agents).set({status:"active"}).where(eq(agents.id,f.agent.id));expect((await poll()).body.signal.reference).toMatch(/^sha256:/);
       await instanceSettingsService(db).updateExperimental({enableMuse:false});expect((await poll()).body).toEqual({version:1,signal:null});
@@ -2657,28 +2657,28 @@ describe("personal Muse control plane",()=>{
   it("returns410 for expired refresh authority and thirty days of authenticated inactivity",async()=>{
     const expired=await fixture(false),inactive=await fixture(false),app=transport();
     await db.update(museCredentials).set({expiresAt:new Date(Date.now()-1)}).where(and(eq(museCredentials.bindingId,expired.binding.id),eq(museCredentials.kind,"refresh")));
-    expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",expired.binding.id)).status).toBe(410);
+    expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",expired.binding.id)).status).toBe(410);
     await db.update(bindings).set({workerActivityAt:new Date(Date.now()-30*86400000)}).where(eq(bindings.id,inactive.binding.id));
-    expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",inactive.binding.id)).status).toBe(410);
+    expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",inactive.binding.id)).status).toBe(410);
   });
   it("keeps transient authority-check failures retryable and records no failed public contact",async()=>{
     const f=await fixture(false),app=transport(),check=vi.spyOn(museIdentityModule,"assertMuseReceiverAuthority").mockRejectedValueOnce(new Error("Synthetic database transport failure"));
     try {
-      expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id)).status).toBe(500);
+      expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id)).status).toBe(500);
       await museReceiver(db).flush();expect((await db.select().from(bindings).where(eq(bindings.id,f.binding.id)))[0].receiverContactAt).toBeNull();
-      expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id)).status).toBe(200);
+      expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id)).status).toBe(200);
     }finally{check.mockRestore();}
   });
   it("retains immutable asset1 through asset8 bytes and advertises finite asset9 routes",async()=>{
     const app=transport(),manifests=await Promise.all([1,2,3,4,5,6,7,8,9].map(version=>request(app).get(`/api/muse/v1/assets/${version}/manifest.json`)));
-    expect(manifests[0].body.assets).toEqual({"client.py":{sha256:"7f7f7873cd8cafd4bf39ce47778db32c025dda0e47496dee0bde53dcd1ec2c67"},"detector.sh":{sha256:"e39dce0955f7b5fa940dcd711f5e0b15730f7aadea8e7a210fa461b1fc5a187a"},"instructions.md":{sha256:"d80154ab1477b00efd15f120774447ffe97c42dcdc3d10f5ff54f5fcf4b3630b"}});
-    expect(manifests[1].body.assets).toEqual({"client.py":{sha256:"4a62d22f65cd6a2c6764f14a6e52ff022e0e37d8d99720c594c265f0fad3309a"},"detector.sh":{sha256:"000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104"},"instructions.md":{sha256:"cafff852294c5ff873366ddaea1c5904e6581515f2ee71bb2863a1d5f92121a9"}});
-    expect(manifests[2].body.assets).toEqual({"client.py":{sha256:"434063b00e147674b947488d95e09157afb78f739899c3d5827651420b3d8044"},"detector.sh":{sha256:"000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104"},"instructions.md":{sha256:"d0a47a1ebdb3898922523ddb8454e03ab5aeae7313195a929f30824b2cf14123"}});
-    expect(manifests[3].body.assets).toEqual({"client.py":{sha256:"449f4293dcd3a031e2f86b78e0686bf9a941424ddbca886b27a51ad2afeb84f0"},"detector.sh":{sha256:"000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104"},"instructions.md":{sha256:"c303954d130a0e3cb095f3c1deb71f864e36761601f657170996c49c93119786"}});
-    expect(manifests[4].body.assets).toEqual({"client.py":{sha256:"e1c61c64782793783c860fa77c4efa304c180a2dc33810dd560c56165f8b8af0"},"detector.sh":{sha256:"0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f"},"instructions.md":{sha256:"12f4aebd459c3385a7faa2136c45a14274d199c892eb95f4b473bcf5a1c0fcd8"}});
-    expect(manifests[5].body.assets).toEqual({"client.py":{sha256:"f1c53ff9b4c783a64bc230d65bf0fc43efc9b8289940f55ad5f6272e1f8f26ac"},"detector.sh":{sha256:"0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f"},"instructions.md":{sha256:"e876f49eb13020b0fab2a5720b425af69527f69377e77df061e8b4f687fc48b1"}});
-    expect(manifests[6].body.assets).toEqual({"client.py":{sha256:"bf4d4ded9393ef66cacb114d06e5879f4cd8d3d472328d81228ccc38079094a5"},"detector.sh":{sha256:"0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f"},"instructions.md":{sha256:"a05e47cd7a3cfa7b3411e60bd6265275954688c900cfed178d1fb226a380231b"}});
-    expect(manifests[7].body.assets).toEqual({"client.py":{sha256:"416ffb0d0adb233fc3f8b164e9e7bc352e8987c54ee2a9274e1d573c4f24899d"},"detector.sh":{sha256:"0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f"},"instructions.md":{sha256:"58ef63476c4757390d103eefb3842a120f5ec97164f8514c0abc80fdbd87acc8"}});
+    expect(manifests[0].body.assets).toEqual({"client.py":{sha256:"e23950e63fb9fa2ae5db7b9c75d5c23e4abfe811d158732b6bd3fecd34c85c8e"},"detector.sh":{sha256:"4e20df0dc3d4aaed6dbbd5d4becd09b2cc5da9f704da8229cfd30c35c81d2bf9"},"instructions.md":{sha256:"6c2e0ff7a4b9b7ac190ad850cc830bb8539ce61cfb64b9e98f561a3d23adc41c"}});
+    expect(manifests[1].body.assets).toEqual({"client.py":{sha256:"c2a9f549ecc77dd75c02e8229d70c0b8f257bf3fa94118dc9bae0305ce675f1a"},"detector.sh":{sha256:"4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af"},"instructions.md":{sha256:"392b77ef974923183c20099d78fa1c0cfbadb54ca0c30f1b3838ae1c884b8b56"}});
+    expect(manifests[2].body.assets).toEqual({"client.py":{sha256:"f2e2964c9bf552de2ef0cd3f794ab31a47c641fbe7632195bf481a887a20c877"},"detector.sh":{sha256:"4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af"},"instructions.md":{sha256:"2578b7ece175303b3f276cffefd2151ce3fdc5371fea60a89b7bd6feb65d2f50"}});
+    expect(manifests[3].body.assets).toEqual({"client.py":{sha256:"619b40a438eea002fb731cfcc01e7bb059ece137d9ceb1dee25065f103827d66"},"detector.sh":{sha256:"4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af"},"instructions.md":{sha256:"6fc912d8d4d9f4ee519a91f149002142fb35ac9a58f97115b9615630b2e1682c"}});
+    expect(manifests[4].body.assets).toEqual({"client.py":{sha256:"fbdd24a9b6323b70954cd25baba898223f429f010efd8ea1672a3e12ca52cc39"},"detector.sh":{sha256:"07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648"},"instructions.md":{sha256:"586dbddf9743db26da386b3c0efc52758c86e6eff1bb60ca86adb200088f55d6"}});
+    expect(manifests[5].body.assets).toEqual({"client.py":{sha256:"fad0f1c1562cb4696c7c188e92db03c2471810ba372219b8c80d170bd5fe3255"},"detector.sh":{sha256:"07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648"},"instructions.md":{sha256:"c8ec94fecad92adba82856383135ac6d967273717c94ba7559d0c219b69886ae"}});
+    expect(manifests[6].body.assets).toEqual({"client.py":{sha256:"a44b971d3a0fc007d32bef775cbe4f51014d9002578f22079edefb7866c20f7f"},"detector.sh":{sha256:"07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648"},"instructions.md":{sha256:"5eaac3d6ec8be1576efd30f399bc924cfcc2166b393adaa3fbd1f85d0c945440"}});
+    expect(manifests[7].body.assets).toEqual({"client.py":{sha256:"9feccb47538d73005edffac5edb18bff2bc4f55eb89428b5569fc2b2b10ab091"},"detector.sh":{sha256:"07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648"},"instructions.md":{sha256:"a31b5f918cd2228b30510b62cb7d6d99c020e49f5668c81db4eec00ff857c89f"}});
     for(const version of [1,2,3,4,5,6,7,8,9]){
       const manifest=manifests[version-1];expect(manifest.status).toBe(200);expect(manifest.body.assetVersion).toBe(version);expect(manifest.body.clientVersion).toBe(String(version));expect(manifest.headers["cache-control"]).toContain("immutable");
       for(const name of ["client.py","detector.sh","instructions.md"]){const response=await request(app).get(`/api/muse/v1/assets/${version}/${name}`);expect(response.status).toBe(200);expect(response.headers["cache-control"]).toContain("immutable");expect(createHash("sha256").update(response.text).digest("hex")).toBe(manifest.body.assets[name].sha256);}
@@ -2694,15 +2694,15 @@ describe("personal Muse control plane",()=>{
     expect(pairing.setupInstruction).toContain(JSON.stringify({companyId:f.company.id,companyName:f.company.name,agentId:f.agent.id,agentName:f.agent.name,bindingId:pairing.bindingId}));
     expect(pairing.setupInstruction).toContain("standing authorization");expect(pairing.setupInstruction).toContain("autonomously accept");expect(pairing.setupInstruction).toContain("native accepted lease before any task effect");
     expect(pairing.setupInstruction).toContain(`--company-id '${f.company.id}' --company-name '${f.company.name}' --agent-id '${f.agent.id}' --agent-name '${f.agent.name}'`);
-    expect(pairing.setupInstruction).toContain(`/crewforge-muse-${pairing.bindingId}/SKILL.md`);
+    expect(pairing.setupInstruction).toContain(`/corpforge-muse-${pairing.bindingId}/SKILL.md`);
   });
 
   it("redeems Muse PKCE ticket into its exact agent/operator grant and keeps pre-token polling pending",async()=>{
     const f=await oauthFixture(),redirect=new URL(f.authorizationUrl!);expect(redirect.origin+redirect.pathname).toBe(oauthCallback);expect(redirect.searchParams.get("state")).toBe(f.input.state);expect(redirect.searchParams.get("iss")).toBe(oauthOrigin+"/api/muse/v1/oauth");
-    const [grant]=await db.select().from(mcpOauthGrants).where(eq(mcpOauthGrants.id,f.binding.grantId!));expect(grant).toMatchObject({companyId:f.company.id,agentId:f.agent.id,userId:f.operatorId,purpose:"agent",resource:oauthResource,scopes:["crewforge:agent","offline_access"]});
+    const [grant]=await db.select().from(mcpOauthGrants).where(eq(mcpOauthGrants.id,f.binding.grantId!));expect(grant).toMatchObject({companyId:f.company.id,agentId:f.agent.id,userId:f.operatorId,purpose:"agent",resource:oauthResource,scopes:["corpforge:agent","offline_access"]});
     expect(f.binding.ticketHash).toBeNull();expect(f.binding.pairedAt).toBeInstanceOf(Date);expect(await db.select().from(museCredentials).where(eq(museCredentials.bindingId,f.binding.id))).toHaveLength(0);
     expect(await inspectMuseConnectionCredential(db,f.binding,oauthResource)).toEqual({state:"pending",refreshExpiresAt:null});
-    expect((await request(transport()).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id)).body).toEqual({version:1,signal:null});
+    expect((await request(transport()).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id)).body).toEqual({version:1,signal:null});
     const tokens=await f.oauth.token(f.tokenInput()),subject=await f.identity.authenticateOAuthAccess(tokens.access_token,oauthOrigin);
     expect(subject).toMatchObject({credentialSource:"oauth",grantId:grant.id,provider:"muse",agentId:f.agent.id,authorizingUserId:f.operatorId});
     const [stored]=await db.select().from(mcpOauthTokens).where(eq(mcpOauthTokens.tokenHash,hashMcpSecret(tokens.access_token)));expect(subject.credentialId).toBe(stored.id);
@@ -2918,7 +2918,7 @@ describe("personal Muse control plane",()=>{
   });
   it("enforces registered redirects,S256,current authority and ticket expiry before Muse redemption",async()=>{
     const f=await oauthFixture(false,false);
-    for(const extra of [{redirect_uri:"https://attacker.example/callback"},{code_challenge_method:"plain"},{resource:oauthOrigin+"/mcp/crewforge"},{scope:"crewforge:agent"},{company_id:randomUUID()}])await expect(f.oauth.authorize({...f.input,...extra})).rejects.toThrow();
+    for(const extra of [{redirect_uri:"https://attacker.example/callback"},{code_challenge_method:"plain"},{resource:oauthOrigin+"/mcp/corpforge"},{scope:"corpforge:agent"},{company_id:randomUUID()}])await expect(f.oauth.authorize({...f.input,...extra})).rejects.toThrow();
     expect((await db.select().from(bindings).where(eq(bindings.id,f.binding.id)))[0].ticketHash).not.toBeNull();
     await db.update(companyMemberships).set({status:"inactive"}).where(and(eq(companyMemberships.companyId,f.company.id),eq(companyMemberships.principalId,f.operatorId)));await expect(f.oauth.authorize(f.input)).rejects.toThrow();
     await db.update(companyMemberships).set({status:"active"}).where(and(eq(companyMemberships.companyId,f.company.id),eq(companyMemberships.principalId,f.operatorId)));
@@ -2928,7 +2928,7 @@ describe("personal Muse control plane",()=>{
     const f=await oauthFixture(false,false),results=await Promise.allSettled([f.oauth.authorize(f.input),f.oauth.authorize(f.input)]);expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(1);
     const [binding]=await db.select().from(bindings).where(eq(bindings.id,f.binding.id));expect(await db.select().from(mcpOauthGrants).where(eq(mcpOauthGrants.agentId,f.agent.id))).toHaveLength(1);
     await db.update(mcpOauthRequests).set({expiresAt:new Date(Date.now()-1)}).where(eq(mcpOauthRequests.grantId,binding.grantId!));
-    expect((await request(transport()).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id)).status).toBe(410);
+    expect((await request(transport()).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id)).status).toBe(410);
   });
   it("rotates finite Muse OAuth refresh,defaults absent resource only here,and fences replay without cleanup exception",async()=>{
     const f=await oauthFixture(true),original=f.tokens!;
@@ -2944,10 +2944,10 @@ describe("personal Muse control plane",()=>{
     await museReceiver(db).signal(f.binding.id,oauthResource);await museReceiver(db).flush();expect((await db.select().from(mcpOauthTokens).where(eq(mcpOauthTokens.id,refresh.id)))[0].expiresAt).toEqual(refresh.expiresAt);
     await db.update(mcpOauthGrants).set({resource:"https://another.example/api/muse/v1"}).where(eq(mcpOauthGrants.id,f.binding.grantId!));
     expect((await inspectMuseConnectionCredential(db,f.binding,oauthResource)).state).toBe("revoked");await expect(assertMuseSubjectCredential(db,f.subject,oauthResource)).rejects.toThrow();
-    await db.update(mcpOauthGrants).set({resource:oauthResource,scopes:["crewforge:agent"]}).where(eq(mcpOauthGrants.id,f.binding.grantId!));expect((await inspectMuseConnectionCredential(db,f.binding,oauthResource)).state).toBe("revoked");
-    await db.update(mcpOauthGrants).set({scopes:["crewforge:agent","offline_access"]}).where(eq(mcpOauthGrants.id,f.binding.grantId!));
+    await db.update(mcpOauthGrants).set({resource:oauthResource,scopes:["corpforge:agent"]}).where(eq(mcpOauthGrants.id,f.binding.grantId!));expect((await inspectMuseConnectionCredential(db,f.binding,oauthResource)).state).toBe("revoked");
+    await db.update(mcpOauthGrants).set({scopes:["corpforge:agent","offline_access"]}).where(eq(mcpOauthGrants.id,f.binding.grantId!));
     await db.update(mcpOauthTokens).set({expiresAt:new Date(Date.now()-1)}).where(eq(mcpOauthTokens.id,refresh.id));expect((await inspectMuseConnectionCredential(db,f.binding,oauthResource)).state).toBe("expired");
-    expect((await request(transport()).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id)).status).toBe(410);
+    expect((await request(transport()).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id)).status).toBe(410);
   });
   it("serves PKCE OAuth ingress and disables raw HTTPlegacy pairing by default",async()=>{
     const f=await oauthFixture(false,false),app=transport();
@@ -2958,7 +2958,7 @@ describe("personal Muse control plane",()=>{
     const code=new URL(reply.headers.location).searchParams.get("code")!;
     const exchange=await request(app).post("/api/muse/v1/oauth/token").type("form").send({grant_type:"authorization_code",client_id:f.client.client_id,redirect_uri:oauthCallback,code,code_verifier:f.verifier});expect(exchange.status).toBe(200);expect(exchange.body.token_type).toBe("Bearer");
     expect((await request(app).post("/api/muse/v1/oauth/revoke").type("form").send({client_id:f.client.client_id,token:exchange.body.access_token})).status).toBe(200);
-    expect((await request(app).get("/api/muse/v1/signal").set("X-Crewforge-Muse-Binding",f.binding.id)).status).toBe(410);
+    expect((await request(app).get("/api/muse/v1/signal").set("X-Corpforge-Muse-Binding",f.binding.id)).status).toBe(410);
   });
   it.each(["access_expired","grant_revoked"])("rechecks idle OAuth authority after waiting for its transaction lock:%s",async(reason)=>{
     const f=await oauthFixture(true),requestId=randomUUID(),title="Must not create "+randomUUID();let outcome:Promise<{value?:unknown;error?:unknown}>|undefined;
@@ -2994,7 +2994,7 @@ describe("personal Muse control plane",()=>{
     }finally{await f.detach();}
   });
   it("revokes a persisted Muse grant through generic connection management after a public-origin change",async()=>{
-    const f=await oauthFixture(true),otherOrigin="https://new.crewforge.example",management=createPublicMcpOAuth(db,{origin:otherOrigin,resource:otherOrigin+"/mcp/crewforge"});
+    const f=await oauthFixture(true),otherOrigin="https://new.corpforge.example",management=createPublicMcpOAuth(db,{origin:otherOrigin,resource:otherOrigin+"/mcp/corpforge"});
     await instanceSettingsService(db).updateExperimental({enablePublicMcp:true});
     await management.revokeConnection(f.binding.grantId!,f.operatorId);
     expect((await db.select().from(mcpOauthGrants).where(eq(mcpOauthGrants.id,f.binding.grantId!)))[0].revokedAt).toBeInstanceOf(Date);
@@ -3018,14 +3018,14 @@ describe("personal Muse control plane",()=>{
   });
   it("preserves personal and Dot default OAuth resources and their deployed refresh policy",async()=>{
     await instanceSettingsService(db).updateExperimental({enablePublicMcp:true,enableOpenAiDot:true});const f=await fixture();
-    const personal=createPublicMcpOAuth(db,{origin:oauthOrigin,resource:oauthOrigin+"/mcp/crewforge"}),client=await personal.register({client_name:"Personal",redirect_uris:[oauthCallback]},randomUUID()),verifier=randomBytes(32).toString("base64url"),challenge=createHash("sha256").update(verifier).digest("base64url");
+    const personal=createPublicMcpOAuth(db,{origin:oauthOrigin,resource:oauthOrigin+"/mcp/corpforge"}),client=await personal.register({client_name:"Personal",redirect_uris:[oauthCallback]},randomUUID()),verifier=randomBytes(32).toString("base64url"),challenge=createHash("sha256").update(verifier).digest("base64url");
     await expect(personal.authorize({client_id:client.client_id,redirect_uri:oauthCallback,response_type:"code",code_challenge:challenge,code_challenge_method:"S256"})).rejects.toThrow();
-    const personalId=(await personal.authorize({client_id:client.client_id,redirect_uri:oauthCallback,response_type:"code",resource:personal.config.resource,scope:"crewforge:read offline_access",code_challenge:challenge,code_challenge_method:"S256"})).split("/").at(-1)!;
+    const personalId=(await personal.authorize({client_id:client.client_id,redirect_uri:oauthCallback,response_type:"code",resource:personal.config.resource,scope:"corpforge:read offline_access",code_challenge:challenge,code_challenge_method:"S256"})).split("/").at(-1)!;
     const consent=await personal.consent(personalId,{type:"board",source:"session",userId:f.operatorId},{decision:"approve",companyId:f.company.id,allowWrites:false}),tokens=await personal.token({grant_type:"authorization_code",client_id:client.client_id,redirect_uri:oauthCallback,resource:personal.config.resource,code:new URL(consent.redirectUrl).searchParams.get("code")!,code_verifier:verifier});
     expect((await personal.authenticate(tokens.access_token)).actor).toMatchObject({type:"board",userId:f.operatorId,isInstanceAdmin:false});
     const [personalRefresh]=await db.select().from(mcpOauthTokens).where(eq(mcpOauthTokens.tokenHash,hashMcpSecret(tokens.refresh_token!)));expect(personalRefresh.expiresAt).toBeInstanceOf(Date);
-    const [agent]=await db.insert(agents).values({companyId:f.company.id,name:"Dot",status:"active",adapterType:"crewforge_runner",adapterConfig:{provider:"openai_dot"}}).returning();const dot=createPublicMcpOAuth(db,{origin:oauthOrigin,resource:oauthOrigin+"/mcp/runner"}),dotClient=await dot.register({client_name:"Dot",redirect_uris:[oauthCallback]},randomUUID()),pairing=await dotRunnerBroker(db).createPairing({companyId:f.company.id,agentId:agent.id,operatorId:f.operatorId});
-    const dotId=(await dot.authorize({client_id:dotClient.client_id,redirect_uri:oauthCallback,response_type:"code",resource:dot.config.resource,scope:"crewforge:agent offline_access",code_challenge:challenge,code_challenge_method:"S256"})).split("/").at(-1)!;
+    const [agent]=await db.insert(agents).values({companyId:f.company.id,name:"Dot",status:"active",adapterType:"corpforge_runner",adapterConfig:{provider:"openai_dot"}}).returning();const dot=createPublicMcpOAuth(db,{origin:oauthOrigin,resource:oauthOrigin+"/mcp/runner"}),dotClient=await dot.register({client_name:"Dot",redirect_uris:[oauthCallback]},randomUUID()),pairing=await dotRunnerBroker(db).createPairing({companyId:f.company.id,agentId:agent.id,operatorId:f.operatorId});
+    const dotId=(await dot.authorize({client_id:dotClient.client_id,redirect_uri:oauthCallback,response_type:"code",resource:dot.config.resource,scope:"corpforge:agent offline_access",code_challenge:challenge,code_challenge_method:"S256"})).split("/").at(-1)!;
     const linked=await dot.consentDotPairing(dotId,pairing.pairingCode),dotTokens=await dot.token({grant_type:"authorization_code",client_id:dotClient.client_id,redirect_uri:oauthCallback,resource:dot.config.resource,code:new URL(linked.redirectUrl).searchParams.get("code")!,code_verifier:verifier});
     expect((await dot.authenticate(dotTokens.access_token)).actor).toMatchObject({type:"agent",agentId:agent.id});const [dotRefresh]=await db.select().from(mcpOauthTokens).where(eq(mcpOauthTokens.tokenHash,hashMcpSecret(dotTokens.refresh_token!)));expect(dotRefresh.expiresAt).toBeNull();
   });

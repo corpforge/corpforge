@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { budgetEvaluationWork, type Db } from "@crewforge/db";
+import { budgetEvaluationWork, type Db } from "@corpforge/db";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 
 export type BudgetEvaluationInput = { companyId: string; agentId?: string | null; projectId?: string | null };

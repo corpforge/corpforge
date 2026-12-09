@@ -1,5 +1,5 @@
-import type { Db } from "@crewforge/db";
-import type { LinkPreviewState } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import type { LinkPreviewState } from "@corpforge/shared";
 import { createGitHubExternalObjectProvider, type GitHubExternalObjectProviderOptions } from "./github-external-object-provider.js";
 import { resolveGitHubApiCredential, resolveManagedGitHubCredential } from "./git-credentials.js";
 import { secretService } from "./secrets.js";

@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { heartbeatRunEvents, heartbeatRuns, type Db } from "@crewforge/db";
-import { parseNativeExecutionInput, validatePrpEvent, type PrpTerminalState } from "../../vendor/crewforge-runner/index.js";
+import { heartbeatRunEvents, heartbeatRuns, type Db } from "@corpforge/db";
+import { parseNativeExecutionInput, validatePrpEvent, type PrpTerminalState } from "../../vendor/corpforge-runner/index.js";
 import { nativeSha256 } from "./canonical.js";
 import { createNativeProviderFailureObservation } from "./native-provider-failure.js";
 

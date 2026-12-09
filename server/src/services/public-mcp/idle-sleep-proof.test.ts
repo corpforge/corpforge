@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { describe, expect, it, vi } from "vitest";
 import { readIdleMcpSleepProof } from "./idle-sleep-proof.js";
 

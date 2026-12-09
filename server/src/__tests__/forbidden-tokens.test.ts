@@ -9,13 +9,13 @@ const {
 describe("forbidden token check", () => {
   it("derives username tokens without relying on whoami", () => {
     const tokens = resolveDynamicForbiddenTokens(
-      { USER: "crewforge", LOGNAME: "crewforge", USERNAME: "pc" },
+      { USER: "corpforge", LOGNAME: "corpforge", USERNAME: "pc" },
       {
-        userInfo: () => ({ username: "crewforge" }),
+        userInfo: () => ({ username: "corpforge" }),
       } as unknown as typeof import("node:os"),
     );
 
-    expect(tokens).toEqual(["crewforge", "pc"]);
+    expect(tokens).toEqual(["corpforge", "pc"]);
   });
 
   it("falls back cleanly when user resolution fails", () => {
@@ -37,14 +37,14 @@ describe("forbidden token check", () => {
     const path = await import("node:path");
 
     const tokensFile = path.join(os.tmpdir(), `forbidden-tokens-${Date.now()}.txt`);
-    fs.writeFileSync(tokensFile, "# comment\ncrewforge\ncustom-token\n");
+    fs.writeFileSync(tokensFile, "# comment\ncorpforge\ncustom-token\n");
 
     try {
-      const tokens = resolveForbiddenTokens(tokensFile, { USER: "crewforge" }, {
-        userInfo: () => ({ username: "crewforge" }),
+      const tokens = resolveForbiddenTokens(tokensFile, { USER: "corpforge" }, {
+        userInfo: () => ({ username: "corpforge" }),
       } as unknown as typeof import("node:os"));
 
-      expect(tokens).toEqual(["crewforge", "custom-token"]);
+      expect(tokens).toEqual(["corpforge", "custom-token"]);
     } finally {
       fs.unlinkSync(tokensFile);
     }
@@ -62,7 +62,7 @@ describe("forbidden token check", () => {
 
     const exitCode = runForbiddenTokenCheck({
       repoRoot: "/repo",
-      tokens: ["crewforge", "custom-token"],
+      tokens: ["corpforge", "custom-token"],
       exec,
       log,
       error,

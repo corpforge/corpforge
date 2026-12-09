@@ -3,8 +3,8 @@
 // imports (process/, http/, heartbeat.ts) don't need rewriting.
 import type { ChildProcess } from "node:child_process";
 import { logger } from "../middleware/logger.js";
-import * as serverUtils from "@crewforge/adapter-utils/server-utils";
-export type { RunProcessResult } from "@crewforge/adapter-utils/server-utils";
+import * as serverUtils from "@corpforge/adapter-utils/server-utils";
+export type { RunProcessResult } from "@corpforge/adapter-utils/server-utils";
 
 type BuildInvocationEnvForLogsOptions = {
   runtimeEnv?: NodeJS.ProcessEnv | Record<string, string>;
@@ -28,9 +28,9 @@ export const appendWithByteCap = serverUtils.appendWithByteCap;
 export const resolvePathValue = serverUtils.resolvePathValue;
 export const renderTemplate = serverUtils.renderTemplate;
 export const redactEnvForLogs = serverUtils.redactEnvForLogs;
-export const buildCrewforgeEnv = serverUtils.buildCrewforgeEnv;
+export const buildCorpforgeEnv = serverUtils.buildCorpforgeEnv;
 export const buildRuntimeToolsEnv = serverUtils.buildRuntimeToolsEnv;
-export const isCrewforgeRuntimeEnvKey = serverUtils.isCrewforgeRuntimeEnvKey;
+export const isCorpforgeRuntimeEnvKey = serverUtils.isCorpforgeRuntimeEnvKey;
 export const isForbiddenConfigEnvKey = serverUtils.isForbiddenConfigEnvKey;
 export const defaultPathForPlatform = serverUtils.defaultPathForPlatform;
 export const ensurePathInEnv = serverUtils.ensurePathInEnv;
@@ -67,7 +67,7 @@ export function buildInvocationEnvForLogs(
 
   const resolvedCommand = options.resolvedCommand?.trim();
   if (resolvedCommand) {
-    merged[options.resolvedCommandEnvKey ?? "CREWFORGE_RESOLVED_COMMAND"] =
+    merged[options.resolvedCommandEnvKey ?? "CORPFORGE_RESOLVED_COMMAND"] =
       serverUtils.redactCommandTextForLogs(resolvedCommand);
   }
 
@@ -75,7 +75,7 @@ export function buildInvocationEnvForLogs(
 }
 
 // Re-export runChildProcess with the server's pino logger wired in.
-import type { RunProcessResult } from "@crewforge/adapter-utils/server-utils";
+import type { RunProcessResult } from "@corpforge/adapter-utils/server-utils";
 const _runChildProcess = serverUtils.runChildProcess;
 
 export async function runChildProcess(

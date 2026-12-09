@@ -4,7 +4,7 @@ import { assertAgentInteraction } from "./agent-interaction-policy.js";
 import { notifyAttentionRetentionWork } from "./retention-work-notifications.js";
 import { notifyIssueRecovery } from "./issue-recovery-notifications.js";
 import { createAgentLifecycle, requestAgentHireInTransaction, initializeImportedAgentConfigurationInTransaction, scheduleAgentLifecycle } from "./agent-lifecycle.js";
-import { agentAppearanceSchema, agentHarnessType, crewforgeRunnerProfileForHarness, agentRunner, type AgentRunnerChoice } from "@crewforge/shared";
+import { agentAppearanceSchema, agentHarnessType, corpforgeRunnerProfileForHarness, agentRunner, type AgentRunnerChoice } from "@corpforge/shared";
 import { resolveNewAgentRunnerForCompany } from "./agent-runner-selection.js";
 import { createHash, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
@@ -18,7 +18,7 @@ import {
   issueRelations,
   principalPermissionGrants,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   CompanyPortabilityAgentManifestEntry,
   CompanyPortabilityBlobManifestEntry,
@@ -52,7 +52,7 @@ import type {
   AgentEnvConfig,
   PermissionKey,
   RoutineVariable,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   AGENT_DEFAULT_MAX_CONCURRENT_RUNS,
   ISSUE_PRIORITIES,
@@ -71,13 +71,13 @@ import {
   issueCommentPresentationSchema,
   normalizeAgentUrlKey,
   PERMISSION_KEYS,
-} from "@crewforge/shared";
-import { sha256HexOfBytes } from "@crewforge/shared/portability-hash";
+} from "@corpforge/shared";
+import { sha256HexOfBytes } from "@corpforge/shared/portability-hash";
 import {
-  readCrewforgeSkillSyncPreference,
-  writeCrewforgeSkillSyncPreference,
-} from "@crewforge/adapter-utils/server-utils";
-import { requireOpenCodeModelId } from "@crewforge/adapter-opencode-local/server";
+  readCorpforgeSkillSyncPreference,
+  writeCorpforgeSkillSyncPreference,
+} from "@corpforge/adapter-utils/server-utils";
+import { requireOpenCodeModelId } from "@corpforge/adapter-opencode-local/server";
 import { findServerAdapter } from "../adapters/index.js";
 import { formatAttachmentSize, MAX_ATTACHMENT_BYTES } from "../attachment-types.js";
 import { forbidden, notFound, unprocessable } from "../errors.js";
@@ -116,10 +116,10 @@ import type {
   ImportIssueAttachmentRow,
 } from "./import-write-types.js";
 import {
-  CrewforgeRunnerProviderProfileError,
-  resolveCrewforgeRunnerProviderProfile,
-  validateCrewforgeRunnerDotConfig,
-  validateCrewforgeRunnerMuseConfig,
+  CorpforgeRunnerProviderProfileError,
+  resolveCorpforgeRunnerProviderProfile,
+  validateCorpforgeRunnerDotConfig,
+  validateCorpforgeRunnerMuseConfig,
 } from "./native-runtime/provider-profile.js";
 import { managedAgentProfileService } from "./managed-agent-profiles.js";
 import { CEO_HIRING_DENIAL_KEY, ceoHiringDenial } from "../lib/agent-permissions.js";
@@ -205,7 +205,7 @@ const DEFAULT_INCLUDE: CompanyPortabilityInclude = {
 
 const DEFAULT_COLLISION_STRATEGY: CompanyPortabilityCollisionStrategy = "rename";
 // The bundle shape this build reads and writes. Bundles began declaring
-// their schemaVersion in the .crewforge.yaml extension at 6; undeclared
+// their schemaVersion in the .corpforge.yaml extension at 6; undeclared
 // bundles are read as 5, the last unstamped shape. 7 adds preserved task
 // timestamps and parent links; 5/6 bundles still import, with those fields
 // falling back to import-time defaults.
@@ -315,7 +315,7 @@ function collectAgentSafeImportPolicyErrors(
 function classifyPortableFileKind(pathValue: string): CompanyPortabilityExportPreviewResult["fileInventory"][number]["kind"] {
   const normalized = normalizePortablePath(pathValue);
   if (normalized === "COMPANY.md") return "company";
-  if (normalized === ".crewforge.yaml" || normalized === ".crewforge.yml") return "extension";
+  if (normalized === ".corpforge.yaml" || normalized === ".corpforge.yml") return "extension";
   if (normalized === "README.md") return "readme";
   if (normalized.startsWith("agents/")) return "agent";
   if (normalized.startsWith("skills/")) return "skill";
@@ -339,15 +339,15 @@ function normalizeSkillKey(value: string | null | undefined) {
 
 function readSkillKey(frontmatter: Record<string, unknown>) {
   const metadata = isPlainRecord(frontmatter.metadata) ? frontmatter.metadata : null;
-  const crewforge = isPlainRecord(metadata?.crewforge) ? metadata?.crewforge as Record<string, unknown> : null;
+  const corpforge = isPlainRecord(metadata?.corpforge) ? metadata?.corpforge as Record<string, unknown> : null;
   return normalizeSkillKey(
     asString(frontmatter.key)
     ?? asString(frontmatter.skillKey)
     ?? asString(metadata?.skillKey)
     ?? asString(metadata?.canonicalKey)
-    ?? asString(metadata?.crewforgeSkillKey)
-    ?? asString(crewforge?.skillKey)
-    ?? asString(crewforge?.key),
+    ?? asString(metadata?.corpforgeSkillKey)
+    ?? asString(corpforge?.skillKey)
+    ?? asString(corpforge?.key),
   );
 }
 
@@ -367,8 +367,8 @@ function deriveManifestSkillKey(
   if ((sourceType === "github" || sourceType === "skills_sh" || sourceKind === "github" || sourceKind === "skills_sh") && owner && repo) {
     return `${owner}/${repo}/${slug}`;
   }
-  if (sourceKind === "crewforge_bundled") {
-    return `enrik-0/crewforge/${slug}`;
+  if (sourceKind === "corpforge_bundled") {
+    return `corpforge/corpforge/${slug}`;
   }
   if (sourceType === "url" || sourceKind === "url") {
     try {
@@ -509,8 +509,8 @@ function deriveSkillExportDirCandidates(
     }
   };
 
-  if (sourceKind === "crewforge_bundled") {
-    pushSuffix("crewforge");
+  if (sourceKind === "corpforge_bundled") {
+    pushSuffix("corpforge");
   }
 
   if (skill.sourceType === "github" || skill.sourceType === "skills_sh") {
@@ -698,7 +698,7 @@ type CompanyPackageIncludeEntry = {
   path: string;
 };
 
-type CrewforgeExtensionDoc = {
+type CorpforgeExtensionDoc = {
   schema?: string;
   company?: Record<string, unknown> | null;
   agents?: Record<string, Record<string, unknown>> | null;
@@ -715,7 +715,7 @@ type ProjectLike = {
   targetDate: string | null;
   color: string | null;
   icon: string | null;
-  appearance?: import("@crewforge/shared").AgentAppearance | null;
+  appearance?: import("@corpforge/shared").AgentAppearance | null;
   status: string;
   env: Record<string, unknown> | null;
   executionWorkspacePolicy: Record<string, unknown> | null;
@@ -840,7 +840,7 @@ const ADAPTER_DEFAULT_RULES_BY_TYPE: Record<string, Array<{ path: string[]; valu
     { path: ["timeoutSec"], value: 120 },
     { path: ["waitTimeoutMs"], value: 120000 },
     { path: ["sessionKeyStrategy"], value: "fixed" },
-    { path: ["sessionKey"], value: "crewforge" },
+    { path: ["sessionKey"], value: "corpforge" },
     { path: ["role"], value: "operator" },
     { path: ["scopes"], value: ["operator.admin"] },
   ],
@@ -1666,11 +1666,11 @@ function buildLegacyRoutineTriggerFromRecurrence(
   const frequency = asString(issue.legacyRecurrence.frequency);
   const interval = asInteger(issue.legacyRecurrence.interval) ?? 1;
   if (!frequency) {
-    errors.push(`Recurring task ${issue.slug} uses legacy recurrence without frequency; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+    errors.push(`Recurring task ${issue.slug} uses legacy recurrence without frequency; add .corpforge.yaml routines.${issue.slug}.triggers.`);
     return { trigger: null, warnings, errors };
   }
   if (interval < 1) {
-    errors.push(`Recurring task ${issue.slug} uses legacy recurrence with an invalid interval; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+    errors.push(`Recurring task ${issue.slug} uses legacy recurrence with an invalid interval; add .corpforge.yaml routines.${issue.slug}.triggers.`);
     return { trigger: null, warnings, errors };
   }
 
@@ -1678,7 +1678,7 @@ function buildLegacyRoutineTriggerFromRecurrence(
   const startsAt = asString(schedule?.startsAt);
   const zonedStartsAt = startsAt ? readZonedDateParts(startsAt, timezone) : null;
   if (startsAt && !zonedStartsAt) {
-    errors.push(`Recurring task ${issue.slug} has an invalid legacy startsAt/timezone combination; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+    errors.push(`Recurring task ${issue.slug} has an invalid legacy startsAt/timezone combination; add .corpforge.yaml routines.${issue.slug}.triggers.`);
     return { trigger: null, warnings, errors };
   }
 
@@ -1686,12 +1686,12 @@ function buildLegacyRoutineTriggerFromRecurrence(
   const hour = asInteger(time?.hour) ?? zonedStartsAt?.hour ?? 0;
   const minute = asInteger(time?.minute) ?? zonedStartsAt?.minute ?? 0;
   if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
-    errors.push(`Recurring task ${issue.slug} uses legacy recurrence with an invalid time; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+    errors.push(`Recurring task ${issue.slug} uses legacy recurrence with an invalid time; add .corpforge.yaml routines.${issue.slug}.triggers.`);
     return { trigger: null, warnings, errors };
   }
 
   if (issue.legacyRecurrence.until != null || issue.legacyRecurrence.count != null) {
-    warnings.push(`Recurring task ${issue.slug} uses legacy recurrence end bounds; Crewforge will import the routine trigger without those limits.`);
+    warnings.push(`Recurring task ${issue.slug} uses legacy recurrence end bounds; CorpForge will import the routine trigger without those limits.`);
   }
 
   let cronExpression: string | null = null;
@@ -1705,14 +1705,14 @@ function buildLegacyRoutineTriggerFromRecurrence(
     cronExpression = `${minute} ${hourField} * * *`;
   } else if (frequency === "daily") {
     if (Array.isArray(issue.legacyRecurrence.weekdays) || Array.isArray(issue.legacyRecurrence.monthDays) || Array.isArray(issue.legacyRecurrence.months)) {
-      errors.push(`Recurring task ${issue.slug} uses unsupported legacy daily recurrence constraints; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+      errors.push(`Recurring task ${issue.slug} uses unsupported legacy daily recurrence constraints; add .corpforge.yaml routines.${issue.slug}.triggers.`);
       return { trigger: null, warnings, errors };
     }
     const dayField = interval === 1 ? "*" : `*/${interval}`;
     cronExpression = `${minute} ${hour} ${dayField} * *`;
   } else if (frequency === "weekly") {
     if (interval !== 1) {
-      errors.push(`Recurring task ${issue.slug} uses legacy weekly recurrence with interval > 1; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+      errors.push(`Recurring task ${issue.slug} uses legacy weekly recurrence with interval > 1; add .corpforge.yaml routines.${issue.slug}.triggers.`);
       return { trigger: null, warnings, errors };
     }
     const weekdays = Array.isArray(issue.legacyRecurrence.weekdays)
@@ -1727,17 +1727,17 @@ function buildLegacyRoutineTriggerFromRecurrence(
       cronWeekdays.push(zonedStartsAt.weekday);
     }
     if (cronWeekdays.length === 0) {
-      errors.push(`Recurring task ${issue.slug} uses legacy weekly recurrence without weekdays; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+      errors.push(`Recurring task ${issue.slug} uses legacy weekly recurrence without weekdays; add .corpforge.yaml routines.${issue.slug}.triggers.`);
       return { trigger: null, warnings, errors };
     }
     cronExpression = `${minute} ${hour} * * ${normalizeCronList(cronWeekdays)}`;
   } else if (frequency === "monthly") {
     if (interval !== 1) {
-      errors.push(`Recurring task ${issue.slug} uses legacy monthly recurrence with interval > 1; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+      errors.push(`Recurring task ${issue.slug} uses legacy monthly recurrence with interval > 1; add .corpforge.yaml routines.${issue.slug}.triggers.`);
       return { trigger: null, warnings, errors };
     }
     if (Array.isArray(issue.legacyRecurrence.ordinalWeekdays) && issue.legacyRecurrence.ordinalWeekdays.length > 0) {
-      errors.push(`Recurring task ${issue.slug} uses legacy ordinal monthly recurrence; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+      errors.push(`Recurring task ${issue.slug} uses legacy ordinal monthly recurrence; add .corpforge.yaml routines.${issue.slug}.triggers.`);
       return { trigger: null, warnings, errors };
     }
     const monthDays = Array.isArray(issue.legacyRecurrence.monthDays)
@@ -1749,7 +1749,7 @@ function buildLegacyRoutineTriggerFromRecurrence(
       monthDays.push(zonedStartsAt.day);
     }
     if (monthDays.length === 0) {
-      errors.push(`Recurring task ${issue.slug} uses legacy monthly recurrence without monthDays; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+      errors.push(`Recurring task ${issue.slug} uses legacy monthly recurrence without monthDays; add .corpforge.yaml routines.${issue.slug}.triggers.`);
       return { trigger: null, warnings, errors };
     }
     const months = Array.isArray(issue.legacyRecurrence.months)
@@ -1761,7 +1761,7 @@ function buildLegacyRoutineTriggerFromRecurrence(
     cronExpression = `${minute} ${hour} ${normalizeCronList(monthDays.map(String))} ${monthField} *`;
   } else if (frequency === "yearly") {
     if (interval !== 1) {
-      errors.push(`Recurring task ${issue.slug} uses legacy yearly recurrence with interval > 1; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+      errors.push(`Recurring task ${issue.slug} uses legacy yearly recurrence with interval > 1; add .corpforge.yaml routines.${issue.slug}.triggers.`);
       return { trigger: null, warnings, errors };
     }
     const months = Array.isArray(issue.legacyRecurrence.months)
@@ -1781,12 +1781,12 @@ function buildLegacyRoutineTriggerFromRecurrence(
       monthDays.push(zonedStartsAt.day);
     }
     if (months.length === 0 || monthDays.length === 0) {
-      errors.push(`Recurring task ${issue.slug} uses legacy yearly recurrence without month/monthDay anchors; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+      errors.push(`Recurring task ${issue.slug} uses legacy yearly recurrence without month/monthDay anchors; add .corpforge.yaml routines.${issue.slug}.triggers.`);
       return { trigger: null, warnings, errors };
     }
     cronExpression = `${minute} ${hour} ${normalizeCronList(monthDays.map(String))} ${normalizeCronList(months.map(String))} *`;
   } else {
-    errors.push(`Recurring task ${issue.slug} uses unsupported legacy recurrence frequency "${frequency}"; add .crewforge.yaml routines.${issue.slug}.triggers.`);
+    errors.push(`Recurring task ${issue.slug} uses unsupported legacy recurrence frequency "${frequency}"; add .corpforge.yaml routines.${issue.slug}.triggers.`);
     return { trigger: null, warnings, errors };
   }
 
@@ -2226,7 +2226,7 @@ function filterPortableExtensionYaml(
 function filterExportFiles(
   files: Record<string, CompanyPortabilityFileEntry>,
   selectedFilesInput: string[] | undefined,
-  crewforgeExtensionPath: string,
+  corpforgeExtensionPath: string,
 ) {
   if (!selectedFilesInput || selectedFilesInput.length === 0) {
     return files;
@@ -2243,23 +2243,23 @@ function filterExportFiles(
     filtered[filePath] = content;
   }
 
-  const extensionEntry = filtered[crewforgeExtensionPath];
-  if (selectedFiles.has(crewforgeExtensionPath) && typeof extensionEntry === "string") {
-    filtered[crewforgeExtensionPath] = filterPortableExtensionYaml(
+  const extensionEntry = filtered[corpforgeExtensionPath];
+  if (selectedFiles.has(corpforgeExtensionPath) && typeof extensionEntry === "string") {
+    filtered[corpforgeExtensionPath] = filterPortableExtensionYaml(
       extensionEntry,
       selectedFiles,
       filtered,
-      crewforgeExtensionPath,
+      corpforgeExtensionPath,
     );
   }
 
   return filtered;
 }
 
-function findCrewforgeExtensionPath(files: Record<string, CompanyPortabilityFileEntry>) {
-  if (typeof files[".crewforge.yaml"] === "string") return ".crewforge.yaml";
-  if (typeof files[".crewforge.yml"] === "string") return ".crewforge.yml";
-  return Object.keys(files).find((entry) => entry.endsWith("/.crewforge.yaml") || entry.endsWith("/.crewforge.yml")) ?? null;
+function findCorpforgeExtensionPath(files: Record<string, CompanyPortabilityFileEntry>) {
+  if (typeof files[".corpforge.yaml"] === "string") return ".corpforge.yaml";
+  if (typeof files[".corpforge.yml"] === "string") return ".corpforge.yml";
+  return Object.keys(files).find((entry) => entry.endsWith("/.corpforge.yaml") || entry.endsWith("/.corpforge.yml")) ?? null;
 }
 
 function ensureMarkdownPath(pathValue: string) {
@@ -2286,7 +2286,7 @@ function normalizePortableConfig(
       key === "instructionsEntryFile" ||
       key === "promptTemplate" ||
       key === "bootstrapPromptTemplate" || // deprecated — kept for backward compat
-      key === "crewforgeSkillSync"
+      key === "corpforgeSkillSync"
     ) continue;
     if (key === "env") continue;
     next[key] = entry;
@@ -2657,15 +2657,15 @@ async function resolveBundledSkillsCommit() {
 
 async function buildSkillSourceEntry(skill: CompanySkill) {
   const metadata = isPlainRecord(skill.metadata) ? skill.metadata : null;
-  if (asString(metadata?.sourceKind) === "crewforge_bundled") {
+  if (asString(metadata?.sourceKind) === "corpforge_bundled") {
     const commit = await resolveBundledSkillsCommit();
     return {
       kind: "github-dir",
-      repo: "enrik-0/crewforge",
+      repo: "corpforge/corpforge",
       path: `skills/${skill.slug}`,
       commit,
       trackingRef: "master",
-      url: `https://github.com/enrik-0/crewforge/tree/master/skills/${skill.slug}`,
+      url: `https://github.com/corpforge/corpforge/tree/master/skills/${skill.slug}`,
     };
   }
 
@@ -2696,10 +2696,10 @@ async function buildSkillSourceEntry(skill: CompanySkill) {
 
 function shouldReferenceSkillOnExport(skill: CompanySkill, expandReferencedSkills: boolean) {
   const metadata = isPlainRecord(skill.metadata) ? skill.metadata : null;
-  // Bundled Crewforge skills ship with every build and may contain executable
+  // Bundled CorpForge skills ship with every build and may contain executable
   // scripts that import policy rejects when expanded; the target re-resolves
   // them from its own catalog via the pinned reference stub instead.
-  if (asString(metadata?.sourceKind) === "crewforge_bundled") return true;
+  if (asString(metadata?.sourceKind) === "corpforge_bundled") return true;
   if (expandReferencedSkills) return false;
   return skill.sourceType === "github" || skill.sourceType === "skills_sh" || skill.sourceType === "url";
 }
@@ -2734,9 +2734,9 @@ async function withSkillSourceMetadata(skill: CompanySkill, markdown: string) {
   }
   const catalogProvenance = buildPortableCatalogProvenance(skill);
   metadata.skillKey = skill.key;
-  metadata.crewforgeSkillKey = skill.key;
-  metadata.crewforge = {
-    ...(isPlainRecord(metadata.crewforge) ? metadata.crewforge : {}),
+  metadata.corpforgeSkillKey = skill.key;
+  metadata.corpforge = {
+    ...(isPlainRecord(metadata.corpforge) ? metadata.corpforge : {}),
     skillKey: skill.key,
     slug: skill.slug,
     ...(catalogProvenance ? { catalog: catalogProvenance } : {}),
@@ -3131,26 +3131,26 @@ function buildManifestFromPackageFiles(
   }
   const companyDoc = parseFrontmatterMarkdown(companyMarkdown);
   const companyFrontmatter = companyDoc.frontmatter;
-  const crewforgeExtensionPath = findCrewforgeExtensionPath(normalizedFiles);
-  const crewforgeExtension = crewforgeExtensionPath
-    ? parseYamlFile(readPortableTextFile(normalizedFiles, crewforgeExtensionPath) ?? "")
+  const corpforgeExtensionPath = findCorpforgeExtensionPath(normalizedFiles);
+  const corpforgeExtension = corpforgeExtensionPath
+    ? parseYamlFile(readPortableTextFile(normalizedFiles, corpforgeExtensionPath) ?? "")
     : {};
-  const declaredSchemaVersion = asInteger(crewforgeExtension.schemaVersion);
+  const declaredSchemaVersion = asInteger(corpforgeExtension.schemaVersion);
   const bundleSchemaVersion = declaredSchemaVersion !== null && declaredSchemaVersion > 0
     ? declaredSchemaVersion
     : UNSTAMPED_BUNDLE_SCHEMA_VERSION;
   if (bundleSchemaVersion > BUNDLE_SCHEMA_VERSION) {
-    throw unprocessable(`Company package declares schemaVersion ${bundleSchemaVersion}, which was produced by a newer Crewforge; this board reads up to schemaVersion ${BUNDLE_SCHEMA_VERSION}.`);
+    throw unprocessable(`Company package declares schemaVersion ${bundleSchemaVersion}, which was produced by a newer CorpForge; this board reads up to schemaVersion ${BUNDLE_SCHEMA_VERSION}.`);
   }
-  const crewforgeCompany = isPlainRecord(crewforgeExtension.company) ? crewforgeExtension.company : {};
-  const crewforgeSidebar = normalizePortableSidebarOrder(crewforgeExtension.sidebar);
-  const crewforgeLabels = normalizePortableLabelDefinitions(crewforgeExtension.labels);
-  const crewforgeBlobs = normalizePortableBlobIndex(crewforgeExtension.blobs);
-  const crewforgeEmbeddedAssets = normalizePortableEmbeddedAssets(crewforgeExtension.embeddedAssets);
-  const crewforgeAgents = isPlainRecord(crewforgeExtension.agents) ? crewforgeExtension.agents : {};
-  const crewforgeProjects = isPlainRecord(crewforgeExtension.projects) ? crewforgeExtension.projects : {};
-  const crewforgeTasks = isPlainRecord(crewforgeExtension.tasks) ? crewforgeExtension.tasks : {};
-  const crewforgeRoutines = isPlainRecord(crewforgeExtension.routines) ? crewforgeExtension.routines : {};
+  const corpforgeCompany = isPlainRecord(corpforgeExtension.company) ? corpforgeExtension.company : {};
+  const corpforgeSidebar = normalizePortableSidebarOrder(corpforgeExtension.sidebar);
+  const corpforgeLabels = normalizePortableLabelDefinitions(corpforgeExtension.labels);
+  const corpforgeBlobs = normalizePortableBlobIndex(corpforgeExtension.blobs);
+  const corpforgeEmbeddedAssets = normalizePortableEmbeddedAssets(corpforgeExtension.embeddedAssets);
+  const corpforgeAgents = isPlainRecord(corpforgeExtension.agents) ? corpforgeExtension.agents : {};
+  const corpforgeProjects = isPlainRecord(corpforgeExtension.projects) ? corpforgeExtension.projects : {};
+  const corpforgeTasks = isPlainRecord(corpforgeExtension.tasks) ? corpforgeExtension.tasks : {};
+  const corpforgeRoutines = isPlainRecord(corpforgeExtension.routines) ? corpforgeExtension.routines : {};
   const companyName =
     asString(companyFrontmatter.name)
     ?? opts?.sourceLabel?.companyName
@@ -3205,28 +3205,28 @@ function buildManifestFromPackageFiles(
       path: resolvedCompanyPath,
       name: companyName,
       description: asString(companyFrontmatter.description),
-      logoPath: asString(crewforgeCompany.logoPath) ?? asString(crewforgeCompany.logo),
+      logoPath: asString(corpforgeCompany.logoPath) ?? asString(corpforgeCompany.logo),
       requireBoardApprovalForNewAgents:
-        typeof crewforgeCompany.requireBoardApprovalForNewAgents === "boolean"
-          ? crewforgeCompany.requireBoardApprovalForNewAgents
+        typeof corpforgeCompany.requireBoardApprovalForNewAgents === "boolean"
+          ? corpforgeCompany.requireBoardApprovalForNewAgents
           : readCompanyApprovalDefault(companyFrontmatter),
       feedbackDataSharingEnabled:
-        typeof crewforgeCompany.feedbackDataSharingEnabled === "boolean"
-          ? crewforgeCompany.feedbackDataSharingEnabled
+        typeof corpforgeCompany.feedbackDataSharingEnabled === "boolean"
+          ? corpforgeCompany.feedbackDataSharingEnabled
           : false,
       feedbackDataSharingConsentAt:
-        typeof crewforgeCompany.feedbackDataSharingConsentAt === "string"
-          ? crewforgeCompany.feedbackDataSharingConsentAt
+        typeof corpforgeCompany.feedbackDataSharingConsentAt === "string"
+          ? corpforgeCompany.feedbackDataSharingConsentAt
           : null,
       feedbackDataSharingConsentByUserId:
-        asString(crewforgeCompany.feedbackDataSharingConsentByUserId),
+        asString(corpforgeCompany.feedbackDataSharingConsentByUserId),
       feedbackDataSharingTermsVersion:
-        asString(crewforgeCompany.feedbackDataSharingTermsVersion),
+        asString(corpforgeCompany.feedbackDataSharingTermsVersion),
     },
-    sidebar: crewforgeSidebar,
-    labels: crewforgeLabels,
-    blobs: crewforgeBlobs,
-    embeddedAssets: crewforgeEmbeddedAssets,
+    sidebar: corpforgeSidebar,
+    labels: corpforgeLabels,
+    blobs: corpforgeBlobs,
+    embeddedAssets: corpforgeEmbeddedAssets,
     agents: [],
     skills: [],
     projects: [],
@@ -3248,11 +3248,11 @@ function buildManifestFromPackageFiles(
     const frontmatter = agentDoc.frontmatter;
     const fallbackSlug = normalizeAgentUrlKey(path.posix.basename(path.posix.dirname(agentPath))) ?? "agent";
     const slug = asString(frontmatter.slug) ?? fallbackSlug;
-    const extension = isPlainRecord(crewforgeAgents[slug]) ? crewforgeAgents[slug] : {};
+    const extension = isPlainRecord(corpforgeAgents[slug]) ? corpforgeAgents[slug] : {};
     const extensionAdapter = isPlainRecord(extension.adapter) ? extension.adapter : null;
     const runner = extensionAdapter?.runner;
-    if (runner !== undefined && (typeof runner !== "string" || !["auto", "crewforge", "legacy"].includes(runner))) {
-      throw unprocessable(`Invalid runner choice for agent ${slug}. Use auto, crewforge, or legacy.`, {
+    if (runner !== undefined && (typeof runner !== "string" || !["auto", "corpforge", "legacy"].includes(runner))) {
+      throw unprocessable(`Invalid runner choice for agent ${slug}. Use auto, corpforge, or legacy.`, {
         code: "agent_runner_choice_invalid", field: `agents.${slug}.adapter.runner`,
       });
     }
@@ -3343,10 +3343,10 @@ function buildManifestFromPackageFiles(
       const sourceHostname = asString(primarySource?.hostname) || "github.com";
       const [owner, repoName] = (repo ?? "").split("/");
       const canonicalKey = readSkillKey(frontmatter);
-      const normalizedSourceKind = owner === "crewforge"
-        && repoName === "crewforge"
-        && canonicalKey?.startsWith("enrik-0/crewforge/")
-        ? "crewforge_bundled"
+      const normalizedSourceKind = owner === "corpforge"
+        && repoName === "corpforge"
+        && canonicalKey?.startsWith("corpforge/corpforge/")
+        ? "corpforge_bundled"
         : "github";
       sourceType = "github";
       sourceLocator = asString(primarySource?.url)
@@ -3412,7 +3412,7 @@ function buildManifestFromPackageFiles(
       projectPath,
     );
     const slug = asString(frontmatter.slug) ?? fallbackSlug;
-    const extension = isPlainRecord(crewforgeProjects[slug]) ? crewforgeProjects[slug] : {};
+    const extension = isPlainRecord(corpforgeProjects[slug]) ? corpforgeProjects[slug] : {};
     const workspaceExtensions = isPlainRecord(extension.workspaces) ? extension.workspaces : {};
     const workspaces = Object.entries(workspaceExtensions)
       .map(([workspaceKey, entry]) => normalizePortableProjectWorkspaceExtension(workspaceKey, entry))
@@ -3451,9 +3451,9 @@ function buildManifestFromPackageFiles(
     const frontmatter = taskDoc.frontmatter;
     const fallbackSlug = normalizeAgentUrlKey(path.posix.basename(path.posix.dirname(taskPath))) ?? "task";
     const slug = asString(frontmatter.slug) ?? fallbackSlug;
-    const extension = isPlainRecord(crewforgeTasks[slug]) ? crewforgeTasks[slug] : {};
-    const routineExtension = normalizeRoutineExtension(crewforgeRoutines[slug]);
-    const routineExtensionRaw = isPlainRecord(crewforgeRoutines[slug]) ? crewforgeRoutines[slug] : {};
+    const extension = isPlainRecord(corpforgeTasks[slug]) ? corpforgeTasks[slug] : {};
+    const routineExtension = normalizeRoutineExtension(corpforgeRoutines[slug]);
+    const routineExtensionRaw = isPlainRecord(corpforgeRoutines[slug]) ? corpforgeRoutines[slug] : {};
     const schedule = isPlainRecord(frontmatter.schedule) ? frontmatter.schedule : null;
     const legacyRecurrence = schedule && isPlainRecord(schedule.recurrence)
       ? schedule.recurrence
@@ -3593,7 +3593,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
   const secrets = secretService(db);
   const documentsSvc = documentService(db);
   const workProductsSvc = workProductService(db);
-  const strictSecretsMode = process.env.CREWFORGE_SECRETS_STRICT_MODE === "true";
+  const strictSecretsMode = process.env.CORPFORGE_SECRETS_STRICT_MODE === "true";
   const defaultSecretProvider = getConfiguredSecretProvider();
 
   async function applyImportedAgentPermissionGrants(
@@ -3633,20 +3633,20 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
     adapterType: string,
     adapterConfig: Record<string, unknown>,
   ) {
-    if (adapterType === "crewforge_runner") {
+    if (adapterType === "corpforge_runner") {
       let profile;
       try {
         if (adapterConfig.provider === "muse") {
-          validateCrewforgeRunnerMuseConfig(adapterConfig, false);
+          validateCorpforgeRunnerMuseConfig(adapterConfig, false);
           return;
         }
         if (adapterConfig.provider === "openai_dot") {
-          validateCrewforgeRunnerDotConfig(adapterConfig, false);
+          validateCorpforgeRunnerDotConfig(adapterConfig, false);
           return;
         }
-        profile = resolveCrewforgeRunnerProviderProfile(adapterConfig);
+        profile = resolveCorpforgeRunnerProviderProfile(adapterConfig);
       } catch (error) {
-        if (error instanceof CrewforgeRunnerProviderProfileError) {
+        if (error instanceof CorpforgeRunnerProviderProfileError) {
           throw unprocessable(error.message, { code: error.code });
         }
         throw error;
@@ -3691,7 +3691,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
     if (mode === "agent_safe" && IMPORT_FORBIDDEN_ADAPTER_TYPES.has(effectiveAdapterType)) {
       throw forbidden(`Adapter type "${effectiveAdapterType}" is not allowed in safe imports`);
     }
-    const nextAdapterConfig = writeCrewforgeSkillSyncPreference(
+    const nextAdapterConfig = writeCorpforgeSkillSyncPreference(
       applyImportAdapterRunDefaults(effectiveAdapterType, adapterConfig),
       desiredSkills,
     );
@@ -3847,8 +3847,8 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
         return (
           relative.endsWith(".md") ||
           relative.startsWith("skills/") ||
-          relative === ".crewforge.yaml" ||
-          relative === ".crewforge.yml"
+          relative === ".corpforge.yaml" ||
+          relative === ".corpforge.yml"
         );
       });
     for (const repoPath of candidatePaths) {
@@ -4167,11 +4167,11 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
       }
     }
 
-    const crewforgeAgentsOut: Record<string, Record<string, unknown>> = {};
-    const crewforgeProjectsOut: Record<string, Record<string, unknown>> = {};
-    const crewforgeTasksOut: Record<string, Record<string, unknown>> = {};
+    const corpforgeAgentsOut: Record<string, Record<string, unknown>> = {};
+    const corpforgeProjectsOut: Record<string, Record<string, unknown>> = {};
+    const corpforgeTasksOut: Record<string, Record<string, unknown>> = {};
     const unportableTaskWorkspaceRefs = new Map<string, { workspaceId: string; taskSlugs: string[] }>();
-    const crewforgeRoutinesOut: Record<string, Record<string, unknown>> = {};
+    const corpforgeRoutinesOut: Record<string, Record<string, unknown>> = {};
 
     const skillByReference = new Map<string, typeof companySkillRows[number]>();
     for (const skill of companySkillRows) {
@@ -4291,7 +4291,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
             .filter((inputValue) => inputValue.agentSlug === slug),
         );
         const reportsToSlug = agent.reportsTo ? (idToSlug.get(agent.reportsTo) ?? null) : null;
-        const desiredSkills = readCrewforgeSkillSyncPreference(
+        const desiredSkills = readCorpforgeSkillSyncPreference(
           (agent.adapterConfig as Record<string, unknown>) ?? {},
         ).desiredSkills;
 
@@ -4338,7 +4338,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
             env: buildEnvInputMap(agentEnvInputs),
           };
         }
-        crewforgeAgentsOut[slug] = isPlainRecord(extension) ? extension : {};
+        corpforgeAgentsOut[slug] = isPlainRecord(extension) ? extension : {};
       }
     }
 
@@ -4382,7 +4382,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
           env: buildEnvInputMap(projectEnvInputs),
         };
       }
-      crewforgeProjectsOut[slug] = isPlainRecord(extension) ? extension : {};
+      corpforgeProjectsOut[slug] = isPlainRecord(extension) ? extension : {};
     }
 
     const referencedLabelIds = new Set<string>();
@@ -4604,7 +4604,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
           hadSchedule: issue.monitorNextCheckAt != null ? true : undefined,
         },
       });
-      crewforgeTasksOut[taskSlug] = isPlainRecord(extension) ? extension : {};
+      corpforgeTasksOut[taskSlug] = isPlainRecord(extension) ? extension : {};
     }
 
     if (unexportedBlockerEdgeCount > 0) {
@@ -4655,7 +4655,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
             : undefined,
         })),
       });
-      crewforgeRoutinesOut[taskSlug] = isPlainRecord(extension) ? extension : {};
+      corpforgeRoutinesOut[taskSlug] = isPlainRecord(extension) ? extension : {};
     }
 
     // Exported markdown can embed company asset images as
@@ -4688,7 +4688,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
     }
     // Comment bodies travel in the extension yaml rather than TASK.md, so
     // scan the assembled task extension entries for their references too.
-    for (const extension of Object.values(crewforgeTasksOut)) {
+    for (const extension of Object.values(corpforgeTasksOut)) {
       for (const assetId of collectEmbeddedAssetIds(JSON.stringify(extension.comments ?? []))) {
         noteEmbeddedAssetReference(assetId, "tasks");
       }
@@ -4741,24 +4741,24 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
         : `${unownedEmbeddedAssetRefCount} embedded image references point at assets that are unavailable for export (missing, outside this company, or private API response snapshots); their images were not exported.`);
     }
 
-    const crewforgeExtensionPath = ".crewforge.yaml";
+    const corpforgeExtensionPath = ".corpforge.yaml";
     const exportedBlobIndex = Array.from(exportedBlobs.values())
       .sort((left, right) => left.sha256.localeCompare(right.sha256));
-    const crewforgeAgents = Object.fromEntries(
-      Object.entries(crewforgeAgentsOut).filter(([, value]) => isPlainRecord(value) && Object.keys(value).length > 0),
+    const corpforgeAgents = Object.fromEntries(
+      Object.entries(corpforgeAgentsOut).filter(([, value]) => isPlainRecord(value) && Object.keys(value).length > 0),
     );
-    const crewforgeProjects = Object.fromEntries(
-      Object.entries(crewforgeProjectsOut).filter(([, value]) => isPlainRecord(value) && Object.keys(value).length > 0),
+    const corpforgeProjects = Object.fromEntries(
+      Object.entries(corpforgeProjectsOut).filter(([, value]) => isPlainRecord(value) && Object.keys(value).length > 0),
     );
-    const crewforgeTasks = Object.fromEntries(
-      Object.entries(crewforgeTasksOut).filter(([, value]) => isPlainRecord(value) && Object.keys(value).length > 0),
+    const corpforgeTasks = Object.fromEntries(
+      Object.entries(corpforgeTasksOut).filter(([, value]) => isPlainRecord(value) && Object.keys(value).length > 0),
     );
-    const crewforgeRoutines = Object.fromEntries(
-      Object.entries(crewforgeRoutinesOut).filter(([, value]) => isPlainRecord(value) && Object.keys(value).length > 0),
+    const corpforgeRoutines = Object.fromEntries(
+      Object.entries(corpforgeRoutinesOut).filter(([, value]) => isPlainRecord(value) && Object.keys(value).length > 0),
     );
-    files[crewforgeExtensionPath] = buildYamlFile(
+    files[corpforgeExtensionPath] = buildYamlFile(
       {
-        schema: "crewforge/v1",
+        schema: "corpforge/v1",
         schemaVersion: BUNDLE_SCHEMA_VERSION,
         company: stripEmptyValues({
           logoPath: companyLogoPath,
@@ -4772,15 +4772,15 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
         labels: exportedLabels.length > 0 ? exportedLabels : undefined,
         blobs: exportedBlobIndex.length > 0 ? exportedBlobIndex : undefined,
         embeddedAssets: embeddedAssetIndex.length > 0 ? embeddedAssetIndex : undefined,
-        agents: Object.keys(crewforgeAgents).length > 0 ? crewforgeAgents : undefined,
-        projects: Object.keys(crewforgeProjects).length > 0 ? crewforgeProjects : undefined,
-        tasks: Object.keys(crewforgeTasks).length > 0 ? crewforgeTasks : undefined,
-        routines: Object.keys(crewforgeRoutines).length > 0 ? crewforgeRoutines : undefined,
+        agents: Object.keys(corpforgeAgents).length > 0 ? corpforgeAgents : undefined,
+        projects: Object.keys(corpforgeProjects).length > 0 ? corpforgeProjects : undefined,
+        tasks: Object.keys(corpforgeTasks).length > 0 ? corpforgeTasks : undefined,
+        routines: Object.keys(corpforgeRoutines).length > 0 ? corpforgeRoutines : undefined,
       },
       { preserveEmptyStrings: true },
     );
 
-    let finalFiles = filterExportFiles(files, input.selectedFiles, crewforgeExtensionPath);
+    let finalFiles = filterExportFiles(files, input.selectedFiles, corpforgeExtensionPath);
     let resolved = buildManifestFromPackageFiles(finalFiles, {
       sourceLabel: {
         companyId: company.id,
@@ -4836,7 +4836,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
       manifest: resolved.manifest,
       files: finalFiles,
       warnings: resolved.warnings,
-      crewforgeExtensionPath,
+      corpforgeExtensionPath,
     };
   }
 
@@ -5375,23 +5375,23 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
       const runnerSelections = sourceManifest.agents.filter((agent) =>
         importedAgentSlugs.has(agent.slug)
         && (input.adapterOverrides?.[agent.slug]?.adapterType ?? agent.adapterType)
-          === "crewforge_runner",
+          === "corpforge_runner",
       );
       if (runnerSelections.length > 0) {
         const experimental = await instanceSettingsService(db).getExperimental();
         for (const agent of runnerSelections) {
           const config = input.adapterOverrides?.[agent.slug]?.adapterConfig ?? agent.adapterConfig;
           if (config.provider === "muse") {
-            if (experimental.enableMuse !== true || experimental.enableNativeRunner !== true) throw unprocessable("Muse and Crewforge Runner must be enabled before importing a Muse agent.", {code:"crewforge_runner_muse_disabled"});
+            if (experimental.enableMuse !== true || experimental.enableNativeRunner !== true) throw unprocessable("Muse and CorpForge Runner must be enabled before importing a Muse agent.", {code:"corpforge_runner_muse_disabled"});
           } else if (config.provider === "openai_dot") {
             if (experimental.enableOpenAiDot !== true) throw unprocessable(
               "OpenAI Dot is experimental and disabled on this instance.",
-              { code: "crewforge_runner_dot_disabled" },
+              { code: "corpforge_runner_dot_disabled" },
             );
-          } else if (config.provider !== "codex" && config.provider !== "opencode" && config.provider !== undefined && !["claude_local", "pi_local", "grok_local"].includes(agentHarnessType("crewforge_runner", config)) && experimental.enableNativeRunner !== true) {
+          } else if (config.provider !== "codex" && config.provider !== "opencode" && config.provider !== undefined && !["claude_local", "pi_local", "grok_local"].includes(agentHarnessType("corpforge_runner", config)) && experimental.enableNativeRunner !== true) {
             throw unprocessable(
-              "Crewforge Runner is experimental and disabled on this instance.",
-              { code: "crewforge_runner_rollout_disabled" },
+              "CorpForge Runner is experimental and disabled on this instance.",
+              { code: "corpforge_runner_rollout_disabled" },
             );
           }
         }
@@ -5723,7 +5723,7 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
           let selectedAdapterType = adapterOverride?.adapterType ?? manifestAgent.adapterType;
           const selectedHarness = agentHarnessType(selectedAdapterType, baseAdapterConfig);
           let runner = adapterOverride?.runner;
-          if (runner === undefined && adapterOverride?.adapterType !== "crewforge_runner") {
+          if (runner === undefined && adapterOverride?.adapterType !== "corpforge_runner") {
             if (selectedHarness === agentHarnessType(manifestAgent.adapterType, manifestAgent.adapterConfig)) {
               runner = manifestAgent.runner;
             }
@@ -5732,12 +5732,12 @@ export function companyPortabilityService(db: Db, storage?: StorageService) {
               runner = agentRunner(existingImportAgent.adapterType);
             }
           }
-          const retainedNative = runner === "crewforge" && Boolean(crewforgeRunnerProfileForHarness(selectedHarness))
-            ? [manifestAgent, existingImportAgent].find((agent) => agent?.adapterType === "crewforge_runner"
+          const retainedNative = runner === "corpforge" && Boolean(corpforgeRunnerProfileForHarness(selectedHarness))
+            ? [manifestAgent, existingImportAgent].find((agent) => agent?.adapterType === "corpforge_runner"
               && agentHarnessType(agent.adapterType, agent.adapterConfig) === selectedHarness)
             : undefined;
           if (retainedNative) {
-            selectedAdapterType = "crewforge_runner";
+            selectedAdapterType = "corpforge_runner";
             for (const field of ["provider", "acpxAgent", "acpxMode"]) {
               if (retainedNative.adapterConfig[field] !== undefined) baseAdapterConfig[field] = retainedNative.adapterConfig[field];
             }

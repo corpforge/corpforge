@@ -36,7 +36,7 @@ import { prepareSupervisorServerConfig } from "./server-config.js";
 import { installedReleaseEnvironment, installedReleaseLaunch } from "./installed-release.js";
 import {
   assertIsolatedServerEnvironment,
-  buildCrewforgeServerEnvironment,
+  buildCorpforgeServerEnvironment,
   runnerE2EServerControlPaths,
 } from "./harness-env.js";
 
@@ -46,14 +46,14 @@ function required(name: string) {
   return value;
 }
 
-const logPath = required("CREWFORGE_RUNNER_E2E_SERVER_LOG");
-const temporaryRoot = required("CREWFORGE_RUNNER_E2E_TEMP_ROOT");
-const crewforgeHome = required("CREWFORGE_HOME");
-const configPath = required("CREWFORGE_CONFIG");
-const port = required("CREWFORGE_RUNNER_E2E_PORT");
+const logPath = required("CORPFORGE_RUNNER_E2E_SERVER_LOG");
+const temporaryRoot = required("CORPFORGE_RUNNER_E2E_TEMP_ROOT");
+const corpforgeHome = required("CORPFORGE_HOME");
+const configPath = required("CORPFORGE_CONFIG");
+const port = required("CORPFORGE_RUNNER_E2E_PORT");
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
-const crewforgeCli = path.join(repositoryRoot, "tests/runner-e2e/server-entry.ts");
-const executionIds: string[] = JSON.parse(process.env.CREWFORGE_RUNNER_E2E_EXECUTION_IDS ?? "[]");
+const corpforgeCli = path.join(repositoryRoot, "tests/runner-e2e/server-entry.ts");
+const executionIds: string[] = JSON.parse(process.env.CORPFORGE_RUNNER_E2E_EXECUTION_IDS ?? "[]");
 const upgradeArtifacts = await readUpgradeArtifacts(process.env[upgradeArtifactKey]);
 let artifactIndex = 0;
 let kimiCandidateAdmission: RestartRequest["kimiCandidateAdmission"];
@@ -69,21 +69,21 @@ const {
 } = runnerE2EServerControlPaths(temporaryRoot);
 const restartTimeoutMs = 180_000;
 const gracefulStopTimeoutMs = 30_000;
-const initialCli = upgradeArtifacts?.artifacts.A.pins.CREWFORGE_RUNNER_E2E_INSTALLED_CLI ?? process.env.CREWFORGE_RUNNER_E2E_INSTALLED_CLI;
+const initialCli = upgradeArtifacts?.artifacts.A.pins.CORPFORGE_RUNNER_E2E_INSTALLED_CLI ?? process.env.CORPFORGE_RUNNER_E2E_INSTALLED_CLI;
 const installedRelease = initialCli ? installedReleaseLaunch(initialCli) : null;
 const workspaceStorage = remoteWorkspaceStorageServerEnvironment({
   executions: executionIds.map(id => runnerMatrix.find(execution => execution.id === id)).filter((execution): execution is typeof runnerMatrix[number] => Boolean(execution)),
-  env: process.env, instanceId: required("CREWFORGE_INSTANCE_ID"),
+  env: process.env, instanceId: required("CORPFORGE_INSTANCE_ID"),
 });
 const servingArtifacts = new WeakMap<ChildProcess, ServingArtifact>();
 const dockerEnvironment = await dockerDatabaseSupervisorEnvironment({ temporaryRoot, env: process.env });
 const sourceEnvironment = { ...dockerEnvironment.source };
-const publicOriginReceipt = process.env[PUBLIC_ORIGIN_RECEIPT_ENV] ? await readValidatedPublicOriginReceipt({ receiptPath: required(PUBLIC_ORIGIN_RECEIPT_ENV), executionId: executionIds.length === 1 ? executionIds[0]! : "", attemptId: required("CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID"), backendOrigin: `http://127.0.0.1:${port}` }) : undefined;
-if (publicOriginReceipt && process.env.CREWFORGE_RUNNER_E2E_PUBLIC_MCP !== "1") throw new Error("Owned public origin requires the exact authenticated selected case");
-for (const key of [PUBLIC_ORIGIN_RECEIPT_ENV, PUBLIC_ORIGIN_CONTROL_ENV, "CREWFORGE_PUBLIC_URL", "CREWFORGE_AUTH_PUBLIC_BASE_URL", "CREWFORGE_MANAGED_RUNTIME_PUBLIC_URL", "CREWFORGE_ALLOWED_HOSTNAMES"]) delete sourceEnvironment[key];
+const publicOriginReceipt = process.env[PUBLIC_ORIGIN_RECEIPT_ENV] ? await readValidatedPublicOriginReceipt({ receiptPath: required(PUBLIC_ORIGIN_RECEIPT_ENV), executionId: executionIds.length === 1 ? executionIds[0]! : "", attemptId: required("CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID"), backendOrigin: `http://127.0.0.1:${port}` }) : undefined;
+if (publicOriginReceipt && process.env.CORPFORGE_RUNNER_E2E_PUBLIC_MCP !== "1") throw new Error("Owned public origin requires the exact authenticated selected case");
+for (const key of [PUBLIC_ORIGIN_RECEIPT_ENV, PUBLIC_ORIGIN_CONTROL_ENV, "CORPFORGE_PUBLIC_URL", "CORPFORGE_AUTH_PUBLIC_BASE_URL", "CORPFORGE_MANAGED_RUNTIME_PUBLIC_URL", "CORPFORGE_ALLOWED_HOSTNAMES"]) delete sourceEnvironment[key];
 const vaultEnvironment = await readSelectedVaultServerEnvironment({ executionIds, temporaryRoot, backendOrigin: `http://127.0.0.1:${port}`, env: process.env });
 const teamCatalogEnvironment = await teamRuntimeCatalogServerEnvironment({ executionIds, temporaryRoot, repositoryRoot });
-const serverEnvironment = buildCrewforgeServerEnvironment(installedRelease
+const serverEnvironment = buildCorpforgeServerEnvironment(installedRelease
   ? installedReleaseEnvironment(sourceEnvironment, repositoryRoot, path.join(temporaryRoot, "provider-bin"))
   : sourceEnvironment, {
   NODE_ENV: "test",
@@ -91,48 +91,48 @@ const serverEnvironment = buildCrewforgeServerEnvironment(installedRelease
   // Keep provider caches attempt-private without changing Playwright's browser
   // cache lookup in the parent process.
   XDG_CACHE_HOME: path.join(temporaryRoot, "xdg-cache"),
-  CREWFORGE_HOME: crewforgeHome,
-  CREWFORGE_CONFIG: configPath,
-  CREWFORGE_INSTANCE_ID: required("CREWFORGE_INSTANCE_ID"),
-  CREWFORGE_AGENT_JWT_SECRET: required("CREWFORGE_AGENT_JWT_SECRET"),
-  CREWFORGE_DECISION_SIGNING_SECRET: required(
-    "CREWFORGE_DECISION_SIGNING_SECRET",
+  CORPFORGE_HOME: corpforgeHome,
+  CORPFORGE_CONFIG: configPath,
+  CORPFORGE_INSTANCE_ID: required("CORPFORGE_INSTANCE_ID"),
+  CORPFORGE_AGENT_JWT_SECRET: required("CORPFORGE_AGENT_JWT_SECRET"),
+  CORPFORGE_DECISION_SIGNING_SECRET: required(
+    "CORPFORGE_DECISION_SIGNING_SECRET",
   ),
-  CREWFORGE_TOOL_ACTION_SIGNING_SECRET: required(
-    "CREWFORGE_TOOL_ACTION_SIGNING_SECRET",
+  CORPFORGE_TOOL_ACTION_SIGNING_SECRET: required(
+    "CORPFORGE_TOOL_ACTION_SIGNING_SECRET",
   ),
   BETTER_AUTH_SECRET: required("BETTER_AUTH_SECRET"),
-  CREWFORGE_BIND: "loopback",
-  CREWFORGE_BIND_HOST: "127.0.0.1",
-  CREWFORGE_DEPLOYMENT_MODE: process.env.CREWFORGE_RUNNER_E2E_PUBLIC_MCP === "1" ? "authenticated" : "local_trusted",
-  ...(process.env.CREWFORGE_RUNNER_E2E_PUBLIC_MCP === "1" ? {
-    CREWFORGE_PUBLIC_URL: `http://127.0.0.1:${port}`,
-    CREWFORGE_AUTH_PUBLIC_BASE_URL: `http://127.0.0.1:${port}`,
-    CREWFORGE_AUTH_BASE_URL_MODE: "explicit",
+  CORPFORGE_BIND: "loopback",
+  CORPFORGE_BIND_HOST: "127.0.0.1",
+  CORPFORGE_DEPLOYMENT_MODE: process.env.CORPFORGE_RUNNER_E2E_PUBLIC_MCP === "1" ? "authenticated" : "local_trusted",
+  ...(process.env.CORPFORGE_RUNNER_E2E_PUBLIC_MCP === "1" ? {
+    CORPFORGE_PUBLIC_URL: `http://127.0.0.1:${port}`,
+    CORPFORGE_AUTH_PUBLIC_BASE_URL: `http://127.0.0.1:${port}`,
+    CORPFORGE_AUTH_BASE_URL_MODE: "explicit",
     ...publicOriginServerOverrides(publicOriginReceipt),
     // Use empty provider configuration as the managed homes' seed. A local
     // operator's installed plugins, MCP connections and auth are not fixtures.
     CODEX_HOME: path.join(temporaryRoot, "provider-config", "codex"),
     CLAUDE_CONFIG_DIR: path.join(temporaryRoot, "provider-config", "claude"),
   } : {}),
-  CREWFORGE_DEPLOYMENT_EXPOSURE: "private",
+  CORPFORGE_DEPLOYMENT_EXPOSURE: "private",
   SERVE_UI: "true",
-  CREWFORGE_STORAGE_PROVIDER: "local_disk",
-  CREWFORGE_STORAGE_LOCAL_DIR: path.join(temporaryRoot, "storage"),
-  CREWFORGE_SECRETS_PROVIDER: "local_encrypted",
-  CREWFORGE_SECRETS_STRICT_MODE: "true",
-  CREWFORGE_DB_BACKUP_ENABLED: "false",
-  CREWFORGE_DB_BACKUP_DIR: path.join(temporaryRoot, "backups"),
+  CORPFORGE_STORAGE_PROVIDER: "local_disk",
+  CORPFORGE_STORAGE_LOCAL_DIR: path.join(temporaryRoot, "storage"),
+  CORPFORGE_SECRETS_PROVIDER: "local_encrypted",
+  CORPFORGE_SECRETS_STRICT_MODE: "true",
+  CORPFORGE_DB_BACKUP_ENABLED: "false",
+  CORPFORGE_DB_BACKUP_DIR: path.join(temporaryRoot, "backups"),
   // Onboarding normally opens the app after listen. Browser ownership belongs
   // to Playwright in this harness, so never create a developer desktop tab.
-  CREWFORGE_OPEN_ON_LISTEN: "false",
+  CORPFORGE_OPEN_ON_LISTEN: "false",
   ...vaultEnvironment,
   ...teamCatalogEnvironment,
   ...workspaceStorage,
 });
 assertIsolatedServerEnvironment(serverEnvironment, {
   temporaryRoot,
-  crewforgeHome,
+  corpforgeHome,
   configPath,
   workspaceStorage,
 });
@@ -149,7 +149,7 @@ await prepareSourceServerDependencies(repositoryRoot, definedServerEnvironment, 
 await Promise.all([
   mkdir(path.dirname(logPath), { recursive: true }),
   mkdir(controlDirectory, { recursive: true, mode: 0o700 }),
-  ...(process.env.CREWFORGE_RUNNER_E2E_PUBLIC_MCP === "1" ? [
+  ...(process.env.CORPFORGE_RUNNER_E2E_PUBLIC_MCP === "1" ? [
     mkdir(path.join(temporaryRoot, "provider-config", "codex"), { recursive: true, mode: 0o700 }),
     mkdir(path.join(temporaryRoot, "provider-config", "claude"), { recursive: true, mode: 0o700 }),
   ] : []),
@@ -166,14 +166,14 @@ let controllerDatabase: Awaited<ReturnType<typeof prepareControllerDatabase>> | 
 
 function recoverFeedbackBeforeShutdown() {
   return feedbackRecovery ??= (async () => {
-    const privateDir = process.env.CREWFORGE_RUNNER_E2E_PRIVATE_DIR;
-    const campaignId = process.env.CREWFORGE_E2E_ACCOUNTING_CAMPAIGN_ID;
-    const attemptId = process.env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID;
-    if (!privateDir || !campaignId || !attemptId || process.env.CREWFORGE_RUNNER_E2E_PUBLIC_MCP === "1") return;
+    const privateDir = process.env.CORPFORGE_RUNNER_E2E_PRIVATE_DIR;
+    const campaignId = process.env.CORPFORGE_E2E_ACCOUNTING_CAMPAIGN_ID;
+    const attemptId = process.env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID;
+    if (!privateDir || !campaignId || !attemptId || process.env.CORPFORGE_RUNNER_E2E_PUBLIC_MCP === "1") return;
     const deadlineAt = Date.now() + 5_000;
     const secrets = normalizedSecrets([...CREDENTIAL_NAMES, ...EVAL_OBSERVABILITY_SECRET_NAMES,
-      "CREWFORGE_E2E_GATEWAY_TOKEN", "CREWFORGE_AGENT_JWT_SECRET", "CREWFORGE_DECISION_SIGNING_SECRET",
-      "CREWFORGE_TOOL_ACTION_SIGNING_SECRET", "BETTER_AUTH_SECRET"].map(name => process.env[name]));
+      "CORPFORGE_E2E_GATEWAY_TOKEN", "CORPFORGE_AGENT_JWT_SECRET", "CORPFORGE_DECISION_SIGNING_SECRET",
+      "CORPFORGE_TOOL_ACTION_SIGNING_SECRET", "BETTER_AUTH_SECRET"].map(name => process.env[name]));
     for (const executionId of executionIds) {
       if (Date.now() >= deadlineAt) break;
       const execution = runnerMatrix.find(row => row.id === executionId);
@@ -222,7 +222,7 @@ function describeChildExit(candidate: ChildProcess) {
 let invitationSourceGeneration: string | undefined;
 async function startServer() {
   if (shutdownRequested()) {
-    throw new Error("Refusing to start Crewforge after wrapper shutdown");
+    throw new Error("Refusing to start CorpForge after wrapper shutdown");
   }
   if (process.env[CHAT_INSTALL_PLAN]) refreshInstalledChatPins(process.env, selectedExecutions[0]!.id);
   // Recheck bytes and dependency resolution on every controller restart.
@@ -233,15 +233,15 @@ async function startServer() {
   const launch = installed ? installedReleaseLaunch(installed.entry) : null;
   // The serving process must report its baked-in revision, never a test-supplied SHA.
   const environment = { ...definedServerEnvironment };
-  if (kimiCandidateAdmission) environment.CREWFORGE_ACPX_CANDIDATE_ADMISSION = JSON.stringify(kimiCandidateAdmission);
+  if (kimiCandidateAdmission) environment.CORPFORGE_ACPX_CANDIDATE_ADMISSION = JSON.stringify(kimiCandidateAdmission);
   if (upgradeArtifacts) {
-    delete environment.CREWFORGE_BUILD_COMMIT;
+    delete environment.CORPFORGE_BUILD_COMMIT;
     delete environment[upgradeArtifactKey];
     environment.GIT_CEILING_DIRECTORIES = upgradeArtifacts.artifacts[selected!].root;
   }
   invitationSourceGeneration = undefined;
   await rm(invitationSourceProofPath(temporaryRoot), { force: true });
-  const sourceArgs = runnerE2ETypeScriptProcessArgs(repositoryRoot, crewforgeCli, ["onboard", "--yes", "--run"]);
+  const sourceArgs = runnerE2ETypeScriptProcessArgs(repositoryRoot, corpforgeCli, ["onboard", "--yes", "--run"]);
   const sourceSpawnedAt = new Date().toISOString();
   const candidate = spawn(
     process.execPath,
@@ -271,7 +271,7 @@ async function startServer() {
     childErrors.set(candidate, error);
     if (!expectedStops.has(candidate) && !shutdownRequested()) {
       unexpectedChildFailure = new Error(
-        `Crewforge server spawn failed: ${error.message}`,
+        `CorpForge server spawn failed: ${error.message}`,
       );
     }
   });
@@ -279,7 +279,7 @@ async function startServer() {
     appendLog(`\n${describeChildExit(candidate)}\n`);
     if (!expectedStops.has(candidate) && !shutdownRequested()) {
       unexpectedChildFailure = new Error(
-        `Crewforge server stopped unexpectedly: ${describeChildExit(candidate)}`,
+        `CorpForge server stopped unexpectedly: ${describeChildExit(candidate)}`,
       );
     }
   });
@@ -291,7 +291,7 @@ async function startServer() {
     void stopWithFeedback(candidate, shutdownSignal).catch(() => {});
   }
   await stopServer.watch(candidate);
-  const invitationAttemptId = process.env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID;
+  const invitationAttemptId = process.env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID;
   if (!installed && candidate.pid && invitationAttemptId) {
     invitationSourceGeneration = await publishInvitationSourceProof({ temporaryRoot, sourceRoot: repositoryRoot, apiOrigin: `http://127.0.0.1:${port}`,
       attemptId: invitationAttemptId, executionIds, pid: candidate.pid, argv: sourceArgs, spawnedAt: sourceSpawnedAt });
@@ -316,11 +316,11 @@ async function waitForHealth(candidate: ChildProcess) {
   const healthUrl = `http://127.0.0.1:${port}/api/health`;
   while (Date.now() < deadline) {
     if (shutdownRequested()) {
-      throw new Error("Wrapper shutdown interrupted the Crewforge restart");
+      throw new Error("Wrapper shutdown interrupted the CorpForge restart");
     }
     if (childErrors.has(candidate) || childExited(candidate)) {
       throw new Error(
-        `Replacement Crewforge server could not start: ${describeChildExit(candidate)}`,
+        `Replacement CorpForge server could not start: ${describeChildExit(candidate)}`,
       );
     }
     try {
@@ -339,7 +339,7 @@ async function waitForHealth(candidate: ChildProcess) {
     await delay(250);
   }
   throw new Error(
-    `Replacement Crewforge server did not become healthy within ${restartTimeoutMs}ms`,
+    `Replacement CorpForge server did not become healthy within ${restartTimeoutMs}ms`,
   );
 }
 
@@ -348,7 +348,7 @@ async function waitForHealthToStop() {
   const deadline = Date.now() + gracefulStopTimeoutMs;
   while (Date.now() < deadline) {
     if (shutdownRequested()) {
-      throw new Error("Wrapper shutdown interrupted the Crewforge restart");
+      throw new Error("Wrapper shutdown interrupted the CorpForge restart");
     }
     try {
       await fetch(healthUrl, { signal: AbortSignal.timeout(500) });
@@ -358,7 +358,7 @@ async function waitForHealthToStop() {
     await delay(100);
   }
   throw new Error(
-    "The old Crewforge server remained healthy after its launcher exited",
+    "The old CorpForge server remained healthy after its launcher exited",
   );
 }
 
@@ -391,11 +391,11 @@ async function writeRestartAck(
 
 async function restartServer({ requestId, kimiCandidateAdmission: stagedKimiAdmission, preserveRunner, discardControllerCache, crashAfterResult, controllerOutage, recoveryBinding, controllerDowntimeMs = 0 }: RestartRequest) {
   activeRestartRequestId = requestId;
-  appendLog(`\nRestart request ${requestId}: stopping Crewforge\n`);
+  appendLog(`\nRestart request ${requestId}: stopping CorpForge\n`);
   const previous = child;
-  if (!previous) throw new Error("No Crewforge server is available to restart");
+  if (!previous) throw new Error("No CorpForge server is available to restart");
   const discardCache = async () => {
-    const cache = path.join(crewforgeHome, "instances", required("CREWFORGE_INSTANCE_ID"), "runtime", "crewforge-runner");
+    const cache = path.join(corpforgeHome, "instances", required("CORPFORGE_INSTANCE_ID"), "runtime", "corpforge-runner");
     await retireControllerCache(cache, path.join(controlDirectory, `retired-controller-cache-${requestId}`));
     appendLog(`Restart request ${requestId}: old controller cache made unavailable\n`);
   };
@@ -422,7 +422,7 @@ async function restartServer({ requestId, kimiCandidateAdmission: stagedKimiAdmi
         },
       });
       await writeRestartAck(requestId, "ready", undefined, true, undefined, receipt);
-      appendLog(`Restart request ${requestId}: Crewforge is healthy after ${Math.round(receipt.readyAfterMs!)}ms\n`);
+      appendLog(`Restart request ${requestId}: CorpForge is healthy after ${Math.round(receipt.readyAfterMs!)}ms\n`);
       activeRestartRequestId = null;
       return;
     } finally { await observer?.close(); }
@@ -448,18 +448,18 @@ async function restartServer({ requestId, kimiCandidateAdmission: stagedKimiAdmi
     await discardCache();
   }
   if (shutdownRequested()) {
-    throw new Error("Wrapper shutdown interrupted the Crewforge restart");
+    throw new Error("Wrapper shutdown interrupted the CorpForge restart");
   }
 
   if (stagedKimiAdmission) kimiCandidateAdmission = stagedKimiAdmission;
-  appendLog(`Restart request ${requestId}: starting Crewforge\n`);
+  appendLog(`Restart request ${requestId}: starting CorpForge\n`);
   const replacement = await startServer();
   await waitForHealth(replacement);
   if (shutdownRequested()) {
-    throw new Error("Wrapper shutdown interrupted the Crewforge restart");
+    throw new Error("Wrapper shutdown interrupted the CorpForge restart");
   }
   await writeRestartAck(requestId, "ready", undefined, discardControllerCache, crashBoundary);
-  appendLog(`Restart request ${requestId}: Crewforge is healthy\n`);
+  appendLog(`Restart request ${requestId}: CorpForge is healthy\n`);
   activeRestartRequestId = null;
 }
 
@@ -473,7 +473,7 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
 }
 
 async function supervise() {
-  const executionIds: string[] = JSON.parse(process.env.CREWFORGE_RUNNER_E2E_EXECUTION_IDS ?? "[]");
+  const executionIds: string[] = JSON.parse(process.env.CORPFORGE_RUNNER_E2E_EXECUTION_IDS ?? "[]");
   if (executionIds.some(id => id.includes(".legacy-claude.local.") || /\.assistant-claude-(?:haiku|sonnet)\.local\./.test(id))) {
     definedServerEnvironment.PATH = await qualifyLegacyClaudeCli(temporaryRoot, definedServerEnvironment);
   }
@@ -524,12 +524,12 @@ async function supervise() {
 let exitCode = 0;
 let closeCursorCloudCallbackProxy: (() => Promise<void>) | undefined;
 try {
-  if (executionIds.some(id => id.startsWith("cursor-cloud."))) closeCursorCloudCallbackProxy = await startCursorCloudCallbackProxy({ port: Number(required("CREWFORGE_CURSOR_CLOUD_CALLBACK_PORT")), appPort: Number(port) });
+  if (executionIds.some(id => id.startsWith("cursor-cloud."))) closeCursorCloudCallbackProxy = await startCursorCloudCallbackProxy({ port: Number(required("CORPFORGE_CURSOR_CLOUD_CALLBACK_PORT")), appPort: Number(port) });
   await supervise();
 } catch (error) {
   exitCode = 1;
   const message = error instanceof Error ? error.message : String(error);
-  appendLog(`\nCrewforge E2E server supervisor failed: ${message}\n`);
+  appendLog(`\nCorpforge E2E server supervisor failed: ${message}\n`);
   if (activeRestartRequestId) {
     try {
       await writeRestartAck(activeRestartRequestId, "failed", message);
@@ -543,7 +543,7 @@ try {
     await recoverFeedbackBeforeShutdown();
     await stopServer.stopAll();
   } catch (stopError) {
-    appendLog(`Failed to stop Crewforge after supervisor failure: ${stopError instanceof Error ? stopError.message : String(stopError)}\n`);
+    appendLog(`Failed to stop CorpForge after supervisor failure: ${stopError instanceof Error ? stopError.message : String(stopError)}\n`);
   }
 }
 

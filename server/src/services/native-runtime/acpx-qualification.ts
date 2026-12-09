@@ -1,8 +1,8 @@
-import { CREWFORGE_RUNNER_ACPX_PROFILES } from "@crewforge/adapter-utils";
-import { parseAcpxCandidateAdmission, QUALIFIED_ACPX_PROFILES, type AcpxCandidateAdmission, type NativeExecutionInput } from "../../vendor/crewforge-runner/index.js";
+import { CORPFORGE_RUNNER_ACPX_PROFILES } from "@corpforge/adapter-utils";
+import { parseAcpxCandidateAdmission, QUALIFIED_ACPX_PROFILES, type AcpxCandidateAdmission, type NativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 
 /** Trusted operator startup authority, separate from saved agent configuration. */
-export const ANTIGRAVITY_CANDIDATE_ADMISSION_ENV = "CREWFORGE_ACPX_CANDIDATE_ADMISSION";
+export const ANTIGRAVITY_CANDIDATE_ADMISSION_ENV = "CORPFORGE_ACPX_CANDIDATE_ADMISSION";
 
 export function resolveAntigravityCandidateAdmission(
   input: { companyId?: string; model?: string },
@@ -46,7 +46,7 @@ export function resolveKimiCandidateAdmission(
 }
 
 /** Operator-only admission for an exact candidate/model during qualification. */
-export const ACPX_QUALIFICATION_ENV = "CREWFORGE_RUNNER_ACPX_QUALIFICATION";
+export const ACPX_QUALIFICATION_ENV = "CORPFORGE_RUNNER_ACPX_QUALIFICATION";
 export type AcpxQualificationCandidate = "cursor" | "copilot" | "pi" | "kimi";
 
 export function resolveAcpxQualification(
@@ -57,7 +57,7 @@ export function resolveAcpxQualification(
   // The server release declaration admits qualified Copilot into the frozen
   // SDK's explicit native transport slot. No operator environment is required.
   // Pi retains the mainline transport and qualification behavior below.
-  if (provider.agent === "copilot" && CREWFORGE_RUNNER_ACPX_PROFILES.some(profile => profile.value === "copilot" && profile.qualified)) {
+  if (provider.agent === "copilot" && CORPFORGE_RUNNER_ACPX_PROFILES.some(profile => profile.value === "copilot" && profile.qualified)) {
     if (!provider.model || provider.model !== provider.model.trim() || ["auto", "default"].includes(provider.model.toLowerCase())) {
       throw new Error("GitHub Copilot requires an explicit available model ID");
     }

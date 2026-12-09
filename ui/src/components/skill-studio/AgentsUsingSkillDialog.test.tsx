@@ -9,7 +9,7 @@ import type {
   CompanySkillDetail,
   CompanySkillUsageAgent,
   CompanySkillVersion,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AgentsUsingSkillBadge,
@@ -136,7 +136,7 @@ function makeSkill(overrides: Partial<CompanySkillDetail> = {}): CompanySkillDet
   return {
     id: "skill-1",
     companyId: "company-1",
-    key: "crewforge/demo",
+    key: "corpforge/demo",
     slug: "demo",
     name: "Demo Skill",
     description: null,
@@ -267,10 +267,10 @@ describe("AgentsUsingSkillDialog", () => {
       adapterType: "claude_local",
       supported: true,
       mode: "managed",
-      desiredSkills: ["crewforge/demo", "crewforge/other"],
+      desiredSkills: ["corpforge/demo", "corpforge/other"],
       desiredSkillEntries: [
-        { key: "crewforge/demo", versionId: null },
-        { key: "crewforge/other", versionId: null },
+        { key: "corpforge/demo", versionId: null },
+        { key: "corpforge/other", versionId: null },
       ] satisfies AgentDesiredSkillEntry[],
       entries: [],
       warnings: [],
@@ -293,7 +293,7 @@ describe("AgentsUsingSkillDialog", () => {
     expect(mockAgentsApi.skills).toHaveBeenCalledWith("agent-1", "company-1");
     expect(mockAgentsApi.syncSkills).toHaveBeenCalledTimes(1);
     const [, sentEntries] = mockAgentsApi.syncSkills.mock.calls[0];
-    expect(sentEntries).toEqual([{ key: "crewforge/other", versionId: null }]);
+    expect(sentEntries).toEqual([{ key: "corpforge/other", versionId: null }]);
   });
 
   it("pins a version by sending the full set with the target repinned", async () => {
@@ -305,10 +305,10 @@ describe("AgentsUsingSkillDialog", () => {
       adapterType: "claude_local",
       supported: true,
       mode: "managed",
-      desiredSkills: ["crewforge/demo", "crewforge/other"],
+      desiredSkills: ["corpforge/demo", "corpforge/other"],
       desiredSkillEntries: [
-        { key: "crewforge/demo", versionId: null },
-        { key: "crewforge/other", versionId: null },
+        { key: "corpforge/demo", versionId: null },
+        { key: "corpforge/other", versionId: null },
       ] satisfies AgentDesiredSkillEntry[],
       entries: [],
       warnings: [],
@@ -327,8 +327,8 @@ describe("AgentsUsingSkillDialog", () => {
 
     expect(mockAgentsApi.syncSkills).toHaveBeenCalledTimes(1);
     const [, sentEntries] = mockAgentsApi.syncSkills.mock.calls[0];
-    expect(sentEntries).toContainEqual({ key: "crewforge/other", versionId: null });
-    expect(sentEntries).toContainEqual({ key: "crewforge/demo", versionId: "ver-2" });
+    expect(sentEntries).toContainEqual({ key: "corpforge/other", versionId: null });
+    expect(sentEntries).toContainEqual({ key: "corpforge/demo", versionId: "ver-2" });
   });
 
   it("hides mutating controls in read-only mode but keeps the roster", async () => {

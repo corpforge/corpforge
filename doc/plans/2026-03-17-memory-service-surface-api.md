@@ -1,16 +1,16 @@
-# Crewforge Memory Service Plan
+# CorpForge Memory Service Plan
 
 ## Goal
 
-Define a Crewforge memory service and surface API that can sit above multiple memory backends, while preserving Crewforge's control-plane requirements:
+Define a CorpForge memory service and surface API that can sit above multiple memory backends, while preserving CorpForge's control-plane requirements:
 
 - company scoping
 - auditability
-- provenance back to Crewforge work objects
+- provenance back to CorpForge work objects
 - budget and cost visibility
 - plugin-first extensibility
 
-This plan is based on the external landscape summarized in `doc/memory-landscape.md`, the AWS AgentCore comparison captured in [PAP-1274](/PAP/issues/PAP-1274), and the current Crewforge architecture in:
+This plan is based on the external landscape summarized in `doc/memory-landscape.md`, the AWS AgentCore comparison captured in [PAP-1274](/PAP/issues/PAP-1274), and the current CorpForge architecture in:
 
 - `doc/SPEC-implementation.md`
 - `doc/plugins/PLUGIN_SPEC.md`
@@ -19,7 +19,7 @@ This plan is based on the external landscape summarized in `doc/memory-landscape
 
 ## Recommendation In One Sentence
 
-Crewforge should add a company-scoped memory control plane with company default plus agent override resolution, shared hook delivery, and full operation attribution, while leaving extraction and storage semantics to built-ins and plugins.
+CorpForge should add a company-scoped memory control plane with company default plus agent override resolution, shared hook delivery, and full operation attribution, while leaving extraction and storage semantics to built-ins and plugins.
 
 ## Product Decisions
 
@@ -51,15 +51,15 @@ Agents, tools, and background hooks resolve the active provider by key, not by h
 
 ### 3. Plugins are the primary provider path
 
-Built-ins are useful for a zero-config local path, but most providers should arrive through the existing Crewforge plugin runtime.
+Built-ins are useful for a zero-config local path, but most providers should arrive through the existing CorpForge plugin runtime.
 
-That keeps the core small and matches the broader Crewforge direction that specialized knowledge systems live at the edges.
+That keeps the core small and matches the broader CorpForge direction that specialized knowledge systems live at the edges.
 
-### 4. Crewforge owns routing, provenance, and policy
+### 4. CorpForge owns routing, provenance, and policy
 
-Providers should not decide how Crewforge entities map to governance.
+Providers should not decide how CorpForge entities map to governance.
 
-Crewforge core should own:
+CorpForge core should own:
 
 - binding resolution
 - who is allowed to call a memory operation
@@ -68,13 +68,13 @@ Crewforge core should own:
 - how usage and costs are attributed
 - how operators inspect what happened
 
-### 5. Crewforge exposes shared hooks, providers own extraction
+### 5. CorpForge exposes shared hooks, providers own extraction
 
-Crewforge should emit a common set of memory hooks that built-ins, third-party adapters, and plugins can all use.
+CorpForge should emit a common set of memory hooks that built-ins, third-party adapters, and plugins can all use.
 
-Those hooks should pass structured Crewforge source objects plus normalized metadata. The provider then decides how to extract from those objects.
+Those hooks should pass structured CorpForge source objects plus normalized metadata. The provider then decides how to extract from those objects.
 
-Crewforge should not force one extraction pipeline or one canonical "memory text" transform before the provider sees the input.
+CorpForge should not force one extraction pipeline or one canonical "memory text" transform before the provider sees the input.
 
 ### 6. Automatic memory should start narrow, but the hook surface should be general
 
@@ -93,7 +93,7 @@ The hook registry itself should be general enough that other providers can subsc
 
 For the open-source version, changing memory bindings should not require approvals.
 
-Crewforge should still log those changes in activity and preserve full auditability. Approval-gated memory governance can remain an enterprise or future policy layer.
+CorpForge should still log those changes in activity and preserve full auditability. Approval-gated memory governance can remain an enterprise or future policy layer.
 
 ## Proposed Concepts
 
@@ -116,7 +116,7 @@ This is the object selected by key.
 
 ### Memory binding target
 
-A mapping from a Crewforge target to a binding.
+A mapping from a CorpForge target to a binding.
 
 V1 targets:
 
@@ -125,7 +125,7 @@ V1 targets:
 
 ### Memory scope
 
-The normalized Crewforge scope passed into a provider request.
+The normalized CorpForge scope passed into a provider request.
 
 At minimum:
 
@@ -154,7 +154,7 @@ Supported source kinds should include:
 
 ### Memory hook
 
-A normalized trigger emitted by Crewforge when something memory-relevant happens.
+A normalized trigger emitted by CorpForge when something memory-relevant happens.
 
 Initial hook kinds:
 
@@ -166,13 +166,13 @@ Initial hook kinds:
 
 ### Memory operation
 
-A normalized capture, record-write, query, browse, get, correction, or delete action performed through Crewforge.
+A normalized capture, record-write, query, browse, get, correction, or delete action performed through CorpForge.
 
-Crewforge should log every memory operation whether the provider is local, plugin-backed, or external.
+CorpForge should log every memory operation whether the provider is local, plugin-backed, or external.
 
 ## Required Adapter Contract
 
-The required core should be small enough to fit `memsearch`, `mem0`, `Memori`, `MemOS`, or `OpenViking`, but strong enough to satisfy Crewforge's attribution and inspectability requirements.
+The required core should be small enough to fit `memsearch`, `mem0`, `Memori`, `MemOS`, or `OpenViking`, but strong enough to satisfy CorpForge's attribution and inspectability requirements.
 
 ```ts
 export interface MemoryAdapterCapabilities {
@@ -342,7 +342,7 @@ export interface MemoryAdapter {
 }
 ```
 
-This contract intentionally does not force a provider to expose its internal graph, file tree, or ontology. It does require enough structure for Crewforge to browse, attribute, and audit what happened.
+This contract intentionally does not force a provider to expose its internal graph, file tree, or ontology. It does require enough structure for CorpForge to browse, attribute, and audit what happened.
 
 ## Optional Adapter Surfaces
 
@@ -367,9 +367,9 @@ The broad direction still looks right:
 - AWS treats browse and list operations as first-class APIs, not ad hoc debugging helpers
 - AWS exposes extraction jobs instead of hiding asynchronous maintenance completely
 
-That lines up with the Crewforge plan at a high level: provider configuration, scoped writes, scoped retrieval, provider-managed extraction as a capability, and a browse and inspect surface.
+That lines up with the CorpForge plan at a high level: provider configuration, scoped writes, scoped retrieval, provider-managed extraction as a capability, and a browse and inspect surface.
 
-The concrete changes Crewforge should take from AWS are:
+The concrete changes CorpForge should take from AWS are:
 
 ### 1. Keep config APIs separate from runtime traffic
 
@@ -384,7 +384,7 @@ This keeps governance changes distinct from high-volume memory traffic.
 
 AWS does not flatten everything into one write primitive. It distinguishes captured events from durable memory records.
 
-Crewforge should do the same:
+CorpForge should do the same:
 
 - `capture(...)` for raw run, comment, document, or activity residue
 - `upsertRecords(...)` for curated durable facts and notes
@@ -393,7 +393,7 @@ That is a better fit for provider-managed extraction and for manual curation flo
 
 ### 3. Make list and browse first-class
 
-AWS exposes list and retrieve surfaces directly. Crewforge should not make browse optional at the portable layer.
+AWS exposes list and retrieve surfaces directly. CorpForge should not make browse optional at the portable layer.
 
 The minimum portable surface should include:
 
@@ -407,7 +407,7 @@ Provider-native graph or file browsing can remain optional beyond that.
 
 AWS consistently uses pagination on browse-heavy APIs.
 
-Crewforge should add cursor-based pagination to:
+CorpForge should add cursor-based pagination to:
 
 - record listing
 - extraction job listing
@@ -419,7 +419,7 @@ Prompt hydration can continue to use `topK`, but operator surfaces need cursors.
 
 AWS uses `actorId`, `sessionId`, `namespace`, and `memoryStrategyId` heavily.
 
-Crewforge should keep its own control-plane-centric model, but the adapter contract needs obvious places to map those concepts:
+CorpForge should keep its own control-plane-centric model, but the adapter contract needs obvious places to map those concepts:
 
 - `sessionKey`
 - `namespace`
@@ -428,7 +428,7 @@ The provider adapter can map them to AWS or other vendor-specific identifiers wi
 
 ### 6. Treat asynchronous extraction as a real operational surface
 
-AWS exposes extraction jobs explicitly. Crewforge should too.
+AWS exposes extraction jobs explicitly. CorpForge should too.
 
 Operators should be able to see:
 
@@ -437,9 +437,9 @@ Operators should be able to see:
 - which hook or source caused the work
 - whether a retry is available
 
-### 7. Keep Crewforge provenance primary
+### 7. Keep CorpForge provenance primary
 
-Crewforge should continue to center:
+CorpForge should continue to center:
 
 - `companyId`
 - `agentId`
@@ -450,11 +450,11 @@ Crewforge should continue to center:
 
 The lesson from AWS is to support clean mapping into provider-specific models, not to let provider identifiers take over the core product model.
 
-## What Crewforge Should Persist
+## What CorpForge Should Persist
 
-Crewforge should not mirror the full provider memory corpus into Postgres unless the provider is a Crewforge-managed local provider.
+CorpForge should not mirror the full provider memory corpus into Postgres unless the provider is a Corpforge-managed local provider.
 
-Crewforge core should persist:
+CorpForge core should persist:
 
 - memory bindings
 - company default and agent override resolution targets
@@ -471,7 +471,7 @@ For external providers, the actual memory payload can remain in the provider.
 
 ### Shared hook surface
 
-Crewforge should expose one shared hook system for memory.
+CorpForge should expose one shared hook system for memory.
 
 That same system must be available to:
 
@@ -496,16 +496,16 @@ The payload should include structured objects where possible so the provider can
 These should be low-risk and easy to reason about:
 
 1. `pre_run_hydrate`
-   Before an agent run starts, Crewforge may call `query(... intent = "agent_preamble")` using the active binding.
+   Before an agent run starts, CorpForge may call `query(... intent = "agent_preamble")` using the active binding.
 
 2. `post_run_capture`
-   After a run finishes, Crewforge may call `capture(...)` with structured run output, excerpts, and provenance.
+   After a run finishes, CorpForge may call `capture(...)` with structured run output, excerpts, and provenance.
 
 3. `issue_comment_capture`
-   When enabled on the binding, Crewforge may call `capture(...)` for selected issue comments.
+   When enabled on the binding, CorpForge may call `capture(...)` for selected issue comments.
 
 4. `issue_document_capture`
-   When enabled on the binding, Crewforge may call `capture(...)` for selected issue documents.
+   When enabled on the binding, CorpForge may call `capture(...)` for selected issue documents.
 
 ### Explicit tools and APIs
 
@@ -528,7 +528,7 @@ These should be tool-driven or UI-driven first:
 
 ## Agent UX Rules
 
-Crewforge should give agents both automatic recall and explicit tools, with simple guidance:
+CorpForge should give agents both automatic recall and explicit tools, with simple guidance:
 
 - use `memory.search` when the task depends on prior decisions, people, projects, or long-running context that is not in the current issue thread
 - use `memory.note` when a durable fact, preference, or decision should survive this run
@@ -539,7 +539,7 @@ This keeps memory available without forcing every agent prompt to become a memor
 
 ## Browse And Inspect Surface
 
-Crewforge needs a first-class UI for memory, otherwise providers become black boxes.
+CorpForge needs a first-class UI for memory, otherwise providers become black boxes.
 
 The initial browse surface should support:
 
@@ -556,7 +556,7 @@ When a provider supports richer browsing, the plugin can add deeper views throug
 
 ## Cost And Evaluation
 
-Crewforge should treat memory accounting as two related but distinct concerns:
+CorpForge should treat memory accounting as two related but distinct concerns:
 
 ### 1. `memory_operations` is the authoritative audit trail
 
@@ -580,9 +580,9 @@ The current `cost_events` model is already the canonical cost ledger for token a
 
 The recommendation is:
 
-- if a memory operation runs inside a normal Crewforge agent heartbeat and the model usage is already counted on that run, do not create a duplicate `cost_event`
+- if a memory operation runs inside a normal CorpForge agent heartbeat and the model usage is already counted on that run, do not create a duplicate `cost_event`
 - instead, store the memory operation with `attributionMode = "included_in_run"` and link it to the related `heartbeatRunId`
-- if a memory provider makes a direct metered model call outside the agent run accounting path, the provider must report usage and Crewforge should create a `cost_event`
+- if a memory provider makes a direct metered model call outside the agent run accounting path, the provider must report usage and CorpForge should create a `cost_event`
 - that direct `cost_event` should still link back to the memory operation, agent, company, and issue or run context when possible
 
 ### 3. `finance_events` should carry flat subscription or invoice-style costs
@@ -599,7 +599,7 @@ That keeps usage telemetry separate from accounting entries like invoices and fl
 
 ### 4. Evaluation metrics still matter
 
-Crewforge should record evaluation-oriented metrics where possible:
+CorpForge should record evaluation-oriented metrics where possible:
 
 - recall hit rate
 - empty query rate
@@ -607,7 +607,7 @@ Crewforge should record evaluation-oriented metrics where possible:
 - extraction failure count
 - per-binding success and failure counts
 
-This is important because a memory system that "works" but silently burns budget or silently fails extraction is not acceptable in Crewforge.
+This is important because a memory system that "works" but silently burns budget or silently fails extraction is not acceptable in CorpForge.
 
 ## Suggested Data Model Additions
 
@@ -654,7 +654,7 @@ The best zero-config built-in is a local markdown-first provider with optional s
 
 Why:
 
-- it matches Crewforge's local-first posture
+- it matches CorpForge's local-first posture
 - it is inspectable
 - it is easy to back up and debug
 - it gives the system a baseline even without external API keys
@@ -697,7 +697,7 @@ The design should still treat that built-in as just another provider behind the 
 ## Remaining Open Questions
 
 - Which built-in local provider should ship first: pure markdown, markdown plus embeddings, or a lightweight local vector store?
-- How much source payload should Crewforge snapshot inside `memory_operations` for debugging without duplicating large transcripts?
+- How much source payload should CorpForge snapshot inside `memory_operations` for debugging without duplicating large transcripts?
 - Should correction flows mutate provider state directly, create superseding records, or both depending on provider capability?
 - What default retention and size limits should the local built-in enforce?
 
@@ -705,7 +705,7 @@ The design should still treat that built-in as just another provider behind the 
 
 The right abstraction is:
 
-- Crewforge owns bindings, resolution, hooks, provenance, policy, and attribution.
+- CorpForge owns bindings, resolution, hooks, provenance, policy, and attribution.
 - Providers own extraction, ranking, storage, and provider-native memory semantics.
 
-That gives Crewforge a stable memory service without locking the product to one memory philosophy or one vendor, and it integrates the AWS lessons without importing AWS's model into core.
+That gives CorpForge a stable memory service without locking the product to one memory philosophy or one vendor, and it integrates the AWS lessons without importing AWS's model into core.

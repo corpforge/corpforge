@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Project, ResourceMemberships } from "@crewforge/shared";
+import type { Project, ResourceMemberships } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SidebarStarredProjects } from "./SidebarStarredProjects";
 import { TooltipProvider } from "@/components/ui/tooltip";

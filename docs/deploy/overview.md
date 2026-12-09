@@ -3,7 +3,7 @@ title: Deployment Overview
 summary: Deployment modes at a glance
 ---
 
-Crewforge supports three deployment configurations, from zero-friction local to internet-facing production.
+CorpForge supports three deployment configurations, from zero-friction local to internet-facing production.
 
 ## Deployment Modes
 
@@ -38,18 +38,18 @@ Crewforge supports three deployment configurations, from zero-friction local to 
 
 ## Choosing a Mode
 
-- **Just trying Crewforge?** Use `local_trusted` (the default)
+- **Just trying CorpForge?** Use `local_trusted` (the default)
 - **Sharing with a team on private network?** Use `authenticated` + `private`
 - **Deploying to the cloud?** Use `authenticated` + `public` — see [AWS ECS Fargate guide](aws-ecs.md)
 
 Set the mode during onboarding:
 
 ```sh
-pnpm crewforge onboard
+pnpm corpforge onboard
 ```
 
 Or update it later:
 
 ```sh
-pnpm crewforge configure --section server
+pnpm corpforge configure --section server
 ```

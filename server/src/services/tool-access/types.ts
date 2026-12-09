@@ -1,5 +1,5 @@
 import type { ConnectionManagementContext } from "../connection-management.js";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 export type ActorInfo = {
   managementContext?: ConnectionManagementContext;

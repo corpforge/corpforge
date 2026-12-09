@@ -9,8 +9,8 @@ import type {
   IssueExecutionStagePrincipal,
   IssueExecutionState,
   IssueMonitorScheduledBy,
-} from "@crewforge/shared";
-import { issueExecutionPolicySchema, issueExecutionStateSchema } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { issueExecutionPolicySchema, issueExecutionStateSchema } from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
 
 type AssigneeLike = {

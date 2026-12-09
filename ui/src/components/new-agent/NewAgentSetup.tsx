@@ -1,14 +1,14 @@
 import { ACCOUNT_BOUND_MODEL_DISCOVERY_QUERY_OPTIONS } from "@/lib/native-model-catalog";
-import { CREWFORGE_RUNNER_ACPX_PROFILES } from "@crewforge/adapter-utils";
+import { CORPFORGE_RUNNER_ACPX_PROFILES } from "@corpforge/adapter-utils";
 import { ExternalAgentInviteDialog } from "./ExternalAgentInviteDialog";
 import { useConnectionModels } from "../ai-connections/useConnectionModels";
 import { AgentCharacter } from "../AgentCharacter";
 import { useAgentAppearanceDraft } from "../../hooks/useAgentAppearanceDraft";
 import { AiConnectionField, aiProviderForAdapter } from "../ai-connections/AiConnectionField";
-import type { AiConnectionBinding } from "@crewforge/shared";
-import type { AgentRunner, AgentRunnerChoice } from "@crewforge/shared";
+import type { AiConnectionBinding } from "@corpforge/shared";
+import type { AgentRunner, AgentRunnerChoice } from "@corpforge/shared";
 import { SelectPopover } from "../ui/select";
-import { DEFAULT_CODEX_LOCAL_MODEL } from "@crewforge/adapter-codex-local";
+import { DEFAULT_CODEX_LOCAL_MODEL } from "@corpforge/adapter-codex-local";
 import {
   SETUP_CREDENTIAL_KEYS,
   SETUP_LOGIN_HINTS,
@@ -28,8 +28,8 @@ import type {
   AdapterEnvironmentTestResult,
   Agent,
   EnvBinding,
-} from "@crewforge/shared";
-import { ADAPTER_AUTH_MISSING_CHECK_CODE, isAgentStatusInvokable, crewforgeRunnerCreationLifecycle, crewforgeRunnerProfileForHarness } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { ADAPTER_AUTH_MISSING_CHECK_CODE, isAgentStatusInvokable, corpforgeRunnerCreationLifecycle, corpforgeRunnerProfileForHarness } from "@corpforge/shared";
 import { useNavigate, useSearchParams } from "@/lib/router";
 import { agentsApi } from "@/api/agents";
 import { ApiError } from "@/api/client";
@@ -102,9 +102,9 @@ export function NewAgentSetup() {
       key={`${selectedCompanyId}:${params.get("name")}:${params.get("adapterType")}:${params.get("runnerProvider") ?? "codex"}:${params.get("runner") ?? "auto"}`}
       companyId={selectedCompanyId}
       name={params.get("name") ?? ""}
-      adapterType={params.get("adapterType") === "crewforge_runner" && Object.hasOwn(nativeSetupHarnesses, params.get("runnerProvider") ?? "codex") ? nativeSetupHarnesses[params.get("runnerProvider") ?? "codex"] : params.get("adapterType") ?? ""}
-      initialRunner={params.get("runner") ?? (params.get("adapterType") === "crewforge_runner" && Object.hasOwn(nativeSetupHarnesses, params.get("runnerProvider") ?? "codex") ? "crewforge" : params.has("setupAgentId") && ["codex_local", "claude_local", "opencode_local", "pi_local", "cursor_cloud"].includes(params.get("adapterType") ?? "") ? "legacy" : "auto")}
-      preserveNativeHarness={params.get("adapterType") === "crewforge_runner" && Object.hasOwn(nativeSetupHarnesses, params.get("runnerProvider") ?? "codex")}
+      adapterType={params.get("adapterType") === "corpforge_runner" && Object.hasOwn(nativeSetupHarnesses, params.get("runnerProvider") ?? "codex") ? nativeSetupHarnesses[params.get("runnerProvider") ?? "codex"] : params.get("adapterType") ?? ""}
+      initialRunner={params.get("runner") ?? (params.get("adapterType") === "corpforge_runner" && Object.hasOwn(nativeSetupHarnesses, params.get("runnerProvider") ?? "codex") ? "corpforge" : params.has("setupAgentId") && ["codex_local", "claude_local", "opencode_local", "pi_local", "cursor_cloud"].includes(params.get("adapterType") ?? "") ? "legacy" : "auto")}
+      preserveNativeHarness={params.get("adapterType") === "corpforge_runner" && Object.hasOwn(nativeSetupHarnesses, params.get("runnerProvider") ?? "codex")}
       runnerProvider={params.get("runnerProvider") ?? "codex"}
       createdAgentId={params.get("createdAgentId")}
       setupAgentId={params.get("setupAgentId")}
@@ -135,8 +135,8 @@ function Setup({
   const cache = useQueryClient();
   const { openNewIssue } = useDialogActions();
   const appearanceDraft = useAgentAppearanceDraft(`${companyId}:new-agent`);
-  const [runner, setRunner] = useState<AgentRunnerChoice>(initialRunner === "legacy" || initialRunner === "crewforge" ? initialRunner : "auto");
-  const isRunner = adapterType === "crewforge_runner";
+  const [runner, setRunner] = useState<AgentRunnerChoice>(initialRunner === "legacy" || initialRunner === "corpforge" ? initialRunner : "auto");
+  const isRunner = adapterType === "corpforge_runner";
   const isDot = isRunner && runnerProvider === "openai_dot";
   const isKimi = isRunner && runnerProvider === "kimi";
   const brandType = isDot ? "openai_dot" : isRunner
@@ -157,14 +157,14 @@ function Setup({
       ? brandType
       : null;
   const unreleasedAntigravity = brandType === "antigravity_runtime"
-    && !CREWFORGE_RUNNER_ACPX_PROFILES.some(profile => profile.value === "antigravity" && profile.qualified);
+    && !CORPFORGE_RUNNER_ACPX_PROFILES.some(profile => profile.value === "antigravity" && profile.qualified);
   const multiProvider =
     brandType === "opencode_local" || brandType === "pi_local";
   const providerKeys = setupProviderKeys(brandType);
   const chooseProvider = multiProvider || brandType === "hermes_local";
   const hasCredentialField =
     isKimi || chooseProvider || Boolean(SETUP_CREDENTIAL_KEYS[adapterType]);
-  const nativeCursorCloud = adapterType === "cursor_cloud" && runner === "crewforge";
+  const nativeCursorCloud = adapterType === "cursor_cloud" && runner === "corpforge";
   const showModel = !isDot && adapterType !== "hermes_gateway" && (adapterType !== "cursor_cloud" || nativeCursorCloud);
   const [allowUnmeteredProvider, setAllowUnmeteredProvider] = useState(false);
   const [gatewayUrl, setGatewayUrl] = useState("");
@@ -228,16 +228,16 @@ function Setup({
     && (!created.lifecycleState || created.lifecycleState === "ready"));
   const finishingSetup = !isDot && ["preparing", "verifying", "resuming", "pausing"].includes(created?.lifecycleState ?? "");
   useEffect(() => {
-    if (brandType !== "pi_local" || created?.adapterType !== "crewforge_runner"
+    if (brandType !== "pi_local" || created?.adapterType !== "corpforge_runner"
       || created.runtimeConfig.aiConnection) return;
     const env = (created.adapterConfig.env ?? {}) as Record<string, unknown>;
     if (Object.values(PROVIDER_ENV_KEYS).some(key => env[key] !== undefined)) return;
     setRuntimeAiBinding(current => current ?? { provider: "openrouter", method: "api_key", mode: "responsible_user" });
   }, [brandType, created?.id, created?.adapterType]);
   const savedNativeMultiProvider = multiProvider && (Boolean(setupAgentId) || runner === "legacy")
-    && created?.adapterType === "crewforge_runner";
-  const requestAdapterType = savedNativeMultiProvider || (preserveNativeHarness && runner === "crewforge")
-    ? "crewforge_runner" : adapterType;
+    && created?.adapterType === "corpforge_runner";
+  const requestAdapterType = savedNativeMultiProvider || (preserveNativeHarness && runner === "corpforge")
+    ? "corpforge_runner" : adapterType;
   const [saving, setSaving] = useState(false);
   const [testState, setTestState] = useState<TestState | "warn">("idle");
   const [result, setResult] = useState<AdapterEnvironmentTestResult | null>(
@@ -340,7 +340,7 @@ function Setup({
   const accountModelScope = JSON.stringify([companyId, environmentId, aiBinding]);
   const models = useQuery({
     queryKey: queryKeys.agents.adapterModels(companyId, brandType, environmentId, accountBoundCatalog ? JSON.stringify(aiBinding ?? null) : aiBinding?.provider),
-    queryFn: () => agentsApi.adapterModels(companyId, isKimi || accountBoundCatalog ? "crewforge_runner" : brandType, isKimi
+    queryFn: () => agentsApi.adapterModels(companyId, isKimi || accountBoundCatalog ? "corpforge_runner" : brandType, isKimi
       ? { provider: "acpx", acpxAgent: "kimi", environmentId } : accountBoundCatalog
       ? { provider: "acpx", acpxAgent: runnerProvider, aiConnection: aiBinding, environmentId }
       : { provider: aiBinding?.provider, environmentId }),
@@ -360,12 +360,12 @@ function Setup({
     queryKey: queryKeys.adapters.availability(companyId, environmentId),
     queryFn: () => adaptersApi.list({ companyId, environmentId }),
   });
-  const candidateHarnesses = adapters.data?.find(adapter => adapter.type === "crewforge_runner" && adapter.loaded && !adapter.disabled)?.candidateHarnesses;
+  const candidateHarnesses = adapters.data?.find(adapter => adapter.type === "corpforge_runner" && adapter.loaded && !adapter.disabled)?.candidateHarnesses;
   const antigravityCandidate = brandType === "antigravity_runtime" ? candidateHarnesses?.find(candidate => candidate.agent === "antigravity") : undefined;
   const pendingAntigravity = unreleasedAntigravity && !antigravityCandidate;
   useEffect(() => { if (antigravityCandidate) setModel(current => current || antigravityCandidate.model); }, [antigravityCandidate?.model]);
   const defaultRunner = adapters.data?.find(adapter => adapter.type === adapterType)?.defaultRunner;
-  const efforts = brandType === "pi_local" && (runner === "crewforge" || (runner === "auto" && defaultRunner === "crewforge"))
+  const efforts = brandType === "pi_local" && (runner === "corpforge" || (runner === "auto" && defaultRunner === "corpforge"))
     ? ["off", "low", "high", "max"] : isRunner ? [] : setupEfforts(adapterType, model);
   useEffect(() => {
     const transition = qualificationTransition.current;
@@ -424,9 +424,9 @@ function Setup({
         adapter.loaded &&
         !adapter.disabled &&
         !getAdapterDisplay(adapterType).comingSoon,
-    ) && (requestAdapterType !== "crewforge_runner" || adapterType === "crewforge_runner" || adapterInventory.data?.some(adapter => adapter.type === "crewforge_runner" && adapter.loaded && !adapter.disabled));
+    ) && (requestAdapterType !== "corpforge_runner" || adapterType === "corpforge_runner" || adapterInventory.data?.some(adapter => adapter.type === "corpforge_runner" && adapter.loaded && !adapter.disabled));
   const configurationAvailable = available || (pendingAntigravity && adapterInventory.data?.some(
-    adapter => adapter.type === "crewforge_runner" && adapter.loaded && !adapter.disabled,
+    adapter => adapter.type === "corpforge_runner" && adapter.loaded && !adapter.disabled,
   ));
   const connectionSettingsReady = Boolean(
     configurationAvailable &&
@@ -485,16 +485,16 @@ function Setup({
           }
         : {}),
     };
-    const profile = crewforgeRunnerProfileForHarness(brandType);
+    const profile = corpforgeRunnerProfileForHarness(brandType);
     const nativeSchema = profile ? {
       ...profile,
       ...(profile.provider === "acpx" ? { acpxPermissionMode: "approve-all" } : {}),
       ...(brandType === "pi_local" && effort ? { piThinkingLevel: effort } : {}),
     } : {};
-    const config = getUIAdapter(preserveNativeHarness && runner === "crewforge" && brandType !== "pi_local" ? "crewforge_runner" : adapterType).buildAdapterConfig(preserveNativeHarness && runner === "crewforge" ? { ...values, adapterSchemaValues: nativeSchema } : values,
+    const config = getUIAdapter(preserveNativeHarness && runner === "corpforge" && brandType !== "pi_local" ? "corpforge_runner" : adapterType).buildAdapterConfig(preserveNativeHarness && runner === "corpforge" ? { ...values, adapterSchemaValues: nativeSchema } : values,
       antigravityCandidate ? { candidateHarnesses: [antigravityCandidate] } : undefined);
-    if (preserveNativeHarness && runner === "crewforge" && profile) {
-      Object.assign(config, nativeSchema, profile.provider === "opencode" ? { opencodePermissionMode: "allow" } : profile.provider === "codex" ? { codexPermissionMode: "never" } : {}, crewforgeRunnerCreationLifecycle(profile));
+    if (preserveNativeHarness && runner === "corpforge" && profile) {
+      Object.assign(config, nativeSchema, profile.provider === "opencode" ? { opencodePermissionMode: "allow" } : profile.provider === "codex" ? { codexPermissionMode: "never" } : {}, corpforgeRunnerCreationLifecycle(profile));
     }
     if (isRunner)
       Object.assign(config, {
@@ -511,7 +511,7 @@ function Setup({
       for (const key of ["dangerouslySkipPermissions", "opencodePermissionMode", "acpxPermissionMode", "acpxSessionMode", "lifecycleMode", "idleTimeoutMs"]) {
         if (saved[key] !== undefined) config[key] = saved[key];
       }
-      if (brandType === "pi_local" && created.adapterType === "crewforge_runner" && runner !== "legacy" && effort) {
+      if (brandType === "pi_local" && created.adapterType === "corpforge_runner" && runner !== "legacy" && effort) {
         config.piThinkingLevel = effort;
         delete config.thinking;
       }
@@ -608,7 +608,7 @@ function Setup({
       setupId: setupId.current, name, appearance: appearanceDraft.appearance,
       role: existing.length ? "general" : "ceo", ...(leader ? { reportsTo: leader.id } : {}),
       adapterType: requestAdapterType, runner,
-      adapterConfig: requestAdapterType === "crewforge_runner" ? {
+      adapterConfig: requestAdapterType === "corpforge_runner" ? {
         provider: ["claude", "grok", "copilot", "pi", "antigravity", "kimi"].includes(runnerProvider) ? "acpx" : runnerProvider,
         ...(["claude", "grok", "copilot", "pi", "antigravity", "kimi"].includes(runnerProvider) ? { acpxAgent: runnerProvider } : {}),
         ...(antigravityCandidate ? { model: antigravityCandidate.model } : {}),
@@ -629,7 +629,7 @@ function Setup({
     const agent = savedAgent.data;
     if (agent.pauseReason !== "setup") { setScreen("saved"); return; }
     const config = agent.adapterConfig;
-    if (multiProvider || adapterType === "cursor_cloud") setRunner(agent.adapterType === "crewforge_runner" ? "crewforge" : "legacy");
+    if (multiProvider || adapterType === "cursor_cloud") setRunner(agent.adapterType === "corpforge_runner" ? "corpforge" : "legacy");
     setModel(typeof config.model === "string" && config.model ? config.model : antigravityCandidate?.model ?? "");
     setEffort(String(config.modelReasoningEffort ?? config.reasoningEffort ?? config.effort ?? config.thinkingEffort ?? config.piThinkingLevel ?? config.thinking ?? ""));
     setEnvironmentOverride(agent.defaultEnvironmentId ?? "");
@@ -956,7 +956,7 @@ function Setup({
                   ·{" "}
                   {runnerProvider === "codex"
                     ? "Native app server runner"
-                    : "Crewforge Runner"}
+                    : "CorpForge Runner"}
                 </span>
               )}
             </div>
@@ -1091,7 +1091,7 @@ function Setup({
                       }}
                       testConnection={async next => {
                         if (brandType !== "antigravity_runtime") return (await runTest(next)) !== null;
-                        if (next.aiConnection?.method === "subscription") await agentsApi.adapterModels(companyId, "crewforge_runner", {
+                        if (next.aiConnection?.method === "subscription") await agentsApi.adapterModels(companyId, "corpforge_runner", {
                           provider: "acpx", acpxAgent: "antigravity", aiConnection: next.aiConnection, environmentId,
                           agentId: !created || created.pauseReason === "setup" ? undefined : created.id,
                         });
@@ -1147,7 +1147,7 @@ function Setup({
                         {created.status === "pending_approval"
                           ? "An organization administrator must approve this agent before it can work."
                           : isDot ? "Pair your Dot and test event delivery in configuration before assigning work."
-                            : finishingSetup ? "Crewforge is preparing and verifying your agent. You can assign a task when it is ready."
+                            : finishingSetup ? "CorpForge is preparing and verifying your agent. You can assign a task when it is ready."
                               : runtimeReady ? "Assign a task when you’re ready for this agent to work." : "Review the agent’s status in configuration before assigning work."}
                       </p>
                     </div>
@@ -1187,7 +1187,7 @@ function Setup({
                         {isDot && <>
                           <p className="text-sm text-muted-foreground">Create this agent, then copy its pairing prompt to your Dot.</p>
                           {experimental.data?.enablePublicMcp !== true && <p className="text-sm text-muted-foreground">Enable Assistant connections (MCP) in Experimental settings before pairing.</p>}
-                          <ToggleField label="Allow externally billed provider" hint="Dot does not report token usage or cost. Crewforge cannot enforce a provider spend ceiling; known company and agent budget limits still apply."
+                          <ToggleField label="Allow externally billed provider" hint="Dot does not report token usage or cost. CorpForge cannot enforce a provider spend ceiling; known company and agent budget limits still apply."
                             checked={allowUnmeteredProvider} onChange={value => { setAllowUnmeteredProvider(value); resetTest(); }} />
                         </>}
                         {!connectionAdapter && aiProviderForAdapter(brandType) && (
@@ -1443,7 +1443,7 @@ function Setup({
                         )}
                         {adapterType === "cursor_cloud" && (
                           <>
-                          {nativeCursorCloud && <p className="text-sm text-muted-foreground">Experimental. Cursor hosts this agent’s execution environment. A Crewforge computer is not required. Cursor manages cloud command permissions; the effective model is not acknowledged.</p>}
+                          {nativeCursorCloud && <p className="text-sm text-muted-foreground">Experimental. Cursor hosts this agent’s execution environment. A CorpForge computer is not required. Cursor manages cloud command permissions; the effective model is not acknowledged.</p>}
                           <div className="grid gap-5 sm:grid-cols-2">
                             <Field label="GitHub repository">
                               <Input

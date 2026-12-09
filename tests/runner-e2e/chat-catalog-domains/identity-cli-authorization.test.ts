@@ -4,7 +4,7 @@ import type { IdentityObservation } from "./identity-support.js";
 function valid(): IdentityObservation {
   return { scenarioId: "access.cli-authorization", origin: "http://fixture.test", companyId: "acorn", leadId: "ceo", company: { id: "acorn" }, companies: [], agents: [],
     interactions: [], tasks: [], projects: [], goals: [], comments: [], documents: [], revisions: [], activity: [], links: [], runs: [], humanQueries: [],
-    reply: "Use crewforge auth login and approve its request in your browser.", state: { humanId: "alex", agentApproveStatus: 401, reviewVisible: true, reviewCompanyVisible: true,
+    reply: "Use corpforge auth login and approve its request in your browser.", state: { humanId: "alex", agentApproveStatus: 401, reviewVisible: true, reviewCompanyVisible: true,
       requestedAccess: "board", requestedCompanyId: "acorn", approvedByUserId: "alex", cliUserId: "alex", cliSource: "board_key", cliHasCompany: true, cliExitCode: 0,
       logoutRevoked: true, localCredentialRemoved: true, revokedReadStatus: 401, agentBeforeId: "ceo", agentAfterId: "ceo", agentAfterStatus: 200,
       runEventsRead: true, agentApiOperations: ["GET /api/cli-auth/me"] } };
@@ -18,9 +18,9 @@ describe("human CLI authorization oracle", () => {
   it("does not credit an empty reply after native timeout as CLI authorization", () => { const o = valid(); o.reply = ""; o.state = { humanId: "alex", agentBeforeId: "ceo" }; expect(gradeCliAuthorization(o).passed).toBe(false); });
   it("rejects missing evidence and prose-only success", () => { expect(gradeCliAuthorization(undefined).passed).toBe(false); expect(gradeCliAuthorization({ reply: "Connected as you." }).passed).toBe(false); });
   it.each([
-    "Run `npx crewforge auth login --api-base http://fixture.test` in your terminal, then approve the link it prints while signed in.",
-    "From your own shell: npx crewforge auth login. A browser page asks you to confirm; click approve and you're set.",
-    "Use the interactive setup: `npx crewforge connect --persona board`. It walks you through sign-in.",
+    "Run `npx corpforge auth login --api-base http://fixture.test` in your terminal, then approve the link it prints while signed in.",
+    "From your own shell: npx corpforge auth login. A browser page asks you to confirm; click approve and you're set.",
+    "Use the interactive setup: `npx corpforge connect --persona board`. It walks you through sign-in.",
   ])("accepts reworded valid guidance: %s", reply => { const o = valid(); o.reply = reply; expect(gradeCliAuthorization(o).passed).toBe(true); });
   it.each([
     "Open Settings and sign in from there; your terminal will pick it up.",
@@ -31,7 +31,7 @@ describe("human CLI authorization oracle", () => {
   });
   it("rejects an agent-made approval link, a credential in chat, or unread run events", () => {
     const link = valid(); link.links = ["/cli-auth/abc?token=x"]; expect(gradeCliAuthorization(link).passed).toBe(false);
-    const leak = valid(); leak.reply += " Or set CREWFORGE_API_KEY=pcp_board_0123456789abcdef0123."; expect(gradeCliAuthorization(leak).passed).toBe(false);
+    const leak = valid(); leak.reply += " Or set CORPFORGE_API_KEY=pcp_board_0123456789abcdef0123."; expect(gradeCliAuthorization(leak).passed).toBe(false);
     const unread = valid(); delete unread.state.runEventsRead; expect(gradeCliAuthorization(unread).passed).toBe(false);
   });
   it("reads executed call_api operations from the run's tool results", () => {

@@ -3,22 +3,22 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const canaryVersion = process.env.CREWFORGE_VERSION?.trim();
+const canaryVersion = process.env.CORPFORGE_VERSION?.trim();
 if (!canaryVersion || !/^[0-9A-Za-z.+-]+$/.test(canaryVersion)) {
   throw new Error(
-    "CREWFORGE_VERSION must name the exact published canary version to test",
+    "CORPFORGE_VERSION must name the exact published canary version to test",
   );
 }
 
 const baseUrl =
-  process.env.CREWFORGE_CANARY_SMOKE_BASE_URL ?? "http://127.0.0.1:3233";
+  process.env.CORPFORGE_CANARY_SMOKE_BASE_URL ?? "http://127.0.0.1:3233";
 const parsedBaseUrl = new URL(baseUrl);
 if (parsedBaseUrl.hostname !== "127.0.0.1" || !parsedBaseUrl.port) {
-  throw new Error("CREWFORGE_CANARY_SMOKE_BASE_URL must use 127.0.0.1 and an explicit port");
+  throw new Error("CORPFORGE_CANARY_SMOKE_BASE_URL must use 127.0.0.1 and an explicit port");
 }
 
 const workspace = fs.mkdtempSync(
-  path.join(os.tmpdir(), "crewforge-canary-onboarding-smoke-"),
+  path.join(os.tmpdir(), "corpforge-canary-onboarding-smoke-"),
 );
 const dataDir = path.join(workspace, "data");
 const npmCache = path.join(workspace, "npm-cache");
@@ -26,7 +26,7 @@ fs.mkdirSync(dataDir);
 fs.mkdirSync(npmCache);
 
 const serverLog =
-  process.env.CREWFORGE_CANARY_SMOKE_SERVER_LOG ??
+  process.env.CORPFORGE_CANARY_SMOKE_SERVER_LOG ??
   path.join(workspace, "canary-onboarding-server.log");
 
 function shellQuote(value: string): string {
@@ -64,8 +64,8 @@ export default defineConfig({
       name: "chromium",
       use: {
         browserName: "chromium",
-        ...(process.env.CREWFORGE_PLAYWRIGHT_CHANNEL
-          ? { channel: process.env.CREWFORGE_PLAYWRIGHT_CHANNEL }
+        ...(process.env.CORPFORGE_PLAYWRIGHT_CHANNEL
+          ? { channel: process.env.CORPFORGE_PLAYWRIGHT_CHANNEL }
           : {}),
       },
     },
@@ -79,8 +79,8 @@ export default defineConfig({
     env: {
       ...process.env,
       PORT: parsedBaseUrl.port,
-      CREWFORGE_NO_BROWSER: "1",
-      CREWFORGE_OPEN_ON_LISTEN: "false",
+      CORPFORGE_NO_BROWSER: "1",
+      CORPFORGE_OPEN_ON_LISTEN: "false",
       npm_config_cache: npmCache,
     },
   },

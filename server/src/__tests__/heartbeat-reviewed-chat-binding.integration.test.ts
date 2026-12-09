@@ -24,12 +24,12 @@ import {
   nativeRunResults,
   statusDecisionEffects,
   workAssessments,
-} from "@crewforge/db";
-import { renderCrewforgeWakePrompt } from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/db";
+import { renderCorpforgeWakePrompt } from "@corpforge/adapter-utils/server-utils";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import {
   attestReviewedExternalChatRun,
-  buildCrewforgeWakePayload,
+  buildCorpforgeWakePayload,
 } from "../services/heartbeat.js";
 import {
   listAuthorizedChatAttachments,
@@ -88,7 +88,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
         id: agentId,
         companyId,
         name: "Chat runner",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: { provider: "codex" },
         status: "active",
       });
@@ -224,7 +224,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
         companyId,
         endpointId,
         principalId,
-        crewforgeUserId: userId,
+        corpforgeUserId: userId,
         status: "linked",
       });
     await db
@@ -341,13 +341,13 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
       checkoutRunId: null,
       executionRunId: runId,
     });
-    const wake = await buildCrewforgeWakePayload({
+    const wake = await buildCorpforgeWakePayload({
       db,
       companyId,
       agentId,
       contextSnapshot: {
         ...context,
-        crewforgeExternalChatExecutionBound: true,
+        corpforgeExternalChatExecutionBound: true,
       },
     });
     expect(wake).toMatchObject({
@@ -355,7 +355,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
       externalChatExecutionBound: true,
       externalChatProvider: provider,
     });
-    const prompt = renderCrewforgeWakePrompt(wake);
+    const prompt = renderCorpforgeWakePrompt(wake);
     expect(prompt).toContain("not a checkout, approval");
     expect(prompt).toContain("task remains in review");
     expect(prompt).not.toContain("checked out the issue for this run");
@@ -370,8 +370,8 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
       assigneeAgentId: agentId,
       contextSnapshot: {
         ...context,
-        crewforgeHarnessCheckedOut: true,
-        crewforgeExternalChatExecutionBound: true,
+        corpforgeHarnessCheckedOut: true,
+        corpforgeExternalChatExecutionBound: true,
       },
       reviewAttention: { state: "stalled", paths: [], reason: "Review path consumed" },
       existingWake: false,
@@ -393,8 +393,8 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
   it("reauthorizes a review recovery from its retained message batch without approving the task", async () => {
     const [before] = await db.select().from(issues).where(eq(issues.id, issueId));
     await withReviewRecovery(async (recovery) => {
-      expect(recovery).not.toHaveProperty("crewforgeHarnessCheckedOut");
-      expect(recovery).not.toHaveProperty("crewforgeExternalChatExecutionBound");
+      expect(recovery).not.toHaveProperty("corpforgeHarnessCheckedOut");
+      expect(recovery).not.toHaveProperty("corpforgeExternalChatExecutionBound");
       await expect(attest(recovery)).resolves.toBe(true);
       expect((await db.select().from(issues).where(eq(issues.id, issueId)))[0]).toEqual(before);
       expect((await db.select().from(issueThreadInteractions)
@@ -446,7 +446,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
       .where(eq(issues.id, issueId));
     try {
       await expect(
-        attest({ ...context, crewforgeExternalChatExecutionBound: true }),
+        attest({ ...context, corpforgeExternalChatExecutionBound: true }),
       ).resolves.toBe(false);
     } finally {
       await db
@@ -461,7 +461,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
       attest({
         ...context,
         source: "chat:telegram",
-        crewforgeExternalChatExecutionBound: true,
+        corpforgeExternalChatExecutionBound: true,
       }),
     ).resolves.toBe(false);
     await db
@@ -599,7 +599,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
   async function finalizingPredecessor() {
     const predecessorRunId = randomUUID(), contractId = randomUUID(), resultId = randomUUID(), assessmentId = randomUUID();
     await db.insert(completionContracts).values({ id: contractId, companyId, issueId, revision: ++predecessorContractRevision,
-      schemaVersion: "crewforge.completion-contract.v1", policyVersion: "test", risk: "standard",
+      schemaVersion: "corpforge.completion-contract.v1", policyVersion: "test", risk: "standard",
       completionAuthority: "server_arbiter", incompleteCriteriaPolicy: "preserve_non_terminal",
       contractJson: {}, canonicalSha256: contractId, createdByActorType: "system", createdByActorId: "test" });
     await db.insert(heartbeatRuns).values({ id: predecessorRunId, companyId, agentId, status: "running",
@@ -701,7 +701,7 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
           try {
             return await authorize(...args);
           } catch (error) {
-            expect(error).toMatchObject({ message: "crewforge_runner_chat_attachment_binding_denied" });
+            expect(error).toMatchObject({ message: "corpforge_runner_chat_attachment_binding_denied" });
             await db.update(chatDeliveries)
               .set({ state: "processed", processedAt: new Date() })
               .where(eq(chatDeliveries.id, deliveryId));
@@ -766,13 +766,13 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
 
   it("binds closed historical/current readers without pretending checkout occurred", async () => {
     expect(await attest()).toBe(true);
-    const wake = await buildCrewforgeWakePayload({
+    const wake = await buildCorpforgeWakePayload({
       db,
       companyId,
       agentId,
       contextSnapshot: {
         ...context,
-        crewforgeExternalChatExecutionBound: true,
+        corpforgeExternalChatExecutionBound: true,
       },
     });
     await db
@@ -780,8 +780,8 @@ describe.each(["slack", "discord"] as const)("reviewed %s execution binding", (p
       .set({
         contextSnapshot: {
           ...context,
-          crewforgeExternalChatExecutionBound: true,
-          crewforgeWake: { ...wake, fallbackFetchNeeded: true },
+          corpforgeExternalChatExecutionBound: true,
+          corpforgeWake: { ...wake, fallbackFetchNeeded: true },
         },
       })
       .where(eq(heartbeatRuns.id, runId));

@@ -18,7 +18,7 @@ import {
   storybookEntityNameMap,
   storybookEntityTitleMap,
   storybookIssues,
-} from "../../fixtures/crewforgeData";
+} from "../../fixtures/corpforgeData";
 
 function Section({
   eyebrow,
@@ -30,9 +30,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="crewforge-story__frame overflow-hidden">
+    <section className="corpforge-story__frame overflow-hidden">
       <div className="border-b border-border px-5 py-4">
-        <div className="crewforge-story__label">{eyebrow}</div>
+        <div className="corpforge-story__label">{eyebrow}</div>
         <h2 className="mt-1 text-xl font-semibold">{title}</h2>
       </div>
       <div className="p-5">{children}</div>
@@ -42,15 +42,15 @@ function Section({
 
 function ControlPlaneSurfaces() {
   return (
-    <div className="crewforge-story">
-      <main className="crewforge-story__inner space-y-6">
-        <section className="crewforge-story__frame p-6">
+    <div className="corpforge-story">
+      <main className="corpforge-story__inner space-y-6">
+        <section className="corpforge-story__frame p-6">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div>
-              <div className="crewforge-story__label">Product surfaces</div>
+              <div className="corpforge-story__label">Product surfaces</div>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">Control-plane boards and cards</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                Crewforge's common board surfaces are deliberately dense: task rows, approvals, budget policy cards,
+                CorpForge's common board surfaces are deliberately dense: task rows, approvals, budget policy cards,
                 and audit rows all need to scan quickly while preserving enough state to make autonomous work governable.
               </p>
             </div>
@@ -254,10 +254,10 @@ const meta = {
     docs: {
       description: {
         component:
-          "Product-surface stories exercise the board UI components that carry Crewforge's task, approval, budget, activity, and agent governance workflows.",
+          "Product-surface stories exercise the board UI components that carry CorpForge's task, approval, budget, activity, and agent governance workflows.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "tasks/organize",
         "questions-and-approvals/governance",

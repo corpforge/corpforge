@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { parseCrewforgeQuestionResponse } from "@crewforge/crewforge-runner";
+import { parseCorpforgeQuestionResponse } from "@corpforge/corpforge-runner";
 import { buildMuseSetupInstruction, museReceiverAssets } from "../services/muse-setup.js";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi } from "vitest";
 import express from "express";
 import request from "supertest";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { museTransportRoutes } from "../routes/muse.js";
 
 // Asset routing must not create a credential, touch a DB or start a receiver.
@@ -25,12 +25,12 @@ describe("personal Muse client durability", () => {
 
 
 describe("Muse canonical multi-select compatibility", () => {
-  const questionSet = { schema: "crewforge.question_set.v1", questions: [
+  const questionSet = { schema: "corpforge.question_set.v1", questions: [
     { id: "choices", prompt: "Choose supported options", required: true, answerMode: "multi_select",
       options: Array.from({ length: 128 }, (_, index) => ({ id: `choice-${index}`, label: `Choice ${index}` })) },
     { id: "format", prompt: "Choose a format", required: true, answerMode: "text" },
   ] };
-  const response = (selectedOptionIds: string[]) => ({ schema: "crewforge.question_response.v1",
+  const response = (selectedOptionIds: string[]) => ({ schema: "corpforge.question_response.v1",
     answers: { choices: { selectedOptionIds }, format: { text: "Markdown" } } });
   const clientValid = (value: unknown) => JSON.parse(execFileSync("python3", ["-c",
     "import importlib.util,json,sys; sys.dont_write_bytecode=True; spec=importlib.util.spec_from_file_location('muse_validator',sys.argv[1]); module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module); print(json.dumps(module.input_response_valid(json.load(sys.stdin))))",
@@ -39,19 +39,19 @@ describe("Muse canonical multi-select compatibility", () => {
 
   it.each([64, 65, 128])("accepts all %s canonical selections without losing another question", count => {
     const value = response(Array.from({ length: count }, (_, index) => `choice-${index}`));
-    expect(parseCrewforgeQuestionResponse(questionSet, value)).toEqual(value);
+    expect(parseCorpforgeQuestionResponse(questionSet, value)).toEqual(value);
     expect(clientValid(value)).toBe(true);
   });
 
   it("retains duplicate and overflow rejection and canonical option-membership authority", () => {
     for (const selected of [Array.from({ length: 129 }, (_, index) => `choice-${index}`), ["choice-0", "choice-0"]]) {
       const value = response(selected);
-      expect(() => parseCrewforgeQuestionResponse(questionSet, value)).toThrow();
+      expect(() => parseCorpforgeQuestionResponse(questionSet, value)).toThrow();
       expect(clientValid(value)).toBe(false);
     }
     const unknown = response(["unknown-choice"]);
     expect(clientValid(unknown)).toBe(true); // Local journal validation has no persisted question set.
-    expect(() => parseCrewforgeQuestionResponse(questionSet, unknown)).toThrow(/unknown option/);
+    expect(() => parseCorpforgeQuestionResponse(questionSet, unknown)).toThrow(/unknown option/);
   });
 });
 
@@ -59,44 +59,44 @@ describe("Muse approval-aware setup",()=>{
   it.each([1, 2, 3, 4, 5, 6, 7, 8] as const)("preserves every published version%s byte pin", async version => {
     const pins = {
     "1": {
-        "client.py": "7f7f7873cd8cafd4bf39ce47778db32c025dda0e47496dee0bde53dcd1ec2c67",
-        "detector.sh": "e39dce0955f7b5fa940dcd711f5e0b15730f7aadea8e7a210fa461b1fc5a187a",
-        "instructions.md": "d80154ab1477b00efd15f120774447ffe97c42dcdc3d10f5ff54f5fcf4b3630b"
+        "client.py": "e23950e63fb9fa2ae5db7b9c75d5c23e4abfe811d158732b6bd3fecd34c85c8e",
+        "detector.sh": "4e20df0dc3d4aaed6dbbd5d4becd09b2cc5da9f704da8229cfd30c35c81d2bf9",
+        "instructions.md": "6c2e0ff7a4b9b7ac190ad850cc830bb8539ce61cfb64b9e98f561a3d23adc41c"
     },
     "2": {
-        "client.py": "4a62d22f65cd6a2c6764f14a6e52ff022e0e37d8d99720c594c265f0fad3309a",
-        "detector.sh": "000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104",
-        "instructions.md": "cafff852294c5ff873366ddaea1c5904e6581515f2ee71bb2863a1d5f92121a9"
+        "client.py": "c2a9f549ecc77dd75c02e8229d70c0b8f257bf3fa94118dc9bae0305ce675f1a",
+        "detector.sh": "4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af",
+        "instructions.md": "392b77ef974923183c20099d78fa1c0cfbadb54ca0c30f1b3838ae1c884b8b56"
     },
     "3": {
-        "client.py": "434063b00e147674b947488d95e09157afb78f739899c3d5827651420b3d8044",
-        "detector.sh": "000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104",
-        "instructions.md": "d0a47a1ebdb3898922523ddb8454e03ab5aeae7313195a929f30824b2cf14123"
+        "client.py": "f2e2964c9bf552de2ef0cd3f794ab31a47c641fbe7632195bf481a887a20c877",
+        "detector.sh": "4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af",
+        "instructions.md": "2578b7ece175303b3f276cffefd2151ce3fdc5371fea60a89b7bd6feb65d2f50"
     },
     "4": {
-        "client.py": "449f4293dcd3a031e2f86b78e0686bf9a941424ddbca886b27a51ad2afeb84f0",
-        "detector.sh": "000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104",
-        "instructions.md": "c303954d130a0e3cb095f3c1deb71f864e36761601f657170996c49c93119786"
+        "client.py": "619b40a438eea002fb731cfcc01e7bb059ece137d9ceb1dee25065f103827d66",
+        "detector.sh": "4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af",
+        "instructions.md": "6fc912d8d4d9f4ee519a91f149002142fb35ac9a58f97115b9615630b2e1682c"
     },
     "5": {
-        "client.py": "e1c61c64782793783c860fa77c4efa304c180a2dc33810dd560c56165f8b8af0",
-        "detector.sh": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f",
-        "instructions.md": "12f4aebd459c3385a7faa2136c45a14274d199c892eb95f4b473bcf5a1c0fcd8"
+        "client.py": "fbdd24a9b6323b70954cd25baba898223f429f010efd8ea1672a3e12ca52cc39",
+        "detector.sh": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648",
+        "instructions.md": "586dbddf9743db26da386b3c0efc52758c86e6eff1bb60ca86adb200088f55d6"
     },
     "6": {
-        "client.py": "f1c53ff9b4c783a64bc230d65bf0fc43efc9b8289940f55ad5f6272e1f8f26ac",
-        "detector.sh": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f",
-        "instructions.md": "e876f49eb13020b0fab2a5720b425af69527f69377e77df061e8b4f687fc48b1"
+        "client.py": "fad0f1c1562cb4696c7c188e92db03c2471810ba372219b8c80d170bd5fe3255",
+        "detector.sh": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648",
+        "instructions.md": "c8ec94fecad92adba82856383135ac6d967273717c94ba7559d0c219b69886ae"
     },
     "7": {
-        "client.py": "bf4d4ded9393ef66cacb114d06e5879f4cd8d3d472328d81228ccc38079094a5",
-        "detector.sh": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f",
-        "instructions.md": "a05e47cd7a3cfa7b3411e60bd6265275954688c900cfed178d1fb226a380231b"
+        "client.py": "a44b971d3a0fc007d32bef775cbe4f51014d9002578f22079edefb7866c20f7f",
+        "detector.sh": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648",
+        "instructions.md": "5eaac3d6ec8be1576efd30f399bc924cfcc2166b393adaa3fbd1f85d0c945440"
     },
     "8": {
-        "client.py": "416ffb0d0adb233fc3f8b164e9e7bc352e8987c54ee2a9274e1d573c4f24899d",
-        "detector.sh": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f",
-        "instructions.md": "58ef63476c4757390d103eefb3842a120f5ec97164f8514c0abc80fdbd87acc8"
+        "client.py": "9feccb47538d73005edffac5edb18bff2bc4f55eb89428b5569fc2b2b10ab091",
+        "detector.sh": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648",
+        "instructions.md": "a31b5f918cd2228b30510b62cb7d6d99c020e49f5668c81db4eec00ff857c89f"
     }
 };
     expect((await museReceiverAssets(version)).manifest.assets).toEqual(
@@ -108,29 +108,29 @@ describe("Muse approval-aware setup",()=>{
     expect(current.detector).toBe(historical.detector);
     expect(current.instructions).toContain("input-receipts-v2/");
     expect(current.instructions).toContain("work-continuations/");
-    expect(current.instructions).toContain("crewforge.muse_work_continuation.v1");
+    expect(current.instructions).toContain("corpforge.muse_work_continuation.v1");
     expect(current.client).toContain('VERSION = "9"');
   });
 
   it("preserves the published asset5 pins after completion guidance changes", async () => {
     expect((await museReceiverAssets(5)).manifest.assets).toEqual({
   "client.py": {
-    "sha256": "e1c61c64782793783c860fa77c4efa304c180a2dc33810dd560c56165f8b8af0"
+    "sha256": "fbdd24a9b6323b70954cd25baba898223f429f010efd8ea1672a3e12ca52cc39"
   },
   "detector.sh": {
-    "sha256": "0ca1f38e60adfe996d9426a5ad9dc3e466e80ef1797d6a958f53df9972b8179f"
+    "sha256": "07fb4364c96286b178928b21a5db9d328b43d0642471133b1cbb19213f305648"
   },
   "instructions.md": {
-    "sha256": "12f4aebd459c3385a7faa2136c45a14274d199c892eb95f4b473bcf5a1c0fcd8"
+    "sha256": "586dbddf9743db26da386b3c0efc52758c86e6eff1bb60ca86adb200088f55d6"
   }
 });
   });
   it("preserves the published asset4 pins after a receiver update", async () => {
     const assets = await museReceiverAssets(4);
     expect(assets.manifest.assets).toEqual({
-      "client.py": { sha256: "449f4293dcd3a031e2f86b78e0686bf9a941424ddbca886b27a51ad2afeb84f0" },
-      "detector.sh": { sha256: "000940312614c30271e508feb142d96b84c5991c6648101426c7c8fc4b826104" },
-      "instructions.md": { sha256: "c303954d130a0e3cb095f3c1deb71f864e36761601f657170996c49c93119786" },
+      "client.py": { sha256: "619b40a438eea002fb731cfcc01e7bb059ece137d9ceb1dee25065f103827d66" },
+      "detector.sh": { sha256: "4731f5b32b99e2323cf78ec059738caedce53bdb2145a5cf1cb249cc53c626af" },
+      "instructions.md": { sha256: "6fc912d8d4d9f4ee519a91f149002142fb35ac9a58f97115b9615630b2e1682c" },
     });
   });
   it("orders current-chat consent, pinned asset9, public preflight, authenticated status and hook registration",async()=>{
@@ -159,7 +159,7 @@ describe("Muse approval-aware setup",()=>{
 });
 
 describe("finite immutable Muse asset routing", () => {
-  function app() { const value = express(); value.use(museTransportRoutes({} as Db, "https://crewforge.invalid")); return value; }
+  function app() { const value = express(); value.use(museTransportRoutes({} as Db, "https://corpforge.invalid")); return value; }
   it("serves all nine pinned versions and only their four exact GET paths", async () => {
     const value = app();
     for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9] as const) {

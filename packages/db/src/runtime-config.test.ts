@@ -30,48 +30,48 @@ afterEach(() => {
 
 describe("resolveDatabaseTarget", () => {
   it("uses DATABASE_URL from process env first", () => {
-    process.env.DATABASE_URL = "postgres://env-user:env-pass@db.example.com:5432/crewforge";
+    process.env.DATABASE_URL = "postgres://env-user:env-pass@db.example.com:5432/corpforge";
 
     const target = resolveDatabaseTarget();
 
     expect(target).toMatchObject({
       mode: "postgres",
-      connectionString: "postgres://env-user:env-pass@db.example.com:5432/crewforge",
+      connectionString: "postgres://env-user:env-pass@db.example.com:5432/corpforge",
       source: "DATABASE_URL",
     });
   });
 
-  it("uses DATABASE_URL from repo-local .crewforge/.env", () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-db-runtime-"));
+  it("uses DATABASE_URL from repo-local .corpforge/.env", () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-db-runtime-"));
     const projectDir = path.join(tempDir, "repo");
     fs.mkdirSync(projectDir, { recursive: true });
     process.chdir(projectDir);
-    delete process.env.CREWFORGE_CONFIG;
-    writeJson(path.join(projectDir, ".crewforge", "config.json"), {
+    delete process.env.CORPFORGE_CONFIG;
+    writeJson(path.join(projectDir, ".corpforge", "config.json"), {
       database: { mode: "embedded-postgres", embeddedPostgresPort: 54329 },
     });
     writeText(
-      path.join(projectDir, ".crewforge", ".env"),
-      'DATABASE_URL="postgres://file-user:file-pass@db.example.com:6543/crewforge"\n',
+      path.join(projectDir, ".corpforge", ".env"),
+      'DATABASE_URL="postgres://file-user:file-pass@db.example.com:6543/corpforge"\n',
     );
 
     const target = resolveDatabaseTarget();
 
     expect(target).toMatchObject({
       mode: "postgres",
-      connectionString: "postgres://file-user:file-pass@db.example.com:6543/crewforge",
-      source: "crewforge-env",
+      connectionString: "postgres://file-user:file-pass@db.example.com:6543/corpforge",
+      source: "corpforge-env",
     });
   });
 
   it("uses config postgres connection string when configured", () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-db-runtime-"));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-db-runtime-"));
     const configPath = path.join(tempDir, "instance", "config.json");
-    process.env.CREWFORGE_CONFIG = configPath;
+    process.env.CORPFORGE_CONFIG = configPath;
     writeJson(configPath, {
       database: {
         mode: "postgres",
-        connectionString: "postgres://cfg-user:cfg-pass@db.example.com:5432/crewforge",
+        connectionString: "postgres://cfg-user:cfg-pass@db.example.com:5432/corpforge",
       },
     });
 
@@ -79,19 +79,19 @@ describe("resolveDatabaseTarget", () => {
 
     expect(target).toMatchObject({
       mode: "postgres",
-      connectionString: "postgres://cfg-user:cfg-pass@db.example.com:5432/crewforge",
+      connectionString: "postgres://cfg-user:cfg-pass@db.example.com:5432/corpforge",
       source: "config.database.connectionString",
     });
   });
 
   it("falls back to embedded postgres settings from config", () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-db-runtime-"));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-db-runtime-"));
     const configPath = path.join(tempDir, "instance", "config.json");
-    process.env.CREWFORGE_CONFIG = configPath;
+    process.env.CORPFORGE_CONFIG = configPath;
     writeJson(configPath, {
       database: {
         mode: "embedded-postgres",
-        embeddedPostgresDataDir: "~/crewforge-test-db",
+        embeddedPostgresDataDir: "~/corpforge-test-db",
         embeddedPostgresPort: 55444,
       },
     });
@@ -100,19 +100,19 @@ describe("resolveDatabaseTarget", () => {
 
     expect(target).toMatchObject({
       mode: "embedded-postgres",
-      dataDir: path.resolve(os.homedir(), "crewforge-test-db"),
+      dataDir: path.resolve(os.homedir(), "corpforge-test-db"),
       port: 55444,
       source: "embedded-postgres@55444",
     });
   });
 
   it("uses the instance root for a fresh default embedded postgres target", () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-db-home-"));
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-db-cwd-"));
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-db-home-"));
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-db-cwd-"));
     process.chdir(cwd);
-    process.env.CREWFORGE_HOME = home;
-    delete process.env.CREWFORGE_CONFIG;
-    delete process.env.CREWFORGE_INSTANCE_ID;
+    process.env.CORPFORGE_HOME = home;
+    delete process.env.CORPFORGE_CONFIG;
+    delete process.env.CORPFORGE_INSTANCE_ID;
     delete process.env.DATABASE_URL;
 
     const target = resolveDatabaseTarget();

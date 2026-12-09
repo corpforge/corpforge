@@ -12,7 +12,7 @@ import {
   issueComments,
   issues,
   plugins,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { resolveExternalTestDatabaseUrl } from "./helpers/external-test-database.js";
 import {
   getEmbeddedPostgresTestSupport,
@@ -24,12 +24,12 @@ import {
   externalObjectService,
   type ExternalObjectResolver,
 } from "../services/external-objects.js";
-import { canonicalizeExternalObjectUrl } from "@crewforge/shared/external-objects-server";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import { canonicalizeExternalObjectUrl } from "@corpforge/shared/external-objects-server";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import { createGitHubExternalObjectProvider } from "../services/github-external-object-provider.js";
 
-const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_EXTERNAL_OBJECTS_TEST_DATABASE_URL");
+const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_EXTERNAL_OBJECTS_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -714,7 +714,7 @@ describeEmbeddedPostgres("externalObjectService", () => {
 
   beforeAll(async () => {
     if (externalDatabaseUrl) await applyPendingMigrations(externalDatabaseUrl);
-    if (!externalDatabaseUrl) tempDb = await startEmbeddedPostgresTestDatabase("crewforge-external-objects-");
+    if (!externalDatabaseUrl) tempDb = await startEmbeddedPostgresTestDatabase("corpforge-external-objects-");
     db = createDb(externalDatabaseUrl ?? tempDb!.connectionString, { maxConnections: 6 });
   }, 90_000);
 
@@ -750,7 +750,7 @@ describeEmbeddedPostgres("externalObjectService", () => {
     const issueId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `E${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -1355,13 +1355,13 @@ describeEmbeddedPostgres("externalObjectService", () => {
       })
       .where(eq(issues.id, issueId));
 
-    const manifest: CrewforgePluginManifestV1 = {
-      id: "crewforge.mock-object-provider",
+    const manifest: CorpforgePluginManifestV1 = {
+      id: "corpforge.mock-object-provider",
       apiVersion: 1,
       version: "1.0.0",
       displayName: "Mock Object Provider",
       description: "Detects mock tracker tickets",
-      author: "Crewforge",
+      author: "CorpForge",
       categories: ["connector"],
       capabilities: ["external.objects.detect", "external.objects.read"],
       entrypoints: { worker: "dist/worker.js" },
@@ -1376,7 +1376,7 @@ describeEmbeddedPostgres("externalObjectService", () => {
     };
     const [plugin] = await db.insert(plugins).values({
       pluginKey: manifest.id,
-      packageName: "@crewforge/mock-object-provider",
+      packageName: "@corpforge/mock-object-provider",
       version: manifest.version,
       apiVersion: 1,
       categories: manifest.categories,

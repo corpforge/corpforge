@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ConnectToolAppResult, McpJsonImportPreview } from "@crewforge/shared";
+import type { ConnectToolAppResult, McpJsonImportPreview } from "@corpforge/shared";
 import { PasteConfigTab } from "./PasteConfigTab";
 
 const toolsApiMock = vi.hoisted(() => ({
@@ -93,7 +93,7 @@ function connectResult(overrides: Partial<ConnectToolAppResult> = {}): ConnectTo
       ownership: "customer",
       transport: "mcp_remote",
       authKind: "none",
-      credentialSource: "crewforge_vault",
+      credentialSource: "corpforge_vault",
       credentialPolicy: "shared",
       status: "draft",
       enabled: false,
@@ -365,7 +365,7 @@ describe("PasteConfigTab — activation handoff (PAP-11092)", () => {
               prefix: null,
               required: true,
             }],
-            warnings: ["Header Authorization will be stored as a Crewforge secret before activation."],
+            warnings: ["Header Authorization will be stored as a CorpForge secret before activation."],
           },
         ],
       },
@@ -474,10 +474,10 @@ describe("PasteConfigTab — activation handoff (PAP-11092)", () => {
       authorizationUrl: "https://provider.example.test/authorize?state=imported",
     }));
     await pasteAndCheck(NOTION_PREVIEW, NOTION_CONFIG);
-    const result = oauthConnectResult("https://my.crewforge.app/connections/confirm?session=legacy");
+    const result = oauthConnectResult("https://my.corpforge.app/connections/confirm?session=legacy");
     result.auth = {
       ...result.auth!,
-      handoff: { kind: "crewforge_cloud", session },
+      handoff: { kind: "corpforge_cloud", session },
     };
     toolsApiMock.connectApp.mockResolvedValue(result);
 
@@ -576,7 +576,7 @@ describe("PasteConfigTab — activation handoff (PAP-11092)", () => {
             config: { importedCommand: "npx -y @modelcontextprotocol/server-github", importedArgs: [] },
             credentialRefs: [{ name: "GITHUB_TOKEN", secretId: "draft-token", placement: "env", key: "GITHUB_TOKEN" }],
             credentialFields: [],
-            warnings: ["Imported stdio commands stay draft-only unless mapped to an approved Crewforge template."],
+            warnings: ["Imported stdio commands stay draft-only unless mapped to an approved CorpForge template."],
           },
         ],
       },

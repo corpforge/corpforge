@@ -1,25 +1,25 @@
 # Solo PostgreSQL para desarrollo local (sin servidor, sin secretos).
 #
 #   docker compose -f docker/docker-compose.dev-db.yml up -d
-#   DATABASE_URL=postgres://crewforge:crewforge@localhost:5433/crewforge pnpm dev
+#   DATABASE_URL=postgres://corpforge:corpforge@localhost:5433/corpforge pnpm dev
 #
 services:
   db:
     image: postgres:17-alpine
-    container_name: crewforge-dev-db
+    container_name: corpforge-dev-db
     environment:
-      POSTGRES_USER: crewforge
-      POSTGRES_PASSWORD: crewforge
-      POSTGRES_DB: crewforge
+      POSTGRES_USER: corpforge
+      POSTGRES_PASSWORD: corpforge
+      POSTGRES_DB: corpforge
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U crewforge -d crewforge"]
+      test: ["CMD-SHELL", "pg_isready -U corpforge -d corpforge"]
       interval: 2s
       timeout: 5s
       retries: 30
     ports:
-      - "127.0.0.1:${CREWFORGE_DEV_DB_PORT:-5433}:5432"
+      - "127.0.0.1:${CORPFORGE_DEV_DB_PORT:-5433}:5432"
     volumes:
-      - crewforge-dev-pgdata:/var/lib/postgresql/data
+      - corpforge-dev-pgdata:/var/lib/postgresql/data
 
 volumes:
-  crewforge-dev-pgdata:
+  corpforge-dev-pgdata:

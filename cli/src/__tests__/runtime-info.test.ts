@@ -6,7 +6,7 @@ import {
   readRuntimeInfo,
   removeRuntimeInfoForPid,
   writeRuntimeInfo,
-  type CrewforgeRuntimeInfo,
+  type CorpforgeRuntimeInfo,
 } from "../runtime-info.js";
 
 const roots: string[] = [];
@@ -15,8 +15,8 @@ afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
 });
 
-function fixture(): { filePath: string; info: CrewforgeRuntimeInfo } {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-runtime-info-"));
+function fixture(): { filePath: string; info: CorpforgeRuntimeInfo } {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-runtime-info-"));
   roots.push(root);
   return {
     filePath: path.join(root, "runtime-info.json"),

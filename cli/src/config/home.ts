@@ -7,33 +7,33 @@ import {
   resolveDefaultSecretsKeyFilePath as resolveSharedDefaultSecretsKeyFilePath,
   resolveDefaultStorageDir as resolveSharedDefaultStorageDir,
   resolveHomeAwarePath,
-  resolveCrewforgeConfigPathForInstance,
-  resolveCrewforgeHomeDir,
-  resolveCrewforgeInstanceId,
-  resolveCrewforgeInstanceRoot as resolveSharedCrewforgeInstanceRoot,
-} from "@crewforge/shared/home-paths";
+  resolveCorpforgeConfigPathForInstance,
+  resolveCorpforgeHomeDir,
+  resolveCorpforgeInstanceId,
+  resolveCorpforgeInstanceRoot as resolveSharedCorpforgeInstanceRoot,
+} from "@corpforge/shared/home-paths";
 
 export {
   expandHomePrefix,
   resolveHomeAwarePath,
-  resolveCrewforgeHomeDir,
-  resolveCrewforgeInstanceId,
+  resolveCorpforgeHomeDir,
+  resolveCorpforgeInstanceId,
 };
 
-export function resolveCrewforgeInstanceRoot(instanceId?: string): string {
-  return resolveSharedCrewforgeInstanceRoot({ instanceId });
+export function resolveCorpforgeInstanceRoot(instanceId?: string): string {
+  return resolveSharedCorpforgeInstanceRoot({ instanceId });
 }
 
 export function resolveDefaultConfigPath(instanceId?: string): string {
-  return resolveCrewforgeConfigPathForInstance({ instanceId });
+  return resolveCorpforgeConfigPathForInstance({ instanceId });
 }
 
 export function resolveDefaultContextPath(): string {
-  return path.resolve(resolveCrewforgeHomeDir(), "context.json");
+  return path.resolve(resolveCorpforgeHomeDir(), "context.json");
 }
 
 export function resolveDefaultCliAuthPath(): string {
-  return path.resolve(resolveCrewforgeHomeDir(), "auth.json");
+  return path.resolve(resolveCorpforgeHomeDir(), "auth.json");
 }
 
 export function resolveDefaultEmbeddedPostgresDir(instanceId?: string): string {
@@ -57,10 +57,10 @@ export function resolveDefaultBackupDir(instanceId?: string): string {
 }
 
 export function describeLocalInstancePaths(instanceId?: string) {
-  const resolvedInstanceId = resolveCrewforgeInstanceId(instanceId);
-  const instanceRoot = resolveCrewforgeInstanceRoot(resolvedInstanceId);
+  const resolvedInstanceId = resolveCorpforgeInstanceId(instanceId);
+  const instanceRoot = resolveCorpforgeInstanceRoot(resolvedInstanceId);
   return {
-    homeDir: resolveCrewforgeHomeDir(),
+    homeDir: resolveCorpforgeHomeDir(),
     instanceId: resolvedInstanceId,
     instanceRoot,
     configPath: resolveDefaultConfigPath(resolvedInstanceId),

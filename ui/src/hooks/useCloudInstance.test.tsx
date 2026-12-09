@@ -40,9 +40,9 @@ describe("useCloudInstance", () => {
     vi.stubGlobal("fetch", fetch);
     const cloud: CloudInstanceHealthStatus = {
       managed: true,
-      managedBy: "crewforge-cloud",
+      managedBy: "corpforge-cloud",
       stackSlug: "acme",
-      cloudBaseUrl: "https://app.crewforge.app",
+      cloudBaseUrl: "https://app.corpforge.app",
     };
     queryClient.setQueryData<HealthStatus>(queryKeys.health, { status: "ok", cloud });
     const root = createRoot(container);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorkTimelineResult } from "@crewforge/shared";
+import type { WorkTimelineResult } from "@corpforge/shared";
 import { chooseTickStepMs, computeLayout, issueColor, shortLabel, type LayoutOptions } from "./layout";
 
 const DAY = "2026-07-02";

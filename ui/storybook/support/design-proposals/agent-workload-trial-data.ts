@@ -1,5 +1,5 @@
-import type { Agent, Issue } from "@crewforge/shared";
-import { createIssue, storybookAgents, storybookAuthSession, storybookCompanies } from "../../fixtures/crewforgeData";
+import type { Agent, Issue } from "@corpforge/shared";
+import { createIssue, storybookAgents, storybookAuthSession, storybookCompanies } from "../../fixtures/corpforgeData";
 
 export const workloadAgentIds = {
   mira: "agent-workload-trial-mira",

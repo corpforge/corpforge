@@ -54,12 +54,12 @@ describe("durable system recovery budget", () => {
       expect(exhaustedSystemRecoveryAction(state)).not.toMatch(manual);
     const runId = exhausted.sourceRunId;
     const display = workspaceRecoveryDisplay({ runId, systemRecovery: exhausted, workspaceRecovery: {
-      schema: "crewforge.workspace-recovery.v1", runId, status: "blocked", stage: "verifying_stop", attempt: 1,
+      schema: "corpforge.workspace-recovery.v1", runId, status: "blocked", stage: "verifying_stop", attempt: 1,
       attemptLimit: 6, requestIds: [], retryable: true,
       message: "Automatic recovery of saved work stopped after 1 attempts (last failure: allocation_ownership_ambiguous). "
         + "Retry recovery to export and merge from the retained sandbox again; no provider turn is submitted. "
         + "If Retry keeps failing, inspect the run and its environment." } }, runId);
-    expect(display?.message).toContain("Crewforge refused to recover the saved files");
+    expect(display?.message).toContain("CorpForge refused to recover the saved files");
     expect(display?.message).not.toMatch(manual);
   });
 
@@ -69,12 +69,12 @@ describe("durable system recovery budget", () => {
     expect(refused).toMatchObject({ state: "exhausted", attempts: 1, retriesUsed: 0 });
     expect(isDeterministicRecoveryRefusal(refused)).toBe(true);
     const text = exhaustedSystemRecoveryAction(refused);
-    expect(text).toContain("Crewforge refused to recover the saved files");
-    expect(text).toContain("Crewforge cannot prove which runs used the sandbox that holds the saved files (allocation_ownership_ambiguous)");
+    expect(text).toContain("CorpForge refused to recover the saved files");
+    expect(text).toContain("CorpForge cannot prove which runs used the sandbox that holds the saved files (allocation_ownership_ambiguous)");
     expect(text).toContain("Retry runs the check again. The agent's result is saved");
     // Recovery never waits on a person or a release, and never promises a
     // fallback the hold may not get.
-    expect(text).not.toMatch(/succeeds only after|Crewforge is updated|last saved version/);
+    expect(text).not.toMatch(/succeeds only after|CorpForge is updated|last saved version/);
     expect(text).not.toMatch(/after automatic retries|stopped after|Retry to try again/);
 
     const once = failSystemRecovery(reserveSystemRecoveryAttempt(createSystemRecovery(randomUUID()), 0)!,
@@ -88,7 +88,7 @@ describe("durable system recovery budget", () => {
   it("promises an automatic retry for an unproven stop only while a re-arm remains", () => {
     const stop = { ...failSystemRecovery(reserveSystemRecoveryAttempt(createSystemRecovery(randomUUID()), 0)!,
       new SystemRecoveryFailure("agent_stop_unconfirmed", "recheck_evidence"), { now: 0 }), state: "exhausted" as const };
-    const marker = (rearms: number) => ({ stopProofRecovery: { schema: "crewforge.stop-proof-recovery.v1", rearms, nextRearmAt: null } });
+    const marker = (rearms: number) => ({ stopProofRecovery: { schema: "corpforge.stop-proof-recovery.v1", rearms, nextRearmAt: null } });
     expect(exhaustedSystemRecoveryAction(stop, {})).toMatch(/tries again automatically/);
     expect(exhaustedSystemRecoveryAction(stop, marker(3))).toMatch(/tries again automatically/);
     // Spent re-arms, or no evidence to judge them, keep the Retry text.

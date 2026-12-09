@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { agents, companies, createDb, heartbeatRuns } from "@crewforge/db";
+import { agents, companies, createDb, heartbeatRuns } from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -43,7 +43,7 @@ describeEmbeddedPostgres("dashboard service", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-dashboard-service-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-dashboard-service-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -104,7 +104,7 @@ describeEmbeddedPostgres("dashboard service", () => {
     await db.insert(companies).values([
       {
         id: companyId,
-        name: "Crewforge",
+        name: "CorpForge",
         issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
         requireBoardApprovalForNewAgents: false,
       },
@@ -216,7 +216,7 @@ describeEmbeddedPostgres("dashboard service", () => {
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -285,7 +285,7 @@ describeEmbeddedPostgres("dashboard service", () => {
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });

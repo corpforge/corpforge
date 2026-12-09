@@ -1,4 +1,4 @@
-import type { heartbeatRuns } from "@crewforge/db";
+import type { heartbeatRuns } from "@corpforge/db";
 
 type Run = Pick<typeof heartbeatRuns.$inferSelect, "status" | "startedAt" | "finishedAt" | "runtimeMode" | "errorCode" | "error" | "resultJson">;
 const SOURCES = ["operator", "queued_message", "shutdown", "provider", "transport", "control_plane", "controller_lease", "unknown"] as const;

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { toolRuntimeMetricCounters } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { toolRuntimeMetricCounters } from "@corpforge/db";
 
 export const TOOL_RUNTIME_AUDIT_WRITE_FAILURE_METRIC = "audit_write_failed";
 

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
-import { setExpensiveWorkspaceGitExecutor } from "@crewforge/adapter-utils/git-workspace-sync";
-import { runWorkspaceGitProcess } from "@crewforge/adapter-utils/workspace-git-stream";
+import { setExpensiveWorkspaceGitExecutor } from "@corpforge/adapter-utils/git-workspace-sync";
+import { runWorkspaceGitProcess } from "@corpforge/adapter-utils/workspace-git-stream";
 import { HttpError } from "../errors.js";
 import { logger } from "../middleware/logger.js";
 
@@ -210,10 +210,10 @@ export function workspaceGitSchedulerOptionsFromEnv(
   "concurrency" | "queueCapacity" | "timeoutMs" | "defaultCacheTtlMs"
 >> {
   return {
-    concurrency: envInteger(env, "CREWFORGE_WORKSPACE_GIT_SCAN_CONCURRENCY", DEFAULT_CONCURRENCY, 1, 16),
-    queueCapacity: envInteger(env, "CREWFORGE_WORKSPACE_GIT_SCAN_QUEUE_CAPACITY", DEFAULT_QUEUE_CAPACITY, 0, 1_024),
-    timeoutMs: envInteger(env, "CREWFORGE_WORKSPACE_GIT_SCAN_TIMEOUT_MS", DEFAULT_TIMEOUT_MS, 100, 120_000),
-    defaultCacheTtlMs: envInteger(env, "CREWFORGE_WORKSPACE_GIT_SCAN_CACHE_TTL_MS", DEFAULT_CACHE_TTL_MS, 0, 60_000),
+    concurrency: envInteger(env, "CORPFORGE_WORKSPACE_GIT_SCAN_CONCURRENCY", DEFAULT_CONCURRENCY, 1, 16),
+    queueCapacity: envInteger(env, "CORPFORGE_WORKSPACE_GIT_SCAN_QUEUE_CAPACITY", DEFAULT_QUEUE_CAPACITY, 0, 1_024),
+    timeoutMs: envInteger(env, "CORPFORGE_WORKSPACE_GIT_SCAN_TIMEOUT_MS", DEFAULT_TIMEOUT_MS, 100, 120_000),
+    defaultCacheTtlMs: envInteger(env, "CORPFORGE_WORKSPACE_GIT_SCAN_CACHE_TTL_MS", DEFAULT_CACHE_TTL_MS, 0, 60_000),
   };
 }
 

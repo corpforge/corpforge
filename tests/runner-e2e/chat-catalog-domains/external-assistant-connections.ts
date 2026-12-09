@@ -139,7 +139,7 @@ export const assistantConnectionExternalCases = [
     gradeAssistantSetup,
     {
       authentication: "human-session",
-      oracleVersion: "crewforge.chat-catalog.external-decline-consent.v2",
+      oracleVersion: "corpforge.chat-catalog.external-decline-consent.v2",
       sourceFiles: [
         "chat-catalog-domains/external-assistant-connections.ts",
         "chat-catalog-domains/external-support.ts",
@@ -156,7 +156,7 @@ export const assistantConnectionExternalCases = [
         await ctx.input.page.goto(request.consentUrl);
         await expect(
           ctx.input.page.getByRole("heading", {
-            name: /^Connect .+ to Crewforge$/,
+            name: /^Connect .+ to CorpForge$/,
           }),
         ).toBeVisible();
         await ctx.input.page
@@ -186,7 +186,7 @@ export const assistantConnectionExternalCases = [
         const client = await mcp(grants.get(ctx)!.tokens);
         try {
           state.otherGrantStillUsable =
-            (await client.call("crewforge_connection")).structuredContent
+            (await client.call("corpforge_connection")).structuredContent
               ?.companyId === ctx.input.fixtures.company.id;
         } finally {
           await client.close();

@@ -9,8 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agentTaskSessions, agents, companies, createDb, environmentLeases, environments, heartbeatRunEvents, heartbeatRuns, issues, nativeRunFinalizations, nativeRunResults, nativeRunnerCheckpoints } from "@crewforge/db";
-import { DurablePrpControlPlane, parseNativeExecutionInput, type PersistedNativeSession } from "../../vendor/crewforge-runner/index.js";
+import { agentTaskSessions, agents, companies, createDb, environmentLeases, environments, heartbeatRunEvents, heartbeatRuns, issues, nativeRunFinalizations, nativeRunResults, nativeRunnerCheckpoints } from "@corpforge/db";
+import { DurablePrpControlPlane, parseNativeExecutionInput, type PersistedNativeSession } from "../../vendor/corpforge-runner/index.js";
 import { startRecoveryPostgres, recoveryPostgresSupport } from "../../__tests__/helpers/recovery-postgres.js";
 import { createIsolatedTestHome } from "../../__tests__/helpers/isolated-test-home.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
@@ -26,24 +26,24 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
   let db: ReturnType<typeof createDb>;
   let home: ReturnType<typeof createIsolatedTestHome>;
   let root: string;
-  const previousHome = process.env.CREWFORGE_HOME;
+  const previousHome = process.env.CORPFORGE_HOME;
   const companyId = randomUUID(), agentId = randomUUID();
   const compatibility = { configDigest: `sha256:${"a".repeat(64)}`, processConfigDigest: null };
   beforeAll(async () => {
     home = createIsolatedTestHome();
-    process.env.CREWFORGE_HOME = home.home;
+    process.env.CORPFORGE_HOME = home.home;
     root = await mkdtemp(join(tmpdir(), "native-controller-discovery-"));
     database = await startRecoveryPostgres("native-controller-discovery-");
     db = createDb(database.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Controller discovery", issuePrefix: "NCD" });
-    await db.insert(agents).values({ id: agentId, companyId, name: "Runner", adapterType: "crewforge_runner", adapterConfig: { provider: "codex" } });
+    await db.insert(agents).values({ id: agentId, companyId, name: "Runner", adapterType: "corpforge_runner", adapterConfig: { provider: "codex" } });
   }, 60_000);
   afterAll(async () => {
     await database?.cleanup();
     if (root) await rm(root, { recursive: true, force: true });
     home?.cleanup();
-    if (previousHome === undefined) delete process.env.CREWFORGE_HOME;
-    else process.env.CREWFORGE_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = previousHome;
   });
 
   async function seed() {
@@ -72,7 +72,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     await db.update(heartbeatRuns).set({ status: "succeeded", finishedAt: new Date(), runnerProfileJson: profile }).where(eq(heartbeatRuns.id, runId));
     const scope = { companyId, agentId, issueId, runId, normalizedSessionId: native.normalizedSessionId };
     return { scope, native, profile, snapshot, owner,
-      supervisor: { schema: "crewforge.native-session-supervisor.v1", ...compatibility, snapshot } };
+      supervisor: { schema: "corpforge.native-session-supervisor.v1", ...compatibility, snapshot } };
   }
 
   it("imports a retained source once, rejects stale input, and resolves it without any local projection", async () => {
@@ -101,7 +101,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     const fixture = await seed(), runId = randomUUID(), environmentId = randomUUID(), leaseId = randomUUID();
     const remoteCwd = join(root, runId, "remote"), providerLeaseId = randomUUID();
     const previous = parseNativeExecutionInput({
-      schema: "crewforge.native-execution-input.v1", provider: { kind: "codex", model: null },
+      schema: "corpforge.native-execution-input.v1", provider: { kind: "codex", model: null },
       binding: { companyId, agentId, issueId: fixture.scope.issueId, runId: fixture.scope.runId,
         executionWorkspaceId: randomUUID() },
       task: { identifier: "NCD-1", title: "Continue retained work", description: null,
@@ -109,7 +109,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
       workspace: { cwd: remoteCwd, repoUrl: null, repoRef: null, branchName: null },
       session: { normalizedSessionId: fixture.scope.normalizedSessionId, driverKind: "codex_app_server",
         protocolVersion: 1, lifecyclePolicy: { mode: "warm", idleTimeoutMs: 60_000 } },
-      completionContract: { id: randomUUID(), sha256: "fixture", schemaVersion: "crewforge.completion-contract.v1",
+      completionContract: { id: randomUUID(), sha256: "fixture", schemaVersion: "corpforge.completion-contract.v1",
         contract: { revision: "1", objective: "Continue the saved work", criteria: [{ id: "objective", requirement: "Save the result" }] } },
       credentialBindings: [], interactionResponses: [],
     });
@@ -134,7 +134,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     const identity = { runId: fixture.scope.runId, normalizedSessionId: fixture.scope.normalizedSessionId,
       runnerInstanceId: fixture.native.runnerInstanceId, environmentLeaseId: fixture.native.environmentLeaseId,
       turnId: fixture.native.turnId, itemId: fixture.native.itemId };
-    const runnerRoot = join(remoteCwd, ".crewforge-runtime", "crewforge-runner", "sessions",
+    const runnerRoot = join(remoteCwd, ".corpforge-runtime", "corpforge-runner", "sessions",
       createHash("sha256").update(fixture.scope.normalizedSessionId).digest("hex"), "runner");
     await mkdir(runnerRoot, { recursive: true });
     await writeFile(join(runnerRoot, "runner-state.json"), JSON.stringify({ ...identity, lifecycle: "ready", outbox: [], pendingTerminalDelivery: null }));
@@ -303,7 +303,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
   it.each(["committed", "workspace_finalizing"])("defers a remote warm continuation while its %s predecessor has a finalization lease", async phase => {
     const fixture = await seed(), runId = randomUUID(), environmentId = randomUUID();
     const previous = parseNativeExecutionInput({
-      schema: "crewforge.native-execution-input.v1", provider: { kind: "codex", model: null },
+      schema: "corpforge.native-execution-input.v1", provider: { kind: "codex", model: null },
       binding: { companyId, agentId, issueId: fixture.scope.issueId, runId: fixture.scope.runId,
         executionWorkspaceId: randomUUID() },
       task: { identifier: "NCD-1", title: "Continue retained execution", description: null,
@@ -311,7 +311,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
       workspace: { cwd: "/workspace", repoUrl: null, repoRef: null, branchName: null },
       session: { normalizedSessionId: fixture.scope.normalizedSessionId, driverKind: "codex_app_server",
         protocolVersion: 1, lifecyclePolicy: { mode: "warm", idleTimeoutMs: 60_000 } },
-      completionContract: { id: randomUUID(), sha256: "fixture", schemaVersion: "crewforge.completion-contract.v1",
+      completionContract: { id: randomUUID(), sha256: "fixture", schemaVersion: "corpforge.completion-contract.v1",
         contract: { revision: "1", objective: "Continue the saved work.", criteria: [{ id: "objective", requirement: "Save the result." }] } },
       credentialBindings: [], interactionResponses: [],
     });
@@ -398,7 +398,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
   it("binds a retained Runner read to the source's directory after the workspace moved within the same sandbox", async () => {
     const fixture = await seed(), environmentId = randomUUID(), workspaceId = randomUUID();
     const sourceLeaseId = randomUUID(), currentLeaseId = randomUUID(), providerLeaseId = randomUUID();
-    const allocations = "/home/daytona/crewforge-workspace/.crewforge-workspaces";
+    const allocations = "/home/daytona/corpforge-workspace/.corpforge-workspaces";
     const sourceCwd = `${allocations}/${workspaceId}-1-${randomUUID()}`;
     const movedCwd = `${allocations}/${workspaceId}-6-${currentLeaseId}`;
     await db.insert(environments).values({ id: environmentId, name: `Moved ${environmentId}`, driver: "sandbox" });
@@ -422,7 +422,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     // Strict checks stay strict: another workspace's allocation, another
     // parent, a non-canonical path or name, or another sandbox never bind.
     for (const remoteCwd of [`${allocations}/${randomUUID()}-6-${currentLeaseId}`, `/elsewhere/${workspaceId}-6-${currentLeaseId}`,
-      `${allocations}/../.crewforge-workspaces/${workspaceId}-6-${currentLeaseId}`, `${allocations}/${workspaceId}-0-${currentLeaseId}`,
+      `${allocations}/../.corpforge-workspaces/${workspaceId}-6-${currentLeaseId}`, `${allocations}/${workspaceId}-0-${currentLeaseId}`,
       `${allocations}/${workspaceId}-6-${currentLeaseId}-extra`, "/unrelated"]) {
       await expect(readSandbox({ remoteCwd })).rejects.toThrow("retained_sandbox_binding");
     }
@@ -434,9 +434,9 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
   // the Runner command may touch only paths inside the sandbox's workspace base.
   it.each(["suspended", "ready"] as const)("reads a moved source's %s Runner state from its own directory through a confined sandbox", async lifecycle => {
     const fixture = await seed(), environmentId = randomUUID(), workspaceId = randomUUID(), runId = randomUUID();
-    const providerLeaseId = randomUUID(), base = join(root, `sandbox-${runId}`, "crewforge-workspace");
-    const sourceCwd = join(base, ".crewforge-workspaces", `${workspaceId}-1-${randomUUID()}`);
-    const movedCwd = join(base, ".crewforge-workspaces", `${workspaceId}-6-${randomUUID()}`);
+    const providerLeaseId = randomUUID(), base = join(root, `sandbox-${runId}`, "corpforge-workspace");
+    const sourceCwd = join(base, ".corpforge-workspaces", `${workspaceId}-1-${randomUUID()}`);
+    const movedCwd = join(base, ".corpforge-workspaces", `${workspaceId}-6-${randomUUID()}`);
     await mkdir(movedCwd, { recursive: true });
     await db.insert(environments).values({ id: environmentId, name: `Confined ${environmentId}`, driver: "sandbox" });
     await db.insert(environmentLeases).values({ companyId, environmentId, issueId: fixture.scope.issueId,
@@ -445,10 +445,10 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     const identity = { runId: fixture.scope.runId, normalizedSessionId: fixture.scope.normalizedSessionId,
       runnerInstanceId: fixture.native.runnerInstanceId, environmentLeaseId: fixture.native.environmentLeaseId,
       turnId: fixture.native.turnId, itemId: fixture.native.itemId };
-    const runnerDirectory = (cwd: string) => join(cwd, ".crewforge-runtime", "crewforge-runner", "sessions",
+    const runnerDirectory = (cwd: string) => join(cwd, ".corpforge-runtime", "corpforge-runner", "sessions",
       createHash("sha256").update(fixture.scope.normalizedSessionId).digest("hex"), "runner");
     await mkdir(runnerDirectory(sourceCwd), { recursive: true });
-    await writeFile(join(runnerDirectory(sourceCwd), "runner-state.json"), JSON.stringify({ schema: "crewforge.runner.durable.state.v1",
+    await writeFile(join(runnerDirectory(sourceCwd), "runner-state.json"), JSON.stringify({ schema: "corpforge.runner.durable.state.v1",
       ...identity, lifecycle, outbox: [], pendingTerminalDelivery: null, pendingProviderCleanup: null, warmTransition: null }));
     const commands: string[] = [];
     const execute = (request: { command: string; args?: string[] }) => {
@@ -465,14 +465,14 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
       });
     };
     const execution = parseNativeExecutionInput({
-      schema: "crewforge.native-execution-input.v1", provider: { kind: "codex", model: null },
+      schema: "corpforge.native-execution-input.v1", provider: { kind: "codex", model: null },
       binding: { companyId, agentId, issueId: fixture.scope.issueId, runId, executionWorkspaceId: workspaceId },
       task: { identifier: "NCD-1", title: "Continue retained work", description: null,
         prompt: "Continue the saved work.", workMode: "standard" },
       workspace: { cwd: movedCwd, repoUrl: null, repoRef: null, branchName: null },
       session: { normalizedSessionId: fixture.scope.normalizedSessionId, driverKind: "codex_app_server",
         protocolVersion: 1, lifecyclePolicy: { mode: "warm", idleTimeoutMs: 60_000 } },
-      completionContract: { id: randomUUID(), sha256: "fixture", schemaVersion: "crewforge.completion-contract.v1",
+      completionContract: { id: randomUUID(), sha256: "fixture", schemaVersion: "corpforge.completion-contract.v1",
         contract: { revision: "1", objective: "Continue the saved work", criteria: [{ id: "objective", requirement: "Save the result" }] } },
       credentialBindings: [], interactionResponses: [],
     });
@@ -480,7 +480,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     const controller = join(root, `controller-${runId}`);
     await mkdir(join(controller, "control-plane"), { recursive: true });
     await writeFile(join(controller, "control-plane", "control-plane-state.json"),
-      JSON.stringify({ schema: "crewforge.runner.durable.control-plane-state.v2", identity }));
+      JSON.stringify({ schema: "corpforge.runner.durable.control-plane-state.v2", identity }));
     const target = { kind: "remote", transport: "sandbox", environmentId, leaseId: randomUUID(), providerKey: "daytona",
       remoteCwd: movedCwd, sandboxLeaseAcquisition: { outcome: "resumed", providerLeaseId }, runner: { execute } } as const;
     const restore = () => restoreRemoteSuspendedRunnerCheckpoint({ db, execution, runnerExecutionTarget: target as never }, controller);
@@ -513,8 +513,8 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     { name: "journal with a later command", accepted: false, laterCommand: true },
   ] as const)("reads a resumed sandbox's suspended Runner with an $name", async variant => {
     const fixture = await seed(), environmentId = randomUUID(), workspaceId = randomUUID(), runId = randomUUID();
-    const providerLeaseId = randomUUID(), base = join(root, `sandbox-${runId}`, "crewforge-workspace");
-    const cwd = join(base, ".crewforge-workspaces", `${workspaceId}-1-${randomUUID()}`);
+    const providerLeaseId = randomUUID(), base = join(root, `sandbox-${runId}`, "corpforge-workspace");
+    const cwd = join(base, ".corpforge-workspaces", `${workspaceId}-1-${randomUUID()}`);
     await mkdir(cwd, { recursive: true });
     await db.insert(environments).values({ id: environmentId, name: `Suspended ${environmentId}`, driver: "sandbox" });
     await db.insert(environmentLeases).values({ companyId, environmentId, issueId: fixture.scope.issueId,
@@ -523,11 +523,11 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     const identity = { runId: fixture.scope.runId, normalizedSessionId: fixture.scope.normalizedSessionId,
       runnerInstanceId: fixture.native.runnerInstanceId, environmentLeaseId: fixture.native.environmentLeaseId,
       turnId: fixture.native.turnId, itemId: fixture.native.itemId };
-    const runnerDirectory = join(cwd, ".crewforge-runtime", "crewforge-runner", "sessions",
+    const runnerDirectory = join(cwd, ".corpforge-runtime", "corpforge-runner", "sessions",
       createHash("sha256").update(fixture.scope.normalizedSessionId).digest("hex"), "runner");
     const suspend = { commandId: randomUUID(), controllerSeq: 7 };
     await mkdir(runnerDirectory, { recursive: true });
-    await writeFile(join(runnerDirectory, "runner-state.json"), JSON.stringify({ schema: "crewforge.runner.durable.state.v1",
+    await writeFile(join(runnerDirectory, "runner-state.json"), JSON.stringify({ schema: "corpforge.runner.durable.state.v1",
       ...identity, lifecycle: "suspended", outbox: [], lastControllerCommandSeq: 7,
       pendingTerminalDelivery: { ...suspend, commandType: "runner.suspend", lifecycle: "suspended", ...("pending" in variant ? variant.pending : {}) },
       pendingProviderCleanup: null, warmTransition: null, ...("runner" in variant ? variant.runner : {}) }));
@@ -543,14 +543,14 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
       });
     };
     const execution = parseNativeExecutionInput({
-      schema: "crewforge.native-execution-input.v1", provider: { kind: "codex", model: null },
+      schema: "corpforge.native-execution-input.v1", provider: { kind: "codex", model: null },
       binding: { companyId, agentId, issueId: fixture.scope.issueId, runId, executionWorkspaceId: workspaceId },
       task: { identifier: "NCD-1", title: "Continue retained work", description: null,
         prompt: "Continue the saved work.", workMode: "standard" },
       workspace: { cwd, repoUrl: null, repoRef: null, branchName: null },
       session: { normalizedSessionId: fixture.scope.normalizedSessionId, driverKind: "codex_app_server",
         protocolVersion: 1, lifecyclePolicy: { mode: "warm", idleTimeoutMs: 900_000 } },
-      completionContract: { id: randomUUID(), sha256: "fixture", schemaVersion: "crewforge.completion-contract.v1",
+      completionContract: { id: randomUUID(), sha256: "fixture", schemaVersion: "corpforge.completion-contract.v1",
         contract: { revision: "1", objective: "Continue the saved work", criteria: [{ id: "objective", requirement: "Save the result" }] } },
       credentialBindings: [], interactionResponses: [],
     });
@@ -558,7 +558,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     const controller = join(root, `controller-${runId}`);
     await mkdir(join(controller, "control-plane"), { recursive: true });
     await writeFile(join(controller, "control-plane", "control-plane-state.json"), JSON.stringify({
-      schema: "crewforge.runner.durable.control-plane-state.v2", identity,
+      schema: "corpforge.runner.durable.control-plane-state.v2", identity,
       commands: "journalCommands" in variant ? variant.journalCommands : [
         { ...suspend, type: "journal" in variant ? variant.journal : "runner.suspend", status: "pending" },
         ...("laterCommand" in variant ? [{ commandId: randomUUID(), controllerSeq: 8, type: "turn.stop", status: "pending" }] : []),
@@ -570,7 +570,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     if (variant.accepted) {
       await restore();
       expect(JSON.parse(await readFile(join(controller, "plugin-runner-state.json"), "utf8")))
-        .toEqual({ schema: "crewforge.runner.durable.state.v1", lifecycle: "suspended", ...identity });
+        .toEqual({ schema: "corpforge.runner.durable.state.v1", lifecycle: "suspended", ...identity });
     } else {
       await expect(restore()).rejects.toThrow("native_controller_recovery_missing_evidence:runner_not_settled");
       await expect(readFile(join(controller, "plugin-runner-state.json"))).rejects.toMatchObject({ code: "ENOENT" });
@@ -601,7 +601,7 @@ describe.skipIf(!recoveryPostgresSupport.supported)("native controller durable d
     const fixture = await seed();
     await importNativeControllerRecovery(db, { ...fixture.scope, expectedConfigDigest: compatibility.configDigest, supervisor: fixture.supervisor });
     await db.insert(agentTaskSessions).values([0, 1].map(index => ({ companyId, agentId, taskKey: `${fixture.scope.issueId}-${index}`,
-      adapterType: "crewforge_runner", lastRunId: fixture.scope.runId })));
+      adapterType: "corpforge_runner", lastRunId: fixture.scope.runId })));
     const first = await readNativeControllerRecoveryInventory(db, { limit: 1 });
     expect(first).toMatchObject({ inspected: 1, coverage: "partial", truncated: true, selectedRetainedEvidence: 1, fullPayloadsValidated: false });
     const next = await readNativeControllerRecoveryInventory(db, { limit: 1, afterId: first.nextAfterId! });

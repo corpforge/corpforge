@@ -6,9 +6,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { heartbeatRuns, runUsageReceipts, costEvents, costAdjustments, type Db } from "@crewforge/db";
-import type { AdapterExecutionResult, AdapterUsageCheckpoint } from "@crewforge/adapter-utils";
-import { centsToUnits, compareCents, normalizeCents, pricingProvenanceSchema, usdToUnits, unitsToCents } from "@crewforge/shared";
+import { heartbeatRuns, runUsageReceipts, costEvents, costAdjustments, type Db } from "@corpforge/db";
+import type { AdapterExecutionResult, AdapterUsageCheckpoint } from "@corpforge/adapter-utils";
+import { centsToUnits, compareCents, normalizeCents, pricingProvenanceSchema, usdToUnits, unitsToCents } from "@corpforge/shared";
 import { idleAccountingSpoolPath, registerIdleSpoolDirectory } from "./idle-local-work.js";
 import { conflict, notFound } from "../errors.js";
 import { logger } from "../middleware/logger.js";
@@ -22,7 +22,7 @@ import { applyCostCorrectionInTransaction } from "./accounting-corrections.js";
 import { logActivity, type ActivityPublication } from "./activity-log.js";
 import { createCostEventInTransaction } from "./costs.js";
 import { queueBudgetEvaluation } from "./budget-evaluation-work.js";
-import { crashPoint } from "@crewforge/shared/crash-points";
+import { crashPoint } from "@corpforge/shared/crash-points";
 
 const token = z.number().int().nonnegative().max(2_147_483_647);
 const price = z.number().finite().nonnegative().nullable().optional();
@@ -41,7 +41,7 @@ const checkpointSchema = z.object({
   providerRequestId: z.string().max(250).nullable().optional(), complete: z.boolean(),
 });
 const envelopeSchema = z.object({
-  schema: z.literal("crewforge/accounting-receipt/v1"), id: z.string().uuid(), companyId: z.string().uuid(),
+  schema: z.literal("corpforge/accounting-receipt/v1"), id: z.string().uuid(), companyId: z.string().uuid(),
   runId: z.string().uuid(), sourceId: z.string().uuid(), sequence: z.number().int().positive(), receivedAt: z.iso.datetime(),
   adapterType: z.string().max(100), receipt: checkpointSchema,
   producerEvent: z.object({ sourceEventId: z.string(), turnId: z.string().optional(), providerTurnId: z.string().optional(),
@@ -699,7 +699,7 @@ export async function createRunUsageRecorder(db: Db, input: { companyId: string;
       // can be considered complete, even if a later attempt succeeded.
       receipt.complete = !captureFailed && parts.every(part => part.complete);
     }
-    const envelope: UsageReceiptEnvelope = { schema: "crewforge/accounting-receipt/v1", id: randomUUID(), ...input, sourceId, sequence: ++sequence, receivedAt: new Date().toISOString(), receipt, liveCostCents };
+    const envelope: UsageReceiptEnvelope = { schema: "corpforge/accounting-receipt/v1", id: randomUUID(), ...input, sourceId, sequence: ++sequence, receivedAt: new Date().toISOString(), receipt, liveCostCents };
     const file = await spoolUsageReceipt(envelope, directory);
     crashPoint("accounting.usage_receipt.after_spool_before_db");
     try {

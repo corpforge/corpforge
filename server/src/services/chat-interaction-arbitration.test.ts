@@ -13,12 +13,12 @@ import {
   issueThreadInteractions,
   toolApplications,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { startEmbeddedPostgresTestDatabase } from "../__tests__/helpers/embedded-postgres.js";
 import { resolveExternalTestDatabaseUrl } from "../__tests__/helpers/external-test-database.js";
 import { hasChatRunOwnedProviderInteraction } from "./chat-interaction-arbitration.js";
 
-const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_ARBITRATION_TEST_DATABASE_URL");
+const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_ARBITRATION_TEST_DATABASE_URL");
 
 describe("provider-owned interaction arbitration", () => {
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
@@ -51,7 +51,7 @@ describe("provider-owned interaction arbitration", () => {
         id,
         companyId,
         name: "Chat agent",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         status: "active",
       })),
     );

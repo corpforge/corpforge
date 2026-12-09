@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 
 export const DAYTONA_IMAGE_CONTENT_SCHEMA =
-  "crewforge-daytona-runner-image-content/v5";
+  "corpforge-daytona-runner-image-content/v5";
 export const DAYTONA_IMAGE_PLATFORM = "linux/amd64";
 export const DAYTONA_IMAGE_DOCKERFILE_PATH = "docker/daytona-runner/Dockerfile";
 
@@ -20,79 +20,79 @@ export const DAYTONA_IMAGE_INPUT_PATHS = [...new Set([
   "pnpm-workspace.yaml",
   "scripts/link-plugin-dev-sdk.mjs",
   "tsconfig.base.json",
-  "packages/crewforge-eval-kernel/package.json",
-  "packages/crewforge-eval-kernel/src",
-  "packages/crewforge-eval-kernel/tsconfig.json",
-  "packages/crewforge-runner/scripts/provision-grok.mjs",
-  "packages/crewforge-runner/package.json",
-  "packages/crewforge-runner/acpx-profiles.json",
-  "packages/crewforge-runner/cursor-distributions.json",
-  "packages/crewforge-runner/cursor-contract.json",
+  "packages/corpforge-eval-kernel/package.json",
+  "packages/corpforge-eval-kernel/src",
+  "packages/corpforge-eval-kernel/tsconfig.json",
+  "packages/corpforge-runner/scripts/provision-grok.mjs",
+  "packages/corpforge-runner/package.json",
+  "packages/corpforge-runner/acpx-profiles.json",
+  "packages/corpforge-runner/cursor-distributions.json",
+  "packages/corpforge-runner/cursor-contract.json",
   // The pack's contract digest fingerprints these generated contracts.
-  "packages/crewforge-runner/generated",
-  "packages/crewforge-runner/protocol",
-  "packages/crewforge-runner/runner/Cargo.lock",
-  "packages/crewforge-runner/runner/Cargo.toml",
-  "packages/crewforge-runner/runner/crates",
-  "packages/crewforge-runner/scripts/acpx-sidecar-contract.mjs",
-  "packages/crewforge-runner/scripts/build-provider-pack.mjs",
-  "packages/crewforge-runner/scripts/contracts/contract-fingerprints.mjs",
-  "packages/crewforge-runner/scripts/provider-pack-executable-shims.mjs",
-  "packages/crewforge-runner/scripts/build-node-startup-timeout.mjs",
-  "packages/crewforge-runner/scripts/candidate-provider-pack.mjs",
-  "packages/crewforge-runner/scripts/build-copilot-distribution.mjs",
-  "packages/crewforge-runner/scripts/copilot-inner-distribution.mjs",
+  "packages/corpforge-runner/generated",
+  "packages/corpforge-runner/protocol",
+  "packages/corpforge-runner/runner/Cargo.lock",
+  "packages/corpforge-runner/runner/Cargo.toml",
+  "packages/corpforge-runner/runner/crates",
+  "packages/corpforge-runner/scripts/acpx-sidecar-contract.mjs",
+  "packages/corpforge-runner/scripts/build-provider-pack.mjs",
+  "packages/corpforge-runner/scripts/contracts/contract-fingerprints.mjs",
+  "packages/corpforge-runner/scripts/provider-pack-executable-shims.mjs",
+  "packages/corpforge-runner/scripts/build-node-startup-timeout.mjs",
+  "packages/corpforge-runner/scripts/candidate-provider-pack.mjs",
+  "packages/corpforge-runner/scripts/build-copilot-distribution.mjs",
+  "packages/corpforge-runner/scripts/copilot-inner-distribution.mjs",
   // ACPX generation recomputes the Copilot, Grok, Pi and Kimi release attestations.
-  "packages/crewforge-runner/scripts/acpx-release-attestations.mjs",
-  "packages/crewforge-runner/scripts/generate-acpx-profiles.mjs",
-  "packages/crewforge-runner/scripts/materialize-copilot-binary.mjs",
-  "packages/crewforge-runner/scripts/install-copilot-assets.mjs",
-  "packages/crewforge-runner/scripts/materialize-cursor-distribution.mjs",
-  "packages/crewforge-runner/scripts/cursor-runtime-patch.mjs",
-  "packages/crewforge-runner/scripts/build-verified-provider-entrypoints.mjs",
-  "packages/crewforge-runner/antigravity-distributions.json",
-  "packages/crewforge-runner/scripts/provision-antigravity.mjs",
-  "packages/crewforge-runner/scripts/antigravity-provisioner-layout.mjs",
-  "packages/crewforge-runner/scripts/materialize-antigravity-distribution.mjs",
-  "packages/crewforge-runner/scripts/patch-antigravity-runtime.mjs",
-  "packages/crewforge-runner/scripts/patch-antigravity-runtime.admission.py",
-  "packages/crewforge-runner/scripts/provider-pack-runtime-tree.mjs",
-  "packages/crewforge-runner/scripts/generate-acpx-sidecar-contract.mjs",
-  "packages/crewforge-runner/scripts/generate-protocol-schema-module.mjs",
-  "packages/crewforge-runner/scripts/materialize-pi-distribution.mjs",
-  "packages/crewforge-runner/scripts/pi-distribution",
-  "packages/crewforge-runner/scripts/materialize-kimi-distribution.mjs",
-  "packages/crewforge-runner/scripts/patch-kimi-runtime.mjs",
-  "packages/crewforge-runner/scripts/kimi-instructions-runtime.mjs",
-  "packages/crewforge-runner/scripts/provision-kimi.mjs",
-  "packages/crewforge-runner/scripts/kimi-distribution",
-  "packages/crewforge-runner/scripts/cursor-native-usage.mjs",
-  "packages/crewforge-runner/scripts/cursor-native-usage-source.json",
-  "packages/crewforge-runner/scripts/provision-cursor.mjs",
-  "packages/crewforge-runner/cursor-distributions.json",
-  "packages/crewforge-runner/cursor-contract.json",
+  "packages/corpforge-runner/scripts/acpx-release-attestations.mjs",
+  "packages/corpforge-runner/scripts/generate-acpx-profiles.mjs",
+  "packages/corpforge-runner/scripts/materialize-copilot-binary.mjs",
+  "packages/corpforge-runner/scripts/install-copilot-assets.mjs",
+  "packages/corpforge-runner/scripts/materialize-cursor-distribution.mjs",
+  "packages/corpforge-runner/scripts/cursor-runtime-patch.mjs",
+  "packages/corpforge-runner/scripts/build-verified-provider-entrypoints.mjs",
+  "packages/corpforge-runner/antigravity-distributions.json",
+  "packages/corpforge-runner/scripts/provision-antigravity.mjs",
+  "packages/corpforge-runner/scripts/antigravity-provisioner-layout.mjs",
+  "packages/corpforge-runner/scripts/materialize-antigravity-distribution.mjs",
+  "packages/corpforge-runner/scripts/patch-antigravity-runtime.mjs",
+  "packages/corpforge-runner/scripts/patch-antigravity-runtime.admission.py",
+  "packages/corpforge-runner/scripts/provider-pack-runtime-tree.mjs",
+  "packages/corpforge-runner/scripts/generate-acpx-sidecar-contract.mjs",
+  "packages/corpforge-runner/scripts/generate-protocol-schema-module.mjs",
+  "packages/corpforge-runner/scripts/materialize-pi-distribution.mjs",
+  "packages/corpforge-runner/scripts/pi-distribution",
+  "packages/corpforge-runner/scripts/materialize-kimi-distribution.mjs",
+  "packages/corpforge-runner/scripts/patch-kimi-runtime.mjs",
+  "packages/corpforge-runner/scripts/kimi-instructions-runtime.mjs",
+  "packages/corpforge-runner/scripts/provision-kimi.mjs",
+  "packages/corpforge-runner/scripts/kimi-distribution",
+  "packages/corpforge-runner/scripts/cursor-native-usage.mjs",
+  "packages/corpforge-runner/scripts/cursor-native-usage-source.json",
+  "packages/corpforge-runner/scripts/provision-cursor.mjs",
+  "packages/corpforge-runner/cursor-distributions.json",
+  "packages/corpforge-runner/cursor-contract.json",
   // Pi runtime/extension/Node/closure pins are included by the src tree below.
-  "packages/crewforge-runner/src",
-  "packages/crewforge-runner/styles.css",
-  "packages/crewforge-runner/tsconfig.json",
-  "packages/crewforge-runner/tsconfig.surfaces.json",
+  "packages/corpforge-runner/src",
+  "packages/corpforge-runner/styles.css",
+  "packages/corpforge-runner/tsconfig.json",
+  "packages/corpforge-runner/tsconfig.surfaces.json",
 ])] as const;
 
 const ignoredRunnerDevelopmentDirectoryPaths = new Set([
-  "packages/crewforge-runner/devtools",
-  "packages/crewforge-runner/docs",
-  "packages/crewforge-runner/examples",
-  "packages/crewforge-runner/test",
-  "packages/crewforge-runner/test-fixtures",
-  "packages/crewforge-runner/test-support",
+  "packages/corpforge-runner/devtools",
+  "packages/corpforge-runner/docs",
+  "packages/corpforge-runner/examples",
+  "packages/corpforge-runner/test",
+  "packages/corpforge-runner/test-fixtures",
+  "packages/corpforge-runner/test-support",
 ]);
 
 const runnerDocumentationFilePattern = /\.md$/;
 const runnerTestFilePattern = /\.(?:spec|test)\.(?:[cm]?[jt]sx?)$/;
 const runnerRustIntegrationTestPathPattern =
-  /^packages\/crewforge-runner\/runner\/crates\/[^/]+\/tests(?:\/|$)/;
+  /^packages\/corpforge-runner\/runner\/crates\/[^/]+\/tests(?:\/|$)/;
 const runnerSmokeScriptPattern =
-  /^packages\/crewforge-runner\/scripts\/[^/]+-smoke\.mjs$/;
+  /^packages\/corpforge-runner\/scripts\/[^/]+-smoke\.mjs$/;
 
 export interface DaytonaImageContentOptions {
   repositoryRoot?: string;
@@ -100,7 +100,7 @@ export interface DaytonaImageContentOptions {
   platform?: string;
   baseImages?: readonly string[];
   frontendDigest?: string;
-  /** Must match the Docker CREWFORGE_RUNNER_CANDIDATE_PROVIDERS build argument. */
+  /** Must match the Docker CORPFORGE_RUNNER_CANDIDATE_PROVIDERS build argument. */
   candidateProviders?: readonly string[];
 }
 
@@ -126,7 +126,7 @@ function shouldIgnore(relativePath: string): boolean {
 }
 
 function shouldIgnoreRunnerDevelopmentInput(relativePath: string): boolean {
-  if (!relativePath.startsWith("packages/crewforge-runner/")) return false;
+  if (!relativePath.startsWith("packages/corpforge-runner/")) return false;
   if (ignoredRunnerDevelopmentDirectoryPaths.has(relativePath)) return true;
   return (
     runnerDocumentationFilePattern.test(relativePath) ||

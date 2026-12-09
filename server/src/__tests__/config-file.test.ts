@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readConfigFile } from "../config-file.js";
 
-const ORIGINAL_CREWFORGE_CONFIG = process.env.CREWFORGE_CONFIG;
+const ORIGINAL_CORPFORGE_CONFIG = process.env.CORPFORGE_CONFIG;
 
 function writeConfig(configPath: string, value: unknown): void {
   fs.writeFileSync(configPath, `${JSON.stringify(value, null, 2)}\n`);
@@ -36,17 +36,17 @@ describe("readConfigFile", () => {
   let configPath: string;
 
   beforeEach(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-config-file-test-"));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-config-file-test-"));
     configPath = path.join(tempDir, "config.json");
-    process.env.CREWFORGE_CONFIG = configPath;
+    process.env.CORPFORGE_CONFIG = configPath;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    if (ORIGINAL_CREWFORGE_CONFIG === undefined) {
-      delete process.env.CREWFORGE_CONFIG;
+    if (ORIGINAL_CORPFORGE_CONFIG === undefined) {
+      delete process.env.CORPFORGE_CONFIG;
     } else {
-      process.env.CREWFORGE_CONFIG = ORIGINAL_CREWFORGE_CONFIG;
+      process.env.CORPFORGE_CONFIG = ORIGINAL_CORPFORGE_CONFIG;
     }
 
     fs.rmSync(tempDir, { recursive: true, force: true });
@@ -60,7 +60,7 @@ describe("readConfigFile", () => {
     fs.writeFileSync(configPath, "{");
 
     expect(() => readConfigFile()).toThrow(
-      new RegExp(`Invalid Crewforge config at ${escapeRegExp(configPath)}: failed to read or parse JSON`),
+      new RegExp(`Invalid CorpForge config at ${escapeRegExp(configPath)}: failed to read or parse JSON`),
     );
   });
 
@@ -72,7 +72,7 @@ describe("readConfigFile", () => {
 
     writeConfig(configPath, config);
 
-    expect(() => readConfigFile()).toThrow(/Invalid Crewforge config .* \$meta\.source:/);
+    expect(() => readConfigFile()).toThrow(/Invalid CorpForge config .* \$meta\.source:/);
   });
 
   it("parses a valid config file", () => {
@@ -92,14 +92,14 @@ describe("readConfigFile", () => {
   });
 
   it("preserves explicit bucket provenance without changing defaults for existing readers", () => {
-    for (const bucket of [undefined, "crewforge"]) {
+    for (const bucket of [undefined, "corpforge"]) {
       writeConfig(configPath, {
         ...minimalConfig() as object,
         storage: { provider: "s3", s3: bucket === undefined ? {} : { bucket } },
       });
-      expect(readConfigFile()?.storage.s3.bucket).toBe("crewforge");
+      expect(readConfigFile()?.storage.s3.bucket).toBe("corpforge");
       expect(readConfigFile({ includeProvenance: true })).toMatchObject({
-        config: { storage: { s3: { bucket: "crewforge" } } },
+        config: { storage: { s3: { bucket: "corpforge" } } },
         explicitStorageS3Bucket: bucket !== undefined,
       });
     }

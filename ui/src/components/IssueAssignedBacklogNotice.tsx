@@ -1,5 +1,5 @@
 import { Flag } from "lucide-react";
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 
 interface IssueAssignedBacklogNoticeProps {

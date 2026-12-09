@@ -2,9 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { createDb, instanceUserRoles, invites } from "@crewforge/db";
-import { inferBindModeFromHost } from "@crewforge/shared";
-import { loadCrewforgeEnvFile } from "../config/env.js";
+import { createDb, instanceUserRoles, invites } from "@corpforge/db";
+import { inferBindModeFromHost } from "@corpforge/shared";
+import { loadCorpforgeEnvFile } from "../config/env.js";
 import { readConfig, resolveConfigPath } from "../config/store.js";
 
 function hashToken(token: string) {
@@ -24,7 +24,7 @@ function resolveDbUrl(configPath?: string, explicitDbUrl?: string) {
   }
   if (config?.database.mode === "embedded-postgres") {
     const port = config.database.embeddedPostgresPort ?? 54329;
-    return `postgres://crewforge:crewforge@127.0.0.1:${port}/crewforge`;
+    return `postgres://corpforge:corpforge@127.0.0.1:${port}/corpforge`;
   }
   return null;
 }
@@ -32,8 +32,8 @@ function resolveDbUrl(configPath?: string, explicitDbUrl?: string) {
 function resolveBaseUrl(configPath?: string, explicitBaseUrl?: string) {
   if (explicitBaseUrl) return explicitBaseUrl.replace(/\/+$/, "");
   const fromEnv =
-    process.env.CREWFORGE_PUBLIC_URL ??
-    process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL ??
+    process.env.CORPFORGE_PUBLIC_URL ??
+    process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL ??
     process.env.BETTER_AUTH_URL ??
     process.env.BETTER_AUTH_BASE_URL;
   if (fromEnv?.trim()) return fromEnv.trim().replace(/\/+$/, "");
@@ -59,10 +59,10 @@ export async function bootstrapCeoInvite(opts: {
   dbUrl?: string;
 }) {
   const configPath = resolveConfigPath(opts.config);
-  loadCrewforgeEnvFile(configPath);
+  loadCorpforgeEnvFile(configPath);
   const config = readConfig(configPath);
   if (!config) {
-    p.log.error(`No config found at ${configPath}. Run ${pc.cyan("crewforge onboard")} first.`);
+    p.log.error(`No config found at ${configPath}. Run ${pc.cyan("corpforge onboard")} first.`);
     return;
   }
 
@@ -131,7 +131,7 @@ export async function bootstrapCeoInvite(opts: {
     p.log.message(`Expires: ${pc.dim(created.expiresAt.toISOString())}`);
   } catch (err) {
     p.log.error(`Could not create bootstrap invite: ${err instanceof Error ? err.message : String(err)}`);
-    p.log.info("If using embedded-postgres, start the Crewforge server and run this command again.");
+    p.log.info("If using embedded-postgres, start the CorpForge server and run this command again.");
   } finally {
     await closableDb.$client?.end?.({ timeout: 5 }).catch(() => undefined);
   }

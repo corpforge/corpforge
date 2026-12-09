@@ -22,12 +22,12 @@ import {
   issueAttachments,
   issueComments,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { createLocalDiskStorageProvider } from "../storage/local-disk-provider.js";
 import { createStorageService } from "../storage/service.js";
 import {
-  buildCrewforgeWakePayload,
+  buildCorpforgeWakePayload,
   mergeCoalescedContextSnapshot,
 } from "../services/heartbeat.js";
 import { stageNativeRunnerWakeAttachments } from "../services/native-runtime/native-runner-file-handoff.js";
@@ -98,7 +98,7 @@ describe("Board upload receipt to native wake staging", () => {
         id,
         companyId,
         name: id,
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: { provider: "codex" },
         runtimeConfig: {},
         status: "active",
@@ -199,14 +199,14 @@ describe("Board upload receipt to native wake staging", () => {
         {},
         emitted![1].contextSnapshot!,
       );
-      const crewforgeWake = await buildCrewforgeWakePayload({
+      const corpforgeWake = await buildCorpforgeWakePayload({
         db,
         companyId,
         agentId: issue!.assigneeAgentId,
         runId,
         contextSnapshot,
       });
-      expect(crewforgeWake?.comments[0]?.attachments).toEqual([
+      expect(corpforgeWake?.comments[0]?.attachments).toEqual([
         expect.objectContaining({ id: attachment.id, byteSize: bytes.length }),
       ]);
       await db.insert(heartbeatRuns).values({
@@ -218,7 +218,7 @@ describe("Board upload receipt to native wake staging", () => {
         nativeIssueId: issueId,
         invocationSource: "assignment",
         triggerDetail: "system",
-        contextSnapshot: { ...contextSnapshot, crewforgeWake },
+        contextSnapshot: { ...contextSnapshot, corpforgeWake },
       });
       await db
         .update(issues)
@@ -271,7 +271,7 @@ describe("Board upload receipt to native wake staging", () => {
       .where(eq(issueAttachments.id, attachment.id));
     expect(retained!.issueCommentId).toBeNull();
     await vi.waitFor(() => expect(wakeup).toHaveBeenCalled());
-    const wake = await buildCrewforgeWakePayload({
+    const wake = await buildCorpforgeWakePayload({
       db,
       companyId,
       agentId,

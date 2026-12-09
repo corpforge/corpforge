@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, not, or, sql, type SQL } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, approvals, heartbeatRuns } from "@crewforge/db";
-import type { SidebarBadges } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents, approvals, heartbeatRuns } from "@corpforge/db";
+import type { SidebarBadges } from "@corpforge/shared";
 import { authorizationService, type AuthorizationActor } from "./authorization.js";
 import { getHeartbeatRunReadDecisions } from "./heartbeat-run-privacy.js";
 

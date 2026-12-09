@@ -9,7 +9,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { FolderKind, FolderListItem, FolderListResult } from "@crewforge/shared";
+import type { FolderKind, FolderListItem, FolderListResult } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

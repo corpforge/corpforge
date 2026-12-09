@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { IssueAttachment, IssueWorkProduct } from "@crewforge/shared";
+import type { IssueAttachment, IssueWorkProduct } from "@corpforge/shared";
 import { expect } from "storybook/test";
 import { RichWorkProductCard } from "../../../src/components/task-chat/RichWorkProductCard";
 import { TaskChatBubble } from "../../../src/components/task-chat/TaskChatBubble";
@@ -10,7 +10,7 @@ const meta = {
   title: "Tasks and conversations/Documents, attachments, and work products/Task Chat/Rich Work Product Cards",
   component: RichWorkProductCard,
   parameters: { layout: "centered",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "documents-artifacts/work-products"
       ],
@@ -54,8 +54,8 @@ const KINDS: CardKind[] = [
     type: "pull_request",
     provider: "github",
     title: "Add rich work-product cards",
-    url: "https://github.com/enrik-0/crewforge/pull/12717",
-    metadata: { repo: "enrik-0/crewforge", number: 12717, baseRef: "master", headRef: "rich-cards" },
+    url: "https://github.com/corpforge/corpforge/pull/12717",
+    metadata: { repo: "corpforge/corpforge", number: 12717, baseRef: "master", headRef: "rich-cards" },
   },
   {
     id: "commit",
@@ -63,7 +63,7 @@ const KINDS: CardKind[] = [
     type: "commit",
     provider: "github",
     title: "Render kind-specific work products",
-    url: "https://github.com/enrik-0/crewforge/commit/9c12ae7b41e5",
+    url: "https://github.com/corpforge/corpforge/commit/9c12ae7b41e5",
     metadata: { sha: "9c12ae7b41e5", branch: "rich-cards" },
   },
   {
@@ -72,14 +72,14 @@ const KINDS: CardKind[] = [
     type: "branch",
     provider: "github",
     title: "rich-cards",
-    url: "https://github.com/enrik-0/crewforge/tree/rich-cards",
-    metadata: { repository: "enrik-0/crewforge", branch: "rich-cards" },
+    url: "https://github.com/corpforge/corpforge/tree/rich-cards",
+    metadata: { repository: "corpforge/corpforge", branch: "rich-cards" },
   },
   {
     id: "artifact-file",
     label: "Artifact · file",
     type: "artifact",
-    provider: "crewforge",
+    provider: "corpforge",
     title: "interaction-map.pdf",
     url: "/api/attachments/story-file/content",
     metadata: { contentType: "application/pdf", byteSize: 48_120 },
@@ -88,7 +88,7 @@ const KINDS: CardKind[] = [
     id: "artifact-image",
     label: "Artifact · image",
     type: "artifact",
-    provider: "crewforge",
+    provider: "corpforge",
     title: "thread-preview.png",
     url: IMAGE_PREVIEW,
     metadata: { contentType: "image/png", byteSize: 204_800, openPath: IMAGE_PREVIEW },
@@ -97,7 +97,7 @@ const KINDS: CardKind[] = [
     id: "document",
     label: "Document",
     type: "document",
-    provider: "crewforge",
+    provider: "corpforge",
     title: "Implementation plan",
     url: "/PAP/issues/PAP-18213#document-plan",
     metadata: { revisionNumber: 4 },
@@ -108,14 +108,14 @@ const KINDS: CardKind[] = [
     type: "preview_url",
     provider: "custom",
     title: "Rich cards preview",
-    url: "https://preview.crewforge.ing/rich-cards",
+    url: "https://preview.corpforge.ing/rich-cards",
     metadata: {},
   },
   {
     id: "runtime-service",
     label: "Runtime service",
     type: "runtime_service",
-    provider: "crewforge",
+    provider: "corpforge",
     title: "Storybook",
     url: "http://localhost:6006",
     metadata: { service: "storybook", port: 6006 },
@@ -268,7 +268,7 @@ function attachment(id: string, name: string, contentType: string, byteSize: num
     issueId: "issue-storybook",
     issueCommentId: "message-storybook",
     assetId: `asset-${id}`,
-    provider: "crewforge",
+    provider: "corpforge",
     objectKey: id,
     contentType,
     byteSize,

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { isCodexUnknownSessionError, parseCodexJsonl } from "@crewforge/adapter-codex-local/server";
-import { parseCodexStdoutLine } from "@crewforge/adapter-codex-local/ui";
-import { printCodexStreamEvent } from "@crewforge/adapter-codex-local/cli";
+import { isCodexUnknownSessionError, parseCodexJsonl } from "@corpforge/adapter-codex-local/server";
+import { parseCodexStdoutLine } from "@corpforge/adapter-codex-local/ui";
+import { printCodexStreamEvent } from "@corpforge/adapter-codex-local/cli";
 
 describe("codex_local parser", () => {
   it("extracts session, summary, usage, and terminal error message", () => {
@@ -45,12 +45,12 @@ describe("codex_local ui stdout parser", () => {
       parseCodexStdoutLine(
         JSON.stringify({
           type: "item.completed",
-          item: { id: "item_1", type: "reasoning", text: "**Preparing to use crewforge skill**" },
+          item: { id: "item_1", type: "reasoning", text: "**Preparing to use corpforge skill**" },
         }),
         ts,
       ),
     ).toEqual([
-      { kind: "thinking", ts, text: "**Preparing to use crewforge skill**" },
+      { kind: "thinking", ts, text: "**Preparing to use corpforge skill**" },
     ]);
   });
 
@@ -107,7 +107,7 @@ describe("codex_local ui stdout parser", () => {
           item: {
             id: "item_52",
             type: "file_change",
-            changes: [{ path: "/Users/crewforgeuser/project/ui/src/pages/AgentDetail.tsx", kind: "update" }],
+            changes: [{ path: "/Users/corpforgeuser/project/ui/src/pages/AgentDetail.tsx", kind: "update" }],
             status: "completed",
           },
         }),
@@ -117,7 +117,7 @@ describe("codex_local ui stdout parser", () => {
       {
         kind: "system",
         ts,
-        text: "file changes: update /Users/crewforgeuser/project/ui/src/pages/AgentDetail.tsx",
+        text: "file changes: update /Users/corpforgeuser/project/ui/src/pages/AgentDetail.tsx",
       },
     ]);
   });

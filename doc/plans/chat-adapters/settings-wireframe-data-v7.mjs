@@ -1,11 +1,11 @@
 export const fixedBehavior = [
   [
     "Channel activation",
-    "A root mention creates a provider-native thread and one Crewforge task on Slack and Teams. Replies in that thread continue the same task without another mention."
+    "A root mention creates a provider-native thread and one CorpForge task on Slack and Teams. Replies in that thread continue the same task without another mention."
   ],
   [
     "Existing provider thread",
-    "The first mention inside an unbound Slack or Teams thread binds that existing thread to one new Crewforge task. Earlier messages are not imported automatically."
+    "The first mention inside an unbound Slack or Teams thread binds that existing thread to one new CorpForge task. Earlier messages are not imported automatically."
   ],
   [
     "Direct messages",
@@ -13,7 +13,7 @@ export const fixedBehavior = [
   ],
   [
     "GitHub conversations",
-    "A mention binds the addressed issue, pull-request conversation, or inline review thread to one Crewforge task."
+    "A mention binds the addressed issue, pull-request conversation, or inline review thread to one CorpForge task."
   ],
   [
     "Telegram conversations",
@@ -21,7 +21,7 @@ export const fixedBehavior = [
   ],
   [
     "Delivery",
-    "Crewforge chooses direct verified webhooks when reachable and the instance relay when private. This is deployment configuration, not an endpoint preference."
+    "CorpForge chooses direct verified webhooks when reachable and the instance relay when private. This is deployment configuration, not an endpoint preference."
   ],
   [
     "Credentials and drift",
@@ -73,7 +73,7 @@ export const providerSettings = {
       {
         kind: "resources",
         title: "Allowed repositories",
-        intro: "Crewforge can narrow, but not exceed, the GitHub App installation.",
+        intro: "CorpForge can narrow, but not exceed, the GitHub App installation.",
         items: [
           ["acme/api · GitHub", "Installed and allowed"],
           ["acme/web · GitHub", "Installed and allowed"]

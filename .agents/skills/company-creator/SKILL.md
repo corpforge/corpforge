@@ -116,20 +116,20 @@ Create the directory structure and all files. Follow the spec's conventions exac
 │   └── <slug>/TASK.md        (if tasks are needed)
 ├── skills/
 │   └── <slug>/SKILL.md       (if custom skills are needed)
-└── .crewforge.yaml            (Crewforge vendor extension)
+└── .corpforge.yaml            (CorpForge vendor extension)
 ```
 
 **Rules:**
 
 - Slugs must be URL-safe, lowercase, hyphenated
 - COMPANY.md gets `schema: agentcompanies/v1` - other files inherit it
-- Agent instructions go in the AGENTS.md body, not in .crewforge.yaml
+- Agent instructions go in the AGENTS.md body, not in .corpforge.yaml
 - Skills referenced by shortname in AGENTS.md resolve to `skills/<shortname>/SKILL.md`
 - For external skills, use `sources` with `usage: referenced` (see spec section 12)
 - Do not export secrets, machine-local paths, or database IDs
 - Omit empty/default fields
 - For companies generated from a repo, add a references footer at the bottom of COMPANY.md body:
-  `Generated from [repo-name](repo-url) with the company-creator skill from [Crewforge](https://github.com/enrik-0/crewforge)`
+  `Generated from [repo-name](repo-url) with the company-creator skill from [CorpForge](https://github.com/corpforge/corpforge)`
 
 **Reporting structure:**
 
@@ -172,8 +172,8 @@ Ask the user where to write the package. Common options:
 - The workflow / how the company operates
 - Org chart as a markdown list or table showing agents, titles, reporting structure, and skills
 - Brief description of each agent's role
-- Citations and references: link to the source repo (if from-repo), link to the Agent Companies spec (https://agentcompanies.io/specification), and link to Crewforge (https://github.com/enrik-0/crewforge)
-- A "Getting Started" section explaining how to import: `crewforge company import --from <path>`
+- Citations and references: link to the source repo (if from-repo), link to the Agent Companies spec (https://agentcompanies.io/specification), and link to CorpForge (https://github.com/corpforge/corpforge)
+- A "Getting Started" section explaining how to import: `corpforge company import --from <path>`
 
 **LICENSE** — include a LICENSE file. The copyright holder is the user creating the company, not the upstream repo author (they made the skills, the user is making the company). Use the same license type as the source repo (if from-repo) or ask the user (if from-scratch). Default to MIT if unclear.
 
@@ -187,15 +187,15 @@ Write all files, then give a brief summary:
 - Projects and tasks if any
 - The output path
 
-## .crewforge.yaml Guidelines
+## .corpforge.yaml Guidelines
 
-The `.crewforge.yaml` file is the Crewforge vendor extension. It configures adapters and env inputs per agent.
+The `.corpforge.yaml` file is the CorpForge vendor extension. It configures adapters and env inputs per agent.
 
 ### Adapter Rules
 
-**Do not specify an adapter unless the repo or user context warrants it.** If you don't know what adapter the user wants, omit the adapter block entirely — Crewforge will use its default. Specifying an unknown adapter type causes an import error.
+**Do not specify an adapter unless the repo or user context warrants it.** If you don't know what adapter the user wants, omit the adapter block entirely — CorpForge will use its default. Specifying an unknown adapter type causes an import error.
 
-Crewforge's supported adapter types (these are the ONLY valid values):
+CorpForge's supported adapter types (these are the ONLY valid values):
 - `claude_local` — Claude Code CLI
 - `codex_local` — Codex CLI
 - `opencode_local` — OpenCode CLI
@@ -218,7 +218,7 @@ Only set an adapter when:
 
 Example with adapter (only when warranted):
 ```yaml
-schema: crewforge/v1
+schema: corpforge/v1
 agents:
   release-engineer:
     adapter:
@@ -234,7 +234,7 @@ agents:
 
 Example — only agents with actual overrides appear:
 ```yaml
-schema: crewforge/v1
+schema: corpforge/v1
 agents:
   release-engineer:
     inputs:
@@ -244,7 +244,7 @@ agents:
           requirement: optional
 ```
 
-In this example, only `release-engineer` appears because it needs `GH_TOKEN`. The other agents (ceo, cto, etc.) have no overrides, so they are omitted entirely from `.crewforge.yaml`.
+In this example, only `release-engineer` appears because it needs `GH_TOKEN`. The other agents (ceo, cto, etc.) have no overrides, so they are omitted entirely from `.corpforge.yaml`.
 
 ## External Skill References
 

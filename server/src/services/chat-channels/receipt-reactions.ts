@@ -22,19 +22,19 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
   chatDeliveries,
   chatEndpoints,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatEndpointSetupState,
   ChatProvider,
   ToolCredentialSecretRef,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   parseGitHubReceiptIdentity,

@@ -1,6 +1,6 @@
 import { budgetService, computeObservedSpend, flushBudgetEvaluationWork } from "../services/budgets.js";
 import * as costAccounting from "../services/costs.js";
-import { buildCrewforgeRuntimeMcpServers } from "../services/heartbeat.js";
+import { buildCorpforgeRuntimeMcpServers } from "../services/heartbeat.js";
 import { resolveNativeRuntimeMcpSnapshot } from "../services/native-runtime/runtime-context.js";
 import express from "express";
 import http from "supertest";
@@ -37,7 +37,7 @@ import {
   financeEvents,
   budgetPolicies,
   budgetReservations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { toolAccessService } from "../services/tool-access.js";
 import { createToolGatewayService } from "../services/tool-gateway.js";
 import { browserUseViewports } from "../services/browser-use-viewport.js";
@@ -46,7 +46,7 @@ import { registerBrowserUseCleanup } from "../services/browser-use-work.js";
 import { browserUseService } from "../services/browser-use.js";
 import { applyConnectorSkills, prepareConnectorSkillDelivery, resolveConnectorAssignments } from "../services/connector-runtime.js";
 import { registerAssignedMcpGateway } from "../services/native-runtime/assigned-mcp-tools.js";
-import { listCrewforgeSkillEntries } from "@crewforge/adapter-utils/server-utils";
+import { listCorpforgeSkillEntries } from "@corpforge/adapter-utils/server-utils";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
@@ -60,16 +60,16 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
   () => {
     let db: ReturnType<typeof createDb>;
     let temp: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
-    const originalApiUrl = process.env.CREWFORGE_API_URL;
+    const originalApiUrl = process.env.CORPFORGE_API_URL;
     beforeAll(async () => {
-      process.env.CREWFORGE_API_URL = "http://127.0.0.1:3100";
-      temp = await startEmbeddedPostgresTestDatabase("crewforge-browser-use-");
+      process.env.CORPFORGE_API_URL = "http://127.0.0.1:3100";
+      temp = await startEmbeddedPostgresTestDatabase("corpforge-browser-use-");
       db = createDb(temp.connectionString);
     }, 30000);
     afterAll(async () => {
       await temp?.cleanup();
-      if (originalApiUrl === undefined) delete process.env.CREWFORGE_API_URL;
-      else process.env.CREWFORGE_API_URL = originalApiUrl;
+      if (originalApiUrl === undefined) delete process.env.CORPFORGE_API_URL;
+      else process.env.CORPFORGE_API_URL = originalApiUrl;
     });
     async function fixture(personal = false) {
       const [company] = await db
@@ -370,18 +370,18 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       }
     });
     it("keeps Cloud instructions out of universal skills and unassigned runtime overlays", async () => {
-      const skills = await listCrewforgeSkillEntries(fileURLToPath(new URL("../", import.meta.url)), [fileURLToPath(new URL("../../../skills", import.meta.url))]);
-      expect(skills.some(skill => skill.runtimeName === "crewforge")).toBe(true);
+      const skills = await listCorpforgeSkillEntries(fileURLToPath(new URL("../", import.meta.url)), [fileURLToPath(new URL("../../../skills", import.meta.url))]);
+      expect(skills.some(skill => skill.runtimeName === "corpforge")).toBe(true);
       expect(skills.some(skill => ["browser-use", "browser-use-cloud"].includes(skill.runtimeName))).toBe(false);
-      const base = { crewforgeSkillSync: { desiredSkills: ["enrik-0/crewforge/browser-use", "enrik-0/crewforge/browser-use-cloud"] } };
+      const base = { corpforgeSkillSync: { desiredSkills: ["corpforge/corpforge/browser-use", "corpforge/corpforge/browser-use-cloud"] } };
       const unassigned = await applyConnectorSkills(base, [
-        { key: "enrik-0/crewforge/browser-use", runtimeName: "browser-use", source: "/retired-browser-skill" },
-        { key: "enrik-0/crewforge/browser-use-cloud", runtimeName: "browser-use-cloud", source: "/unassigned-cloud-skill" },
+        { key: "corpforge/corpforge/browser-use", runtimeName: "browser-use", source: "/retired-browser-skill" },
+        { key: "corpforge/corpforge/browser-use-cloud", runtimeName: "browser-use-cloud", source: "/unassigned-cloud-skill" },
         { key: "custom/browser-use", runtimeName: "browser-use", source: "/another-browser-skill" },
       ], []);
-      expect(unassigned.crewforgeRuntimeSkills).toEqual([{ key: "custom/browser-use", runtimeName: "browser-use", source: "/another-browser-skill" }]);
-      expect(unassigned.crewforgeConnectorSkillDigest).toBeNull();
-      expect(base.crewforgeSkillSync.desiredSkills).toHaveLength(2);
+      expect(unassigned.corpforgeRuntimeSkills).toEqual([{ key: "custom/browser-use", runtimeName: "browser-use", source: "/another-browser-skill" }]);
+      expect(unassigned.corpforgeConnectorSkillDigest).toBeNull();
+      expect(base.corpforgeSkillSync.desiredSkills).toHaveLength(2);
     });
     it("delivers the Cloud skill only with authorized connection tools in a task run", async () => {
       const f = await fixture();
@@ -396,28 +396,28 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       expect(await resolveConnectorAssignments(db, { ...f.binding, agentId: unassignedAgent.id })).toEqual([]);
       expect(await resolveConnectorAssignments(db, { ...f.binding, companyId: randomUUID() })).toEqual([]);
       const assignments = await resolveConnectorAssignments(db, f.binding);
-      expect(assignments).toMatchObject([{ key: "browser-use-cloud", skillKey: "enrik-0/crewforge/browser-use-cloud", resources: [{ connectionId: f.connection.connectionId }] }]);
+      expect(assignments).toMatchObject([{ key: "browser-use-cloud", skillKey: "corpforge/corpforge/browser-use-cloud", resources: [{ connectionId: f.connection.connectionId }] }]);
       const config = await applyConnectorSkills({}, [], assignments);
-      const skill = config.crewforgeRuntimeSkills[0];
+      const skill = config.corpforgeRuntimeSkills[0];
       expect(skill.runtimeName).toBe("browser-use-cloud");
       const markdown = await readFile(path.join(skill.source, "SKILL.md"), "utf8");
       expect(markdown).toContain("name: browser-use-cloud");
       expect(markdown).toContain("browser_start");
       expect(markdown).toContain(f.connection.connectionId);
       expect(markdown).not.toContain("bu_fixture_secret");
-      for (const adapterType of ["crewforge_runner", "codex_local", "claude_local", "kimi_local"]) {
+      for (const adapterType of ["corpforge_runner", "codex_local", "claude_local", "kimi_local"]) {
         const delivery = await prepareConnectorSkillDelivery({ ...config, engine: "cli" }, adapterType);
-        expect(delivery.config.crewforgeRuntimeSkills).toEqual([skill]);
+        expect(delivery.config.corpforgeRuntimeSkills).toEqual([skill]);
       }
       const sharedHome = await prepareConnectorSkillDelivery(config, "cursor_local");
-      expect(sharedHome.config.crewforgeRuntimeSkills).toEqual([]);
+      expect(sharedHome.config.corpforgeRuntimeSkills).toEqual([]);
       expect(sharedHome.instructions).toContain("name: browser-use-cloud");
-      expect(sharedHome.config.crewforgeConnectorSkillDigest).toBe(config.crewforgeConnectorSkillDigest);
+      expect(sharedHome.config.corpforgeConnectorSkillDigest).toBe(config.corpforgeConnectorSkillDigest);
       await db.update(connectionGrants).set({ status: "revoked" }).where(eq(connectionGrants.id, f.grant.id));
       expect(await resolveConnectorAssignments(db, f.binding)).toEqual([]);
-      const revoked = await applyConnectorSkills(config, config.crewforgeRuntimeSkills, []);
-      expect(revoked.crewforgeRuntimeSkills).toEqual([]);
-      expect(revoked.crewforgeConnectorSkillDigest).toBeNull();
+      const revoked = await applyConnectorSkills(config, config.corpforgeRuntimeSkills, []);
+      expect(revoked.corpforgeRuntimeSkills).toEqual([]);
+      expect(revoked.corpforgeConnectorSkillDigest).toBeNull();
       expect((await prepareConnectorSkillDelivery(revoked, "cursor_local")).instructions).toBe("");
     });
     it.each([false, true])("skips tool discovery without an active company Browser Use connection (foreign: %s)", async foreign => {
@@ -548,7 +548,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
         runId: f.run.id,
       });
       expect(snapshot.bindingId).not.toBeNull();
-      const servers = await buildCrewforgeRuntimeMcpServers({
+      const servers = await buildCorpforgeRuntimeMcpServers({
         db,
         agent: f.agent,
         runId: f.run.id,
@@ -1491,7 +1491,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       expect(f.request.mock.calls.filter(([url, init]) => url.endsWith("/runs") && init.method === "POST")).toHaveLength(0);
       const rows = await db.select().from(browserUseRuns).where(eq(browserUseRuns.invocationId, invocation));
       if (phase === "initial") expect(rows).toHaveLength(0);
-      else expect(rows[0]).toMatchObject({ status: "failed", eventsDrained: 1, result: { crewforgeBudgetHold: { state: "released" } } });
+      else expect(rows[0]).toMatchObject({ status: "failed", eventsDrained: 1, result: { corpforgeBudgetHold: { state: "released" } } });
     });
     it.each(["reduction", "new_policy", "config", "charge", "cancel", "session_end", "policy_deny"])("rechecks %s at the actual provider handoff", async race => {
       const f = await fixture();
@@ -1503,7 +1503,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       const barrier = vi.spyOn(db, "transaction").mockImplementation(async (callback, config) => {
         const result = await transaction(callback, config);
         const [run] = await db.select().from(browserUseRuns).where(eq(browserUseRuns.invocationId, invocationId));
-        if (!injected && run?.status === "creating" && !(run.result as { crewforgeBudgetHold?: { dispatchCommittedAt?: string } })?.crewforgeBudgetHold?.dispatchCommittedAt) {
+        if (!injected && run?.status === "creating" && !(run.result as { corpforgeBudgetHold?: { dispatchCommittedAt?: string } })?.corpforgeBudgetHold?.dispatchCommittedAt) {
           injected = true;
           if (race === "reduction" || race === "new_policy") await budgetService(db).upsertPolicy(f.company.id,
             { scopeType: "company", scopeId: f.company.id, amount: race === "new_policy" ? 100 : 10, hardStopEnabled: true }, actor.actorId);
@@ -1524,7 +1524,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       expect(injected).toBe(true);
       expect(f.request.mock.calls.filter(([url, init]) => url.endsWith("/runs") && init.method === "POST")).toHaveLength(0);
       const [run] = await db.select().from(browserUseRuns).where(eq(browserUseRuns.invocationId, invocationId));
-      expect(run).toMatchObject({ status: "failed", eventsDrained: 1, result: { crewforgeBudgetHold: { state: "released" } } });
+      expect(run).toMatchObject({ status: "failed", eventsDrained: 1, result: { corpforgeBudgetHold: { state: "released" } } });
     });
     it.each(["default_allow", "tool_name"])("retains valid %s profile authorization at browser admission", async selector => {
       const f = await fixture();
@@ -1559,12 +1559,12 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       const invocationId = randomUUID();
       const [run] = await db.insert(browserUseRuns).values({ companyId: f.company.id, sessionId: session.id,
         heartbeatRunId: f.run.id, invocationId, createdAt: new Date(Date.now() - 61_000),
-        result: { crewforgeBudgetHold: { invocationId, amountCents: "50.0000000", state: "held", projectId: null } } }).returning();
+        result: { corpforgeBudgetHold: { invocationId, amountCents: "50.0000000", state: "held", projectId: null } } }).returning();
       f.request.mockClear();
       await f.tick();
       const [policyRow] = await db.select().from(budgetPolicies).where(eq(budgetPolicies.id, policy.policyId));
       expect((await computeObservedSpend(db, policyRow)).effectiveHeldCents).toBe("0.0000000");
-      expect((await db.select().from(browserUseRuns).where(eq(browserUseRuns.id, run.id)))[0]).toMatchObject({ status: "failed", eventsDrained: 1, result: { crewforgeBudgetHold: { state: "released" } } });
+      expect((await db.select().from(browserUseRuns).where(eq(browserUseRuns.id, run.id)))[0]).toMatchObject({ status: "failed", eventsDrained: 1, result: { corpforgeBudgetHold: { state: "released" } } });
       expect((await db.select().from(browserUseSessions).where(eq(browserUseSessions.id, session.id)))[0].status).toBe("failed");
       expect(f.request.mock.calls.some(([url]) => new URL(url).pathname === "/api/v4/runs")).toBe(false);
     });
@@ -1589,7 +1589,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
         const invocation = randomUUID();
         await expect(f.service.execute(f.binding, f.grant, invocation, "browser_start", { task: "Uncapped running work" })).resolves.toMatchObject({ status: "running" });
         const [run] = await db.select().from(browserUseRuns).where(eq(browserUseRuns.invocationId, invocation));
-        expect(run.result).toMatchObject({ crewforgeBudgetHold: { amountCents: "0.0000000", uncapped: true } });
+        expect(run.result).toMatchObject({ corpforgeBudgetHold: { amountCents: "0.0000000", uncapped: true } });
         expect(JSON.parse(String(f.request.mock.calls.find(([url, init]) => url.endsWith("/runs") && init.method === "POST")![1].body))).not.toHaveProperty("maxCostUsd");
         if (legacy) await db.update(browserUseRuns).set({ result: null }).where(eq(browserUseRuns.id, run.id));
         const scopeId = scopeType === "company" ? f.company.id : scopeType === "agent" ? f.agent.id : project.id;
@@ -1621,7 +1621,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       const invocationId = randomUUID();
       await db.insert(browserUseRuns).values({ companyId: f.company.id, sessionId: session.id, heartbeatRunId: f.run.id,
         invocationId, status: item.status, providerRunId: item.dispatched ? randomUUID() : null, eventsDrained: item.status === "failed" ? 1 : 0,
-        result: { crewforgeBudgetHold: { invocationId, amountCents: "0.0000000", projectId: null, state: item.state,
+        result: { corpforgeBudgetHold: { invocationId, amountCents: "0.0000000", projectId: null, state: item.state,
           ...(item.uncapped === undefined ? {} : { uncapped: item.uncapped }),
           ...(item.dispatched ? { dispatchCommittedAt: new Date().toISOString() } : {}) } } });
       const policy = await budgetService(db).upsertPolicy(f.company.id,
@@ -1664,9 +1664,9 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       await f.tick();
       expect(await computeObservedSpend(db, row)).toMatchObject({ ledgerCents: "15.0000001", effectiveHeldCents: "0.0000000" });
       const [run] = await db.select().from(browserUseRuns).where(eq(browserUseRuns.invocationId, invocation));
-      expect(run.result).toMatchObject({ crewforgeBudgetHold: { state: "settled", accountedCentsExact: "15.0000001" } });
+      expect(run.result).toMatchObject({ corpforgeBudgetHold: { state: "settled", accountedCentsExact: "15.0000001" } });
       const replay = await f.service.execute(f.binding, f.grant, invocation, "browser_start", { task: "Read" });
-      expect(JSON.stringify(replay)).not.toContain("crewforgeBudgetHold");
+      expect(JSON.stringify(replay)).not.toContain("corpforgeBudgetHold");
       expect(await db.select().from(costEvents).where(eq(costEvents.companyId, f.company.id))).toHaveLength(1);
     });
     it("settles while company, agent and policy rows are held by unrelated writers", async () => {
@@ -1696,7 +1696,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
         const [event] = await db.select().from(costEvents).where(eq(costEvents.companyId, f.company.id));
         expect(event).toMatchObject({ provider: "browser-use-cloud", costCents: 15 });
         const [run] = await db.select().from(browserUseRuns).where(eq(browserUseRuns.companyId, f.company.id));
-        expect(run).toMatchObject({ eventsDrained: 1, result: { crewforgeBudgetHold: { state: "settled" } } });
+        expect(run).toMatchObject({ eventsDrained: 1, result: { corpforgeBudgetHold: { state: "settled" } } });
       } finally {
         if (timeout) clearTimeout(timeout);
         release();
@@ -1715,7 +1715,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       const failedLedger = vi.spyOn(costAccounting, "createCostEventInTransaction").mockRejectedValueOnce(new Error("Accounting unavailable"));
       try { await f.tick(); } finally { failedLedger.mockRestore(); }
       const [pending] = await db.select().from(browserUseRuns).where(eq(browserUseRuns.invocationId, invocation));
-      const receipt = (pending.result as { crewforgeBudgetHold: { receipt: { occurredAt: string } } }).crewforgeBudgetHold.receipt;
+      const receipt = (pending.result as { corpforgeBudgetHold: { receipt: { occurredAt: string } } }).corpforgeBudgetHold.receipt;
       expect(pending.eventsDrained).toBe(0);
       expect(await db.select().from(costEvents).where(eq(costEvents.companyId, f.company.id))).toHaveLength(0);
       await db.update(issues).set({ projectId: laterProject.id }).where(eq(issues.id, f.issue.id));
@@ -1740,12 +1740,12 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
       const [total] = await db.select({ cents: sql<string>`sum(${costEvents.costCents})::text` }).from(costEvents).where(eq(costEvents.companyId, f.company.id));
       expect(total.cents).toBe("15.0000002");
       expect((await db.select().from(browserUseRuns).where(eq(browserUseRuns.id, run.id)))[0].result)
-        .toMatchObject({ crewforgeBudgetHold: { state: "settled", accountedCentsExact: "15.0000002" } });
+        .toMatchObject({ corpforgeBudgetHold: { state: "settled", accountedCentsExact: "15.0000002" } });
       await db.update(browserUseRuns).set({ eventsDrained: 0 }).where(eq(browserUseRuns.id, run.id));
       f.usage("0.10"); await f.tick();
       expect(await db.select().from(costEvents).where(eq(costEvents.companyId, f.company.id))).toHaveLength(2);
       expect((await db.select().from(browserUseRuns).where(eq(browserUseRuns.id, run.id)))[0].result)
-        .toMatchObject({ crewforgeBudgetHold: { state: "settled", accountedCentsExact: "15.0000002" } });
+        .toMatchObject({ corpforgeBudgetHold: { state: "settled", accountedCentsExact: "15.0000002" } });
     });
     it("dates a new cumulative delta in its capture month and keeps that receipt's retry time stable", async () => {
       const f = await fixture();
@@ -1768,7 +1768,7 @@ const actor = { actorType: "user" as const, actorId: "browser-reviewer" };
         const failed = vi.spyOn(costAccounting, "createCostEventInTransaction").mockRejectedValueOnce(new Error("Retry this receipt"));
         try { await f.tick(); } finally { failed.mockRestore(); }
         const [captured] = await db.select().from(browserUseRuns).where(eq(browserUseRuns.id, run.id));
-        expect(captured).toMatchObject({ eventsDrained: 0, result: { crewforgeBudgetHold: {
+        expect(captured).toMatchObject({ eventsDrained: 0, result: { corpforgeBudgetHold: {
           accountedCentsExact: "15.0000000", receipt: { totalCentsExact: "20.0000000", occurredAt: after.toISOString() },
         } } });
         vi.setSystemTime(new Date(rollover + 5_100));

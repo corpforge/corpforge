@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { activityLog, heartbeatRuns, issues } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import { activityLog, heartbeatRuns, issues } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
 
 // The canonical text of a UUID. Only this form can equal `issues.id::text`.

@@ -55,8 +55,8 @@ head's hosted CI must pass before merging.
 
 Local reproduction: http://127.0.0.1:3223/TASAAAAA/issues/TASAAAAA-1#document-investigation.
 Synthetic task data only; no live provider execution. Restart with
-`CREWFORGE_HOME=/tmp/crewforge-stable-task-loading CREWFORGE_INSTANCE_ID=task-loading CREWFORGE_UI_DEV_MIDDLEWARE=true node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts run`.
-Evidence is retained under `/tmp/task-loading-proof/`; the generated report is also attached to the disposable local instance. The canonical PR is https://github.com/enrik-0/crewforge/pull/18092.
+`CORPFORGE_HOME=/tmp/corpforge-stable-task-loading CORPFORGE_INSTANCE_ID=task-loading CORPFORGE_UI_DEV_MIDDLEWARE=true node cli/node_modules/tsx/dist/cli.mjs cli/src/index.ts run`.
+Evidence is retained under `/tmp/task-loading-proof/`; the generated report is also attached to the disposable local instance. The canonical PR is https://github.com/corpforge/corpforge/pull/18092.
 
 State: branch `codex/stable-task-anchor-loading`; baseline `063cfd4381`.
 Dependencies installed locally; the existing lockfile was stale and will not be committed.

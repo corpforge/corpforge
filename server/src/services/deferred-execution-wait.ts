@@ -1,6 +1,6 @@
 import { HttpError } from "../errors.js";
 import { and, eq, sql } from "drizzle-orm";
-import { agentWakeupRequests, type Db } from "@crewforge/db";
+import { agentWakeupRequests, type Db } from "@corpforge/db";
 import { notifyDeferredExecutionWork } from "./deferred-execution-notifications.js";
 import { persistActivity, publishActivity, type ActivityPublication } from "./activity-log.js";
 

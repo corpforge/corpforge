@@ -52,9 +52,9 @@ function sendNestedHostRequest(originalRequest, invocationId) {
   };
 
   if (mode === "echo") {
-    nestedRequest.crewforgeInvocationId = invocationId;
+    nestedRequest.corpforgeInvocationId = invocationId;
   } else if (mode === "unknown") {
-    nestedRequest.crewforgeInvocationId = "unknown-invocation";
+    nestedRequest.corpforgeInvocationId = "unknown-invocation";
   }
 
   pendingNested.set(nestedId, originalRequest.id);
@@ -105,7 +105,7 @@ rl.on("line", (line) => {
   }
 
   if (["getData", "performAction", "resourceLifecycle", "workspaceOperation", "executeTool"].includes(method)) {
-    sendNestedHostRequest(message, message.crewforgeInvocation?.id);
+    sendNestedHostRequest(message, message.corpforgeInvocation?.id);
     return;
   }
 

@@ -1,8 +1,8 @@
-import type { Environment } from "@crewforge/shared";
+import type { Environment } from "@corpforge/shared";
 
 /**
  * True iff the environment row was provisioned by the platform (the
- * managed-config environment provisioner stamps `metadata.managedByCrewforge`).
+ * managed-config environment provisioner stamps `metadata.managedByCorpforge`).
  * The server enforces the write floor on these rows — everything except env
  * vars is rejected — so the UI renders them locked instead of letting a
  * save fail at the API.
@@ -10,13 +10,13 @@ import type { Environment } from "@crewforge/shared";
 export function isPlatformManagedEnvironment(
   environment: Pick<Environment, "metadata"> | null | undefined,
 ): boolean {
-  return environment?.metadata?.managedByCrewforge === true;
+  return environment?.metadata?.managedByCorpforge === true;
 }
 
 /**
  * Display label for an environment in selectors and lists. Platform-managed
  * rows render their name alone: their name is the product name for the
- * default Crewforge environment, and the raw driver key ("sandbox") is
+ * default CorpForge environment, and the raw driver key ("sandbox") is
  * infrastructure vocabulary we don't surface next to it. User-created rows
  * keep the driver suffix so mixed lists (ssh vs sandbox) stay tellable apart.
  */

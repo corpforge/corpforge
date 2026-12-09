@@ -1,9 +1,9 @@
-# Crewforge Tailscale HTTPS broker
+# CorpForge Tailscale HTTPS broker
 
-Least-privilege host broker that manages **only** Crewforge-owned, tailnet-only,
+Least-privilege host broker that manages **only** Corpforge-owned, tailnet-only,
 same-number HTTPS-to-loopback listeners for managed branch runtimes.
 
-It exists so the Crewforge app/agent account never gains Tailscale operator
+It exists so the CorpForge app/agent account never gains Tailscale operator
 authority (see [PAP-16989](../../)) while still getting automatic trusted HTTPS
 previews per branch runtime. Design: [PAP-17049](../../) plan; security contract:
 [PAP-17050](../../) threat-model verdict.
@@ -18,7 +18,7 @@ route are unchanged:
     "type": "tailscale_https",
     "hostname": "auto",
     "publicPort": "same",
-    "includeCrewforgeViteHmr": true,
+    "includeCorpforgeViteHmr": true,
     "failurePolicy": "fail_closed"
   }
 }
@@ -46,16 +46,16 @@ mutation** and is never modified.
 
 The socket transport reads Linux `SO_PEERCRED` before admission, admits at most
 8 concurrent sockets per resolved UID, and reserves 4 of its 32 global slots
-for the configured Crewforge service UID. Connection deadlines destroy the
+for the configured CorpForge service UID. Connection deadlines destroy the
 socket so timed-out peers cannot retain kernel-level connection slots. Missing
 or invalid native credentials fail closed; socket permissions are not used as
 a substitute identity.
 
-## One-time host installation (`crewforge-dev`)
+## One-time host installation (`corpforge-dev`)
 
 These steps require **root** and must be run by CloudOps/host owner, not the
-Crewforge agent account. They install the broker as a dedicated
-Tailscale-operator service account distinct from the Crewforge app account.
+CorpForge agent account. They install the broker as a dedicated
+Tailscale-operator service account distinct from the CorpForge app account.
 
 1. **Preconditions.** Tailscale is installed and up on the node, the node has an
    HTTPS-capable trusted cert (MagicDNS + HTTPS enabled), and the existing
@@ -64,98 +64,98 @@ Tailscale-operator service account distinct from the Crewforge app account.
 2. **Create the dedicated operator account and socket group.**
 
    ```sh
-   sudo useradd --system --home /var/lib/crewforge-tailscale-broker \
-     --shell /usr/sbin/nologin crewforge-tsbroker
-   sudo groupadd --system crewforge-tsbroker-sock
-   # The Crewforge *app* service account must have this as its PRIMARY group so
+   sudo useradd --system --home /var/lib/corpforge-tailscale-broker \
+     --shell /usr/sbin/nologin corpforge-tsbroker
+   sudo groupadd --system corpforge-tsbroker-sock
+   # The CorpForge *app* service account must have this as its PRIMARY group so
    # its SO_PEERCRED gid matches the socket group (supplemental membership is
    # intentionally NOT accepted).
-   sudo usermod -g crewforge-tsbroker-sock <crewforge-app-account>
+   sudo usermod -g corpforge-tsbroker-sock <corpforge-app-account>
    ```
 
 3. **Grant Tailscale operator authority to the broker account only.**
 
    ```sh
-   sudo tailscale set --operator=crewforge-tsbroker
+   sudo tailscale set --operator=corpforge-tsbroker
    ```
 
-   Do **not** grant `--operator` to the Crewforge app/agent account (that grant
+   Do **not** grant `--operator` to the CorpForge app/agent account (that grant
    was explicitly rejected in PAP-16989).
 
-4. **Create state directories (not writable by the Crewforge app).** The
+4. **Create state directories (not writable by the CorpForge app).** The
    packaged unit creates these automatically; for a manual install use:
 
    ```sh
-   sudo install -d -o crewforge-tsbroker -g crewforge-tsbroker-sock -m 0750 /run/crewforge-tailscale-broker
-   sudo install -d -o crewforge-tsbroker -g crewforge-tsbroker-sock -m 0700 /var/lib/crewforge-tailscale-broker
-   sudo install -d -o crewforge-tsbroker -g crewforge-tsbroker-sock -m 0700 /var/log/crewforge-tailscale-broker
+   sudo install -d -o corpforge-tsbroker -g corpforge-tsbroker-sock -m 0750 /run/corpforge-tailscale-broker
+   sudo install -d -o corpforge-tsbroker -g corpforge-tsbroker-sock -m 0700 /var/lib/corpforge-tailscale-broker
+   sudo install -d -o corpforge-tsbroker -g corpforge-tsbroker-sock -m 0700 /var/log/corpforge-tailscale-broker
    ```
 
    The broker refuses to start if the registry path's parent is group/other
    writable.
 
-5. **Build, install the package under `/opt/crewforge`, and install the
+5. **Build, install the package under `/opt/corpforge`, and install the
    packaged systemd unit.** The unit's `ExecStart` (and the doctor command
    below) run the build output from
-   `/opt/crewforge/packages/tailscale-https-broker/dist`, so copy it there
+   `/opt/corpforge/packages/tailscale-https-broker/dist`, so copy it there
    explicitly. The Linux build requires a C compiler and Node.js headers to
    compile the dependency-free N-API `SO_PEERCRED` addon. The output is
    self-contained (Node builtins plus the compiled addon; no `node_modules`
    needed).
 
    ```sh
-   pnpm --filter @crewforge/tailscale-https-broker build
-   sudo install -d -m 0755 /opt/crewforge/packages/tailscale-https-broker
+   pnpm --filter @corpforge/tailscale-https-broker build
+   sudo install -d -m 0755 /opt/corpforge/packages/tailscale-https-broker
    sudo cp -r packages/tailscale-https-broker/dist \
-     /opt/crewforge/packages/tailscale-https-broker/
+     /opt/corpforge/packages/tailscale-https-broker/
    sudo install -D -m 0644 \
-     packages/tailscale-https-broker/deploy/crewforge-tailscale-https-broker.service \
-     /etc/systemd/system/crewforge-tailscale-https-broker.service
-   sudo install -d -m 0750 /etc/crewforge
-   sudoedit /etc/crewforge/tailscale-https-broker.env
+     packages/tailscale-https-broker/deploy/corpforge-tailscale-https-broker.service \
+     /etc/systemd/system/corpforge-tailscale-https-broker.service
+   sudo install -d -m 0750 /etc/corpforge
+   sudoedit /etc/corpforge/tailscale-https-broker.env
    ```
 
    The packaged unit is equivalent to:
 
    ```ini
    [Unit]
-   Description=Crewforge Tailscale HTTPS broker
+   Description=CorpForge Tailscale HTTPS broker
    After=tailscaled.service
    Requires=tailscaled.service
 
    [Service]
    Type=simple
-   User=crewforge-tsbroker
-   # Socket must end up 0660 crewforge-tsbroker:crewforge-tsbroker-sock. Set the group here and
+   User=corpforge-tsbroker
+   # Socket must end up 0660 corpforge-tsbroker:corpforge-tsbroker-sock. Set the group here and
    # the broker chmods the socket to 0660 on bind.
-   Group=crewforge-tsbroker-sock
-   EnvironmentFile=/etc/crewforge/tailscale-https-broker.env
-   ExecStart=/usr/bin/node /opt/crewforge/packages/tailscale-https-broker/dist/main.js
+   Group=corpforge-tsbroker-sock
+   EnvironmentFile=/etc/corpforge/tailscale-https-broker.env
+   ExecStart=/usr/bin/node /opt/corpforge/packages/tailscale-https-broker/dist/main.js
    Restart=on-failure
    NoNewPrivileges=true
    ProtectSystem=strict
-   ReadWritePaths=/run/crewforge-tailscale-broker /var/lib/crewforge-tailscale-broker /var/log/crewforge-tailscale-broker
+   ReadWritePaths=/run/corpforge-tailscale-broker /var/lib/corpforge-tailscale-broker /var/log/corpforge-tailscale-broker
 
    [Install]
    WantedBy=multi-user.target
    ```
 
    Put the `BROKER_*` values from the table below in the environment file. Set
-   `CREWFORGE_TAILSCALE_BROKER_SOCKET=/run/crewforge-tailscale-broker/broker.sock`
-   on the Crewforge service only if overriding its default.
+   `CORPFORGE_TAILSCALE_BROKER_SOCKET=/run/corpforge-tailscale-broker/broker.sock`
+   on the CorpForge service only if overriding its default.
 
    Environment variables (defaults in `src/config.ts`):
 
    | Var | Required | Default | Meaning |
    |-----|----------|---------|---------|
    | `BROKER_NODE_IDENTITY` | yes | — | hostname + boot id; a change forces quarantine + operator reconciliation |
-   | `BROKER_SERVICE_UID` | yes | — | UID of the Crewforge **app** account allowed to connect |
+   | `BROKER_SERVICE_UID` | yes | — | UID of the CorpForge **app** account allowed to connect |
    | `BROKER_SERVICE_GID` | yes | — | GID of the dedicated socket group (caller's primary GID) |
-   | `BROKER_RUNTIME_UID` | yes | — | UID that owns Crewforge-managed runtime processes (normally the Crewforge app service account); only its loopback listeners are eligible |
+   | `BROKER_RUNTIME_UID` | yes | — | UID that owns Corpforge-managed runtime processes (normally the CorpForge app service account); only its loopback listeners are eligible |
    | `BROKER_TAILSCALE_BIN` | no | `/usr/bin/tailscale` | absolute path to the Tailscale CLI |
-   | `BROKER_SOCKET_PATH` | no | `/run/crewforge-tailscale-broker/broker.sock` | Unix socket path |
-   | `BROKER_REGISTRY_PATH` | no | `/var/lib/crewforge-tailscale-broker/registry.json` | root-owned `0600` ownership registry |
-   | `BROKER_AUDIT_PATH` | no | `/var/log/crewforge-tailscale-broker/audit.log` | append-only security audit log |
+   | `BROKER_SOCKET_PATH` | no | `/run/corpforge-tailscale-broker/broker.sock` | Unix socket path |
+   | `BROKER_REGISTRY_PATH` | no | `/var/lib/corpforge-tailscale-broker/registry.json` | root-owned `0600` ownership registry |
+   | `BROKER_AUDIT_PATH` | no | `/var/log/corpforge-tailscale-broker/audit.log` | append-only security audit log |
    | `BROKER_PROTECTED_PORTS` | no | *(empty)* | comma/space separated ports the broker must **never** create, remove, or reclaim — even when its own registry holds a valid lease for them (see below) |
 
    ### `BROKER_PROTECTED_PORTS` — operator-declared preservation (PAP-17285)
@@ -185,17 +185,17 @@ Tailscale-operator service account distinct from the Crewforge app account.
    Confirm it took effect before trusting it — `--doctor` echoes the parsed set:
 
    ```sh
-   sudo -u crewforge-tsbroker \
-     env $(cat /etc/crewforge/tailscale-https-broker.env | xargs) \
-     node /opt/crewforge/packages/tailscale-https-broker/dist/main.js --doctor
+   sudo -u corpforge-tsbroker \
+     env $(cat /etc/corpforge/tailscale-https-broker.env | xargs) \
+     node /opt/corpforge/packages/tailscale-https-broker/dist/main.js --doctor
    ```
 
 6. **Preflight (read-only, no mutation).**
 
    ```sh
-   sudo -u crewforge-tsbroker \
+   sudo -u corpforge-tsbroker \
      BROKER_NODE_IDENTITY=$(hostname) BROKER_SERVICE_UID=... BROKER_SERVICE_GID=... BROKER_RUNTIME_UID=... \
-     node /opt/crewforge/packages/tailscale-https-broker/dist/main.js --doctor
+     node /opt/corpforge/packages/tailscale-https-broker/dist/main.js --doctor
    ```
 
    Verifies: supported Tailscale CLI version, Serve status is readable, the
@@ -203,14 +203,14 @@ Tailscale-operator service account distinct from the Crewforge app account.
    node identity. Exit 0 = ready. It never mutates Serve state.
 
 7. **Enable.** `sudo systemctl daemon-reload && sudo systemctl enable --now
-   crewforge-tailscale-https-broker`. Confirm the socket is `0660
-   crewforge-tsbroker:crewforge-tsbroker-sock`.
+   corpforge-tailscale-https-broker`. Confirm the socket is `0660
+   corpforge-tsbroker:corpforge-tsbroker-sock`.
 
 ## Upgrade
 
 Deploy new package output to
-`/opt/crewforge/packages/tailscale-https-broker/dist`, then
-`sudo systemctl restart crewforge-tailscale-https-broker`. On
+`/opt/corpforge/packages/tailscale-https-broker/dist`, then
+`sudo systemctl restart corpforge-tailscale-https-broker`. On
 restart the broker re-reads its root-owned registry and adopts only exact-lease
 matches; a changed `BROKER_NODE_IDENTITY` (host reimage / boot-id change) forces
 quarantine and operator reconciliation rather than silently re-adopting.
@@ -220,11 +220,11 @@ quarantine and operator reconciliation rather than silently re-adopting.
 Rollback disables new exposure and removes only broker-owned listeners; it never
 resets Serve or changes the primary route.
 
-1. Disable the exposure flag on the project runtime (Crewforge stops requesting
+1. Disable the exposure flag on the project runtime (CorpForge stops requesting
    `expose`). Existing previews drain on runtime stop.
-2. Drain owned listeners: stop each managed runtime so Crewforge issues `remove`
+2. Drain owned listeners: stop each managed runtime so CorpForge issues `remove`
    for its own leases (proven by handle).
-3. `sudo systemctl disable --now crewforge-tailscale-https-broker`.
+3. `sudo systemctl disable --now corpforge-tailscale-https-broker`.
 4. Optional cleanup: remove the state dirs and `sudo tailscale set --operator=`
    to drop the operator grant. Do **not** run `tailscale serve reset` — remove
    only the specific per-port Serve entries if any remain.
@@ -243,7 +243,7 @@ redacted.
 ## Tests
 
 ```sh
-pnpm --filter @crewforge/tailscale-https-broker test        # 72 tests
-pnpm --filter @crewforge/tailscale-https-broker typecheck
-pnpm --filter @crewforge/tailscale-https-broker build
+pnpm --filter @corpforge/tailscale-https-broker test        # 72 tests
+pnpm --filter @corpforge/tailscale-https-broker typecheck
+pnpm --filter @corpforge/tailscale-https-broker build
 ```

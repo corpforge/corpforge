@@ -1,6 +1,6 @@
 import { useQueryView } from "@/components/QueryView";
 import { useQuery } from "@tanstack/react-query";
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import { decisionsApi } from "@/api/decisions";
 import { useLocation } from "@/lib/router";
 import { queryKeys } from "@/lib/queryKeys";

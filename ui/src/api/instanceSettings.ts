@@ -5,7 +5,7 @@ import type {
   PatchInstanceSettings,
   PatchInstanceGeneralSettings,
   PatchInstanceExperimentalSettings,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 
 export const instanceSettingsApi = {

@@ -43,7 +43,7 @@ describe("copyBackGrokAuth", () => {
   }
 
   async function makeHostDir(): Promise<string> {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-grok-copyback-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-grok-copyback-"));
     cleanupDirs.push(dir);
     return dir;
   }
@@ -278,7 +278,7 @@ describe("copyBackGrokAuth", () => {
   // chmod cannot make a directory read-only on Windows.
   it.skipIf(process.platform === "win32")("logs no token bytes and no home path on an error", async () => {
     const marker = "SECRET-ACCOUNT-HANDLE";
-    const root = await mkdtemp(path.join(os.tmpdir(), `crewforge-grok-copyback-${marker}-`));
+    const root = await mkdtemp(path.join(os.tmpdir(), `corpforge-grok-copyback-${marker}-`));
     cleanupDirs.push(root);
     const hostAuth = auth({ expiresAt: OLDER, marker: "HOST-TOKEN-SENTINEL" });
     await writeFile(path.join(root, "auth.json"), hostAuth, { mode: 0o600 });

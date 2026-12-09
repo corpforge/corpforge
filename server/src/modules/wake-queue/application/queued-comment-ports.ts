@@ -5,7 +5,7 @@
 // caller a `LockedQueuedCommentState` plus a `QueuedCommentQueueTransaction`
 // bound to that same transaction for every further read and write.
 
-import type { IssueComment, IssueQueuedCommentEntry, IssueQueuedCommentQueue } from "@crewforge/shared";
+import type { IssueComment, IssueQueuedCommentEntry, IssueQueuedCommentQueue } from "@corpforge/shared";
 
 export type QueuedCommentActor = {
   actorType: "agent" | "user";

@@ -1,4 +1,4 @@
-import type { CreateConfigValues } from "@crewforge/adapter-utils";
+import type { CreateConfigValues } from "@corpforge/adapter-utils";
 import { DEFAULT_KIMI_LOCAL_MODEL } from "../index.js";
 
 function parseCommaArgs(value: string): string[] {

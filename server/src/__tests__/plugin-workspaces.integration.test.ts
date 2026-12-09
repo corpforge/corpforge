@@ -11,7 +11,7 @@ import {
   issueWorkProducts,
   plugins,
   pluginCompanySettings,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   preparePluginWorkspace,
   inspectPluginWorkspace,

@@ -1,19 +1,19 @@
 import { Router, urlencoded, type Request } from "express";
-import type { Db } from "@crewforge/db";
-import type { DeploymentExposure, DeploymentMode } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import type { DeploymentExposure, DeploymentMode } from "@corpforge/shared";
 import {
   createSmokeRunSchema,
   recordSmokeRunStepSchema,
   updateSmokeRunSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import { assertBoard, assertBoardOrAgent, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { logActivity, smokeLabService } from "../services/index.js";
 
 function configuredPublicBaseUrl() {
   const raw = (
-    process.env.CREWFORGE_PUBLIC_URL?.trim()
-    || process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL?.trim()
+    process.env.CORPFORGE_PUBLIC_URL?.trim()
+    || process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL?.trim()
     || process.env.BETTER_AUTH_URL?.trim()
     || process.env.BETTER_AUTH_BASE_URL?.trim()
   );

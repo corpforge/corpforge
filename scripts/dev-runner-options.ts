@@ -1,9 +1,9 @@
 import path from "node:path";
 import {
-  DEFAULT_CREWFORGE_INSTANCE_ID,
+  DEFAULT_CORPFORGE_INSTANCE_ID,
   expandHomePrefix,
-  resolveCrewforgeConfigPathForInstance,
-  resolveCrewforgeInstanceId,
+  resolveCorpforgeConfigPathForInstance,
+  resolveCorpforgeInstanceId,
 } from "../packages/shared/src/home-paths.ts";
 
 export interface AppliedDevRunnerOptions {
@@ -52,22 +52,22 @@ export function applyDevRunnerOptions(
   }
 
   const dataDir = path.resolve(cwd, expandHomePrefix(dataDirRaw));
-  const hasExplicitConfig = Boolean(env.CREWFORGE_CONFIG?.trim());
-  const hasExplicitContext = Boolean(env.CREWFORGE_CONTEXT?.trim());
+  const hasExplicitConfig = Boolean(env.CORPFORGE_CONFIG?.trim());
+  const hasExplicitContext = Boolean(env.CORPFORGE_CONTEXT?.trim());
 
-  env.CREWFORGE_HOME = dataDir;
+  env.CORPFORGE_HOME = dataDir;
   if (!hasExplicitConfig) {
-    const instanceId = resolveCrewforgeInstanceId(
-      env.CREWFORGE_INSTANCE_ID ?? DEFAULT_CREWFORGE_INSTANCE_ID,
+    const instanceId = resolveCorpforgeInstanceId(
+      env.CORPFORGE_INSTANCE_ID ?? DEFAULT_CORPFORGE_INSTANCE_ID,
     );
-    env.CREWFORGE_INSTANCE_ID = instanceId;
-    env.CREWFORGE_CONFIG = resolveCrewforgeConfigPathForInstance({
+    env.CORPFORGE_INSTANCE_ID = instanceId;
+    env.CORPFORGE_CONFIG = resolveCorpforgeConfigPathForInstance({
       homeDir: dataDir,
       instanceId,
     });
   }
   if (!hasExplicitContext) {
-    env.CREWFORGE_CONTEXT = path.resolve(dataDir, "context.json");
+    env.CORPFORGE_CONTEXT = path.resolve(dataDir, "context.json");
   }
 
   return { forwardedArgs, dataDir };

@@ -24,7 +24,7 @@ describeEmbeddedPostgres("nested skill folders migration", () => {
   });
 
   it("backfills existing folders, bundled skills, and project scan skills", async () => {
-    const database = await startEmbeddedPostgresTestDatabase("crewforge-nested-folders-migration-");
+    const database = await startEmbeddedPostgresTestDatabase("corpforge-nested-folders-migration-");
     cleanups.push(database.cleanup);
     const sql = postgres(database.connectionString, { max: 1 });
     cleanups.push(async () => sql.end());
@@ -51,7 +51,7 @@ describeEmbeddedPostgres("nested skill folders migration", () => {
     const unfiledSkillId = randomUUID();
     await sql`
       INSERT INTO "companies" ("id", "name", "issue_prefix")
-      VALUES (${companyId}, 'Crewforge', 'PAP')
+      VALUES (${companyId}, 'CorpForge', 'PAP')
     `;
     await sql`
       INSERT INTO "projects" ("id", "company_id", "name")
@@ -67,7 +67,7 @@ describeEmbeddedPostgres("nested skill folders migration", () => {
     await sql`
       INSERT INTO "company_skills" ("id", "company_id", "key", "slug", "name", "markdown", "metadata")
       VALUES
-        (${bundledSkillId}, ${companyId}, 'crewforge/bundled/software-development/review', 'review', 'Review', '# Review', '{"sourceKind":"crewforge_bundled"}'::jsonb),
+        (${bundledSkillId}, ${companyId}, 'corpforge/bundled/software-development/review', 'review', 'Review', '# Review', '{"sourceKind":"corpforge_bundled"}'::jsonb),
         (${projectSkillId}, ${companyId}, 'company/project-skill', 'project-skill', 'Project Skill', '# Project', ${sql.json({ sourceKind: "project_scan", projectId, projectName: "Agent Platform" })}),
         (${unfiledSkillId}, ${companyId}, 'company/unfiled', 'unfiled', 'Unfiled', '# Unfiled', '{}'::jsonb)
     `;

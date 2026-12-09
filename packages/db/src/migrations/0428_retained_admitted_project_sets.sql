@@ -7,7 +7,7 @@ UPDATE "execution_admissions" AS "admission" SET "admitted_project_ids" = coales
 ALTER TABLE "execution_admissions" DROP CONSTRAINT IF EXISTS "execution_admissions_project_set_check";--> statement-breakpoint
 ALTER TABLE "execution_admissions" ADD CONSTRAINT "execution_admissions_project_set_check" CHECK (case when "execution_admissions"."admitted_project_ids" is null
     then "execution_admissions"."settled_at" is not null else array_position("execution_admissions"."admitted_project_ids", null) is null and cardinality("execution_admissions"."admitted_project_ids") <= 100 end);--> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_execution_admission_project_set_immutable() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_execution_admission_project_set_immutable() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   IF NEW.admitted_project_ids IS DISTINCT FROM OLD.admitted_project_ids THEN
@@ -17,6 +17,6 @@ BEGIN
 END;
 $$;
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_execution_admission_project_set_immutable ON "execution_admissions";--> statement-breakpoint
-CREATE TRIGGER crewforge_execution_admission_project_set_immutable BEFORE UPDATE OF admitted_project_ids ON "execution_admissions"
-FOR EACH ROW EXECUTE FUNCTION crewforge_execution_admission_project_set_immutable();
+DROP TRIGGER IF EXISTS corpforge_execution_admission_project_set_immutable ON "execution_admissions";--> statement-breakpoint
+CREATE TRIGGER corpforge_execution_admission_project_set_immutable BEFORE UPDATE OF admitted_project_ids ON "execution_admissions"
+FOR EACH ROW EXECUTE FUNCTION corpforge_execution_admission_project_set_immutable();

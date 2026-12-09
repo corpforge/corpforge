@@ -37,12 +37,12 @@ afterEach(async () => {
 
 async function startInstance(): Promise<Instance> {
   const { default: EmbeddedPostgres } = await import("embedded-postgres");
-  const databaseDir = mkdtempSync(path.join(os.tmpdir(), "crewforge-pg-stop-"));
+  const databaseDir = mkdtempSync(path.join(os.tmpdir(), "corpforge-pg-stop-"));
   directories.push(databaseDir);
   const instance = new (EmbeddedPostgres as unknown as new (options: object) => Instance)({
     databaseDir,
-    user: "crewforge",
-    password: "crewforge",
+    user: "corpforge",
+    password: "corpforge",
     port: await freePort(),
     persistent: true,
     onLog: () => undefined,

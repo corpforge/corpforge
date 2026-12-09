@@ -12,12 +12,12 @@ import {
   buildSkillMentionHref,
   buildUserMentionHref,
   appearanceForPalette,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { ThemeProvider } from "../context/ThemeContext";
 import { companyPathFromProtocolRelativeHref, MarkdownBody } from "./MarkdownBody";
 import { StatusIcon } from "./StatusIcon";
 import { taskStatusIconProps } from "../lib/task-status-presentation";
-import type { IssueBlockerAttention } from "@crewforge/shared";
+import type { IssueBlockerAttention } from "@corpforge/shared";
 import { MarkdownWordStreaming } from "./MarkdownWordStreaming";
 import { queryKeys } from "../lib/queryKeys";
 import type { WorkspaceFileAvailabilityTarget } from "../lib/workspace-file-availability";
@@ -186,7 +186,7 @@ describe("MarkdownBody", () => {
 
     expect(html).toContain('class="language-mermaid"');
     expect(html).toContain("https://provider.invalid/diagram.png");
-    expect(html).not.toContain('class="crewforge-mermaid"');
+    expect(html).not.toContain('class="corpforge-mermaid"');
     expect(html).not.toContain("Rendering Mermaid diagram");
   });
 
@@ -195,7 +195,7 @@ describe("MarkdownBody", () => {
       <QueryClientProvider client={new QueryClient()}>
         <ThemeProvider>
           <MarkdownBody>
-            {`[@Taylor](${buildUserMentionHref("user-123")}) [@CodexCoder](${buildAgentMentionHref("agent-123", "code")}) [@Crewforge App](${buildProjectMentionHref("project-456", "#336699")}) [/release-changelog](${buildSkillMentionHref("skill-789", "release-changelog")}) [/routine:Weekly review](${buildRoutineMentionHref("routine-123")})`}
+            {`[@Taylor](${buildUserMentionHref("user-123")}) [@CodexCoder](${buildAgentMentionHref("agent-123", "code")}) [@CorpForge App](${buildProjectMentionHref("project-456", "#336699")}) [/release-changelog](${buildSkillMentionHref("skill-789", "release-changelog")}) [/routine:Weekly review](${buildRoutineMentionHref("routine-123")})`}
           </MarkdownBody>
         </ThemeProvider>
       </QueryClientProvider>,
@@ -205,11 +205,11 @@ describe("MarkdownBody", () => {
     expect(html).toContain('data-mention-kind="user"');
     expect(html).toContain('href="/agents/agent-123"');
     expect(html).toContain('data-mention-kind="agent"');
-    expect(html).toContain("--crewforge-mention-avatar-image");
-    expect(html).not.toContain("--crewforge-mention-icon-mask");
+    expect(html).toContain("--corpforge-mention-avatar-image");
+    expect(html).not.toContain("--corpforge-mention-icon-mask");
     expect(html).toContain('href="/projects/project-456"');
     expect(html).toContain('data-mention-kind="project"');
-    expect(html).toContain("--crewforge-mention-project-color:#336699");
+    expect(html).toContain("--corpforge-mention-project-color:#336699");
     expect(html).toContain('href="/skills/skill-789"');
     expect(html).toContain('data-mention-kind="skill"');
     expect(html).toContain('href="/routines/routine-123"');
@@ -334,8 +334,8 @@ describe("MarkdownBody", () => {
     expect(html).toContain("var(--status-task-icon-done)");
     expect(html).toContain(">PAP-1271<");
     expect(html).toContain('data-mention-kind="issue"');
-    expect(html).toContain("crewforge-markdown-issue-ref");
-    expect(html).not.toContain("crewforge-mention-chip--issue");
+    expect(html).toContain("corpforge-markdown-issue-ref");
+    expect(html).not.toContain("corpforge-mention-chip--issue");
   });
 
   it("draws a blocked task mention with the same glyph and colour token as the task list (BUG-07)", () => {
@@ -352,7 +352,7 @@ describe("MarkdownBody", () => {
       sampleStalledBlockerIdentifier: null,
     };
     const html = renderMarkdown("This stays open until all four are done (BRA-1).", [
-      { identifier: "BRA-1", status: "blocked", title: "Crewforge onboarding", blockerAttention },
+      { identifier: "BRA-1", status: "blocked", title: "CorpForge onboarding", blockerAttention },
     ]);
     const listGlyph = renderToStaticMarkup(
       <StatusIcon {...taskStatusIconProps({ status: "blocked", blockerAttention })} />,
@@ -376,7 +376,7 @@ describe("MarkdownBody", () => {
 
     expect(html).toContain('data-mention-pending="true"');
     expect(html).toContain('data-mention-kind="issue"');
-    expect(html).toContain("crewforge-markdown-issue-ref");
+    expect(html).toContain("corpforge-markdown-issue-ref");
     // Clickability is preserved through the loading state.
     expect(html).toContain('href="/issues/PAP-1271"');
     expect(html).toContain(">PAP-1271<");
@@ -412,7 +412,7 @@ describe("MarkdownBody", () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain("lucide-external-link");
     expect(html).not.toContain('href="/issues/PAPA-115"');
-    expect(html).not.toContain("crewforge-markdown-issue-ref");
+    expect(html).not.toContain("corpforge-markdown-issue-ref");
   });
 
   it("linkifies plain internal issue paths in markdown text", () => {
@@ -460,21 +460,21 @@ describe("MarkdownBody", () => {
     expect(html).toContain('href="/issues/PAP-1271"');
     expect(html).toContain('<code style="overflow-wrap:anywhere;word-break:break-word">PAP-1271</code>');
     expect(html).toContain("var(--status-task-icon-done)");
-    expect(html).toContain("crewforge-markdown-issue-ref");
+    expect(html).toContain("corpforge-markdown-issue-ref");
   });
 
   it("renders linked inline-code workspace paths as file viewer links before issue links", () => {
     const html = renderMarkdown(
-      "- **MP4**: [`videos/90-days-crewforge/out/90-days-crewforge-1x1.mp4`](/PAP/issues/PAP-10306 \"Publish handoff\")",
+      "- **MP4**: [`videos/90-days-corpforge/out/90-days-corpforge-1x1.mp4`](/PAP/issues/PAP-10306 \"Publish handoff\")",
       [{ identifier: "PAP-10306", status: "in_review", title: "Publish handoff" }],
       { resolveWorkspaceFileRef: () => OPENABLE_AUTO_TARGET },
     );
 
     expect(html).toContain('data-workspace-file-link="true"');
-    expect(html).toContain('data-workspace-file-path="videos/90-days-crewforge/out/90-days-crewforge-1x1.mp4"');
-    expect(html).toContain("videos/90-days-crewforge/out/90-days-crewforge-1x1.mp4");
+    expect(html).toContain('data-workspace-file-path="videos/90-days-corpforge/out/90-days-corpforge-1x1.mp4"');
+    expect(html).toContain("videos/90-days-corpforge/out/90-days-corpforge-1x1.mp4");
     expect(html).not.toContain("max-w-(--sz-38ch)");
-    expect(html).not.toContain("crewforge-markdown-issue-ref");
+    expect(html).not.toContain("corpforge-markdown-issue-ref");
     expect(html).not.toContain('href="/issues/PAP-10306"');
   });
 
@@ -482,7 +482,7 @@ describe("MarkdownBody", () => {
     const html = renderMarkdown("Check `ui/src/pages/IssueDetail.tsx:42` please.");
 
     expect(html).not.toContain("data-workspace-file-link");
-    expect(html).not.toContain("crewforge-workspace-file-link");
+    expect(html).not.toContain("corpforge-workspace-file-link");
     expect(html).toContain("ui/src/pages/IssueDetail.tsx:42");
   });
 
@@ -495,7 +495,7 @@ describe("MarkdownBody", () => {
 
     expect(html).not.toContain("data-workspace-file-link");
     expect(html).not.toContain('role="button"');
-    expect(html).not.toContain("crewforge-workspace-file-link");
+    expect(html).not.toContain("corpforge-workspace-file-link");
     expect(html).toContain("<code");
   });
 
@@ -553,15 +553,15 @@ describe("MarkdownBody", () => {
   });
 
   it("leaves wiki links as text unless explicitly enabled", () => {
-    const html = renderMarkdown("See [[wiki/entities/crewforge]].");
+    const html = renderMarkdown("See [[wiki/entities/corpforge]].");
 
-    expect(html).toContain("[[wiki/entities/crewforge]]");
-    expect(html).not.toContain('href="/wiki/page/wiki/entities/crewforge.md"');
+    expect(html).toContain("[[wiki/entities/corpforge]]");
+    expect(html).not.toContain('href="/wiki/page/wiki/entities/corpforge.md"');
   });
 
   it("renders wiki links with a custom resolver when enabled", () => {
     const html = renderMarkdown(
-      "See [[wiki/entities/crewforge|Crewforge]] and [[wiki/entities/dotta-b]].",
+      "See [[wiki/entities/corpforge|CorpForge]] and [[wiki/entities/dotta-b]].",
       [],
       {
         enableWikiLinks: true,
@@ -569,18 +569,18 @@ describe("MarkdownBody", () => {
       },
     );
 
-    expect(html).toContain('href="/wiki/page/wiki/entities/crewforge.md"');
-    expect(html).toContain('data-crewforge-wiki-link="true"');
-    expect(html).toContain('data-crewforge-wiki-target="wiki/entities/crewforge"');
-    expect(html).toContain(">Crewforge</a>");
+    expect(html).toContain('href="/wiki/page/wiki/entities/corpforge.md"');
+    expect(html).toContain('data-corpforge-wiki-link="true"');
+    expect(html).toContain('data-corpforge-wiki-target="wiki/entities/corpforge"');
+    expect(html).toContain(">CorpForge</a>");
     expect(html).toContain('href="/wiki/page/wiki/entities/dotta-b.md"');
     expect(html).toContain(">wiki/entities/dotta-b</a>");
-    expect(html).not.toContain("[[wiki/entities/crewforge");
+    expect(html).not.toContain("[[wiki/entities/corpforge");
   });
 
   it("keeps wiki links as text when the custom resolver rejects them", () => {
     const html = renderMarkdown(
-      "See [[wiki/entities/crewforge]].",
+      "See [[wiki/entities/corpforge]].",
       [],
       {
         enableWikiLinks: true,
@@ -589,14 +589,14 @@ describe("MarkdownBody", () => {
       },
     );
 
-    expect(html).toContain("[[wiki/entities/crewforge]]");
-    expect(html).not.toContain('data-crewforge-wiki-link="true"');
-    expect(html).not.toContain('href="/wiki/page/wiki/entities/crewforge"');
+    expect(html).toContain("[[wiki/entities/corpforge]]");
+    expect(html).not.toContain('data-corpforge-wiki-link="true"');
+    expect(html).not.toContain('href="/wiki/page/wiki/entities/corpforge"');
   });
 
   it("does not render wiki links inside code spans or code blocks", () => {
     const html = renderMarkdown(
-      "Inline `[[wiki/entities/crewforge]]`.\n\n```md\n[[wiki/entities/dotta-b]]\n```",
+      "Inline `[[wiki/entities/corpforge]]`.\n\n```md\n[[wiki/entities/dotta-b]]\n```",
       [],
       {
         enableWikiLinks: true,
@@ -604,16 +604,16 @@ describe("MarkdownBody", () => {
       },
     );
 
-    expect(html).toContain("[[wiki/entities/crewforge]]");
+    expect(html).toContain("[[wiki/entities/corpforge]]");
     expect(html).toContain("[[wiki/entities/dotta-b]]");
-    expect(html).not.toContain('href="/wiki/page/wiki/entities/crewforge"');
+    expect(html).not.toContain('href="/wiki/page/wiki/entities/corpforge"');
     expect(html).not.toContain('href="/wiki/page/wiki/entities/dotta-b"');
   });
 
   it("applies wrap-friendly styles to long inline content", () => {
     const html = renderMarkdown("averyveryveryveryveryveryveryveryveryverylongtoken");
 
-    expect(html).toContain('class="crewforge-markdown prose prose-sm min-w-0 max-w-full break-words overflow-hidden');
+    expect(html).toContain('class="corpforge-markdown prose prose-sm min-w-0 max-w-full break-words overflow-hidden');
     expect(html).toContain('style="overflow-wrap:anywhere;word-break:break-word"');
     expect(html).toContain("<p");
   });
@@ -632,7 +632,7 @@ describe("MarkdownBody", () => {
       "| 2026-04-30T14:31:35Z | PAP-2505 | in_review_without_action_path | PAP-2779 | PAP-2910 |",
     ].join("\n"));
 
-    expect(html).toContain('class="crewforge-markdown-table-scroll"');
+    expect(html).toContain('class="corpforge-markdown-table-scroll"');
     expect(html).toContain('aria-label="Scrollable table"');
     expect(html).toContain('tabindex="0"');
     expect(html).toContain("<table>");
@@ -651,7 +651,7 @@ describe("MarkdownBody", () => {
   });
 
   it("opens GitHub links in a new tab", () => {
-    const html = renderMarkdown("[pr](https://github.com/enrik-0/crewforge/pull/4099)");
+    const html = renderMarkdown("[pr](https://github.com/corpforge/corpforge/pull/4099)");
 
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
@@ -666,26 +666,26 @@ describe("MarkdownBody", () => {
   });
 
   it("gives pull request URLs a compact label and a distinct icon", () => {
-    const href = "https://github.com/enrik-0/crewforge/pull/4099";
+    const href = "https://github.com/corpforge/corpforge/pull/4099";
     const html = renderMarkdown(`[${href}](${href})`);
 
     expect(html).toContain(`<a href="${href}"`);
     expect(html).toContain('data-github-link="pull_request"');
     expect(html).toContain("lucide-git-pull-request");
     expect(html).toContain("GitHub pull request:");
-    expect(html).toMatch(/<span style="white-space:nowrap">.*lucide-git-pull-request.*?<\/svg>e<\/span>/);
-    expect(html.replace(/<[^>]*>/g, "")).toContain("enrik-0/crewforge#4099");
+    expect(html).toMatch(/<span style="white-space:nowrap">.*lucide-git-pull-request.*?<\/svg>c<\/span>/);
+    expect(html.replace(/<[^>]*>/g, "")).toContain("corpforge/corpforge#4099");
     expect(html).not.toContain("lucide-external-link");
   });
 
   it("gives issue autolinks their own icon and keeps the exact destination", () => {
-    const html = renderMarkdown("See https://github.com/enrik-0/crewforge/issues/1778?source=chat#issuecomment-123");
+    const html = renderMarkdown("See https://github.com/corpforge/corpforge/issues/1778?source=chat#issuecomment-123");
 
-    expect(html).toContain('href="https://github.com/enrik-0/crewforge/issues/1778?source=chat#issuecomment-123"');
+    expect(html).toContain('href="https://github.com/corpforge/corpforge/issues/1778?source=chat#issuecomment-123"');
     expect(html).toContain('data-github-link="issue"');
     expect(html).toContain("lucide-circle-dot");
     expect(html).toContain("GitHub issue:");
-    expect(html.replace(/<[^>]*>/g, "")).toContain("enrik-0/crewforge#1778");
+    expect(html.replace(/<[^>]*>/g, "")).toContain("corpforge/corpforge#1778");
   });
 
   it.each([
@@ -766,13 +766,13 @@ describe("MarkdownBody", () => {
   it("renders a copy button alongside fenced code blocks", () => {
     const html = renderMarkdown("```ts\nconst a = 1;\n```");
 
-    expect(html).toContain("crewforge-markdown-codeblock");
-    expect(html).toContain("crewforge-markdown-codeblock-actions");
+    expect(html).toContain("corpforge-markdown-codeblock");
+    expect(html).toContain("corpforge-markdown-codeblock-actions");
     expect(html).toContain("position:absolute;top:0.4rem;right:0.4rem;display:inline-flex");
-    expect(html).toContain("crewforge-markdown-codeblock-wrap");
+    expect(html).toContain("corpforge-markdown-codeblock-wrap");
     expect(html).toContain('aria-label="Wrap lines"');
     expect(html).toContain("position:static;opacity:1;display:inline-flex");
-    expect(html).toContain("crewforge-markdown-codeblock-copy");
+    expect(html).toContain("corpforge-markdown-codeblock-copy");
     expect(html).toContain('aria-label="Copy code"');
     expect(html).toContain("lucide-copy");
   });
@@ -780,16 +780,16 @@ describe("MarkdownBody", () => {
   it("renders code block actions for indented preformatted markdown blocks", () => {
     const html = renderMarkdown("Plan:\n\n    source fetch/sync -> signal inbox");
 
-    expect(html).toContain("crewforge-markdown-codeblock");
-    expect(html).toContain("crewforge-markdown-codeblock-wrap");
+    expect(html).toContain("corpforge-markdown-codeblock");
+    expect(html).toContain("corpforge-markdown-codeblock-wrap");
     expect(html).toContain('aria-label="Wrap lines"');
-    expect(html).toContain("crewforge-markdown-codeblock-copy");
+    expect(html).toContain("corpforge-markdown-codeblock-copy");
   });
 
   it("does not render a copy button on inline code", () => {
     const html = renderMarkdown("Reference `inline-code` here.");
 
-    expect(html).not.toContain("crewforge-markdown-codeblock-copy");
+    expect(html).not.toContain("corpforge-markdown-codeblock-copy");
   });
 
   it("renders internal issue links and bare identifiers as inline issue refs", () => {
@@ -801,8 +801,8 @@ describe("MarkdownBody", () => {
     expect(html).toContain('href="/issues/PAP-42"');
     expect(html).toContain('href="/issues/PAP-77"');
     expect(html).toContain('data-mention-kind="issue"');
-    expect(html).toContain("crewforge-markdown-issue-ref");
-    expect(html).not.toContain("crewforge-mention-chip--issue");
+    expect(html).toContain("corpforge-markdown-issue-ref");
+    expect(html).not.toContain("corpforge-mention-chip--issue");
   });
 
   it("gates bare-identifier auto-linking to known company prefixes", () => {

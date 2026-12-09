@@ -5,12 +5,12 @@ import { pluginApiRouteDeclarationSchema, pluginManagedRoutineDeclarationSchema,
 
 function buildSandboxProviderManifest(driver: Record<string, unknown>) {
   return {
-    id: "crewforge.capability-provider",
+    id: "corpforge.capability-provider",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Capability Provider",
     description: "Sandbox provider that declares fine-grained capabilities.",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["environment.drivers.register"],
     entrypoints: { worker: "./dist/worker.js" },
@@ -84,12 +84,12 @@ describe("plugin manifest validators", () => {
   });
   it("accepts existing-style plugins that do not request access or authorization capabilities", () => {
     const parsed = pluginManifestV1Schema.parse({
-      id: "crewforge.compat-dashboard",
+      id: "corpforge.compat-dashboard",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Compat Dashboard",
       description: "Dashboard-only plugin without access or authorization host APIs.",
-      author: "Crewforge",
+      author: "CorpForge",
       categories: ["ui"],
       capabilities: ["ui.dashboardWidget.register"],
       entrypoints: {
@@ -113,12 +113,12 @@ describe("plugin manifest validators", () => {
 
   it("accepts sandbox provider template config bindings", () => {
     const parsed = pluginManifestV1Schema.parse({
-      id: "crewforge.template-provider",
+      id: "corpforge.template-provider",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Template Provider",
       description: "Sandbox provider with captured template config binding.",
-      author: "Crewforge",
+      author: "CorpForge",
       categories: ["automation"],
       capabilities: ["environment.drivers.register"],
       entrypoints: { worker: "./dist/worker.js" },
@@ -146,7 +146,7 @@ describe("plugin manifest validators", () => {
 
   it("rejects template config bindings that replace provider identity", () => {
     const parsed = pluginManifestV1Schema.safeParse({
-      id: "crewforge.bad-template-provider",
+      id: "corpforge.bad-template-provider",
       apiVersion: 1,
       version: "0.1.0",
       displayName: "Bad Template Provider",
@@ -200,12 +200,12 @@ describe("plugin managed routine validators", () => {
 
 describe("plugin managed skill validators", () => {
   const baseManifest = {
-    id: "crewforge.test-managed-skills",
+    id: "corpforge.test-managed-skills",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Managed Skills",
     description: "Managed skills test plugin.",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     entrypoints: { worker: "./dist/worker.js" },
   } as const;

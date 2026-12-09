@@ -1,6 +1,6 @@
 import { enableRunFailureReporting } from "./helpers/run-failure-reporting.js";
-import * as codexAdapter from "@crewforge/adapter-codex-local/server";
-import { WORKSPACE_RESTORE_LOCK_TIMEOUT_CODE } from "@crewforge/adapter-utils/workspace-restore-merge";
+import * as codexAdapter from "@corpforge/adapter-codex-local/server";
+import { WORKSPACE_RESTORE_LOCK_TIMEOUT_CODE } from "@corpforge/adapter-utils/workspace-restore-merge";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
@@ -9,8 +9,8 @@ import express from "express";
 import request from "supertest";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { activityLog, agents, authUsers, companies, companyMemberships, createDb, closeRegisteredClients, environments, heartbeatRuns, issues, plugins, principalPermissionGrants, toolConnections, toolConnectionInstalls } from "@crewforge/db";
-import { type AiConnectionBinding, type AiConnectionPoolMember, type CrewforgePluginManifestV1 } from "@crewforge/shared";
+import { activityLog, agents, authUsers, companies, companyMemberships, createDb, closeRegisteredClients, environments, heartbeatRuns, issues, plugins, principalPermissionGrants, toolConnections, toolConnectionInstalls } from "@corpforge/db";
+import { type AiConnectionBinding, type AiConnectionPoolMember, type CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { agentRoutes } from "../routes/agents.js";
 import { errorHandler } from "../middleware/index.js";
@@ -33,18 +33,18 @@ vi.mock("../sentry.js", async (importOriginal) => ({
 }));
 
 let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
-const externalTestDatabaseUrl = process.env.CREWFORGE_TEST_DATABASE_URL?.trim();
+const externalTestDatabaseUrl = process.env.CORPFORGE_TEST_DATABASE_URL?.trim();
 let db: ReturnType<typeof createDb>;
 let home: string;
 
 beforeAll(async () => {
-  home = await mkdtemp(path.join(os.tmpdir(), "crewforge-hire-ai-"));
-  vi.stubEnv("CREWFORGE_HOME", home);
-  vi.stubEnv("CREWFORGE_INSTANCE_ID", "hire-ai");
-  vi.stubEnv("CREWFORGE_IN_WORKTREE", "false");
+  home = await mkdtemp(path.join(os.tmpdir(), "corpforge-hire-ai-"));
+  vi.stubEnv("CORPFORGE_HOME", home);
+  vi.stubEnv("CORPFORGE_INSTANCE_ID", "hire-ai");
+  vi.stubEnv("CORPFORGE_IN_WORKTREE", "false");
   if (externalTestDatabaseUrl) db = createDb(externalTestDatabaseUrl);
   else {
-    database = await startEmbeddedPostgresTestDatabase("crewforge-hire-ai-db-");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-hire-ai-db-");
     db = createDb(database.connectionString);
   }
 }, 90_000);
@@ -102,7 +102,7 @@ async function markLegacyAdoption(connectionId: string) {
 async function poolFixture(f: Awaited<ReturnType<typeof fixture>>, extraMembers: AiConnectionPoolMember[] = []) {
   await instanceSettingsService(db).updateExperimental({ enableAiConnectionRouters: true });
   const pluginKey = `fixture.pool-${f.companyId}`;
-  const manifest: CrewforgePluginManifestV1 = { id: pluginKey, apiVersion: 1, version: "0.1.0", displayName: "Pool fixture", description: "Fixture", author: "Tests", categories: ["connector"], capabilities: ["ai.connections.route"], aiConnectionRouter: { name: "AI connection pool", description: "Fixture" }, entrypoints: { worker: "worker.js" } };
+  const manifest: CorpforgePluginManifestV1 = { id: pluginKey, apiVersion: 1, version: "0.1.0", displayName: "Pool fixture", description: "Fixture", author: "Tests", categories: ["connector"], capabilities: ["ai.connections.route"], aiConnectionRouter: { name: "AI connection pool", description: "Fixture" }, entrypoints: { worker: "worker.js" } };
   await db.insert(plugins).values({ pluginKey, packageName: pluginKey, version: "0.1.0", manifestJson: manifest, status: "ready" });
   const member: AiConnectionPoolMember = { id: randomUUID(), binding: { ...f.account, provider: "openai", method: "api_key", mode: "delegated" }, profile: { provider: "codex", model: "gpt-5.6-sol" } };
   const pool = await aiConnectionRouterService(db).save(pluginKey, { companyId: f.companyId, config: { name: "Fixture pool", enabled: true, mode: "round_robin", thresholdPercent: 90, members: [member, ...extraMembers] } }, f.userId);
@@ -132,9 +132,9 @@ describe("agent-created hires use managed AI connections", () => {
   it("keeps an inherited pool when copying the caller's native runtime settings", async () => {
     const f = await fixture("openai");
     const p = await poolFixture(f);
-    await db.update(agents).set({ adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol", lifecycleMode: "per_turn" }, runtimeConfig: { aiConnection: p.binding } }).where(eq(agents.id, f.agentId));
+    await db.update(agents).set({ adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol", lifecycleMode: "per_turn" }, runtimeConfig: { aiConnection: p.binding } }).where(eq(agents.id, f.agentId));
     const agent = hired(await request(f.app).post(`/api/companies/${f.companyId}/agent-hires`).send({
-      name: "Native pool teammate", role: "engineer", adapterType: "crewforge_runner", inheritRuntimeFrom: "caller",
+      name: "Native pool teammate", role: "engineer", adapterType: "corpforge_runner", inheritRuntimeFrom: "caller",
     }));
     expect(agent.runtimeConfig.aiConnection).toEqual(p.binding);
     expect(agent.adapterConfig).toMatchObject({ provider: "codex", model: "gpt-5.6-sol", lifecycleMode: "per_turn" });
@@ -162,21 +162,21 @@ describe("agent-created hires use managed AI connections", () => {
   });
 
   it.each([
-    ["opencode_local", { model: "anthropic/claude-sonnet-5" }, "CREWFORGE_OPENCODE_PROVIDERS"],
+    ["opencode_local", { model: "anthropic/claude-sonnet-5" }, "CORPFORGE_OPENCODE_PROVIDERS"],
     ["opencode_local", { model: "anthropic/claude-sonnet-5" }, "OPENCODE_AUTH_JSON"],
-    ["crewforge_runner", { provider: "opencode", model: "anthropic/claude-sonnet-5" }, "OPENCODE_CONFIG_CONTENT"],
+    ["corpforge_runner", { provider: "opencode", model: "anthropic/claude-sonnet-5" }, "OPENCODE_CONFIG_CONTENT"],
   ] as const)("%s hires with %j apply the host boundary to explicit %s auth", async (adapterType, config, key) => {
     const f = await fixture("openai");
     const p = await poolFixture(f);
     await db.update(agents).set({ runtimeConfig: { aiConnection: p.binding } }).where(eq(agents.id, f.agentId));
     const provider = { npm: "@ai-sdk/anthropic", options: { apiKey: "fixture-explicit-key" }, models: { "claude-sonnet-5": { name: "Claude fixture" } } };
-    const value = JSON.stringify(key === "CREWFORGE_OPENCODE_PROVIDERS" ? { anthropic: provider }
+    const value = JSON.stringify(key === "CORPFORGE_OPENCODE_PROVIDERS" ? { anthropic: provider }
       : key === "OPENCODE_CONFIG_CONTENT" ? { provider: { anthropic: provider } }
       : { anthropic: { type: "api", key: "fixture-explicit-key" } });
     const response = await request(f.app).post(`/api/companies/${f.companyId}/agent-hires`).send({
       name: "Independent OpenCode teammate", role: "engineer", adapterType, adapterConfig: { ...config, env: { [key]: value } },
     });
-    if (adapterType === "crewforge_runner") {
+    if (adapterType === "corpforge_runner") {
       expect(response.status).toBe(403);
       expect(response.body.error).toContain("host-executed local adapter settings");
       const savedAgents = await db.select({ id: agents.id }).from(agents).where(eq(agents.companyId, f.companyId));
@@ -226,9 +226,9 @@ describe("agent-created hires use managed AI connections", () => {
     const binding = mode === "router" ? (await poolFixture(f)).binding
       : mode === "responsible_user" ? f.binding
         : { provider: "openai", method: "api_key", mode, ...account };
-    const adapterType = mode === "shared" ? "crewforge_runner" : f.adapterType;
+    const adapterType = mode === "shared" ? "corpforge_runner" : f.adapterType;
     await db.update(agents).set({ adapterType,
-      ...(adapterType === "crewforge_runner" ? { adapterConfig: { provider: "codex", model: "gpt-5.6-sol" } } : {}),
+      ...(adapterType === "corpforge_runner" ? { adapterConfig: { provider: "codex", model: "gpt-5.6-sol" } } : {}),
       runtimeConfig: { aiConnection: binding },
     }).where(eq(agents.id, f.agentId));
     const [before] = await db.select().from(agents).where(eq(agents.id, f.agentId));
@@ -268,7 +268,7 @@ describe("agent-created hires use managed AI connections", () => {
     if (legacy) await markLegacyAdoption(f.account.connectionId);
     await db.insert(principalPermissionGrants).values({ companyId: f.companyId, principalType: "user", principalId: f.userId, permissionKey: "agents:configure" });
     const [environment] = await db.select().from(environments).where(eq(environments.driver, "local"));
-    const adapterType = selection === "harness" ? "crewforge_runner" : f.adapterType;
+    const adapterType = selection === "harness" ? "corpforge_runner" : f.adapterType;
     const original = getServerAdapter(adapterType);
     const probe = vi.fn(async () => ({ adapterType, status: "fail" as const, testedAt: new Date().toISOString(),
       checks: [{ code: "fixture_runtime_unavailable", level: "error" as const, message: "The selected runtime is unavailable" }],
@@ -481,8 +481,8 @@ describe("agent-created hires use managed AI connections", () => {
     it.each([
       ["anthropic", "codex_local", {}, "ANTHROPIC_API_KEY"],
       ["openai", "claude_local", {}, "OPENAI_API_KEY"],
-      ["anthropic", "crewforge_runner", { provider: "codex" }, "ANTHROPIC_API_KEY"],
-      ["openai", "crewforge_runner", { provider: "acpx", acpxAgent: "claude" }, "OPENAI_API_KEY"],
+      ["anthropic", "corpforge_runner", { provider: "codex" }, "ANTHROPIC_API_KEY"],
+      ["openai", "corpforge_runner", { provider: "acpx", acpxAgent: "claude" }, "OPENAI_API_KEY"],
     ] as const)(`${endpoint}: rejects host env settings for a %s caller hiring %s`, async (provider, adapterType, config, key) => {
       const f = await fixture(provider);
       const response = await request(f.app).post(`/api/companies/${f.companyId}/${endpoint}`).send({
@@ -510,7 +510,7 @@ describe("agent-created hires use managed AI connections", () => {
 
   it.each(["anthropic", "openai"] as const)("inherits %s when the hire uses the native runner", async (provider) => {
     const f = await fixture(provider, "subscription");
-    const agent = hired(await request(f.app).post(`/api/companies/${f.companyId}/agent-hires`).send({ name: "Native teammate", role: "engineer", adapterType: "crewforge_runner", adapterConfig: provider === "anthropic" ? { provider: "acpx", acpxAgent: "claude" } : { provider: "codex" } }));
+    const agent = hired(await request(f.app).post(`/api/companies/${f.companyId}/agent-hires`).send({ name: "Native teammate", role: "engineer", adapterType: "corpforge_runner", adapterConfig: provider === "anthropic" ? { provider: "acpx", acpxAgent: "claude" } : { provider: "codex" } }));
     expect(agent.runtimeConfig.aiConnection).toEqual(f.binding);
     const runtime = await prepareManagedAiRuntime(db, { companyId: f.companyId, agentId: agent.id, responsibleUserId: f.userId, adapterType: agent.adapterType, binding: agent.runtimeConfig.aiConnection, config: agent.adapterConfig });
     try { expect(runtime.attribution.connectionId).toBe(f.account.connectionId); } finally { await runtime.cleanup(); }
@@ -522,7 +522,7 @@ describe("agent-created hires use managed AI connections", () => {
   ] as const)("caller runtime inheritance preserves safe %s settings only", async (_name, parentConfig) => {
     const f = await fixture("anthropic", "subscription");
     await db.update(agents).set({
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: {
         ...parentConfig,
         cwd: "/private/parent-workspace",
@@ -532,7 +532,7 @@ describe("agent-created hires use managed AI connections", () => {
       },
     }).where(eq(agents.id, f.agentId));
     const agent = hired(await request(f.app).post(`/api/companies/${f.companyId}/agent-hires`).send({
-      name: "Inherited teammate", role: "engineer", adapterType: "crewforge_runner", inheritRuntimeFrom: "caller",
+      name: "Inherited teammate", role: "engineer", adapterType: "corpforge_runner", inheritRuntimeFrom: "caller",
     }));
     expect(agent.adapterConfig).toMatchObject(parentConfig);
     expect(agent.adapterConfig).not.toHaveProperty("cwd");
@@ -547,9 +547,9 @@ describe("agent-created hires use managed AI connections", () => {
 
   it("rejects caller inheritance when the request supplies competing runtime settings", async () => {
     const f = await fixture("anthropic", "subscription");
-    await db.update(agents).set({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude" } }).where(eq(agents.id, f.agentId));
+    await db.update(agents).set({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude" } }).where(eq(agents.id, f.agentId));
     const response = await request(f.app).post(`/api/companies/${f.companyId}/agent-hires`).send({
-      name: "Conflicting teammate", role: "engineer", adapterType: "crewforge_runner", inheritRuntimeFrom: "caller",
+      name: "Conflicting teammate", role: "engineer", adapterType: "corpforge_runner", inheritRuntimeFrom: "caller",
       adapterConfig: { model: "caller.override" },
     });
     expect(response.status).toBe(422);

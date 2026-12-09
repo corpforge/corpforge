@@ -69,7 +69,7 @@ const SYSTEM_READ_PATHS = [
 const PROXY_ENV_KEYS = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"] as const;
 const SANDBOX_PROXY_PORT = 31_337;
 const UNIX_SOCKET_PATH_MAX_BYTES = 107;
-const NETWORK_PROXY_TEMP_PREFIX = "crewforge-network-sandbox-";
+const NETWORK_PROXY_TEMP_PREFIX = "corpforge-network-sandbox-";
 
 function normalizeAbsolutePath(candidate: string, label: string): string {
   const trimmed = candidate.trim();
@@ -169,7 +169,7 @@ function assertUnixSocketPathLength(socketPath: string): void {
   const pathBytes = Buffer.byteLength(socketPath);
   if (pathBytes > UNIX_SOCKET_PATH_MAX_BYTES) {
     throw new Error(
-      `Crewforge sandbox proxy socket path is ${pathBytes} bytes, exceeding the Linux limit of ${UNIX_SOCKET_PATH_MAX_BYTES}: ${socketPath}`,
+      `CorpForge sandbox proxy socket path is ${pathBytes} bytes, exceeding the Linux limit of ${UNIX_SOCKET_PATH_MAX_BYTES}: ${socketPath}`,
     );
   }
 }
@@ -191,7 +191,7 @@ async function createNetworkProxyTempDir(): Promise<string> {
       lastError = error;
     }
   }
-  throw new Error("Unable to create a Linux-safe Crewforge sandbox proxy socket directory.", { cause: lastError });
+  throw new Error("Unable to create a Linux-safe CorpForge sandbox proxy socket directory.", { cause: lastError });
 }
 
 function parseTrustedNetworkUrl(value: string): NetworkAllowlistRule | null {
@@ -247,16 +247,16 @@ async function startNetworkAllowlistProxy(
     try {
       target = new URL(request.url ?? "");
     } catch {
-      writeProxyError(response, 400, "invalid_request_url", "Crewforge sandbox proxy requires an absolute request URL.");
+      writeProxyError(response, 400, "invalid_request_url", "CorpForge sandbox proxy requires an absolute request URL.");
       return;
     }
     const port = target.port || (target.protocol === "https:" ? "443" : "80");
     if (target.protocol !== "http:") {
-      writeProxyError(response, 400, "https_requires_connect", "HTTPS targets must use CONNECT through the Crewforge sandbox proxy.");
+      writeProxyError(response, 400, "https_requires_connect", "HTTPS targets must use CONNECT through the CorpForge sandbox proxy.");
       return;
     }
     if (!isNetworkTargetAllowed(target.hostname, port, rules)) {
-      writeProxyError(response, 403, "network_target_denied", "Network target denied by Crewforge sandbox policy.");
+      writeProxyError(response, 403, "network_target_denied", "Network target denied by CorpForge sandbox policy.");
       return;
     }
     const upstream = http.request(target, {
@@ -276,7 +276,7 @@ async function startNetworkAllowlistProxy(
     if (!hostname || !/^\d+$/.test(port) || !isNetworkTargetAllowed(hostname, port, rules)) {
       clientSocket.end(connectProxyError(
         "network_target_denied",
-        "Network target denied by Crewforge sandbox policy.",
+        "Network target denied by CorpForge sandbox policy.",
       ));
       return;
     }

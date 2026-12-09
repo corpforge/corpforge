@@ -1,4 +1,4 @@
-import type { ManagedExperimentalFeatureKey } from "@crewforge/shared";
+import type { ManagedExperimentalFeatureKey } from "@corpforge/shared";
 import type { IdleWorkCaptureSnapshot } from './idle-work-capture.js';
 import type { IncomingHttpSnapshot } from '../../../../../scripts/sleep-qualification/evidence.mjs';
 import { fork } from "node:child_process";
@@ -63,11 +63,11 @@ export interface MaintenanceConfiguration {
   storageProvider?: "local_disk" | "s3";
 }
 export interface MaintenanceRuntimeSecrets {
-  CREWFORGE_AGENT_JWT_SECRET: string;
-  CREWFORGE_DECISION_SIGNING_SECRET: string;
-  CREWFORGE_TOOL_ACTION_SIGNING_SECRET: string;
+  CORPFORGE_AGENT_JWT_SECRET: string;
+  CORPFORGE_DECISION_SIGNING_SECRET: string;
+  CORPFORGE_TOOL_ACTION_SIGNING_SECRET: string;
   BETTER_AUTH_SECRET: string;
-  CREWFORGE_SECRETS_MASTER_KEY: string;
+  CORPFORGE_SECRETS_MASTER_KEY: string;
 }
 export interface MaintenanceServerOptions {
   runtimeSecrets?: Readonly<MaintenanceRuntimeSecrets>;
@@ -86,11 +86,11 @@ export async function startMaintenanceServer(databaseUrl: string, options: Maint
   const configuration = options.configuration;
   const runtimeSecrets = options.runtimeSecrets;
   if (runtimeSecrets !== undefined) {
-    const keys: Array<keyof MaintenanceRuntimeSecrets> = ['CREWFORGE_AGENT_JWT_SECRET', 'CREWFORGE_DECISION_SIGNING_SECRET',
-      'CREWFORGE_TOOL_ACTION_SIGNING_SECRET', 'BETTER_AUTH_SECRET', 'CREWFORGE_SECRETS_MASTER_KEY'];
+    const keys: Array<keyof MaintenanceRuntimeSecrets> = ['CORPFORGE_AGENT_JWT_SECRET', 'CORPFORGE_DECISION_SIGNING_SECRET',
+      'CORPFORGE_TOOL_ACTION_SIGNING_SECRET', 'BETTER_AUTH_SECRET', 'CORPFORGE_SECRETS_MASTER_KEY'];
     if (!runtimeSecrets || Object.keys(runtimeSecrets).length !== keys.length || keys.some(key =>
       typeof runtimeSecrets[key] !== 'string' || runtimeSecrets[key].trim().length < 32)
-      || !/^[a-f0-9]{64}$/.test(runtimeSecrets.CREWFORGE_SECRETS_MASTER_KEY)) {
+      || !/^[a-f0-9]{64}$/.test(runtimeSecrets.CORPFORGE_SECRETS_MASTER_KEY)) {
       throw new Error('Maintenance runtimeSecrets requires exactly five complete generated fixture secrets');
     }
   }
@@ -102,10 +102,10 @@ export async function startMaintenanceServer(databaseUrl: string, options: Maint
     throw new Error('Managed tenant fixture requires the supported authenticated S3 profile');
   }
   const tenantHeaders: Record<string, string> = options.tenantActor ? {
-    'x-crewforge-cloud-tenant-token': 'maintenance-tenant-token', 'x-crewforge-cloud-stack-id': 'maintenance-stack',
-    'x-crewforge-cloud-stack-role': 'owner', 'x-crewforge-cloud-user-id': options.tenantActor.userId,
-    'x-crewforge-cloud-user-email': options.tenantActor.email, 'x-crewforge-cloud-user-name': options.tenantActor.name,
-    'x-crewforge-cloud-crewforge-company-name': 'Configured sleep acceptance',
+    'x-corpforge-cloud-tenant-token': 'maintenance-tenant-token', 'x-corpforge-cloud-stack-id': 'maintenance-stack',
+    'x-corpforge-cloud-stack-role': 'owner', 'x-corpforge-cloud-user-id': options.tenantActor.userId,
+    'x-corpforge-cloud-user-email': options.tenantActor.email, 'x-corpforge-cloud-user-name': options.tenantActor.name,
+    'x-corpforge-cloud-corpforge-company-name': 'Configured sleep acceptance',
   } : {};
   for (const origin of [configuration?.telemetryOrigin, configuration?.otelOrigin]) {
     if (!origin) continue;
@@ -163,46 +163,46 @@ export async function startMaintenanceServer(databaseUrl: string, options: Maint
       execArgv: [...(options.childPreload ? ["--require", fileURLToPath(options.childPreload)] : []), ...((configuration?.announcements || options.captureIdleWork || options.childEntry) ? ['--experimental-test-module-mocks'] : []), "--import", fileURLToPath(new URL("../../../../node_modules/tsx/dist/loader.mjs", import.meta.url))],
       env: {
         ...(captureStartedAt === undefined ? {} : {
-          CREWFORGE_MAINTENANCE_IDLE_WORK_CAPTURE: '1',
-          CREWFORGE_DB_RESPONSE_CAPTURE_WINDOW: `${new Date(captureStartedAt).toISOString()}/${new Date(captureStartedAt + 60_000).toISOString()}`,
+          CORPFORGE_MAINTENANCE_IDLE_WORK_CAPTURE: '1',
+          CORPFORGE_DB_RESPONSE_CAPTURE_WINDOW: `${new Date(captureStartedAt).toISOString()}/${new Date(captureStartedAt + 60_000).toISOString()}`,
         }),
         ...(options.childPreload ? {
-          CREWFORGE_SKILL_DEFAULT_CADENCE_GUARD_LOG: process.env.CREWFORGE_SKILL_DEFAULT_CADENCE_GUARD_LOG,
-          CREWFORGE_SKILL_DEFAULT_CADENCE_GUARD_ORIGINS: JSON.stringify([options.githubOrigin, options.cloud?.s3Origin].filter(Boolean)),
+          CORPFORGE_SKILL_DEFAULT_CADENCE_GUARD_LOG: process.env.CORPFORGE_SKILL_DEFAULT_CADENCE_GUARD_LOG,
+          CORPFORGE_SKILL_DEFAULT_CADENCE_GUARD_ORIGINS: JSON.stringify([options.githubOrigin, options.cloud?.s3Origin].filter(Boolean)),
         } : {}),
         PATH: process.env.PATH, TMPDIR: process.env.TMPDIR, NODE_ENV: "production",
-        CREWFORGE_HOME: directory, CREWFORGE_CONFIG: configPath, CREWFORGE_INSTANCE_ID: "maintenance-test",
-        CREWFORGE_RUNNER_STATE_DIR: path.join(directory, "durable-sessions"),
+        CORPFORGE_HOME: directory, CORPFORGE_CONFIG: configPath, CORPFORGE_INSTANCE_ID: "maintenance-test",
+        CORPFORGE_RUNNER_STATE_DIR: path.join(directory, "durable-sessions"),
         DATABASE_URL: proxy.url, DATABASE_POOL_MAX: options.databasePoolMax === undefined ? (configuration ? "4" : "6") : String(options.databasePoolMax), DATABASE_APPLICATION_NAME: "maintenance-integration-test",
-        CREWFORGE_AGENT_JWT_SECRET: runtimeSecrets?.CREWFORGE_AGENT_JWT_SECRET ?? randomUUID(), CREWFORGE_DECISION_SIGNING_SECRET: runtimeSecrets?.CREWFORGE_DECISION_SIGNING_SECRET ?? randomUUID(),
-        CREWFORGE_TOOL_ACTION_SIGNING_SECRET: runtimeSecrets?.CREWFORGE_TOOL_ACTION_SIGNING_SECRET ?? randomUUID(), BETTER_AUTH_SECRET: runtimeSecrets?.BETTER_AUTH_SECRET ?? randomUUID(),
-        CODEX_HOME: path.join(directory, "codex"), CREWFORGE_ANNOUNCEMENTS_ENABLED: String(configuration?.announcements ?? false),
-        ...(configuration?.announcements ? { CREWFORGE_MAINTENANCE_ANNOUNCEMENT_FIXTURE: '1' } : {}),
-        CREWFORGE_DB_BACKUP_ENABLED: String(Boolean(configuration?.automaticBackups)), CREWFORGE_UI_DEV_MIDDLEWARE: "false",
-        ...(configuration?.automaticBackups ? { CREWFORGE_DB_BACKUP_IDLE_CHECKPOINT_ENABLED: configuration.automaticBackups.idleCheckpoint ? "1" : "0" } : {}),
-        ...(configuration?.telemetryOrigin ? { CREWFORGE_TELEMETRY_ENDPOINT: configuration.telemetryOrigin } : {}),
+        CORPFORGE_AGENT_JWT_SECRET: runtimeSecrets?.CORPFORGE_AGENT_JWT_SECRET ?? randomUUID(), CORPFORGE_DECISION_SIGNING_SECRET: runtimeSecrets?.CORPFORGE_DECISION_SIGNING_SECRET ?? randomUUID(),
+        CORPFORGE_TOOL_ACTION_SIGNING_SECRET: runtimeSecrets?.CORPFORGE_TOOL_ACTION_SIGNING_SECRET ?? randomUUID(), BETTER_AUTH_SECRET: runtimeSecrets?.BETTER_AUTH_SECRET ?? randomUUID(),
+        CODEX_HOME: path.join(directory, "codex"), CORPFORGE_ANNOUNCEMENTS_ENABLED: String(configuration?.announcements ?? false),
+        ...(configuration?.announcements ? { CORPFORGE_MAINTENANCE_ANNOUNCEMENT_FIXTURE: '1' } : {}),
+        CORPFORGE_DB_BACKUP_ENABLED: String(Boolean(configuration?.automaticBackups)), CORPFORGE_UI_DEV_MIDDLEWARE: "false",
+        ...(configuration?.automaticBackups ? { CORPFORGE_DB_BACKUP_IDLE_CHECKPOINT_ENABLED: configuration.automaticBackups.idleCheckpoint ? "1" : "0" } : {}),
+        ...(configuration?.telemetryOrigin ? { CORPFORGE_TELEMETRY_ENDPOINT: configuration.telemetryOrigin } : {}),
         ...(configuration?.otelOrigin ? { OTEL_EXPORTER_OTLP_ENDPOINT: configuration.otelOrigin, OTEL_EXPORTER_OTLP_PROTOCOL: "http/json" } : {}),
         HEARTBEAT_SCHEDULER_ENABLED: String(options.enabled ?? true),
-        CREWFORGE_MAINTENANCE_FAKE_CLOCK: String(options.clock ?? false),
-        ...(options.suppressed ? { CREWFORGE_IN_WORKTREE: "true" } : {}),
-        ...(options.githubOrigin ? { CREWFORGE_MAINTENANCE_GITHUB_ORIGIN: options.githubOrigin } : {}),
+        CORPFORGE_MAINTENANCE_FAKE_CLOCK: String(options.clock ?? false),
+        ...(options.suppressed ? { CORPFORGE_IN_WORKTREE: "true" } : {}),
+        ...(options.githubOrigin ? { CORPFORGE_MAINTENANCE_GITHUB_ORIGIN: options.githubOrigin } : {}),
         ...(options.connector ? {
-          CREWFORGE_CLOUD_CONNECTOR_INSTANCE_ID: options.connector.instanceId ?? "maintenance-connector", CREWFORGE_CLOUD_CONNECTOR_ENVIRONMENT: "test",
-          CREWFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY: options.connector.signPrivateKey,
-          CREWFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY: options.connector.sealPrivateKey,
-          CREWFORGE_CLOUD_CONNECTOR_BASE_URL: options.connector.origin,
+          CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID: options.connector.instanceId ?? "maintenance-connector", CORPFORGE_CLOUD_CONNECTOR_ENVIRONMENT: "test",
+          CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY: options.connector.signPrivateKey,
+          CORPFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY: options.connector.sealPrivateKey,
+          CORPFORGE_CLOUD_CONNECTOR_BASE_URL: options.connector.origin,
         } : {}),
-        ...(options.controlJwks ? { CREWFORGE_CLOUD_STACK_ID: "maintenance-stack", CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: options.controlJwks } : {}),
+        ...(options.controlJwks ? { CORPFORGE_CLOUD_STACK_ID: "maintenance-stack", CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: options.controlJwks } : {}),
         ...(options.cloud ? {
-          CREWFORGE_MANAGED_CONFIG: JSON.stringify({ v: 1, mode: "cloud", catalogVersion: "2026.720.0", features: configuration?.managedFeatures ?? {}, plugins: { autoInstall: [] } }),
-          CREWFORGE_SECRETS_MASTER_KEY: runtimeSecrets?.CREWFORGE_SECRETS_MASTER_KEY ?? randomBytes(32).toString("hex"),
-          CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "maintenance-tenant-token", CREWFORGE_CLOUD_STACK_ID: "maintenance-stack",
-          CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: options.cloud.jwks, CREWFORGE_CLOUD_WARM_STANDBY: options.cloud.standby ? "1" : "0",
-          CREWFORGE_PUBLIC_URL: options.tenantActor ? `http://127.0.0.1:${address.port}` : "https://pool-maintenance.staging.crewforge.app", CREWFORGE_PRIMARY_HOST: options.tenantActor ? "127.0.0.1" : "pool-maintenance.staging.crewforge.app",
-          ...(options.tenantActor ? { CREWFORGE_MAINTENANCE_MANAGED_TENANT: "1" } : {}),
+          CORPFORGE_MANAGED_CONFIG: JSON.stringify({ v: 1, mode: "cloud", catalogVersion: "2026.720.0", features: configuration?.managedFeatures ?? {}, plugins: { autoInstall: [] } }),
+          CORPFORGE_SECRETS_MASTER_KEY: runtimeSecrets?.CORPFORGE_SECRETS_MASTER_KEY ?? randomBytes(32).toString("hex"),
+          CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "maintenance-tenant-token", CORPFORGE_CLOUD_STACK_ID: "maintenance-stack",
+          CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: options.cloud.jwks, CORPFORGE_CLOUD_WARM_STANDBY: options.cloud.standby ? "1" : "0",
+          CORPFORGE_PUBLIC_URL: options.tenantActor ? `http://127.0.0.1:${address.port}` : "https://pool-maintenance.staging.corpforge.app", CORPFORGE_PRIMARY_HOST: options.tenantActor ? "127.0.0.1" : "pool-maintenance.staging.corpforge.app",
+          ...(options.tenantActor ? { CORPFORGE_MAINTENANCE_MANAGED_TENANT: "1" } : {}),
           AWS_ACCESS_KEY_ID: "maintenance-fixture", AWS_SECRET_ACCESS_KEY: "maintenance-fixture", AWS_EC2_METADATA_DISABLED: "true",
         } : {}),
-        CREWFORGE_MIGRATION_PROMPT: "never", CREWFORGE_MIGRATION_AUTO_APPLY: "true", CREWFORGE_MANAGED_RUNTIME_HTTPS: "off",
+        CORPFORGE_MIGRATION_PROMPT: "never", CORPFORGE_MIGRATION_AUTO_APPLY: "true", CORPFORGE_MANAGED_RUNTIME_HTTPS: "off",
       },
       stdio: ["ignore", "pipe", "pipe", "ipc"],
     });
@@ -263,7 +263,7 @@ export async function startMaintenanceServer(databaseUrl: string, options: Maint
         if (options.clock) await request("realtime");
         try {
           const response = await fetch(`http://127.0.0.1:${port}/api${route}`, { method, signal: AbortSignal.timeout(30_000),
-            headers: { "Content-Type": "application/json", ...(Object.keys(headers ?? {}).some(key => ["authorization", "x-crewforge-cloud-control"].includes(key.toLowerCase())) ? {} : tenantHeaders), ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+            headers: { "Content-Type": "application/json", ...(Object.keys(headers ?? {}).some(key => ["authorization", "x-corpforge-cloud-control"].includes(key.toLowerCase())) ? {} : tenantHeaders), ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
           const value = await response.json();
           if (!response.ok) throw new Error(`Maintenance API ${method} ${route}: ${response.status} ${JSON.stringify(value)}`);
           return value as T;

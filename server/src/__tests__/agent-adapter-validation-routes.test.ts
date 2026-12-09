@@ -153,7 +153,7 @@ function registerModuleMocks() {
 
   // The adapter registry reads the disabled set from this store. Mock it so a
   // test can declare an adapter disabled without writing to the real
-  // ~/.crewforge/adapter-settings.json.
+  // ~/.corpforge/adapter-settings.json.
   vi.doMock("../services/adapter-plugin-store.js", () => ({
     getDisabledAdapterTypes: mockAdapterPluginStore.getDisabledAdapterTypes,
     isAdapterDisabled: (type: string) =>
@@ -246,7 +246,7 @@ async function unregisterTestAdapter(type: string) {
 
 describe("agent routes adapter validation", () => {
   beforeEach(async () => {
-    vi.stubEnv("CREWFORGE_ACPX_CANDIDATE_ADMISSION", undefined);
+    vi.stubEnv("CORPFORGE_ACPX_CANDIDATE_ADMISSION", undefined);
     vi.resetModules();
     vi.doUnmock("../routes/agents.js");
     vi.doUnmock("../routes/authz.js");
@@ -425,7 +425,7 @@ describe("agent routes adapter validation", () => {
     try {
       const app = await createApp();
       for (const suffix of ["", "&refresh=true"]) {
-        const native = await requestApp(app, baseUrl => request(baseUrl).get(`/api/companies/company-1/adapters/crewforge_runner/models?provider=acpx&acpxAgent=grok${suffix}`));
+        const native = await requestApp(app, baseUrl => request(baseUrl).get(`/api/companies/company-1/adapters/corpforge_runner/models?provider=acpx&acpxAgent=grok${suffix}`));
         expect(native.status).toBe(200);
         expect(native.body).toEqual([models[1]]);
         const legacy = await requestApp(app, baseUrl => request(baseUrl).get(`/api/companies/company-1/adapters/grok_local/models?refresh=${Boolean(suffix)}`));
@@ -442,14 +442,14 @@ describe("agent routes adapter validation", () => {
     try {
       const app = await createApp();
       for (const [provider, adapter] of [["acpx", "claude_local"], ["acpx&acpxAgent=grok", "grok_local"], ["codex", "codex_local"], ["opencode", "opencode_local"]]) {
-        const res = await requestApp(app, (baseUrl) => request(baseUrl).get(`/api/companies/company-1/adapters/crewforge_runner/models?provider=${provider}`));
+        const res = await requestApp(app, (baseUrl) => request(baseUrl).get(`/api/companies/company-1/adapters/corpforge_runner/models?provider=${provider}`));
         expect(res.status).toBe(200);
         expect(res.body).toEqual([{ id: adapter, label: adapter }]);
-        const refreshed = await requestApp(app, (baseUrl) => request(baseUrl).get(`/api/companies/company-1/adapters/crewforge_runner/models?provider=${provider}&refresh=true`));
+        const refreshed = await requestApp(app, (baseUrl) => request(baseUrl).get(`/api/companies/company-1/adapters/corpforge_runner/models?provider=${provider}&refresh=true`));
         expect(refreshed.status).toBe(200);
         expect(refreshed.body).toEqual([{ id: `${adapter}-fresh`, label: adapter }]);
       }
-      const invalid = await requestApp(app, (baseUrl) => request(baseUrl).get("/api/companies/company-1/adapters/crewforge_runner/models?provider=acpx_codex"));
+      const invalid = await requestApp(app, (baseUrl) => request(baseUrl).get("/api/companies/company-1/adapters/corpforge_runner/models?provider=acpx_codex"));
       expect(invalid.status).toBe(422);
     } finally { list.mockRestore(); refresh.mockRestore(); }
   });
@@ -463,7 +463,7 @@ describe("agent routes adapter validation", () => {
     try {
       const app = await createApp();
       for (const suffix of ["", "&refresh=true"]) {
-        const response = await requestApp(app, base => request(base).get(`/api/companies/company-1/adapters/crewforge_runner/models?provider=acpx&acpxAgent=antigravity${suffix}`));
+        const response = await requestApp(app, base => request(base).get(`/api/companies/company-1/adapters/corpforge_runner/models?provider=acpx&acpxAgent=antigravity${suffix}`));
         expect(response.status, JSON.stringify(response.body)).toBe(200);
         expect(response.body).toEqual(catalog);
         expect(mockAntigravityModels).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
@@ -478,7 +478,7 @@ describe("agent routes adapter validation", () => {
   it("refuses another provider binding before Antigravity model discovery", async () => {
     const app = await createApp();
     const binding = encodeURIComponent(JSON.stringify({ provider: "openai", method: "subscription", mode: "responsible_user" }));
-    const response = await requestApp(app, base => request(base).get(`/api/companies/company-1/adapters/crewforge_runner/models?provider=acpx&acpxAgent=antigravity&aiConnection=${binding}`));
+    const response = await requestApp(app, base => request(base).get(`/api/companies/company-1/adapters/corpforge_runner/models?provider=acpx&acpxAgent=antigravity&aiConnection=${binding}`));
     expect(response.status).toBe(422);
     expect(response.body.error).toContain("Google runtime connection");
     expect(mockAntigravityModels).not.toHaveBeenCalled();
@@ -489,10 +489,10 @@ describe("agent routes adapter validation", () => {
     const app = await createApp();
     const adapterConfig = { provider: "acpx", acpxAgent: "antigravity", model: "exact-antigravity-model" };
     const response = action === "edit"
-      ? await requestApp(app, base => request(base).patch("/api/agents/11111111-1111-4111-8111-111111111111").send({ adapterType: "crewforge_runner", adapterConfig }))
-      : await requestApp(app, base => request(base).post(`/api/companies/company-1/${action === "hire" ? "agent-hires" : "agents"}`).send({ name: "Antigravity", adapterType: "crewforge_runner", adapterConfig }));
+      ? await requestApp(app, base => request(base).patch("/api/agents/11111111-1111-4111-8111-111111111111").send({ adapterType: "corpforge_runner", adapterConfig }))
+      : await requestApp(app, base => request(base).post(`/api/companies/company-1/${action === "hire" ? "agent-hires" : "agents"}`).send({ name: "Antigravity", adapterType: "corpforge_runner", adapterConfig }));
     expect(response.status, JSON.stringify(response.body)).toBe(422);
-    expect(response.body.details).toMatchObject({ code: "crewforge_runner_acpx_agent_unavailable" });
+    expect(response.body.details).toMatchObject({ code: "corpforge_runner_acpx_agent_unavailable" });
     expect(mockAgentService.create).not.toHaveBeenCalled();
     expect(mockAgentService.update).not.toHaveBeenCalled();
     expect(mockApprovalService.create).not.toHaveBeenCalled();
@@ -500,26 +500,26 @@ describe("agent routes adapter validation", () => {
 
   it.runIf(process.platform === "darwin" && process.arch === "arm64")("saves only the exact company-authorized Antigravity candidate without persisting operator authority", async () => {
     const [{ QUALIFIED_ACPX_PROFILES }, distributionJson] = await Promise.all([
-      import("../vendor/crewforge-runner/index.js"),
-      readFile(new URL("../../../packages/crewforge-runner/antigravity-distributions.json", import.meta.url), "utf8"),
+      import("../vendor/corpforge-runner/index.js"),
+      readFile(new URL("../../../packages/corpforge-runner/antigravity-distributions.json", import.meta.url), "utf8"),
     ]);
     const distributions = JSON.parse(distributionJson);
     const adapterConfig = { provider: "acpx", acpxAgent: "antigravity", model: "exact-antigravity-model" };
-    const admission = { schema: "crewforge.acpx-candidate-admission.v1", companyId: "company-1", agent: "antigravity",
+    const admission = { schema: "corpforge.acpx-candidate-admission.v1", companyId: "company-1", agent: "antigravity",
       model: adapterConfig.model, profileDigest: QUALIFIED_ACPX_PROFILES.antigravity.commandDigest,
       nativeClosureDigest: `sha256:${distributions.platforms["darwin-arm64"].closureSha256}`,
       platform: "darwin", architecture: "arm64", expiresAt: Date.now() + 60_000 };
-    vi.stubEnv("CREWFORGE_ACPX_CANDIDATE_ADMISSION", JSON.stringify(admission));
+    vi.stubEnv("CORPFORGE_ACPX_CANDIDATE_ADMISSION", JSON.stringify(admission));
     const app = await createApp();
-    const created = await requestApp(app, base => request(base).post("/api/companies/company-1/agents").send({ name: "Antigravity candidate", adapterType: "crewforge_runner", adapterConfig }));
+    const created = await requestApp(app, base => request(base).post("/api/companies/company-1/agents").send({ name: "Antigravity candidate", adapterType: "corpforge_runner", adapterConfig }));
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     expect(mockAgentService.create).toHaveBeenCalledWith("company-1", expect.objectContaining({ adapterConfig: expect.objectContaining(adapterConfig) }), expect.any(Object));
-    expect(JSON.stringify(mockAgentService.create.mock.calls)).not.toContain("crewforge.acpx-candidate-admission");
+    expect(JSON.stringify(mockAgentService.create.mock.calls)).not.toContain("corpforge.acpx-candidate-admission");
     expect(QUALIFIED_ACPX_PROFILES.antigravity.qualificationStatus).toBe("pending");
     mockAgentService.create.mockClear();
     for (const changed of [{ ...admission, companyId: "another-company" }, { ...admission, model: "another-model" }]) {
-      vi.stubEnv("CREWFORGE_ACPX_CANDIDATE_ADMISSION", JSON.stringify(changed));
-      const denied = await requestApp(app, base => request(base).post("/api/companies/company-1/agents").send({ name: "Antigravity candidate", adapterType: "crewforge_runner", adapterConfig }));
+      vi.stubEnv("CORPFORGE_ACPX_CANDIDATE_ADMISSION", JSON.stringify(changed));
+      const denied = await requestApp(app, base => request(base).post("/api/companies/company-1/agents").send({ name: "Antigravity candidate", adapterType: "corpforge_runner", adapterConfig }));
       expect(denied.status, JSON.stringify(denied.body)).toBe(422);
     }
     expect(mockAgentService.create).not.toHaveBeenCalled();
@@ -708,7 +708,7 @@ describe("agent routes adapter validation", () => {
 
   it("restores a saved agent's redacted CODEX_HOME before testing its adapter", async () => {
     const agentId = "11111111-1111-4111-8111-111111111111";
-    const storedHome = "/crewforge/companies/company-1/agents/agent-1/codex-home";
+    const storedHome = "/corpforge/companies/company-1/agents/agent-1/codex-home";
     mockAgentService.getById.mockResolvedValue({
       ...(await mockAgentService.getById()),
       id: agentId,
@@ -769,7 +769,7 @@ describe("agent routes adapter validation", () => {
 
   it("refuses to create an agent on an adapter the instance has disabled", async () => {
     // A disabled adapter is one the instance cannot run (e.g. curated out of
-    // CREWFORGE_ADAPTERS). Creating an agent on it "succeeds" and then every
+    // CORPFORGE_ADAPTERS). Creating an agent on it "succeeds" and then every
     // run of that agent dies at lease time with "not in the configured adapter
     // registry", so the refusal belongs here, where it can name the choices.
     const { registerServerAdapter } = await import("../adapters/index.js");
@@ -857,7 +857,7 @@ describe("agent routes adapter validation", () => {
     const { registerServerAdapter } = await import("../adapters/index.js");
     registerServerAdapter({ ...externalAdapter, type: "codex_local", testEnvironment: probe });
     try {
-      const runner = mode === "explicit legacy" ? "legacy" : mode === "explicit auto" ? "auto" : mode === "explicit native" ? "crewforge" : undefined;
+      const runner = mode === "explicit legacy" ? "legacy" : mode === "explicit auto" ? "auto" : mode === "explicit native" ? "corpforge" : undefined;
       const app = await createApp();
       const res = await requestApp(app, baseUrl => request(baseUrl)
         .post("/api/companies/company-1/adapters/codex_local/test-environment")
@@ -880,21 +880,21 @@ describe("agent routes adapter validation", () => {
   });
 
   it("rechecks selection policy when a saved native adapter switches to an experimentally gated harness", async () => {
-    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "crewforge_runner", adapterConfig: { provider: "codex" } });
+    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "corpforge_runner", adapterConfig: { provider: "codex" } });
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: false });
     const probe = vi.fn();
     const { registerServerAdapter } = await import("../adapters/index.js");
-    registerServerAdapter({ ...externalAdapter, type: "crewforge_runner", testEnvironment: probe });
+    registerServerAdapter({ ...externalAdapter, type: "corpforge_runner", testEnvironment: probe });
     try {
       const app = await createApp();
       const res = await requestApp(app, baseUrl => request(baseUrl)
-        .post("/api/companies/company-1/adapters/crewforge_runner/test-environment")
+        .post("/api/companies/company-1/adapters/corpforge_runner/test-environment")
         .send({ agentId: "11111111-1111-4111-8111-111111111111", adapterConfig: { provider: "acpx", acpxAgent: "cursor" } }));
       expect(res.status, JSON.stringify(res.body)).toBe(422);
-      expect(res.body.details).toMatchObject({ code: "crewforge_runner_rollout_disabled" });
+      expect(res.body.details).toMatchObject({ code: "corpforge_runner_rollout_disabled" });
       expect(probe).not.toHaveBeenCalled();
       expect(mockSecretService.normalizeAdapterConfigForPersistence).not.toHaveBeenCalled();
-    } finally { await unregisterTestAdapter("crewforge_runner"); }
+    } finally { await unregisterTestAdapter("corpforge_runner"); }
   });
 
   it("defaults new Codex on a qualified Linux target while the experimental flag is off", async () => {
@@ -910,7 +910,7 @@ describe("agent routes adapter validation", () => {
     );
 
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "codex" } });
+    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "codex" } });
     expect(mockAgentService.create.mock.calls.at(-1)?.[2]).toMatchObject({ runnerResolved: true });
   });
 
@@ -937,7 +937,7 @@ describe("agent routes adapter validation", () => {
     const model = "openrouter/anthropic/claude-sonnet-4.6";
     const response = await requestApp(app, baseUrl => request(baseUrl).post("/api/companies/company-1/agents").send({ name: "OpenCode", adapterType: "opencode_local", runner, adapterConfig: { model } }));
     expect(response.status, JSON.stringify(response.body)).toBe(201);
-    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: runner === "legacy" ? "opencode_local" : "crewforge_runner", adapterConfig: runner === "legacy" ? { model } : { provider: "opencode", model, opencodePermissionMode: "allow" } });
+    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: runner === "legacy" ? "opencode_local" : "corpforge_runner", adapterConfig: runner === "legacy" ? { model } : { provider: "opencode", model, opencodePermissionMode: "allow" } });
   });
 
   it("allows model-free OpenCode only as an inactive setup draft", async () => {
@@ -951,7 +951,7 @@ describe("agent routes adapter validation", () => {
     const draft = await requestApp(app, baseUrl => request(baseUrl).post("/api/companies/company-1/agents")
       .send({ ...input, setupId: "00000000-0000-4000-8000-000000000092" }));
     expect(draft.status, JSON.stringify(draft.body)).toBe(201);
-    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "opencode", model: "" } });
+    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "opencode", model: "" } });
     expect(mockAgentService.create.mock.calls.at(-1)?.[2]).toMatchObject({ setupOnly: true, runnerResolved: true });
     mockAgentService.create.mockClear();
     const active = await requestApp(app, baseUrl => request(baseUrl).post("/api/companies/company-1/agents")
@@ -979,7 +979,7 @@ describe("agent routes adapter validation", () => {
     expect(response.status, JSON.stringify(response.body)).toBe(200);
     expect(response.body).toMatchObject({ lifecycleState: "paused", pauseReason: "setup", lifecycleHolds: ["setup"] });
     expect(mockAgentService.update).toHaveBeenCalledWith(existing.id, expect.objectContaining({
-      adapterType: "crewforge_runner", defaultEnvironmentId: null,
+      adapterType: "corpforge_runner", defaultEnvironmentId: null,
       adapterConfig: expect.objectContaining({ provider: "cursor_cloud", lifecycleMode: "per_turn" }),
     }), expect.anything());
     expect(findManaged).not.toHaveBeenCalled();
@@ -993,10 +993,10 @@ describe("agent routes adapter validation", () => {
     expect(active.body.details?.code).toBe("managed_sandbox_unavailable");
     expect(mockAgentService.update).not.toHaveBeenCalled();
     const incompleteActive = await requestApp(app, base => request(base).patch(`/api/agents/${existing.id}`).send({
-      adapterType: "crewforge_runner", runner: "crewforge", adapterConfig: { provider: "cursor_cloud" }, setupOnly: true,
+      adapterType: "corpforge_runner", runner: "corpforge", adapterConfig: { provider: "cursor_cloud" }, setupOnly: true,
     }));
     expect(incompleteActive.status).toBe(422);
-    expect(incompleteActive.body.details?.code).toBe("crewforge_runner_cursor_cloud_model_required");
+    expect(incompleteActive.body.details?.code).toBe("corpforge_runner_cursor_cloud_model_required");
     expect(mockAgentService.update).not.toHaveBeenCalled();
   });
 
@@ -1008,7 +1008,7 @@ describe("agent routes adapter validation", () => {
     const model = "openrouter/anthropic/claude-sonnet-4.6";
     const response = await requestApp(app, baseUrl => request(baseUrl).post("/api/companies/company-1/agents").send({ name: "Pi", adapterType: "pi_local", runner, adapterConfig: { model } }));
     expect(response.status, JSON.stringify(response.body)).toBe(201);
-    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: runner === "legacy" ? "pi_local" : "crewforge_runner", adapterConfig: runner === "legacy" ? { model } : { provider: "acpx", acpxAgent: "pi", model, piThinkingLevel: "low", acpxPermissionMode: "approve-all" } });
+    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: runner === "legacy" ? "pi_local" : "corpforge_runner", adapterConfig: runner === "legacy" ? { model } : { provider: "acpx", acpxAgent: "pi", model, piThinkingLevel: "low", acpxPermissionMode: "approve-all" } });
   });
 
   it("allows model-free Pi only as an inactive setup draft", async () => {
@@ -1022,7 +1022,7 @@ describe("agent routes adapter validation", () => {
     const draft = await requestApp(app, baseUrl => request(baseUrl).post("/api/companies/company-1/agents")
       .send({ ...input, setupId: "00000000-0000-4000-8000-000000000092" }));
     expect(draft.status, JSON.stringify(draft.body)).toBe(201);
-    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "" } });
+    expect(mockAgentService.create.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "" } });
     expect(mockAgentService.create.mock.calls.at(-1)?.[2]).toMatchObject({ setupOnly: true, runnerResolved: true });
     mockAgentService.create.mockClear();
     const active = await requestApp(app, baseUrl => request(baseUrl).post("/api/companies/company-1/agents")
@@ -1040,7 +1040,7 @@ describe("agent routes adapter validation", () => {
     const response = await requestApp(app, baseUrl => request(baseUrl).patch("/api/agents/11111111-1111-4111-8111-111111111111")
       .send({ adapterType: "pi_local", runner: "auto", adapterConfig: {} }));
     expect(response.status, JSON.stringify(response.body)).toBe(200);
-    expect(mockAgentService.update.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "" } });
+    expect(mockAgentService.update.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "" } });
   });
 
   it("keeps Kimi draft models unset through the public create route", async () => {
@@ -1048,7 +1048,7 @@ describe("agent routes adapter validation", () => {
     const originalCreate = mockAgentService.create.getMockImplementation()!;
     mockAgentService.create.mockImplementation(async (...args) => ({ ...await originalCreate(...args), lifecycleHolds: ["setup"] }));
     const app = await createApp();
-    const input = { name: "Kimi draft", adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "kimi" } };
+    const input = { name: "Kimi draft", adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "kimi" } };
     const draft = await requestApp(app, base => request(base).post("/api/companies/company-1/agents")
       .send({ ...input, setupId: "00000000-0000-4000-8000-000000000092" }));
     expect(draft.status, JSON.stringify(draft.body)).toBe(201);
@@ -1073,16 +1073,16 @@ describe("agent routes adapter validation", () => {
       status: "paused", lifecycleState: "paused", pauseReason: "setup", lifecycleHolds: ["setup"] });
     const app = await createApp();
     const response = await requestApp(app, base => request(base).patch("/api/agents/11111111-1111-4111-8111-111111111111")
-      .send({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "kimi" } }));
+      .send({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "kimi" } }));
     expect(response.status, JSON.stringify(response.body)).toBe(200);
-    expect(mockAgentService.update.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "crewforge_runner",
+    expect(mockAgentService.update.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "corpforge_runner",
       adapterConfig: { provider: "acpx", acpxAgent: "kimi", model: expectedModel } });
   });
 
   it("persists an explicit Kimi model through the public create route", async () => {
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: true });
     const app = await createApp();
-    const input = { name: "Kimi", adapterType: "crewforge_runner",
+    const input = { name: "Kimi", adapterType: "corpforge_runner",
       adapterConfig: { provider: "acpx", acpxAgent: "kimi", model: "kimi-for-coding" } };
     const response = await requestApp(app, base => request(base).post("/api/companies/company-1/agents").send(input));
     expect(response.status, JSON.stringify(response.body)).toBe(201);
@@ -1096,20 +1096,20 @@ describe("agent routes adapter validation", () => {
     mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "pi_local", adapterConfig: { model: "openrouter/anthropic/claude-sonnet-4.5", ...settings } });
     const app = await createApp();
     const response = await requestApp(app, baseUrl => request(baseUrl).patch("/api/agents/11111111-1111-4111-8111-111111111111")
-      .send({ adapterType: "crewforge_runner", adapterConfig: {} }));
+      .send({ adapterType: "corpforge_runner", adapterConfig: {} }));
     expect(response.status, JSON.stringify(response.body)).toBe(status);
-    if (status === 200) expect(mockAgentService.update.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { acpxAgent: "pi", model: "openrouter/anthropic/claude-sonnet-4.5", piThinkingLevel: "high" } });
+    if (status === 200) expect(mockAgentService.update.mock.calls.at(-1)?.[1]).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { acpxAgent: "pi", model: "openrouter/anthropic/claude-sonnet-4.5", piThinkingLevel: "high" } });
     else expect(mockAgentService.update).not.toHaveBeenCalled();
   });
 
   it("keeps other native provider selection behind its existing flag", async () => {
     const app = await createApp();
-    const response = await requestApp(app, baseUrl => request(baseUrl).post("/api/companies/company-1/agents").send({ name: "Native Cursor", adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "cursor", model: "provider-model" } }));
+    const response = await requestApp(app, baseUrl => request(baseUrl).post("/api/companies/company-1/agents").send({ name: "Native Cursor", adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "cursor", model: "provider-model" } }));
     expect(response.status).toBe(422);
-    expect(response.body.details).toMatchObject({ code: "crewforge_runner_rollout_disabled" });
+    expect(response.body.details).toMatchObject({ code: "corpforge_runner_rollout_disabled" });
   });
 
-  it("allows a new crewforge_runner selection while the rollout flag is on", async () => {
+  it("allows a new corpforge_runner selection while the rollout flag is on", async () => {
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: true });
     const app = await createApp();
     const res = await requestApp(app, (baseUrl) =>
@@ -1117,11 +1117,11 @@ describe("agent routes adapter validation", () => {
         .post("/api/companies/company-1/agents")
         .send({
           name: "Native Codex",
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           adapterConfig: {
             provider: "codex",
-            crewforgeSkillSync: {
-              desiredSkills: ["enrik-0/crewforge/crewforge", "company-1/reviewer"],
+            corpforgeSkillSync: {
+              desiredSkills: ["corpforge/corpforge/corpforge", "company-1/reviewer"],
             },
           },
         }),
@@ -1136,13 +1136,13 @@ describe("agent routes adapter validation", () => {
           model: "gpt-6.1-sol",
           codexPermissionMode: "never",
           // No stored lifecycle: the product default applies.
-          crewforgeSkillSync: { desiredSkills: ["company-1/reviewer"] },
+          corpforgeSkillSync: { desiredSkills: ["company-1/reviewer"] },
         }),
       }),
       expect.any(Object),
     );
     expect(mockAgentInstructionsService.materializeManagedBundle).toHaveBeenCalledWith(
-      expect.objectContaining({ adapterType: "crewforge_runner" }),
+      expect.objectContaining({ adapterType: "corpforge_runner" }),
       expect.any(Object),
       expect.objectContaining({ entryFile: "AGENTS.md", replaceExisting: false }),
     );
@@ -1158,9 +1158,9 @@ describe("agent routes adapter validation", () => {
       env: { CURSOR_API_KEY: { type: "secret_ref", secretId: "22222222-2222-4222-8222-222222222222", version: "latest" } } };
     const app = await createApp();
     const saved = await requestApp(app, baseUrl => request(baseUrl).patch(`/api/agents/${existing.id}`)
-      .send({ adapterType: "cursor_cloud", runner: "crewforge", adapterConfig: config }));
+      .send({ adapterType: "cursor_cloud", runner: "corpforge", adapterConfig: config }));
     expect(saved.status, JSON.stringify(saved.body)).toBe(200);
-    expect(saved.body).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: {
+    expect(saved.body).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: {
       provider: "cursor_cloud", model: config.model, repoUrl: config.repoUrl, repoRef: "feature", env: config.env, lifecycleMode: "per_turn",
     } });
     expect(saved.body.adapterConfig).not.toHaveProperty("codexPermissionMode");
@@ -1169,10 +1169,10 @@ describe("agent routes adapter validation", () => {
     expect(reopened.status, JSON.stringify(reopened.body)).toBe(200);
     expect(reopened.body.adapterConfig).toEqual(saved.body.adapterConfig);
     const resaved = await requestApp(app, baseUrl => request(baseUrl).patch(`/api/agents/${existing.id}`)
-      .send({ adapterType: "crewforge_runner", runner: "crewforge", adapterConfig: reopened.body.adapterConfig }));
+      .send({ adapterType: "corpforge_runner", runner: "corpforge", adapterConfig: reopened.body.adapterConfig }));
     expect(resaved.status, JSON.stringify(resaved.body)).toBe(200);
-    const { resolveCrewforgeRunnerNativeProviderInput } = await import("../services/native-runtime/provider-profile.js");
-    expect(resolveCrewforgeRunnerNativeProviderInput({ backend: "cursor_cloud_api", adapterConfig: resaved.body.adapterConfig }))
+    const { resolveCorpforgeRunnerNativeProviderInput } = await import("../services/native-runtime/provider-profile.js");
+    expect(resolveCorpforgeRunnerNativeProviderInput({ backend: "cursor_cloud_api", adapterConfig: resaved.body.adapterConfig }))
       .toMatchObject({ provider: "cursor_cloud", model: config.model, cursorCloud: { repos: [{ url: config.repoUrl, startingRef: "feature" }] } });
   });
 
@@ -1186,17 +1186,17 @@ describe("agent routes adapter validation", () => {
     mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), permissions: { canCreateAgents: true } });
     const app = await createApp({ type: "agent", agentId: "11111111-1111-4111-8111-111111111111", companyId: "company-1", source: "agent_jwt" });
     const response = await requestApp(app, baseUrl => request(baseUrl).post(mode === "create" ? "/api/companies/company-1/agents" : "/api/companies/company-1/agent-hires")
-      .send({ name: "Runner", role: "engineer", adapterType: "crewforge_runner", adapterConfig: { homeMode: "preconfigured" } }));
+      .send({ name: "Runner", role: "engineer", adapterType: "corpforge_runner", adapterConfig: { homeMode: "preconfigured" } }));
     expect(response.status, JSON.stringify(response.body)).toBe(403);
     expect(response.body.error).toContain("Only an operator can configure Runner homeMode");
     expect(mockAgentService.create).not.toHaveBeenCalled();
   });
   it.each(["replace", "adapter change", "rollback"])("refuses agent removal of operator homeMode through %s", async mode => {
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: true });
-    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "crewforge_runner",
+    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "corpforge_runner",
       adapterConfig: { provider: "codex", model: "gpt-6.1-sol", homeMode: "preconfigured" }, permissions: { canCreateAgents: true } });
     mockAgentService.getConfigRevision.mockResolvedValue({ afterConfig: {
-      adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "gpt-6.1-sol" },
+      adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "gpt-6.1-sol" },
     } });
     const app = await createApp({ type: "agent", agentId: "11111111-1111-4111-8111-111111111111", companyId: "company-1", source: "agent_jwt" });
     const response = await requestApp(app, baseUrl => mode === "rollback"
@@ -1211,7 +1211,7 @@ describe("agent routes adapter validation", () => {
   });
   it.each(["agent", "board"] as const)("allows %s ordinary config updates while keeping homeMode operator-owned", async actor => {
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: true });
-    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "crewforge_runner",
+    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "corpforge_runner",
       adapterConfig: { provider: "codex", model: "gpt-6.1-sol", homeMode: "preconfigured" }, permissions: { canCreateAgents: true } });
     const app = actor === "agent"
       ? await createApp({ type: "agent", agentId: "11111111-1111-4111-8111-111111111111", companyId: "company-1", source: "agent_jwt" })
@@ -1224,7 +1224,7 @@ describe("agent routes adapter validation", () => {
   });
   it("allows an operator to configure Runner homeMode", async () => {
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: true });
-    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "gpt-6.1-sol" } });
+    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "gpt-6.1-sol" } });
     const app = await createApp();
     const response = await requestApp(app, baseUrl => request(baseUrl).patch("/api/agents/11111111-1111-4111-8111-111111111111")
       .send({ adapterConfig: { homeMode: "preconfigured" } }));
@@ -1243,34 +1243,34 @@ describe("agent routes adapter validation", () => {
     const app = await createApp();
     const config = { provider: "openai_dot", lifecycleMode: "per_turn", allowUnmeteredProvider: true };
     const response = await requestApp(app, baseUrl => mode === "create"
-      ? request(baseUrl).post("/api/companies/company-1/agents").send({ name: "Dot", adapterType: "crewforge_runner", adapterConfig: config })
-      : mode === "hire" ? request(baseUrl).post("/api/companies/company-1/agent-hires").send({ name: "Dot", role: "engineer", adapterType: "crewforge_runner", adapterConfig: config })
-      : request(baseUrl).patch("/api/agents/11111111-1111-4111-8111-111111111111").send({ adapterType: "crewforge_runner", replaceAdapterConfig: true, adapterConfig: config }));
+      ? request(baseUrl).post("/api/companies/company-1/agents").send({ name: "Dot", adapterType: "corpforge_runner", adapterConfig: config })
+      : mode === "hire" ? request(baseUrl).post("/api/companies/company-1/agent-hires").send({ name: "Dot", role: "engineer", adapterType: "corpforge_runner", adapterConfig: config })
+      : request(baseUrl).patch("/api/agents/11111111-1111-4111-8111-111111111111").send({ adapterType: "corpforge_runner", replaceAdapterConfig: true, adapterConfig: config }));
     expect(response.status, JSON.stringify(response.body)).toBe(mode === "convert" ? 200 : 201);
     const saved = mode === "hire" ? response.body.agent : response.body;
     expect(saved.adapterConfig).toMatchObject(config);
     expect(saved.adapterConfig.model).toBeUndefined();
     expect(saved.adapterConfig.codexPermissionMode).toBeUndefined();
-    const { resolveCrewforgeRunnerProviderProfile } = await import("../services/native-runtime/provider-profile.js");
-    expect(() => resolveCrewforgeRunnerProviderProfile(saved.adapterConfig)).toThrow(expect.objectContaining({ code: "crewforge_runner_dot_config_invalid" }));
+    const { resolveCorpforgeRunnerProviderProfile } = await import("../services/native-runtime/provider-profile.js");
+    expect(() => resolveCorpforgeRunnerProviderProfile(saved.adapterConfig)).toThrow(expect.objectContaining({ code: "corpforge_runner_dot_config_invalid" }));
   });
 
   it.each(["create", "hire", "convert"])("rejects a new Dot selection when only the general Runner rollout is enabled for %s", async mode => {
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: true, enableOpenAiDot: false });
     const app = await createApp();
-    const body = { name: "Dot", role: "engineer", adapterType: "crewforge_runner", adapterConfig: { provider: "openai_dot", allowUnmeteredProvider: true } };
+    const body = { name: "Dot", role: "engineer", adapterType: "corpforge_runner", adapterConfig: { provider: "openai_dot", allowUnmeteredProvider: true } };
     const response = await requestApp(app, baseUrl => mode === "convert"
       ? request(baseUrl).patch("/api/agents/11111111-1111-4111-8111-111111111111").send(body)
       : request(baseUrl).post(`/api/companies/company-1/${mode === "hire" ? "agent-hires" : "agents"}`).send(body));
     expect(response.status, JSON.stringify(response.body)).toBe(422);
-    expect(response.body.details).toMatchObject({ code: "crewforge_runner_dot_disabled" });
+    expect(response.body.details).toMatchObject({ code: "corpforge_runner_dot_disabled" });
     expect(mockAgentService.create).not.toHaveBeenCalled();
     expect(mockAgentService.update).not.toHaveBeenCalled();
   });
 
   it("allows an explicit Dot to Codex change without enabling other native providers", async () => {
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: false, enableOpenAiDot: true });
-    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "crewforge_runner", adapterConfig: { provider: "openai_dot", allowUnmeteredProvider: true } });
+    mockAgentService.getById.mockResolvedValue({ ...(await mockAgentService.getById()), adapterType: "corpforge_runner", adapterConfig: { provider: "openai_dot", allowUnmeteredProvider: true } });
     const app = await createApp();
     const response = await requestApp(app, baseUrl => request(baseUrl).patch("/api/agents/11111111-1111-4111-8111-111111111111")
       .send({ adapterConfig: { provider: "codex" }, replaceAdapterConfig: true }));
@@ -1284,7 +1284,7 @@ describe("agent routes adapter validation", () => {
       adapterConfig: { model: "grok-4.7", reasoningEffort: "high", ...unsupported } });
     const app = await createApp();
     const res = await requestApp(app, baseUrl => request(baseUrl).patch(`/api/agents/${existing.id}`)
-      .send({ adapterType: "crewforge_runner" }));
+      .send({ adapterType: "corpforge_runner" }));
     expect(res.status, JSON.stringify(res.body)).toBe(422);
     expect(mockAgentService.update).not.toHaveBeenCalled();
   });
@@ -1295,10 +1295,10 @@ describe("agent routes adapter validation", () => {
       adapterConfig: { model: "grok-4.7", reasoningEffort: "high", command: "grok", disableWebSearch: true } });
     const app = await createApp();
     const res = await requestApp(app, baseUrl => request(baseUrl).patch(`/api/agents/${existing.id}`)
-      .send({ adapterType: "crewforge_runner" }));
+      .send({ adapterType: "corpforge_runner" }));
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const saved = mockAgentService.update.mock.calls.at(-1)?.[1];
-    expect(saved).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "grok", model: "grok-4.7", reasoningEffort: "high", disableWebSearch: true } });
+    expect(saved).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "grok", model: "grok-4.7", reasoningEffort: "high", disableWebSearch: true } });
     expect(saved.adapterConfig).not.toHaveProperty("command");
   });
 
@@ -1307,11 +1307,11 @@ describe("agent routes adapter validation", () => {
     mockAgentService.getById.mockResolvedValue({ ...existing, adapterType: "grok_local", adapterConfig: { model: "grok-4.7" } });
     const app = await createApp();
     const res = await requestApp(app, baseUrl => request(baseUrl).patch(`/api/agents/${existing.id}`)
-      .send({ adapterType: "crewforge_runner", replaceAdapterConfig: true,
+      .send({ adapterType: "corpforge_runner", replaceAdapterConfig: true,
         adapterConfig: { ...(provider ? { provider } : {}), acpxAgent: "claude", model: "claude-opus-5-5" } }));
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(mockAgentService.update.mock.calls.at(-1)?.[1]).toMatchObject({
-      adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5" },
+      adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5" },
     });
   });
 
@@ -1324,10 +1324,10 @@ describe("agent routes adapter validation", () => {
     });
     const app = await createApp();
     const res = await requestApp(app, baseUrl => request(baseUrl)
-      .patch("/api/agents/11111111-1111-4111-8111-111111111111").send({ runner: "crewforge" }));
+      .patch("/api/agents/11111111-1111-4111-8111-111111111111").send({ runner: "corpforge" }));
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(mockAgentService.update).toHaveBeenCalledWith(existing.id, expect.objectContaining({
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: expect.objectContaining({ model, modelReasoningEffort: "medium", env,
         promptTemplate: "Keep these instructions", timeoutSec: 180,
         ...(adapterType === "claude_local" ? { provider: "acpx", acpxAgent: "claude" } : { provider: "codex" }),
@@ -1345,7 +1345,7 @@ describe("agent routes adapter validation", () => {
     mockAgentService.getById.mockResolvedValue({ ...existing, adapterConfig: { model: "gpt-5.4", extraArgs: ["--search"] } });
     const app = await createApp();
     const res = await requestApp(app, baseUrl => request(baseUrl)
-      .patch("/api/agents/11111111-1111-4111-8111-111111111111").send({ runner: "crewforge" }));
+      .patch("/api/agents/11111111-1111-4111-8111-111111111111").send({ runner: "corpforge" }));
     expect(res.status, JSON.stringify(res.body)).toBe(422);
     expect(res.body.details).toMatchObject({ code: "agent_runner_config_incompatible", fields: ["extraArgs"] });
     expect(mockAgentService.update).not.toHaveBeenCalled();
@@ -1360,17 +1360,17 @@ describe("agent routes adapter validation", () => {
         dangerouslySkipPermissions: true, timeoutSec: 0, graceSec: 15, env } });
     const app = await createApp();
     const res = await requestApp(app, baseUrl => request(baseUrl)
-      .patch(`/api/agents/${existing.id}`).send({ runner: "crewforge" }));
+      .patch(`/api/agents/${existing.id}`).send({ runner: "corpforge" }));
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const patch = mockAgentService.update.mock.calls[0][1];
-    expect(patch.adapterType).toBe("crewforge_runner");
+    expect(patch.adapterType).toBe("corpforge_runner");
     expect(patch.adapterConfig).toMatchObject({ provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5",
       modelReasoningEffort: "high", acpxPermissionMode: "approve-all", timeoutSec: 0, graceSec: 15, env });
     expect(patch.adapterConfig).not.toHaveProperty("maxTurnsPerRun");
     expect(res.body.configurationWarnings).toEqual([expect.objectContaining({ field: "maxTurnsPerRun", code: "runner_option_ignored" })]);
   });
 
-  it("normalizes legacy skills and permissions when switching to crewforge_runner", async () => {
+  it("normalizes legacy skills and permissions when switching to corpforge_runner", async () => {
     mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableNativeRunner: true });
     const existing = await mockAgentService.getById();
     mockAgentService.getById.mockResolvedValue({
@@ -1378,8 +1378,8 @@ describe("agent routes adapter validation", () => {
       adapterType: "codex_local",
       adapterConfig: {
         model: "gpt-5.5",
-        crewforgeSkillSync: {
-          desiredSkills: ["enrik-0/crewforge/crewforge", "company-1/reviewer"],
+        corpforgeSkillSync: {
+          desiredSkills: ["corpforge/corpforge/corpforge", "company-1/reviewer"],
         },
       },
     });
@@ -1388,20 +1388,20 @@ describe("agent routes adapter validation", () => {
     const res = await requestApp(app, (baseUrl) =>
       request(baseUrl)
         .patch("/api/agents/11111111-1111-4111-8111-111111111111")
-        .send({ adapterType: "crewforge_runner", replaceAdapterConfig: true, adapterConfig: {} }),
+        .send({ adapterType: "corpforge_runner", replaceAdapterConfig: true, adapterConfig: {} }),
     );
 
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(mockAgentService.update).toHaveBeenCalledWith(
       "11111111-1111-4111-8111-111111111111",
       expect.objectContaining({
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: expect.objectContaining({
           provider: "codex",
           model: "gpt-5.5",
           codexPermissionMode: "never",
           // No stored lifecycle: the product default applies.
-          crewforgeSkillSync: { desiredSkills: ["company-1/reviewer"] },
+          corpforgeSkillSync: { desiredSkills: ["company-1/reviewer"] },
         }),
       }),
       expect.any(Object),
@@ -1416,7 +1416,7 @@ describe("agent routes adapter validation", () => {
       request(baseUrl)
         .patch("/api/agents/11111111-1111-4111-8111-111111111111")
         .send({
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           replaceAdapterConfig: true,
           adapterConfig: { model: "" },
         }),
@@ -1446,7 +1446,7 @@ describe("agent routes adapter validation", () => {
       request(baseUrl)
         .patch("/api/agents/11111111-1111-4111-8111-111111111111")
         .send({
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           replaceAdapterConfig: true,
           adapterConfig: {},
         }),
@@ -1464,7 +1464,7 @@ describe("agent routes adapter validation", () => {
         .post("/api/companies/company-1/agents")
         .send({
           name: "Native OpenCode",
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           adapterConfig: {
             provider: "opencode",
             model: "openrouter/deepseek/deepseek-v4-flash-0731",
@@ -1476,7 +1476,7 @@ describe("agent routes adapter validation", () => {
         .post("/api/companies/company-1/agent-hires")
         .send({
           name: "Native ACPX",
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           adapterConfig: {
             provider: "acpx",
             acpxAgent: "claude",
@@ -1489,7 +1489,7 @@ describe("agent routes adapter validation", () => {
         .post("/api/companies/company-1/agents")
         .send({
           name: "Native Claude Managed",
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           adapterConfig: {
             provider: "claude_managed",
             managedProfileId: "managed-primary",
@@ -1502,7 +1502,7 @@ describe("agent routes adapter validation", () => {
         .post("/api/companies/company-1/agent-hires")
         .send({
           name: "Native AgentCore",
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
           adapterConfig: {
             provider: "aws_agentcore",
             agentCoreProfileId: "agentcore-primary",
@@ -1595,7 +1595,7 @@ describe("agent routes adapter validation", () => {
           .post("/api/companies/company-1/agents")
           .send({
             name: "Invalid Managed Selection",
-            adapterType: "crewforge_runner",
+            adapterType: "corpforge_runner",
             adapterConfig,
           }),
       );
@@ -1616,7 +1616,7 @@ describe("agent routes adapter validation", () => {
     const existing = await mockAgentService.getById();
     mockAgentService.getById.mockResolvedValue({
       ...existing,
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: { provider: "opencode", model: "historical" },
     });
     const app = await createApp();
@@ -1645,7 +1645,7 @@ describe("agent routes adapter validation", () => {
         managedAgentsRetentionAcknowledged: true,
       },
       { managedProfileId: "" },
-      "crewforge_runner_claude_managed_profile_required",
+      "corpforge_runner_claude_managed_profile_required",
     ],
     [
       "withdrawn managed retention",
@@ -1655,7 +1655,7 @@ describe("agent routes adapter validation", () => {
         managedAgentsRetentionAcknowledged: true,
       },
       { managedAgentsRetentionAcknowledged: false },
-      "crewforge_runner_claude_managed_retention_required",
+      "corpforge_runner_claude_managed_retention_required",
     ],
     [
       "unqualified managed model",
@@ -1665,7 +1665,7 @@ describe("agent routes adapter validation", () => {
         managedAgentsRetentionAcknowledged: true,
       },
       { model: "claude-opus-5" },
-      "crewforge_runner_claude_managed_model_unqualified",
+      "corpforge_runner_claude_managed_model_unqualified",
     ],
     [
       "invalid managed spend cap",
@@ -1675,21 +1675,21 @@ describe("agent routes adapter validation", () => {
         managedAgentsRetentionAcknowledged: true,
       },
       { maxSessionListCostUsd: 0 },
-      "crewforge_runner_claude_managed_spend_cap_invalid",
+      "corpforge_runner_claude_managed_spend_cap_invalid",
     ],
     [
       "invalid Codex permission",
       { provider: "codex", codexPermissionMode: "never" },
       { codexPermissionMode: "unrestricted" },
-      "crewforge_runner_codex_permission_mode_unqualified",
+      "corpforge_runner_codex_permission_mode_unqualified",
     ],
   ])(
-    "rejects a same-provider Crewforge Runner edit with %s",
+    "rejects a same-provider CorpForge Runner edit with %s",
     async (_label, existingAdapterConfig, adapterConfigPatch, expectedCode) => {
       const existing = await mockAgentService.getById();
       mockAgentService.getById.mockResolvedValue({
         ...existing,
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: existingAdapterConfig,
       });
       const app = await createApp();
@@ -1709,7 +1709,7 @@ describe("agent routes adapter validation", () => {
     const existing = await mockAgentService.getById();
     mockAgentService.getById.mockResolvedValue({
       ...existing,
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: {
         provider: "claude_managed",
         managedProfileId: "managed-primary",
@@ -1740,7 +1740,7 @@ describe("agent routes adapter validation", () => {
     const existing = await mockAgentService.getById();
     mockAgentService.getById.mockResolvedValue({
       ...existing,
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: {
         provider: "claude_managed",
         managedProfileId: "managed-primary",
@@ -1749,7 +1749,7 @@ describe("agent routes adapter validation", () => {
     });
     mockAgentService.getConfigRevision.mockResolvedValue({
       afterConfig: {
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
         adapterConfig: {
           provider: "claude_managed",
           managedProfileId: "managed-primary",
@@ -1767,16 +1767,16 @@ describe("agent routes adapter validation", () => {
 
     expect(response.status, JSON.stringify(response.body)).toBe(422);
     expect(response.body.details).toMatchObject({
-      code: "crewforge_runner_claude_managed_retention_required",
+      code: "corpforge_runner_claude_managed_retention_required",
     });
     expect(mockAgentService.rollbackConfigRevision).not.toHaveBeenCalled();
   });
 
-  it("keeps an existing crewforge_runner agent editable after the flag is disabled", async () => {
+  it("keeps an existing corpforge_runner agent editable after the flag is disabled", async () => {
     const existing = await mockAgentService.getById();
     mockAgentService.getById.mockResolvedValue({
       ...existing,
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: { provider: "codex" },
     });
     const app = await createApp();

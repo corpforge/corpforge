@@ -8,7 +8,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { McpConnectPage, McpDevicePage } from "./McpConnect";
 
-const route = vi.hoisted(() => ({ id: "request-one", companyId: null as string | null, unavailable: false, canWrite: true, requestedWrite: true, requestedConfigure: false, agentConnection: false, requiresSignIn: false, clientName: "Assistant", clientOrigin: null as string | null, setupUrl: "https://my.crewforge.app/orgs/new", reverseCompanies: false, hideFirst: false }));
+const route = vi.hoisted(() => ({ id: "request-one", companyId: null as string | null, unavailable: false, canWrite: true, requestedWrite: true, requestedConfigure: false, agentConnection: false, requiresSignIn: false, clientName: "Assistant", clientOrigin: null as string | null, setupUrl: "https://my.corpforge.app/orgs/new", reverseCompanies: false, hideFirst: false }));
 vi.mock("@/lib/router", () => ({
   useParams: () => ({ id: route.id }),
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
@@ -29,7 +29,7 @@ vi.mock("../api/client", () => ({ api: {
 } }));
 
 beforeEach(() => {
-  Object.assign(route, { id: "request-one", companyId: null, unavailable: false, canWrite: true, requestedWrite: true, requestedConfigure: false, agentConnection: false, requiresSignIn: false, clientName: "Assistant", clientOrigin: null, setupUrl: "https://my.crewforge.app/orgs/new", reverseCompanies: false, hideFirst: false });
+  Object.assign(route, { id: "request-one", companyId: null, unavailable: false, canWrite: true, requestedWrite: true, requestedConfigure: false, agentConnection: false, requiresSignIn: false, clientName: "Assistant", clientOrigin: null, setupUrl: "https://my.corpforge.app/orgs/new", reverseCompanies: false, hideFirst: false });
   vi.clearAllMocks();
 });
 
@@ -130,13 +130,13 @@ it("identifies the receiving app and registered callback origin before approval"
   route.clientOrigin = "https://claude.ai";
   const page = setup();
   try {
-    await vi.waitFor(() => expect(page.container.querySelector("h1")?.textContent).toBe("Connect Claude to Crewforge"));
+    await vi.waitFor(() => expect(page.container.querySelector("h1")?.textContent).toBe("Connect Claude to CorpForge"));
     expect(page.container.textContent).toContain("https://claude.ai");
     expect(page.container.textContent).toContain("https://assistant.example.test");
     expect(page.container.querySelector('img[src^="https://assistant.example.test"]')).toBeNull();
     expect(page.container.textContent).not.toContain("Access for");
     expect(page.container.querySelector('img[src="/brands/claude-color.svg"]')).not.toBeNull();
-    expect(page.container.querySelector('a[href="https://my.crewforge.app/orgs/new"]')).toBeNull();
+    expect(page.container.querySelector('a[href="https://my.corpforge.app/orgs/new"]')).toBeNull();
     expect(page.connect().disabled).toBe(false);
     // Registration metadata is text, never an executable link or verified-app badge.
     expect(page.container.querySelector('a[href="https://assistant.example.test"]')).toBeNull();
@@ -151,7 +151,7 @@ it("defaults eligible writes on and preserves opt-out across organization change
     expect((page.container.querySelector('input[value="company-one"]') as HTMLInputElement).checked).toBe(true);
     expect(page.checkbox().getAttribute("aria-checked")).toBe("true");
     expect(api.post).not.toHaveBeenCalled();
-    expect(page.container.querySelector("h1")?.textContent).toBe("Connect your assistant to Crewforge");
+    expect(page.container.querySelector("h1")?.textContent).toBe("Connect your assistant to CorpForge");
     flushSync(() => page.checkbox().click());
     flushSync(() => (page.container.querySelector('input[value="company-two"]') as HTMLInputElement).click());
     expect(page.checkbox().getAttribute("aria-checked")).toBe("false");
@@ -250,8 +250,8 @@ it.each([false, true])("explains Dot agent consent and requires an operator in b
   const page = setup(device);
   const connect = () => Array.from(page.container.querySelectorAll("button")).find(button => button.textContent === "Connect Dot agent")!;
   try {
-    await vi.waitFor(() => expect(page.container.textContent).toContain("Connect Dot as a Crewforge agent"));
-    expect(page.container.textContent).not.toContain("Read all of your Crewforge data");
+    await vi.waitFor(() => expect(page.container.textContent).toContain("Connect Dot as a CorpForge agent"));
+    expect(page.container.textContent).not.toContain("Read all of your CorpForge data");
     expect(page.checkbox()).toBeNull();
     expect(connect().disabled).toBe(true);
     route.canWrite = true;
@@ -290,7 +290,7 @@ it.each([
   try {
     await vi.waitFor(() => expect(page.checkbox()?.getAttribute("aria-checked")).toBe("true"));
     expect(page.container.querySelectorAll('[role="checkbox"]')).toHaveLength(1);
-    expect(page.container.textContent).toContain("Write all of your Crewforge data");
+    expect(page.container.textContent).toContain("Write all of your CorpForge data");
     expect(page.container.textContent).not.toContain("Allow configuring");
     if (optOut) flushSync(() => page.checkbox().click());
     flushSync(() => page.connect().click());
@@ -337,7 +337,7 @@ it("shows the fixed Grok agent and authorizing person before granting a Cursor c
     await vi.waitFor(() => expect(page.container.textContent).toContain("Allow this connection to work as Night Shift in Acme Research."));
     expect(page.container.textContent).toContain("Test Operator");
     expect(page.container.textContent).toContain("current task-bound session");
-    expect(page.container.querySelector("h1")?.textContent).toBe("Connect Cursor to Crewforge");
+    expect(page.container.querySelector("h1")?.textContent).toBe("Connect Cursor to CorpForge");
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(api.post).toHaveBeenCalledWith("/dot-mcp/requests/request-one/dot-pairing/preview", { pairingCode: "g".repeat(32) }, expect.objectContaining({ signal: expect.any(AbortSignal) }));
     flushSync(() => connect.click());

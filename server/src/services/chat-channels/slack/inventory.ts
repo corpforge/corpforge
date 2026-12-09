@@ -7,11 +7,11 @@ import {
   eq,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatEndpointResources,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import { getSlackBotChannel, listSlackBotChannels } from "../../chat-provider-inventory.js";
 

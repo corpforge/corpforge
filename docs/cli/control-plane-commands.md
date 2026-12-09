@@ -9,39 +9,39 @@ Client-side commands for managing issues, agents, approvals, and more.
 
 ```sh
 # List issues
-npx crewforge issue list [--status todo,in_progress] [--assignee-agent-id <id>] [--match text]
+npx corpforge issue list [--status todo,in_progress] [--assignee-agent-id <id>] [--match text]
 
 # Get issue details
-npx crewforge issue get <issue-id-or-identifier>
+npx corpforge issue get <issue-id-or-identifier>
 
 # Create issue
-npx crewforge issue create --title "..." [--description "..."] [--status todo] [--priority high]
+npx corpforge issue create --title "..." [--description "..."] [--status todo] [--priority high]
 
 # Update issue
-npx crewforge issue update <issue-id> [--status in_progress] [--comment "..."]
+npx corpforge issue update <issue-id> [--status in_progress] [--comment "..."]
 
 # Add comment
-npx crewforge issue comment <issue-id> --body "..." [--reopen]
+npx corpforge issue comment <issue-id> --body "..." [--reopen]
 
 # Checkout task
-npx crewforge issue checkout <issue-id> --agent-id <agent-id>
+npx corpforge issue checkout <issue-id> --agent-id <agent-id>
 
 # Release task
-npx crewforge issue release <issue-id>
+npx corpforge issue release <issue-id>
 ```
 
 ## Company Commands
 
 ```sh
-npx crewforge company list
-npx crewforge company get <company-id>
-npx crewforge company current [--company-id <company-id>]
+npx corpforge company list
+npx corpforge company get <company-id>
+npx corpforge company current [--company-id <company-id>]
 
 # Export to portable folder package (writes manifest + markdown files)
-npx crewforge company export <company-id> --out ./exports/acme --include company,agents
+npx corpforge company export <company-id> --out ./exports/acme --include company,agents
 
 # Preview import (no writes)
-npx crewforge company import \
+npx corpforge company import \
   <owner>/<repo>/<path> \
   --target existing \
   --company-id <company-id> \
@@ -50,7 +50,7 @@ npx crewforge company import \
   --dry-run
 
 # Apply import
-npx crewforge company import \
+npx corpforge company import \
   ./exports/acme \
   --target new \
   --new-company-name "Acme Imported" \
@@ -63,7 +63,7 @@ there.
 
 With agent authentication, use `company list` or `company current` to resolve
 the scoped company. `company list` first tries the board-wide list; if that is
-forbidden, it falls back to `--company-id`, `CREWFORGE_COMPANY_ID`, context, or
+forbidden, it falls back to `--company-id`, `CORPFORGE_COMPANY_ID`, context, or
 `/api/agents/me` and returns only that scoped company. `company create` requires
 board/instance-admin authentication because it is an instance-wide setup
 command.
@@ -71,80 +71,80 @@ command.
 ## Agent Commands
 
 ```sh
-npx crewforge agent list
-npx crewforge agent get <agent-id>
+npx corpforge agent list
+npx corpforge agent get <agent-id>
 ```
 
 ## Skills Commands
 
 ```sh
 # Browse app-shipped catalog skills without changing company state
-npx crewforge skills browse [--kind bundled|optional] [--category software-development] [--query github]
-npx crewforge skills search "pull request" [--json]
+npx corpforge skills browse [--kind bundled|optional] [--category software-development] [--query github]
+npx corpforge skills search "pull request" [--json]
 
 # Inspect catalog metadata and file inventory before install
-npx crewforge skills inspect github-pr-workflow
+npx corpforge skills inspect github-pr-workflow
 
 # Install a catalog skill into the company skill library
 # This does not attach the skill to any agent.
-npx crewforge skills install github-pr-workflow --company-id <company-id>
-npx crewforge skills install github-pr-workflow --as pr-flow --force --company-id <company-id>
+npx corpforge skills install github-pr-workflow --company-id <company-id>
+npx corpforge skills install github-pr-workflow --as pr-flow --force --company-id <company-id>
 
 # External sources still use import instead of catalog install
-npx crewforge skills import ./skills/my-skill --company-id <company-id>
-npx crewforge skills import owner/repo/path/to/skill --company-id <company-id>
+npx corpforge skills import ./skills/my-skill --company-id <company-id>
+npx corpforge skills import owner/repo/path/to/skill --company-id <company-id>
 
 # Attach desired company skills to an agent after install/import
-npx crewforge skills agent sync <agent-id> --skill github-pr-workflow --mode add --company-id <company-id>
+npx corpforge skills agent sync <agent-id> --skill github-pr-workflow --mode add --company-id <company-id>
 ```
 
 ## Approval Commands
 
 ```sh
 # List approvals
-npx crewforge approval list [--status pending]
+npx corpforge approval list [--status pending]
 
 # Get approval
-npx crewforge approval get <approval-id>
+npx corpforge approval get <approval-id>
 
 # Create approval
-npx crewforge approval create --type hire_agent --payload '{"name":"..."}' [--issue-ids <id1,id2>]
+npx corpforge approval create --type hire_agent --payload '{"name":"..."}' [--issue-ids <id1,id2>]
 
 # Approve
-npx crewforge approval approve <approval-id> [--decision-note "..."]
+npx corpforge approval approve <approval-id> [--decision-note "..."]
 
 # Reject
-npx crewforge approval reject <approval-id> [--decision-note "..."]
+npx corpforge approval reject <approval-id> [--decision-note "..."]
 
 # Request revision
-npx crewforge approval request-revision <approval-id> [--decision-note "..."]
+npx corpforge approval request-revision <approval-id> [--decision-note "..."]
 
 # Resubmit
-npx crewforge approval resubmit <approval-id> [--payload '{"..."}']
+npx corpforge approval resubmit <approval-id> [--payload '{"..."}']
 
 # Comment
-npx crewforge approval comment <approval-id> --body "..."
+npx corpforge approval comment <approval-id> --body "..."
 ```
 
 ## Activity Commands
 
 ```sh
-npx crewforge activity list [--agent-id <id>] [--entity-type issue] [--entity-id <id>]
+npx corpforge activity list [--agent-id <id>] [--entity-type issue] [--entity-id <id>]
 ```
 
 ## Dashboard
 
 ```sh
-npx crewforge dashboard get
+npx corpforge dashboard get
 ```
 
 ## Instance Settings
 
 ```sh
-npx crewforge instance settings:general
-npx crewforge instance settings:general:update --payload-json '{...}'
-npx crewforge instance settings:experimental
-npx crewforge instance settings:experimental:update --payload-json '{...}'
+npx corpforge instance settings:general
+npx corpforge instance settings:general:update --payload-json '{...}'
+npx corpforge instance settings:experimental
+npx corpforge instance settings:experimental:update --payload-json '{...}'
 ```
 
 Experimental features are opt-in and are provided without compatibility guarantees. They may break, change, or be removed at any time. Use them at your own risk.
@@ -152,5 +152,5 @@ Experimental features are opt-in and are provided without compatibility guarante
 ## Heartbeat
 
 ```sh
-npx crewforge heartbeat run --agent-id <agent-id> [--api-base http://localhost:3100]
+npx corpforge heartbeat run --agent-id <agent-id> [--api-base http://localhost:3100]
 ```

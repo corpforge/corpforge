@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agents } from "@corpforge/db";
 import {
   getAgentWorkEligibility,
   type AgentEligibilityAgent,
   type AgentOrgChainHealth,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { conflict, notFound, unprocessable } from "../errors.js";
 
 type AgentAssignmentKind = "work" | "routine";

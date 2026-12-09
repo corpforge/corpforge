@@ -1,4 +1,4 @@
-import type { IssueRecoveryAction } from "@crewforge/shared";
+import type { IssueRecoveryAction } from "@corpforge/shared";
 import type { CurrentBoardAccess } from "../api/access";
 
 function asRecord(value: unknown): Record<string, unknown> | null {

@@ -5,7 +5,7 @@ import type {
   FakeSandboxEnvironmentConfig,
   SandboxEnvironmentConfig,
   SandboxEnvironmentProvider,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export interface SandboxProviderValidationResult {
   ok: boolean;

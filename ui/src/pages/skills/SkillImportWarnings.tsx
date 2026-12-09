@@ -1,5 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
-import type { SkillRepositoryPackage, SkillSourceCandidate } from '@crewforge/shared';
+import type { SkillRepositoryPackage, SkillSourceCandidate } from '@corpforge/shared';
 
 export function skillImportWarnings(candidates: Pick<SkillSourceCandidate, 'path' | 'error' | 'inspection'>[], repositoryPackage?: SkillRepositoryPackage | null, warnings: string[] = []) {
   return [...new Set([

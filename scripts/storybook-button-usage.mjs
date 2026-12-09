@@ -66,9 +66,9 @@ function inventory() {
 
 /** Storybook-only module: publish counts and locations, without bundling app source text. */
 export function storybookButtonUsage() {
-  const id = "virtual:crewforge-button-usage";
+  const id = "virtual:corpforge-button-usage";
   return {
-    name: "crewforge-button-usage",
+    name: "corpforge-button-usage",
     resolveId(value) { if (value === id) return `\0${id}`; },
     load(value) { if (value === `\0${id}`) return `export default ${JSON.stringify(inventory())};`; },
     handleHotUpdate(context) {

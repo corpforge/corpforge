@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveAdapterExecutionTargetTimeout } from "@crewforge/adapter-utils/execution-target";
+import { resolveAdapterExecutionTargetTimeout } from "@corpforge/adapter-utils/execution-target";
 import {
   buildHeartbeatRunStopMetadata,
   mergeHeartbeatRunStopMetadata,

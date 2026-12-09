@@ -3,7 +3,7 @@ import type {
   IssueBlockedInboxAttention,
   IssueBlockedInboxReason,
   IssueBlockedInboxSeverity,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export type BlockedReasonVariant =
   | "needs_decision"

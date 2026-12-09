@@ -13,17 +13,17 @@ import {
   heartbeatRuns,
   issueComments,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 
 vi.hoisted(() => {
-  process.env.CREWFORGE_HOME = "/tmp/crewforge-test-home";
-  process.env.CREWFORGE_INSTANCE_ID = "vitest";
-  process.env.CREWFORGE_LOG_DIR = "/tmp/crewforge-test-home/logs";
-  process.env.CREWFORGE_IN_WORKTREE = "false";
+  process.env.CORPFORGE_HOME = "/tmp/corpforge-test-home";
+  process.env.CORPFORGE_INSTANCE_ID = "vitest";
+  process.env.CORPFORGE_LOG_DIR = "/tmp/corpforge-test-home/logs";
+  process.env.CORPFORGE_IN_WORKTREE = "false";
 });
 
 vi.mock("../services/issue-assignment-wakeup.js", () => ({
@@ -58,7 +58,7 @@ describeEmbeddedPostgres("issue comment attribution and patch audit routes", () 
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-comment-attribution-audit-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-comment-attribution-audit-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 

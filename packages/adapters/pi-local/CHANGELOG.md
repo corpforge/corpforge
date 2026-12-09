@@ -1,4 +1,4 @@
-# @crewforge/adapter-pi-local
+# @corpforge/adapter-pi-local
 
 ## 0.3.1
 
@@ -6,7 +6,7 @@
 
 - Stable release preparation for 0.3.1
 - Updated dependencies
-  - @crewforge/adapter-utils@0.3.1
+  - @corpforge/adapter-utils@0.3.1
 
 ## 0.3.0
 
@@ -17,4 +17,4 @@
 ### Patch Changes
 
 - Updated dependencies
-  - @crewforge/adapter-utils@0.3.0
+  - @corpforge/adapter-utils@0.3.0

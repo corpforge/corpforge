@@ -33,7 +33,7 @@ export function failedExportBound(input: { run: NativeFaultRun; action: IssueRec
 export async function prepareFailedWebsiteExport(ctx: ChatCatalogContext) {
   const target = await createOwnedDaytonaTarget(ctx); targets.set(ctx, target);
   if (target.qualifiedHarness !== "codex") throw new Error("Workspace export fixture requires the selected actual qualified Codex harness");
-  const root = process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT;
+  const root = process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT;
   if (!root) throw new Error("Remote destination requires the owned attempt root");
   const ownedRoot = await realpath(root), cwd = path.join(ownedRoot, `website-export-${ctx.input.nonce}`);
   await mkdir(cwd, { mode: 0o700 });

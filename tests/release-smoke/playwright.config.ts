@@ -1,8 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 const BASE_URL =
-  process.env.CREWFORGE_RELEASE_SMOKE_BASE_URL ?? "http://127.0.0.1:3232";
-const PLAYWRIGHT_CHANNEL = process.env.CREWFORGE_PLAYWRIGHT_CHANNEL;
+  process.env.CORPFORGE_RELEASE_SMOKE_BASE_URL ?? "http://127.0.0.1:3232";
+const PLAYWRIGHT_CHANNEL = process.env.CORPFORGE_PLAYWRIGHT_CHANNEL;
 
 export default defineConfig({
   testDir: ".",

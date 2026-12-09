@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { issues, type Db } from "@crewforge/db";
-import type { StalledReviewDecisionAction } from "@crewforge/shared";
+import { issues, type Db } from "@corpforge/db";
+import type { StalledReviewDecisionAction } from "@corpforge/shared";
 import { conflict, notFound } from "../errors.js";
 import {
   logActivity,

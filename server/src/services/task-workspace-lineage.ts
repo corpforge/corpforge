@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { executionWorkspaces, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { executionWorkspaces, issues } from "@corpforge/db";
 import { parseIssueExecutionWorkspaceSettings } from "./execution-workspace-policy.js";
 import { loadParentChain } from "./issue-hierarchy.js";
 

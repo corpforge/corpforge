@@ -1,8 +1,8 @@
-# Arranca la instancia local de Crewforge que usa la compania "test": API y UI en http://localhost:3100.
+# Arranca la instancia local de CorpForge que usa la compania "test": API y UI en http://localhost:3100.
 #
 #   powershell -File experiments/test-org/start-dev.ps1
 #
-# Usa la base de datos embebida (sin Docker); los datos y los secretos quedan en ~/.crewforge.
+# Usa la base de datos embebida (sin Docker); los datos y los secretos quedan en ~/.corpforge.
 # Para pararla: pnpm dev:stop
 
 $ErrorActionPreference = "Stop"

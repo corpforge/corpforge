@@ -1,11 +1,11 @@
 ---
 title: Tailscale Private Access
-summary: Run Crewforge with Tailscale-friendly bind presets and connect from other devices
+summary: Run CorpForge with Tailscale-friendly bind presets and connect from other devices
 ---
 
-Use this when you want to access Crewforge over Tailscale (or a private LAN/VPN) instead of only `localhost`.
+Use this when you want to access CorpForge over Tailscale (or a private LAN/VPN) instead of only `localhost`.
 
-## 1. Start Crewforge in private authenticated mode
+## 1. Start CorpForge in private authenticated mode
 
 ```sh
 pnpm dev --bind tailnet
@@ -13,9 +13,9 @@ pnpm dev --bind tailnet
 
 Recommended behavior:
 
-- `CREWFORGE_DEPLOYMENT_MODE=authenticated`
-- `CREWFORGE_DEPLOYMENT_EXPOSURE=private`
-- `CREWFORGE_BIND=tailnet`
+- `CORPFORGE_DEPLOYMENT_MODE=authenticated`
+- `CORPFORGE_DEPLOYMENT_EXPOSURE=private`
+- `CORPFORGE_BIND=tailnet`
 
 If you want the old broad private-network behavior instead, use:
 
@@ -31,7 +31,7 @@ pnpm dev --tailscale-auth
 
 ## 2. Find your reachable Tailscale address
 
-From the machine running Crewforge:
+From the machine running CorpForge:
 
 ```sh
 tailscale ip -4
@@ -39,9 +39,9 @@ tailscale ip -4
 
 You can also use your Tailscale MagicDNS hostname (for example `my-macbook.tailnet.ts.net`).
 
-## 3. Open Crewforge from another device
+## 3. Open CorpForge from another device
 
-Use the Tailscale IP or MagicDNS host with the Crewforge port:
+Use the Tailscale IP or MagicDNS host with the CorpForge port:
 
 ```txt
 http://<tailscale-host-or-ip>:3100
@@ -55,10 +55,10 @@ http://my-macbook.tailnet.ts.net:3100
 
 ## 4. Allow custom private hostnames when needed
 
-If you access Crewforge with a custom private hostname, add it to the allowlist:
+If you access CorpForge with a custom private hostname, add it to the allowlist:
 
 ```sh
-npx crewforge allowed-hostname my-macbook.tailnet.ts.net
+npx corpforge allowed-hostname my-macbook.tailnet.ts.net
 ```
 
 ## 5. Verify the server is reachable
@@ -77,6 +77,6 @@ Expected result:
 
 ## Troubleshooting
 
-- Login or redirect errors on a private hostname: add it with `crewforge allowed-hostname`.
+- Login or redirect errors on a private hostname: add it with `corpforge allowed-hostname`.
 - App only works on `localhost`: make sure you started with `--bind lan` or `--bind tailnet` instead of plain `pnpm dev`.
 - Can connect locally but not remotely: verify both devices are on the same Tailscale network and port `3100` is reachable.

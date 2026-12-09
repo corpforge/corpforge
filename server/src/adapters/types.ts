@@ -32,4 +32,4 @@ export type {
   AdapterConfigSchema,
   AdapterRuntimeCommandSpec,
   ServerAdapterModule,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";

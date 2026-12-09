@@ -3,8 +3,8 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
-import { agents, companies, companySkills, createDb, environments, pluginCompanySettings, plugins, resourceLifecycleEvents, type Db } from "@crewforge/db";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import { agents, companies, companySkills, createDb, environments, pluginCompanySettings, plugins, resourceLifecycleEvents, type Db } from "@corpforge/db";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { environmentSkillConfig } from "../services/environment-skills.js";
@@ -22,11 +22,11 @@ describeDatabase("environment managed skills", () => {
   let home: string;
   let companyId: string;
   let pluginId: string;
-  let manifest: CrewforgePluginManifestV1;
+  let manifest: CorpforgePluginManifestV1;
   let environment: { driver: string; config: Record<string, unknown> };
   beforeAll(async () => {
-    database = await startEmbeddedPostgresTestDatabase("crewforge-environment-skills-"); db = createDb(database.connectionString);
-    home = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-environment-skills-"));
+    database = await startEmbeddedPostgresTestDatabase("corpforge-environment-skills-"); db = createDb(database.connectionString);
+    home = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-environment-skills-"));
   }, 90_000);
   afterAll(async () => { await database?.cleanup(); if (home) {
     const release = async (directory: string): Promise<void> => {
@@ -37,7 +37,7 @@ describeDatabase("environment managed skills", () => {
   } });
   afterEach(() => vi.unstubAllEnvs());
   beforeEach(async () => {
-    vi.stubEnv("CREWFORGE_HOME", home);
+    vi.stubEnv("CORPFORGE_HOME", home);
     companyId = randomUUID(); pluginId = randomUUID();
     manifest = { id: `fixture.${pluginId}`, apiVersion: 1, version: "1.0.0", displayName: "Desktop", description: "Fixture", author: "Tests", categories: ["automation"],
       capabilities: ["environment.drivers.register", "skills.managed", "agents.lifecycle.manage", "events.subscribe"],
@@ -51,15 +51,15 @@ describeDatabase("environment managed skills", () => {
     environment = { driver: "plugin", config: { pluginKey: manifest.id, driverKey: "desktop", driverConfig: {} } };
   });
   it("installs the company skill and delivers its versioned files through runtime sync and the native snapshot", async () => {
-    const config = { crewforgeSkillSync: { desiredSkills: [] } };
+    const config = { corpforgeSkillSync: { desiredSkills: [] } };
     const [selection, concurrent] = await Promise.all([environmentSkillConfig(db, companyId, environment, config), environmentSkillConfig(db, companyId, environment, config)]);
     expect(concurrent).toEqual(selection);
     const selected = selection.config;
     const [skill] = await db.select().from(companySkills).where(and(eq(companySkills.companyId, companyId), eq(companySkills.key, `plugin/fixture-${pluginId}/computer-use`)));
-    expect(selected).toMatchObject({ crewforgeSkillSync: { desiredSkills: [skill.key] } });
-    expect(config.crewforgeSkillSync.desiredSkills).toEqual([]);
+    expect(selected).toMatchObject({ corpforgeSkillSync: { desiredSkills: [skill.key] } });
+    expect(config.corpforgeSkillSync.desiredSkills).toEqual([]);
     const [env] = await db.insert(environments).values({ name: "Desktop", ...environment }).returning();
-    const [agent] = await db.insert(agents).values({ companyId, name: "Worker", adapterType: "crewforge_runner", defaultEnvironmentId: env.id,
+    const [agent] = await db.insert(agents).values({ companyId, name: "Worker", adapterType: "corpforge_runner", defaultEnvironmentId: env.id,
       lifecycleRequiredPluginIds: [pluginId], adapterConfig: config }).returning();
     const state = await pluginAgentRuntimeState(db, pluginId, companyId, agent.id);
     expect(state!.skills).toEqual([expect.objectContaining({ key: skill.key, runtimeName: expect.stringMatching(/^plugin-.*-computer-use--/), versionId: expect.any(String) })]);
@@ -83,7 +83,7 @@ describeDatabase("environment managed skills", () => {
     expect((await pluginAgentRuntimeState(db, pluginId, companyId, agent.id, env.id))!.skills).toEqual(state!.skills);
     await expect(environmentSkillConfig(db, companyId, environment, config)).rejects.toThrow(/pinned Git commit/);
     await db.update(plugins).set({ manifestJson: manifest }).where(eq(plugins.id, pluginId));
-    const pinned = { crewforgeSkillSync: { desiredSkills: [{ key: skill.key, versionId: state!.skills[0].versionId }] } };
+    const pinned = { corpforgeSkillSync: { desiredSkills: [{ key: skill.key, versionId: state!.skills[0].versionId }] } };
     expect((await environmentSkillConfig(db, companyId, environment, pinned)).config).toEqual(pinned);
     await db.update(companySkills).set({ markdown: "Agent customization" }).where(eq(companySkills.id, skill.id));
     await environmentSkillConfig(db, companyId, environment, config);
@@ -91,8 +91,8 @@ describeDatabase("environment managed skills", () => {
   });
   it("installs and refreshes environment skills through lifecycle reconciliation before any run", async () => {
     const [env] = await db.insert(environments).values({ name: randomUUID(), ...environment }).returning();
-    const [agent] = await db.insert(agents).values({ companyId, name: "Background worker", adapterType: "crewforge_runner", defaultEnvironmentId: env.id,
-      lifecycleRequiredPluginIds: [pluginId], adapterConfig: { crewforgeSkillSync: { desiredSkills: [] } } }).returning();
+    const [agent] = await db.insert(agents).values({ companyId, name: "Background worker", adapterType: "corpforge_runner", defaultEnvironmentId: env.id,
+      lifecycleRequiredPluginIds: [pluginId], adapterConfig: { corpforgeSkillSync: { desiredSkills: [] } } }).returning();
     expect((await pluginAgentRuntimeState(db, pluginId, companyId, agent.id))!.skills).toEqual([]);
     const states = await Promise.all([1, 2].map(() => pluginAgentRuntimeState(db, pluginId, companyId, agent.id, undefined, true)));
     expect(states[0]!.skills).toEqual(states[1]!.skills);
@@ -123,7 +123,7 @@ describeDatabase("environment managed skills", () => {
   });
   it("queues background delivery for inherited defaults and changed environment requirements", async () => {
     const [env] = await db.insert(environments).values({ name: randomUUID(), ...environment }).returning();
-    const [agent] = await db.insert(agents).values({ companyId, name: "Inherited worker", adapterType: "crewforge_runner", lifecycleRequiredPluginIds: [pluginId] }).returning();
+    const [agent] = await db.insert(agents).values({ companyId, name: "Inherited worker", adapterType: "corpforge_runner", lifecycleRequiredPluginIds: [pluginId] }).returning();
     const events = () => db.select().from(resourceLifecycleEvents).where(and(eq(resourceLifecycleEvents.companyId, companyId), eq(resourceLifecycleEvents.resourceType, "agent_runtime")));
     let before = (await events()).length;
     await instanceSettingsService(db).update({ defaultEnvironmentId: env.id });
@@ -157,17 +157,17 @@ describeDatabase("environment managed skills", () => {
   it("delivers the required plugin skill and reports a same-name company assignment as shadowed", async () => {
     const name = `plugin-${pluginId}-computer-use`;
     const original = await companySkillService(db).createLocalSkill(companyId, { name, markdown: `---\nname: ${name}\n---\nCompany instructions.\n` });
-    const config = { crewforgeSkillSync: { desiredSkills: [original.key] } };
+    const config = { corpforgeSkillSync: { desiredSkills: [original.key] } };
     const [env] = await db.insert(environments).values({ name: randomUUID(), ...environment }).returning();
-    const [agent] = await db.insert(agents).values({ companyId, name: "Conflicting worker", adapterType: "crewforge_runner", defaultEnvironmentId: env.id,
+    const [agent] = await db.insert(agents).values({ companyId, name: "Conflicting worker", adapterType: "corpforge_runner", defaultEnvironmentId: env.id,
       lifecycleRequiredPluginIds: [pluginId], adapterConfig: config }).returning();
     const state = await pluginAgentRuntimeState(db, pluginId, companyId, agent.id, undefined, true);
     const key = `plugin/fixture-${pluginId}/computer-use`;
     expect(state!.skills.map(skill => skill.key)).toEqual([key]);
     expect(state!.shadowedSkills).toEqual([{ key: original.key, shadowedBy: key }]);
     for (const reference of [name, original.key.toUpperCase(), `${name}--${createHash("sha256").update(original.key).digest("hex").slice(0, 10)}`]) {
-      const aliased = await environmentSkillConfig(db, companyId, environment, { crewforgeSkillSync: { desiredSkills: [reference] } });
-      expect(aliased.config).toMatchObject({ crewforgeSkillSync: { desiredSkills: [key] } });
+      const aliased = await environmentSkillConfig(db, companyId, environment, { corpforgeSkillSync: { desiredSkills: [reference] } });
+      expect(aliased.config).toMatchObject({ corpforgeSkillSync: { desiredSkills: [key] } });
       expect(aliased.shadowedSkills).toEqual(state!.shadowedSkills);
     }
     expect((await db.select().from(companySkills).where(eq(companySkills.id, original.id)))[0]).toMatchObject({ markdown: original.markdown, slug: original.slug });

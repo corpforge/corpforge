@@ -32,19 +32,19 @@ export async function privatePublicSignIn(
   if (!validPublicSignInInput(input))
     throw new Error("Invalid finite generated-person public sign-in request");
   const directory = await mkdtemp(
-    path.join(tmpdir(), "crewforge-private-public-signin-"),
+    path.join(tmpdir(), "corpforge-private-public-signin-"),
   );
   await chmod(directory, 0o700);
   try {
     const request = path.join(directory, "request.json"),
       storagePath = path.join(directory, "storage.json");
-    const channel = process.env.CREWFORGE_PLAYWRIGHT_CHANNEL;
+    const channel = process.env.CORPFORGE_PLAYWRIGHT_CHANNEL;
     await writeFile(
       request,
       JSON.stringify({
         ...input,
         executablePath:
-          process.env.CREWFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE ??
+          process.env.CORPFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE ??
           (channel ? undefined : chromium.executablePath()),
         channel,
       }),

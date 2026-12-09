@@ -1,4 +1,4 @@
-import { HELLO_PROBE_PROMPT } from "@crewforge/adapter-utils/server-utils";
+import { HELLO_PROBE_PROMPT } from "@corpforge/adapter-utils/server-utils";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -6,8 +6,8 @@ import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
   AdapterEnvironmentTestResult,
-} from "@crewforge/adapter-utils";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+} from "@corpforge/adapter-utils";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 import {
   asBoolean,
   asNumber,
@@ -15,7 +15,7 @@ import {
   asStringArray,
   parseObject,
   ensurePathInEnv,
-} from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils/server-utils";
 import {
   ensureAdapterExecutionTargetCommandResolvable,
   maybeRunSandboxInstallCommand,
@@ -26,7 +26,7 @@ import {
   resolveAdapterExecutionTargetCwd,
   prepareAdapterExecutionTargetRuntime,
   overrideAdapterExecutionTargetRemoteCwd,
-} from "@crewforge/adapter-utils/execution-target";
+} from "@corpforge/adapter-utils/execution-target";
 import { discoverOpenCodeModels, ensureOpenCodeModelConfiguredAndAvailable, requireOpenCodeModelId } from "./models.js";
 import { parseOpenCodeJsonl } from "./parse.js";
 import { SANDBOX_INSTALL_COMMAND } from "../index.js";
@@ -152,16 +152,16 @@ export async function testEnvironment(
     let runtimeCwd = cwd;
     // Native workspaces are assigned at execution time. A configuration probe
     // without an explicit workspace must not run in the server's checkout.
-    if (!targetIsRemote && ctx.adapterType === "crewforge_runner" && !asString(config.cwd, "").trim()) {
-      nativeProbeWorkspaceLocalDir = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-opencode-native-probe-"));
+    if (!targetIsRemote && ctx.adapterType === "corpforge_runner" && !asString(config.cwd, "").trim()) {
+      nativeProbeWorkspaceLocalDir = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-opencode-native-probe-"));
       runtimeCwd = nativeProbeWorkspaceLocalDir;
     }
     // The native runner gives every OpenCode process its own home and data
     // directory. The probe must too: OpenCode keeps one SQLite database per
     // data directory, and concurrent processes sharing the host user's
     // database fail with "database is locked".
-    if (!targetIsRemote && ctx.adapterType === "crewforge_runner") {
-      nativeProbeHomeLocalDir = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-opencode-native-probe-home-"));
+    if (!targetIsRemote && ctx.adapterType === "corpforge_runner") {
+      nativeProbeHomeLocalDir = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-opencode-native-probe-home-"));
       Object.assign(preparedRuntimeConfig.env, {
         HOME: nativeProbeHomeLocalDir,
         XDG_DATA_HOME: path.join(nativeProbeHomeLocalDir, "data"),
@@ -174,7 +174,7 @@ export async function testEnvironment(
       });
     }
     if (targetIsRemote) {
-      preparedRuntimeWorkspaceLocalDir = await fs.mkdtemp(path.join(os.tmpdir(), `crewforge-opencode-envtest-${runId}-`));
+      preparedRuntimeWorkspaceLocalDir = await fs.mkdtemp(path.join(os.tmpdir(), `corpforge-opencode-envtest-${runId}-`));
       const preparedExecutionTargetRuntime = await prepareAdapterExecutionTargetRuntime({
         runId,
         target,
@@ -263,7 +263,7 @@ export async function testEnvironment(
     // The native runner already selects a concrete model. Its real hello probe
     // verifies model access and credentials; a full catalog scan adds another
     // cold CLI launch (and discovery retries) without verifying that request.
-    const nativeModelProbe = ctx.adapterType === "crewforge_runner" && Boolean(configuredModel);
+    const nativeModelProbe = ctx.adapterType === "corpforge_runner" && Boolean(configuredModel);
 
     // Model discovery and validation use local child processes against
     // OpenCode's `models` subcommand and JSON config; these are not yet

@@ -11,9 +11,9 @@ import { queryKeys } from "../lib/queryKeys";
 import { getRememberedInvitePath } from "../lib/invite-memory";
 import { Button } from "@/components/ui/button";
 import { AsciiArtAnimation } from "@/components/AsciiArtAnimation";
-import { CrewforgeLoading } from "@/components/AnimatedCrewforgeIcon";
+import { CorpforgeLoading } from "@/components/AnimatedCorpforgeIcon";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { CrewforgeLockup } from "../components/CrewforgeLockup";
+import { CorpforgeLockup } from "../components/CorpforgeLockup";
 import { QueryErrorState, useQueryView } from "../components/QueryView";
 
 type AuthMode = "sign_in" | "sign_up";
@@ -93,7 +93,7 @@ export function AuthPage() {
   if (healthQuery.isLoading || isSessionLoading || session) {
     return (
       <div className="fixed inset-0 flex items-center justify-center">
-        <CrewforgeLoading className="min-h-0" />
+        <CorpforgeLoading className="min-h-0" />
       </div>
     );
   }
@@ -127,11 +127,11 @@ export function AuthPage() {
       <div className="w-full md:w-1/2 flex flex-col overflow-y-auto">
         <div className="w-full max-w-md mx-auto my-auto px-8 py-12">
           <div className="mb-8">
-            <CrewforgeLockup className="h-5 w-auto" />
+            <CorpforgeLockup className="h-5 w-auto" />
           </div>
 
           <h1 className="text-xl font-semibold">
-            {mode === "sign_in" ? "Sign in to Crewforge" : "Create your Crewforge account"}
+            {mode === "sign_in" ? "Sign in to CorpForge" : "Create your CorpForge account"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {mode === "sign_in"

@@ -3,20 +3,20 @@ import { fileURLToPath } from "node:url";
 import type {
   AdapterSkillContext,
   AdapterSkillSnapshot,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   buildRuntimeMountedSkillSnapshot,
-  readCrewforgeRuntimeSkillEntries,
-  resolveLegacyCrewforgeDesiredSkillNames,
-} from "@crewforge/adapter-utils/server-utils";
+  readCorpforgeRuntimeSkillEntries,
+  resolveLegacyCorpforgeDesiredSkillNames,
+} from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
 async function buildGrokSkillSnapshot(
   config: Record<string, unknown>,
 ): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   return buildRuntimeMountedSkillSnapshot({
     adapterType: "grok_local",
     availableEntries,

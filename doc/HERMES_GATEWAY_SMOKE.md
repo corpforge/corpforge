@@ -17,7 +17,7 @@ bash -n scripts/smoke/hermes-gateway-join.sh scripts/smoke/hermes-gateway-e2e.sh
 pnpm test:hermes-gateway-smoke
 ```
 
-`pnpm test:hermes-gateway-smoke` does not start Docker, Hermes, or Crewforge. It
+`pnpm test:hermes-gateway-smoke` does not start Docker, Hermes, or CorpForge. It
 checks script help output, shell syntax, redaction helpers, URL slash handling,
 and the non-loopback HTTP guard.
 
@@ -48,10 +48,10 @@ and the non-loopback HTTP guard.
   Hermes config so non-interactive gateway/API runs do not wait for a manual
   execute-code approval prompt. Do not copy a host `~/.hermes` directory into
   the container to solve approval or provider setup.
-- Board/operator auth is required through `CREWFORGE_AUTH_HEADER`,
-  `CREWFORGE_COOKIE`, or a board-capable `CREWFORGE_API_KEY`.
+- Board/operator auth is required through `CORPFORGE_AUTH_HEADER`,
+  `CORPFORGE_COOKIE`, or a board-capable `CORPFORGE_API_KEY`.
 - Diagnostic files are redacted before they are written, except the join output
-  file intentionally contains the claimed Crewforge agent key and is written
+  file intentionally contains the claimed CorpForge agent key and is written
   `chmod 600`.
 - Successful runs remove the smoke issue, smoke agent, join request, Docker
   container, and per-run local state.
@@ -62,11 +62,11 @@ and the non-loopback HTTP guard.
 
 The smoke has three URLs because different processes need different routes:
 
-- `CREWFORGE_API_URL`: Crewforge URL used by the operator shell.
-- `CREWFORGE_API_URL_FOR_HERMES`: Crewforge URL used from inside the Hermes
+- `CORPFORGE_API_URL`: CorpForge URL used by the operator shell.
+- `CORPFORGE_API_URL_FOR_HERMES`: CorpForge URL used from inside the Hermes
   container or remote Hermes host.
-- `HERMES_GATEWAY_API_BASE_URL`: Hermes gateway URL stored on the Crewforge
-  adapter, reachable by the Crewforge server.
+- `HERMES_GATEWAY_API_BASE_URL`: Hermes gateway URL stored on the CorpForge
+  adapter, reachable by the CorpForge server.
 - `HERMES_GATEWAY_PROBE_URL`: Hermes gateway URL used by the operator shell for
   direct `/health`, `/v1/capabilities`, `/v1/runs`, and SSE checks.
 
@@ -74,14 +74,14 @@ Loopback HTTP gateway URLs are allowed. Non-loopback HTTP gateway URLs require
 `HERMES_GATEWAY_ALLOW_INSECURE_HTTP=1` and should only be used on local/private
 development networks. Use HTTPS for real remote gateways.
 
-## Docker Desktop or Linux host Crewforge
+## Docker Desktop or Linux host CorpForge
 
-Use this when Crewforge runs on the host at `127.0.0.1:3100` and Docker can
+Use this when CorpForge runs on the host at `127.0.0.1:3100` and Docker can
 reach the host through `host.docker.internal`.
 
 ```sh
-CREWFORGE_API_URL=http://127.0.0.1:3100 \
-CREWFORGE_AUTH_HEADER='Bearer <board-token>' \
+CORPFORGE_API_URL=http://127.0.0.1:3100 \
+CORPFORGE_AUTH_HEADER='Bearer <board-token>' \
 pnpm smoke:hermes-gateway-e2e
 ```
 
@@ -89,38 +89,38 @@ Linux uses `--add-host=host.docker.internal:host-gateway` by default through
 `HERMES_DOCKER_ADD_HOST=1`. If your Docker setup already provides
 `host.docker.internal`, the same command works.
 
-## Same Docker network as Crewforge
+## Same Docker network as CorpForge
 
-Use this when Crewforge is a container on a Docker network and the Hermes smoke
+Use this when CorpForge is a container on a Docker network and the Hermes smoke
 container should be reachable by container DNS. The operator shell still probes
 the host-published loopback port.
 
 ```sh
-CREWFORGE_API_URL=http://127.0.0.1:3100 \
-CREWFORGE_AUTH_HEADER='Bearer <board-token>' \
-HERMES_CONTAINER_NAME=crewforge-hermes-gateway-smoke \
-HERMES_SMOKE_NETWORK=crewforge_default \
+CORPFORGE_API_URL=http://127.0.0.1:3100 \
+CORPFORGE_AUTH_HEADER='Bearer <board-token>' \
+HERMES_CONTAINER_NAME=corpforge-hermes-gateway-smoke \
+HERMES_SMOKE_NETWORK=corpforge_default \
 HERMES_DOCKER_ADD_HOST=0 \
-HERMES_GATEWAY_API_BASE_URL=http://crewforge-hermes-gateway-smoke:8642 \
+HERMES_GATEWAY_API_BASE_URL=http://corpforge-hermes-gateway-smoke:8642 \
 HERMES_GATEWAY_PROBE_URL=http://127.0.0.1:8642 \
-CREWFORGE_API_URL_FOR_HERMES=http://crewforge:3100 \
+CORPFORGE_API_URL_FOR_HERMES=http://corpforge:3100 \
 HERMES_GATEWAY_ALLOW_INSECURE_HTTP=1 \
 pnpm smoke:hermes-gateway-e2e
 ```
 
-Change `crewforge_default` and `crewforge` to your Compose network and service
-name. The unsafe HTTP flag is required because Crewforge stores a non-loopback
+Change `corpforge_default` and `corpforge` to your Compose network and service
+name. The unsafe HTTP flag is required because CorpForge stores a non-loopback
 `http://` gateway URL for private Docker DNS.
 
-## LAN or private-network Crewforge
+## LAN or private-network CorpForge
 
-Use this when Crewforge is exposed on a private IP or tailnet address and the
+Use this when CorpForge is exposed on a private IP or tailnet address and the
 Hermes container can reach that address.
 
 ```sh
-CREWFORGE_API_URL=http://192.168.1.20:3100 \
-CREWFORGE_AUTH_HEADER='Bearer <board-token>' \
-CREWFORGE_API_URL_FOR_HERMES=http://192.168.1.20:3100 \
+CORPFORGE_API_URL=http://192.168.1.20:3100 \
+CORPFORGE_AUTH_HEADER='Bearer <board-token>' \
+CORPFORGE_API_URL_FOR_HERMES=http://192.168.1.20:3100 \
 HERMES_GATEWAY_API_BASE_URL=http://192.168.1.20:8642 \
 HERMES_GATEWAY_PROBE_URL=http://127.0.0.1:8642 \
 HERMES_GATEWAY_ALLOW_INSECURE_HTTP=1 \
@@ -132,14 +132,14 @@ development, put the Hermes gateway behind TLS and use the reverse-proxy mode.
 
 ## Reverse proxy / TLS
 
-Use this when Crewforge should talk to Hermes through a TLS hostname. The smoke
+Use this when CorpForge should talk to Hermes through a TLS hostname. The smoke
 container still publishes a local port, and your reverse proxy forwards the TLS
 hostname to that port.
 
 ```sh
-CREWFORGE_API_URL=https://crewforge.example.com \
-CREWFORGE_AUTH_HEADER='Bearer <board-token>' \
-CREWFORGE_API_URL_FOR_HERMES=https://crewforge.example.com \
+CORPFORGE_API_URL=https://corpforge.example.com \
+CORPFORGE_AUTH_HEADER='Bearer <board-token>' \
+CORPFORGE_API_URL_FOR_HERMES=https://corpforge.example.com \
 HERMES_GATEWAY_API_BASE_URL=https://hermes-gateway.example.com \
 HERMES_GATEWAY_PROBE_URL=http://127.0.0.1:8642 \
 pnpm smoke:hermes-gateway-e2e
@@ -155,8 +155,8 @@ starting a Docker container:
 ```sh
 API_SERVER_ENABLED=true API_SERVER_KEY='<gateway-key>' hermes gateway run --replace --accept-hooks
 
-CREWFORGE_API_URL=http://127.0.0.1:3100 \
-CREWFORGE_AUTH_HEADER='Bearer <board-token>' \
+CORPFORGE_API_URL=http://127.0.0.1:3100 \
+CORPFORGE_AUTH_HEADER='Bearer <board-token>' \
 HERMES_GATEWAY_API_BASE_URL=http://127.0.0.1:8642 \
 HERMES_GATEWAY_API_KEY='<gateway-key>' \
 pnpm smoke:hermes-gateway-join
@@ -165,4 +165,4 @@ pnpm smoke:hermes-gateway-join
 For non-loopback private HTTP join-only runs, set
 `HERMES_GATEWAY_ALLOW_INSECURE_HTTP=1`. For Docker DNS or reverse-proxy setups,
 set `HERMES_GATEWAY_PROBE_URL` to the URL reachable from the operator shell and
-`HERMES_GATEWAY_API_BASE_URL` to the URL Crewforge should store on the adapter.
+`HERMES_GATEWAY_API_BASE_URL` to the URL CorpForge should store on the adapter.

@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, companies, completionContracts, createDb, heartbeatRunEvents, heartbeatRuns, issues, nativeRunFinalizations } from "@crewforge/db";
-import type { NativeExecutionInputV1 } from "@crewforge/crewforge-runner";
+import { agents, companies, completionContracts, createDb, heartbeatRunEvents, heartbeatRuns, issues, nativeRunFinalizations } from "@corpforge/db";
+import type { NativeExecutionInputV1 } from "@corpforge/corpforge-runner";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 
 const provider = vi.hoisted(() => ({ execute: vi.fn() }));
-vi.mock("../../vendor/crewforge-runner/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../vendor/crewforge-runner/index.js")>()),
+vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../vendor/corpforge-runner/index.js")>()),
   executeNativeSession: provider.execute,
 }));
 
-import { executeCrewforgeNativeSession } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { claimNativeSessionResumptions } from "./native-finalization-reconciler.js";
@@ -29,7 +29,7 @@ describe("a scheduled same-run resume reaching the provider runtime", () => {
     db = createDb(temporary.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Scheduled resume", issuePrefix: "NSR" });
     await db.insert(agents).values({ id: agentId, companyId, name: "Native agent", status: "active",
-      adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "test-model" } });
+      adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "test-model" } });
   });
   afterAll(async () => { await temporary?.cleanup(); });
 
@@ -48,14 +48,14 @@ describe("a scheduled same-run resume reaching the provider runtime", () => {
     const native = await prepareNativeHeartbeatRun({ db, run: run!, issue: issue!, environmentLeaseId: randomUUID() });
     const [contract] = await db.select().from(completionContracts).where(eq(completionContracts.issueId, issueId));
     const execution: NativeExecutionInputV1 = {
-      schema: "crewforge.native-execution-input.v1",
+      schema: "corpforge.native-execution-input.v1",
       binding: { companyId, runId, issueId, agentId, executionWorkspaceId: runId },
       provider: { kind: "codex", model: "test-model" },
       task: { identifier: issueId, title: issue!.title, description: null, prompt: "Continue the work.", workMode: "standard" },
       workspace: { cwd: "/tmp", repoUrl: null, repoRef: null, branchName: null },
       session: { normalizedSessionId: native.normalizedSessionId, driverKind: "codex_app_server", protocolVersion: 1,
         lifecyclePolicy: { mode: "per_turn", idleTimeoutMs: null } },
-      completionContract: { id: contract!.id, sha256: contract!.canonicalSha256, schemaVersion: "crewforge.completion-contract.v1",
+      completionContract: { id: contract!.id, sha256: contract!.canonicalSha256, schemaVersion: "corpforge.completion-contract.v1",
         contract: buildNativeCompletionContract(issue!, { revision: contract!.revision }) },
       interactionResponses: [], credentialBindings: [],
     };
@@ -92,7 +92,7 @@ describe("a scheduled same-run resume reaching the provider runtime", () => {
       expect(claims).toEqual([expect.objectContaining({ runId })]);
       leaseOwner = claims[0]!.leaseOwner;
     }
-    await executeCrewforgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, leaseOwner, backend: {
+    await executeCorpforgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, leaseOwner, backend: {
       descriptor: async () => { throw new Error("Unexpected provider call"); },
       openSession: async () => { throw new Error("Unexpected provider call"); },
     } }).catch(() => undefined);

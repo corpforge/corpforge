@@ -1,4 +1,4 @@
-import type { CostByUserReport } from "@crewforge/shared";
+import type { CostByUserReport } from "@corpforge/shared";
 import { CostAmount } from "./CostAmount";
 import { Identity } from "./Identity";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";

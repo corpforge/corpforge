@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseCursorStdoutLine } from "@crewforge/adapter-cursor-local/ui";
-import { parseCursorCloudStdoutLine } from "@crewforge/adapter-cursor-cloud/ui";
+import { parseCursorStdoutLine } from "@corpforge/adapter-cursor-local/ui";
+import { parseCursorCloudStdoutLine } from "@corpforge/adapter-cursor-cloud/ui";
 import { buildTranscript, type RunLogChunk } from "./transcript";
 
 const ts = "2026-06-23T12:00:00.000Z";

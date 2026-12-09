@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, not, sql } from "drizzle-orm";
-import { agents, approvals, companies, heartbeatRuns, issues, type Db } from "@crewforge/db";
-import { isHeartbeatRunVisibleInMine, latestFailedRunsByAgent } from "@crewforge/shared";
+import { agents, approvals, companies, heartbeatRuns, issues, type Db } from "@corpforge/db";
+import { isHeartbeatRunVisibleInMine, latestFailedRunsByAgent } from "@corpforge/shared";
 import type { sidebarBadgeService } from "../../services/sidebar-badges.js";
 
 export type BadgeOptions = Parameters<ReturnType<typeof sidebarBadgeService>["get"]>[1];

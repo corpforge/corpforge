@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agentMemberships,
   agents,
@@ -7,13 +7,13 @@ import {
   documents,
   projectMemberships,
   projects,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ResourceMembershipResourceType,
   ResourceMembershipState,
   ResourceMemberships,
   ResourceMembershipUpdateResult,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { forbidden, notFound } from "../errors.js";
 import { clearPrimaryAgent } from "./primary-agent.js";
 import { logger } from "../middleware/logger.js";

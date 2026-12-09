@@ -1,4 +1,4 @@
-import { agentConfigurationDocumentSchema, agentConfigurationInputSchema, type AgentConfigurationInput } from "@crewforge/shared";
+import { agentConfigurationDocumentSchema, agentConfigurationInputSchema, type AgentConfigurationInput } from "@corpforge/shared";
 import { equal, profileConfiguration, type AgentConfigurationSnapshot } from "./load";
 import { requireItem } from "./steps";
 

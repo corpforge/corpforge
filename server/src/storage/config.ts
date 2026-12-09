@@ -1,4 +1,4 @@
-import { STORAGE_PROVIDERS, type CrewforgeConfig, type StorageProvider } from "@crewforge/shared";
+import { STORAGE_PROVIDERS, type CorpforgeConfig, type StorageProvider } from "@corpforge/shared";
 import { readConfigFile } from "../config-file.js";
 import { resolveDefaultStorageDir, resolveHomeAwarePath } from "../home-paths.js";
 
@@ -13,11 +13,11 @@ export interface StorageConfig {
 }
 
 export function loadStorageConfig(
-  fileConfig: CrewforgeConfig | null = readConfigFile(),
+  fileConfig: CorpforgeConfig | null = readConfigFile(),
   env: NodeJS.ProcessEnv = process.env,
 ): StorageConfig {
   const storage = fileConfig?.storage;
-  const selected = env.CREWFORGE_STORAGE_PROVIDER;
+  const selected = env.CORPFORGE_STORAGE_PROVIDER;
   const provider =
     selected && STORAGE_PROVIDERS.includes(selected as StorageProvider)
       ? (selected as StorageProvider)
@@ -25,15 +25,15 @@ export function loadStorageConfig(
   return {
     storageProvider: provider ?? storage?.provider ?? "local_disk",
     storageLocalDiskBaseDir: resolveHomeAwarePath(
-      env.CREWFORGE_STORAGE_LOCAL_DIR ?? storage?.localDisk?.baseDir ?? resolveDefaultStorageDir(),
+      env.CORPFORGE_STORAGE_LOCAL_DIR ?? storage?.localDisk?.baseDir ?? resolveDefaultStorageDir(),
     ),
-    storageS3Bucket: env.CREWFORGE_STORAGE_S3_BUCKET ?? storage?.s3?.bucket ?? "crewforge",
-    storageS3Region: env.CREWFORGE_STORAGE_S3_REGION ?? storage?.s3?.region ?? "us-east-1",
-    storageS3Endpoint: env.CREWFORGE_STORAGE_S3_ENDPOINT ?? storage?.s3?.endpoint ?? undefined,
-    storageS3Prefix: env.CREWFORGE_STORAGE_S3_PREFIX ?? storage?.s3?.prefix ?? "",
+    storageS3Bucket: env.CORPFORGE_STORAGE_S3_BUCKET ?? storage?.s3?.bucket ?? "corpforge",
+    storageS3Region: env.CORPFORGE_STORAGE_S3_REGION ?? storage?.s3?.region ?? "us-east-1",
+    storageS3Endpoint: env.CORPFORGE_STORAGE_S3_ENDPOINT ?? storage?.s3?.endpoint ?? undefined,
+    storageS3Prefix: env.CORPFORGE_STORAGE_S3_PREFIX ?? storage?.s3?.prefix ?? "",
     storageS3ForcePathStyle:
-      env.CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE !== undefined
-        ? env.CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE === "true"
+      env.CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE !== undefined
+        ? env.CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE === "true"
         : (storage?.s3?.forcePathStyle ?? false),
   };
 }

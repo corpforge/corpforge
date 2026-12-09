@@ -10,14 +10,14 @@ import {
   heartbeatRuns,
   issueComments,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   assertCurrentWakeCommentsRead,
   readCurrentWakeComments,
   resolveCurrentWakeCommentsBinding,
 } from "./current-wake-comments.js";
-import { buildCrewforgeTaskMarkdown } from "../heartbeat.js";
+import { buildCorpforgeTaskMarkdown } from "../heartbeat.js";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -46,7 +46,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
 
   beforeAll(async () => {
     const started = await startEmbeddedPostgresTestDatabase(
-      "crewforge-current-wake-comments-",
+      "corpforge-current-wake-comments-",
     );
     db = createDb(started.connectionString);
     tempDb = started;
@@ -69,7 +69,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
     const issuePrefix = `W${companyId.replaceAll("-", "").slice(0, 6)}`;
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix,
       requireBoardApprovalForNewAgents: false,
       defaultResponsibleUserId: "local-board",
@@ -80,7 +80,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
       name: "Chat agent",
       role: "engineer",
       status: "running",
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: {},
       runtimeConfig: {},
       permissions: {},
@@ -121,7 +121,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
       contextSnapshot: {
         issueId,
         taskId: issueId,
-        crewforgeWake: {
+        corpforgeWake: {
           reason: "External chat message received",
           externalChatProvider: "slack",
           checkedOutByHarness: true,
@@ -197,7 +197,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
 
     await expect(
       readCurrentWakeComments(db, binding, { cursor: "forged" }),
-    ).rejects.toThrow("crewforge_current_wake_comments_cursor_out_of_order");
+    ).rejects.toThrow("corpforge_current_wake_comments_cursor_out_of_order");
 
     let cursor: string | null = null;
     const reconstructed = new Map<string, string>();
@@ -258,7 +258,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
       .where(eq(issueComments.id, seeded.commentIds[0]!));
     await expect(
       readCurrentWakeComments(db, binding, { cursor: first.nextCursor }),
-    ).rejects.toThrow("crewforge_current_wake_comments_snapshot_changed");
+    ).rejects.toThrow("corpforge_current_wake_comments_snapshot_changed");
 
     const restarted = await readCurrentWakeComments(db, binding, {});
     expect(restarted.snapshotDigest).not.toBe(first.snapshotDigest);
@@ -302,11 +302,11 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
     const page = await readCurrentWakeComments(db, binding, {});
     expect(page.complete).toBe(true);
     expect(page.comments[0]?.attachmentImportNotice).toBe(
-      "Crewforge could not import every attachment from this exact external message: 2 attachments were omitted (unsupported type: 1, processing failed: 1). Treat omitted attachments as unavailable; do not infer their contents or substitute an older workspace file.",
+      "CorpForge could not import every attachment from this exact external message: 2 attachments were omitted (unsupported type: 1, processing failed: 1). Treat omitted attachments as unavailable; do not infer their contents or substitute an older workspace file.",
     );
     expect(JSON.stringify(page)).not.toContain("credential_token");
     expect(
-      buildCrewforgeTaskMarkdown({
+      buildCorpforgeTaskMarkdown({
         issue: {
           id: seeded.issueId,
           identifier: "WAKE-1",
@@ -341,7 +341,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
     const contextSnapshot = structuredClone(
       run!.contextSnapshot as Record<string, unknown>,
     );
-    const wake = contextSnapshot.crewforgeWake as Record<string, unknown>;
+    const wake = contextSnapshot.corpforgeWake as Record<string, unknown>;
     wake.attachmentOmissions = [
       {
         commentId: seeded.commentIds[0],
@@ -389,7 +389,7 @@ describeEmbeddedPostgres("current external-chat wake comment reader", () => {
               contextSnapshot: {
                 issueId: seeded.issueId,
                 taskId: seeded.issueId,
-                crewforgeWake: {
+                corpforgeWake: {
                   reason: "External chat message received",
                   externalChatProvider: "slack",
                   checkedOutByHarness: true,

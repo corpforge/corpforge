@@ -6,7 +6,7 @@ import type {
   ToolConnectionLifecycleEvent,
   ToolCatalogEntry,
   ToolConnection,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export type AccessDraft = { mode: "all" | "specific"; agentIds: Set<string> };
 

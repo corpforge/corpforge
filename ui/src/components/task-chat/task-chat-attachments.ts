@@ -15,7 +15,7 @@ import {
   File as FileIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { IssueAttachment } from "@crewforge/shared";
+import type { IssueAttachment } from "@corpforge/shared";
 
 export interface FileKind {
   icon: LucideIcon;

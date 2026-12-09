@@ -245,7 +245,7 @@ function ConfigEditor({
     <div className="space-y-6">
       <Select
         label="Responsible user for automatic events"
-        help="This member authorizes unattended work. Human mentions use the linked sender’s current Crewforge permissions."
+        help="This member authorizes unattended work. Human mentions use the linked sender’s current CorpForge permissions."
         value={config.responsible}
         onChange={(v) => update("responsible", v)}
         options={[
@@ -296,7 +296,7 @@ function ConfigEditor({
           </div>
           <Select
             label="Minimum passing rating"
-            help="Crewforge compares the agent’s validated score with this threshold. Incomplete reviews never pass."
+            help="CorpForge compares the agent’s validated score with this threshold. Incomplete reviews never pass."
             value={config.threshold}
             onChange={(v) => update("threshold", v)}
             options={[
@@ -309,7 +309,7 @@ function ConfigEditor({
             ]}
           />
           <p className="text-xs text-muted-foreground">
-            To block merging, require <strong>Crewforge Review</strong> from
+            To block merging, require <strong>CorpForge Review</strong> from
             this GitHub App in your repository’s ruleset. Saving here does not
             change GitHub rules.
           </p>
@@ -405,7 +405,7 @@ function ConfigEditor({
             Event prompts
           </summary>
           <p className="text-xs text-muted-foreground">
-            Each event becomes a message in the existing Crewforge task. Your
+            Each event becomes a message in the existing CorpForge task. Your
             agent’s instructions and tool permissions still apply.
           </p>
           <Select
@@ -704,7 +704,7 @@ export function GitHubChatPreview({
             </div>
           )}
           <p className="mt-8 text-xs text-muted-foreground">
-            GitHub conversations run as Crewforge tasks, assigned to this agent.
+            GitHub conversations run as CorpForge tasks, assigned to this agent.
           </p>
         </aside>
         <main className="min-w-0 flex-1 px-5 py-8 sm:px-8">
@@ -745,9 +745,9 @@ export function GitHubChatPreview({
                     : page === "Access"
                       ? "Choose who can start work and which permissions apply."
                       : page === "Reviews"
-                        ? "Agent assessments, findings, and checks attached to Crewforge tasks."
+                        ? "Agent assessments, findings, and checks attached to CorpForge tasks."
                         : page === "Conversations"
-                          ? "Continue GitHub discussions from their linked Crewforge tasks."
+                          ? "Continue GitHub discussions from their linked CorpForge tasks."
                           : "Connection events and agent actions, with a clear outcome."}
                 </Heading>
                 {linkedContext}
@@ -946,10 +946,10 @@ export function GitHubChatPreview({
                       conversation. PR events can ask the same agent to review
                       changes.
                     </Heading>
-                    <GitHubSetupPrompt instanceUrl={import.meta.env.VITE_CREWFORGE_INSTANCE_URL ?? ""} />
+                    <GitHubSetupPrompt instanceUrl={import.meta.env.VITE_CORPFORGE_INSTANCE_URL ?? ""} />
                     <Select
                       disabled={draft.connected}
-                      label="Crewforge agent"
+                      label="CorpForge agent"
                       help="This connection stays assigned to this agent. Use another connection for a different agent."
                       value={draft.agent}
                       onChange={(v) => change({ agent: v })}
@@ -962,7 +962,7 @@ export function GitHubChatPreview({
                       <Bot className="mr-2 inline size-4" />
                       Messages become tasks assigned to{" "}
                       <strong>{draft.agent}</strong>. Linked people use their
-                      Crewforge permissions.
+                      CorpForge permissions.
                     </Notice>
                     <GitHubAgentTrustWarning agent={{ name: draft.agent, permissions: { trustPreset: draft.agent === "Code Reviewer" ? "low_trust_review" : "standard" } }} />
                     {footer("Continue", () => go(1))}
@@ -986,12 +986,12 @@ export function GitHubChatPreview({
                         </strong>
                         <p className="mt-2">
                           This instance uses a private Tailscale address. Enable
-                          public ingress before verifying delivery. Crewforge
+                          public ingress before verifying delivery. CorpForge
                           Cloud provides HTTPS for hosted instances.
                         </p>
                         <a
                           className="mt-2 inline-block underline"
-                          href="https://crewforge.ing/docs"
+                          href="https://corpforge.ing/docs"
                           target="_blank"
                           rel="noreferrer"
                         >
@@ -1002,7 +1002,7 @@ export function GitHubChatPreview({
                     ) : (
                       <Notice>
                         GitHub will send events to{" "}
-                        <strong>acme.staging.crewforge.app</strong>. Signed
+                        <strong>acme.staging.corpforge.app</strong>. Signed
                         delivery is checked after installation.
                       </Notice>
                     )}
@@ -1063,7 +1063,7 @@ export function GitHubChatPreview({
                         )}
                         <p className="text-sm text-muted-foreground">
                           GitHub creates the App and returns its credentials
-                          directly to Crewforge. Then you choose which
+                          directly to CorpForge. Then you choose which
                           repositories to install it on.
                         </p>
                         <Button
@@ -1127,7 +1127,7 @@ export function GitHubChatPreview({
                         </Field>
                         <Field
                           label="Webhook secret"
-                          help="Use the webhook secret configured on this App. Crewforge verifies the original bytes of every delivery with it."
+                          help="Use the webhook secret configured on this App. CorpForge verifies the original bytes of every delivery with it."
                         >
                           <Input
                             id="Webhook secret"
@@ -1140,7 +1140,7 @@ export function GitHubChatPreview({
                           <summary className="cursor-pointer">
                             Configure the existing App on GitHub
                           </summary>
-                          <CopyValue value="https://acme.staging.crewforge.app/api/chat-webhooks/example-public-id/github" />
+                          <CopyValue value="https://acme.staging.corpforge.app/api/chat-webhooks/example-public-id/github" />
                           <p>
                             Set this webhook URL on your App. Enable Contents
                             read, Issues write, Pull requests write, and Checks
@@ -1241,7 +1241,7 @@ export function GitHubChatPreview({
                 {draft.step === 4 && (
                   <>
                     <Heading title="Verify connection and agent tools">
-                      Check that GitHub can reach Crewforge and that your agent
+                      Check that GitHub can reach CorpForge and that your agent
                       can use this bot’s connection.
                     </Heading>
                     <div className="divide-y divide-border rounded-lg border border-border px-4">
@@ -1284,7 +1284,7 @@ export function GitHubChatPreview({
                                       "Signed ping received at this instance’s current address",
                                       `${draft.repositories.length} ${draft.repositories.length === 1 ? "repository" : "repositories"} · Contents read · Pull requests and Checks write`,
                                       `Available to ${draft.agent} · same GitHub App identity`,
-                                      "Ready to run Crewforge tasks",
+                                      "Ready to run CorpForge tasks",
                                     ][i]}
                               </p>
                             </div>
@@ -1307,7 +1307,7 @@ export function GitHubChatPreview({
                       <summary className="cursor-pointer text-muted-foreground">
                         Connection details & troubleshooting
                       </summary>
-                      <CopyValue value="https://acme.staging.crewforge.app/api/chat-webhooks/example-public-id/github" />
+                      <CopyValue value="https://acme.staging.corpforge.app/api/chat-webhooks/example-public-id/github" />
                       <p className="text-xs text-muted-foreground">
                         Webhook verification does not prove a complete agent
                         review. Try a real PR after setup.
@@ -1327,7 +1327,7 @@ export function GitHubChatPreview({
                   <>
                     <Heading title="Connect your GitHub account">
                       Use a personal GitHub connection to identify your messages
-                      in Crewforge.
+                      in CorpForge.
                     </Heading>
                     {draft.linked ? (
                       <Notice tone="success">
@@ -1336,7 +1336,7 @@ export function GitHubChatPreview({
                           @{draft.accountLogin} is linked to Dotta.
                         </strong>
                         <p className="mt-2">
-                          Your mentions use your current Crewforge permissions.
+                          Your mentions use your current CorpForge permissions.
                         </p>
                       </Notice>
                     ) : personalReady ? (
@@ -1448,7 +1448,7 @@ export function GitHubChatPreview({
                       </li>
                       <li>
                         Continue the conversation on GitHub or open its linked
-                        task in Crewforge.
+                        task in CorpForge.
                       </li>
                     </ol>
                     {draft.testSent ? (
@@ -1518,7 +1518,7 @@ export function GitHubChatPreview({
             </DialogTitle>
             <DialogDescription>
               {dialog === "task"
-                ? "Example Crewforge task, messages, and governed agent tools. No live run."
+                ? "Example CorpForge task, messages, and governed agent tools. No live run."
                 : "Storybook fixture. No GitHub account, credentials, or external resources are changed."}
             </DialogDescription>
           </DialogHeader>
@@ -1531,7 +1531,7 @@ export function GitHubChatPreview({
                     ? draft.organization
                     : "your account"}
                 </strong>
-                . GitHub returns the new App credentials directly to Crewforge.
+                . GitHub returns the new App credentials directly to CorpForge.
               </p>
               <Button
                 onClick={() => {
@@ -1547,8 +1547,8 @@ export function GitHubChatPreview({
           {dialog === "account-auth" && (
             <div className="space-y-4">
               <p className="text-sm">
-                Continue through Crewforge’s existing personal GitHub sign-in.
-                On return, Crewforge verifies your GitHub account before you
+                Continue through CorpForge’s existing personal GitHub sign-in.
+                On return, CorpForge verifies your GitHub account before you
                 confirm the link.
               </p>
               <Button
@@ -1584,13 +1584,13 @@ export function GitHubChatPreview({
                 {
                   name: bot,
                   public: false,
-                  url: "https://acme.staging.crewforge.app",
+                  url: "https://acme.staging.corpforge.app",
                   hook_attributes: {
-                    url: "https://acme.staging.crewforge.app/api/chat-webhooks/example-public-id/github",
+                    url: "https://acme.staging.corpforge.app/api/chat-webhooks/example-public-id/github",
                     active: true,
                   },
                   redirect_url:
-                    "https://acme.staging.crewforge.app/api/chat-github/manifest/callback",
+                    "https://acme.staging.corpforge.app/api/chat-github/manifest/callback",
                   default_permissions: {
                     contents: "read",
                     issues: "write",
@@ -1636,7 +1636,7 @@ export function GitHubChatPreview({
                         ? "github.submit_review · score 3/5 · 2 findings"
                         : "No complete review result published for this head"}
                   </p>
-                  <p>Crewforge Review · {reviewLabels[check]} · requires 5/5</p>
+                  <p>CorpForge Review · {reviewLabels[check]} · requires 5/5</p>
                 </div>
                 <p>
                   <strong>GitHub · Dotta</strong>
@@ -1749,7 +1749,7 @@ function ReviewCard({
           ) : (
             <XCircle className="size-4" />
           )}
-          <strong>Crewforge Review · {reviewLabels[state]}</strong>
+          <strong>CorpForge Review · {reviewLabels[state]}</strong>
         </div>
         <p className="mt-2 text-xs">
           {state === "passed"
@@ -1765,7 +1765,7 @@ function ReviewCard({
       </Notice>
       <div className="flex flex-wrap items-center gap-4 text-xs">
         <button className="underline" onClick={onTask}>
-          ACM-142 · Open Crewforge task
+          ACM-142 · Open CorpForge task
         </button>
         {onGitHub && (
           <button className="underline" onClick={onGitHub}>
@@ -1976,7 +1976,7 @@ function RepositoryPicker({
           </DialogHeader>
           <p className="text-sm">
             For this preview, add acme/mobile to the installation. Return to
-            Crewforge and refresh to see it; it won’t be enabled automatically.
+            CorpForge and refresh to see it; it won’t be enabled automatically.
           </p>
           <Button
             onClick={() => {

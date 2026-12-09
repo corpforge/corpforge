@@ -1,4 +1,4 @@
-import type { ExternalObjectMentionGroup, ExternalObjectSummary } from "@crewforge/shared";
+import type { ExternalObjectMentionGroup, ExternalObjectSummary } from "@corpforge/shared";
 import { api } from "./client";
 
 export const externalObjectsApi = {

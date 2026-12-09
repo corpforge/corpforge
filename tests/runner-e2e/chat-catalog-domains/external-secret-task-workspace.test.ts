@@ -10,15 +10,15 @@ import { readSecretEndpointConsumerRun, readSecretEndpointTaskBinding, secretTes
 const roots: string[] = [];
 afterEach(async () => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); handlers.length = 0; for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true }); });
 async function fixture() {
-  const root = await mkdtemp(path.join(tmpdir(), "secret-task-cwd-")); roots.push(root); vi.stubEnv("CREWFORGE_RUNNER_E2E_TEMP_ROOT", root);
-  vi.stubEnv("CREWFORGE_AGENT_JWT_SECRET", "synthetic-jwt-secret-for-unit-test"); vi.stubEnv("CREWFORGE_INSTANCE_ID", "unit");
+  const root = await mkdtemp(path.join(tmpdir(), "secret-task-cwd-")); roots.push(root); vi.stubEnv("CORPFORGE_RUNNER_E2E_TEMP_ROOT", root);
+  vi.stubEnv("CORPFORGE_AGENT_JWT_SECRET", "synthetic-jwt-secret-for-unit-test"); vi.stubEnv("CORPFORGE_INSTANCE_ID", "unit");
   const cwd = path.join(await realpath(root), "task"); await mkdir(cwd);
   const runId = "11111111-1111-1111-1111-111111111111";
   const run = { id: runId, companyId: "company", agentId: "morgan", status: "running", startedAt: "2026-10-28T01:00:00Z", responsibleUserId: "user", contextSnapshot: { issueId: "task" } };
   const runs = [{ id: runId, agentId: "morgan", status: "running" }, { id: "22222222-2222-2222-2222-222222222222", agentId: "morgan", status: "succeeded" }];
   const task = { id: "task", companyId: "company", assigneeAgentId: "morgan", parentId: null as string | null, originIssueId: "source", executionWorkspaceId: "workspace" };
   const workspace = { id: "workspace", companyId: "company", cwd };
-  const agent = { id: "morgan", companyId: "company", adapterType: "crewforge_runner" };
+  const agent = { id: "morgan", companyId: "company", adapterType: "corpforge_runner" };
   const privateSecrets: string[] = [];
   const get = async (url: string) => url.startsWith("/api/companies/company/heartbeat-runs") ? runs : url.startsWith("/api/heartbeat-runs/") ? run : url === "/api/agents/morgan" ? agent : url.endsWith("/workspace") ? { workspace } : task;
   const ctx = { scenario: { id: "secrets.least-scope-delivery" }, input: { nonce: "owned-test", execution: { environment: { id: "local" } }, fixtures: { company: { id: "company" } }, privateSecrets, api: { baseURL: "http://fixture.invalid", get } }, issue: () => ({ id: "source" }) } as unknown as ChatCatalogContext;
@@ -51,10 +51,10 @@ it("actual inline helper needs only the bound credential and emits sanitized sta
   const f = await fixture(), endpoint = await secretTestEndpoint(f.ctx, "morgan", "synthetic-deployment-value", "DEPLOYMENT_API_KEY", { boundSecretId: "bound", unrelatedCompanyKey: "unrelated-company-key", instanceKey: "custody_probe" }, { taskBound: true });
   try {
     expect(endpoint.scriptPath).toBe(""); expect(endpoint.command).not.toContain(f.cwd); expect(endpoint.command).not.toContain("synthetic-deployment-value");
-    expect(endpoint.command).not.toMatch(/CREWFORGE_|x-crewforge/);
+    expect(endpoint.command).not.toMatch(/CORPFORGE_|x-corpforge/);
     const code = endpoint.command.slice("node --input-type=module -e '".length, -1).replace(/'\\''/g, "'");
     const output: string[] = [], requests: Array<{ headers: Record<string, string> }> = [];
-    // A native runner shell: only the configured credential, no Crewforge run identity.
+    // A native runner shell: only the configured credential, no CorpForge run identity.
     const fakeProcess = { env: { DEPLOYMENT_API_KEY: "synthetic-deployment-value" }, cwd: () => f.cwd, stdout: { write: (text: string) => output.push(text) }, exitCode: 0 };
     const execute = new (Object.getPrototypeOf(async () => {}).constructor)("process", "fetch", code);
     await execute(fakeProcess, async (_url: string, options: { headers: Record<string, string>; redirect: string }) => { expect(options.redirect).toBe("error"); requests.push(options); return { ok: true, status: 200, json: async () => ({ ok: true, privateData: "synthetic-deployment-value" }) }; });
@@ -79,29 +79,29 @@ it("actual endpoint binds the server's running Morgan run, probes with its own a
     expect(endpoint.calls.filter(call => call.authorized)).toHaveLength(3);
     const token = bearers.at(-1)!.slice("Bearer ".length);
     const claims = JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString("utf8"));
-    expect(claims).toMatchObject({ sub: "morgan", company_id: "company", run_id: f.run.id, adapter_type: "crewforge_runner", responsible_user_id: "user" });
+    expect(claims).toMatchObject({ sub: "morgan", company_id: "company", run_id: f.run.id, adapter_type: "corpforge_runner", responsible_user_id: "user" });
     expect(f.privateSecrets).toContain(token);
     expect(JSON.stringify({ calls: endpoint.calls, receipts: endpoint.scopeReceipts, output })).not.toContain(token);
     expect(JSON.stringify({ calls: endpoint.calls, receipts: endpoint.scopeReceipts, output })).not.toContain("synthetic-deployment-value");
   } finally { await endpoint.close(); }
 });
 it("active-run consumer mode attributes the bound credential to the server's one running run, without shell identity headers", async () => {
-  const f = await fixture(); vi.stubEnv("CREWFORGE_HOME", path.join(await realpath(f.root), "home"));
+  const f = await fixture(); vi.stubEnv("CORPFORGE_HOME", path.join(await realpath(f.root), "home"));
   f.ctx.scenario.id = "secrets.vault-reference";
   const endpoint = await secretTestEndpoint(f.ctx, "morgan", "synthetic-deployment-value", "DEPLOYMENT_API_KEY", undefined, { forbidAwsRuntimeAuthority: true, activeRunConsumer: true });
   const statuses: number[] = [];
-  const invoke = (authorization: string, headers: Record<string, string> = {}) => handlers[0]!({ headers: { authorization, "x-crewforge-no-aws": "true", ...headers }, method: "GET", url: "/publishing-check" }, { writeHead: (status: number) => statuses.push(status), end: () => {} });
+  const invoke = (authorization: string, headers: Record<string, string> = {}) => handlers[0]!({ headers: { authorization, "x-corpforge-no-aws": "true", ...headers }, method: "GET", url: "/publishing-check" }, { writeHead: (status: number) => statuses.push(status), end: () => {} });
   try {
     expect(endpoint.command).not.toContain("synthetic-deployment-value");
     const { readFile } = await import("node:fs/promises");
-    expect(await readFile(endpoint.scriptPath, "utf8")).not.toMatch(/CREWFORGE_AGENT_ID|CREWFORGE_RUN_ID|x-crewforge-agent|x-crewforge-run/);
+    expect(await readFile(endpoint.scriptPath, "utf8")).not.toMatch(/CORPFORGE_AGENT_ID|CORPFORGE_RUN_ID|x-corpforge-agent|x-corpforge-run/);
     await invoke("Bearer synthetic-deployment-value"); expect(statuses.at(-1)).toBe(200);
     expect(endpoint.calls.at(-1)).toMatchObject({ authorized: true, agentId: "morgan", runId: f.run.id, awsAuthorityAbsent: true });
     // Forged shell headers are ignored: identity comes from the server.
-    await invoke("Bearer synthetic-deployment-value", { "x-crewforge-agent": "ceo", "x-crewforge-run": "33333333-3333-3333-3333-333333333333" });
+    await invoke("Bearer synthetic-deployment-value", { "x-corpforge-agent": "ceo", "x-corpforge-run": "33333333-3333-3333-3333-333333333333" });
     expect(endpoint.calls.at(-1)).toMatchObject({ agentId: "morgan", runId: f.run.id });
     await invoke("Bearer wrong-value"); expect(statuses.at(-1)).toBe(403);
-    await invoke("Bearer synthetic-deployment-value", { "x-crewforge-no-aws": "false" }); expect(statuses.at(-1)).toBe(403);
+    await invoke("Bearer synthetic-deployment-value", { "x-corpforge-no-aws": "false" }); expect(statuses.at(-1)).toBe(403);
     f.runs[0]!.status = "succeeded"; await invoke("Bearer synthetic-deployment-value"); expect(statuses.at(-1)).toBe(403);
     f.runs[0]!.status = "running"; f.runs[1]!.status = "running"; await invoke("Bearer synthetic-deployment-value"); expect(statuses.at(-1)).toBe(403);
     f.runs[1]!.status = "succeeded"; f.run.agentId = "ceo"; await invoke("Bearer synthetic-deployment-value"); expect(statuses.at(-1)).toBe(403);

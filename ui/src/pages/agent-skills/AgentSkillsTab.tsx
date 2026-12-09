@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/lib/router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2, Search, Store, X } from "lucide-react";
-import type { Agent, AgentDesiredSkillEntry } from "@crewforge/shared";
+import type { Agent, AgentDesiredSkillEntry } from "@corpforge/shared";
 import { agentsApi } from "../../api/agents";
 import { describeError } from "../../api/errors";
 import { companySkillsApi } from "../../api/companySkills";
@@ -29,10 +29,10 @@ import { buildAgentSkillSourceMeta } from "./agent-skill-source";
 import { AgentSkillReleasePicker, releaseShortLabel } from "./AgentSkillReleasePicker";
 
 const MATERIALIZATION_NOTE =
-  "Enabled skills are materialized into the stable Crewforge-managed prompt bundle on the agent's next run.";
+  "Enabled skills are materialized into the stable Corpforge-managed prompt bundle on the agent's next run.";
 
-/** Company skill key of the Crewforge core skill that carries beta releases. */
-const CREWFORGE_CORE_SKILL_KEY = "enrik-0/crewforge/crewforge";
+/** Company skill key of the CorpForge core skill that carries beta releases. */
+const CORPFORGE_CORE_SKILL_KEY = "corpforge/corpforge/corpforge";
 
 /** Build the desired-skill sync payload, carrying any active version pins. */
 export function toDesiredSkillPayload(
@@ -94,21 +94,21 @@ export function AgentSkillsTab({ agent, companyId }: { agent: Agent; companyId?:
   });
   const betaSkillsEnabled = experimentalSettings?.enableBetaSkills === true;
 
-  const crewforgeCoreSkill = useMemo(
-    () => (companySkills ?? []).find((skill) => skill.key === CREWFORGE_CORE_SKILL_KEY) ?? null,
+  const corpforgeCoreSkill = useMemo(
+    () => (companySkills ?? []).find((skill) => skill.key === CORPFORGE_CORE_SKILL_KEY) ?? null,
     [companySkills, skillSnapshot],
   );
 
-  // Seeded releases (release_id IS NOT NULL) for the crewforge core skill. Only
+  // Seeded releases (release_id IS NOT NULL) for the corpforge core skill. Only
   // fetched when the flag is on and the skill is present in the library.
-  const { data: crewforgeVersions } = useQuery({
-    queryKey: queryKeys.companySkills.versions(companyId ?? "", crewforgeCoreSkill?.id ?? ""),
-    queryFn: () => companySkillsApi.versions(companyId!, crewforgeCoreSkill!.id),
-    enabled: Boolean(companyId && betaSkillsEnabled && crewforgeCoreSkill?.id),
+  const { data: corpforgeVersions } = useQuery({
+    queryKey: queryKeys.companySkills.versions(companyId ?? "", corpforgeCoreSkill?.id ?? ""),
+    queryFn: () => companySkillsApi.versions(companyId!, corpforgeCoreSkill!.id),
+    enabled: Boolean(companyId && betaSkillsEnabled && corpforgeCoreSkill?.id),
   });
-  const crewforgeReleases = useMemo(
-    () => (crewforgeVersions ?? []).filter((version) => version.releaseId != null),
-    [crewforgeVersions],
+  const corpforgeReleases = useMemo(
+    () => (corpforgeVersions ?? []).filter((version) => version.releaseId != null),
+    [corpforgeVersions],
   );
 
   const syncSkills = useMutation({
@@ -312,12 +312,12 @@ export function AgentSkillsTab({ agent, companyId }: { agent: Agent; companyId?:
       typeof agent.adapterConfig.agent === "string" &&
       agent.adapterConfig.agent === "custom"
     ) {
-      return "Crewforge cannot manage skills for custom ACP commands yet.";
+      return "CorpForge cannot manage skills for custom ACP commands yet.";
     }
     if (agent.adapterType === "openclaw_gateway") {
-      return "Crewforge cannot manage OpenClaw skills here. Visit your OpenClaw instance to manage this agent's skills.";
+      return "CorpForge cannot manage OpenClaw skills here. Visit your OpenClaw instance to manage this agent's skills.";
     }
-    return "Crewforge cannot manage skills for this adapter yet. Manage them in the adapter directly.";
+    return "CorpForge cannot manage skills for this adapter yet. Manage them in the adapter directly.";
   }, [agent.adapterConfig.agent, agent.adapterType, unsupported]);
 
   const hasUnsavedChanges = !sameSkillSelection(skillDraft, lastSavedSkills);
@@ -341,26 +341,26 @@ export function AgentSkillsTab({ agent, companyId }: { agent: Agent; companyId?:
     syncSkills.mutate(toDesiredSkillPayload(skillDraft, nextPins));
   };
 
-  // The release picker only applies to the enabled crewforge core skill while the
+  // The release picker only applies to the enabled corpforge core skill while the
   // beta-skills flag is on and seeded releases exist.
-  const releasePickerActive = betaSkillsEnabled && crewforgeReleases.length > 0;
+  const releasePickerActive = betaSkillsEnabled && corpforgeReleases.length > 0;
 
   const renderRow = (row: AgentSkillRowData, variant: "enabled" | "available") => {
     // Historical assignments stay interactive so the user can remove them.
     // The server rejects new assignments and omits stale ones from native
     // runtime context, so disabling an enabled row would only trap stale data.
-    const legacyCrewforgeBlocked = agent.adapterType === "crewforge_runner"
+    const legacyCorpforgeBlocked = agent.adapterType === "corpforge_runner"
       && variant === "available"
-      && row.key === CREWFORGE_CORE_SKILL_KEY;
-    const rowDisabled = unsupported || legacyCrewforgeBlocked;
-    const rowDisabledReason = legacyCrewforgeBlocked
-      ? "Crewforge Runner uses native semantic coordination and cannot attach the legacy Crewforge operational skill."
+      && row.key === CORPFORGE_CORE_SKILL_KEY;
+    const rowDisabled = unsupported || legacyCorpforgeBlocked;
+    const rowDisabledReason = legacyCorpforgeBlocked
+      ? "CorpForge Runner uses native semantic coordination and cannot attach the legacy CorpForge operational skill."
       : unsupportedMessage;
     const showReleasePicker =
-      releasePickerActive && variant === "enabled" && row.key === CREWFORGE_CORE_SKILL_KEY;
+      releasePickerActive && variant === "enabled" && row.key === CORPFORGE_CORE_SKILL_KEY;
     const pinnedVersionId = versionPins[row.key] ?? null;
     const pinnedRelease = pinnedVersionId
-      ? crewforgeReleases.find((release) => release.id === pinnedVersionId) ?? null
+      ? corpforgeReleases.find((release) => release.id === pinnedVersionId) ?? null
       : null;
 
     return (
@@ -382,7 +382,7 @@ export function AgentSkillsTab({ agent, companyId }: { agent: Agent; companyId?:
         accessory={
           showReleasePicker ? (
             <AgentSkillReleasePicker
-              releases={crewforgeReleases}
+              releases={corpforgeReleases}
               value={pinnedVersionId}
               disabled={rowDisabled || syncSkills.isPending}
               onChange={(versionId) => handleReleaseChange(row.key, versionId)}

@@ -6,10 +6,10 @@ describe("enrichPromotedWakeContext", () => {
     const contextSnapshot: Record<string, unknown> = {
       // Normalization already dropped the canonical wake comment ids upstream
       // of this function; no wakeCommentIds field remains on the snapshot.
-      crewforgeWake: { commentId: "comment-2" },
-      crewforgeWakeComment: { id: "comment-2", body: "stale body" },
-      crewforgeTaskMarkdown: "stale markdown",
-      crewforgeTaskMarkdownCompact: "stale compact markdown",
+      corpforgeWake: { commentId: "comment-2" },
+      corpforgeWakeComment: { id: "comment-2", body: "stale body" },
+      corpforgeTaskMarkdown: "stale markdown",
+      corpforgeTaskMarkdownCompact: "stale compact markdown",
       // Independent interaction continuation the promoted run must keep.
       interactionId: "interaction-1",
       interactionKind: "request_confirmation",
@@ -27,10 +27,10 @@ describe("enrichPromotedWakeContext", () => {
     expect(result.contextSnapshot.wakeCommentIds).toBeUndefined();
     expect(result.contextSnapshot.commentId).toBeUndefined();
     expect(result.contextSnapshot.wakeCommentId).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeWake).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeWakeComment).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeTaskMarkdown).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeTaskMarkdownCompact).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeWake).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeWakeComment).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeTaskMarkdown).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeTaskMarkdownCompact).toBeUndefined();
     // The independent interaction continuation survives the clear.
     expect(result.contextSnapshot.interactionId).toBe("interaction-1");
     expect(result.contextSnapshot.interactionStatus).toBe("accepted");
@@ -39,10 +39,10 @@ describe("enrichPromotedWakeContext", () => {
   it("sets the canonical id and latest-id fields when the recomputed list has entries, and still clears the stale projections", () => {
     const contextSnapshot: Record<string, unknown> = {
       wakeCommentIds: ["comment-1"],
-      crewforgeWake: { commentId: "comment-1" },
-      crewforgeWakeComment: { id: "comment-1", body: "will be rebuilt" },
-      crewforgeTaskMarkdown: "will be rebuilt",
-      crewforgeTaskMarkdownCompact: "will be rebuilt",
+      corpforgeWake: { commentId: "comment-1" },
+      corpforgeWakeComment: { id: "comment-1", body: "will be rebuilt" },
+      corpforgeTaskMarkdown: "will be rebuilt",
+      corpforgeTaskMarkdownCompact: "will be rebuilt",
     };
 
     const result = enrichPromotedWakeContext({
@@ -58,16 +58,16 @@ describe("enrichPromotedWakeContext", () => {
     expect(result.contextSnapshot.wakeCommentId).toBe("comment-1");
     // The derived projections are cleared so the run rebuilds them from the
     // canonical ids instead of carrying forward a queue-time snapshot.
-    expect(result.contextSnapshot.crewforgeWake).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeWakeComment).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeTaskMarkdown).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeTaskMarkdownCompact).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeWake).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeWakeComment).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeTaskMarkdown).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeTaskMarkdownCompact).toBeUndefined();
   });
 
   it("adds a new id from the payload to the canonical list and clears the stale projections", () => {
     const contextSnapshot: Record<string, unknown> = {
       wakeCommentIds: ["comment-1"],
-      crewforgeWakeComment: { id: "comment-1", body: "stale body" },
+      corpforgeWakeComment: { id: "comment-1", body: "stale body" },
     };
 
     const result = enrichPromotedWakeContext({
@@ -81,15 +81,15 @@ describe("enrichPromotedWakeContext", () => {
     expect(result.contextSnapshot.wakeCommentIds).toEqual(["comment-1", "comment-2"]);
     expect(result.contextSnapshot.commentId).toBe("comment-2");
     expect(result.contextSnapshot.wakeCommentId).toBe("comment-2");
-    expect(result.contextSnapshot.crewforgeWakeComment).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeWakeComment).toBeUndefined();
   });
 
   it("keeps the raw issue, execution-stage, and accepted-plan fields a dispatch rebuild needs, alongside the cleared text projections", () => {
     const contextSnapshot: Record<string, unknown> = {
       wakeCommentIds: ["comment-1"],
-      crewforgeWake: { commentId: "comment-1" },
-      crewforgeTaskMarkdown: "stale markdown",
-      crewforgeTaskMarkdownCompact: "stale compact markdown",
+      corpforgeWake: { commentId: "comment-1" },
+      corpforgeTaskMarkdown: "stale markdown",
+      corpforgeTaskMarkdownCompact: "stale compact markdown",
       // Raw context a dispatch-time rebuild reads directly off the promoted
       // run; none of it is derived from the comment ids above, so none of it
       // should be cleared alongside the stale text projections.
@@ -109,9 +109,9 @@ describe("enrichPromotedWakeContext", () => {
     });
 
     // The rendered text is cleared; dispatch rebuilds it from the raw fields.
-    expect(result.contextSnapshot.crewforgeWake).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeTaskMarkdown).toBeUndefined();
-    expect(result.contextSnapshot.crewforgeTaskMarkdownCompact).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeWake).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeTaskMarkdown).toBeUndefined();
+    expect(result.contextSnapshot.corpforgeTaskMarkdownCompact).toBeUndefined();
     // The raw fields the rebuild needs are untouched.
     expect(result.contextSnapshot.issueId).toBe("issue-1");
     expect(result.contextSnapshot.executionStage).toEqual({ stage: "review" });
@@ -128,7 +128,7 @@ describe("enrichPromotedWakeContext", () => {
       reason: "task_retry",
       source: "on_demand",
       triggerDetail: "manual",
-      payload: { issueId: "issue-1", taskRetry: { schema: "crewforge.task-retry.v1" } },
+      payload: { issueId: "issue-1", taskRetry: { schema: "corpforge.task-retry.v1" } },
     });
     expect(payloadOnly.contextSnapshot).toMatchObject({
       issueId: "issue-1", taskId: "issue-1", taskKey: "issue-1", wakeReason: "task_retry",

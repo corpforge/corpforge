@@ -183,8 +183,8 @@ describe("buildReusableExecutionWorkspaceOptionGroups", () => {
     const groups = buildReusableExecutionWorkspaceOptionGroups([
       workspace({
         id: "workspace-1",
-        name: "Crewforge app",
-        cwd: "/repo/crewforge",
+        name: "CorpForge app",
+        cwd: "/repo/corpforge",
         branchName: "feature/workspaces",
         status: "active",
         lastUsedAt: "2026-01-10T00:00:00.000Z",
@@ -192,17 +192,17 @@ describe("buildReusableExecutionWorkspaceOptionGroups", () => {
     ], { now });
 
     const option = groups[0]!.options[0]!;
-    expect(option.label).toBe("Crewforge app");
+    expect(option.label).toBe("CorpForge app");
     expect(option.description).toBe("feature/workspaces");
-    expect(option.searchText).toBe("Crewforge app active feature/workspaces /repo/crewforge workspace-1");
+    expect(option.searchText).toBe("CorpForge app active feature/workspaces /repo/corpforge workspace-1");
   });
 
   it("matches workspace options with fuzzy query tokens", () => {
     const groups = buildReusableExecutionWorkspaceOptionGroups([
       workspace({
         id: "workspace-1",
-        name: "Crewforge app",
-        cwd: "/srv/crewforge",
+        name: "CorpForge app",
+        cwd: "/srv/corpforge",
         branchName: "feature/reusable-workspaces",
         status: "active",
         lastUsedAt: "2026-01-10T00:00:00.000Z",
@@ -219,7 +219,7 @@ describe("buildReusableExecutionWorkspaceOptionGroups", () => {
       workspace({
         id: "routine-bodies",
         name: "PAP-11694-editing-routine-bodies-should-have-revision-tracking",
-        cwd: "/srv/crewforge/home/enrik-0/crewforge/.crewforge/worktrees/PAP-11694-editing-routine-bodies",
+        cwd: "/srv/corpforge/home/corpforge/corpforge/.corpforge/worktrees/PAP-11694-editing-routine-bodies",
         branchName: "PAP-11694-editing-routine-bodies-should-have-revision-tracking",
         status: "active",
         lastUsedAt: "2026-01-10T00:00:00.000Z",
@@ -227,7 +227,7 @@ describe("buildReusableExecutionWorkspaceOptionGroups", () => {
       workspace({
         id: "mobile-agent-chat",
         name: "PAP-11446-on-mobile-the-agent-chat-shouldn-t-hone-indented",
-        cwd: "/srv/crewforge/home/enrik-0/crewforge/.crewforge/worktrees/PAP-11446-on-mobile-agent-chat",
+        cwd: "/srv/corpforge/home/corpforge/corpforge/.corpforge/worktrees/PAP-11446-on-mobile-agent-chat",
         branchName: "PAP-11446-on-mobile-the-agent-chat-shouldnt-hone-indented",
         status: "active",
         lastUsedAt: "2026-01-09T00:00:00.000Z",
@@ -235,7 +235,7 @@ describe("buildReusableExecutionWorkspaceOptionGroups", () => {
       workspace({
         id: "simultaneous-work",
         name: "PAP-11429-why-are-these-live-simultaneously",
-        cwd: "/srv/crewforge/home/enrik-0/crewforge/.crewforge/worktrees/PAP-11429-live-simultaneously",
+        cwd: "/srv/corpforge/home/corpforge/corpforge/.corpforge/worktrees/PAP-11429-live-simultaneously",
         branchName: "PAP-11429-why-are-these-live-simultaneously",
         status: "active",
         lastUsedAt: "2026-01-08T00:00:00.000Z",
@@ -257,15 +257,15 @@ describe("buildReusableExecutionWorkspaceOptionGroups", () => {
     const groups = buildReusableExecutionWorkspaceOptionGroups([
       workspace({
         id: "path-only-mobile",
-        name: "Crewforge app",
-        cwd: "/srv/crewforge/mobile-checkout",
+        name: "CorpForge app",
+        cwd: "/srv/corpforge/mobile-checkout",
         branchName: "feature/workspace-reuse",
         lastUsedAt: "2026-01-10T00:00:00.000Z",
       }),
       workspace({
         id: "label-mobile",
         name: "Mobile agent chat",
-        cwd: "/srv/crewforge/agent-chat",
+        cwd: "/srv/corpforge/agent-chat",
         branchName: "feature/agent-chat",
         lastUsedAt: "2026-01-09T00:00:00.000Z",
       }),

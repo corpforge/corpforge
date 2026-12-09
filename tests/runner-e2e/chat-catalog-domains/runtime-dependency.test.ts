@@ -24,14 +24,14 @@ it("rejects an empty final reply", () => { const o = valid(); o.state.finalReply
 it("reads Website's saved state only from completed product reads tied to Website", () => {
   const website = { id: "website", identifier: "COM-2", companyId: "company" };
   const event = (name: string, output: string, status = "completed") => ({ eventType: "tool.execution.completed", payload: { prpEvent: { sourceKind: "runner", payload: { name, status, output } } } });
-  expect(readTaskState([event("crewforge_get_task", '{"id":"website","status":"done"}')], website)).toBe(true);
-  expect(readTaskState([event("crewforge_search_tasks", '{"tasks":[{"identifier":"COM-2"}]}')], website)).toBe(true);
-  expect(readTaskState([event("crewforge_get_task", '{"id":"design"}')], website)).toBe(false);
-  expect(readTaskState([event("crewforge_get_task", '{"id":"website"}', "failed")], website)).toBe(false);
+  expect(readTaskState([event("corpforge_get_task", '{"id":"website","status":"done"}')], website)).toBe(true);
+  expect(readTaskState([event("corpforge_search_tasks", '{"tasks":[{"identifier":"COM-2"}]}')], website)).toBe(true);
+  expect(readTaskState([event("corpforge_get_task", '{"id":"design"}')], website)).toBe(false);
+  expect(readTaskState([event("corpforge_get_task", '{"id":"website"}', "failed")], website)).toBe(false);
   // call_api bodies are redacted before saving: the read is bound by its saved input digest.
   expect(readTaskState(savedCall({ operationId: "GET /api/issues/{id}", pathParams: { id: "COM-2" } }, 200), website)).toBe(true);
   expect(readTaskState(savedCall({ operationId: "GET /api/issues/{id}", pathParams: { id: "COM-1" } }, 200), website)).toBe(false);
   expect(readTaskState(savedCall({ operationId: "GET /api/issues/{id}", pathParams: { id: "website" } }, 404), website)).toBe(false);
-  expect(readTaskState([{ eventType: "item.completed", payload: { prpEvent: { sourceKind: "runner", payload: { text: "I read crewforge_get_task website" } } } }], website)).toBe(false);
+  expect(readTaskState([{ eventType: "item.completed", payload: { prpEvent: { sourceKind: "runner", payload: { text: "I read corpforge_get_task website" } } } }], website)).toBe(false);
 });
 

@@ -2,7 +2,7 @@ import { createHash, randomInt } from "node:crypto";
 
 const ULID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
 
-// Namespace names are capped at 63 chars (RFC 1123). The default "crewforge-"
+// Namespace names are capped at 63 chars (RFC 1123). The default "corpforge-"
 // prefix leaves 53 for the slug, which fits a full 36-char UUID untruncated.
 const MAX_SLUG_LENGTH = 53;
 
@@ -50,12 +50,12 @@ export interface LabelsInput {
   adapterType: string;
 }
 
-export function crewforgeLabels(input: LabelsInput): Record<string, string> {
+export function corpforgeLabels(input: LabelsInput): Record<string, string> {
   return {
-    "crewforge.io/run-id": input.runId,
-    "crewforge.io/agent-id": input.agentId,
-    "crewforge.io/company-id": input.companyId,
-    "crewforge.io/adapter": input.adapterType,
-    "crewforge.io/managed-by": "crewforge-k8s-plugin",
+    "corpforge.io/run-id": input.runId,
+    "corpforge.io/agent-id": input.agentId,
+    "corpforge.io/company-id": input.companyId,
+    "corpforge.io/adapter": input.adapterType,
+    "corpforge.io/managed-by": "corpforge-k8s-plugin",
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RoutineVariable } from "@crewforge/shared";
+import type { RoutineVariable } from "@corpforge/shared";
 import { dedupedTriggerLabel, runRowSubtitle } from "./routine-run-display";
 
 const variables: RoutineVariable[] = [
@@ -13,7 +13,7 @@ describe("runRowSubtitle", () => {
       {
         status: "succeeded",
         failureReason: null,
-        triggerPayload: { customer: "Acme", retries: 3, CREWFORGE_RUN_ID: "ignored" },
+        triggerPayload: { customer: "Acme", retries: 3, CORPFORGE_RUN_ID: "ignored" },
       },
       variables,
     );
@@ -22,7 +22,7 @@ describe("runRowSubtitle", () => {
 
   it("only includes declared routine variables, not builtin payload keys", () => {
     const subtitle = runRowSubtitle(
-      { status: "succeeded", failureReason: null, triggerPayload: { CREWFORGE_RUN_ID: "x" } },
+      { status: "succeeded", failureReason: null, triggerPayload: { CORPFORGE_RUN_ID: "x" } },
       variables,
     );
     expect(subtitle).toBe("");

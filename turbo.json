@@ -29,7 +29,7 @@
     "GITHUB_WORKFLOW",
     "NODE_OPTIONS",
     "TZ",
-    "CREWFORGE_*",
+    "CORPFORGE_*",
     "TEST_*",
     "VITE_*",
     "DATABASE_URL",
@@ -154,7 +154,7 @@
     },
     "//#ci:runner-rust": {
       "inputs": [
-        "packages/crewforge-runner/**"
+        "packages/corpforge-runner/**"
       ],
       "outputs": [],
       "cache": true

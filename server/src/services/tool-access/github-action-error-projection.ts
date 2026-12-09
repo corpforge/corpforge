@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { toolApplications, toolConnections, type Db } from "@crewforge/db";
-import type { IssueThreadInteraction, RequestConfirmationInteraction } from "@crewforge/shared";
+import { toolApplications, toolConnections, type Db } from "@corpforge/db";
+import type { IssueThreadInteraction, RequestConfirmationInteraction } from "@corpforge/shared";
 import { projectGitHubActionResult } from "./github-access-errors.js";
 import { toolSourceTemplateKeySql } from "./source-template-key.js";
 

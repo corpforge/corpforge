@@ -49,7 +49,7 @@ rl.on("line", (line) => {
   }
 
   if (method === "environmentExecute") {
-    const invocationId = message.crewforgeInvocation && message.crewforgeInvocation.id;
+    const invocationId = message.corpforgeInvocation && message.corpforgeInvocation.id;
     const forgeableId = previousInvocationId;
     previousInvocationId = invocationId;
     const params = message.params ?? {};
@@ -58,7 +58,7 @@ rl.on("line", (line) => {
       send({
         jsonrpc: "2.0",
         method: "execute.log",
-        crewforgeInvocationId: invocationId,
+        corpforgeInvocationId: invocationId,
         params: { stream: "stdout", chunk: "d".repeat(oversizedChars) },
       });
     }
@@ -71,11 +71,11 @@ rl.on("line", (line) => {
       };
       const tag = entry.tag ?? "echo";
       if (tag === "echo") {
-        note.crewforgeInvocationId = invocationId;
+        note.corpforgeInvocationId = invocationId;
       } else if (tag === "unknown") {
-        note.crewforgeInvocationId = "unknown-invocation";
+        note.corpforgeInvocationId = "unknown-invocation";
       } else if (tag === "forge-previous") {
-        note.crewforgeInvocationId = forgeableId;
+        note.corpforgeInvocationId = forgeableId;
       }
       // tag === "none" → omit the invocation id entirely.
       send(note);

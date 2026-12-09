@@ -1,6 +1,6 @@
 # Bundled UI Fonts
 
-Crewforge bundles Inter for the board UI so screenshots and packaged installs use
+CorpForge bundles Inter for the board UI so screenshots and packaged installs use
 the same sans-serif text stack without relying on host font packages.
 
 ## Inter

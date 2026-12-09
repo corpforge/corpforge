@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Db } from "@crewforge/db";
-import { defaultGitHubReviewPolicy } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { defaultGitHubReviewPolicy } from "@corpforge/shared";
 import { resolveGitHubReviewInstructions } from "./review-instructions.js";
 
 const policy = { ...defaultGitHubReviewPolicy(), instructions: "REVIEW_POLICY" };

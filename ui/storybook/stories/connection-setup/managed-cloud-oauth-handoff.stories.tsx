@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ManagedOAuthHandoffState } from "@/pages/apps/CrewforgeCloudOAuthHandoff";
+import { ManagedOAuthHandoffState } from "@/pages/apps/CorpforgeCloudOAuthHandoff";
 
 const meta: Meta<typeof ManagedOAuthHandoffState> = {
   id: "apps-managed-cloud-oauth-handoff",
   title: "Apps, channels, and extensions/Connection setup/Apps/Managed Cloud OAuth handoff",
   component: ManagedOAuthHandoffState,
   parameters: { layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "connection-setup/handoff"
       ],
@@ -34,13 +34,13 @@ export const ResumingAfterReauthentication: Story = {
 export const RetryAfterInfrastructureFailure: Story = {
   args: {
     phase: "error",
-    error: "Crewforge Cloud couldn’t prepare secure sign-in. Try again.",
+    error: "CorpForge Cloud couldn’t prepare secure sign-in. Try again.",
   },
 };
 
 export const TerminalExpiredSession: Story = {
   args: {
     phase: "error",
-    error: "This sign-in expired. Return to Crewforge and start the connection again.",
+    error: "This sign-in expired. Return to CorpForge and start the connection again.",
   },
 };

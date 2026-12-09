@@ -1,4 +1,4 @@
-import { instanceExperimentalSettingsSchema } from "@crewforge/shared";
+import { instanceExperimentalSettingsSchema } from "@corpforge/shared";
 import type { CaseSummary, CaseDetail, CaseEvent, CaseHandoffView } from "@/api/cases";
 import { prepareFixtureApi, type FixtureState } from "./api";
 export const caseItem: CaseSummary = {

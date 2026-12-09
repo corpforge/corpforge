@@ -9,7 +9,7 @@ function stripAnsi(text: string): string {
 }
 
 /**
- * Parse Hermes Agent stdout into TranscriptEntry objects for the Crewforge UI.
+ * Parse Hermes Agent stdout into TranscriptEntry objects for the CorpForge UI.
  *
  * Hermes CLI quiet-mode output patterns:
  *   Assistant:  "  ┊ 💬 {text}"
@@ -17,11 +17,11 @@ function stripAnsi(text: string): string {
  *   Tool (pipe): "  [done] ┊ {emoji} {verb:9} {detail}  {duration} ({total})"
  *   System:     "[hermes] ..."
  *
- * We emit structured tool_call/tool_result pairs so Crewforge renders proper
+ * We emit structured tool_call/tool_result pairs so CorpForge renders proper
  * tool cards (with status icons, expand/collapse) instead of raw stdout blocks.
  */
 
-import type { TranscriptEntry } from "@crewforge/adapter-utils";
+import type { TranscriptEntry } from "@corpforge/adapter-utils";
 
 import { TOOL_OUTPUT_PREFIX } from "../shared/constants.js";
 
@@ -161,7 +161,7 @@ let toolCallCounter = 0;
 
 /**
  * Generate a synthetic toolUseId for pairing tool_call with tool_result.
- * Crewforge uses this to match them in normalizeTranscript.
+ * CorpForge uses this to match them in normalizeTranscript.
  */
 function syntheticToolUseId(): string {
   return `hermes-tool-${++toolCallCounter}`;
@@ -184,7 +184,7 @@ function isThinkingLine(line: string): boolean {
  * Parse a single line of Hermes stdout into transcript entries.
  *
  * Emits structured tool_call/tool_result pairs (with synthetic IDs) so
- * Crewforge renders proper tool cards with status icons and expand/collapse.
+ * CorpForge renders proper tool cards with status icons and expand/collapse.
  *
  * @param line  Raw stdout line from Hermes CLI
  * @param ts    ISO timestamp for the entry
@@ -198,7 +198,7 @@ export function parseHermesStdoutLine(
   if (!trimmed) return [];
 
   // ── System/adapter messages ────────────────────────────────────────────
-  if (trimmed.startsWith("[hermes]") || trimmed.startsWith("[crewforge]")) {
+  if (trimmed.startsWith("[hermes]") || trimmed.startsWith("[corpforge]")) {
     return [{ kind: "system", ts, text: trimmed }];
   }
 
@@ -211,7 +211,7 @@ export function parseHermesStdoutLine(
 
   // ── MCP / server init noise reclassified from stderr by wrappedOnLog ──
   // Pattern: [2026-03-25T10:40:53.941Z] INFO: ...
-  // Emit as stderr so Crewforge groups them into the amber accordion.
+  // Emit as stderr so CorpForge groups them into the amber accordion.
   if (/^\[\d{4}-\d{2}-\d{2}T/.test(trimmed)) {
     return [{ kind: "stderr", ts, text: trimmed }];
   }

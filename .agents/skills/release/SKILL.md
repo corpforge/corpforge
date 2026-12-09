@@ -1,14 +1,14 @@
 ---
 name: release
 description: >
-  Coordinate a full Crewforge release across engineering verification, npm,
+  Coordinate a full CorpForge release across engineering verification, npm,
   GitHub, smoke testing, and announcement follow-up. Use when leadership asks
   to ship a release, not merely to discuss versioning.
 ---
 
 # Release Coordination Skill
 
-Run the full Crewforge maintainer release workflow, not just an npm publish.
+Run the full CorpForge maintainer release workflow, not just an npm publish.
 
 This skill coordinates:
 
@@ -40,7 +40,7 @@ Before proceeding, verify all of the following:
 4. The candidate SHA has passed the verification gate or is about to.
 5. If manifests changed, the CI-owned `pnpm-lock.yaml` refresh is already merged on `master`.
 6. npm publish rights are available through GitHub trusted publishing, or through local npm auth for emergency/manual use.
-7. If running through Crewforge, you have issue context for status updates and follow-up task creation.
+7. If running through CorpForge, you have issue context for status updates and follow-up task creation.
 
 If any precondition fails, stop and report the blocker.
 
@@ -55,7 +55,7 @@ Collect these inputs up front:
 
 ## Step 0 — Release Model
 
-Crewforge now uses a commit-driven release model:
+CorpForge now uses a commit-driven release model:
 
 1. every push to `master` publishes a canary automatically
 2. canaries use `YYYY.MDD.P-canary.N`
@@ -90,7 +90,7 @@ Useful commands:
 ```bash
 git tag --list 'v*' --sort=-version:refname | head -1
 git log --oneline --no-merges
-npm view crewforge@canary version
+npm view corpforge@canary version
 ```
 
 ## Step 2 — Draft the Stable Changelog
@@ -137,7 +137,7 @@ Confirm:
 Useful checks:
 
 ```bash
-npm view crewforge@canary version
+npm view corpforge@canary version
 git tag --list 'canary/v*' --sort=-version:refname | head -5
 ```
 
@@ -146,13 +146,13 @@ git tag --list 'canary/v*' --sort=-version:refname | head -5
 Run:
 
 ```bash
-CREWFORGE_VERSION=canary ./scripts/docker-onboard-smoke.sh
+CORPFORGE_VERSION=canary ./scripts/docker-onboard-smoke.sh
 ```
 
 Useful isolated variant:
 
 ```bash
-HOST_PORT=3232 DATA_DIR=./data/release-smoke-canary CREWFORGE_VERSION=canary ./scripts/docker-onboard-smoke.sh
+HOST_PORT=3232 DATA_DIR=./data/release-smoke-canary CORPFORGE_VERSION=canary ./scripts/docker-onboard-smoke.sh
 ```
 
 Confirm:
@@ -212,7 +212,7 @@ Create or verify follow-up work for:
 
 - website changelog publishing
 - launch post / social announcement
-- release summary in Crewforge issue context
+- release summary in CorpForge issue context
 
 These should reference the stable release, not the canary.
 
@@ -223,8 +223,8 @@ deterministic case tree. This is part of the release dogfood path, not an
 optional artifact. If the API returns `403 Cases are disabled`, stop and report
 that the operator must enable `experimental.enableCases`.
 
-Use the current release issue's `CREWFORGE_COMPANY_ID`, `CREWFORGE_API_URL`,
-`CREWFORGE_API_KEY`, and `CREWFORGE_RUN_ID`. Include `X-Crewforge-Run-Id` on
+Use the current release issue's `CORPFORGE_COMPANY_ID`, `CORPFORGE_API_URL`,
+`CORPFORGE_API_KEY`, and `CORPFORGE_RUN_ID`. Include `X-Corpforge-Run-Id` on
 all writes so the case activity feed can attribute the run back to the issue.
 
 Create or upsert the parent `release` case first:
@@ -233,9 +233,9 @@ Create or upsert the parent `release` case first:
 POST /api/companies/:companyId/cases
 {
   "caseType": "release",
-  "key": "crewforge-release:vYYYY.MDD.P",
-  "title": "Crewforge vYYYY.MDD.P release",
-  "summary": "Stable release content package for Crewforge vYYYY.MDD.P.",
+  "key": "corpforge-release:vYYYY.MDD.P",
+  "title": "CorpForge vYYYY.MDD.P release",
+  "summary": "Stable release content package for CorpForge vYYYY.MDD.P.",
   "status": "in_progress",
   "fields": {
     "schema_version": 1,
@@ -268,9 +268,9 @@ Write the parent body document immediately after the upsert:
 ```http
 PUT /api/cases/:releaseCaseId/documents/body
 {
-  "title": "Crewforge vYYYY.MDD.P release body",
+  "title": "CorpForge vYYYY.MDD.P release body",
   "format": "markdown",
-  "body": "# Crewforge vYYYY.MDD.P\n\nRelease summary and links...",
+  "body": "# CorpForge vYYYY.MDD.P\n\nRelease summary and links...",
   "changeSummary": "Initial release case body"
 }
 ```
@@ -278,9 +278,9 @@ PUT /api/cases/:releaseCaseId/documents/body
 Then create or upsert these child cases with `parentCaseId` set to the release
 case id:
 
-- `blog_post`, key `crewforge-release:vYYYY.MDD.P:blog-post`, status
+- `blog_post`, key `corpforge-release:vYYYY.MDD.P:blog-post`, status
   `in_progress`, body document key `body`
-- `tweet_storm`, key `crewforge-release:vYYYY.MDD.P:tweet-storm`, status
+- `tweet_storm`, key `corpforge-release:vYYYY.MDD.P:tweet-storm`, status
   `in_progress`, body document key `body`
 
 Use deterministic keys exactly so rerunning the release-content flow upserts the

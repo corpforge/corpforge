@@ -1,4 +1,4 @@
-import { createDb } from "@crewforge/db";
+import { createDb } from "@corpforge/db";
 import { migrateRunEvidence } from "../src/services/run-evidence-migration.js";
 import { isCloudManagedInstance } from "../src/services/cloud-instance.js";
 import { cloudRuntimeConfigService } from "../src/services/cloud-runtime-config.js";

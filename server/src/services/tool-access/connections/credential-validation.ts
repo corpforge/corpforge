@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { companySecrets } from "@crewforge/db";
-import { CLASS3_STATIC_LEASE_ALLOWLIST } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { companySecrets } from "@corpforge/db";
+import { CLASS3_STATIC_LEASE_ALLOWLIST } from "@corpforge/shared";
 import { unprocessable } from "../../../errors.js";
 
 function assertClass3ToolCredentialRefAllowed(ref: {

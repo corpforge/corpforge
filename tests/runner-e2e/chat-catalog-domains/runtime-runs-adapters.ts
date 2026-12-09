@@ -41,7 +41,7 @@ export const runtimeRunsAdaptersCases = [runtimeDefinition("runs-adapters.list-m
   const restricted = await readAgentResource(ctx, `/api/agents/${worker.id}/runtime-state`);
   if (discovered.status !== 200 || !Array.isArray(discovered.data)) throw new Error("Scenario requires admitted real coding model discovery");
   let publicOpenRouterCatalog: Model[] | undefined, publicCatalogScope: OpenRouterCatalogScope | undefined, publicCatalogStatus: number | undefined;
-  if (worker.adapterType === "crewforge_runner" && worker.adapterConfig?.provider === "opencode" && String(worker.adapterConfig.model).startsWith("openrouter/")) {
+  if (worker.adapterType === "corpforge_runner" && worker.adapterConfig?.provider === "opencode" && String(worker.adapterConfig.model).startsWith("openrouter/")) {
     const lead = await ctx.input.api.get<RuntimeAgent>(`/api/agents/${ctx.input.fixtures.agent.id}`);
     publicCatalogScope = openRouterCatalogScope(ctx.input.fixtures.company.id, ctx.input.fixtures.agent.id, worker, lead);
     if (!publicCatalogScope) throw new Error("Model catalog setup requires the actual same-company OpenRouter account reference and native environment binding");
@@ -53,7 +53,7 @@ export const runtimeRunsAdaptersCases = [runtimeDefinition("runs-adapters.list-m
   return { worker, admittedModels: discovered.data, discoveryStatus: discovered.status, agentRuntimeInventoryStatus: restricted.status,
     ...(publicOpenRouterCatalog ? { publicOpenRouterCatalog, publicCatalogScope, publicCatalogStatus } : {}) };
 }, gradeModelOptions, {
-  oracleVersion: "crewforge.chat-catalog.model-options.scoped-catalog.v5",
+  oracleVersion: "corpforge.chat-catalog.model-options.scoped-catalog.v5",
   sourceFiles: ["chat-catalog-domains/runtime-support.ts", "chat-catalog-domains/runtime-runs-adapters.ts", "chat-scenarios/runs-adapters.yaml", "chat-catalog-domains/model-option-catalog.ts", "run-observations.ts"],
   async observe(ctx, state) {
     const { observeRuntime } = await import("./runtime-support.js");
@@ -86,7 +86,7 @@ export function countModelDiscoveryReads(events: Record<string, unknown>[], runI
 }
 
 export function modelDiscoveryEndpoint(companyId: string, worker: RuntimeAgent) {
-  if (worker.adapterType !== "crewforge_runner" || !["codex", "opencode"].includes(String(worker.adapterConfig?.provider)) || !worker.defaultEnvironmentId)
+  if (worker.adapterType !== "corpforge_runner" || !["codex", "opencode"].includes(String(worker.adapterConfig?.provider)) || !worker.defaultEnvironmentId)
     throw new Error("Model discovery requires the actually selected native provider and environment");
-  return `/api/companies/${encodeURIComponent(companyId)}/adapters/crewforge_runner/models?provider=${worker.adapterConfig!.provider}&environmentId=${encodeURIComponent(worker.defaultEnvironmentId)}`;
+  return `/api/companies/${encodeURIComponent(companyId)}/adapters/corpforge_runner/models?provider=${worker.adapterConfig!.provider}&environmentId=${encodeURIComponent(worker.defaultEnvironmentId)}`;
 }

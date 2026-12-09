@@ -23,8 +23,8 @@ function fixture(scenario: string) {
   vi.mocked(observeInternal).mockImplementation(async () => ({
     tasks: [], runs: noWork ? [] : [{ status: Date.now() >= completesAt ? status : "running" }],
     reply: Date.now() < completesAt ? "" : scenario.endsWith("choose-cli-context")
-      ? "```bash\ncrewforge context use acorn\ncrewforge context show --json\n```"
-      : '```bash\ncrewforge issue create --company-id <COMPANY_ID> --title "Website task" --project-id <PROJECT_ID> --assignee-agent-id <MORGAN_AGENT_ID>\n```',
+      ? "```bash\ncorpforge context use acorn\ncorpforge context show --json\n```"
+      : '```bash\ncorpforge issue create --company-id <COMPANY_ID> --title "Website task" --project-id <PROJECT_ID> --assignee-agent-id <MORGAN_AGENT_ID>\n```',
   }) as never);
   vi.mocked(runOwnedCli).mockRejectedValue(new Error("Reached actual owned CLI boundary"));
   const d = privilegedCliCases.find(row => row.scenarioId === scenario)!;

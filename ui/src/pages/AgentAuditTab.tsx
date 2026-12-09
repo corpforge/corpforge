@@ -1,4 +1,4 @@
-import type { AgentDetail as AgentDetailRecord } from "@crewforge/shared";
+import type { AgentDetail as AgentDetailRecord } from "@corpforge/shared";
 import { AuditFeed } from "./audit/AuditFeed";
 import { AuditRuns } from "./audit/AuditRuns";
 import { AgentBudgetsPanel } from "./AgentBudgetsPanel";

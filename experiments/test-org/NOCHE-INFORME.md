@@ -4,13 +4,13 @@ Plan programado para las 23:00; empezó a las 23:49 porque la sesión estaba ocu
 este proyecto (orden del usuario). Informe actualizado fase por fase.
 
 ## Estado de partida
-- Servidor de Crewforge **caído**: el sistema lo cerró por falta de memoria (aviso del entorno: no relanzarlo por
+- Servidor de CorpForge **caído**: el sistema lo cerró por falta de memoria (aviso del entorno: no relanzarlo por
   cuenta propia). Postgres sano. RAM libre: 3,4 GB.
 - Decisión: hacer las fases que no necesitan el servidor (B, C, D) y **dejar la E (filial de vídeo) para cuando el usuario
   pida arrancar el servidor**.
 
 ## Fase B — Baseline congelado ✔
-- Etiquetas anotadas **subidas al fork**: `baseline-crewforge-2026-11-12` (commit `6dd8611a2f`, Crewforge sin modificar) y
+- Etiquetas anotadas **subidas al fork**: `baseline-corpforge-2026-11-12` (commit `6dd8611a2f`, CorpForge sin modificar) y
   `baseline-lab-2026-11-12` (rama del laboratorio).
 - Copia de Postgres: `D:\proyectos\test-org-data\backups\baseline-2026-11-12.sql` (31 MB, 39.361 líneas, 322 tablas).
 - `D:\proyectos\test-software`: etiqueta `baseline-v1` sobre `main`.
@@ -27,7 +27,7 @@ borrar +60/−30/−30); editar ("Editando «Compra»", Guardar/Cancelar); borra
 deshacer"); el mismo enlace en otra pestaña muestra el estado guardado; enlaces inválidos → "Grupo no encontrado" con salida;
 validación por campo en el formulario de gasto; la página **no se puede incrustar en un iframe** (bien, seguridad).
 
-**Detalles de UX (menores, sin tareas creadas porque el servidor de Crewforge estaba parado):**
+**Detalles de UX (menores, sin tareas creadas porque el servidor de CorpForge estaba parado):**
 1. "Ana" (el primer miembro) aparece **marcada por defecto** como participante; los demás no.
 2. El **mensaje de error de duplicado persiste** tras otras acciones y el campo conserva el texto rechazado ("ana").
 3. El estado de éxito ("Gasto «Compra» guardado.") sigue visible al empezar otro gasto.
@@ -37,25 +37,25 @@ validación por campo en el formulario de gasto; la página **no se puede incrus
 7. **No se pudo probar un viewport móvil real**: la ventana de Chrome no se deja redimensionar. Aproximación estrechando la
    página a 390 px: sin desbordes y controles ≥44 px de alto. Pendiente: prueba en un móvil real.
 
-## Fase D — Desarrollo en Crewforge (ramas en el fork; nada en `master`, sin PRs)
-Worktree `D:\proyectos\clipclip\.claude\worktrees\dev-night` desde la etiqueta `baseline-crewforge-2026-11-12`
+## Fase D — Desarrollo en CorpForge (ramas en el fork; nada en `master`, sin PRs)
+Worktree `D:\proyectos\clipclip\.claude\worktrees\dev-night` desde la etiqueta `baseline-corpforge-2026-11-12`
 (rama local `dev/night-base`, sin cambios).
 
 ### D1 — Herramienta de desarrollo en Windows (con Modo desarrollador)
 | Comprobación | Resultado |
 |---|---|
-| `pnpm install --frozen-lockfile` | **OK** (31 s), **0 errores `EPERM`**; el `postinstall` de symlinks (`link-plugin-dev-sdk`) ya funciona ("Linked @crewforge/plugin-sdk into 10 excluded plugin(s)"). Avisos benignos "Failed to create bin" de paquetes sin compilar. |
-| typecheck `@crewforge/adapter-utils` y `adapter-claude-local` | **OK** |
+| `pnpm install --frozen-lockfile` | **OK** (31 s), **0 errores `EPERM`**; el `postinstall` de symlinks (`link-plugin-dev-sdk`) ya funciona ("Linked @corpforge/plugin-sdk into 10 excluded plugin(s)"). Avisos benignos "Failed to create bin" de paquetes sin compilar. |
+| typecheck `@corpforge/adapter-utils` y `adapter-claude-local` | **OK** |
 | Vitest `adapter-utils/src/server-utils.test.ts` (baseline) | 135 pasan, 6 omitidos |
 | `pnpm verify --explain` | **Código 2 tras 329 s** (= "necesita verificación más amplia" según AGENTS.md; se toca un paquete compartido). No se lanzó la suite completa. |
 | Vitest `claude-local/src/server/test.probe.test.ts` | **18 de 23 fallan en el baseline** en Windows: el montaje del sandbox falso acaba en `claude_managed_config_dir_failed` (los tests suponen un host POSIX). |
 | Vitest `claude-local/src/server/probe-env.test.ts` | **1 de 6 falla en el baseline**: "resolves claude from the trusted PATH" crea un ejecutable `claude` sin extensión y Windows exige `PATHEXT`. |
-| Efecto lateral de los tests | Escriben en el HOME real: crearon `C:\Users\villa\.crewforge\instances\default\companies\company-1\…\settings.json` (1 archivo). **No se pudo borrar** (el sistema denegó el borrado y el plan prohibía borrar datos): eliminarlo a mano si se quiere. |
+| Efecto lateral de los tests | Escriben en el HOME real: crearon `C:\Users\villa\.corpforge\instances\default\companies\company-1\…\settings.json` (1 archivo). **No se pudo borrar** (el sistema denegó el borrado y el plan prohibía borrar datos): eliminarlo a mano si se quiere. |
 
 ### D2 — `fix/skill-symlink-fallback` (commit `d9ad22089e`, subida al fork)
-- `linkCrewforgeSkillWithFallback` (en `adapter-utils/src/server-utils.ts`): symlink → **junction en Windows** → **copia**
-  (`materializeCrewforgeSkillCopy`) cuando falla con `EPERM/EACCES/ENOTSUP/EOPNOTSUPP`; cualquier otro error se relanza.
-  `ensureCrewforgeSkillSymlink` la usa por defecto, así que arregla también pi-local, hermes y ACP.
+- `linkCorpforgeSkillWithFallback` (en `adapter-utils/src/server-utils.ts`): symlink → **junction en Windows** → **copia**
+  (`materializeCorpforgeSkillCopy`) cuando falla con `EPERM/EACCES/ENOTSUP/EOPNOTSUPP`; cualquier otro error se relanza.
+  `ensureCorpforgeSkillSymlink` la usa por defecto, así que arregla también pi-local, hermes y ACP.
 - El prompt bundle de claude-local registra en el log del run `Skill "…" could not be symlinked (EPERM); made available as a
   junction/copy instead.` → el fallo ya **no es silencioso**.
 - TDD rojo → verde: 6 tests nuevos (141 pasan en `server-utils.test.ts`), typecheck de los dos paquetes en verde.
@@ -79,12 +79,12 @@ no toca el entorno (nombre inicial `fix/agent-probe-windows` descartado).
 - Sigue sin explicar la **intermitencia** de la sonda (a veces pasaba y a veces no con la misma configuración).
 
 ## Fase E — Filial de vídeo: aplazada esa noche (ejecutada el 13/11 por la tarde; ver «Fase E ejecutada» al final)
-El servidor de Crewforge estaba parado (cerrado por el sistema por falta de memoria) y el aviso del entorno indica no
+El servidor de CorpForge estaba parado (cerrado por el sistema por falta de memoria) y el aviso del entorno indica no
 relanzarlo por cuenta propia. Pendiente para cuando el usuario lo pida. Dato útil: `ffmpeg` está instalado
 (`…\Gyan.FFmpeg…\ffmpeg-9.0.2-full_build\bin\ffmpeg.exe`, en el PATH del usuario).
 
 ## Estado final
-- Servidor de Crewforge: **parado**. Postgres (Docker): arriba y sano. 13 agentes en reposo (sin runs en curso).
+- Servidor de CorpForge: **parado**. Postgres (Docker): arriba y sano. 13 agentes en reposo (sin runs en curso).
 - Chrome: pestañas cerradas. App temporal de Cuentas Claras: parada y carpeta borrada.
 - Worktree `dev-night` conservado (ramas `dev/night-base` local, `fix/skill-symlink-fallback`, `fix/agent-probe-language-neutral`).
 - Sin ninguna atribución a una IA en los commits de esta noche.
@@ -92,7 +92,7 @@ relanzarlo por cuenta propia. Pendiente para cuando el usuario lo pida. Dato út
 ## Recomendaciones
 1. Revisar las dos ramas del fork (`fix/skill-symlink-fallback`, `fix/agent-probe-language-neutral`); abrir PR al upstream solo si se quiere.
 2. Hacer pasar en Windows la suite de la sonda de claude-local (tests que suponen POSIX) antes de seguir modificando esa zona.
-3. Arrancar el servidor (sin UI) y ejecutar la fase E (vídeo); crear en Crewforge las tareas de UX de la fase C.
+3. Arrancar el servidor (sin UI) y ejecutar la fase E (vídeo); crear en CorpForge las tareas de UX de la fase C.
 4. Investigar la intermitencia de la sonda con el prompt nuevo (¿desaparece?).
 
 ## Fase E ejecutada (13/11, 15:22-15:39 UTC) — filial de vídeo
@@ -106,7 +106,7 @@ CEO → Director de Vídeo (`TES-77`) → Guionista (`TES-78`) → Editor (`TES-
   CTA/marca/funciones) aunque el encargo parecía claro → la instrucción de preguntar sin tope funciona.
 - **Aprobaciones del board** (como operador, anotadas en `board-actions.md`): respuestas a las 5 preguntas; guion v1; vídeo v1;
   paquete de publicación **solo como borrador**. **Nunca se aprobó publicar** y no se publicó nada.
-- **Documentos publicados en Crewforge:** `guion` (TES-78 y TES-77) y `paquete-publicacion` (TES-80). **Adjuntos** (entregables):
+- **Documentos publicados en CorpForge:** `guion` (TES-78 y TES-77) y `paquete-publicacion` (TES-80). **Adjuntos** (entregables):
   `.mp4`, `.srt` y miniatura `.png` en TES-79/TES-77.
 - **`ffmpeg`:** el Editor lo detectó y lo usó (también `ffprobe`) sin ayuda.
 - **Vídeo (revisado con `ffprobe` y hoja de fotogramas):** 20,000 s, 1080×1920, H.264 25 fps, audio AAC 48 kHz (media −22,7 dB,

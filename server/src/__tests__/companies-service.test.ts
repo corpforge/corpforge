@@ -21,7 +21,7 @@ import {
   principalPermissionGrants,
   routines,
   routineTriggers,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -43,7 +43,7 @@ import { deriveIssuePrefixBase } from "../services/issue-prefix.js";
 import { readBuiltInAgentMarker } from "../lib/built-in-agent-metadata.js";
 import { builtInAgentService, reconcileBuiltInAgentsOnStartup } from "../services/built-in-agents.js";
 
-const externalUrl = resolveExternalTestDatabaseUrl("CREWFORGE_COMPANIES_TEST_DATABASE_URL");
+const externalUrl = resolveExternalTestDatabaseUrl("CORPFORGE_COMPANIES_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalUrl ? { supported: true, reason: undefined } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -74,7 +74,7 @@ describeEmbeddedPostgres("companyService", () => {
 
   beforeAll(async () => {
     if (externalUrl) await applyPendingMigrations(externalUrl);
-    else tempDb = await startEmbeddedPostgresTestDatabase("crewforge-company-service-");
+    else tempDb = await startEmbeddedPostgresTestDatabase("corpforge-company-service-");
     db = createDb(externalUrl ?? tempDb!.connectionString);
   }, 20_000);
 
@@ -159,7 +159,7 @@ describeEmbeddedPostgres("companyService", () => {
       .from(companySkills)
       .where(and(
         eq(companySkills.companyId, created.id),
-        eq(companySkills.key, "crewforge/bundled/crewforge-operations/reflection-coach"),
+        eq(companySkills.key, "corpforge/bundled/corpforge-operations/reflection-coach"),
       ));
     expect(skill).toMatchObject({
       slug: "reflection-coach",
@@ -999,11 +999,11 @@ describeEmbeddedPostgres("companyService", () => {
     beforeEach(() => {
       // The tenant server token is the managed-instance signal the prefix
       // re-derivation gates on.
-      process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-server-token";
+      process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-server-token";
     });
 
     afterEach(() => {
-      delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
+      delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
     });
 
     async function seedCompanyWithWork(name: string, issuePrefix: string) {
@@ -1196,7 +1196,7 @@ describeEmbeddedPostgres("companyService", () => {
     });
 
     it("never touches the prefix on a self-hosted instance", async () => {
-      delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
+      delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
       const companyId = await seedCompanyWithWork("Acme Robotics", "ACM");
 
       const updated = await companyService(db).update(

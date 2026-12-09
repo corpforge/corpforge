@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { isCursorUnknownSessionError, parseCursorJsonl } from "@crewforge/adapter-cursor-local/server";
-import { parseCursorStdoutLine } from "@crewforge/adapter-cursor-local/ui";
-import { printCursorStreamEvent } from "@crewforge/adapter-cursor-local/cli";
+import { isCursorUnknownSessionError, parseCursorJsonl } from "@corpforge/adapter-cursor-local/server";
+import { parseCursorStdoutLine } from "@corpforge/adapter-cursor-local/ui";
+import { printCursorStreamEvent } from "@corpforge/adapter-cursor-local/cli";
 
 describe("cursor parser", () => {
   it.each([
@@ -172,7 +172,7 @@ describe("cursor ui stdout parser", () => {
 
   it("compacts shellToolCall and shell tool result for run log", () => {
     const ts = "2026-03-05T00:00:00.000Z";
-    const longCommand = "curl -s -X POST \"$CREWFORGE_API_URL/api/issues/abc/checkout\" -H \"Authorization: Bearer $CREWFORGE_API_KEY\"";
+    const longCommand = "curl -s -X POST \"$CORPFORGE_API_URL/api/issues/abc/checkout\" -H \"Authorization: Bearer $CORPFORGE_API_KEY\"";
 
     expect(
       parseCursorStdoutLine(

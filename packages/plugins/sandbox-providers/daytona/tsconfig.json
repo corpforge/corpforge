@@ -6,7 +6,7 @@
     "lib": ["ES2023"],
     "types": ["node"],
     "paths": {
-      "@crewforge/plugin-sdk": ["../../sdk/dist/index.d.ts"]
+      "@corpforge/plugin-sdk": ["../../sdk/dist/index.d.ts"]
     }
   },
   "include": ["src"]

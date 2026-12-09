@@ -1,4 +1,4 @@
-import type { AgentInstructionsFileSummary } from "@crewforge/shared";
+import type { AgentInstructionsFileSummary } from "@corpforge/shared";
 import { formatDate } from "@/lib/utils";
 
 /** Missing historical metadata must never become an invented creation date. */

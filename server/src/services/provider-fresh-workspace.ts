@@ -8,10 +8,10 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import { and, asc, eq } from "drizzle-orm";
-import { executionWorkspaces, heartbeatRuns, issues, projectWorkspaces, workspaceOperations, type Db } from "@crewforge/db";
-import { freshWorkspaceSchema, type PluginFreshWorkspace } from "@crewforge/plugin-sdk";
-import type { ExecutionWorkspace } from "@crewforge/shared";
-import { resolveCrewforgeInstanceRoot } from "../home-paths.js";
+import { executionWorkspaces, heartbeatRuns, issues, projectWorkspaces, workspaceOperations, type Db } from "@corpforge/db";
+import { freshWorkspaceSchema, type PluginFreshWorkspace } from "@corpforge/plugin-sdk";
+import type { ExecutionWorkspace } from "@corpforge/shared";
+import { resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { getStorageService } from "../storage/index.js";
 import { recoveryRunAncestry } from "./recovery-run-ancestry.js";
 import { readSnapshot } from "./workspace-recovery-snapshot.js";
@@ -44,7 +44,7 @@ export async function stageProviderFreshWorkspace(input: {
   if (input.existing?.recoverySnapshots.length === 0) return freshWorkspaceSchema.parse(input.existing);
   const storage = getStorageService();
   const sources = await recoveryRunAncestry({ ...input, sourceRunIds: [input.sourceRunId] });
-  const stagingRoot = path.join(resolveCrewforgeInstanceRoot(), "runtime", "provider-recovery", input.companyId, fresh.attemptId);
+  const stagingRoot = path.join(resolveCorpforgeInstanceRoot(), "runtime", "provider-recovery", input.companyId, fresh.attemptId);
   await mkdir(stagingRoot, { recursive: true, mode: 0o700 });
   const root = await realpath(stagingRoot);
   for (const { id: sourceRunId } of sources) {
@@ -164,6 +164,6 @@ export async function reserveFreshPluginTaskWorkspace(input: {
 
 export async function releaseProviderRecoveryTransfers(companyId: string, input: PluginFreshWorkspace) {
   const fresh = freshWorkspaceSchema.parse(input);
-  await rm(path.join(resolveCrewforgeInstanceRoot(), "runtime", "provider-recovery", companyId, fresh.attemptId),
+  await rm(path.join(resolveCorpforgeInstanceRoot(), "runtime", "provider-recovery", companyId, fresh.attemptId),
     { recursive: true, force: true });
 }

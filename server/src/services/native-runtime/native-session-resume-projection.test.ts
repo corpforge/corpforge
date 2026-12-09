@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { agents, companies, createDb, heartbeatRunEvents, heartbeatRuns, issues, type Db } from "@crewforge/db";
+import { agents, companies, createDb, heartbeatRunEvents, heartbeatRuns, issues, type Db } from "@corpforge/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { resolveExternalTestDatabaseUrl } from "../../__tests__/helpers/external-test-database.js";
 import { findNativeSessionResumeRun } from "./native-session-resume.js";
 import { resolveNativeControllerRecovery } from "./native-controller-recovery.js";
 
-const externalUrl = resolveExternalTestDatabaseUrl("CREWFORGE_TEST_DATABASE_URL");
+const externalUrl = resolveExternalTestDatabaseUrl("CORPFORGE_TEST_DATABASE_URL");
 const supported = Boolean(externalUrl) || (await getEmbeddedPostgresTestSupport()).supported;
 
 (supported ? describe : describe.skip)("native session resume SQL projection", () => {
@@ -19,8 +19,8 @@ const supported = Boolean(externalUrl) || (await getEmbeddedPostgresTestSupport(
   const input = { companyId, agentId, issueId, normalizedSessionId, currentRunId, beforeCreatedAt: at(30) };
   const checkpoint = { sessionId: "provider-session", identity: { runId: "prior" }, complete: [false, 0, "", null] };
   const nativeExecutionInput = { binding: { issueId }, task: { prompt: "Complete native input", description: "Description" }, runtimeContext: { nested: [1, 2] } };
-  const crewforgeWake = { externalChatProvider: "slack", githubReviewConfigurations: [{ key: "configuration", nested: { retained: true } }], other: ["preserved"] };
-  const crewforgeIssue = { id: issueId, title: "Saved canonical title", description: "Saved canonical description" };
+  const corpforgeWake = { externalChatProvider: "slack", githubReviewConfigurations: [{ key: "configuration", nested: { retained: true } }], other: ["preserved"] };
+  const corpforgeIssue = { id: issueId, title: "Saved canonical title", description: "Saved canonical description" };
   const profile = { nativeExecutionInput, sessionCheckpoint: checkpoint, nativeToolContractFingerprint: "fingerprint", unrelated: "Omit" };
   const run = (second: number, overrides: Partial<typeof heartbeatRuns.$inferInsert> = {}) => ({
     id: randomUUID(), companyId, agentId, nativeIssueId: issueId, nativeSessionId: normalizedSessionId,
@@ -29,7 +29,7 @@ const supported = Boolean(externalUrl) || (await getEmbeddedPostgresTestSupport(
   const select = () => findNativeSessionResumeRun(db, input);
   const source = () => run(0, { runnerInstanceId: randomUUID(), processPid: 17, processGroupId: 19, processStartedAt: at(0),
     errorCode: "native_session_interrupted",
-    runnerProfileJson: profile, contextSnapshot: { crewforgeWake, crewforgeIssue: { ...crewforgeIssue, unrelated: "Omit" }, prompt: "Omit" } });
+    runnerProfileJson: profile, contextSnapshot: { corpforgeWake, corpforgeIssue: { ...corpforgeIssue, unrelated: "Omit" }, prompt: "Omit" } });
   const writeProfile = (id: string, value: unknown) => db.execute(sql`update ${heartbeatRuns}
     set runner_profile_json = ${JSON.stringify(value)}::jsonb where ${heartbeatRuns.id} = ${id}`);
 
@@ -61,7 +61,7 @@ const supported = Boolean(externalUrl) || (await getEmbeddedPostgresTestSupport(
     await db.insert(heartbeatRuns).values([saved, run(1), run(2)]);
     const result = await select();
     expect(result).toEqual({ ...saved, runnerProfileJson: { nativeExecutionInput, sessionCheckpoint: checkpoint, nativeToolContractFingerprint: "fingerprint", nativeControllerRecovery: null },
-      contextSnapshot: { crewforgeWake, crewforgeIssue } });
+      contextSnapshot: { corpforgeWake, corpforgeIssue } });
     const stored = await db.select({ profile: heartbeatRuns.runnerProfileJson, context: heartbeatRuns.contextSnapshot }).from(heartbeatRuns).where(eq(heartbeatRuns.id, saved.id));
     expect(stored[0].profile).toEqual(profile);
     expect(stored[0].context).toEqual(saved.contextSnapshot);
@@ -105,14 +105,14 @@ const supported = Boolean(externalUrl) || (await getEmbeddedPostgresTestSupport(
   it("preserves malformed selected context values and missing brief fields", async () => {
     const saved = source();
     await db.insert(heartbeatRuns).values(saved);
-    for (const value of [null, false, 0, "invalid", [], {}, { crewforgeWake: [], crewforgeIssue: { id: issueId, title: false } },
-      { crewforgeIssue: { id: issueId, title: "Valid title without description" } },
-      { crewforgeIssue: { id: issueId, title: "Valid title", description: null } }]) {
+    for (const value of [null, false, 0, "invalid", [], {}, { corpforgeWake: [], corpforgeIssue: { id: issueId, title: false } },
+      { corpforgeIssue: { id: issueId, title: "Valid title without description" } },
+      { corpforgeIssue: { id: issueId, title: "Valid title", description: null } }]) {
       await db.execute(sql`update ${heartbeatRuns} set context_snapshot = ${JSON.stringify(value)}::jsonb where ${heartbeatRuns.id} = ${saved.id}`);
       const result = await select();
       const object = typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
-      expect(result?.contextSnapshot.crewforgeWake).toEqual("crewforgeWake" in object ? object.crewforgeWake : null);
-      expect(result?.contextSnapshot.crewforgeIssue).toEqual("crewforgeIssue" in object ? object.crewforgeIssue : null);
+      expect(result?.contextSnapshot.corpforgeWake).toEqual("corpforgeWake" in object ? object.corpforgeWake : null);
+      expect(result?.contextSnapshot.corpforgeIssue).toEqual("corpforgeIssue" in object ? object.corpforgeIssue : null);
     }
   });
 

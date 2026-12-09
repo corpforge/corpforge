@@ -4,21 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#18181b" />
-    <meta name="apple-mobile-web-app-title" content="Crewforge" />
-    <title>Crewforge</title>
-    <!-- CREWFORGE_RUNTIME_BRANDING_START -->
-    <!-- CREWFORGE_RUNTIME_BRANDING_END -->
-    <!-- CREWFORGE_FAVICON_START -->
+    <meta name="apple-mobile-web-app-title" content="CorpForge" />
+    <title>CorpForge</title>
+    <!-- CORPFORGE_RUNTIME_BRANDING_START -->
+    <!-- CORPFORGE_RUNTIME_BRANDING_END -->
+    <!-- CORPFORGE_FAVICON_START -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <!-- CREWFORGE_FAVICON_END -->
+    <!-- CORPFORGE_FAVICON_END -->
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials" />
     <script>
       (() => {
-        const key = "crewforge.theme";
+        const key = "corpforge.theme";
         const darkThemeColor = "#18181b";
         const lightThemeColor = "#ffffff";
         try {
@@ -46,16 +46,16 @@
     <div id="root"></div>
     <!-- Keep recovery outside #root so it cannot be mistaken for a mounted app.
          It must work even when the app's JavaScript or stylesheet cannot load. -->
-    <section id="crewforge-startup" role="status" aria-live="polite" hidden>
+    <section id="corpforge-startup" role="status" aria-live="polite" hidden>
       <div class="mx-auto flex min-h-screen max-w-2xl flex-col justify-center space-y-4 px-4 py-10">
         <div>
-          <h1 id="crewforge-startup-title" class="text-lg font-semibold">Crewforge couldn’t start</h1>
-          <p id="crewforge-startup-message" class="mt-1 text-sm text-muted-foreground">
+          <h1 id="corpforge-startup-title" class="text-lg font-semibold">CorpForge couldn’t start</h1>
+          <p id="corpforge-startup-message" class="mt-1 text-sm text-muted-foreground">
             Part of the app failed to load. Check your connection and reload this page to try again.
           </p>
         </div>
         <div>
-          <button id="crewforge-startup-reload" type="button" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground">
+          <button id="corpforge-startup-reload" type="button" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground">
             Reload page
           </button>
         </div>
@@ -66,10 +66,10 @@
       // React's error boundary cannot catch an import that prevents React loading.
       (() => {
         const root = document.getElementById("root");
-        const notice = document.getElementById("crewforge-startup");
-        const title = document.getElementById("crewforge-startup-title");
-        const message = document.getElementById("crewforge-startup-message");
-        const reload = document.getElementById("crewforge-startup-reload");
+        const notice = document.getElementById("corpforge-startup");
+        const title = document.getElementById("corpforge-startup-title");
+        const message = document.getElementById("corpforge-startup-message");
+        const reload = document.getElementById("corpforge-startup-reload");
         const retry = () => window.location.reload();
         const finished = () => root.childElementCount > 0;
         const cleanup = () => {
@@ -82,7 +82,7 @@
         };
         const onFailure = () => {
           if (finished()) return cleanup();
-          title.textContent = "Crewforge couldn’t start";
+          title.textContent = "CorpForge couldn’t start";
           message.textContent = "Part of the app failed to load. Check your connection and reload this page to try again.";
           notice.hidden = false;
         };
@@ -97,7 +97,7 @@
         const timer = setTimeout(() => {
           if (finished()) return cleanup();
           if (!notice.hidden) return;
-          title.textContent = "Crewforge is taking longer to load";
+          title.textContent = "CorpForge is taking longer to load";
           message.textContent = "You can keep waiting, or reload this page to try again.";
           notice.hidden = false;
         }, 30_000);

@@ -4,7 +4,7 @@ import type {
   FastResponseTestResult,
   FastResponseHistoryEntry,
   UpdateFastResponse,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 export const fastResponsesApi = {
   settings: (companyId: string) =>

@@ -27,7 +27,7 @@ interface Custody {
 const owned = new WeakMap<ChatCatalogContext, Custody>();
 export async function chatgptPublicOrigin(ctx: ChatCatalogContext) {
   const receiptPath = process.env[PUBLIC_ORIGIN_RECEIPT_ENV],
-    attemptId = process.env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID;
+    attemptId = process.env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID;
   if (!receiptPath || !attemptId)
     throw new Error(
       "Setup blocker: actual named ChatGPT setup requires its selected owned HTTPS-origin receipt",
@@ -73,7 +73,7 @@ async function inputFor(
   for (const c of publicSession.cookies) secrets.push(c.value);
   for (const o of publicSession.origins)
     for (const item of o.localStorage) secrets.push(item.value);
-  const channel = process.env.CREWFORGE_PLAYWRIGHT_CHANNEL;
+  const channel = process.env.CORPFORGE_PLAYWRIGHT_CHANNEL;
   const input: ChatgptInput = {
     operation,
     executionId: ctx.input.execution.id,
@@ -90,7 +90,7 @@ async function inputFor(
     publicSession,
     control,
     executablePath:
-      process.env.CREWFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE ??
+      process.env.CORPFORGE_RUNNER_E2E_CHROMIUM_EXECUTABLE ??
       (channel ? undefined : chromium.executablePath()),
     channel,
   };
@@ -132,7 +132,7 @@ async function start(ctx: ChatCatalogContext, input: ChatgptInput) {
       "A named ChatGPT private child is already owned by this case",
     );
   const directory = await mkdtemp(
-    path.join(tmpdir(), "crewforge-chatgpt-operator-"),
+    path.join(tmpdir(), "corpforge-chatgpt-operator-"),
   );
   await chmod(directory, 0o700);
   try {

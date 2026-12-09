@@ -1,8 +1,8 @@
 import { lstat, mkdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { and, eq, sql } from "drizzle-orm";
-import { chatConversations, issues, executionWorkspaces, projectWorkspaces, type Db } from "@crewforge/db";
-import { resolveCrewforgeInstanceRoot } from "../../home-paths.js";
+import { chatConversations, issues, executionWorkspaces, projectWorkspaces, type Db } from "@corpforge/db";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 
 export type NativeChatWorkspaceScope = {
   companyId: string;
@@ -37,7 +37,7 @@ export async function findNativeChatWorkspaceScope(
   },
 ): Promise<NativeChatWorkspaceScope | null> {
   if (
-    input.adapterType !== "crewforge_runner" ||
+    input.adapterType !== "corpforge_runner" ||
     input.environmentDriver !== "local" ||
     !input.issueId
   )
@@ -77,7 +77,7 @@ export async function findNativeChatWorkspaceScope(
   if (issue.originKind !== "chat_channel" && !issue.hasConversation)
     return null;
   const instanceRoot = await realpath(
-    input.instanceRoot ?? resolveCrewforgeInstanceRoot(),
+    input.instanceRoot ?? resolveCorpforgeInstanceRoot(),
   );
   const projectId = issue.boundWorkspaceId ? issue.boundProjectId : issue.selection?.selection.kind === "task_directory"
     ? null : issue.configuredProjectId ?? (issue.hasConfiguredDefault ? issue.projectId : null);

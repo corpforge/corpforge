@@ -20,8 +20,8 @@ describe("isUnsafeSessionWorkspaceCwd", () => {
   });
 
   it("allows concrete workspace descendants", () => {
-    expect(isUnsafeSessionWorkspaceCwd("/tmp/crewforge-workspace")).toBe(false);
-    expect(isUnsafeSessionWorkspaceCwd("/Users/dotta/crewforge")).toBe(false);
+    expect(isUnsafeSessionWorkspaceCwd("/tmp/corpforge-workspace")).toBe(false);
+    expect(isUnsafeSessionWorkspaceCwd("/Users/dotta/corpforge")).toBe(false);
     expect(isUnsafeSessionWorkspaceCwd(null)).toBe(false);
   });
 });

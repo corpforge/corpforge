@@ -8,7 +8,7 @@ const meta = {
   parameters: {
     layout: "fullscreen",
     initialEntries: ["/PAP/issues"],
-    crewforge: {
+    corpforge: {
       capabilities: ["tasks/organize", "inbox-search/search"],
       status: "proposed",
       home: "design-proposals",

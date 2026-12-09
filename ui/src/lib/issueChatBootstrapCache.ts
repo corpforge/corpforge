@@ -1,5 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import type { IssueChatBootstrap, IssueRecentComments } from "@crewforge/shared";
+import type { IssueChatBootstrap, IssueRecentComments } from "@corpforge/shared";
 import type { RunForIssue } from "@/api/activity";
 import type { ActiveRunForIssue, LiveRunForIssue } from "@/api/heartbeats";
 import { seedIssueIdBatch } from "@/hooks/useIssueIdBatches";

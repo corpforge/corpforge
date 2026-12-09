@@ -9,7 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { agents, companies, completionContracts, createDb, environmentLeases, heartbeatRunEvents, heartbeatRuns, issues, nativeRunFinalizations,
-  nativeRunResults, statusDecisions, workAssessments, type Db } from "@crewforge/db";
+  nativeRunResults, statusDecisions, workAssessments, type Db } from "@corpforge/db";
 import { settleAbsentSandbox, settleStopOnlyCleanup } from "../services/sandbox-stop-and-retain.js";
 import { settleNativeWorkspaceExportResume } from "../services/native-runtime/native-workspace-export-resume.js";
 import type { SandboxAbsenceProof } from "../services/sandbox-absence-proof.js";
@@ -46,8 +46,8 @@ describe("retained native cleanup scheduled lifecycle", () => {
   }
   const cleanup = vi.fn(settle);
   beforeAll(async () => {
-    const external = resolveExternalTestDatabaseUrl("CREWFORGE_RETAINED_CLEANUP_TEST_DATABASE_URL");
-    if (!external) temporary = await startEmbeddedPostgresTestDatabase("crewforge-retained-cleanup-");
+    const external = resolveExternalTestDatabaseUrl("CORPFORGE_RETAINED_CLEANUP_TEST_DATABASE_URL");
+    if (!external) temporary = await startEmbeddedPostgresTestDatabase("corpforge-retained-cleanup-");
     db = createDb(external ?? temporary!.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Retained cleanup lifecycle", issuePrefix: `RC${randomUUID().slice(0, 8)}` });
     await db.insert(agents).values({ id: agentId, companyId, name: "Cleanup agent", adapterType: "codex_local" });
@@ -122,7 +122,7 @@ describe("retained native cleanup scheduled lifecycle", () => {
       companyId: owner.companyId,
       issueId,
       revision: options.revision ?? 1,
-      schemaVersion: "crewforge.completion-contract.v1",
+      schemaVersion: "corpforge.completion-contract.v1",
       policyVersion: "phase6-v3",
       risk: "standard",
       completionAuthority: "server_arbiter",
@@ -326,14 +326,14 @@ describe("retained native cleanup scheduled lifecycle", () => {
     const leaseId = randomUUID(), providerLeaseId = randomUUID(), attemptId = randomUUID(), pluginId = randomUUID();
     const binding = { companyId, runId, leaseId, provider: "daytona" as const, providerLeaseId };
     const marker = { ...binding, requestId: attemptId, pluginId,
-      schema: method === "export-resume" ? "crewforge.workspace-export-resume.v2" : "crewforge.sandbox-stop-and-retain.v1",
+      schema: method === "export-resume" ? "corpforge.workspace-export-resume.v2" : "corpforge.sandbox-stop-and-retain.v1",
       resultId: randomUUID() };
     const [lease] = await db.insert(environmentLeases).values({ id: leaseId, companyId, heartbeatRunId: runId,
       issueId: run!.nativeIssueId, provider: "daytona", providerLeaseId, status: "pending_cleanup", cleanupStatus: "failed",
       metadata: { pluginId, pendingCleanupAttemptId: attemptId,
         [method === "export-resume" ? "nativeWorkspaceExportResume" : "sandboxStopAndRetain"]: marker } }).returning();
     const proof: SandboxAbsenceProof = { ...binding, issueId: run!.nativeIssueId!, ownerToken, v: 1,
-      iss: "crewforge-cloud", aud: "crewforge-sandbox-absence/v1", sub: "fixture", absent: true,
+      iss: "corpforge-cloud", aud: "corpforge-sandbox-absence/v1", sub: "fixture", absent: true,
       iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 60 };
     cleanup.mockImplementation(async input => {
       const [current] = await db.select().from(environmentLeases).where(eq(environmentLeases.id, leaseId));

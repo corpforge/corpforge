@@ -19,8 +19,8 @@ import {
   toolInvocations,
   workspaceOperations,
   type Db,
-} from "@crewforge/db";
-import { readRemoteWorkspaceAuthority, remoteWorkspaceRunReferenceSchema } from "@crewforge/shared";
+} from "@corpforge/db";
+import { readRemoteWorkspaceAuthority, remoteWorkspaceRunReferenceSchema } from "@corpforge/shared";
 import { decideNativeReplacement } from "./native-replacement-evidence.js";
 import { issueService } from "../issues.js";
 import { issueRecoveryActionService } from "../issue-recovery-actions.js";
@@ -428,10 +428,10 @@ export async function reconcileSafeNativeReplacements(
       const safeControlReads = new Set([
         "connections_search",
         "connection_request",
-        "crewforge_get_agent",
-        "crewforge_get_issue",
-        "crewforge_list_issues",
-        "crewforge_read_document",
+        "corpforge_get_agent",
+        "corpforge_get_issue",
+        "corpforge_list_issues",
+        "corpforge_read_document",
       ]);
       const uncertainProviderActions = events.flatMap((event) => {
         const envelope = record(event.payload);
@@ -455,7 +455,7 @@ export async function reconcileSafeNativeReplacements(
         if (event.eventType === "tool.execution.started") {
           const name = typeof p.name === "string" ? p.name : "unknown tool";
           const completedTaskControlCallIds = stoppedSession?.evidence.completedTaskControlCallIds;
-          if (name === "crewforge_finish" && Array.isArray(completedTaskControlCallIds) &&
+          if (name === "corpforge_finish" && Array.isArray(completedTaskControlCallIds) &&
               completedTaskControlCallIds.includes(p.executionId)) return [];
           const receiptedRead = invocations.some(
             (row) =>
@@ -689,8 +689,8 @@ export async function reconcileSafeNativeReplacements(
         for (const key of [
           "explicitUserContinuation", "wakeCommentId", "wakeCommentIds", "commentId",
           "commentIds", "latestCommentId", "resumeIntent", "followUpRequested",
-          "crewforgeWake", "crewforgeWakeComment", "crewforgeTaskMarkdown", "crewforgeTaskMarkdownCompact",
-          "crewforgeTaskMarkdownAssignment", "crewforgeTaskMarkdownAssignmentCompact", "crewforgeTurnContext",
+          "corpforgeWake", "corpforgeWakeComment", "corpforgeTaskMarkdown", "corpforgeTaskMarkdownCompact",
+          "corpforgeTaskMarkdownAssignment", "corpforgeTaskMarkdownAssignmentCompact", "corpforgeTurnContext",
         ]) delete predecessorContext[key];
         const context = {
           ...predecessorContext,

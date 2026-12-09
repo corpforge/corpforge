@@ -17,7 +17,7 @@ import { type CredentialMutationLeaseGuard } from "../chat-credential-mutation-l
 
 import { photonSharedScope } from "../photon/cloud.js";
 
-import { isUuidLike, photonChannelConfigurationSchema } from "@crewforge/shared";
+import { isUuidLike, photonChannelConfigurationSchema } from "@corpforge/shared";
 import { notifyChatEndpointWork } from "../chat-work-notifications.js";
 
 import {
@@ -32,17 +32,17 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatEndpoints,
   companySecretBindings,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatProvider,
   ToolCredentialSecretRef,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import { isUniqueViolation } from "../../db-errors.js";
 
@@ -233,7 +233,7 @@ export function createChatCredentials(db: Db, options: ChatCredentialsOptions) {
     });
     if (conflictEndpoint) {
       throw conflict(
-        `This ${PROVIDER_LABELS[endpoint.provider]} bot already represents another Crewforge agent connection`,
+        `This ${PROVIDER_LABELS[endpoint.provider]} bot already represents another CorpForge agent connection`,
         conflictEndpoint.companyId === endpoint.companyId
           ? {
               code: "chat_bot_identity_in_use",
@@ -260,7 +260,7 @@ export function createChatCredentials(db: Db, options: ChatCredentialsOptions) {
 
   function nativeBotIdentityConflict(provider: ChatProvider) {
     return conflict(
-      `This ${PROVIDER_LABELS[provider]} bot already represents another Crewforge agent connection`,
+      `This ${PROVIDER_LABELS[provider]} bot already represents another CorpForge agent connection`,
       { code: "chat_bot_identity_in_use" },
     );
   }
@@ -314,7 +314,7 @@ export function createChatCredentials(db: Db, options: ChatCredentialsOptions) {
             name: `chat.${endpoint.provider}.${endpoint.id.slice(0, 8)}.${key}.${suffix.slice(0, 8)}`,
             key: `CHAT_${endpoint.provider.replaceAll("-", "_")}_${endpoint.id.replaceAll("-", "_")}_${key}_${suffix}`.toUpperCase(),
             provider: "local_encrypted",
-            managedMode: "crewforge_managed",
+            managedMode: "corpforge_managed",
             value,
             description: `${PROVIDER_LABELS[endpoint.provider]} channel credential for endpoint ${endpoint.id}`,
           },

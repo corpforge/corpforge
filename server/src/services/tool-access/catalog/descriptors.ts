@@ -1,11 +1,11 @@
 import { nativeProviderCatalogFor } from "../../native-provider-catalogs.js";
 import { restConnectorFor } from "../../connectors/rest-registry.js";
-import { googleWorkspaceToolTarget } from "@crewforge/shared";
-import { BROWSER_USE_TOOLS } from "@crewforge/shared";
-import { isMemoryConnectorId } from "@crewforge/shared";
-import { toolConnections } from "@crewforge/db";
-import type { ToolRiskLevel } from "@crewforge/shared";
-import { GOOGLE_WORKSPACE_CONNECTOR_PROFILES, type GoogleWorkspaceConnectorProfileId } from "@crewforge/shared";
+import { googleWorkspaceToolTarget } from "@corpforge/shared";
+import { BROWSER_USE_TOOLS } from "@corpforge/shared";
+import { isMemoryConnectorId } from "@corpforge/shared";
+import { toolConnections } from "@corpforge/db";
+import type { ToolRiskLevel } from "@corpforge/shared";
+import { GOOGLE_WORKSPACE_CONNECTOR_PROFILES, type GoogleWorkspaceConnectorProfileId } from "@corpforge/shared";
 import { connectorToolPolicy } from "../../connectors/tool-policy.js";
 
 function asRecord(value: unknown): Record<string, unknown> {

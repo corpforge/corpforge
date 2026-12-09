@@ -4,8 +4,8 @@ import { createOAuthClientProtocol, storedOAuthTokenEndpointAuthMethod } from ".
 import { oauthConfig, normalizeOauthScopes } from "./metadata.js";
 import { emitConnectionUpdated } from "../../connector-telemetry.js";
 import { and, eq, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { companySecrets, toolConnections } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { companySecrets, toolConnections } from "@corpforge/db";
 import { conflict, HttpError, unprocessable } from "../../../errors.js";
 import { secretService } from "../../secrets.js";
 

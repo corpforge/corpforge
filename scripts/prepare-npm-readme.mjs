@@ -8,7 +8,7 @@ export function prepareNpmReadme(readme, assetRef) {
   }
 
   const assetBaseUrl =
-    `https://raw.githubusercontent.com/enrik-0/crewforge/${assetRef}/doc/assets/`;
+    `https://raw.githubusercontent.com/corpforge/corpforge/${assetRef}/doc/assets/`;
 
   return readme.replace(
     /((?:src|srcset)=["'])([^"']*)(["'])/g,

@@ -25,13 +25,13 @@ import type {
   DecisionHistoryItem,
   ConversationTaskHandoff,
   AttentionItem,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type {
-  CrewforgeQuestionResponse,
-  CrewforgeQuestionSet,
-} from "@crewforge/adapter-utils";
+  CorpforgeQuestionResponse,
+  CorpforgeQuestionSet,
+} from "@corpforge/adapter-utils";
 
-export type { CrewforgeQuestionResponse, CrewforgeQuestionSet };
+export type { CorpforgeQuestionResponse, CorpforgeQuestionSet };
 
 export type TaskChatProviderActivityFamily =
   | "plan"
@@ -527,15 +527,15 @@ export interface TaskChatRuntimeRequestItem {
   prompt: string;
   choices: Array<{ key: string; label: string }>;
   fields: Array<{ name: string; label: string; placeholder: string | null }>;
-  questionSet?: CrewforgeQuestionSet | null;
+  questionSet?: CorpforgeQuestionSet | null;
   resolvedAction?: string | null;
-  response?: CrewforgeQuestionResponse | null;
+  response?: CorpforgeQuestionResponse | null;
 }
 
 export type TaskChatRuntimeRequestDecision =
   | { action: "accept" | "accept_for_session" | "decline" | "cancel" }
   | { action: "submit"; values: Record<string, string> }
-  | { action: "submit"; response: CrewforgeQuestionResponse };
+  | { action: "submit"; response: CorpforgeQuestionResponse };
 
 export interface TaskChatRunResultItem {
   id: string;
@@ -640,7 +640,7 @@ export interface TaskChatTurnItem {
   standaloneHeader?: boolean;
   /** This segment resumes the same native run after a steering input. */
   continuedAfterSteering?: boolean;
-  /** Durable response shown after the ordered Crewforge Runner timeline. */
+  /** Durable response shown after the ordered CorpForge Runner timeline. */
   finalResponse?: TaskChatMessageItem;
   /** MCP servers the harness could not start for this run (run-health banner). */
   mcpStartupFailures?: TaskChatMcpStartupFailure[];

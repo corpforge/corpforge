@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { verifyDocumentAnchorSelector } from "@crewforge/shared";
+import { verifyDocumentAnchorSelector } from "@corpforge/shared";
 import {
   buildAnchorFromContainerSelection,
   getContainerTextOffset,

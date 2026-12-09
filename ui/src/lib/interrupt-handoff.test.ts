@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAgentMentionHref } from "@crewforge/shared";
+import { buildAgentMentionHref } from "@corpforge/shared";
 import {
   bodyHasAgentMention,
   classifyAssigneeHandoff,

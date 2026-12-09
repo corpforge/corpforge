@@ -5,7 +5,7 @@ describe("working-directory environment loading", () => {
   it("loads a distinct working-directory .env by default", () => {
     expect(shouldLoadWorkingDirectoryEnv({
       cwdEnvExists: true,
-      isCrewforgeEnvFile: false,
+      isCorpforgeEnvFile: false,
       env: {},
     })).toBe(true);
   });
@@ -13,15 +13,15 @@ describe("working-directory environment loading", () => {
   it("does not load the working-directory .env when explicitly disabled", () => {
     expect(shouldLoadWorkingDirectoryEnv({
       cwdEnvExists: true,
-      isCrewforgeEnvFile: false,
-      env: { CREWFORGE_DISABLE_CWD_ENV_FILE: "true" },
+      isCorpforgeEnvFile: false,
+      env: { CORPFORGE_DISABLE_CWD_ENV_FILE: "true" },
     })).toBe(false);
   });
 
   it("does not load the same file twice", () => {
     expect(shouldLoadWorkingDirectoryEnv({
       cwdEnvExists: true,
-      isCrewforgeEnvFile: true,
+      isCorpforgeEnvFile: true,
       env: {},
     })).toBe(false);
   });

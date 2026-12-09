@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Agent, Project } from "@crewforge/shared";
+import type { Agent, Project } from "@corpforge/shared";
 import {
   buildPortableAgentSlugMap,
   buildPortableProjectSlugMap,

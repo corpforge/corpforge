@@ -272,7 +272,7 @@ export function gradeFirstTask(e: FirstTaskEvidence): FirstTaskCheck[] {
   );
   add(
     "no-reintroduction",
-    !/welcome to crewforge|your first agent teammate/i.test(text),
+    !/welcome to corpforge|your first agent teammate/i.test(text),
     "Do not repeat the seeded welcome",
     [first.id],
   );
@@ -494,7 +494,7 @@ export function gradeFirstTask(e: FirstTaskEvidence): FirstTaskCheck[] {
     "Runs succeeded, were suppressed before execution, stopped with a recorded refusal response, or paused on an answerable first-response native question",
     [last.id],
   );
-  if (e.runtimeSettings?.adapterType === "crewforge_runner" &&
+  if (e.runtimeSettings?.adapterType === "corpforge_runner" &&
     ["task-reply-accept", "task-card-accept"].includes(e.caseId) && last.phase === "finished") {
     checks.push({ ...gradeNativeSessionContinuity(e.checkpoints.flatMap((checkpoint) => checkpoint.runs), e.onboardingIssueId), evidence: [last.id] });
   }

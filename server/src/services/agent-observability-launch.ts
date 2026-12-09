@@ -1,5 +1,5 @@
-import { DEFAULT_AGENT_OBSERVABILITY_CAPTURE } from "@crewforge/shared";
-import { buildProviderObservabilityLaunch } from "@crewforge/adapter-utils/agent-observability";
+import { DEFAULT_AGENT_OBSERVABILITY_CAPTURE } from "@corpforge/shared";
+import { buildProviderObservabilityLaunch } from "@corpforge/adapter-utils/agent-observability";
 import type { ResolvedAgentObservability } from "./agent-observability.js";
 
 export function agentObservabilityLaunch(snapshot: ResolvedAgentObservability, input: { kind: "codex" | "claude" | "opencode"; companyId: string; agentId: string }) {

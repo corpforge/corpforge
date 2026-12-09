@@ -7,9 +7,9 @@ import {
   Search,
 } from "lucide-react";
 import type {
-  CrewforgeQuestionResponse,
-  CrewforgeQuestionSet,
-} from "@crewforge/adapter-utils";
+  CorpforgeQuestionResponse,
+  CorpforgeQuestionSet,
+} from "@corpforge/adapter-utils";
 import type { MentionOption } from "@/components/MarkdownEditor";
 import { DecisionCardFooter } from "@/components/DecisionCardFooter";
 import { MarkdownBody } from "@/components/MarkdownBody";
@@ -28,8 +28,8 @@ import {
 import { TaskChatRichInput } from "./TaskChatRichInput";
 import { matchSafeQuestionValidationPattern } from "./question-validation-pattern";
 
-type Question = CrewforgeQuestionSet["questions"][number];
-type Answer = CrewforgeQuestionResponse["answers"][string];
+type Question = CorpforgeQuestionSet["questions"][number];
+type Answer = CorpforgeQuestionResponse["answers"][string];
 
 /**
  * A form-level message, tagged with whether answering a question resolves it.
@@ -46,14 +46,14 @@ export interface QuestionFormProps {
   footerSlot?: ReactNode;
   id: string;
   presentation?: "default" | "decision";
-  questionSet: CrewforgeQuestionSet;
-  initialResponse?: CrewforgeQuestionResponse | null;
+  questionSet: CorpforgeQuestionSet;
+  initialResponse?: CorpforgeQuestionResponse | null;
   implicitCustomAnswer?: boolean;
   draftKey?: string;
   disabled?: boolean;
   imageUploadHandler?: (file: File) => Promise<string>;
   mentions?: MentionOption[];
-  onSubmit: (response: CrewforgeQuestionResponse) => void | Promise<void>;
+  onSubmit: (response: CorpforgeQuestionResponse) => void | Promise<void>;
   /**
    * Resolves the request itself (a timeline card cancelling the interaction).
    * Inside the composer takeover the form falls back to dismissing the
@@ -195,8 +195,8 @@ export function QuestionResponseSummary({
   questionSet,
   response,
 }: {
-  questionSet: CrewforgeQuestionSet;
-  response: CrewforgeQuestionResponse;
+  questionSet: CorpforgeQuestionSet;
+  response: CorpforgeQuestionResponse;
 }) {
   return (
     <dl className="grid gap-2 text-sm">
@@ -417,7 +417,7 @@ function QuestionFormForRequest({
     setError(null);
     try {
       await onSubmit({
-        schema: "crewforge.question_response.v1",
+        schema: "corpforge.question_response.v1",
         answers: structuredClone(responseAnswers),
       });
       if (draftKey) clearDraft(draftKey);

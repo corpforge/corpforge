@@ -32,7 +32,7 @@ import {
   type SetupTokenLoginProcessFactory,
   type SetupTokenSecretWriter,
 } from "../services/setup-token-session.js";
-import { SETUP_TOKEN_TRANSPORT_ADVISORY_CODE } from "@crewforge/shared";
+import { SETUP_TOKEN_TRANSPORT_ADVISORY_CODE } from "@corpforge/shared";
 
 // --- Test fixtures -----------------------------------------------------------
 

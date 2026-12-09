@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import {
   buildIssueSiblingNavigation,
   buildSubIssueProgressSummary,

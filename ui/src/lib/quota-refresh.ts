@@ -1,4 +1,4 @@
-import type { ProviderQuotaResult } from "@crewforge/shared";
+import type { ProviderQuotaResult } from "@corpforge/shared";
 
 const invalidCredentials = new Set([
   "credentials_unavailable",

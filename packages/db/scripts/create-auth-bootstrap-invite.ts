@@ -52,7 +52,7 @@ async function main() {
   const dbUrl =
     config.database?.mode === "postgres"
       ? config.database.connectionString
-      : `postgres://crewforge:crewforge@127.0.0.1:${embeddedPort}/crewforge`;
+      : `postgres://corpforge:corpforge@127.0.0.1:${embeddedPort}/corpforge`;
   if (!dbUrl) {
     throw new Error(`Could not resolve database connection from ${configPath}`);
   }

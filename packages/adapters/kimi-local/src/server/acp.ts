@@ -7,24 +7,24 @@ import type {
   AdapterEnvironmentTestResult,
   AdapterExecutionContext,
   AdapterExecutionResult,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   ensureAdapterExecutionTargetCommandResolvable,
   readAdapterExecutionTarget,
   resolveAdapterExecutionTargetCwd,
-} from "@crewforge/adapter-utils/execution-target";
+} from "@corpforge/adapter-utils/execution-target";
 import {
   DEFAULT_ACP_ENGINE_MODE,
   DEFAULT_ACP_ENGINE_NON_INTERACTIVE_PERMISSIONS,
   DEFAULT_ACP_ENGINE_PERMISSION_MODE,
   DEFAULT_ACP_ENGINE_WARM_HANDLE_IDLE_MS,
-} from "@crewforge/adapter-utils/acpx-engine/constants";
-import type { AcpxEngineExecutorOptions } from "@crewforge/adapter-utils/acpx-engine/execute";
+} from "@corpforge/adapter-utils/acpx-engine/constants";
+import type { AcpxEngineExecutorOptions } from "@corpforge/adapter-utils/acpx-engine/execute";
 import {
   asNumber,
   asString,
   parseObject,
-} from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils/server-utils";
 import { DEFAULT_KIMI_LOCAL_MODEL } from "../index.js";
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -146,7 +146,7 @@ export function createKimiAcpExecutor(options: KimiAcpExecutorOptions = {}): Kim
   return async (ctx) => {
     let currentExecutor = executor;
     if (!currentExecutor) {
-      const { createAcpxEngineExecutor } = await import("@crewforge/adapter-utils/acpx-engine/execute");
+      const { createAcpxEngineExecutor } = await import("@corpforge/adapter-utils/acpx-engine/execute");
       currentExecutor = createAcpxEngineExecutor(withKimiAcpDefaults(options));
       executor = currentExecutor;
     }
@@ -296,7 +296,7 @@ export async function testKimiAcpEnvironment(
       code: "kimi_acp_remote_target",
       level: "info",
       message: "Kimi ACP will run against the remote execution environment.",
-      hint: "Remote ACP requires a bidirectional process target such as SSH or Crewforge's sandbox process-session bridge.",
+      hint: "Remote ACP requires a bidirectional process target such as SSH or CorpForge's sandbox process-session bridge.",
     });
   }
 

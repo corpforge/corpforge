@@ -2,11 +2,11 @@ import { STORAGE_UNAVAILABLE_WAIT_RETRY_REASON } from "../storage/storage-unavai
 import { boundSetupCommandFailure, readSetupCommandFailure } from "./workspace-setup-command-failure.js";
 import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { unidentifiedLocalLaunchRefusals } from "./native-local-process-stop.js";
-import { nativeSessionCleanupBlock } from "../vendor/crewforge-runner/index.js";
+import { nativeSessionCleanupBlock } from "../vendor/corpforge-runner/index.js";
 import { agents, agentWakeupRequests, approvals, chatActions, companies, environmentLeases, heartbeatRuns, issueApprovals, issueRecoveryActions,
-  issues, issueTreeHoldMembers, issueTreeHolds, nativeRunFinalizations, projects, type Db } from "@crewforge/db";
+  issues, issueTreeHoldMembers, issueTreeHolds, nativeRunFinalizations, projects, type Db } from "@corpforge/db";
 import { unionAll } from "drizzle-orm/pg-core";
-import { HEARTBEAT_RUN_STATUSES, readProviderFailure, type TaskInterruptionPresentation } from "@crewforge/shared";
+import { HEARTBEAT_RUN_STATUSES, readProviderFailure, type TaskInterruptionPresentation } from "@corpforge/shared";
 import { captureTaskInterruptionFailure } from "../sentry.js";
 import { isAiAuthenticationBlocked } from "./ai-auth-failure.js";
 import { readSystemRecovery } from "./system-recovery-state.js";
@@ -127,13 +127,13 @@ const unpricedUsageWait = (reason: SQL, message: SQL) =>
 // Persisted wait messages can contain diagnostics. Ordinary task views expose
 // only these stable categories, never arbitrary payloads or source identifiers.
 const retryWaitMessages: Record<string, string> = {
-  workspace_repair_required: "Retry is waiting for Crewforge to recover the saved files. Your message is saved.",
+  workspace_repair_required: "Retry is waiting for CorpForge to recover the saved files. Your message is saved.",
   remote_cleanup: "Retry is waiting for the previous environment to stop. Your message is saved.",
   local_cleanup: "Retry is waiting for the previous execution to finish cleanup. Your message is saved.",
   cleanup_pending: "Retry is waiting for the previous execution to finish cleanup. Your message is saved.",
   execution_settling: "Retry is waiting for the previous execution to stop. Your message is saved.",
   controller_settling: "Retry is waiting for the previous execution to finish recovery. Your message is saved.",
-  process_identity_missing: "Retry is waiting for Crewforge to verify that the previous execution stopped. Your message is saved.",
+  process_identity_missing: "Retry is waiting for CorpForge to verify that the previous execution stopped. Your message is saved.",
   process_running: "Retry is waiting for the previous execution to stop. Your message is saved.",
   execution_active: "Retry is waiting for the current run to finish. Your message is saved.",
   decision_pending: "Retry is waiting for a pending approval or question to be resolved. Your message is saved.",
@@ -141,13 +141,13 @@ const retryWaitMessages: Record<string, string> = {
   // Admission records an unpriced-usage refusal as budget.blocked; the
   // projection shows it as the accounting matter it is.
   [UNPRICED_USAGE_WAIT]: "Retry is waiting because recorded usage has no price. Check Costs, or allow unpriced usage in the budget policy. Your message is saved.",
-  finalizing_saved_result: "Crewforge is finishing the saved result before Retry can continue.",
+  finalizing_saved_result: "CorpForge is finishing the saved result before Retry can continue.",
   // Another click cannot release a copyback owner that stopped without reporting.
   // Retry starts a new recovery generation; the agent does not repeat its work.
   saved_work_recovery_failed: "Saving the agent's files failed. Retry to try again; the agent will not repeat its work.",
-  saved_work_recovery_refused: "Crewforge refused to recover the saved files because a safety check on them cannot pass. "
-    + "Retry runs the same check again and succeeds only after Crewforge is updated. The agent's result is saved, and the agent will not repeat its work.",
-  workspace_owner_stop_required: "Retry is waiting until Crewforge confirms that the previous server stopped saving files. The agent's result and your Retry are saved.",
+  saved_work_recovery_refused: "CorpForge refused to recover the saved files because a safety check on them cannot pass. "
+    + "Retry runs the same check again and succeeds only after CorpForge is updated. The agent's result is saved, and the agent will not repeat its work.",
+  workspace_owner_stop_required: "Retry is waiting until CorpForge confirms that the previous server stopped saving files. The agent's result and your Retry are saved.",
   cleanup_quarantined: NATIVE_CLEANUP_SETTLING_MESSAGE,
   cancelled_by_operator: "This attempt was stopped. Send a new message to continue from saved work.",
   // A new click replaces a Retry declined for its requester's access with a
@@ -157,7 +157,7 @@ const retryWaitMessages: Record<string, string> = {
   retry_source_changed: "Retry cannot continue because its saved message changed. Send a new message to continue from saved work.",
 };
 
-const UNIDENTIFIED_RUNNER_STOP_MESSAGE = "Crewforge can't confirm that the previous run stopped. The server restarted after it started the agent but before it recorded the agent's process. "
+const UNIDENTIFIED_RUNNER_STOP_MESSAGE = "CorpForge can't confirm that the previous run stopped. The server restarted after it started the agent but before it recorded the agent's process. "
   + "If no agent is still working on this task, a board operator can confirm that it stopped, and your Retry starts right away. Your message is saved.";
 
 type RetryDependencies = { count: number; blocked: boolean; cancelled: boolean; savingFilesOnly: boolean };
@@ -303,8 +303,8 @@ function projectTaskInterruptionState(issue: ProjectionIssue, input: ProjectionS
     const settling = recoveryRunning || Boolean(retryAt && now - retryAt < NATIVE_RESUME_DISPATCH_GRACE_MS);
     return { ...base, state: settling ? "working" : "failed", canRetry: false,
       retryWait: { reason: "governed_wait_settlement", message: settling
-        ? "Your work is saved. Crewforge is finishing shutdown."
-        : "Crewforge couldn’t confirm shutdown. Your work is saved; continuation is paused." } };
+        ? "Your work is saved. CorpForge is finishing shutdown."
+        : "CorpForge couldn’t confirm shutdown. Your work is saved; continuation is paused." } };
   }
   if (retryAt && retryAt > now) return { ...base, state: "retry_scheduled",
     nextRetryAt: new Date(retryAt).toISOString(), canRetry: !preparationPending && !nativeResumeAt,

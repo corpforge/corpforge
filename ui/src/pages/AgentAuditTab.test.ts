@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BudgetOverview, CostByAgent, CostByAgentModel } from "@crewforge/shared";
+import type { BudgetOverview, CostByAgent, CostByAgentModel } from "@corpforge/shared";
 import { agentBudgetSummary } from "./AgentBudgetsPanel";
 import { agentCostRow, agentModelCostRows } from "./AgentCostsPanel";
 

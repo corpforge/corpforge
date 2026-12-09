@@ -1,7 +1,7 @@
 import type { UIAdapterModule } from "../types";
-import { parseCursorStdoutLine } from "@crewforge/adapter-cursor-local/ui";
+import { parseCursorStdoutLine } from "@corpforge/adapter-cursor-local/ui";
 import { CursorLocalConfigFields } from "./config-fields";
-import { buildCursorLocalConfig } from "@crewforge/adapter-cursor-local/ui";
+import { buildCursorLocalConfig } from "@corpforge/adapter-cursor-local/ui";
 
 export const cursorLocalUIAdapter: UIAdapterModule = {
   type: "cursor",

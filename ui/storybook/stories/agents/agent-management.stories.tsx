@@ -9,7 +9,7 @@ import {
   type CompanySecret,
   type EnvBinding,
   type Environment,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { ActiveAgentsPanel } from "@/components/ActiveAgentsPanel";
 import { AgentConfigForm, type CreateConfigValues } from "@/components/AgentConfigForm";
 import { defaultCreateValues } from "@/components/agent-config-defaults";
@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { storybookAgents, storybookIssues } from "../../fixtures/crewforgeData";
+import { storybookAgents, storybookIssues } from "../../fixtures/corpforgeData";
 
 const COMPANY_ID = "company-storybook";
 const now = new Date("2026-04-20T12:00:00.000Z");
@@ -54,9 +54,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="crewforge-story__frame overflow-hidden">
+    <section className="corpforge-story__frame overflow-hidden">
       <div className="border-b border-border px-5 py-4">
-        <div className="crewforge-story__label">{eyebrow}</div>
+        <div className="corpforge-story__label">{eyebrow}</div>
         <h2 className="mt-1 text-xl font-semibold">{title}</h2>
       </div>
       <div className="p-5">{children}</div>
@@ -108,7 +108,7 @@ const agentManagementAgents: Agent[] = [
       extraArgs: ["--full-auto"],
       env: {
         OPENAI_API_KEY: { type: "secret_ref", secretId: "secret-openai", version: "latest" },
-        CREWFORGE_TRACE: { type: "plain", value: "storybook" },
+        CORPFORGE_TRACE: { type: "plain", value: "storybook" },
       } satisfies Record<string, EnvBinding>,
       timeoutSec: 7200,
       graceSec: 20,
@@ -206,7 +206,7 @@ const agentManagementAgents: Agent[] = [
     pausedAt: null,
     adapterConfig: {
       webhookUrl: "https://ops.internal.example/heartbeat",
-      payloadTemplateJson: JSON.stringify({ channel: "crewforge-storybook", priority: "normal" }, null, 2),
+      payloadTemplateJson: JSON.stringify({ channel: "corpforge-storybook", priority: "normal" }, null, 2),
       env: {
         OPS_WEBHOOK_TOKEN: { type: "secret_ref", secretId: "secret-ops-webhook", version: 3 },
       } satisfies Record<string, EnvBinding>,
@@ -261,7 +261,7 @@ const storybookSecrets: CompanySecret[] = [
 	    name: "OPENAI_API_KEY",
 	    provider: "local_encrypted",
 	    status: "active",
-	    managedMode: "crewforge_managed",
+	    managedMode: "corpforge_managed",
 	    externalRef: null,
 	    providerConfigId: null,
 	    providerMetadata: null,
@@ -285,7 +285,7 @@ const storybookSecrets: CompanySecret[] = [
 	    name: "OPS_WEBHOOK_TOKEN",
 	    provider: "local_encrypted",
 	    status: "active",
-	    managedMode: "crewforge_managed",
+	    managedMode: "corpforge_managed",
 	    externalRef: null,
 	    providerConfigId: null,
 	    providerMetadata: null,
@@ -305,11 +305,11 @@ const storybookSecrets: CompanySecret[] = [
 	    scope: "company",
 	    ownerUserId: null,
 	    userSecretDefinitionId: null,
-	    key: "/crewforge-cloud/prod/database/url",
-	    name: "/crewforge-cloud/prod/database/url",
+	    key: "/corpforge-cloud/prod/database/url",
+	    name: "/corpforge-cloud/prod/database/url",
 	    provider: "local_encrypted",
 	    status: "active",
-	    managedMode: "crewforge_managed",
+	    managedMode: "corpforge_managed",
 	    externalRef: null,
 	    providerConfigId: null,
 	    providerMetadata: null,
@@ -494,7 +494,7 @@ function AgentConfigFormStory() {
     extraArgs: "--full-auto, --search",
     envBindings: {
       OPENAI_API_KEY: { type: "secret_ref", secretId: "secret-openai", version: "latest" },
-      CREWFORGE_TRACE: { type: "plain", value: "storybook" },
+      CORPFORGE_TRACE: { type: "plain", value: "storybook" },
     },
     runtimeServicesJson: JSON.stringify(
       [
@@ -663,7 +663,7 @@ function ConfigPrimitivesStory() {
     runtimeServices: [
       { name: "api", command: "pnpm dev:once", healthUrl: "http://localhost:3100/api/health" },
     ],
-    env: { CREWFORGE_BIND: "lan" },
+    env: { CORPFORGE_BIND: "lan" },
   }, null, 2));
 
   return (
@@ -714,12 +714,12 @@ function ConfigPrimitivesStory() {
 function AgentManagementStories() {
   return (
     <StorybookQueryFixtures>
-      <div className="crewforge-story">
-        <main className="crewforge-story__inner space-y-6">
-          <section className="crewforge-story__frame p-6">
+      <div className="corpforge-story">
+        <main className="corpforge-story__inner space-y-6">
+          <section className="corpforge-story__frame p-6">
             <div className="flex flex-wrap items-start justify-between gap-5">
               <div>
-                <div className="crewforge-story__label">Agent management</div>
+                <div className="corpforge-story__label">Agent management</div>
                 <h1 className="mt-2 text-3xl font-semibold tracking-tight">Agent details, controls, and config surfaces</h1>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
                   Management stories exercise the dense pieces of the agent lifecycle: status detail panels,
@@ -826,10 +826,10 @@ const meta = {
     docs: {
       description: {
         component:
-          "Agent management stories cover detail, configuration, icon, action, live-run, and config primitive states using extended Crewforge fixtures.",
+          "Agent management stories cover detail, configuration, icon, action, live-run, and config primitive states using extended CorpForge fixtures.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "agents/lifecycle",
         "agents/instructions",
@@ -864,7 +864,7 @@ const managedKubernetesEnvironment: Environment = {
     egressMode: "cilium",
   },
   envVars: {},
-  metadata: { managedByCrewforge: true, managedKubernetesSandbox: true },
+  metadata: { managedByCorpforge: true, managedKubernetesSandbox: true },
   createdAt: recent(2_000),
   updatedAt: recent(60),
 };
@@ -882,7 +882,7 @@ function ForcedKubernetesFixtures({
   queryClient.setQueryData(queryKeys.secrets.list(COMPANY_ID), storybookSecrets);
   queryClient.setQueryData(queryKeys.adapters.all, adapterFixtures);
   // The instance-level execution policy that forces all agent execution onto
-  // the managed Kubernetes sandbox (CREWFORGE_EXECUTION_MODE=kubernetes).
+  // the managed Kubernetes sandbox (CORPFORGE_EXECUTION_MODE=kubernetes).
   queryClient.setQueryData(queryKeys.instance.generalSettings, {
     censorUsernameInLogs: false,
     executionMode: "kubernetes",

@@ -7,12 +7,12 @@ import {
 
 describe("log redaction", () => {
   it("redacts the active username inside home-directory paths", () => {
-    const userName = "crewforgeuser";
+    const userName = "corpforgeuser";
     const maskedUserName = maskUserNameForLogs(userName);
     const input = [
-      `cwd=/Users/${userName}/crewforge`,
+      `cwd=/Users/${userName}/corpforge`,
       `home=/home/${userName}/workspace`,
-      `win=C:\\Users\\${userName}\\crewforge`,
+      `win=C:\\Users\\${userName}\\corpforge`,
     ].join("\n");
 
     const result = redactCurrentUserText(input, {
@@ -20,17 +20,17 @@ describe("log redaction", () => {
       homeDirs: [`/Users/${userName}`, `/home/${userName}`, `C:\\Users\\${userName}`],
     });
 
-    expect(result).toContain(`cwd=/Users/${maskedUserName}/crewforge`);
+    expect(result).toContain(`cwd=/Users/${maskedUserName}/corpforge`);
     expect(result).toContain(`home=/home/${maskedUserName}/workspace`);
-    expect(result).toContain(`win=C:\\Users\\${maskedUserName}\\crewforge`);
+    expect(result).toContain(`win=C:\\Users\\${maskedUserName}\\corpforge`);
     expect(result).not.toContain(userName);
   });
 
   it("redacts standalone username mentions without mangling larger tokens", () => {
-    const userName = "crewforgeuser";
+    const userName = "corpforgeuser";
     const maskedUserName = maskUserNameForLogs(userName);
     const result = redactCurrentUserText(
-      `user ${userName} said ${userName}/project should stay but acrewforgeuserz should not change`,
+      `user ${userName} said ${userName}/project should stay but acorpforgeuserz should not change`,
       {
         userNames: [userName],
         homeDirs: [],
@@ -38,16 +38,16 @@ describe("log redaction", () => {
     );
 
     expect(result).toBe(
-      `user ${maskedUserName} said ${maskedUserName}/project should stay but acrewforgeuserz should not change`,
+      `user ${maskedUserName} said ${maskedUserName}/project should stay but acorpforgeuserz should not change`,
     );
   });
 
   it("recursively redacts nested event payloads", () => {
-    const userName = "crewforgeuser";
+    const userName = "corpforgeuser";
     const maskedUserName = maskUserNameForLogs(userName);
     const result = redactCurrentUserValue({
-      cwd: `/Users/${userName}/crewforge`,
-      prompt: `open /Users/${userName}/crewforge/ui`,
+      cwd: `/Users/${userName}/corpforge`,
+      prompt: `open /Users/${userName}/corpforge/ui`,
       nested: {
         author: userName,
       },
@@ -58,8 +58,8 @@ describe("log redaction", () => {
     });
 
     expect(result).toEqual({
-      cwd: `/Users/${maskedUserName}/crewforge`,
-      prompt: `open /Users/${maskedUserName}/crewforge/ui`,
+      cwd: `/Users/${maskedUserName}/corpforge`,
+      prompt: `open /Users/${maskedUserName}/corpforge/ui`,
       nested: {
         author: maskedUserName,
       },
@@ -68,7 +68,7 @@ describe("log redaction", () => {
   });
 
   it("skips redaction when disabled", () => {
-    const input = "cwd=/Users/crewforgeuser/crewforge";
+    const input = "cwd=/Users/corpforgeuser/corpforge";
     expect(redactCurrentUserText(input, { enabled: false })).toBe(input);
   });
 });

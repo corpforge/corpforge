@@ -1,4 +1,4 @@
-import type { AdapterModel } from "@crewforge/adapter-utils";
+import type { AdapterModel } from "@corpforge/adapter-utils";
 
 let cached: { until: number; models: AdapterModel[] } | undefined;
 let pending: Promise<AdapterModel[]> | undefined;

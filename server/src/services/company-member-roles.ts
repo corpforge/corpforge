@@ -1,5 +1,5 @@
-import { PERMISSION_KEYS } from "@crewforge/shared";
-import type { HumanCompanyMembershipRole } from "@crewforge/shared";
+import { PERMISSION_KEYS } from "@corpforge/shared";
+import type { HumanCompanyMembershipRole } from "@corpforge/shared";
 
 const HUMAN_COMPANY_MEMBERSHIP_ROLES: HumanCompanyMembershipRole[] = [
   "owner",

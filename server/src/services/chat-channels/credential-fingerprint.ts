@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ToolCredentialSecretRef } from "@crewforge/shared";
+import type { ToolCredentialSecretRef } from "@corpforge/shared";
 
 export function credentialFingerprint(refs: ToolCredentialSecretRef[]): string {
   const stable = refs.map(ref => ({ configPath: ref.configPath, secretId: ref.secretId,

@@ -13,13 +13,13 @@ import {
   decideStaleExposureReclaim,
 } from "./workspace-runtime.js";
 
-/** A persisted, running, pre-feature Crewforge App dev runtime. */
+/** A persisted, running, pre-feature CorpForge App dev runtime. */
 function httpOnlyRunningRow(overrides: Partial<Parameters<typeof decideManagedRuntimeExposureBackfill>[0]> = {}) {
   return {
     mode: "auto" as const,
     brokerAvailable: true,
     provider: "local_process",
-    serviceName: "crewforge-dev",
+    serviceName: "corpforge-dev",
     command: "pnpm dev --bind lan",
     status: "running",
     hasExposure: false,

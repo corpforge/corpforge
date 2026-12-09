@@ -106,7 +106,7 @@ export function parseIssueReferenceHref(href: string): { identifier: string } | 
   let url: URL;
   try {
     url = raw.startsWith("/")
-      ? new URL(raw, "https://crewforge.invalid")
+      ? new URL(raw, "https://corpforge.invalid")
       : new URL(raw);
   } catch {
     return null;

@@ -2,25 +2,25 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 
 // Keep the real directory, command and adapter checks. Runtime staging is a
 // separate operation and must not copy files or contact a provider in this test.
-vi.mock("@crewforge/adapter-utils/execution-target", async importOriginal => ({
-  ...await importOriginal<typeof import("@crewforge/adapter-utils/execution-target")>(),
+vi.mock("@corpforge/adapter-utils/execution-target", async importOriginal => ({
+  ...await importOriginal<typeof import("@corpforge/adapter-utils/execution-target")>(),
   prepareAdapterExecutionTargetRuntime: async () => ({
-    workspaceRemoteDir: "/workspace", runtimeRootDir: "/workspace/.crewforge-runtime",
+    workspaceRemoteDir: "/workspace", runtimeRootDir: "/workspace/.corpforge-runtime",
     assetDirs: {}, restoreWorkspace: async () => {},
   }),
 }));
 
-import { testEnvironment } from "@crewforge/adapter-opencode-local/server";
+import { testEnvironment } from "@corpforge/adapter-opencode-local/server";
 import { assertHarnessTestPassed } from "../services/agent-harness-verification.js";
 import { lifecycleFailureMessage, lifecycleVerificationNeedsRetry } from "../modules/agent-lifecycle/application/failure.js";
 
 describe("remote harness verification recovery", () => {
   let configHome: string;
-  beforeAll(async () => { configHome = await mkdtemp(path.join(os.tmpdir(), "crewforge-remote-verification-")); });
+  beforeAll(async () => { configHome = await mkdtemp(path.join(os.tmpdir(), "corpforge-remote-verification-")); });
   afterAll(async () => { if (configHome) await rm(configHome, { recursive: true, force: true }); });
   const context = { stage: "host" as const, phase: "verifying" as const, verificationFailures: 100 };
 
@@ -71,7 +71,7 @@ describe("Runner mismatch during verification", () => {
   it("waits for the Runner update instead of parking verification", async () => {
     const { runnerRevisionMismatchTestResult } = await import("../services/runner-revision-mismatch.js");
     let error: unknown;
-    try { assertHarnessTestPassed(runnerRevisionMismatchTestResult("crewforge_runner")); } catch (caught) { error = caught; }
+    try { assertHarnessTestPassed(runnerRevisionMismatchTestResult("corpforge_runner")); } catch (caught) { error = caught; }
     expect(error).toMatchObject({ code: "runner_revision_mismatch" });
     expect(lifecycleVerificationNeedsRetry(context, error)).toBe(false);
     expect(lifecycleFailureMessage(context, error)).toContain("will check again automatically");

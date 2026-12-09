@@ -30,13 +30,13 @@ describe("createSandboxCr", () => {
     const manifest = {
       apiVersion: "agents.x-k8s.io/v1alpha1",
       kind: "Sandbox",
-      metadata: { name: "pc-abc", namespace: "crewforge-acme" },
+      metadata: { name: "pc-abc", namespace: "corpforge-acme" },
     };
-    const result = await createSandboxCr(clients as never, "crewforge-acme", manifest);
+    const result = await createSandboxCr(clients as never, "corpforge-acme", manifest);
     expect(create).toHaveBeenCalledWith({
       group: SANDBOX_GROUP,
       version: SANDBOX_VERSION,
-      namespace: "crewforge-acme",
+      namespace: "corpforge-acme",
       plural: SANDBOX_PLURAL,
       body: manifest,
     });

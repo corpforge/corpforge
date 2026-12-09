@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { workspaceProviderBindingSchema } from "@crewforge/shared";
+import { workspaceProviderBindingSchema } from "@corpforge/shared";
 
 const recoveryFile = z.object({
   path: z.string().min(1),

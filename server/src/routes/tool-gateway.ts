@@ -1,18 +1,18 @@
 import { filterConnectionManagementRows, connectionManagementGuard, connectionRequestContext, connectionRequestUserId, requiredConnectionUserAction } from "./connection-management-authz.js";
 import { Router, type Request, type Response } from "express";
 import { and, desc, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, companies, toolApplications, toolCallEvents, toolConnections, toolInvocations, toolRuntimeSlots } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agents, companies, toolApplications, toolCallEvents, toolConnections, toolInvocations, toolRuntimeSlots } from "@corpforge/db";
 import {
   humanizeConnectionDisplayName,
   type PermissionKey,
   type ToolConnectionLifecycleEventType,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   createToolMcpGatewaySchema,
   createToolMcpGatewayTokenSchema,
   updateToolMcpGatewaySchema,
-} from "@crewforge/shared/validators/tool-access";
+} from "@corpforge/shared/validators/tool-access";
 import { assertBoard, assertBoardOrAgent, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { ToolGatewayHttpError, type ToolGatewayService } from "../services/tool-gateway.js";
 import { forbidden, HttpError } from "../errors.js";
@@ -38,7 +38,7 @@ const TOOL_GATEWAY_WINDOWS: Record<string, number | null> = {
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function gatewayToken(req: { header(name: string): string | undefined }) {
-  return req.header("x-crewforge-tool-gateway-token")?.trim() || null;
+  return req.header("x-corpforge-tool-gateway-token")?.trim() || null;
 }
 
 function bearerToken(req: { header(name: string): string | undefined }) {
@@ -98,10 +98,10 @@ async function handleMcpGatewayProtocol(
         result: {
           protocolVersion: "2025-03-26",
           capabilities: { tools: {}, resources: {}, prompts: {} },
-          serverInfo: { name: "Crewforge MCP Gateway", version: "1.0.0" },
+          serverInfo: { name: "CorpForge MCP Gateway", version: "1.0.0" },
           _meta: {
-            "crewforge/mcp-app-ui": "unsupported",
-            "crewforge/mcp-app-ui-detail": "Interactive ui:// iframe hosting is not available in Crewforge Runner.",
+            "corpforge/mcp-app-ui": "unsupported",
+            "corpforge/mcp-app-ui-detail": "Interactive ui:// iframe hosting is not available in CorpForge Runner.",
           },
         },
       });
@@ -130,23 +130,23 @@ async function handleMcpGatewayProtocol(
             inputSchema: tool.parametersSchema ?? { type: "object", properties: {} },
             })),
             {
-              name: "crewforge_list_resources",
+              name: "corpforge_list_resources",
               description: "List resources from fully assigned MCP connections.",
               inputSchema: { type: "object", properties: {}, additionalProperties: false },
             },
             {
-              name: "crewforge_read_resource",
-              description: "Read a resource URI returned by crewforge_list_resources.",
+              name: "corpforge_read_resource",
+              description: "Read a resource URI returned by corpforge_list_resources.",
               inputSchema: { type: "object", required: ["uri"], properties: { uri: { type: "string" } }, additionalProperties: false },
             },
             {
-              name: "crewforge_list_prompts",
+              name: "corpforge_list_prompts",
               description: "List prompts from fully assigned MCP connections.",
               inputSchema: { type: "object", properties: {}, additionalProperties: false },
             },
             {
-              name: "crewforge_get_prompt",
-              description: "Get a prompt returned by crewforge_list_prompts.",
+              name: "corpforge_get_prompt",
+              description: "Get a prompt returned by corpforge_list_prompts.",
               inputSchema: { type: "object", required: ["name"], properties: { name: { type: "string" }, arguments: { type: "object" } }, additionalProperties: false },
             },
           ],
@@ -162,10 +162,10 @@ async function handleMcpGatewayProtocol(
         return;
       }
       const contextMethods = {
-        crewforge_list_resources: "resources/list",
-        crewforge_read_resource: "resources/read",
-        crewforge_list_prompts: "prompts/list",
-        crewforge_get_prompt: "prompts/get",
+        corpforge_list_resources: "resources/list",
+        corpforge_read_resource: "resources/read",
+        corpforge_list_prompts: "prompts/list",
+        corpforge_get_prompt: "prompts/get",
       } as const;
       const contextMethod = contextMethods[name as keyof typeof contextMethods];
       if (contextMethod) {

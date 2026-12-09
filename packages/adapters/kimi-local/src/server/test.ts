@@ -1,4 +1,4 @@
-import { HELLO_PROBE_PROMPT } from "@crewforge/adapter-utils/server-utils";
+import { HELLO_PROBE_PROMPT } from "@corpforge/adapter-utils/server-utils";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -6,14 +6,14 @@ import type {
   AdapterEnvironmentCheck,
   AdapterEnvironmentTestContext,
   AdapterEnvironmentTestResult,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   asNumber,
   asString,
   asStringArray,
   ensurePathInEnv,
   parseObject,
-} from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils/server-utils";
 import {
   ensureAdapterExecutionTargetCommandResolvable,
   maybeRunSandboxInstallCommand,
@@ -22,7 +22,7 @@ import {
   runAdapterExecutionTargetProcess,
   describeAdapterExecutionTarget,
   resolveAdapterExecutionTargetCwd,
-} from "@crewforge/adapter-utils/execution-target";
+} from "@corpforge/adapter-utils/execution-target";
 import { SANDBOX_INSTALL_COMMAND } from "../index.js";
 import { resolveKimiExecutionEngineForRun, testKimiAcpEnvironment } from "./acp.js";
 import { detectKimiAuthRequired, parseKimiJsonl } from "./parse.js";

@@ -1,4 +1,4 @@
-import { EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, subscribeDatabaseWork } from "@crewforge/db";
+import { EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, subscribeDatabaseWork } from "@corpforge/db";
 import { DELIVERY_QUEUES } from "../services/delivery-work-notifications.js";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -21,7 +21,7 @@ import {
   issues,
   projectWorkspaces,
   projects,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -53,7 +53,7 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
   const tempDirs: string[] = [];
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-reopen-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-reopen-");
     db = createDb(tempDb.connectionString);
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
 
@@ -75,7 +75,7 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
   });
 
   async function makeExistingDir(): Promise<string> {
-    const dir = await mkdtemp(join(tmpdir(), "crewforge-reopen-cwd-"));
+    const dir = await mkdtemp(join(tmpdir(), "corpforge-reopen-cwd-"));
     tempDirs.push(dir);
     return dir;
   }
@@ -86,7 +86,7 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
     const projectWorkspaceId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `PAP-${companyId.slice(0, 8)}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -102,7 +102,7 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
       projectId,
       name: "Primary",
       sourceType: "local_path",
-      cwd: "/tmp/crewforge-reopen-project",
+      cwd: "/tmp/corpforge-reopen-project",
       isPrimary: true,
     });
     return { companyId, projectId, projectWorkspaceId };
@@ -150,7 +150,7 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
     const projectWorkspaceId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `PAP-${companyId.slice(0, 8)}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -418,7 +418,7 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
   it("fails closed and keeps the row closed when the rebuild fails", async () => {
     const { companyId, projectId, projectWorkspaceId } = await seedCompanyProject();
     // A directory that does not exist. The project_primary rebuild returns null.
-    const missingDir = join(tmpdir(), `crewforge-reopen-missing-${randomUUID()}`);
+    const missingDir = join(tmpdir(), `corpforge-reopen-missing-${randomUUID()}`);
     const workspaceId = await seedClosedWorkspace({
       companyId,
       projectId,
@@ -450,10 +450,10 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
   });
 
   it("resolves the managed base checkout for a git_worktree row when the project workspace cwd is null", async () => {
-    const previousHome = process.env.CREWFORGE_HOME;
-    const tempHome = await mkdtemp(join(tmpdir(), "crewforge-reopen-home-"));
+    const previousHome = process.env.CORPFORGE_HOME;
+    const tempHome = await mkdtemp(join(tmpdir(), "corpforge-reopen-home-"));
     tempDirs.push(tempHome);
-    process.env.CREWFORGE_HOME = tempHome;
+    process.env.CORPFORGE_HOME = tempHome;
     try {
       const { companyId, projectId, projectWorkspaceId } = await seedManagedCheckoutProject();
       const repoUrl = "https://example.test/acme/widget.git";
@@ -495,8 +495,8 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
       const worktreeStat = await stat(deletedWorktree).catch(() => null);
       expect(worktreeStat?.isDirectory()).toBe(true);
     } finally {
-      if (previousHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousHome;
+      if (previousHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousHome;
     }
   });
 
@@ -523,11 +523,11 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
   it.each([false, true, "revoked_during_provision"] as const)("reopens a current task using a private historical local source while preserving provisioning failure=%s", async scenario => {
     const provisionFails = scenario === true;
     const revokeDuringProvision = scenario === "revoked_during_provision";
-    const previousHome = process.env.CREWFORGE_HOME;
-    const previousPrivacy = process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
+    const previousHome = process.env.CORPFORGE_HOME;
+    const previousPrivacy = process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
     const home = await makeExistingDir();
-    process.env.CREWFORGE_HOME = home;
-    process.env.CREWFORGE_ISSUE_PRIVACY_MODE = "enforce";
+    process.env.CORPFORGE_HOME = home;
+    process.env.CORPFORGE_ISSUE_PRIVACY_MODE = "enforce";
     try {
       const { companyId, projectId, projectWorkspaceId } = await seedManagedCheckoutProject();
       const readerId = randomUUID();
@@ -577,8 +577,8 @@ describeEmbeddedPostgres("reopen archived isolated execution workspace", () => {
       await rm(source, { recursive: true, force: true });
       expect(await readFile(join(target, "private.txt"), "utf8")).toBe("PRIVATE_REOPEN_BYTES");
     } finally {
-      if (previousHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = previousHome;
-      if (previousPrivacy === undefined) delete process.env.CREWFORGE_ISSUE_PRIVACY_MODE; else process.env.CREWFORGE_ISSUE_PRIVACY_MODE = previousPrivacy;
+      if (previousHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = previousHome;
+      if (previousPrivacy === undefined) delete process.env.CORPFORGE_ISSUE_PRIVACY_MODE; else process.env.CORPFORGE_ISSUE_PRIVACY_MODE = previousPrivacy;
     }
   }, 30_000);
 

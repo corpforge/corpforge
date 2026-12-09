@@ -1,5 +1,5 @@
 import { Router, type Request } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   AGENT_ADAPTER_TYPES,
   cancelEnvironmentCustomImageSetupSessionSchema,
@@ -15,7 +15,7 @@ import {
   startEnvironmentCustomImageSetupSessionSchema,
   type EnvironmentDeleteBlastRadius,
   updateEnvironmentSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { conflict, forbidden, unprocessable } from "../errors.js";
 import { isCloudManagedInstance } from "../services/cloud-instance.js";
 import { getManagedInstanceConfig, SECRET_LIKE_CONFIG_KEY_PATTERN } from "../services/managed-config.js";
@@ -75,7 +75,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  * Whether this environment row was provisioned by the platform: the
  * managed-config environment provisioner marker, the managed plugin
  * environment marker (`"<pluginKey>:<driverKey>"`, stamped next to
- * `managedByCrewforge` on a managed-config plugin entry's row), or the legacy
+ * `managedByCorpforge` on a managed-config plugin entry's row), or the legacy
  * managed Kubernetes wrapper marker (rows created by builds that predate the
  * generalized provisioner and have not been adopted yet).
  */
@@ -83,7 +83,7 @@ export function isPlatformProvisionedEnvironment(environment: {
   metadata: Record<string, unknown> | null;
 }): boolean {
   return (
-    environment.metadata?.managedByCrewforge === true ||
+    environment.metadata?.managedByCorpforge === true ||
     typeof environment.metadata?.[MANAGED_PLUGIN_ENVIRONMENT_MARKER_KEY] === "string" ||
     environment.metadata?.managedKubernetesSandbox === true
   );
@@ -150,13 +150,13 @@ function isTenantEditableManagedSandbox(environment: {
 }): boolean {
   return (
     environment.driver === "sandbox" &&
-    environment.metadata?.managedByCrewforge === true &&
+    environment.metadata?.managedByCorpforge === true &&
     environment.metadata?.managedKubernetesSandbox !== true
   );
 }
 
 const PLATFORM_PROVISIONED_MARKER_KEYS = [
-  "managedByCrewforge",
+  "managedByCorpforge",
   MANAGED_PLUGIN_ENVIRONMENT_MARKER_KEY,
   "managedKubernetesSandbox",
 ] as const;
@@ -165,7 +165,7 @@ const PLATFORM_PROVISIONED_MARKER_KEYS = [
  * Whether some bootstrap path on this instance currently owns the managed
  * sandbox slot: the managed-config `environments` section
  * (`applyManagedEnvironments`) or the forced execution-mode bootstrap
- * (`CREWFORGE_EXECUTION_MODE=kubernetes`). Both adopt and refresh the
+ * (`CORPFORGE_EXECUTION_MODE=kubernetes`). Both adopt and refresh the
  * marked sandbox row on every boot. Fails closed: an unparseable document
  * or env value counts as configured, keeping the slot protected (a
  * malformed value refuses startup anyway, so a running server never hits
@@ -239,7 +239,7 @@ async function isPlatformSlotEnvironment(
   }
   if (environment.driver !== "sandbox") return false;
   if (
-    environment.metadata?.managedByCrewforge === true &&
+    environment.metadata?.managedByCorpforge === true &&
     isManagedSandboxProvisioningConfigured()
   ) {
     return true;
@@ -379,7 +379,7 @@ export function environmentRoutes(
   const instanceSettings = instanceSettingsService(db);
   const projects = projectService(db);
   const secrets = secretService(db);
-  const strictSecretsMode = process.env.CREWFORGE_SECRETS_STRICT_MODE === "true";
+  const strictSecretsMode = process.env.CORPFORGE_SECRETS_STRICT_MODE === "true";
 
   function parseObject(value: unknown): Record<string, unknown> {
     return value && typeof value === "object" && !Array.isArray(value)
@@ -642,7 +642,7 @@ export function environmentRoutes(
       if (impact.reusableSandboxLeaseHolders.some(holder => holder.leasePolicy === "retain_on_failure")) {
         return "Cannot delete this environment while it keeps a failed run's workspace copy (a stopped sandbox kept for file recovery). Deleting the environment with consent destroys that sandbox and the files only it holds.";
       }
-      return "Cannot delete this environment while it has a reusable sandbox lease. Remove the associated execution workspace or issue so Crewforge can destroy the sandbox, then retry.";
+      return "Cannot delete this environment while it has a reusable sandbox lease. Remove the associated execution workspace or issue so CorpForge can destroy the sandbox, then retry.";
     }
     return null;
   }

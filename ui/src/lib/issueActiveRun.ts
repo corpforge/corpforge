@@ -1,4 +1,4 @@
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import type { ActiveRunForIssue, LiveRunForIssue } from "../api/heartbeats";
 
 export function shouldTrackIssueActiveRun(

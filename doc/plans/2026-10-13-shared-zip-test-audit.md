@@ -79,7 +79,7 @@ CI runs shared in `general-workspaces-b` and CLI in `general-workspaces-a` throu
 ## SHA256 guards
 
 - Parent shared test: `1664aca9760a18f33ce2657a4ac878a6015c8a6a43b4290dd88cd2b78663b6db`.
-- Candidate shared test: `f2846dfdd2ae2eb0182f3522837c0e01eb79a7f5a55c9538229b21c406de9f5f`.
+- Candidate shared test: `6708253e8fb30a3ac3b94134f692834a4714dd9dd842775e887377e38400bdef`.
 - Parent and unchanged production owner: `b5860afd9ab301fb9cd44f3b3799c28d6fe6297fc891ebbe330b4b62bc53bd4e`.
 
 - Test patch SHA256: `b0e9fcfbc198d19d679f7a6dd0613b7752ac9e37fcd383143af1631b00890f4f`.

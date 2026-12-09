@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiConnectionError, ApiRequestError, CrewforgeApiClient } from "../client/http.js";
+import { ApiConnectionError, ApiRequestError, CorpforgeApiClient } from "../client/http.js";
 
-describe("CrewforgeApiClient", () => {
+describe("CorpforgeApiClient", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -13,7 +13,7 @@ describe("CrewforgeApiClient", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = new CrewforgeApiClient({
+    const client = new CorpforgeApiClient({
       apiBase: "http://localhost:3100",
       apiKey: "token-123",
       runId: "run-abc",
@@ -27,7 +27,7 @@ describe("CrewforgeApiClient", () => {
 
     const headers = call[1].headers as Record<string, string>;
     expect(headers.authorization).toBe("Bearer token-123");
-    expect(headers["x-crewforge-run-id"]).toBe("run-abc");
+    expect(headers["x-corpforge-run-id"]).toBe("run-abc");
     expect(headers["content-type"]).toBe("application/json");
   });
 
@@ -37,7 +37,7 @@ describe("CrewforgeApiClient", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = new CrewforgeApiClient({ apiBase: "http://localhost:3100" });
+    const client = new CorpforgeApiClient({ apiBase: "http://localhost:3100" });
     const result = await client.get("/api/missing", { ignoreNotFound: true });
     expect(result).toBeNull();
   });
@@ -51,7 +51,7 @@ describe("CrewforgeApiClient", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = new CrewforgeApiClient({ apiBase: "http://localhost:3100" });
+    const client = new CorpforgeApiClient({ apiBase: "http://localhost:3100" });
 
     await expect(client.post("/api/issues/1/checkout", {})).rejects.toMatchObject({
       status: 409,
@@ -64,7 +64,7 @@ describe("CrewforgeApiClient", () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = new CrewforgeApiClient({ apiBase: "http://localhost:3100" });
+    const client = new CorpforgeApiClient({ apiBase: "http://localhost:3100" });
 
     await expect(client.post("/api/companies/import/preview", {})).rejects.toBeInstanceOf(ApiConnectionError);
     await expect(client.post("/api/companies/import/preview", {})).rejects.toMatchObject({
@@ -73,13 +73,13 @@ describe("CrewforgeApiClient", () => {
       causeMessage: "fetch failed",
     } satisfies Partial<ApiConnectionError>);
     await expect(client.post("/api/companies/import/preview", {})).rejects.toThrow(
-      /Could not reach the Crewforge API\./,
+      /Could not reach the CorpForge API\./,
     );
     await expect(client.post("/api/companies/import/preview", {})).rejects.toThrow(
       /curl http:\/\/localhost:3100\/api\/health/,
     );
     await expect(client.post("/api/companies/import/preview", {})).rejects.toThrow(
-      /pnpm dev|npx crewforge run/,
+      /pnpm dev|npx corpforge run/,
     );
   });
 
@@ -91,7 +91,7 @@ describe("CrewforgeApiClient", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const recoverAuth = vi.fn().mockResolvedValue("board-token-123");
-    const client = new CrewforgeApiClient({
+    const client = new CorpforgeApiClient({
       apiBase: "http://localhost:3100",
       recoverAuth,
     });

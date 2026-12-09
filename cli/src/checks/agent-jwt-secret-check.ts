@@ -11,7 +11,7 @@ export function agentJwtSecretCheck(configPath?: string): CheckResult {
     return {
       name: "Agent JWT secret",
       status: "pass",
-      message: "CREWFORGE_AGENT_JWT_SECRET is set in environment",
+      message: "CORPFORGE_AGENT_JWT_SECRET is set in environment",
     };
   }
 
@@ -22,19 +22,19 @@ export function agentJwtSecretCheck(configPath?: string): CheckResult {
     return {
       name: "Agent JWT secret",
       status: "warn",
-      message: `CREWFORGE_AGENT_JWT_SECRET is present in ${envPath} but not loaded into environment`,
-      repairHint: `Set the value from ${envPath} in your shell before starting the Crewforge server`,
+      message: `CORPFORGE_AGENT_JWT_SECRET is present in ${envPath} but not loaded into environment`,
+      repairHint: `Set the value from ${envPath} in your shell before starting the CorpForge server`,
     };
   }
 
   return {
     name: "Agent JWT secret",
     status: "fail",
-    message: `CREWFORGE_AGENT_JWT_SECRET missing from environment and ${envPath}`,
+    message: `CORPFORGE_AGENT_JWT_SECRET missing from environment and ${envPath}`,
     canRepair: true,
     repair: () => {
       ensureAgentJwtSecret(configPath);
     },
-    repairHint: `Run with --repair to create ${envPath} containing CREWFORGE_AGENT_JWT_SECRET`,
+    repairHint: `Run with --repair to create ${envPath} containing CORPFORGE_AGENT_JWT_SECRET`,
   };
 }

@@ -1,16 +1,16 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
-  buildCrewforgeRuntimeMcpServers as legacyBuildRuntimeMcpServers,
-  buildCrewforgeWakePayload as legacyBuildWakePayload,
+  buildCorpforgeRuntimeMcpServers as legacyBuildRuntimeMcpServers,
+  buildCorpforgeWakePayload as legacyBuildWakePayload,
   ConfigurationIncompleteFailure as LegacyConfigurationIncompleteFailure,
   resolveExecutionRunAdapterConfig as legacyResolveAdapterConfig,
 } from "../heartbeat.js";
 import {
-  buildCrewforgeRuntimeMcpServers,
-  buildCrewforgeWakePayload,
+  buildCorpforgeRuntimeMcpServers,
+  buildCorpforgeWakePayload,
   ConfigurationIncompleteFailure,
   createHeartbeatRunPreparation,
   resolveExecutionRunAdapterConfig,
@@ -51,8 +51,8 @@ describe("heartbeat run preparation module", () => {
   it("preserves the legacy error class and public preparation functions", () => {
     expect(LegacyConfigurationIncompleteFailure).toBe(ConfigurationIncompleteFailure);
     expect(legacyResolveAdapterConfig).toBe(resolveExecutionRunAdapterConfig);
-    expect(legacyBuildWakePayload).toBe(buildCrewforgeWakePayload);
-    expect(legacyBuildRuntimeMcpServers).toBe(buildCrewforgeRuntimeMcpServers);
+    expect(legacyBuildWakePayload).toBe(buildCorpforgeWakePayload);
+    expect(legacyBuildRuntimeMcpServers).toBe(buildCorpforgeRuntimeMcpServers);
     const failure = new ConfigurationIncompleteFailure("missing credentials", { reason: "test" });
     expect(failure).toBeInstanceOf(LegacyConfigurationIncompleteFailure);
     expect(failure.code).toBe("configuration_incomplete");

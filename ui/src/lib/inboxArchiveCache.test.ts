@@ -1,5 +1,5 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   beginLocalInboxArchive,

@@ -12,7 +12,7 @@ import type {
   TaskChatProviderActivityFamily,
   TaskChatRuntimeRequestDecision,
 } from "./task-chat-model";
-import type { HeartbeatRunEvent, IssueWorkProduct } from "@crewforge/shared";
+import type { HeartbeatRunEvent, IssueWorkProduct } from "@corpforge/shared";
 import { nativeRunEventsToTranscript } from "../transcript/native-run-events";
 import { transcriptToTaskChatItems } from "./transcript-adapter";
 import { IssueGalleryContext } from "@/context/IssueGalleryContext";
@@ -31,7 +31,7 @@ function workProduct(overrides: Partial<IssueWorkProduct> = {}): IssueWorkProduc
     provider: "github",
     externalId: "42",
     title: "Ship rich work-product cards",
-    url: "https://github.com/enrik-0/crewforge/pull/42",
+    url: "https://github.com/corpforge/corpforge/pull/42",
     status: "merged",
     reviewState: "none",
     isPrimary: true,
@@ -122,7 +122,7 @@ describe("TaskChatProtocolCard", () => {
   it("renders a rich deliverable card without a completed chip", () => {
     const product = workProduct({
       metadata: {
-        repo: "enrik-0/crewforge",
+        repo: "corpforge/corpforge",
         number: 42,
         baseRef: "master",
         headRef: "feat/rich-cards",
@@ -146,7 +146,7 @@ describe("TaskChatProtocolCard", () => {
 
     expect(container.querySelector('[data-testid="task-chat-rich-work-product-pull_request"]')).not.toBeNull();
     expect(container.textContent).toContain("Open on GitHub");
-    expect(container.textContent).toContain("enrik-0/crewforge · #42 · master ← feat/rich-cards");
+    expect(container.textContent).toContain("corpforge/corpforge · #42 · master ← feat/rich-cards");
     expect(container.textContent).toContain("+17 −5 · 3 files");
     expect(container.textContent).toContain("Merged");
     expect(container.textContent).not.toContain("Completed");
@@ -160,7 +160,7 @@ describe("TaskChatProtocolCard", () => {
   it("shows pending artifacts with a dashed Pending chip", () => {
     const product = workProduct({
       type: "artifact",
-      provider: "crewforge",
+      provider: "corpforge",
       url: "/api/attachments/attachment-1/content",
       status: "pending",
       title: "demo.png",
@@ -362,7 +362,7 @@ describe("TaskChatProtocolCard", () => {
   ] as const)("renders %s runtime with %s health", (status, healthStatus, visible, absent) => {
     const product = workProduct({
       type: "runtime_service",
-      provider: "crewforge",
+      provider: "corpforge",
       status,
       healthStatus,
       title: "Storybook",
@@ -560,11 +560,11 @@ describe("TaskChatProtocolCard", () => {
       eventType: "runtime_request.created", stream: "system", level: "info", color: null, message: null,
       createdAt: new Date("2026-09-28T12:00:00Z"),
       payload: { prpEvent: {
-        schema: "crewforge.prp.event.v1", schemaVersion: 1, sourceEventId: "permission-1", sourceSeq: 1,
+        schema: "corpforge.prp.event.v1", schemaVersion: 1, sourceEventId: "permission-1", sourceSeq: 1,
         sourceKind: "runner", sourceInstanceId: "runner-1", runId: "run-1", normalizedSessionId: "session-1",
         turnId: "turn-1", itemId: "item-1", eventType: "runtime_request.created", priority: 0,
         emittedAt: "2026-09-28T12:00:00Z", payload: { request: {
-          schema: "crewforge.runtime_request.v2", requestKind: "permission_approval", type: "permission",
+          schema: "corpforge.runtime_request.v2", requestKind: "permission_approval", type: "permission",
           requestId: "permission-1", turnId: "turn-1", itemId: "item-1", status: "pending",
           prompt: "Allow editing src/example.ts?",
           choices: [{ key: "accept", label: "Allow once" }, { key: "decline", label: "Deny" }],
@@ -656,7 +656,7 @@ describe("TaskChatProtocolCard", () => {
       requestId: "plan-revision-7", requestKind: "runtime", turnId: "turn-1",
       requestType: "input", status: "pending", prompt: "Review the complete plan.", choices: [], fields: [],
       questionSet: {
-        schema: "crewforge.question_set.v1", description,
+        schema: "corpforge.question_set.v1", description,
         questions: [{ id: "decision", prompt: "Accept this plan?", required: true, answerMode: "single_select",
           options: [{ id: "accept", label: "Accept" }, { id: "reject", label: "Reject" }] }],
       },
@@ -671,7 +671,7 @@ describe("TaskChatProtocolCard", () => {
     expect(context?.textContent).toContain("https://provider.invalid/track.png");
     expect(context?.querySelector("img, video, audio, iframe, object, embed, image, link")).toBeNull();
     expect(context?.querySelector('.language-mermaid')?.textContent).toContain('https://provider.invalid/diagram.png');
-    expect(context?.querySelector('.crewforge-mermaid')).toBeNull();
+    expect(context?.querySelector('.corpforge-mermaid')).toBeNull();
   });
 
   it("submits the canonical response from a v2 harness question set", async () => {
@@ -692,7 +692,7 @@ describe("TaskChatProtocolCard", () => {
         choices: [],
         fields: [],
         questionSet: {
-          schema: "crewforge.question_set.v1",
+          schema: "corpforge.question_set.v1",
           title: "Deployment input",
           submitLabel: "Continue",
           questions: [
@@ -762,7 +762,7 @@ describe("TaskChatProtocolCard", () => {
     expect(onDecision).toHaveBeenCalledWith({
       action: "submit",
       response: {
-        schema: "crewforge.question_response.v1",
+        schema: "corpforge.question_response.v1",
         answers: { environment: { selectedOptionIds: ["production"] } },
       },
     });
@@ -785,7 +785,7 @@ describe("TaskChatProtocolCard", () => {
         choices: [],
         fields: [],
         questionSet: {
-          schema: "crewforge.question_set.v1",
+          schema: "corpforge.question_set.v1",
           title: "Codex needs your input",
           questions: [
             {
@@ -825,7 +825,7 @@ describe("TaskChatProtocolCard", () => {
       fields: [],
       resolvedAction: "submit",
       questionSet: {
-        schema: "crewforge.question_set.v1",
+        schema: "corpforge.question_set.v1",
         title: "Server setup",
         questions: [
           {
@@ -839,7 +839,7 @@ describe("TaskChatProtocolCard", () => {
         ],
       },
       response: {
-        schema: "crewforge.question_response.v1",
+        schema: "corpforge.question_response.v1",
         answers: { style: { selectedOptionIds: ["esm"] } },
       },
     });
@@ -901,7 +901,7 @@ describe("TaskChatProtocolCard", () => {
       fields: [],
       resolvedAction: "cancel",
       questionSet: {
-        schema: "crewforge.question_set.v1",
+        schema: "corpforge.question_set.v1",
         questions: [
           {
             id: "goal",
@@ -948,7 +948,7 @@ describe("TaskChatProtocolCard", () => {
         choices: [],
         fields: [],
         questionSet: {
-          schema: "crewforge.question_set.v1",
+          schema: "corpforge.question_set.v1",
           questions: [
             {
               id: "regions",

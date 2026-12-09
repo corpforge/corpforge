@@ -179,10 +179,10 @@ export function gradeSlackSetup(value: unknown) {
       Date.parse(t.lastConnectAt!) <= Date.parse(e.activatedAt!) &&
       t.principalStatus === "linked" &&
       t.principalUserId === o.state.currentHumanId &&
-      t.identityUi?.crewforgeUserId === o.state.currentHumanId &&
+      t.identityUi?.corpforgeUserId === o.state.currentHumanId &&
       t.identityUi?.processIsolation === true &&
       t.identityUi?.testRunnerAttached === false,
-    "Only a real named Slack browser human, independently copied member ID, genuinely provider-signed connect command and persisted processed principal receipt authorize the same actual signed-in Crewforge person.",
+    "Only a real named Slack browser human, independently copied member ID, genuinely provider-signed connect command and persisted processed principal receipt authorize the same actual signed-in CorpForge person.",
   );
   c.add(
     "two-way-message-after-actual-activation",
@@ -511,7 +511,7 @@ function setupCase(
           )
         ).user.id;
         const query =
-          "Please say your exact Crewforge agent name and confirm you can reply in this same Slack conversation. Do not start a separate task.";
+          "Please say your exact CorpForge agent name and confirm you can reply in this same Slack conversation. Do not start a separate task.";
         f.relay.expectCanonical(query, f.threadId);
         const start = f.provider.receipts.length;
         const sent = await f.provider.call<{
@@ -663,7 +663,7 @@ function setupCase(
             humanCommand: f?.humanCommandReceipt,
             signedConnect: f?.relay.receipt().humanConnectCaptured === true,
             lastConnectAt: principal?.lastConnectAt,
-            principalUserId: principal?.crewforgeUserId,
+            principalUserId: principal?.corpforgeUserId,
             principalStatus: principal?.status,
           },
         } satisfies Observation;

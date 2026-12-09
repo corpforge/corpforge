@@ -23,11 +23,11 @@ import {
   Search,
   X,
 } from "lucide-react";
-import type { IssueDocument } from "@crewforge/shared";
+import type { IssueDocument } from "@corpforge/shared";
 import type {
-  CrewforgeQuestionResponse,
-  CrewforgeQuestionSet,
-} from "@crewforge/adapter-utils";
+  CorpforgeQuestionResponse,
+  CorpforgeQuestionSet,
+} from "@corpforge/adapter-utils";
 import { InteractionPreparationNotice } from "@/components/InteractionPreparationNotice";
 import { IssueThreadInteractionCard } from "@/components/IssueThreadInteractionCard";
 import { ToolActionAuditHashCopy } from "@/components/ToolActionAuditHashCopy";
@@ -684,10 +684,10 @@ function ReceiptDisclosure({
 
 function questionSetForInteraction(
   interaction: AskUserQuestionsInteraction,
-): CrewforgeQuestionSet {
+): CorpforgeQuestionSet {
   if (interaction.payload.questionSet) return interaction.payload.questionSet;
   return {
-    schema: "crewforge.question_set.v1",
+    schema: "corpforge.question_set.v1",
     ...(interaction.title ? { title: interaction.title } : {}),
     ...(interaction.payload.submitLabel
       ? { submitLabel: interaction.payload.submitLabel }
@@ -730,11 +730,11 @@ function questionSetForInteraction(
 
 function questionResponseForInteraction(
   interaction: AskUserQuestionsInteraction,
-  questionSet: CrewforgeQuestionSet,
-): CrewforgeQuestionResponse | null {
+  questionSet: CorpforgeQuestionSet,
+): CorpforgeQuestionResponse | null {
   if (!interaction.result?.answers) return null;
   return {
-    schema: "crewforge.question_response.v1",
+    schema: "corpforge.question_response.v1",
     answers: Object.fromEntries(
       interaction.result.answers.map((answer) => {
         const question = questionSet.questions.find(

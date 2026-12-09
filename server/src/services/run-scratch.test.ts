@@ -46,8 +46,8 @@ describe("heartbeat run scratch cleanup", () => {
     await expect(fs.stat(scratch.dir)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
-  it("preserves crewforge-named directories without the ownership marker", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-run-unmarked-"));
+  it("preserves corpforge-named directories without the ownership marker", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-run-unmarked-"));
     cleanupDirs.add(dir);
     const scratch: HeartbeatRunScratch = {
       dir,
@@ -115,10 +115,10 @@ describe("heartbeat run scratch cleanup", () => {
 
     const result = buildHeartbeatRunScratchEnv({ TMPDIR: "/custom/tmp" }, scratch);
 
-    expect(result.env.CREWFORGE_RUN_SCRATCH_DIR).toBe(scratch.dir);
-    expect(result.env.CREWFORGE_TASK_SCRATCH_DIR).toBe(scratch.dir);
-    expect(result.env.CREWFORGE_SCRATCH_DIR).toBe(scratch.dir);
-    expect(result.env.CREWFORGE_TMPDIR).toBe(scratch.dir);
+    expect(result.env.CORPFORGE_RUN_SCRATCH_DIR).toBe(scratch.dir);
+    expect(result.env.CORPFORGE_TASK_SCRATCH_DIR).toBe(scratch.dir);
+    expect(result.env.CORPFORGE_SCRATCH_DIR).toBe(scratch.dir);
+    expect(result.env.CORPFORGE_TMPDIR).toBe(scratch.dir);
     expect(result.env.TMPDIR).toBeUndefined();
     expect(result.env.TEMP).toBe(scratch.dir);
     expect(result.env.TMP).toBe(scratch.dir);
@@ -128,12 +128,12 @@ describe("heartbeat run scratch cleanup", () => {
 
 describe("orphaned run scratch sweep", () => {
   async function makeRoot() {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-sweep-test-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-sweep-test-"));
     cleanupDirs.add(root);
     return root;
   }
   async function leave(root: string, runId: string, createdAt = new Date().toISOString()) {
-    const dir = await fs.mkdtemp(path.join(root, `crewforge-run-x-${runId}-`));
+    const dir = await fs.mkdtemp(path.join(root, `corpforge-run-x-${runId}-`));
     await fs.writeFile(
       path.join(dir, HEARTBEAT_RUN_SCRATCH_MARKER),
       JSON.stringify({ version: 1, companyId: "c", agentId: "a", runId, issueId: null, issueIdentifier: null, createdAt }),
@@ -149,7 +149,7 @@ describe("orphaned run scratch sweep", () => {
     const killedA = await leave(root, "run-done");
     const killedB = await leave(root, "run-done");
     const active = await leave(root, "run-live");
-    const unmarked = await fs.mkdtemp(path.join(root, "crewforge-run-x-nomarker-"));
+    const unmarked = await fs.mkdtemp(path.join(root, "corpforge-run-x-nomarker-"));
     const foreign = await fs.mkdtemp(path.join(root, "other-"));
 
     const result = await sweepOrphanedRunScratch({
@@ -213,13 +213,13 @@ describe("orphaned run scratch sweep", () => {
 
   it("does not follow symlinks and bounds removals per sweep", async () => {
     const root = await makeRoot();
-    const outside = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-sweep-outside-"));
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-sweep-outside-"));
     cleanupDirs.add(outside);
     await fs.writeFile(
       path.join(outside, HEARTBEAT_RUN_SCRATCH_MARKER),
       JSON.stringify({ version: 1, companyId: "c", agentId: "a", runId: "run-t", createdAt: new Date().toISOString() }),
     );
-    await fs.symlink(outside, path.join(root, "crewforge-run-x-link"));
+    await fs.symlink(outside, path.join(root, "corpforge-run-x-link"));
     const dirs = [await leave(root, "run-t"), await leave(root, "run-t"), await leave(root, "run-t")];
 
     const result = await sweepOrphanedRunScratch({

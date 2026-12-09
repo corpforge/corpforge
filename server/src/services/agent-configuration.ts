@@ -12,9 +12,9 @@ import { notifySkillVersionPinChange } from "./skill-version-retention-notificat
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 import { notifyExternalConversationSettlement } from "./external-conversation-settlement-notifications.js";
 import { and, eq } from "drizzle-orm";
-import { agents, assets, agentConfigRevisions, agentTaskSessions, agentRuntimeState, type Db } from "@crewforge/db";
-import { normalizeAgentUrlKey, extractAgentMentionIds } from "@crewforge/shared";
-import { normalizeCrewforgeRunnerAdapterConfig } from "@crewforge/adapter-utils/server-utils";
+import { agents, assets, agentConfigRevisions, agentTaskSessions, agentRuntimeState, type Db } from "@corpforge/db";
+import { normalizeAgentUrlKey, extractAgentMentionIds } from "@corpforge/shared";
+import { normalizeCorpforgeRunnerAdapterConfig } from "@corpforge/adapter-utils/server-utils";
 import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { agentRecordQueries, type UpdateAgentOptions, type AgentConfigurationPatch, type AgentConfigurationRecord, isPlainRecord, buildConfigSnapshot,
   hasConfigPatchFields, changedPendingApprovalConfigFields, diffConfigSnapshot, jsonEqual } from "../lib/agent-records.js";
@@ -110,7 +110,7 @@ export async function prepareAgentConfiguration(db: Db, existing: AgentConfigura
       normalizedPatch.adapterConfig,
       { adapterType: (normalizedPatch.adapterType ?? existing.adapterType) as string },
     );
-    normalizedPatch.adapterConfig = normalizeCrewforgeRunnerAdapterConfig(
+    normalizedPatch.adapterConfig = normalizeCorpforgeRunnerAdapterConfig(
       (normalizedPatch.adapterType ?? existing.adapterType) as string,
       normalizedAdapterConfig,
     );
@@ -118,7 +118,7 @@ export async function prepareAgentConfiguration(db: Db, existing: AgentConfigura
     Object.prototype.hasOwnProperty.call(normalizedPatch, "adapterType")
     && isPlainRecord(existing.adapterConfig)
   ) {
-    normalizedPatch.adapterConfig = normalizeCrewforgeRunnerAdapterConfig(
+    normalizedPatch.adapterConfig = normalizeCorpforgeRunnerAdapterConfig(
       normalizedPatch.adapterType as string,
       existing.adapterConfig,
     );
@@ -152,7 +152,7 @@ export async function completeAgentConfiguration(txDb: Db, existing: AgentConfig
   const priorAdapterConfig = isPlainRecord(existing.adapterConfig) ? existing.adapterConfig : {};
   const afterConfig = isPlainRecord(updated.adapterConfig) ? updated.adapterConfig : {};
   const changedExecution = updated.adapterType !== existing.adapterType
-    || (updated.adapterType === "crewforge_runner" && ["provider", "acpxAgent", "model"].some(
+    || (updated.adapterType === "corpforge_runner" && ["provider", "acpxAgent", "model"].some(
       (key) => priorAdapterConfig[key] !== afterConfig[key],
     ));
   if (changedExecution) {

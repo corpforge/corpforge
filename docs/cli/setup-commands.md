@@ -5,35 +5,35 @@ summary: Onboard, run, doctor, and configure
 
 Instance setup and diagnostics commands.
 
-## `crewforge run`
+## `corpforge run`
 
 One-command bootstrap and start:
 
 ```sh
-pnpm crewforge run
+pnpm corpforge run
 ```
 
 Does:
 
 1. Auto-onboards if config is missing
-2. Runs `crewforge doctor` with repair enabled
+2. Runs `corpforge doctor` with repair enabled
 3. Starts the server when checks pass
 
 Choose a specific instance:
 
 ```sh
-npx crewforge run --instance dev
+npx corpforge run --instance dev
 ```
 
-## `crewforge onboard`
+## `corpforge onboard`
 
 Interactive first-time setup:
 
 ```sh
-pnpm crewforge onboard
+pnpm corpforge onboard
 ```
 
-If Crewforge is already configured, rerunning `onboard` keeps the existing config in place. Use `crewforge configure` to change settings on an existing install.
+If CorpForge is already configured, rerunning `onboard` keeps the existing config in place. Use `corpforge configure` to change settings on an existing install.
 
 First prompt:
 
@@ -43,34 +43,34 @@ First prompt:
 Start immediately after onboarding:
 
 ```sh
-pnpm crewforge onboard --run
+pnpm corpforge onboard --run
 ```
 
 Quickstart defaults + immediate start:
 
 ```sh
-pnpm crewforge onboard --yes
+pnpm corpforge onboard --yes
 ```
 
-When onboarding starts Crewforge from an interactive terminal, it opens the
+When onboarding starts CorpForge from an interactive terminal, it opens the
 onboarding page in your browser once. Non-interactive terminals stay silent.
 Suppress browser opening explicitly for headless or automated runs with either
 environment variable:
 
 ```sh
-CREWFORGE_NO_BROWSER=1 pnpm crewforge onboard --yes
-CREWFORGE_OPEN_ON_LISTEN=false pnpm crewforge onboard --yes
+CORPFORGE_NO_BROWSER=1 pnpm corpforge onboard --yes
+CORPFORGE_OPEN_ON_LISTEN=false pnpm corpforge onboard --yes
 ```
 
-On an existing install, `--yes` now preserves the current config and just starts Crewforge with that setup.
+On an existing install, `--yes` now preserves the current config and just starts CorpForge with that setup.
 
-## `crewforge doctor`
+## `corpforge doctor`
 
 Health checks with optional auto-repair:
 
 ```sh
-pnpm crewforge doctor
-pnpm crewforge doctor --repair
+pnpm corpforge doctor
+pnpm corpforge doctor --repair
 ```
 
 Validates:
@@ -82,14 +82,14 @@ Validates:
 - Storage configuration
 - Missing key files
 
-## `crewforge configure`
+## `corpforge configure`
 
 Update configuration sections:
 
 ```sh
-pnpm crewforge configure --section server
-pnpm crewforge configure --section secrets
-pnpm crewforge configure --section storage
+pnpm corpforge configure --section server
+pnpm corpforge configure --section secrets
+pnpm corpforge configure --section storage
 ```
 
 `--section secrets` updates the deployment-level provider used as the fallback
@@ -99,43 +99,43 @@ coming-soon GCP/Vault) live in the board UI under
 `Company Settings → Secrets → Provider vaults` and the
 `/api/companies/{companyId}/secret-provider-configs` API.
 
-## `crewforge env`
+## `corpforge env`
 
 Show resolved environment configuration:
 
 ```sh
-pnpm crewforge env
+pnpm corpforge env
 ```
 
-This now includes bind-oriented deployment settings such as `CREWFORGE_BIND` and `CREWFORGE_BIND_HOST` when configured.
+This now includes bind-oriented deployment settings such as `CORPFORGE_BIND` and `CORPFORGE_BIND_HOST` when configured.
 
-## `crewforge allowed-hostname`
+## `corpforge allowed-hostname`
 
 Allow a private hostname for authenticated/private mode:
 
 ```sh
-npx crewforge allowed-hostname my-tailscale-host
+npx corpforge allowed-hostname my-tailscale-host
 ```
 
 ## Local Storage Paths
 
 | Data | Default Path |
 |------|-------------|
-| Config | `~/.crewforge/instances/default/config.json` |
-| Database | `~/.crewforge/instances/default/db` |
-| Logs | `~/.crewforge/instances/default/logs` |
-| Storage | `~/.crewforge/instances/default/data/storage` |
-| Secrets key | `~/.crewforge/instances/default/secrets/master.key` |
+| Config | `~/.corpforge/instances/default/config.json` |
+| Database | `~/.corpforge/instances/default/db` |
+| Logs | `~/.corpforge/instances/default/logs` |
+| Storage | `~/.corpforge/instances/default/data/storage` |
+| Secrets key | `~/.corpforge/instances/default/secrets/master.key` |
 
 Override with:
 
 ```sh
-CREWFORGE_HOME=/custom/home CREWFORGE_INSTANCE_ID=dev pnpm crewforge run
+CORPFORGE_HOME=/custom/home CORPFORGE_INSTANCE_ID=dev pnpm corpforge run
 ```
 
 Or pass `--data-dir` directly on any command:
 
 ```sh
-npx crewforge run --data-dir ./tmp/crewforge-dev
-npx crewforge doctor --data-dir ./tmp/crewforge-dev
+npx corpforge run --data-dir ./tmp/corpforge-dev
+npx corpforge doctor --data-dir ./tmp/corpforge-dev
 ```

@@ -4,9 +4,9 @@ import {
   type NativeStatusDecision,
 } from "./status-arbiter.js";
 import {
-  CrewforgeRunnerProviderProfileError,
-  resolveCrewforgeRunnerProviderProfile,
-  type CrewforgeRunnerProviderProfile,
+  CorpforgeRunnerProviderProfileError,
+  resolveCorpforgeRunnerProviderProfile,
+  type CorpforgeRunnerProviderProfile,
 } from "./provider-profile.js";
 
 /**
@@ -14,7 +14,7 @@ import {
  * original heartbeat selection seam and must remain stable for existing runs
  * and downstream importers.
  */
-export const NATIVE_RUNTIME_RESOLVER_VERSION = "crewforge-runner-v1" as const;
+export const NATIVE_RUNTIME_RESOLVER_VERSION = "corpforge-runner-v1" as const;
 
 /** Resolver version for the richer native runtime profile used by runnerd. */
 export const NATIVE_RUNTIME_PROFILE_RESOLVER_VERSION = "phase6-v1" as const;
@@ -28,8 +28,8 @@ export type HeartbeatRuntimeResolution =
   | {
       kind: "native";
       resolverVersion: typeof NATIVE_RUNTIME_RESOLVER_VERSION;
-      reason: "explicit_crewforge_runner" | "persisted_native_selection";
-      provider: CrewforgeRunnerProviderProfile["provider"];
+      reason: "explicit_corpforge_runner" | "persisted_native_selection";
+      provider: CorpforgeRunnerProviderProfile["provider"];
     };
 
 export type NativeRuntimeResolution =
@@ -110,7 +110,7 @@ export function resolveNativeRuntimeMode(input: {
   target: { kind?: string } | null | undefined;
   workspaceId: string | null;
 }): NativeRuntimeResolution {
-  const runnerAdapterSelected = input.agent.adapterType === "crewforge_runner";
+  const runnerAdapterSelected = input.agent.adapterType === "corpforge_runner";
   // Fresh direct-adapter runs never enter the native control plane, even if an
   // obsolete runtimeConfig.nativeRunner value is still present. Persisted
   // native runs are handled by resolveHeartbeatNativeRuntimeMode above this
@@ -122,49 +122,49 @@ export function resolveNativeRuntimeMode(input: {
       reason: "direct_adapter",
     };
   }
-  let runnerProfile: CrewforgeRunnerProviderProfile;
+  let runnerProfile: CorpforgeRunnerProviderProfile;
   try {
-    runnerProfile = resolveCrewforgeRunnerProviderProfile(input.adapterConfig, { companyId: input.agent.companyId });
+    runnerProfile = resolveCorpforgeRunnerProviderProfile(input.adapterConfig, { companyId: input.agent.companyId });
   } catch (error) {
-    if (error instanceof CrewforgeRunnerProviderProfileError) {
+    if (error instanceof CorpforgeRunnerProviderProfileError) {
       throw ineligible(error.code, error.message);
     }
     throw error;
   }
   // Dot has its own rollout; enabling it does not opt in other Runner providers.
   if (runnerProfile.provider === "muse") {
-    if (!input.enabled) throw ineligible("crewforge_runner_rollout_disabled", "Crewforge Runner is experimental and disabled on this instance.");
-    if (input.museEnabled !== true) throw ineligible("crewforge_runner_muse_disabled", "Enable Muse personal-agent connections in experimental settings before assigning new work.");
+    if (!input.enabled) throw ineligible("corpforge_runner_rollout_disabled", "CorpForge Runner is experimental and disabled on this instance.");
+    if (input.museEnabled !== true) throw ineligible("corpforge_runner_muse_disabled", "Enable Muse personal-agent connections in experimental settings before assigning new work.");
   } else if (runnerProfile.provider === "openai_dot") {
-    if (input.dotEnabled !== true) throw ineligible("crewforge_runner_dot_disabled", "Enable OpenAI Dot and Assistant connections (MCP) in experimental settings before assigning new work.");
+    if (input.dotEnabled !== true) throw ineligible("corpforge_runner_dot_disabled", "Enable OpenAI Dot and Assistant connections (MCP) in experimental settings before assigning new work.");
   } else if (runnerProfile.provider === "grok_bot" && (input.grokEnabled !== true || !input.enabled)) {
-    throw ineligible("crewforge_runner_grok_disabled", "Enable Grok Bot, Crewforge Runner, and Assistant connections (MCP) before assigning new work.");
+    throw ineligible("corpforge_runner_grok_disabled", "Enable Grok Bot, CorpForge Runner, and Assistant connections (MCP) before assigning new work.");
   } else if (runnerProfile.provider !== "codex" && runnerProfile.provider !== "opencode"
     && !(runnerProfile.provider === "acpx"
       && (["claude", "copilot", "pi", "antigravity"].includes(runnerProfile.acpxAgent ?? "")))
     && !input.enabled) {
     throw ineligible(
-      "crewforge_runner_rollout_disabled",
-      "Crewforge Runner is experimental and disabled on this instance.",
+      "corpforge_runner_rollout_disabled",
+      "CorpForge Runner is experimental and disabled on this instance.",
     );
   }
   if (
-    input.agent.adapterType !== "crewforge_runner"
+    input.agent.adapterType !== "corpforge_runner"
     || input.agent.status !== "active" && input.agent.status !== "running"
   ) {
     throw ineligible(
-      "crewforge_runner_agent_ineligible",
-      "Crewforge Runner requires an active agent.",
+      "corpforge_runner_agent_ineligible",
+      "CorpForge Runner requires an active agent.",
     );
   }
   if (runnerProfile.provider === "cursor_cloud" && (input.target?.kind ?? "local") !== "local") {
-    throw ineligible("crewforge_runner_cursor_cloud_local_controller_required", "Cursor Cloud currently requires a local Crewforge controller. Cursor hosts its execution environment.");
+    throw ineligible("corpforge_runner_cursor_cloud_local_controller_required", "Cursor Cloud currently requires a local CorpForge controller. Cursor hosts its execution environment.");
   }
   const allowedWorkModes = ["standard", "planning", "ask", "skill_test"];
   if (!input.issue || !allowedWorkModes.includes(input.issue.workMode)) {
     throw ineligible(
-      "crewforge_runner_issue_ineligible",
-      "Crewforge Runner requires a standard, planning, ask, or skill test task.",
+      "corpforge_runner_issue_ineligible",
+      "CorpForge Runner requires a standard, planning, ask, or skill test task.",
     );
   }
   const rollout = resolveNativeMigrationStatus({
@@ -174,7 +174,7 @@ export function resolveNativeRuntimeMode(input: {
   });
   if (!rollout.effects.some((effect) => effect.kind === "record_mode_native")) {
     throw ineligible(
-      "crewforge_runner_rollout_policy_rejected",
+      "corpforge_runner_rollout_policy_rejected",
       "Native rollout policy did not select native mode.",
     );
   }
@@ -262,7 +262,7 @@ export function resolveHeartbeatRuntimeMode(input: {
   return {
     kind: "native",
     resolverVersion: NATIVE_RUNTIME_RESOLVER_VERSION,
-    reason: "explicit_crewforge_runner",
+    reason: "explicit_corpforge_runner",
     provider: resolution.profile.backend === "opencode_server"
       ? "opencode"
       : resolution.profile.backend === "claude_managed_agents_api"
@@ -304,10 +304,10 @@ export function resolveHeartbeatNativeRuntimeMode(input: {
 }): NativeRuntimeResolution {
   if (input.persisted.runtimeModeResolvedAt) {
     if (input.persisted.runtimeMode === "native") {
-      if (input.agent.adapterType !== "crewforge_runner") {
+      if (input.agent.adapterType !== "corpforge_runner") {
         throw ineligible(
-          "crewforge_runner_adapter_binding_mismatch",
-          "A persisted native run must remain bound to the Crewforge Runner adapter.",
+          "corpforge_runner_adapter_binding_mismatch",
+          "A persisted native run must remain bound to the CorpForge Runner adapter.",
         );
       }
       if (
@@ -315,8 +315,8 @@ export function resolveHeartbeatNativeRuntimeMode(input: {
         input.agent.status !== "running"
       ) {
         throw ineligible(
-          "crewforge_runner_agent_ineligible",
-          "A persisted Crewforge Runner run cannot recover through a non-invokable agent.",
+          "corpforge_runner_agent_ineligible",
+          "A persisted CorpForge Runner run cannot recover through a non-invokable agent.",
         );
       }
       const driverKind = input.persisted.driverKind;
@@ -340,8 +340,8 @@ export function resolveHeartbeatNativeRuntimeMode(input: {
             : null;
       if (backend === null) {
         throw ineligible(
-          "crewforge_runner_driver_unsupported",
-          `Persisted Crewforge Runner driver is unsupported: ${driverKind}`,
+          "corpforge_runner_driver_unsupported",
+          `Persisted CorpForge Runner driver is unsupported: ${driverKind}`,
         );
       }
       return {

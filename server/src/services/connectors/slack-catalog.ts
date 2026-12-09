@@ -2,7 +2,7 @@ import { prepareSlackEndpoints } from "./slack-endpoint-preparation.js";
 import { createHash } from "node:crypto";
 import { measureRunPhase } from "../execution-preparation-timing.js";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { SLACK_TOOLS } from "@crewforge/shared";
+import { SLACK_TOOLS } from "@corpforge/shared";
 import {
   chatEndpoints,
   toolConnections,
@@ -12,7 +12,7 @@ import {
   toolProfileEntries,
   toolProfileBindings,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ToolGatewayDescriptor,
   ToolGatewaySession,
@@ -256,7 +256,7 @@ async function slackToolsForEndpoint(
       description: entry.description ?? "",
       parametersSchema: entry.inputSchema,
       pluginId: `slack-bot:${authority.endpoint.id}`,
-      providerType: "crewforge_slack_chat",
+      providerType: "corpforge_slack_chat",
       risk: entry.riskLevel === "read" ? "read" : "write",
       applicationId,
       applicationKey: "slack-chat",

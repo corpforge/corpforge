@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import { agentFileRoots, agents, executionWorkspaces, heartbeatRuns, providerTraceRecords, type Db } from "@crewforge/db";
+import { agentFileRoots, agents, executionWorkspaces, heartbeatRuns, providerTraceRecords, type Db } from "@corpforge/db";
 import type { Config } from "../config.js";
 import { isValidLocalEncryptedMasterKey } from "../secrets/local-encrypted-provider.js";
 import { agentInstructionsBundleMode } from "./agent-instructions.js";
@@ -17,25 +17,25 @@ export { ephemeralServerEnabled };
 /** Validate before consumers can generate a replacement local identity. Error
  * messages name settings only, never credential values or connection URLs. */
 export function assertEphemeralServerConfig(config: Pick<Config, "databaseUrl" | "storageProvider">, env = process.env): string | null {
-  if (env.CREWFORGE_EPHEMERAL_SERVER !== "true") return null;
+  if (env.CORPFORGE_EPHEMERAL_SERVER !== "true") return null;
   const refuse = (reason: string): never => { throw new Error(`Volume-free server configuration: ${reason}`); };
-  if (config.storageProvider !== "s3" || env.CREWFORGE_DURABLE_AGENT_FILES !== "true" || env.CREWFORGE_SHARED_UI_ASSETS !== "true") {
+  if (config.storageProvider !== "s3" || env.CORPFORGE_DURABLE_AGENT_FILES !== "true" || env.CORPFORGE_SHARED_UI_ASSETS !== "true") {
     refuse("shared S3 storage, durable agent files and shared UI assets are required");
   }
-  if (!env.CREWFORGE_SECRETS_MASTER_KEY || !isValidLocalEncryptedMasterKey(env.CREWFORGE_SECRETS_MASTER_KEY)) {
-    refuse("a stable CREWFORGE_SECRETS_MASTER_KEY is required");
+  if (!env.CORPFORGE_SECRETS_MASTER_KEY || !isValidLocalEncryptedMasterKey(env.CORPFORGE_SECRETS_MASTER_KEY)) {
+    refuse("a stable CORPFORGE_SECRETS_MASTER_KEY is required");
   }
-  if ((env.CREWFORGE_DECISION_SIGNING_SECRET?.trim().length ?? 0) < 32) {
-    refuse("a stable CREWFORGE_DECISION_SIGNING_SECRET of at least 32 characters is required; preserve the existing decision key during migration");
+  if ((env.CORPFORGE_DECISION_SIGNING_SECRET?.trim().length ?? 0) < 32) {
+    refuse("a stable CORPFORGE_DECISION_SIGNING_SECRET of at least 32 characters is required; preserve the existing decision key during migration");
   }
   let runtime: URL, listener: URL;
-  try { runtime = new URL(config.databaseUrl ?? ""); listener = new URL(env.CREWFORGE_DATABASE_LISTEN_URL ?? ""); }
-  catch { return refuse("external DATABASE_URL and CREWFORGE_DATABASE_LISTEN_URL are required"); }
+  try { runtime = new URL(config.databaseUrl ?? ""); listener = new URL(env.CORPFORGE_DATABASE_LISTEN_URL ?? ""); }
+  catch { return refuse("external DATABASE_URL and CORPFORGE_DATABASE_LISTEN_URL are required"); }
   if (![runtime, listener].every(url => ["postgres:", "postgresql:"].includes(url.protocol))
     || runtime.username !== listener.username || runtime.password !== listener.password || runtime.pathname !== listener.pathname
     || runtime.hostname.replace(/-pooler(?=\.)/, "") !== listener.hostname
     || /pooler|pgbouncer/i.test(listener.hostname)) {
-    refuse("CREWFORGE_DATABASE_LISTEN_URL must be a direct connection to the same database using the runtime role");
+    refuse("CORPFORGE_DATABASE_LISTEN_URL must be a direct connection to the same database using the runtime role");
   }
   return listener.href;
 }

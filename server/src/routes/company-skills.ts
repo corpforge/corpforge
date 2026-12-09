@@ -8,18 +8,18 @@ import { skillSourceService, type SkillSourceContext } from "../services/skill-s
 import { skillSourceGitHubReader } from "../services/skill-source-github-access.js";
 import { diffGitHubSkillUpdate } from "../services/skill-update-diff.js";
 import { toolAccessService } from "../services/tool-access.js";
-import { skillSourceCreateSchema, skillSourceDiscoverySchema, skillSourcePreviewSchema, skillSourceSelectionSchema, skillSourceSettingsSchema, skillSourceBranchesQuerySchema, projectSkillSourceAdoptSchema, skillSourceDisconnectSchema } from "@crewforge/shared";
+import { skillSourceCreateSchema, skillSourceDiscoverySchema, skillSourcePreviewSchema, skillSourceSelectionSchema, skillSourceSettingsSchema, skillSourceBranchesQuerySchema, projectSkillSourceAdoptSchema, skillSourceDisconnectSchema } from "@corpforge/shared";
 import type { ActivityPublication } from "../services/activity-log.js";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import { once } from "node:events";
-import type { SkillSourceDiscoveryEvent, SkillSourceUpdateDiff } from "@crewforge/shared";
+import type { SkillSourceDiscoveryEvent, SkillSourceUpdateDiff } from "@corpforge/shared";
 import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { activityLog, companySkills, companySkillMutationReceipts } from "@crewforge/db";
+import { activityLog, companySkills, companySkillMutationReceipts } from "@corpforge/db";
 import { persistActivity, publishActivity } from "../services/activity-log.js";
 import { projectToolContext } from "../services/project-tool-context.js";
 import { Router, type Request } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   catalogSkillListQuerySchema,
   companySkillCommentCreateSchema,
@@ -44,8 +44,8 @@ import {
   companySkillTestRunListQuerySchema,
   companySkillUpdateSchema,
   companySkillVersionCreateSchema,
-} from "@crewforge/shared";
-import { trackSkillImported } from "@crewforge/shared/telemetry";
+} from "@corpforge/shared";
+import { trackSkillImported } from "@corpforge/shared/telemetry";
 import { validate } from "../middleware/validate.js";
 import {
   accessService,
@@ -74,7 +74,7 @@ import {
   type SkillPolicyAction,
   type SkillPolicyDecision,
   type SkillPolicyEvaluationResource,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 type SkillTelemetryInput = {
   key: string;

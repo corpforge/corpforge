@@ -1,7 +1,7 @@
 import type { AdapterExecutionTarget } from "./execution-target.js";
 
-export const CREWFORGE_RUNNER_INGRESS_PORT = 43_127;
-export const CREWFORGE_RUNNER_CONNECT_PATH_PREFIX = "/api/runner/v1/connect";
+export const CORPFORGE_RUNNER_INGRESS_PORT = 43_127;
+export const CORPFORGE_RUNNER_CONNECT_PATH_PREFIX = "/api/runner/v1/connect";
 
 export interface SecretHeader {
   readonly name: string;
@@ -17,7 +17,7 @@ export interface RunnerIngressEndpoint {
   close(): Promise<void>;
 }
 
-export type CrewforgeRunnerTransport =
+export type CorpforgeRunnerTransport =
   | {
       readonly mode: "local_loopback";
       readonly connectUrl: string;
@@ -48,31 +48,31 @@ type RunnerIngressAuthorization =
       readonly enableRunnerPreviewIngress: boolean;
     };
 
-export class CrewforgeRunnerTransportError extends Error {
+export class CorpforgeRunnerTransportError extends Error {
   readonly code:
     | "runner_transport_ineligible"
     | "runner_direct_wss_failed"
     | "runner_ingress_unavailable";
 
   constructor(
-    code: CrewforgeRunnerTransportError["code"],
+    code: CorpforgeRunnerTransportError["code"],
     message: string,
     options?: ErrorOptions,
   ) {
     super(`${code}: ${message}`, options);
-    this.name = "CrewforgeRunnerTransportError";
+    this.name = "CorpforgeRunnerTransportError";
     this.code = code;
   }
 }
 
 function connectPath(runId: string): string {
   if (!runId || runId.includes("/") || runId.includes("?") || runId.includes("#")) {
-    throw new CrewforgeRunnerTransportError(
+    throw new CorpforgeRunnerTransportError(
       "runner_transport_ineligible",
       "Runner run id is not safe for a WebSocket route.",
     );
   }
-  return `${CREWFORGE_RUNNER_CONNECT_PATH_PREFIX}/${encodeURIComponent(runId)}`;
+  return `${CORPFORGE_RUNNER_CONNECT_PATH_PREFIX}/${encodeURIComponent(runId)}`;
 }
 
 export function buildDirectRunnerConnectUrl(input: {
@@ -83,20 +83,20 @@ export function buildDirectRunnerConnectUrl(input: {
   try {
     url = new URL(input.runnerPublicUrl);
   } catch (error) {
-    throw new CrewforgeRunnerTransportError(
+    throw new CorpforgeRunnerTransportError(
       "runner_direct_wss_failed",
       "The configured runner public URL is invalid.",
       { cause: error },
     );
   }
   if (url.protocol !== "wss:") {
-    throw new CrewforgeRunnerTransportError(
+    throw new CorpforgeRunnerTransportError(
       "runner_direct_wss_failed",
       "Remote runner connectivity requires a wss: runner public URL.",
     );
   }
   if (url.username || url.password || url.search || url.hash) {
-    throw new CrewforgeRunnerTransportError(
+    throw new CorpforgeRunnerTransportError(
       "runner_direct_wss_failed",
       "Runner public URLs cannot contain userinfo, a query string, or a fragment.",
     );
@@ -105,7 +105,7 @@ export function buildDirectRunnerConnectUrl(input: {
   return url.toString();
 }
 
-export async function resolveCrewforgeRunnerTransport(input: {
+export async function resolveCorpforgeRunnerTransport(input: {
   target: AdapterExecutionTarget;
   runId: string;
   localConnectUrl: string;
@@ -116,7 +116,7 @@ export async function resolveCrewforgeRunnerTransport(input: {
     port: number;
     path: string;
   }) => Promise<RunnerIngressEndpoint>;
-} & RunnerIngressAuthorization): Promise<CrewforgeRunnerTransport> {
+} & RunnerIngressAuthorization): Promise<CorpforgeRunnerTransport> {
   if (input.target.kind === "local") {
     return { mode: "local_loopback", connectUrl: input.localConnectUrl };
   }
@@ -126,7 +126,7 @@ export async function resolveCrewforgeRunnerTransport(input: {
     input.target.providerKey === "daytona" &&
     input.target.effectiveCapabilities?.runnerWebSocketIngress !== true
   ) {
-    throw new CrewforgeRunnerTransportError(
+    throw new CorpforgeRunnerTransportError(
       "runner_ingress_unavailable",
       "Daytona runner execution requires provider WebSocket ingress capability.",
     );
@@ -139,15 +139,15 @@ export async function resolveCrewforgeRunnerTransport(input: {
     const ingressAuthorized =
       input.runnerIngressAuthorized ?? input.enableRunnerPreviewIngress ?? false;
     if (!ingressAuthorized) {
-      throw new CrewforgeRunnerTransportError(
+      throw new CorpforgeRunnerTransportError(
         "runner_ingress_unavailable",
-        "Runner ingress is not authorized for this Crewforge Runner run.",
+        "Runner ingress is not authorized for this CorpForge Runner run.",
       );
     }
     const getRunnerIngressEndpoint =
       input.getRunnerIngressEndpoint ?? input.target.getRunnerIngressEndpoint;
     if (!input.target.leaseId || !getRunnerIngressEndpoint) {
-      throw new CrewforgeRunnerTransportError(
+      throw new CorpforgeRunnerTransportError(
         "runner_ingress_unavailable",
         "The sandbox runner ingress provider is unavailable for this lease.",
       );
@@ -155,13 +155,13 @@ export async function resolveCrewforgeRunnerTransport(input: {
     const path = connectPath(input.runId);
     const ingress = await getRunnerIngressEndpoint({
       leaseId: input.target.leaseId,
-      port: CREWFORGE_RUNNER_INGRESS_PORT,
+      port: CORPFORGE_RUNNER_INGRESS_PORT,
       path,
     });
     return {
       mode: "provider_ingress",
       listenAddress: "0.0.0.0",
-      listenPort: CREWFORGE_RUNNER_INGRESS_PORT,
+      listenPort: CORPFORGE_RUNNER_INGRESS_PORT,
       listenPath: path,
       ingress,
     };
@@ -180,7 +180,7 @@ export async function resolveCrewforgeRunnerTransport(input: {
     };
   }
 
-  throw new CrewforgeRunnerTransportError(
+  throw new CorpforgeRunnerTransportError(
     "runner_transport_ineligible",
     "The remote execution target has neither runner WebSocket ingress nor an explicit runner public URL.",
   );

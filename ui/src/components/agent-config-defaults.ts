@@ -1,4 +1,4 @@
-import type { CreateConfigValues } from "@crewforge/adapter-utils";
+import type { CreateConfigValues } from "@corpforge/adapter-utils";
 
 export const defaultCreateValues: CreateConfigValues = {
   adapterType: "claude_local",
@@ -41,7 +41,7 @@ export const defaultCreateValues: CreateConfigValues = {
   devicePrivateKeyPem: "",
   role: "",
   scopes: "",
-  crewforgeApiUrl: "",
+  corpforgeApiUrl: "",
   headersJson: "",
   password: "",
 };

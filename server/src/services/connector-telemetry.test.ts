@@ -1,4 +1,4 @@
-import { toolConnections, toolInvocations, type Db } from "@crewforge/db";
+import { toolConnections, toolInvocations, type Db } from "@corpforge/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const track = vi.fn();

@@ -1,4 +1,4 @@
-import type { CLIAdapterModule } from "@crewforge/adapter-utils";
+import type { CLIAdapterModule } from "@corpforge/adapter-utils";
 import { printProcessStdoutEvent } from "./format-event.js";
 
 export const processCLIAdapter: CLIAdapterModule = {

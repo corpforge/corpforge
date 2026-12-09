@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   ensureAgentJwtSecret,
   ensureToolActionSigningSecret,
-  mergeCrewforgeEnvEntries,
+  mergeCorpforgeEnvEntries,
   readAgentJwtSecretFromEnv,
-  readCrewforgeEnvEntries,
+  readCorpforgeEnvEntries,
   resolveAgentJwtEnvFile,
 } from "../config/env.js";
 import { agentJwtSecretCheck } from "../checks/agent-jwt-secret-check.js";
@@ -15,7 +15,7 @@ import { agentJwtSecretCheck } from "../checks/agent-jwt-secret-check.js";
 const ORIGINAL_ENV = { ...process.env };
 
 function tempConfigPath(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-jwt-env-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-jwt-env-"));
   const configDir = path.join(dir, "custom");
   fs.mkdirSync(configDir, { recursive: true });
   return path.join(configDir, "config.json");
@@ -24,8 +24,8 @@ function tempConfigPath(): string {
 describe("agent jwt env helpers", () => {
   beforeEach(() => {
     process.env = { ...ORIGINAL_ENV };
-    delete process.env.CREWFORGE_AGENT_JWT_SECRET;
-    delete process.env.CREWFORGE_TOOL_ACTION_SIGNING_SECRET;
+    delete process.env.CORPFORGE_AGENT_JWT_SECRET;
+    delete process.env.CORPFORGE_TOOL_ACTION_SIGNING_SECRET;
   });
 
   afterEach(() => {
@@ -41,7 +41,7 @@ describe("agent jwt env helpers", () => {
     const envPath = resolveAgentJwtEnvFile(configPath);
     expect(fs.existsSync(envPath)).toBe(true);
     const contents = fs.readFileSync(envPath, "utf-8");
-    expect(contents).toContain("CREWFORGE_AGENT_JWT_SECRET=");
+    expect(contents).toContain("CORPFORGE_AGENT_JWT_SECRET=");
   });
 
   it("creates an independent tool-action signing secret next to the config", () => {
@@ -50,25 +50,25 @@ describe("agent jwt env helpers", () => {
 
     expect(result.created).toBe(true);
     expect(result.secret).toHaveLength(64);
-    const entries = readCrewforgeEnvEntries(resolveAgentJwtEnvFile(configPath));
-    expect(entries.CREWFORGE_TOOL_ACTION_SIGNING_SECRET).toBe(result.secret);
-    expect(entries.CREWFORGE_AGENT_JWT_SECRET).toBeUndefined();
+    const entries = readCorpforgeEnvEntries(resolveAgentJwtEnvFile(configPath));
+    expect(entries.CORPFORGE_TOOL_ACTION_SIGNING_SECRET).toBe(result.secret);
+    expect(entries.CORPFORGE_AGENT_JWT_SECRET).toBeUndefined();
   });
 
   it("loads secret from .env next to explicit config path", () => {
     const configPath = tempConfigPath();
     const envPath = resolveAgentJwtEnvFile(configPath);
-    fs.writeFileSync(envPath, "CREWFORGE_AGENT_JWT_SECRET=test-secret\n", { mode: 0o600 });
+    fs.writeFileSync(envPath, "CORPFORGE_AGENT_JWT_SECRET=test-secret\n", { mode: 0o600 });
 
     const loaded = readAgentJwtSecretFromEnv(configPath);
     expect(loaded).toBe("test-secret");
-    expect(process.env.CREWFORGE_AGENT_JWT_SECRET).toBe("test-secret");
+    expect(process.env.CORPFORGE_AGENT_JWT_SECRET).toBe("test-secret");
   });
 
   it("doctor check passes when secret exists in adjacent .env", () => {
     const configPath = tempConfigPath();
     const envPath = resolveAgentJwtEnvFile(configPath);
-    fs.writeFileSync(envPath, "CREWFORGE_AGENT_JWT_SECRET=check-secret\n", { mode: 0o600 });
+    fs.writeFileSync(envPath, "CORPFORGE_AGENT_JWT_SECRET=check-secret\n", { mode: 0o600 });
 
     const result = agentJwtSecretCheck(configPath);
     expect(result.status).toBe("pass");
@@ -78,16 +78,16 @@ describe("agent jwt env helpers", () => {
     const configPath = tempConfigPath();
     const envPath = resolveAgentJwtEnvFile(configPath);
 
-    mergeCrewforgeEnvEntries(
+    mergeCorpforgeEnvEntries(
       {
-        CREWFORGE_WORKTREE_COLOR: "#439edb",
+        CORPFORGE_WORKTREE_COLOR: "#439edb",
       },
       envPath,
     );
 
     const contents = fs.readFileSync(envPath, "utf-8");
-    expect(contents).toContain('CREWFORGE_WORKTREE_COLOR="#439edb"');
-    expect(readCrewforgeEnvEntries(envPath).CREWFORGE_WORKTREE_COLOR).toBe("#439edb");
+    expect(contents).toContain('CORPFORGE_WORKTREE_COLOR="#439edb"');
+    expect(readCorpforgeEnvEntries(envPath).CORPFORGE_WORKTREE_COLOR).toBe("#439edb");
   });
 
   it("preserves operator content and CRLF while updating only managed entries", () => {
@@ -95,22 +95,22 @@ describe("agent jwt env helpers", () => {
     const envPath = resolveAgentJwtEnvFile(configPath);
     const original = [
       "# operator comment",
-      "DATABASE_URL='postgres://operator:encoded@localhost/crewforge'",
+      "DATABASE_URL='postgres://operator:encoded@localhost/corpforge'",
       "",
-      "export CREWFORGE_HOME = '/old path'  # managed path",
-      "CREWFORGE_DUPLICATE=stale",
-      'CREWFORGE_DUPLICATE="current"',
+      "export CORPFORGE_HOME = '/old path'  # managed path",
+      "CORPFORGE_DUPLICATE=stale",
+      'CORPFORGE_DUPLICATE="current"',
       "UNKNOWN_VALUE=operator-owned",
       "",
     ].join("\r\n");
     fs.writeFileSync(envPath, original, { mode: 0o600 });
 
-    mergeCrewforgeEnvEntries(
+    mergeCorpforgeEnvEntries(
       {
-        CREWFORGE_HOME: "/new path",
-        CREWFORGE_DUPLICATE: "current",
-        CREWFORGE_WORKTREE_COLOR: "#439edb",
-        DATABASE_URL: "postgres://crewforge-must-not-overwrite",
+        CORPFORGE_HOME: "/new path",
+        CORPFORGE_DUPLICATE: "current",
+        CORPFORGE_WORKTREE_COLOR: "#439edb",
+        DATABASE_URL: "postgres://corpforge-must-not-overwrite",
       },
       envPath,
     );
@@ -118,13 +118,13 @@ describe("agent jwt env helpers", () => {
     const updated = fs.readFileSync(envPath, "utf8");
     expect(updated).toBe([
       "# operator comment",
-      "DATABASE_URL='postgres://operator:encoded@localhost/crewforge'",
+      "DATABASE_URL='postgres://operator:encoded@localhost/corpforge'",
       "",
-      'export CREWFORGE_HOME = "/new path"  # managed path',
-      "CREWFORGE_DUPLICATE=current",
-      'CREWFORGE_DUPLICATE="current"',
+      'export CORPFORGE_HOME = "/new path"  # managed path',
+      "CORPFORGE_DUPLICATE=current",
+      'CORPFORGE_DUPLICATE="current"',
       "UNKNOWN_VALUE=operator-owned",
-      'CREWFORGE_WORKTREE_COLOR="#439edb"',
+      'CORPFORGE_WORKTREE_COLOR="#439edb"',
       "",
     ].join("\r\n"));
     expect(updated.replaceAll("\r\n", "")).not.toContain("\n");
@@ -135,14 +135,14 @@ describe("agent jwt env helpers", () => {
     const envPath = resolveAgentJwtEnvFile(configPath);
     const original = [
       "# preserve this file byte-for-byte",
-      "export CREWFORGE_HOME = '/same path'",
+      "export CORPFORGE_HOME = '/same path'",
       "UNKNOWN=\"operator encoding\"",
       "",
     ].join("\n");
     fs.writeFileSync(envPath, original, { mode: 0o600 });
     const previousInode = fs.statSync(envPath).ino;
 
-    mergeCrewforgeEnvEntries({ CREWFORGE_HOME: "/same path" }, envPath);
+    mergeCorpforgeEnvEntries({ CORPFORGE_HOME: "/same path" }, envPath);
 
     expect(fs.readFileSync(envPath, "utf8")).toBe(original);
     expect(fs.statSync(envPath).ino).toBe(previousInode);

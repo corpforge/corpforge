@@ -1,15 +1,15 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const PLUGIN_ID = "crewforge.workspace-diff";
+const PLUGIN_ID = "corpforge.workspace-diff";
 const CHANGES_TAB_SLOT_ID = "workspace-changes-tab";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: "0.1.0",
   displayName: "Workspace Changes",
   description: "Adds a Changes tab to execution and project workspaces using plugin-local Git diff computation and @pierre/diffs.",
-  author: "Crewforge",
+  author: "CorpForge",
   categories: ["workspace", "ui"],
   capabilities: [
     "ui.detailTab.register",

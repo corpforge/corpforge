@@ -1,10 +1,10 @@
-import { definePlugin, PluginEnvironmentCreationCleanupError, runWorker } from "@crewforge/plugin-sdk";
+import { definePlugin, PluginEnvironmentCreationCleanupError, runWorker } from "@corpforge/plugin-sdk";
 
 function failure(params) {
   const cleanup = {
-    providerLeaseId: "crewforge-create-fixture", attemptId: "fixture", companyId: params.companyId,
+    providerLeaseId: "corpforge-create-fixture", attemptId: "fixture", companyId: params.companyId,
     environmentId: params.environmentId, runId: params.runId, accountFingerprint: "a".repeat(64),
-    labels: { "crewforge-provider": "daytona" },
+    labels: { "corpforge-provider": "daytona" },
   };
   const diagnostic = { phase: params.config.phase ?? "create", elapsedMs: 2_000, budgetMs: 2_000,
     output: "private-provider-output", command: "private-provider-command", url: "private-provider-url" };

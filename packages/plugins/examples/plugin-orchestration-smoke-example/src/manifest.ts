@@ -1,12 +1,12 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const manifest: CrewforgePluginManifestV1 = {
-  id: "crewforge.plugin-orchestration-smoke-example",
+const manifest: CorpforgePluginManifestV1 = {
+  id: "corpforge.plugin-orchestration-smoke-example",
   apiVersion: 1,
   version: "0.1.0",
   displayName: "Plugin Orchestration Smoke Example",
-  description: "First-party smoke plugin that exercises Crewforge orchestration-grade plugin APIs.",
-  author: "Crewforge",
+  description: "First-party smoke plugin that exercises CorpForge orchestration-grade plugin APIs.",
+  author: "CorpForge",
   categories: ["automation", "ui"],
   capabilities: [
     "api.routes.register",

@@ -9,7 +9,7 @@ import {
 import {
   chatActions,
   chatDeliveries,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   type ChatProviderLifecycleEffect,

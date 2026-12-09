@@ -5,10 +5,10 @@ import type { ActorInfo } from "../types.js";
 import { connectionMethodForConnection } from "../connection-methods.js";
 import { emitConnectionUpdated } from "../../connector-telemetry.js";
 import { and, eq, inArray, or } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { connectionGrantMembers, connectionGrantDelegations, connectionGrants, companySecrets, toolApplications, toolCatalogEntries, toolConnectionInstalls, toolConnections } from "@crewforge/db";
-import type { FinishToolApp, FinishToolAppResult, FinalizeOAuthAccess, ToolCredentialSecretRef } from "@crewforge/shared";
-import { getConnectableAppDefinition, isSuggestedAskFirstAction, recommendedDefaultsForApp } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { connectionGrantMembers, connectionGrantDelegations, connectionGrants, companySecrets, toolApplications, toolCatalogEntries, toolConnectionInstalls, toolConnections } from "@corpforge/db";
+import type { FinishToolApp, FinishToolAppResult, FinalizeOAuthAccess, ToolCredentialSecretRef } from "@corpforge/shared";
+import { getConnectableAppDefinition, isSuggestedAskFirstAction, recommendedDefaultsForApp } from "@corpforge/shared";
 import { badRequest, conflict, forbidden, unprocessable } from "../../../errors.js";
 import { secretService } from "../../secrets.js";
 

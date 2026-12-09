@@ -1,7 +1,0 @@
-[package]
-name = "forbidden-crewforge-core-import"
-version = "0.0.0"
-edition = "2021"
-
-[dependencies]
-crewforge-server = { path = "../../../../server" }

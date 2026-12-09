@@ -1,6 +1,6 @@
-import { listTaskWorkspacesSchema, prepareWorkspaceRepositorySchema, selectTaskWorkspaceSchema } from "@crewforge/shared";
+import { listTaskWorkspacesSchema, prepareWorkspaceRepositorySchema, selectTaskWorkspaceSchema } from "@corpforge/shared";
 import { badRequest } from "../errors.js";
-import { executionWorkspaceRepositories, type Db } from "@crewforge/db";
+import { executionWorkspaceRepositories, type Db } from "@corpforge/db";
 import { and, asc, eq, inArray } from "drizzle-orm";
 
 export async function pendingTaskRepository(db: Pick<Db, "select">, input: {
@@ -89,7 +89,7 @@ export async function callTaskWorkspaceTool(input: { name: string; arguments: Re
   if (input.name === "prepare_repository") {
     const { operationId, ...rest } = result;
     return { ...rest, ...(result.repository ? { repository: repositoryView(result.repository) } : {}), preparationId: operationId,
-      ...(result.kind === "requires_next_admission" ? { instruction: "The repository is staged for the next admission. If unfinished work needs this checkout, finish independent work, then call crewforge_finish with reportedWorkDisposition=\"yielded\" and omit continuation (or use null). Crewforge will select the saved workspace continuation. Repository admission is routine setup; do not call crewforge_block or ask the user to restart. No timer is needed." } : {}),
+      ...(result.kind === "requires_next_admission" ? { instruction: "The repository is staged for the next admission. If unfinished work needs this checkout, finish independent work, then call corpforge_finish with reportedWorkDisposition=\"yielded\" and omit continuation (or use null). CorpForge will select the saved workspace continuation. Repository admission is routine setup; do not call corpforge_block or ask the user to restart. No timer is needed." } : {}),
     };
   }
   if (input.name === "get_workspace") {

@@ -9,9 +9,9 @@ vi.mock("./acp.js", () => ({
   resolveClaudeExecutionEngineForRun: async () => ({ engine: "cli", explicit: true }),
 }));
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,

@@ -5,7 +5,7 @@ import { expect, userEvent, within } from "storybook/test";
 import {
   storybookGoals,
   storybookProjects,
-} from "../../fixtures/crewforgeData";
+} from "../../fixtures/corpforgeData";
 import {
   prepareFixtureApi,
   type FixtureState,
@@ -28,7 +28,7 @@ const meta = {
     "Projects and execution/Goals and work alignment/Aligned work and navigation",
   component: Goal,
   parameters: { layout: "padded", initialEntries: ["/PAP/goals/goal-gap"],
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "goals/alignment",
         "goals/navigation"

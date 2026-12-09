@@ -1,5 +1,5 @@
-import type { PluginEnvironmentWorkspaceAllocationFiles } from "@crewforge/plugin-sdk";
-import type { EnvironmentLease } from "@crewforge/shared";
+import type { PluginEnvironmentWorkspaceAllocationFiles } from "@corpforge/plugin-sdk";
+import type { EnvironmentLease } from "@corpforge/shared";
 
 export function workspaceAllocationFiles(lease: EnvironmentLease, remoteCwd: string) {
   const raw = lease.metadata?.workspaceAllocationFiles;
@@ -8,8 +8,8 @@ export function workspaceAllocationFiles(lease: EnvironmentLease, remoteCwd: str
   if (!receipt || receipt.providerLeaseId !== lease.providerLeaseId || receipt.remoteCwd !== remoteCwd
     || !Array.isArray(receipt.files) || receipt.files.length > 8
     || receipt.files.some(file => !file || typeof file.relativePath !== "string"
-      || !/^\.crewforge-runtime\/[a-zA-Z0-9_-]+\.json$/.test(file.relativePath)
-      || file.relativePath === ".crewforge-runtime/workspace-restored.json"
+      || !/^\.corpforge-runtime\/[a-zA-Z0-9_-]+\.json$/.test(file.relativePath)
+      || file.relativePath === ".corpforge-runtime/workspace-restored.json"
       || typeof file.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(file.sha256))
     || new Set(receipt.files.map(file => file.relativePath)).size !== receipt.files.length) {
     throw new Error("remote_workspace_allocation_receipt_invalid");

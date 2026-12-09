@@ -4,7 +4,7 @@ import type {
   Agent,
   CatalogTeamImportPreviewResult,
   CompanyPortabilityCollisionStrategy,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   ApplyProgress,
   ApplySuccess,
@@ -72,7 +72,7 @@ export function makePreview(errors: string[] = []): CatalogTeamImportPreviewResu
     portabilityPreview: {
       include: { company: false, agents: true, projects: true, issues: false, skills: true },
       targetCompanyId: "company-storybook",
-      targetCompanyName: "Crewforge",
+      targetCompanyName: "CorpForge",
       collisionStrategy: "rename",
       selectedAgentSlugs: ["ceo", "cto", "cmo"],
       plan: {
@@ -140,7 +140,7 @@ function Frame({ children, width = "max-w-3xl" }: { children: React.ReactNode; w
 
 const meta: Meta = {
   excludeStories: ["makePreview"],
-  parameters: { crewforge: {
+  parameters: { corpforge: {
       "capabilities": [
         "teams/preview",
         "teams/discovery",
@@ -367,7 +367,7 @@ export const InstallSuccess: Story = {
             { kind: "project", id: "p1", name: "Launch", href: "/STORY/projects/p1" },
           ],
           portabilityImport: {
-            company: { id: "company-storybook", name: "Crewforge", action: "unchanged" },
+            company: { id: "company-storybook", name: "CorpForge", action: "unchanged" },
             agents: [
               { slug: "ceo", id: "a1", action: "created", name: "CEO", reason: null },
               { slug: "cto", id: "a2", action: "created", name: "CTO", reason: null },

@@ -1,9 +1,9 @@
 const HONEYCOMB_QUERY_URL =
-  "https://ui.honeycomb.io/crewforge/environments/test/datasets/crewforge/";
+  "https://ui.honeycomb.io/corpforge/environments/test/datasets/corpforge/";
 
-export const HONEYCOMB_RUN_HASH_ATTRIBUTE = "crewforge.task.run.run_id";
+export const HONEYCOMB_RUN_HASH_ATTRIBUTE = "corpforge.task.run.run_id";
 
-export async function hashCrewforgeRunId(
+export async function hashCorpforgeRunId(
   runId: string,
   subtle: SubtleCrypto = globalThis.crypto.subtle,
 ): Promise<string> {
@@ -25,7 +25,7 @@ export function buildHoneycombRunQueryUrl(runIdHash: string): string {
     calculations: [{ op: "COUNT" }],
     breakdowns: ["trace.trace_id"],
     filters: [
-      { column: "service.name", op: "=", value: "crewforge" },
+      { column: "service.name", op: "=", value: "corpforge" },
       { column: "name", op: "in", value: ["task.run", "task.provider_session", "task.execution_attempt", "task.workspace_finalization", "task.response_presentation"] },
       { column: HONEYCOMB_RUN_HASH_ATTRIBUTE, op: "=", value: runIdHash },
     ],
@@ -43,5 +43,5 @@ export async function buildHoneycombRunUrl(
   runId: string,
   subtle: SubtleCrypto = globalThis.crypto.subtle,
 ): Promise<string> {
-  return buildHoneycombRunQueryUrl(await hashCrewforgeRunId(runId, subtle));
+  return buildHoneycombRunQueryUrl(await hashCorpforgeRunId(runId, subtle));
 }

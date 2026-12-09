@@ -13,17 +13,17 @@ describe("connector availability", () => {
       expect(isConnectorFeatureEnabled(gated, settings)).toBe(false);
       expect(isConnectorFeatureEnabled(ordinary, settings)).toBe(true);
     }
-    expect(isConnectorFeatureEnabled(gated, { enableCrewforgeNotebook: true })).toBe(false);
+    expect(isConnectorFeatureEnabled(gated, { enableCorpforgeNotebook: true })).toBe(false);
     expect(isConnectorFeatureEnabled(gated, { enableCases: true })).toBe(true);
   });
 
   it("validates the feature key and declares Notebook's hidden rollout in its manifest", () => {
     expect(appDefinitionSchema.parse(gated).experimentalFeatureKey).toBe("enableCases");
     expect(appDefinitionSchema.safeParse({ ...gated, experimentalFeatureKey: "typoFeature" }).success).toBe(false);
-    const notebook = getConnectableAppDefinition("crewforge-notebook")!;
-    expect(notebook.experimentalFeatureKey).toBe("enableCrewforgeNotebook");
+    const notebook = getConnectableAppDefinition("corpforge-notebook")!;
+    expect(notebook.experimentalFeatureKey).toBe("enableCorpforgeNotebook");
     expect(isConnectorFeatureEnabled(notebook, {})).toBe(false);
-    expect(isConnectorFeatureEnabled(notebook, { enableCrewforgeNotebook: true })).toBe(true);
+    expect(isConnectorFeatureEnabled(notebook, { enableCorpforgeNotebook: true })).toBe(true);
   });
 
   it("gates only the built-in Google Workspace connector, default off, while verification is pending", () => {
@@ -56,7 +56,7 @@ describe("native connectors that need a customer-created OAuth app", () => {
   });
 
   it("does not flag connectors with a managed, dynamic-registration, or credential path", () => {
-    // Asana declares a Crewforge Cloud managed method, so it is never flagged,
+    // Asana declares a CorpForge Cloud managed method, so it is never flagged,
     // even while that method's broker profile is unavailable.
     const asana = getConnectableAppDefinition("asana")!;
     expect(nativeConnectorRequiresCustomerOAuthApp(asana, {})).toBe(false);

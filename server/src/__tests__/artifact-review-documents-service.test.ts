@@ -12,8 +12,8 @@ import {
   issueAttachments,
   issueDocuments,
   issues,
-} from "@crewforge/db";
-import { artifactReviewDocumentKey } from "@crewforge/shared";
+} from "@corpforge/db";
+import { artifactReviewDocumentKey } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -56,7 +56,7 @@ describeEmbeddedPostgres("artifactReviewDocumentService", () => {
   let db!: ReturnType<typeof createDb>;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-artifact-review-docs-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-artifact-review-docs-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -95,7 +95,7 @@ describeEmbeddedPostgres("artifactReviewDocumentService", () => {
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -143,7 +143,7 @@ describeEmbeddedPostgres("artifactReviewDocumentService", () => {
       companyId,
       issueId,
       type: "artifact" as const,
-      provider: "crewforge",
+      provider: "corpforge",
       metadata: {
         attachmentId,
         contentType,
@@ -300,7 +300,7 @@ describeEmbeddedPostgres("artifactReviewDocumentService", () => {
     expect(unchanged.document.latestRevisionNumber).toBe(3);
   });
 
-  it("rejects work products that are not attachment-backed Crewforge artifacts", async () => {
+  it("rejects work products that are not attachment-backed CorpForge artifacts", async () => {
     const fixture = await seedFixture();
     await expect(
       fixture.svc.ensureForWorkProduct({

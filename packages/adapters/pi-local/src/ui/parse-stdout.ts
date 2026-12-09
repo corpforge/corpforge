@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "@crewforge/adapter-utils";
+import type { TranscriptEntry } from "@corpforge/adapter-utils";
 
 function safeJsonParse(text: string): unknown {
   try {
@@ -61,7 +61,7 @@ export function parsePiStdoutLine(line: string, ts: string): TranscriptEntry[] {
     type === "extension_ui_request" ||
     type === "extension_ui_response" ||
     type === "extension_error" ||
-    type === "crewforge_progress"
+    type === "corpforge_progress"
   ) {
     return [];
   }

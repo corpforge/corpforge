@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "slug": "slack",
   "name": "Slack",
-  "description": "Give agents Slack tools or let people start and continue Crewforge work from Slack.",
+  "description": "Give agents Slack tools or let people start and continue CorpForge work from Slack.",
   "categories": [
     "communication"
   ],
@@ -82,7 +82,7 @@
       "ownershipModes": [
         "customer"
       ],
-      "whenToUse": "Let people in Slack start and continue work with one Crewforge agent.",
+      "whenToUse": "Let people in Slack start and continue work with one CorpForge agent.",
       "credentialFields": [
         {
           "key": "botToken",
@@ -101,7 +101,7 @@
           "secret": true
         }
       ],
-      "guidanceMd": "Create and install one Slack App for this agent. Crewforge receives verified Events API requests and interactive callbacks, acknowledges with reactions, responds in direct messages, and starts one Crewforge task per new mentioned channel thread.",
+      "guidanceMd": "Create and install one Slack App for this agent. CorpForge receives verified Events API requests and interactive callbacks, acknowledges with reactions, responds in direct messages, and starts one CorpForge task per new mentioned channel thread.",
       "consoleLinks": {
         "register": "https://api.slack.com/apps",
         "docs": "https://api.slack.com/start/quickstart"

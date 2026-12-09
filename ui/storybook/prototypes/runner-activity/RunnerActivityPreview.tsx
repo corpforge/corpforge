@@ -60,7 +60,7 @@ const entries: Entry[] = [
     kind: "activity",
     id: "mcp",
     tool: "mcp__github__get_pull_request",
-    target: "enrik-0/crewforge · #13229",
+    target: "corpforge/corpforge · #13229",
     detail:
       "Read the previous task-feed performance changes to preserve stable row identity.",
   },

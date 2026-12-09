@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import type { ActivityEvent, Issue, IssueComment } from "@crewforge/shared";
+import type { ActivityEvent, Issue, IssueComment } from "@corpforge/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import type { RunForIssue } from "@/api/activity";
 import { hasFreshIssueChatFirstFrame, seedIssueChatBootstrap, type IssueChatBootstrapEntry } from "./issueChatBootstrapCache";

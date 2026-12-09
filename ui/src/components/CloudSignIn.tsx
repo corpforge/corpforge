@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CloudInstanceHealthStatus } from "@/api/health";
 import { cloudStackEntryUrl } from "@/lib/cloudLinks";
 import { beginCloudSignIn, clearCloudSignInAttempt } from "@/lib/cloud-sign-in";
-import { CrewforgeLoading } from "@/components/AnimatedCrewforgeIcon";
+import { CorpforgeLoading } from "@/components/AnimatedCorpforgeIcon";
 import { Button } from "@/components/ui/button";
 
 export function CloudSignIn({ cloud, returnTo }: { cloud: CloudInstanceHealthStatus; returnTo: string }) {
@@ -16,19 +16,19 @@ export function CloudSignIn({ cloud, returnTo }: { cloud: CloudInstanceHealthSta
     setBlocked(!beginCloudSignIn(entryUrl));
   }, [entryUrl]);
 
-  if (entryUrl && !blocked) return <CrewforgeLoading />;
+  if (entryUrl && !blocked) return <CorpforgeLoading />;
 
   return (
     <div className="mx-auto max-w-xl space-y-4 p-6">
-      <h1 className="text-xl font-semibold">Sign in to Crewforge Cloud</h1>
+      <h1 className="text-xl font-semibold">Sign in to CorpForge Cloud</h1>
       <p role="alert" className="text-sm text-muted-foreground">
         {entryUrl
-          ? "We couldn't restore your session. Continue to Crewforge Cloud to try again."
+          ? "We couldn't restore your session. Continue to CorpForge Cloud to try again."
           : "Cloud sign-in is unavailable for this workspace. Please contact your administrator."}
       </p>
       {entryUrl && (
         <Button asChild>
-          <a href={entryUrl} onClick={clearCloudSignInAttempt}>Continue to Crewforge Cloud</a>
+          <a href={entryUrl} onClick={clearCloudSignInAttempt}>Continue to CorpForge Cloud</a>
         </Button>
       )}
     </div>

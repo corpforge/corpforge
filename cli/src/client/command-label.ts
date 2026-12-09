@@ -1,4 +1,4 @@
 export function buildCliCommandLabel(): string {
   const args = process.argv.slice(2);
-  return args.length > 0 ? `crewforge ${args.join(" ")}` : "crewforge";
+  return args.length > 0 ? `corpforge ${args.join(" ")}` : "corpforge";
 }

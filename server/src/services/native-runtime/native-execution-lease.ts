@@ -1,6 +1,6 @@
 import { notifyLiveRunRecovery } from "../live-run-recovery-notifications.js";
-import type { Db } from "@crewforge/db";
-import { environmentLeases, heartbeatRuns, livenessDb, nativeRunFinalizations } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { environmentLeases, heartbeatRuns, livenessDb, nativeRunFinalizations } from "@corpforge/db";
 import { and, eq, gt, isNotNull, isNull, notExists, or, sql, type SQL } from "drizzle-orm";
 import { currentNativeControllerIdentity, type NativeControllerIdentity } from "./native-restart-recovery.js";
 import { OPERATOR_ATTESTED_CONTROLLER_HOST } from "./native-controller-host-recovery.js";

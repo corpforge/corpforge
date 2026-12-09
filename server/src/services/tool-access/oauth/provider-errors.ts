@@ -5,13 +5,13 @@
  *
  * A generic remote MCP connection points at an arbitrary authorization server,
  * so everything that server says about a failure is attacker-chosen: `error`,
- * `error_description`, `error_uri`, and the response body. Crewforge surfaces
+ * `error_description`, `error_uri`, and the response body. CorpForge surfaces
  * connection failures to the operator through API responses, board UI copy,
  * audit rows and logs, so reflecting any of that text would let a hostile
  * provider plant secrets, ANSI escapes, or instructions ("paste your recovery
- * key here") into Crewforge's own voice.
+ * key here") into CorpForge's own voice.
  *
- * The rule is therefore: the operator only ever reads text Crewforge authored.
+ * The rule is therefore: the operator only ever reads text CorpForge authored.
  * The provider's `error` code survives — as a *label* in structured `details`,
  * never in a message — and only when it is one of the codes the RFCs define,
  * because a label is still untrusted input. Everything else is dropped, and an
@@ -54,9 +54,9 @@ const MAX_OAUTH_PROVIDER_ERROR_LENGTH = 64;
 const OAUTH_PROVIDER_ERROR_PATTERN = /^[a-z0-9_-]+$/;
 
 /**
- * Stable, Crewforge-authored operator copy for each allowlisted provider error.
+ * Stable, Corpforge-authored operator copy for each allowlisted provider error.
  * Deliberately keyed on the code alone: the calling context is already carried
- * by the Crewforge `code` in `details`, so one table serves the callback,
+ * by the CorpForge `code` in `details`, so one table serves the callback,
  * token-exchange and registration paths without any of them composing a message
  * out of provider text.
  */
@@ -68,18 +68,18 @@ const OAUTH_PROVIDER_ERROR_MESSAGES: Record<string, string> = {
     "The authorization server needs consent to be granted. Try connecting again.",
   interaction_required:
     "The authorization server needs to be signed in to interactively. Try connecting again.",
-  invalid_client: "The authorization server rejected Crewforge's OAuth client.",
+  invalid_client: "The authorization server rejected CorpForge's OAuth client.",
   invalid_client_metadata:
-    "The authorization server rejected Crewforge's client registration details.",
+    "The authorization server rejected CorpForge's client registration details.",
   invalid_grant:
     "The authorization server rejected the authorization code or refresh token.",
   invalid_redirect_uri:
-    "The authorization server rejected Crewforge's callback URL.",
+    "The authorization server rejected CorpForge's callback URL.",
   invalid_request:
     "The authorization server rejected the request as malformed.",
   invalid_scope: "The authorization server rejected the requested permissions.",
   invalid_software_statement:
-    "The authorization server rejected Crewforge's client registration details.",
+    "The authorization server rejected CorpForge's client registration details.",
   login_required:
     "The authorization server needs to be signed in to. Try connecting again.",
   server_error:
@@ -87,20 +87,20 @@ const OAUTH_PROVIDER_ERROR_MESSAGES: Record<string, string> = {
   temporarily_unavailable:
     "The authorization server is temporarily unavailable. Try again shortly.",
   unapproved_software_statement:
-    "The authorization server rejected Crewforge's client registration details.",
+    "The authorization server rejected CorpForge's client registration details.",
   unauthorized_client:
-    "The authorization server refused to authorize Crewforge's OAuth client.",
+    "The authorization server refused to authorize CorpForge's OAuth client.",
   unsupported_grant_type:
-    "The authorization server does not support the grant Crewforge uses.",
+    "The authorization server does not support the grant CorpForge uses.",
   unsupported_response_type:
-    "The authorization server does not support the sign-in flow Crewforge uses.",
+    "The authorization server does not support the sign-in flow CorpForge uses.",
 };
 
 /**
  * Reduce a provider-supplied `error` to a bounded, allowlisted label safe to
  * keep in structured `details`. Returns `null` only when the provider sent no
  * `error` at all, so the caller can tell "silent failure" from "said something
- * Crewforge does not recognize".
+ * CorpForge does not recognize".
  */
 export function normalizeOAuthProviderError(value: unknown): string | null {
   if (typeof value !== "string" || value.length === 0) return null;
@@ -116,7 +116,7 @@ export function normalizeOAuthProviderError(value: unknown): string | null {
     : UNRECOGNIZED_OAUTH_PROVIDER_ERROR;
 }
 
-/** Crewforge's own message for a provider failure, never the provider's. */
+/** CorpForge's own message for a provider failure, never the provider's. */
 export function oauthProviderErrorMessage(
   providerError: string | null,
   fallback: string,

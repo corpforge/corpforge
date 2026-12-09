@@ -11,7 +11,7 @@ import {
   shouldArmIssueDetailInboxQuickArchive,
   withIssueDetailHeaderSeed,
 } from "./issueDetailBreadcrumb";
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 
 const sessionStorageMock = (() => {
   const store = new Map<string, string>();
@@ -74,11 +74,11 @@ describe("issueDetailBreadcrumb", () => {
       project: {
         id: "project-1",
         companyId: "company-1",
-        urlKey: "crewforge-app",
+        urlKey: "corpforge-app",
         goalId: null,
         goalIds: [],
         goals: [],
-        name: "Crewforge App",
+        name: "CorpForge App",
         description: null,
         status: "in_progress",
         leadAgentId: null,
@@ -96,8 +96,8 @@ describe("issueDetailBreadcrumb", () => {
           defaultRef: null,
           repoName: null,
           localFolder: null,
-          managedFolder: "/tmp/crewforge-app",
-          effectiveLocalFolder: "/tmp/crewforge-app",
+          managedFolder: "/tmp/corpforge-app",
+          effectiveLocalFolder: "/tmp/corpforge-app",
           origin: "local_folder",
         },
         workspaces: [],
@@ -182,7 +182,7 @@ describe("issueDetailBreadcrumb", () => {
       status: "todo",
       priority: "medium",
       projectId: "project-1",
-      projectName: "Crewforge App",
+      projectName: "CorpForge App",
       originKind: "manual",
       originId: null,
     });
@@ -205,7 +205,7 @@ describe("issueDetailBreadcrumb", () => {
       status: "todo",
       priority: "medium",
       projectId: "project-1",
-      projectName: "Crewforge App",
+      projectName: "CorpForge App",
       originKind: "manual",
       originId: null,
     });

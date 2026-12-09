@@ -4,9 +4,9 @@ import { notifyNativeWorkspaceFinalization } from "./native-workspace-finalizati
 import { notifyNativeStatusReassessment } from "./native-status-reassessment-notifications.js";
 import { notifyTerminalWorkspaceWork } from "./terminal-workspace-work.js";
 import { randomUUID } from "node:crypto";
-import type { Db } from "@crewforge/db";
-import { workspaceOperations } from "@crewforge/db";
-import type { WorkspaceOperation, WorkspaceOperationPhase, WorkspaceOperationStatus } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { workspaceOperations } from "@corpforge/db";
+import type { WorkspaceOperation, WorkspaceOperationPhase, WorkspaceOperationStatus } from "@corpforge/shared";
 import { asc, desc, eq, gte, inArray, isNull, lt, or, and } from "drizzle-orm";
 import { conflict, notFound } from "../errors.js";
 import { redactCurrentUserText, redactCurrentUserValue } from "../log-redaction.js";
@@ -15,7 +15,7 @@ import { currentControllerProcessStamp } from "./controller-process-identity.js"
 import { proveOwnerGone, type LocalOwnerStamp, type OwnerProof } from "./owner-proof.js";
 import { getWorkspaceOperationLogStore } from "./workspace-operation-log-store.js";
 import { persistActivity, publishActivity, type ActivityPublication } from "./activity-log.js";
-import { crashPoint } from "@crewforge/shared/crash-points";
+import { crashPoint } from "@corpforge/shared/crash-points";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 
 type WorkspaceOperationRow = typeof workspaceOperations.$inferSelect;

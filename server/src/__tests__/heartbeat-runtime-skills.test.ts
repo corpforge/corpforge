@@ -17,9 +17,9 @@ import {
   toolProfileBindings,
   toolProfileEntries,
   toolProfiles,
-} from "@crewforge/db";
-import type { AdapterRuntimeMcpServer } from "@crewforge/adapter-utils";
-import type { CrewforgeSkillEntry } from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/db";
+import type { AdapterRuntimeMcpServer } from "@corpforge/adapter-utils";
+import type { CorpforgeSkillEntry } from "@corpforge/adapter-utils/server-utils";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -57,12 +57,12 @@ async function waitForRunToFinish(
 describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
   let db!: ReturnType<typeof createDb>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
-  let oldCrewforgeHome: string | undefined;
-  let oldCrewforgeApiUrl: string | undefined;
-  let crewforgeHome: string | null = null;
+  let oldCorpforgeHome: string | undefined;
+  let oldCorpforgeApiUrl: string | undefined;
+  let corpforgeHome: string | null = null;
   const capturedRuns: Array<{
     agentId: string;
-    skills: CrewforgeSkillEntry[];
+    skills: CorpforgeSkillEntry[];
     mcpServers: AdapterRuntimeMcpServer[];
     config: Record<string, unknown>;
     serializedRuntimeInput: string;
@@ -72,14 +72,14 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
   beforeAll(async () => {
     tempDb = await startEmbeddedPostgresTestDatabase("heartbeat-runtime-skills-");
     db = createDb(tempDb.connectionString);
-    oldCrewforgeHome = process.env.CREWFORGE_HOME;
-    crewforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-runtime-skills-home-"));
-    process.env.CREWFORGE_HOME = crewforgeHome;
-    // The server normalizes CREWFORGE_API_URL into its own env at boot
+    oldCorpforgeHome = process.env.CORPFORGE_HOME;
+    corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-runtime-skills-home-"));
+    process.env.CORPFORGE_HOME = corpforgeHome;
+    // The server normalizes CORPFORGE_API_URL into its own env at boot
     // (server/src/index.ts); heartbeat gateway delivery requires it, so pin
     // a deterministic value for tests that never boot the full server.
-    oldCrewforgeApiUrl = process.env.CREWFORGE_API_URL;
-    process.env.CREWFORGE_API_URL = "http://127.0.0.1:3100/api";
+    oldCorpforgeApiUrl = process.env.CORPFORGE_API_URL;
+    process.env.CORPFORGE_API_URL = "http://127.0.0.1:3100/api";
     registerServerAdapter({
       type: TEST_ADAPTER_TYPE,
       execute: async (ctx) => {
@@ -91,7 +91,7 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
         await ctx.onLog("stdout", `${serializedRuntimeInput}\n`);
         capturedRuns.push({
           agentId: ctx.agent.id,
-          skills: (ctx.config.crewforgeRuntimeSkills ?? []) as CrewforgeSkillEntry[],
+          skills: (ctx.config.corpforgeRuntimeSkills ?? []) as CorpforgeSkillEntry[],
           mcpServers: ctx.runtimeMcp?.getServers() ?? [],
           config: ctx.config,
           serializedRuntimeInput,
@@ -138,12 +138,12 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
 
   afterAll(async () => {
     unregisterServerAdapter(TEST_ADAPTER_TYPE);
-    if (oldCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-    else process.env.CREWFORGE_HOME = oldCrewforgeHome;
-    if (oldCrewforgeApiUrl === undefined) delete process.env.CREWFORGE_API_URL;
-    else process.env.CREWFORGE_API_URL = oldCrewforgeApiUrl;
-    if (crewforgeHome) {
-      await fs.rm(crewforgeHome, { recursive: true, force: true });
+    if (oldCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = oldCorpforgeHome;
+    if (oldCorpforgeApiUrl === undefined) delete process.env.CORPFORGE_API_URL;
+    else process.env.CORPFORGE_API_URL = oldCorpforgeApiUrl;
+    if (corpforgeHome) {
+      await fs.rm(corpforgeHome, { recursive: true, force: true });
     }
     await tempDb?.cleanup();
   });
@@ -151,7 +151,7 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
   it.each(["local_path", "catalog"] as const)("snapshots changed installed %s files for new executions and keeps resume versions", async (sourceType) => {
     const companyId = randomUUID();
     await db.insert(companies).values({ id: companyId, name: 'Local skill snapshots', issuePrefix: 'LSK' });
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'crewforge-local-snapshot-'));
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'corpforge-local-snapshot-'));
     cleanupDirs.add(directory);
     const [project] = await db.insert(projects).values({ companyId, name: 'Approved local workspace' }).returning();
     await db.insert(projectWorkspaces).values({ companyId, projectId: project!.id, name: 'Local skill workspace', sourceType: 'local_path', cwd: directory, isPrimary: true });
@@ -200,12 +200,12 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
     const secondAgentId = randomUUID();
     const issuePrefix = `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
     const skillKey = `company/${companyId}/runtime-coach`;
-    const skillDir = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-versioned-runtime-skill-"));
+    const skillDir = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-versioned-runtime-skill-"));
     cleanupDirs.add(skillDir);
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix,
       requireBoardApprovalForNewAgents: false,
       defaultResponsibleUserId: "responsible-user",
@@ -255,7 +255,7 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
         status: "idle",
         adapterType: TEST_ADAPTER_TYPE,
         adapterConfig: {
-          crewforgeSkillSync: {
+          corpforgeSkillSync: {
             desiredSkills: [{ key: skillKey, versionId: versionOne.id }],
           },
         },
@@ -270,7 +270,7 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
         status: "idle",
         adapterType: TEST_ADAPTER_TYPE,
         adapterConfig: {
-          crewforgeSkillSync: {
+          corpforgeSkillSync: {
             desiredSkills: [{ key: skillKey, versionId: versionTwo.id }],
           },
         },
@@ -353,7 +353,7 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
       .where(eq(agents.id, firstAgentId))
       .then((rows) => rows[0]?.adapterConfig);
     expect(storedPreference).toMatchObject({
-      crewforgeSkillSync: {
+      corpforgeSkillSync: {
         desiredSkills: [{ key: skillKey, versionId: versionOne.id }],
       },
     });
@@ -461,7 +461,7 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
     expect(captured?.mcpServers).toHaveLength(1);
     expect(captured?.mcpServers[0]).toMatchObject({
       connectionId: expect.stringMatching(/^assignment:[a-f0-9]{64}$/),
-      name: "crewforge-assigned",
+      name: "corpforge-assigned",
       token: expect.stringMatching(/^pcgw_/),
       url: expect.stringMatching(/\/mcp\/gateways\/gw_[a-f0-9]{32}$/),
     });
@@ -477,7 +477,7 @@ describeEmbeddedPostgres("heartbeat runtime skill version pins", () => {
     const bearer = captured?.mcpServers[0]?.token;
     expect(bearer).toMatch(/^pcgw_/);
     if (!bearer) throw new Error("Expected runtime MCP bearer");
-    expect(captured?.config).not.toHaveProperty("crewforgeRuntimeMcpServers");
+    expect(captured?.config).not.toHaveProperty("corpforgeRuntimeMcpServers");
     expect(JSON.stringify(captured?.config)).not.toContain(bearer);
     expect(captured?.serializedRuntimeInput).not.toContain(bearer);
     const log = await heartbeat.readLog(run!.id);

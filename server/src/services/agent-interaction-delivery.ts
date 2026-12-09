@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, lte, or, sql } from "drizzle-orm";
-import { activityLog, agents, agentWakeupRequests, caseHandoffs, heartbeatRunEvents, heartbeatRuns, issueComments, issueThreadInteractions, issues, statusDecisions, type Db } from "@crewforge/db";
+import { activityLog, agents, agentWakeupRequests, caseHandoffs, heartbeatRunEvents, heartbeatRuns, issueComments, issueThreadInteractions, issues, statusDecisions, type Db } from "@corpforge/db";
 import { forbidden } from "../errors.js";
 import { agentInteractionDenial, type AgentInteractionDenial, type AgentInteractionInput } from "./agent-interaction-policy.js";
 import { withQueuedCommentIdsInRunContext, withQueuedCommentIdsInWakePayload } from "./issue-queued-comment-queue.js";
@@ -80,7 +80,7 @@ function commentIds(context: unknown): string[] {
 
 function requiresWakeOriginCheck(wake: Wake): boolean {
   const payload = record(wake.payload);
-  const context = record(payload._crewforgeWakeContext);
+  const context = record(payload._corpforgeWakeContext);
   const reason = string(context.wakeReason) ?? wake.reason;
   const operation = record(payload[ORIGIN_KEY]).operation;
   if (operation === "assign" || operation === "comment") return true;
@@ -182,7 +182,7 @@ async function assignmentDenial(db: Executor, run: Run, wake: Wake | undefined, 
     if (handoff) { actorType = handoff.actorType; actorId = handoff.actorId; }
   }
   if (wake && (actorType === "system" || !actorType) && reason !== "issue_blockers_resolved") {
-    const payload = record(wake.payload), context = record(payload._crewforgeWakeContext);
+    const payload = record(wake.payload), context = record(payload._corpforgeWakeContext);
     const decisionId = string(payload.nativeDecisionId) ?? string(payload.nativeReviewDecisionId)
       ?? string(payload.nativeChildCompletionDecisionId) ?? string(context.nativeReviewDecisionId)
       ?? string(context.nativeChildCompletionDecisionId);
@@ -275,12 +275,12 @@ export async function recheckQueuedRunInteractions(db: Db, run: Run): Promise<{
       return { run: current, denied: true, denials: record(record(current.resultJson)[DENIALS_KEY]) };
     }
     const allIds = [...new Set([...commentIds(current.contextSnapshot), ...wakes.flatMap(wake =>
-      [...commentIds(wake.payload), ...commentIds(record(wake.payload)._crewforgeWakeContext)])])];
+      [...commentIds(wake.payload), ...commentIds(record(wake.payload)._corpforgeWakeContext)])])];
     const denials: Record<string, unknown> = {};
     const allowed = new Set(allIds);
     if (issueId && allIds.length) {
       for (const wake of wakes) {
-        const wakeIds = [...new Set([...commentIds(wake.payload), ...commentIds(record(wake.payload)._crewforgeWakeContext)])];
+        const wakeIds = [...new Set([...commentIds(wake.payload), ...commentIds(record(wake.payload)._corpforgeWakeContext)])];
         const checked = await filterQueuedInteractionComments(tx, {
           companyId: run.companyId, issueId, agentId: run.agentId, commentIds: wakeIds, wake, lock: true,
         });
@@ -334,7 +334,7 @@ export async function recheckQueuedCommentInteractionDelivery(db: Db, input: {
     if (!wake || string(record(wake.payload).issueId) !== input.issueId) return null;
     const previous = record(record(wake.payload)[DENIALS_KEY])[input.commentId];
     if (previous) return previous;
-    const pendingIds = [...new Set([...commentIds(wake.payload), ...commentIds(record(wake.payload)._crewforgeWakeContext)])];
+    const pendingIds = [...new Set([...commentIds(wake.payload), ...commentIds(record(wake.payload)._corpforgeWakeContext)])];
     if (!pendingIds.includes(input.commentId)) return null;
     const checked = await filterQueuedInteractionComments(tx, { ...input, commentIds: pendingIds, wake, lock: true });
     return checked.denials[input.commentId] ?? null;
@@ -415,7 +415,7 @@ async function retainAllowedMessages(tx: Executor, run: Run, issueId: string, al
       const context = { issueId, taskId: issueId, wakeReason: "issue_commented", source: "interaction.permission_recheck",
         wakeCommentId: commentId, wakeCommentIds: [commentId] };
       const payload = withPluginInteractionOrigin(undefined, () =>
-        withInteractionDeliveryOrigin({ issueId, commentId, _crewforgeWakeContext: context }, actorType, actorId));
+        withInteractionDeliveryOrigin({ issueId, commentId, _corpforgeWakeContext: context }, actorType, actorId));
       const wakeId = randomUUID();
       await notifyDeferredExecutionWork(tx, { companyId: run.companyId, requestId: wakeId });
       const [wake] = await tx.insert(agentWakeupRequests).values({

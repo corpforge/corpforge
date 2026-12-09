@@ -1,5 +1,5 @@
-import type { CrewforgeTurnContext } from "@crewforge/adapter-utils/server-utils";
-import { resolveCrewforgeRunnerCursorMode, resolveCrewforgeRunnerPiThinkingLevel } from "@crewforge/adapter-utils";
+import type { CorpforgeTurnContext } from "@corpforge/adapter-utils/server-utils";
+import { resolveCorpforgeRunnerCursorMode, resolveCorpforgeRunnerPiThinkingLevel } from "@corpforge/adapter-utils";
 import { createHash } from "node:crypto";
 import { buildNativeContinuationPrompt } from "./native-continuation.js";
 import {
@@ -28,21 +28,21 @@ import type {
   NativePlanningContext,
   NativeRuntimeContextSnapshot,
   StrictCompletionContractInput,
-} from "../../vendor/crewforge-runner/index.js";
+} from "../../vendor/corpforge-runner/index.js";
 import {
   parseNativeExecutionInput,
   resolveQualifiedAcpxProfile,
-} from "../../vendor/crewforge-runner/index.js";
+} from "../../vendor/corpforge-runner/index.js";
 import {
-  isCrewforgeExternalChatContractTurn,
-  isCrewforgeExternalChatQuestionResponseTurn,
-  selectCrewforgePromptSections,
-} from "@crewforge/adapter-utils/server-utils";
+  isCorpforgeExternalChatContractTurn,
+  isCorpforgeExternalChatQuestionResponseTurn,
+  selectCorpforgePromptSections,
+} from "@corpforge/adapter-utils/server-utils";
 
 const NATIVE_GITHUB_ATTACHMENT_RECOVERY_GUIDANCE = [
   "## GitHub attachment recovery navigation",
-  "Crewforge owns recovery navigation for unavailable GitHub attachments. It may append an authenticated task link after an accepted response, only when the current source remains authorized and a safe configured Board URL is available. The model does not select or authorize that link.",
-  "A task URL missing from your prompt or tool results is not evidence that no task link can be provided; do not claim that a link is unavailable merely because you cannot see its URL. Do not invent a URL or promise that a link will appear. Briefly explain the unavailable input and ask the user to attach it directly to this Crewforge task or paste the needed text. Never infer the file's contents or substitute an older file.",
+  "CorpForge owns recovery navigation for unavailable GitHub attachments. It may append an authenticated task link after an accepted response, only when the current source remains authorized and a safe configured Board URL is available. The model does not select or authorize that link.",
+  "A task URL missing from your prompt or tool results is not evidence that no task link can be provided; do not claim that a link is unavailable merely because you cannot see its URL. Do not invent a URL or promise that a link will appear. Briefly explain the unavailable input and ask the user to attach it directly to this CorpForge task or paste the needed text. Never infer the file's contents or substitute an older file.",
 ].join("\n");
 
 /** Closed constructor: callers cannot spread legacy context or environment data. */
@@ -61,7 +61,7 @@ export interface BuildNativeExecutionInput {
   /** Bounded, redacted background restored only after a fresh provider bootstrap. */
   freshSessionHandoff?: string | null;
   /**
-   * The already-sanitized Crewforge wake envelope for this run. Native drivers
+   * The already-sanitized CorpForge wake envelope for this run. Native drivers
    * receive a closed execution input rather than the legacy adapter context,
    * so the constructor must deliberately project the same bounded wake delta
    * that legacy adapters place in their provider prompt.
@@ -112,7 +112,7 @@ export interface BuildNativeExecutionInput {
   grokEffort?: "minimal" | "low" | "medium" | "high" | "xhigh";
   grokDisableWebSearch?: boolean;
   model?: string | null;
-  cursorCloud?: import("../../vendor/crewforge-runner/index.js").NativeCursorCloudConfig;
+  cursorCloud?: import("../../vendor/corpforge-runner/index.js").NativeCursorCloudConfig;
   managedProfile?: Extract<
     NativeExecutionInputV5["provider"],
     { kind: "claude_managed" }
@@ -148,8 +148,8 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
   if (input.issue.workMode !== "standard" && input.issue.workMode !== "planning" && input.issue.workMode !== "ask" && input.issue.workMode !== "skill_test") {
     throw new Error("native_execution_input_invalid: issue work mode must be standard, planning, ask, or skill_test");
   }
-  const mode = resolveCrewforgeRunnerCursorMode(input.provider, input.acpxAgent, input.acpxSessionMode);
-  const piThinkingLevel = resolveCrewforgeRunnerPiThinkingLevel(input.provider, input.acpxAgent, input.piThinkingLevel);
+  const mode = resolveCorpforgeRunnerCursorMode(input.provider, input.acpxAgent, input.acpxSessionMode);
+  const piThinkingLevel = resolveCorpforgeRunnerPiThinkingLevel(input.provider, input.acpxAgent, input.piThinkingLevel);
   const executionMode = input.executionMode
     ?? (input.issue.workMode === "planning" ? "plan" : "default");
   const acpxProfile = input.provider === "acpx"
@@ -211,9 +211,9 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
   const caseMarkdown = caseExecutionMarkdown(input.caseContext ?? null);
   const assignmentPrompt = caseMarkdown && !input.taskPrompt.includes(caseMarkdown)
     ? caseMarkdown + input.taskPrompt : input.taskPrompt;
-  const { taskContextNote, wakePrompt } = selectCrewforgePromptSections({
-    crewforgeTaskMarkdownAssignment: assignmentPrompt,
-    crewforgeWake: bootstrapWakePayload,
+  const { taskContextNote, wakePrompt } = selectCorpforgePromptSections({
+    corpforgeTaskMarkdownAssignment: assignmentPrompt,
+    corpforgeWake: bootstrapWakePayload,
     conversationMode: input.conversationMode,
   }, {
     resumedSession: false,
@@ -221,8 +221,8 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
     nativeWakeReaderAvailable: true,
   });
   const externalChatTurn =
-    isCrewforgeExternalChatContractTurn(wakePayload) ||
-    isCrewforgeExternalChatQuestionResponseTurn(wakePayload);
+    isCorpforgeExternalChatContractTurn(wakePayload) ||
+    isCorpforgeExternalChatQuestionResponseTurn(wakePayload);
   const configuredGitHubSkillKeys = new Set(input.githubInstructionSkillKeys ?? []);
   const configuredGitHubSkills = externalChatTurn && wake?.externalChatProvider === "github"
     ? input.runtimeContext.skills.filter((skill) => configuredGitHubSkillKeys.has(skill.key))
@@ -236,7 +236,7 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
     wakePrompt,
     // Durable task questions must survive the current provider turn.
     // Keep routing visible before deferred tool discovery; usage belongs in the tool schema.
-    "Use Crewforge's request_human_input for durable task questions.",
+    "Use CorpForge's request_human_input for durable task questions.",
     externalChatTurn && wake?.externalChatProvider === "github"
       ? NATIVE_GITHUB_ATTACHMENT_RECOVERY_GUIDANCE
       : "",
@@ -258,9 +258,9 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
   const workflowCase = input.caseContext && previousCaseProjection
     ? projectCaseContinuation(input.caseContext, previousCaseProjection) : null;
   const prepared = {
-    schema: input.grokEffort !== undefined || input.grokDisableWebSearch !== undefined ? "crewforge.native-execution-input.v10"
-      : input.claudeEffort !== undefined ? "crewforge.native-execution-input.v9"
-      : input.homeMode === "preconfigured" ? "crewforge.native-execution-input.v7" : "crewforge.native-execution-input.v5",
+    schema: input.grokEffort !== undefined || input.grokDisableWebSearch !== undefined ? "corpforge.native-execution-input.v10"
+      : input.claudeEffort !== undefined ? "corpforge.native-execution-input.v9"
+      : input.homeMode === "preconfigured" ? "corpforge.native-execution-input.v7" : "corpforge.native-execution-input.v5",
     ...(input.grokEffort !== undefined || input.grokDisableWebSearch !== undefined || input.claudeEffort !== undefined || input.homeMode === "preconfigured" ? { homeMode: input.homeMode ?? "isolated" } : {}),
     ...((input.initialCommunicationGuidance || input.freshSessionHandoff) ? {
       initialCommunicationGuidance: [input.initialCommunicationGuidance, input.freshSessionHandoff].filter(Boolean).join("\n\n"),
@@ -273,7 +273,7 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
         previousGitHubReviewConfigurationKeys: input.previousTurn.githubReviewConfigurationKeys,
         allowExternalChat: true,
         issue: input.issue,
-        // A stored crewforgeCase alone does not prove that the provider ever
+        // A stored corpforgeCase alone does not prove that the provider ever
         // received it. Old/unknown projections take the full bootstrap path.
         caseContext: input.caseContext,
         workflowCase,
@@ -390,11 +390,11 @@ export function buildNativeExecutionInput(input: BuildNativeExecutionInput): Nat
     runtimeContext: input.runtimeContext,
   };
   return parseNativeExecutionInput(input.provider === "muse" ? { ...prepared,
-    schema: "crewforge.native-execution-input.v8", provider: { kind: "muse", model: null, binding: input.museBinding, bridgeRevision: "muse-v1" },
+    schema: "corpforge.native-execution-input.v8", provider: { kind: "muse", model: null, binding: input.museBinding, bridgeRevision: "muse-v1" },
     workspace: { access: "none", cwd: null, repoUrl: null, repoRef: null, branchName: null },
     session: { ...prepared.session, driverKind: "muse_external", lifecyclePolicy: { mode: "per_turn", idleTimeoutMs: null } }
   } : ["openai_dot", "grok_bot"].includes(input.provider ?? "") ? { ...prepared,
-    schema: "crewforge.native-execution-input.v6", provider: { kind: input.provider, model: null, binding: input.dotBinding },
+    schema: "corpforge.native-execution-input.v6", provider: { kind: input.provider, model: null, binding: input.dotBinding },
     workspace: { access: "none", cwd: null, repoUrl: null, repoRef: null, branchName: null },
     session: { ...prepared.session, driverKind: input.provider === "grok_bot" ? "grok_bot_mcp" : "openai_dot_mcp", lifecyclePolicy: { mode: "per_turn", idleTimeoutMs: null } }
   } : prepared) as NativeExecutionInputV5 | NativeExecutionInputV6 | NativeExecutionInputV7 | NativeExecutionInputV8 | NativeExecutionInputV9 | NativeExecutionInputV10;
@@ -407,7 +407,7 @@ function verifiedCompletionSources(
   sources: Array<{ id: string; source: NativeCompletionSource }>,
 ): Array<{ id: string; source: NativeCompletionSource }> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-  const context = value as Partial<CrewforgeTurnContext>;
+  const context = value as Partial<CorpforgeTurnContext>;
   if (context.version !== 1) return [];
   return sources.filter(({ source }) => {
     if (source.kind === "description") {

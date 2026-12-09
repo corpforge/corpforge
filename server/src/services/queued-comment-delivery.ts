@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { heartbeatRunEvents, heartbeatRuns, issueComments, type Db } from "@crewforge/db";
+import { heartbeatRunEvents, heartbeatRuns, issueComments, type Db } from "@corpforge/db";
 
 /** The wake reason an inbound chat message records (see chat inbound wakeups). */
 export const EXTERNAL_CHAT_MESSAGE_WAKE_REASON = "External chat message received";
@@ -39,7 +39,7 @@ export async function deliveredQueuedCommentIds(tx: Pick<Db, "select">, input: {
         and (coalesce(delivered_run.context_snapshot->'wakeCommentIds', '[]'::jsonb) ? ${issueComments.id}::text
           or (delivered_run.retry_of_run_id is not null and jsonb_path_exists(delivered_run.context_snapshot, '$.executionContinuation.messages[*] ? (@.id == $id)',
             jsonb_build_object('id', ${issueComments.id}::text))
-          or jsonb_path_exists(delivered_run.context_snapshot, '$.crewforgeWake.messages[*] ? (@.id == $id)',
+          or jsonb_path_exists(delivered_run.context_snapshot, '$.corpforgeWake.messages[*] ? (@.id == $id)',
             jsonb_build_object('id', ${issueComments.id}::text)))))
     or ${firstTurnDeliveredSql(companyId, issueId, input.agentId)})`,
   ));
@@ -54,7 +54,7 @@ function firstTurnDeliveredSql(companyId: string, issueId: string, agentId: stri
   return sql`exists (select 1 from ${heartbeatRuns} first_turn_run
       where first_turn_run.company_id = ${companyId} and first_turn_run.agent_id = ${agentId}
         and (first_turn_run.native_issue_id = ${issueId} or first_turn_run.context_snapshot->>'issueId' = ${issueId})
-        and first_turn_run.context_snapshot->'firstTurnQueuedInput'->>'schema' = 'crewforge.first-turn-queued-input.v1'
+        and first_turn_run.context_snapshot->'firstTurnQueuedInput'->>'schema' = 'corpforge.first-turn-queued-input.v1'
         and first_turn_run.context_snapshot->'firstTurnQueuedInput'->>'runId' = first_turn_run.id::text
         and first_turn_run.context_snapshot->'firstTurnQueuedInput'->'commentIds' ? ${issueComments.id}::text
         and (first_turn_run.context_snapshot->'firstTurnQueuedInput'->>'claimedAt')::timestamptz >= date_trunc('milliseconds', ${issueComments.updatedAt})

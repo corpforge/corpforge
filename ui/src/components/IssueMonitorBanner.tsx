@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Clock, X } from "lucide-react";
-import type { Issue, IssueWorkProduct } from "@crewforge/shared";
+import type { Issue, IssueWorkProduct } from "@corpforge/shared";
 
 import { Button } from "@/components/ui/button";
 import {

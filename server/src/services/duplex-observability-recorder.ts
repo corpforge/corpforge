@@ -6,8 +6,8 @@ import {
   type DuplexObservabilityEventRecord,
   type DuplexObservabilityRecorder,
   type DuplexObservabilitySpanRecord,
-} from "@crewforge/adapter-utils/duplex-observability";
-import { getActiveStepContext } from "@crewforge/adapter-utils/acpx-engine/startup-timing";
+} from "@corpforge/adapter-utils/duplex-observability";
+import { getActiveStepContext } from "@corpforge/adapter-utils/acpx-engine/startup-timing";
 
 /**
  * The host binding for the fixed duplex telemetry surface. This module maps each

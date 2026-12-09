@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   companyUserSidebarPreferences,
   userSidebarPreferences,
-} from "@crewforge/db";
-import type { SidebarOrderPreference } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { SidebarOrderPreference } from "@corpforge/shared";
 
 function normalizeOrderedIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];

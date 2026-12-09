@@ -58,12 +58,12 @@ describe("Codex CI sandbox trust boundary", () => {
     expect(source).not.toMatch(
       /execFileSync\(["']sudo|apparmor_parser|flags=\(unconfined\)/,
     );
-    expect(source).toMatch(/"sandbox",\s*"--permission-profile",\s*"crewforge-e2e-probe"/);
+    expect(source).toMatch(/"sandbox",\s*"--permission-profile",\s*"corpforge-e2e-probe"/);
     expect(source).toContain(
-      "permissions.crewforge-e2e-probe.network.enabled=false",
+      "permissions.corpforge-e2e-probe.network.enabled=false",
     );
     expect(source).toContain(
-      'permissions.crewforge-e2e-probe.filesystem={":root"="read"}',
+      'permissions.corpforge-e2e-probe.filesystem={":root"="read"}',
     );
     expect(source).toContain("Codex sandbox preflight failed");
     expect(source).not.toContain("...process.env");

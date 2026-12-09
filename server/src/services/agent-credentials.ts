@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import { agents, type Db } from "@crewforge/db";
-import { agentHarnessType } from "@crewforge/shared";
+import { agents, type Db } from "@corpforge/db";
+import { agentHarnessType } from "@corpforge/shared";
 import { collectSecretRefs, collectUserSecretRefs, syncAgentAdapterEnvBindings } from "./agent-secret-bindings.js";
 import { logActivity } from "./activity-log.js";
 import { claudeOAuthBindingsMatchExactly, claudeOAuthClaimRejectedError,

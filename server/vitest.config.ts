@@ -6,15 +6,15 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@crewforge\/crewforge-runner\/live$/,
+        find: /^@corpforge\/corpforge-runner\/live$/,
         replacement: fileURLToPath(
-          new URL("../packages/crewforge-runner/src/live/index.ts", import.meta.url),
+          new URL("../packages/corpforge-runner/src/live/index.ts", import.meta.url),
         ),
       },
       {
-        find: /^@crewforge\/crewforge-runner$/,
+        find: /^@corpforge\/corpforge-runner$/,
         replacement: fileURLToPath(
-          new URL("../packages/crewforge-runner/src/index.ts", import.meta.url),
+          new URL("../packages/corpforge-runner/src/index.ts", import.meta.url),
         ),
       },
     ],
@@ -51,6 +51,6 @@ export default defineConfig({
       concurrent: false,
       hooks: "list",
     },
-    setupFiles: ["./src/__tests__/setup-supertest.ts", "./src/__tests__/setup-wait-floor.ts"],
+    setupFiles: ["../scripts/vitest-isolate-home.ts", "./src/__tests__/setup-supertest.ts", "./src/__tests__/setup-wait-floor.ts"],
   },
 });

@@ -17,7 +17,7 @@ vi.mock("@/api/execution-workspaces", () => ({
   executionWorkspacesApi: mockExecutionWorkspacesApi,
 }));
 
-const PAP = { id: "company-pap", name: "Crewforge", issuePrefix: "PAP", status: "active" };
+const PAP = { id: "company-pap", name: "CorpForge", issuePrefix: "PAP", status: "active" };
 const FOR = { id: "company-for", name: "Forgotten Runes", issuePrefix: "FOR", status: "active" };
 vi.mock("@/context/CompanyContext", () => ({
   useCompany: () => ({

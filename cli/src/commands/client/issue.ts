@@ -26,7 +26,7 @@ import {
   type IssueComment,
   upsertIssueDocumentSchema,
   upsertIssueFeedbackVoteSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   addCommonClientOptions,
   apiPath,
@@ -1413,13 +1413,13 @@ async function uploadAttachment(
   const form = new FormData();
   form.set("file", new Blob([bytes], { type: inferContentTypeFromPath(input.filePath) }), input.filePath.split(/[\\/]/).pop() ?? "attachment");
   if (input.commentId) form.set("issueCommentId", input.commentId);
-  // This multipart upload uses a hand-rolled fetch rather than CrewforgeApiClient,
+  // This multipart upload uses a hand-rolled fetch rather than CorpforgeApiClient,
   // so it must forward the agent run-id header itself — otherwise an
   // agent-authenticated upload is rejected with "401 Agent run id required"
-  // (the client injects x-crewforge-run-id automatically for JSON requests).
+  // (the client injects x-corpforge-run-id automatically for JSON requests).
   const headers: Record<string, string> = {};
   if (apiKey) headers.authorization = `Bearer ${apiKey}`;
-  if (input.runId) headers["x-crewforge-run-id"] = input.runId;
+  if (input.runId) headers["x-corpforge-run-id"] = input.runId;
   const response = await fetch(buildApiUrl(apiBase, apiPath`/api/companies/${input.companyId}/issues/${input.issueId}/attachments`), {
     method: "POST",
     headers,

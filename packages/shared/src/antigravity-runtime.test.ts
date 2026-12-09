@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { agentHarnessType, agentRuntimeSettingsHarness, crewforgeRunnerProfileForHarness } from "./agent-runner.js";
+import { agentHarnessType, agentRuntimeSettingsHarness, corpforgeRunnerProfileForHarness } from "./agent-runner.js";
 import { aiConnectionMetadataSchema, isAiConnectionCompatible } from "./ai-connections.js";
 import { aiRoutingHarness } from "./ai-provider-routing.js";
 
 describe("Antigravity native runtime identity and credentials", () => {
   const config = { provider: "acpx", acpxAgent: "antigravity" };
   const compatible = (connection: Parameters<typeof isAiConnectionCompatible>[0]) =>
-    isAiConnectionCompatible(connection, "crewforge_runner", "exact-model", "acpx", "antigravity");
+    isAiConnectionCompatible(connection, "corpforge_runner", "exact-model", "acpx", "antigravity");
 
   it("uses a native harness identity without a legacy adapter transition", () => {
-    expect(agentHarnessType("crewforge_runner", config)).toBe("antigravity_runtime");
-    expect(agentRuntimeSettingsHarness("crewforge_runner", config)).toBe("antigravity_runtime");
-    expect(aiRoutingHarness("crewforge_runner", "acpx", "antigravity")).toBe("antigravity_runtime");
-    expect(crewforgeRunnerProfileForHarness("antigravity_runtime")).toBeUndefined();
+    expect(agentHarnessType("corpforge_runner", config)).toBe("antigravity_runtime");
+    expect(agentRuntimeSettingsHarness("corpforge_runner", config)).toBe("antigravity_runtime");
+    expect(aiRoutingHarness("corpforge_runner", "acpx", "antigravity")).toBe("antigravity_runtime");
+    expect(corpforgeRunnerProfileForHarness("antigravity_runtime")).toBeUndefined();
   });
 
   it("accepts Google runtime sign-in and API keys without tool OAuth or custom endpoints", () => {

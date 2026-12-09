@@ -11,7 +11,7 @@ const {
   restoreWorkspaceFromSshExecution,
   runSshCommand,
   syncDirectoryToSsh,
-  startAdapterExecutionTargetCrewforgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } = vi.hoisted(() => ({
   runChildProcess: vi.fn(async () => ({
     exitCode: 1,
@@ -28,19 +28,19 @@ const {
   restoreWorkspaceFromSshExecution: vi.fn(async () => undefined),
   runSshCommand: vi.fn(async () => ({ stdout: Buffer.from("{}").toString("base64"), stderr: "" })),
   syncDirectoryToSsh: vi.fn(async () => undefined),
-  startAdapterExecutionTargetCrewforgeBridge: vi.fn(async () => ({
+  startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => ({
     env: {
-      CREWFORGE_API_URL: "http://127.0.0.1:4310",
-      CREWFORGE_API_KEY: "bridge-token",
-      CREWFORGE_API_BRIDGE_MODE: "queue_v1",
+      CORPFORGE_API_URL: "http://127.0.0.1:4310",
+      CORPFORGE_API_KEY: "bridge-token",
+      CORPFORGE_API_BRIDGE_MODE: "queue_v1",
     },
     stop: async () => {},
   })),
 }));
 
-vi.mock("@crewforge/adapter-utils/server-utils", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/server-utils")>(
-    "@crewforge/adapter-utils/server-utils",
+vi.mock("@corpforge/adapter-utils/server-utils", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/server-utils")>(
+    "@corpforge/adapter-utils/server-utils",
   );
   return {
     ...actual,
@@ -50,9 +50,9 @@ vi.mock("@crewforge/adapter-utils/server-utils", async () => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/ssh", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/ssh")>(
-    "@crewforge/adapter-utils/ssh",
+vi.mock("@corpforge/adapter-utils/ssh", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/ssh")>(
+    "@corpforge/adapter-utils/ssh",
   );
   return {
     ...actual,
@@ -63,17 +63,17 @@ vi.mock("@crewforge/adapter-utils/ssh", async () => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
-    startAdapterExecutionTargetCrewforgeBridge,
+    startAdapterExecutionTargetCorpforgeBridge,
   };
 });
 
-import { createPromptContextFixture } from "@crewforge/adapter-utils/test-fixtures/prompt-context";
+import { createPromptContextFixture } from "@corpforge/adapter-utils/test-fixtures/prompt-context";
 import { execute } from "./execute.js";
 
 describe("codex remote execution", () => {
@@ -89,11 +89,11 @@ describe("codex remote execution", () => {
   });
 
   it("prepares the workspace, syncs CODEX_HOME, and restores workspace changes for remote SSH execution", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-remote-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-remote-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const codexHomeDir = path.join(rootDir, "codex-home");
-    const managedRemoteWorkspace = "/remote/workspace/.crewforge-runtime/runs/run-1/workspace";
+    const managedRemoteWorkspace = "/remote/workspace/.corpforge-runtime/runs/run-1/workspace";
     await mkdir(workspaceDir, { recursive: true });
     await mkdir(codexHomeDir, { recursive: true });
     await writeFile(path.join(rootDir, "instructions.md"), "Use the remote workspace.\n", "utf8");
@@ -124,27 +124,27 @@ describe("codex remote execution", () => {
         },
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
           strategy: "git_worktree",
           workspaceId: "workspace-1",
-          repoUrl: "https://github.com/enrik-0/crewforge.git",
+          repoUrl: "https://github.com/corpforge/corpforge.git",
           repoRef: "main",
           branchName: "feature/remote-codex",
           worktreePath: workspaceDir,
         },
-        crewforgeWorkspaces: [
+        corpforgeWorkspaces: [
           {
             workspaceId: "workspace-1",
             cwd: workspaceDir,
-            repoUrl: "https://github.com/enrik-0/crewforge.git",
+            repoUrl: "https://github.com/corpforge/corpforge.git",
             repoRef: "main",
           },
           {
             workspaceId: "workspace-2",
             cwd: alternateWorkspaceDir,
-            repoUrl: "https://github.com/enrik-0/crewforge.git",
+            repoUrl: "https://github.com/corpforge/corpforge.git",
             repoRef: "feature/other",
           },
         ],
@@ -179,8 +179,8 @@ describe("codex remote execution", () => {
       exclude?: string[];
     };
     expect(homeSyncArgs.localDir).not.toBe(codexHomeDir);
-    expect(homeSyncArgs.localDir).toContain("crewforge-codex-home-sync");
-    expect(homeSyncArgs.remoteDir).toBe(`${managedRemoteWorkspace}/.crewforge-runtime/codex/home`);
+    expect(homeSyncArgs.localDir).toContain("corpforge-codex-home-sync");
+    expect(homeSyncArgs.remoteDir).toBe(`${managedRemoteWorkspace}/.corpforge-runtime/codex/home`);
     expect(homeSyncArgs.followSymlinks).toBe(true);
     expect(homeSyncArgs.exclude).toBeUndefined();
 
@@ -189,26 +189,26 @@ describe("codex remote execution", () => {
       | [string, string, string[], { env: Record<string, string>; remoteExecution?: { remoteCwd: string } | null }]
       | undefined;
     expect(call?.[2]).not.toContain("--skip-git-repo-check");
-    expect(call?.[3].env.CODEX_HOME).toBe(`${managedRemoteWorkspace}/.crewforge-runtime/codex/home`);
-    expect(call?.[3].env.CREWFORGE_WORKSPACE_CWD).toBe(managedRemoteWorkspace);
-    expect(call?.[3].env.CREWFORGE_WORKSPACE_WORKTREE_PATH).toBeUndefined();
-    expect(JSON.parse(call?.[3].env.CREWFORGE_WORKSPACES_JSON ?? "[]")).toEqual([
+    expect(call?.[3].env.CODEX_HOME).toBe(`${managedRemoteWorkspace}/.corpforge-runtime/codex/home`);
+    expect(call?.[3].env.CORPFORGE_WORKSPACE_CWD).toBe(managedRemoteWorkspace);
+    expect(call?.[3].env.CORPFORGE_WORKSPACE_WORKTREE_PATH).toBeUndefined();
+    expect(JSON.parse(call?.[3].env.CORPFORGE_WORKSPACES_JSON ?? "[]")).toEqual([
       {
         workspaceId: "workspace-1",
         cwd: managedRemoteWorkspace,
-        repoUrl: "https://github.com/enrik-0/crewforge.git",
+        repoUrl: "https://github.com/corpforge/corpforge.git",
         repoRef: "main",
       },
       {
         workspaceId: "workspace-2",
-        repoUrl: "https://github.com/enrik-0/crewforge.git",
+        repoUrl: "https://github.com/corpforge/corpforge.git",
         repoRef: "feature/other",
       },
     ]);
-    expect(call?.[3].env.CREWFORGE_API_URL).toBe("http://127.0.0.1:4310");
-    expect(call?.[3].env.CREWFORGE_API_BRIDGE_MODE).toBe("queue_v1");
+    expect(call?.[3].env.CORPFORGE_API_URL).toBe("http://127.0.0.1:4310");
+    expect(call?.[3].env.CORPFORGE_API_BRIDGE_MODE).toBe("queue_v1");
     expect(call?.[3].remoteExecution?.remoteCwd).toBe(managedRemoteWorkspace);
-    expect(startAdapterExecutionTargetCrewforgeBridge).toHaveBeenCalledTimes(1);
+    expect(startAdapterExecutionTargetCorpforgeBridge).toHaveBeenCalledTimes(1);
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledTimes(1);
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledWith(expect.objectContaining({
       localDir: workspaceDir,
@@ -217,7 +217,7 @@ describe("codex remote execution", () => {
   });
 
   it("stages only the allowlist into the home asset: keeps config.toml/skills/auth, drops session+sqlite state, no exclude", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-allowlist-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-allowlist-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const codexHomeDir = path.join(rootDir, "codex-home");
@@ -288,7 +288,7 @@ describe("codex remote execution", () => {
         },
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -336,7 +336,7 @@ describe("codex remote execution", () => {
   });
 
   it("does not resume saved Codex sessions for remote SSH execution without a matching remote identity", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-remote-resume-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-remote-resume-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const codexHomeDir = path.join(rootDir, "codex-home");
@@ -370,7 +370,7 @@ describe("codex remote execution", () => {
         },
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -401,11 +401,11 @@ describe("codex remote execution", () => {
   });
 
   it("resumes saved Codex sessions for remote SSH execution when the remote identity matches", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-remote-resume-match-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-remote-resume-match-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const codexHomeDir = path.join(rootDir, "codex-home");
-    const managedRemoteWorkspace = "/remote/workspace/.crewforge-runtime/runs/run-ssh-resume/workspace";
+    const managedRemoteWorkspace = "/remote/workspace/.corpforge-runtime/runs/run-ssh-resume/workspace";
     await mkdir(workspaceDir, { recursive: true });
     await mkdir(codexHomeDir, { recursive: true });
     await writeFile(path.join(codexHomeDir, "auth.json"), "{}", "utf8");
@@ -443,7 +443,7 @@ describe("codex remote execution", () => {
         },
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -476,11 +476,11 @@ describe("codex remote execution", () => {
   });
 
   it("uses the provider-neutral execution target contract for remote SSH execution", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-target-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-target-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const codexHomeDir = path.join(rootDir, "codex-home");
-    const managedRemoteWorkspace = "/remote/workspace/.crewforge-runtime/runs/run-target/workspace";
+    const managedRemoteWorkspace = "/remote/workspace/.corpforge-runtime/runs/run-target/workspace";
     await mkdir(workspaceDir, { recursive: true });
     await mkdir(codexHomeDir, { recursive: true });
     await writeFile(path.join(codexHomeDir, "auth.json"), "{}", "utf8");
@@ -518,7 +518,7 @@ describe("codex remote execution", () => {
         },
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -554,12 +554,12 @@ describe("codex remote execution", () => {
       "session-123",
       "-",
     ]);
-    expect(call?.[3].env.CODEX_HOME).toBe(`${managedRemoteWorkspace}/.crewforge-runtime/codex/home`);
+    expect(call?.[3].env.CODEX_HOME).toBe(`${managedRemoteWorkspace}/.corpforge-runtime/codex/home`);
     expect(call?.[3].remoteExecution?.remoteCwd).toBe(managedRemoteWorkspace);
   });
 
   it("runs in place at the authoritative root without archive prepare or restore", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-in-place-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-in-place-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const codexHomeDir = path.join(rootDir, "codex-home");
@@ -579,7 +579,7 @@ describe("codex remote execution", () => {
       runtime: { sessionId: null, sessionParams: null, sessionDisplayId: null, taskKey: null },
       config: { engine: "cli", command: "codex", env: { CODEX_HOME: codexHomeDir } },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "task_session",
         },
@@ -615,20 +615,20 @@ describe("codex remote execution", () => {
       localDir: string;
       remoteDir: string;
     };
-    expect(homeSyncArgs.localDir).toContain("crewforge-codex-home-sync");
-    expect(homeSyncArgs.remoteDir).toBe("/app/.crewforge-runtime/codex/home");
+    expect(homeSyncArgs.localDir).toContain("corpforge-codex-home-sync");
+    expect(homeSyncArgs.remoteDir).toBe("/app/.corpforge-runtime/codex/home");
     const call = runChildProcess.mock.calls[0] as unknown as
       | [string, string, string[], { env: Record<string, string>; remoteExecution?: { remoteCwd: string } | null }]
       | undefined;
-    expect(call?.[3].env.CREWFORGE_WORKSPACE_CWD).toBe("/app");
-    expect(call?.[3].env.CREWFORGE_WORKSPACE_REALIZATION_MODE).toBe("in_place");
-    expect(call?.[3].env.CREWFORGE_WORKSPACE_AUTHORITATIVE_ROOT).toBe("/app");
-    expect(call?.[3].env.CODEX_HOME).toBe("/app/.crewforge-runtime/codex/home");
+    expect(call?.[3].env.CORPFORGE_WORKSPACE_CWD).toBe("/app");
+    expect(call?.[3].env.CORPFORGE_WORKSPACE_REALIZATION_MODE).toBe("in_place");
+    expect(call?.[3].env.CORPFORGE_WORKSPACE_AUTHORITATIVE_ROOT).toBe("/app");
+    expect(call?.[3].env.CODEX_HOME).toBe("/app/.corpforge-runtime/codex/home");
     expect(call?.[3].remoteExecution?.remoteCwd).toBe("/app");
   });
 
   it("reselects the full assignment and bootstrap guidance after a failed resume", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-cli-fallback-context-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-cli-fallback-context-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     await mkdir(workspaceDir, { recursive: true });
@@ -678,7 +678,7 @@ describe("codex remote execution", () => {
       },
       context: {
         ...createPromptContextFixture(),
-        crewforgeWorkspace: { cwd: workspaceDir, source: "project_primary" },
+        corpforgeWorkspace: { cwd: workspaceDir, source: "project_primary" },
       },
       onLog: async () => {},
     });

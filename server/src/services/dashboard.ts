@@ -1,6 +1,6 @@
 import { and, eq, gte, lte, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, approvals, companies, costEvents, heartbeatRuns, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { agents, approvals, companies, costEvents, heartbeatRuns, issues } from "@corpforge/db";
 import { notFound } from "../errors.js";
 import { budgetService } from "./budgets.js";
 import { executionIssueCondition } from "./issue-visibility.js";

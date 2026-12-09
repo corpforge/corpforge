@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 
 export type PluginJobDatabase = Pick<Db, "transaction" | "select" | "update" | "insert" | "delete">;

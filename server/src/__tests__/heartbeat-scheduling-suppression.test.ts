@@ -13,7 +13,7 @@ describe("heartbeat scheduling suppression", () => {
 
   it("suppresses heartbeat scheduling for worktree runtimes", () => {
     expect(resolveHeartbeatSchedulingSuppression({
-      CREWFORGE_IN_WORKTREE: "true",
+      CORPFORGE_IN_WORKTREE: "true",
     })).toEqual({
       suppressed: true,
       reason: "worktree_instance",
@@ -22,7 +22,7 @@ describe("heartbeat scheduling suppression", () => {
 
   it("suppresses heartbeat scheduling while database restore is in progress", () => {
     expect(resolveHeartbeatSchedulingSuppression({
-      CREWFORGE_DATABASE_RESTORE_IN_PROGRESS: "1",
+      CORPFORGE_DATABASE_RESTORE_IN_PROGRESS: "1",
     })).toEqual({
       suppressed: true,
       reason: "database_restore_in_progress",
@@ -39,7 +39,7 @@ describe("heartbeat scheduling suppression", () => {
   it("lifts worktree suppression when run execution is explicitly allowed", () => {
     expect(
       resolveHeartbeatSchedulingSuppression(
-        { CREWFORGE_IN_WORKTREE: "true" },
+        { CORPFORGE_IN_WORKTREE: "true" },
         { allowWorktreeRunExecution: true },
       ),
     ).toEqual({
@@ -52,8 +52,8 @@ describe("heartbeat scheduling suppression", () => {
     expect(
       resolveHeartbeatSchedulingSuppression(
         {
-          CREWFORGE_IN_WORKTREE: "true",
-          CREWFORGE_DATABASE_RESTORE_IN_PROGRESS: "1",
+          CORPFORGE_IN_WORKTREE: "true",
+          CORPFORGE_DATABASE_RESTORE_IN_PROGRESS: "1",
         },
         { allowWorktreeRunExecution: true },
       ),
@@ -67,7 +67,7 @@ describe("heartbeat scheduling suppression", () => {
     startTaskDrain({});
     expect(
       resolveHeartbeatSchedulingSuppression({
-        CREWFORGE_DATABASE_RESTORE_IN_PROGRESS: "1",
+        CORPFORGE_DATABASE_RESTORE_IN_PROGRESS: "1",
       }),
     ).toEqual({
       suppressed: true,

@@ -40,10 +40,10 @@ existing preparation and verification lifecycle.
 For **Cursor Cloud**, choose its card in Cloud when native Runner is enabled and
 the qualified controller is available. Its held setup draft uses the API
 controller without a Computer, before model or credential selection. Local
-operators can choose **Crewforge Runner** in Advanced. Bind a Cursor Cloud
+operators can choose **CorpForge Runner** in Advanced. Bind a Cursor Cloud
 API key, enter the exact model and select a repository/ref or a named Cursor
 cloud environment. Cursor hosts the agent's environment; this native setup has
-no Crewforge Computer selection. Save, reopen, and run Test. Test checks the
+no CorpForge Computer selection. Save, reopen, and run Test. Test checks the
 account catalog and callback authentication gate without a prompt; the effective-model
 warning remains visible for this experimental integration. Finish setup repeats
 that account check and reaches Ready without preparing or leasing a Computer,
@@ -161,13 +161,13 @@ profile/roster and its position in the Agents sidebar, then open a new task or C
 
 ### `agent-api-keys`
 
-Open `/agents/:agentId/api-keys` → **API Keys** (by URL; it is not in the agent nav) with an authenticated person who can manage agents. The operator CLI also supports `crewforge token agent create -C <company-id> --agent <agent-id> --name <label>`, `token agent list -C <company-id> --agent <agent-id>`, and `token agent revoke <key-id> -C <company-id> --agent <agent-id>`.
+Open `/agents/:agentId/api-keys` → **API Keys** (by URL; it is not in the agent nav) with an authenticated person who can manage agents. The operator CLI also supports `corpforge token agent create -C <company-id> --agent <agent-id> --name <label>`, `token agent list -C <company-id> --agent <agent-id>`, and `token agent revoke <key-id> -C <company-id> --agent <agent-id>`.
 
 ### `managed-agent-cli`
 
-Use the operator command `crewforge managed-agent setup --company-id <company-id> --profile-key <key> --display-name <name> --api-key-secret-id <company-secret-id> --acknowledge-retention --json`. Supply ANTHROPIC_API_KEY through the process environment. Use `--agent-id`, `--agent-version`, and `--environment-id` to adopt resources, or `--probe` for provider reads without profile persistence. The optional session-list cost ceiling is `--max-session-list-cost-usd`.
+Use the operator command `corpforge managed-agent setup --company-id <company-id> --profile-key <key> --display-name <name> --api-key-secret-id <company-secret-id> --acknowledge-retention --json`. Supply ANTHROPIC_API_KEY through the process environment. Use `--agent-id`, `--agent-version`, and `--environment-id` to adopt resources, or `--probe` for provider reads without profile persistence. The optional session-list cost ceiling is `--max-session-list-cost-usd`.
 
-## Driving it with Playwright and the Crewforge CLI
+## Driving it with Playwright and the CorpForge CLI
 
 Preconditions: follow the [baseline](./README.md#before-driving-a-journey). Use a disposable company and supported adapter; hiring may require a formal approval.
 
@@ -185,7 +185,7 @@ live VM provisioning.
 
 Manual: Hire an agent with a distinct name and role. Complete any required approval, reload the roster, and open its configuration. Confirm manager, adapter, and model persisted; run a small task to prove execution readiness.
 
-For a new Codex hire, choose the Codex harness. Automatic selection uses Crewforge
+For a new Codex hire, choose the Codex harness. Automatic selection uses CorpForge
 Runner on a qualified selected target. Hiring and configuration do not expose a
 runner dropdown; omit Advanced when no other settings remain. Record the persisted runner and
 underlying harness, rather than treating the displayed Codex name as execution
@@ -206,7 +206,7 @@ Use the [portability recipe](./companies.md) for package preparation and boundar
 
 For Claude Code on qualified macOS or GNU/Linux x64/ARM64, submit without a
 runner override and inspect
-saved configuration: `crewforge_runner`, `provider: acpx`, `acpxAgent: claude`,
+saved configuration: `corpforge_runner`, `provider: acpx`, `acpxAgent: claude`,
 and ordinary model `claude-opus-5-5`. Keep explicit model/account choices and saved runners on edits.
 Verify useful output and a follow-up after a controller restart; setup success
 alone does not establish session continuity. Unsupported architectures/libc and unknown environment qualification retain
@@ -253,7 +253,7 @@ effective computer must disable the action and explain that the computer change
 must be saved first; restoring the saved target must re-enable it. Reopen the page and compare the
 saved harness, model, account bindings, instructions, and run policy. Check a
 saved `maxTurnsPerRun: 1000`: upgrade must warn and remove it. Test an initially
-unqualified Daytona Crewforge Computer: click must probe, record qualification,
+unqualified Daytona CorpForge Computer: click must probe, record qualification,
 refresh availability, and only then save. A failed probe or changed selection must
 leave the agent on Legacy. Check a rejected permission setting, repair it, and retry. Verify a real task before
 and after migration, including its output, preserved history, and fresh session.
@@ -311,13 +311,13 @@ Sources: [Keys tab](../../ui/src/pages/AgentDetail.tsx), [key routes](../../serv
 
 Automated: [Managed-agent CLI](../../cli/src/__tests__/managed-agent.test.ts) uses mocked provider/API responses. [Profile route authorization](../../server/src/__tests__/managed-agent-profile-routes-authz.test.ts) and [remote profiles](../../server/src/services/remote-agent-profiles.test.ts) cover actor/company checks and qualification. They do not establish provider provisioning or a useful managed task.
 
-Manual: Start with known adopted provider IDs in an authorized disposable provider account. Run --probe and verify only provider reads: no resources are created and no Crewforge profile is written. Reject unsafe tools/network/package configuration, an unsupported model, duplicate profile matches, a missing retention acknowledgement, and a malformed secret UUID. During persistence, reject missing, inactive, or foreign-company secret references. Then create or adopt a locked profile in a disposable company; inspect its pinned version, model, environment, retention attestation, and cost ceiling through the profile API. Repeat setup and verify resource reuse. Reject viewer/agent writes and foreign-company references. Qualify useful task execution separately through the runtime recipe; a successful probe is not execution acceptance.
+Manual: Start with known adopted provider IDs in an authorized disposable provider account. Run --probe and verify only provider reads: no resources are created and no CorpForge profile is written. Reject unsafe tools/network/package configuration, an unsupported model, duplicate profile matches, a missing retention acknowledgement, and a malformed secret UUID. During persistence, reject missing, inactive, or foreign-company secret references. Then create or adopt a locked profile in a disposable company; inspect its pinned version, model, environment, retention attestation, and cost ceiling through the profile API. Repeat setup and verify resource reuse. Reject viewer/agent writes and foreign-company references. Qualify useful task execution separately through the runtime recipe; a successful probe is not execution acceptance.
 
 Sources: [Managed-agent CLI](../../cli/src/commands/managed-agent.ts), [profile routes](../../server/src/routes/managed-agent-profiles.ts), [profile service](../../server/src/services/managed-agent-profiles.ts), and [runtime validation](./runs-adapters.md).
 
 ## Gotchas
 
-- Managed-agent probing is read-only at the provider and does not persist a Crewforge profile. The explicit retention acknowledgement remains required even for probe.
+- Managed-agent probing is read-only at the provider and does not persist a CorpForge profile. The explicit retention acknowledgement remains required even for probe.
 
 - Agent keys, human CLI tokens, and personal assistant OAuth grants are different credentials. Never include a key’s plaintext token in screenshots, logs, or verification artifacts.
 
@@ -329,9 +329,9 @@ Sources: [Managed-agent CLI](../../cli/src/commands/managed-agent.ts), [profile 
 
 ### `connect-grok-bot`
 
-Choose **Invite an external agent → Grok Bot**, identify the Bot by its desktop name, connect its remote MCP plugin, configure a webhook-only routine, and verify delivery plus authenticated reply. Save & exit resumes the same agent. Keep pairing codes in browser authorization and routine credentials in Crewforge’s fields. A working Bot web URL is not required.
+Choose **Invite an external agent → Grok Bot**, identify the Bot by its desktop name, connect its remote MCP plugin, configure a webhook-only routine, and verify delivery plus authenticated reply. Save & exit resumes the same agent. Keep pairing codes in browser authorization and routine credentials in CorpForge’s fields. A working Bot web URL is not required.
 
-Prerequisites: authenticated public HTTPS, Assistant connections (MCP), Crewforge Runner and Grok Bot experimental settings. Cloud uses its normal managed Runner environment. Provider usage is unknown. Routine uncertainty blocks new assignments until explicit inspection and recovery; stopping work revokes Crewforge authority without confirming remote termination.
+Prerequisites: authenticated public HTTPS, Assistant connections (MCP), CorpForge Runner and Grok Bot experimental settings. Cloud uses its normal managed Runner environment. Provider usage is unknown. Routine uncertainty blocks new assignments until explicit inspection and recovery; stopping work revokes CorpForge authority without confirming remote termination.
 
 Evidence: source implementation and focused protocol tests; real provider assigned/proactive workflows and deployed managed acceptance remain release gates.
 ### Documentation scope: Agents, organization, and runtime setup

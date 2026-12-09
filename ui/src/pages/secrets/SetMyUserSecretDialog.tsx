@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { CompanySecret, UserSecretDefinition } from "@crewforge/shared";
+import type { CompanySecret, UserSecretDefinition } from "@corpforge/shared";
 import {
   Dialog,
   DialogContent,
@@ -132,7 +132,7 @@ export function SetMyUserSecretDialog({
                   autoFocus
                 />
                 <p className="text-(length:--text-micro) text-muted-foreground">
-                  Points at your own credential in the configured provider. Crewforge stores the
+                  Points at your own credential in the configured provider. CorpForge stores the
                   reference, not the value.
                 </p>
               </div>

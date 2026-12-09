@@ -5,7 +5,7 @@ import type {
   ToolCatalogEntry,
   ToolProfileEntry,
   ToolProfileWithDetails,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { resolveAllowList } from "./ProfilesTab";
 
 function tool(partial: Partial<ToolCatalogEntry> & { id: string; toolName: string }): ToolCatalogEntry {

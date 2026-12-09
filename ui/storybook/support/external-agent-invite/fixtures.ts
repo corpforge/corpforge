@@ -3,13 +3,13 @@ import { buildDotSetupPrompt } from "@/lib/dot-setup-prompt";
 
 // Deliberately non-routable fixture URLs/codes; never store real invitations in stories.
 export const externalInvitePrompt = buildAgentOnboardingPrompt({
-  onboardingTextUrl: "https://crewforge.example/invite/storybook/onboarding.txt",
+  onboardingTextUrl: "https://corpforge.example/invite/storybook/onboarding.txt",
 });
 
 export function dotInvitePrompt(generation = 1) {
   const current = buildDotSetupPrompt({
     companyId: "company-storybook", agentId: "dot-storybook",
-    resourceUrl: "https://crewforge.example/mcp/runner/dot",
+    resourceUrl: "https://corpforge.example/mcp/runner/dot",
     pairingCode: `STORYBOOK-NOT-A-REAL-CODE-${generation}`,
     expiresAt: "15 minutes after this invitation is created",
   });

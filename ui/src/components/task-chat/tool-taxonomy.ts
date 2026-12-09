@@ -118,6 +118,7 @@ function identifierWords(value: string): string[] {
 function sentenceCase(words: readonly string[]): string {
   if (words.length === 0) return "";
   const text = words.map((word) => {
+    if (word === "corpforge") return "CorpForge";
     if (["api", "id", "lsp", "mcp", "pr", "url"].includes(word)) return word.toUpperCase();
     return word;
   }).join(" ");
@@ -207,9 +208,9 @@ const EXACT_ACTIONS: Record<string, ExactAction> = {
   write_document: { action: "update", running: "Writing a document", completed: "Wrote a document" },
   register_deliverable: { action: "create", running: "Registering a deliverable", completed: "Registered a deliverable" },
   finish_task: { action: "finish", running: "Reporting completion", completed: "Reported completion" },
-  crewforge_finish: { action: "finish", running: "Reporting completion", completed: "Reported completion" },
+  corpforge_finish: { action: "finish", running: "Reporting completion", completed: "Reported completion" },
   block_task: { action: "block", running: "Reporting a blocker", completed: "Reported a blocker" },
-  crewforge_block: { action: "block", running: "Reporting a blocker", completed: "Reported a blocker" },
+  corpforge_block: { action: "block", running: "Reporting a blocker", completed: "Reported a blocker" },
   request_review: { action: "request", running: "Requesting review", completed: "Requested review" },
   list_agents: { action: "list", running: "Listing agents", completed: "Listed agents" },
   get_agent: { action: "read", running: "Reading agent details", completed: "Read agent details" },
@@ -226,7 +227,7 @@ const EXACT_ACTIONS: Record<string, ExactAction> = {
   decide_approval: { action: "update", running: "Deciding an approval", completed: "Decided an approval" },
   comment_on_approval: { action: "post", running: "Commenting on an approval", completed: "Commented on an approval" },
   schedule_wake: { action: "create", running: "Scheduling a wake-up", completed: "Scheduled a wake-up", family: "wait" },
-  generic_api_request: { action: "request", running: "Calling the Crewforge API", completed: "Called the Crewforge API" },
+  generic_api_request: { action: "request", running: "Calling the CorpForge API", completed: "Called the CorpForge API" },
 };
 
 const ACTION_PREFIXES: Record<Action, readonly string[]> = {
@@ -350,8 +351,8 @@ function defaultSummaryGroup(action: Action): ToolSummaryGroup {
   }
 }
 
-function crewforgeSummaryGroup(action: Action): ToolSummaryGroup {
-  if (action === "read" || action === "list") return group("crewforge_read", "Crewforge read", "Crewforge reads");
+function corpforgeSummaryGroup(action: Action): ToolSummaryGroup {
+  if (action === "read" || action === "list") return group("corpforge_read", "CorpForge read", "CorpForge reads");
   return group("task_operation", "task operation", "task operations");
 }
 
@@ -401,8 +402,8 @@ export function toolActivityPresentation(input: ToolActivityPresentationInput): 
     : transport === "mcp"
       ? "MCP"
       : undefined;
-  const summaryGroup = namespace.toLowerCase() === "crewforge"
-    ? crewforgeSummaryGroup(action)
+  const summaryGroup = namespace.toLowerCase() === "corpforge"
+    ? corpforgeSummaryGroup(action)
     : exact?.group ?? defaultSummaryGroup(action);
 
   return {

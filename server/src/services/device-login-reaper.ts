@@ -1,5 +1,5 @@
 import { orphanLoginLeases } from "./login-cleanup-state.js";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   LOGIN_LEASE_SESSION_TAG_KEY,
   decodePendingTerminal,

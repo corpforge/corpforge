@@ -2,7 +2,7 @@
 
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
-import type { Issue, IssueStatus } from "@crewforge/shared";
+import type { Issue, IssueStatus } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getKanbanColumnTone, KanbanBoard, resolveKanbanTargetStatus } from "./KanbanBoard";
 import { applyOptimisticIssueFieldUpdate } from "../lib/optimistic-issue-comments";

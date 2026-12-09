@@ -5,8 +5,8 @@ import { createServer } from "node:net";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import { Option, type Command } from "commander";
-import type { Agent, Company, InstanceExperimentalSettings } from "@crewforge/shared";
-import { CrewforgeApiClient } from "../client/http.js";
+import type { Agent, Company, InstanceExperimentalSettings } from "@corpforge/shared";
+import { CorpforgeApiClient } from "../client/http.js";
 import { openUrl } from "../client/board-auth.js";
 import {
   expandHomePrefix,
@@ -14,7 +14,7 @@ import {
   resolveDefaultContextPath,
 } from "../config/home.js";
 import { readConfig } from "../config/store.js";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import { runCommand, type StartedServer } from "./run.js";
 import { isLinkedGitWorktree } from "./git-workspace.js";
 
@@ -32,7 +32,7 @@ export interface TestDriveOptions {
   browser?: boolean;
 }
 
-export type TestDriveApi = Pick<CrewforgeApiClient, "get" | "post" | "patch" | "delete">;
+export type TestDriveApi = Pick<CorpforgeApiClient, "get" | "post" | "patch" | "delete">;
 
 type HarnessDefinition = {
   adapterType: "claude_local" | "codex_local" | "opencode_local";
@@ -78,7 +78,7 @@ const HARNESS_DEFINITIONS: Record<TestDriveHarness, HarnessDefinition> = {
   },
 };
 
-const NON_CREWFORGE_ISOLATED_ENV_KEYS = [
+const NON_CORPFORGE_ISOLATED_ENV_KEYS = [
   "DATABASE_URL",
   "DATABASE_MIGRATION_URL",
   "HOST",
@@ -90,7 +90,7 @@ const NON_CREWFORGE_ISOLATED_ENV_KEYS = [
 
 function requiredApiResult<T>(value: T | null, action: string): T {
   if (value === null) {
-    throw new Error(`Crewforge returned no result while ${action}.`);
+    throw new Error(`CorpForge returned no result while ${action}.`);
   }
   return value;
 }
@@ -136,7 +136,7 @@ export function resolveTestDriveDataDir(dataDir?: string): string {
   if (explicit) {
     return path.resolve(expandHomePrefix(explicit));
   }
-  return fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-test-drive-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-test-drive-"));
 }
 
 async function loopbackPortAvailable(port: number): Promise<boolean> {
@@ -163,7 +163,7 @@ export async function resolveTestDriveServerPort(preferredPort = 3100, available
 /**
  * Establish isolation before the CLI's normal config and .env loading hook.
  * The selected credential source is preserved in case its name happens to use
- * a CREWFORGE_ prefix; all other Crewforge routing/configuration is discarded.
+ * a CORPFORGE_ prefix; all other CorpForge routing/configuration is discarded.
  */
 export async function prepareTestDriveEnvironment(
   options: Pick<TestDriveOptions, "dataDir" | "apiKeyEnv">,
@@ -173,11 +173,11 @@ export async function prepareTestDriveEnvironment(
   const preservedCredential = sourceEnvName ? process.env[sourceEnvName] : undefined;
 
   for (const key of Object.keys(process.env)) {
-    if (key.startsWith("CREWFORGE_")) {
+    if (key.startsWith("CORPFORGE_")) {
       delete process.env[key];
     }
   }
-  for (const key of NON_CREWFORGE_ISOLATED_ENV_KEYS) {
+  for (const key of NON_CORPFORGE_ISOLATED_ENV_KEYS) {
     delete process.env[key];
   }
   if (sourceEnvName && preservedCredential !== undefined) {
@@ -186,20 +186,20 @@ export async function prepareTestDriveEnvironment(
 
   const dataDir = resolveTestDriveDataDir(options.dataDir);
   const linkedWorktree = isLinkedGitWorktree(cwd);
-  process.env.CREWFORGE_HOME = dataDir;
-  process.env.CREWFORGE_INSTANCE_ID = "default";
-  process.env.CREWFORGE_CONFIG = resolveDefaultConfigPath("default");
-  process.env.CREWFORGE_CONTEXT = resolveDefaultContextPath();
-  process.env.CREWFORGE_IN_WORKTREE = linkedWorktree ? "true" : "false";
-  process.env.CREWFORGE_OPEN_ON_LISTEN = "false";
-  process.env.CREWFORGE_DISABLE_CWD_ENV_FILE = "true";
-  process.env.CREWFORGE_DEPLOYMENT_MODE = "local_trusted";
-  process.env.CREWFORGE_DEPLOYMENT_EXPOSURE = "private";
-  process.env.CREWFORGE_BIND = "loopback";
+  process.env.CORPFORGE_HOME = dataDir;
+  process.env.CORPFORGE_INSTANCE_ID = "default";
+  process.env.CORPFORGE_CONFIG = resolveDefaultConfigPath("default");
+  process.env.CORPFORGE_CONTEXT = resolveDefaultContextPath();
+  process.env.CORPFORGE_IN_WORKTREE = linkedWorktree ? "true" : "false";
+  process.env.CORPFORGE_OPEN_ON_LISTEN = "false";
+  process.env.CORPFORGE_DISABLE_CWD_ENV_FILE = "true";
+  process.env.CORPFORGE_DEPLOYMENT_MODE = "local_trusted";
+  process.env.CORPFORGE_DEPLOYMENT_EXPOSURE = "private";
+  process.env.CORPFORGE_BIND = "loopback";
   process.env.HOST = "127.0.0.1";
   let preferredPort = 3100;
   try {
-    preferredPort = readConfig(process.env.CREWFORGE_CONFIG)?.server.port ?? preferredPort;
+    preferredPort = readConfig(process.env.CORPFORGE_CONFIG)?.server.port ?? preferredPort;
   } catch {
     // The normal startup doctor owns invalid-config diagnostics and repair.
   }
@@ -213,7 +213,7 @@ export async function prepareTestDriveEnvironment(
 export function assertTestDriveDatabaseIsolation(
   configPath?: string,
   env: NodeJS.ProcessEnv = process.env,
-  readConfigFile: (path?: string) => CrewforgeConfig | null = readConfig,
+  readConfigFile: (path?: string) => CorpforgeConfig | null = readConfig,
 ): void {
   if (env.DATABASE_URL?.trim() || env.DATABASE_MIGRATION_URL?.trim()) {
     throw new Error(
@@ -321,8 +321,8 @@ export async function reconcileTestDriveWorktreeExecution(
   );
   if (!worktreeExecutionArmed(verified, instanceId)) {
     throw new Error(
-      `Could not arm “Run tasks in this worktree” for Crewforge instance ${instanceId}. ` +
-        "Check that CREWFORGE_IN_WORKTREE=true and retry the command.",
+      `Could not arm “Run tasks in this worktree” for CorpForge instance ${instanceId}. ` +
+        "Check that CORPFORGE_IN_WORKTREE=true and retry the command.",
     );
   }
 }
@@ -415,16 +415,16 @@ export async function testDriveCommand(
   options: TestDriveOptions,
   dependencies: TestDriveDependencies = {
     run: runCommand,
-    createApi: (apiBase) => new CrewforgeApiClient({ apiBase }),
+    createApi: (apiBase) => new CorpforgeApiClient({ apiBase }),
     openBrowser: openUrl,
   },
 ): Promise<void> {
   // Commander has already copied the value into options. Remove it from the
   // JavaScript argv view before logging, telemetry, diagnostics, or startup.
   redactTestDriveArgv(options.apiKey);
-  const dataDir = path.resolve(process.env.CREWFORGE_HOME ?? resolveTestDriveDataDir(options.dataDir));
-  const linkedWorktree = process.env.CREWFORGE_IN_WORKTREE === "true";
-  const instanceId = process.env.CREWFORGE_INSTANCE_ID ?? "default";
+  const dataDir = path.resolve(process.env.CORPFORGE_HOME ?? resolveTestDriveDataDir(options.dataDir));
+  const linkedWorktree = process.env.CORPFORGE_IN_WORKTREE === "true";
+  const instanceId = process.env.CORPFORGE_INSTANCE_ID ?? "default";
   // Resolve environment-backed credentials against the CLI environment as it
   // exists before server startup. In-process server initialization must not
   // change which credential the post-listen bootstrap observes.
@@ -436,7 +436,7 @@ export async function testDriveCommand(
   ];
 
   p.log.message(pc.dim(`Data directory: ${dataDir}`));
-  p.log.message(pc.dim("The data directory is retained when Crewforge exits."));
+  p.log.message(pc.dim("The data directory is retained when CorpForge exits."));
   if (options.apiKey !== undefined) {
     p.log.warn("A key passed with --api-key may be visible in process arguments and shell history.");
   }
@@ -450,7 +450,7 @@ export async function testDriveCommand(
       // Auto-created directories are private to this process. Explicitly reused
       // directories retain the normal guard against an already-managed instance.
       skipServiceManagerCheck: !options.dataDir?.trim(),
-      introLabel: "crewforge test-drive",
+      introLabel: "corpforge test-drive",
       afterStart: async (server) => {
         const url = dashboardUrl(server);
         const api = dependencies.createApi(url);
@@ -475,14 +475,14 @@ export async function testDriveCommand(
         }
 
         if (options.browser === false) {
-          p.log.success(`Crewforge is ready at ${pc.cyan(url)}.`);
+          p.log.success(`CorpForge is ready at ${pc.cyan(url)}.`);
           return;
         }
         const opened = await dependencies.openBrowser(url);
         if (opened) {
-          p.log.success(`Crewforge is ready and opened at ${pc.cyan(url)}.`);
+          p.log.success(`CorpForge is ready and opened at ${pc.cyan(url)}.`);
         } else {
-          p.log.warn(`Crewforge is ready, but the browser could not be opened. Visit ${url}.`);
+          p.log.warn(`CorpForge is ready, but the browser could not be opened. Visit ${url}.`);
         }
       },
     });
@@ -494,8 +494,8 @@ export async function testDriveCommand(
 export function registerTestDriveCommand(program: Command): void {
   program
     .command("test-drive")
-    .description("Start an isolated, initialized Crewforge instance for manual testing")
-    .option("-d, --data-dir <path>", "Crewforge data directory to create or reuse")
+    .description("Start an isolated, initialized CorpForge instance for manual testing")
+    .option("-d, --data-dir <path>", "CorpForge data directory to create or reuse")
     .option("--company-name <name>", "Initial company name", "Test Company")
     .option("--agent-name <name>", "Initial CEO agent name", "CEO")
     .addOption(

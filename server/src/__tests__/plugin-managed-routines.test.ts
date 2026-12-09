@@ -18,8 +18,8 @@ import {
   routineRuns,
   routineTriggers,
   routines,
-} from "@crewforge/db";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -45,14 +45,14 @@ function issuePrefix(id: string) {
   return `T${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
-function manifest(): CrewforgePluginManifestV1 {
+function manifest(): CorpforgePluginManifestV1 {
   return {
-    id: "crewforge.managed-routines-test",
+    id: "corpforge.managed-routines-test",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Managed Routines Test",
     description: "Test plugin",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["agents.managed", "projects.managed", "routines.managed"],
     entrypoints: { worker: "./dist/worker.js" },
@@ -110,7 +110,7 @@ describeEmbeddedPostgres("plugin-managed routines", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-plugin-managed-routines-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-plugin-managed-routines-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -141,14 +141,14 @@ describeEmbeddedPostgres("plugin-managed routines", () => {
     const pluginId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: issuePrefix(companyId),
       defaultResponsibleUserId: "responsible-user",
     });
     await db.insert(plugins).values({
       id: pluginId,
       pluginKey: pluginManifest.id,
-      packageName: "@crewforge/plugin-managed-routines-test",
+      packageName: "@corpforge/plugin-managed-routines-test",
       version: pluginManifest.version,
       apiVersion: pluginManifest.apiVersion,
       categories: pluginManifest.categories,
@@ -177,7 +177,7 @@ describeEmbeddedPostgres("plugin-managed routines", () => {
       activityGatePolicy: "require_external_activity",
       activityGateScope: "project",
       managedByPlugin: expect.objectContaining({
-        pluginKey: "crewforge.managed-routines-test",
+        pluginKey: "corpforge.managed-routines-test",
         resourceKind: "routine",
         resourceKey: "nightly-lint",
       }),
@@ -252,7 +252,7 @@ describeEmbeddedPostgres("plugin-managed routines", () => {
     expect(run.status).toBe("issue_created");
     const [issue] = await db.select().from(issues).where(eq(issues.id, run.linkedIssueId!));
     expect(issue).toMatchObject({
-      originKind: "plugin:crewforge.managed-routines-test:operation",
+      originKind: "plugin:corpforge.managed-routines-test:operation",
       originId: "operation:nightly-lint",
       billingCode: "plugin-test:nightly-lint",
       projectId: project.projectId,

@@ -39,7 +39,7 @@ describe("plugin slot export registration", () => {
       {
         Page: () => null,
         RouteSidebar: () => null,
-        webComponentTag: "crewforge-widget",
+        webComponentTag: "corpforge-widget",
         metadata: { ignored: true },
         count: 1,
         default: () => null,
@@ -78,10 +78,10 @@ describe("plugin slot export registration", () => {
     expect(container.textContent).toContain("Content Machine: Content");
 
     flushSync(() => {
-      registerPluginWebComponent("content-machine", "ContentMachineRouteSidebar", "crewforge-test-sidebar");
+      registerPluginWebComponent("content-machine", "ContentMachineRouteSidebar", "corpforge-test-sidebar");
     });
 
     expect(container.textContent).not.toContain("Content Machine: Content");
-    expect(container.querySelector("crewforge-test-sidebar")).not.toBeNull();
+    expect(container.querySelector("corpforge-test-sidebar")).not.toBeNull();
   });
 });

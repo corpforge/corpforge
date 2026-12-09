@@ -18,27 +18,27 @@ describe("compactRunLogChunk", () => {
     const compacted = compactRunLogChunk(chunk, 16_384);
 
     expect(compacted.length).toBeLessThan(chunk.length);
-    expect(compacted).toContain("[crewforge truncated run log chunk:");
+    expect(compacted).toContain("[corpforge truncated run log chunk:");
     expect(compacted.endsWith("tail")).toBe(true);
   });
 
-  it("redacts Crewforge credential shapes before persisting run-log chunks", () => {
+  it("redacts CorpForge credential shapes before persisting run-log chunks", () => {
     const chunk = [
       "Authorization: Bearer live-bearer-token-value",
-      `export CREWFORGE_API_KEY='crewforge-shell-secret'`,
+      `export CORPFORGE_API_KEY='corpforge-shell-secret'`,
       `auth {"refresh_token":"refresh-token-fixture-secret"}`,
-      `payload {"CREWFORGE_API_KEY":"crewforge-json-secret"}`,
-      "--crewforge-api-key=crewforge-flag-secret",
+      `payload {"CORPFORGE_API_KEY":"corpforge-json-secret"}`,
+      "--corpforge-api-key=corpforge-flag-secret",
     ].join("\n");
 
     const compacted = compactRunLogChunk(chunk);
 
     expect(compacted).toContain("***REDACTED***");
     expect(compacted).not.toContain("live-bearer-token-value");
-    expect(compacted).not.toContain("crewforge-shell-secret");
+    expect(compacted).not.toContain("corpforge-shell-secret");
     expect(compacted).not.toContain("refresh-token-fixture-secret");
-    expect(compacted).not.toContain("crewforge-json-secret");
-    expect(compacted).not.toContain("crewforge-flag-secret");
+    expect(compacted).not.toContain("corpforge-json-secret");
+    expect(compacted).not.toContain("corpforge-flag-secret");
   });
 });
 

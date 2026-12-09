@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agentWakeupRequests, agents, heartbeatRuns, issues } from "@crewforge/db";
-import type { RunLivenessState } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agentWakeupRequests, agents, heartbeatRuns, issues } from "@corpforge/db";
+import type { RunLivenessState } from "@corpforge/shared";
 import { withRecoveryContext } from "./status-only-context.js";
 import { RECOVERY_REASON_KINDS } from "./origins.js";
 

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { chatActions, type Db } from "@crewforge/db";
+import { chatActions, type Db } from "@corpforge/db";
 
 import { notifyChatActionWork } from "./chat-work-notifications.js";
 

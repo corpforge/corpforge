@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Run after scripts/rename-to-crewforge.mjs has been committed. Every pinned
+// Run after scripts/rename-to-corpforge.mjs has been committed. Every pinned
 // SHA-256 (hex or base64) of a tracked file that the rename commit changed is
 // replaced by the digest of the renamed file. Review the result: a pin of a
 // third-party artifact must not change.

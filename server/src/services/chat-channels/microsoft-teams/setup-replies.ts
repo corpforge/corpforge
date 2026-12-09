@@ -1,4 +1,4 @@
-import { chatDeliveries, type Db } from "@crewforge/db";
+import { chatDeliveries, type Db } from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import { notifyChatDeliveryWork } from "../../chat-work-notifications.js";
 
@@ -32,7 +32,7 @@ export async function deferTeamsSetupReply(
               principalId: null,
               nextAttemptAt: null,
               processedAt: resolutionAt,
-              redactedError: "Destination is not enabled in Crewforge",
+              redactedError: "Destination is not enabled in CorpForge",
               updatedAt: resolutionAt,
             },
       )

@@ -1,6 +1,6 @@
-import type { Db } from "@crewforge/db";
-import { agents } from "@crewforge/db";
-import { getAgentWorkEligibility, type AgentEligibilityAgent, type AgentOrgChainHealth } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents } from "@corpforge/db";
+import { getAgentWorkEligibility, type AgentEligibilityAgent, type AgentOrgChainHealth } from "@corpforge/shared";
 import { eq } from "drizzle-orm";
 
 type AgentStatus = (typeof agents.$inferSelect)["status"];

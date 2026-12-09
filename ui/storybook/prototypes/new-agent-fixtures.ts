@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { AdapterEnvironmentTestResult, Agent } from "@crewforge/shared";
-import { storybookAgents, storybookIssues } from "../fixtures/crewforgeData";
+import type { AdapterEnvironmentTestResult, Agent } from "@corpforge/shared";
+import { storybookAgents, storybookIssues } from "../fixtures/corpforgeData";
 
 export type TestOutcome = "pass" | "fail";
 export type TestState = "idle" | "running" | TestOutcome;
@@ -39,7 +39,7 @@ export function useNewAgentFixtures(agent: Agent, outcome: TestOutcome, delayMs:
           const timer = window.setTimeout(() => { timers.delete(timer); resolve(); }, delay);
           timers.set(timer, resolve);
         });
-        const environment = request.environmentId === "environment-storybook-sandbox" ? "Crewforge Sandbox"
+        const environment = request.environmentId === "environment-storybook-sandbox" ? "CorpForge Sandbox"
           : request.environmentId === "environment-storybook-local" ? "Local machine" : "Organization default";
         return Response.json(runtimeTestResult(test[1], result, request.adapterConfig?.model ?? "", environment));
       }

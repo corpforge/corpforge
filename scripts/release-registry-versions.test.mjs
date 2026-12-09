@@ -13,7 +13,7 @@ function writeExecutable(path, body) {
 }
 
 function makeFixture() {
-  const fixtureDir = mkdtempSync(join(tmpdir(), "crewforge-release-registry-"));
+  const fixtureDir = mkdtempSync(join(tmpdir(), "corpforge-release-registry-"));
   const binDir = join(fixtureDir, "bin");
   const callLog = join(fixtureDir, "calls.log");
   mkdirSync(binDir);
@@ -26,13 +26,13 @@ set -euo pipefail
 printf 'npm %s\\n' "$*" >> "$FAKE_CALL_LOG"
 target="$2"
 case "$target" in
-  "@crewforge/present@"*)
+  "@corpforge/present@"*)
     printf '%s\\n' "\${target##*@}"
     ;;
-  "@crewforge/absent@"*)
+  "@corpforge/absent@"*)
     exit 1
     ;;
-  "@crewforge/present")
+  "@corpforge/present")
     echo '["1.0.0","2026.707.0","2026.707.1","2026.707.1-canary.4"]'
     ;;
   *)
@@ -97,47 +97,47 @@ ${fnCall}
 
 test("fetch prints a JSON version map and treats missing packages as empty", () => {
   const fixture = makeFixture();
-  const result = runScript(["fetch", "@crewforge/present", "@crewforge/missing"], fixture);
+  const result = runScript(["fetch", "@corpforge/present", "@corpforge/missing"], fixture);
 
   assert.equal(result.status, 0);
   const map = JSON.parse(result.stdout);
-  assert.deepEqual(map["@crewforge/present"], [
+  assert.deepEqual(map["@corpforge/present"], [
     "1.0.0",
     "2026.707.0",
     "2026.707.1",
     "2026.707.1-canary.4",
   ]);
-  assert.deepEqual(map["@crewforge/missing"], []);
-  assert.match(result.calls, /^npm view @crewforge\/present versions --json$/m);
-  assert.match(result.calls, /^npm view @crewforge\/missing versions --json$/m);
+  assert.deepEqual(map["@corpforge/missing"], []);
+  assert.match(result.calls, /^npm view @corpforge\/present versions --json$/m);
+  assert.match(result.calls, /^npm view @corpforge\/missing versions --json$/m);
 });
 
 test("assert-absent succeeds when no package has the version", () => {
   const fixture = makeFixture();
   const result = runScript(
-    ["assert-absent", "2026.707.2", "@crewforge/absent", "@crewforge/absent"],
+    ["assert-absent", "2026.707.2", "@corpforge/absent", "@corpforge/absent"],
     fixture,
   );
 
   assert.equal(result.status, 0);
-  assert.match(result.calls, /^npm view @crewforge\/absent@2026\.707\.2 version$/m);
+  assert.match(result.calls, /^npm view @corpforge\/absent@2026\.707\.2 version$/m);
 });
 
 test("assert-absent fails and names packages that already have the version", () => {
   const fixture = makeFixture();
   const result = runScript(
-    ["assert-absent", "2026.707.2", "@crewforge/present", "@crewforge/absent"],
+    ["assert-absent", "2026.707.2", "@corpforge/present", "@corpforge/absent"],
     fixture,
   );
 
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /npm version @crewforge\/present@2026\.707\.2 already exists\./);
-  assert.doesNotMatch(result.stderr, /@crewforge\/absent@/);
+  assert.match(result.stderr, /npm version @corpforge\/present@2026\.707\.2 already exists\./);
+  assert.doesNotMatch(result.stderr, /@corpforge\/absent@/);
 });
 
 test("invalid concurrency fails instead of skipping registry checks", () => {
   const fixture = makeFixture();
-  const result = runScript(["assert-absent", "2026.707.2", "@crewforge/present"], fixture, {
+  const result = runScript(["assert-absent", "2026.707.2", "@corpforge/present"], fixture, {
     RELEASE_REGISTRY_CONCURRENCY: "0",
   });
 
@@ -152,13 +152,13 @@ test("next_stable_version reads RELEASE_PACKAGE_VERSIONS_FILE without calling np
   writeFileSync(
     versionsFile,
     JSON.stringify({
-      "@crewforge/a": ["2026.707.0", "2026.707.1", "2026.707.1-canary.4"],
-      "@crewforge/b": [],
+      "@corpforge/a": ["2026.707.0", "2026.707.1", "2026.707.1-canary.4"],
+      "@corpforge/b": [],
     }),
   );
 
   const result = runReleaseLibHelper(
-    'next_stable_version 2026-07-07 "@crewforge/a" "@crewforge/b"',
+    'next_stable_version 2026-07-07 "@corpforge/a" "@corpforge/b"',
     fixture,
     { RELEASE_PACKAGE_VERSIONS_FILE: versionsFile },
   );
@@ -174,11 +174,11 @@ test("next_canary_version reads RELEASE_PACKAGE_VERSIONS_FILE without calling np
   writeFileSync(
     versionsFile,
     JSON.stringify({
-      "@crewforge/a": ["2026.707.0", "2026.707.1", "2026.707.1-canary.4"],
+      "@corpforge/a": ["2026.707.0", "2026.707.1", "2026.707.1-canary.4"],
     }),
   );
 
-  const result = runReleaseLibHelper('next_canary_version 2026.707.1 "@crewforge/a"', fixture, {
+  const result = runReleaseLibHelper('next_canary_version 2026.707.1 "@corpforge/a"', fixture, {
     RELEASE_PACKAGE_VERSIONS_FILE: versionsFile,
   });
 
@@ -189,11 +189,11 @@ test("next_canary_version reads RELEASE_PACKAGE_VERSIONS_FILE without calling np
 
 test("next_stable_version falls back to npm view without a versions file", () => {
   const fixture = makeFixture();
-  const result = runReleaseLibHelper('next_stable_version 2026-07-07 "@crewforge/present"', fixture);
+  const result = runReleaseLibHelper('next_stable_version 2026-07-07 "@corpforge/present"', fixture);
 
   assert.equal(result.status, 0);
   assert.equal(result.output, "2026.707.2");
-  assert.match(result.calls, /^npm view @crewforge\/present versions --json$/m);
+  assert.match(result.calls, /^npm view @corpforge\/present versions --json$/m);
 });
 
 test("next_prerelease_version counts per channel so nightly numbering ignores canaries", () => {
@@ -202,12 +202,12 @@ test("next_prerelease_version counts per channel so nightly numbering ignores ca
   writeFileSync(
     versionsFile,
     JSON.stringify({
-      "@crewforge/a": ["2026.707.1-canary.4", "2026.707.1-nightly.0", "2026.707.1-nightly.1"],
+      "@corpforge/a": ["2026.707.1-canary.4", "2026.707.1-nightly.0", "2026.707.1-nightly.1"],
     }),
   );
 
   const result = runReleaseLibHelper(
-    'next_prerelease_version nightly 2026.707.1 "@crewforge/a"',
+    'next_prerelease_version nightly 2026.707.1 "@corpforge/a"',
     fixture,
     { RELEASE_PACKAGE_VERSIONS_FILE: versionsFile },
   );
@@ -223,12 +223,12 @@ test("next_prerelease_version counts beta numbering independently of other chann
   writeFileSync(
     versionsFile,
     JSON.stringify({
-      "@crewforge/a": ["2026.707.1-canary.4", "2026.707.1-nightly.3", "2026.707.1-beta.0"],
+      "@corpforge/a": ["2026.707.1-canary.4", "2026.707.1-nightly.3", "2026.707.1-beta.0"],
     }),
   );
 
   const result = runReleaseLibHelper(
-    'next_prerelease_version beta 2026.707.1 "@crewforge/a"',
+    'next_prerelease_version beta 2026.707.1 "@corpforge/a"',
     fixture,
     { RELEASE_PACKAGE_VERSIONS_FILE: versionsFile },
   );
@@ -241,7 +241,7 @@ test("next_prerelease_version counts beta numbering independently of other chann
 test("next_prerelease_version rejects unknown channels", () => {
   const fixture = makeFixture();
   const result = runReleaseLibHelper(
-    'next_prerelease_version weekly 2026.707.1 "@crewforge/a"',
+    'next_prerelease_version weekly 2026.707.1 "@corpforge/a"',
     fixture,
   );
 

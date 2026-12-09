@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getAppStoreDefinition } from "@crewforge/shared";
-import type { AggregatorAppSnapshot, AggregatorAppsResponse } from "@crewforge/shared/aggregator-apps";
+import { getAppStoreDefinition } from "@corpforge/shared";
+import type { AggregatorAppSnapshot, AggregatorAppsResponse } from "@corpforge/shared/aggregator-apps";
 import { ApiError } from "@/api/client";
 import { queryKeys } from "@/lib/queryKeys";
 import { rememberSkillSourceReturn, skillSourceReturnPath } from "@/lib/skill-source-connect-return";
@@ -170,7 +170,7 @@ vi.mock("@/lib/router", () => ({
 vi.mock("@/context/CompanyContext", () => ({
   useCompany: () => ({
     selectedCompanyId: "company-1",
-    selectedCompany: { id: "company-1", name: "Crewforge" },
+    selectedCompany: { id: "company-1", name: "CorpForge" },
   }),
 }));
 
@@ -300,9 +300,9 @@ function dedicatedGitHubGrant(
         repositoryCount: 1,
         repositorySelection: "selected",
         installationIds: ["456"],
-        installationOwnerLogins: ["crewforge"],
-        repositories: [{ id: "789", fullName: "crewforge/test-repo", installationId: "456" }],
-        installationUrl: "https://github.com/apps/crewforge-test/installations/new",
+        installationOwnerLogins: ["corpforge"],
+        repositories: [{ id: "789", fullName: "corpforge/test-repo", installationId: "456" }],
+        installationUrl: "https://github.com/apps/corpforge-test/installations/new",
         managementUrl: "https://github.com/settings/installations/456",
         webhookHealth: "pending",
         lastWebhookAt: null,
@@ -729,14 +729,14 @@ describe("AppDetail", () => {
     const client = await renderAppDetail();
     expect(container.textContent).toContain("Which agents can use this connection?");
 
-    getConnectionMock.mockRejectedValue(new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }));
+    getConnectionMock.mockRejectedValue(new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }));
     await act(async () => { await client.invalidateQueries({ queryKey: queryKeys.tools.connection("conn-1") }); });
     await flushReact();
 
     expect(container.textContent).toContain("GitHub");
     expect(container.textContent).toContain("Which agents can use this connection?");
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
     expect(container.textContent).not.toContain("tenant_app_unavailable");
   });
 
@@ -1499,7 +1499,7 @@ describe("AppDetail", () => {
 
   it("links a failed GitHub refresh to the suspended installation's settings", async () => {
     mockParams.tab = "permissions";
-    const message = "The Crewforge GitHub installation is suspended. Unsuspend it on GitHub before refreshing access.";
+    const message = "The CorpForge GitHub installation is suspended. Unsuspend it on GitHub before refreshing access.";
     getConnectionMock.mockResolvedValue(connection({
       authKind: "oauth", healthStatus: "error", requiresReauthorization: false, healthMessage: message,
     }));
@@ -1508,7 +1508,7 @@ describe("AppDetail", () => {
       code: "github_installation_required",
       details: {
         code: "github_installation_required",
-        managementUrl: "https://github.com/organizations/crewforge/settings/installations/101",
+        managementUrl: "https://github.com/organizations/corpforge/settings/installations/101",
       },
     }));
     const client = await renderAppDetail();
@@ -1520,7 +1520,7 @@ describe("AppDetail", () => {
     await flushReact();
 
     expect(checkConnectionHealthMock).toHaveBeenCalledWith("conn-1");
-    expect(container.querySelector('a[href="https://github.com/organizations/crewforge/settings/installations/101"]')?.textContent)
+    expect(container.querySelector('a[href="https://github.com/organizations/corpforge/settings/installations/101"]')?.textContent)
       .toBe("Open installation settings on GitHub");
 
     // An already-cached connection that also needs attention must not inherit that link.
@@ -1540,7 +1540,7 @@ describe("AppDetail", () => {
     await flushReact();
 
     expect(container.textContent).toContain("Retry access");
-    expect(container.querySelector('a[href="https://github.com/organizations/crewforge/settings/installations/101"]')).toBeNull();
+    expect(container.querySelector('a[href="https://github.com/organizations/corpforge/settings/installations/101"]')).toBeNull();
   });
 
   it("shows terminal OAuth failures as reconnect-required sign-in", async () => {
@@ -1753,8 +1753,8 @@ describe("AppDetail", () => {
     mockParams.tab = "permissions";
     getConnectionMock.mockResolvedValue(perUserConnection());
     startPersonalAuthorizationMock.mockResolvedValue({
-      url: "https://my.crewforge.app/connections/confirm?session=legacy",
-      handoff: { kind: "crewforge_cloud", session },
+      url: "https://my.corpforge.app/connections/confirm?session=legacy",
+      handoff: { kind: "corpforge_cloud", session },
     });
 
     await renderAppDetail();
@@ -1847,8 +1847,8 @@ describe("AppDetail", () => {
       grants: [dedicatedGitHubGrant({ kind: "user", subjectAgentId: null, subjectUserId: "user-1" }, {
         repositoryCount: 2,
         repositories: [
-          { id: "1", fullName: "crewforge/first", installationId: "456", private: true },
-          { id: "2", fullName: "crewforge/second", installationId: "456", private: false },
+          { id: "1", fullName: "corpforge/first", installationId: "456", private: true },
+          { id: "2", fullName: "corpforge/second", installationId: "456", private: false },
         ],
       })],
       capabilities: fullCapabilities(), currentUserId: "user-1", members: [],
@@ -1857,12 +1857,12 @@ describe("AppDetail", () => {
     expect(container.textContent).toContain("@dottabot");
     expect(container.textContent).toContain("2 selected repositories");
     expect(container.querySelectorAll('ul[aria-label="Accessible GitHub repositories"] li')).toHaveLength(2);
-    expect(container.textContent).toContain("crewforge/first");
-    expect(container.textContent).toContain("crewforge/second");
-    expect(container.querySelector('a[href="https://github.com/crewforge/first"] [aria-label="Private repository"]')).toBeTruthy();
-    expect(container.querySelector('a[href="https://github.com/crewforge/second"] [aria-label="Private repository"]')).toBeNull();
+    expect(container.textContent).toContain("corpforge/first");
+    expect(container.textContent).toContain("corpforge/second");
+    expect(container.querySelector('a[href="https://github.com/corpforge/first"] [aria-label="Private repository"]')).toBeTruthy();
+    expect(container.querySelector('a[href="https://github.com/corpforge/second"] [aria-label="Private repository"]')).toBeNull();
     const configureHint = [...container.querySelectorAll("p a")].find((link) => link.textContent === "Configure access on GitHub");
-    expect(configureHint?.getAttribute("href")).toBe("https://github.com/apps/crewforge-test/installations/new");
+    expect(configureHint?.getAttribute("href")).toBe("https://github.com/apps/corpforge-test/installations/new");
   });
 
   it.each([undefined, "https://github.com/settings/installations"])("loads missing GitHub app configuration instead of linking legacy settings (%s)", async (installationUrl) => {
@@ -1880,14 +1880,14 @@ describe("AppDetail", () => {
     listConnectionGrantsMock.mockResolvedValue({
       connection: { id: "conn-1", uid: "conn-1" },
       grants: [dedicatedGitHubGrant({ kind: "user", subjectAgentId: null, subjectUserId: "user-1" }, {
-        appSlug: "crewforge-staging", installationUrl: "https://github.com/apps/crewforge-staging/installations/new",
+        appSlug: "corpforge-staging", installationUrl: "https://github.com/apps/corpforge-staging/installations/new",
       })],
       capabilities: fullCapabilities(), currentUserId: "user-1", members: [],
     });
     await act(async () => { findButton("Load GitHub configuration")!.click(); });
     await flushReact();
     expect(checkConnectionHealthMock).toHaveBeenCalledWith("conn-1");
-    expect(container.querySelector('a[href="https://github.com/apps/crewforge-staging/installations/new"]')?.textContent).toBe("Add More Repos on GitHub");
+    expect(container.querySelector('a[href="https://github.com/apps/corpforge-staging/installations/new"]')?.textContent).toBe("Add More Repos on GitHub");
     expect(findButton("Load GitHub configuration")).toBeUndefined();
   });
 
@@ -1898,10 +1898,10 @@ describe("AppDetail", () => {
       connection: { id: "conn-1", uid: "conn-1" },
       grants: [dedicatedGitHubGrant({ kind: "user", subjectAgentId: null, subjectUserId: "user-1" }, {
         repositoryCount: empty ? 0 : 3,
-        installationOwnerLogins: ["crewforge", "dottabot", "empty-org"],
+        installationOwnerLogins: ["corpforge", "dottabot", "empty-org"],
         repositories: empty ? [] : [
-          { id: "1", fullName: "crewforge/first", installationId: "456" },
-          { id: "2", fullName: "crewforge/second", installationId: "456" },
+          { id: "1", fullName: "corpforge/first", installationId: "456" },
+          { id: "2", fullName: "corpforge/second", installationId: "456" },
           { id: "3", fullName: "dottabot/first", installationId: "789" },
         ],
       })],
@@ -1909,14 +1909,14 @@ describe("AppDetail", () => {
     });
     await renderAppDetail();
     const repositoryNames = () => [...container.querySelectorAll('ul[aria-label="Accessible GitHub repositories"] a')].map((link) => link.textContent);
-    expect(repositoryNames()).toEqual(empty ? [] : ["crewforge/first", "crewforge/second", "dottabot/first"]);
+    expect(repositoryNames()).toEqual(empty ? [] : ["corpforge/first", "corpforge/second", "dottabot/first"]);
     if (empty) {
       expect(container.querySelector('p[role="status"]')?.textContent?.trim()).toBe("No accessible repositories.");
       expect(container.textContent).not.toContain("Refresh access to load the current repository list.");
     }
     expect(container.querySelector('[aria-label="Filter repositories by account or organization"]')).toBeNull();
     expect(container.querySelector('input[aria-label="Search GitHub repositories"]')).toBeNull();
-    expect(container.querySelector('a[href="https://github.com/apps/crewforge-test/installations/new"]')?.textContent).toBe("Add More Repos on GitHub");
+    expect(container.querySelector('a[href="https://github.com/apps/corpforge-test/installations/new"]')?.textContent).toBe("Add More Repos on GitHub");
     expect(updateConnectionMock).not.toHaveBeenCalled();
   });
 
@@ -1940,9 +1940,9 @@ describe("AppDetail", () => {
     expect(container.textContent).toContain("Repositories");
     expect(container.textContent).toContain("1 selected repository");
     expect(container.querySelector('a[href="https://github.com/dottabot"]')?.textContent).toBe("@dottabot");
-    expect(container.querySelector('a[href="https://github.com/crewforge/test-repo"]')?.textContent).toBe("crewforge/test-repo");
+    expect(container.querySelector('a[href="https://github.com/corpforge/test-repo"]')?.textContent).toBe("corpforge/test-repo");
     expect(container.querySelector(
-      'a[href="https://github.com/apps/crewforge-test/installations/new"]',
+      'a[href="https://github.com/apps/corpforge-test/installations/new"]',
     )?.textContent).toBe("Add More Repos on GitHub");
     expect(container.querySelector('button[aria-label="Refresh access"]')).toBeTruthy();
     expect(container.textContent).not.toContain("Installation");

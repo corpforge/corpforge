@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { REDACTED_EVENT_VALUE } from "../redaction.js";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { createRunSecretRedactionRegistry, redactRegisteredSecretValues } from "../services/run-secret-redaction.js";
 
@@ -8,7 +8,7 @@ const secret = "q2a-exact-secret-value";
 
 describe("registered run secret redaction", () => {
   it("omits host-only legacy settlement receipts from full and nested run responses", () => {
-    const proof = { schema: "crewforge.legacy-process-settlement.v1", processPid: 42 };
+    const proof = { schema: "corpforge.legacy-process-settlement.v1", processPid: 42 };
     expect(redactRegisteredSecretValues({ id: "run", legacyProcessSettlement: proof,
       nested: [{ legacyProcessSettlement: proof, status: "failed" }] }, [])).toEqual({ id: "run", nested: [{ status: "failed" }] });
   });
@@ -50,7 +50,7 @@ describe("registered run secret redaction", () => {
     const result = redactRegisteredSecretValues({
       contextSnapshot: {
         issueId: "issue-1",
-        crewforgeSecretRedactions: [{ material: { ciphertext: "encrypted" } }],
+        corpforgeSecretRedactions: [{ material: { ciphertext: "encrypted" } }],
       },
       stdoutExcerpt: `stdout ${secret}`,
       events: [{ message: secret, payload: { output: secret } }],
@@ -105,7 +105,7 @@ describe("batched run secret redaction", () => {
   }
 
   it("reads only registry JSON once for 200 runs and resolves shared secrets once", async () => {
-    const contextSnapshot = { crewforgeSecretRedactions: [{ fingerprintSha256: "shared", material: { value: secret } }] };
+    const contextSnapshot = { corpforgeSecretRedactions: [{ fingerprintSha256: "shared", material: { value: secret } }] };
     const rows = Array.from({ length: 200 }, (_, i) => ({ id: `run-${i}`, contextSnapshot }));
     const { registry, select, where } = fixture(rows);
     const result = await registry.redactForRuns("company-1", rows.map(row => ({ ...row, stdoutExcerpt: secret })));
@@ -117,21 +117,21 @@ describe("batched run secret redaction", () => {
     const predicate = dialect.sqlToQuery(where.mock.calls[0][0]!);
     expect(predicate.params).toContain("company-1");
     expect(predicate.sql).toContain('"company_id"');
-    expect(dialect.sqlToQuery(select.mock.calls[0][0].contextSnapshot).sql).toContain("-> 'crewforgeSecretRedactions'");
+    expect(dialect.sqlToQuery(select.mock.calls[0][0].contextSnapshot).sql).toContain("-> 'corpforgeSecretRedactions'");
   });
 
   it("keeps each run's registry separate and observes new registrations on the next request", async () => {
-    const rows = [{ id: "a", contextSnapshot: { crewforgeSecretRedactions: [{ fingerprintSha256: "one", material: { value: secret } }] } }];
+    const rows = [{ id: "a", contextSnapshot: { corpforgeSecretRedactions: [{ fingerprintSha256: "one", material: { value: secret } }] } }];
     const { registry } = fixture(rows);
     expect(await registry.redactForRuns("company", [{ id: "a", text: secret }, { id: "b", text: secret }]))
       .toEqual([{ id: "a", text: REDACTED_EVENT_VALUE }, { id: "b", text: secret }]);
-    rows[0].contextSnapshot.crewforgeSecretRedactions.push({ fingerprintSha256: "two", material: { value: "new-secret" } });
+    rows[0].contextSnapshot.corpforgeSecretRedactions.push({ fingerprintSha256: "two", material: { value: "new-secret" } });
     expect(await registry.redactForRuns("company", [{ id: "a", text: "new-secret" }]))
       .toEqual([{ id: "a", text: REDACTED_EVENT_VALUE }]);
   });
 
   it("does not query for an empty list and fails closed on decryption failure", async () => {
-    const { registry, select } = fixture([{ id: "a", contextSnapshot: { crewforgeSecretRedactions: [{ fingerprintSha256: "one", material: {} }] } }]);
+    const { registry, select } = fixture([{ id: "a", contextSnapshot: { corpforgeSecretRedactions: [{ fingerprintSha256: "one", material: {} }] } }]);
     expect(await registry.redactForRuns("company", [])).toEqual([]);
     expect(select).not.toHaveBeenCalled();
     resolveVersion.mockRejectedValueOnce(new Error("unavailable"));

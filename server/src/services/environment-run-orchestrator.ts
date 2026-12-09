@@ -1,5 +1,5 @@
 import { RetainedSandboxAbsentError } from "./retained-sandbox-absent-error.js";
-import { freshWorkspaceSchema } from "@crewforge/plugin-sdk";
+import { freshWorkspaceSchema } from "@corpforge/plugin-sdk";
 import { prepareRemoteWorkspace, readRemoteWorkspaceAuthority, remoteWorkspaceRepositoryPath } from "./remote-workspaces.js";
 /**
  * Centralized environment run orchestrator.
@@ -18,7 +18,7 @@ import { prepareRemoteWorkspace, readRemoteWorkspaceAuthority, remoteWorkspaceRe
  * and transport logic.
  */
 
-import { environmentLeases, type Db } from "@crewforge/db";
+import { environmentLeases, type Db } from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
 import { remoteExecutionHasStopped } from "./remote-execution-termination.js";
 import { remoteRecoveryLeaseMismatch, type RemoteRecoveryLeaseMismatchField } from "./native-runtime/remote-recovery-lease-mismatch.js";
@@ -33,7 +33,7 @@ import type {
   ExecutionWorkspace,
   ExecutionWorkspaceConfig,
   IssueExecutionWorkspaceSettings,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   resolveRunnerEnvironmentForRun,
   resolveRunnerReconnectGraceMsForRun,
@@ -58,8 +58,8 @@ import {
   type AdapterExecutionTarget,
   type AdapterRemoteExecutionSpec,
   type AdapterWorkspaceRealization,
-} from "@crewforge/adapter-utils/execution-target";
-import type { DuplexObservabilityRecorder } from "@crewforge/adapter-utils/duplex-observability";
+} from "@corpforge/adapter-utils/execution-target";
+import type { DuplexObservabilityRecorder } from "@corpforge/adapter-utils/duplex-observability";
 import { buildWorkspaceRealizationRequest } from "./workspace-realization.js";
 import { executionWorkspaceService } from "./execution-workspaces.js";
 import { logActivity } from "./activity-log.js";
@@ -328,7 +328,7 @@ export function environmentRunOrchestrator(
       lifecycleDefaultContext,
     );
 
-    if (input.recoverPluginTask && environment.driver === "plugin" && input.adapterType === "crewforge_runner") {
+    if (input.recoverPluginTask && environment.driver === "plugin" && input.adapterType === "corpforge_runner") {
       const prior = await db.select().from(environmentLeases).where(and(
         eq(environmentLeases.companyId, input.companyId), eq(environmentLeases.heartbeatRunId, input.heartbeatRunId),
       ));
@@ -378,7 +378,7 @@ export function environmentRunOrchestrator(
         : lease.expiresAt !== null && new Date(lease.expiresAt).getTime() <= Date.now() ? "lease_expired"
         : expected.kind === "plugin_task"
           ? environment.driver !== "plugin" ? "environment_driver"
-            : input.adapterType !== "crewforge_runner" ? "adapter_type"
+            : input.adapterType !== "corpforge_runner" ? "adapter_type"
             : lease.metadata?.runnerTaskLease !== true || lease.metadata?.runnerTaskDispatched !== true
               || lease.metadata?.runnerTaskExecutionStopped === true ? "plugin_task" : null
         : environment.driver !== "sandbox" ? "environment_driver"
@@ -439,7 +439,7 @@ export function environmentRunOrchestrator(
     });
 
     // Step 4: Resolve execution transport
-    const executionTransport = environment.driver === "plugin" && input.adapterType === "crewforge_runner" ? null : await resolveTransport({
+    const executionTransport = environment.driver === "plugin" && input.adapterType === "corpforge_runner" ? null : await resolveTransport({
       companyId: input.companyId,
       adapterType: input.adapterType,
       environment,
@@ -497,7 +497,7 @@ export function environmentRunOrchestrator(
     let { lease, persistedExecutionWorkspace } = input;
     const remoteAuthority = readRemoteWorkspaceAuthority(persistedExecutionWorkspace?.metadata);
     if (remoteAuthority && persistedExecutionWorkspace) {
-      if (adapterType !== "crewforge_runner" || environment.driver !== "sandbox") {
+      if (adapterType !== "corpforge_runner" || environment.driver !== "sandbox") {
         throw new EnvironmentRunError("unsupported_adapter_environment", "Remote workspace storage requires a qualified native sandbox");
       }
       const target = await resolveEnvironmentExecutionTarget({
@@ -543,7 +543,7 @@ export function environmentRunOrchestrator(
 
     if (executionWorkspace.providerBinding) {
       const binding = executionWorkspace.providerBinding;
-      if (environment.driver !== "plugin" || adapterType !== "crewforge_runner" || lease.metadata?.pluginId !== binding.pluginId || !await environmentRuntime.supportsTasks({ lease })) {
+      if (environment.driver !== "plugin" || adapterType !== "corpforge_runner" || lease.metadata?.pluginId !== binding.pluginId || !await environmentRuntime.supportsTasks({ lease })) {
         throw new EnvironmentRunError("workspace_realization_failed", "The execution plugin cannot access this managed workspace.", { environmentId: environment.id });
       }
       const updated = await environmentsSvc.updateLeaseMetadata(lease.id, { ...lease.metadata, workspaceProvider: binding });
@@ -573,7 +573,7 @@ export function environmentRunOrchestrator(
     // Step 2: Realize workspace in the environment via the runtime driver
     let workspaceRealization: Record<string, unknown> = {};
     let realizedWorkspaceCwd: string | null = null;
-    const pluginTaskWorkspace = environment.driver === "plugin" && adapterType === "crewforge_runner";
+    const pluginTaskWorkspace = environment.driver === "plugin" && adapterType === "corpforge_runner";
     if (pluginTaskWorkspace && !await environmentRuntime.supportsTasks({ lease })) {
       throw new EnvironmentRunError("unsupported_adapter_environment", "Plugin environment does not provide native Runner task execution");
     }
@@ -791,7 +791,7 @@ export function environmentRunOrchestrator(
     cancelActiveWork?: boolean;
 
     respectCleanupDeadlines?: boolean;
-    /** Explicit crewforge_runner resource lifecycle. Omitted for legacy adapters. */
+    /** Explicit corpforge_runner resource lifecycle. Omitted for legacy adapters. */
     providerResourceDisposition?: ProviderResourceDisposition;
     nativeLifecycleTelemetry?: {
       provider: string;

@@ -13,7 +13,7 @@ import { useConnectivityStore } from "@/lib/connectivity";
 import { reconnectDelayFor, retryWhileTransient } from "@/lib/query-client";
 import { queryKeys } from "@/lib/queryKeys";
 import { BootstrapPendingPage } from "@/components/BootstrapPendingPage";
-import { CrewforgeLoading } from "@/components/AnimatedCrewforgeIcon";
+import { CorpforgeLoading } from "@/components/AnimatedCorpforgeIcon";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CloudSignIn } from "@/components/CloudSignIn";
@@ -38,7 +38,7 @@ export function CloudAccessError({
       <RefreshCw className="size-6 text-muted-foreground" aria-hidden="true" />
       <div className="flex flex-col gap-2" role="status">
         <h1 className="text-xl font-semibold">
-          {temporary ? "Reconnecting to Crewforge" : "Unable to load Crewforge"}
+          {temporary ? "Reconnecting to CorpForge" : "Unable to load CorpForge"}
         </h1>
         <p className="text-sm text-muted-foreground">
           {temporary
@@ -62,7 +62,7 @@ function NoBoardAccessPage() {
         <h1 className="text-xl font-semibold">No organization access</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           This account is signed in, but it does not have an active organization membership or instance-admin access on
-          this Crewforge instance.
+          this CorpForge instance.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
           Use an organization invite or sign in with an account that already belongs to this org.
@@ -187,7 +187,7 @@ export function CloudAccessGate({ allowMembershipRequest = false }: { allowMembe
   }
 
   if (isLoading) {
-    return <CrewforgeLoading />;
+    return <CorpforgeLoading />;
   }
 
   if (isAuthenticatedMode && healthQuery.data?.cloud && !sessionQuery.data) {
@@ -197,7 +197,7 @@ export function CloudAccessGate({ allowMembershipRequest = false }: { allowMembe
   if (isBootstrapPending) {
     const health = healthQuery.data;
     if (!health) {
-      return <CrewforgeLoading />;
+      return <CorpforgeLoading />;
     }
     const claimError = claimMutation.error instanceof ApiError
       ? { status: claimMutation.error.status, message: claimMutation.error.message }

@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { and, eq, sql } from "drizzle-orm";
-import { createDb, companies, agents, heartbeatRuns, costEvents, activityLog, aiSubscriptions, aiSubscriptionPrices, aiSubscriptionConnections, companySecrets, toolApplications, toolConnections, connectionGrants, connectionGrantMembers } from "@crewforge/db";
-import { startEmbeddedPostgresTestDatabase } from "@crewforge/db/test-embedded-postgres";
-import { monthlySubscriptionCents, subscriptionPlan, subscriptionPriceSchema } from "@crewforge/shared";
+import { createDb, companies, agents, heartbeatRuns, costEvents, activityLog, aiSubscriptions, aiSubscriptionPrices, aiSubscriptionConnections, companySecrets, toolApplications, toolConnections, connectionGrants, connectionGrantMembers } from "@corpforge/db";
+import { startEmbeddedPostgresTestDatabase } from "@corpforge/db/test-embedded-postgres";
+import { monthlySubscriptionCents, subscriptionPlan, subscriptionPriceSchema } from "@corpforge/shared";
 import { subscriptionService, type SubscriptionActor, type SubscriptionConnection } from "../services/subscriptions.js";
 import { subscriptionCostReport } from "../services/subscription-report.js";
 import { refreshSubscriptionConnection } from "../services/subscription-refresh.js";
@@ -30,7 +30,7 @@ async function verifiedConnection(input: SubscriptionConnection) {
   return subscriptionService(db).register(input, observed);
 }
 
-beforeAll(async () => { database = await startEmbeddedPostgresTestDatabase("crewforge-subscriptions-"); db = createDb(database.connectionString); }, 90000);
+beforeAll(async () => { database = await startEmbeddedPostgresTestDatabase("corpforge-subscriptions-"); db = createDb(database.connectionString); }, 90000);
 afterAll(async () => { await database?.cleanup(); });
 
 async function company() {

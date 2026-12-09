@@ -1,6 +1,6 @@
 # Plugin Authoring Smoke Example
 
-A Crewforge plugin
+A CorpForge plugin
 
 ## Development
 
@@ -11,13 +11,13 @@ pnpm dev:ui         # local dev server with hot-reload events
 pnpm test
 ```
 
-## Install Into Crewforge
+## Install Into CorpForge
 
 ```bash
-npx crewforge plugin install ./
+npx corpforge plugin install ./
 ```
 
 ## Build Options
 
-- `pnpm build` uses esbuild presets from `@crewforge/plugin-sdk/bundlers`.
+- `pnpm build` uses esbuild presets from `@corpforge/plugin-sdk/bundlers`.
 - `pnpm build:rollup` uses rollup presets from the same SDK.

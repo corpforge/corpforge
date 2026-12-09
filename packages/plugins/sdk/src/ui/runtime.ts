@@ -6,16 +6,16 @@ type PluginBridgeRegistry = {
 };
 
 type GlobalBridge = typeof globalThis & {
-  __crewforgePluginBridge__?: PluginBridgeRegistry;
+  __corpforgePluginBridge__?: PluginBridgeRegistry;
 };
 
 function getBridgeRegistry(): PluginBridgeRegistry | undefined {
-  return (globalThis as GlobalBridge).__crewforgePluginBridge__;
+  return (globalThis as GlobalBridge).__corpforgePluginBridge__;
 }
 
 function missingBridgeValueError(name: string): Error {
   return new Error(
-    `Crewforge plugin UI runtime is not initialized for "${name}". ` +
+    `CorpForge plugin UI runtime is not initialized for "${name}". ` +
       'Ensure the host loaded the plugin bridge before rendering this UI module.',
   );
 }
@@ -47,5 +47,5 @@ export function renderSdkUiComponent<TProps>(
     return component(props);
   }
 
-  throw new Error(`Crewforge plugin UI component "${name}" is not callable`);
+  throw new Error(`CorpForge plugin UI component "${name}" is not callable`);
 }

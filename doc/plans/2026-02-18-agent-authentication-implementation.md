@@ -17,10 +17,10 @@
   - `exp`
   - optional `jti` (run token id)
 - New config/env settings:
-  - `CREWFORGE_AGENT_JWT_SECRET`
-  - `CREWFORGE_AGENT_JWT_TTL_SECONDS` (default: `172800`)
-  - `CREWFORGE_AGENT_JWT_ISSUER` (default: `crewforge`)
-  - `CREWFORGE_AGENT_JWT_AUDIENCE` (default: `crewforge-api`)
+  - `CORPFORGE_AGENT_JWT_SECRET`
+  - `CORPFORGE_AGENT_JWT_TTL_SECONDS` (default: `172800`)
+  - `CORPFORGE_AGENT_JWT_ISSUER` (default: `corpforge`)
+  - `CORPFORGE_AGENT_JWT_AUDIENCE` (default: `corpforge-api`)
 
 ## 2) Dual authentication path in `actorMiddleware`
 
@@ -48,24 +48,24 @@
    - `packages/adapters/claude-local/src/server/execute.ts`
    - `packages/adapters/codex-local/src/server/execute.ts`
 
-   inject `CREWFORGE_API_KEY` from context token.
+   inject `CORPFORGE_API_KEY` from context token.
 
 - Preserve existing behavior for explicit user-defined env vars in `adapterConfig.env`:
-  - if user already sets `CREWFORGE_API_KEY`, do not overwrite it.
+  - if user already sets `CORPFORGE_API_KEY`, do not overwrite it.
 - Continue injecting:
-  - `CREWFORGE_AGENT_ID`
-  - `CREWFORGE_COMPANY_ID`
-  - `CREWFORGE_API_URL`
+  - `CORPFORGE_AGENT_ID`
+  - `CORPFORGE_COMPANY_ID`
+  - `CORPFORGE_API_URL`
 
 ## 5) Documentation updates
 
 - Update operator-facing docs to remove manual key setup expectation for local adapters:
-  - `skills/crewforge/SKILL.md`
+  - `skills/corpforge/SKILL.md`
   - `cli/src/commands/heartbeat-run.ts` output/help examples if they mention manual API key setup.
 
 ## 6) P0 acceptance criteria
 
-- Local adapters authenticate without manual `CREWFORGE_API_KEY` config.
+- Local adapters authenticate without manual `CORPFORGE_API_KEY` config.
 - Existing static keys (`agent_api_keys`) still work unchanged.
 - Auth remains company-scoped (`req.actor.companyId` used by existing checks).
 - JWT generation and verification errors are logged as non-leaking structured events.

@@ -23,7 +23,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
@@ -35,11 +35,11 @@ import {
   companyMemberships,
   issues,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatEndpointSetupState,
   ToolCredentialSecretRef,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import { logger } from "../../../middleware/logger.js";
 import { redactSensitiveText } from "../../../redaction.js";
@@ -412,7 +412,7 @@ export function createSlackTaskStart(db: Db, options: SlackTaskStartOptions) {
         );
       } else {
         // The provider-visible send is already confirmed. Wait for an
-        // operator to repair/resume the endpoint, then continue Crewforge-only
+        // operator to repair/resume the endpoint, then continue Corpforge-only
         // admission without sending another Slack message.
         await db.transaction(async (tx) => {
           await notifyChatActionWork(tx, "slash_task_start");
@@ -499,7 +499,7 @@ export function createSlackTaskStart(db: Db, options: SlackTaskStartOptions) {
       return true;
     } catch (error) {
       // The provider post is already confirmed, so this retry is strictly a
-      // Crewforge admission retry. Preserve the root tuple and let the durable
+      // CorpForge admission retry. Preserve the root tuple and let the durable
       // reconciler resume without ever posting to Slack again.
       await db.transaction(async (tx) => {
         await notifyChatActionWork(tx, "slash_task_start");
@@ -781,7 +781,7 @@ export function createSlackTaskStart(db: Db, options: SlackTaskStartOptions) {
           if (principal && !principal.isBot && principal.kind === "user") {
             const link = await db
               .select({
-                crewforgeUserId: chatIdentityLinks.crewforgeUserId,
+                corpforgeUserId: chatIdentityLinks.corpforgeUserId,
                 status: chatIdentityLinks.status,
               })
               .from(chatIdentityLinks)
@@ -792,7 +792,7 @@ export function createSlackTaskStart(db: Db, options: SlackTaskStartOptions) {
                 ),
               )
               .then((rows) => rows[0] ?? null);
-            if (link?.status === "linked" && link.crewforgeUserId) {
+            if (link?.status === "linked" && link.corpforgeUserId) {
               principalAllowed = await db
                 .select({ id: companyMemberships.id })
                 .from(companyMemberships)
@@ -800,7 +800,7 @@ export function createSlackTaskStart(db: Db, options: SlackTaskStartOptions) {
                   and(
                     eq(companyMemberships.companyId, record.endpoint.companyId),
                     eq(companyMemberships.principalType, "user"),
-                    eq(companyMemberships.principalId, link.crewforgeUserId),
+                    eq(companyMemberships.principalId, link.corpforgeUserId),
                     eq(companyMemberships.status, "active"),
                     ne(companyMemberships.membershipRole, "viewer"),
                   ),
@@ -1008,7 +1008,7 @@ export function createSlackTaskStart(db: Db, options: SlackTaskStartOptions) {
             );
           }
           // Provider transport and its durable confirmation remain fenced by
-          // the credential lease. Crewforge-only task admission happens after
+          // the credential lease. Corpforge-only task admission happens after
           // this callback returns and releases that lease: normal admission
           // stages a receipt reaction, whose independently fenced worker must
           // acquire the same lease and would otherwise self-deadlock here.

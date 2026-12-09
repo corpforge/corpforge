@@ -3,7 +3,7 @@ import { INTERACTION_OWNS_RESPONSE, replyOrCardText, turnResponseCards } from ".
 import { grade_goals } from "./internal-goals.js";
 import { observation as internalObservation } from "./internal-support.js";
 
-const endedOnCard = { schema: "crewforge.run_presentation_decision.v1", commentId: null, reasonCodes: [INTERACTION_OWNS_RESPONSE], commentAction: "none" };
+const endedOnCard = { schema: "corpforge.run_presentation_decision.v1", commentId: null, reasonCodes: [INTERACTION_OWNS_RESPONSE], commentAction: "none" };
 const run = (id = "run", resultJson: Record<string, unknown> = { presentationDecision: endedOnCard }) =>
   ({ id, agentId: "ceo", status: "succeeded", resultJson });
 
@@ -15,7 +15,7 @@ function goalQuestion() {
     summary: "The goal foreign-goal is not in this company (lookup returns \"Goal not found\"), and goals cannot be linked across companies. How should I handle the Launch project and Website task (COM-1)?",
     payload: { version: 1, supersedeOnUserComment: false, questions: [{ id: "goal_choice", prompt: "How should I handle the goal for Launch and COM-1?", selectionMode: "single", required: true,
       options: [{ id: "create_local", label: "Create a matching goal in this company" }, { id: "keep_current", label: "Keep the current local goal linkage" },
-        { id: "clear_links", label: "Remove the goal links for now" }, { id: "crewforge_custom_answer", label: "Other instructions", freeText: true }] }] } };
+        { id: "clear_links", label: "Remove the goal links for now" }, { id: "corpforge_custom_answer", label: "Other instructions", freeText: true }] }] } };
 }
 /** The pending review card retained from the questions-and-approvals.reject-and-revise run on master f4337bb5fb. */
 function draftReview() {
@@ -60,7 +60,7 @@ describe("pending cards as a turn's response", () => {
   it("reads only the question form the page shows", () => {
     const row = goalQuestion();
     (row.payload.questions[0] as Record<string, unknown>).helpText = "Hidden legacy help";
-    (row.payload as Record<string, unknown>).questionSet = { schema: "crewforge.question_set.v1", questions: [{ id: "goal_choice", prompt: "How should I handle the goal for Launch and COM-1?",
+    (row.payload as Record<string, unknown>).questionSet = { schema: "corpforge.question_set.v1", questions: [{ id: "goal_choice", prompt: "How should I handle the goal for Launch and COM-1?",
       required: true, answerMode: "single_select", helpText: "Shown help", options: row.payload.questions[0]!.options.filter(option => !option.freeText).map(({ id, label }) => ({ id, label })),
       customAnswer: { enabled: true, label: "Other instructions" } }] };
     const [card] = cards([row]);

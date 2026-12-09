@@ -90,7 +90,7 @@ export function validVaultBinding(
     new Set(names).size === names.length &&
     names.every(
       (name) =>
-        /^CREWFORGE_CHAT_EVAL_[A-Z0-9_]+$/.test(name) &&
+        /^CORPFORGE_CHAT_EVAL_[A-Z0-9_]+$/.test(name) &&
         binding.credentialEnv.includes(name),
     ) &&
     binding.credentialEnv.every((name) => names.includes(name))
@@ -247,8 +247,8 @@ export async function readSelectedVaultServerEnvironment(input: {
     AWS_EC2_METADATA_DISABLED: "true",
     AWS_CONFIG_FILE: awsConfig,
     AWS_SHARED_CREDENTIALS_FILE: awsConfig,
-    CREWFORGE_SECRETS_AWS_REGION: p.region,
-    CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID: p.deploymentId,
-    CREWFORGE_SECRETS_AWS_KMS_KEY_ID: p.kmsKeyId,
+    CORPFORGE_SECRETS_AWS_REGION: p.region,
+    CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID: p.deploymentId,
+    CORPFORGE_SECRETS_AWS_KMS_KEY_ID: p.kmsKeyId,
   };
 }

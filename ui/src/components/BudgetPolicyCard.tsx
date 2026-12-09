@@ -1,6 +1,6 @@
-import { centsToUsd, usdToCents } from "@crewforge/shared";
+import { centsToUsd, usdToCents } from "@corpforge/shared";
 import { useEffect, useId, useState } from "react";
-import type { BudgetPolicySummary } from "@crewforge/shared";
+import type { BudgetPolicySummary } from "@corpforge/shared";
 import { AlertTriangle, PauseCircle, ShieldAlert, Wallet } from "lucide-react";
 import { cn, formatCents } from "../lib/utils";
 import { Button } from "@/components/ui/button";

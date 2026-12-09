@@ -2,7 +2,7 @@ import type {
   CatalogTeam,
   CatalogTeamSkillPreparation,
   InstalledCatalogTeam,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 // ---------------------------------------------------------------------------
 // Shared Team Catalog fixtures.
@@ -12,8 +12,8 @@ import type {
 // ---------------------------------------------------------------------------
 
 export const sampleTeam: CatalogTeam = {
-  id: "crewforge:bundled:company-defaults:core-exec-team",
-  key: "crewforge/bundled/company-defaults/core-exec-team",
+  id: "corpforge:bundled:company-defaults:core-exec-team",
+  key: "corpforge/bundled/company-defaults/core-exec-team",
   kind: "bundled",
   category: "company-defaults",
   slug: "core-exec-team",
@@ -61,14 +61,14 @@ export const sampleTeam: CatalogTeam = {
   trustLevel: "external_sources",
   compatibility: "compatible",
   contentHash: "sha256:deadbeefdeadbeefdeadbeefdeadbeef",
-  packageName: "@crewforge/teams-catalog",
+  packageName: "@corpforge/teams-catalog",
   packageVersion: "0.1.0",
 };
 
 export const optionalTeam: CatalogTeam = {
   ...sampleTeam,
-  id: "crewforge:optional:software-development:platform-pod",
-  key: "crewforge/optional/software-development/platform-pod",
+  id: "corpforge:optional:software-development:platform-pod",
+  key: "corpforge/optional/software-development/platform-pod",
   kind: "optional",
   category: "software-development",
   slug: "platform-pod",
@@ -84,7 +84,7 @@ export const optionalTeam: CatalogTeam = {
 
 export const warnTeam: CatalogTeam = {
   ...sampleTeam,
-  id: "crewforge:optional:research:lab-with-local-source",
+  id: "corpforge:optional:research:lab-with-local-source",
   slug: "lab-with-local-source",
   name: "Research Lab (local source)",
   kind: "optional",
@@ -133,8 +133,8 @@ export const onboardingTeams: CatalogTeam[] = [
   },
   {
     ...sampleTeam,
-    id: "crewforge:bundled:company-defaults:growth-pod",
-    key: "crewforge/bundled/company-defaults/growth-pod",
+    id: "corpforge:bundled:company-defaults:growth-pod",
+    key: "corpforge/bundled/company-defaults/growth-pod",
     slug: "growth-pod",
     name: "Growth Pod",
     description:
@@ -149,8 +149,8 @@ export const onboardingTeams: CatalogTeam[] = [
   },
   {
     ...sampleTeam,
-    id: "crewforge:bundled:company-defaults:support-pod",
-    key: "crewforge/bundled/company-defaults/support-pod",
+    id: "corpforge:bundled:company-defaults:support-pod",
+    key: "corpforge/bundled/company-defaults/support-pod",
     slug: "support-pod",
     name: "Support Pod",
     description: "A two-person support desk with a lead and an agent, plus a triage routine.",

@@ -1,0 +1,487 @@
+{
+  "schema": "corpforge.prp.contract_manifest.v1",
+  "protocolVersion": 3,
+  "fixtureVersion": 1,
+  "generatedFrom": [
+    "protocol/schemas",
+    "protocol/fixtures"
+  ],
+  "schemas": [
+    {
+      "path": "schemas/auth-credentials.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/auth-credentials.schema.json",
+      "sha256": "8a15c9cb8f1ffdc5bfda130901592aaaa594c6de0ff620d29f7a23f56677401b"
+    },
+    {
+      "path": "schemas/capabilities-v2.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v2/capabilities.schema.json",
+      "sha256": "bf78e8f76f1cb33a0199881b53455047c04544f5607d66ce8e52e1bddecb6ff6"
+    },
+    {
+      "path": "schemas/capabilities-v3.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v3/capabilities.schema.json",
+      "sha256": "736a8280dbd8b133578e3a64e858175cc0728c810e8b1f01fa2092e6d9d19a03"
+    },
+    {
+      "path": "schemas/capabilities.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/capabilities.schema.json",
+      "sha256": "d11030167b19dff7ecfe258f5fc196074cb9117cfd366dff68e6dbd792a4480d"
+    },
+    {
+      "path": "schemas/command-v2.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v2/command.schema.json",
+      "sha256": "fb384975ec5dd6c01a7a865e5b4194504fa66415597fbe6cd8f19ddc44d3a22a"
+    },
+    {
+      "path": "schemas/command-v3.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v3/command.schema.json",
+      "sha256": "2903411c54ce79d8fef445eed33ae8f42c87cfa0af38936635083b4a834c76d4"
+    },
+    {
+      "path": "schemas/command.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/command.schema.json",
+      "sha256": "c96748a1835a6083076240c828a7245acd95f963b4d15fc96ebe5cc668b343d8"
+    },
+    {
+      "path": "schemas/conformance-fixture.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/conformance-fixture.schema.json",
+      "sha256": "0f117be1f700532c9ad4d08090d2d49057c2abe2d4d4930b25eacd40a08be763"
+    },
+    {
+      "path": "schemas/conformance-output.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/conformance-output.schema.json",
+      "sha256": "81126fc50de5f03cafcfd99da3e69a9ed45d7be334341f5d6ec5763a9a65edf9"
+    },
+    {
+      "path": "schemas/event-v2.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v2/event.schema.json",
+      "sha256": "cc22fe212ec072a5cb052182be21855ebadea9a0291e22a0442aaaf17e2de583"
+    },
+    {
+      "path": "schemas/event-v3.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v3/event.schema.json",
+      "sha256": "0719a2613b7df1d552dc588a39ae232424b9f749db50eb9512747de0a2b2bdda"
+    },
+    {
+      "path": "schemas/event.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/event.schema.json",
+      "sha256": "5456eaaa42b6af9b230603005375cb0295c8ea5ae22fee0562916ef85b1b8751"
+    },
+    {
+      "path": "schemas/fixture.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/fixture.schema.json",
+      "sha256": "cccdc6853bf9da61fdcd7b2d246849c90fe5ef287f273c8b9cf2d671d075f204"
+    },
+    {
+      "path": "schemas/identity.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/identity.schema.json",
+      "sha256": "4e1ab6b1b3ef6d194884570389b558a65614d8217b7dee6b7759f9a175306764"
+    },
+    {
+      "path": "schemas/native-execution.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/native-execution.schema.json",
+      "sha256": "02dc02dd0e92b25dd8abd8573fa7014ee46bf5b600aae3551ef9886d55d3348b"
+    },
+    {
+      "path": "schemas/provider-descriptor.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/provider-descriptor.schema.json",
+      "sha256": "d3a84dd18dc8e735191702c63f7849698c8919b43711ea776b750f98b6591bb0"
+    },
+    {
+      "path": "schemas/provider-event.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/provider-event.schema.json",
+      "sha256": "13f89b9e1c4b54c793ccf38d02224f32faa1c3bf27251491b4c7ce239b9d0a97"
+    },
+    {
+      "path": "schemas/provider-failure.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/provider-failure.schema.json",
+      "sha256": "6a48d23626cdbba3b64561d2b9fb6f1235207dada8e4ad4988ebfdb40b6ea89f"
+    },
+    {
+      "path": "schemas/question-adapter-fixture.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/question-adapter-fixture.schema.json",
+      "sha256": "26e2636a45c741d6735e8e4bd0c62558199efae8b12c5532488089c4b0be03eb"
+    },
+    {
+      "path": "schemas/question-response.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/question-response.schema.json",
+      "sha256": "82479ae06ac8bb7530fa60d9bf741d10323aa70bd1e7f45852762d04cd2ac295"
+    },
+    {
+      "path": "schemas/question-set.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/question-set.schema.json",
+      "sha256": "8e8165792726f4e68ace9f1b29a73b8c68706d1d09dad62375f92918f45578fe"
+    },
+    {
+      "path": "schemas/request.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/request.schema.json",
+      "sha256": "d8d61326079a535defe09958ed7204a16e6bda5270f35744d377478279cfbc8b"
+    },
+    {
+      "path": "schemas/result.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/result.schema.json",
+      "sha256": "59188c783fc0607a268fb36c172a6611aa28938176fd1272252367d924a8441b"
+    },
+    {
+      "path": "schemas/semantic-tool.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/semantic-tool.schema.json",
+      "sha256": "fb806b471162b34fd528755bd1515e73bced357be96c42c0fbe8e1f2b16c0ad5"
+    },
+    {
+      "path": "schemas/session-goal.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v2/session-goal.schema.json",
+      "sha256": "2159f8f1b0dcb7d964301f6a66b69755f95408f3b0c4df727f86ab921ab6ea12"
+    },
+    {
+      "path": "schemas/stop-reason.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/stop-reason.schema.json",
+      "sha256": "861a1d386e1993dbaa049ff9fd34f22be0f336211fd4a67ae6490b9cac01a0ec"
+    },
+    {
+      "path": "schemas/terminal.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/terminal.schema.json",
+      "sha256": "640c77ae15dcfe7524a70d61f70ed6b625b29a651f8de9e792a3023191cd7b58"
+    },
+    {
+      "path": "schemas/usage.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/usage.schema.json",
+      "sha256": "b442284c6bf2d73d775c7d073fe007d9e263db424da8a4170a75076c0a0176f0"
+    },
+    {
+      "path": "schemas/workspace-diff.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/workspace-diff.schema.json",
+      "sha256": "198fabcd36b8efb3d1234c54ee81a42d25e8c139fd05507747b9e513013aed5b"
+    },
+    {
+      "path": "schemas/workspace-file-reference.schema.json",
+      "id": "https://corpforge.dev/schemas/prp/v1/workspace-file-reference.schema.json",
+      "sha256": "408652b142bef4822ade1a93a3aa403ffb8e2d138f3ad3ea0b86fdbb17a21c08"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "fixtures/codex-driver/driver-conformance.json",
+      "sha256": "8b0400a7267729251efe09d6a84c95956b29fc46934186d47d49dcc884ecf7f6",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/conformance-expected-output.json",
+      "sha256": "2d42e91da5e606a5b063ee9259ecd229bb05852de41080e7c4e5f499da544668",
+      "expectation": "accept",
+      "compatibilityCase": "cross-language-output"
+    },
+    {
+      "path": "fixtures/conformance-minimal-run.json",
+      "sha256": "69f3db7398d1fff730b44ba5b3f04a49d0e5d7f8e4e9dc0fce5a9d7bba1818ec",
+      "expectation": "accept",
+      "compatibilityCase": "cross-language-input"
+    },
+    {
+      "path": "fixtures/evals/harness-driver-conformance.json",
+      "sha256": "5221b6a514b7fa91a5f87536e0c3aaef1d873eeb0ac5cbe87b455a6386005613",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/evals/native-execution-seeded.json",
+      "sha256": "de0d80edd9f7cbcdc4f0d80aea277763b8e150ae1cd6cd1ad25c2a84df318f8c",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/local-runner/scripts/duplicate-terminal.json",
+      "sha256": "b65cc0d14336a06ef800d5b092db13f7536d52b2c5b5b88911bb174e0ee000c4",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/local-runner/scripts/error.json",
+      "sha256": "b0a491b8a866623bba8430d9ebb2a97911eaaea5caa751ada636b3acc3ad7926",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/local-runner/scripts/happy-path.json",
+      "sha256": "d755e75d165e247759261a066378f09d08852ba5efd79d58a2084757a731fbc2",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/local-runner/scripts/interrupted.json",
+      "sha256": "f366b48dd728717a955b76d2e4a5198b7c73702721271627b83e580221ffa201",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/local-runner/scripts/linger.json",
+      "sha256": "73403e2b404070e6b2d1573c6648701403c013c014b68561b9481ecec92dd989",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/local-runner/scripts/oversized-line.json",
+      "sha256": "c2a823482e68e8fca3db39c41cc68688cf033657c34b689c8baddf6c7434802d",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/local-runner/scripts/permission-input.json",
+      "sha256": "9ef2335058666d4d316eb6e2ad4581421d51fdccf8871d28e28bbfc9e699e5d1",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/provider-boundary/local-integrity.json",
+      "sha256": "2966e057f2094f353987c2b2aed79ecf2faec4b95bc676301de25aa9887dad2f",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/questions/acpx.json",
+      "sha256": "94f06713fec030da4831de1c364577c08603b9966e5c87a89936078e94c7c703",
+      "expectation": "accept",
+      "compatibilityCase": "acpx-structured-input"
+    },
+    {
+      "path": "fixtures/questions/codex.json",
+      "sha256": "b93971d2bed0613b8c33b043d48f566a6bd3509c8a351d91f863a1ed03045192",
+      "expectation": "accept",
+      "compatibilityCase": "codex-structured-input"
+    },
+    {
+      "path": "fixtures/questions/opencode.json",
+      "sha256": "419dd131e66780cd5d5d71f1998bd7c66c9bb58db5e5b0e72a947bf9710f1669",
+      "expectation": "accept",
+      "compatibilityCase": "opencode-structured-input"
+    },
+    {
+      "path": "fixtures/replay/budget-cost-stop-reason.json",
+      "sha256": "27953b2d00e5e718d172c80ab4c46f8705c893c54e671a4145956029dd189af3",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/duplicate-event.json",
+      "sha256": "e6b7da9aa73fab6cfac8d3b3d72bb11a964608ea7221e9d550d9fa3060dd4c13",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/failed-run.json",
+      "sha256": "3d4442aa7fc0f22b827aee65f00d53ecbe5afc36452001d638764eed8d7dbf83",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/golden/budget-cost-stop-reason.snapshot.json",
+      "sha256": "6fec31bb125fb844899a709e352e31f2788eeac15181b99d3048300976c50842",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/budget-cost-stop-reason.summary.json",
+      "sha256": "4c5c1a2a68e38655746b81940b45b77fa74142a1d0cb80c9c8045ca4643b0d94",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/duplicate-event.snapshot.json",
+      "sha256": "2182ddce2e7d279e81671236c1956b3873d1142e46ed447fe67db88f7bb5dbea",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/duplicate-event.summary.json",
+      "sha256": "dcbb2dae5810649cc59c6c0fe136e1033131d9510ebcbcc5f3435bfa998b95c9",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/failed-run.snapshot.json",
+      "sha256": "786a5944702dc6dd879111c5f067a9699098ba34140a3b565e7b5cc66ce539c2",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/failed-run.summary.json",
+      "sha256": "d7ac19d40b5d1d6106e2232cd2436ba1c4232bc6daa8a71957f12300ba851f65",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/happy-path.snapshot.json",
+      "sha256": "7b3fca8a8617c1db0e5ab3b7c49c1d849aa6fce250af6db017e01655c5d8c9f9",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/happy-path.summary.json",
+      "sha256": "00d2a033518c7b3f51ecb10aa64f7456922f6b3f930d853b3db35e72eaf55325",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/interrupted-run.snapshot.json",
+      "sha256": "8512c40028b550a0f431e7734584d1827be462c267cd68336cf7d790cb9b549b",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/interrupted-run.summary.json",
+      "sha256": "753f226607b2d97301736d7f54b281ab7157397f3f32015c644787d370526332",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-artifact-happy-path.snapshot.json",
+      "sha256": "76b48a88fe011648808faf853c3bf9868a65f3190cd9d344459283120b495c86",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-artifact-happy-path.summary.json",
+      "sha256": "8b3e72e071f7458e67180fdd9933bb89cb6458f2507f2706000c1f172d1e529f",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-conflict-duplicate-retry.snapshot.json",
+      "sha256": "4aebff548280ce14f219dc76bc37d7e4d14bffa33244ca135624ceba12298c74",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-conflict-duplicate-retry.summary.json",
+      "sha256": "f0b277d37c422b90d2012ad61ea5fbe214ebf1607f1a6c2419c518c4f9a52b7e",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-denial-redaction.snapshot.json",
+      "sha256": "dd3346badbde6cf50dad1a9e8eca8da8c6f3a3c8cdda2320986aac7a702f3438",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-denial-redaction.summary.json",
+      "sha256": "b0379c2ea8d30e9c2866d3737d9fdc73711de24a955364bd78b75769d925764f",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-governance-wake-monitor.snapshot.json",
+      "sha256": "0929961a8b5672df18ac15975d2ec6928e1a2fe47c6632cd43c05111006250bd",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-governance-wake-monitor.summary.json",
+      "sha256": "a20a038c04e3f023f7eb478b67144fca48dd288cf484e74d66810d92debc62e5",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-unknown-optional-envelope.snapshot.json",
+      "sha256": "c23c3f368b215e37eaad5ef773f9a05cbf3fdf7537bc920165415c6f6e37780b",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/semantic-tool-unknown-optional-envelope.summary.json",
+      "sha256": "51fb686791aa158f9a23a0c2b90ca24d43bcc953add9e3277ab3f01b958fc26a",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/source-gap.snapshot.json",
+      "sha256": "cb9e32c7564a2d7ae3c0ba115ae360ce3a95cf9976e09f77c15a84d4da9afbae",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/source-gap.summary.json",
+      "sha256": "861d0ee3fafe13bf8bf0fb71b7c1ef9a62cb26efba4dc8db889f36d27a14a813",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/unknown-optional-fields.snapshot.json",
+      "sha256": "aeacf7b11807b88840b3b907938d8470a0c23c2ba81a163daca343d2acd0b67f",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/golden/unknown-optional-fields.summary.json",
+      "sha256": "7d983bcad0439b7884e70d07f8070b53ed594fba2da3e8ac6998570e238e84dc",
+      "expectation": "accept",
+      "compatibilityCase": "deterministic-replay-oracle"
+    },
+    {
+      "path": "fixtures/replay/happy-path.json",
+      "sha256": "d2545143dd5ee7c4c31782f3f4c35c85c12b2b38d3d90cd164f96aca12984fca",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/interrupted-run.json",
+      "sha256": "d93bef15095add367eea5b41296762927fa8d8ecd922653a3053356676bb5bf2",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/semantic-tool-artifact-happy-path.json",
+      "sha256": "8f8269cb3c657f3fc6dc6ed307fc598c72a1a29ffe140fc6621bb03cf20e0a1d",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/semantic-tool-conflict-duplicate-retry.json",
+      "sha256": "5df9ab79a30ab0d3c079dfe008d4dd481fbad4b0dc15904bd232375cf49ea254",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/semantic-tool-denial-redaction.json",
+      "sha256": "f2f47c340c016b7976b7179a5230e83f9624893e5974e651be1d9163b7f8be2b",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/semantic-tool-governance-wake-monitor.json",
+      "sha256": "e07dbd0ff4892cd2a38ce221c634d49aad39898a702dd968095b8ab6e87727ab",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/semantic-tool-unknown-optional-envelope.json",
+      "sha256": "5a329ea769f2ef7da1ccc48fd60ddb2619e1a8ec74673eb88bd6555b8215e0dc",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/semantic-tool-unsupported-required-version.json",
+      "sha256": "c8b20db2eb2aa7abecb22a2d76804919b96bf204b4101fcea724d4c1c27e4c60",
+      "expectation": "reject",
+      "compatibilityCase": "unknown-required-version"
+    },
+    {
+      "path": "fixtures/replay/source-gap.json",
+      "sha256": "a04b5310c566b9d8f963cfce16fdbb95207b5607b96096373870c8617b165bb6",
+      "expectation": "accept",
+      "compatibilityCase": "canonical"
+    },
+    {
+      "path": "fixtures/replay/unknown-optional-fields.json",
+      "sha256": "e2cd567a15824152bef1986542c1af713665fa51a16c7af8f77627f39c336946",
+      "expectation": "accept",
+      "compatibilityCase": "additive-optional-fields"
+    },
+    {
+      "path": "fixtures/replay/unsupported-required-version.json",
+      "sha256": "05aaf2a6c706b5c0fc86d0a30eac6246daa1d834666b3ef078c002a2cbbfd9d8",
+      "expectation": "reject",
+      "compatibilityCase": "unknown-required-version"
+    }
+  ]
+}

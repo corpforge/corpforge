@@ -9,7 +9,7 @@ import { notifyGitHubCredentialChange } from "./github-connection-notifications.
 import { notifyToolConnectionHealth } from "./tool-connection-health-notifications.js";
 import { dispatchGitHubBotCloudEvent } from "./chat-github-cloud-ingress.js";
 import { dispatchSlackCloudEvent } from "./chat-channels/slack/cloud-ingress.js";
-import { chatEndpoints } from "@crewforge/db";
+import { chatEndpoints } from "@corpforge/db";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -18,7 +18,7 @@ import {
   externalObjects,
   toolConnections,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { and, eq, ne, sql } from "drizzle-orm";
 import {
   logActivity,
@@ -26,11 +26,11 @@ import {
   type ActivityPublication,
 } from "./activity-log.js";
 import {
-  createCrewforgeCloudConnector,
-  crewforgeCloudConnectorConfigFromEnv,
-  type CrewforgeCloudConnector,
+  createCorpforgeCloudConnector,
+  corpforgeCloudConnectorConfigFromEnv,
+  type CorpforgeCloudConnector,
   type SealedConnectorEvents,
-} from "./crewforge-cloud-connector.js";
+} from "./corpforge-cloud-connector.js";
 import { issueThreadInteractionService } from "./issue-thread-interactions.js";
 import { logger } from "../middleware/logger.js";
 
@@ -223,7 +223,7 @@ function githubSnapshotUpdate(payload: Record<string, unknown>) {
 export function githubConnectionEventService(
   db: Db,
   options: {
-    connector?: CrewforgeCloudConnector;
+    connector?: CorpforgeCloudConnector;
     env?: NodeJS.ProcessEnv;
     now?: () => Date;
     wakeup?: NonNullable<Parameters<typeof issueThreadInteractionService>[1]>["wakeup"];
@@ -235,21 +235,21 @@ export function githubConnectionEventService(
   let nextEnrollmentDiagnosticAt = 0;
   const slackDiagnostics = new Map<string, number>();
   let configuredConnector: {
-    config: NonNullable<ReturnType<typeof crewforgeCloudConnectorConfigFromEnv>>;
-    connector: CrewforgeCloudConnector;
+    config: NonNullable<ReturnType<typeof corpforgeCloudConnectorConfigFromEnv>>;
+    connector: CorpforgeCloudConnector;
   } | undefined;
   function currentConnector() {
     if (options.connector) return options.connector;
     // Enrollment and identity replacement can happen after this owner starts.
     // Read only on an admitted pass; preserve negotiated delivery while unchanged.
-    const config = crewforgeCloudConnectorConfigFromEnv(options.env);
+    const config = corpforgeCloudConnectorConfigFromEnv(options.env);
     if (!config) { configuredConnector = undefined; return null; }
     if (!configuredConnector || !isDeepStrictEqual(configuredConnector.config, config)) {
-      configuredConnector = { config, connector: createCrewforgeCloudConnector({ config }) };
+      configuredConnector = { config, connector: createCorpforgeCloudConnector({ config }) };
     }
     return configuredConnector.connector;
   }
-  const forcePolling = (options.env ?? process.env).CREWFORGE_GITHUB_EVENT_POLLING === "1";
+  const forcePolling = (options.env ?? process.env).CORPFORGE_GITHUB_EVENT_POLLING === "1";
   let emptyPolls = 0;
   let nextSetupPollAt = 0;
   let inFlight: Promise<GitHubConnectionEventPollResult> | null = null;
@@ -534,7 +534,7 @@ export function githubConnectionEventService(
     }
   }
 
-  async function drainConnectorEvents(connector: CrewforgeCloudConnector): Promise<GitHubConnectionEventPollResult> {
+  async function drainConnectorEvents(connector: CorpforgeCloudConnector): Promise<GitHubConnectionEventPollResult> {
     const bindings = await activeBindings();
     const githubBots = await db.select().from(chatEndpoints).where(and(eq(chatEndpoints.provider, "github"), sql`${chatEndpoints.setup}->'github'->>'cloudRegistrationId' is not null`, sql`${chatEndpoints.status} not in ('archived', 'disabled')`, sql`exists (select 1 from companies where id = ${chatEndpoints.companyId} and status <> 'archived')`));
     const slackBots = await db.select().from(chatEndpoints).where(and(eq(chatEndpoints.provider, "slack"), sql`${chatEndpoints.setup}->'slackCloudEvents' is not null`, sql`${chatEndpoints.status} in ('active','verifying','attention')`, sql`exists (select 1 from companies where id = ${chatEndpoints.companyId} and status <> 'archived')`));

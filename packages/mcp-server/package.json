@@ -1,19 +1,19 @@
 {
-  "name": "@crewforge/mcp-server",
+  "name": "@corpforge/mcp-server",
   "version": "0.1.0",
   "license": "MIT",
-  "homepage": "https://github.com/enrik-0/crewforge",
+  "homepage": "https://github.com/corpforge/corpforge",
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/mcp-server"
   },
   "type": "module",
   "bin": {
-    "crewforge-mcp-server": "./dist/stdio.js"
+    "corpforge-mcp-server": "./dist/stdio.js"
   },
   "exports": {
     ".": "./src/index.ts"
@@ -21,7 +21,7 @@
   "publishConfig": {
     "access": "public",
     "bin": {
-      "crewforge-mcp-server": "./dist/stdio.js"
+      "corpforge-mcp-server": "./dist/stdio.js"
     },
     "exports": {
       ".": {
@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.31.0",
-    "@crewforge/shared": "workspace:*",
+    "@corpforge/shared": "workspace:*",
     "zod": "^4.6.6"
   },
   "devDependencies": {

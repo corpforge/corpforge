@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { inboxDismissals } from "@crewforge/db";
-import type { InboxDismissalKind } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { inboxDismissals } from "@corpforge/db";
+import type { InboxDismissalKind } from "@corpforge/shared";
 
 export function inboxDismissalService(db: Db) {
   async function upsert(

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import type { IssueChanges } from "@crewforge/shared";
+import type { IssueChanges } from "@corpforge/shared";
 
 const ISSUE_CHANGE_TEXT_BUDGET = 200;
 

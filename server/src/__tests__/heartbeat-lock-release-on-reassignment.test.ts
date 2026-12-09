@@ -11,7 +11,7 @@ import {
   heartbeatRunEvents,
   heartbeatRuns,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -25,9 +25,9 @@ vi.mock("../telemetry.js", () => ({
   getTelemetryClient: () => mockTelemetryClient,
 }));
 
-vi.mock("@crewforge/shared/telemetry", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/shared/telemetry")>(
-    "@crewforge/shared/telemetry",
+vi.mock("@corpforge/shared/telemetry", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/shared/telemetry")>(
+    "@corpforge/shared/telemetry",
   );
   return {
     ...actual,
@@ -85,7 +85,7 @@ describeEmbeddedPostgres("heartbeat lock release on cross-agent reassignment", (
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix,
       requireBoardApprovalForNewAgents: false,
       defaultResponsibleUserId: "responsible-user",

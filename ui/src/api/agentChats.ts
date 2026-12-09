@@ -1,4 +1,4 @@
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import { api } from "./client";
 export const agentChatsApi = {
   list: (companyId: string) => api.get<Issue[]>(`/companies/${companyId}/chats`),

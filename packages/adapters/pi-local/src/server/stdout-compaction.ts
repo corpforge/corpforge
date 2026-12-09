@@ -1,9 +1,9 @@
 import { performance } from "node:perf_hooks";
-import { parseJson } from "@crewforge/adapter-utils/server-utils";
+import { parseJson } from "@corpforge/adapter-utils/server-utils";
 
 /**
  * Stateful JSONL compaction for Pi `--mode json` stdout before it enters
- * the Crewforge run-log pipeline.
+ * the CorpForge run-log pipeline.
  *
  * Pi emits `message_update` events that repeat the FULL cumulative assistant
  * message on every streaming delta. Persisting each line makes run-log size
@@ -14,7 +14,7 @@ import { parseJson } from "@crewforge/adapter-utils/server-utils";
  * can split a secret across the cut boundary. The server re-caps after
  * redaction; oversized content is its responsibility.
  *
- * Tool update streams become throttled Crewforge progress events so the
+ * Tool update streams become throttled CorpForge progress events so the
  * stale-run watchdog's `lastOutputAt` stays fresh during long tools.
  */
 
@@ -74,9 +74,9 @@ function createThrottle(intervalMs: number, now: Clock): () => boolean {
 
 function progressTick(allow: () => boolean, toolCallId?: unknown): string | null {
   if (!allow()) return null;
-  // `crewforge_` prefix marks this as adapter metadata, not a Pi event.
+  // `corpforge_` prefix marks this as adapter metadata, not a Pi event.
   return JSON.stringify({
-    type: "crewforge_progress",
+    type: "corpforge_progress",
     sourceEventType: "tool_execution_update",
     ...(typeof toolCallId === "string" ? { toolCallId } : {}),
   });

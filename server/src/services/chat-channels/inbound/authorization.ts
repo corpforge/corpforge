@@ -16,7 +16,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatConversations,
@@ -24,7 +24,7 @@ import {
   chatExternalPrincipals,
   chatIdentityLinks,
   companyMemberships,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   HttpError,
@@ -52,7 +52,7 @@ export function createChatInboundAuthority(db: Db, options: InboundAuthorityOpti
         eq(companyMemberships.principalId, userId), eq(companyMemberships.status, "active"), ne(companyMemberships.membershipRole, "viewer"),
       ))
       .where(and(eq(chatIdentityLinks.companyId, endpoint.companyId), eq(chatIdentityLinks.endpointId, endpoint.id),
-        eq(chatIdentityLinks.crewforgeUserId, userId), eq(chatIdentityLinks.status, "linked")))
+        eq(chatIdentityLinks.corpforgeUserId, userId), eq(chatIdentityLinks.status, "linked")))
       .limit(1).then((rows) => rows[0] ?? null);
   }
 
@@ -108,7 +108,7 @@ export function createChatInboundAuthority(db: Db, options: InboundAuthorityOpti
     }
     const link = await db
       .select({
-        userId: chatIdentityLinks.crewforgeUserId,
+        userId: chatIdentityLinks.corpforgeUserId,
         status: chatIdentityLinks.status,
       })
       .from(chatIdentityLinks)
@@ -204,7 +204,7 @@ export function createChatInboundAuthority(db: Db, options: InboundAuthorityOpti
     const link = await tx
       .select({
         status: chatIdentityLinks.status,
-        userId: chatIdentityLinks.crewforgeUserId,
+        userId: chatIdentityLinks.corpforgeUserId,
       })
       .from(chatIdentityLinks)
       .where(

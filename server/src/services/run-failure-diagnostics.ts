@@ -1,22 +1,22 @@
 import { readWorkspaceBaseRefDiagnostic } from "./workspace-base-ref-diagnostics.js";
 import { getEnvironmentAcquisitionDiagnostic } from "./environment-acquisition-diagnostics.js";
-import type { heartbeatRuns } from "@crewforge/db";
+import type { heartbeatRuns } from "@corpforge/db";
 import { readControllerLeaseLoss, readControllerLeaseLossCause, readRunCancellation } from "./run-cancellation.js";
 import { readProcessLossDiagnostic } from "./process-loss-diagnostics.js";
 import { readReviewedChatBindingDenialReason } from "./reviewed-chat-binding-diagnostics.js";
-import { WORKSPACE_RESTORE_FAILURE_CODES } from "@crewforge/shared";
+import { WORKSPACE_RESTORE_FAILURE_CODES } from "@corpforge/shared";
 import {
   collectDiagnosticEnvironmentSecrets,
   collectHostEnvironmentTokenSecrets,
   redactDiagnosticText,
-} from "@crewforge/adapter-utils/command-redaction";
-import { directoryMergeLockTimeoutDiagnosticsFor } from "@crewforge/adapter-utils/directory-merge-lock-diagnostics";
-import { sanitizeWorkspaceRestoreDiagnostic } from "@crewforge/adapter-utils/workspace-restore-diagnostics";
+} from "@corpforge/adapter-utils/command-redaction";
+import { directoryMergeLockTimeoutDiagnosticsFor } from "@corpforge/adapter-utils/directory-merge-lock-diagnostics";
+import { sanitizeWorkspaceRestoreDiagnostic } from "@corpforge/adapter-utils/workspace-restore-diagnostics";
 import {
   ACP_PROCESS_TERMINAL_SIGNALS,
   ACP_PROCESS_TERMINAL_SOURCES,
   ACP_TOOL_KINDS,
-} from "@crewforge/adapter-utils/acpx-engine/constants";
+} from "@corpforge/adapter-utils/acpx-engine/constants";
 import { redactCurrentUserText } from "../log-redaction.js";
 import { storageFailureDiagnosticsFor } from "../storage/failure-diagnostics.js";
 import { redactSensitiveText, REDACTED_EVENT_VALUE } from "../redaction.js";

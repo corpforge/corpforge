@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, ShieldQuestion, X } from "lucide-react";
-import type { ToolActionRequestListItem } from "@crewforge/shared";
-import { humanizeConnectionDisplayName } from "@crewforge/shared";
+import type { ToolActionRequestListItem } from "@corpforge/shared";
+import { humanizeConnectionDisplayName } from "@corpforge/shared";
 import { useCompany } from "@/context/CompanyContext";
 import { useToast } from "@/context/ToastContext";
 import { queryKeys } from "@/lib/queryKeys";

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { resolveCrewforgeHomeDir, resolveCrewforgeInstanceId } from "../config/home.js";
+import { resolveCorpforgeHomeDir, resolveCorpforgeInstanceId } from "../config/home.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -74,11 +74,11 @@ function escapeRegExp(value: string): string {
 }
 
 export function resolveServiceShimPath(homeDir = os.homedir()): string {
-  return process.env.CREWFORGE_SHIM_PATH?.trim() || path.join(homeDir, ".local", "bin", "crewforge");
+  return process.env.CORPFORGE_SHIM_PATH?.trim() || path.join(homeDir, ".local", "bin", "corpforge");
 }
 
 // The installed definition, not the current environment, is the truth
-// about what the service executes: CREWFORGE_SHIM_PATH may have changed
+// about what the service executes: CORPFORGE_SHIM_PATH may have changed
 // or been unset since the definition was written.
 function unescapeSystemd(value: string): string {
   return value.replace(/\\\\|\\"|\$\$|%%/g, (m) =>
@@ -117,16 +117,16 @@ export async function isExecutableFile(filePath: string): Promise<boolean> {
 }
 
 export function systemdServiceName(instanceId: string): string {
-  return instanceId === "default" ? "crewforge.service" : `crewforge-${instanceId}.service`;
+  return instanceId === "default" ? "corpforge.service" : `corpforge-${instanceId}.service`;
 }
 
 export function launchdServiceName(instanceId: string): string {
-  return instanceId === "default" ? "ing.crewforge.crewforge" : `ing.crewforge.crewforge.${instanceId}`;
+  return instanceId === "default" ? "ing.corpforge.corpforge" : `ing.corpforge.corpforge.${instanceId}`;
 }
 
 export function renderSystemdUnit(input: { instanceId: string; shimPath: string; homeDir: string }): string {
   return `[Unit]
-Description=Crewforge AI (${escapeSystemd(input.instanceId)})
+Description=CorpForge AI (${escapeSystemd(input.instanceId)})
 After=network.target
 StartLimitIntervalSec=60
 StartLimitBurst=5
@@ -136,9 +136,9 @@ Type=notify
 NotifyAccess=all
 KillMode=mixed
 ExecStart="${escapeSystemd(input.shimPath)}" run --instance "${escapeSystemd(input.instanceId)}"
-Environment="CREWFORGE_SERVICE_MANAGED=1"
-Environment="CREWFORGE_INSTANCE_ID=${escapeSystemd(input.instanceId)}"
-Environment="CREWFORGE_HOME=${escapeSystemd(input.homeDir)}"
+Environment="CORPFORGE_SERVICE_MANAGED=1"
+Environment="CORPFORGE_INSTANCE_ID=${escapeSystemd(input.instanceId)}"
+Environment="CORPFORGE_HOME=${escapeSystemd(input.homeDir)}"
 WorkingDirectory=%h
 Restart=always
 RestartSec=5
@@ -162,9 +162,9 @@ export function renderLaunchdPlist(input: { instanceId: string; shimPath: string
   </array>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>CREWFORGE_SERVICE_MANAGED</key><string>1</string>
-    <key>CREWFORGE_INSTANCE_ID</key><string>${escapeXml(input.instanceId)}</string>
-    <key>CREWFORGE_HOME</key><string>${escapeXml(input.homeDir)}</string>
+    <key>CORPFORGE_SERVICE_MANAGED</key><string>1</string>
+    <key>CORPFORGE_INSTANCE_ID</key><string>${escapeXml(input.instanceId)}</string>
+    <key>CORPFORGE_HOME</key><string>${escapeXml(input.homeDir)}</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -207,7 +207,7 @@ export class SystemdServiceManager implements ServiceManager {
   readonly serviceName: string;
   readonly definitionPath: string;
 
-  constructor(readonly instanceId: string, private readonly runner: CommandRunner = defaultCommandRunner, private readonly homeDir = resolveCrewforgeHomeDir(), private readonly shimPath = resolveServiceShimPath(), userHomeDir = os.homedir()) {
+  constructor(readonly instanceId: string, private readonly runner: CommandRunner = defaultCommandRunner, private readonly homeDir = resolveCorpforgeHomeDir(), private readonly shimPath = resolveServiceShimPath(), userHomeDir = os.homedir()) {
     this.serviceName = systemdServiceName(instanceId);
     this.definitionPath = path.join(userHomeDir, ".config", "systemd", "user", this.serviceName);
   }
@@ -282,7 +282,7 @@ export class LaunchdServiceManager implements ServiceManager {
   private readonly stdoutPath: string;
   private readonly stderrPath: string;
 
-  constructor(readonly instanceId: string, private readonly runner: CommandRunner = defaultCommandRunner, private readonly homeDir = resolveCrewforgeHomeDir(), private readonly shimPath = resolveServiceShimPath(), userHomeDir = os.homedir()) {
+  constructor(readonly instanceId: string, private readonly runner: CommandRunner = defaultCommandRunner, private readonly homeDir = resolveCorpforgeHomeDir(), private readonly shimPath = resolveServiceShimPath(), userHomeDir = os.homedir()) {
     this.serviceName = launchdServiceName(instanceId);
     this.definitionPath = path.join(userHomeDir, "Library", "LaunchAgents", `${this.serviceName}.plist`);
     const logDir = path.join(homeDir, "instances", instanceId, "logs");
@@ -347,23 +347,23 @@ export class LaunchdServiceManager implements ServiceManager {
 export type ServiceManagerDetection = { supported: true; manager: ServiceManager } | { supported: false; reason: string };
 
 export async function detectServiceManager(input: { instanceId?: string; platform?: NodeJS.Platform; runner?: CommandRunner } = {}): Promise<ServiceManagerDetection> {
-  const instanceId = resolveCrewforgeInstanceId(input.instanceId);
+  const instanceId = resolveCorpforgeInstanceId(input.instanceId);
   const platform = input.platform ?? process.platform;
   const runner = input.runner ?? defaultCommandRunner;
   if (platform === "darwin") return { supported: true, manager: new LaunchdServiceManager(instanceId, runner) };
-  if (platform !== "linux") return { supported: false, reason: `Service management is not supported on ${platform}. Use crewforge run instead.` };
+  if (platform !== "linux") return { supported: false, reason: `Service management is not supported on ${platform}. Use corpforge run instead.` };
   try {
     await runner("systemctl", ["--user", "show-environment"]);
     return { supported: true, manager: new SystemdServiceManager(instanceId, runner) };
   } catch {
-    return { supported: false, reason: "No usable systemd user manager was detected (common in containers and WSL1). Use crewforge run instead." };
+    return { supported: false, reason: "No usable systemd user manager was detected (common in containers and WSL1). Use corpforge run instead." };
   }
 }
 
 export async function assertForegroundRunAllowed(instanceId: string, force = false, detector: typeof detectServiceManager = detectServiceManager): Promise<void> {
-  if (force || process.env.CREWFORGE_SERVICE_MANAGED === "1") return;
+  if (force || process.env.CORPFORGE_SERVICE_MANAGED === "1") return;
   const detection = await detector({ instanceId });
   if (!detection.supported) return;
   const status = await detection.manager.status();
-  if (status.active) throw new Error(`Crewforge instance '${instanceId}' is already running as ${status.serviceName}. Use 'crewforge service status --instance ${instanceId}' or pass --force to bypass this safety check.`);
+  if (status.active) throw new Error(`CorpForge instance '${instanceId}' is already running as ${status.serviceName}. Use 'corpforge service status --instance ${instanceId}' or pass --force to bypass this safety check.`);
 }

@@ -227,7 +227,7 @@ const meta = {
   args: { scenario: SCENARIOS.retrying },
   parameters: {
     layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "tasks/discussion",
         "runs-adapters/runs"

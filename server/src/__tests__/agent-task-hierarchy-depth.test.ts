@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, companies, createDb, heartbeatRuns, issueRelations, issues } from "@crewforge/db";
+import { agents, companies, createDb, heartbeatRuns, issueRelations, issues } from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -18,7 +18,7 @@ describeEmbeddedPostgres("agent task hierarchy depth", () => {
   let db: ReturnType<typeof createDb>;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-agent-task-depth-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-agent-task-depth-");
     db = createDb(tempDb.connectionString);
   });
 
@@ -30,7 +30,7 @@ describeEmbeddedPostgres("agent task hierarchy depth", () => {
     const companyId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `D${companyId.replace(/-/g, "").slice(0, 5).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });

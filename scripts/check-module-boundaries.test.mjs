@@ -9,18 +9,18 @@ import { extractImportSpecifiers, scanModuleBoundaries } from "./check-module-bo
 test("extractImportSpecifiers recognizes supported TypeScript dependency forms", () => {
   assert.deepEqual(
     extractImportSpecifiers([
-      'import type { Db } from "@crewforge/db";',
+      'import type { Db } from "@corpforge/db";',
       'export { helper } from "./helper.js";',
       'const adapter = await import("../adapters/postgres.js");',
       'const postgres = require("postgres");',
       'import fs = require("node:fs");',
     ].join("\n")),
-    ["@crewforge/db", "./helper.js", "../adapters/postgres.js", "postgres", "node:fs"],
+    ["@corpforge/db", "./helper.js", "../adapters/postgres.js", "postgres", "node:fs"],
   );
 });
 
 test("scanModuleBoundaries rejects outward dependencies and module-internal imports", () => {
-  const serverSrc = mkdtempSync(join(tmpdir(), "crewforge-module-boundaries-"));
+  const serverSrc = mkdtempSync(join(tmpdir(), "corpforge-module-boundaries-"));
   const modulesRoot = join(serverSrc, "modules");
 
   const write = (relativePath, source) => {
@@ -43,7 +43,7 @@ test("scanModuleBoundaries rejects outward dependencies and module-internal impo
         'import { parse } from "../../../adapters/application-utils.js";',
         'import { forbidden } from "../../../errors.js";',
         'import { helper } from "../../../services/example.js";',
-        'import db = require("@crewforge/db");',
+        'import db = require("@corpforge/db");',
       ].join("\n"),
     );
     write("modules/watchdog/adapters/postgres.ts", 'import { eq } from "drizzle-orm";\n');
@@ -64,7 +64,7 @@ test("scanModuleBoundaries rejects outward dependencies and module-internal impo
           specifier: "../../../services/example.js",
           reason: "application cannot import server services or routes",
         },
-        { specifier: "@crewforge/db", reason: "application cannot import database packages" },
+        { specifier: "@corpforge/db", reason: "application cannot import database packages" },
         { specifier: "drizzle-orm", reason: "domain cannot import database packages" },
         {
           specifier: "../../../services/example.js",
@@ -91,7 +91,7 @@ test("the repository's feature modules satisfy their import boundaries", () => {
 });
 
 test("only the company deletion coordinator can import module deletion entry points", () => {
-  const serverSrc = mkdtempSync(join(tmpdir(), "crewforge-company-deletion-boundaries-"));
+  const serverSrc = mkdtempSync(join(tmpdir(), "corpforge-company-deletion-boundaries-"));
   const modulesRoot = join(serverSrc, "modules");
   try {
     mkdirSync(join(serverSrc, "services"));
@@ -110,7 +110,7 @@ test("only the company deletion coordinator can import module deletion entry poi
 });
 
 test("configuration integration is limited to its composition and workflow callers", () => {
-  const serverSrc = mkdtempSync(join(tmpdir(), "crewforge-configuration-boundaries-"));
+  const serverSrc = mkdtempSync(join(tmpdir(), "corpforge-configuration-boundaries-"));
   const modulesRoot = join(serverSrc, "modules");
   try {
     mkdirSync(join(serverSrc, "services"));
@@ -131,7 +131,7 @@ test("configuration integration is limited to its composition and workflow calle
 });
 
 test("agent lifecycle adapters and entry point cannot depend on services", () => {
-  const serverSrc = mkdtempSync(join(tmpdir(), "crewforge-lifecycle-boundaries-"));
+  const serverSrc = mkdtempSync(join(tmpdir(), "corpforge-lifecycle-boundaries-"));
   const modulesRoot = join(serverSrc, "modules");
   try {
     mkdirSync(join(modulesRoot, "agent-lifecycle", "adapters"), { recursive: true });

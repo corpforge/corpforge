@@ -38,15 +38,15 @@ describe("codex auth cache store", () => {
   });
 
   async function makeInstanceRoot(): Promise<string> {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-cache-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-cache-"));
     cleanupDirs.push(dir);
     return dir;
   }
 
   function envFor(instanceHome: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
     return {
-      CREWFORGE_HOME: instanceHome,
-      CREWFORGE_INSTANCE_ID: "default",
+      CORPFORGE_HOME: instanceHome,
+      CORPFORGE_INSTANCE_ID: "default",
       ...extra,
     };
   }
@@ -361,12 +361,12 @@ describe("codex auth cache store", () => {
 
     it("isCodexAuthCacheEnabled defaults to on and turns off on an explicit falsy flag", () => {
       expect(isCodexAuthCacheEnabled({})).toBe(true);
-      expect(isCodexAuthCacheEnabled({ CREWFORGE_CODEX_AUTH_CACHE: "1" })).toBe(true);
-      expect(isCodexAuthCacheEnabled({ CREWFORGE_CODEX_AUTH_CACHE: "on" })).toBe(true);
-      expect(isCodexAuthCacheEnabled({ CREWFORGE_CODEX_AUTH_CACHE: "0" })).toBe(false);
-      expect(isCodexAuthCacheEnabled({ CREWFORGE_CODEX_AUTH_CACHE: "false" })).toBe(false);
-      expect(isCodexAuthCacheEnabled({ CREWFORGE_CODEX_AUTH_CACHE: "off" })).toBe(false);
-      expect(isCodexAuthCacheEnabled({ CREWFORGE_CODEX_AUTH_CACHE: "no" })).toBe(false);
+      expect(isCodexAuthCacheEnabled({ CORPFORGE_CODEX_AUTH_CACHE: "1" })).toBe(true);
+      expect(isCodexAuthCacheEnabled({ CORPFORGE_CODEX_AUTH_CACHE: "on" })).toBe(true);
+      expect(isCodexAuthCacheEnabled({ CORPFORGE_CODEX_AUTH_CACHE: "0" })).toBe(false);
+      expect(isCodexAuthCacheEnabled({ CORPFORGE_CODEX_AUTH_CACHE: "false" })).toBe(false);
+      expect(isCodexAuthCacheEnabled({ CORPFORGE_CODEX_AUTH_CACHE: "off" })).toBe(false);
+      expect(isCodexAuthCacheEnabled({ CORPFORGE_CODEX_AUTH_CACHE: "no" })).toBe(false);
     });
   });
 

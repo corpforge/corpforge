@@ -1,10 +1,10 @@
-import type { AiConnectionLoginIntent } from "@crewforge/shared";
+import type { AiConnectionLoginIntent } from "@corpforge/shared";
 import { cancelAdapterLoginSession, cancelPendingAdapterLogin, matchesAdapterLoginTarget } from "./useAdapterLoginCancellation";
 import { useQueryView } from "@/components/QueryView";
-import type { AgentRunner, AgentRunnerChoice } from "@crewforge/shared";
+import type { AgentRunner, AgentRunnerChoice } from "@corpforge/shared";
 import { needsClaudeSetupQualification, qualifyClaudeSetup } from "../lib/qualify-claude-setup";
 import { runOnboardingConnectionTest } from "../lib/onboarding-connection-test";
-import { agentHarnessType, agentRunner } from "@crewforge/shared";
+import { agentHarnessType, agentRunner } from "@corpforge/shared";
 import { adaptersApi, type AdapterInfo } from "../api/adapters";
 import { healthApi } from "@/api/health";
 import { describeError } from "@/api/errors";
@@ -13,11 +13,11 @@ import { useLocalAiLogin } from "./ai-connections/useLocalAiLogin";
 import { aiConnectionsApi } from "@/api/ai-connections";
 import { aiProviderForAdapter } from "./ai-connections/AiConnectionField";
 import { useConnectionModelsState } from "./ai-connections/useConnectionModels";
-import type { AiConnectionBinding } from "@crewforge/shared";
+import type { AiConnectionBinding } from "@corpforge/shared";
 import { storeProviderApiKey } from "../lib/provider-credential";
 import { SavedProviderKeySelect, useSavedProviderKeys } from "./onboarding/SavedProviderKeySelect";
 import { OnboardingGatewaySetup } from "./onboarding/OnboardingGatewaySetup";
-import { randomAgentAppearance, resolveAgentAppearance, agentAppearanceSchema } from "@crewforge/shared";
+import { randomAgentAppearance, resolveAgentAppearance, agentAppearanceSchema } from "@corpforge/shared";
 import { OnboardingCharacter } from "./onboarding/OnboardingCharacter";
 import { useEffect, useState, useMemo, useRef } from "react";
 import type { ComponentType, CSSProperties } from "react";
@@ -30,8 +30,8 @@ import type {
   ClaudeOAuthTokenStatusResponse,
   Environment,
   InstanceSettings,
-} from "@crewforge/shared";
-import { AGENT_ROLES, AGENT_ROLE_LABELS, ADAPTER_AUTH_MISSING_CHECK_CODE } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { AGENT_ROLES, AGENT_ROLE_LABELS, ADAPTER_AUTH_MISSING_CHECK_CODE } from "@corpforge/shared";
 import { AdapterLoginPanel, ModelDropdown } from "./AgentConfigForm";
 import {
   CONNECT_SOURCE_NAMES,
@@ -117,11 +117,11 @@ import {
   selectReusableOnboardingProject,
 } from "../lib/onboarding-launch";
 import { buildNewAgentRuntimeConfig } from "../lib/new-agent-runtime-config";
-import { DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX } from "@crewforge/adapter-codex-local";
-import { DEFAULT_CURSOR_LOCAL_MODEL } from "@crewforge/adapter-cursor-local";
-import { DEFAULT_GEMINI_LOCAL_MODEL } from "@crewforge/adapter-gemini-local";
-import { DEFAULT_KIMI_LOCAL_MODEL } from "@crewforge/adapter-kimi-local";
-import { DEFAULT_OPENCODE_LOCAL_MODEL, isValidOpenCodeModelId } from "@crewforge/adapter-opencode-local";
+import { DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX } from "@corpforge/adapter-codex-local";
+import { DEFAULT_CURSOR_LOCAL_MODEL } from "@corpforge/adapter-cursor-local";
+import { DEFAULT_GEMINI_LOCAL_MODEL } from "@corpforge/adapter-gemini-local";
+import { DEFAULT_KIMI_LOCAL_MODEL } from "@corpforge/adapter-kimi-local";
+import { DEFAULT_OPENCODE_LOCAL_MODEL, isValidOpenCodeModelId } from "@corpforge/adapter-opencode-local";
 import {
   canGoBackFromOnboardingStep,
   canJumpToOnboardingStep,
@@ -163,10 +163,10 @@ type AdapterType = string;
 const ONBOARDING_ADAPTER_TYPES = new Set(["claude_local", "codex_local"]);
 
 function restoreOnboardingAdapterType(savedAdapterType: unknown, provider?: unknown, savedCopilot?: unknown): AdapterType {
-  if (savedAdapterType === "crewforge_runner" && provider === "pi") return "pi_local";
-  if (savedAdapterType === "crewforge_runner" && provider === "opencode") return "opencode_local";
-  if (savedAdapterType === "crewforge_runner" && savedCopilot !== true && (provider === undefined || provider === "codex")) return "codex_local";
-  return typeof savedAdapterType === "string" && savedAdapterType !== "crewforge_runner"
+  if (savedAdapterType === "corpforge_runner" && provider === "pi") return "pi_local";
+  if (savedAdapterType === "corpforge_runner" && provider === "opencode") return "opencode_local";
+  if (savedAdapterType === "corpforge_runner" && savedCopilot !== true && (provider === undefined || provider === "codex")) return "codex_local";
+  return typeof savedAdapterType === "string" && savedAdapterType !== "corpforge_runner"
     ? savedAdapterType
     : "claude_local";
 }
@@ -281,7 +281,7 @@ function ModelSourceMark({
 }
 
 export { ONBOARDING_STORAGE_KEY } from "../lib/onboarding-state";
-const DEFAULT_TASK_TITLE = "Crewforge onboarding";
+const DEFAULT_TASK_TITLE = "CorpForge onboarding";
 
 const INCOMPLETE_ONBOARDING_STATE_MESSAGE =
   "Onboarding state is incomplete. Please restart onboarding and try again.";
@@ -560,12 +560,12 @@ function OnboardingWizardInner({
     // one.
     (saved?.agentRole as AgentRole) || DEFAULT_AGENT_ROLE,
   );
-  const savedCopilotDraft = saved?.adapterType === "crewforge_runner" && saved?.onboardingCopilot === true;
+  const savedCopilotDraft = saved?.adapterType === "corpforge_runner" && saved?.onboardingCopilot === true;
   const [adapterType, setAdapterType] = useState<AdapterType>(() =>
     restoreOnboardingAdapterType(saved?.adapterType, saved?.runnerProvider, saved?.onboardingCopilot),
   );
-  const [runner, setRunner] = useState<AgentRunnerChoice>(() => savedCopilotDraft ? "auto" : saved?.runner === "legacy" || saved?.runner === "crewforge"
-    ? saved.runner : saved?.adapterType === "crewforge_runner" && (saved?.runnerProvider === undefined || ["codex", "claude", "acpx", "opencode", "pi"].includes(String(saved?.runnerProvider))) ? "crewforge" : "auto");
+  const [runner, setRunner] = useState<AgentRunnerChoice>(() => savedCopilotDraft ? "auto" : saved?.runner === "legacy" || saved?.runner === "corpforge"
+    ? saved.runner : saved?.adapterType === "corpforge_runner" && (saved?.runnerProvider === undefined || ["codex", "claude", "acpx", "opencode", "pi"].includes(String(saved?.runnerProvider))) ? "corpforge" : "auto");
   /**
    * Whether a model source has been chosen, as opposed to which one
    * `adapterType` happens to hold.
@@ -593,19 +593,19 @@ function OnboardingWizardInner({
   const [gatewayConnection, setGatewayConnection] = useState<{
     companyId: string; adapterType: string; binding: AiConnectionBinding;
   }>();
-  const savedNativeRunnerDraft = saved?.adapterType === "crewforge_runner" && !savedCopilotDraft;
+  const savedNativeRunnerDraft = saved?.adapterType === "corpforge_runner" && !savedCopilotDraft;
   const [cwd, setCwd] = useState((saved?.cwd as string) ?? "");
   const [model, setModel] = useState(
     savedCopilotDraft || (savedNativeRunnerDraft && saved?.runnerProvider !== undefined && !["codex", "claude", "acpx", "opencode", "pi"].includes(String(saved.runnerProvider))) ? "" : (saved?.model as string) ?? "",
   );
   const [command, setCommand] = useState(
-    saved?.adapterType === "crewforge_runner" ? "" : (saved?.command as string) ?? "",
+    saved?.adapterType === "corpforge_runner" ? "" : (saved?.command as string) ?? "",
   );
   const [args, setArgs] = useState(
-    saved?.adapterType === "crewforge_runner" ? "" : (saved?.args as string) ?? "",
+    saved?.adapterType === "corpforge_runner" ? "" : (saved?.args as string) ?? "",
   );
   const [url, setUrl] = useState(
-    saved?.adapterType === "crewforge_runner" ? "" : (saved?.url as string) ?? "",
+    saved?.adapterType === "corpforge_runner" ? "" : (saved?.url as string) ?? "",
   );
   const [adapterEnvResult, setAdapterEnvResult] =
     useState<AdapterEnvironmentTestResult | null>(null);
@@ -1019,7 +1019,7 @@ function OnboardingWizardInner({
   // Automatic selection uses native Claude/Codex on qualified execution targets and
   // silently falls back to legacy on Windows, keeping the same onboarding UI.
   // When Windows native execution is qualified, enable it in
-  // crewforgeRunnerSupportsPlatform so Windows onboarding defaults to native too.
+  // corpforgeRunnerSupportsPlatform so Windows onboarding defaults to native too.
   const needsRunnerDiscovery = ["codex_local", "claude_local", "opencode_local", "pi_local"].includes(adapterType) && runner === "auto";
   const resolvedRunner = runner === "auto"
     ? runnerDiscovery.data?.find(item => item.type === adapterType)?.defaultRunner
@@ -1337,7 +1337,7 @@ function OnboardingWizardInner({
             setArgs(Array.isArray(config.args) ? config.args.join(" ") : "");
             setUrl(typeof config.url === "string" ? config.url : "");
             setRunner(ONBOARDING_ADAPTER_TYPES.has(agentHarnessType(agent.adapterType, config))
-              ? agent.adapterType === "crewforge_runner" ? "crewforge" : "legacy" : "auto");
+              ? agent.adapterType === "corpforge_runner" ? "corpforge" : "legacy" : "auto");
             const binding = agent.runtimeConfig?.aiConnection as AiConnectionBinding | undefined;
             if (binding) setCredentialMode(binding.method === "api_key" ? "api" : "subscription");
             else if ((config.env as Record<string, unknown> | undefined)?.[apiKeyEnvKeyFor(adapterType)]) setCredentialMode("api");
@@ -2320,12 +2320,12 @@ function OnboardingWizardInner({
             queryFn: () => adaptersApi.list({ companyId: createdCompanyId, environmentId }, { signal }) });
           if (!testIsCurrent()) return null;
           const codex = adapters.find(adapter => adapter.type === "codex_local");
-          const native = adapters.find(adapter => adapter.type === "crewforge_runner");
-          if (!codex || (codex.defaultRunner !== "crewforge" && codex.defaultRunner !== "legacy")
+          const native = adapters.find(adapter => adapter.type === "corpforge_runner");
+          if (!codex || (codex.defaultRunner !== "corpforge" && codex.defaultRunner !== "legacy")
             || !codex.supportedRunners?.includes(codex.defaultRunner)) {
             throw new Error("Could not confirm Codex runner availability for this environment. Retry setup.");
           }
-          if (codex.defaultRunner !== "crewforge" && !codex?.disabled && !codex?.overriddenBuiltin
+          if (codex.defaultRunner !== "corpforge" && !codex?.disabled && !codex?.overriddenBuiltin
             && !native?.disabled && !native?.overriddenBuiltin) {
             const probe = await environmentsApi.probe(environmentId!, createdCompanyId, { signal });
             if (!testIsCurrent()) return null;
@@ -2340,7 +2340,7 @@ function OnboardingWizardInner({
             if (!testIsCurrent()) return null;
             const refreshedCodex = refreshed.find(adapter => adapter.type === "codex_local");
             const defaultRunner = refreshedCodex?.defaultRunner;
-            if ((defaultRunner !== "crewforge" && defaultRunner !== "legacy")
+            if ((defaultRunner !== "corpforge" && defaultRunner !== "legacy")
               || !refreshedCodex?.supportedRunners?.includes(defaultRunner)) {
               throw new Error("Could not confirm the environment's default runner. Retry setup.");
             }
@@ -2590,12 +2590,12 @@ function OnboardingWizardInner({
         // pass or a warn result that reports missing authentication — the
         // agent cannot run without one of those.
         if (blocksAgentCreate(result)) {
-          const nativeCodexError = adapterType === "codex_local" && result.adapterType === "crewforge_runner"
+          const nativeCodexError = adapterType === "codex_local" && result.adapterType === "corpforge_runner"
             ? result.checks.find(check => check.level === "error")?.message : undefined;
           setError(
             nativeCodexError || (result.status === "fail"
               ? cloudInstance
-                ? "Crewforge couldn't finish connecting this agent. Try connecting again."
+                ? "CorpForge couldn't finish connecting this agent. Try connecting again."
                 : "The environment test failed. Fix the reported checks before you hire this agent."
               : "No working authentication was found. Fix the reported checks before you hire this agent."),
           );
@@ -3050,7 +3050,7 @@ function OnboardingWizardInner({
                       <p className="pt-2 text-base leading-relaxed text-muted-foreground">
                         <motion.span key={step} {...titleSwapMotion} className="inline-block">
                           {step === 4
-                            ? "Crewforge works with your subscription or API keys."
+                            ? "CorpForge works with your subscription or API keys."
                             : `${agentName.trim() || "Your first agent"} is ready to work!`}
                         </motion.span>
                       </p>

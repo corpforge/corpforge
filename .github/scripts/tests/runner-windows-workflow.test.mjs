@@ -17,9 +17,9 @@ test("the Windows Runner lane runs on pull requests and develop for every Runner
   assert.match(workflow, /push:\s*\n\s*branches: \[develop\]/);
   for (const path of [
     ".github/workflows/runner-windows.yml",
-    "packages/crewforge-runner/rust-toolchain.toml",
-    "packages/crewforge-runner/runner/**",
-    "packages/crewforge-runner/protocol/**",
+    "packages/corpforge-runner/rust-toolchain.toml",
+    "packages/corpforge-runner/runner/**",
+    "packages/corpforge-runner/protocol/**",
   ]) assert.ok(pullRequest.includes(path), `missing path filter ${path}`);
 });
 

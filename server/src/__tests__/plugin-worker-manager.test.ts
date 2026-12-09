@@ -2,14 +2,14 @@ import { currentPluginInteractionOrigin } from "../services/plugin-interaction-c
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import type { Company, CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { Company, CorpforgePluginManifestV1 } from "@corpforge/shared";
 import {
   createHostClientHandlers,
   JsonRpcCallError,
   PLUGIN_RPC_ERROR_CODES,
   type HostServices,
   type HostToWorkerMethods,
-} from "@crewforge/plugin-sdk";
+} from "@corpforge/plugin-sdk";
 
 // Mock the shared logger, so a test reads the exact calls the manager makes
 // when it logs a route event. The child logger returns the same mock object,
@@ -48,13 +48,13 @@ const INVOCATION_SCOPE_WORKER_ENTRYPOINT = path.join(
 const TERMINATED_WORKER_ENTRYPOINT = path.join(FIXTURES_DIR, "plugin-worker-terminated.cjs");
 const EXECUTE_LOG_WORKER_ENTRYPOINT = path.join(FIXTURES_DIR, "plugin-worker-execute-log.cjs");
 
-const TEST_MANIFEST: CrewforgePluginManifestV1 = {
+const TEST_MANIFEST: CorpforgePluginManifestV1 = {
   id: "test.plugin",
   apiVersion: 1,
   version: "1.0.0",
   displayName: "Test plugin",
   description: "Test plugin",
-  author: "Crewforge",
+  author: "CorpForge",
   categories: ["automation"],
   capabilities: [],
   entrypoints: { worker: "dist/worker.js" },
@@ -700,7 +700,7 @@ describe("plugin host company context guards", () => {
 describe("plugin proactive company scope (LOOA-629)", () => {
   // A proactive plugin (e.g. the chat gateway) makes company-scoped worker→host
   // calls from its own timers/loops — outside any host-issued invocation, so
-  // those calls carry no crewforgeInvocationId (the fixture's "omit" mode). The
+  // those calls carry no corpforgeInvocationId (the fixture's "omit" mode). The
   // host authorizes a bounded set of companies for such proactive work; calls
   // referencing an authorized company resolve to that scope, all others stay
   // denied. Each case drives a real worker so the nested call flows through the
@@ -1223,7 +1223,7 @@ function makeLoginPtyHandle(extra?: Record<string, unknown>) {
 }
 
 // One valid session home. The shape is the fixed root, one slash, and one UUID.
-const PTY_SESSION_HOME = "/tmp/crewforge-adapter-login/11111111-2222-4333-8444-555555555555";
+const PTY_SESSION_HOME = "/tmp/corpforge-adapter-login/11111111-2222-4333-8444-555555555555";
 
 function ptyOpenInput(directive: unknown) {
   return {
@@ -1283,7 +1283,7 @@ describe("plugin worker manager setup-token pty route gate", () => {
           environmentId: "env-1",
           providerLeaseId: JSON.stringify({ mode: "normal" }),
           loginCommandKey: "claude" as const,
-          sessionHome: "/tmp/crewforge-adapter-login/../etc",
+          sessionHome: "/tmp/corpforge-adapter-login/../etc",
         }),
       ).rejects.toThrow("LOGIN_PTY_INVALID_SESSION_HOME");
       // The rejected open never consumed the single route.

@@ -49,10 +49,10 @@ function unavailableProvider(
       return { ok: false, warnings: [`${id} provider is not configured in this deployment`] };
     },
     async createSecret() {
-      throw unprocessable(`${id} provider is not configured for Crewforge-managed values`);
+      throw unprocessable(`${id} provider is not configured for Corpforge-managed values`);
     },
     async createVersion() {
-      throw unprocessable(`${id} provider is not configured for Crewforge-managed values`);
+      throw unprocessable(`${id} provider is not configured for Corpforge-managed values`);
     },
     async linkExternalSecret(input) {
       return prepareExternalReference(input);
@@ -61,7 +61,7 @@ function unavailableProvider(
       throw unprocessable(`${id} provider is not configured in this deployment`);
     },
     async deleteOrArchive() {
-      // External references are metadata-only in Crewforge for unconfigured providers.
+      // External references are metadata-only in CorpForge for unconfigured providers.
     },
     async healthCheck() {
       return {

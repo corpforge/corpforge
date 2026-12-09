@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { onboard } from "../commands/onboard.js";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 
 const runCommandMock = vi.hoisted(() => vi.fn());
 
@@ -17,10 +17,10 @@ const ORIGINAL_PATH = process.env.PATH;
 const ORIGINAL_EXIT_CODE = process.exitCode;
 
 function createExistingConfigFixture() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-onboard-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-onboard-"));
   const runtimeRoot = path.join(root, "runtime");
-  const configPath = path.join(root, ".crewforge", "config.json");
-  const config: CrewforgeConfig = {
+  const configPath = path.join(root, ".corpforge", "config.json");
+  const config: CorpforgeConfig = {
     $meta: {
       version: 1,
       updatedAt: "2026-03-29T00:00:00.000Z",
@@ -62,7 +62,7 @@ function createExistingConfigFixture() {
         baseDir: path.join(runtimeRoot, "storage"),
       },
       s3: {
-        bucket: "crewforge",
+        bucket: "corpforge",
         region: "us-east-1",
         prefix: "",
         forcePathStyle: false,
@@ -84,33 +84,33 @@ function createExistingConfigFixture() {
 }
 
 function createFreshConfigPath() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-onboard-fresh-"));
-  return path.join(root, ".crewforge", "config.json");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-onboard-fresh-"));
+  return path.join(root, ".corpforge", "config.json");
 }
 
 describe("onboard", () => {
   beforeEach(() => {
     process.env = { ...ORIGINAL_ENV };
-    delete process.env.CREWFORGE_AGENT_JWT_SECRET;
-    delete process.env.CREWFORGE_TOOL_ACTION_SIGNING_SECRET;
-    delete process.env.CREWFORGE_SECRETS_MASTER_KEY;
-    delete process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
-    delete process.env.CREWFORGE_DB_BACKUP_DIR;
-    delete process.env.CREWFORGE_DB_BACKUP_ENABLED;
-    delete process.env.CREWFORGE_DB_BACKUP_INTERVAL_MINUTES;
-    delete process.env.CREWFORGE_DB_BACKUP_RETENTION_DAYS;
-    delete process.env.CREWFORGE_STORAGE_PROVIDER;
-    delete process.env.CREWFORGE_STORAGE_LOCAL_DIR;
-    delete process.env.CREWFORGE_SECRETS_PROVIDER;
-    delete process.env.CREWFORGE_SECRETS_STRICT_MODE;
-    delete process.env.CREWFORGE_HOME;
-    delete process.env.CREWFORGE_CONFIG;
-    delete process.env.CREWFORGE_INSTANCE_ID;
-    delete process.env.CREWFORGE_BIND;
-    delete process.env.CREWFORGE_BIND_HOST;
-    delete process.env.CREWFORGE_TAILNET_BIND_HOST;
-    delete process.env.CREWFORGE_OPEN_ON_LISTEN;
-    delete process.env.CREWFORGE_NO_BROWSER;
+    delete process.env.CORPFORGE_AGENT_JWT_SECRET;
+    delete process.env.CORPFORGE_TOOL_ACTION_SIGNING_SECRET;
+    delete process.env.CORPFORGE_SECRETS_MASTER_KEY;
+    delete process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
+    delete process.env.CORPFORGE_DB_BACKUP_DIR;
+    delete process.env.CORPFORGE_DB_BACKUP_ENABLED;
+    delete process.env.CORPFORGE_DB_BACKUP_INTERVAL_MINUTES;
+    delete process.env.CORPFORGE_DB_BACKUP_RETENTION_DAYS;
+    delete process.env.CORPFORGE_STORAGE_PROVIDER;
+    delete process.env.CORPFORGE_STORAGE_LOCAL_DIR;
+    delete process.env.CORPFORGE_SECRETS_PROVIDER;
+    delete process.env.CORPFORGE_SECRETS_STRICT_MODE;
+    delete process.env.CORPFORGE_HOME;
+    delete process.env.CORPFORGE_CONFIG;
+    delete process.env.CORPFORGE_INSTANCE_ID;
+    delete process.env.CORPFORGE_BIND;
+    delete process.env.CORPFORGE_BIND_HOST;
+    delete process.env.CORPFORGE_TAILNET_BIND_HOST;
+    delete process.env.CORPFORGE_OPEN_ON_LISTEN;
+    delete process.env.CORPFORGE_NO_BROWSER;
     delete process.env.HOST;
     runCommandMock.mockReset();
   });
@@ -147,7 +147,7 @@ describe("onboard", () => {
     await onboard({ config: fixture.configPath, yes: true });
 
     expect(runCommandMock).toHaveBeenCalledWith({ config: fixture.configPath, repair: true, yes: true });
-    expect(process.env.CREWFORGE_OPEN_ON_LISTEN).toBeUndefined();
+    expect(process.env.CORPFORGE_OPEN_ON_LISTEN).toBeUndefined();
   });
 
   it.each([
@@ -161,7 +161,7 @@ describe("onboard", () => {
     Object.defineProperty(process.stdin, "isTTY", { configurable: true, value: true });
     Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true });
     runCommandMock.mockImplementation(async () => {
-      openOnListenDuringRun = process.env.CREWFORGE_OPEN_ON_LISTEN;
+      openOnListenDuringRun = process.env.CORPFORGE_OPEN_ON_LISTEN;
     });
 
     try {
@@ -173,12 +173,12 @@ describe("onboard", () => {
 
     expect(runCommandMock).toHaveBeenCalledWith({ config: configPath, repair: true, yes: true });
     expect(openOnListenDuringRun).toBe("true");
-    expect(process.env.CREWFORGE_OPEN_ON_LISTEN).toBeUndefined();
+    expect(process.env.CORPFORGE_OPEN_ON_LISTEN).toBeUndefined();
   });
 
   it.each([
-    ["CREWFORGE_NO_BROWSER", "1"],
-    ["CREWFORGE_OPEN_ON_LISTEN", "false"],
+    ["CORPFORGE_NO_BROWSER", "1"],
+    ["CORPFORGE_OPEN_ON_LISTEN", "false"],
   ])("respects the interactive browser opt-out %s", async (key, value) => {
     const configPath = createFreshConfigPath();
     const stdinIsTTY = process.stdin.isTTY;
@@ -188,7 +188,7 @@ describe("onboard", () => {
     Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true });
     process.env[key] = value;
     runCommandMock.mockImplementation(async () => {
-      openOnListenDuringRun = process.env.CREWFORGE_OPEN_ON_LISTEN;
+      openOnListenDuringRun = process.env.CORPFORGE_OPEN_ON_LISTEN;
     });
 
     try {
@@ -220,28 +220,28 @@ describe("onboard", () => {
   it("keeps --yes onboarding on local trusted loopback defaults", async () => {
     const configPath = createFreshConfigPath();
     process.env.HOST = "0.0.0.0";
-    process.env.CREWFORGE_BIND = "lan";
+    process.env.CORPFORGE_BIND = "lan";
 
     await onboard({ config: configPath, yes: true, invokedByRun: true });
 
-    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CrewforgeConfig;
+    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CorpforgeConfig;
     expect(raw.server.deploymentMode).toBe("local_trusted");
     expect(raw.server.exposure).toBe("private");
     expect(raw.server.bind).toBe("loopback");
     expect(raw.server.host).toBe("127.0.0.1");
   });
 
-  it("creates instance-root config and data paths for a fresh CREWFORGE_HOME", async () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-onboard-home-"));
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-onboard-cwd-"));
+  it("creates instance-root config and data paths for a fresh CORPFORGE_HOME", async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-onboard-home-"));
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-onboard-cwd-"));
     process.chdir(cwd);
-    process.env.CREWFORGE_HOME = home;
+    process.env.CORPFORGE_HOME = home;
 
     await onboard({ yes: true, invokedByRun: true });
 
     const instanceRoot = path.join(home, "instances", "default");
     const configPath = path.join(instanceRoot, "config.json");
-    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CrewforgeConfig;
+    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CorpforgeConfig;
 
     expect(raw.database.embeddedPostgresDataDir).toBe(path.join(instanceRoot, "db"));
     expect(raw.database.backup.dir).toBe(path.join(instanceRoot, "data", "backups"));
@@ -250,17 +250,17 @@ describe("onboard", () => {
     expect(raw.secrets.localEncrypted.keyFilePath).toBe(path.join(instanceRoot, "secrets", "master.key"));
     expect(fs.existsSync(path.join(instanceRoot, ".env"))).toBe(true);
     expect(fs.readFileSync(path.join(instanceRoot, ".env"), "utf8"))
-      .toContain("CREWFORGE_TOOL_ACTION_SIGNING_SECRET=");
+      .toContain("CORPFORGE_TOOL_ACTION_SIGNING_SECRET=");
     expect(fs.existsSync(path.join(instanceRoot, "secrets", "master.key"))).toBe(true);
   });
 
   it("supports authenticated/private quickstart bind presets", async () => {
     const configPath = createFreshConfigPath();
-    process.env.CREWFORGE_TAILNET_BIND_HOST = "100.64.0.8";
+    process.env.CORPFORGE_TAILNET_BIND_HOST = "100.64.0.8";
 
     await onboard({ config: configPath, yes: true, invokedByRun: true, bind: "tailnet" });
 
-    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CrewforgeConfig;
+    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CorpforgeConfig;
     expect(raw.server.deploymentMode).toBe("authenticated");
     expect(raw.server.exposure).toBe("private");
     expect(raw.server.bind).toBe("tailnet");
@@ -269,7 +269,7 @@ describe("onboard", () => {
 
   it("keeps tailnet quickstart on loopback until tailscale is available", async () => {
     const configPath = createFreshConfigPath();
-    delete process.env.CREWFORGE_TAILNET_BIND_HOST;
+    delete process.env.CORPFORGE_TAILNET_BIND_HOST;
     process.env.PATH = "";
 
     try {
@@ -278,7 +278,7 @@ describe("onboard", () => {
       process.env.PATH = ORIGINAL_PATH;
     }
 
-    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CrewforgeConfig;
+    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CorpforgeConfig;
     expect(raw.server.deploymentMode).toBe("authenticated");
     expect(raw.server.exposure).toBe("private");
     expect(raw.server.bind).toBe("tailnet");
@@ -287,11 +287,11 @@ describe("onboard", () => {
 
   it("ignores deployment env overrides during --yes quickstart", async () => {
     const configPath = createFreshConfigPath();
-    process.env.CREWFORGE_DEPLOYMENT_MODE = "authenticated";
+    process.env.CORPFORGE_DEPLOYMENT_MODE = "authenticated";
 
     await onboard({ config: configPath, yes: true, invokedByRun: true });
 
-    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CrewforgeConfig;
+    const raw = JSON.parse(fs.readFileSync(configPath, "utf8")) as CorpforgeConfig;
     expect(raw.server.deploymentMode).toBe("local_trusted");
     expect(raw.server.exposure).toBe("private");
     expect(raw.server.bind).toBe("loopback");

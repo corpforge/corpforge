@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StatusCard, StatusCardRefreshPolicy } from "@crewforge/shared";
+import type { StatusCard, StatusCardRefreshPolicy } from "@corpforge/shared";
 import {
   deriveStatusCardLifecycle,
   describeRefreshPolicy,

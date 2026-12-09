@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { $createLinkNode, LinkNode } from "@lexical/link";
-import { buildAgentMentionHref } from "@crewforge/shared";
+import { buildAgentMentionHref } from "@corpforge/shared";
 import {
   createEditor,
   $createParagraphNode,

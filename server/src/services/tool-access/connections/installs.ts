@@ -5,9 +5,9 @@ import { actorBinding } from "../actor.js";
 import { lockToolAssignmentAgents, lockToolConnectionRuntimeInputs } from "../assignment-locks.js";
 import type { ActorInfo } from "../types.js";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { toolAccessAuditEvents, toolConnectionInstalls, toolConnections, toolProfileBindings, toolProfileEntries, toolProfiles } from "@crewforge/db";
-import type { ToolConnection, ToolConnectionInstall, ToolConnectionInstallSnapshot, PutToolConnectionInstalls } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { toolAccessAuditEvents, toolConnectionInstalls, toolConnections, toolProfileBindings, toolProfileEntries, toolProfiles } from "@corpforge/db";
+import type { ToolConnection, ToolConnectionInstall, ToolConnectionInstallSnapshot, PutToolConnectionInstalls } from "@corpforge/shared";
 import { unprocessable } from "../../../errors.js";
 import { logActivity } from "../../activity-log.js";
 

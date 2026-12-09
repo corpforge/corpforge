@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import type { AgentConfigurationRecord } from "../lib/agent-records.js";
 import { prepareAgentConfiguration } from "../services/agent-configuration.js";
 

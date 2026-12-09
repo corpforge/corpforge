@@ -5,14 +5,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   listOpenCodeSkills,
   syncOpenCodeSkills,
-} from "@crewforge/adapter-opencode-local/server";
+} from "@corpforge/adapter-opencode-local/server";
 
 async function makeTempDir(prefix: string): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
 }
 
 describe("opencode local skill sync", () => {
-  const crewforgeKey = "enrik-0/crewforge/crewforge";
+  const corpforgeKey = "corpforge/corpforge/corpforge";
   const cleanupDirs = new Set<string>();
 
   afterEach(async () => {
@@ -20,8 +20,8 @@ describe("opencode local skill sync", () => {
     cleanupDirs.clear();
   });
 
-  it("defaults and installs the operational Crewforge skill in the shared Claude/OpenCode skills home", async () => {
-    const home = await makeTempDir("crewforge-opencode-skill-sync-");
+  it("defaults and installs the operational CorpForge skill in the shared Claude/OpenCode skills home", async () => {
+    const home = await makeTempDir("corpforge-opencode-skill-sync-");
     cleanupDirs.add(home);
 
     const ctx = {
@@ -38,11 +38,11 @@ describe("opencode local skill sync", () => {
     const before = await listOpenCodeSkills(ctx);
     expect(before.mode).toBe("persistent");
     expect(before.warnings).toContain("OpenCode currently uses the shared Claude skills home (~/.claude/skills).");
-    expect(before.desiredSkills).toContain(crewforgeKey);
-    expect(before.entries.find((entry) => entry.key === crewforgeKey)?.state).toBe("missing");
+    expect(before.desiredSkills).toContain(corpforgeKey);
+    expect(before.entries.find((entry) => entry.key === corpforgeKey)?.state).toBe("missing");
 
-    const after = await syncOpenCodeSkills(ctx, [crewforgeKey]);
-    expect(after.entries.find((entry) => entry.key === crewforgeKey)?.state).toBe("installed");
-    expect((await fs.lstat(path.join(home, ".claude", "skills", "crewforge"))).isSymbolicLink()).toBe(true);
+    const after = await syncOpenCodeSkills(ctx, [corpforgeKey]);
+    expect(after.entries.find((entry) => entry.key === corpforgeKey)?.state).toBe("installed");
+    expect((await fs.lstat(path.join(home, ".claude", "skills", "corpforge"))).isSymbolicLink()).toBe(true);
   });
 });

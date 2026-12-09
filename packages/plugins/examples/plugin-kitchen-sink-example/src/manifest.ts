@@ -1,4 +1,4 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 import {
   DEFAULT_CONFIG,
   EXPORT_NAMES,
@@ -11,13 +11,13 @@ import {
   WEBHOOK_KEYS,
 } from "./constants.js";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: PLUGIN_VERSION,
   displayName: "Kitchen Sink (Example)",
-  description: "Reference plugin that demonstrates the current Crewforge plugin API surface, UI surfaces, bridge actions, events, jobs, webhooks, tools, local workspace access, and runtime diagnostics in one place.",
-  author: "Crewforge",
+  description: "Reference plugin that demonstrates the current CorpForge plugin API surface, UI surfaces, bridge actions, events, jobs, webhooks, tools, local workspace access, and runtime diagnostics in one place.",
+  author: "CorpForge",
   categories: ["ui", "automation", "workspace", "connector"],
   capabilities: [
     "companies.read",
@@ -159,7 +159,7 @@ const manifest: CrewforgePluginManifestV1 = {
     {
       name: TOOL_NAMES.companySummary,
       displayName: "Kitchen Sink Company Summary",
-      description: "Summarizes the current company using the Crewforge domain APIs.",
+      description: "Summarizes the current company using the CorpForge domain APIs.",
       parametersSchema: {
         type: "object",
         properties: {},

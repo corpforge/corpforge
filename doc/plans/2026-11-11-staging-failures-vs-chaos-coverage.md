@@ -1,6 +1,6 @@
 # Staging failures vs chaos-harness coverage (2026-11-09 00:00Z to 2026-11-11 00:05Z)
 
-Question from Dotta: what failed on `crewforge.staging.crewforge.app` in the last 48 hours, why
+Question from Dotta: what failed on `corpforge.staging.corpforge.app` in the last 48 hours, why
 did the restart-chaos harness (`tests/restart-chaos/`) not find it first, and what must the harness
 add so it would.
 
@@ -278,7 +278,7 @@ working hours is about 40 minutes. Every native run longer than about 40 minutes
 
 ### Waves on master 8f6ca25976
 
-All waves ran on Daytona image `ghcr.io/crewforge/crewforge-daytona-runner@sha256:bc7ca92d…`
+All waves ran on Daytona image `ghcr.io/corpforge/corpforge-daytona-runner@sha256:bc7ca92d…`
 (runner content `d7e4d82a…`).
 
 | Wave | Args | Result |

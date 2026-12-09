@@ -14,7 +14,7 @@ import {
   statusDecisions,
   issueComments,
   issueThreadInteractions,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   startEmbeddedPostgresTestDatabase,
   getEmbeddedPostgresTestSupport,
@@ -24,13 +24,13 @@ import type {
   NativeExecutionInput,
   NativeSessionBackend,
   NativeSession,
-} from "@crewforge/crewforge-runner";
+} from "@corpforge/corpforge-runner";
 import {
   CONTROL_PLANE_CONFORMANCE_RESULT,
   CONTROL_PLANE_CONFORMANCE_TERMINAL,
-} from "../src/vendor/crewforge-runner/testing.js";
+} from "../src/vendor/corpforge-runner/testing.js";
 import { observe } from "../../tests/lifecycle-baseline/observe.js";
-import { CrewforgeRunnerToolAuthority } from "../src/services/native-runtime/crewforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../src/services/native-runtime/corpforge-runner-tool-authority.js";
 import { issueThreadInteractionService } from "../src/services/issue-thread-interactions.js";
 import { questionResponseDeliveryService } from "../src/services/question-response-delivery.js";
 const execute = vi.hoisted(() => vi.fn());
@@ -93,7 +93,7 @@ describe("LCA full heartbeat observation", () => {
       name: "Fixture worker",
       role: "engineer",
       status: "idle",
-      adapterType: mode === "native" ? "crewforge_runner" : "codex_local",
+      adapterType: mode === "native" ? "corpforge_runner" : "codex_local",
       adapterConfig: { cwd: workspace, provider: "codex" },
       runtimeConfig: {
         heartbeat: {
@@ -190,7 +190,7 @@ describe("LCA full heartbeat observation", () => {
           providerTurns++;
           operations++;
           if (result.reportedWorkDisposition === "yielded") {
-            await new CrewforgeRunnerToolAuthority(db, input.binding).execute({
+            await new CorpforgeRunnerToolAuthority(db, input.binding).execute({
               tool: "request_human_input", callId: `step-${providerTurns}`,
               arguments: {
                 interactionKind: "questions", idempotencyKey: `step-${providerTurns}`,
@@ -213,7 +213,7 @@ describe("LCA full heartbeat observation", () => {
             .from(heartbeatRuns)
             .where(eq(heartbeatRuns.id, input.binding.runId));
           yield {
-            schema: "crewforge.prp.event.v1",
+            schema: "corpforge.prp.event.v1",
             sourceEventId: `${row.runnerInstanceId}:terminal`,
             sourceSeq: 1,
             sourceInstanceId: row.runnerInstanceId!,
@@ -463,7 +463,7 @@ describe("LCA full heartbeat observation", () => {
         name: "Fixture worker",
         role: "engineer",
         status: gate === "paused" ? "paused" : "idle",
-        adapterType: mode === "native" ? "crewforge_runner" : "codex_local",
+        adapterType: mode === "native" ? "corpforge_runner" : "codex_local",
         adapterConfig: { cwd: workspace, provider: "codex" },
         runtimeConfig: {
           heartbeat: {

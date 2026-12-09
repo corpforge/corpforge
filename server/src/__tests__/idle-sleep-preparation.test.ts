@@ -1,5 +1,5 @@
 import { beginIdleTrackedWork, idleWorkSnapshot } from "../services/task-admission.js";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { describe, expect, it, vi } from "vitest";
 import { readIdleSleepSafety, type IdleSleepDrainStatus } from "../services/idle-sleep-safety.js";
 

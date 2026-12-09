@@ -1,10 +1,10 @@
 import { readFileSync, statSync } from "node:fs";
 import { isAbsolute } from "node:path";
-import { SLACK_MANAGER_SCOPES } from "@crewforge/shared";
-import type { CrewforgeCloudConnector, SealedConnectorCredentials } from "../../../crewforge-cloud-connector.js";
+import { SLACK_MANAGER_SCOPES } from "@corpforge/shared";
+import type { CorpforgeCloudConnector, SealedConnectorCredentials } from "../../../corpforge-cloud-connector.js";
 import { createSlackSetupClient, object, providerFailure } from "./provider-client.js";
 
-export type SlackManagerClient = Pick<CrewforgeCloudConnector,
+export type SlackManagerClient = Pick<CorpforgeCloudConnector,
   "getSlackManagerAppId" | "startAuthorization" | "claim" | "refresh" | "revoke"
 > & { authorizationMode?: "code" };
 
@@ -15,11 +15,11 @@ export function developmentSlackManager(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch,
 ): SlackManagerClient | null {
-  if (env.NODE_ENV !== "development" || env.CREWFORGE_SLACK_MANAGED_SETUP_ENABLED !== "true"
-    || !env.CREWFORGE_SLACK_MANAGER_DEVELOPMENT_CONFIG) return null;
+  if (env.NODE_ENV !== "development" || env.CORPFORGE_SLACK_MANAGED_SETUP_ENABLED !== "true"
+    || !env.CORPFORGE_SLACK_MANAGER_DEVELOPMENT_CONFIG) return null;
   let config: Record<string, unknown>;
   try {
-    const path = env.CREWFORGE_SLACK_MANAGER_DEVELOPMENT_CONFIG;
+    const path = env.CORPFORGE_SLACK_MANAGER_DEVELOPMENT_CONFIG;
     if (!isAbsolute(path)) throw new Error();
     const stat = statSync(path);
     if (!stat.isFile() || stat.size > 16_384 || (stat.mode & 0o077) !== 0) throw new Error();

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import * as generatedTelemetry from "./generated/crewforge-telemetry.js";
+import * as generatedTelemetry from "./generated/corpforge-telemetry.js";
 
 const readmePath = fileURLToPath(new URL("./README.md", import.meta.url));
 
@@ -13,7 +13,7 @@ describe("telemetry README contract", () => {
     expect(generatedTelemetry.makeEvent).toBeTypeOf("function");
     expect(generatedTelemetry.makeBatch).toBeTypeOf("function");
     expect(readme).toContain("`SCHEMA_VERSION`, `makeEvent()`, and `makeBatch()`");
-    expect(readme).not.toContain("createCrewforgeTelemetryEvent");
-    expect(readme).not.toContain("createCrewforgeTelemetryEnvelope");
+    expect(readme).not.toContain("createCorpforgeTelemetryEvent");
+    expect(readme).not.toContain("createCorpforgeTelemetryEnvelope");
   });
 });

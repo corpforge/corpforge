@@ -342,7 +342,7 @@ describe("POST /invites/:token/accept", () => {
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it("rejects Crewforge Runner before an agent invite creates a join request", async () => {
+  it("rejects CorpForge Runner before an agent invite creates a join request", async () => {
     const { db, insert, update } = createAgentInviteDbStub();
     const app = createApp(db);
 
@@ -351,12 +351,12 @@ describe("POST /invites/:token/accept", () => {
       .send({
         requestType: "agent",
         agentName: "Native Agent",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
       });
 
     expect(res.status).toBe(400);
     expect(res.body.error).toBe(
-      "Crewforge Runner is not available through agent invite onboarding.",
+      "CorpForge Runner is not available through agent invite onboarding.",
     );
     expect(insert).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();

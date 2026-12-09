@@ -1,4 +1,4 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { z } from "zod";
 import { createBundledPluginPackageResolver, type BundledPluginRegistration } from "./bundled-plugin-package.js";
 import type { ResolvedBundledPlugin } from "./bundled-plugins.js";
@@ -21,7 +21,7 @@ export async function inspectCloudPackages(input: {
   installs: readonly ResolvedBundledPlugin[];
   registrations: readonly BundledPluginRegistration[];
   catalogRoot?: string;
-  loadManifest: (packageRoot: string) => Promise<CrewforgePluginManifestV1 | null>;
+  loadManifest: (packageRoot: string) => Promise<CorpforgePluginManifestV1 | null>;
 }) {
   const started = performance.now();
   const resolver = createBundledPluginPackageResolver(input.installs);

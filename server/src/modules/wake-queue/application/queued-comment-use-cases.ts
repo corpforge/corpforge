@@ -1,4 +1,4 @@
-import type { IssueComment } from "@crewforge/shared";
+import type { IssueComment } from "@corpforge/shared";
 import {
   decideQueuedCommentActorOwnsEntry,
   decideQueuedCommentReorder,

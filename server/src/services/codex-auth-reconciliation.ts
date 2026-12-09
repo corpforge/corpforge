@@ -1,6 +1,6 @@
-import type { Db } from "@crewforge/db";
-import { agents } from "@crewforge/db";
-import { reconcileManagedCodexHome } from "@crewforge/adapter-codex-local/server";
+import type { Db } from "@corpforge/db";
+import { agents } from "@corpforge/db";
+import { reconcileManagedCodexHome } from "@corpforge/adapter-codex-local/server";
 import { eq } from "drizzle-orm";
 import { logger } from "../middleware/logger.js";
 

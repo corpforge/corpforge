@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GitShallowMetadataError } from "@crewforge/adapter-utils/git-workspace-sync";
-import type { Db } from "@crewforge/db";
+import { GitShallowMetadataError } from "@corpforge/adapter-utils/git-workspace-sync";
+import type { Db } from "@corpforge/db";
 
 const sync = vi.hoisted(() => ({ resume: vi.fn(), save: vi.fn() }));
 vi.mock("./native-workspace-finalization-ownership.js", () => ({

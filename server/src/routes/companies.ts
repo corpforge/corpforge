@@ -3,14 +3,14 @@ import express, { Router, type NextFunction, type Request, type Response } from 
 import multer from "multer";
 import { and, count as countFn, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "@crewforge/db";
-import { agents as agentsTable } from "@crewforge/db";
-import type { CompanyPortabilityImportResult } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents as agentsTable } from "@corpforge/db";
+import type { CompanyPortabilityImportResult } from "@corpforge/shared";
 import {
   MAX_ZIP_ENTRY_DECOMPRESSED_BYTES,
   MAX_ZIP_TOTAL_DECOMPRESSED_BYTES,
   readZipArchive,
-} from "@crewforge/shared/portability-zip";
+} from "@corpforge/shared/portability-zip";
 import {
   DEFAULT_FEEDBACK_DATA_SHARING_TERMS_VERSION,
   SETTINGS_OPERATOR_MANAGED_ERROR_CODE,
@@ -25,7 +25,7 @@ import {
   hidesCompanyPage,
   updateCompanyBrandingSchema,
   updateCompanySchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   COMPANY_IMPORT_TRANSFERS_ROUTE_PATH,
   companyImportTransferDeclarationSchema,
@@ -33,7 +33,7 @@ import {
   type CompanyImportTransferDeclaration,
   type CompanyImportTransferPartUploadResult,
   type CompanyImportTransferStatus,
-} from "@crewforge/shared/company-import-transfer";
+} from "@corpforge/shared/company-import-transfer";
 import { badRequest, conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { authorizationDeniedDetails, issueReadSqlCondition } from "../services/authorization.js";
 import { PORTABLE_ZIP_UPLOAD_LIMIT_BYTES } from "../http/body-limits.js";
@@ -101,7 +101,7 @@ const zipPackageUpload = multer({
 const IMPORT_TRANSFER_PART_SIZE_LIMIT_BYTES = 64 * 1024 * 1024;
 
 // The declaration body and response shapes are the shared wire contract in
-// @crewforge/shared/company-import-transfer — the browser and CLI clients
+// @corpforge/shared/company-import-transfer — the browser and CLI clients
 // type against the same schemas and path builders.
 const importTransferManifestSchema = companyImportTransferDeclarationSchema;
 
@@ -260,15 +260,15 @@ async function readImportZipArchive(zipBytes: Buffer) {
 }
 
 /**
- * Async job opt-in. Cloud tenants set the `x-crewforge-cloud-async-import`
+ * Async job opt-in. Cloud tenants set the `x-corpforge-cloud-async-import`
  * header server-side (they are not a browser, so it is never stripped). Board
  * browsers cannot use that header — the Cloud harness proxy strips every
- * inbound `x-crewforge-cloud-*` header as anti-spoofing — so they opt in with
+ * inbound `x-corpforge-cloud-*` header as anti-spoofing — so they opt in with
  * the proxy-safe `?async=1` query parameter instead. Either signal enters the
  * async path.
  */
 function wantsAsyncImport(req: Request) {
-  return req.query.async === "1" || req.header("x-crewforge-cloud-async-import") === "1";
+  return req.query.async === "1" || req.header("x-corpforge-cloud-async-import") === "1";
 }
 
 export interface CompanyRoutesOptions {
@@ -554,7 +554,7 @@ export function companyRoutes(db: Db, storage?: StorageService, options?: Compan
    *   provisions the company, so materializing imported companies on a
    *   managed instance is disabled unconditionally;
    * - the operator hiding the Import page (`company.import` in
-   *   `CREWFORGE_HIDDEN_SETTINGS` → `settings_operator_managed`): hiding the
+   *   `CORPFORGE_HIDDEN_SETTINGS` → `settings_operator_managed`): hiding the
    *   page also disables its API, so the hide is real rather than cosmetic.
    *
    * Export routes stay open either way — they are the tenant's
@@ -1207,7 +1207,7 @@ export function companyRoutes(db: Db, storage?: StorageService, options?: Compan
   router.post("/", (req, _res, next) => {
     assertBoard(req);
     if (isCloudManagedInstance()) {
-      throw forbidden("Company creation is managed by Crewforge Cloud", {
+      throw forbidden("Company creation is managed by CorpForge Cloud", {
         code: "cloud_managed",
       });
     }
@@ -1437,8 +1437,8 @@ interface ImportedCompanyActivityContext {
 function cloudTenantRequestKey(req: Request) {
   return [
     req.actor.userId ?? "",
-    req.header("x-crewforge-cloud-stack-id")?.trim() ?? "",
-    req.header("x-crewforge-cloud-crewforge-company-id")?.trim() ?? "",
+    req.header("x-corpforge-cloud-stack-id")?.trim() ?? "",
+    req.header("x-corpforge-cloud-corpforge-company-id")?.trim() ?? "",
   ].join(":");
 }
 

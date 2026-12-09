@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import type { OwnerProof } from "../owner-proof.js";
 import type { InProgressRecord, SettleOutcome } from "./ownership-registry.js";
 

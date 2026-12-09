@@ -1,4 +1,4 @@
-import type { TranscriptEntry } from "@crewforge/adapter-utils";
+import type { TranscriptEntry } from "@corpforge/adapter-utils";
 
 /**
  * Strip ANSI escape sequences (CSI, OSC) from terminal text.

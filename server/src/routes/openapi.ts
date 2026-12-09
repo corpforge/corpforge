@@ -1,16 +1,16 @@
-import { catalogTeamInstallSchema, catalogTeamPreviewSchema } from "@crewforge/shared";
-import { MUSE_ASSET_VERSION, museStopBoundarySchema, museDetectorCleanupAttestationSchema, createGrokInvitationSchema, configureGrokRoutineSchema, verifyGrokRoutineSchema, recoverGrokRoutineSchema, pairGrokBindingSchema, stopGrokWorkSchema, retryGrokDeliverySchema, updateFastResponseSchema } from "@crewforge/shared";
-import { slackTestMessageSchema, slackTestMessageResultSchema, slackManagerAuthorizationSchema, slackSetupOptionsSchema, slackManagedProvisionSchema, slackManagedResultSchema, slackRegistrationSchema, slackSetupActionSchema, slackInstallAuthorizationSchema, slackRegistrationStateSchema, slackAppConfigurationSchema, slackAvatarStateSchema, slackAccountStateSchema } from "@crewforge/shared";
+import { catalogTeamInstallSchema, catalogTeamPreviewSchema } from "@corpforge/shared";
+import { MUSE_ASSET_VERSION, museStopBoundarySchema, museDetectorCleanupAttestationSchema, createGrokInvitationSchema, configureGrokRoutineSchema, verifyGrokRoutineSchema, recoverGrokRoutineSchema, pairGrokBindingSchema, stopGrokWorkSchema, retryGrokDeliverySchema, updateFastResponseSchema } from "@corpforge/shared";
+import { slackTestMessageSchema, slackTestMessageResultSchema, slackManagerAuthorizationSchema, slackSetupOptionsSchema, slackManagedProvisionSchema, slackManagedResultSchema, slackRegistrationSchema, slackSetupActionSchema, slackInstallAuthorizationSchema, slackRegistrationStateSchema, slackAppConfigurationSchema, slackAvatarStateSchema, slackAccountStateSchema } from "@corpforge/shared";
 import { experimentalApiMetadata } from "./experimental-api-metadata.js";
-import { ATTENTION_SOURCE_KINDS } from "@crewforge/shared";
-import { agentCaseHandoffSchema, caseWorkflowDocumentTextSchema, doneCaseHandoffSchema, createWorkflowSchema, updateWorkflowSchema, listWorkflowsSchema, readWorkflowQuerySchema } from "@crewforge/shared";
+import { ATTENTION_SOURCE_KINDS } from "@corpforge/shared";
+import { agentCaseHandoffSchema, caseWorkflowDocumentTextSchema, doneCaseHandoffSchema, createWorkflowSchema, updateWorkflowSchema, listWorkflowsSchema, readWorkflowQuerySchema } from "@corpforge/shared";
 import {
   experimentalApiDocs,
   experimentalApiPaths,
   experimentalApiQueries,
 } from "./experimental-api-paths.js";
 import { Router } from "express";
-import { subscriptionPriceSchema, mergeSubscriptionsSchema } from "@crewforge/shared";
+import { subscriptionPriceSchema, mergeSubscriptionsSchema } from "@corpforge/shared";
 import { z } from "zod";
 import { getHiddenSettings } from "../services/settings-visibility.js";
 import {
@@ -353,13 +353,13 @@ import {
   resolveChatPublicationSchema,
   replaceChatEndpointResourcesSchema,
   updateChatEndpointSchema,
-} from "@crewforge/shared";
-import { aggregatorAppsSyncSchema, aggregatorAppsRefreshSchema, arcadeDiscoverySetupSchema } from "@crewforge/shared/aggregator-apps";
-import { composioAppsSyncSchema, composioAppsRefreshSchema, composioAppSetupSchema, composioAppAccountSchema } from "@crewforge/shared/composio-app-setup";
+} from "@corpforge/shared";
+import { aggregatorAppsSyncSchema, aggregatorAppsRefreshSchema, arcadeDiscoverySetupSchema } from "@corpforge/shared/aggregator-apps";
+import { composioAppsSyncSchema, composioAppsRefreshSchema, composioAppSetupSchema, composioAppAccountSchema } from "@corpforge/shared/composio-app-setup";
 import {
   COMPANY_IMPORT_TRANSFERS_API_PATH,
   companyImportTransferDeclarationSchema,
-} from "@crewforge/shared/company-import-transfer";
+} from "@corpforge/shared/company-import-transfer";
 
 type JsonSchema = Record<string, unknown>;
 type OpenApiResponse = Record<string, unknown>;
@@ -961,9 +961,9 @@ const chatPrincipalLinkResponseSchema = z
     principalId: z.string().uuid(),
     externalLabel: z.string(),
     externalDetail: z.string(),
-    crewforgeUserId: z.string().nullable(),
-    crewforgeUserLabel: z.string().nullable(),
-    crewforgeUserImage: z.string().nullable(),
+    corpforgeUserId: z.string().nullable(),
+    corpforgeUserLabel: z.string().nullable(),
+    corpforgeUserImage: z.string().nullable(),
     status: chatIdentityLinkStatusSchema,
   })
   .strict();
@@ -1069,7 +1069,7 @@ const chatActivityResponseSchema = z
 
 const safeExternalChatCardResponseSchema = z
   .object({
-    schema: z.literal("crewforge.chat.card.v1"),
+    schema: z.literal("corpforge.chat.card.v1"),
     kind: z.enum(["status", "question", "confirmation"]),
     title: z.string(),
     body: z.string().optional(),
@@ -1309,8 +1309,8 @@ function paramsSchemaFromPath(
 }
 
 function registerCurrentRoute(input: {
-  "x-crewforge-transport"?: "rest" | "protocol";
-  "x-crewforge-connection-management"?: string;
+  "x-corpforge-transport"?: "rest" | "protocol";
+  "x-corpforge-connection-management"?: string;
   method: string;
   path: string;
   tags: string[];
@@ -1332,7 +1332,7 @@ function registerCurrentRoute(input: {
   registry.registerPath({
     method: input.method,
     path: input.path,
-    ...(input["x-crewforge-transport"] ? { "x-crewforge-transport": input["x-crewforge-transport"], "x-crewforge-connection-management": input["x-crewforge-connection-management"] } : {}),
+    ...(input["x-corpforge-transport"] ? { "x-corpforge-transport": input["x-corpforge-transport"], "x-corpforge-connection-management": input["x-corpforge-connection-management"] } : {}),
     tags: input.tags,
     summary: input.summary,
     ...(input.description ? { description: input.description } : {}),
@@ -1735,9 +1735,9 @@ function applyDocumentFixups(document: any): any {
     [BOARD_SESSION_AUTH_SCHEME]: {
       type: "apiKey",
       in: "cookie",
-      name: "crewforge_session",
+      name: "corpforge_session",
       description:
-        "Board session cookie in authenticated mode. Crewforge uses Better Auth; cookie transport may vary by deployment.",
+        "Board session cookie in authenticated mode. CorpForge uses Better Auth; cookie transport may vary by deployment.",
     },
     [BOARD_API_KEY_AUTH_SCHEME]: {
       type: "http",
@@ -1751,7 +1751,7 @@ function applyDocumentFixups(document: any): any {
       scheme: "bearer",
       bearerFormat: "Agent API Key or Agent JWT",
       description:
-        "Agent API key or Crewforge-issued local agent JWT presented in the Authorization bearer header.",
+        "Agent API key or Corpforge-issued local agent JWT presented in the Authorization bearer header.",
     },
     [RUNTIME_TOOLS_BEARER_AUTH_SCHEME]: {
       type: "http",
@@ -1764,7 +1764,7 @@ function applyDocumentFixups(document: any): any {
       type: "http",
       scheme: "bearer",
       bearerFormat: "Task-bound agent JWT",
-      description: "Crewforge-issued JWT bound to an active task run. Agent API keys, board sessions, and connection-only tokens are rejected.",
+      description: "Corpforge-issued JWT bound to an active task run. Agent API keys, board sessions, and connection-only tokens are rejected.",
     },
   };
   document.security = AUTHENTICATED_SECURITY;
@@ -1773,7 +1773,7 @@ function applyDocumentFixups(document: any): any {
     for (const [method, operation] of Object.entries(
       pathItem as Record<string, any>,
     )) {
-      const authLevel = operation["x-crewforge-connection-management"] ? "authenticated" : resolveOperationAuthLevel(method, path);
+      const authLevel = operation["x-corpforge-connection-management"] ? "authenticated" : resolveOperationAuthLevel(method, path);
       if (authLevel === "public") {
         operation.security = [];
       } else if (authLevel === "agent_run") {
@@ -1788,7 +1788,7 @@ function applyDocumentFixups(document: any): any {
         operation.security = BOARD_SECURITY;
       }
 
-      operation["x-crewforge-authorization"] =
+      operation["x-corpforge-authorization"] =
         authLevel === "instance_admin"
           ? { actor: "board", instanceAdmin: true }
           : authLevel === "board"
@@ -1805,7 +1805,7 @@ function applyDocumentFixups(document: any): any {
 
       if (isVoiceSessionOperation(path)) {
         operation.security = [{[BOARD_SESSION_AUTH_SCHEME]: []}];
-        operation["x-crewforge-authorization"] = {actor: "board", sessionBound: true};
+        operation["x-corpforge-authorization"] = {actor: "board", sessionBound: true};
       }
 
       const key = operationKey(method, path);
@@ -1936,7 +1936,7 @@ registry.registerPath({
         cloud: z
           .object({
             managed: z.literal(true),
-            managedBy: z.literal("crewforge-cloud"),
+            managedBy: z.literal("corpforge-cloud"),
             stackSlug: z.string().nullable(),
             stackDisplayName: z.string().optional(),
             cloudBaseUrl: z.string().nullable(),
@@ -2288,7 +2288,7 @@ for (const [method,path,summary,body,response] of [
 // Explicit task-bound email. Board setup and agent actions share the same vaulted
 // connection, while automatic chat publication never applies to these endpoints.
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/email/connections/{connectionId}/check-address",
   tags: ["Email"],
@@ -2321,7 +2321,7 @@ for (const [method, path, summary, body, success] of [
 ] as const) {
   registry.registerPath({ method, path, tags: ["Email"], summary,
     ...(!path.includes("/send") && !path.includes("/tasks/") && !path.includes("/deliveries/") && !(method === "get" && path.endsWith("/inboxes"))
-      ? { "x-crewforge-transport": "rest", "x-crewforge-connection-management": method === "get" ? "connections:read" : "connections:configure" } : {}),
+      ? { "x-corpforge-transport": "rest", "x-corpforge-connection-management": method === "get" ? "connections:read" : "connections:configure" } : {}),
     description: "AgentMail email connection. Available without the experimental chat setting. Internal comments never send email. Agent sends require assigned inbox and task ownership, active run authority, and configured action policies. Preserve the same idempotencyKey and payload across retries. New conversations create an email child task; replies require conversationId and replyToMessageId. Reply-all is deliberate and never includes Bcc.",
     request: { params: z.object(Object.fromEntries([...path.matchAll(/\{([^}]+)\}/g)].map(match => [match[1], z.string().uuid()]))), ...(body ? { body: jsonBody(body) } : {}) },
     responses: { [success]: r.ok(), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound, 409: r.conflict },
@@ -2353,8 +2353,8 @@ registry.registerPath({ method: "get", path: "/api/slack/search/callback", tags:
 // ─── Chat Channels ─────────────────────────────────────────────────────────
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/chat-endpoints",
   tags: ["chat-channels"],
@@ -2370,14 +2370,14 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/chat-endpoints",
   tags: ["chat-channels"],
   summary: "Create a chat endpoint",
   description:
-    "Creates one provider bot endpoint bound permanently to one Crewforge agent. Provider setup and verification happen in later calls. "
+    "Creates one provider bot endpoint bound permanently to one CorpForge agent. Provider setup and verification happen in later calls. "
     + "Chat providers need Chat connectors, and GitHub needs GitHub review bots, turned on by an instance admin in Experimental settings at /<prefix>/company/settings/instance/experimental. "
     + "While that setting is off, connections_search shows the provider as unavailable and this call is refused; agents cannot change it. Link that page as [Experimental settings](/<prefix>/company/settings/instance/experimental) and reply.",
   request: {
@@ -2395,8 +2395,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/chat-endpoints/{endpointId}",
   tags: ["chat-channels"],
@@ -2474,8 +2474,8 @@ const githubBotOperations: Array<{
     response: chatEndpointResponseSchema,
   },
   {
-    method: "get", suffix: "reviews", summary: "List review evidence attached to Crewforge tasks",
-    description: "Returns up to 100 newest review records for this endpoint. Each review references ordinary Crewforge tasks and runs; it is not an independent scheduler.",
+    method: "get", suffix: "reviews", summary: "List review evidence attached to CorpForge tasks",
+    description: "Returns up to 100 newest review records for this endpoint. Each review references ordinary CorpForge tasks and runs; it is not an independent scheduler.",
     response: z.array(githubReviewResponseSchema),
   },
   {
@@ -2513,7 +2513,7 @@ const githubBotOperations: Array<{
   },
   {
     method: "post", suffix: "repositories/refresh", summary: "Refresh repositories available to the bot installation",
-    description: "Fetches current installation access from GitHub and reconciles resources while preserving Crewforge repository enablement. Return parameters alone never prove installation access.",
+    description: "Fetches current installation access from GitHub and reconciles resources while preserving CorpForge repository enablement. Return parameters alone never prove installation access.",
     response: z.array(chatEndpointResourceResponseSchema),
   },
   {
@@ -2537,7 +2537,7 @@ for (const operation of githubBotOperations) {
   registry.registerPath({
     method: operation.method,
     path: `/api/chat-endpoints/{endpointId}/github/${operation.suffix}`,
-    ...(!["identity", "identity/confirm"].includes(operation.suffix) ? { "x-crewforge-transport": "rest", "x-crewforge-connection-management": operation.method === "get" ? "connections:read" : "connections:configure" } : {}),
+    ...(!["identity", "identity/confirm"].includes(operation.suffix) ? { "x-corpforge-transport": "rest", "x-corpforge-connection-management": operation.method === "get" ? "connections:read" : "connections:configure" } : {}),
     tags: ["chat-channels"], summary: operation.summary, description: operation.description,
     request: {
       params: z.object({ endpointId: z.string().uuid(), ...(operation.suffix.includes("{reviewId}") ? { reviewId: z.string().uuid() } : {}) }),
@@ -2554,8 +2554,8 @@ for (const operation of githubBotOperations) {
 }
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/chat-endpoints/{endpointId}/provider-work/{actionId}/retry",
   tags: ["chat-channels"],
@@ -2567,8 +2567,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "patch",
   path: "/api/chat-endpoints/{endpointId}",
   tags: ["chat-channels"],
@@ -2589,14 +2589,14 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/chat-endpoints/{endpointId}/setup",
   tags: ["chat-channels"],
   summary: "Configure or change chat endpoint lifecycle state",
   description:
-    "Runs a setup or lifecycle action. `configure` and `reconnect` accept provider credentials (Slack: `botToken`, `signingSecret`; GitHub: `appId`, `privateKey` after Crewforge generates the webhook secret; Discord: `applicationId`, `guildId`, `botToken`; Microsoft Teams: `clientId`, `tenantId`, `clientSecret`; Telegram: `botToken`; iMessage Photon: `projectSecret`, with nonsecret `photon.projectId` and `photon.lineId` configuration). Agent-supplied signing secrets, webhook secrets, private keys, client secrets, and project secrets return a saved human credential-entry handoff without changing credentials. Authorized write-only bot tokens and API keys remain supported. Credentials are stored as Crewforge secret references and are never returned. Other actions do not require credentials.",
+    "Runs a setup or lifecycle action. `configure` and `reconnect` accept provider credentials (Slack: `botToken`, `signingSecret`; GitHub: `appId`, `privateKey` after CorpForge generates the webhook secret; Discord: `applicationId`, `guildId`, `botToken`; Microsoft Teams: `clientId`, `tenantId`, `clientSecret`; Telegram: `botToken`; iMessage Photon: `projectSecret`, with nonsecret `photon.projectId` and `photon.lineId` configuration). Agent-supplied signing secrets, webhook secrets, private keys, client secrets, and project secrets return a saved human credential-entry handoff without changing credentials. Authorized write-only bot tokens and API keys remain supported. Credentials are stored as CorpForge secret references and are never returned. Other actions do not require credentials.",
   request: {
     params: z.object({ endpointId: z.string().uuid() }),
     body: jsonBody(configureChatEndpointSchema),
@@ -2616,23 +2616,23 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get", path: "/api/companies/{companyId}/chat-slack/setup-options", tags: ["chat-channels"],
   summary: "Discover Slack setup methods and the current user's authorized workspaces",
   description: "Managed setup is advertised only for approved Cloud deployments with the broker profile enabled. Self-hosted discovery makes no hosted-service requests. Grants are personal and company scoped.",
   request: { params: z.object({ companyId: z.string().uuid() }) }, responses: { 200: r.ok(slackSetupOptionsSchema), 401: r.unauthorized, 403: r.forbidden },
 });
 for (const action of ["authorize", "provision"] as const) registry.registerPath({
-  method: "post", path: `/api/chat-endpoints/{endpointId}/slack/managed/${action}`, "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure", tags: ["chat-channels"],
+  method: "post", path: `/api/chat-endpoints/{endpointId}/slack/managed/${action}`, "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure", tags: ["chat-channels"],
   summary: action === "authorize" ? "Authorize a personal Slack manager workspace grant" : "Provision the saved managed Slack app",
   description: "Requires the selected managed method, company membership, connection-management permission and Cloud availability. Authorization state is actor/session bound and single use. Provisioning accepts a personal grant ID and idempotent request ID; no provider credentials or arbitrary manifests are accepted. Explicit reconnect uses reconnect=true with a fresh request ID to reinstall the saved app. Repeating that reconnect request returns its saved result without reinstalling a healthy connection.",
   request: { params: z.object({ endpointId: z.string().uuid() }), body: jsonBody(action === "authorize" ? slackSetupActionSchema : slackManagedProvisionSchema) },
   responses: { 200: r.ok(action === "authorize" ? slackManagerAuthorizationSchema : slackManagedResultSchema), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound, 409: r.conflict, 422: r.unprocessable },
 });
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "delete", path: "/api/companies/{companyId}/chat-slack/manager-grants/{grantId}", tags: ["chat-channels"],
   summary: "Revoke the current user's workspace grant for future managed provisioning",
   description: "Removes local manager credentials and invalidates pending manager authorization. Installed bots remain connected; this does not uninstall Slack apps.",
@@ -2647,8 +2647,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:test",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:test",
   method: "post", path: "/api/chat-endpoints/{endpointId}/slack/test-message", tags: ["chat-channels"],
   summary: "Connect the current user's Slack identity and send a test DM",
   description: "Requires a board connection manager and active company membership. Reuses only the actor's verified identity in the same workspace; otherwise returns paginated account choices and sends a private connection challenge. The account holder must confirm it while signed in before linking or test delivery. Revoked and conflicting links cannot be overwritten. The request ID prevents duplicate or ambiguous sends from being replayed.",
@@ -2658,7 +2658,7 @@ registry.registerPath({
 
 for (const action of ["registration", "install", "resume"] as const) {
   registry.registerPath({
-    method: "post", path: `/api/chat-endpoints/{endpointId}/slack/${action}`, "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure", tags: ["chat-channels"],
+    method: "post", path: `/api/chat-endpoints/{endpointId}/slack/${action}`, "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure", tags: ["chat-channels"],
     summary: { registration: "Create a Slack app for a saved draft", install: "Authorize installation of the saved Slack app", resume: "Connect already-vaulted Slack installation credentials" }[action],
     description: "Requires a board session, company membership, connection-management permission, and the chat connector rollout gate. Secrets are never returned. Creation request IDs are idempotent; uncertain creation requires an explicit checked-no-app confirmation before a new attempt. OAuth installation is bound to the initiating actor/session and expires in ten minutes.",
     request: { params: z.object({ endpointId: z.string().uuid() }), body: jsonBody(action === "registration" ? slackRegistrationSchema : slackSetupActionSchema) },
@@ -2668,14 +2668,14 @@ for (const action of ["registration", "install", "resume"] as const) {
 registry.registerPath({
   method: "get", path: "/api/chat-slack/oauth/callback", tags: ["chat-channels"],
   summary: "Complete Slack bot installation and return to the saved wizard",
-  description: "Authenticated, actor/session-bound OAuth callback. State is claimed once before exchanging the code. Installation links the Slack installer to the initiating Crewforge account; reauthorization preserves an established account link. Cross-site browser navigation may receive a same-origin continuation before exchange.",
+  description: "Authenticated, actor/session-bound OAuth callback. State is claimed once before exchanging the code. Installation links the Slack installer to the initiating CorpForge account; reauthorization preserves an established account link. Cross-site browser navigation may receive a same-origin continuation before exchange.",
   request: { query: z.object({ state: z.string(), code: z.string().optional(), error: z.string().optional() }) },
   responses: { 200: { description: "Same-origin continuation page" }, 303: { description: "Return to saved Slack setup" }, 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 409: r.conflict },
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/chat-endpoints/{endpointId}/setup-secret",
   tags: ["chat-channels"],
@@ -2695,8 +2695,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/chat-endpoints/{endpointId}/photon/inspect",
   tags: ["chat-channels"],
@@ -2732,8 +2732,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post", path: "/api/chat-endpoints/{endpointId}/finish", tags: ["chat-channels"],
   summary: "Finish Slack or GitHub onboarding with an optional conversation test",
   description: "Requires verified provider delivery and an authorized identity linked to the current user. GitHub also checks the assigned agent’s current bot capabilities. Records that a full conversation test was not required.",
@@ -2741,8 +2741,8 @@ registry.registerPath({
   responses: { 200: r.ok(chatEndpointResponseSchema), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound, 409: r.conflict },
 });
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get", path: "/api/chat-endpoints/{endpointId}/test-status", tags: ["chat-channels"],
   summary: "Check for the current user's first setup message",
   request: { params: z.object({ endpointId: z.string().uuid() }) },
@@ -2757,14 +2757,14 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/chat-endpoints/{endpointId}/test",
   tags: ["chat-channels"],
   summary: "Complete a chat endpoint setup test",
   description:
-    "Activates a verifying endpoint only after Crewforge has received a real provider event since the server-issued setup test boundary. iMessage Photon additionally requires a fresh linked sender's task and a successful outbound agent publication.",
+    "Activates a verifying endpoint only after CorpForge has received a real provider event since the server-issued setup test boundary. iMessage Photon additionally requires a fresh linked sender's task and a successful outbound agent publication.",
   request: { params: z.object({ endpointId: z.string().uuid() }) },
   responses: {
     200: r.ok(chatEndpointResponseSchema),
@@ -2776,8 +2776,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/chat-endpoints/{endpointId}/resources",
   tags: ["chat-channels"],
@@ -2794,8 +2794,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "put",
   path: "/api/chat-endpoints/{endpointId}/resources",
   tags: ["chat-channels"],
@@ -2818,14 +2818,14 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/chat-endpoints/{endpointId}/principals",
   tags: ["chat-channels"],
   summary: "List external identities seen by a chat endpoint",
   description:
-    "Lists provider identities and their explicit Crewforge identity-link status for this endpoint's provider account.",
+    "Lists provider identities and their explicit CorpForge identity-link status for this endpoint's provider account.",
   request: { params: z.object({ endpointId: z.string().uuid() }) },
   responses: {
     200: r.ok(z.array(chatPrincipalLinkResponseSchema)),
@@ -2836,14 +2836,14 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/chat-endpoints/{endpointId}/principals/{principalId}/link-intent",
   tags: ["chat-channels"],
   summary: "Create an external identity-link intent",
   description:
-    "Creates a short-lived confirmation URL for a human external identity belonging to this endpoint. The signed-in Crewforge user must confirm the link separately.",
+    "Creates a short-lived confirmation URL for a human external identity belonging to this endpoint. The signed-in CorpForge user must confirm the link separately.",
   request: {
     params: z.object({
       endpointId: z.string().uuid(),
@@ -2863,8 +2863,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "delete",
   path: "/api/chat-endpoints/{endpointId}/principals/{principalId}/link",
   tags: ["chat-channels"],
@@ -2910,7 +2910,7 @@ registry.registerPath({
   tags: ["chat-channels"],
   summary: "Confirm an external identity link",
   description:
-    "Links the token's external identity to the currently signed-in Crewforge user after rechecking active company membership and canonical-link conflicts.",
+    "Links the token's external identity to the currently signed-in CorpForge user after rechecking active company membership and canonical-link conflicts.",
   request: { body: jsonBody(confirmChatIdentityLinkSchema) },
   responses: {
     200: r.ok(chatIdentityLinkConfirmationResponseSchema),
@@ -2923,14 +2923,14 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/chat-endpoints/{endpointId}/conversations",
   tags: ["chat-channels"],
   summary: "List external conversations and bound tasks",
   description:
-    "Lists each durable provider conversation-to-Crewforge-task binding for the endpoint, including provider and task links and the latest publication state.",
+    "Lists each durable provider conversation-to-Corpforge-task binding for the endpoint, including provider and task links and the latest publication state.",
   request: { params: z.object({ endpointId: z.string().uuid() }) },
   responses: {
     200: r.ok(z.array(chatConversationResponseSchema)),
@@ -2941,8 +2941,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:audit",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:audit",
   method: "get",
   path: "/api/chat-endpoints/{endpointId}/activity",
   tags: ["chat-channels"],
@@ -3034,7 +3034,7 @@ registry.registerPath({
   tags: ["chat-channels"],
   summary: "Resolve an unconfirmed provider action",
   description:
-    "After checking the provider, an operator may mark an ambiguous durable provider reply delivered, retry it while accepting duplicate risk, or cancel it. Slack slash-command task starts support explicit retry or cancel only. Crewforge never replays an ambiguous provider action automatically, and every resolution is audited.",
+    "After checking the provider, an operator may mark an ambiguous durable provider reply delivered, retry it while accepting duplicate risk, or cancel it. Slack slash-command task starts support explicit retry or cancel only. CorpForge never replays an ambiguous provider action automatically, and every resolution is audited.",
   request: {
     params: z.object({
       endpointId: z.string().uuid(),
@@ -3057,9 +3057,9 @@ registry.registerPath({
   method: "post",
   path: "/api/chat-endpoints/{endpointId}/conversations/{conversationId}/publications",
   tags: ["chat-channels"],
-  summary: "Publish a Crewforge task comment to an external conversation",
+  summary: "Publish a CorpForge task comment to an external conversation",
   description:
-    "Explicitly projects an eligible comment from the bound Crewforge task into the provider conversation. The endpoint, conversation, and comment must belong to the same binding. A Board send with an already-bound attachment returns 409 with code chat_board_send_attachments_already_bound and request-scoped details (endpointId, conversationId, idempotencyKey, attachmentIds). This durable rejection queues no publication and is replayed for the same key even if the file later becomes unbound. Correcting it requires an explicit new send identity. Other errors do not establish non-delivery.",
+    "Explicitly projects an eligible comment from the bound CorpForge task into the provider conversation. The endpoint, conversation, and comment must belong to the same binding. A Board send with an already-bound attachment returns 409 with code chat_board_send_attachments_already_bound and request-scoped details (endpointId, conversationId, idempotencyKey, attachmentIds). This durable rejection queues no publication and is replayed for the same key even if the file later becomes unbound. Correcting it requires an explicit new send identity. Other errors do not establish non-delivery.",
   request: {
     params: z.object({
       endpointId: z.string().uuid(),
@@ -3079,7 +3079,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/issues/{issueId}/chat-binding",
   tags: ["chat-channels", "issues"],
@@ -3097,8 +3097,8 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:test",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:test",
   method: "get",
   path: "/api/chat-endpoints/{endpointId}/conversations/{conversationId}/publications/{publicationId}/status",
   tags: ["chat-channels"],
@@ -3161,7 +3161,7 @@ registry.registerPath({
 /** Ready-made teams are found here, so these entries must match how people ask for them. */
 const TEAM_CATALOG_DESCRIPTIONS: Record<string, string> = {
   "/api/teams/catalog":
-    "Lists Crewforge's ready-made teams: installable team packages, not agents already in a company. Each entry gives its name, description, roles (agentSlugs), project and routine counts, required skills (requiredSkills) and configuration inputs (envInputs). This catalog is the only source of ready-made teams; choose by description and roles rather than an exact name. Optional q filters by text in names, descriptions and tags. The web app has no teams catalog page; people browse it with the crewforge teams browse CLI command.",
+    "Lists CorpForge's ready-made teams: installable team packages, not agents already in a company. Each entry gives its name, description, roles (agentSlugs), project and routine counts, required skills (requiredSkills) and configuration inputs (envInputs). This catalog is the only source of ready-made teams; choose by description and roles rather than an exact name. Optional q filters by text in names, descriptions and tags. The web app has no teams catalog page; people browse it with the corpforge teams browse CLI command.",
   "/api/companies/{companyId}/teams/catalog/{catalogId}/preview":
     "Shows what installing a catalog team would add to this company: planned agents, projects, routines and skills, and any name or slug conflicts with existing resources. Creates no resources, so it is also allowed in Ask and Plan modes. Company members and agents in the company can preview.",
 };
@@ -3202,7 +3202,7 @@ for (const route of [
     } : {}),
     ...(TEAM_CATALOG_DESCRIPTIONS[route[1]] ? { description: TEAM_CATALOG_DESCRIPTIONS[route[1]] } : {}),
     ...(route[1].endsWith("/install") ? {
-      description: "Installs a catalog team into this company. Requires a board user with permission to create agents, or an agent with permission to create agents; without it, a board user can run crewforge teams install <team id> --company-id <companyId>. Imports team resources; HTTP success does not prove every required skill is ready. Read warnings for post-import failures and skillPreparations for required sources; a preparation plan is not proof of installation. Report unresolved requirements as partial completion and preserve existing resources. Use the actual returned portabilityImport agents and projects for company-scoped resource links. Before repeating an uncertain install, inspect installed teams and saved resource identities rather than creating another copy. resourceLinks provides canonical company-scoped hrefs for actual saved agents, projects and routines, including reused resources; share these links with the installation outcome.",
+      description: "Installs a catalog team into this company. Requires a board user with permission to create agents, or an agent with permission to create agents; without it, a board user can run corpforge teams install <team id> --company-id <companyId>. Imports team resources; HTTP success does not prove every required skill is ready. Read warnings for post-import failures and skillPreparations for required sources; a preparation plan is not proof of installation. Report unresolved requirements as partial completion and preserve existing resources. Use the actual returned portabilityImport agents and projects for company-scoped resource links. Before repeating an uncertain install, inspect installed teams and saved resource identities rather than creating another copy. resourceLinks provides canonical company-scoped hrefs for actual saved agents, projects and routines, including reused resources; share these links with the installation outcome.",
       responses: { 201: r.ok(z.object({ resourceLinks: z.array(z.object({
         kind: z.enum(["agent", "project", "routine"]), id: z.string(), name: z.string(), href: z.string(),
       })) }).passthrough()), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
@@ -3238,7 +3238,7 @@ registry.registerPath({
   path: "/api/agent-avatars/{version}/{palette}/{file}",
   tags: ["agents"],
   summary: "Render or retrieve a public preset agent portrait",
-  description: "On-demand PNG artwork; no agent or company lookup. Logical size determines face detail independently of density. Background defaults to transparent; crewforge-dark supplies the opaque Crewforge dark-mode background for Slack exports. Successful URLs are immutable for one year and return a content-derived ETag. Cache entries regenerate after deletion.",
+  description: "On-demand PNG artwork; no agent or company lookup. Logical size determines face detail independently of density. Background defaults to transparent; corpforge-dark supplies the opaque CorpForge dark-mode background for Slack exports. Successful URLs are immutable for one year and return a content-derived ETag. Cache entries regenerate after deletion.",
   request: {
     params: z.object({
       version: z.literal("cap-v1"),
@@ -3248,7 +3248,7 @@ registry.registerPath({
     query: z.object({
       size: z.enum(AGENT_AVATAR_SIZES.map(String)).optional().default("512"),
       scale: z.enum(["1", "2"]).optional().default("1"),
-      background: z.enum(["transparent", "crewforge-dark"]).optional().default("transparent"),
+      background: z.enum(["transparent", "corpforge-dark"]).optional().default("transparent"),
     }).strict(),
   },
   responses: {
@@ -4136,7 +4136,7 @@ registry.registerPath({
   tags: ["agents"],
   summary: "Wake up an agent",
   description:
-    "Board failed-run retries supply failedRunId with reason retry_failed_run. Crewforge derives the exact request and current authorization; a chat retry may return a durable queued/deferred receipt before a run exists. Caller task/comment markers and fresh-session overrides do not authorize replay.",
+    "Board failed-run retries supply failedRunId with reason retry_failed_run. CorpForge derives the exact request and current authorization; a chat retry may return a durable queued/deferred receipt before a run exists. Caller task/comment markers and fresh-session overrides do not authorize replay.",
   request: {
     params: z.object({ id: z.string() }),
     body: jsonBody(wakeAgentSchema),
@@ -4217,7 +4217,7 @@ registry.registerPath({
   path: "/api/companies/{companyId}/adapters/{type}/models",
   tags: ["adapters"],
   summary: "List models for an adapter type and runner provider",
-  description: "Answers which models an agent's runtime can select. For a crewforge_runner agent, pass its adapterConfig.provider, its adapterConfig.acpxAgent when the provider is acpx, and its defaultEnvironmentId; the response is that runtime's own list. An OpenCode agent whose model starts with openrouter/ uses an OpenRouter key: list those choices with type opencode_local and provider=openrouter. That list is OpenRouter's public catalog, so whether a model works depends on the key's account and is not a qualification. With those inputs, these calls answer the question: report the options with that caveat and reply, rather than enumerating providers through other routes, the shell or the web.",
+  description: "Answers which models an agent's runtime can select. For a corpforge_runner agent, pass its adapterConfig.provider, its adapterConfig.acpxAgent when the provider is acpx, and its defaultEnvironmentId; the response is that runtime's own list. An OpenCode agent whose model starts with openrouter/ uses an OpenRouter key: list those choices with type opencode_local and provider=openrouter. That list is OpenRouter's public catalog, so whether a model works depends on the key's account and is not a qualification. With those inputs, these calls answer the question: report the options with that caveat and reply, rather than enumerating providers through other routes, the shell or the web.",
   request: {
     params: z.object({ companyId: z.string(), type: z.string() }),
     query: z.object({
@@ -4277,7 +4277,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/adapters/{type}/login-sessions",
   tags: ["adapters"],
@@ -4296,7 +4296,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/adapters/{type}/login-sessions/active",
   tags: ["adapters"],
@@ -4313,7 +4313,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/adapters/{type}/login-sessions/{sessionId}",
   tags: ["adapters"],
@@ -4334,7 +4334,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/adapters/{type}/login-sessions/{sessionId}/cancel",
   tags: ["adapters"],
@@ -4382,7 +4382,7 @@ registry.registerPath({
   tags: ["issues"],
   summary: "List issues in a company",
   description:
-    "Use view=index for collection membership/order without task bodies or diagnostic enrichment; view=rows enriches visible rows without task bodies. These responses include listProjection and cannot stand in for a full issue. view=compact retains the board row compatibility contract. The default response remains the broad compatibility contract. All projections enforce company and task access. Results are paged: limit defaults to 500 (maximum 1000) and offset to 0. For actors who can read the whole company's task list, every page sets X-Crewforge-Has-More (true when more results exist) and X-Crewforge-Limit; a capped page also sets X-Crewforge-Next-Offset, or X-Crewforge-Next-After-Id for sortField=id&sortDir=asc cursor paging (not with oneChildPerParent). Actors whose rows are filtered by task access, such as low-trust agents, get no pagination headers. Agent call_api results carry these as pagination.hasMore/nextOffset/nextAfterId. A page whose hasMore is true is not the complete list: repeat the request with the same filters and the next offset or afterId until hasMore is false.",
+    "Use view=index for collection membership/order without task bodies or diagnostic enrichment; view=rows enriches visible rows without task bodies. These responses include listProjection and cannot stand in for a full issue. view=compact retains the board row compatibility contract. The default response remains the broad compatibility contract. All projections enforce company and task access. Results are paged: limit defaults to 500 (maximum 1000) and offset to 0. For actors who can read the whole company's task list, every page sets X-Corpforge-Has-More (true when more results exist) and X-Corpforge-Limit; a capped page also sets X-Corpforge-Next-Offset, or X-Corpforge-Next-After-Id for sortField=id&sortDir=asc cursor paging (not with oneChildPerParent). Actors whose rows are filtered by task access, such as low-trust agents, get no pagination headers. Agent call_api results carry these as pagination.hasMore/nextOffset/nextAfterId. A page whose hasMore is true is not the complete list: repeat the request with the same filters and the next offset or afterId until hasMore is false.",
   request: {
     params: z.object({ companyId: z.string() }),
     query: z.object({
@@ -4390,11 +4390,11 @@ registry.registerPath({
       ids: z.string().optional().describe("One to 100 comma-separated task UUIDs; requires index or rows without attention."),
       parentIds: z.string().optional().describe("One to 100 comma-separated parent UUIDs; requires index or rows without attention."),
       oneChildPerParent: z.boolean().optional().describe("Return at most one readable child per parent; requires view=index and parentIds."),
-      limit: z.number().int().min(1).max(1000).optional().describe("Page size; defaults to 500, at most 1000. Check X-Crewforge-Has-More (call_api: pagination.hasMore) for more results."),
-      offset: z.number().int().min(0).optional().describe("Rows to skip; use X-Crewforge-Next-Offset (call_api: pagination.nextOffset) from the previous page."),
+      limit: z.number().int().min(1).max(1000).optional().describe("Page size; defaults to 500, at most 1000. Check X-Corpforge-Has-More (call_api: pagination.hasMore) for more results."),
+      offset: z.number().int().min(0).optional().describe("Rows to skip; use X-Corpforge-Next-Offset (call_api: pagination.nextOffset) from the previous page."),
       sortField: z.enum(["updated", "created", "id"]).optional(),
       sortDir: z.enum(["asc", "desc"]).optional(),
-      afterId: z.string().uuid().optional().describe("Cursor paging: return rows after this task UUID; requires sortField=id, sortDir=asc and no offset. Use X-Crewforge-Next-After-Id (call_api: pagination.nextAfterId)."),
+      afterId: z.string().uuid().optional().describe("Cursor paging: return rows after this task UUID; requires sortField=id, sortDir=asc and no offset. Use X-Corpforge-Next-After-Id (call_api: pagination.nextAfterId)."),
     }).passthrough(),
   },
   responses: {
@@ -5419,7 +5419,7 @@ const PLUGIN_MANAGED_ROUTINE_GUIDANCE =
 const PLUGIN_MANAGED_ROUTINE_OPERATOR_GUIDANCE =
   "A routine with a non-null `managedByPlugin` is a plugin-managed routine: that plugin created it and owns its definition "
   + "(title, instructions, schedule, assignee), and the plugin can reset it to its manifest defaults. "
-  + "On this instance the hosting operator manages plugins, so no Crewforge page offers that change. "
+  + "On this instance the hosting operator manages plugins, so no CorpForge page offers that change. "
   + "Do not rewrite, detach or duplicate a plugin-managed routine to imitate a change, and do not search for another route: "
   + "reply now that the hosting operator controls this plugin's settings, with the routine's page link.";
 
@@ -5541,8 +5541,8 @@ registry.registerPath({
   request: {
     params: z.object({ publicId: z.string() }),
     headers: z.object({
-      "X-Crewforge-Source-Run-Token": z.string().optional().describe("Optional current Crewforge run JWT. It establishes creation provenance only; the trigger still requires its own authentication."),
-      "X-Crewforge-Idempotency-Scope": z.enum(["trigger", "routine"]).optional().describe("Scope of a stable Idempotency-Key. Default: trigger. Timestamped HMAC always uses trigger scope."),
+      "X-Corpforge-Source-Run-Token": z.string().optional().describe("Optional current CorpForge run JWT. It establishes creation provenance only; the trigger still requires its own authentication."),
+      "X-Corpforge-Idempotency-Scope": z.enum(["trigger", "routine"]).optional().describe("Scope of a stable Idempotency-Key. Default: trigger. Timestamped HMAC always uses trigger scope."),
       "Idempotency-Key": z.string().optional().describe("Stable sender event identity, reused on retries."),
     }),
     body: jsonBody(z.record(z.string(), z.unknown())),
@@ -6052,7 +6052,7 @@ registry.registerPath({
   path: "/api/companies/{companyId}/agent-commentary",
   tags: ["agents"],
   summary: "Submit internally attributed agent feedback",
-  description: "Requires an active legacy agent run: a run-bound agent JWT, or an agent API key with X-Crewforge-Run-Id. Attribution is derived from authority; ownership fields are rejected. Equivalent replay returns the existing acknowledgement. Native runs use their bound feedback tools. Failure must not interrupt the primary task or trigger retries.",
+  description: "Requires an active legacy agent run: a run-bound agent JWT, or an agent API key with X-Corpforge-Run-Id. Attribution is derived from authority; ownership fields are rejected. Equivalent replay returns the existing acknowledgement. Native runs use their bound feedback tools. Failure must not interrupt the primary task or trigger retries.",
   request: {
     params: z.object({ companyId: z.string() }),
     body: jsonBody(submitAgentCommentarySchema),
@@ -6391,7 +6391,7 @@ registry.registerPath({
   path: "/api/issues/{id}/context/compact",
   tags: ["issues"],
   summary: "Ask the assignee agent to compact its context window",
-  description: "Board only. Queues a short run that resumes the assignee's runner session and compacts it (Codex and Claude on the Crewforge runner). Unavailable while the agent is running on the task.",
+  description: "Board only. Queues a short run that resumes the assignee's runner session and compacts it (Codex and Claude on the CorpForge runner). Unavailable while the agent is running on the task.",
   request: { params: z.object({ id: z.string() }) },
   responses: { 202: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound, 409: r.conflict, 422: r.unprocessable },
 });
@@ -7595,7 +7595,7 @@ registry.registerPath({
   path: "/api/cli-auth/me",
   tags: ["access"],
   summary: "Get current CLI auth session",
-  description: "Board-credential read used by `npx crewforge auth whoami` in the person's own terminal. Agent API keys receive 401: an agent cannot sign a terminal in as a person. To connect someone's terminal, see POST /api/cli-auth/challenges.",
+  description: "Board-credential read used by `npx corpforge auth whoami` in the person's own terminal. Agent API keys receive 401: an agent cannot sign a terminal in as a person. To connect someone's terminal, see POST /api/cli-auth/challenges.",
   responses: { 200: r.ok(), 401: r.unauthorized },
 });
 
@@ -7615,8 +7615,8 @@ registry.registerPath({
   method: "post",
   path: "/api/cli-auth/challenges",
   tags: ["access"],
-  summary: "Connect a person's terminal to Crewforge: create a CLI auth challenge for terminal login",
-  description: "Called by the Crewforge CLI in a person's own terminal, never by an agent on their behalf. To connect someone's terminal to Crewforge as themselves, tell them to run `npx crewforge auth login --api-base <this Crewforge URL>` in that terminal (add `--company-id <companyId>` to name the company). The URL is the address the person already opens Crewforge at in their browser; leave it as that placeholder instead of looking it up, because addresses an agent can see (such as a runner-local API URL) may not be reachable from the person's machine. The CLI prints an approval link; they open it in a browser where they are signed in, review the requesting command, company and Board access, and approve. Only that CLI receives the resulting Board credential. `npx crewforge auth whoami` confirms who it is signed in as and `npx crewforge auth logout` revokes it. Agent API keys are a separate identity: never hand out an agent key, create or approve a challenge yourself, or ask for the person's password in chat.",
+  summary: "Connect a person's terminal to CorpForge: create a CLI auth challenge for terminal login",
+  description: "Called by the CorpForge CLI in a person's own terminal, never by an agent on their behalf. To connect someone's terminal to CorpForge as themselves, tell them to run `npx corpforge auth login --api-base <this CorpForge URL>` in that terminal (add `--company-id <companyId>` to name the company). The URL is the address the person already opens CorpForge at in their browser; leave it as that placeholder instead of looking it up, because addresses an agent can see (such as a runner-local API URL) may not be reachable from the person's machine. The CLI prints an approval link; they open it in a browser where they are signed in, review the requesting command, company and Board access, and approve. Only that CLI receives the resulting Board credential. `npx corpforge auth whoami` confirms who it is signed in as and `npx corpforge auth logout` revokes it. Agent API keys are a separate identity: never hand out an agent key, create or approve a challenge yourself, or ask for the person's password in chat.",
   request: { body: jsonBody(createCliAuthChallengeSchema) },
   responses: { 200: r.ok(), 400: r.badRequest },
 });
@@ -7626,7 +7626,7 @@ registry.registerPath({
   path: "/api/cli-auth/challenges/{id}/approve",
   tags: ["access"],
   summary: "Approve a CLI auth challenge",
-  description: "Only the signed-in person approves, from the approval page their own CLI printed; agent API keys receive 401. To connect someone's terminal, give them the `npx crewforge auth login` command (see POST /api/cli-auth/challenges).",
+  description: "Only the signed-in person approves, from the approval page their own CLI printed; agent API keys receive 401. To connect someone's terminal, give them the `npx corpforge auth login` command (see POST /api/cli-auth/challenges).",
   request: {
     params: z.object({ id: cliAuthChallengeIdParamSchema }),
     body: jsonBody(resolveCliAuthChallengeSchema),
@@ -7656,7 +7656,7 @@ registry.registerPath({
   path: "/api/cli-auth/revoke-current",
   tags: ["access"],
   summary: "Revoke current CLI auth session",
-  description: "Used by `npx crewforge auth logout` with the CLI's own Board credential; it revokes only that credential and leaves agent API keys untouched.",
+  description: "Used by `npx corpforge auth logout` with the CLI's own Board credential; it revokes only that credential and leaves agent API keys untouched.",
   responses: { 200: r.ok(), 401: r.unauthorized },
 });
 
@@ -7764,7 +7764,7 @@ registry.registerPath({
   path: "/api/companies/{companyId}/managed-agent-profiles",
   tags: ["agents"],
   summary: "Create or operator-attest a Claude Managed Agent profile",
-  description: "Board only: agent credentials get 403. A Claude Managed Agent runs on Anthropic's managed-agents beta. A board operator creates the company profile with an Anthropic API-key secret and a limited environment (no hosts, no packages), attests its qualification and explicitly acknowledges stateful retention before it can be enabled. There is no web page for this: the board user runs the CLI command `crewforge managed-agent setup --company-id <companyId> --profile-key <key> --display-name <name> --api-key-secret-id <secretId> --acknowledge-retention` with ANTHROPIC_API_KEY set in their shell (add --probe for a read-only qualification check first). It creates or adopts the limited Anthropic Agent and Environment, qualifies them and calls this route with board credentials. The secret itself is added on the company Secrets page, /<prefix>/company/settings/secrets.",
+  description: "Board only: agent credentials get 403. A Claude Managed Agent runs on Anthropic's managed-agents beta. A board operator creates the company profile with an Anthropic API-key secret and a limited environment (no hosts, no packages), attests its qualification and explicitly acknowledges stateful retention before it can be enabled. There is no web page for this: the board user runs the CLI command `corpforge managed-agent setup --company-id <companyId> --profile-key <key> --display-name <name> --api-key-secret-id <secretId> --acknowledge-retention` with ANTHROPIC_API_KEY set in their shell (add --probe for a read-only qualification check first). It creates or adopts the limited Anthropic Agent and Environment, qualifies them and calls this route with board credentials. The secret itself is added on the company Secrets page, /<prefix>/company/settings/secrets.",
   request: {
     params: z.object({ companyId: z.string() }),
     body: jsonBody(
@@ -8153,7 +8153,7 @@ registry.registerPath({
   method: "post",
   path: "/api/heartbeat-runs/{runId}/runtime-requests/{requestId}/resolve",
   tags: ["runs"],
-  summary: "Resolve a pending Crewforge runner runtime request",
+  summary: "Resolve a pending CorpForge runner runtime request",
   request: {
     params: z.object({ runId: heartbeatRunIdParamSchema, requestId: z.string() }),
     body: jsonBody(
@@ -8323,7 +8323,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/setup-token-login-sessions",
   tags: ["companies"],
@@ -8343,7 +8343,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/setup-token-login-sessions/active",
   tags: ["companies"],
@@ -8358,7 +8358,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/setup-token-login-sessions/{sessionId}",
   tags: ["companies"],
@@ -8375,7 +8375,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/setup-token-login-sessions/{sessionId}/prompt",
   tags: ["companies"],
@@ -8411,7 +8411,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/setup-token-login-sessions/{sessionId}/completion",
   tags: ["companies"],
@@ -8429,7 +8429,7 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/setup-token-login-sessions/{sessionId}/cancel",
   tags: ["companies"],
@@ -8796,7 +8796,7 @@ registry.registerPath({
   method: "post",
   path: "/api/companies/{companyId}/onboarding-seed",
   tags: ["companies"],
-  summary: "Apply the onboarding seed Crewforge Cloud collected at signup",
+  summary: "Apply the onboarding seed CorpForge Cloud collected at signup",
   request: { params: z.object({ companyId: z.string() }) },
   responses: { 200: r.ok(), 401: r.unauthorized, 422: r.unprocessable },
 });
@@ -10092,7 +10092,7 @@ registry.registerPath({
   path: "/api/instance/database-backups",
   tags: ["instance"],
   summary: "Trigger a database backup",
-  description: "Instance admins only: agent credentials receive 403, and cloud-managed instances run backups for you. Automatic gzip-compressed backups run about hourly by default; instance admins set how long they are kept in the Backup retention section of the company-prefixed /company/settings page. The web UI has no control that creates or restores a backup. For a backup now, an instance admin calls this endpoint, or an operator with shell access to the server runs `crewforge db:backup` (add --json for metadata). The result names a gzip-compressed SQL file (backupFile) on the server host and its size. Crewforge has no restore endpoint or command: to check a backup, an operator restores the file with psql into a separate, empty PostgreSQL database, never over the live one, and then checks the restored data.",
+  description: "Instance admins only: agent credentials receive 403, and cloud-managed instances run backups for you. Automatic gzip-compressed backups run about hourly by default; instance admins set how long they are kept in the Backup retention section of the company-prefixed /company/settings page. The web UI has no control that creates or restores a backup. For a backup now, an instance admin calls this endpoint, or an operator with shell access to the server runs `corpforge db:backup` (add --json for metadata). The result names a gzip-compressed SQL file (backupFile) on the server host and its size. CorpForge has no restore endpoint or command: to check a backup, an operator restores the file with psql into a separate, empty PostgreSQL database, never over the live one, and then checks the restored data.",
   responses: { 201: r.ok(), 401: r.unauthorized, 403: r.forbidden },
 });
 
@@ -10332,8 +10332,8 @@ registry.registerPath({
     "JSON `meta` field, or a bare `application/zip` body with the `meta` JSON in the `meta` " +
     "query parameter); the zip is unzipped server-side into the same import bundle. " +
     "Callers can opt into asynchronous processing: trusted Cloud tenants set the " +
-    "`x-crewforge-cloud-async-import: 1` header (browsers cannot — the Cloud harness proxy " +
-    "strips inbound `x-crewforge-cloud-*` headers), while board sessions use the proxy-safe " +
+    "`x-corpforge-cloud-async-import: 1` header (browsers cannot — the Cloud harness proxy " +
+    "strips inbound `x-corpforge-cloud-*` headers), while board sessions use the proxy-safe " +
     "`?async=1` query parameter. Either way the server responds 202 with a job id and status " +
     "URL instead of holding the connection open for the whole import. While a board actor " +
     "already has an async job running, a resubmit returns 409 carrying the running job's id " +
@@ -10714,7 +10714,7 @@ registerCurrentRoute({
   path: "/api/health/dev-server/restart",
   tags: ["health"],
   summary: "Request a managed dev-server instance restart",
-  description: "Request a restart of this Crewforge instance through its managed development-server supervisor. In authenticated deployments this requires a board identity; an agent credential does not inherit board access from its responsible user or from a chat request. Hand that operation to an authorized board/operator when the route denies the current agent. Returns 404 when no managed supervisor is available and 409 when no restart is required. Acceptance is not proof that the restart completed. This operation does not delete stored conversations or task comments.",
+  description: "Request a restart of this CorpForge instance through its managed development-server supervisor. In authenticated deployments this requires a board identity; an agent credential does not inherit board access from its responsible user or from a chat request. Hand that operation to an authorized board/operator when the route denies the current agent. Returns 404 when no managed supervisor is available and 409 when no restart is required. Acceptance is not proof that the restart completed. This operation does not delete stored conversations or task comments.",
   responses: {
     202: r.ok(),
     403: r.forbidden,
@@ -11636,8 +11636,8 @@ registerCurrentRoute({
 // --- AI runtime connections -------------------------------------------------
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/ai-connection-pools",
   tags: ["ai-connections"],
@@ -11646,8 +11646,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/ai-connection-pools",
   tags: ["ai-connections"],
@@ -11657,8 +11657,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "delete",
   path: "/api/companies/{companyId}/ai-connection-pools/{poolId}",
   tags: ["ai-connections"],
@@ -11668,8 +11668,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/ai-connection-pools/{poolId}/inspection",
   tags: ["ai-connections"],
@@ -11678,8 +11678,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/ai-connections/{connectionId}/identity",
   tags: ["ai-connections"],
@@ -11689,8 +11689,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/ai-connections/{connectionId}/usage",
   tags: ["ai-connections"],
@@ -11700,8 +11700,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/ai-connections",
   tags: ["ai-connections"],
@@ -11711,8 +11711,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/ai-connections",
   tags: ["ai-connections"],
@@ -11722,8 +11722,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "put",
   path: "/api/companies/{companyId}/ai-connections/default",
   tags: ["ai-connections"],
@@ -11733,8 +11733,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/ai-connections/{connectionId}/active-runs",
   tags: ["ai-connections"],
@@ -11743,8 +11743,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/ai-connections/login/{sessionId}",
   tags: ["ai-connections"],
@@ -11754,7 +11754,7 @@ registerCurrentRoute({
 
 registerCurrentRoute({
   method: "get", path: "/api/companies/{companyId}/ai-connections/login/{sessionId}/setup",
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
   tags: ["ai-connections"], summary: "Reopen an owned saved AI sign-in with its original account and environment",
   responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
 });
@@ -11859,8 +11859,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/tools/gallery",
   tags: ["tool-access"],
@@ -11868,8 +11868,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/tools/apps/{galleryKey}/preflight",
   tags: ["tool-access"],
@@ -11881,8 +11881,8 @@ const OWN_MCP_SERVER_KEY = "When a person's own MCP server needs an API key, the
   + "An agent cannot enter the key and must not ask for it in chat. Link that page and reply instead of creating the connection here.";
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/tools/apps/connect",
   tags: ["tool-access"],
@@ -11900,8 +11900,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/tools/apps/{connectionId}/finish",
   tags: ["tool-access"],
@@ -11918,8 +11918,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/tools/apps/{connectionId}/finalize-oauth-access",
   tags: ["tool-access"],
@@ -11941,8 +11941,8 @@ const QUARANTINED_ACTION_REVIEW = "Catalog entries with status quarantined are n
   + "When asked to use a quarantined action, say it is waiting for review, link that page and reply; do not search for another route.";
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/tools/apps/attention",
   tags: ["tool-access"],
@@ -11951,8 +11951,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/tools/action-requests",
   tags: ["tool-access"],
@@ -11960,8 +11960,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/tools/examples",
   tags: ["tool-access"],
@@ -11969,8 +11969,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/tools/examples/{id}/install",
   tags: ["tool-access"],
@@ -12000,8 +12000,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/tools/applications",
   tags: ["tool-access"],
@@ -12009,8 +12009,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/tools/applications",
   tags: ["tool-access"],
@@ -12025,8 +12025,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "patch",
   path: "/api/tool-applications/{applicationId}",
   tags: ["tool-access"],
@@ -12035,8 +12035,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "delete",
   path: "/api/tool-applications/{applicationId}",
   tags: ["tool-access"],
@@ -12044,8 +12044,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/tools/connections",
   tags: ["tool-access"],
@@ -12053,8 +12053,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/tools/connections",
   tags: ["tool-access"],
@@ -12071,8 +12071,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/tool-connections/{connectionId}",
   tags: ["tool-access"],
@@ -12080,8 +12080,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/tools/connections/{connectionId}/start-authorization",
   tags: ["tool-access"],
@@ -12090,7 +12090,7 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/agents/me/connections/{connectionId}/start-authorization",
   tags: ["tool-access"],
@@ -12099,8 +12099,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/tool-connections/{connectionId}/grants",
   tags: ["tool-access"],
@@ -12108,8 +12108,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/tool-connections/{connectionId}/grants/installations",
   tags: ["tool-access"],
@@ -12124,8 +12124,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/tool-connections/{connectionId}/grants/{grantId}/delegations",
   tags: ["tool-access"],
@@ -12141,8 +12141,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "delete",
   path: "/api/tool-connections/{connectionId}/grants/{grantId}/delegations/{delegationId}",
   tags: ["tool-access"],
@@ -12150,8 +12150,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "delete",
   path: "/api/tool-connections/{connectionId}/grants/{grantId}",
   tags: ["tool-access"],
@@ -12159,8 +12159,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/tool-connections/{connectionId}/review-counts",
   tags: ["tool-access"],
@@ -12169,8 +12169,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/tool-connections/{connectionId}/usage",
   tags: ["tool-access"],
@@ -12178,8 +12178,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "put",
   path: "/api/tool-connections/{connectionId}/grants/{grantId}/members",
   tags: ["tool-access"],
@@ -12187,8 +12187,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/tool-connections/{connectionId}/railway/ssh",
   tags: ["tool-access"],
@@ -12206,8 +12206,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "get",
   path: "/api/tool-connections/{connectionId}/installs",
   tags: ["tool-access"],
@@ -12215,8 +12215,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "put",
   path: "/api/tool-connections/{connectionId}/installs",
   tags: ["tool-access"],
@@ -12225,8 +12225,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "patch",
   path: "/api/tool-connections/{connectionId}",
   tags: ["tool-access"],
@@ -12235,8 +12235,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "delete",
   path: "/api/tool-connections/{connectionId}",
   tags: ["tool-access"],
@@ -12244,8 +12244,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/tool-connections/{connectionId}/health-check",
   tags: ["tool-access"],
@@ -12253,8 +12253,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/tool-connections/{connectionId}/reconnect",
   tags: ["tool-access"],
@@ -12270,8 +12270,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/tool-connections/{connectionId}/catalog/refresh",
   tags: ["tool-access"],
@@ -12279,8 +12279,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/tool-connections/{connectionId}/catalog",
   tags: ["tool-access"],
@@ -12289,8 +12289,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:audit",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:audit",
   method: "get",
   path: "/api/tool-connections/{connectionId}/activity",
   tags: ["tool-access"],
@@ -12299,48 +12299,48 @@ registerCurrentRoute({
 
 for (const provider of ["aggregator", "composio"] as const) {
   registerCurrentRoute({
-    "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+    "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
     method: "get", path: `/api/tool-connections/{connectionId}/${provider}/apps`, tags: ["tool-access"],
     summary: "List upstream account observations for the current connection manager",
   });
   registerCurrentRoute({
-    "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+    "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
     method: "post", path: `/api/tool-connections/{connectionId}/${provider}/apps/sync`, tags: ["tool-access"],
     summary: "Start upstream account discovery without changing tool access",
     body: provider === "aggregator" ? aggregatorAppsSyncSchema : composioAppsSyncSchema,
   });
   registerCurrentRoute({
-    "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:configure",
+    "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:configure",
     method: "post", path: `/api/tool-connections/{connectionId}/${provider}/apps/refresh`, tags: ["tool-access"],
     summary: "Refresh upstream account observations",
     body: provider === "aggregator" ? aggregatorAppsRefreshSchema : composioAppsRefreshSchema,
   });
 }
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "put", path: "/api/tool-connections/{connectionId}/aggregator/discovery", tags: ["tool-access"],
   summary: "Save manager-owned optional Arcade account discovery credentials",
   body: arcadeDiscoverySetupSchema,
 });
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post", path: "/api/tool-connections/{connectionId}/composio/apps/{toolkit}/setup", tags: ["tool-access"],
   summary: "Start or verify Composio app authorization through a saved gateway",
   body: composioAppSetupSchema,
 });
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post", path: "/api/tool-connections/{connectionId}/composio/apps/{toolkit}/accounts", tags: ["tool-access"],
   summary: "Manage a Composio account through a saved gateway",
   body: composioAppAccountSchema,
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/tool-connections/{connectionId}/test-agents",
   tags: ["tool-access"],
@@ -12348,8 +12348,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/tool-connections/{connectionId}/test-agents/{agentId}/access",
   tags: ["tool-access"],
@@ -12357,8 +12357,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:test",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:test",
   method: "post",
   path: "/api/tool-connections/{connectionId}/test-calls",
   tags: ["tool-access"],
@@ -12376,8 +12376,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:test",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:test",
   method: "get",
   path: "/api/tool-connections/{connectionId}/test-calls/{actionRequestId}",
   tags: ["tool-access"],
@@ -12393,8 +12393,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/tools/oauth/{connectionId}/start",
   tags: ["tool-access"],
@@ -12413,28 +12413,28 @@ registerCurrentRoute({
   method: "get",
   path: "/api/tools/oauth/cloud-connector/callback",
   tags: ["tool-access"],
-  summary: "Handle a brokered Crewforge Cloud OAuth callback",
+  summary: "Handle a brokered CorpForge Cloud OAuth callback",
 });
 
 registerCurrentRoute({
   method: "get",
-  path: "/api/tools/oauth/crewforge-id/callback",
+  path: "/api/tools/oauth/corpforge-id/callback",
   tags: ["tool-access"],
-  summary: "Handle a legacy brokered Crewforge ID OAuth callback",
+  summary: "Handle a legacy brokered CorpForge ID OAuth callback",
 });
 
 registerCurrentRoute({
   method: "get",
   path: "/api/tools/oauth/cloud-connector/enrollment",
   tags: ["tool-access"],
-  summary: "Get Crewforge Cloud connector enrollment status",
+  summary: "Get CorpForge Cloud connector enrollment status",
 });
 
 registerCurrentRoute({
   method: "post",
   path: "/api/tools/oauth/cloud-connector/enrollment",
   tags: ["tool-access"],
-  summary: "Start Crewforge Cloud connector enrollment",
+  summary: "Start CorpForge Cloud connector enrollment",
   body: z
     .object({ companyId: z.string().min(1), label: z.string().optional() })
     .strict(),
@@ -12451,7 +12451,7 @@ registerCurrentRoute({
   method: "get",
   path: "/api/tools/oauth/cloud-connector/enrollment-callback",
   tags: ["tool-access"],
-  summary: "Complete Crewforge Cloud connector enrollment",
+  summary: "Complete CorpForge Cloud connector enrollment",
   query: z
     .object({
       enrollment_id: z.string().min(1),
@@ -12469,8 +12469,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "get",
   path: "/api/tool-connections/{connectionId}/profile-configuration",
   tags: ["tool-access"],
@@ -12478,8 +12478,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "get",
   path: "/api/companies/{companyId}/tools/profiles",
   tags: ["tool-access"],
@@ -12487,8 +12487,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/companies/{companyId}/tools/profiles",
   tags: ["tool-access"],
@@ -12503,8 +12503,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "get",
   path: "/api/companies/{companyId}/tools/profiles/effective/agents/{agentId}",
   tags: ["tool-access"],
@@ -12512,8 +12512,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "get",
   path: "/api/tool-profiles/{profileId}/new-tools",
   tags: ["tool-access"],
@@ -12521,8 +12521,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "patch",
   path: "/api/tool-profiles/{profileId}",
   tags: ["tool-access"],
@@ -12531,8 +12531,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/tool-profiles/{profileId}/duplicate",
   tags: ["tool-access"],
@@ -12547,8 +12547,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "delete",
   path: "/api/tool-profiles/{profileId}",
   tags: ["tool-access"],
@@ -12563,8 +12563,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/tool-profiles/{profileId}/new-tools/review",
   tags: ["tool-access"],
@@ -12579,8 +12579,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/tool-profiles/{profileId}/entries",
   tags: ["tool-access"],
@@ -12595,8 +12595,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "patch",
   path: "/api/tool-profile-entries/{entryId}",
   tags: ["tool-access"],
@@ -12605,8 +12605,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "delete",
   path: "/api/tool-profile-entries/{entryId}",
   tags: ["tool-access"],
@@ -12614,8 +12614,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/companies/{companyId}/tools/profiles/{profileId}/bind",
   tags: ["tool-access"],
@@ -12632,8 +12632,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/companies/{companyId}/tools/profiles/{profileId}/unbind",
   tags: ["tool-access"],
@@ -12643,8 +12643,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:runtime",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:runtime",
   method: "get",
   path: "/api/companies/{companyId}/tools/runtime-slots",
   tags: ["tool-access"],
@@ -12652,8 +12652,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:runtime",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:runtime",
   method: "post",
   path: "/api/companies/{companyId}/tools/runtime-slots/{id}/stop",
   tags: ["tool-access"],
@@ -12661,8 +12661,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:runtime",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:runtime",
   method: "post",
   path: "/api/companies/{companyId}/tools/runtime-slots/{id}/restart",
   tags: ["tool-access"],
@@ -12670,8 +12670,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:runtime",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:runtime",
   method: "get",
   path: "/api/companies/{companyId}/tools/runtime-health",
   tags: ["tool-access"],
@@ -12679,8 +12679,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:audit",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:audit",
   method: "get",
   path: "/api/companies/{companyId}/tools/runs/{runId}/decisions",
   tags: ["tool-access"],
@@ -12688,8 +12688,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "get",
   path: "/api/companies/{companyId}/tools/trust-rules",
   tags: ["tool-access"],
@@ -12697,8 +12697,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "get",
   path: "/api/companies/{companyId}/tools/policies",
   tags: ["tool-access"],
@@ -12706,8 +12706,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/companies/{companyId}/tools/policies/reorder",
   tags: ["tool-access"],
@@ -12716,8 +12716,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/companies/{companyId}/tools/policies",
   tags: ["tool-access"],
@@ -12732,8 +12732,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/companies/{companyId}/tools/policies/{policyId}/duplicate",
   tags: ["tool-access"],
@@ -12748,8 +12748,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "patch",
   path: "/api/companies/{companyId}/tools/policies/{policyId}",
   tags: ["tool-access"],
@@ -12758,8 +12758,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "delete",
   path: "/api/companies/{companyId}/tools/policies/{policyId}",
   tags: ["tool-access"],
@@ -12781,8 +12781,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:profiles",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:profiles",
   method: "post",
   path: "/api/companies/{companyId}/tools/trust-rules/{policyId}/revoke",
   tags: ["tool-access"],
@@ -12791,7 +12791,7 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest", "x-crewforge-connection-management": "connections:read",
+  "x-corpforge-transport": "rest", "x-corpforge-connection-management": "connections:read",
   method: "get",
   path: "/api/companies/{companyId}/tools/stdio-templates",
   tags: ["tool-access"],
@@ -12837,8 +12837,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/tools/policy/test",
   tags: ["tool-access"],
@@ -12901,8 +12901,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:gateway",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:gateway",
   method: "get",
   path: "/api/companies/{companyId}/tools/gateways",
   tags: ["tool-gateway"],
@@ -12910,8 +12910,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:gateway",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:gateway",
   method: "post",
   path: "/api/companies/{companyId}/tools/gateways",
   tags: ["tool-gateway"],
@@ -12928,8 +12928,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:gateway",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:gateway",
   method: "patch",
   path: "/api/tool-gateway/gateways/{gatewayId}",
   tags: ["tool-gateway"],
@@ -12946,8 +12946,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:gateway",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:gateway",
   method: "post",
   path: "/api/tool-gateway/gateways/{gatewayId}/tokens",
   tags: ["tool-gateway"],
@@ -12965,7 +12965,7 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
+  "x-corpforge-transport": "rest",
   method: "post",
   path: "/api/tool-gateway/gateway-tokens/{tokenId}/reveal",
   tags: ["tool-gateway"],
@@ -12983,8 +12983,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:gateway",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:gateway",
   method: "post",
   path: "/api/tool-gateway/gateway-tokens/{tokenId}/revoke",
   tags: ["tool-gateway"],
@@ -13106,7 +13106,7 @@ registerCurrentRoute({
 });
 registerCurrentRoute({
   method: "delete", path: "/api/companies/{companyId}/agents/{agentId}/dot-binding", tags: ["agents"],
-  summary: "Revoke a Dot connection and fence its active Crewforge assignments",
+  summary: "Revoke a Dot connection and fence its active CorpForge assignments",
   responses: { 204: { description: "Dot connection revoked; external stop is unconfirmed" },
     400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
 });
@@ -13160,7 +13160,7 @@ registerCurrentRoute({
 });
 registerCurrentRoute({
   method: "post", path: "/api/companies/{companyId}/agents/{agentId}/grok-binding/stop", tags: ["agents"],
-  summary: "Revoke Crewforge work-session authority without confirming remote termination",
+  summary: "Revoke CorpForge work-session authority without confirming remote termination",
   body: stopGrokWorkSchema,
   responses: { 200: r.ok(),
     400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound, 409: r.conflict },
@@ -13181,7 +13181,7 @@ registerCurrentRoute({
 
 const ASSISTANT_CONNECTION_SETUP_PERSON_ONLY = "Person-only: a person connects their own assistant, such as Claude, ChatGPT or another MCP client, in their browser on "
   + "[Assistant connections](/<prefix>/apps/assistant-connection), with this conversation's company prefix as <prefix>. "
-  + "That page gives the invitation and server URL to paste into the assistant; the assistant then opens a Crewforge consent screen where the person picks the company and approves access. "
+  + "That page gives the invitation and server URL to paste into the assistant; the assistant then opens a CorpForge consent screen where the person picks the company and approves access. "
   + "The consent screen offers only access within that person's own role: a read-only member can grant read access but not writes. "
   + "An agent cannot read this setup or approve consent for anyone: these routes accept only the person's own signed-in browser session. "
   + "Do not search for another route; link that page, say the person approves access there themselves, and reply.";
@@ -13356,8 +13356,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:runtime",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:runtime",
   method: "get",
   path: "/api/tool-gateway/runtime-slots",
   tags: ["tool-gateway"],
@@ -13366,8 +13366,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:runtime",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:runtime",
   method: "post",
   path: "/api/tool-gateway/runtime-slots/{slotId}/stop",
   tags: ["tool-gateway"],
@@ -13377,8 +13377,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:runtime",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:runtime",
   method: "post",
   path: "/api/tool-gateway/runtime-slots/{slotId}/restart",
   tags: ["tool-gateway"],
@@ -13388,8 +13388,8 @@ registerCurrentRoute({
 });
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:audit",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:audit",
   method: "get",
   path: "/api/tool-gateway/audit",
   tags: ["tool-gateway"],
@@ -13512,9 +13512,9 @@ export function buildOpenApiDocument(): any {
   return applyPluginSettingsVisibility(applyDocumentFixups({
     openapi: "3.0.0",
     info: {
-      title: "Crewforge API",
+      title: "CorpForge API",
       version: "1.0.0",
-      description: "REST API for the Crewforge AI agent management platform",
+      description: "REST API for the CorpForge AI agent management platform",
     },
     servers: [{ url: "/" }],
     components: registry.buildComponents(),
@@ -13533,8 +13533,8 @@ export function openApiRoutes() {
 }
 
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/ai-connections/local",
   tags: ["ai-connections"],
@@ -13543,8 +13543,8 @@ registerCurrentRoute({
   responses: { 201: r.ok(), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 422: r.unprocessable },
 });
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/ai-connections/local/attempts",
   tags: ["ai-connections"], summary: "Prepare an isolated local subscription sign-in",
@@ -13552,16 +13552,16 @@ registerCurrentRoute({
   responses: { 201: r.ok(), 400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 422: r.unprocessable },
 });
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "delete",
   path: "/api/companies/{companyId}/ai-connections/local/attempts/{sessionId}",
   tags: ["ai-connections"], summary: "Cancel an owned local subscription sign-in",
   responses: { 200: r.ok(), 401: r.unauthorized, 403: r.forbidden, 404: r.notFound },
 });
 registerCurrentRoute({
-  "x-crewforge-transport": "rest",
-  "x-crewforge-connection-management": "connections:configure",
+  "x-corpforge-transport": "rest",
+  "x-corpforge-connection-management": "connections:configure",
   method: "post",
   path: "/api/companies/{companyId}/ai-connections/local/check",
   tags: ["ai-connections"], summary: "Check an owned local subscription sign-in without saving a connection",

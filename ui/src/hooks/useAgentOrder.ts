@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import {
   AGENT_ORDER_UPDATED_EVENT,
   getAgentOrderStorageKey,

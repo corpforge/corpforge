@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { and, eq } from "drizzle-orm";
-import { isUuidLike } from "@crewforge/shared";
+import { isUuidLike } from "@corpforge/shared";
 import {
   agents,
   heartbeatRuns,
@@ -8,7 +8,7 @@ import {
   projects,
   runIdentityContexts,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { forbidden } from "../errors.js";
 import { captureRunIdentity, type RunIdentityContext } from "./run-identity.js";
 import {

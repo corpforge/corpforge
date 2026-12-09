@@ -5,8 +5,8 @@ import type {
   ToolMcpGatewayToken,
   ToolMcpGatewayWithTokens,
   ToolProfileWithDetails,
-} from "@crewforge/shared";
-import { humanizeConnectionDisplayName, isToolConnectionAttentionHealth } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { humanizeConnectionDisplayName, isToolConnectionAttentionHealth } from "@corpforge/shared";
 
 /** Days before expiry at which we surface a token as "Expiring". */
 export const TOKEN_EXPIRING_WINDOW_DAYS = 14;

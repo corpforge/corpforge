@@ -1,15 +1,15 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import { createPluginWorkerManager } from "../services/plugin-worker-manager.js";
 import { idleWorkSnapshot } from "../services/task-admission.js";
 
 it("bounds actual provider reads across caller timeouts, plugins, retries, and worker exit", async () => {
   const baseline = idleWorkSnapshot().active;
   const manager = createPluginWorkerManager();
-  const manifest: CrewforgePluginManifestV1 = { id: "fixture.inspect", apiVersion: 1, version: "1.0.0",
-    displayName: "Inspection fixture", description: "Inspection fixture", author: "Crewforge", categories: ["automation"], capabilities: [], entrypoints: { worker: "worker.cjs" } };
+  const manifest: CorpforgePluginManifestV1 = { id: "fixture.inspect", apiVersion: 1, version: "1.0.0",
+    displayName: "Inspection fixture", description: "Inspection fixture", author: "CorpForge", categories: ["automation"], capabilities: [], entrypoints: { worker: "worker.cjs" } };
   const params = { driverKey: "fixture", companyId: "fixture-company", environmentId: "fixture-environment",
     config: {}, providerLeaseId: "fixture-resource", leaseMetadata: { holdInspection: true } };
   try {

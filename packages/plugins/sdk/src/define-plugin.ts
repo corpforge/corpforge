@@ -1,9 +1,9 @@
 import type { PluginWorkspaceParams, PluginWorkspaceResult } from "./workspace-provider.js";
 import type { PluginEnvironmentTaskParams, PluginEnvironmentTaskResult } from "./environment-tasks.js";
-import type { AgentLifecycleRequest, AgentLifecycleResult } from "@crewforge/shared";
-import type { AiConnectionRouterRequest, AiConnectionRouterResult } from "@crewforge/shared";
+import type { AgentLifecycleRequest, AgentLifecycleResult } from "@corpforge/shared";
+import type { AiConnectionRouterRequest, AiConnectionRouterResult } from "@corpforge/shared";
 /**
- * `definePlugin` — the top-level helper for authoring a Crewforge plugin.
+ * `definePlugin` — the top-level helper for authoring a CorpForge plugin.
  *
  * Plugin authors call `definePlugin()` and export the result as the default
  * export from their worker entrypoint. The host imports the worker module,
@@ -15,7 +15,7 @@ import type { AiConnectionRouterRequest, AiConnectionRouterResult } from "@crewf
  * @example
  * ```ts
  * // dist/worker.ts
- * import { definePlugin } from "@crewforge/plugin-sdk";
+ * import { definePlugin } from "@corpforge/plugin-sdk";
  *
  * export default definePlugin({
  *   async setup(ctx) {
@@ -349,7 +349,7 @@ export interface PluginDefinition {
   onApiRequest?(input: PluginApiRequestInput): Promise<PluginApiResponse>;
 
   /**
-   * Called when Crewforge scans issue/comment/document content and asks this
+   * Called when CorpForge scans issue/comment/document content and asks this
    * plugin whether any sanitized URL candidates belong to its external object
    * providers. The host has already stripped URL userinfo, query strings, and
    * fragments unless provider-safe identity components were explicitly hashed.
@@ -380,7 +380,7 @@ export interface PluginDefinition {
   onRouteAiConnection?(params: AiConnectionRouterRequest): Promise<AiConnectionRouterResult>;
 
   /**
-   * Called when Crewforge needs the current normalized status for one external
+   * Called when CorpForge needs the current normalized status for one external
    * object owned by a manifest-declared provider.
    *
    * Requires `external.objects.read`.
@@ -571,7 +571,7 @@ export interface PluginDefinition {
 }
 
 // ---------------------------------------------------------------------------
-// CrewforgePlugin — the sealed object returned by definePlugin()
+// CorpforgePlugin — the sealed object returned by definePlugin()
 // ---------------------------------------------------------------------------
 
 /**
@@ -582,7 +582,7 @@ export interface PluginDefinition {
  *
  * @see PLUGIN_SPEC.md §14 — SDK Surface
  */
-export interface CrewforgePlugin {
+export interface CorpforgePlugin {
   /** The original plugin definition passed to `definePlugin()`. */
   readonly definition: PluginDefinition;
 }
@@ -592,18 +592,18 @@ export interface CrewforgePlugin {
 // ---------------------------------------------------------------------------
 
 /**
- * Define a Crewforge plugin.
+ * Define a CorpForge plugin.
  *
  * Call this function in your worker entrypoint and export the result as the
  * default export. The host will import the module and call lifecycle methods
  * on the returned object.
  *
  * @param definition - Plugin lifecycle handlers
- * @returns A sealed `CrewforgePlugin` object for the host to consume
+ * @returns A sealed `CorpforgePlugin` object for the host to consume
  *
  * @example
  * ```ts
- * import { definePlugin } from "@crewforge/plugin-sdk";
+ * import { definePlugin } from "@corpforge/plugin-sdk";
  *
  * export default definePlugin({
  *   async setup(ctx) {
@@ -621,6 +621,6 @@ export interface CrewforgePlugin {
  *
  * @see PLUGIN_SPEC.md §14.1 — Example SDK Shape
  */
-export function definePlugin(definition: PluginDefinition): CrewforgePlugin {
+export function definePlugin(definition: PluginDefinition): CorpforgePlugin {
   return Object.freeze({ definition });
 }

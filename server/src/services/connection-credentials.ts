@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
-import { companySecrets, companySecretVersions, companySecretProposals, managedAgentProfiles, routineTriggers, userSecretDefinitions, type Db, type connectionGrants, type toolConnections } from "@crewforge/db";
-import type { ToolCredentialSecretRef } from "@crewforge/shared";
-import { connectionCredentialConfigPath } from "@crewforge/shared";
+import { companySecrets, companySecretVersions, companySecretProposals, managedAgentProfiles, routineTriggers, userSecretDefinitions, type Db, type connectionGrants, type toolConnections } from "@corpforge/db";
+import type { ToolCredentialSecretRef } from "@corpforge/shared";
+import { connectionCredentialConfigPath } from "@corpforge/shared";
 import { unprocessable } from "../errors.js";
 import { secretService } from "./secrets.js";
 
-export { connectionCredentialConfigPath } from "@crewforge/shared";
+export { connectionCredentialConfigPath } from "@corpforge/shared";
 
 type CredentialDb = Parameters<typeof secretService>[0];
 type SecretActor = Parameters<ReturnType<typeof secretService>["create"]>[2];
@@ -91,7 +91,7 @@ export async function writeConnectionCredential(
     if (input.definitionKey) {
       [definition] = await db.insert(userSecretDefinitions).values({
         ...metadata, key: input.definitionKey, companyId: input.companyId,
-        managedMode: "crewforge_managed", createdByUserId: input.actor?.userId, createdByAgentId: input.actor?.agentId,
+        managedMode: "corpforge_managed", createdByUserId: input.actor?.userId, createdByAgentId: input.actor?.agentId,
       }).onConflictDoNothing().returning();
       if (definition) createdDefinitionId = definition.id;
       else [definition] = await db.select().from(userSecretDefinitions).where(and(

@@ -1,17 +1,17 @@
 ---
 name: release-changelog
 description: >
-  Generate the stable Crewforge release changelog at releases/vYYYY.MDD.P.md by
+  Generate the stable CorpForge release changelog at releases/vYYYY.MDD.P.md by
   reading commits, changesets, and merged PR context since the last stable tag.
 ---
 
 # Release Changelog Skill
 
-Generate the user-facing changelog for the **stable** Crewforge release.
+Generate the user-facing changelog for the **stable** CorpForge release.
 
 ## Versioning Model
 
-Crewforge uses **calendar versioning (calver)**:
+CorpForge uses **calendar versioning (calver)**:
 
 - Stable releases: `YYYY.MDD.P` (e.g. `2026.318.0`)
 - Canary releases: `YYYY.MDD.P-canary.N` (e.g. `2026.318.1-canary.0`)
@@ -42,7 +42,7 @@ source commit, not the tip of `master`:
 
   ```bash
   git fetch origin --tags
-  npm view crewforge dist-tags   # the beta dist-tag names the version
+  npm view corpforge dist-tags   # the beta dist-tag names the version
   git rev-parse 'beta/v{beta-version}^{commit}'
   ```
 
@@ -188,7 +188,7 @@ When a bullet item clearly maps to a merged pull request, add inline attribution
 end of the entry in this format:
 
 ```
-- **Feature name** — Description. ([#123](https://github.com/enrik-0/crewforge/pull/123), @contributor1, @contributor2)
+- **Feature name** — Description. ([#123](https://github.com/corpforge/corpforge/pull/123), @contributor1, @contributor2)
 ```
 
 Rules:
@@ -211,14 +211,14 @@ the planned stable version. Resolve it with
 promotion date slips, the version re-resolves at dispatch — the beta-keyed
 filename makes that harmless; refresh the title when it happens.
 
-The opening line of the changelog must be an H1 of the format `# Crewforge {version}`
-(no braces), e.g. `# Crewforge v2026.618.0`. Always include the `Crewforge ` prefix and
+The opening line of the changelog must be an H1 of the format `# CorpForge {version}`
+(no braces), e.g. `# CorpForge v2026.618.0`. Always include the `CorpForge ` prefix and
 the `v` on the version.
 
 Template:
 
 ```markdown
-# Crewforge vYYYY.MDD.P
+# CorpForge vYYYY.MDD.P
 
 > Released: YYYY-MM-DD
 
@@ -265,7 +265,7 @@ If there are no contributors left after exclusions, then just skip this section 
 ## Step 5b — Upsert The Release Case
 
 After writing `releases/vYYYY.MDD.P.md`, emit or refresh the top-level release
-case when the run has Crewforge API context. Use `skills/crewforge/references/cases.md`
+case when the run has CorpForge API context. Use `skills/corpforge/references/cases.md`
 as the API contract. If the API returns `403 Cases are disabled`, report that
 Cases must be enabled and continue with the changelog file only.
 
@@ -275,9 +275,9 @@ Request:
 POST /api/companies/:companyId/cases
 {
   "caseType": "release",
-  "key": "crewforge-release:vYYYY.MDD.P",
-  "title": "Crewforge vYYYY.MDD.P release",
-  "summary": "Stable Crewforge release notes for vYYYY.MDD.P.",
+  "key": "corpforge-release:vYYYY.MDD.P",
+  "title": "CorpForge vYYYY.MDD.P release",
+  "summary": "Stable CorpForge release notes for vYYYY.MDD.P.",
   "status": "in_progress",
   "fields": {
     "schema_version": 1,
@@ -311,7 +311,7 @@ Then write the changelog into the case body document:
 ```http
 PUT /api/cases/:releaseCaseId/documents/body
 {
-  "title": "Crewforge vYYYY.MDD.P changelog",
+  "title": "CorpForge vYYYY.MDD.P changelog",
   "format": "markdown",
   "body": "<contents of releases/vYYYY.MDD.P.md>",
   "changeSummary": "Initial stable changelog"
@@ -326,7 +326,7 @@ and retry once.
 
 Before handing it off:
 
-1. confirm the H1 heading is `# Crewforge {version}` (e.g. `# Crewforge v2026.618.0`) with the stable version only
+1. confirm the H1 heading is `# CorpForge {version}` (e.g. `# CorpForge v2026.618.0`) with the stable version only
 2. confirm there is no `-canary` language in the title or filename
 3. confirm any breaking changes have an upgrade path
 4. confirm the `release` case exists or explain why Cases were unavailable

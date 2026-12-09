@@ -22,9 +22,9 @@ require_cmd() {
 require_cmd curl
 require_cmd jq
 
-CREWFORGE_API_URL="${CREWFORGE_API_URL:-http://localhost:3100}"
-API_BASE="${CREWFORGE_API_URL%/}/api"
-COMPANY_ID="${COMPANY_ID:-${CREWFORGE_COMPANY_ID:-}}"
+CORPFORGE_API_URL="${CORPFORGE_API_URL:-http://localhost:3100}"
+API_BASE="${CORPFORGE_API_URL%/}/api"
+COMPANY_ID="${COMPANY_ID:-${CORPFORGE_COMPANY_ID:-}}"
 COMPANY_SELECTOR="${COMPANY_SELECTOR:-}"
 
 HERMES_AGENT_NAME="${HERMES_AGENT_NAME:-Hermes Gateway Smoke Agent}"
@@ -34,7 +34,7 @@ HERMES_GATEWAY_API_KEY="${HERMES_GATEWAY_API_KEY:-${API_SERVER_KEY:-}}"
 HERMES_GATEWAY_ALLOW_INSECURE_HTTP="${HERMES_GATEWAY_ALLOW_INSECURE_HTTP:-0}"
 HERMES_GATEWAY_SESSION_KEY_STRATEGY="${HERMES_GATEWAY_SESSION_KEY_STRATEGY:-issue}"
 HERMES_GATEWAY_TIMEOUT_SEC="${HERMES_GATEWAY_TIMEOUT_SEC:-180}"
-CREWFORGE_API_URL_FOR_HERMES="${CREWFORGE_API_URL_FOR_HERMES:-}"
+CORPFORGE_API_URL_FOR_HERMES="${CORPFORGE_API_URL_FOR_HERMES:-}"
 GATEWAY_PROBE_TIMEOUT_SEC="${GATEWAY_PROBE_TIMEOUT_SEC:-4}"
 HERMES_JOIN_OUTPUT_FILE="${HERMES_JOIN_OUTPUT_FILE:-}"
 
@@ -42,32 +42,32 @@ print_usage() {
   cat <<'EOF'
 Hermes gateway join smoke
 
-Creates a Hermes gateway agent from an agent-only Crewforge invite, approves the
-join request, claims the one-time Crewforge API key, and verifies the stored
+Creates a Hermes gateway agent from an agent-only CorpForge invite, approves the
+join request, claims the one-time CorpForge API key, and verifies the stored
 adapter config without printing raw secrets.
 
 Required:
-  CREWFORGE_API_URL=http://127.0.0.1:3100
-  CREWFORGE_AUTH_HEADER='Bearer <board-token>'     # or CREWFORGE_COOKIE
+  CORPFORGE_API_URL=http://127.0.0.1:3100
+  CORPFORGE_AUTH_HEADER='Bearer <board-token>'     # or CORPFORGE_COOKIE
   HERMES_GATEWAY_API_KEY=<API_SERVER_KEY>
 
 Common flags:
   COMPANY_ID=<uuid> or COMPANY_SELECTOR=<prefix|name|uuid>
   HERMES_GATEWAY_API_BASE_URL=http://127.0.0.1:8642
   HERMES_GATEWAY_PROBE_URL=http://127.0.0.1:8642
-  CREWFORGE_API_URL_FOR_HERMES=http://host.docker.internal:3100
+  CORPFORGE_API_URL_FOR_HERMES=http://host.docker.internal:3100
   HERMES_GATEWAY_ALLOW_INSECURE_HTTP=1             # dev-only non-loopback HTTP
   HERMES_GATEWAY_SESSION_KEY_STRATEGY=issue|agent|run|none
   HERMES_JOIN_OUTPUT_FILE=/secure/path/join-output.json
 
 Notes:
-  HERMES_GATEWAY_API_BASE_URL is stored on the Crewforge adapter and must be
-  reachable by the Crewforge server. HERMES_GATEWAY_PROBE_URL is only used by
-  this operator shell to preflight /health, which is useful when Crewforge talks
+  HERMES_GATEWAY_API_BASE_URL is stored on the CorpForge adapter and must be
+  reachable by the CorpForge server. HERMES_GATEWAY_PROBE_URL is only used by
+  this operator shell to preflight /health, which is useful when CorpForge talks
   to the gateway over a Docker network name but the operator probes localhost.
 
   Raw API keys are redacted from logs. HERMES_JOIN_OUTPUT_FILE contains the
-  claimed Crewforge agent API key and is written chmod 600.
+  claimed CorpForge agent API key and is written chmod 600.
 
 See doc/HERMES_GATEWAY_SMOKE.md for Docker Desktop, Linux, same-network,
 LAN/private-network, and reverse-proxy/TLS examples.
@@ -82,13 +82,13 @@ case "${1:-}" in
 esac
 
 AUTH_HEADERS=()
-if [[ -n "${CREWFORGE_AUTH_HEADER:-}" ]]; then
-  AUTH_HEADERS+=(-H "Authorization: ${CREWFORGE_AUTH_HEADER}")
-elif [[ -n "${CREWFORGE_API_KEY:-}" ]]; then
-  AUTH_HEADERS+=(-H "Authorization: Bearer ${CREWFORGE_API_KEY}")
+if [[ -n "${CORPFORGE_AUTH_HEADER:-}" ]]; then
+  AUTH_HEADERS+=(-H "Authorization: ${CORPFORGE_AUTH_HEADER}")
+elif [[ -n "${CORPFORGE_API_KEY:-}" ]]; then
+  AUTH_HEADERS+=(-H "Authorization: Bearer ${CORPFORGE_API_KEY}")
 fi
-if [[ -n "${CREWFORGE_COOKIE:-}" ]]; then
-  AUTH_HEADERS+=(-H "Cookie: ${CREWFORGE_COOKIE}")
+if [[ -n "${CORPFORGE_COOKIE:-}" ]]; then
+  AUTH_HEADERS+=(-H "Cookie: ${CORPFORGE_COOKIE}")
 fi
 
 RESPONSE_CODE=""
@@ -110,7 +110,7 @@ hash_prefix() {
 redact_text() {
   local text="$1"
   local secret
-  for secret in "${HERMES_GATEWAY_API_KEY:-}" "${CLAIM_SECRET:-}" "${AGENT_API_KEY:-}" "${CREWFORGE_AUTH_HEADER:-}" "${CREWFORGE_COOKIE:-}" "${CREWFORGE_API_KEY:-}"; do
+  for secret in "${HERMES_GATEWAY_API_KEY:-}" "${CLAIM_SECRET:-}" "${AGENT_API_KEY:-}" "${CORPFORGE_AUTH_HEADER:-}" "${CORPFORGE_COOKIE:-}" "${CORPFORGE_API_KEY:-}"; do
     if [[ -n "$secret" ]]; then
       text="${text//$secret/[redacted len=${#secret}]}"
     fi
@@ -134,7 +134,7 @@ api_request() {
   if [[ "$path" == http://* || "$path" == https://* ]]; then
     url="$path"
   elif [[ "$path" == /api/* ]]; then
-    url="${CREWFORGE_API_URL%/}${path}"
+    url="${CORPFORGE_API_URL%/}${path}"
   else
     url="${API_BASE}${path}"
   fi
@@ -174,8 +174,8 @@ fail_board_auth_required() {
 [hermes-gateway-join] ERROR: ${operation} requires board/operator auth.
 
 Provide one of:
-  CREWFORGE_AUTH_HEADER="Bearer <board-token>"
-  CREWFORGE_COOKIE="<board-session-cookie>"
+  CORPFORGE_AUTH_HEADER="Bearer <board-token>"
+  CORPFORGE_COOKIE="<board-session-cookie>"
 
 Current auth context appears insufficient (HTTP ${RESPONSE_CODE}).
 EOF
@@ -259,7 +259,7 @@ assert_onboarding_contains() {
 probe_hermes_gateway() {
   [[ -n "$HERMES_GATEWAY_API_BASE_URL" ]] || fail "HERMES_GATEWAY_API_BASE_URL is required"
   [[ -n "$HERMES_GATEWAY_PROBE_URL" ]] || fail "HERMES_GATEWAY_PROBE_URL is required"
-  [[ -n "$HERMES_GATEWAY_API_KEY" ]] || fail "HERMES_GATEWAY_API_KEY or API_SERVER_KEY is required before any Crewforge state is mutated"
+  [[ -n "$HERMES_GATEWAY_API_KEY" ]] || fail "HERMES_GATEWAY_API_KEY or API_SERVER_KEY is required before any CorpForge state is mutated"
 
   if is_remote_plain_http "$HERMES_GATEWAY_API_BASE_URL" && [[ "$HERMES_GATEWAY_ALLOW_INSECURE_HTTP" != "1" ]]; then
     fail "HERMES_GATEWAY_API_BASE_URL uses non-loopback http. Set HERMES_GATEWAY_ALLOW_INSECURE_HTTP=1 for local-only unsafe HTTP, or use HTTPS."
@@ -268,16 +268,16 @@ probe_hermes_gateway() {
   local health_url="${HERMES_GATEWAY_PROBE_URL%/}/health"
   log "probing Hermes gateway health at ${health_url} with apiKey sha256=$(hash_prefix "$HERMES_GATEWAY_API_KEY") len=${#HERMES_GATEWAY_API_KEY}"
   if [[ "$HERMES_GATEWAY_PROBE_URL" != "$HERMES_GATEWAY_API_BASE_URL" ]]; then
-    log "Crewforge will store Hermes gateway URL ${HERMES_GATEWAY_API_BASE_URL}"
+    log "CorpForge will store Hermes gateway URL ${HERMES_GATEWAY_API_BASE_URL}"
   fi
   local code
   code="$(curl -sS -o /dev/null -w "%{http_code}" --max-time "$GATEWAY_PROBE_TIMEOUT_SEC" -H "Authorization: Bearer ${HERMES_GATEWAY_API_KEY}" "$health_url" || true)"
   if [[ "$code" != "200" ]]; then
-    fail "Hermes gateway health probe failed before mutating Crewforge state: ${health_url} returned HTTP ${code}. Start Hermes with API_SERVER_ENABLED=true API_SERVER_KEY=<key> hermes gateway run --replace --accept-hooks, or set HERMES_GATEWAY_API_BASE_URL/HERMES_GATEWAY_API_KEY."
+    fail "Hermes gateway health probe failed before mutating CorpForge state: ${health_url} returned HTTP ${code}. Start Hermes with API_SERVER_ENABLED=true API_SERVER_KEY=<key> hermes gateway run --replace --accept-hooks, or set HERMES_GATEWAY_API_BASE_URL/HERMES_GATEWAY_API_KEY."
   fi
 }
 
-log "checking Crewforge health"
+log "checking CorpForge health"
 api_request "GET" "/health"
 assert_status "200"
 log "deployment mode=$(jq -r '.deploymentMode // "unknown"' <<<"$RESPONSE_BODY") exposure=$(jq -r '.deploymentExposure // "unknown"' <<<"$RESPONSE_BODY")"
@@ -320,7 +320,7 @@ JOIN_PAYLOAD="$(jq -nc \
   --arg name "$HERMES_AGENT_NAME" \
   --arg apiBaseUrl "$HERMES_GATEWAY_API_BASE_URL" \
   --arg apiKey "$HERMES_GATEWAY_API_KEY" \
-  --arg crewforgeApiUrl "$CREWFORGE_API_URL_FOR_HERMES" \
+  --arg corpforgeApiUrl "$CORPFORGE_API_URL_FOR_HERMES" \
   --arg sessionKeyStrategy "$HERMES_GATEWAY_SESSION_KEY_STRATEGY" \
   --argjson timeoutSec "$HERMES_GATEWAY_TIMEOUT_SEC" \
   --argjson allowInsecure "$(if [[ "$HERMES_GATEWAY_ALLOW_INSECURE_HTTP" == "1" ]]; then echo true; else echo false; fi)" \
@@ -336,7 +336,7 @@ JOIN_PAYLOAD="$(jq -nc \
       timeoutSec: $timeoutSec
     }
   }
-  | if $crewforgeApiUrl != "" then .agentDefaultsPayload.crewforgeApiUrl = $crewforgeApiUrl else . end
+  | if $corpforgeApiUrl != "" then .agentDefaultsPayload.corpforgeApiUrl = $corpforgeApiUrl else . end
   | if $allowInsecure then .agentDefaultsPayload.dangerouslyAllowInsecureRemoteHttp = true else . end')"
 
 log "submitting Hermes gateway agent join request"
@@ -409,10 +409,10 @@ fi
 STORED_SESSION_STRATEGY="$(jq -r '.adapterConfig.sessionKeyStrategy // empty' <<<"$RESPONSE_BODY")"
 [[ "$STORED_SESSION_STRATEGY" == "$HERMES_GATEWAY_SESSION_KEY_STRATEGY" ]] || fail "stored sessionKeyStrategy mismatch: expected ${HERMES_GATEWAY_SESSION_KEY_STRATEGY}, got ${STORED_SESSION_STRATEGY:-<empty>}"
 
-if [[ -n "$CREWFORGE_API_URL_FOR_HERMES" ]]; then
-  STORED_CREWFORGE_API_URL="$(jq -r '.adapterConfig.crewforgeApiUrl // empty' <<<"$RESPONSE_BODY")"
-  [[ "$STORED_CREWFORGE_API_URL" == "$CREWFORGE_API_URL_FOR_HERMES" || "$(strip_trailing_slash "$STORED_CREWFORGE_API_URL")" == "$(strip_trailing_slash "$CREWFORGE_API_URL_FOR_HERMES")" ]] \
-    || fail "stored crewforgeApiUrl mismatch"
+if [[ -n "$CORPFORGE_API_URL_FOR_HERMES" ]]; then
+  STORED_CORPFORGE_API_URL="$(jq -r '.adapterConfig.corpforgeApiUrl // empty' <<<"$RESPONSE_BODY")"
+  [[ "$STORED_CORPFORGE_API_URL" == "$CORPFORGE_API_URL_FOR_HERMES" || "$(strip_trailing_slash "$STORED_CORPFORGE_API_URL")" == "$(strip_trailing_slash "$CORPFORGE_API_URL_FOR_HERMES")" ]] \
+    || fail "stored corpforgeApiUrl mismatch"
 fi
 
 log "success"

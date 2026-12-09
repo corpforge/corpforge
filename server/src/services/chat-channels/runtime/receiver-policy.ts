@@ -1,4 +1,4 @@
-import type { ChatProvider } from "@crewforge/shared";
+import type { ChatProvider } from "@corpforge/shared";
 
 export const RECEIVER_LEASE_KEYS = {
   discord: "discord_gateway_runtime",

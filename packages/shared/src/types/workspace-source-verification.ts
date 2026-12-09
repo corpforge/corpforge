@@ -17,7 +17,7 @@ export interface WorkspaceSourceVerificationFailure {
 }
 
 export type WorkspaceSourceInspection = {
-  schema: "crewforge.workspace-source-inspection.v1";
+  schema: "corpforge.workspace-source-inspection.v1";
   actionId: string;
   runId: string;
   observedAt: string;

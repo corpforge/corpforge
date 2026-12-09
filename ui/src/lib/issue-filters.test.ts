@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import type { ExternalObjectSummary, Issue } from "@crewforge/shared";
+import type { ExternalObjectSummary, Issue } from "@corpforge/shared";
 import {
   applyIssueFilters,
   countActiveIssueFilters,

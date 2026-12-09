@@ -1,14 +1,14 @@
 import path from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
-import { formatDatabaseBackupResult, runDatabaseBackup } from "@crewforge/db";
+import { formatDatabaseBackupResult, runDatabaseBackup } from "@corpforge/db";
 import {
   expandHomePrefix,
   resolveDefaultBackupDir,
-  resolveCrewforgeInstanceId,
+  resolveCorpforgeInstanceId,
 } from "../config/home.js";
 import { readConfig, resolveConfigPath } from "../config/store.js";
-import { printCrewforgeCliBanner } from "../utils/banner.js";
+import { printCorpforgeCliBanner } from "../utils/banner.js";
 
 type DbBackupOptions = {
   config?: string;
@@ -29,7 +29,7 @@ function resolveConnectionString(configPath?: string): { value: string; source: 
 
   const port = config?.database.embeddedPostgresPort ?? 54329;
   return {
-    value: `postgres://crewforge:crewforge@127.0.0.1:${port}/crewforge`,
+    value: `postgres://corpforge:corpforge@127.0.0.1:${port}/corpforge`,
     source: `embedded-postgres@${port}`,
   };
 }
@@ -47,20 +47,20 @@ function resolveBackupDir(raw: string): string {
 }
 
 export async function dbBackupCommand(opts: DbBackupOptions): Promise<void> {
-  printCrewforgeCliBanner();
-  p.intro(pc.bgCyan(pc.black(" crewforge db:backup ")));
+  printCorpforgeCliBanner();
+  p.intro(pc.bgCyan(pc.black(" corpforge db:backup ")));
 
   const configPath = resolveConfigPath(opts.config);
   const config = readConfig(opts.config);
   const connection = resolveConnectionString(opts.config);
-  const defaultDir = resolveDefaultBackupDir(resolveCrewforgeInstanceId());
+  const defaultDir = resolveDefaultBackupDir(resolveCorpforgeInstanceId());
   const configuredDir = opts.dir?.trim() || config?.database.backup.dir || defaultDir;
   const backupDir = resolveBackupDir(configuredDir);
   const retentionDays = normalizeRetentionDays(
     opts.retentionDays,
     config?.database.backup.retentionDays ?? 30,
   );
-  const filenamePrefix = opts.filenamePrefix?.trim() || "crewforge";
+  const filenamePrefix = opts.filenamePrefix?.trim() || "corpforge";
 
   p.log.message(pc.dim(`Config: ${configPath}`));
   p.log.message(pc.dim(`Connection source: ${connection.source}`));

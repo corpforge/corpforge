@@ -9,7 +9,7 @@ import {
   heartbeatRunEvents,
   heartbeatRuns,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -36,7 +36,7 @@ describeEmbeddedPostgres("heartbeat terminalizeRunOnLeaseRelease", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-lease-release-terminal-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-lease-release-terminal-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -61,7 +61,7 @@ describeEmbeddedPostgres("heartbeat terminalizeRunOnLeaseRelease", () => {
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -158,7 +158,7 @@ describeEmbeddedPostgres("heartbeat terminalizeRunOnLeaseRelease", () => {
     const [run] = await db.update(heartbeatRuns).set({
       nativeIssueId: issueId,
       resultJson: { cancelledByActorType: "user", cancelledByUserId: "board", nativeCancellation: {
-        schema: "crewforge.native-cancellation.v1", runId, companyId, issueId, scope: "run",
+        schema: "corpforge.native-cancellation.v1", runId, companyId, issueId, scope: "run",
         reasonCode: "cancellation_run_only", dispatched: true, dispatchState: "acknowledged",
         intentAuditId: randomUUID(), acknowledgementAuditId: randomUUID(),
       } },

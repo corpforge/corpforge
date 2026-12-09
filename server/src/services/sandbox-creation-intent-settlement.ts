@@ -1,5 +1,5 @@
 import { and, eq, gt, sql } from "drizzle-orm";
-import { sandboxCreationOperations, type Db } from "@crewforge/db";
+import { sandboxCreationOperations, type Db } from "@corpforge/db";
 import { readControllerProcess } from "./controller-process-identity.js";
 import { notifyEnvironmentCleanup } from "./environment-cleanup-notifications.js";
 import type { OwnerProof } from "./owner-proof.js";

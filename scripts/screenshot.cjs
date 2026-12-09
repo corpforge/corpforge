@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Screenshot utility for Crewforge UI.
+ * Screenshot utility for CorpForge UI.
  *
- * Reads the board token from ~/.crewforge/auth.json and injects it as a
+ * Reads the board token from ~/.corpforge/auth.json and injects it as a
  * Bearer header so Playwright can access authenticated pages.
  *
  * Usage:
@@ -30,7 +30,7 @@ const height = flag("height", 800);
 const waitMs = flag("wait", 2000);
 
 const rawUrl = args[0];
-const outPath = args[1] || "/tmp/crewforge-screenshot.png";
+const outPath = args[1] || "/tmp/corpforge-screenshot.png";
 
 if (!rawUrl) {
   console.error("Usage: node scripts/screenshot.cjs <url-or-path> [output.png]");
@@ -39,7 +39,7 @@ if (!rawUrl) {
 
 // --- Auth ----------------------------------------------------------------
 function loadBoardToken() {
-  const authPath = path.resolve(os.homedir(), ".crewforge/auth.json");
+  const authPath = path.resolve(os.homedir(), ".corpforge/auth.json");
   try {
     const auth = JSON.parse(fs.readFileSync(authPath, "utf-8"));
     const creds = auth.credentials || {};
@@ -53,7 +53,7 @@ function loadBoardToken() {
 
 const cred = loadBoardToken();
 if (!cred) {
-  console.error("No board token found in ~/.crewforge/auth.json");
+  console.error("No board token found in ~/.corpforge/auth.json");
   process.exit(1);
 }
 
@@ -73,7 +73,7 @@ const origin = new URL(url).origin;
     });
 
     const page = await context.newPage();
-    // Scope the auth header to the Crewforge origin only
+    // Scope the auth header to the CorpForge origin only
     await page.route(`${origin}/**`, async (route) => {
       await route.continue({
         headers: { ...route.request().headers(), Authorization: `Bearer ${cred.token}` },

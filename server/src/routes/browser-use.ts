@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { issues, type Db } from "@crewforge/db";
+import { issues, type Db } from "@corpforge/db";
 import {
   browserUseControlSchema,
   browserUseSettingsSchema,
   browserUseViewportSchema,
   browserUseViewerSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   assertBoard,
   assertCompanyAccess,

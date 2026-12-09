@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { agentHarnessType, agentRunner, crewforgeRunnerProfileForHarness, crewforgeRunnerSupportsPlatform, CREWFORGE_RUNNER_MINIMUM_GLIBC_VERSION, createAgentSchema, updateAgentSchema, testAdapterEnvironmentSchema } from "@crewforge/shared";
+import { agentHarnessType, agentRunner, corpforgeRunnerProfileForHarness, corpforgeRunnerSupportsPlatform, CORPFORGE_RUNNER_MINIMUM_GLIBC_VERSION, createAgentSchema, updateAgentSchema, testAdapterEnvironmentSchema } from "@corpforge/shared";
 const state = vi.hoisted(() => ({ disabled: [] as string[], overridden: new Set<string>(), settings: {} as Record<string, unknown>, getEnvironment: vi.fn(), bindings: vi.fn(), activeTemplate: vi.fn().mockResolvedValue(null), secretPaths: vi.fn().mockResolvedValue(new Set(["apiKey"])), managedEnvironment: vi.fn(), kubernetesEnvironment: vi.fn(), ensureKubernetesEnvironment: vi.fn(), ssh: vi.fn(), resolveEnvironment: vi.fn(), sandboxQualification: vi.fn(), pluginByKey: vi.fn() }));
 vi.mock("../adapters/registry.js", () => ({ findActiveServerAdapter: (type: string) => ({ type }), hasActiveAdapterOverride: (type: string) => state.overridden.has(type), waitForExternalAdapters: async () => {} }));
 vi.mock("./adapter-plugin-store.js", () => ({ getDisabledAdapterTypes: () => state.disabled }));
@@ -17,9 +17,9 @@ vi.mock("./environment-config.js", async () => ({
   resolveSandboxProviderSecretRefPaths: state.secretPaths,
 }));
 vi.mock("./plugin-registry.js", () => ({ pluginRegistryService: () => ({ getByKey: state.pluginByKey }) }));
-vi.mock("@crewforge/adapter-utils/ssh", () => ({ runSshCommand: state.ssh }));
+vi.mock("@corpforge/adapter-utils/ssh", () => ({ runSshCommand: state.ssh }));
 import { AGENT_RUNNER_SSH_PLATFORM_COMMAND, agentRunnerAvailability, resolveAgentRunnerTaskDriverForCompany, resolveAgentRunnerTargetForCompany, resolveNewAgentRunner, resolveNewAgentRunnerForCompany } from "./agent-runner-selection.js";
-import { buildCodexAcpConfig, resolveCodexExecutionEngine } from "@crewforge/adapter-codex-local/server";
+import { buildCodexAcpConfig, resolveCodexExecutionEngine } from "@corpforge/adapter-codex-local/server";
 import { secretService } from "./secrets.js";
 import * as localPlatform from "../lib/agent-runner-platform.js";
 import { fingerprintEnvironmentSandboxProviderConfig as fingerprint } from "./environment-custom-image-runtime.js";
@@ -34,17 +34,17 @@ describe("server-owned Codex runner selection", () => {
   beforeEach(() => { state.activeTemplate.mockReset().mockResolvedValue(null); });
   beforeEach(() => { state.disabled = []; state.overridden.clear(); state.settings = {}; state.getEnvironment.mockReset(); state.bindings.mockReset().mockResolvedValue([]); state.managedEnvironment.mockReset(); state.kubernetesEnvironment.mockReset().mockResolvedValue(null); state.ensureKubernetesEnvironment.mockReset(); state.ssh.mockReset().mockResolvedValue({ stdout: "Linux\nx86_64\n" }); state.sandboxQualification.mockReset().mockResolvedValue(null); state.resolveEnvironment.mockReset().mockResolvedValue({ driver: "ssh", config: {} }); });
   it("uses the supplied managed adapter snapshot for Cursor availability", () => {
-    vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "synthetic-cloud-test-token");
+    vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "synthetic-cloud-test-token");
     expect(() => agentRunnerAvailability("cursor_cloud", target)).toThrow("fresh adapter settings snapshot");
-    expect(agentRunnerAvailability("cursor_cloud", target, []).supportedRunners).toContain("crewforge");
-    for (const disabled of ["cursor_cloud", "crewforge_runner"]) {
+    expect(agentRunnerAvailability("cursor_cloud", target, []).supportedRunners).toContain("corpforge");
+    for (const disabled of ["cursor_cloud", "corpforge_runner"]) {
       expect(agentRunnerAvailability("cursor_cloud", target, [disabled]).supportedRunners,
-        `the current ${disabled} disable must affect Cursor selection`).not.toContain("crewforge");
+        `the current ${disabled} disable must affect Cursor selection`).not.toContain("corpforge");
     }
   });
   it("keeps Cursor Cloud legacy by default and converts only an equivalent explicitly selected profile", () => {
     const config = { model: "caller-model", repoUrl: "https://github.com/acme/repo", repoStartingRef: "feature", runtimeEnvType: "cloud", env: { CURSOR_API_KEY: { type: "secret_ref", secretId: "saved-key", version: "latest" } }, instructionsFilePath: "/assigned/AGENTS.md", autoCreatePR: false };
-    expect(agentRunnerAvailability("cursor_cloud", target)).toEqual({ supportedRunners: ["crewforge", "legacy"], defaultRunner: "legacy" });
+    expect(agentRunnerAvailability("cursor_cloud", target)).toEqual({ supportedRunners: ["corpforge", "legacy"], defaultRunner: "legacy" });
     expect(resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, target })).toEqual({ adapterType: "cursor_cloud", adapterConfig: config });
     for (const runner of [undefined, "auto"] as const) {
       for (const driver of ["unavailable", "sandbox", "ssh"]) {
@@ -54,44 +54,44 @@ describe("server-owned Codex runner selection", () => {
     }
     expect(resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, runner: "legacy", target: { driver: "sandbox" } }))
       .toEqual({ adapterType: "cursor_cloud", adapterConfig: config });
-    const converted = resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, runner: "crewforge", target });
-    expect(converted).toEqual({ adapterType: "crewforge_runner", adapterConfig: { model: config.model, repoUrl: config.repoUrl, repoRef: "feature", cloudEnvType: "cloud", env: config.env, instructionsFilePath: config.instructionsFilePath, autoCreatePR: false, provider: "cursor_cloud", lifecycleMode: "per_turn" } });
+    const converted = resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, runner: "corpforge", target });
+    expect(converted).toEqual({ adapterType: "corpforge_runner", adapterConfig: { model: config.model, repoUrl: config.repoUrl, repoRef: "feature", cloudEnvType: "cloud", env: config.env, instructionsFilePath: config.instructionsFilePath, autoCreatePR: false, provider: "cursor_cloud", lifecycleMode: "per_turn" } });
     expect(resolveNewAgentRunner({ ...converted, runner: "legacy", target })).toEqual({ adapterType: "cursor_cloud", adapterConfig: config });
   });
   it("rejects unsupported Cursor Cloud settings and keeps API placement independent of the selected Computer", () => {
     const config = { model: "caller-model", repoUrl: "https://github.com/acme/repo" };
     for (const patch of [{ promptTemplate: "custom instructions" }, { runtimeEnvType: "pool" }, { model: "" }]) {
-      expect(() => resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: { ...config, ...patch }, runner: "crewforge", target })).toThrow();
+      expect(() => resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: { ...config, ...patch }, runner: "corpforge", target })).toThrow();
     }
     expect(config).toEqual({ model: "caller-model", repoUrl: "https://github.com/acme/repo" });
-    expect(agentRunnerAvailability("cursor_cloud", { ...target, driver: "ssh" })).toEqual({ supportedRunners: ["crewforge"], defaultRunner: "crewforge" });
-    expect(resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, runner: "crewforge", target: { ...target, driver: "ssh" } })).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "cursor_cloud" } });
+    expect(agentRunnerAvailability("cursor_cloud", { ...target, driver: "ssh" })).toEqual({ supportedRunners: ["corpforge"], defaultRunner: "corpforge" });
+    expect(resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, runner: "corpforge", target: { ...target, driver: "ssh" } })).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "cursor_cloud" } });
   });
   it("saves native Cursor Cloud without probing or binding a managed Computer", async () => {
     state.settings = { defaultEnvironmentId: "managed", experimental: { enableManagedSandboxOnly: true } };
     const saved = await resolveNewAgentRunnerForCompany({} as never, "company", {
-      adapterType: "cursor_cloud", runner: "crewforge", defaultEnvironmentId: "managed",
+      adapterType: "cursor_cloud", runner: "corpforge", defaultEnvironmentId: "managed",
       adapterConfig: { model: "caller-model", repoUrl: "https://github.com/acme/repo" },
     });
-    expect(saved).toMatchObject({ adapterType: "crewforge_runner", defaultEnvironmentId: null, adapterConfig: { provider: "cursor_cloud" } });
+    expect(saved).toMatchObject({ adapterType: "corpforge_runner", defaultEnvironmentId: null, adapterConfig: { provider: "cursor_cloud" } });
     expect(state.getEnvironment).not.toHaveBeenCalled();
     expect(state.ssh).not.toHaveBeenCalled();
     expect(state.sandboxQualification).not.toHaveBeenCalled();
   });
   it("refreshes managed adapter policy before API-only Cursor admission without a Computer", async () => {
-    vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "synthetic-cloud-test-token");
+    vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "synthetic-cloud-test-token");
     state.settings = { experimental: { enableManagedSandboxOnly: true, enableNativeRunner: true } };
     state.managedEnvironment.mockResolvedValue(null);
     const input = { adapterType: "cursor_cloud", runner: "auto" as const, setupOnly: true, adapterConfig: {}, disabledTypes: [] };
     expect(await resolveNewAgentRunnerForCompany({} as never, "company", input))
-      .toMatchObject({ adapterType: "crewforge_runner", defaultEnvironmentId: null, adapterConfig: { provider: "cursor_cloud" } });
-    for (const disabled of ["cursor_cloud", "crewforge_runner"]) {
+      .toMatchObject({ adapterType: "corpforge_runner", defaultEnvironmentId: null, adapterConfig: { provider: "cursor_cloud" } });
+    for (const disabled of ["cursor_cloud", "corpforge_runner"]) {
       state.disabled = [disabled];
       await expect(resolveNewAgentRunnerForCompany({} as never, "company", input))
         .rejects.toMatchObject({ status: 422, details: { code: "agent_runner_unavailable" } });
     }
     await expect(resolveNewAgentRunnerForCompany({} as never, "company", {
-      adapterType: "crewforge_runner", adapterConfig: { provider: "cursor_cloud", model: "caller-model", repoUrl: "https://github.com/acme/repo", lifecycleMode: "per_turn" },
+      adapterType: "corpforge_runner", adapterConfig: { provider: "cursor_cloud", model: "caller-model", repoUrl: "https://github.com/acme/repo", lifecycleMode: "per_turn" },
     })).rejects.toMatchObject({ status: 422, details: { code: "agent_runner_unavailable" } });
     expect(state.managedEnvironment).not.toHaveBeenCalled();
     expect(state.getEnvironment).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe("server-owned Codex runner selection", () => {
     const saved = await resolveNewAgentRunnerForCompany({} as never, "company", {
       adapterType: "cursor_cloud", runner, setupOnly: true, adapterConfig: {},
     });
-    expect(saved).toMatchObject({ adapterType: "crewforge_runner", defaultEnvironmentId: null,
+    expect(saved).toMatchObject({ adapterType: "corpforge_runner", defaultEnvironmentId: null,
       adapterConfig: { provider: "cursor_cloud", lifecycleMode: "per_turn" } });
     expect(state.managedEnvironment).not.toHaveBeenCalled();
     expect(state.getEnvironment).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe("server-owned Codex runner selection", () => {
     await expect(resolveNewAgentRunnerForCompany({} as never, "company", {
       adapterType: "cursor_cloud", runner: "auto", setupOnly, adapterConfig: {},
     })).rejects.toMatchObject({
-      message: "The managed sandbox is unavailable. Restore Crewforge Sandbox and retry.",
+      message: "The managed sandbox is unavailable. Restore CorpForge Sandbox and retry.",
       status: 422,
       details: { code: "managed_sandbox_unavailable" },
     });
@@ -133,7 +133,7 @@ describe("server-owned Codex runner selection", () => {
   });
   it("refuses native Cursor save and availability under Kubernetes-only policy without provisioning", async () => {
     state.settings = { general: { executionMode: "kubernetes" } };
-    await expect(resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "cursor_cloud", runner: "crewforge",
+    await expect(resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "cursor_cloud", runner: "corpforge",
       adapterConfig: { model: "caller-model", repoUrl: "https://github.com/acme/repo" } }))
       .rejects.toMatchObject({ status: 422, details: { code: "provider_api_kubernetes_execution_unsupported" } });
     const selected = await resolveAgentRunnerTargetForCompany({} as never, "company");
@@ -146,7 +146,7 @@ describe("server-owned Codex runner selection", () => {
       env: { CURSOR_API_KEY: { type: "secret_ref", secretId: "saved-key", version: "latest" }, GH_TOKEN: { type: "secret_ref", secretId: "hosted-key", version: "latest" } } };
     expect(resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, runner: "legacy", target }))
       .toEqual({ adapterType: "cursor_cloud", adapterConfig: config });
-    expect(() => resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, runner: "crewforge", target }))
+    expect(() => resolveNewAgentRunner({ adapterType: "cursor_cloud", adapterConfig: config, runner: "corpforge", target }))
       .toThrow("Configure hosted secrets in your Cursor Cloud environment");
     expect(config.env.GH_TOKEN).toEqual({ type: "secret_ref", secretId: "hosted-key", version: "latest" });
   });
@@ -156,11 +156,11 @@ describe("server-owned Codex runner selection", () => {
       expect(agentRunnerAvailability("codex_local", target)).toEqual({ supportedRunners: ["legacy"], defaultRunner: "legacy" });
       const input = { adapterType: "codex_local", adapterConfig: { extraArgs: ["--sandbox", "read-only"] }, target };
       expect(resolveNewAgentRunner(input)).toEqual({ adapterType: input.adapterType, adapterConfig: input.adapterConfig });
-      expect(() => resolveNewAgentRunner({ ...input, runner: "crewforge" })).toThrow("unavailable");
-      const saved = { adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" }, target };
+      expect(() => resolveNewAgentRunner({ ...input, runner: "corpforge" })).toThrow("unavailable");
+      const saved = { adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" }, target };
       expect(resolveNewAgentRunner(saved)).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
-      expect(resolveNewAgentRunner({ ...saved, runner: "crewforge" })).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
-      expect(agentRunnerAvailability("codex_local", { ...target, libc: "glibc" }).defaultRunner).toBe("crewforge");
+      expect(resolveNewAgentRunner({ ...saved, runner: "corpforge" })).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
+      expect(agentRunnerAvailability("codex_local", { ...target, libc: "glibc" }).defaultRunner).toBe("corpforge");
     }
   });
   it.each([[undefined, false], ["2.38", false], ["2.39", true], ["3.0", true], [" 2.39 ", true], ["malformed", false], ["", false]] as const)("uses the measured local libc version (%s) for creation", async (glibcVersionRuntime, native) => {
@@ -169,9 +169,9 @@ describe("server-owned Codex runner selection", () => {
     vi.spyOn(localPlatform, "localAgentRunnerTarget").mockReturnValue({ driver: "local", platform: "linux", architecture: "arm64", libc: glibcVersionRuntime ? "glibc" : "unknown", ...(glibcVersionRuntime ? { glibcVersion: glibcVersionRuntime.trim() } : {}) });
     const localTarget = localPlatform.localAgentRunnerTarget();
     expect(localTarget).toEqual({ driver: "local", platform: "linux", architecture: "arm64", libc: glibcVersionRuntime ? "glibc" : "unknown", ...(glibcVersionRuntime ? { glibcVersion: glibcVersionRuntime.trim() } : {}) });
-    expect(agentRunnerAvailability("codex_local").defaultRunner).toBe(native ? "crewforge" : "legacy");
+    expect(agentRunnerAvailability("codex_local").defaultRunner).toBe(native ? "corpforge" : "legacy");
     const saved = await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local" });
-    expect(saved.adapterType).toBe(native ? "crewforge_runner" : "codex_local");
+    expect(saved.adapterType).toBe(native ? "corpforge_runner" : "codex_local");
   });
   it.each([
     ["2.38", false], ["2.39", true], ["2.40", true], ["3.0", true], ["2.9", false],
@@ -179,14 +179,14 @@ describe("server-owned Codex runner selection", () => {
     ["2.39ubuntu1", false], ["unknown", false], ["", false], ["2", false], ["2.-39", false],
     ["999999999999999999999999.0", false],
   ])("qualifies the measured GNU/Linux daemon ABI for glibc %s (%s)", (glibcVersion, native) => {
-    expect(CREWFORGE_RUNNER_MINIMUM_GLIBC_VERSION).toBe("2.39");
+    expect(CORPFORGE_RUNNER_MINIMUM_GLIBC_VERSION).toBe("2.39");
     for (const architecture of ["x64", "arm64"]) {
       const target = { driver: "local", platform: "linux", architecture, libc: "glibc" as const, glibcVersion: String(glibcVersion) };
-      expect(crewforgeRunnerSupportsPlatform("codex_local", target.platform, architecture, target.libc, target.glibcVersion)).toBe(native);
-      expect(agentRunnerAvailability("codex_local", target).defaultRunner).toBe(native ? "crewforge" : "legacy");
-      expect(resolveNewAgentRunner({ adapterType: "codex_local", target }).adapterType).toBe(native ? "crewforge_runner" : "codex_local");
-      if (!native) expect(() => resolveNewAgentRunner({ adapterType: "codex_local", runner: "crewforge", target })).toThrow("unavailable");
-      const saved = { adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" }, target, runner: "crewforge" as const };
+      expect(corpforgeRunnerSupportsPlatform("codex_local", target.platform, architecture, target.libc, target.glibcVersion)).toBe(native);
+      expect(agentRunnerAvailability("codex_local", target).defaultRunner).toBe(native ? "corpforge" : "legacy");
+      expect(resolveNewAgentRunner({ adapterType: "codex_local", target }).adapterType).toBe(native ? "corpforge_runner" : "codex_local");
+      if (!native) expect(() => resolveNewAgentRunner({ adapterType: "codex_local", runner: "corpforge", target })).toThrow("unavailable");
+      const saved = { adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" }, target, runner: "corpforge" as const };
       expect(resolveNewAgentRunner(saved)).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
     }
   });
@@ -199,7 +199,7 @@ describe("server-owned Codex runner selection", () => {
   it.each(qualifiedTargets)("uses native Codex automatically with compatible configuration and is idempotent on $platform/$architecture", target => {
     const input = { adapterType: "codex_local", target, adapterConfig: { model: "gpt-5.6-sol", modelReasoningEffort: "high", env: { OPENAI_API_KEY: { type: "secret_ref", secretId: "secret" } }, cwd: "/workspace", instructionsFilePath: "/workspace/AGENTS.md", workspaceStrategy: { type: "git_worktree" }, timeoutSec: 60, search: false, fastMode: false, dangerouslyBypassApprovalsAndSandbox: true } };
     const resolved = resolveNewAgentRunner(input);
-    expect(resolved).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "codex", codexPermissionMode: "never", modelReasoningEffort: "high", env: input.adapterConfig.env, workspaceStrategy: input.adapterConfig.workspaceStrategy, timeoutSec: 60 } });
+    expect(resolved).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "codex", codexPermissionMode: "never", modelReasoningEffort: "high", env: input.adapterConfig.env, workspaceStrategy: input.adapterConfig.workspaceStrategy, timeoutSec: 60 } });
     expect(resolved.adapterConfig).toHaveProperty("search", false);
     expect(resolveNewAgentRunner(resolved)).toEqual(resolved);
     expect(input.adapterConfig).toHaveProperty("search", false);
@@ -210,8 +210,8 @@ describe("server-owned Codex runner selection", () => {
   it.each(qualifiedTargets.filter(target => !(target.platform === "linux" && target.architecture === "arm64")))("defaults Pi to native on $platform/$architecture and round trips exact thinking", target => {
     const adapterConfig = { model: "openrouter/anthropic/claude-sonnet-4.6", thinking: "high", command: "pi", env: { OPENROUTER_API_KEY: { type: "secret_ref", secretId: "connection" } }, cwd: "/workspace" };
     const selected = resolveNewAgentRunner({ adapterType: "pi_local", adapterConfig, target });
-    expect(agentRunnerAvailability("pi_local", target).defaultRunner).toBe("crewforge");
-    expect(selected).toEqual({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: adapterConfig.model, piThinkingLevel: "high", acpxPermissionMode: "approve-all", lifecycleMode: "per_turn", cwd: adapterConfig.cwd, env: adapterConfig.env } });
+    expect(agentRunnerAvailability("pi_local", target).defaultRunner).toBe("corpforge");
+    expect(selected).toEqual({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: adapterConfig.model, piThinkingLevel: "high", acpxPermissionMode: "approve-all", lifecycleMode: "per_turn", cwd: adapterConfig.cwd, env: adapterConfig.env } });
     expect(resolveNewAgentRunner(selected)).toEqual(selected);
     expect(resolveNewAgentRunner({ ...selected, runner: "legacy" })).toEqual({ adapterType: "pi_local", adapterConfig: { model: adapterConfig.model, thinking: "high", cwd: adapterConfig.cwd, env: adapterConfig.env } });
   });
@@ -227,8 +227,8 @@ describe("server-owned Codex runner selection", () => {
     expect(() => resolveNewAgentRunner({ adapterType: "pi_local", target, adapterConfig: { model } })).toThrow("provider/model");
   });
   it("allows an inactive Pi draft before model selection and preserves saved native policy", () => {
-    expect(resolveNewAgentRunner({ adapterType: "pi_local", target, setupOnly: true })).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "", piThinkingLevel: "low" } });
-    const saved = { adapterType: "crewforge_runner", target, adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "custom/model", piThinkingLevel: "max", acpxPermissionMode: "approve-reads", lifecycleMode: "warm", idleTimeoutMs: 1234 } };
+    expect(resolveNewAgentRunner({ adapterType: "pi_local", target, setupOnly: true })).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "", piThinkingLevel: "low" } });
+    const saved = { adapterType: "corpforge_runner", target, adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "custom/model", piThinkingLevel: "max", acpxPermissionMode: "approve-reads", lifecycleMode: "warm", idleTimeoutMs: 1234 } };
     expect(resolveNewAgentRunner(saved)).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
     expect(() => resolveNewAgentRunner({ ...saved, runner: "legacy" })).toThrow("Legacy Pi cannot honor");
   });
@@ -236,16 +236,16 @@ describe("server-owned Codex runner selection", () => {
     const input = { adapterType: "pi_local", adapterConfig: { model: "custom/model", thinking: "medium" }, target };
     expect(agentRunnerAvailability("pi_local", target).defaultRunner).toBe("legacy");
     expect(resolveNewAgentRunner(input)).toEqual({ adapterType: input.adapterType, adapterConfig: input.adapterConfig });
-    expect(() => resolveNewAgentRunner({ ...input, runner: "crewforge" })).toThrow("unavailable");
+    expect(() => resolveNewAgentRunner({ ...input, runner: "corpforge" })).toThrow("unavailable");
   });
   it.each(["minimal", "medium", "xhigh"])("honors an explicit Legacy Pi thinking edit to %s when resuming a native draft", thinking => {
-    expect(resolveNewAgentRunner({ adapterType: "crewforge_runner", runner: "legacy", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "custom/model", piThinkingLevel: "max", thinking } })).toEqual({ adapterType: "pi_local", adapterConfig: { model: "custom/model", thinking } });
+    expect(resolveNewAgentRunner({ adapterType: "corpforge_runner", runner: "legacy", adapterConfig: { provider: "acpx", acpxAgent: "pi", model: "custom/model", piThinkingLevel: "max", thinking } })).toEqual({ adapterType: "pi_local", adapterConfig: { model: "custom/model", thinking } });
   });
   it("honors disabled and overridden Pi adapters", () => {
     const input = { adapterType: "pi_local", target, adapterConfig: { model: "custom/model" } };
     state.overridden.add("pi_local");
     expect(resolveNewAgentRunner(input).adapterType).toBe("pi_local");
-    state.overridden.clear(); state.disabled = ["crewforge_runner"];
+    state.overridden.clear(); state.disabled = ["corpforge_runner"];
     expect(resolveNewAgentRunner(input).adapterType).toBe("pi_local");
     state.disabled = ["pi_local"];
     expect(() => resolveNewAgentRunner(input)).toThrow("Pi is disabled");
@@ -253,8 +253,8 @@ describe("server-owned Codex runner selection", () => {
   it.each(qualifiedTargets.filter(target => !(target.platform === "linux" && target.architecture === "arm64")))("defaults OpenCode to its native provider on $platform/$architecture", target => {
     const adapterConfig = { model: "openrouter/anthropic/claude-sonnet-4.6", dangerouslySkipPermissions: true, command: "opencode", env: { OPENROUTER_API_KEY: { type: "secret_ref", secretId: "connection" } }, cwd: "/workspace", instructionsFilePath: "/workspace/AGENTS.md" };
     const selected = resolveNewAgentRunner({ adapterType: "opencode_local", adapterConfig, target });
-    expect(agentRunnerAvailability("opencode_local", target).defaultRunner).toBe("crewforge");
-    expect(selected).toEqual({ adapterType: "crewforge_runner", adapterConfig: { provider: "opencode", model: adapterConfig.model, env: adapterConfig.env, cwd: adapterConfig.cwd, instructionsFilePath: adapterConfig.instructionsFilePath, opencodePermissionMode: "allow" } });
+    expect(agentRunnerAvailability("opencode_local", target).defaultRunner).toBe("corpforge");
+    expect(selected).toEqual({ adapterType: "corpforge_runner", adapterConfig: { provider: "opencode", model: adapterConfig.model, env: adapterConfig.env, cwd: adapterConfig.cwd, instructionsFilePath: adapterConfig.instructionsFilePath, opencodePermissionMode: "allow" } });
     expect(resolveNewAgentRunner(selected)).toEqual(selected);
     expect(resolveNewAgentRunner({ ...selected, runner: "legacy" })).toMatchObject({ adapterType: "opencode_local", adapterConfig: { model: adapterConfig.model, dangerouslySkipPermissions: true } });
   });
@@ -262,7 +262,7 @@ describe("server-owned Codex runner selection", () => {
     const input = { adapterType: "opencode_local", adapterConfig: { model: "custom/model", command: "custom-opencode" }, target };
     expect(agentRunnerAvailability("opencode_local", target)).toEqual({ supportedRunners: ["legacy"], defaultRunner: "legacy" });
     expect(resolveNewAgentRunner(input)).toEqual({ adapterType: input.adapterType, adapterConfig: input.adapterConfig });
-    expect(() => resolveNewAgentRunner({ ...input, runner: "crewforge" })).toThrow("unavailable");
+    expect(() => resolveNewAgentRunner({ ...input, runner: "corpforge" })).toThrow("unavailable");
   });
   it.each([{ command: "custom-opencode" }, { variant: "high" }, { extraArgs: ["--agent", "plan"] }, { args: ["--attach", "http://localhost"] }, { dangerouslySkipPermissions: false }])("rejects unsupported OpenCode settings instead of discarding them: %j", adapterConfig => {
     const input = { adapterType: "opencode_local", adapterConfig: { model: "custom/model", ...adapterConfig }, target };
@@ -274,7 +274,7 @@ describe("server-owned Codex runner selection", () => {
   });
   it("stores an inactive native OpenCode setup draft before model selection, but cannot hire it", () => {
     const input = { adapterType: "opencode_local", target };
-    expect(resolveNewAgentRunner({ ...input, setupOnly: true })).toEqual({ adapterType: "crewforge_runner", adapterConfig: { provider: "opencode", model: "", opencodePermissionMode: "allow" } });
+    expect(resolveNewAgentRunner({ ...input, setupOnly: true })).toEqual({ adapterType: "corpforge_runner", adapterConfig: { provider: "opencode", model: "", opencodePermissionMode: "allow" } });
     expect(() => resolveNewAgentRunner(input)).toThrow("provider/model");
   });
   it("honors native OpenCode permissions and refuses to discard them on return to legacy", () => {
@@ -288,47 +288,47 @@ describe("server-owned Codex runner selection", () => {
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config: { provider: "daytona" } });
     expect((await resolveNewAgentRunnerForCompany({} as never, "company", input)).adapterType).toBe("opencode_local");
     state.sandboxQualification.mockResolvedValue({ platform: "linux", architecture: "x64", libc: "glibc", glibcVersion: "2.39" });
-    expect((await resolveNewAgentRunnerForCompany({} as never, "company", input)).adapterType).toBe("crewforge_runner");
+    expect((await resolveNewAgentRunnerForCompany({} as never, "company", input)).adapterType).toBe("corpforge_runner");
     state.overridden.add("opencode_local");
     expect(resolveNewAgentRunner({ ...input, target }).adapterType).toBe("opencode_local");
-    state.overridden.clear(); state.disabled = ["crewforge_runner"];
+    state.overridden.clear(); state.disabled = ["corpforge_runner"];
     expect(resolveNewAgentRunner({ ...input, target }).adapterType).toBe("opencode_local");
     state.disabled = ["opencode_local"];
     expect(() => resolveNewAgentRunner({ ...input, target })).toThrow("OpenCode is disabled");
   });
   it.each(qualifiedTargets)("allows an explicit legacy runner and native to legacy round trip on $platform/$architecture", target => {
     expect(resolveNewAgentRunner({ adapterType: "codex_local", target, runner: "legacy", adapterConfig: { extraArgs: ["--search"] } }).adapterType).toBe("codex_local");
-    expect(resolveNewAgentRunner({ adapterType: "crewforge_runner", runner: "legacy", adapterConfig: { provider: "codex", model: "gpt-5.6-sol", lifecycleMode: "per_turn", codexPermissionMode: "never", modelReasoningEffort: "high" } })).toEqual({ adapterType: "codex_local", adapterConfig: { model: "gpt-5.6-sol", modelReasoningEffort: "high", dangerouslyBypassApprovalsAndSandbox: true } });
+    expect(resolveNewAgentRunner({ adapterType: "corpforge_runner", runner: "legacy", adapterConfig: { provider: "codex", model: "gpt-5.6-sol", lifecycleMode: "per_turn", codexPermissionMode: "never", modelReasoningEffort: "high" } })).toEqual({ adapterType: "codex_local", adapterConfig: { model: "gpt-5.6-sol", modelReasoningEffort: "high", dangerouslyBypassApprovalsAndSandbox: true } });
   });
   it("preserves explicit legacy permission policy alongside compatible native lifecycle defaults", () => {
     expect(resolveNewAgentRunner({ adapterType: "codex_local", runner: "legacy", adapterConfig: { dangerouslyBypassApprovalsAndSandbox: false, lifecycleMode: "per_turn" } }))
       .toEqual({ adapterType: "codex_local", adapterConfig: { dangerouslyBypassApprovalsAndSandbox: false } });
-    expect(resolveNewAgentRunner({ adapterType: "crewforge_runner", runner: "legacy", adapterConfig: { provider: "codex", codexPermissionMode: "never", lifecycleMode: "per_turn", dangerouslyBypassApprovalsAndSandbox: false } }))
+    expect(resolveNewAgentRunner({ adapterType: "corpforge_runner", runner: "legacy", adapterConfig: { provider: "codex", codexPermissionMode: "never", lifecycleMode: "per_turn", dangerouslyBypassApprovalsAndSandbox: false } }))
       .toEqual({ adapterType: "codex_local", adapterConfig: { dangerouslyBypassApprovalsAndSandbox: false } });
   });
   it.each([{ platform: "win32", architecture: "x64" }, { platform: "linux", architecture: "arm" }, { platform: "darwin", architecture: "ia32" }])("keeps unqualified $platform/$architecture targets legacy while preserving explicit native profiles", ({ platform, architecture }) => {
     const input = { adapterType: "codex_local", target: { driver: "local", platform, architecture } };
     expect(resolveNewAgentRunner(input).adapterType).toBe("codex_local");
-    expect(() => resolveNewAgentRunner({ ...input, runner: "crewforge" })).toThrow("unavailable");
-    const saved = { adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" }, target: input.target };
+    expect(() => resolveNewAgentRunner({ ...input, runner: "corpforge" })).toThrow("unavailable");
+    const saved = { adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" }, target: input.target };
     expect(resolveNewAgentRunner(saved)).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
-    expect(resolveNewAgentRunner({ ...saved, runner: "crewforge" })).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
+    expect(resolveNewAgentRunner({ ...saved, runner: "corpforge" })).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
   });
   it.each(qualifiedTargets)("automatically keeps unsupported targets and active external overrides legacy on $platform/$architecture", target => {
     const input = { adapterType: "codex_local", target: { driver: "local", platform: "win32", architecture: "x64" } };
     expect(resolveNewAgentRunner(input).adapterType).toBe("codex_local");
-    expect(() => resolveNewAgentRunner({ ...input, runner: "crewforge" })).toThrow("unavailable");
+    expect(() => resolveNewAgentRunner({ ...input, runner: "corpforge" })).toThrow("unavailable");
     state.overridden.add("codex_local");
     expect(agentRunnerAvailability("codex_local", target).defaultRunner).toBe("legacy");
     expect(resolveNewAgentRunner({ adapterType: "codex_local", target }).adapterType).toBe("codex_local");
     state.overridden.clear();
-    state.overridden.add("crewforge_runner");
+    state.overridden.add("corpforge_runner");
     expect(resolveNewAgentRunner({ adapterType: "codex_local", target }).adapterType).toBe("codex_local");
   });
   it.each(qualifiedTargets)("does not select a disabled runner on $platform/$architecture", target => {
-    state.disabled = ["crewforge_runner"];
+    state.disabled = ["corpforge_runner"];
     expect(resolveNewAgentRunner({ adapterType: "codex_local", target }).adapterType).toBe("codex_local");
-    expect(() => resolveNewAgentRunner({ adapterType: "codex_local", target, runner: "crewforge" })).toThrow("unavailable");
+    expect(() => resolveNewAgentRunner({ adapterType: "codex_local", target, runner: "corpforge" })).toThrow("unavailable");
     state.disabled = ["codex_local"];
     expect(() => resolveNewAgentRunner({ adapterType: "codex_local", target })).toThrow("Codex is disabled");
   });
@@ -347,7 +347,7 @@ describe("server-owned Codex runner selection", () => {
   ])("rejects effective Legacy ACP alias %s/%s before automatic native translation", (canonical, alias, value) => {
     const adapterConfig = { engine: "acp", [alias]: value };
     expect(buildCodexAcpConfig(adapterConfig)).toHaveProperty(canonical, value);
-    for (const runner of ["auto", "crewforge"] as const) {
+    for (const runner of ["auto", "corpforge"] as const) {
       expect(() => resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target, runner }))
         .toThrow(expect.objectContaining({ status: 422, details: { code: "agent_runner_config_incompatible", fields: [alias] } }));
     }
@@ -372,7 +372,7 @@ describe("server-owned Codex runner selection", () => {
       warmHandleIdleMs: 0, acpWarmHandleIdleMs: 30_000 };
     expect(buildCodexAcpConfig(adapterConfig)).toMatchObject({ mode: "persistent", nonInteractivePermissions: "deny", warmHandleIdleMs: 0 });
     const resolved = resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target });
-    expect(resolved).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { codexPermissionMode: "never" } });
+    expect(resolved).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { codexPermissionMode: "never" } });
     for (const field of Object.keys(adapterConfig)) expect(resolved.adapterConfig).not.toHaveProperty(field);
     expect(resolveNewAgentRunner(resolved)).toEqual(resolved);
     expect(resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target, runner: "legacy" }))
@@ -383,7 +383,7 @@ describe("server-owned Codex runner selection", () => {
     const adapterConfig = { engine: "acp", acpMode: " persistent ", acpNonInteractivePermissions: " deny ", acpWarmHandleIdleMs: 0 };
     expect(buildCodexAcpConfig(adapterConfig)).toMatchObject({ mode: "persistent", nonInteractivePermissions: "deny", warmHandleIdleMs: 0 });
     const resolved = resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target });
-    expect(resolved.adapterType).toBe("crewforge_runner");
+    expect(resolved.adapterType).toBe("corpforge_runner");
     for (const field of Object.keys(adapterConfig)) expect(resolved.adapterConfig).not.toHaveProperty(field);
     expect(resolveNewAgentRunner(resolved)).toEqual(resolved);
   });
@@ -403,20 +403,20 @@ describe("server-owned Codex runner selection", () => {
   });
 
   it.each([undefined, "acp"])("rejects effective Legacy ACP network denial for engine=%s before native selection", async engine => {
-    const adapterConfig = { ...(engine ? { engine } : {}), env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } };
+    const adapterConfig = { ...(engine ? { engine } : {}), env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } };
     expect(resolveCodexExecutionEngine(adapterConfig).engine).toBe("acp");
-    expect(buildCodexAcpConfig(adapterConfig)).toMatchObject({ env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } });
+    expect(buildCodexAcpConfig(adapterConfig)).toMatchObject({ env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } });
     const { codexNetworkAccess } = await import(new URL(
-      "../../../packages/crewforge-runner/src/drivers/codex/codex-security-config.ts", import.meta.url,
+      "../../../packages/corpforge-runner/src/drivers/codex/codex-security-config.ts", import.meta.url,
     ).href);
-    expect(codexNetworkAccess({ CREWFORGE_RUNNER_NETWORK_ACCESS: "enabled", CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" })).toBe(true);
-    for (const runner of [undefined, "auto", "crewforge"] as const) {
+    expect(codexNetworkAccess({ CORPFORGE_RUNNER_NETWORK_ACCESS: "enabled", CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" })).toBe(true);
+    for (const runner of [undefined, "auto", "corpforge"] as const) {
       expect(() => resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target, runner }))
-        .toThrow(expect.objectContaining({ status: 422, details: { code: "agent_runner_config_incompatible", fields: ["env.CREWFORGE_CODEX_ACP_NETWORK_ACCESS"] } }));
+        .toThrow(expect.objectContaining({ status: 422, details: { code: "agent_runner_config_incompatible", fields: ["env.CORPFORGE_CODEX_ACP_NETWORK_ACCESS"] } }));
     }
     expect(resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target, runner: "legacy" }))
       .toEqual({ adapterType: "codex_local", adapterConfig });
-    expect(adapterConfig.env).toEqual({ CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" });
+    expect(adapterConfig.env).toEqual({ CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" });
   });
 
   it.each([
@@ -424,14 +424,14 @@ describe("server-owned Codex runner selection", () => {
     { type: "secret_ref", secretId: "fixture-policy", version: "latest" },
     { type: "user_secret_ref", key: "fixture-policy", version: "latest" },
   ])("does not discard a bound ACP network restriction or guess its value (%j)", async binding => {
-    const adapterConfig = { engine: "acp", env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: binding } };
+    const adapterConfig = { engine: "acp", env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: binding } };
     if (binding.type === "plain") {
       const resolved = await secretService({} as never).resolveEnvBindings("fixture-company", adapterConfig.env);
       expect(buildCodexAcpConfig({ ...adapterConfig, env: resolved.env }))
-        .toMatchObject({ env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } });
+        .toMatchObject({ env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } });
     }
     expect(() => resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target }))
-      .toThrow(expect.objectContaining({ status: 422, details: { code: "agent_runner_config_incompatible", fields: ["env.CREWFORGE_CODEX_ACP_NETWORK_ACCESS"] } }));
+      .toThrow(expect.objectContaining({ status: 422, details: { code: "agent_runner_config_incompatible", fields: ["env.CORPFORGE_CODEX_ACP_NETWORK_ACCESS"] } }));
     expect(resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target, runner: "legacy" }))
       .toEqual({ adapterType: "codex_local", adapterConfig });
   });
@@ -440,33 +440,33 @@ describe("server-owned Codex runner selection", () => {
     { extraArgs: ["-c", "sandbox_workspace_write.network_access=true"] },
     { extraArgs: [], args: ["-c", "sandbox_workspace_write.network_access=true"] },
   ])("retains actionable argument errors when Legacy arguments override a network flag (%j)", args => {
-    const adapterConfig = { engine: "acp", ...args, env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } };
-    expect(buildCodexAcpConfig(adapterConfig)).toMatchObject({ env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "true" } });
+    const adapterConfig = { engine: "acp", ...args, env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } };
+    expect(buildCodexAcpConfig(adapterConfig)).toMatchObject({ env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "true" } });
     expect(() => resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target }))
       .toThrow(expect.objectContaining({ status: 422, details: { code: "agent_runner_config_incompatible", fields: [args.extraArgs.length ? "extraArgs" : "args"] } }));
   });
 
   it.each(["true", "False", " false ", { type: "plain", value: "true" }])("keeps compatible ACP environment settings (%j) and native idempotence", value => {
-    const adapterConfig = { engine: "acp", env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: value, OPENAI_API_KEY: { type: "secret_ref", secretId: "fixture-api-key" } } };
+    const adapterConfig = { engine: "acp", env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: value, OPENAI_API_KEY: { type: "secret_ref", secretId: "fixture-api-key" } } };
     const literal = typeof value === "string" ? value : value.value;
-    expect(buildCodexAcpConfig({ ...adapterConfig, env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: literal } }))
-      .toMatchObject({ env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "true" } });
+    expect(buildCodexAcpConfig({ ...adapterConfig, env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: literal } }))
+      .toMatchObject({ env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "true" } });
     const resolved = resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target });
-    expect(resolved.adapterType).toBe("crewforge_runner");
+    expect(resolved.adapterType).toBe("corpforge_runner");
     expect(resolved.adapterConfig.env).toEqual(adapterConfig.env);
     expect(resolveNewAgentRunner(resolved)).toEqual(resolved);
   });
 
   it("keeps a saved native profile and an explicitly selected Legacy CLI's unused ACP flag unchanged", () => {
-    const adapterConfig = { engine: "cli", env: { CREWFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } };
+    const adapterConfig = { engine: "cli", env: { CORPFORGE_CODEX_ACP_NETWORK_ACCESS: "false" } };
     expect(resolveCodexExecutionEngine(adapterConfig).engine).toBe("cli");
-    expect(resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target }).adapterType).toBe("crewforge_runner");
-    const saved = { adapterType: "crewforge_runner", adapterConfig: { provider: "codex", env: adapterConfig.env } };
+    expect(resolveNewAgentRunner({ adapterType: "codex_local", adapterConfig, target }).adapterType).toBe("corpforge_runner");
+    const saved = { adapterType: "corpforge_runner", adapterConfig: { provider: "codex", env: adapterConfig.env } };
     expect(resolveNewAgentRunner(saved)).toEqual(saved);
   });
 
   it("preserves explicit historical native profiles, including managed configurations", () => {
-    for (const config of [{ provider: "acpx", acpxAgent: "claude", model: "claude-sonnet-5" }, { provider: "claude_managed", managedProfileId: "profile", managedAgentsRetentionAcknowledged: true }, { provider: "aws_agentcore", agentCoreProfileId: "profile" }]) expect(resolveNewAgentRunner({ adapterType: "crewforge_runner", adapterConfig: config })).toEqual({ adapterType: "crewforge_runner", adapterConfig: config });
+    for (const config of [{ provider: "acpx", acpxAgent: "claude", model: "claude-sonnet-5" }, { provider: "claude_managed", managedProfileId: "profile", managedAgentsRetentionAcknowledged: true }, { provider: "aws_agentcore", agentCoreProfileId: "profile" }]) expect(resolveNewAgentRunner({ adapterType: "corpforge_runner", adapterConfig: config })).toEqual({ adapterType: "corpforge_runner", adapterConfig: config });
   });
   it("advertises Legacy for a forced Kubernetes target before lazy environment creation", async () => {
     state.settings = { general: { executionMode: "kubernetes" } };
@@ -489,9 +489,9 @@ describe("server-owned Codex runner selection", () => {
     expect(state.sandboxQualification).not.toHaveBeenCalled();
     expect(state.ssh).not.toHaveBeenCalled();
   });
-  it("rejects explicit Crewforge execution on an unqualified forced Kubernetes target without provisioning", async () => {
+  it("rejects explicit CorpForge execution on an unqualified forced Kubernetes target without provisioning", async () => {
     state.settings = { general: { executionMode: "kubernetes" } };
-    await expect(resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", runner: "crewforge" }))
+    await expect(resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", runner: "corpforge" }))
       .rejects.toMatchObject({ status: 422, message: expect.stringContaining("environment connection probe"), details: { code: "agent_runner_unavailable" } });
     expect(state.ensureKubernetesEnvironment).not.toHaveBeenCalled();
     expect(state.resolveEnvironment).not.toHaveBeenCalled();
@@ -502,7 +502,7 @@ describe("server-owned Codex runner selection", () => {
     state.settings = { general: { executionMode: "kubernetes" } };
     for (const input of [
       { adapterType: "codex_local", runner: "legacy" as const, adapterConfig: { extraArgs: ["--search"] } },
-      { adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" } },
+      { adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" } },
     ]) {
       expect(await resolveNewAgentRunnerForCompany({} as never, "company", input))
         .toEqual({ adapterType: input.adapterType, adapterConfig: input.adapterConfig });
@@ -532,20 +532,20 @@ describe("server-owned Codex runner selection", () => {
     state.ssh.mockResolvedValue({ stdout: "Linux\naarch64\n" });
     const result = await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", defaultEnvironmentId: null });
     expect(state.getEnvironment).toHaveBeenCalledWith("default"); expect(state.bindings).toHaveBeenCalledWith("default");
-    expect(result.adapterType).toBe("crewforge_runner");
+    expect(result.adapterType).toBe("corpforge_runner");
   });
   it.each([
-    ["Linux\nx86_64\n", "crewforge", "crewforge_runner"],
-    ["Darwin\narm64\n", "crewforge", "crewforge_runner"],
-    ["Darwin\nx86_64\n", "crewforge", "crewforge_runner"],
-    ["Linux\naarch64\n", "crewforge", "crewforge_runner"],
-    ["Linux\narm64\n", "crewforge", "crewforge_runner"],
-    ["Linux\nx86_64\nglibc\n", "crewforge", "crewforge_runner"],
-    ["Linux\naarch64\nglibc\n", "crewforge", "crewforge_runner"],
+    ["Linux\nx86_64\n", "corpforge", "corpforge_runner"],
+    ["Darwin\narm64\n", "corpforge", "corpforge_runner"],
+    ["Darwin\nx86_64\n", "corpforge", "corpforge_runner"],
+    ["Linux\naarch64\n", "corpforge", "corpforge_runner"],
+    ["Linux\narm64\n", "corpforge", "corpforge_runner"],
+    ["Linux\nx86_64\nglibc\n", "corpforge", "corpforge_runner"],
+    ["Linux\naarch64\nglibc\n", "corpforge", "corpforge_runner"],
     ["Linux\nx86_64\nglibc\nglibc 2.38\n", "legacy", "codex_local"],
     ["Linux\naarch64\nglibc\nglibc 2.38\n", "legacy", "codex_local"],
-    ["Linux\nx86_64\nglibc\nglibc 2.39\n", "crewforge", "crewforge_runner"],
-    ["Linux\naarch64\nglibc\nglibc 3.0\n", "crewforge", "crewforge_runner"],
+    ["Linux\nx86_64\nglibc\nglibc 2.39\n", "corpforge", "corpforge_runner"],
+    ["Linux\naarch64\nglibc\nglibc 3.0\n", "corpforge", "corpforge_runner"],
     ["Linux\nx86_64\nglibc\nmalformed\n", "legacy", "codex_local"],
     ["Linux\nx86_64\nmusl\n", "legacy", "codex_local"],
     ["Linux\naarch64\nmusl\n", "legacy", "codex_local"],
@@ -562,14 +562,14 @@ describe("server-owned Codex runner selection", () => {
     expect(state.ssh).toHaveBeenCalledWith({}, AGENT_RUNNER_SSH_PLATFORM_COMMAND, { timeoutMs: 10_000 });
   });
   it("preserves recorded explicit native execution without rechecking creation defaults", async () => {
-    const recorded = { adapterType: "crewforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" }, runner: "crewforge" as const };
+    const recorded = { adapterType: "corpforge_runner", adapterConfig: { provider: "codex", model: "gpt-5.6-sol" }, runner: "corpforge" as const };
     expect(await resolveNewAgentRunnerForCompany({} as never, "company", recorded)).toEqual({ adapterType: recorded.adapterType, adapterConfig: recorded.adapterConfig });
     expect(state.getEnvironment).not.toHaveBeenCalled();
     expect(state.ssh).not.toHaveBeenCalled();
   });
   it.each([
-    [{ platform: "linux", architecture: "x64", libc: "glibc", glibcVersion: "2.39" }, "crewforge_runner"],
-    [{ platform: "linux", architecture: "arm64", libc: "glibc", glibcVersion: "3.0" }, "crewforge_runner"],
+    [{ platform: "linux", architecture: "x64", libc: "glibc", glibcVersion: "2.39" }, "corpforge_runner"],
+    [{ platform: "linux", architecture: "arm64", libc: "glibc", glibcVersion: "3.0" }, "corpforge_runner"],
     [{ platform: "linux", architecture: "arm64", libc: "glibc", glibcVersion: "2.38" }, "codex_local"],
     [{ platform: "linux", architecture: "x64", libc: "glibc" }, "codex_local"],
     [{ platform: "linux", architecture: "arm64", libc: "musl" }, "codex_local"],
@@ -578,73 +578,73 @@ describe("server-owned Codex runner selection", () => {
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config: { provider: "daytona" } });
     state.sandboxQualification.mockResolvedValue(facts);
     const selectedTarget = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
-    expect(agentRunnerAvailability("codex_local", selectedTarget).defaultRunner).toBe(expected === "crewforge_runner" ? "crewforge" : "legacy");
+    expect(agentRunnerAvailability("codex_local", selectedTarget).defaultRunner).toBe(expected === "corpforge_runner" ? "corpforge" : "legacy");
     const result = await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", defaultEnvironmentId: "sandbox" });
     expect(result.adapterType).toBe(expected);
     expect(state.ssh).not.toHaveBeenCalled();
     expect(state.resolveEnvironment).not.toHaveBeenCalled();
-    if (expected === "codex_local") await expect(resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", runner: "crewforge", defaultEnvironmentId: "sandbox" })).rejects.toMatchObject({ status: 422 });
+    if (expected === "codex_local") await expect(resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", runner: "corpforge", defaultEnvironmentId: "sandbox" })).rejects.toMatchObject({ status: 422 });
   });
   it("does not infer a sandbox image architecture from its driver", async () => {
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config: { provider: "daytona" } });
     const result = await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", defaultEnvironmentId: "sandbox" });
     expect(result.adapterType).toBe("codex_local"); expect(state.ssh).not.toHaveBeenCalled();
     expect(state.sandboxQualification).toHaveBeenCalledWith({}, expect.objectContaining({ id: "sandbox" }), "company");
-    await expect(resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", runner: "crewforge", defaultEnvironmentId: "sandbox" })).rejects.toMatchObject({ status: 422, details: { code: "agent_runner_unavailable" } });
+    await expect(resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", runner: "corpforge", defaultEnvironmentId: "sandbox" })).rejects.toMatchObject({ status: 422, details: { code: "agent_runner_unavailable" } });
   });
   it.each(["codex_local", "claude_local", "opencode_local"])("selects %s on a managed Cloud image without saved platform qualification", async adapterType => {
-    vi.stubEnv("CREWFORGE_MANAGED_CONFIG", JSON.stringify({ ...managedCloudConfig, environments: [{ name: "Crewforge Sandbox", provider: "daytona", config: {} }] }));
+    vi.stubEnv("CORPFORGE_MANAGED_CONFIG", JSON.stringify({ ...managedCloudConfig, environments: [{ name: "CorpForge Sandbox", provider: "daytona", config: {} }] }));
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active",
-      config: { provider: "daytona", snapshot: "replacement-snapshot" }, metadata: { managedByCrewforge: true } });
+      config: { provider: "daytona", snapshot: "replacement-snapshot" }, metadata: { managedByCorpforge: true } });
     state.resolveEnvironment.mockRejectedValue(new Error("Saved provider secret is unavailable."));
     const selected = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
-    expect(agentRunnerAvailability(adapterType, selected, state.disabled).defaultRunner).toBe("crewforge");
+    expect(agentRunnerAvailability(adapterType, selected, state.disabled).defaultRunner).toBe("corpforge");
     expect(await resolveNewAgentRunnerForCompany({} as never, "company", {
       adapterType, defaultEnvironmentId: "sandbox", adapterConfig: { model: adapterType === "opencode_local" ? "provider/model" : undefined },
-    })).toMatchObject({ adapterType: "crewforge_runner" });
+    })).toMatchObject({ adapterType: "corpforge_runner" });
     expect(state.sandboxQualification).not.toHaveBeenCalled();
     expect(state.resolveEnvironment).not.toHaveBeenCalled();
-    state.disabled.push("crewforge_runner");
+    state.disabled.push("corpforge_runner");
     expect(agentRunnerAvailability(adapterType, selected, state.disabled).defaultRunner).toBe("legacy");
   });
   it.each(["self-hosted", "custom-environment", "captured-template", "stale-marker"])("keeps qualification for a %s sandbox", async kind => {
-    vi.stubEnv("CREWFORGE_MANAGED_CONFIG", kind === "self-hosted" ? undefined : JSON.stringify({ ...managedCloudConfig,
-      environments: kind === "stale-marker" ? [] : [{ name: "Crewforge Sandbox", provider: "daytona", config: {} }] }));
-    vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", undefined);
+    vi.stubEnv("CORPFORGE_MANAGED_CONFIG", kind === "self-hosted" ? undefined : JSON.stringify({ ...managedCloudConfig,
+      environments: kind === "stale-marker" ? [] : [{ name: "CorpForge Sandbox", provider: "daytona", config: {} }] }));
+    vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", undefined);
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active",
       config: { provider: "daytona", snapshot: "custom-snapshot" },
-      metadata: { managedByCrewforge: kind !== "custom-environment" } });
+      metadata: { managedByCorpforge: kind !== "custom-environment" } });
     state.activeTemplate.mockResolvedValue(kind === "captured-template" ? { id: "template", provider: "daytona", templateRef: "custom-snapshot" } : null);
     const selected = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
     expect(agentRunnerAvailability("codex_local", selected, state.disabled).defaultRunner).toBe("legacy");
     expect(state.sandboxQualification).toHaveBeenCalled();
   });
   it("ignores a stale captured image and preserves a matching custom image without resolving credentials", async () => {
-    vi.stubEnv("CREWFORGE_MANAGED_CONFIG", JSON.stringify({ ...managedCloudConfig, environments: [{ name: "Crewforge Sandbox", provider: "daytona", config: {} }] }));
+    vi.stubEnv("CORPFORGE_MANAGED_CONFIG", JSON.stringify({ ...managedCloudConfig, environments: [{ name: "CorpForge Sandbox", provider: "daytona", config: {} }] }));
     const config = { provider: "daytona", snapshot: "replacement-snapshot", reuseLease: false, apiKey: "a6b9e7d0-f886-471a-b461-640dd03e8d0f" };
-    state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config, metadata: { managedByCrewforge: true } });
+    state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config, metadata: { managedByCorpforge: true } });
     state.resolveEnvironment.mockRejectedValue(new Error("Saved provider secret is unavailable."));
     const template = { id: "template", provider: "daytona", templateRef: "custom-snapshot",
       sourceEnvironmentConfigFingerprint: fingerprint({ ...config, snapshot: "previous-snapshot" }, { excludePaths: ["apiKey"] }) };
     state.activeTemplate.mockResolvedValue(template);
     const current = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
-    expect(agentRunnerAvailability("codex_local", current, state.disabled).defaultRunner).toBe("crewforge");
-    expect(await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", runner: "crewforge", defaultEnvironmentId: "sandbox" }))
-      .toMatchObject({ adapterType: "crewforge_runner" });
+    expect(agentRunnerAvailability("codex_local", current, state.disabled).defaultRunner).toBe("corpforge");
+    expect(await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "codex_local", runner: "corpforge", defaultEnvironmentId: "sandbox" }))
+      .toMatchObject({ adapterType: "corpforge_runner" });
     expect(state.sandboxQualification).not.toHaveBeenCalled();
     state.activeTemplate.mockResolvedValue({ ...template, sourceEnvironmentConfigFingerprint: fingerprint(config, { excludePaths: ["apiKey"] }) });
     const custom = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
     expect(agentRunnerAvailability("codex_local", custom, state.disabled).defaultRunner).toBe("legacy");
     expect(state.sandboxQualification).toHaveBeenCalled();
-    state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config: { ...config, timeoutMs: "invalid" }, metadata: { managedByCrewforge: true } });
+    state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active", config: { ...config, timeoutMs: "invalid" }, metadata: { managedByCorpforge: true } });
     const invalid = await resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox");
     expect(agentRunnerAvailability("codex_local", invalid, state.disabled).defaultRunner).toBe("legacy");
     expect(state.resolveEnvironment).not.toHaveBeenCalled();
   });
   it("checks company access before trusting a managed Cloud image", async () => {
-    vi.stubEnv("CREWFORGE_MANAGED_CONFIG", "{}");
+    vi.stubEnv("CORPFORGE_MANAGED_CONFIG", "{}");
     state.getEnvironment.mockResolvedValue({ id: "sandbox", driver: "sandbox", status: "active",
-      config: { provider: "daytona" }, metadata: { managedByCrewforge: true } });
+      config: { provider: "daytona" }, metadata: { managedByCorpforge: true } });
     state.bindings.mockResolvedValue(["another-company"]);
     await expect(resolveAgentRunnerTargetForCompany({} as never, "company", "sandbox"))
       .rejects.toMatchObject({ status: 403, details: { code: "environment_company_mismatch" } });
@@ -658,16 +658,16 @@ describe("Grok runner migration", () => {
   it("selects Grok's native profile and preserves the model and account", () => {
     const aiConnection = { mode: "fixed", connectionId: "grok-account" };
     const adapterConfig = { model: "grok-4.7", reasoningEffort: "high", command: "grok", aiConnection, cwd: "/workspace" };
-    expect(crewforgeRunnerProfileForHarness("grok_local")).toEqual({ provider: "acpx", acpxAgent: "grok" });
-    expect(resolveNewAgentRunner({ adapterType: "grok_local", runner: "crewforge", adapterConfig, target }))
-      .toEqual({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "grok", model: "grok-4.7", reasoningEffort: "high", disableWebSearch: true, aiConnection, cwd: "/workspace", acpxPermissionMode: "approve-all", lifecycleMode: "per_turn" } });
+    expect(corpforgeRunnerProfileForHarness("grok_local")).toEqual({ provider: "acpx", acpxAgent: "grok" });
+    expect(resolveNewAgentRunner({ adapterType: "grok_local", runner: "corpforge", adapterConfig, target }))
+      .toEqual({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "grok", model: "grok-4.7", reasoningEffort: "high", disableWebSearch: true, aiConnection, cwd: "/workspace", acpxPermissionMode: "approve-all", lifecycleMode: "per_turn" } });
   });
   it.each([undefined, "", "grok-build"])("resolves legacy default model %s before native admission", model => {
-    expect(resolveNewAgentRunner({ adapterType: "grok_local", runner: "crewforge", target, adapterConfig: { model } }).adapterConfig)
+    expect(resolveNewAgentRunner({ adapterType: "grok_local", runner: "corpforge", target, adapterConfig: { model } }).adapterConfig)
       .toMatchObject({ model: "grok-4.7", disableWebSearch: true });
   });
   it.each([undefined, true, false])("preserves effective legacy web search policy %s", disableWebSearch => {
-    const result = resolveNewAgentRunner({ adapterType: "grok_local", runner: "crewforge", target, adapterConfig: { disableWebSearch } });
+    const result = resolveNewAgentRunner({ adapterType: "grok_local", runner: "corpforge", target, adapterConfig: { disableWebSearch } });
     expect(result.adapterConfig.disableWebSearch).toBe(disableWebSearch ?? true);
   });
   it.each([
@@ -678,7 +678,7 @@ describe("Grok runner migration", () => {
     expect(agentRunnerAvailability("grok_local", { ...target, ...platform }).supportedRunners).toEqual(["legacy"]);
   });
   it("retains High effort when switching back and rejects restricted native permission loss", () => {
-    const selected = resolveNewAgentRunner({ adapterType: "grok_local", runner: "crewforge", target,
+    const selected = resolveNewAgentRunner({ adapterType: "grok_local", runner: "corpforge", target,
       adapterConfig: { model: "grok-4.7", reasoningEffort: "high" } });
     expect(resolveNewAgentRunner({ ...selected, runner: "legacy", target })).toEqual({
       adapterType: "grok_local", adapterConfig: { model: "grok-4.7", reasoningEffort: "high", disableWebSearch: true },
@@ -687,41 +687,41 @@ describe("Grok runner migration", () => {
       adapterConfig: { ...selected.adapterConfig, acpxPermissionMode: "deny-all" } })).toThrow("cannot honor");
   });
   it.each(["modelReasoningEffort", "effort"])("preserves native %s when switching to Legacy", key => {
-    const saved = { adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "grok", model: "grok-4.7", [key]: "high" } };
+    const saved = { adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "grok", model: "grok-4.7", [key]: "high" } };
     expect(resolveNewAgentRunner({ ...saved, runner: "legacy", target })).toEqual({
       adapterType: "grok_local", adapterConfig: { model: "grok-4.7", reasoningEffort: "high", disableWebSearch: false },
     });
   });
   it.each([{ command: "custom-grok" }, { extraArgs: ["--unsafe"] }, { permissionMode: "dontAsk" }, { alwaysApprove: false }, { maxTurns: 5 }])("rejects incompatible settings %j without mutating them", adapterConfig => {
     const before = structuredClone(adapterConfig);
-    expect(() => resolveNewAgentRunner({ adapterType: "grok_local", runner: "crewforge", adapterConfig, target })).toThrow("cannot honor");
+    expect(() => resolveNewAgentRunner({ adapterType: "grok_local", runner: "corpforge", adapterConfig, target })).toThrow("cannot honor");
     expect(adapterConfig).toEqual(before);
   });
 });
 
 describe("Codex creation runner contract", () => {
   it("graduates qualified harnesses and retains saved provider identity", () => {
-    expect(crewforgeRunnerProfileForHarness("codex_local")).toEqual({ provider: "codex" });
-    expect(crewforgeRunnerProfileForHarness("claude_local")).toEqual({ provider: "acpx", acpxAgent: "claude" });
-    expect(crewforgeRunnerProfileForHarness("opencode_local")).toEqual({ provider: "opencode" });
-    expect(crewforgeRunnerProfileForHarness("pi_local")).toEqual({ provider: "acpx", acpxAgent: "pi" });
-    for (const harness of ["cursor", "process"]) expect(crewforgeRunnerProfileForHarness(harness)).toBeUndefined();
-    expect(agentHarnessType("crewforge_runner", { provider: "codex" })).toBe("codex_local");
-    expect(agentHarnessType("crewforge_runner", { provider: "acpx", acpxAgent: "claude" })).toBe("claude_local");
-    expect(agentHarnessType("crewforge_runner", { provider: "unknown" })).toBe("unknown");
-    expect(agentHarnessType("crewforge_runner", { provider: "acpx", acpxAgent: "unknown" })).toBe("acpx:unknown");
+    expect(corpforgeRunnerProfileForHarness("codex_local")).toEqual({ provider: "codex" });
+    expect(corpforgeRunnerProfileForHarness("claude_local")).toEqual({ provider: "acpx", acpxAgent: "claude" });
+    expect(corpforgeRunnerProfileForHarness("opencode_local")).toEqual({ provider: "opencode" });
+    expect(corpforgeRunnerProfileForHarness("pi_local")).toEqual({ provider: "acpx", acpxAgent: "pi" });
+    for (const harness of ["cursor", "process"]) expect(corpforgeRunnerProfileForHarness(harness)).toBeUndefined();
+    expect(agentHarnessType("corpforge_runner", { provider: "codex" })).toBe("codex_local");
+    expect(agentHarnessType("corpforge_runner", { provider: "acpx", acpxAgent: "claude" })).toBe("claude_local");
+    expect(agentHarnessType("corpforge_runner", { provider: "unknown" })).toBe("unknown");
+    expect(agentHarnessType("corpforge_runner", { provider: "acpx", acpxAgent: "unknown" })).toBe("acpx:unknown");
     expect(agentRunner("codex_local")).toBe("legacy");
-    expect(agentRunner("crewforge_runner")).toBe("crewforge");
+    expect(agentRunner("corpforge_runner")).toBe("corpforge");
   });
   it("qualifies only the Codex daemon targets shipped in public server packages", () => {
-    for (const { platform, architecture } of qualifiedTargets) expect(crewforgeRunnerSupportsPlatform("codex_local", platform, architecture)).toBe(true);
+    for (const { platform, architecture } of qualifiedTargets) expect(corpforgeRunnerSupportsPlatform("codex_local", platform, architecture)).toBe(true);
     for (const architecture of ["x64", "arm64"]) {
-      expect(crewforgeRunnerSupportsPlatform("codex_local", "linux", architecture, "glibc")).toBe(true);
-      expect(crewforgeRunnerSupportsPlatform("codex_local", "linux", architecture, "musl")).toBe(false);
-      expect(crewforgeRunnerSupportsPlatform("codex_local", "linux", architecture, "unknown")).toBe(false);
+      expect(corpforgeRunnerSupportsPlatform("codex_local", "linux", architecture, "glibc")).toBe(true);
+      expect(corpforgeRunnerSupportsPlatform("codex_local", "linux", architecture, "musl")).toBe(false);
+      expect(corpforgeRunnerSupportsPlatform("codex_local", "linux", architecture, "unknown")).toBe(false);
     }
-    for (const [platform, architecture] of [["darwin", "ia32"], ["linux", "arm"], ["win32", "x64"], ["win32", "arm64"], ["freebsd", "x64"]]) expect(crewforgeRunnerSupportsPlatform("codex_local", platform, architecture)).toBe(false);
-    expect(crewforgeRunnerSupportsPlatform("claude_local", "darwin", "arm64")).toBe(true);
+    for (const [platform, architecture] of [["darwin", "ia32"], ["linux", "arm"], ["win32", "x64"], ["win32", "arm64"], ["freebsd", "x64"]]) expect(corpforgeRunnerSupportsPlatform("codex_local", platform, architecture)).toBe(false);
+    expect(corpforgeRunnerSupportsPlatform("claude_local", "darwin", "arm64")).toBe(true);
   });
   it("keeps auto out of saved update defaults and validates request intent", () => {
     expect(createAgentSchema.parse({ name: "Codex", adapterType: "codex_local" }).runner).toBeUndefined();
@@ -743,12 +743,12 @@ describe("Runner-only plugin environments", () => {
     state.kubernetesEnvironment.mockReset().mockResolvedValue(null); state.ssh.mockReset(); state.sandboxQualification.mockReset();
     state.pluginByKey.mockReset().mockResolvedValue(plugin({ supportsTasks: true }));
   });
-  it("offers only Crewforge Runner for Codex and Claude without a platform", async () => {
+  it("offers only CorpForge Runner for Codex and Claude without a platform", async () => {
     const target = await resolveAgentRunnerTargetForCompany({} as never, "company", "computer");
     expect(target).toEqual({ driver: "plugin", runnerTasks: true });
     expect(state.pluginByKey).toHaveBeenCalledWith("acme.computers");
     for (const harness of ["codex_local", "claude_local"]) {
-      expect(agentRunnerAvailability(harness, target)).toEqual({ supportedRunners: ["crewforge"], defaultRunner: "crewforge" });
+      expect(agentRunnerAvailability(harness, target)).toEqual({ supportedRunners: ["corpforge"], defaultRunner: "corpforge" });
     }
     expect(agentRunnerAvailability("gemini_local", target)).toEqual({ supportedRunners: ["legacy"], defaultRunner: "legacy" });
     expect(state.ssh).not.toHaveBeenCalled();
@@ -771,11 +771,11 @@ describe("Runner-only plugin environments", () => {
       .rejects.toThrow("The fake sandbox provider cannot execute runs.");
   });
 
-  it("saves a Claude agent on the plugin environment as Crewforge Runner", async () => {
+  it("saves a Claude agent on the plugin environment as CorpForge Runner", async () => {
     const saved = await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "claude_local", defaultEnvironmentId: "computer" });
-    expect(saved).toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude" } });
-    const explicit = await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "claude_local", runner: "crewforge", defaultEnvironmentId: "computer" });
-    expect(explicit.adapterType).toBe("crewforge_runner");
+    expect(saved).toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude" } });
+    const explicit = await resolveNewAgentRunnerForCompany({} as never, "company", { adapterType: "claude_local", runner: "corpforge", defaultEnvironmentId: "computer" });
+    expect(explicit.adapterType).toBe("corpforge_runner");
   });
   it.each([
     ["a driver without Runner tasks", plugin({})],
@@ -799,22 +799,22 @@ describe("Claude runner defaults", () => {
   const mac = { driver: "local", platform: "darwin", architecture: "arm64" };
   beforeEach(() => { state.disabled = []; state.overridden.clear(); });
   it.each(qualifiedTargets)("defaults Claude to the qualified $platform $architecture profile", target => {
-    expect(agentRunnerAvailability("claude_local", target)).toEqual({ supportedRunners: ["crewforge", "legacy"], defaultRunner: "crewforge" });
+    expect(agentRunnerAvailability("claude_local", target)).toEqual({ supportedRunners: ["corpforge", "legacy"], defaultRunner: "corpforge" });
     expect(resolveNewAgentRunner({ adapterType: "claude_local", target })).toEqual({
-      adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5", acpxPermissionMode: "approve-all" },
+      adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5", acpxPermissionMode: "approve-all" },
     });
     expect(resolveNewAgentRunner({ adapterType: "claude_local", target, runner: "legacy", adapterConfig: { model: "custom", dangerouslySkipPermissions: true } }))
       .toEqual({ adapterType: "claude_local", adapterConfig: { model: "custom", dangerouslySkipPermissions: true } });
   });
   it.each(["x64", "arm64"])("keeps Darwin SSH %s automatic selection Legacy while preserving explicit assets", architecture => {
     const target = { driver: "ssh", platform: "darwin", architecture };
-    expect(agentRunnerAvailability("claude_local", target)).toEqual({ supportedRunners: ["crewforge", "legacy"], defaultRunner: "legacy" });
+    expect(agentRunnerAvailability("claude_local", target)).toEqual({ supportedRunners: ["corpforge", "legacy"], defaultRunner: "legacy" });
     const config = { model: "custom-model", dangerouslySkipPermissions: false };
     expect(resolveNewAgentRunner({ adapterType: "claude_local", target, adapterConfig: config })).toEqual({ adapterType: "claude_local", adapterConfig: config });
     const assets = { runnerRemoteProviderPackPath: "/operator/mac-pack", runnerRemoteBinaryPath: "/operator/mac-daemon" };
-    expect(resolveNewAgentRunner({ adapterType: "claude_local", target, runner: "crewforge", adapterConfig: assets }))
-      .toMatchObject({ adapterType: "crewforge_runner", adapterConfig: { ...assets, provider: "acpx", acpxAgent: "claude" } });
-    const saved = { adapterType: "crewforge_runner", adapterConfig: { ...assets, provider: "acpx", acpxAgent: "claude" }, target };
+    expect(resolveNewAgentRunner({ adapterType: "claude_local", target, runner: "corpforge", adapterConfig: assets }))
+      .toMatchObject({ adapterType: "corpforge_runner", adapterConfig: { ...assets, provider: "acpx", acpxAgent: "claude" } });
+    const saved = { adapterType: "corpforge_runner", adapterConfig: { ...assets, provider: "acpx", acpxAgent: "claude" }, target };
     expect(resolveNewAgentRunner(saved)).toEqual({ adapterType: saved.adapterType, adapterConfig: saved.adapterConfig });
   });
   it.each(["x64", "arm64"])("keeps incompatible Linux Claude %s targets legacy", architecture => {
@@ -826,7 +826,7 @@ describe("Claude runner defaults", () => {
   it("saves native Claude with Opus 5.5, preserving credentials and shared settings", () => {
     const config = { env: { ANTHROPIC_API_KEY: { type: "secret_ref", secretId: "key" } }, instructionsFilePath: "/workspace/AGENTS.md", timeoutSec: 180, dangerouslySkipPermissions: true };
     const result = resolveNewAgentRunner({ adapterType: "claude_local", target: mac, adapterConfig: config });
-    expect(result).toEqual({ adapterType: "crewforge_runner", adapterConfig: { env: config.env, instructionsFilePath: config.instructionsFilePath, timeoutSec: 180, provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5", acpxPermissionMode: "approve-all" } });
+    expect(result).toEqual({ adapterType: "corpforge_runner", adapterConfig: { env: config.env, instructionsFilePath: config.instructionsFilePath, timeoutSec: 180, provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5", acpxPermissionMode: "approve-all" } });
     expect(resolveNewAgentRunner(result)).toEqual(result);
     expect(config.dangerouslySkipPermissions).toBe(true);
   });
@@ -860,17 +860,17 @@ describe("Claude runner defaults", () => {
     expect(() => resolveNewAgentRunner({ adapterType: "claude_local", target: mac, adapterConfig: { [key]: "unrecognized" } })).toThrow(key);
   });
   it("retains saved native Claude and allows an explicit compatible Legacy switch", () => {
-    const saved = { adapterType: "crewforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "custom", acpxPermissionMode: "approve-all", lifecycleMode: "per_turn" } };
+    const saved = { adapterType: "corpforge_runner", adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "custom", acpxPermissionMode: "approve-all", lifecycleMode: "per_turn" } };
     expect(resolveNewAgentRunner(saved)).toEqual(saved);
     expect(resolveNewAgentRunner({ ...saved, runner: "legacy" })).toEqual({ adapterType: "claude_local", adapterConfig: { model: "custom", dangerouslySkipPermissions: true } });
     expect(() => resolveNewAgentRunner({ ...saved, runner: "legacy", adapterConfig: { ...saved.adapterConfig, acpxPermissionMode: "deny-all" } })).toThrow("cannot honor");
   });
   it.each(["maxTurnsPerRun", "chrome", "warmHandleIdleMs", "acpWarmHandleIdleMs"])("warns and ignores obsolete Claude %s on conversion and native saves", field => {
-    for (const adapterType of ["claude_local", "crewforge_runner"]) {
+    for (const adapterType of ["claude_local", "corpforge_runner"]) {
       const onConfigurationWarnings = vi.fn();
-      const result = resolveNewAgentRunner({ adapterType, target: mac, runner: "crewforge",
+      const result = resolveNewAgentRunner({ adapterType, target: mac, runner: "corpforge",
         adapterConfig: { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5", [field]: 1000 }, onConfigurationWarnings });
-      expect(result.adapterType).toBe("crewforge_runner");
+      expect(result.adapterType).toBe("corpforge_runner");
       expect(result.adapterConfig).not.toHaveProperty(field);
       expect(onConfigurationWarnings).toHaveBeenCalledWith([expect.objectContaining({ field, code: "runner_option_ignored" })]);
     }

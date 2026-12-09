@@ -4,7 +4,7 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import express from "express";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createDb, instanceSettings } from "@crewforge/db";
+import { createDb, instanceSettings } from "@corpforge/db";
 import {
   applyCloudRuntimeIdentityAssertion,
   CLOUD_RUNTIME_IDENTITY_AUDIENCE,
@@ -16,7 +16,7 @@ import {
   runtimePublicOrigin,
 } from "../services/cloud-runtime-identity.js";
 import { routineWebhookUrl } from "../services/routines.js";
-import { crewforgeCloudConnectorEnrollmentStatus } from "../services/crewforge-cloud-connector-enrollment.js";
+import { corpforgeCloudConnectorEnrollmentStatus } from "../services/corpforge-cloud-connector-enrollment.js";
 import { cloudRuntimeIdentityMiddleware } from "../middleware/cloud-runtime-identity.js";
 import { idleAdmissionMiddleware, trackIdleRequestHandlers } from "../middleware/idle-admission.js";
 import { idleWorkSnapshot } from "../services/task-admission.js";
@@ -30,8 +30,8 @@ const embeddedPostgresSupport = await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
 const STACK_ID = "stack-pool-123";
-const POOL_ORIGIN = "https://pool-123.staging.crewforge.app";
-const CANONICAL_ORIGIN = "https://gonzo.staging.crewforge.app";
+const POOL_ORIGIN = "https://pool-123.staging.corpforge.app";
+const CANONICAL_ORIGIN = "https://gonzo.staging.corpforge.app";
 const NOW = new Date("2099-01-01T00:00:00.000Z");
 
 const pair = generateKeyPairSync("ed25519");
@@ -85,48 +85,48 @@ describeEmbeddedPostgres("Cloud runtime identity", () => {
   const originalEnv = { ...process.env };
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-cloud-runtime-identity-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-cloud-runtime-identity-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
   beforeEach(async () => {
     await db.delete(instanceSettings);
     resetCloudRuntimeIdentityForTests();
-    process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-tenant-server-token";
-    process.env.CREWFORGE_CLOUD_STACK_ID = STACK_ID;
-    process.env.CREWFORGE_CLOUD_API_ORIGIN = "https://my-staging.crewforge.app";
-    process.env.CREWFORGE_PUBLIC_URL = POOL_ORIGIN;
-    process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL = POOL_ORIGIN;
-    process.env.CREWFORGE_API_URL = POOL_ORIGIN;
-    process.env.CREWFORGE_PRIMARY_HOST = "pool-123.staging.crewforge.app";
-    process.env.CREWFORGE_STACK_SLUG = "pool-123";
-    process.env.CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS = JSON.stringify({ keys: [publicJwk] });
-    process.env.CREWFORGE_CLOUD_CONNECTOR_INSTANCE_ID = "managed-instance";
-    process.env.CREWFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY = "managed-signing-key";
-    process.env.CREWFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY = "managed-sealing-key";
-    process.env.CREWFORGE_CLOUD_CONNECTOR_ENVIRONMENT = "staging";
-    process.env.CREWFORGE_CLOUD_CONNECTOR_BASE_URL = "https://my-staging.crewforge.app";
+    process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-tenant-server-token";
+    process.env.CORPFORGE_CLOUD_STACK_ID = STACK_ID;
+    process.env.CORPFORGE_CLOUD_API_ORIGIN = "https://my-staging.corpforge.app";
+    process.env.CORPFORGE_PUBLIC_URL = POOL_ORIGIN;
+    process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL = POOL_ORIGIN;
+    process.env.CORPFORGE_API_URL = POOL_ORIGIN;
+    process.env.CORPFORGE_PRIMARY_HOST = "pool-123.staging.corpforge.app";
+    process.env.CORPFORGE_STACK_SLUG = "pool-123";
+    process.env.CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS = JSON.stringify({ keys: [publicJwk] });
+    process.env.CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID = "managed-instance";
+    process.env.CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY = "managed-signing-key";
+    process.env.CORPFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY = "managed-sealing-key";
+    process.env.CORPFORGE_CLOUD_CONNECTOR_ENVIRONMENT = "staging";
+    process.env.CORPFORGE_CLOUD_CONNECTOR_BASE_URL = "https://my-staging.corpforge.app";
     await initializeCloudRuntimeIdentity(db);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     for (const key of [
-      "CREWFORGE_CLOUD_TENANT_SERVER_TOKEN",
-      "CREWFORGE_CLOUD_STACK_ID",
-      "CREWFORGE_CLOUD_API_ORIGIN",
-      "CREWFORGE_PUBLIC_URL",
-      "CREWFORGE_AUTH_PUBLIC_BASE_URL",
-      "CREWFORGE_API_URL",
-      "CREWFORGE_PRIMARY_HOST",
-      "CREWFORGE_STACK_SLUG",
-      "CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS",
-      "CREWFORGE_CLOUD_CONNECTOR_INSTANCE_ID",
-      "CREWFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY",
-      "CREWFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY",
-      "CREWFORGE_CLOUD_CONNECTOR_ENVIRONMENT",
-      "CREWFORGE_CLOUD_CONNECTOR_BASE_URL",
-      "CREWFORGE_RUNTIME_API_CANDIDATES_JSON",
+      "CORPFORGE_CLOUD_TENANT_SERVER_TOKEN",
+      "CORPFORGE_CLOUD_STACK_ID",
+      "CORPFORGE_CLOUD_API_ORIGIN",
+      "CORPFORGE_PUBLIC_URL",
+      "CORPFORGE_AUTH_PUBLIC_BASE_URL",
+      "CORPFORGE_API_URL",
+      "CORPFORGE_PRIMARY_HOST",
+      "CORPFORGE_STACK_SLUG",
+      "CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS",
+      "CORPFORGE_CLOUD_CONNECTOR_INSTANCE_ID",
+      "CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY",
+      "CORPFORGE_CLOUD_CONNECTOR_SEAL_PRIVATE_KEY",
+      "CORPFORGE_CLOUD_CONNECTOR_ENVIRONMENT",
+      "CORPFORGE_CLOUD_CONNECTOR_BASE_URL",
+      "CORPFORGE_RUNTIME_API_CANDIDATES_JSON",
     ]) {
       const original = originalEnv[key];
       if (original === undefined) delete process.env[key];
@@ -149,15 +149,15 @@ describeEmbeddedPostgres("Cloud runtime identity", () => {
     expect(applied.canonicalOrigin).toBe(CANONICAL_ORIGIN);
     expect(getCloudRuntimeIdentity()?.stackSlug).toBe("gonzo");
     expect(runtimePublicOrigin()).toBe(CANONICAL_ORIGIN);
-    expect(process.env.CREWFORGE_PUBLIC_URL).toBe(CANONICAL_ORIGIN);
-    expect(process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL).toBe(CANONICAL_ORIGIN);
-    expect(process.env.CREWFORGE_API_URL).toBe(CANONICAL_ORIGIN);
-    expect(process.env.CREWFORGE_PRIMARY_HOST).toBe("gonzo.staging.crewforge.app");
-    expect(process.env.CREWFORGE_STACK_SLUG).toBe("gonzo");
+    expect(process.env.CORPFORGE_PUBLIC_URL).toBe(CANONICAL_ORIGIN);
+    expect(process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL).toBe(CANONICAL_ORIGIN);
+    expect(process.env.CORPFORGE_API_URL).toBe(CANONICAL_ORIGIN);
+    expect(process.env.CORPFORGE_PRIMARY_HOST).toBe("gonzo.staging.corpforge.app");
+    expect(process.env.CORPFORGE_STACK_SLUG).toBe("gonzo");
     expect(routineWebhookUrl("hook-1")).toBe(
-      "https://gonzo.staging.crewforge.app/api/routine-triggers/public/hook-1/fire",
+      "https://gonzo.staging.corpforge.app/api/routine-triggers/public/hook-1/fire",
     );
-    expect(crewforgeCloudConnectorEnrollmentStatus()).toMatchObject({
+    expect(corpforgeCloudConnectorEnrollmentStatus()).toMatchObject({
       configured: true,
       status: "active",
       origins: [CANONICAL_ORIGIN],
@@ -177,7 +177,7 @@ describeEmbeddedPostgres("Cloud runtime identity", () => {
 
     const response = await request(app)
       .get("/api/health")
-      .set("x-crewforge-cloud-runtime-identity", assertion({
+      .set("x-corpforge-cloud-runtime-identity", assertion({
         claims: { iat: requestTime, exp: requestTime + 300 },
       }));
 
@@ -206,7 +206,7 @@ describeEmbeddedPostgres("Cloud runtime identity", () => {
     trackIdleRequestHandlers(app);
     const requestTime = Math.floor(Date.now() / 1000);
     const accepted = request(app).get("/api/health")
-      .set("x-crewforge-cloud-runtime-identity", assertion({ claims: { iat: requestTime, exp: requestTime + 300 } }))
+      .set("x-corpforge-cloud-runtime-identity", assertion({ claims: { iat: requestTime, exp: requestTime + 300 } }))
       .then(response => response);
     try {
       await entered;
@@ -220,7 +220,7 @@ describeEmbeddedPostgres("Cloud runtime identity", () => {
   });
 
   it("keeps probes idle until a verified durable claim and stays active across restart", async () => {
-    const env = { ...process.env, CREWFORGE_CLOUD_WARM_STANDBY: "1" };
+    const env = { ...process.env, CORPFORGE_CLOUD_WARM_STANDBY: "1" };
     const isStandby = await createCloudWarmStandby(db, env);
     const execute = vi.spyOn(db, "execute");
     const health = healthRoutes(db, {
@@ -234,20 +234,20 @@ describeEmbeddedPostgres("Cloud runtime identity", () => {
     expect((await request(app).get("/api/health")).body.warmStandby).toBe(true);
     expect(execute).not.toHaveBeenCalled();
     const requestTime = Math.floor(Date.now() / 1000);
-    const invalid = await request(app).get("/api/health").set("x-crewforge-cloud-runtime-identity", assertion({
+    const invalid = await request(app).get("/api/health").set("x-corpforge-cloud-runtime-identity", assertion({
       claims: { sub: "another-stack", iat: requestTime, exp: requestTime + 300 },
     }));
     expect(invalid.status).toBe(401);
     expect(isStandby()).toBe(true);
     const signed = assertion({ claims: { iat: requestTime, exp: requestTime + 300 } });
-    const claimed = await request(app).get("/api/health").set("x-crewforge-cloud-runtime-identity", signed);
+    const claimed = await request(app).get("/api/health").set("x-corpforge-cloud-runtime-identity", signed);
     expect(claimed.status).toBe(200);
     expect(claimed.body.warmStandby).toBeUndefined();
     expect(isStandby()).toBe(false);
     expect(execute).toHaveBeenCalledOnce();
-    expect((await request(app).get("/api/health").set("x-crewforge-cloud-runtime-identity", signed)).status).toBe(200);
+    expect((await request(app).get("/api/health").set("x-corpforge-cloud-runtime-identity", signed)).status).toBe(200);
     resetCloudRuntimeIdentityForTests();
-    process.env.CREWFORGE_PUBLIC_URL = POOL_ORIGIN;
+    process.env.CORPFORGE_PUBLIC_URL = POOL_ORIGIN;
     await initializeCloudRuntimeIdentity(db);
     expect((await createCloudWarmStandby(db, env))()).toBe(false);
   });
@@ -255,22 +255,22 @@ describeEmbeddedPostgres("Cloud runtime identity", () => {
   it("restores the canonical identity before consumers read stale startup variables", async () => {
     await applyCloudRuntimeIdentityAssertion({ db, compactJws: assertion(), now: NOW });
     resetCloudRuntimeIdentityForTests();
-    process.env.CREWFORGE_PUBLIC_URL = POOL_ORIGIN;
-    process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL = POOL_ORIGIN;
-    process.env.CREWFORGE_API_URL = POOL_ORIGIN;
+    process.env.CORPFORGE_PUBLIC_URL = POOL_ORIGIN;
+    process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL = POOL_ORIGIN;
+    process.env.CORPFORGE_API_URL = POOL_ORIGIN;
 
     await initializeCloudRuntimeIdentity(db);
 
     expect(runtimePublicOrigin()).toBe(CANONICAL_ORIGIN);
-    expect(process.env.CREWFORGE_API_URL).toBe(CANONICAL_ORIGIN);
+    expect(process.env.CORPFORGE_API_URL).toBe(CANONICAL_ORIGIN);
   });
 
   it("accepts the identical claim after a restart with already-aligned provider variables", async () => {
     await applyCloudRuntimeIdentityAssertion({ db, compactJws: assertion(), now: NOW });
     resetCloudRuntimeIdentityForTests();
-    process.env.CREWFORGE_PUBLIC_URL = CANONICAL_ORIGIN;
-    process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL = CANONICAL_ORIGIN;
-    process.env.CREWFORGE_API_URL = CANONICAL_ORIGIN;
+    process.env.CORPFORGE_PUBLIC_URL = CANONICAL_ORIGIN;
+    process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL = CANONICAL_ORIGIN;
+    process.env.CORPFORGE_API_URL = CANONICAL_ORIGIN;
     await initializeCloudRuntimeIdentity(db);
 
     await expect(applyCloudRuntimeIdentityAssertion({
@@ -297,7 +297,7 @@ describeEmbeddedPostgres("Cloud runtime identity", () => {
   it.each([
     ["expired", { exp: Math.floor(NOW.getTime() / 1000) - 1 }],
     ["cross-stack", { sub: "stack-someone-else" }],
-    ["wrong previous origin", { previousOrigin: "https://another.staging.crewforge.app" }],
+    ["wrong previous origin", { previousOrigin: "https://another.staging.corpforge.app" }],
     ["path-bearing destination", { canonicalOrigin: `${CANONICAL_ORIGIN}/GON` }],
     ["slug mismatch", { stackSlug: "kermit" }],
   ])("rejects %s assertions", async (_label, claims) => {

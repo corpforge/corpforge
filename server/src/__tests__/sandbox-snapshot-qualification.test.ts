@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Environment, PluginSandboxEnvironmentConfig } from "@crewforge/shared";
+import type { Environment, PluginSandboxEnvironmentConfig } from "@corpforge/shared";
 import { fingerprintEnvironmentSandboxProviderConfig as fingerprint, SANDBOX_PLATFORM_PROBE_METADATA_KEY } from "../services/environment-custom-image-runtime.js";
 import { hasSandboxSnapshotQualification, qualifiedSandboxSnapshotId, type SandboxTemplateIdentity } from "../services/sandbox-snapshot-qualification.js";
 

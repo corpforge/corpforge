@@ -9,7 +9,7 @@
 - [Recovery needs identity evidence, not merely a reachable process](#recovery-needs-identity-evidence-not-merely-a-reachable-process)
 - [Revocation and native powers are different boundaries](#revocation-and-native-powers-are-different-boundaries)
 - [Files and commands are a separate capability decision](#files-and-commands-are-a-separate-capability-decision)
-- [Crewforge implementation anchors](#crewforge-implementation-anchors)
+- [CorpForge implementation anchors](#corpforge-implementation-anchors)
 
 ## Separate the bot, connection, controller, and workspace
 
@@ -17,13 +17,13 @@
 External provider
   Bot: reasoning, native browser/computer/apps, private memory
            | authenticated tools / signed wake events
-Crewforge control plane
+CorpForge control plane
   MCP + OAuth + pairing + durable mailbox + operation broker
            | authenticated Runner protocol
 Managed execution environment (Cloud)
   Rust Runner: assignment lifecycle, catalog validation, durable receipts
            | semantic tool requests / correlated results
-Crewforge authority services
+CorpForge authority services
   Task/company permissions, mutations, app gateway, result finalization
 ```
 
@@ -169,27 +169,27 @@ even though its old tools are already denied.
 ## Revocation and native powers are different boundaries
 
 Cancellation, pause, reassignment, membership loss, expired run authority, and
-grant revocation must prevent subsequent Crewforge effects. Cached tool results
+grant revocation must prevent subsequent CorpForge effects. Cached tool results
 or UI binding references cannot restore revoked access. Old-grant revocation must
 not revoke a replacement binding accidentally.
 
-Report “Crewforge authority revoked” separately from “external bot stopped.” A
+Report “CorpForge authority revoked” separately from “external bot stopped.” A
 fence acknowledgment proves receipt, not termination of all provider activity.
-Likewise, sandboxing the Crewforge Runner does not confine the bot's native Slack
+Likewise, sandboxing the CorpForge Runner does not confine the bot's native Slack
 or provider computer. Those tools retain their own permissions. If strict total
 capability isolation is required, use a suitably isolated bot/account and verify
-the provider's actual controls; Crewforge cannot enforce it with prompt text.
+the provider's actual controls; CorpForge cannot enforce it with prompt text.
 
 ## Files and commands are a separate capability decision
 
 Do not add workspace tools merely to make an external agent look like a coding
-CLI. A bot can research or write code on its own computer without Crewforge
+CLI. A bot can research or write code on its own computer without CorpForge
 workspace access. The first Dot Cloud release intentionally offered none.
 
 When the release includes workspace tools:
 
 - Resolve paths within the admitted workspace; reject traversal, absolute paths,
-  symlinks/escapes, and Crewforge instance state such as `.crewforge`.
+  symlinks/escapes, and CorpForge instance state such as `.corpforge`.
 - Check reads, writes, API downloads, uploads, and artifact publication. A generic
   `call_api` path must not bypass attachment/workspace grants.
 - Serialize optimistic hash checks with writes. Two concurrent writes must not
@@ -204,7 +204,7 @@ When the release includes workspace tools:
   integrity checks, and live revocation before returning each page. Treat filenames
   and contents as untrusted data. Test the generic API escape path too.
 
-## Crewforge implementation anchors
+## CorpForge implementation anchors
 
 Paths below existed in the qualified October 9 candidate. Locate their current
 equivalents before editing; do not paste line numbers from historical notes.
@@ -213,11 +213,11 @@ equivalents before editing; do not paste line numbers from historical notes.
 | --- | --- |
 | Bot broker and tool definitions | `server/src/services/dot-runner-broker.ts` |
 | Prototype public MCP bridge | `server/src/services/public-mcp/dot-runner.ts` |
-| Rust assignment backend | `packages/crewforge-runner/runner/crates/runner-core/src/dot_provider_backend.rs` |
-| TypeScript Runner driver | `packages/crewforge-runner/src/drivers/dot/runnerd-dot-driver.ts` |
-| Driver/backend selection | `packages/crewforge-runner/src/backends/native-backend-factory.ts` |
-| Per-turn instructions | `packages/crewforge-runner/src/backends/runtime-context.ts` |
-| Governed tool authority | `server/src/services/native-runtime/crewforge-runner-tool-authority.ts` |
+| Rust assignment backend | `packages/corpforge-runner/runner/crates/runner-core/src/dot_provider_backend.rs` |
+| TypeScript Runner driver | `packages/corpforge-runner/src/drivers/dot/runnerd-dot-driver.ts` |
+| Driver/backend selection | `packages/corpforge-runner/src/backends/native-backend-factory.ts` |
+| Per-turn instructions | `packages/corpforge-runner/src/backends/runtime-context.ts` |
+| Governed tool authority | `server/src/services/native-runtime/corpforge-runner-tool-authority.ts` |
 | Admission, wake, terminal reconciliation | `server/src/services/heartbeat.ts`, `server/src/services/heartbeat/queue.ts`, `server/src/services/heartbeat/run-lifecycle.ts` |
 | Real Rust/DB and managed qualification | `server/src/__tests__/dot-runner.test.ts` |
 

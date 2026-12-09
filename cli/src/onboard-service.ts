@@ -2,11 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
-import type { CrewforgeConfig } from "./config/schema.js";
+import type { CorpforgeConfig } from "./config/schema.js";
 import { openUrl } from "./client/board-auth.js";
 import { installCommand, runCommandWithDiagnostics, smokePayload } from "./commands/install.js";
-import { resolveCrewforgeInstanceId } from "./config/home.js";
-import { readRuntimeInfo, type CrewforgeRuntimeInfo } from "./runtime-info.js";
+import { resolveCorpforgeInstanceId } from "./config/home.js";
+import { readRuntimeInfo, type CorpforgeRuntimeInfo } from "./runtime-info.js";
 import {
   readInstallManifest,
   resolveInstallStorePaths,
@@ -29,26 +29,26 @@ export type OnboardServiceOptions = {
 
 type EnsureShimResult = { ok: boolean; installedNow: boolean; reason?: string };
 type OnboardServiceDashboardConfig = {
-  auth: Pick<CrewforgeConfig["auth"], "baseUrlMode" | "publicBaseUrl">;
-  server: Pick<CrewforgeConfig["server"], "host" | "port">;
+  auth: Pick<CorpforgeConfig["auth"], "baseUrlMode" | "publicBaseUrl">;
+  server: Pick<CorpforgeConfig["server"], "host" | "port">;
 };
 
 type OnboardServiceDashboardDependencies = {
   isInteractive: () => boolean;
-  waitUntilReady: () => Promise<CrewforgeRuntimeInfo | null>;
+  waitUntilReady: () => Promise<CorpforgeRuntimeInfo | null>;
   openDashboard: (url: string) => Promise<boolean>;
   info: (message: string) => void;
   success: (message: string) => void;
   warn: (message: string) => void;
 };
 
-function envDisablesBrowser(value = process.env.CREWFORGE_NO_BROWSER): boolean {
+function envDisablesBrowser(value = process.env.CORPFORGE_NO_BROWSER): boolean {
   const normalized = value?.trim().toLowerCase();
   return normalized === "1" || normalized === "true" || normalized === "yes";
 }
 
-async function waitUntilDashboardReady(timeoutMs = 60_000): Promise<CrewforgeRuntimeInfo | null> {
-  const instanceId = resolveCrewforgeInstanceId();
+async function waitUntilDashboardReady(timeoutMs = 60_000): Promise<CorpforgeRuntimeInfo | null> {
+  const instanceId = resolveCorpforgeInstanceId();
   const detection = await detectServiceManager({ instanceId });
   if (!detection.supported) return null;
   const deadline = Date.now() + timeoutMs;
@@ -82,7 +82,7 @@ const defaultDashboardDependencies: OnboardServiceDashboardDependencies = {
 
 export function resolveOnboardServiceDashboardUrl(
   config: OnboardServiceDashboardConfig,
-  runtime?: Pick<CrewforgeRuntimeInfo, "dashboardUrl"> | null,
+  runtime?: Pick<CorpforgeRuntimeInfo, "dashboardUrl"> | null,
 ): string {
   if (runtime?.dashboardUrl.trim()) return runtime.dashboardUrl.trim().replace(/\/+$/, "");
   if (config.auth.baseUrlMode === "explicit" && config.auth.publicBaseUrl?.trim()) {
@@ -98,12 +98,12 @@ export async function handoffToOnboardedService(
   const deps = { ...defaultDashboardDependencies, ...dependencies };
   const runtime = await deps.waitUntilReady();
   const dashboardUrl = resolveOnboardServiceDashboardUrl(config, runtime);
-  deps.info(`Crewforge dashboard: ${pc.cyan(dashboardUrl)}`);
+  deps.info(`CorpForge dashboard: ${pc.cyan(dashboardUrl)}`);
 
   if (!runtime) {
     deps.warn(
       `The background service started, but the dashboard is not ready yet. ` +
-        `Open ${dashboardUrl} after checking \`crewforge service logs\`.`,
+        `Open ${dashboardUrl} after checking \`corpforge service logs\`.`,
     );
     return;
   }
@@ -111,7 +111,7 @@ export async function handoffToOnboardedService(
   if (!deps.isInteractive() || envDisablesBrowser()) return;
 
   if (await deps.openDashboard(dashboardUrl)) {
-    deps.success("Sent the Crewforge dashboard to your browser.");
+    deps.success("Sent the CorpForge dashboard to your browser.");
   } else {
     deps.warn(`Could not open a browser automatically. Open ${dashboardUrl} manually.`);
   }
@@ -151,7 +151,7 @@ export async function ensureServiceShim(options: { installIfMissing?: boolean } 
     return {
       ok: false,
       installedNow: false,
-      reason: `no executable exists at ${shimPath} (CREWFORGE_SHIM_PATH), and it is outside the managed install store`,
+      reason: `no executable exists at ${shimPath} (CORPFORGE_SHIM_PATH), and it is outside the managed install store`,
     };
   }
   let manifest: InstallManifest | null = null;
@@ -161,7 +161,7 @@ export async function ensureServiceShim(options: { installIfMissing?: boolean } 
   try {
     if (
       manifest &&
-      fs.existsSync(path.join(resolveInstallStorePaths().currentPath, "node_modules", "crewforge", "dist", "index.js"))
+      fs.existsSync(path.join(resolveInstallStorePaths().currentPath, "node_modules", "corpforge", "dist", "index.js"))
     ) {
       // Only the shim is missing: smoke-test and restore it for the recorded payload,
       // keeping its version and update channel instead of reinstalling.
@@ -181,7 +181,7 @@ export async function ensureServiceShim(options: { installIfMissing?: boolean } 
         installedNow: false,
         reason:
           `this build reports version ${packageVersion}, which is not an installable release; ` +
-          "run `crewforge install` (or `crewforge install --repo <repo> --ref <ref>` for source builds) first",
+          "run `corpforge install` (or `corpforge install --repo <repo> --ref <ref>` for source builds) first",
       };
     }
   } catch (error) {
@@ -206,14 +206,14 @@ const defaultDependencies: OnboardServiceDependencies = {
   ensureServiceShim: () => ensureServiceShim(),
   confirm: async () => {
     const answer = await p.confirm({
-      message: "Install Crewforge as a background service?",
+      message: "Install CorpForge as a background service?",
       initialValue: true,
     });
     return !p.isCancel(answer) && answer === true;
   },
   confirmLinger: async () => {
     const answer = await p.confirm({
-      message: "Allow Crewforge to keep running after logout? This may request system authorization.",
+      message: "Allow CorpForge to keep running after logout? This may request system authorization.",
       initialValue: false,
     });
     return !p.isCancel(answer) && answer === true;
@@ -235,12 +235,12 @@ export async function handleOnboardService(
   const canPrompt = options.yes !== true && deps.isInteractive();
   if (!explicitlyRequested && !canPrompt) {
     deps.info(
-      "Background service not installed. Use `crewforge onboard --install-service` or `crewforge service install` to opt in.",
+      "Background service not installed. Use `corpforge onboard --install-service` or `corpforge service install` to opt in.",
     );
     return false;
   }
 
-  const instanceId = resolveCrewforgeInstanceId();
+  const instanceId = resolveCorpforgeInstanceId();
   const detection = await deps.detect(instanceId);
   if (!detection.supported) {
     if (explicitlyRequested) deps.warn(detection.reason);
@@ -257,12 +257,12 @@ export async function handleOnboardService(
   if (!shim.ok) {
     deps.warn(
       `Background service not installed: ${shim.reason ?? "the managed install could not be completed"}. ` +
-        "Run `crewforge install`, then `crewforge service install`.",
+        "Run `corpforge install`, then `corpforge service install`.",
     );
     return false;
   }
   if (shim.installedNow) {
-    deps.success("Installed the managed crewforge payload and command shim for the service.");
+    deps.success("Installed the managed corpforge payload and command shim for the service.");
   }
 
   await detection.manager.install({ startNow: true, startOnLogin: true });

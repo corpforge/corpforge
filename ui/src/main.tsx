@@ -26,7 +26,7 @@ import { initPluginBridge } from "./plugins/bridge-init";
 import { PluginLauncherProvider } from "./plugins/launchers";
 import { startChunkLoadRecovery } from "./lib/chunk-load-recovery";
 import { startPerfMeasureReaper } from "./lib/perf-measure-reaper";
-import { getOrCreateCrewforgeReactRoot } from "./lib/react-root";
+import { getOrCreateCorpforgeReactRoot } from "./lib/react-root";
 import { startServiceWorkerUpdates } from "./lib/service-worker-updates";
 import { connectivity } from "./lib/connectivity";
 import { bindConnectivity, createAppQueryClient } from "./lib/query-client";
@@ -87,7 +87,7 @@ applyLiveEventFreeQueryDefaults(queryClient);
 // live queries refresh once when the server answers again.
 bindConnectivity(queryClient, connectivity);
 startPersistedQueryCache(queryClient, {
-  buildId: typeof __CREWFORGE_BUILD_COMMIT__ === "string" ? __CREWFORGE_BUILD_COMMIT__ : null,
+  buildId: typeof __CORPFORGE_BUILD_COMMIT__ === "string" ? __CORPFORGE_BUILD_COMMIT__ : null,
 });
 window.addEventListener("load", () => {
   startServiceWorkerUpdates({
@@ -118,9 +118,9 @@ function CompanyLinkPreviews({ children }: { children: React.ReactNode }) {
 }
 
 const rootElement = document.getElementById("root");
-if (!rootElement) throw new Error("Crewforge root element is missing");
+if (!rootElement) throw new Error("CorpForge root element is missing");
 
-getOrCreateCrewforgeReactRoot(window, rootElement).render(
+getOrCreateCorpforgeReactRoot(window, rootElement).render(
   <StrictMode>
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>

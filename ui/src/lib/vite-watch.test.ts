@@ -17,13 +17,13 @@ describe("shouldIgnoreUiDevWatchPath", () => {
 
 describe("createUiDevWatchOptions", () => {
   it("preserves the WSL /mnt polling fallback", () => {
-    expect(createUiDevWatchOptions("/mnt/c/crewforge")).toMatchObject({
+    expect(createUiDevWatchOptions("/mnt/c/corpforge")).toMatchObject({
       usePolling: true,
       interval: 1000,
     });
   });
 
   it("always includes the ignored-path predicate", () => {
-    expect(createUiDevWatchOptions("/Users/dotta/crewforge")).toHaveProperty("ignored");
+    expect(createUiDevWatchOptions("/Users/dotta/corpforge")).toHaveProperty("ignored");
   });
 });

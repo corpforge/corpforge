@@ -4,13 +4,13 @@ import { fileURLToPath } from "node:url";
 import type {
   AdapterSkillContext,
   AdapterSkillSnapshot,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   buildRuntimeMountedSkillSnapshot,
-  readCrewforgeRuntimeSkillEntries,
+  readCorpforgeRuntimeSkillEntries,
   readInstalledSkillTargets,
-  resolveLegacyCrewforgeDesiredSkillNames,
-} from "@crewforge/adapter-utils/server-utils";
+  resolveLegacyCorpforgeDesiredSkillNames,
+} from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -29,18 +29,18 @@ function resolveClaudeSkillsHome(config: Record<string, unknown>) {
 }
 
 async function buildClaudeSkillSnapshot(config: Record<string, unknown>): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   const skillsHome = resolveClaudeSkillsHome(config);
   const installed = await readInstalledSkillTargets(skillsHome);
   return buildRuntimeMountedSkillSnapshot({
     adapterType: "claude_local",
     availableEntries,
     desiredSkills,
-    configuredDetail: "Will be materialized into the stable Crewforge-managed Claude prompt bundle on the next run.",
+    configuredDetail: "Will be materialized into the stable Corpforge-managed Claude prompt bundle on the next run.",
     externalInstalled: installed,
     externalLocationLabel: "~/.claude/skills",
-    externalDetail: "Installed outside Crewforge management in the Claude skills home.",
+    externalDetail: "Installed outside CorpForge management in the Claude skills home.",
     skillsHome,
   });
 }
@@ -60,5 +60,5 @@ export function resolveClaudeDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string; required?: boolean }>,
 ) {
-  return resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
 }

@@ -40,15 +40,15 @@ describe("device-login credential promotion", () => {
   });
 
   async function makeInstanceRoot(): Promise<string> {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-codex-promotion-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-codex-promotion-"));
     cleanupDirs.push(dir);
     return dir;
   }
 
   function envFor(instanceHome: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
     return {
-      CREWFORGE_HOME: instanceHome,
-      CREWFORGE_INSTANCE_ID: "default",
+      CORPFORGE_HOME: instanceHome,
+      CORPFORGE_INSTANCE_ID: "default",
       // A fixed shared host home, so a test can assert the helper never writes it.
       CODEX_HOME: path.join(instanceHome, "shared-codex"),
       ...extra,

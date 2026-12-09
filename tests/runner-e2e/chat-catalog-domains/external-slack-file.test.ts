@@ -19,7 +19,7 @@ function valid() {
     conversationId: "conversation",
     issueId: "source",
     humanCommentId: "human1",
-    linkedCrewforgeUserId: "person",
+    linkedCorpforgeUserId: "person",
     providerCalls: 6,
     provider: {
       workspaceId: "T123",
@@ -214,7 +214,7 @@ describe("actual Slack supported/oversized file phases", () => {
       protocolSchemaVersion: 2,
       payload: {
         prpEvent: {
-          schema: "crewforge.prp.event.v2",
+          schema: "corpforge.prp.event.v2",
           schemaVersion: 2,
           sourceKind: "runner",
           payload: {

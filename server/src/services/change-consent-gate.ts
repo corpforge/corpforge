@@ -1,7 +1,7 @@
-import type { Db } from "@crewforge/db";
-import { issueThreadInteractions } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { issueThreadInteractions } from "@corpforge/db";
 import { and, desc, eq, or, sql } from "drizzle-orm";
-import type { RequestConfirmationPayload, RequestConfirmationResult } from "@crewforge/shared";
+import type { RequestConfirmationPayload, RequestConfirmationResult } from "@corpforge/shared";
 import { forbidden } from "../errors.js";
 
 export const AGENT_PROFILE_CHANGE_CONSENT_FIELDS = ["name", "role", "title", "capabilities"] as const;

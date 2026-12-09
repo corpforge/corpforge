@@ -17,8 +17,8 @@ import {
   heartbeatRuns,
   issues,
   projects,
-} from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET } from "@crewforge/shared";
+} from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -83,7 +83,7 @@ it("dispatch retains raw trust before workspace and broker setup", () => {
 
     beforeAll(async () => {
       database = await startEmbeddedPostgresTestDatabase(
-        "crewforge-run-trust-",
+        "corpforge-run-trust-",
       );
       db = createDb(database.connectionString);
     }, 30_000);
@@ -117,7 +117,7 @@ it("dispatch retains raw trust before workspace and broker setup", () => {
         companyId,
         name: "Native chat runner",
         role: "engineer",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
       });
       await db
         .insert(projects)

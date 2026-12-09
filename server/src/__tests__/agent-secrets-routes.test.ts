@@ -17,8 +17,8 @@ import {
   createDb,
   heartbeatRuns,
   secretAccessEvents,
-} from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET, type AgentApiKeyScope } from "@crewforge/shared";
+} from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET, type AgentApiKeyScope } from "@corpforge/shared";
 import { REDACTED_EVENT_VALUE } from "../redaction.js";
 import { errorHandler } from "../middleware/error-handler.js";
 import { secretRoutes } from "../routes/secrets.js";
@@ -35,12 +35,12 @@ const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : 
 describeEmbeddedPostgres("agent secret routes", () => {
   let stopDb: (() => Promise<void>) | null = null;
   let db!: ReturnType<typeof createDb>;
-  const previousKeyFile = process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
-  const secretsTmpDir = path.join(os.tmpdir(), `crewforge-agent-secret-routes-${randomUUID()}`);
+  const previousKeyFile = process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
+  const secretsTmpDir = path.join(os.tmpdir(), `corpforge-agent-secret-routes-${randomUUID()}`);
 
   beforeAll(async () => {
     mkdirSync(secretsTmpDir, { recursive: true });
-    process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = path.join(secretsTmpDir, "master.key");
+    process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = path.join(secretsTmpDir, "master.key");
     const started = await startEmbeddedPostgresTestDatabase("agent-secret-routes");
     stopDb = started.cleanup;
     db = createDb(started.connectionString);
@@ -60,8 +60,8 @@ describeEmbeddedPostgres("agent secret routes", () => {
 
   afterAll(async () => {
     await stopDb?.();
-    if (previousKeyFile === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
-    else process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = previousKeyFile;
+    if (previousKeyFile === undefined) delete process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
+    else process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = previousKeyFile;
     rmSync(secretsTmpDir, { recursive: true, force: true });
   });
 
@@ -171,7 +171,7 @@ describeEmbeddedPostgres("agent secret routes", () => {
     });
     await db.update(heartbeatRuns).set({
       contextSnapshot: {
-        crewforgeSecrets: {
+        corpforgeSecrets: {
           manifest: [{
             bindingId: projectBinding.id,
             secretId: projectSecret.id,
@@ -201,7 +201,7 @@ describeEmbeddedPostgres("agent secret routes", () => {
     const [registeredRun] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, fixture.heartbeatRunId));
     expect(JSON.stringify(registeredRun.contextSnapshot)).not.toContain("env-secret-value");
     expect(registeredRun.contextSnapshot).toMatchObject({
-      crewforgeSecretRedactions: [expect.objectContaining({ fingerprintSha256: expect.any(String), material: expect.any(Object) })],
+      corpforgeSecretRedactions: [expect.objectContaining({ fingerprintSha256: expect.any(String), material: expect.any(Object) })],
     });
     expect(await db.select().from(secretAccessEvents)).toEqual([
       expect.objectContaining({ secretId: envSecret.id, outcome: "success", consumerType: "agent_api" }),
@@ -244,9 +244,9 @@ describeEmbeddedPostgres("agent secret routes", () => {
 
     const [run] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, fixture.heartbeatRunId));
     expect(run.contextSnapshot).toMatchObject({
-      crewforgeSecretRedactions: [expect.objectContaining({ fingerprintSha256: expect.any(String) })],
+      corpforgeSecretRedactions: [expect.objectContaining({ fingerprintSha256: expect.any(String) })],
     });
-    expect((run.contextSnapshot as { crewforgeSecretRedactions: unknown[] }).crewforgeSecretRedactions).toHaveLength(1);
+    expect((run.contextSnapshot as { corpforgeSecretRedactions: unknown[] }).corpforgeSecretRedactions).toHaveLength(1);
   });
 
   it("redacts batched runs from projected registries and enforces company scope", async () => {

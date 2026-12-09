@@ -551,7 +551,7 @@ describe("instance settings routes", () => {
     });
 
     it("keeps operator-hidden experimental settings locked for stack admins", async () => {
-      vi.stubEnv("CREWFORGE_HIDDEN_SETTINGS", "instance.experimental.enableFastResponses");
+      vi.stubEnv("CORPFORGE_HIDDEN_SETTINGS", "instance.experimental.enableFastResponses");
       const app = createApp(stackAdmin);
       await request(app).patch("/api/instance/settings/experimental")
         .send({ enableFastResponses: true }).expect(403);
@@ -661,10 +661,10 @@ describe("instance settings routes", () => {
     };
 
     beforeEach(() => {
-      process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-server-token";
+      process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-server-token";
     });
     afterEach(() => {
-      delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
+      delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
     });
 
     it("rejects a write that changes executionMode", async () => {
@@ -727,7 +727,7 @@ describe("instance settings routes", () => {
     });
 
     it("keeps executionMode writable on self-hosted instances", async () => {
-      delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
+      delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
       const app = await createApp({
         type: "board",
         userId: "admin-1",
@@ -754,11 +754,11 @@ describe("instance settings routes", () => {
     };
 
     afterEach(() => {
-      delete process.env.CREWFORGE_HIDDEN_SETTINGS;
+      delete process.env.CORPFORGE_HIDDEN_SETTINGS;
     });
 
     it("rejects a write that changes a hidden general field", async () => {
-      process.env.CREWFORGE_HIDDEN_SETTINGS = "instance.general.censorUsernameInLogs";
+      process.env.CORPFORGE_HIDDEN_SETTINGS = "instance.general.censorUsernameInLogs";
       const app = await createApp(adminActor);
 
       const res = await request(app)
@@ -771,7 +771,7 @@ describe("instance settings routes", () => {
     });
 
     it("allows a same-value echo of a hidden general field", async () => {
-      process.env.CREWFORGE_HIDDEN_SETTINGS = "instance.general.censorUsernameInLogs";
+      process.env.CORPFORGE_HIDDEN_SETTINGS = "instance.general.censorUsernameInLogs";
       const app = await createApp(adminActor);
 
       const res = await request(app)
@@ -786,7 +786,7 @@ describe("instance settings routes", () => {
     });
 
     it("deep-compares hidden backupRetention echoes instead of rejecting them", async () => {
-      process.env.CREWFORGE_HIDDEN_SETTINGS = "instance.general.backupRetention";
+      process.env.CORPFORGE_HIDDEN_SETTINGS = "instance.general.backupRetention";
       mockInstanceSettingsService.getGeneral.mockResolvedValue({
         censorUsernameInLogs: false,
         feedbackDataSharingPreference: "prompt",
@@ -807,7 +807,7 @@ describe("instance settings routes", () => {
     });
 
     it("rejects a write that changes a hidden experimental toggle", async () => {
-      process.env.CREWFORGE_HIDDEN_SETTINGS = "instance.experimental.enableEnvironments";
+      process.env.CORPFORGE_HIDDEN_SETTINGS = "instance.experimental.enableEnvironments";
       const app = await createApp(adminActor);
 
       const res = await request(app)
@@ -820,7 +820,7 @@ describe("instance settings routes", () => {
     });
 
     it("enforces a wildcard allowlist at the API and preserves hidden values", async () => {
-      process.env.CREWFORGE_HIDDEN_SETTINGS =
+      process.env.CORPFORGE_HIDDEN_SETTINGS =
         "instance.experimental.*,!instance.experimental.enableIsolatedWorkspaces";
       const app = await createApp(adminActor);
 
@@ -842,7 +842,7 @@ describe("instance settings routes", () => {
     });
 
     it("does not let an allowlist exception bypass an explicit API restriction", async () => {
-      process.env.CREWFORGE_HIDDEN_SETTINGS =
+      process.env.CORPFORGE_HIDDEN_SETTINGS =
         "instance.experimental.*,!instance.experimental.enableEnvironments,instance.experimental.enableEnvironments";
       const app = await createApp(adminActor);
       const res = await request(app)
@@ -854,7 +854,7 @@ describe("instance settings routes", () => {
     });
 
     it("allows writes to non-hidden experimental toggles while others are hidden", async () => {
-      process.env.CREWFORGE_HIDDEN_SETTINGS =
+      process.env.CORPFORGE_HIDDEN_SETTINGS =
         "instance.experimental.enableEnvironments,instance.experimental.enableServerInfoDebugView";
       const app = await createApp(adminActor);
 
@@ -869,7 +869,7 @@ describe("instance settings routes", () => {
     });
 
     it("floors every experimental toggle when the whole Experimental page is hidden", async () => {
-      process.env.CREWFORGE_HIDDEN_SETTINGS = "instance.experimental";
+      process.env.CORPFORGE_HIDDEN_SETTINGS = "instance.experimental";
       const app = await createApp(adminActor);
 
       const res = await request(app)
@@ -898,23 +898,23 @@ describe("instance settings routes", () => {
 
   describe("Cloud staging experiments", () => {
     it.each([
-      ["team.staging.crewforge.app", 200],
-      ["team.crewforge.app", 403],
+      ["team.staging.corpforge.app", 200],
+      ["team.corpforge.app", 403],
     ] as const)(
       "keeps private Notebook operator-only under the real hidden wildcard on %s",
       async (primaryHost, visibleExperimentStatus) => {
-        vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
-        vi.stubEnv("CREWFORGE_PRIMARY_HOST", primaryHost);
-        vi.stubEnv("CREWFORGE_HIDDEN_SETTINGS", "instance.experimental.*");
+        vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
+        vi.stubEnv("CORPFORGE_PRIMARY_HOST", primaryHost);
+        vi.stubEnv("CORPFORGE_HIDDEN_SETTINGS", "instance.experimental.*");
         mockInstanceSettingsService.getExperimental.mockResolvedValue({
-          enableCrewforgeNotebook: false, enableChatConnectors: false,
+          enableCorpforgeNotebook: false, enableChatConnectors: false,
         });
         const app = createApp({
           type: "board", userId: "stack-admin-1", source: "cloud_tenant",
           companyIds: ["company-1"], isInstanceAdmin: false, canManageExperimentalSettings: true,
         });
         const denied = await request(app).patch("/api/instance/settings/experimental")
-          .send({ enableCrewforgeNotebook: true }).expect(403);
+          .send({ enableCorpforgeNotebook: true }).expect(403);
         expect(denied.body.details).toMatchObject({ code: "settings_operator_managed" });
         expect(mockInstanceSettingsService.updateExperimental).not.toHaveBeenCalled();
         expect(mockLogActivity).not.toHaveBeenCalled();
@@ -929,7 +929,7 @@ describe("instance settings routes", () => {
       },
     );
 
-    it.each(["team.staging.crewforge.app", "team.crewforge.app"])(
+    it.each(["team.staging.corpforge.app", "team.corpforge.app"])(
       "reads Cloud-enabled isolation and rejects disabling it through the real service on %s",
       async (primaryHost) => {
         const { instanceSettingsService } = await vi.importActual<typeof import("../services/instance-settings.js")>(
@@ -944,8 +944,8 @@ describe("instance settings routes", () => {
           update,
         } as unknown as Parameters<typeof instanceSettingsService>[0];
         const service = instanceSettingsService(db, { runtimeEnv: {
-          CREWFORGE_PRIMARY_HOST: primaryHost,
-          CREWFORGE_MANAGED_CONFIG: JSON.stringify({
+          CORPFORGE_PRIMARY_HOST: primaryHost,
+          CORPFORGE_MANAGED_CONFIG: JSON.stringify({
             v: 1, mode: "cloud", catalogVersion: "test",
             features: { enableIsolatedWorkspaces: true }, plugins: { autoInstall: [] },
           }),
@@ -974,9 +974,9 @@ describe("instance settings routes", () => {
     it.each(["instance.experimental", "instance.experimental.*"])(
       "keeps hidden Cloud sandbox policy protected when staging reveals %s",
       async (hidden) => {
-        vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
-        vi.stubEnv("CREWFORGE_PRIMARY_HOST", "team.staging.crewforge.app");
-        vi.stubEnv("CREWFORGE_HIDDEN_SETTINGS", hidden);
+        vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
+        vi.stubEnv("CORPFORGE_PRIMARY_HOST", "team.staging.corpforge.app");
+        vi.stubEnv("CORPFORGE_HIDDEN_SETTINGS", hidden);
         mockInstanceSettingsService.getExperimental.mockResolvedValue({ enableManagedSandboxOnly: true });
         const app = createApp(localAdminActor());
         await request(app).patch("/api/instance/settings/experimental")
@@ -986,9 +986,9 @@ describe("instance settings routes", () => {
     );
 
     it("lets a staging admin change hidden experiments but keeps general settings locked", async () => {
-      vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
-      vi.stubEnv("CREWFORGE_PRIMARY_HOST", "team.staging.crewforge.app");
-      vi.stubEnv("CREWFORGE_HIDDEN_SETTINGS", "instance.experimental,instance.experimental.*,instance.general.censorUsernameInLogs");
+      vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
+      vi.stubEnv("CORPFORGE_PRIMARY_HOST", "team.staging.corpforge.app");
+      vi.stubEnv("CORPFORGE_HIDDEN_SETTINGS", "instance.experimental,instance.experimental.*,instance.general.censorUsernameInLogs");
       const app = createApp({
         type: "board", userId: "admin-1", source: "cloud_tenant",
         isInstanceAdmin: false, canManageExperimentalSettings: true,
@@ -1000,18 +1000,18 @@ describe("instance settings routes", () => {
     });
 
     it("keeps production locked even with a staging request hostname", async () => {
-      vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
-      vi.stubEnv("CREWFORGE_PRIMARY_HOST", "team.crewforge.app");
-      vi.stubEnv("CREWFORGE_HIDDEN_SETTINGS", "instance.experimental.*");
+      vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
+      vi.stubEnv("CORPFORGE_PRIMARY_HOST", "team.corpforge.app");
+      vi.stubEnv("CORPFORGE_HIDDEN_SETTINGS", "instance.experimental.*");
       const app = createApp(localAdminActor());
       await request(app).patch("/api/instance/settings/experimental")
-        .set("Host", "team.staging.crewforge.app").send({ enableChatConnectors: true }).expect(403);
+        .set("Host", "team.staging.corpforge.app").send({ enableChatConnectors: true }).expect(403);
       expect(mockInstanceSettingsService.updateExperimental).not.toHaveBeenCalled();
     });
 
     it("still denies ordinary board members on staging", async () => {
-      vi.stubEnv("CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
-      vi.stubEnv("CREWFORGE_PRIMARY_HOST", "team.staging.crewforge.app");
+      vi.stubEnv("CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "tenant-token");
+      vi.stubEnv("CORPFORGE_PRIMARY_HOST", "team.staging.corpforge.app");
       const app = createApp({ type: "board", userId: "member-1", source: "session", isInstanceAdmin: false });
       await request(app).patch("/api/instance/settings/experimental").send({ enableChatConnectors: true }).expect(403);
       expect(mockInstanceSettingsService.updateExperimental).not.toHaveBeenCalled();
@@ -1183,8 +1183,8 @@ describe("instance settings routes", () => {
         return `${header}.${payload}.${sign(null, Buffer.from(`${header}.${payload}`, "ascii"), keyPair.privateKey).toString("base64url")}`;
       }
       beforeEach(() => {
-        vi.stubEnv("CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS", JSON.stringify({ keys: [publicJwk] }));
-        vi.stubEnv("CREWFORGE_CLOUD_STACK_ID", "stack-idle-route-test");
+        vi.stubEnv("CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS", JSON.stringify({ keys: [publicJwk] }));
+        vi.stubEnv("CORPFORGE_CLOUD_STACK_ID", "stack-idle-route-test");
         routeModules.value.controlIdentity.resetCloudControlReplayFenceForTests();
         mockHeartbeatService.getTaskDrainStatus.mockReturnValue(idleStatus);
         mockReadIdleSleepSafety.mockResolvedValue({ version: 3, backgroundWork: "none" });
@@ -1196,23 +1196,23 @@ describe("instance settings routes", () => {
         const token = assertion({ action: "task-drain:read-body", idleCapabilities: undefined, bodySha256: createHash("sha256").update(raw).digest("hex") });
         const url = `/api/instance/task-drain/status?idleSleepSafety=1&scheduledWake=domain-deadlines-v1&ownerId=${ownerId}`;
         await request(createControlApp({ type: "none" })).post(url).set("content-type", "application/json")
-          .set("x-crewforge-cloud-control", token).send(raw).expect(200);
+          .set("x-corpforge-cloud-control", token).send(raw).expect(200);
         expect(mockReadIdleSleepSafety).toHaveBeenCalledExactlyOnceWith(mockDb, expect.any(Function), Date.now,
           ownerId, expect.any(Function), undefined, undefined, true, true,
           { incomingWake: catalog, deadlineCapability: catalog, prepareLocalWork: expect.any(Function) });
         expect(Object.isFrozen(mockReadIdleSleepSafety.mock.calls[0][9].incomingWake)).toBe(true);
         await request(createControlApp({ type: "none" })).post(url).set("content-type", "application/json")
-          .set("x-crewforge-cloud-control", token).send(raw).expect(401);
+          .set("x-corpforge-cloud-control", token).send(raw).expect(401);
       });
       it("rejects body tampering before installing capabilities or consuming the valid request", async () => {
         const raw = JSON.stringify({ idleCapabilities: catalog });
         const token = assertion({ action: "task-drain:read-body", idleCapabilities: undefined, bodySha256: createHash("sha256").update(raw).digest("hex") });
         const url = `/api/instance/task-drain/status?idleSleepSafety=1&ownerId=${ownerId}`;
         await request(createControlApp(adminActor)).post(url).set("content-type", "application/json")
-          .set("x-crewforge-cloud-control", token).send(raw + " ").expect(401);
+          .set("x-corpforge-cloud-control", token).send(raw + " ").expect(401);
         expect(mockReadIdleSleepSafety).not.toHaveBeenCalled();
         await request(createControlApp({ type: "none" })).post(url).set("content-type", "application/json")
-          .set("x-crewforge-cloud-control", token).send(raw).expect(200);
+          .set("x-corpforge-cloud-control", token).send(raw).expect(200);
       });
       it("rejects unsigned and actor-only body authority and cross-route method replay", async () => {
         const raw = JSON.stringify({ idleCapabilities: catalog }), url = `/api/instance/task-drain/status?idleSleepSafety=1&ownerId=${ownerId}`;
@@ -1222,20 +1222,20 @@ describe("instance settings routes", () => {
         }
         expect(mockReadIdleSleepSafety).not.toHaveBeenCalled();
         const token = assertion({ action: "task-drain:read-body", idleCapabilities: undefined, bodySha256: createHash("sha256").update(raw).digest("hex") });
-        await request(createControlApp(adminActor)).get(url).set("x-crewforge-cloud-control", token).expect(400);
+        await request(createControlApp(adminActor)).get(url).set("x-corpforge-cloud-control", token).expect(400);
         await request(createControlApp(adminActor)).post("/api/instance/task-drain").set("content-type", "application/json")
-          .set("x-crewforge-cloud-control", token).send(raw).expect(401);
-        await request(createControlApp(adminActor)).delete("/api/instance/task-drain").set("x-crewforge-cloud-control", token).expect(401);
+          .set("x-corpforge-cloud-control", token).send(raw).expect(401);
+        await request(createControlApp(adminActor)).delete("/api/instance/task-drain").set("x-corpforge-cloud-control", token).expect(401);
         expect(mockReadIdleSleepSafety).not.toHaveBeenCalled();
         await request(createControlApp({ type: "none" })).post(url).set("content-type", "application/json")
-          .set("x-crewforge-cloud-control", token).send(raw).expect(200);
+          .set("x-corpforge-cloud-control", token).send(raw).expect(200);
       });
 
       it("passes only the immutable signed catalog through real middleware and the production route", async () => {
         const token = assertion();
         const response = await request(createControlApp({ type: "none" }))
           .get(`${path}&incomingWake=${encodeURIComponent(JSON.stringify({ ...catalog.incomingWake, generation: "b".repeat(64) }))}`)
-          .set("x-crewforge-cloud-control", token)
+          .set("x-corpforge-cloud-control", token)
           .send({ idleCapabilities: { incomingWake: { ...catalog.incomingWake, ownerId: randomUUID() } } }).expect(200);
         expect(response.body.idleSleepSafety).toEqual({ version: 3, backgroundWork: "none" });
         expect(mockReadIdleSleepSafety).toHaveBeenCalledExactlyOnceWith(mockDb, expect.any(Function), Date.now,
@@ -1246,13 +1246,13 @@ describe("instance settings routes", () => {
         expect(Object.isFrozen(options.incomingWake)).toBe(true);
         expect(Object.isFrozen(options.incomingWake.incomingWake)).toBe(true);
         expect(Object.isFrozen(options.incomingWake.incomingWake.routes)).toBe(true);
-        await request(createControlApp({ type: "none" })).get(path).set("x-crewforge-cloud-control", token).expect(401);
+        await request(createControlApp({ type: "none" })).get(path).set("x-corpforge-cloud-control", token).expect(401);
         expect(mockReadIdleSleepSafety).toHaveBeenCalledTimes(1);
       });
 
       it("passes the signed deadline catalog only for its explicit named query", async () => {
         await request(createControlApp({ type: "none" })).get(`${path}&scheduledWake=domain-deadlines-v1`)
-          .set("x-crewforge-cloud-control", assertion()).expect(200);
+          .set("x-corpforge-cloud-control", assertion()).expect(200);
         expect(mockReadIdleSleepSafety).toHaveBeenCalledExactlyOnceWith(mockDb, expect.any(Function), Date.now,
           ownerId, expect.any(Function), undefined, undefined, true, true,
           { incomingWake: catalog, deadlineCapability: catalog, prepareLocalWork: expect.any(Function) });
@@ -1267,7 +1267,7 @@ describe("instance settings routes", () => {
         ["expired", () => ({ iat: Math.floor(Date.now() / 1000) - 600, exp: Math.floor(Date.now() / 1000) - 300 })],
         ["unsupported catalog", () => ({ idleCapabilities: { incomingWake: { ...catalog.incomingWake, routes: ["unverified-path"] } } })],
       ])("rejects %s before safety inspection", async (_name, claims) => {
-        await request(createControlApp(adminActor)).get(path).set("x-crewforge-cloud-control", assertion(claims())).expect(401);
+        await request(createControlApp(adminActor)).get(path).set("x-corpforge-cloud-control", assertion(claims())).expect(401);
         expect(mockReadIdleSleepSafety).not.toHaveBeenCalled();
       });
 
@@ -1276,13 +1276,13 @@ describe("instance settings routes", () => {
         const changed = JSON.parse(Buffer.from(payload!, "base64url").toString());
         changed.idleCapabilities.incomingWake.generation = "b".repeat(64);
         const tampered = `${header}.${Buffer.from(JSON.stringify(changed)).toString("base64url")}.${signature}`;
-        await request(createControlApp(adminActor)).get(path).set("x-crewforge-cloud-control", tampered).expect(401);
+        await request(createControlApp(adminActor)).get(path).set("x-corpforge-cloud-control", tampered).expect(401);
         expect(mockReadIdleSleepSafety).not.toHaveBeenCalled();
       });
 
       it("leaves legacy signed reads without a catalog conservative", async () => {
         await request(createControlApp({ type: "none" })).get(path)
-          .set("x-crewforge-cloud-control", assertion({ idleCapabilities: undefined })).expect(200);
+          .set("x-corpforge-cloud-control", assertion({ idleCapabilities: undefined })).expect(200);
         expect(mockReadIdleSleepSafety.mock.calls[0][9]).toEqual({ incomingWake: undefined, deadlineCapability: undefined, prepareLocalWork: expect.any(Function) });
       });
 
@@ -1340,13 +1340,13 @@ describe("instance settings routes", () => {
 
     it("reserves managed checkpoint creation for verified Cloud control actors", async () => {
       const backup = vi.fn(async () => true);
-      process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = "fixture-managed-signal";
+      process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN = "fixture-managed-signal";
       mockHeartbeatService.getTaskDrainStatus.mockReturnValue(idleStatus);
       try {
         for (const source of ["session", "cloud_tenant", "local_implicit"]) {
           const tenantAdmin = createApp({ ...adminActor, source }, undefined, backup);
           await request(tenantAdmin).get("/api/instance/task-drain?idleSleepSafety=1&ownerId=fixture-owner")
-            .set("x-crewforge-cloud-control", "unverified-header").expect(403);
+            .set("x-corpforge-cloud-control", "unverified-header").expect(403);
         }
         expect(mockReadIdleSleepSafety).not.toHaveBeenCalled();
         expect(backup).not.toHaveBeenCalled();
@@ -1355,7 +1355,7 @@ describe("instance settings routes", () => {
         expect(mockReadIdleSleepSafety).toHaveBeenCalledWith(mockDb, expect.any(Function), Date.now,
           "fixture-owner", expect.any(Function), undefined, backup, false, false, { incomingWake: undefined, deadlineCapability: undefined, prepareLocalWork: expect.any(Function) });
       } finally {
-        delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
+        delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
       }
     });
 
@@ -1750,7 +1750,7 @@ describe("instance settings routes", () => {
     const STACK_ID = "stack-lifecycle-routes";
     const adminActor = {
       type: "board",
-      userId: "crewforge-cloud",
+      userId: "corpforge-cloud",
       source: "cloud_control",
       isInstanceAdmin: true,
       companyIds: [],
@@ -1766,8 +1766,8 @@ describe("instance settings routes", () => {
     let primaryId: string;
 
     beforeEach(async () => {
-      process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-server-token";
-      process.env.CREWFORGE_CLOUD_STACK_ID = STACK_ID;
+      process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-server-token";
+      process.env.CORPFORGE_CLOUD_STACK_ID = STACK_ID;
       const { cloudTenantPrimaryCompanyId } = await vi.importActual<
         typeof import("../services/cloud-instance.js")
       >("../services/cloud-instance.js");
@@ -1775,8 +1775,8 @@ describe("instance settings routes", () => {
       mockCompanyRows = [];
     });
     afterEach(() => {
-      delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
-      delete process.env.CREWFORGE_CLOUD_STACK_ID;
+      delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
+      delete process.env.CORPFORGE_CLOUD_STACK_ID;
     });
 
     it("reports the primary company status and how many other companies are not archived", async () => {
@@ -1819,8 +1819,8 @@ describe("instance settings routes", () => {
     });
 
     it("answers 404 when the instance is not cloud-managed", async () => {
-      delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
-      delete process.env.CREWFORGE_CLOUD_STACK_ID;
+      delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
+      delete process.env.CORPFORGE_CLOUD_STACK_ID;
       const readRes = await request(await createApp(adminActor)).get("/api/instance/lifecycle");
       expect(readRes.status).toBe(404);
 
@@ -1846,7 +1846,7 @@ describe("instance settings routes", () => {
       expect(mockCompanyService.update).toHaveBeenCalledWith(
         primaryId,
         { status: "active" },
-        { actorType: "system", actorId: "crewforge-cloud", agentId: null, runId: null },
+        { actorType: "system", actorId: "corpforge-cloud", agentId: null, runId: null },
       );
     });
 

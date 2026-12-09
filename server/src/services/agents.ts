@@ -3,9 +3,9 @@ import { notifyAttentionRetentionWork } from "./retention-work-notifications.js"
 import { type BudgetServiceHooks } from "./budgets.js";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agents, agentConfigRevisions, agentApiKeys, heartbeatRuns } from "@crewforge/db";
-import { isUuidLike, normalizeAgentApiKeyScope, normalizeAgentUrlKey, type AgentApiKeyScope } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agents, agentConfigRevisions, agentApiKeys, heartbeatRuns } from "@corpforge/db";
+import { isUuidLike, normalizeAgentApiKeyScope, normalizeAgentUrlKey, type AgentApiKeyScope } from "@corpforge/shared";
 
 import { conflict, notFound, unprocessable } from "../errors.js";
 

@@ -1,4 +1,4 @@
-import type { ChatProvider } from "@crewforge/shared";
+import type { ChatProvider } from "@corpforge/shared";
 import { notifyToolConnectionHealth } from "../tool-connection-health-notifications.js";
 import { chatConnectionTransport } from "./provider-catalog.js";
 

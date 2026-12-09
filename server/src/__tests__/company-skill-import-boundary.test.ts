@@ -3,7 +3,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { companies, companySkills, createDb, projects, projectWorkspaces } from "@crewforge/db";
+import { companies, companySkills, createDb, projects, projectWorkspaces } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { companySkillService } from "../services/company-skills.js";
 import { resolveManagedProjectWorkspaceDir } from "../home-paths.js";
@@ -17,7 +17,7 @@ describeEmbeddedPostgres("company skill local import boundary", () => {
   const cleanupDirs = new Set<string>();
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-skill-import-boundary-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-skill-import-boundary-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -37,8 +37,8 @@ describeEmbeddedPostgres("company skill local import boundary", () => {
   it("allows configured workspace imports and rejects out-of-tree and symlink escapes", async () => {
     const companyId = randomUUID();
     const projectId = randomUUID();
-    const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-approved-workspace-"));
-    const outside = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-outside-skill-"));
+    const workspace = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-approved-workspace-"));
+    const outside = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-outside-skill-"));
     cleanupDirs.add(workspace);
     cleanupDirs.add(outside);
     await fs.writeFile(path.join(outside, "SKILL.md"), "---\nname: escaped\ndescription: escaped\n---\n# Escaped\n", "utf8");
@@ -92,10 +92,10 @@ describeEmbeddedPostgres("company skill local import boundary", () => {
     const companyId = randomUUID();
     const projectId = randomUUID();
     // Redirect the instance root at temp so the server-derived managedFolder is under our control.
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-managed-home-"));
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-managed-home-"));
     cleanupDirs.add(home);
-    const previousHome = process.env.CREWFORGE_HOME;
-    process.env.CREWFORGE_HOME = home;
+    const previousHome = process.env.CORPFORGE_HOME;
+    process.env.CORPFORGE_HOME = home;
     try {
       await db.insert(companies).values({
         id: companyId,
@@ -137,9 +137,9 @@ describeEmbeddedPostgres("company skill local import boundary", () => {
       });
     } finally {
       if (previousHome === undefined) {
-        delete process.env.CREWFORGE_HOME;
+        delete process.env.CORPFORGE_HOME;
       } else {
-        process.env.CREWFORGE_HOME = previousHome;
+        process.env.CORPFORGE_HOME = previousHome;
       }
     }
   });

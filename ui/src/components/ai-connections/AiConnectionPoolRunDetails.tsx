@@ -1,4 +1,4 @@
-import type { AiConnectionRouterSelection } from "@crewforge/shared";
+import type { AiConnectionRouterSelection } from "@corpforge/shared";
 
 export function AiConnectionPoolRunDetails({ context }: { context: Record<string, unknown> | null }) {
   const selection = context?.aiRouterSelection as AiConnectionRouterSelection | undefined;

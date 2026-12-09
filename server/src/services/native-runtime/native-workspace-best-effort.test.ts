@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { GitShallowMetadataError } from "@crewforge/adapter-utils/git-workspace-sync";
-import type { Db } from "@crewforge/db";
+import { GitShallowMetadataError } from "@corpforge/adapter-utils/git-workspace-sync";
+import type { Db } from "@corpforge/db";
 const log = vi.hoisted(() => vi.fn());
 vi.mock("../heartbeat-run-events.js", () => ({ appendHeartbeatRunEvent: log }));
 import { restoreNativeWorkspaceBestEffort } from "./native-workspace-best-effort.js";

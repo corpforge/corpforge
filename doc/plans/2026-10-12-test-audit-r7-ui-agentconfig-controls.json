@@ -118,7 +118,7 @@
         "logSha256": "7fa30fef5ccdfa2cb797df92c4b207dff1eac29c99b9dcefa7a977278a4c3593",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected 'Secret accessSecrets this agent can r\u2026' not to contain 'Secret access'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:822:46\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected 'Secret accessSecrets this agent can r\u2026' not to contain 'Secret access'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:822:46\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -146,7 +146,7 @@
         "logSha256": "81892e052e638ba655789fcac2b9bf95b243d1bd628c86a72053ebd7c596a432",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ Array(3) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n-   \"company-1\",\n+   \"wrong-company\",\n    \"codex_local\",\n    {\n+     \"aiConnection\": undefined,\n      \"environmentId\": \"sandbox-1\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:1593:49\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ Array(3) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n-   \"company-1\",\n+   \"wrong-company\",\n    \"codex_local\",\n    {\n+     \"aiConnection\": undefined,\n      \"environmentId\": \"sandbox-1\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:1593:49\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -174,7 +174,7 @@
         "logSha256": "90eeb1ecbbce2406915a5123c24d1311016fc1fe3d878af795781da3c352a071",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ Array(3) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n    \"company-1\",\n-   \"codex_local\",\n+   \"wrong-adapter\",\n    {\n+     \"aiConnection\": undefined,\n      \"environmentId\": \"sandbox-1\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:1593:49\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ Array(3) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n    \"company-1\",\n-   \"codex_local\",\n+   \"wrong-adapter\",\n    {\n+     \"aiConnection\": undefined,\n      \"environmentId\": \"sandbox-1\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:1593:49\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -202,7 +202,7 @@
         "logSha256": "845ff3e01a9b6640496b2f895ca31e169639a65e3bf8e94bb3a383026e232b8b",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ Array(3) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n    \"company-1\",\n    \"codex_local\",\n    {\n-     \"environmentId\": \"sandbox-1\",\n+     \"aiConnection\": undefined,\n+     \"environmentId\": \"wrong-sandbox\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:1593:49\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ Array(3) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n    \"company-1\",\n    \"codex_local\",\n    {\n-     \"environmentId\": \"sandbox-1\",\n+     \"aiConnection\": undefined,\n+     \"environmentId\": \"wrong-sandbox\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:1593:49\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -230,7 +230,7 @@
         "logSha256": "77c403024242dedc9cfa765484486337c97a35133cea348ed4ec57caf26a760d",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected 'IdentityNameTitleReports toChoose man\u2026' to contain 'WXYZ-1234'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:1596:42\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected 'IdentityNameTitleReports toChoose man\u2026' to contain 'WXYZ-1234'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:1596:42\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -258,7 +258,7 @@
         "logSha256": "1bac45eb7f9b150cdc6a99067d62e588baeca3af41d148fe897d0a0fa5949332",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected 'IdentityNameTitleReports toChoose man\u2026' to contain 'https://auth.example.test/device'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:1597:42\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected 'IdentityNameTitleReports toChoose man\u2026' to contain 'https://auth.example.test/device'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:1597:42\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -286,7 +286,7 @@
         "logSha256": "7ae4dcd73616fa424d373204986a05e798f573b5659daef4ac58bc6f7b9d9fdf",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'company-1', \u2026(1) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n-   \"company-1\",\n+   \"wrong-company\",\n    {\n+     \"aiConnection\": undefined,\n      \"environmentId\": \"sandbox-1\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:2782:54\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'company-1', \u2026(1) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n-   \"company-1\",\n+   \"wrong-company\",\n    {\n+     \"aiConnection\": undefined,\n      \"environmentId\": \"sandbox-1\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:2782:54\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -314,7 +314,7 @@
         "logSha256": "56c3a19a6f86d4cc69918c47afd81bc4b4d887f788c135c7b956ea4fc3c0903c",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'company-1', \u2026(1) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n    \"company-1\",\n    {\n-     \"environmentId\": \"sandbox-1\",\n+     \"aiConnection\": undefined,\n+     \"environmentId\": \"wrong-sandbox\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:2782:54\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'company-1', \u2026(1) ]\n\nReceived:\n\n  1st vi.fn() call:\n\n  [\n    \"company-1\",\n    {\n-     \"environmentId\": \"sandbox-1\",\n+     \"aiConnection\": undefined,\n+     \"environmentId\": \"wrong-sandbox\",\n    },\n  ]\n\n\nNumber of calls: 1\n\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2233:10)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:2782:54\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -342,7 +342,7 @@
         "logSha256": "bb383cfabd0dc16036f31324b47ad392159a9eb7db75c622e2c2e132c2d1ee63",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected 'IdentityNameTitleReports toChoose man\u2026' to contain 'https://claude.example.test/authorize'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:2787:42\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected 'IdentityNameTitleReports toChoose man\u2026' to contain 'https://claude.example.test/authorize'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:2787:42\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -370,7 +370,7 @@
         "logSha256": "13f2b561842f8803f084be9723c7042abf5c0be74b625c99effb180f0c57dc4d",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected null to be truthy\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:2790:7\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected null to be truthy\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:2790:7\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
@@ -398,14 +398,14 @@
         "logSha256": "aca8606f2a3f8176814074b81c913ec3f702e44141cd2131e28c14de2ce695c7",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected 'IdentityNameTitleReports toChoose man\u2026' not to contain 'not encrypted'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:2793:46\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected 'IdentityNameTitleReports toChoose man\u2026' not to contain 'not encrypted'\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:2793:46\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
     {
       "slug": "acp-mode",
       "owner": "ui/src/adapters/claude-local/config-fields.tsx",
-      "sourceSha256": "1b9d3ba5d981f304e86343eb3553d0e859937bc877e72f2bc277972b022cc051",
+      "sourceSha256": "3a2830da82850fec9a0aadbbff29c4efc095152d928f69300667b42f73aa6bb8",
       "title": "hides the host path and execution-engine fields for claude_local when the policy is on",
       "mutation": {
         "before": "label=\"ACP session mode\"",
@@ -426,14 +426,14 @@
         "logSha256": "90a2ade05e125113eabeb530edec54a30e21dabd097407bb285139f4d87a35af",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected [ Array(17) ] to include 'ACP session mode'\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2077:15)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:3599:20\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected [ Array(17) ] to include 'ACP session mode'\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2077:15)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:3599:20\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     },
     {
       "slug": "acp-permissions",
       "owner": "ui/src/adapters/claude-local/config-fields.tsx",
-      "sourceSha256": "1b9d3ba5d981f304e86343eb3553d0e859937bc877e72f2bc277972b022cc051",
+      "sourceSha256": "3a2830da82850fec9a0aadbbff29c4efc095152d928f69300667b42f73aa6bb8",
       "title": "hides the host path and execution-engine fields for claude_local when the policy is on",
       "mutation": {
         "before": "label=\"ACP non-interactive permissions\"",
@@ -454,7 +454,7 @@
         "logSha256": "590f6908806038ca072a41f61516323dcba661886afbab66c0e1cf280c596060",
         "caseStatus": "failed",
         "intendedFailureMessages": [
-          "AssertionError: expected [ Array(17) ] to include 'ACP non-interactive permissions'\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2077:15)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/ui/src/components/AgentConfigForm.render.test.tsx:3600:20\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/crewforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
+          "AssertionError: expected [ Array(17) ] to include 'ACP non-interactive permissions'\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2077:15)\n    at Proxy.<anonymous> (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)\n    at Proxy.methodWrapper (file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/chai@6.3.0/node_modules/chai/index.js:1737:25)\n    at /Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/ui/src/components/AgentConfigForm.render.test.tsx:3600:20\n    at file:///Users/dotta/.codex/worktrees/test-audit-r7-ui/corpforge/node_modules/.pnpm/vitest@5.0.3_@opentelemetry+api@1.9.1_@types+node@24.13.3_jsdom@30.0.1_@noble+hashes@2.4.0__v_wr5mxfuu6kgge6st623q4v5egm/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:20"
         ]
       }
     }
@@ -466,7 +466,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appboundary.md",
-      "sha256": "3117de8ba6daa0f6d3ff9be2d926e44d53f0d13327f9f88b0921a0e28b7df1a3"
+      "sha256": "1e95ef52ed915c91c2e7712d3475edbc80be686d43863852a6589fa10977df29"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail-controls.json",
@@ -474,7 +474,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md",
-      "sha256": "57e97fb170df26d23e9c7968c2be3463cd10721287b30d5d80f77514546d13e0"
+      "sha256": "6765bbf4c312a72ba5d68c2719927c9d6051484393b244f381a3ddc8bd1a577f"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-attachments-controls.json",
@@ -482,7 +482,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-attachments.md",
-      "sha256": "b473e2969329f375da402a0ee34800099162cde6622dc280a67259150b036938"
+      "sha256": "4a6527a9a4c05303e8384775cbf9b1432f537c651f370e2e05223d69550891f8"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-controls.json",
@@ -494,7 +494,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-route.md",
-      "sha256": "cefb2b5737900b78b480ea2bffc269a4e6bbdda12a67bed92ac7c1ba5ecd4989"
+      "sha256": "58b8228dd164e7fdffbbbbb20de63eac05275e08624510dcbbb4ef493f93894a"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-sidebar-controls.json",
@@ -502,7 +502,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-sidebar.md",
-      "sha256": "c02f61110bb6da6b45c2ba39b950f25b5480e0d3b50849d71f3806283b633cc0"
+      "sha256": "df6c299ebe029d5ae5d6beddf8c51c3b6d0f21db508ffd416a79f35ecdea93a5"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-timeline-controls.json",
@@ -510,7 +510,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-timeline.md",
-      "sha256": "ca5f2f460c1d0d688b6025659ef1ae4c126c62c85396cc8a28c644f1ff8cb3d8"
+      "sha256": "60a7959f21bf4194bb659e9267bef437a28d52f8775341190cecdd1680180556"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript-controls.json",
@@ -518,7 +518,7 @@
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui-transcript.md",
-      "sha256": "4f42e24e685c776d881091c23c0994d2f18efc0afd768ee17598b0104cca0f10"
+      "sha256": "3f6852b01e73a7489340dd32ab3d25b3ca78f2851ded6361e141e1d1f4ae8836"
     },
     {
       "file": "doc/plans/2026-10-12-test-audit-r7-ui.md",

@@ -6,10 +6,10 @@
 
 ## 1. Qué es
 
-Crewforge es un **plano de control para compañías de agentes de IA**: org charts,
+CorpForge es un **plano de control para compañías de agentes de IA**: org charts,
 tareas (issues), heartbeats/runs, presupuestos, aprobaciones, auditoría. No ejecuta
 agentes por sí mismo: los orquesta vía *adapters* (Claude, Codex, Gemini, Cursor,
-OpenCode, Pi, Grok, Hermes, OpenClaw…) o vía el **Crewforge Runner** nativo
+OpenCode, Pi, Grok, Hermes, OpenClaw…) o vía el **CorpForge Runner** nativo
 (sandboxes: E2B, Cloudflare, Daytona, Modal, Novita, Kubernetes).
 Lectura de producto: `doc/GOAL.md`, `doc/PRODUCT.md`, `ROADMAP.md`.
 
@@ -23,11 +23,11 @@ Lectura de producto: `doc/GOAL.md`, `doc/PRODUCT.md`, `ROADMAP.md`.
 | `packages/shared` | Tipos, constantes, validadores, rutas API compartidas |
 | `packages/adapters/*` | Un adapter por runtime (`AUTHORING.md` explica cómo crear uno) |
 | `packages/adapter-utils` | Utilidades comunes de adapters, motor ACPX |
-| `packages/crewforge-runner` | Runner nativo, perfiles ACPX, protocolo |
+| `packages/corpforge-runner` | Runner nativo, perfiles ACPX, protocolo |
 | `packages/plugins/*` | SDK de plugins, proveedores de sandbox, ejemplos |
 | `packages/skills-catalog`, `teams-catalog` | Catálogos incluidos en la app |
 | `packages/mcp-server` (+ otros MCP) | Servidores MCP |
-| `cli/` | CLI `crewforge` |
+| `cli/` | CLI `corpforge` |
 | `skills/` | Skills operativas de runtime (no son el catálogo) |
 | `rules/*.mdc` | Reglas de arquitectura que aplican los revisores de PR |
 | `maps/` | Feature map, agent-access map, storybook map (opcionales) |

@@ -25,7 +25,7 @@ function remPaddingLeft(selector: string): number {
 
 describe("rendered markdown list styles", () => {
   it("keeps unordered-list gutters compact while giving ordered markers enough room", () => {
-    expect(remPaddingLeft(".crewforge-markdown :where(ul, ol)")).toBeLessThan(2.5);
-    expect(remPaddingLeft(".crewforge-markdown ol")).toBeGreaterThanOrEqual(2.5);
+    expect(remPaddingLeft(".corpforge-markdown :where(ul, ol)")).toBeLessThan(2.5);
+    expect(remPaddingLeft(".corpforge-markdown ol")).toBeGreaterThanOrEqual(2.5);
   });
 });

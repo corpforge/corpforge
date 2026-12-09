@@ -38,7 +38,7 @@ describe("SidebarContext", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem("crewforge.sidebar.collapsed", "1");
+    localStorage.setItem("corpforge.sidebar.collapsed", "1");
     capturedValue = null;
     Object.defineProperty(window, "innerWidth", {
       configurable: true,

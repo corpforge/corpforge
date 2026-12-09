@@ -4,10 +4,10 @@
  */
 
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { companySecretBindings } from "@crewforge/db";
-import type { EnvSecretRefBinding, SecretProjectionClass, SecretVersionSelector } from "@crewforge/shared";
-import { envBindingSecretRefSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { companySecretBindings } from "@corpforge/db";
+import type { EnvSecretRefBinding, SecretProjectionClass, SecretVersionSelector } from "@corpforge/shared";
+import { envBindingSecretRefSchema } from "@corpforge/shared";
 import {
   collectSecretRefPaths,
   isUuidSecretRef,

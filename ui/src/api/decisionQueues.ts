@@ -4,7 +4,7 @@ import type {
   DecisionQueueItem,
   DecisionQueueSeedRule,
   DecisionTriage,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api } from "./client";
 
 // The shared types model timestamps as `Date` (the server row shape); over the

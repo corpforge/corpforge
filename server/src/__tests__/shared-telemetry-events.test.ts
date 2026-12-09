@@ -8,8 +8,8 @@ import {
   trackInteractionCreated,
   trackInteractionResolved,
   trackInstallCompleted,
-} from "@crewforge/shared/telemetry";
-import type { EventDimensionsMap, TelemetryClient } from "@crewforge/shared/telemetry";
+} from "@corpforge/shared/telemetry";
+import type { EventDimensionsMap, TelemetryClient } from "@corpforge/shared/telemetry";
 
 function createClient(): TelemetryClient {
   return {

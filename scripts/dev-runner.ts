@@ -7,7 +7,7 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { createCapturedOutputBuffer, parseJsonResponseWithLimit } from "./dev-runner-output.ts";
 import {
-  crewforgeRunnerBinaryNeedsBuild,
+  corpforgeRunnerBinaryNeedsBuild,
   resolveNativeRunnerDevBinary,
   resolveNativeRunnerRequirement,
 } from "./dev-runner-native-binary.mjs";
@@ -39,20 +39,20 @@ try {
   cliArgs = appliedOptions.forwardedArgs;
   dataDir = appliedOptions.dataDir;
 } catch (error) {
-  console.error(`[crewforge] ${error instanceof Error ? error.message : String(error)}`);
+  console.error(`[corpforge] ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
 
 const worktreeEnvBootstrap = bootstrapDevRunnerWorktreeEnv(repoRoot, process.env);
 if (worktreeEnvBootstrap.missingEnv) {
   console.error(
-    `[crewforge] linked git worktree at ${repoRoot} is missing ${path.relative(repoRoot, worktreeEnvBootstrap.envPath)}. Run \`crewforge worktree init\` in this worktree before \`pnpm dev\`.`,
+    `[corpforge] linked git worktree at ${repoRoot} is missing ${path.relative(repoRoot, worktreeEnvBootstrap.envPath)}. Run \`corpforge worktree init\` in this worktree before \`pnpm dev\`.`,
   );
   process.exit(1);
 }
 if (isWorktreeSeedPending(repoRoot)) {
   console.error(
-    "[crewforge] this worktree database is seed-pending. Run `pnpm crewforge worktree ensure-seeded` before `pnpm dev`.",
+    "[corpforge] this worktree database is seed-pending. Run `pnpm corpforge worktree ensure-seeded` before `pnpm dev`.",
   );
   process.exit(1);
 }
@@ -61,10 +61,10 @@ const scanIntervalMs = 1500;
 const autoRestartPollIntervalMs = 2500;
 const gracefulShutdownTimeoutMs = 10_000;
 const changedPathSampleLimit = 5;
-const devServerStatusFilePath = path.join(repoRoot, ".crewforge", "dev-server-status.json");
-const devServerRestartRequestFilePath = path.join(repoRoot, ".crewforge", "dev-server-restart-request.json");
+const devServerStatusFilePath = path.join(repoRoot, ".corpforge", "dev-server-status.json");
+const devServerRestartRequestFilePath = path.join(repoRoot, ".corpforge", "dev-server-restart-request.json");
 const devServerStatusToken = mode === "dev" ? randomUUID() : null;
-const devServerStatusTokenHeader = "x-crewforge-dev-server-status-token";
+const devServerStatusTokenHeader = "x-corpforge-dev-server-status-token";
 
 const watchedDirectories = [
   "cli",
@@ -98,8 +98,8 @@ const ignoredDirectoryNames = new Set([
 ]);
 
 const ignoredRelativePaths = new Set([
-  ".crewforge/dev-server-restart-request.json",
-  ".crewforge/dev-server-status.json",
+  ".corpforge/dev-server-restart-request.json",
+  ".corpforge/dev-server-status.json",
 ]);
 
 const tailscaleAuthFlagNames = new Set([
@@ -110,7 +110,7 @@ const tailscaleAuthFlagNames = new Set([
 let tailscaleAuth = false;
 let bindMode: BindMode | null = null;
 let bindHost: string | null = null;
-const managedRuntimeExposure = process.env.CREWFORGE_MANAGED_RUNTIME_EXPOSURE === "tailscale_https";
+const managedRuntimeExposure = process.env.CORPFORGE_MANAGED_RUNTIME_EXPOSURE === "tailscale_https";
 const forwardedArgs: string[] = [];
 
 for (let index = 0; index < cliArgs.length; index += 1) {
@@ -122,7 +122,7 @@ for (let index = 0; index < cliArgs.length; index += 1) {
   if (arg === "--bind") {
     const value = cliArgs[index + 1];
     if (!value || value.startsWith("--") || !BIND_MODES.includes(value as BindMode)) {
-      console.error(`[crewforge] invalid --bind value. Use one of: ${BIND_MODES.join(", ")}`);
+      console.error(`[corpforge] invalid --bind value. Use one of: ${BIND_MODES.join(", ")}`);
       process.exit(1);
     }
     bindMode = value as BindMode;
@@ -132,7 +132,7 @@ for (let index = 0; index < cliArgs.length; index += 1) {
   if (arg === "--bind-host") {
     const value = cliArgs[index + 1];
     if (!value || value.startsWith("--")) {
-      console.error("[crewforge] --bind-host requires a value");
+      console.error("[corpforge] --bind-host requires a value");
       process.exit(1);
     }
     bindHost = value;
@@ -159,64 +159,64 @@ if (managedRuntimeExposure) {
   bindHost = "127.0.0.1";
 }
 if (bindMode === "custom" && !bindHost) {
-  console.error("[crewforge] --bind custom requires --bind-host <host>");
+  console.error("[corpforge] --bind custom requires --bind-host <host>");
   process.exit(1);
 }
 
 // Managed HTTPS runtimes serve the built UI bundle: the Vite dev middleware's
 // unbundled module waterfall stalls behind the Tailscale HTTPS proxy and the
 // first page load in a fresh browser profile stays blank forever (PAP-18043).
-const explicitUiDevMiddleware = process.env.CREWFORGE_UI_DEV_MIDDLEWARE;
+const explicitUiDevMiddleware = process.env.CORPFORGE_UI_DEV_MIDDLEWARE;
 const serveBuiltUiForManagedRuntime = managedRuntimeExposure && explicitUiDevMiddleware === undefined;
 const env: NodeJS.ProcessEnv = {
   ...process.env,
-  CREWFORGE_UI_DEV_MIDDLEWARE: explicitUiDevMiddleware ?? (serveBuiltUiForManagedRuntime ? "false" : "true"),
+  CORPFORGE_UI_DEV_MIDDLEWARE: explicitUiDevMiddleware ?? (serveBuiltUiForManagedRuntime ? "false" : "true"),
 };
-const configuredRunnerBinary = env.CREWFORGE_RUNNER_BINARY;
+const configuredRunnerBinary = env.CORPFORGE_RUNNER_BINARY;
 
 if (mode === "dev") {
-  env.CREWFORGE_DEV_SERVER_STATUS_FILE = devServerStatusFilePath;
-  env.CREWFORGE_DEV_SERVER_STATUS_TOKEN = devServerStatusToken ?? "";
-  env.CREWFORGE_MIGRATION_AUTO_APPLY ??= "true";
+  env.CORPFORGE_DEV_SERVER_STATUS_FILE = devServerStatusFilePath;
+  env.CORPFORGE_DEV_SERVER_STATUS_TOKEN = devServerStatusToken ?? "";
+  env.CORPFORGE_MIGRATION_AUTO_APPLY ??= "true";
 }
 
 if (mode === "watch") {
-  delete env.CREWFORGE_DEV_SERVER_STATUS_TOKEN;
-  env.CREWFORGE_MIGRATION_PROMPT ??= "never";
-  env.CREWFORGE_MIGRATION_AUTO_APPLY ??= "true";
+  delete env.CORPFORGE_DEV_SERVER_STATUS_TOKEN;
+  env.CORPFORGE_MIGRATION_PROMPT ??= "never";
+  env.CORPFORGE_MIGRATION_AUTO_APPLY ??= "true";
 }
 
 if (tailscaleAuth || bindMode) {
   const effectiveBind = bindMode ?? "lan";
   if (tailscaleAuth) {
-    console.log("[crewforge] note: --tailscale-auth/--authenticated-private are legacy aliases for --bind lan");
+    console.log("[corpforge] note: --tailscale-auth/--authenticated-private are legacy aliases for --bind lan");
   }
-  env.CREWFORGE_BIND = effectiveBind;
+  env.CORPFORGE_BIND = effectiveBind;
   if (bindHost) {
-    env.CREWFORGE_BIND_HOST = bindHost;
+    env.CORPFORGE_BIND_HOST = bindHost;
   } else {
-    delete env.CREWFORGE_BIND_HOST;
+    delete env.CORPFORGE_BIND_HOST;
   }
   if (effectiveBind === "loopback" && !tailscaleAuth) {
-    delete env.CREWFORGE_DEPLOYMENT_MODE;
-    delete env.CREWFORGE_DEPLOYMENT_EXPOSURE;
-    delete env.CREWFORGE_AUTH_BASE_URL_MODE;
-    console.log("[crewforge] dev mode: local_trusted (bind=loopback)");
+    delete env.CORPFORGE_DEPLOYMENT_MODE;
+    delete env.CORPFORGE_DEPLOYMENT_EXPOSURE;
+    delete env.CORPFORGE_AUTH_BASE_URL_MODE;
+    console.log("[corpforge] dev mode: local_trusted (bind=loopback)");
   } else {
-    env.CREWFORGE_DEPLOYMENT_MODE = "authenticated";
-    env.CREWFORGE_DEPLOYMENT_EXPOSURE = "private";
-    env.CREWFORGE_AUTH_BASE_URL_MODE = managedRuntimeExposure ? "explicit" : "auto";
+    env.CORPFORGE_DEPLOYMENT_MODE = "authenticated";
+    env.CORPFORGE_DEPLOYMENT_EXPOSURE = "private";
+    env.CORPFORGE_AUTH_BASE_URL_MODE = managedRuntimeExposure ? "explicit" : "auto";
     console.log(
-      `[crewforge] dev mode: authenticated/private (bind=${effectiveBind}${bindHost ? `:${bindHost}` : ""})`,
+      `[corpforge] dev mode: authenticated/private (bind=${effectiveBind}${bindHost ? `:${bindHost}` : ""})`,
     );
   }
 } else {
-  delete env.CREWFORGE_BIND;
-  delete env.CREWFORGE_BIND_HOST;
-  delete env.CREWFORGE_DEPLOYMENT_MODE;
-  delete env.CREWFORGE_DEPLOYMENT_EXPOSURE;
-  delete env.CREWFORGE_AUTH_BASE_URL_MODE;
-  console.log("[crewforge] dev mode: local_trusted (default)");
+  delete env.CORPFORGE_BIND;
+  delete env.CORPFORGE_BIND_HOST;
+  delete env.CORPFORGE_DEPLOYMENT_MODE;
+  delete env.CORPFORGE_DEPLOYMENT_EXPOSURE;
+  delete env.CORPFORGE_AUTH_BASE_URL_MODE;
+  console.log("[corpforge] dev mode: local_trusted (default)");
 }
 
 const serverPort = Number.parseInt(env.PORT ?? process.env.PORT ?? "3100", 10) || 3100;
@@ -235,7 +235,7 @@ const existingRunner = await findAdoptableLocalService({
 });
 if (existingRunner) {
   console.log(
-    `[crewforge] ${devService.serviceName} already running (pid ${existingRunner.pid}${typeof existingRunner.metadata?.childPid === "number" ? `, child ${existingRunner.metadata.childPid}` : ""})`,
+    `[corpforge] ${devService.serviceName} already running (pid ${existingRunner.pid}${typeof existingRunner.metadata?.childPid === "number" ? `, child ${existingRunner.metadata.childPid}` : ""})`,
   );
   process.exit(0);
 }
@@ -346,7 +346,7 @@ async function updateDevServiceRecord(extra?: Record<string, unknown>) {
   await writeLocalServiceRegistryRecord({
     version: 1,
     serviceKey: devService.serviceKey,
-    profileKind: "crewforge-dev",
+    profileKind: "corpforge-dev",
     serviceName: devService.serviceName,
     command: "dev-runner.ts",
     cwd: repoRoot,
@@ -413,14 +413,14 @@ async function runPnpm(args: string[], options: {
 
 async function getMigrationStatusPayload() {
   const status = await runPnpm(
-    ["--silent", "--filter", "@crewforge/db", "exec", "tsx", "src/migration-status.ts", "--json"],
+    ["--silent", "--filter", "@corpforge/db", "exec", "tsx", "src/migration-status.ts", "--json"],
     { env },
   );
   if (status.code !== 0) {
     process.stderr.write(
       status.stderr ||
         status.stdout ||
-        `[crewforge] Command failed with code ${status.code}: pnpm --filter @crewforge/db exec tsx src/migration-status.ts --json\n`,
+        `[corpforge] Command failed with code ${status.code}: pnpm --filter @corpforge/db exec tsx src/migration-status.ts --json\n`,
     );
     process.exit(status.code);
   }
@@ -442,7 +442,7 @@ async function getMigrationStatusPayload() {
   process.stderr.write(
     status.stderr ||
       status.stdout ||
-      "[crewforge] migration-status returned invalid JSON payload\n",
+      "[corpforge] migration-status returned invalid JSON payload\n",
   );
   throw new Error("Unable to parse migration-status JSON output");
 }
@@ -459,7 +459,7 @@ async function refreshPendingMigrations() {
 
 async function maybePreflightMigrations(options: { interactive?: boolean; autoApply?: boolean; exitOnDecline?: boolean } = {}) {
   const interactive = options.interactive ?? mode === "watch";
-  const autoApply = options.autoApply ?? env.CREWFORGE_MIGRATION_AUTO_APPLY === "true";
+  const autoApply = options.autoApply ?? env.CORPFORGE_MIGRATION_AUTO_APPLY === "true";
   const exitOnDecline = options.exitOnDecline ?? mode === "watch";
 
   const payload = await refreshPendingMigrations();
@@ -492,7 +492,7 @@ async function maybePreflightMigrations(options: { interactive?: boolean; autoAp
   if (!shouldApply) {
     if (exitOnDecline) {
       process.stderr.write(
-        `[crewforge] Pending migrations detected (${formatPendingMigrationSummary(pendingMigrations)}). Refusing to start watch mode against a stale schema.\n`,
+        `[corpforge] Pending migrations detected (${formatPendingMigrationSummary(pendingMigrations)}). Refusing to start watch mode against a stale schema.\n`,
       );
       process.exit(1);
     }
@@ -516,9 +516,9 @@ async function maybePreflightMigrations(options: { interactive?: boolean; autoAp
 }
 
 async function buildPluginSdk() {
-  console.log("[crewforge] building plugin sdk...");
+  console.log("[corpforge] building plugin sdk...");
   const result = await runPnpm(
-    ["--filter", "@crewforge/plugin-sdk", "build"],
+    ["--filter", "@corpforge/plugin-sdk", "build"],
     { stdio: "inherit" },
   );
   if (result.signal) {
@@ -526,7 +526,7 @@ async function buildPluginSdk() {
     return;
   }
   if (result.code !== 0) {
-    console.error("[crewforge] plugin sdk build failed");
+    console.error("[corpforge] plugin sdk build failed");
     process.exit(result.code);
   }
 }
@@ -536,7 +536,7 @@ async function getNativeRunnerRequired(): Promise<boolean> {
     [
       "--silent",
       "--filter",
-      "@crewforge/server",
+      "@corpforge/server",
       "exec",
       "tsx",
       "src/dev-native-runner-status.ts",
@@ -554,16 +554,16 @@ async function getNativeRunnerRequired(): Promise<boolean> {
   if (!requirement.valid) {
     const detail = status.stderr || status.stdout;
     process.stderr.write(
-      `[crewforge] unable to determine the native runner requirement; conservatively preparing the native runner${detail ? `\n${detail}` : "\n"}`,
+      `[corpforge] unable to determine the native runner requirement; conservatively preparing the native runner${detail ? `\n${detail}` : "\n"}`,
     );
   }
   return requirement.nativeRunnerRequired;
 }
 
-async function buildCrewforgeRunner() {
-  console.log("[crewforge] building crewforge runner...");
+async function buildCorpforgeRunner() {
+  console.log("[corpforge] building corpforge runner...");
   const typescriptResult = await runPnpm(
-    ["--filter", "@crewforge/crewforge-runner", "build:typescript"],
+    ["--filter", "@corpforge/corpforge-runner", "build:typescript"],
     { stdio: "inherit" },
   );
   if (typescriptResult.signal) {
@@ -571,21 +571,21 @@ async function buildCrewforgeRunner() {
     return;
   }
   if (typescriptResult.code !== 0) {
-    console.error("[crewforge] crewforge runner build failed");
+    console.error("[corpforge] corpforge runner build failed");
     process.exit(typescriptResult.code);
   }
 
   const nativeRunnerRequired = await getNativeRunnerRequired();
   if (
-    crewforgeRunnerBinaryNeedsBuild({
+    corpforgeRunnerBinaryNeedsBuild({
       repoRoot,
       nativeRunnerRequired,
       configuredBinary: configuredRunnerBinary,
     })
   ) {
-    console.log("[crewforge] building crewforge runner native binary...");
+    console.log("[corpforge] building corpforge runner native binary...");
     const binaryResult = await runPnpm(
-      ["--filter", "@crewforge/crewforge-runner", "build:binary"],
+      ["--filter", "@corpforge/corpforge-runner", "build:binary"],
       { stdio: "inherit" },
     );
     if (binaryResult.signal) {
@@ -593,14 +593,14 @@ async function buildCrewforgeRunner() {
       return;
     }
     if (binaryResult.code !== 0) {
-      console.error("[crewforge] crewforge runner native binary build failed");
+      console.error("[corpforge] corpforge runner native binary build failed");
       process.exit(binaryResult.code);
     }
   }
   if (!configuredRunnerBinary?.trim()) {
     const selected = nativeRunnerRequired ? resolveNativeRunnerDevBinary({ repoRoot }) : null;
-    if (selected?.sourceBuild) env.CREWFORGE_RUNNER_BINARY = selected.binary;
-    else delete env.CREWFORGE_RUNNER_BINARY;
+    if (selected?.sourceBuild) env.CORPFORGE_RUNNER_BINARY = selected.binary;
+    else delete env.CORPFORGE_RUNNER_BINARY;
   }
 }
 
@@ -633,9 +633,9 @@ function uiBundleIsFresh(): boolean {
 }
 
 async function buildUiBundleForManagedRuntime(): Promise<boolean> {
-  console.log("[crewforge] managed runtime: building the UI bundle for static serving...");
+  console.log("[corpforge] managed runtime: building the UI bundle for static serving...");
   const result = await runPnpm(
-    ["--filter", "@crewforge/ui", "build"],
+    ["--filter", "@corpforge/ui", "build"],
     { stdio: "inherit" },
   );
   if (result.signal) {
@@ -644,7 +644,7 @@ async function buildUiBundleForManagedRuntime(): Promise<boolean> {
   }
   if (result.code !== 0) {
     console.error(
-      "[crewforge] UI bundle build failed; falling back to the Vite dev middleware (the page may load slowly or stay blank over HTTPS)",
+      "[corpforge] UI bundle build failed; falling back to the Vite dev middleware (the page may load slowly or stay blank over HTTPS)",
     );
     return false;
   }
@@ -713,13 +713,13 @@ async function stopChildForRestart() {
 }
 
 async function startServerChild() {
-  await buildCrewforgeRunner();
+  await buildCorpforgeRunner();
   await buildPluginSdk();
 
   const serverScript = mode === "watch" ? "dev:watch" : "dev";
   child = spawn(
     pnpmBin,
-    ["--filter", "@crewforge/server", serverScript, ...forwardedArgs],
+    ["--filter", "@corpforge/server", serverScript, ...forwardedArgs],
     { stdio: "inherit", env, shell: process.platform === "win32" },
   );
 
@@ -893,14 +893,14 @@ process.on("SIGTERM", () => {
 let uiBundleBuild: Promise<boolean> | null = null;
 if (serveBuiltUiForManagedRuntime) {
   if (uiBundleIsFresh()) {
-    console.log("[crewforge] managed runtime: reusing the up-to-date UI bundle in ui/dist");
+    console.log("[corpforge] managed runtime: reusing the up-to-date UI bundle in ui/dist");
   } else {
     uiBundleBuild = buildUiBundleForManagedRuntime();
   }
 }
 await maybePreflightMigrations();
 if (uiBundleBuild) {
-  env.CREWFORGE_UI_DEV_MIDDLEWARE = (await uiBundleBuild) ? "false" : "true";
+  env.CORPFORGE_UI_DEV_MIDDLEWARE = (await uiBundleBuild) ? "false" : "true";
 }
 await startServerChild();
 installDevIntervals();

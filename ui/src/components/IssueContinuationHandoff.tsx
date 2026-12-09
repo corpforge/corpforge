@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { IssueDocument } from "@crewforge/shared";
-import { ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY } from "@crewforge/shared";
+import type { IssueDocument } from "@corpforge/shared";
+import { ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY } from "@corpforge/shared";
 import { AgentSetupPrompt } from "@/components/AgentSetupPrompt";
 import { cn, relativeTime } from "../lib/utils";
 import { MarkdownBody, type MarkdownExternalReferenceMap } from "./MarkdownBody";
@@ -78,7 +78,7 @@ export function IssueContinuationHandoff({
       {expanded ? (
         <div className="mt-3 rounded-md border border-border bg-background/80 p-3">
           <MarkdownBody
-            className="crewforge-edit-in-place-content text-sm leading-6"
+            className="corpforge-edit-in-place-content text-sm leading-6"
             softBreaks={false}
             externalReferences={externalReferences}
           >

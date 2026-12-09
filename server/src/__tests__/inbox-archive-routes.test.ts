@@ -16,8 +16,8 @@ import {
   issues,
   principalPermissionGrants,
   userInboxAgentPolicies,
-} from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET } from "@crewforge/shared";
+} from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET } from "@corpforge/shared";
 import { errorHandler } from "../middleware/index.js";
 import { issueRoutes } from "../routes/issues.js";
 import { issueService } from "../services/issues.js";
@@ -35,7 +35,7 @@ describeEmbeddedPostgres("inbox archive routes", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-inbox-archive-routes-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-inbox-archive-routes-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 

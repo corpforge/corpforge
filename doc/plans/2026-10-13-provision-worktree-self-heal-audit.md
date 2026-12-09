@@ -22,7 +22,7 @@ Every accepted run has zero cancelled/todo. Existing skip: ok 20 - repairs an un
 
 Change only generated fallback targetConfig.database.embeddedPostgresDataDir in scripts/provision-worktree.sh from path.resolve(instanceRoot, "db") to path.resolve(worktreeHome, "..", "misdirected-worktree-db"). This writes only a config value; it does not create or touch files at that escaped path. Original and keeper both fail the exact assertion `!path.relative(worktreesHome, dataDir).startsWith("..")`, reporting the actual persisted escaped path before keeper's second launch. No setup/timeout failure qualifies the control.
 
-Original mutated complete owner has two direct failures: exact isolation assertion, plus separate reuse case's unchanged /Reusing existing isolated Crewforge worktree config/ guard when production correctly treats escaped-path config as stale. Candidate mutated complete owner has one failure: relocated exact isolation assertion. The exact mutation and relevant failures are included below. Production bytes restore in finally and hash-check before restored candidate (33 passing/1 unchanged skipped). Test owner restores to exact-head original after proof.
+Original mutated complete owner has two direct failures: exact isolation assertion, plus separate reuse case's unchanged /Reusing existing isolated CorpForge worktree config/ guard when production correctly treats escaped-path config as stale. Candidate mutated complete owner has one failure: relocated exact isolation assertion. The exact mutation and relevant failures are included below. Production bytes restore in finally and hash-check before restored candidate (33 passing/1 unchanged skipped). Test owner restores to exact-head original after proof.
 
 Initial default-sandbox baseline was rejected by real localhost binding EPERM: 35 cases, 32 passing, 2 setup failures, 1 existing skip. No candidate/mutation ran during that attempt. Those local reports are not bundled; these setup failures are not accepted controls. Approved escalation then ran the identical sequence with real localhost binding enabled, producing the accepted table above. No production behavior, assertions, deadlines, retries or skip logic changed.
 
@@ -30,7 +30,7 @@ Initial default-sandbox baseline was rejected by real localhost binding EPERM: 3
 
 - Original test: 29d758d74d32418ea4de53c6cea4409d29c5310252a10d558c19e08ba36a670a
 - Proven candidate test: ffacee5de45871dfe9bb2613aa05ffadb452e4c1f7188b8f0519d36d70d935b2
-- Restored production shell: 5a1bea4ed3d56106a23ee362435e4b6f5b060a34427a0d46a25cd1d6af28be38
+- Restored production shell: 309cb633d141dd084792b959db61477b373a3eb7806ec9cac6ab6e991ba4de5a
 
 Node subprocess.run waits/reaps every complete owner. Original test.after removes its allocated fixture roots. The historical cleanup record was `{"processSnapshotExit":0,"matchingOwnedFixtureProcesses":[],"allOwnedSourceRestored":true}`. No process from this proof remains when the snapshot check succeeds with an empty inventory. No production/path mutations remain.
 
@@ -69,7 +69,7 @@ spec = {'base': '397459400c6e7b18b462dcac3d8886b390ca8e8c',
  'owner': 'scripts/__tests__/provision-worktree-self-heal.test.mjs',
  'kind': 'tap',
  'hashes': {'scripts/__tests__/provision-worktree-self-heal.test.mjs': '29d758d74d32418ea4de53c6cea4409d29c5310252a10d558c19e08ba36a670a',
-            'scripts/provision-worktree.sh': '5a1bea4ed3d56106a23ee362435e4b6f5b060a34427a0d46a25cd1d6af28be38'},
+            'scripts/provision-worktree.sh': '309cb633d141dd084792b959db61477b373a3eb7806ec9cac6ab6e991ba4de5a'},
  'candidate_hash': 'ffacee5de45871dfe9bb2613aa05ffadb452e4c1f7188b8f0519d36d70d935b2',
  'baseline': [35, 34, 0, 1],
  'candidate': [34, 33, 0, 1],
@@ -109,7 +109,7 @@ if os.environ.get("AUDIT_RECONSTRUCT_ONLY") == "1":
     raise SystemExit(0)
 
 archive = subprocess.check_output(["git", "archive", spec["base"]])
-with tempfile.TemporaryDirectory(prefix="crewforge-audit-") as directory:
+with tempfile.TemporaryDirectory(prefix="corpforge-audit-") as directory:
     root = Path(directory)
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         tar.extractall(root, filter="data")
@@ -125,7 +125,7 @@ with tempfile.TemporaryDirectory(prefix="crewforge-audit-") as directory:
         if spec["kind"] == "tap":
             command = ["node", "--test", "--test-reporter=tap", owner]
         elif spec["kind"] == "ui":
-            command = ["pnpm", "--filter", "@crewforge/ui",
+            command = ["pnpm", "--filter", "@corpforge/ui",
                        "exec", "vitest", "run", "src/pages/CompanyExport.test.tsx",
                        "--maxWorkers=1", "--reporter=default", "--reporter=json",
                        "--outputFile.json=" + str(report)]
@@ -199,15 +199,15 @@ Recorded intended failure excerpts (fixture path prefixes omitted):
 ```text
 database-path-escape-original
 falls back to an isolated config when the base CLI cannot boot
-'expected <fixture-root>/misdirected-worktree-db to live under <fixture-root>/crewforge-provision-home-GzsiQq'
+'expected <fixture-root>/misdirected-worktree-db to live under <fixture-root>/corpforge-provision-home-GzsiQq'
 reconciles deployment mode from the registered source when reusing a guest config
 |-
-    The input did not match the regular expression /Reusing existing isolated Crewforge worktree config/. Input:
+    The input did not match the regular expression /Reusing existing isolated CorpForge worktree config/. Input:
 
-    'existing worktree config path is outside <fixture-root>/crewforge-provision-worktree-kroaza-bc89219c87b9: <fixture-root>/misdirected-worktree-db\n' +
-      'Existing isolated Crewforge worktree config is stale for this host; regenerating.\n' +
-      'No usable crewforge CLI found; writing isolated fallback config without DB seeding.\n'
+    'existing worktree config path is outside <fixture-root>/corpforge-provision-worktree-kroaza-bc89219c87b9: <fixture-root>/misdirected-worktree-db\n' +
+      'Existing isolated CorpForge worktree config is stale for this host; regenerating.\n' +
+      'No usable corpforge CLI found; writing isolated fallback config without DB seeding.\n'
 database-path-escape-keeper
 isolates fallback configuration and reconciles deployment mode from the registered source when reusing a guest config
-'expected <fixture-root>/misdirected-worktree-db to live under <fixture-root>/crewforge-provision-home-Rv7iS2'
+'expected <fixture-root>/misdirected-worktree-db to live under <fixture-root>/corpforge-provision-home-Rv7iS2'
 ```

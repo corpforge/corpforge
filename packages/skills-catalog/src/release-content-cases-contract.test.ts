@@ -19,8 +19,8 @@ describe("release-content Cases contract", () => {
       "\"caseType\": \"tweet_storm\"",
       "\"parentCaseId\"",
       "PUT /api/cases/:caseId/documents/body",
-      "crewforge-release:vYYYY.MDD.P",
-      "X-Crewforge-Run-Id",
+      "corpforge-release:vYYYY.MDD.P",
+      "X-Corpforge-Run-Id",
     ]) {
       expect(combined).toContain(required);
     }

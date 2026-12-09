@@ -3,7 +3,7 @@
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CompanySecret, EnvSecretRefBinding } from "@crewforge/shared";
+import type { CompanySecret, EnvSecretRefBinding } from "@corpforge/shared";
 
 const mockSecretPickerRender = vi.hoisted(() => vi.fn());
 
@@ -49,7 +49,7 @@ function makeSecret(id: string, name: string): CompanySecret {
     name,
     provider: "local_encrypted",
     status: "active",
-    managedMode: "crewforge_managed",
+    managedMode: "corpforge_managed",
     externalRef: null,
     providerConfigId: null,
     providerMetadata: null,

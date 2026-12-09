@@ -1,4 +1,4 @@
-import { classifyCodexTerminalSessionFailure } from "@crewforge/adapter-codex-local/server";
+import { classifyCodexTerminalSessionFailure } from "@corpforge/adapter-codex-local/server";
 import type { AdapterExecutionResult } from "../../adapters/types.js";
 
 export const controlledOrdinaryBootstrapFailure = {

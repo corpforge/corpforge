@@ -4,8 +4,8 @@ import { formatDatabaseBackupResult, runDatabaseBackup } from "./backup-lib.js";
 import {
   expandHomePrefix,
   resolveDefaultBackupDir,
-  resolveCrewforgeConfigPathForInstance,
-} from "@crewforge/shared/home-paths";
+  resolveCorpforgeConfigPathForInstance,
+} from "@corpforge/shared/home-paths";
 
 type PartialConfig = {
   database?: {
@@ -49,7 +49,7 @@ function resolveConnectionString(config: PartialConfig | null): string {
   }
 
   const port = resolveEmbeddedPort(config);
-  return `postgres://crewforge:crewforge@127.0.0.1:${port}/crewforge`;
+  return `postgres://corpforge:corpforge@127.0.0.1:${port}/corpforge`;
 }
 
 function resolveBackupDir(config: PartialConfig | null): string {
@@ -65,7 +65,7 @@ function resolveRetentionDays(config: PartialConfig | null): number {
 }
 
 async function main() {
-  const configPath = resolveCrewforgeConfigPathForInstance();
+  const configPath = resolveCorpforgeConfigPathForInstance();
   const config = readConfig(configPath);
   const connectionString = resolveConnectionString(config);
   const backupDir = resolveBackupDir(config);
@@ -80,7 +80,7 @@ async function main() {
       connectionString,
       backupDir,
       retention: { dailyDays: retentionDays, weeklyWeeks: 4, monthlyMonths: 1 },
-      filenamePrefix: "crewforge",
+      filenamePrefix: "corpforge",
     });
 
     console.log(`Backup saved: ${formatDatabaseBackupResult(result)}`);

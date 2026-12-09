@@ -94,7 +94,7 @@ async function withHermesHomeConfig(
   configLines: string[],
   fn: () => Promise<void>,
 ) {
-  const tempHome = await mkdtemp(join(tmpdir(), "hermes-crewforge-adapter-"));
+  const tempHome = await mkdtemp(join(tmpdir(), "hermes-corpforge-adapter-"));
   const hermesDir = join(tempHome, ".hermes");
   const configPath = join(hermesDir, "config.yaml");
 

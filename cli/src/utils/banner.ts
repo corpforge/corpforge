@@ -1,6 +1,6 @@
 import pc from "picocolors";
 
-const CREWFORGE_ART = [
+const CORPFORGE_ART = [
   "██████╗  █████╗ ██████╗ ███████╗██████╗  ██████╗██╗     ██╗██████╗ ",
   "██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗██╔════╝██║     ██║██╔══██╗",
   "██████╔╝███████║██████╔╝█████╗  ██████╔╝██║     ██║     ██║██████╔╝",
@@ -11,10 +11,10 @@ const CREWFORGE_ART = [
 
 const TAGLINE = "The app people use to manage AI agents for work";
 
-export function printCrewforgeCliBanner(): void {
+export function printCorpforgeCliBanner(): void {
   const lines = [
     "",
-    ...CREWFORGE_ART.map((line) => pc.cyan(line)),
+    ...CORPFORGE_ART.map((line) => pc.cyan(line)),
     pc.blue("  ───────────────────────────────────────────────────────"),
     pc.bold(pc.white(`  ${TAGLINE}`)),
     "",

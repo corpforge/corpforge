@@ -1,11 +1,11 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Private bounded Crewforge eval evidence and reports; no CDN reader
+Description: Private bounded CorpForge eval evidence and reports; no CDN reader
 Parameters:
   BucketName:
     Type: String
   GitHubRepository:
     Type: String
-    Default: enrik-0/crewforge
+    Default: corpforge/corpforge
   GitHubOidcProviderArn:
     Type: String
 Resources:
@@ -71,7 +71,7 @@ Resources:
   PrivateHistoryRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: crewforge-runner-e2e-private-history-github
+      RoleName: corpforge-runner-e2e-private-history-github
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: '2012-10-17'

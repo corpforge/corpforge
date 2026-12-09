@@ -156,7 +156,7 @@ export function verifiedTeamSkillRecovery(state: Record<string, unknown>, compan
   if (!required?.agentSlugs.length) return false;
   const plans = preview.portabilityPreview.plan.agentPlans;
   const members = (rows: Agent[]) => rows.filter(agent => {
-    const provenance = (agent.metadata as { crewforge?: { catalogTeam?: { catalogId?: string; originHash?: string } } } | null)?.crewforge?.catalogTeam;
+    const provenance = (agent.metadata as { corpforge?: { catalogTeam?: { catalogId?: string; originHash?: string } } } | null)?.corpforge?.catalogTeam;
     return agent.companyId === companyId && provenance?.catalogId === team.id && provenance.originHash === team.contentHash;
   });
   const initialMembers = members(first.agents), currentMembers = members(agents);
@@ -168,7 +168,7 @@ export function verifiedTeamSkillRecovery(state: Record<string, unknown>, compan
     const initial = initialMembers.filter(agent => agent.name === planned[0]!.plannedName);
     if (initial.length !== 1) return false;
     const current = currentMembers.find(agent => agent.id === initial[0]!.id);
-    const sync = current?.adapterConfig?.crewforgeSkillSync as { desiredSkills?: unknown[] } | undefined;
+    const sync = current?.adapterConfig?.corpforgeSkillSync as { desiredSkills?: unknown[] } | undefined;
     const selection = sync?.desiredSkills?.find(value => typeof value === "string" ? value.trim() === target.key
       : !!value && typeof value === "object" && "key" in value && value.key === target.key);
     return typeof selection === "string" || !!selection && typeof selection === "object" && "versionId" in selection

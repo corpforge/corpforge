@@ -1,4 +1,4 @@
-import type { AdapterConfigSchema } from "@crewforge/adapter-utils";
+import type { AdapterConfigSchema } from "@corpforge/adapter-utils";
 
 import {
   DEFAULT_GRACE_SEC,
@@ -61,7 +61,7 @@ export function getConfigSchema(): AdapterConfigSchema {
         label: "Persist session",
         type: "toggle",
         default: true,
-        hint: "Resume Hermes sessions across Crewforge heartbeats.",
+        hint: "Resume Hermes sessions across CorpForge heartbeats.",
       },
       {
         key: "worktreeMode",
@@ -82,7 +82,7 @@ export function getConfigSchema(): AdapterConfigSchema {
         label: "Quiet output",
         type: "toggle",
         default: true,
-        hint: "Pass Hermes --quiet for cleaner Crewforge run transcripts.",
+        hint: "Pass Hermes --quiet for cleaner CorpForge run transcripts.",
       },
       {
         key: "verbose",
@@ -92,10 +92,10 @@ export function getConfigSchema(): AdapterConfigSchema {
         hint: "Pass Hermes --verbose.",
       },
       {
-        key: "crewforgeApiUrl",
-        label: "Crewforge API URL",
+        key: "corpforgeApiUrl",
+        label: "CorpForge API URL",
         type: "text",
-        hint: "Optional API base override. Defaults to CREWFORGE_API_URL.",
+        hint: "Optional API base override. Defaults to CORPFORGE_API_URL.",
       },
       {
         key: "promptTemplate",

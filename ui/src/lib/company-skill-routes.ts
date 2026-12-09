@@ -1,4 +1,4 @@
-import type { CompanySkill, CompanySkillDetail, CompanySkillListItem } from "@crewforge/shared";
+import type { CompanySkill, CompanySkillDetail, CompanySkillListItem } from "@corpforge/shared";
 
 export type CompanySkillRouteSubject = Pick<CompanySkill | CompanySkillDetail | CompanySkillListItem, "id" | "key" | "slug">;
 

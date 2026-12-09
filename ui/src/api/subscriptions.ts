@@ -1,4 +1,4 @@
-import type { SubscriptionCostReport, UpdateSubscriptionPrice } from "@crewforge/shared";
+import type { SubscriptionCostReport, UpdateSubscriptionPrice } from "@corpforge/shared";
 import { api } from "./client";
 
 export const subscriptionsApi = {

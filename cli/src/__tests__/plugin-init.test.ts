@@ -8,10 +8,10 @@ const mocks = vi.hoisted(() => ({
   scaffoldPluginProject: vi.fn((options: { outputDir: string }) => options.outputDir),
 }));
 
-vi.mock("../../../packages/plugins/create-crewforge-plugin/src/index.js", async () => {
+vi.mock("../../../packages/plugins/create-corpforge-plugin/src/index.js", async () => {
   const actual =
-    await vi.importActual<typeof import("../../../packages/plugins/create-crewforge-plugin/src/index.js")>(
-      "../../../packages/plugins/create-crewforge-plugin/src/index.js",
+    await vi.importActual<typeof import("../../../packages/plugins/create-corpforge-plugin/src/index.js")>(
+      "../../../packages/plugins/create-corpforge-plugin/src/index.js",
     );
   return {
     ...actual,
@@ -31,7 +31,7 @@ import {
 const tempDirs: string[] = [];
 
 function makeTempDir(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-cli-plugin-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-cli-plugin-"));
   tempDirs.push(dir);
   return dir;
 }
@@ -49,7 +49,7 @@ describe("plugin init", () => {
   });
 
   it("maps package name and flags to scaffolder options", () => {
-    const cwd = path.resolve("/tmp/crewforge-cli-test");
+    const cwd = path.resolve("/tmp/corpforge-cli-test");
     const options = buildPluginInitScaffoldOptions(
       "@acme/plugin-linear",
       {
@@ -59,7 +59,7 @@ describe("plugin init", () => {
         displayName: "Linear Bridge",
         description: "Syncs Linear issues",
         author: "Acme",
-        sdkPath: "../crewforge/packages/plugins/sdk",
+        sdkPath: "../corpforge/packages/plugins/sdk",
       },
       cwd,
     );
@@ -72,7 +72,7 @@ describe("plugin init", () => {
       displayName: "Linear Bridge",
       description: "Syncs Linear issues",
       author: "Acme",
-      sdkPath: "../crewforge/packages/plugins/sdk",
+      sdkPath: "../corpforge/packages/plugins/sdk",
     });
   });
 
@@ -81,7 +81,7 @@ describe("plugin init", () => {
       "cd '/tmp/acme plugin'",
       "pnpm install",
       "pnpm dev",
-      "crewforge plugin install '/tmp/acme plugin'",
+      "corpforge plugin install '/tmp/acme plugin'",
     ]);
   });
 
@@ -97,7 +97,7 @@ describe("plugin init", () => {
         "init",
         "demo-plugin",
         "--output",
-        "/tmp/crewforge-init-output",
+        "/tmp/corpforge-init-output",
         "--template",
         "workspace",
         "--category",
@@ -107,7 +107,7 @@ describe("plugin init", () => {
         "--description",
         "Demo description",
         "--author",
-        "Crewforge",
+        "CorpForge",
         "--sdk-path",
         "/repo/packages/plugins/sdk",
       ],
@@ -117,12 +117,12 @@ describe("plugin init", () => {
     expect(mocks.scaffoldPluginProject).toHaveBeenCalledTimes(1);
     expect(mocks.scaffoldPluginProject).toHaveBeenCalledWith({
       pluginName: "demo-plugin",
-      outputDir: path.resolve("/tmp/crewforge-init-output", "demo-plugin"),
+      outputDir: path.resolve("/tmp/corpforge-init-output", "demo-plugin"),
       template: "workspace",
       category: "workspace",
       displayName: "Demo Plugin",
       description: "Demo description",
-      author: "Crewforge",
+      author: "CorpForge",
       sdkPath: "/repo/packages/plugins/sdk",
     });
   });
@@ -191,14 +191,14 @@ describe("plugin target diagnostics", () => {
 
   it("marks the target unreachable when the health probe throws", async () => {
     const get = vi.fn(async () => {
-      throw new Error("Could not reach the Crewforge API.\nRequest: GET ...");
+      throw new Error("Could not reach the CorpForge API.\nRequest: GET ...");
     });
 
     const diag = await probeTargetDiagnostics({ apiBase: "http://other-host:9999", get });
 
     expect(diag.apiBase).toBe("http://other-host:9999");
     expect(diag.reachable).toBe(false);
-    expect(diag.error).toContain("Could not reach the Crewforge API.");
+    expect(diag.error).toContain("Could not reach the CorpForge API.");
   });
 
   it("formats reachable diagnostics with version and mode", () => {
@@ -222,6 +222,6 @@ describe("plugin target diagnostics", () => {
 
     expect(rendered).toContain("unreachable");
     expect(rendered).toContain("--api-base");
-    expect(rendered).toContain("CREWFORGE_API_URL");
+    expect(rendered).toContain("CORPFORGE_API_URL");
   });
 });

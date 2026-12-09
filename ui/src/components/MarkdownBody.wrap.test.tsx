@@ -76,10 +76,10 @@ describe("MarkdownBody code block wrapping", () => {
 
     const pre = container.querySelector("pre");
     const actions = container.querySelector<HTMLDivElement>(
-      ".crewforge-markdown-codeblock-actions",
+      ".corpforge-markdown-codeblock-actions",
     );
     const wrapButton = container.querySelector<HTMLButtonElement>(
-      ".crewforge-markdown-codeblock-wrap",
+      ".corpforge-markdown-codeblock-wrap",
     );
 
     expect(pre).not.toBeNull();

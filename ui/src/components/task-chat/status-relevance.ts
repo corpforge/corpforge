@@ -1,4 +1,4 @@
-import type { ExecutionProjection, IssueRecoveryAction } from "@crewforge/shared";
+import type { ExecutionProjection, IssueRecoveryAction } from "@corpforge/shared";
 import type { IssueChatComment } from "@/lib/issue-chat-messages";
 import { isTerminalIssueStatus } from "@/lib/liveIssueIds";
 import type { TaskChatItem } from "./task-chat-model";

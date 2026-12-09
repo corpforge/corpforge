@@ -9,8 +9,8 @@ vi.mock("./acp.js", () => ({
   createKimiAcpExecutor: () => executeAcp,
   resolveKimiExecutionEngineForRun: async () => ({ engine: "acp", explicit: false }),
 }));
-vi.mock("@crewforge/adapter-utils/execution-target", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@crewforge/adapter-utils/execution-target")>(),
+vi.mock("@corpforge/adapter-utils/execution-target", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@corpforge/adapter-utils/execution-target")>(),
   runAdapterExecutionTargetProcess: runProcess,
 }));
 

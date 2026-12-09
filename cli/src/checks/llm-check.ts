@@ -1,7 +1,7 @@
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import type { CheckResult } from "./index.js";
 
-export async function llmCheck(config: CrewforgeConfig): Promise<CheckResult> {
+export async function llmCheck(config: CorpforgeConfig): Promise<CheckResult> {
   if (!config.llm) {
     return {
       name: "LLM provider",
@@ -42,7 +42,7 @@ export async function llmCheck(config: CrewforgeConfig): Promise<CheckResult> {
           status: "fail",
           message: "Claude API key is invalid (401)",
           canRepair: false,
-          repairHint: "Run `crewforge configure --section llm`",
+          repairHint: "Run `corpforge configure --section llm`",
         };
       }
       return {
@@ -63,7 +63,7 @@ export async function llmCheck(config: CrewforgeConfig): Promise<CheckResult> {
           status: "fail",
           message: "OpenAI API key is invalid (401)",
           canRepair: false,
-          repairHint: "Run `crewforge configure --section llm`",
+          repairHint: "Run `corpforge configure --section llm`",
         };
       }
       return {

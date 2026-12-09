@@ -17,7 +17,7 @@ function readJsonFile(filePath: string): Record<string, unknown> {
 
 function discoverWorkspacePackagePaths(rootDir: string): Map<string, string> {
   const packagePaths = new Map<string, string>();
-  const ignoredDirNames = new Set([".git", ".crewforge", "dist", "node_modules"]);
+  const ignoredDirNames = new Set([".git", ".corpforge", "dist", "node_modules"]);
 
   function visit(dirPath: string) {
     const packageJsonPath = path.join(dirPath, "package.json");
@@ -90,10 +90,10 @@ async function ensureWorkspaceLinksCurrent(workspaceDir: string) {
   const mismatches = findWorkspaceLinkMismatches(workspaceDir);
   if (mismatches.length === 0) return;
 
-  console.log(`[crewforge] detected stale workspace package links for ${workspaceDir}; relinking dependencies...`);
+  console.log(`[corpforge] detected stale workspace package links for ${workspaceDir}; relinking dependencies...`);
   for (const mismatch of mismatches) {
     console.log(
-      `[crewforge]   ${mismatch.packageName}: ${mismatch.actualPath ?? "missing"} -> ${mismatch.expectedPath}`,
+      `[corpforge]   ${mismatch.packageName}: ${mismatch.actualPath ?? "missing"} -> ${mismatch.expectedPath}`,
     );
   }
 

@@ -1,5 +1,5 @@
-import { heartbeatRuns, type Db } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import { heartbeatRuns, type Db } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 import { and, eq, sql } from "drizzle-orm";
 import type { BudgetEnforcementScope } from "../budgets.js";
 

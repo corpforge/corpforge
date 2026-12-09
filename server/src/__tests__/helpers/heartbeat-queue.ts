@@ -1,5 +1,5 @@
-import type { Db } from "@crewforge/db";
-import { heartbeatRuns } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { heartbeatRuns } from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import { vi, type Mock, type Mocked } from "vitest";
 import { createRunDispatch } from "../../modules/run-dispatch/index.js";

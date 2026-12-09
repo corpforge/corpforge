@@ -1,6 +1,6 @@
 import { photonAnswersMatch } from "../photon/interactions.js";
 import { and, or, eq, lte, inArray, notExists, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agentWakeupRequests,
   chatActions,
@@ -19,8 +19,8 @@ import {
   issueComments,
   issueQuestionResponseDeliveries,
   issueThreadInteractions,
-} from "@crewforge/db";
-import type { AskUserQuestionsInteraction } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { AskUserQuestionsInteraction } from "@corpforge/shared";
 import {
   parseChatQuestionFormSubmitTokenPayload,
   validateChatQuestionFormSubmission,
@@ -32,7 +32,7 @@ import { EXTERNAL_CHAT_ANSWER_ADMISSION_KEYS, resolveQuestionResponseRetryAdmiss
 import { INTERACTION_CONTINUATION_INFRA_RETRY_REASON } from "../../modules/run-dispatch/index.js";
 
 export const EXTERNAL_CHAT_QUESTION_RESPONSE_KEY =
-  "crewforgeExternalChatQuestionResponse";
+  "corpforgeExternalChatQuestionResponse";
 type Binding = {
   companyId: string;
   issueId: string;
@@ -41,7 +41,7 @@ type Binding = {
 };
 type LockMode = "blocking" | "nonblocking" | "read";
 type Marker = {
-  schema: "crewforge.external_chat_question_response.v1";
+  schema: "corpforge.external_chat_question_response.v1";
   interactionId: string;
   responseDeliveryId: string;
   sourceRunId: string;
@@ -331,7 +331,7 @@ async function resolveQuestionResponseChain(
   chain.interactionIds.add(interaction.id);
   chain.deliveryIds.add(delivery.id);
   const sourceContext = record(source.contextSnapshot);
-  const sourceWake = record(sourceContext.crewforgeWake);
+  const sourceWake = record(sourceContext.corpforgeWake);
   // A follow-up question inherits no authority from its marker alone. Rebuild
   // every parent proof from current durable state until the direct-chat root.
   const parent =
@@ -383,9 +383,9 @@ async function resolveQuestionResponseChain(
       )) ||
     sourceWake.externalChatProvider !== provider ||
     !(
-      (sourceContext.crewforgeHarnessCheckedOut === true &&
+      (sourceContext.corpforgeHarnessCheckedOut === true &&
         sourceWake.checkedOutByHarness === true) ||
-      (sourceContext.crewforgeExternalChatExecutionBound === true &&
+      (sourceContext.corpforgeExternalChatExecutionBound === true &&
         sourceWake.externalChatExecutionBound === true)
     ) ||
     sourceIds.length !== 1 ||
@@ -488,7 +488,7 @@ async function resolveQuestionResponseChain(
         return null;
       }
       const marker: Marker = {
-        schema: "crewforge.external_chat_question_response.v1", interactionId: interaction.id,
+        schema: "corpforge.external_chat_question_response.v1", interactionId: interaction.id,
         responseDeliveryId: delivery.id, sourceRunId: source.id, sourceCommentId: context.sourceCommentId,
         endpointId: endpoint.id, conversationId: conversation.id,
         bindingSha256: nativeSha256({ binding: {companyId: binding.companyId, issueId: binding.issueId, runId: binding.runId, agentId: binding.agentId}, responseDeliveryId: delivery.id, payloadSha256: delivery.payloadSha256,
@@ -503,7 +503,7 @@ async function resolveQuestionResponseChain(
       if (!mint && nativeSha256(record(context[EXTERNAL_CHAT_QUESTION_RESPONSE_KEY])) !== nativeSha256(marker)) return null;
       return { marker, provider, answeredAtMs: interaction.resolvedAt.getTime(),
         interactionIds: [...(parent?.interactionIds ?? []), interaction.id],
-        authorizationContext: { ...context, source: "chat:speko", crewforgeHarnessCheckedOut: false, crewforgeExternalChatExecutionBound: true } };
+        authorizationContext: { ...context, source: "chat:speko", corpforgeHarnessCheckedOut: false, corpforgeExternalChatExecutionBound: true } };
     }
     if (proofs.length !== 1) return null;
     const proof = proofs[0]!;
@@ -530,7 +530,7 @@ async function resolveQuestionResponseChain(
       || receipt.response.resultSha256 !== nativeSha256(interaction.result)
       || (parent && (parent.marker.endpointId !== endpoint.id || parent.marker.conversationId !== conversation.id))) return null;
     const marker: Marker = {
-      schema: "crewforge.external_chat_question_response.v1", interactionId: interaction.id,
+      schema: "corpforge.external_chat_question_response.v1", interactionId: interaction.id,
       responseDeliveryId: delivery.id, sourceRunId: source.id, sourceCommentId: context.sourceCommentId,
       endpointId: endpoint.id, conversationId: conversation.id,
       bindingSha256: nativeSha256({ binding: { companyId: binding.companyId, issueId: binding.issueId, runId: binding.runId, agentId: binding.agentId }, responseDeliveryId: delivery.id, payloadSha256: delivery.payloadSha256,
@@ -546,7 +546,7 @@ async function resolveQuestionResponseChain(
     if (!mint && nativeSha256(record(context[EXTERNAL_CHAT_QUESTION_RESPONSE_KEY])) !== nativeSha256(marker)) return null;
     return { marker, provider, answeredAtMs: interaction.resolvedAt.getTime(),
       interactionIds: [...(parent?.interactionIds ?? []), interaction.id],
-      authorizationContext: { ...context, source: "chat:speko", crewforgeHarnessCheckedOut: false, crewforgeExternalChatExecutionBound: true } };
+      authorizationContext: { ...context, source: "chat:speko", corpforgeHarnessCheckedOut: false, corpforgeExternalChatExecutionBound: true } };
   }
 
   const actionQuery = tx
@@ -745,7 +745,7 @@ async function resolveQuestionResponseChain(
       );
       if (!lock?.acquired)
         throw Object.assign(
-          new Error("crewforge_external_chat_wait_authorization_contended"),
+          new Error("corpforge_external_chat_wait_authorization_contended"),
           { code: "55P03" },
         );
     }
@@ -860,11 +860,11 @@ async function resolveQuestionResponseChain(
     publication.issueId !== binding.issueId ||
     record(publication.payload).interactionId !== interaction.id ||
     identity.status !== "linked" ||
-    identity.crewforgeUserId !== interaction.resolvedByUserId
+    identity.corpforgeUserId !== interaction.resolvedByUserId
   )
     return null;
   const marker: Marker = {
-    schema: "crewforge.external_chat_question_response.v1",
+    schema: "corpforge.external_chat_question_response.v1",
     interactionId: interaction.id,
     responseDeliveryId: delivery.id,
     sourceRunId: source.id,
@@ -912,7 +912,7 @@ async function resolveQuestionResponseChain(
           }
         : {
             boardResponse: {
-              schema: `crewforge.${provider}_board_question_response.v1`,
+              schema: `corpforge.${provider}_board_question_response.v1`,
               principalId: inbound.principalId,
               ...(provider === "github" ? {
                 runtimeGeneration: boardGeneration,
@@ -949,8 +949,8 @@ async function resolveQuestionResponseChain(
     authorizationContext: {
       ...context,
       source: `chat:${provider}`,
-      crewforgeHarnessCheckedOut: false,
-      crewforgeExternalChatExecutionBound: true,
+      corpforgeHarnessCheckedOut: false,
+      corpforgeExternalChatExecutionBound: true,
     },
   };
 }

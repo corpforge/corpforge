@@ -364,7 +364,7 @@ export const appReviewExternalCases = [
     gradeAppReview,
     {
       authentication: "human-session",
-      oracleVersion: "crewforge.chat-catalog.app-review.v9",
+      oracleVersion: "corpforge.chat-catalog.app-review.v9",
       queryAttachments: [{ stateKey: "factualContextAttachment", filename: "launch-update.md" }],
       expectedRunCount: 6,
       minimumRunCount: 6,

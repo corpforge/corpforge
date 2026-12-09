@@ -1,5 +1,5 @@
 {
-  "name": "crewforge-cloudflare-sandbox-bridge-template",
+  "name": "corpforge-cloudflare-sandbox-bridge-template",
   "private": true,
   "type": "module",
   "scripts": {

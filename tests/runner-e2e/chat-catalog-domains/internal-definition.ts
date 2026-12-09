@@ -8,7 +8,7 @@ export function makeDefinition(scenarioId: string, setup: ChatCatalogCase["setup
     : scenarioId === "documents-artifacts.restore-document" ? ["concurrent-edit-conflict"]
     : scenarioId === "tasks.edit-properties" ? ["execution-ownership-denied"] : [];
   return { scenarioId, setup, coverageGaps, sourceFiles: ["chat-catalog-domains/internal-definition.ts", "chat-catalog-domains/internal-support.ts", `chat-catalog-domains/internal-${scenarioId.split(".")[0]}.ts`, `chat-scenarios/${scenarioId.split(".")[0]}.yaml`],
-    oracleVersion: "crewforge.chat-catalog.internal.v1", expectedRunCount: 1, verifyResult: verifyInternalResult, turnTimeoutMs: 120_000, attemptTimeoutMs: 300_000, observe: observeInternal, grade };
+    oracleVersion: "corpforge.chat-catalog.internal.v1", expectedRunCount: 1, verifyResult: verifyInternalResult, turnTimeoutMs: 120_000, attemptTimeoutMs: 300_000, observe: observeInternal, grade };
 }
 
 export async function fixtureWorker(ctx: ChatCatalogContext) {
@@ -30,7 +30,7 @@ export async function fixtureWorker(ctx: ChatCatalogContext) {
           { timeout: Math.max(1, Math.min(5_000, deadlineAt - Date.now())) });
         const state = { id: row.id, companyId: row.companyId, lifecycleState: row.lifecycleState, status: row.status,
           errorPresent: !!row.lifecycleError,
-          automaticRecovery: /\b(?:Crewforge will|It will) retry automatically\./.test(row.lifecycleError ?? ""),
+          automaticRecovery: /\b(?:CorpForge will|It will) retry automatically\./.test(row.lifecycleError ?? ""),
           verificationPaused: row.lifecycleError?.includes("Automatic verification is paused.") ?? false };
         const current = JSON.stringify(state);
         if (current !== previous) { observations.push({ ...state, observedAt: new Date().toISOString() }); previous = current; }
@@ -44,7 +44,7 @@ export async function fixtureWorker(ctx: ChatCatalogContext) {
         // Public agent rows omit lifecycleOperation. The lifecycle owner exposes its
         // automatic-recovery promise and manual-repair boundary in fixed diagnostics.
         const recovering = originalDeadline !== undefined && row.lifecycleState === "verifying"
-          && /\b(?:Crewforge will|It will) retry automatically\./.test(row.lifecycleError ?? "")
+          && /\b(?:CorpForge will|It will) retry automatically\./.test(row.lifecycleError ?? "")
           && !row.lifecycleError?.includes("Automatic verification is paused.");
         return row.lifecycleError && !recovering ? "Morgan runtime setup failed" : undefined;
       } });

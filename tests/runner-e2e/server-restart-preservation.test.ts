@@ -9,7 +9,7 @@ const identity = { processPid: 200, processGroupId: 200, processStartedAt: start
 const row = (pid: number, parentPid: number, group = pid, kind = "node"): ProcessObservation =>
   ({ pid, parentPid, processGroupId: group, started, kind, state: "S" });
 function fixture() {
-  let table = [row(process.pid, 1, 10), row(100, process.pid), row(200, 100, 200, "crewforge-runnerd"),
+  let table = [row(process.pid, 1, 10), row(100, process.pid), row(200, 100, 200, "corpforge-runnerd"),
     row(201, 200), row(300, 100), row(900, process.pid)];
   const signals: Array<[number, string]> = [];
   const roots: Array<ChildProcess> = [];
@@ -148,10 +148,10 @@ it.skipIf(process.platform === "win32")("final cleanup still retires the old run
 
 
 it("normalizes only the exact Linux comm truncation, never a nearby role name", () => {
-  expect(diagnosticProcessKind("/tmp/crewforge-runne", "linux")).toBe("crewforge-runnerd");
-  expect(diagnosticProcessKind("/tmp/crewforge-runnerd", "darwin")).toBe("crewforge-runnerd");
-  expect(diagnosticProcessKind("crewforge-runne", "darwin")).toBe("other");
-  for (const name of ["crewforge-runn", "crewforge-runner", "crewforge-runneX", "crewforge-runnerd-other"]) {
+  expect(diagnosticProcessKind("/tmp/corpforge-runne", "linux")).toBe("corpforge-runnerd");
+  expect(diagnosticProcessKind("/tmp/corpforge-runnerd", "darwin")).toBe("corpforge-runnerd");
+  expect(diagnosticProcessKind("corpforge-runne", "darwin")).toBe("other");
+  for (const name of ["corpforge-runn", "corpforge-runner", "corpforge-runneX", "corpforge-runnerd-other"]) {
     expect(diagnosticProcessKind(name, "linux")).toBe("other");
   }
 });

@@ -1,5 +1,5 @@
 import { inArray } from "drizzle-orm";
-import { environmentLeases, type Db } from "@crewforge/db";
+import { environmentLeases, type Db } from "@corpforge/db";
 import { hasRemoteTerminationReceipt } from "../remote-execution-termination.js";
 import { hasConfirmedSandboxStopAndRetain } from "../sandbox-stop-and-retain.js";
 import type { InProgressRecord, RecordOwner, SettleOutcome } from "./ownership-registry.js";

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { IssueRecoveryAction } from "@crewforge/shared";
+import type { IssueRecoveryAction } from "@corpforge/shared";
 import { expect, userEvent, within, waitFor } from "storybook/test";
 import { IssueRecoveryActionCard } from "@/components/IssueRecoveryActionCard";
 import {
   DispositionRecoveryNotice,
   DispositionRecoveryProvider,
 } from "@/components/DispositionRecoveryNotice";
-import { storybookAgents } from "../../fixtures/crewforgeData";
+import { storybookAgents } from "../../fixtures/corpforgeData";
 const agent = storybookAgents[0];
 const action: IssueRecoveryAction = {
   id: "recovery-gap",
@@ -97,7 +97,7 @@ const meta = {
           "Shipped recovery notice/card. Decisions alter local fixture state only. Bounded attempts, unknown-side-effect replay and real continuation require production tests.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "recovery/exhaustion",
         "recovery/unknown-outcome"

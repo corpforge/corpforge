@@ -19,19 +19,19 @@ const VIEWPORTS = [
 
 const STORIES = [
   {
-    id: "crewforge-source-issue-recovery--recovery-action-card-states",
+    id: "corpforge-source-issue-recovery--recovery-action-card-states",
     label: "card-states",
   },
   {
-    id: "crewforge-source-issue-recovery--inbox-row-chips",
+    id: "corpforge-source-issue-recovery--inbox-row-chips",
     label: "inbox-rows",
   },
   {
-    id: "crewforge-source-issue-recovery--blocker-notice-recovery-indicators",
+    id: "corpforge-source-issue-recovery--blocker-notice-recovery-indicators",
     label: "blocker-notice",
   },
   {
-    id: "crewforge-source-issue-recovery--active-run-panel-recovery-chips",
+    id: "corpforge-source-issue-recovery--active-run-panel-recovery-chips",
     label: "active-run-panel",
   },
 ];

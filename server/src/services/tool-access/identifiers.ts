@@ -1,4 +1,4 @@
-import type { toolConnections } from "@crewforge/db";
+import type { toolConnections } from "@corpforge/db";
 
 
 export function normalizeKey(input: string) {

@@ -1,9 +1,9 @@
 import type { ChatEndpointRuntime } from "../../voice/voice-runtime.js";
-import type { GitHubReviewEventContext, GitHubIssueEventContext, GitHubReviewPolicy } from "@crewforge/shared";
+import type { GitHubReviewEventContext, GitHubIssueEventContext, GitHubReviewPolicy } from "@corpforge/shared";
 
 import {
   chatDeliveries,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import type {
   Message,

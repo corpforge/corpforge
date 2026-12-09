@@ -67,8 +67,8 @@ describe("signed idle capabilities", () => {
       alg: "EdDSA",
     };
     const env = {
-      CREWFORGE_CLOUD_STACK_ID: "stack",
-      CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: JSON.stringify({ keys: [jwk] }),
+      CORPFORGE_CLOUD_STACK_ID: "stack",
+      CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS: JSON.stringify({ keys: [jwk] }),
     };
     const encode = (v: unknown) =>
       Buffer.from(JSON.stringify(v)).toString("base64url");

@@ -1,4 +1,4 @@
-import { chatConversations, chatDeliveries, chatEndpointResources, chatEndpoints, chatGitHubConfigurations } from "@crewforge/db";
+import { chatConversations, chatDeliveries, chatEndpointResources, chatEndpoints, chatGitHubConfigurations } from "@corpforge/db";
 import { sql } from "drizzle-orm";
 
 const authorizationEvent = sql<Record<string, unknown>>`case

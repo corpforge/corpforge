@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { issues } from "@corpforge/db";
 import { unprocessable } from "../errors.js";
 import type { TrustPresetResolution } from "./trust-preset-resolver.js";
 import {

@@ -3,8 +3,8 @@ import express from "express";
 import request from "supertest";
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
-import { agents, authUsers, companyMemberships, heartbeatRuns, issueInboxArchives, issues } from "@crewforge/db";
-import { INBOX_MINE_ISSUE_STATUS_FILTER, type CompactIssue, type InboxMineSnapshot } from "@crewforge/shared";
+import { agents, authUsers, companyMemberships, heartbeatRuns, issueInboxArchives, issues } from "@corpforge/db";
+import { INBOX_MINE_ISSUE_STATUS_FILTER, type CompactIssue, type InboxMineSnapshot } from "@corpforge/shared";
 import { actorMiddleware } from "../middleware/auth.js";
 import { errorHandler } from "../middleware/error-handler.js";
 import { agentRoutes } from "../routes/agents.js";
@@ -111,13 +111,13 @@ describeEmbeddedPostgres("Mine inbox snapshot routes", () => {
       return [match![1]!, Number(match![2])] as const;
     }));
     for (const phase of [
-      "crewforge_inbox", "inbox_access", "inbox_issues", "inbox_parents", "inbox_failures", "inbox_failure_context",
+      "corpforge_inbox", "inbox_access", "inbox_issues", "inbox_parents", "inbox_failures", "inbox_failure_context",
       "inbox_issues_candidates", "inbox_issues_query", "inbox_issues_labels", "inbox_issues_user_stats", "inbox_issues_read_stats",
       "inbox_issues_last_activity", "inbox_issues_archives", "inbox_issues_live_descendants",
     ]) expect(timingPhases.get(phase), phase).toBeGreaterThanOrEqual(0);
     // Attribution: list sub-phases run inside inbox_issues, and every phase inside the request.
     expect(timingPhases.get("inbox_issues")!).toBeGreaterThanOrEqual(timingPhases.get("inbox_issues_candidates")! + timingPhases.get("inbox_issues_query")! - 0.2);
-    expect(timingPhases.get("crewforge_inbox")!).toBeGreaterThanOrEqual(timingPhases.get("inbox_issues")! - 0.1);
+    expect(timingPhases.get("corpforge_inbox")!).toBeGreaterThanOrEqual(timingPhases.get("inbox_issues")! - 0.1);
     expect(snapshot).not.toHaveProperty("failureError");
     expect(snapshot).not.toHaveProperty("contextError");
   });
@@ -239,7 +239,7 @@ describeEmbeddedPostgres("Mine inbox snapshot routes", () => {
       await vi.waitFor(() => expect(started).toHaveBeenCalledTimes(2), { timeout: 2000 });
       const afterArchive = await fresh;
       expect(afterArchive.status).toBe(200);
-      expect(afterArchive.headers["x-crewforge-request-cache"]).toBe("miss");
+      expect(afterArchive.headers["x-corpforge-request-cache"]).toBe("miss");
       expect(afterArchive.body.issues).toEqual([]);
       // Retiring reuse does not retire the old compute's admission. It still
       // occupies one of the same eight slots until its failure read settles.
@@ -299,7 +299,7 @@ describeEmbeddedPostgres("Mine inbox snapshot routes", () => {
       expect(responses.every(response => response.status === 200)).toBe(true);
       if (coalesced) {
         const shared = await coalesced as { headers: Record<string, string> };
-        expect(shared.headers["x-crewforge-request-cache"]).toBe("coalesced");
+        expect(shared.headers["x-corpforge-request-cache"]).toBe("coalesced");
         // The coalesced reader reports the shared read's phases, not only its own access check.
         expect(shared.headers["server-timing"]).toMatch(/inbox_issues;dur=/);
         expect(shared.headers["server-timing"]).toMatch(/inbox_issues_query;dur=/);
@@ -307,10 +307,10 @@ describeEmbeddedPostgres("Mine inbox snapshot routes", () => {
       // The aborted snapshot can outlive the seven ordinary reads. A coalesced
       // response waits for that compute to settle before we require a fresh one.
       const settled = await request(app).get(snapshotPath).expect(200);
-      const fresh = settled.headers["x-crewforge-request-cache"] === "coalesced"
+      const fresh = settled.headers["x-corpforge-request-cache"] === "coalesced"
         ? await request(app).get(snapshotPath).expect(200)
         : settled;
-      expect(fresh.headers["x-crewforge-request-cache"]).toBe("miss");
+      expect(fresh.headers["x-corpforge-request-cache"]).toBe("miss");
       expect(started).toHaveBeenCalledTimes(9);
     } finally {
       release();

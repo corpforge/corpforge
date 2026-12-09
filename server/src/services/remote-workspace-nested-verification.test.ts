@@ -6,8 +6,8 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { activityLog, companies, createDb, executionWorkspaceSnapshots, executionWorkspaces, issues, projects, workspaceOperations } from "@crewforge/db";
-import { readRemoteWorkspaceAuthority } from "@crewforge/shared";
+import { activityLog, companies, createDb, executionWorkspaceSnapshots, executionWorkspaces, issues, projects, workspaceOperations } from "@corpforge/db";
+import { readRemoteWorkspaceAuthority } from "@corpforge/shared";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../__tests__/helpers/embedded-postgres.js";
 import { resolveManagedProjectWorkspaceDir } from "../home-paths.js";
 import { createLocalDiskStorageProvider } from "../storage/local-disk-provider.js";
@@ -30,7 +30,7 @@ describe.skipIf(!support.supported)("nested workspace migration references", () 
   afterAll(async () => { await db?.$client.end({ timeout: 1 }); await database?.cleanup(); });
   beforeEach(async () => {
     home = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "pc-nested-verification-")));
-    vi.stubEnv("CREWFORGE_HOME", home); vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "61".repeat(32));
+    vi.stubEnv("CORPFORGE_HOME", home); vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "61".repeat(32));
     storage = createStorageService(createLocalDiskStorageProvider(path.join(home, "objects")));
   });
   afterEach(async () => {
@@ -47,7 +47,7 @@ describe.skipIf(!support.supported)("nested workspace migration references", () 
     const repoUrl = "https://example.invalid/cohort.git"; await git(root, "remote", "add", "origin", repoUrl);
     const members = [];
     for (const name of ["base", "one", "two"]) {
-      const cwd = name === "base" ? root : path.join(root, ".crewforge", "worktrees", name);
+      const cwd = name === "base" ? root : path.join(root, ".corpforge", "worktrees", name);
       if (name !== "base") await git(root, "worktree", "add", "-qb", name, cwd);
       const [issue] = await db.insert(issues).values({ companyId, projectId, title: name }).returning();
       const [workspace] = await db.insert(executionWorkspaces).values({ companyId, projectId, sourceIssueId: issue.id, name,
@@ -63,7 +63,7 @@ describe.skipIf(!support.supported)("nested workspace migration references", () 
     const f = await fixture();
     const descendants = [];
     if (grandchildren) for (const child of f.leaves) {
-      const cwd = path.join(child.cwd!, ".crewforge", "worktrees", "nested"), name = `nested-${child.name}`;
+      const cwd = path.join(child.cwd!, ".corpforge", "worktrees", "nested"), name = `nested-${child.name}`;
       await git(f.root, "worktree", "add", "-qb", name, cwd);
       const [issue] = await db.insert(issues).values({ companyId: f.companyId, projectId: f.projectId, title: name }).returning();
       const [workspace] = await db.insert(executionWorkspaces).values({ companyId: f.companyId, projectId: f.projectId,

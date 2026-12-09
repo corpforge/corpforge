@@ -1,4 +1,4 @@
-import type { ExecutionWorkspaceMode, Issue } from "@crewforge/shared";
+import type { ExecutionWorkspaceMode, Issue } from "@corpforge/shared";
 import {
   defaultExecutionWorkspaceModeForProject,
   issueExecutionWorkspaceModeForExistingWorkspace,

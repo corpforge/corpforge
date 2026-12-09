@@ -1,9 +1,9 @@
 import fs from "node:fs";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import type { CheckResult } from "./index.js";
 import { resolveRuntimeLikePath } from "./path-resolver.js";
 
-export function logCheck(config: CrewforgeConfig, configPath?: string): CheckResult {
+export function logCheck(config: CorpforgeConfig, configPath?: string): CheckResult {
   const logDir = resolveRuntimeLikePath(config.logging.logDir, configPath);
   const reportedDir = logDir;
 

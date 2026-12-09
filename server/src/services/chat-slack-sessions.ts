@@ -1,4 +1,4 @@
-import type { SafeChatPublicationPayload } from "@crewforge/shared";
+import type { SafeChatPublicationPayload } from "@corpforge/shared";
 
 export type SlackSessionStatus =
   "processing" | "active" | "suspended" | "closed";

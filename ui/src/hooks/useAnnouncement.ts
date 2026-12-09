@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { announcementIdSchema, type Announcement } from "@crewforge/shared";
+import { announcementIdSchema, type Announcement } from "@corpforge/shared";
 import { announcementsApi } from "@/api/announcements";
 import { announcementStoragePrefix, readAnnouncementDismissals, saveAnnouncementDismissal } from "@/lib/announcement-dismissals";
 

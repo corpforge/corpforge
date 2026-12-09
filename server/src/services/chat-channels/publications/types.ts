@@ -1,5 +1,5 @@
-import type { chatConversations, chatPublications } from "@crewforge/db";
-import type { SafeChatPublicationPayload } from "@crewforge/shared";
+import type { chatConversations, chatPublications } from "@corpforge/db";
+import type { SafeChatPublicationPayload } from "@corpforge/shared";
 import type { EndpointRow } from "../runtime-types.js";
 import type { TelegramDraftControl } from "../../chat-telegram-draft-stop.js";
 import type { SlackFileUploadAcceptedReceipt } from "../../chat-sdk-runtime.js";

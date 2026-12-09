@@ -4,14 +4,14 @@ import {
   companySecrets,
   providerBillingSnapshots,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   centsToUnits,
   usdToUnits,
   unitsToCents,
   importProviderCostsSchema,
   type ImportProviderCosts,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { secretService } from "./secrets.js";
 import { withAccountingTransaction } from "./accounting-transaction.js";
 import { createFinanceEventInTransaction } from "./finance.js";
@@ -115,7 +115,7 @@ export async function fetchProviderDailyCosts(
           "OpenAI-Organization": parsed.accountId,
         }
       : { "x-api-key": credential, "anthropic-version": "2023-06-01" };
-  headers["User-Agent"] = "Crewforge/1.0 (https://crewforge.ing)";
+  headers["User-Agent"] = "CorpForge/1.0 (https://corpforge.ing)";
   const totals = new Map<string, bigint>();
   const seen = new Set<string>();
   const days = new Set<number>();

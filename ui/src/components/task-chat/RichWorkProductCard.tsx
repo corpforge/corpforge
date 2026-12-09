@@ -1,6 +1,6 @@
 import { TextAttachmentContext } from "@/context/TextAttachmentContext";
 import { isTextAttachment } from "@/lib/issue-attachments";
-import { getAttachmentArtifactWorkProductMetadata } from "@crewforge/shared";
+import { getAttachmentArtifactWorkProductMetadata } from "@corpforge/shared";
 import { useContext, useState, type CSSProperties } from "react";
 import { IssueGalleryContext } from "@/context/IssueGalleryContext";
 import { ArtifactPreview } from "@/components/artifacts/ArtifactCard";
@@ -8,7 +8,7 @@ import { MediaArtifactCard } from "@/components/artifacts/MediaArtifactCard";
 import { ImageGalleryModal } from "@/components/ImageGalleryModal";
 import { isImageLikeOutput, isVideoLikeOutput } from "@/lib/issue-output";
 import { attachmentDownloadPath } from "@/lib/issue-attachments";
-import type { IssueWorkProduct } from "@crewforge/shared";
+import type { IssueWorkProduct } from "@corpforge/shared";
 import {
   ChevronDown,
   ExternalLink,

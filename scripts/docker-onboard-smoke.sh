@@ -2,15 +2,15 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-IMAGE_NAME="${IMAGE_NAME:-crewforge-onboard-smoke}"
+IMAGE_NAME="${IMAGE_NAME:-corpforge-onboard-smoke}"
 HOST_PORT="${HOST_PORT:-3131}"
-CREWFORGE_VERSION="${CREWFORGE_VERSION:-latest}"
+CORPFORGE_VERSION="${CORPFORGE_VERSION:-latest}"
 DATA_DIR="${DATA_DIR:-$REPO_ROOT/data/docker-onboard-smoke}"
 HOST_UID="${HOST_UID:-$(id -u)}"
 SMOKE_DETACH="${SMOKE_DETACH:-false}"
 SMOKE_METADATA_FILE="${SMOKE_METADATA_FILE:-}"
-CREWFORGE_DEPLOYMENT_MODE="${CREWFORGE_DEPLOYMENT_MODE:-authenticated}"
-CREWFORGE_DEPLOYMENT_EXPOSURE="${CREWFORGE_DEPLOYMENT_EXPOSURE:-private}"
+CORPFORGE_DEPLOYMENT_MODE="${CORPFORGE_DEPLOYMENT_MODE:-authenticated}"
+CORPFORGE_DEPLOYMENT_EXPOSURE="${CORPFORGE_DEPLOYMENT_EXPOSURE:-private}"
 # Serve api.anthropic.com from a mock inside the harness. Connecting a model
 # is live-verified against provider endpoints that are deliberately hardcoded
 # in the product (see validateAiApiKey), so a smoke that finishes onboarding
@@ -21,16 +21,16 @@ CREWFORGE_DEPLOYMENT_EXPOSURE="${CREWFORGE_DEPLOYMENT_EXPOSURE:-private}"
 # proves is that the artifact can finish onboarding when the provider accepts
 # the credential — the provider's actual verdict is not this artifact's code.
 SMOKE_PROVIDER_MOCK="${SMOKE_PROVIDER_MOCK:-true}"
-CREWFORGE_PUBLIC_URL="${CREWFORGE_PUBLIC_URL:-http://localhost:${HOST_PORT}}"
+CORPFORGE_PUBLIC_URL="${CORPFORGE_PUBLIC_URL:-http://localhost:${HOST_PORT}}"
 SMOKE_AUTO_BOOTSTRAP="${SMOKE_AUTO_BOOTSTRAP:-true}"
 # Seconds to wait for /api/health after the container starts. The container
-# cold-installs crewforge from npm and initializes embedded postgres before
+# cold-installs corpforge from npm and initializes embedded postgres before
 # it can serve health, so CI callers with no warm caches need far more than
 # the local default.
 SMOKE_READY_TIMEOUT_SECONDS="${SMOKE_READY_TIMEOUT_SECONDS:-90}"
 SMOKE_ADMIN_NAME="${SMOKE_ADMIN_NAME:-Smoke Admin}"
-SMOKE_ADMIN_EMAIL="${SMOKE_ADMIN_EMAIL:-smoke-admin@crewforge.local}"
-SMOKE_ADMIN_PASSWORD="${SMOKE_ADMIN_PASSWORD:-crewforge-smoke-password}"
+SMOKE_ADMIN_EMAIL="${SMOKE_ADMIN_EMAIL:-smoke-admin@corpforge.local}"
+SMOKE_ADMIN_PASSWORD="${SMOKE_ADMIN_PASSWORD:-corpforge-smoke-password}"
 # Overridable so a caller can fix the name before this script runs. CI needs
 # that: a name it only learns from this script's output is a name it does not
 # have when this script fails, which is precisely when its diagnostics steps
@@ -137,14 +137,14 @@ write_metadata_file() {
   fi
   mkdir -p "$(dirname "$SMOKE_METADATA_FILE")"
   {
-    printf 'SMOKE_BASE_URL=%q\n' "$CREWFORGE_PUBLIC_URL"
+    printf 'SMOKE_BASE_URL=%q\n' "$CORPFORGE_PUBLIC_URL"
     printf 'SMOKE_ADMIN_EMAIL=%q\n' "$SMOKE_ADMIN_EMAIL"
     printf 'SMOKE_ADMIN_PASSWORD=%q\n' "$SMOKE_ADMIN_PASSWORD"
     printf 'SMOKE_CONTAINER_NAME=%q\n' "$CONTAINER_NAME"
     printf 'SMOKE_LOG_FILE=%q\n' "$SMOKE_LOG_FILE"
     printf 'SMOKE_DATA_DIR=%q\n' "$DATA_DIR"
     printf 'SMOKE_IMAGE_NAME=%q\n' "$IMAGE_NAME"
-    printf 'SMOKE_CREWFORGE_VERSION=%q\n' "$CREWFORGE_VERSION"
+    printf 'SMOKE_CORPFORGE_VERSION=%q\n' "$CORPFORGE_VERSION"
   } >"$SMOKE_METADATA_FILE"
 }
 
@@ -153,12 +153,12 @@ generate_bootstrap_invite_url() {
   local bootstrap_status
   if bootstrap_output="$(
     docker exec \
-      -e CREWFORGE_DEPLOYMENT_MODE="$CREWFORGE_DEPLOYMENT_MODE" \
-      -e CREWFORGE_DEPLOYMENT_EXPOSURE="$CREWFORGE_DEPLOYMENT_EXPOSURE" \
-      -e CREWFORGE_PUBLIC_URL="$CREWFORGE_PUBLIC_URL" \
-      -e CREWFORGE_HOME="/crewforge" \
+      -e CORPFORGE_DEPLOYMENT_MODE="$CORPFORGE_DEPLOYMENT_MODE" \
+      -e CORPFORGE_DEPLOYMENT_EXPOSURE="$CORPFORGE_DEPLOYMENT_EXPOSURE" \
+      -e CORPFORGE_PUBLIC_URL="$CORPFORGE_PUBLIC_URL" \
+      -e CORPFORGE_HOME="/corpforge" \
       "$CONTAINER_NAME" bash -lc \
-      'timeout 20s npx --yes "crewforge@${CREWFORGE_VERSION}" auth bootstrap-ceo --data-dir "$CREWFORGE_HOME" --base-url "$CREWFORGE_PUBLIC_URL"' \
+      'timeout 20s npx --yes "corpforge@${CORPFORGE_VERSION}" auth bootstrap-ceo --data-dir "$CORPFORGE_HOME" --base-url "$CORPFORGE_PUBLIC_URL"' \
       2>&1
   )"; then
     bootstrap_status=0
@@ -202,7 +202,7 @@ post_json_with_cookies() {
     -c "$COOKIE_JAR" \
     -b "$COOKIE_JAR" \
     -H "Content-Type: application/json" \
-    -H "Origin: $CREWFORGE_PUBLIC_URL" \
+    -H "Origin: $CORPFORGE_PUBLIC_URL" \
     -X POST \
     "$url" \
     --data "$body"
@@ -221,7 +221,7 @@ sign_up_or_sign_in() {
   local signup_response="$TMP_DIR/signup.json"
   local signup_status
   signup_status="$(post_json_with_cookies \
-    "$CREWFORGE_PUBLIC_URL/api/auth/sign-up/email" \
+    "$CORPFORGE_PUBLIC_URL/api/auth/sign-up/email" \
     "{\"name\":\"$SMOKE_ADMIN_NAME\",\"email\":\"$SMOKE_ADMIN_EMAIL\",\"password\":\"$SMOKE_ADMIN_PASSWORD\"}" \
     "$signup_response")"
   if [[ "$signup_status" =~ ^2 ]]; then
@@ -232,7 +232,7 @@ sign_up_or_sign_in() {
   local signin_response="$TMP_DIR/signin.json"
   local signin_status
   signin_status="$(post_json_with_cookies \
-    "$CREWFORGE_PUBLIC_URL/api/auth/sign-in/email" \
+    "$CORPFORGE_PUBLIC_URL/api/auth/sign-in/email" \
     "{\"email\":\"$SMOKE_ADMIN_EMAIL\",\"password\":\"$SMOKE_ADMIN_PASSWORD\"}" \
     "$signin_response")"
   if [[ "$signin_status" =~ ^2 ]]; then
@@ -251,7 +251,7 @@ sign_up_or_sign_in() {
 }
 
 auto_bootstrap_authenticated_smoke() {
-  local health_url="$CREWFORGE_PUBLIC_URL/api/health"
+  local health_url="$CORPFORGE_PUBLIC_URL/api/health"
   local health_json
   health_json="$(curl -fsS "$health_url")"
   if [[ "$health_json" != *'"deploymentMode":"authenticated"'* ]]; then
@@ -271,7 +271,7 @@ auto_bootstrap_authenticated_smoke() {
     local accept_response="$TMP_DIR/accept.json"
     local accept_status
     accept_status="$(post_json_with_cookies \
-      "$CREWFORGE_PUBLIC_URL/api/invites/$invite_token/accept" \
+      "$CORPFORGE_PUBLIC_URL/api/invites/$invite_token/accept" \
       '{"requestType":"human"}' \
       "$accept_response")"
     if [[ ! "$accept_status" =~ ^2 ]]; then
@@ -284,7 +284,7 @@ auto_bootstrap_authenticated_smoke() {
   fi
 
   local session_json
-  session_json="$(get_with_cookies "$CREWFORGE_PUBLIC_URL/api/auth/get-session")"
+  session_json="$(get_with_cookies "$CORPFORGE_PUBLIC_URL/api/auth/get-session")"
   if [[ "$session_json" != *'"userId"'* ]]; then
     echo "Smoke bootstrap failed: no authenticated session after bootstrap" >&2
     echo "$session_json" >&2
@@ -292,7 +292,7 @@ auto_bootstrap_authenticated_smoke() {
   fi
 
   local companies_json
-  companies_json="$(get_with_cookies "$CREWFORGE_PUBLIC_URL/api/companies")"
+  companies_json="$(get_with_cookies "$CORPFORGE_PUBLIC_URL/api/companies")"
   if [[ "${companies_json:0:1}" != "[" ]]; then
     echo "Smoke bootstrap failed: board companies endpoint did not return JSON array" >&2
     echo "$companies_json" >&2
@@ -305,7 +305,7 @@ auto_bootstrap_authenticated_smoke() {
 
 echo "==> Building onboard smoke image"
 docker build \
-  --build-arg CREWFORGE_VERSION="$CREWFORGE_VERSION" \
+  --build-arg CORPFORGE_VERSION="$CORPFORGE_VERSION" \
   --build-arg HOST_UID="$HOST_UID" \
   -f "$REPO_ROOT/docker/Dockerfile.onboard-smoke" \
   -t "$IMAGE_NAME" \
@@ -394,13 +394,13 @@ fi
 
 echo "==> Running onboard smoke container"
 echo "    UI should be reachable at: http://localhost:$HOST_PORT"
-echo "    Public URL: $CREWFORGE_PUBLIC_URL"
+echo "    Public URL: $CORPFORGE_PUBLIC_URL"
 echo "    Smoke auto-bootstrap: $SMOKE_AUTO_BOOTSTRAP"
 echo "    Detached mode: $SMOKE_DETACH"
 echo "    Data dir: $DATA_DIR"
 echo "    Container name: $CONTAINER_NAME"
 echo "    Container log dump: $SMOKE_LOG_FILE"
-echo "    Deployment: $CREWFORGE_DEPLOYMENT_MODE/$CREWFORGE_DEPLOYMENT_EXPOSURE"
+echo "    Deployment: $CORPFORGE_DEPLOYMENT_MODE/$CORPFORGE_DEPLOYMENT_EXPOSURE"
 if [[ "$SMOKE_DETACH" != "true" ]]; then
   echo "    Live output: onboard banner and server logs stream in this terminal (Ctrl+C to stop)"
 fi
@@ -416,10 +416,10 @@ docker run -d \
   -p "$HOST_PORT:3100" \
   -e HOST=0.0.0.0 \
   -e PORT=3100 \
-  -e CREWFORGE_DEPLOYMENT_MODE="$CREWFORGE_DEPLOYMENT_MODE" \
-  -e CREWFORGE_DEPLOYMENT_EXPOSURE="$CREWFORGE_DEPLOYMENT_EXPOSURE" \
-  -e CREWFORGE_PUBLIC_URL="$CREWFORGE_PUBLIC_URL" \
-  -v "$DATA_DIR:/crewforge" \
+  -e CORPFORGE_DEPLOYMENT_MODE="$CORPFORGE_DEPLOYMENT_MODE" \
+  -e CORPFORGE_DEPLOYMENT_EXPOSURE="$CORPFORGE_DEPLOYMENT_EXPOSURE" \
+  -e CORPFORGE_PUBLIC_URL="$CORPFORGE_PUBLIC_URL" \
+  -v "$DATA_DIR:/corpforge" \
   ${PROVIDER_MOCK_RUN_ARGS[@]+"${PROVIDER_MOCK_RUN_ARGS[@]}"} \
   "$IMAGE_NAME" >/dev/null
 
@@ -428,15 +428,15 @@ if [[ "$SMOKE_DETACH" != "true" ]]; then
   LOG_PID=$!
 fi
 
-TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/crewforge-onboard-smoke.XXXXXX")"
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/corpforge-onboard-smoke.XXXXXX")"
 COOKIE_JAR="$TMP_DIR/cookies.txt"
 
-if ! wait_for_http "$CREWFORGE_PUBLIC_URL/api/health" "$SMOKE_READY_TIMEOUT_SECONDS" 1; then
-  echo "Smoke bootstrap failed: server did not become ready at $CREWFORGE_PUBLIC_URL/api/health" >&2
+if ! wait_for_http "$CORPFORGE_PUBLIC_URL/api/health" "$SMOKE_READY_TIMEOUT_SECONDS" 1; then
+  echo "Smoke bootstrap failed: server did not become ready at $CORPFORGE_PUBLIC_URL/api/health" >&2
   exit 1
 fi
 
-if [[ "$SMOKE_AUTO_BOOTSTRAP" == "true" && "$CREWFORGE_DEPLOYMENT_MODE" == "authenticated" ]]; then
+if [[ "$SMOKE_AUTO_BOOTSTRAP" == "true" && "$CORPFORGE_DEPLOYMENT_MODE" == "authenticated" ]]; then
   auto_bootstrap_authenticated_smoke
 fi
 
@@ -445,7 +445,7 @@ write_metadata_file
 if [[ "$SMOKE_DETACH" == "true" ]]; then
   PRESERVE_CONTAINER_ON_EXIT="true"
   echo "==> Smoke container ready for automation"
-  echo "    Smoke base URL: $CREWFORGE_PUBLIC_URL"
+  echo "    Smoke base URL: $CORPFORGE_PUBLIC_URL"
   echo "    Smoke admin credentials: $SMOKE_ADMIN_EMAIL / $SMOKE_ADMIN_PASSWORD"
   if [[ -n "$SMOKE_METADATA_FILE" ]]; then
     echo "    Smoke metadata file: $SMOKE_METADATA_FILE"

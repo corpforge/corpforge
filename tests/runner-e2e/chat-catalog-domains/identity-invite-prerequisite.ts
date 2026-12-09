@@ -4,14 +4,14 @@ export const invitationIncident = Object.freeze({
   // #20343 carries #17848 (invitation bearer path redaction in HTTP logs) onto
   // master after #13742 changed the redactor. Pin the bytes that redact
   // /invites/<token> paths and referrers; any other redactor stays blocked.
-  corePr: "https://github.com/enrik-0/crewforge/pull/20343",
+  corePr: "https://github.com/corpforge/corpforge/pull/20343",
   priorProof: "tests/runner-e2e/results/chat-catalog-campaign/operations/agent-feedback-privacy-cause-68e.json",
   priorProofSha256: "9f0fa4432438411567e51987c0c239f0e0ef9513c0dce80623707486978bfe16",
   affectedBaseline: "8373d7867963674ff960d2345d0d28086f799bc7",
   affectedRedactorSha256: "f1fde1590128fe2fc95a6752e1daf4fe8e0a1478328a50944945597a6aa21315",
   // Master after #13742, before #20343: still logs invitation bearer paths.
   affectedRedactorSha256s: Object.freeze(["f1fde1590128fe2fc95a6752e1daf4fe8e0a1478328a50944945597a6aa21315", "741003f00a55a164074df3e22fca4d060e1177fbdf71e758bb2697f941703c05"]),
-  fixedRedactorSha256: "82de6169c0dbe823e0e42afa4be580fd212dbe22ee7ed1de3abd79dd326a70d6",
+  fixedRedactorSha256: "76299fc2f7049392864b49686cc3a23a47c4ce345c50952d949632688b658efc",
 });
 export interface InvitationRuntimeProof {
   apiOrigin: string;

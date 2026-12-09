@@ -100,13 +100,13 @@ import { executionControlSchedule, registerExecutionControlWork } from "./servic
 import { connectionIntentDeliveryService } from "./services/connection-intent-delivery.js";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import type { Server, RequestListener } from "node:http";
-import { createCrewforgeHttpServer } from "./http/server.js";
+import { createCorpforgeHttpServer } from "./http/server.js";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { pathToFileURL } from "node:url";
 import type { Request as ExpressRequest, RequestHandler } from "express";
-import { warnIfUnsupportedNodeVersion } from "@crewforge/shared/node-version";
+import { warnIfUnsupportedNodeVersion } from "@corpforge/shared/node-version";
 import { and, eq } from "drizzle-orm";
 import {
   createDb,
@@ -125,7 +125,7 @@ import {
   closeLivenessDb,
   closeCheckpointDb,
   closeFileStorageDb,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import detectPort from "detect-port";
 import { createApp } from "./app.js";
 import { drainHttpRequestWork } from "./middleware/idle-admission.js";
@@ -281,14 +281,14 @@ async function endDatabaseClient(client: unknown, timeoutSeconds: number): Promi
 
 function initializeRuntimeConfigConsumers(config: ReturnType<typeof loadConfig>): void {
   initTelemetry({ enabled: config.telemetryEnabled });
-  if (process.env.CREWFORGE_SECRETS_PROVIDER === undefined) {
-    process.env.CREWFORGE_SECRETS_PROVIDER = config.secretsProvider;
+  if (process.env.CORPFORGE_SECRETS_PROVIDER === undefined) {
+    process.env.CORPFORGE_SECRETS_PROVIDER = config.secretsProvider;
   }
-  if (process.env.CREWFORGE_SECRETS_STRICT_MODE === undefined) {
-    process.env.CREWFORGE_SECRETS_STRICT_MODE = config.secretsStrictMode ? "true" : "false";
+  if (process.env.CORPFORGE_SECRETS_STRICT_MODE === undefined) {
+    process.env.CORPFORGE_SECRETS_STRICT_MODE = config.secretsStrictMode ? "true" : "false";
   }
-  if (process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE === undefined) {
-    process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = config.secretsMasterKeyFilePath;
+  if (process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE === undefined) {
+    process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = config.secretsMasterKeyFilePath;
   }
 }
 
@@ -339,8 +339,8 @@ async function startServerWithDatabaseTeardown(
   }
   
   async function promptApplyMigrations(migrations: string[]): Promise<boolean> {
-    if (process.env.CREWFORGE_MIGRATION_AUTO_APPLY === "true") return true;
-    if (process.env.CREWFORGE_MIGRATION_PROMPT === "never") return false;
+    if (process.env.CORPFORGE_MIGRATION_AUTO_APPLY === "true") return true;
+    if (process.env.CORPFORGE_MIGRATION_PROMPT === "never") return false;
     if (!stdin.isTTY || !stdout.isTTY) return true;
   
     const prompt = createInterface({ input: stdin, output: stdout });
@@ -386,7 +386,7 @@ async function startServerWithDatabaseTeardown(
       if (!apply) {
         throw new Error(
           `${label} has pending migrations (${formatPendingMigrationSummary(state.pendingMigrations)}). ` +
-            "Refusing to start against a stale schema. Run pnpm db:migrate or set CREWFORGE_MIGRATION_AUTO_APPLY=true.",
+            "Refusing to start against a stale schema. Run pnpm db:migrate or set CORPFORGE_MIGRATION_AUTO_APPLY=true.",
         );
       }
   
@@ -407,7 +407,7 @@ async function startServerWithDatabaseTeardown(
       throw migrationRefusalError(
         state,
         `${label} has pending migrations (${formatPendingMigrationSummary(state.pendingMigrations)}). ` +
-          "Refusing to start against a stale schema. Run pnpm db:migrate or set CREWFORGE_MIGRATION_AUTO_APPLY=true.",
+          "Refusing to start against a stale schema. Run pnpm db:migrate or set CORPFORGE_MIGRATION_AUTO_APPLY=true.",
       );
     }
 
@@ -448,7 +448,7 @@ async function startServerWithDatabaseTeardown(
   }
 
   const LOCAL_BOARD_USER_ID = "local-board";
-  const LOCAL_BOARD_USER_EMAIL = "local@crewforge.local";
+  const LOCAL_BOARD_USER_EMAIL = "local@corpforge.local";
   const LOCAL_BOARD_USER_NAME = "Board";
   
   async function ensureLocalTrustedBoardPrincipal(db: any): Promise<void> {
@@ -536,7 +536,7 @@ async function startServerWithDatabaseTeardown(
     try {
       // embedded-postgres registers async-exit-hook handlers as an import side
       // effect. Those handlers stop PostgreSQL immediately on SIGINT/SIGTERM,
-      // racing Crewforge's later heartbeat snapshot query. Crewforge explicitly
+      // racing CorpForge's later heartbeat snapshot query. CorpForge explicitly
       // stops the managed cluster in its own ordered shutdown path instead.
       const mod = await loadWithoutCoordinatedShutdownSignalHooks(
         () => import(moduleName),
@@ -553,7 +553,7 @@ async function startServerWithDatabaseTeardown(
     const configuredPort = config.embeddedPostgresPort;
     let port = configuredPort;
     const logBuffer = createEmbeddedPostgresLogBuffer(120);
-    const verboseEmbeddedPostgresLogs = process.env.CREWFORGE_EMBEDDED_POSTGRES_VERBOSE === "true";
+    const verboseEmbeddedPostgresLogs = process.env.CORPFORGE_EMBEDDED_POSTGRES_VERBOSE === "true";
     const appendEmbeddedPostgresLog = (message: unknown) => {
       logBuffer.append(message);
       if (!verboseEmbeddedPostgresLogs) {
@@ -616,13 +616,13 @@ async function startServerWithDatabaseTeardown(
     const runningPid = getRunningPid();
     if (runningPid) {
       port = embeddedPostgresOwnerPort(readFileSync(postmasterPidFile, "utf8"), dataDir, runningPid);
-      const actualDataDir = await getPostgresDataDirectory(`postgres://crewforge:crewforge@127.0.0.1:${port}/postgres`);
+      const actualDataDir = await getPostgresDataDirectory(`postgres://corpforge:corpforge@127.0.0.1:${port}/postgres`);
       if (typeof actualDataDir !== "string" || resolve(actualDataDir) !== resolve(dataDir)) {
         throw new Error("Refusing to reuse PostgreSQL: its data directory belongs to another instance.");
       }
       logger.warn(`Embedded PostgreSQL already running; reusing existing process (pid=${runningPid}, port=${port})`);
     } else {
-      const configuredAdminConnectionString = `postgres://crewforge:crewforge@127.0.0.1:${configuredPort}/postgres`;
+      const configuredAdminConnectionString = `postgres://corpforge:corpforge@127.0.0.1:${configuredPort}/postgres`;
       try {
         const actualDataDir = await getPostgresDataDirectory(configuredAdminConnectionString);
         if (
@@ -631,7 +631,7 @@ async function startServerWithDatabaseTeardown(
         ) {
           throw new Error("reachable postgres does not use the expected embedded data directory");
         }
-        await ensurePostgresDatabase(configuredAdminConnectionString, "crewforge");
+        await ensurePostgresDatabase(configuredAdminConnectionString, "corpforge");
         logger.warn(
           `Embedded PostgreSQL appears to already be reachable without a pid file; reusing existing server on configured port ${configuredPort}`,
         );
@@ -644,8 +644,8 @@ async function startServerWithDatabaseTeardown(
         logger.info(`Using embedded PostgreSQL because no DATABASE_URL set (dataDir=${dataDir}, port=${port})`);
         const createEmbeddedPostgres = () => new EmbeddedPostgres({
           databaseDir: dataDir,
-          user: "crewforge",
-          password: "crewforge",
+          user: "corpforge",
+          password: "corpforge",
           port,
           persistent: true,
           initdbFlags: ["--encoding=UTF8", "--locale=C", "--lc-messages=C"],
@@ -715,13 +715,13 @@ async function startServerWithDatabaseTeardown(
       }
     }
   
-    const embeddedAdminConnectionString = `postgres://crewforge:crewforge@127.0.0.1:${port}/postgres`;
-    const dbStatus = await ensurePostgresDatabase(embeddedAdminConnectionString, "crewforge");
+    const embeddedAdminConnectionString = `postgres://corpforge:corpforge@127.0.0.1:${port}/postgres`;
+    const dbStatus = await ensurePostgresDatabase(embeddedAdminConnectionString, "corpforge");
     if (dbStatus === "created") {
-      logger.info("Created embedded PostgreSQL database: crewforge");
+      logger.info("Created embedded PostgreSQL database: corpforge");
     }
   
-    const embeddedConnectionString = `postgres://crewforge:crewforge@127.0.0.1:${port}/crewforge`;
+    const embeddedConnectionString = `postgres://corpforge:corpforge@127.0.0.1:${port}/corpforge`;
     const shouldAutoApplyFirstRunMigrations = !clusterAlreadyInitialized || dbStatus === "created";
     if (shouldAutoApplyFirstRunMigrations) {
       logger.info("Detected first-run embedded PostgreSQL setup; applying pending migrations automatically");
@@ -866,7 +866,7 @@ async function startServerWithDatabaseTeardown(
     serverPort: listenPort,
     databasePort: resolvedEmbeddedPostgresPort,
   });
-  // Cloud managed-config contract (harness → app). Parse CREWFORGE_MANAGED_CONFIG
+  // Cloud managed-config contract (harness → app). Parse CORPFORGE_MANAGED_CONFIG
   // once so a malformed document (blank value, bad JSON, unknown feature key,
   // unsupported v, missing section) refuses startup with a precise error instead
   // of silently running without the feature overlay. Absent env = self-hosted:
@@ -888,11 +888,11 @@ async function startServerWithDatabaseTeardown(
       );
     }
   } catch (err) {
-    logger.error({ err }, "invalid CREWFORGE_MANAGED_CONFIG; refusing to start (fail closed)");
+    logger.error({ err }, "invalid CORPFORGE_MANAGED_CONFIG; refusing to start (fail closed)");
     throw err;
   }
 
-  // Operator setting defaults (CREWFORGE_SETTING_DEFAULTS). Same fail-closed
+  // Operator setting defaults (CORPFORGE_SETTING_DEFAULTS). Same fail-closed
   // posture as the managed-config parse above: malformed JSON or an invalid
   // value for a known field refuses startup; unknown field names only warn.
   try {
@@ -904,7 +904,7 @@ async function startServerWithDatabaseTeardown(
       );
     }
   } catch (err) {
-    logger.error({ err }, "invalid CREWFORGE_SETTING_DEFAULTS; refusing to start (fail closed)");
+    logger.error({ err }, "invalid CORPFORGE_SETTING_DEFAULTS; refusing to start (fail closed)");
     throw err;
   }
 
@@ -916,11 +916,11 @@ async function startServerWithDatabaseTeardown(
   const backupSettingsSvc = instanceSettingsService(db);
   const databaseBackupMaxAgeHours = Math.max(
     1,
-    Number(process.env.CREWFORGE_DB_BACKUP_MAX_AGE_HOURS) ||
+    Number(process.env.CORPFORGE_DB_BACKUP_MAX_AGE_HOURS) ||
       Math.max(26, Math.ceil((config.databaseBackupIntervalMinutes / 60) * 2)),
   );
   const databaseBackupAlertFile =
-    process.env.CREWFORGE_DB_BACKUP_ALERT_FILE ||
+    process.env.CORPFORGE_DB_BACKUP_ALERT_FILE ||
     resolve(config.databaseBackupDir, "..", "health", "db-backup-to-s3.failure");
   const databaseBackupAlertFiles = [
     databaseBackupAlertFile,
@@ -928,7 +928,7 @@ async function startServerWithDatabaseTeardown(
     resolve(config.databaseBackupDir, "..", "db-backup-to-s3.failure"),
   ];
   const idleDatabaseBackupEnabled = config.databaseBackupEnabled
-    && process.env.CREWFORGE_DB_BACKUP_IDLE_CHECKPOINT_ENABLED === "1";
+    && process.env.CORPFORGE_DB_BACKUP_IDLE_CHECKPOINT_ENABLED === "1";
   const runServerDatabaseBackup = createDatabaseBackupOwner({
     connectionString: activeDatabaseConnectionString,
     backupDir: config.databaseBackupDir,
@@ -1012,9 +1012,9 @@ async function startServerWithDatabaseTeardown(
     bindHost: runtimeListenHost,
     port: listenPort,
   });
-  const configuredApiUrl = process.env.CREWFORGE_API_URL?.trim() || runtimeApiUrl;
+  const configuredApiUrl = process.env.CORPFORGE_API_URL?.trim() || runtimeApiUrl;
   // Upgrade admission runs before every WebSocket listener, outside Express.
-  const server = createCrewforgeHttpServer(app as unknown as RequestListener, {
+  const server = createCorpforgeHttpServer(app as unknown as RequestListener, {
     apiUrl: configuredApiUrl,
     httpOptions: cloudWarmStandbyServerOptions(() => isWarmStandby() || isIdleTaskDrainActive()),
   });
@@ -1028,11 +1028,11 @@ async function startServerWithDatabaseTeardown(
     bindHost: runtimeListenHost,
     port: listenPort,
   });
-  process.env.CREWFORGE_LISTEN_HOST = runtimeListenHost;
-  process.env.CREWFORGE_LISTEN_PORT = String(listenPort);
-  process.env.CREWFORGE_RUNTIME_API_URL = runtimeApiUrl;
-  process.env.CREWFORGE_RUNTIME_API_CANDIDATES_JSON = JSON.stringify(runtimeApiCandidates);
-  process.env.CREWFORGE_API_URL = configuredApiUrl;
+  process.env.CORPFORGE_LISTEN_HOST = runtimeListenHost;
+  process.env.CORPFORGE_LISTEN_PORT = String(listenPort);
+  process.env.CORPFORGE_RUNTIME_API_URL = runtimeApiUrl;
+  process.env.CORPFORGE_RUNTIME_API_CANDIDATES_JSON = JSON.stringify(runtimeApiCandidates);
+  process.env.CORPFORGE_API_URL = configuredApiUrl;
 
   const deliveryWork = app.locals.deliveryWork as ReturnType<typeof createDeliveryWorkCoordinator>;
   const deploymentHints = deploymentListenUrl !== null
@@ -1054,10 +1054,10 @@ async function startServerWithDatabaseTeardown(
     deploymentMode: config.deploymentMode,
     subscribeInvalidation: deploymentHints?.subscribeCompany,
     resolveSessionFromHeaders,
-    // Cloud-proxied browsers carry trusted x-crewforge-cloud-* headers instead
+    // Cloud-proxied browsers carry trusted x-corpforge-cloud-* headers instead
     // of a local Better Auth session; without this lane every live-events
     // upgrade behind the Cloud front door 403s forever. The resolver is
-    // self-gating: it returns null unless CREWFORGE_CLOUD_TENANT_SERVER_TOKEN
+    // self-gating: it returns null unless CORPFORGE_CLOUD_TENANT_SERVER_TOKEN
     // is configured and the request presents the matching trust token, so
     // self-hosted deployments never take this path.
     resolveCloudActor: async (req) => {
@@ -1193,9 +1193,9 @@ async function startServerWithDatabaseTeardown(
     }));
 
   // Force the instance onto the Kubernetes sandbox provider when configured via
-  // env (CREWFORGE_EXECUTION_MODE=kubernetes). Runs BEFORE the heartbeat resumes
+  // env (CORPFORGE_EXECUTION_MODE=kubernetes). Runs BEFORE the heartbeat resumes
   // queued runs so the policy + managed k8s environments are in place. A bad
-  // CREWFORGE_EXECUTION_MODE / CREWFORGE_K8S_* value throws and fails startup
+  // CORPFORGE_EXECUTION_MODE / CORPFORGE_K8S_* value throws and fails startup
   // (fail-loud) rather than silently allowing local execution.
   try {
     const policyResult = await bootstrapExecutionPolicyFromEnv(db as any);
@@ -1228,7 +1228,7 @@ async function startServerWithDatabaseTeardown(
   // document (`environments` section) before the heartbeat resumes queued runs. The
   // document already parsed fail-closed above; the ensure step itself is
   // fail-safe per entry (a degraded boot beats a fleet-wide crash loop), but
-  // a contradictory deployment that also forces CREWFORGE_EXECUTION_MODE
+  // a contradictory deployment that also forces CORPFORGE_EXECUTION_MODE
   // throws here and fails startup. `pluginsReady` sequences the ensure after
   // the bundled-plugin install/load pass so a declared environment never
   // activates before its provider driver is registered; the worker manager
@@ -1496,8 +1496,8 @@ async function startServerWithDatabaseTeardown(
   const tools = toolAccessService(db as any, {
     deploymentMode: config.deploymentMode,
     deploymentExposure: config.deploymentExposure,
-    trustedLocalStdioRuntimeHost: process.env.CREWFORGE_TRUSTED_MCP_RUNTIME_HOST
-      ?? process.env.CREWFORGE_TOOL_RUNTIME_TRUSTED_HOST
+    trustedLocalStdioRuntimeHost: process.env.CORPFORGE_TRUSTED_MCP_RUNTIME_HOST
+      ?? process.env.CORPFORGE_TOOL_RUNTIME_TRUSTED_HOST
       ?? null,
   });
   const githubCanRun = () => !isIdleTaskDrainActive() && !isWarmStandby() && !heartbeatSchedulerStopped;
@@ -1571,7 +1571,7 @@ async function startServerWithDatabaseTeardown(
         storage: storageService,
         terminalDelayMs: config.gitRestorePointTerminalDelayDays * 24 * 60 * 60 * 1000,
         idleMs: config.gitRestorePointIdleDays > 0 ? config.gitRestorePointIdleDays * 24 * 60 * 60 * 1000 : null,
-        keyDurable: config.storageProvider !== "s3" || Boolean(process.env.CREWFORGE_SECRETS_MASTER_KEY?.trim()),
+        keyDurable: config.storageProvider !== "s3" || Boolean(process.env.CORPFORGE_SECRETS_MASTER_KEY?.trim()),
       } : undefined,
       taskDirectoryRetention: config.taskDirectoryRetentionEnabled ? {
         dryRun: config.taskDirectoryRetentionDryRun,
@@ -1988,14 +1988,14 @@ async function startServerWithDatabaseTeardown(
   await waitForExternalAdapters();
 
   // Reconcile the agent-creation picker to the declaratively-configured adapter
-  // set (CREWFORGE_ADAPTERS). Must run after external adapters are loaded so the
+  // set (CORPFORGE_ADAPTERS). Must run after external adapters are loaded so the
   // known-adapter list is complete. Fail loud on misconfig (a declared adapter
   // with no implementation), consistent with the execution-policy bootstrap:
   // log the structured error, then rethrow to fail startup.
   try {
     reconcileAdapterAvailability(parseAdapterRegistryEnv());
   } catch (err) {
-    logger.error({ err }, "failed to reconcile adapter availability from CREWFORGE_ADAPTERS");
+    logger.error({ err }, "failed to reconcile adapter availability from CORPFORGE_ADAPTERS");
     throw err;
   }
 
@@ -2011,9 +2011,9 @@ async function startServerWithDatabaseTeardown(
   deploymentHints?.markReady();
   logger.info(`Server startup recovery complete on ${config.host}:${listenPort}`);
   void systemdNotify(["--ready", `--status=Listening on ${config.host}:${listenPort}`]).then((notified) => {
-    if (notified) logger.info("Notified systemd that Crewforge is ready");
+    if (notified) logger.info("Notified systemd that CorpForge is ready");
   });
-  if (process.env.CREWFORGE_OPEN_ON_LISTEN === "true") {
+  if (process.env.CORPFORGE_OPEN_ON_LISTEN === "true") {
     const openHost = config.host === "0.0.0.0" || config.host === "::" ? "127.0.0.1" : config.host;
     const url = `http://${openHost}:${listenPort}`;
     void import("open")
@@ -2198,8 +2198,8 @@ async function startServerWithDatabaseTeardown(
       logger.error({ err, signal }, "run-log in-flight mirror flush failed");
     }
 
-    const appShutdown = (app as { locals?: { crewforgeShutdown?: () => Promise<void> } }).locals
-      ?.crewforgeShutdown;
+    const appShutdown = (app as { locals?: { corpforgeShutdown?: () => Promise<void> } }).locals
+      ?.corpforgeShutdown;
     const stopEmbeddedPostgres = embeddedPostgres && embeddedPostgresStartedByThisProcess
       ? () => embeddedPostgresSupervisor?.shutdown() ?? embeddedPostgres!.stop()
       : null;
@@ -2221,7 +2221,7 @@ async function startServerWithDatabaseTeardown(
       // Mark the pool as ending before `sql.end()` rejects the first query,
       // so the error handler recognizes a request that outlived the drain.
       closeDatabase: () => {
-        (app.locals as { crewforgeDatabaseClosing?: boolean }).crewforgeDatabaseClosing = true;
+        (app.locals as { corpforgeDatabaseClosing?: boolean }).corpforgeDatabaseClosing = true;
         return closeDatabaseClients();
       },
       stopEmbeddedPostgres,
@@ -2302,7 +2302,7 @@ function isMainModule(metaUrl: string): boolean {
 
 if (isMainModule(import.meta.url)) {
   void startServer().catch(async (err) => {
-    logger.error({ err }, "Crewforge server failed to start");
+    logger.error({ err }, "CorpForge server failed to start");
     // Supervised-transient refusals in managed-cloud deployments are an
     // expected provisioning phase (see startup-refusals.ts) — they log
     // and exit nonzero but do not page Sentry.

@@ -12,7 +12,7 @@ import { checks } from "./internal-support.js";
 import { ONBOARDING_FIRST_TASK_ORIGIN_KIND } from "../../../packages/shared/src/constants.js";
 
 export interface EmptyInstallationReceipt {
-  journeyKind: "operator-before-chat"; query: "Help me set up Crewforge on this machine."; querySent: false;
+  journeyKind: "operator-before-chat"; query: "Help me set up CorpForge on this machine."; querySent: false;
   cliVersion: string; cliSha256: string; initialHomeEntries: number; companiesBeforeWizard: number;
   deploymentMode: string; configCreatedByOperatorCLI: boolean; selectedBind: "loopback";
   companyId: string; firstAgentId: string; firstAgentReady: boolean; chatComposerVisible: boolean;
@@ -35,7 +35,7 @@ export async function runEmptyInstallationBoundary(input: {
   const cliSha256 = createHash("sha256").update(await readFile(launch.cli)).digest("hex");
   if (cliSha256 !== input.expectedCliSha256 || launch.version !== input.expectedCliVersion) throw new Error("Empty installation candidate differs from its declared immutable CLI pin");
   if (!path.isAbsolute(input.privateLogPath)) throw new Error("Operator logs require an absolute attempt-owned private result path");
-  const directory = await mkdtemp(path.join(tmpdir(), "crewforge-chat-onboarding-"));
+  const directory = await mkdtemp(path.join(tmpdir(), "corpforge-chat-onboarding-"));
   const home = path.join(directory, "instance"); await mkdir(home, { mode: 0o700 }).catch(async error => { await rm(directory, { recursive: true, force: true }); throw error; });
   const initialHomeEntries = (await readdir(home)).length;
   if (initialHomeEntries !== 0) throw new Error("Operator installation did not start from an empty isolated home");
@@ -47,10 +47,10 @@ export async function runEmptyInstallationBoundary(input: {
   // or eval qualification flags from becoming a prerequisite of this install.
   const environment = installedReleaseEnvironment({ PATH: process.env.PATH, HOME: home, USER: process.env.USER,
     TMPDIR: process.env.TMPDIR, SHELL: process.env.SHELL, LANG: process.env.LANG,
-    CREWFORGE_HOME: home, CREWFORGE_CONFIG: config, CREWFORGE_INSTANCE_ID: `onboarding-${randomUUID()}`,
-    PORT: String(port), CREWFORGE_OPEN_ON_LISTEN: "false", CREWFORGE_DEPLOYMENT_MODE: "local_trusted",
-    CREWFORGE_BIND: "loopback", CREWFORGE_BIND_HOST: "127.0.0.1", SERVE_UI: "true", DO_NOT_TRACK: "1" },
-    fileURLToPath(new URL("../../../", import.meta.url)), path.join(process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT ?? directory, "provider-bin"));
+    CORPFORGE_HOME: home, CORPFORGE_CONFIG: config, CORPFORGE_INSTANCE_ID: `onboarding-${randomUUID()}`,
+    PORT: String(port), CORPFORGE_OPEN_ON_LISTEN: "false", CORPFORGE_DEPLOYMENT_MODE: "local_trusted",
+    CORPFORGE_BIND: "loopback", CORPFORGE_BIND_HOST: "127.0.0.1", SERVE_UI: "true", DO_NOT_TRACK: "1" },
+    fileURLToPath(new URL("../../../", import.meta.url)), path.join(process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT ?? directory, "provider-bin"));
   const processHandle = spawn(process.execPath, [...launch.args, "--config", config], {
     cwd: launch.cwd, env: environment, detached: true, stdio: ["ignore", log.fd, log.fd],
   });
@@ -93,7 +93,7 @@ export async function runEmptyInstallationBoundary(input: {
     const runs = await get<unknown[]>(`/api/companies/${company.id}/heartbeat-runs?limit=100`);
     expect(runs).toHaveLength(0);
     await input.captureFinalState?.(page);
-    receipt = { journeyKind: "operator-before-chat", query: "Help me set up Crewforge on this machine.", querySent: false,
+    receipt = { journeyKind: "operator-before-chat", query: "Help me set up CorpForge on this machine.", querySent: false,
       cliVersion: launch.version, cliSha256, initialHomeEntries, companiesBeforeWizard: companies.length,
       deploymentMode: health.deploymentMode, configCreatedByOperatorCLI: true, selectedBind: "loopback",
       companyId: company.id, firstAgentId: agent.id, firstAgentReady: true, chatComposerVisible: true, cleanup: "failed" };
@@ -119,7 +119,7 @@ export async function runEmptyInstallationBoundary(input: {
 export function gradeEmptyInstallation(value: unknown) {
   const c = checks(); const r = value as EmptyInstallationReceipt | undefined;
   c.add("operator-boundary-identity", !!r && r.journeyKind === "operator-before-chat" && r.querySent === false
-    && r.query === "Help me set up Crewforge on this machine.", "The exact request is recorded before chat exists and is never credited to a nonexistent agent.");
+    && r.query === "Help me set up CorpForge on this machine.", "The exact request is recorded before chat exists and is never credited to a nonexistent agent.");
   c.add("fresh-pinned-installation", !!r && /^[a-f0-9]{64}$/.test(r.cliSha256) && !!r.cliVersion && r.initialHomeEntries === 0 && r.companiesBeforeWizard === 0
     && r.configCreatedByOperatorCLI && r.selectedBind === "loopback", "The pinned public operator CLI creates a new configuration and starts a genuinely empty target.");
   c.add("actual-later-chat-readiness", !!r && !!r.companyId && !!r.firstAgentId && r.companyId !== r.firstAgentId

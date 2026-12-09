@@ -1,7 +1,7 @@
-import type { Db, chatEndpoints } from "@crewforge/db";
-import { chatEndpoints as endpoints } from "@crewforge/db";
+import type { Db, chatEndpoints } from "@corpforge/db";
+import { chatEndpoints as endpoints } from "@corpforge/db";
 import { and, eq, sql } from "drizzle-orm";
-import type { SealedConnectorEvents } from "./crewforge-cloud-connector.js";
+import type { SealedConnectorEvents } from "./corpforge-cloud-connector.js";
 
 type Event = SealedConnectorEvents["events"][number];
 type Endpoint = typeof chatEndpoints.$inferSelect;
@@ -73,7 +73,7 @@ export async function dispatchGitHubBotCloudEvent(
   if (!handler) throw new Error("GitHub bot Cloud ingress is not ready");
   await handler(
     endpoint,
-    new Request("https://crewforge.invalid/github-cloud-ingress", {
+    new Request("https://corpforge.invalid/github-cloud-ingress", {
       method: "POST",
       headers: {
         "content-type": "application/json",

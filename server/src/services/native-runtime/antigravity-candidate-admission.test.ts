@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { QUALIFIED_ACPX_PROFILES } from "../../vendor/crewforge-runner/index.js";
+import { QUALIFIED_ACPX_PROFILES } from "../../vendor/corpforge-runner/index.js";
 import { ANTIGRAVITY_CANDIDATE_ADMISSION_ENV, resolveAntigravityCandidateAdmission } from "./acpx-qualification.js";
-import { resolveCrewforgeRunnerNativeProviderInput, resolveCrewforgeRunnerProviderProfile } from "./provider-profile.js";
+import { resolveCorpforgeRunnerNativeProviderInput, resolveCorpforgeRunnerProviderProfile } from "./provider-profile.js";
 import { resolveNativeRuntimeMode } from "./runtime-mode.js";
 
 const companyId = "candidate-company";
 const model = "gemini-3.8-flash-low";
 const config = { provider: "acpx", acpxAgent: "antigravity", model };
 const localHost = process.platform === "darwin" && process.arch === "arm64";
-const distributions = JSON.parse(readFileSync(new URL("../../../../packages/crewforge-runner/antigravity-distributions.json", import.meta.url), "utf8"));
-const admission = () => ({ schema: "crewforge.acpx-candidate-admission.v1", companyId,
+const distributions = JSON.parse(readFileSync(new URL("../../../../packages/corpforge-runner/antigravity-distributions.json", import.meta.url), "utf8"));
+const admission = () => ({ schema: "corpforge.acpx-candidate-admission.v1", companyId,
   agent: "antigravity", model, profileDigest: QUALIFIED_ACPX_PROFILES.antigravity.commandDigest,
   nativeClosureDigest: `sha256:${distributions.platforms["darwin-arm64"].closureSha256}`,
   platform: "darwin", architecture: "arm64", expiresAt: Date.now() + 60_000 });
@@ -22,16 +22,16 @@ describe("Antigravity operator candidate admission", () => {
     vi.stubEnv(ANTIGRAVITY_CANDIDATE_ADMISSION_ENV, undefined);
     const injected = { ...config, candidateAdmission: admission(),
       env: { [ANTIGRAVITY_CANDIDATE_ADMISSION_ENV]: JSON.stringify(admission()) } };
-    expect(() => resolveCrewforgeRunnerProviderProfile(injected, { companyId }))
-      .toThrow(expect.objectContaining({ code: "crewforge_runner_acpx_agent_unavailable" }));
+    expect(() => resolveCorpforgeRunnerProviderProfile(injected, { companyId }))
+      .toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_agent_unavailable" }));
   });
 
   it("requires explicit company authority and never projects it to another company", () => {
     vi.stubEnv(ANTIGRAVITY_CANDIDATE_ADMISSION_ENV, JSON.stringify(admission()));
     expect(resolveAntigravityCandidateAdmission({})).toBeUndefined();
     expect(resolveAntigravityCandidateAdmission({ companyId: "another-company", model })).toBeUndefined();
-    expect(() => resolveCrewforgeRunnerProviderProfile(config)).toThrow(/awaiting native Runner acceptance/);
-    expect(() => resolveCrewforgeRunnerProviderProfile(config, { companyId: "another-company" }))
+    expect(() => resolveCorpforgeRunnerProviderProfile(config)).toThrow(/awaiting native Runner acceptance/);
+    expect(() => resolveCorpforgeRunnerProviderProfile(config, { companyId: "another-company" }))
       .toThrow(/awaiting native Runner acceptance/);
   });
 
@@ -43,13 +43,13 @@ describe("Antigravity operator candidate admission", () => {
       return;
     }
     expect(resolveAntigravityCandidateAdmission({ companyId })).toMatchObject({ companyId, model, agent: "antigravity" });
-    expect(resolveCrewforgeRunnerProviderProfile(config, { companyId })).toMatchObject(config);
-    expect(resolveCrewforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config, companyId }))
+    expect(resolveCorpforgeRunnerProviderProfile(config, { companyId })).toMatchObject(config);
+    expect(resolveCorpforgeRunnerNativeProviderInput({ backend: "acpx_runtime", adapterConfig: config, companyId }))
       .toMatchObject({ ...config, acpxPermissionMode: "approve-all" });
-    expect(() => resolveCrewforgeRunnerProviderProfile({ ...config, model: "different-model" }, { companyId }))
-      .toThrow(expect.objectContaining({ code: "crewforge_runner_acpx_qualification_invalid" }));
+    expect(() => resolveCorpforgeRunnerProviderProfile({ ...config, model: "different-model" }, { companyId }))
+      .toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_qualification_invalid" }));
     expect(resolveNativeRuntimeMode({ enabled: false, runtimeConfig: {}, adapterConfig: config,
-      agent: { id: "candidate-agent", companyId, adapterType: "crewforge_runner", status: "active" },
+      agent: { id: "candidate-agent", companyId, adapterType: "corpforge_runner", status: "active" },
       issue: { id: "candidate-task", workMode: "standard" }, target: { kind: "local" }, workspaceId: null }))
       .toMatchObject({ kind: "native", profile: { backend: "acpx_runtime" } });
   });
@@ -61,7 +61,7 @@ describe("Antigravity operator candidate admission", () => {
   ])("rejects expired, changed or broad operator authorization %j", changes => {
     vi.stubEnv(ANTIGRAVITY_CANDIDATE_ADMISSION_ENV, JSON.stringify({ ...admission(), ...changes }));
     expect(() => resolveAntigravityCandidateAdmission({ companyId, model })).toThrow();
-    expect(() => resolveCrewforgeRunnerProviderProfile(config, { companyId }))
-      .toThrow(expect.objectContaining({ code: "crewforge_runner_acpx_qualification_invalid" }));
+    expect(() => resolveCorpforgeRunnerProviderProfile(config, { companyId }))
+      .toThrow(expect.objectContaining({ code: "corpforge_runner_acpx_qualification_invalid" }));
   });
 });

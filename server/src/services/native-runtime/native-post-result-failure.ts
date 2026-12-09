@@ -1,4 +1,4 @@
-import { NativeSessionCloseUnrecoverableError } from "../../vendor/crewforge-runner/index.js";
+import { NativeSessionCloseUnrecoverableError } from "../../vendor/corpforge-runner/index.js";
 
 /**
  * Closed labels for a native execution failure after its result was accepted.

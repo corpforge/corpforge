@@ -1,9 +1,9 @@
 import { connectionManagementService } from "../services/connection-management.js";
 import { chatCredentialRotationId, connectionIntentService, savedChatSetupPath } from "../services/connection-intents.js";
-import { companies } from "@crewforge/db";
+import { companies } from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import { requiredConnectionUserAction, filterConnectionManagementRows, connectionManagementGuard, connectionRequestContext, connectionRequestUserId } from "./connection-management-authz.js";
-import { slackTestMessageSchema, slackRegistrationSchema, slackSetupActionSchema, slackManagedProvisionSchema } from "@crewforge/shared";
+import { slackTestMessageSchema, slackRegistrationSchema, slackSetupActionSchema, slackManagedProvisionSchema } from "@corpforge/shared";
 import { isCrossSiteOAuthCallbackNavigation, oauthCallbackInterstitialHtml } from "../lib/oauth-browser-return.js";
 import {
   Router,
@@ -12,8 +12,8 @@ import {
 } from "express";
 import { z } from "zod";
 import { githubChatManagementService } from "../services/chat-github-management.js";
-import { updateGitHubChatConfigurationSchema } from "@crewforge/shared";
-import type { Db } from "@crewforge/db";
+import { updateGitHubChatConfigurationSchema } from "@corpforge/shared";
+import type { Db } from "@corpforge/db";
 import {
   CHAT_PROVIDERS,
   configureChatEndpointSchema,
@@ -31,7 +31,7 @@ import {
   updateChatEndpointSchema,
   type ChatProvider,
   type ConnectionRequiredUserAction,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import {
   chatChannelService,
@@ -124,7 +124,7 @@ export function chatChannelRoutes(db: Db, options: ChatChannelRouteOptions) {
   async function assertIdentityLinkAccess(req: ExpressRequest) {
     assertBoard(req);
     const userId = actorUserId(req);
-    if (!userId) throw badRequest("A signed-in Crewforge user is required");
+    if (!userId) throw badRequest("A signed-in CorpForge user is required");
     // Enforce rollout here: invited nonmembers cannot read the board's
     // experimental-settings API. A private token never bypasses this gate.
     const experimental = await instanceSettingsService(db).getExperimental();
@@ -315,7 +315,7 @@ export function chatChannelRoutes(db: Db, options: ChatChannelRouteOptions) {
 
   const githubUser = (req: ExpressRequest) => {
     const userId = actorUserId(req);
-    if (!userId) throw badRequest("Sign in to your Crewforge account to set up this bot");
+    if (!userId) throw badRequest("Sign in to your CorpForge account to set up this bot");
     return userId;
   };
   router.get("/chat-endpoints/:endpointId/github/configuration", managementGuard("connections:read", "GET /chat-endpoints/:endpointId/github/configuration"), async (req, res) => {
@@ -486,13 +486,13 @@ export function chatChannelRoutes(db: Db, options: ChatChannelRouteOptions) {
   router.post("/chat-endpoints/:endpointId/finish", managementGuard("connections:configure", "POST /chat-endpoints/:endpointId/finish"), async (req, res) => {
     if (!(await assertEndpointManagementAccess(req, res))) return;
     const userId = actorUserId(req);
-    if (!userId) throw badRequest("A signed-in Crewforge user is required");
+    if (!userId) throw badRequest("A signed-in CorpForge user is required");
     res.json(await service.finishSlackSetup(endpointId(req), userId, connectionRequestContext(req)));
   });
   router.get("/chat-endpoints/:endpointId/test-status", managementGuard("connections:read", "GET /chat-endpoints/:endpointId/test-status"), async (req, res) => {
     if (!(await assertEndpointAccess(req, res, service))) return;
     const userId = actorUserId(req);
-    if (!userId) throw badRequest("A signed-in Crewforge user is required");
+    if (!userId) throw badRequest("A signed-in CorpForge user is required");
     res.set("Cache-Control", "no-store");
     res.json(await service.setupTestStatus(endpointId(req), userId));
   });

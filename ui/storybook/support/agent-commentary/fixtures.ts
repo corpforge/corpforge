@@ -1,5 +1,5 @@
-import { type AgentCommentaryDetail } from "@crewforge/shared";
-import { storybookAgents } from "../../fixtures/crewforgeData";
+import { type AgentCommentaryDetail } from "@corpforge/shared";
+import { storybookAgents } from "../../fixtures/corpforgeData";
 import { prepareFixtureApi, type FixtureState } from "../capability-gaps/api";
 
 export const commentaryAgents = ["Amy (Opus)", "Codie", "VoC", "Fry (Codex)"].map((name, index) => ({

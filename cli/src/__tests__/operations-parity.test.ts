@@ -32,8 +32,8 @@ async function run(args: string[]): Promise<void> {
 describe("operations parity commands", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    delete process.env.CREWFORGE_API_KEY;
-    delete process.env.CREWFORGE_API_URL;
+    delete process.env.CORPFORGE_API_KEY;
+    delete process.env.CORPFORGE_API_URL;
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
   });

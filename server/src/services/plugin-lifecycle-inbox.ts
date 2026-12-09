@@ -1,8 +1,8 @@
-import { withAccountHomeSecretMutationLock } from "@crewforge/adapter-codex-local/server";
+import { withAccountHomeSecretMutationLock } from "@corpforge/adapter-codex-local/server";
 import { projectInstanceSecretService, type ProjectSecretSnapshot } from "./project-instance-secrets.js";
 import { publishActivity, type ActivityPublication } from "./activity-log.js";
-import { pluginCompanySettings, pluginLifecycleAcknowledgments, pluginLifecycleResourceCursors, plugins, resourceLifecycleEvents, type Db } from "@crewforge/db";
-import type { ResourceLifecycleEvent } from "@crewforge/plugin-sdk";
+import { pluginCompanySettings, pluginLifecycleAcknowledgments, pluginLifecycleResourceCursors, plugins, resourceLifecycleEvents, type Db } from "@corpforge/db";
+import type { ResourceLifecycleEvent } from "@corpforge/plugin-sdk";
 import { z } from "zod";
 import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import { badRequest, conflict, forbidden, notFound } from "../errors.js";

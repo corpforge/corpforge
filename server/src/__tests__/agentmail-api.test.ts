@@ -12,7 +12,7 @@ import {
   normalizeAgentmailEvent,
   verifyAgentmailWebhook,
 } from "../services/agentmail-api.js";
-import { emailSendSchema } from "@crewforge/shared";
+import { emailSendSchema } from "@corpforge/shared";
 import { buildRunnerApiCatalog } from "../services/native-runtime/runner-api-catalog.js";
 
 const message = (extra = {}) =>

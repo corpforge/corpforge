@@ -7,11 +7,11 @@ import { fileURLToPath } from "node:url";
 import { and, eq, sql } from "drizzle-orm";
 import express from "express";
 import request from "supertest";
-import { activityLog, agentApiKeys, agentCommentary, agents, authUsers, companies, companyMemberships, heartbeatRuns, issues, nativeRunResults, principalPermissionGrants } from "@crewforge/db";
+import { activityLog, agentApiKeys, agentCommentary, agents, authUsers, companies, companyMemberships, heartbeatRuns, issues, nativeRunResults, principalPermissionGrants } from "@corpforge/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
 import { submitAgentCommentary } from "../services/agent-commentary.js";
-import { CrewforgeRunnerToolAuthority } from "../services/native-runtime/crewforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 import { isSecretSensitiveHttpRequest } from "../middleware/http-log-policy.js";
 import { startRunnerApiTestServer } from "./helpers/runner-api-server.js";
 import { ensureNativeCompletionContract } from "../services/native-runtime/completion-contracts.js";
@@ -24,18 +24,18 @@ import { NEW_STANDARD_AGENT_DEFAULT_GRANT_KEYS } from "../lib/agent-permissions.
 describe("internal agent commentary through both transports", () => {
   let server: Awaited<ReturnType<typeof startRunnerApiTestServer>>;
   let home: string;
-  const oldHome = process.env.CREWFORGE_HOME;
-  const oldSecret = process.env.CREWFORGE_AGENT_JWT_SECRET;
+  const oldHome = process.env.CORPFORGE_HOME;
+  const oldSecret = process.env.CORPFORGE_AGENT_JWT_SECRET;
   beforeAll(async () => {
-    home = await mkdtemp(join(tmpdir(), "crewforge-commentary-"));
-    process.env.CREWFORGE_HOME = home;
-    process.env.CREWFORGE_AGENT_JWT_SECRET = randomUUID();
+    home = await mkdtemp(join(tmpdir(), "corpforge-commentary-"));
+    process.env.CORPFORGE_HOME = home;
+    process.env.CORPFORGE_AGENT_JWT_SECRET = randomUUID();
     server = await startRunnerApiTestServer();
   }, 90_000);
   afterAll(async () => {
     await server?.close();
-    if (oldHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = oldHome;
-    if (oldSecret === undefined) delete process.env.CREWFORGE_AGENT_JWT_SECRET; else process.env.CREWFORGE_AGENT_JWT_SECRET = oldSecret;
+    if (oldHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = oldHome;
+    if (oldSecret === undefined) delete process.env.CORPFORGE_AGENT_JWT_SECRET; else process.env.CORPFORGE_AGENT_JWT_SECRET = oldSecret;
     if (home) await rm(home, { recursive: true, force: true });
   });
   type Fixture = Awaited<ReturnType<typeof server.fixture>>;
@@ -49,7 +49,7 @@ describe("internal agent commentary through both transports", () => {
   }
   async function post(f: Fixture & { token: string }, value: unknown, companyId = f.companyId) {
     return fetch(`${server.apiUrl}/api/companies/${companyId}/agent-commentary`, {
-      method: "POST", headers: { authorization: `Bearer ${f.token}`, "X-Crewforge-Run-Id": f.runId, "Content-Type": "application/json" }, body: JSON.stringify(value),
+      method: "POST", headers: { authorization: `Bearer ${f.token}`, "X-Corpforge-Run-Id": f.runId, "Content-Type": "application/json" }, body: JSON.stringify(value),
     });
   }
 
@@ -65,7 +65,7 @@ describe("internal agent commentary through both transports", () => {
 
   it.each(["standard", "ask", "planning"] as const)("exposes native feedback in %s and persists only feedback plus a content-free audit", async (mode) => {
     const f = await server.fixture({ mode });
-    const authority = new CrewforgeRunnerToolAuthority(server.db, { ...f, workMode: mode });
+    const authority = new CorpforgeRunnerToolAuthority(server.db, { ...f, workMode: mode });
     expect(authority.definitions().map(t => t.name)).toEqual(expect.arrayContaining(["submit_complaint", "submit_suggestion"]));
     const before = await f.snapshot();
     for (const tool of ["submit_complaint", "submit_suggestion"]) {
@@ -206,7 +206,7 @@ describe("internal agent commentary through both transports", () => {
     await server.db.insert(heartbeatRuns).values({ id: replacementId, companyId: native.companyId, agentId: native.agentId, status: "running", invocationSource: "on_demand" });
     await server.db.update(issues).set({ executionRunId: replacementId }).where(eq(issues.id, native.issueId));
     await expect(native.authority.execute({ tool: "submit_suggestion", callId: "stale", arguments: input })).rejects.toThrow();
-    const reviewer = new CrewforgeRunnerToolAuthority(server.db, { ...native, nativeReview: { nativeReviewInteractionId: randomUUID(), nativeReviewDecisionId: randomUUID() } });
+    const reviewer = new CorpforgeRunnerToolAuthority(server.db, { ...native, nativeReview: { nativeReviewInteractionId: randomUUID(), nativeReviewDecisionId: randomUUID() } });
     expect(reviewer.definitions().map(t => t.name)).not.toContain("submit_complaint");
     expect(reviewer.definitions().map(t => t.name)).not.toContain("submit_suggestion");
     await expect(reviewer.execute({ tool: "submit_complaint", callId: "review", arguments: input })).rejects.toThrow();
@@ -272,11 +272,11 @@ describe("internal agent commentary through both transports", () => {
 
   it("runs the legacy stdin helper and handles failure silently without exposing its body", async () => {
     const f = await legacy();
-    const helper = fileURLToPath(new URL("../../../skills/crewforge/scripts/submit-agent-commentary.mjs", import.meta.url));
+    const helper = fileURLToPath(new URL("../../../skills/corpforge/scripts/submit-agent-commentary.mjs", import.meta.url));
     const body = "Quotes, `backticks`, $(printf should-not-run), and emoji 😭 stay text.\n";
     async function run(apiUrl: string) {
       return new Promise<{ code: number | null; out: string; err: string }>((resolve, reject) => {
-        const child = spawn(process.execPath, [helper, "complaint", "helper-one"], { env: { ...process.env, CREWFORGE_API_URL: apiUrl, CREWFORGE_API_KEY: f.token, CREWFORGE_COMPANY_ID: f.companyId, CREWFORGE_RUN_ID: f.runId }, stdio: "pipe" });
+        const child = spawn(process.execPath, [helper, "complaint", "helper-one"], { env: { ...process.env, CORPFORGE_API_URL: apiUrl, CORPFORGE_API_KEY: f.token, CORPFORGE_COMPANY_ID: f.companyId, CORPFORGE_RUN_ID: f.runId }, stdio: "pipe" });
         let out = "", err = "";
         child.stdout.on("data", c => out += c); child.stderr.on("data", c => err += c);
         child.on("error", reject); child.on("close", code => resolve({ code, out, err }));

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { agentWakeupRequests, chatConversations, chatDeliveries, chatMessageLinks, createDb, heartbeatRuns,
-  issueComments, issues, type Db } from "@crewforge/db";
+  issueComments, issues, type Db } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../../__tests__/helpers/embedded-postgres.js";
 import { seedBoundChatAuthorization } from "../../../__tests__/helpers/bound-chat-authorization.js";
 import { authorizeChatConversationForBoundRun } from "../../../services/native-runtime/chat-attachment-reuse.js";
@@ -15,7 +15,7 @@ import { createAdmissionTransactionScope, createPostgresWakeQueueAdapter, create
   createWakeAdmissionWriter } from "./postgres.js";
 
 const support = await getEmbeddedPostgresTestSupport();
-const CONTEXT_KEY = "_crewforgeWakeContext";
+const CONTEXT_KEY = "_corpforgeWakeContext";
 
 // PAP-4244 on staging. The work-intent outbox saved two unanswered GitHub
 // messages as a plain deferred wake: it records no chat conversation. A new
@@ -124,7 +124,7 @@ describe.skipIf(!support.supported)("chat wake batches stay within one conversat
 
   async function attest(context: Record<string, unknown>) {
     return authorizeChatConversationForBoundRun(db, { companyId: f.companyId, issueId: f.issueId, agentId: f.agentId,
-      runId: f.runId }, { ...context, crewforgeHarnessCheckedOut: true }, "read");
+      runId: f.runId }, { ...context, corpforgeHarnessCheckedOut: true }, "read");
   }
 
   async function saveUndelivered(commentIds: string[]) {
@@ -316,7 +316,7 @@ describe.skipIf(!support.supported)("chat wake batches stay within one conversat
       commentId: reply, wakeCommentId: reply, [CONTEXT_KEY]: merged } }).where(eq(agentWakeupRequests.id, savedId));
     expect(merged).toMatchObject({ wakeCommentIds: [earlier, reply], chatConversationId: f.conversationId });
     // This is the shape that failed on staging.
-    await expect(attest(merged)).rejects.toThrow("crewforge_runner_chat_attachment_binding_denied");
+    await expect(attest(merged)).rejects.toThrow("corpforge_runner_chat_attachment_binding_denied");
 
     const release = releaseIssue();
     await db.update(heartbeatRuns).set({ status: "succeeded", finishedAt: new Date() }).where(eq(heartbeatRuns.id, f.runId));

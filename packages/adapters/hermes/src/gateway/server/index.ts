@@ -1,4 +1,4 @@
-import type { AdapterSessionCodec } from "@crewforge/adapter-utils";
+import type { AdapterSessionCodec } from "@corpforge/adapter-utils";
 
 export { execute, resolveSessionKey, parseSseFramesForTest, mapFinalResultForTest } from "./execute.js";
 export { testEnvironment } from "./test.js";

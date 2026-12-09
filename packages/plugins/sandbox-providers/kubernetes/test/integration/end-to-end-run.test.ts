@@ -3,20 +3,20 @@
  *
  * PREREQUISITES (operator must perform before running this test):
  *   1. Create the kind cluster:
- *        kind create cluster --name crewforge
+ *        kind create cluster --name corpforge
  *   2. Pre-load the alpine image so the Job can start without network access:
  *        docker pull alpine:3.20
- *        docker tag alpine:3.20 localhost/crewforge-agent:latest
- *        kind load docker-image localhost/crewforge-agent:latest --name crewforge
+ *        docker tag alpine:3.20 localhost/corpforge-agent:latest
+ *        kind load docker-image localhost/corpforge-agent:latest --name corpforge
  *   3. For the sandbox-cr backend test, the agent-sandbox controller must be installed:
  *        kubectl apply -f https://github.com/kubernetes-sigs/agent-sandbox/releases/latest/download/install.yaml
- *      And a tini-bearing image pre-loaded (e.g. the same localhost/crewforge-agent:latest
+ *      And a tini-bearing image pre-loaded (e.g. the same localhost/corpforge-agent:latest
  *      if it includes /usr/bin/tini and /bin/sh).
  *   4. Set the env var and run:
  *        RUN_K8S_INTEGRATION_TESTS=1 pnpm test
  *
  * The namespace is derived from companySlug ("spike-e2e") + namespacePrefix
- * ("crewforge-"), resolving to "crewforge-spike-e2e".
+ * ("corpforge-"), resolving to "corpforge-spike-e2e".
  */
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -26,7 +26,7 @@ import { execInPod } from "../../src/pod-exec.js";
 import { sandboxCrOrchestrator } from "../../src/sandbox-cr-orchestrator.js";
 import { deleteNamespaceIfExists, kubectl, readKindKubeconfig } from "./_kind-harness.js";
 
-const NAMESPACE = "crewforge-spike-e2e";
+const NAMESPACE = "corpforge-spike-e2e";
 
 describe("plugin-kubernetes end-to-end", () => {
   beforeAll(() => {
@@ -75,13 +75,13 @@ describe("plugin-kubernetes end-to-end", () => {
       const all = kubectl(
         `get sa,role,rolebinding,resourcequota,limitrange,networkpolicy -n ${NAMESPACE} -o name`,
       );
-      expect(all).toContain("serviceaccount/crewforge-tenant-sa");
-      expect(all).toContain("role.rbac.authorization.k8s.io/crewforge-tenant-role");
-      expect(all).toContain("rolebinding.rbac.authorization.k8s.io/crewforge-tenant-rb");
-      expect(all).toContain("resourcequota/crewforge-quota");
-      expect(all).toContain("limitrange/crewforge-limits");
-      expect(all).toContain("networkpolicy.networking.k8s.io/crewforge-deny-all");
-      expect(all).toContain("networkpolicy.networking.k8s.io/crewforge-egress-allow");
+      expect(all).toContain("serviceaccount/corpforge-tenant-sa");
+      expect(all).toContain("role.rbac.authorization.k8s.io/corpforge-tenant-role");
+      expect(all).toContain("rolebinding.rbac.authorization.k8s.io/corpforge-tenant-rb");
+      expect(all).toContain("resourcequota/corpforge-quota");
+      expect(all).toContain("limitrange/corpforge-limits");
+      expect(all).toContain("networkpolicy.networking.k8s.io/corpforge-deny-all");
+      expect(all).toContain("networkpolicy.networking.k8s.io/corpforge-egress-allow");
 
       // Verify the namespace has PSS-restricted labels
       const ns = kubectl(`get namespace ${NAMESPACE} -o jsonpath='{.metadata.labels}'`);

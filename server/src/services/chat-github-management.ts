@@ -1,7 +1,7 @@
 import type { ConnectionManagementContext } from "./connection-management.js";
 import { githubBotCredentials } from "./chat-github-client.js";
 import { toolAccessPolicyService } from "./tool-access-policy.js";
-import { agents, toolCatalogEntries } from "@crewforge/db";
+import { agents, toolCatalogEntries } from "@corpforge/db";
 import { GITHUB_BOT_TOOLS, syncGitHubBotTools } from "./chat-github-tools.js";
 import { and, desc, eq, sql } from "drizzle-orm";
 import {
@@ -15,12 +15,12 @@ import {
   connectionGrants,
   toolConnections,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   defaultGitHubReviewPolicy,
   updateGitHubChatConfigurationSchema,
   type GitHubChatConfiguration,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { HttpError, badRequest, conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { toolAccessService } from "./tool-access.js";
 import { logActivity } from "./activity-log.js";
@@ -117,7 +117,7 @@ export function githubChatManagementService(db: Db, fetchImpl = fetch) {
           and(
             eq(chatIdentityLinks.companyId, bot.companyId),
             eq(chatIdentityLinks.endpointId, endpointId),
-            eq(chatIdentityLinks.crewforgeUserId, person.userId),
+            eq(chatIdentityLinks.corpforgeUserId, person.userId),
             eq(chatIdentityLinks.status, "linked"),
             eq(chatExternalPrincipals.externalId, person.githubUserId),
           ),
@@ -302,9 +302,9 @@ export function githubChatManagementService(db: Db, fetchImpl = fetch) {
           ),
         )
         .for("update");
-      if (prior?.status === "linked" && prior.crewforgeUserId !== userId)
+      if (prior?.status === "linked" && prior.corpforgeUserId !== userId)
         throw conflict(
-          "This GitHub account is already linked to another Crewforge member",
+          "This GitHub account is already linked to another CorpForge member",
         );
       if (verified.grantId) {
       const [grant] = await tx
@@ -326,7 +326,7 @@ export function githubChatManagementService(db: Db, fetchImpl = fetch) {
         companyId: bot.companyId,
         endpointId,
         principalId: principal!.id,
-        crewforgeUserId: userId,
+        corpforgeUserId: userId,
         status: "linked" as const,
         confirmedAt: new Date(),
         revokedAt: null,
@@ -506,9 +506,9 @@ export function githubChatManagementService(db: Db, fetchImpl = fetch) {
         label: "Agent runtime supports bot tools",
         ok:
           !!agent &&
-          ["crewforge_runner", "codex_local"].includes(agent.adapterType),
+          ["corpforge_runner", "codex_local"].includes(agent.adapterType),
         detail:
-          "Use Crewforge Runner or Codex with managed MCP tools. Low-trust execution also requires a valid scoped boundary and isolated sandbox; the test task proves runtime execution.",
+          "Use CorpForge Runner or Codex with managed MCP tools. Low-trust execution also requires a valid scoped boundary and isolated sandbox; the test task proves runtime execution.",
       });
       const [savedConfig] = await db
         .select()
@@ -593,7 +593,7 @@ export function githubChatManagementService(db: Db, fetchImpl = fetch) {
             applicationKey: "github-chat",
             connectionId: bot.connectionId,
             catalogEntryId: entry.id,
-            providerType: "crewforge_github_chat",
+            providerType: "corpforge_github_chat",
             upstreamToolName: entry.toolName,
             riskLevel: entry.riskLevel,
             arguments: {},

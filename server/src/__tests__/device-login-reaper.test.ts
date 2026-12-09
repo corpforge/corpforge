@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import type { AgentAdapterType } from "@crewforge/shared";
+import type { AgentAdapterType } from "@corpforge/shared";
 import {
   createDeviceLoginReaper,
   type LoginLeaseRef,

@@ -1,10 +1,10 @@
-# Speed with a crewforge-sized workspace
+# Speed with a corpforge-sized workspace
 
 Status: measured 2026-11-08. Follows [`2026-11-07-warm-follow-up-ttft.md`](2026-11-07-warm-follow-up-ttft.md).
 
 ## Summary
 
-- **Locally, follow-ups are fast and first turns are not.** A first turn takes 31–34 s to first token in a fresh crewforge clone, mostly the repository's own `provision-worktree.sh` (about 20 s). Follow-ups take 7 s.
+- **Locally, follow-ups are fast and first turns are not.** A first turn takes 31–34 s to first token in a fresh corpforge clone, mostly the repository's own `provision-worktree.sh` (about 20 s). Follow-ups take 7 s.
 - **On Daytona, every follow-up turn re-uploaded the whole workspace.** With a default environment a follow-up took 30 s, because each turn got a new sandbox and synced the repository into it again (13–22 s), then started a new runner (8–9 s).
 - **A reusable warm sandbox removes that wait.** The same follow-up takes 8.1 s (Codex) and 10.3 s (Claude). An agent that never chose a lifecycle, in an environment that inherits it, now runs Codex, OpenCode and Claude warm on a sandbox.
 - **The wait was invisible in the run log.** It sat inside one opaque `heartbeat.prepare_after_environment` span. Named preparation phases are now run-log spans too.
@@ -12,7 +12,7 @@ Status: measured 2026-11-08. Follows [`2026-11-07-warm-follow-up-ttft.md`](2026-
 ## Method
 
 - Driver: [`tests/restart-chaos/ttft-baseline.ts`](../../tests/restart-chaos/ttft-baseline.ts).
-  - `--workspace-repo` gives a fresh clone of enrik-0/crewforge at origin/master (14.8k files, 484 MB, no `node_modules`) as the project's primary workspace, with git_worktree isolation. The repository's `scripts/provision-worktree.sh` runs automatically, as for a real user.
+  - `--workspace-repo` gives a fresh clone of corpforge/corpforge at origin/master (14.8k files, 484 MB, no `node_modules`) as the project's primary workspace, with git_worktree isolation. The repository's `scripts/provision-worktree.sh` runs automatically, as for a real user.
   - The `postfault` phase is the first follow-up after an idle K1 restart.
   - `--env daytona` (and `--daytona-warm` for the reusable warm fixture) uses the signed Runner image built from master c8822ffd4b.
 - One sample per cell, Codex and Claude. The figures are comment-to-first-token (`task.time_to_first_token`) from the run log only.

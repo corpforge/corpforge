@@ -1,5 +1,5 @@
 # Smoke test for the Windows installer: silent install, first start, silent
-# uninstall. It runs the app on its own port and with its own Crewforge home so
+# uninstall. It runs the app on its own port and with its own CorpForge home so
 # it never touches a developer instance.
 #
 #   powershell -File scripts/verify-installer.ps1 [-Installer <path>] [-InstallDir <dir>] [-Port 3199]
@@ -13,8 +13,8 @@ param(
 $ErrorActionPreference = "Stop"
 $desktopDir = Split-Path -Parent $PSScriptRoot
 if (-not $Installer) { $Installer = (Get-ChildItem (Join-Path $desktopDir "release") -Filter "*Setup*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName }
-if (-not $InstallDir) { $InstallDir = Join-Path ([IO.Path]::GetTempPath()) "crewforge-installer-check" }
-$work = Join-Path ([IO.Path]::GetTempPath()) "crewforge-installer-check-home"
+if (-not $InstallDir) { $InstallDir = Join-Path ([IO.Path]::GetTempPath()) "corpforge-installer-check" }
+$work = Join-Path ([IO.Path]::GetTempPath()) "corpforge-installer-check-home"
 $failures = New-Object System.Collections.Generic.List[string]
 
 function Step($text) { Write-Host "==> $text" }
@@ -30,10 +30,10 @@ $install = Start-Process -FilePath $Installer -ArgumentList @("/S", "/D=$Install
 Write-Host ("installer exit code {0} after {1:N0}s" -f $install.ExitCode, $sw.Elapsed.TotalSeconds)
 if ($install.ExitCode -ne 0) { Fail "installer exit code $($install.ExitCode)" }
 
-$exe = Join-Path $InstallDir "Crewforge Desktop.exe"
+$exe = Join-Path $InstallDir "CorpForge Desktop.exe"
 $runtime = Join-Path $InstallDir "resources\runtime\server"
 if (-not (Test-Path $exe)) { Fail "missing $exe" }
-foreach ($needed in @("dist\index.js", "ui-dist\index.html", "node_modules\@crewforge\db\package.json", "node_modules\express\package.json")) {
+foreach ($needed in @("dist\index.js", "ui-dist\index.html", "node_modules\@corpforge\db\package.json", "node_modules\express\package.json")) {
   if (-not (Test-Path (Join-Path $runtime $needed))) { Fail "missing $needed in the installed runtime" }
 }
 $fileCount = (Get-ChildItem -LiteralPath "\\?\$InstallDir" -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object).Count
@@ -44,8 +44,8 @@ if ($failures.Count -eq 0) {
   Step "Starting the installed app on port $Port"
   New-Item -ItemType Directory -Force $work | Out-Null
   $env:PORT = "$Port"
-  $env:CREWFORGE_HOME = $work
-  $logFile = Join-Path $env:APPDATA "Crewforge Desktop\logs\server.log"
+  $env:CORPFORGE_HOME = $work
+  $logFile = Join-Path $env:APPDATA "CorpForge Desktop\logs\server.log"
   if (Test-Path $logFile) { Remove-Item $logFile -Force }
   $app = Start-Process -FilePath $exe -PassThru
   $deadline = (Get-Date).AddSeconds($StartTimeoutSec)
@@ -75,7 +75,7 @@ Start-Sleep -Seconds 3
 Get-CimInstance Win32_Process -Filter "Name='postgres.exe'" | Where-Object { $_.CommandLine -like "*$InstallDir*" -or $_.CommandLine -like "*$work*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 Step "Uninstalling"
-$uninstaller = Join-Path $InstallDir "Uninstall Crewforge Desktop.exe"
+$uninstaller = Join-Path $InstallDir "Uninstall CorpForge Desktop.exe"
 if (Test-Path $uninstaller) {
   # _?= makes the uninstaller run in place and lets -Wait see it finish.
   $un = Start-Process -FilePath $uninstaller -ArgumentList @("/S", "_?=$InstallDir") -PassThru -Wait
@@ -89,7 +89,7 @@ if (Test-Path $uninstaller) {
 $left = 0
 if (Test-Path $InstallDir) {
   $left = (Get-ChildItem -LiteralPath "\\?\$InstallDir" -Recurse -Force -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -ne "Uninstall Crewforge Desktop.exe" } | Measure-Object).Count
+    Where-Object { $_.Name -ne "Uninstall CorpForge Desktop.exe" } | Measure-Object).Count
 }
 if ($left -gt 0) { Fail "$left items left after uninstall" }
 foreach ($dir in @($InstallDir, $work)) { if (Test-Path $dir) { cmd /c rd /s /q "\\?\$dir" } }

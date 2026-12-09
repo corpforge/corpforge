@@ -37,7 +37,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   createDurableChatWakeupRequest,
   assertDurableChatWakeupReceipt,
@@ -62,15 +62,15 @@ import {
   issueThreadInteractions,
   issueQuestionResponseDeliveries,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatProvider,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   isAgentStatusInvokable,
   CHAT_PROVIDERS,
   isUuidLike,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   nativeFailedRunRetryStateIsSafe,
@@ -254,7 +254,7 @@ export function createChatFailedRunRetry(db: Db, options: ChatFailedRunRetryOpti
       (!failedRetry && !workspacePreparation && run.errorCode !== "setup_failed") ||
       run.status !== "failed" || !run.finishedAt ||
       (failedRetry && run.sessionIdBefore !== null) ||
-      (dispatchOnlyProfile && JSON.stringify(run.runnerProfileJson) !== JSON.stringify({ adapterDispatch: { adapterType: "crewforge_runner" } })) ||
+      (dispatchOnlyProfile && JSON.stringify(run.runnerProfileJson) !== JSON.stringify({ adapterDispatch: { adapterType: "corpforge_runner" } })) ||
       !diagnostic || run.error !== diagnostic ||
       (workspacePreparation && run.usageJson !== null &&
         Object.keys(run.usageJson).some(key => key !== "ledgerScope")) ||
@@ -938,12 +938,12 @@ export function createChatFailedRunRetry(db: Db, options: ChatFailedRunRetryOpti
             accepted.canonicalSha256) ||
         (input.committedResponse.decisionId !== undefined &&
           input.committedResponse.decisionId !== coordinator.decisionId) ||
-        result?.schema !== "crewforge.run_result.v1" ||
+        result?.schema !== "corpforge.run_result.v1" ||
         result.reportedWorkDisposition !== "yielded" ||
         !Array.isArray(result.attentionRequests) ||
         result.attentionRequests.length !== 0 ||
         continuation?.kind !== "response_wake" ||
-        terminal?.schema !== "crewforge.prp.terminal.v1" ||
+        terminal?.schema !== "corpforge.prp.terminal.v1" ||
         terminal.turnTerminalState !== "completed" ||
         terminal.runTerminalState !== "succeeded" ||
         terminal.reportedWorkDisposition !== "yielded"

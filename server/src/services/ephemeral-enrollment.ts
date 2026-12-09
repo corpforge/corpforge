@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { readBuildCommit } from "../build-commit.js";
 import { loadConfig } from "../config.js";
 import { conflict, unauthorized } from "../errors.js";
@@ -19,22 +19,22 @@ export async function prepareOnlineEphemeralEnrollment(db: Db, attemptId: string
   const eligibility = await readEphemeralServerDataEligibility(db, { purpose: "startup" });
   if (!eligibility.eligible) throw conflict("Durable data migration is incomplete", { blockers: eligibility.blockers });
   const decisionSigningSecret = resolveDecisionSigningSecret({ allowCreate: false });
-  assertEphemeralServerConfig(loadConfig(), { ...process.env, CREWFORGE_EPHEMERAL_SERVER: "true",
-    CREWFORGE_DECISION_SIGNING_SECRET: decisionSigningSecret });
+  assertEphemeralServerConfig(loadConfig(), { ...process.env, CORPFORGE_EPHEMERAL_SERVER: "true",
+    CORPFORGE_DECISION_SIGNING_SECRET: decisionSigningSecret });
   const receipt = {
-    schema: "crewforge.online-ephemeral-enrollment.v1" as const,
+    schema: "corpforge.online-ephemeral-enrollment.v1" as const,
     attemptId, stackId, commit, deploymentId, observedAt: new Date().toISOString(),
     ephemeralServer: ephemeralServerEnabled(),
     decisionKeyDigest: createHash("sha256").update(decisionSigningSecret).digest("hex"),
     enrollmentReady: false as const,
   };
   if (control.exp * 1000 <= Date.now()) throw unauthorized("Cloud preparation assertion expired");
-  const bytes = createHash("sha256").update(`crewforge-ephemeral-preparation:v1:${stackId}:${control.requestId}`).digest().subarray(0, 16);
+  const bytes = createHash("sha256").update(`corpforge-ephemeral-preparation:v1:${stackId}:${control.requestId}`).digest().subarray(0, 16);
   bytes[6] = (bytes[6]! & 0x0f) | 0x50; bytes[8] = (bytes[8]! & 0x3f) | 0x80;
   const hex = bytes.toString("hex");
   const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   try {
-    const { publication } = await persistActivity(db, { companyId: cloudTenantPrimaryCompanyId(stackId), actorType: "system", actorId: "crewforge-cloud",
+    const { publication } = await persistActivity(db, { companyId: cloudTenantPrimaryCompanyId(stackId), actorType: "system", actorId: "corpforge-cloud",
       action: "instance.ephemeral_enrollment.prepared", entityType: "instance", entityId: stackId, details: receipt }, { id });
     publishActivity(publication);
   } catch (error) {

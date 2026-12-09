@@ -1,7 +1,7 @@
 import { Router, type Request } from "express";
 import { eq } from "drizzle-orm";
-import { agents, type Db } from "@crewforge/db";
-import { isUuidLike, updateAgentInteractionPermissionsSchema } from "@crewforge/shared";
+import { agents, type Db } from "@corpforge/db";
+import { isUuidLike, updateAgentInteractionPermissionsSchema } from "@corpforge/shared";
 import { badRequest, notFound } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { readAgentInteractionPermissions, updateAgentInteractionPermissions } from "../services/agent-interaction-permissions.js";

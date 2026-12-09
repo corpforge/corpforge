@@ -1,5 +1,5 @@
-import { toolApplications, toolCatalogEntries, toolConnections, type Db } from "@crewforge/db";
-import type { CreateToolProfileEntryForProfile } from "@crewforge/shared";
+import { toolApplications, toolCatalogEntries, toolConnections, type Db } from "@corpforge/db";
+import type { CreateToolProfileEntryForProfile } from "@corpforge/shared";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { badRequest, notFound, unprocessable } from "../errors.js";
 

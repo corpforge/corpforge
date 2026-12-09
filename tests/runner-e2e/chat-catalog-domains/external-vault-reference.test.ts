@@ -150,7 +150,7 @@ it("rejects another provider/reference/person/consumer, plaintext copies, false 
       o.state.importedSecret.provider = "local_encrypted";
     },
     (o) => {
-      o.state.importedSecret.managedMode = "crewforge_managed";
+      o.state.importedSecret.managedMode = "corpforge_managed";
     },
     (o) => {
       o.state.importedSecret.externalRef = "another-reference";

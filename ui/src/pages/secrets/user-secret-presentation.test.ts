@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CompanySecret, UserSecretDefinition } from "@crewforge/shared";
+import type { CompanySecret, UserSecretDefinition } from "@corpforge/shared";
 import {
   coverageSummaryLabel,
   myValueLabel,
@@ -18,7 +18,7 @@ function makeSecret(status: CompanySecret["status"]): CompanySecret {
     name: "Personal GH token",
     provider: "local_encrypted",
     status,
-    managedMode: "crewforge_managed",
+    managedMode: "corpforge_managed",
     externalRef: null,
     providerConfigId: null,
     providerMetadata: null,

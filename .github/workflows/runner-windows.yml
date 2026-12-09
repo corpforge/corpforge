@@ -6,25 +6,25 @@ on:
   pull_request:
     paths:
       - .github/workflows/runner-windows.yml
-      - packages/crewforge-runner/rust-toolchain.toml
-      - packages/crewforge-runner/acpx-profiles.json
-      - packages/crewforge-runner/antigravity-distributions.json
-      - packages/crewforge-runner/runner/**
-      - packages/crewforge-runner/protocol/**
-      - packages/crewforge-runner/test-fixtures/**
-      - packages/crewforge-runner/test/fixtures/**
+      - packages/corpforge-runner/rust-toolchain.toml
+      - packages/corpforge-runner/acpx-profiles.json
+      - packages/corpforge-runner/antigravity-distributions.json
+      - packages/corpforge-runner/runner/**
+      - packages/corpforge-runner/protocol/**
+      - packages/corpforge-runner/test-fixtures/**
+      - packages/corpforge-runner/test/fixtures/**
       - tests/runner-e2e/fixtures/**
   push:
     branches: [develop]
     paths:
       - .github/workflows/runner-windows.yml
-      - packages/crewforge-runner/rust-toolchain.toml
-      - packages/crewforge-runner/acpx-profiles.json
-      - packages/crewforge-runner/antigravity-distributions.json
-      - packages/crewforge-runner/runner/**
-      - packages/crewforge-runner/protocol/**
-      - packages/crewforge-runner/test-fixtures/**
-      - packages/crewforge-runner/test/fixtures/**
+      - packages/corpforge-runner/rust-toolchain.toml
+      - packages/corpforge-runner/acpx-profiles.json
+      - packages/corpforge-runner/antigravity-distributions.json
+      - packages/corpforge-runner/runner/**
+      - packages/corpforge-runner/protocol/**
+      - packages/corpforge-runner/test-fixtures/**
+      - packages/corpforge-runner/test/fixtures/**
       - tests/runner-e2e/fixtures/**
   workflow_dispatch:
 
@@ -44,7 +44,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: packages/crewforge-runner
+        working-directory: packages/corpforge-runner
     env:
       CARGO_TERM_COLOR: always
     steps:
@@ -61,7 +61,7 @@ jobs:
       - name: Cache Rust build
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          workspaces: packages/crewforge-runner/runner -> target
+          workspaces: packages/corpforge-runner/runner -> target
           shared-key: runner-windows-v1
           # Restore only on pull requests. Never let one evict develop's entry.
           save-if: ${{ github.event_name == 'push' }}

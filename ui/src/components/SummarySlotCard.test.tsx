@@ -12,7 +12,7 @@ import type {
   SummarySlotDocument,
   SummarySlotIssueRef,
   SummarySlotRevision,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SummarySlotCard } from "./SummarySlotCard";
 

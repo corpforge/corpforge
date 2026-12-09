@@ -6,9 +6,9 @@ import { once } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { credentialPath, mcpAccessToken, mcpResource, mcpRpc, replaceMcpCredential, withMcpCredentialLock } from "../client/mcp-auth.js";
 
-const resource = "https://crewforge.example/mcp/crewforge";
+const resource = "https://corpforge.example/mcp/corpforge";
 let home: string;
-beforeEach(async () => { home = await fs.mkdtemp(path.join(os.tmpdir(), "mcp-credentials-")); vi.stubEnv("CREWFORGE_HOME", home); });
+beforeEach(async () => { home = await fs.mkdtemp(path.join(os.tmpdir(), "mcp-credentials-")); vi.stubEnv("CORPFORGE_HOME", home); });
 afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); await fs.rm(home, { recursive: true, force: true }); });
 async function seed(value: unknown, mode = 0o600) {
   const file = credentialPath(resource);
@@ -16,20 +16,20 @@ async function seed(value: unknown, mode = 0o600) {
   await fs.writeFile(file, typeof value === "string" ? value : JSON.stringify(value), { mode });
   return file;
 }
-const stored = () => ({ resource, issuer: "https://crewforge.example", clientId: "client", companyId: "company", accessToken: "private-access", refreshToken: "private-refresh", expiresAt: 0 });
+const stored = () => ({ resource, issuer: "https://corpforge.example", clientId: "client", companyId: "company", accessToken: "private-access", refreshToken: "private-refresh", expiresAt: 0 });
 describe("MCP protected credential transport", () => {
   it("rejects noncanonical resources and isolates credential files by resource", () => {
-    for (const url of ["http://evil.example/mcp/crewforge", resource + "?token=secret", resource + "#x", "https://u:p@crewforge.example/mcp/crewforge", "https://crewforge.example/other"]) expect(() => mcpResource(url)).toThrow();
-    expect(mcpResource("http://127.0.0.1:3100/mcp/crewforge")).toContain("127.0.0.1");
-    expect(credentialPath(resource)).not.toBe(credentialPath("https://other.example/mcp/crewforge"));
+    for (const url of ["http://evil.example/mcp/corpforge", resource + "?token=secret", resource + "#x", "https://u:p@corpforge.example/mcp/corpforge", "https://corpforge.example/other"]) expect(() => mcpResource(url)).toThrow();
+    expect(mcpResource("http://127.0.0.1:3100/mcp/corpforge")).toContain("127.0.0.1");
+    expect(credentialPath(resource)).not.toBe(credentialPath("https://other.example/mcp/corpforge"));
   });
   it("serializes rotating refreshes and persists only the replacement token privately", async () => {
     const file = await seed(stored()); let refreshes = 0;
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
       expect(init?.redirect).toBe("error");
-      if (url.includes("oauth-protected-resource")) return Response.json({ resource, authorization_servers: ["https://crewforge.example"] });
-      if (url.includes("oauth-authorization-server")) return Response.json({ issuer: "https://crewforge.example", token_endpoint: "https://crewforge.example/mcp/oauth/token", device_authorization_endpoint: "https://crewforge.example/mcp/oauth/device_authorization", registration_endpoint: "https://crewforge.example/mcp/oauth/register" });
-      expect(url).toBe("https://crewforge.example/mcp/oauth/token");
+      if (url.includes("oauth-protected-resource")) return Response.json({ resource, authorization_servers: ["https://corpforge.example"] });
+      if (url.includes("oauth-authorization-server")) return Response.json({ issuer: "https://corpforge.example", token_endpoint: "https://corpforge.example/mcp/oauth/token", device_authorization_endpoint: "https://corpforge.example/mcp/oauth/device_authorization", registration_endpoint: "https://corpforge.example/mcp/oauth/register" });
+      expect(url).toBe("https://corpforge.example/mcp/oauth/token");
       expect(JSON.parse(init!.body as string).refresh_token).toBe("private-refresh"); refreshes++;
       return Response.json({ access_token: "replacement-access", refresh_token: "replacement-refresh", token_type: "Bearer", expires_in: 900 });
     }));
@@ -54,7 +54,7 @@ describe("MCP protected credential transport", () => {
   });
   it("does not expose upstream response text in protocol errors or retry writes", async () => {
     const fetcher = vi.fn(async () => new Response("private-upstream-token", { status: 200 })); vi.stubGlobal("fetch", fetcher);
-    await expect(mcpRpc(resource, "private-access", "tools/call", { name: "crewforge_create_task" })).rejects.toThrow("invalid response");
+    await expect(mcpRpc(resource, "private-access", "tools/call", { name: "corpforge_create_task" })).rejects.toThrow("invalid response");
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
   it("releases the refresh mutex after failed work", async () => {
@@ -108,6 +108,6 @@ describe("MCP protected credential transport", () => {
       return new Response(null, { status: 503 });
     }));
     await replaceMcpCredential(file, { ...stored(), accessToken: "new-access" }, notify);
-    expect(notify).toHaveBeenCalledWith(expect.stringContaining("revoke it in Crewforge Connections"));
+    expect(notify).toHaveBeenCalledWith(expect.stringContaining("revoke it in CorpForge Connections"));
   });
 });

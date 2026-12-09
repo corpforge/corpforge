@@ -37,8 +37,8 @@ describe("looksLikeRepoUrl", () => {
 
 describe("isGithubShorthand", () => {
   it("matches owner/repo/path shorthands", () => {
-    expect(isGithubShorthand("crewforge/companies/gstack")).toBe(true);
-    expect(isGithubShorthand("crewforge/companies")).toBe(true);
+    expect(isGithubShorthand("corpforge/companies/gstack")).toBe(true);
+    expect(isGithubShorthand("corpforge/companies")).toBe(true);
   });
 
   it("rejects local-looking paths", () => {
@@ -50,25 +50,25 @@ describe("isGithubShorthand", () => {
 
 describe("normalizeGithubImportSource", () => {
   it("normalizes shorthand imports to canonical GitHub sources", () => {
-    expect(normalizeGithubImportSource("crewforge/companies/gstack")).toBe(
-      "https://github.com/crewforge/companies?ref=main&path=gstack",
+    expect(normalizeGithubImportSource("corpforge/companies/gstack")).toBe(
+      "https://github.com/corpforge/companies?ref=main&path=gstack",
     );
   });
 
   it("applies --ref to shorthand imports", () => {
-    expect(normalizeGithubImportSource("crewforge/companies/gstack", "feature/demo")).toBe(
-      "https://github.com/crewforge/companies?ref=feature%2Fdemo&path=gstack",
+    expect(normalizeGithubImportSource("corpforge/companies/gstack", "feature/demo")).toBe(
+      "https://github.com/corpforge/companies?ref=feature%2Fdemo&path=gstack",
     );
   });
 
   it("applies --ref to existing GitHub tree URLs without losing the package path", () => {
     expect(
       normalizeGithubImportSource(
-        "https://github.com/crewforge/companies/tree/main/gstack",
+        "https://github.com/corpforge/companies/tree/main/gstack",
         "release/2026-03-23",
       ),
     ).toBe(
-      "https://github.com/crewforge/companies?ref=release%2F2026-03-23&path=gstack",
+      "https://github.com/corpforge/companies?ref=release%2F2026-03-23&path=gstack",
     );
   });
 });

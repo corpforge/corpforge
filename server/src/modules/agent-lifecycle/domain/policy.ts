@@ -1,4 +1,4 @@
-import type { AgentLifecycleState } from "@crewforge/shared";
+import type { AgentLifecycleState } from "@corpforge/shared";
 
 export type LifecycleCommand = "reconcile" | "approve" | "reject" | "pause" | "resume" | "terminate" | "complete" | "retry";
 export class AgentLifecycleConflict extends Error {

@@ -1,8 +1,8 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 
-const controlPath = process.env.CREWFORGE_REVIEW_RESTART_FILE;
-if (!controlPath) throw new Error("CREWFORGE_REVIEW_RESTART_FILE is required");
+const controlPath = process.env.CORPFORGE_REVIEW_RESTART_FILE;
+if (!controlPath) throw new Error("CORPFORGE_REVIEW_RESTART_FILE is required");
 let child: ChildProcess;
 let stopping = false;
 let restarting = false;

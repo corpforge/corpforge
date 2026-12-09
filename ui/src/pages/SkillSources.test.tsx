@@ -3,7 +3,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SkillSource } from '@crewforge/shared';
+import type { SkillSource } from '@corpforge/shared';
 import { SkillSources } from './SkillSources';
 import { ApiError } from '@/api/client';
 import { skillSourcesApi } from '@/api/skillSources';
@@ -85,7 +85,7 @@ describe('GitHub skill source import', () => {
 
   it('groups the same repository and ref across projects and shows import progress until it is installed', async () => {
     context.sourceId = '';
-    const repository = { projectId: 'one', projectName: 'Crewforge', projectVisibility: 'open' as const,
+    const repository = { projectId: 'one', projectName: 'CorpForge', projectVisibility: 'open' as const,
       workspaceId: 'workspace-one', repositoryUrl: 'https://github.com/acme/skills', trackingRef: 'HEAD',
       bindingId: null, sourceId: null, status: 'available' as const, lastError: null };
     vi.mocked(skillSourcesApi.projectRepositories).mockResolvedValue([repository, { ...repository, projectId: 'two', projectName: 'Sentry', workspaceId: 'workspace-two' }]);
@@ -94,7 +94,7 @@ describe('GitHub skill source import', () => {
       .mockResolvedValue({ bindingId: 'binding-two' });
     await mount();
     expect(document.querySelectorAll('[aria-label="Project repositories"] section')).toHaveLength(1);
-    expect(document.body.textContent).toContain('Crewforge, Sentry');
+    expect(document.body.textContent).toContain('CorpForge, Sentry');
     await act(async () => button('Import skills').click()); await flush();
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(document.querySelector('[role="status"]')?.textContent).toContain('Starting import');
@@ -141,7 +141,7 @@ describe('GitHub skill source import', () => {
 
   it('keeps an existing source compact while project import is pending', async () => {
     context.sourceId = '';
-    vi.mocked(skillSourcesApi.list).mockResolvedValue([{ ...sourceFixture(), trackingRef: 'HEAD', projects: [{ id: 'crewforge', name: 'Crewforge', visibility: 'open', active: true }] }]);
+    vi.mocked(skillSourcesApi.list).mockResolvedValue([{ ...sourceFixture(), trackingRef: 'HEAD', projects: [{ id: 'corpforge', name: 'CorpForge', visibility: 'open', active: true }] }]);
     vi.mocked(skillSourcesApi.projectRepositories).mockResolvedValue([{ projectId: 'sentry', projectName: 'Sentry', projectVisibility: 'open',
       workspaceId: 'second-workspace', repositoryUrl: sourceFixture().repositoryUrl, trackingRef: 'HEAD', bindingId: 'binding', sourceId: null, status: 'pending', lastError: null }]);
     await mount();
@@ -150,14 +150,14 @@ describe('GitHub skill source import', () => {
     expect(document.querySelector('[aria-label="Skills from Sentry"]')).toBeNull();
     expect(document.body.textContent).not.toContain('Other projects with this repo');
     expect(document.body.textContent).not.toContain('Sentry');
-    expect(document.body.textContent).not.toContain('Crewforge');
+    expect(document.body.textContent).not.toContain('CorpForge');
     expect(document.querySelector('section a[href="/skills"]')).toBeNull();
     expect(document.querySelector('[role="status"]')?.textContent).toContain('Importing skills');
   });
 
   it('allows remaining project imports while another matching workspace is pending', async () => {
     context.sourceId = '';
-    const repository = { projectId: 'one', projectName: 'Crewforge', projectVisibility: 'open' as const, workspaceId: 'already-pending',
+    const repository = { projectId: 'one', projectName: 'CorpForge', projectVisibility: 'open' as const, workspaceId: 'already-pending',
       repositoryUrl: 'https://github.com/acme/skills', trackingRef: 'HEAD', bindingId: 'binding', sourceId: null, status: 'pending' as const, lastError: null };
     vi.mocked(skillSourcesApi.projectRepositories).mockResolvedValue([repository,
       { ...repository, projectId: 'two', projectName: 'Sentry', workspaceId: 'available-workspace', status: 'available', bindingId: null }]);
@@ -203,7 +203,7 @@ describe('GitHub skill source import', () => {
     expect(document.querySelector('progress')?.value).toBe(64);
     expect(skillSourcesApi.create).not.toHaveBeenCalled();
     await act(async () => finish({ ...discovery, connectionId: 'shared' })); await flush();
-    expect(JSON.parse(sessionStorage.getItem('crewforge.skill-source-draft:company-1:new')!).connectionId).toBe('shared');
+    expect(JSON.parse(sessionStorage.getItem('corpforge.skill-source-draft:company-1:new')!).connectionId).toBe('shared');
   });
   it('shows streamed candidates without allowing a partial import, then discards them on failure', async () => {
     let fail!: (error: Error) => void;
@@ -259,7 +259,7 @@ describe('GitHub skill source import', () => {
     }); await flush();
     expect(document.body.textContent).not.toContain('Late result');
     expect(button('Find skills').disabled).toBe(false);
-    expect(JSON.parse(sessionStorage.getItem('crewforge.skill-source-draft:company-1:new')!).repositoryUrl).toBe('https://github.com/acme/team-skills');
+    expect(JSON.parse(sessionStorage.getItem('corpforge.skill-source-draft:company-1:new')!).repositoryUrl).toBe('https://github.com/acme/team-skills');
   });
 
   it('searches the combined repository inventory and uses the selected repository’s authorized connection', async () => {
@@ -303,7 +303,7 @@ describe('GitHub skill source import', () => {
     expect(document.body.textContent).not.toContain('Uses the default branch');
     await input('input[placeholder="https://github.com/owner/repository"]', 'https://github.com/acme/team-skills/tree/release');
     await act(async () => root.unmount());
-    expect(JSON.parse(sessionStorage.getItem('crewforge.skill-source-draft:company-1:new')!).repositoryUrl).toBe('https://github.com/acme/team-skills/tree/release');
+    expect(JSON.parse(sessionStorage.getItem('corpforge.skill-source-draft:company-1:new')!).repositoryUrl).toBe('https://github.com/acme/team-skills/tree/release');
     // Returning from Apps remounts the importer and rechecks the new inventory.
     host.remove();
     await mount();
@@ -340,13 +340,13 @@ describe('GitHub skill source import', () => {
     expect(document.body.textContent).not.toContain('Importing does not install');
     expect(button('View 1 file')).toBeTruthy();
     expect(button('Import repository').disabled).toBe(false);
-    const draft = JSON.parse(sessionStorage.getItem('crewforge.skill-source-draft:company-1:new')!);
+    const draft = JSON.parse(sessionStorage.getItem('corpforge.skill-source-draft:company-1:new')!);
     expect(draft.packageMode).toBe('repository'); expect(draft.selectedPaths).toEqual([main.path, helper.path]);
     expect(document.querySelector('[aria-label="More import options"]')).toBeNull();
     expect(document.body.textContent).not.toContain('Import individual skills');
   });
   it('warns about omitted files while allowing import without a confirmation', async () => {
-    sessionStorage.setItem('crewforge.skill-source-draft:company-1:new', JSON.stringify({ packageMode: 'repository', selectedPaths: ['skills/main/SKILL.md'],
+    sessionStorage.setItem('corpforge.skill-source-draft:company-1:new', JSON.stringify({ packageMode: 'repository', selectedPaths: ['skills/main/SKILL.md'],
       discovery: { ...discovery, packageMode: 'repository', repositoryPackage: { files: [], requirements: null, error: null, warnings: ['shared/tools — Symlink couldn’t be included.'] },
         candidates: [{ path: 'skills/main/SKILL.md', name: 'Main', description: null, fileCount: 1, error: null, warnings: [] }] } }));
     vi.mocked(skillSourcesApi.create).mockImplementation(() => new Promise(() => {}));
@@ -358,7 +358,7 @@ describe('GitHub skill source import', () => {
     expect(skillSourcesApi.create).toHaveBeenCalledWith('company-1', expect.objectContaining({ packageMode: 'repository', selectedPaths: ['skills/main/SKILL.md'] }));
   });
   it('uses repository packaging when returning to an old individual-import draft', async () => {
-    sessionStorage.setItem('crewforge.skill-source-draft:company-1:new', JSON.stringify({ packageMode: 'skills', repositoryUrl: discovery.repositoryUrl }));
+    sessionStorage.setItem('corpforge.skill-source-draft:company-1:new', JSON.stringify({ packageMode: 'skills', repositoryUrl: discovery.repositoryUrl }));
     const candidate = { path: 'skills/main/SKILL.md', name: 'Main', description: 'A useful skill', error: null, fileCount: 1, warnings: [],
       inspection: { files: [], requirements: null, warnings: [], references: [{ fromPath: 'SKILL.md', target: '../../shared.md', resolvedPath: 'shared.md', kind: 'outside_package' as const }] } };
     vi.mocked(skillSourcesApi.discoverStream).mockResolvedValueOnce({ ...discovery, packageMode: 'repository', candidates: [{ ...candidate, inspection: { ...candidate.inspection, references: [] } }], repositoryPackage: { files: [], requirements: null, warnings: [], error: null } });
@@ -448,14 +448,14 @@ describe('Skill sources list read resilience', () => {
     await mount();
     expect(document.body.textContent).toContain('acme/team-skills');
 
-    vi.mocked(skillSourcesApi.list).mockRejectedValue(new ApiError('Crewforge is restarting.', 503, { error: 'tenant_app_unavailable' }));
+    vi.mocked(skillSourcesApi.list).mockRejectedValue(new ApiError('CorpForge is restarting.', 503, { error: 'tenant_app_unavailable' }));
     await act(async () => { await client.invalidateQueries(); });
     await flush(); await flush();
 
     expect(skillSourcesApi.list).toHaveBeenCalledTimes(2);
     expect(document.body.textContent).toContain('acme/team-skills');
     expect(document.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(document.body.textContent).not.toContain('Crewforge is restarting.');
+    expect(document.body.textContent).not.toContain('CorpForge is restarting.');
   });
   it('shows readable copy and a Retry button when the sources list fails to load', async () => {
     context.sourceId = '';

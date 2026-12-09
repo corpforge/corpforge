@@ -1,5 +1,5 @@
 import { and, desc, eq, lte } from "drizzle-orm";
-import { documentRevisions, heartbeatRuns, issueDocuments, issues, issueThreadInteractions, type Db } from "@crewforge/db";
+import { documentRevisions, heartbeatRuns, issueDocuments, issues, issueThreadInteractions, type Db } from "@corpforge/db";
 
 import { canActorReadIssuePrivacy, type AuthorizationActor } from "../authorization.js";
 

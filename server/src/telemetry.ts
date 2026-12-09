@@ -4,8 +4,8 @@ import {
   resolveTelemetryConfig,
   loadOrCreateState,
   trackServerStarted,
-} from "@crewforge/shared/telemetry";
-import { resolveCrewforgeInstanceRoot } from "./home-paths.js";
+} from "@corpforge/shared/telemetry";
+import { resolveCorpforgeInstanceRoot } from "./home-paths.js";
 import { serverVersion } from "./version.js";
 
 let client: TelemetryClient | null = null;
@@ -19,7 +19,7 @@ export function initTelemetry(fileConfig?: { enabled?: boolean }): TelemetryClie
 
   let pendingClient: TelemetryClient | null = null;
   try {
-    const stateDir = path.join(resolveCrewforgeInstanceRoot(), "telemetry");
+    const stateDir = path.join(resolveCorpforgeInstanceRoot(), "telemetry");
     pendingClient = new TelemetryClient(
       config,
       () => loadOrCreateState(stateDir, serverVersion),

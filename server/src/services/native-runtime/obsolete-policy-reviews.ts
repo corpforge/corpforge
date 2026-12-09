@@ -7,7 +7,7 @@ import {
   approvals, heartbeatRuns, issueApprovals, issueThreadInteractions, issues,
   nativeRunFinalizations, statusDecisionEffects, statusDecisions, workAssessments,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { logger } from "../../middleware/logger.js";
 import { issueService } from "../issues.js";
 import { issueThreadInteractionService } from "../issue-thread-interactions.js";
@@ -89,7 +89,7 @@ async function dismissCandidates(db: Db, candidates: Awaited<ReturnType<typeof f
         const now = new Date();
         const [cancelled] = await tx.update(issueThreadInteractions).set({
           status: "cancelled",
-          result: { version: 1, outcome: "withdrawn", reason: "A Crewforge upgrade does not require completion review." },
+          result: { version: 1, outcome: "withdrawn", reason: "A CorpForge upgrade does not require completion review." },
           resolvedAt: now,
           updatedAt: now,
         }).where(and(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ActivityEvent } from "@crewforge/shared";
+import type { ActivityEvent } from "@corpforge/shared";
 import { skillCreatedItems } from "./skill-created-items";
 
 const event = (overrides: Partial<ActivityEvent> = {}): ActivityEvent => ({

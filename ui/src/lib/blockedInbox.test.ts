@@ -6,7 +6,7 @@ import type {
   IssueBlockedInboxAttention,
   IssueBlockedInboxReason,
   IssueBlockedInboxSeverity,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   BLOCKED_REASON_VARIANT_ORDER,
   blockedBadgeTone,

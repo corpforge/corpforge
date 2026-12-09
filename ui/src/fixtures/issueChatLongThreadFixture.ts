@@ -1,4 +1,4 @@
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import type { LiveRunForIssue } from "../api/heartbeats";
 import type {
   IssueChatComment,
@@ -62,7 +62,7 @@ function markdownBody(index: number) {
     "",
     "- Parsed checklist item one with inline `code`",
     "- Parsed checklist item two with **bold** and _italic_ text",
-    "- Parsed checklist item three with a link to [Crewforge](/PAP/dashboard)",
+    "- Parsed checklist item three with a link to [CorpForge](/PAP/dashboard)",
     "",
     "| Metric | Value |",
     "| --- | ---: |",
@@ -194,7 +194,7 @@ export const issueChatLongThreadFixtureContext = {
     title: "Long-thread rendering baseline fixture",
     status: "in_progress",
     priority: "medium",
-    projectName: "Crewforge App",
+    projectName: "CorpForge App",
   },
   documents: [
     "Implementation Plan",

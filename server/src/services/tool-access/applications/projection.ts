@@ -1,5 +1,5 @@
-import { toolApplications } from "@crewforge/db";
-import type { ToolApplication } from "@crewforge/shared";
+import { toolApplications } from "@corpforge/db";
+import type { ToolApplication } from "@corpforge/shared";
 
 export function toApplication(
   row: typeof toolApplications.$inferSelect,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CrewforgeSkillEntry } from "./server-utils.js";
+import type { CorpforgeSkillEntry } from "./server-utils.js";
 import { buildSkillLibraryManifestMarkdown } from "./skill-library-manifest.js";
 
-function entry(overrides: Partial<CrewforgeSkillEntry> & Pick<CrewforgeSkillEntry, "key">): CrewforgeSkillEntry {
+function entry(overrides: Partial<CorpforgeSkillEntry> & Pick<CorpforgeSkillEntry, "key">): CorpforgeSkillEntry {
   return {
     runtimeName: overrides.key.split("/").pop() ?? overrides.key,
     source: `/tmp/skills/${overrides.key}`,
@@ -22,27 +22,27 @@ describe("buildSkillLibraryManifestMarkdown", () => {
   it("renders enabled, not-enabled, and broken states deterministically and key-sorted", () => {
     const entries = [
       entry({ key: "acme/tools/wireframe" }),
-      entry({ key: "enrik-0/crewforge/crewforge" }),
+      entry({ key: "corpforge/corpforge/corpforge" }),
       entry({
         key: "acme/tools/broken",
         sourceStatus: "missing",
         missingDetail: "Failed to materialize skill files: SKILL.md copy is missing.",
       }),
     ];
-    const desiredSkillKeys = new Set(["enrik-0/crewforge/crewforge", "acme/tools/broken"]);
+    const desiredSkillKeys = new Set(["corpforge/corpforge/corpforge", "acme/tools/broken"]);
 
     const manifest = buildSkillLibraryManifestMarkdown({ entries, desiredSkillKeys });
 
     expect(manifest).toContain("## Company skill library");
     expect(manifest).toContain("- acme/tools/wireframe — installed, not enabled for you");
-    expect(manifest).toContain("- enrik-0/crewforge/crewforge — enabled");
+    expect(manifest).toContain("- corpforge/corpforge/corpforge — enabled");
     expect(manifest).toContain(
       "- acme/tools/broken — enabled but unavailable: Failed to materialize skill files: SKILL.md copy is missing.",
     );
     // Key-sorted body, regardless of input order.
     const brokenIndex = manifest!.indexOf("acme/tools/broken");
     const wireframeIndex = manifest!.indexOf("acme/tools/wireframe");
-    const coreIndex = manifest!.indexOf("enrik-0/crewforge/crewforge —");
+    const coreIndex = manifest!.indexOf("corpforge/corpforge/corpforge —");
     expect(brokenIndex).toBeLessThan(wireframeIndex);
     expect(wireframeIndex).toBeLessThan(coreIndex);
 

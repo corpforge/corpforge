@@ -9,24 +9,24 @@ import {
   type SDKAgent,
   type SDKMessage,
 } from "@cursor/sdk";
-import type { AdapterExecutionContext, AdapterExecutionResult, AdapterInvocationMeta } from "@crewforge/adapter-utils";
+import type { AdapterExecutionContext, AdapterExecutionResult, AdapterInvocationMeta } from "@corpforge/adapter-utils";
 import {
-  DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
-  DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE,
+  DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
+  DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
   asBoolean,
   asString,
-  buildCrewforgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   isForbiddenConfigEnvKey,
   joinPromptSections,
   parseObject,
-  readCrewforgeIssueWorkModeFromContext,
+  readCorpforgeIssueWorkModeFromContext,
   hydrateFreshSessionHandoff,
-  selectCrewforgePromptSections,
+  selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
-  isCrewforgeRecoveryWakePayload,
+  isCorpforgeRecoveryWakePayload,
   renderTemplate,
-} from "@crewforge/adapter-utils/server-utils";
+} from "@corpforge/adapter-utils/server-utils";
 
 type CursorCloudSession = {
   cursorAgentId: string;
@@ -112,15 +112,15 @@ function buildWakeEnv(ctx: AdapterExecutionContext, configEnv: Record<string, st
     ...configEnv,
     // The selected managed cloud host is trusted with this persistent identity,
     // just like a managed local host (see doc/AGENT-IDENTITY.md).
-    ...buildCrewforgeEnv(agent, ctx.agentIdentity),
+    ...buildCorpforgeEnv(agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
-    CREWFORGE_RUN_ID: runId,
+    CORPFORGE_RUN_ID: runId,
   };
-  // CREWFORGE_API_KEY is never accepted from config — the harness-minted run
-  // token is the only source of Crewforge API identity.
-  delete env.CREWFORGE_API_KEY;
+  // CORPFORGE_API_KEY is never accepted from config — the harness-minted run
+  // token is the only source of CorpForge API identity.
+  delete env.CORPFORGE_API_KEY;
   // Wake context travels in the prompt; a configured copy can exceed spawn limits.
-  delete env.CREWFORGE_WAKE_PAYLOAD_JSON;
+  delete env.CORPFORGE_WAKE_PAYLOAD_JSON;
 
   const wakeTaskId = trimNullable(context.taskId) ?? trimNullable(context.issueId);
   const wakeReason = trimNullable(context.wakeReason);
@@ -130,42 +130,42 @@ function buildWakeEnv(ctx: AdapterExecutionContext, configEnv: Record<string, st
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCrewforgeIssueWorkModeFromContext(context);
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(context);
 
-  if (wakeTaskId) env.CREWFORGE_TASK_ID = wakeTaskId;
-  if (wakeReason) env.CREWFORGE_WAKE_REASON = wakeReason;
-  if (wakeCommentId) env.CREWFORGE_WAKE_COMMENT_ID = wakeCommentId;
-  if (approvalId) env.CREWFORGE_APPROVAL_ID = approvalId;
-  if (approvalStatus) env.CREWFORGE_APPROVAL_STATUS = approvalStatus;
-  if (linkedIssueIds.length > 0) env.CREWFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
-  if (issueWorkMode) env.CREWFORGE_ISSUE_WORK_MODE = issueWorkMode;
+  if (wakeTaskId) env.CORPFORGE_TASK_ID = wakeTaskId;
+  if (wakeReason) env.CORPFORGE_WAKE_REASON = wakeReason;
+  if (wakeCommentId) env.CORPFORGE_WAKE_COMMENT_ID = wakeCommentId;
+  if (approvalId) env.CORPFORGE_APPROVAL_ID = approvalId;
+  if (approvalStatus) env.CORPFORGE_APPROVAL_STATUS = approvalStatus;
+  if (linkedIssueIds.length > 0) env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
+  if (issueWorkMode) env.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
   if (authToken) {
-    env.CREWFORGE_API_KEY = authToken;
+    env.CORPFORGE_API_KEY = authToken;
   }
 
   // cursor_cloud runs remotely in Cursor's cloud and is intentionally not
-  // issued a Crewforge run JWT (registry: supportsLocalAgentJwt=false).
-  // buildCrewforgeEnv always sets CREWFORGE_API_URL, defaulting to the local
+  // issued a CorpForge run JWT (registry: supportsLocalAgentJwt=false).
+  // buildCorpforgeEnv always sets CORPFORGE_API_URL, defaulting to the local
   // runtime host — which a remote worker can neither reach nor authenticate
-  // against, so any agent-initiated Crewforge API call would fail with a 401
+  // against, so any agent-initiated CorpForge API call would fail with a 401
   // (or be unreachable) and add noise. When there is no usable key, drop the
-  // callback wiring so cloud-side Crewforge tools degrade to a clean no-op.
+  // callback wiring so cloud-side CorpForge tools degrade to a clean no-op.
   // Run results are delivered server-side via the Cursor Agent SDK (getRun /
   // wait), not through this callback, so nothing is lost.
-  if (!trimNullable(env.CREWFORGE_API_KEY)) {
-    delete env.CREWFORGE_API_URL;
-    delete env.CREWFORGE_API_BRIDGE_MODE;
+  if (!trimNullable(env.CORPFORGE_API_KEY)) {
+    delete env.CORPFORGE_API_URL;
+    delete env.CORPFORGE_API_BRIDGE_MODE;
   }
 
-  const workspace = parseObject(context.crewforgeWorkspace);
+  const workspace = parseObject(context.corpforgeWorkspace);
   const workspaceMappings: Array<[string, unknown]> = [
-    ["CREWFORGE_WORKSPACE_CWD", workspace.cwd],
-    ["CREWFORGE_WORKSPACE_SOURCE", workspace.source],
-    ["CREWFORGE_WORKSPACE_ID", workspace.workspaceId],
-    ["CREWFORGE_WORKSPACE_REPO_URL", workspace.repoUrl],
-    ["CREWFORGE_WORKSPACE_REPO_REF", workspace.repoRef],
-    ["CREWFORGE_WORKSPACE_BRANCH", workspace.branch],
-    ["CREWFORGE_WORKSPACE_WORKTREE_PATH", workspace.worktreePath],
+    ["CORPFORGE_WORKSPACE_CWD", workspace.cwd],
+    ["CORPFORGE_WORKSPACE_SOURCE", workspace.source],
+    ["CORPFORGE_WORKSPACE_ID", workspace.workspaceId],
+    ["CORPFORGE_WORKSPACE_REPO_URL", workspace.repoUrl],
+    ["CORPFORGE_WORKSPACE_REPO_REF", workspace.repoRef],
+    ["CORPFORGE_WORKSPACE_BRANCH", workspace.branch],
+    ["CORPFORGE_WORKSPACE_WORKTREE_PATH", workspace.worktreePath],
     ["AGENT_HOME", workspace.agentHome],
   ];
   for (const [key, value] of workspaceMappings) {
@@ -175,7 +175,7 @@ function buildWakeEnv(ctx: AdapterExecutionContext, configEnv: Record<string, st
 
   delete env.CURSOR_API_KEY;
   // Cursor rejects the entire request when any envVars value is empty.
-  // Crewforge may use empty values to unset optional host credentials; remote
+  // CorpForge may use empty values to unset optional host credentials; remote
   // workers do not inherit those host variables, so omit the empty entries.
   return Object.fromEntries(Object.entries(env).filter(([, value]) => value.length > 0));
 }
@@ -205,7 +205,7 @@ async function buildInstructionsPrefix(
     const reason = err instanceof Error ? err.message : String(err);
     await onLog(
       "stderr",
-      `[crewforge] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
+      `[corpforge] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
     );
     return {
       prefix: "",
@@ -217,14 +217,14 @@ async function buildInstructionsPrefix(
   }
 }
 
-function renderCrewforgeEnvNote(env: Record<string, string>): string {
+function renderCorpforgeEnvNote(env: Record<string, string>): string {
   const keys = Object.keys(env)
-    .filter((key) => key.startsWith("CREWFORGE_"))
+    .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
   if (keys.length === 0) return "";
   return [
-    "Crewforge runtime note:",
-    `The following CREWFORGE_* environment variables are available in the cloud agent shell: ${keys.join(", ")}`,
+    "CorpForge runtime note:",
+    `The following CORPFORGE_* environment variables are available in the cloud agent shell: ${keys.join(", ")}`,
     "Use them directly instead of assuming they are absent.",
   ].join("\n");
 }
@@ -364,7 +364,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     };
   }
 
-  const workspace = parseObject(context.crewforgeWorkspace);
+  const workspace = parseObject(context.corpforgeWorkspace);
   const repoUrl =
     asString(config.repoUrl, "").trim() ||
     asString(workspace.repoUrl, "").trim();
@@ -407,8 +407,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     : null);
   const canReuseSession = sessionMatches(session, envType, envName, repos);
   const promptTemplate = asString(config.promptTemplate, context.conversationMode === true
-    ? DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE
-    : DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE);
+    ? DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE
+    : DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE);
   const bootstrapPromptTemplate = asString(config.bootstrapPromptTemplate, "");
   const templateData = {
     agentId: agent.id,
@@ -421,7 +421,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   };
   const instructions = await buildInstructionsPrefix(config, onLog);
   await hydrateFreshSessionHandoff(ctx, { resumedSession: canReuseSession });
-  const { taskContextNote, wakePrompt } = selectCrewforgePromptSections(context, {
+  const { taskContextNote, wakePrompt } = selectCorpforgePromptSections(context, {
     resumedSession: canReuseSession,
     includeCommunicationGuidance: false,
   });
@@ -430,20 +430,20 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       ? renderTemplate(bootstrapPromptTemplate, templateData).trim()
       : "";
   const renderedPrompt =
-    (canReuseSession && wakePrompt.length > 0) || isCrewforgeRecoveryWakePayload(context.crewforgeWake)
+    (canReuseSession && wakePrompt.length > 0) || isCorpforgeRecoveryWakePayload(context.corpforgeWake)
       ? ""
       : renderTemplate(promptTemplate, templateData).trim();
-  const crewforgeEnvNote = renderCrewforgeEnvNote(remoteEnv);
+  const corpforgeEnvNote = renderCorpforgeEnvNote(remoteEnv);
   const prompt = joinPromptSections([
     selectInitialCommunicationGuidance(context, { resumedSession: canReuseSession }),
     instructions.prefix,
     renderedBootstrapPrompt,
     wakePrompt,
     taskContextNote,
-    crewforgeEnvNote,
+    corpforgeEnvNote,
     renderedPrompt,
   ]);
-  const sessionHandoffNote = asString(context.crewforgeSessionHandoffMarkdown, "").trim();
+  const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
   const finalPrompt = joinPromptSections([prompt, sessionHandoffNote]);
   const promptMetrics = {
     promptChars: finalPrompt.length,
@@ -456,7 +456,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
   const agentOptions = buildAgentOptions({
     apiKey,
-    name: `Crewforge ${agent.name}`,
+    name: `CorpForge ${agent.name}`,
     model,
     envType,
     envName,

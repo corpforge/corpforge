@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RunProcessResult } from "@crewforge/adapter-utils/server-utils";
+import type { RunProcessResult } from "@corpforge/adapter-utils/server-utils";
 
 const {
   runChildProcess,
@@ -11,7 +11,7 @@ const {
   prepareWorkspaceForSshExecution,
   restoreWorkspaceFromSshExecution,
   syncDirectoryToSsh,
-  startAdapterExecutionTargetCrewforgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } = vi.hoisted(() => ({
   runChildProcess: vi.fn(async (_runId: string, _command: string, args: string[]): Promise<RunProcessResult> => ({
     exitCode: 0,
@@ -33,19 +33,19 @@ const {
   prepareWorkspaceForSshExecution: vi.fn(async () => ({ gitBacked: false })),
   restoreWorkspaceFromSshExecution: vi.fn(async () => undefined),
   syncDirectoryToSsh: vi.fn(async () => undefined),
-  startAdapterExecutionTargetCrewforgeBridge: vi.fn(async () => ({
+  startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => ({
     env: {
-      CREWFORGE_API_URL: "http://127.0.0.1:4310",
-      CREWFORGE_API_KEY: "bridge-token",
-      CREWFORGE_API_BRIDGE_MODE: "queue_v1",
+      CORPFORGE_API_URL: "http://127.0.0.1:4310",
+      CORPFORGE_API_KEY: "bridge-token",
+      CORPFORGE_API_BRIDGE_MODE: "queue_v1",
     },
     stop: async () => {},
   })),
 }));
 
-vi.mock("@crewforge/adapter-utils/server-utils", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/server-utils")>(
-    "@crewforge/adapter-utils/server-utils",
+vi.mock("@corpforge/adapter-utils/server-utils", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/server-utils")>(
+    "@corpforge/adapter-utils/server-utils",
   );
   return {
     ...actual,
@@ -55,9 +55,9 @@ vi.mock("@crewforge/adapter-utils/server-utils", async () => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/ssh", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/ssh")>(
-    "@crewforge/adapter-utils/ssh",
+vi.mock("@corpforge/adapter-utils/ssh", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/ssh")>(
+    "@corpforge/adapter-utils/ssh",
   );
   return {
     ...actual,
@@ -67,17 +67,17 @@ vi.mock("@crewforge/adapter-utils/ssh", async () => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
-    startAdapterExecutionTargetCrewforgeBridge,
+    startAdapterExecutionTargetCorpforgeBridge,
   };
 });
 
-import { createPromptContextFixture } from "@crewforge/adapter-utils/test-fixtures/prompt-context";
+import { createPromptContextFixture } from "@corpforge/adapter-utils/test-fixtures/prompt-context";
 import { execute } from "./execute.js";
 import { resetClaudeCliCapabilitiesCacheForTests } from "./cli-capabilities.js";
 
@@ -98,12 +98,12 @@ describe("claude remote execution", () => {
   it("prepares the workspace, syncs Claude runtime assets, and restores workspace changes for remote SSH execution", async () => {
     vi.stubEnv("CLAUDE_CODE_USE_BEDROCK", "1");
     vi.stubEnv("ANTHROPIC_MODEL", "host-only-model");
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-claude-remote-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-claude-remote-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const alternateWorkspaceDir = path.join(rootDir, "workspace-other");
     const instructionsPath = path.join(rootDir, "instructions.md");
-    const managedRemoteWorkspace = "/remote/workspace/.crewforge-runtime/runs/run-1/workspace";
+    const managedRemoteWorkspace = "/remote/workspace/.corpforge-runtime/runs/run-1/workspace";
     await mkdir(workspaceDir, { recursive: true });
     await mkdir(alternateWorkspaceDir, { recursive: true });
     await writeFile(instructionsPath, "Use the remote workspace.\n", "utf8");
@@ -134,27 +134,27 @@ describe("claude remote execution", () => {
         },
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
           strategy: "git_worktree",
           workspaceId: "workspace-1",
-          repoUrl: "https://github.com/enrik-0/crewforge.git",
+          repoUrl: "https://github.com/corpforge/corpforge.git",
           repoRef: "main",
           branchName: "feature/remote-claude",
           worktreePath: workspaceDir,
         },
-        crewforgeWorkspaces: [
+        corpforgeWorkspaces: [
           {
             workspaceId: "workspace-1",
             cwd: workspaceDir,
-            repoUrl: "https://github.com/enrik-0/crewforge.git",
+            repoUrl: "https://github.com/corpforge/corpforge.git",
             repoRef: "main",
           },
           {
             workspaceId: "workspace-2",
             cwd: alternateWorkspaceDir,
-            repoUrl: "https://github.com/enrik-0/crewforge.git",
+            repoUrl: "https://github.com/corpforge/corpforge.git",
             repoRef: "feature/other",
           },
         ],
@@ -182,11 +182,11 @@ describe("claude remote execution", () => {
     // One sync per registered runtime asset: skills and mcp-config.
     expect(syncDirectoryToSsh).toHaveBeenCalledTimes(2);
     expect(syncDirectoryToSsh).toHaveBeenCalledWith(expect.objectContaining({
-      remoteDir: `${managedRemoteWorkspace}/.crewforge-runtime/claude/skills`,
+      remoteDir: `${managedRemoteWorkspace}/.corpforge-runtime/claude/skills`,
       followSymlinks: true,
     }));
     expect(syncDirectoryToSsh).toHaveBeenCalledWith(expect.objectContaining({
-      remoteDir: `${managedRemoteWorkspace}/.crewforge-runtime/claude/mcp-config`,
+      remoteDir: `${managedRemoteWorkspace}/.corpforge-runtime/claude/mcp-config`,
       followSymlinks: true,
     }));
     expect(runChildProcess.mock.calls.filter(call => !call[2].includes("--version"))).toHaveLength(1);
@@ -198,32 +198,32 @@ describe("claude remote execution", () => {
     expect(call?.[2]).not.toContain("--allowedTools");
     expect(call?.[2]).toContain("--append-system-prompt-file");
     expect(call?.[2]).toContain(
-      `${managedRemoteWorkspace}/.crewforge-runtime/claude/skills/agent-instructions.md`,
+      `${managedRemoteWorkspace}/.corpforge-runtime/claude/skills/agent-instructions.md`,
     );
     expect(call?.[2]).toContain("--add-dir");
-    expect(call?.[2]).toContain(`${managedRemoteWorkspace}/.crewforge-runtime/claude/skills`);
-    expect(call?.[3].env.CREWFORGE_WORKSPACE_CWD).toBe(managedRemoteWorkspace);
-    expect(call?.[3].env.CREWFORGE_WORKSPACE_WORKTREE_PATH).toBeUndefined();
-    expect(JSON.parse(call?.[3].env.CREWFORGE_WORKSPACES_JSON ?? "[]")).toEqual([
+    expect(call?.[2]).toContain(`${managedRemoteWorkspace}/.corpforge-runtime/claude/skills`);
+    expect(call?.[3].env.CORPFORGE_WORKSPACE_CWD).toBe(managedRemoteWorkspace);
+    expect(call?.[3].env.CORPFORGE_WORKSPACE_WORKTREE_PATH).toBeUndefined();
+    expect(JSON.parse(call?.[3].env.CORPFORGE_WORKSPACES_JSON ?? "[]")).toEqual([
       {
         workspaceId: "workspace-1",
         cwd: managedRemoteWorkspace,
-        repoUrl: "https://github.com/enrik-0/crewforge.git",
+        repoUrl: "https://github.com/corpforge/corpforge.git",
         repoRef: "main",
       },
       {
         workspaceId: "workspace-2",
-        repoUrl: "https://github.com/enrik-0/crewforge.git",
+        repoUrl: "https://github.com/corpforge/corpforge.git",
         repoRef: "feature/other",
       },
     ]);
-    expect(call?.[3].env.CREWFORGE_API_URL).toBe("http://127.0.0.1:4310");
-    expect(call?.[3].env.CREWFORGE_API_BRIDGE_MODE).toBe("queue_v1");
+    expect(call?.[3].env.CORPFORGE_API_URL).toBe("http://127.0.0.1:4310");
+    expect(call?.[3].env.CORPFORGE_API_BRIDGE_MODE).toBe("queue_v1");
     expect(call?.[3].env.QA_PROJECT_WORKSPACE_CWD).toBe(managedRemoteWorkspace);
     expect(call?.[3].env.RANDOM_WORKSPACE_CWD).toBe(managedRemoteWorkspace);
     expect(call?.[3].env.OTHER_ENV).toBe(workspaceDir);
     expect(call?.[3].remoteExecution?.remoteCwd).toBe(managedRemoteWorkspace);
-    expect(startAdapterExecutionTargetCrewforgeBridge).toHaveBeenCalledTimes(1);
+    expect(startAdapterExecutionTargetCorpforgeBridge).toHaveBeenCalledTimes(1);
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledTimes(1);
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledWith(expect.objectContaining({
       localDir: workspaceDir,
@@ -232,7 +232,7 @@ describe("claude remote execution", () => {
   });
 
   it("does not resume saved Claude sessions for remote SSH execution without a matching remote identity", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-claude-remote-resume-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-claude-remote-resume-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     await mkdir(workspaceDir, { recursive: true });
@@ -260,7 +260,7 @@ describe("claude remote execution", () => {
         command: "claude",
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -286,9 +286,9 @@ describe("claude remote execution", () => {
   });
 
   it("explains a remote-to-local session reset even when the cwd matches", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-claude-local-reset-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-claude-local-reset-"));
     cleanupDirs.push(rootDir);
-    vi.stubEnv("CREWFORGE_HOME", rootDir);
+    vi.stubEnv("CORPFORGE_HOME", rootDir);
     const onLog = vi.fn(async () => {});
 
     await execute({
@@ -303,7 +303,7 @@ describe("claude remote execution", () => {
         sessionDisplayId: null,
         taskKey: null,
       },
-      config: { model: "claude-opus-5", engine: "cli", command: "claude", cwd: rootDir, crewforgeRuntimeSkills: [] },
+      config: { model: "claude-opus-5", engine: "cli", command: "claude", cwd: rootDir, corpforgeRuntimeSkills: [] },
       context: {},
       onLog,
     });
@@ -314,10 +314,10 @@ describe("claude remote execution", () => {
   });
 
   it("resumes saved Claude sessions for remote SSH execution when the remote identity matches", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-claude-remote-resume-match-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-claude-remote-resume-match-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
-    const managedRemoteWorkspace = "/remote/workspace/.crewforge-runtime/runs/run-ssh-resume/workspace";
+    const managedRemoteWorkspace = "/remote/workspace/.corpforge-runtime/runs/run-ssh-resume/workspace";
     await mkdir(workspaceDir, { recursive: true });
 
     await execute({
@@ -350,7 +350,7 @@ describe("claude remote execution", () => {
         command: "claude",
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -377,7 +377,7 @@ describe("claude remote execution", () => {
   });
 
   it("forwards the duplex_channel_lost transport code on the unparsed Claude result path", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-claude-remote-duplex-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-claude-remote-duplex-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     await mkdir(workspaceDir, { recursive: true });
@@ -392,7 +392,7 @@ describe("claude remote execution", () => {
       timedOut: false,
       stdout: "not a Claude JSON result\n",
       stderr:
-        "[crewforge] The sandbox duplex control channel was lost (provider_exit) before the run completed.\n",
+        "[corpforge] The sandbox duplex control channel was lost (provider_exit) before the run completed.\n",
       pid: 123,
       startedAt: new Date().toISOString(),
       errorCode: "duplex_channel_lost",
@@ -418,7 +418,7 @@ describe("claude remote execution", () => {
         command: "claude",
       },
       context: {
-        crewforgeWorkspace: {
+        corpforgeWorkspace: {
           cwd: workspaceDir,
           source: "project_primary",
         },
@@ -469,7 +469,7 @@ describe("claude remote execution", () => {
           ...config,
         },
         context: {
-          crewforgeWorkspace: {
+          corpforgeWorkspace: {
             cwd: workspaceDir,
             source: "project_primary",
           },
@@ -496,7 +496,7 @@ describe("claude remote execution", () => {
     }
 
     it.each(["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5"])("passes %s as --model on the CLI lane", async (model) => {
-      const { args } = await executeWithModel("crewforge-claude-model-direct-", {
+      const { args } = await executeWithModel("corpforge-claude-model-direct-", {
         model,
       });
 
@@ -506,7 +506,7 @@ describe("claude remote execution", () => {
     });
 
     it("passes the Bedrock-native Fable 5.1 ID as --model under Bedrock auth", async () => {
-      const { args } = await executeWithModel("crewforge-claude-model-bedrock-", {
+      const { args } = await executeWithModel("corpforge-claude-model-bedrock-", {
         model: "us.anthropic.claude-fable-5-1",
         env: { CLAUDE_CODE_USE_BEDROCK: "1" },
       });
@@ -517,7 +517,7 @@ describe("claude remote execution", () => {
     });
 
     it("skips --model for a direct Anthropic ID under Bedrock auth", async () => {
-      const { args } = await executeWithModel("crewforge-claude-model-bedrock-skip-", {
+      const { args } = await executeWithModel("corpforge-claude-model-bedrock-skip-", {
         model: "claude-fable-5-1",
         env: { CLAUDE_CODE_USE_BEDROCK: "1" },
       });
@@ -540,7 +540,7 @@ describe("claude remote execution", () => {
         startedAt: new Date().toISOString(),
       });
 
-      const { args, result } = await executeWithModel("crewforge-claude-model-old-cli-", {
+      const { args, result } = await executeWithModel("corpforge-claude-model-old-cli-", {
         model,
       });
 
@@ -554,8 +554,8 @@ describe("claude remote execution", () => {
     });
 
     it("leaves Fable compatibility to explicitly configured custom CLI wrappers", async () => {
-      const { args, result } = await executeWithModel("crewforge-claude-model-wrapper-", {
-        command: "/opt/crewforge/claude-wrapper",
+      const { args, result } = await executeWithModel("corpforge-claude-model-wrapper-", {
+        command: "/opt/corpforge/claude-wrapper",
         model: "claude-fable-5-1",
       });
 
@@ -570,7 +570,7 @@ describe("claude remote execution", () => {
 
 
   it("reselects the full assignment and bootstrap guidance after a failed resume", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-claude-cli-fallback-context-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-claude-cli-fallback-context-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     await mkdir(workspaceDir, { recursive: true });
@@ -626,7 +626,7 @@ describe("claude remote execution", () => {
       },
       context: {
         ...createPromptContextFixture(),
-        crewforgeWorkspace: { cwd: workspaceDir, source: "project_primary" },
+        corpforgeWorkspace: { cwd: workspaceDir, source: "project_primary" },
       },
       onLog: async () => {},
     });

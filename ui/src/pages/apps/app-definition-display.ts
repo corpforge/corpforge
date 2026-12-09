@@ -1,5 +1,5 @@
-import { aiConnectionCatalogSlug, aiConnectionMetadataSchema, type AppDefinition, type ToolApplication, type ToolConnection } from "@crewforge/shared";
-import { aiConnectionRouterSlug, aiConnectionRouterPluginKey } from "@crewforge/shared";
+import { aiConnectionCatalogSlug, aiConnectionMetadataSchema, type AppDefinition, type ToolApplication, type ToolConnection } from "@corpforge/shared";
+import { aiConnectionRouterSlug, aiConnectionRouterPluginKey } from "@corpforge/shared";
 
 export type AppGalleryDisplayEntry = AppDefinition & {
   key?: string;

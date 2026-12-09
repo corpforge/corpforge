@@ -5,10 +5,10 @@ import {
   createRequest, definePlugin, isJsonRpcResponse, JsonRpcCallError, parseMessage,
   readEnvironmentSyncErrorDiagnostic, withEnvironmentSyncTransferStep, recordEnvironmentSyncError,
   PLUGIN_RPC_ERROR_CODES, serializeMessage, startWorkerRpcHost, type JsonRpcResponse,
-} from "@crewforge/plugin-sdk";
+} from "@corpforge/plugin-sdk";
 import {
   getWorkspaceRestoreDiagnostic, withWorkspaceRestoreDiagnostics, withWorkspaceRestoreStep,
-} from "@crewforge/adapter-utils/workspace-restore-diagnostics";
+} from "@corpforge/adapter-utils/workspace-restore-diagnostics";
 import { preserveEnvironmentSyncOutErrorDiagnostic } from "../services/environment-sync-out-error.js";
 
 async function roundTrip(method: string, error: unknown): Promise<{ error: JsonRpcCallError; wire: string }> {

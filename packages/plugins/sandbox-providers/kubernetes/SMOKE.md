@@ -1,16 +1,16 @@
-# Manual smoke test — `@crewforge/plugin-kubernetes`
+# Manual smoke test — `@corpforge/plugin-kubernetes`
 
 Manual sanity check that the plugin works end-to-end against a real
-crewforge-server instance and a real Kubernetes cluster (kind for local
+corpforge-server instance and a real Kubernetes cluster (kind for local
 dev). Future work may automate this in CI.
 
 ## Prerequisites
 
 - A running kind cluster:
   ```bash
-  kind create cluster --name crewforge
+  kind create cluster --name corpforge
   ```
-- `kubectl --context kind-crewforge get nodes` returns a node in `Ready` state.
+- `kubectl --context kind-corpforge get nodes` returns a node in `Ready` state.
 
 ## Steps
 
@@ -24,16 +24,16 @@ pnpm build
 
 Expected: `dist/` populated with compiled `.js` and `.d.ts` files. No errors.
 
-### 2. Start crewforge-server in dev mode
+### 2. Start corpforge-server in dev mode
 
 In a separate terminal:
 
 ```bash
-cd /path/to/crewforge
-export CREWFORGE_HOME=/tmp/crewforge-smoke
-export CREWFORGE_INSTANCE_ID=smoke
-export CREWFORGE_DEPLOYMENT_MODE=local_trusted
-pnpm --filter @crewforge/server dev
+cd /path/to/corpforge
+export CORPFORGE_HOME=/tmp/corpforge-smoke
+export CORPFORGE_INSTANCE_ID=smoke
+export CORPFORGE_DEPLOYMENT_MODE=local_trusted
+pnpm --filter @corpforge/server dev
 ```
 
 Wait for `Server listening on 127.0.0.1:3100`.
@@ -41,12 +41,12 @@ Wait for `Server listening on 127.0.0.1:3100`.
 ### 3. Install the plugin via the CLI
 
 ```bash
-npx crewforge plugin install \
-  --local /path/to/crewforge/packages/plugins/sandbox-providers/kubernetes \
+npx corpforge plugin install \
+  --local /path/to/corpforge/packages/plugins/sandbox-providers/kubernetes \
   --api-base http://127.0.0.1:3100
 ```
 
-Expected: `✓ Installed crewforge.kubernetes-sandbox-provider v0.1.0 (ready)`.
+Expected: `✓ Installed corpforge.kubernetes-sandbox-provider v0.1.0 (ready)`.
 
 ### 4. Create a company and a kubernetes sandbox environment
 
@@ -66,7 +66,7 @@ curl -s -X POST -H "Content-Type: application/json" \
       \"kubeconfig\": $KUBECONFIG_CONTENT,
       \"companySlug\": \"smoke\",
       \"adapterType\": \"claude_local\",
-      \"imageAllowList\": [\"ghcr.io/crewforge/agent-runtime-claude:v1\"]
+      \"imageAllowList\": [\"ghcr.io/corpforge/agent-runtime-claude:v1\"]
     }
   }" \
   http://127.0.0.1:3100/api/companies/$CO_ID/environments | jq
@@ -83,7 +83,7 @@ curl -s -X POST -d '{}' -H "Content-Type: application/json" \
 ```
 
 Expected: `{"ok": true, ...}` with a summary mentioning the tenant namespace
-(`crewforge-smoke`). On first probe the namespace may not yet exist —
+(`corpforge-smoke`). On first probe the namespace may not yet exist —
 the plugin treats a 404 on `listNamespacedPod` as a successful reachability
 check.
 
@@ -92,7 +92,7 @@ check.
 Use the UI or the API to dispatch a run against the `k8s-sandbox` environment.
 The plugin's `onEnvironmentAcquireLease` will:
 
-1. `ensureTenant` — provision the `crewforge-smoke` namespace, SA, Role,
+1. `ensureTenant` — provision the `corpforge-smoke` namespace, SA, Role,
    RoleBinding, ResourceQuota, LimitRange, NetworkPolicies
 2. `buildJobManifest` — render the security-hardened Job manifest
 3. `createJob` — submit to `batch/v1`
@@ -101,26 +101,26 @@ The plugin's `onEnvironmentAcquireLease` will:
 ### 7. Verify the tenant resources
 
 ```bash
-kubectl --context kind-crewforge get namespace crewforge-smoke
-kubectl --context kind-crewforge get all,networkpolicy,resourcequota,limitrange,sa,role,rolebinding -n crewforge-smoke
+kubectl --context kind-corpforge get namespace corpforge-smoke
+kubectl --context kind-corpforge get all,networkpolicy,resourcequota,limitrange,sa,role,rolebinding -n corpforge-smoke
 ```
 
 Expected:
 
-- Namespace `crewforge-smoke` exists with PSS labels
+- Namespace `corpforge-smoke` exists with PSS labels
   (`pod-security.kubernetes.io/enforce=restricted`)
-- ServiceAccount `crewforge-tenant-sa`
-- Role `crewforge-tenant-role`, RoleBinding `crewforge-tenant-rb`
-- ResourceQuota `crewforge-quota`, LimitRange `crewforge-limits`
-- NetworkPolicies `crewforge-deny-all` + `crewforge-egress-allow`
+- ServiceAccount `corpforge-tenant-sa`
+- Role `corpforge-tenant-role`, RoleBinding `corpforge-tenant-rb`
+- ResourceQuota `corpforge-quota`, LimitRange `corpforge-limits`
+- NetworkPolicies `corpforge-deny-all` + `corpforge-egress-allow`
 - Job `pc-{ulid}` and its child Pod
 - Secret `pc-{ulid}-env` with `ownerReferences` pointing at the Job
 
 ### 8. Tear down
 
 ```bash
-kubectl --context kind-crewforge delete namespace crewforge-smoke
-kill %1  # crewforge-server
+kubectl --context kind-corpforge delete namespace corpforge-smoke
+kill %1  # corpforge-server
 ```
 
 ### 9. Document the result
@@ -130,6 +130,6 @@ record:
 
 - Date + git SHA
 - `kubectl version` server version
-- Output of `kubectl get all -n crewforge-smoke` after step 6
+- Output of `kubectl get all -n corpforge-smoke` after step 6
 - Probe response from step 5
 - Time-to-acquire-lease (target: <30s on kind for a cold tenant)

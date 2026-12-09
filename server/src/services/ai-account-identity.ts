@@ -1,4 +1,4 @@
-import type { AiConnectionAccountIdentity, AiConnectionMetadata } from "@crewforge/shared";
+import type { AiConnectionAccountIdentity, AiConnectionMetadata } from "@corpforge/shared";
 import { readUsage } from "./ai-connection-usage.js";
 
 type Observation = Omit<AiConnectionAccountIdentity, "connectionId" | "grantId">;

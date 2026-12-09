@@ -3,7 +3,7 @@ import { idleApiActivity } from "../services/idle-api-activity.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Request, RequestHandler } from "express";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   activityLog,
   agentApiKeys,
@@ -13,7 +13,7 @@ import {
   companyMemberships,
   heartbeatRuns,
   instanceUserRoles,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   MAX_ISSUE_PREFIX_ATTEMPTS,
   deriveIssuePrefixBase,
@@ -25,7 +25,7 @@ import {
 import { verifyLocalAgentJwt } from "../agent-auth-jwt.js";
 import { agentRunWritesRevoked } from "../agent-run-cancellation.js";
 import { loadAgentRunAuthentication } from "./agent-run-authentication.js";
-import { isUuidLike, normalizeAgentApiKeyScope, type DeploymentMode } from "@crewforge/shared";
+import { isUuidLike, normalizeAgentApiKeyScope, type DeploymentMode } from "@corpforge/shared";
 import type { BetterAuthSessionResult } from "../auth/better-auth.js";
 import { logger } from "./logger.js";
 import { captureRunIdentity } from "../services/run-identity.js";
@@ -239,7 +239,7 @@ export function actorMiddleware(db: Db, opts: ActorMiddlewareOptions): RequestHa
       return;
     }
 
-    const runIdHeader = req.header("x-crewforge-run-id");
+    const runIdHeader = req.header("x-corpforge-run-id");
 
     const authHeader = req.header("authorization");
     const hasBearerCredentials = /^bearer(?:\s|$)/i.test(authHeader ?? "");
@@ -388,7 +388,7 @@ export function actorMiddleware(db: Db, opts: ActorMiddlewareOptions): RequestHa
           url: req.originalUrl,
         });
         next(
-          unprocessable("X-Crewforge-Run-Id does not match signed agent JWT run_id", {
+          unprocessable("X-Corpforge-Run-Id does not match signed agent JWT run_id", {
             code: "agent_jwt_run_id_mismatch",
             claimRunId: claims.run_id,
             headerRunId: normalizedRunIdHeader,
@@ -419,7 +419,7 @@ export function actorMiddleware(db: Db, opts: ActorMiddlewareOptions): RequestHa
         // This signed projection exists only for internal native tools. Recheck
         // the admitted run and current immutable binding on every API call.
         try {
-          const { parseNativeExecutionInput } = await import("../vendor/crewforge-runner/index.js");
+          const { parseNativeExecutionInput } = await import("../vendor/corpforge-runner/index.js");
           const { museRunnerBroker } = await import("../services/muse-runner-broker.js");
           const [nativeRun] = await db.select({ status: heartbeatRuns.status, runtimeMode: heartbeatRuns.runtimeMode,
             nativeExecutionInput: sql<unknown>`${heartbeatRuns.runnerProfileJson}->'nativeExecutionInput'`,
@@ -427,7 +427,7 @@ export function actorMiddleware(db: Db, opts: ActorMiddlewareOptions): RequestHa
             eq(heartbeatRuns.id, claims.run_id), eq(heartbeatRuns.companyId, claims.company_id), eq(heartbeatRuns.agentId, claims.sub),
           ));
           const execution = parseNativeExecutionInput(nativeRun?.nativeExecutionInput);
-          if (nativeRun?.status !== "running" || nativeRun.runtimeMode !== "native" || execution.schema !== "crewforge.native-execution-input.v8"
+          if (nativeRun?.status !== "running" || nativeRun.runtimeMode !== "native" || execution.schema !== "corpforge.native-execution-input.v8"
             || execution.binding.runId !== claims.run_id || execution.binding.agentId !== claims.sub || execution.binding.companyId !== claims.company_id
             || await museRunnerBroker(db).authorizingUserIdForBinding(execution.provider.binding) !== claims.authorizing_user_id) {
             throw new Error("Muse internal tool authority mismatch");
@@ -590,26 +590,26 @@ async function resolveCloudTenantActorOnce(
   db: Db,
   req: CloudActorHeaderSource,
 ): Promise<Express.Request["actor"] | null> {
-  const expectedToken = process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN?.trim();
+  const expectedToken = process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN?.trim();
   if (!expectedToken) return null;
 
-  const token = req.header("x-crewforge-cloud-tenant-token")?.trim();
+  const token = req.header("x-corpforge-cloud-tenant-token")?.trim();
   if (!token || !constantTimeStringEqual(token, expectedToken)) return null;
 
-  const userId = requiredCloudHeader(req, "x-crewforge-cloud-user-id");
-  const userEmail = requiredCloudHeader(req, "x-crewforge-cloud-user-email").toLowerCase();
-  const stackId = requiredCloudHeader(req, "x-crewforge-cloud-stack-id");
-  const stackRole = stackMembershipRole(req.header("x-crewforge-cloud-stack-role"));
-  const userName = req.header("x-crewforge-cloud-user-name")?.trim() || userEmail;
-  const crewforgeCompanyId = req.header("x-crewforge-cloud-crewforge-company-id")?.trim();
-  const crewforgeCompanyName = req
-    .header("x-crewforge-cloud-crewforge-company-name")
+  const userId = requiredCloudHeader(req, "x-corpforge-cloud-user-id");
+  const userEmail = requiredCloudHeader(req, "x-corpforge-cloud-user-email").toLowerCase();
+  const stackId = requiredCloudHeader(req, "x-corpforge-cloud-stack-id");
+  const stackRole = stackMembershipRole(req.header("x-corpforge-cloud-stack-role"));
+  const userName = req.header("x-corpforge-cloud-user-name")?.trim() || userEmail;
+  const corpforgeCompanyId = req.header("x-corpforge-cloud-corpforge-company-id")?.trim();
+  const corpforgeCompanyName = req
+    .header("x-corpforge-cloud-corpforge-company-name")
     ?.trim();
   const companyId = cloudTenantCompanyId(stackId);
-  const companyName = crewforgeCompanyName || humanizeCloudStackSlug(stackId);
+  const companyName = corpforgeCompanyName || humanizeCloudStackSlug(stackId);
   const membershipRole = stackRole === "owner" || stackRole === "admin" ? "owner" : stackRole;
   const syncFingerprint = JSON.stringify([
-    userEmail, userName, stackId, stackRole, crewforgeCompanyId ?? "", crewforgeCompanyName ?? "",
+    userEmail, userName, stackId, stackRole, corpforgeCompanyId ?? "", corpforgeCompanyName ?? "",
   ]);
   let effectiveMembership: { companyId: string; membershipRole: string | null; status: string } = {
     companyId,
@@ -654,11 +654,11 @@ async function resolveCloudTenantActorOnce(
         });
 
       await insertCloudTenantCompany(db, { companyId, companyName, now });
-      if (crewforgeCompanyName) {
+      if (corpforgeCompanyName) {
         await repairCloudTenantCompanyName(db, {
           companyId,
-          crewforgeCompanyId,
-          crewforgeCompanyName,
+          corpforgeCompanyId,
+          corpforgeCompanyName,
           now,
         });
       }
@@ -798,7 +798,7 @@ function cloudTenantCompanyId(stackId: string): string {
 export function humanizeCloudStackSlug(stackId: string): string {
   const slug = stackId
     .trim()
-    .replace(/^crewforge-stack-/i, "")
+    .replace(/^corpforge-stack-/i, "")
     .replace(/^stack-/i, "");
   const displayName = slug
     .split(/[-_]+/)
@@ -810,15 +810,15 @@ export function humanizeCloudStackSlug(stackId: string): string {
 
 export function isKnownBadCloudCompanyName(
   name: string,
-  ids: { companyId: string; crewforgeCompanyId?: string },
+  ids: { companyId: string; corpforgeCompanyId?: string },
 ): boolean {
   const normalized = name.trim();
   return (
-    /^crewforge-stack-.+/i.test(normalized) ||
-    /^stack-.+\s+crewforge$/i.test(normalized) ||
+    /^corpforge-stack-.+/i.test(normalized) ||
+    /^stack-.+\s+corpforge$/i.test(normalized) ||
     normalized === ids.companyId ||
-    (ids.crewforgeCompanyId !== undefined &&
-      normalized === ids.crewforgeCompanyId)
+    (ids.corpforgeCompanyId !== undefined &&
+      normalized === ids.corpforgeCompanyId)
   );
 }
 
@@ -826,8 +826,8 @@ async function repairCloudTenantCompanyName(
   db: Db,
   input: {
     companyId: string;
-    crewforgeCompanyId?: string;
-    crewforgeCompanyName: string;
+    corpforgeCompanyId?: string;
+    corpforgeCompanyName: string;
     now: Date;
   },
 ): Promise<void> {
@@ -841,7 +841,7 @@ async function repairCloudTenantCompanyName(
       !existing ||
       !isKnownBadCloudCompanyName(existing.name, {
         companyId: input.companyId,
-        crewforgeCompanyId: input.crewforgeCompanyId,
+        corpforgeCompanyId: input.corpforgeCompanyId,
       })
     ) {
       return;
@@ -849,7 +849,7 @@ async function repairCloudTenantCompanyName(
     await db.transaction(async (tx) => {
       const [updated] = await tx
         .update(companies)
-        .set({ name: input.crewforgeCompanyName, updatedAt: input.now })
+        .set({ name: input.corpforgeCompanyName, updatedAt: input.now })
         .where(
           and(
             eq(companies.id, input.companyId),
@@ -873,7 +873,7 @@ async function repairCloudTenantCompanyName(
           source: "cloud_tenant_auth",
           reason: "legacy_machine_name_repair",
           previousName: existing.name,
-          name: input.crewforgeCompanyName,
+          name: input.corpforgeCompanyName,
         },
       });
     });
@@ -935,7 +935,7 @@ function legacyProvisionedIssuePrefix(stackId: string): string {
 }
 
 /** The placeholder description that pre-name-derivation builds wrote. */
-const LEGACY_PROVISIONED_DESCRIPTION_PREFIX = "Provisioned by Crewforge Cloud for stack ";
+const LEGACY_PROVISIONED_DESCRIPTION_PREFIX = "Provisioned by CorpForge Cloud for stack ";
 
 /**
  * One-time repair for companies claimed by a pre-name-derivation build.

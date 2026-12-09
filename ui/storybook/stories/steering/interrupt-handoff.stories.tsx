@@ -101,7 +101,7 @@ function ActivityCard({
 }
 
 const meta: Meta = {
-  parameters: { crewforge: {
+  parameters: { corpforge: {
       "capabilities": [
         "steering/interrupt"
       ],

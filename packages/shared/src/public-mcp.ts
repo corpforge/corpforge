@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 export const DOT_RUNNER_MCP_PATH = "/mcp/runner";
-export const DOT_RUNNER_MCP_SCOPES = ["crewforge:agent", "offline_access"] as const;
-export const PUBLIC_MCP_PATH = "/mcp/crewforge";
-export const PUBLIC_MCP_SCOPES = ["crewforge:read", "crewforge:write", "crewforge:configure", "offline_access"] as const;
+export const DOT_RUNNER_MCP_SCOPES = ["corpforge:agent", "offline_access"] as const;
+export const PUBLIC_MCP_PATH = "/mcp/corpforge";
+export const PUBLIC_MCP_SCOPES = ["corpforge:read", "corpforge:write", "corpforge:configure", "offline_access"] as const;
 export const mcpConsentSchema = z.object({
   decision: z.enum(["approve", "deny"]),
   companyId: z.string().uuid().optional(),

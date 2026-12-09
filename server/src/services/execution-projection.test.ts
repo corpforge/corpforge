@@ -123,7 +123,7 @@ describe("execution truth projection", () => {
         automaticRecovery: { policy: "preserve_without_replay_v1", actionOutcome: "unknown", replay: "blocked" },
         continuationDelivery: "invalidated",
         workspaceRecovery: {
-          schema: "crewforge.workspace-recovery.v1", runId: sourceRunId, status,
+          schema: "corpforge.workspace-recovery.v1", runId: sourceRunId, status,
           stage: "saving_receipts", attempt: 1, requestIds: [],
           ...(status === "blocked" ? { message: "The saved source cannot be read safely." } : {}),
         },
@@ -293,7 +293,7 @@ describe("execution truth projection", () => {
       coordinator({ phase: "retryable_failure", failureCode: "native_governed_wait_settlement_pending",
         nextAttemptAt: new Date(now.getTime() + 30_000) }),
     )).toMatchObject({ phase: "finishing", label: "Finishing shutdown", permittedActions: ["inspect_run"],
-      nextAction: "The work and waiting state are saved. Crewforge is confirming shutdown before continuing." });
+      nextAction: "The work and waiting state are saved. CorpForge is confirming shutdown before continuing." });
   });
   it("shows pending interaction only after productive work has stopped", () => {
     expect(

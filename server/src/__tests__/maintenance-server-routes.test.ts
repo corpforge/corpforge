@@ -2,7 +2,7 @@ import { createCipheriv, createHash, diffieHellman, generateKeyPairSync, hkdfSyn
 import { createServer } from "node:http";
 import { Socket } from "node:net";
 import { once } from "node:events";
-import { agents, agentApiKeys, agentSessionGoalActions, agentTaskSessions, authUsers, companies, companyMemberships, connectionGrants, createDb, heartbeatRuns, issues, issueThreadInteractions, toolApplications, toolConnections } from "@crewforge/db";
+import { agents, agentApiKeys, agentSessionGoalActions, agentTaskSessions, authUsers, companies, companyMemberships, connectionGrants, createDb, heartbeatRuns, issues, issueThreadInteractions, toolApplications, toolConnections } from "@corpforge/db";
 import { access, mkdir, readdir, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -14,7 +14,7 @@ import { CLOUD_RUNTIME_IDENTITY_AUDIENCE, CLOUD_RUNTIME_IDENTITY_ISSUER, CLOUD_R
 import { prepareMaintenanceRuntime } from "./helpers/maintenance/runtime-build.js";
 import { startMaintenanceServer, withMaintenanceProvider } from "./helpers/maintenance/server-harness.js";
 
-const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_MAINTENANCE_BOOT_TEST_DATABASE_URL");
+const externalDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_MAINTENANCE_BOOT_TEST_DATABASE_URL");
 const databaseSupport = await maintenanceDatabaseSupport(externalDatabaseUrl);
 const describeDatabase = databaseSupport.supported ? describe : describe.skip;
 if (!databaseSupport.supported) console.warn(`Skipping maintenance PostgreSQL tests: ${databaseSupport.reason ?? "unsupported environment"}`);
@@ -639,7 +639,7 @@ describeDatabase("assembled maintenance server production wiring", () => {
         const [run] = await fixture.insert(heartbeatRuns).values({ companyId: company.id, agentId: agent!.id,
           status: "running", responsibleUserId: userId, contextSnapshot: { issueId: generationIssueId } }).returning();
         await fixture.$client`update issues set checkout_run_id=${run!.id} where id=${generationIssueId}`;
-        const headers = { authorization: `Bearer ${token}`, "x-crewforge-run-id": run!.id };
+        const headers = { authorization: `Bearer ${token}`, "x-corpforge-run-id": run!.id };
         if (compile) await server.api("PUT", `/status-cards/${card.id}/query`, { queries: [{ scope: "issues", status: ["blocked"] }],
           title: "Blocked tasks", changeSummary: "Controlled compilation", generationIssueId }, headers);
         await server.api("PUT", `/status-cards/${card.id}/summary`, { markdown: "Controlled current blockers",
@@ -685,7 +685,7 @@ describeDatabase("assembled maintenance server production wiring", () => {
       const sessionId = randomUUID(), scopeDigest = "b".repeat(64);
       const [run] = await fixture.insert(heartbeatRuns).values({ companyId: company.id, agentId: agent!.id,
         status: "succeeded", issueId: issue.id, nativeIssueId: issue.id, nativeSessionId: sessionId, finishedAt: new Date() }).returning();
-      await fixture.insert(agentTaskSessions).values({ companyId: company.id, agentId: agent!.id, adapterType: "crewforge_runner",
+      await fixture.insert(agentTaskSessions).values({ companyId: company.id, agentId: agent!.id, adapterType: "corpforge_runner",
         taskKey: issue.id, sessionParamsJson: { sessionId }, lastRunId: run!.id });
       const root = path.join(server.directory, "durable-sessions", scopeDigest), backupRoot = path.join(root, "failover-backups");
       const pendingRoot = path.join(backupRoot, "pending-publication"), current = path.join(backupRoot, "current");
@@ -861,7 +861,7 @@ describeDatabase("assembled maintenance server production wiring", () => {
         await writeFile(path.join(server.directory, "routine-measurement.json"), JSON.stringify({
           phase: "ordinary-routine-service-completion-during-drain", completionBoundary: "actual issueService.update with runtime-owned DB; excludes redundant route projection hook", companyId, routineId: routine.id, runId: run.id,
           before, drained, projected, restoredRun, cancelled, restored, cancelHold, executions: executions!.count, storageRequests,
-          suppression: "CREWFORGE_IN_WORKTREE; actual production policy", frames: server.proxy.frames,
+          suppression: "CORPFORGE_IN_WORKTREE; actual production policy", frames: server.proxy.frames,
         }, null, 2));
       } finally {
         await fixture.$client.unsafe("drop trigger if exists maintenance_hold_completion on issues").catch(() => {});
@@ -893,11 +893,11 @@ describeDatabase("assembled maintenance server production wiring", () => {
         const now = Math.floor((await server.snapshot()).now / 1000);
         const header = Buffer.from(JSON.stringify({ alg: "EdDSA", typ: CLOUD_RUNTIME_IDENTITY_JWS_TYPE, kid: publicJwk.kid })).toString("base64url");
         const payload = Buffer.from(JSON.stringify({ v: 1, iss: CLOUD_RUNTIME_IDENTITY_ISSUER, aud: CLOUD_RUNTIME_IDENTITY_AUDIENCE,
-          sub: "maintenance-stack", claimId: "maintenance-claim", previousOrigin: "https://pool-maintenance.staging.crewforge.app",
-          canonicalOrigin: "https://claimed-maintenance.staging.crewforge.app", stackSlug: "claimed-maintenance", iat: now, exp: now + 300 })).toString("base64url");
+          sub: "maintenance-stack", claimId: "maintenance-claim", previousOrigin: "https://pool-maintenance.staging.corpforge.app",
+          canonicalOrigin: "https://claimed-maintenance.staging.corpforge.app", stackSlug: "claimed-maintenance", iat: now, exp: now + 300 })).toString("base64url");
         const assertion = `${header}.${payload}.${sign(null, Buffer.from(`${header}.${payload}`, "ascii"), pair.privateKey).toString("base64url")}`;
         const claimed = await fetch(`http://127.0.0.1:${server.port}/api/health`, {
-          headers: { "x-crewforge-cloud-runtime-identity": assertion }, signal: AbortSignal.timeout(10_000),
+          headers: { "x-corpforge-cloud-runtime-identity": assertion }, signal: AbortSignal.timeout(10_000),
         });
         expect(claimed.status).toBe(200); expect((await claimed.json()).warmStandby).toBeUndefined();
         await server.advance(30_000); const afterClaim = await server.settled();
@@ -908,7 +908,7 @@ describeDatabase("assembled maintenance server production wiring", () => {
           const [transfers] = await fixture.$client`select count(*)::integer as count from company_transfer_runs`;
           expect(transfers!.count).toBe(0);
           const [identity] = await fixture.$client`select general from instance_settings where singleton_key='cloud-runtime-identity/v1'`;
-          expect(identity!.general).toMatchObject({ stackId: "maintenance-stack", claimId: "maintenance-claim", canonicalOrigin: "https://claimed-maintenance.staging.crewforge.app" });
+          expect(identity!.general).toMatchObject({ stackId: "maintenance-stack", claimId: "maintenance-claim", canonicalOrigin: "https://claimed-maintenance.staging.corpforge.app" });
         } finally { await fixture.$client.end(); }
         await writeFile(path.join(server.directory, "standby-measurement.json"), JSON.stringify({ phase: "real-cloud-standby-signed-claim",
           cloudBoundary: "actual managed configuration, local S3 HTTP guard, generated Ed25519 trust root; no production Cloud claim",

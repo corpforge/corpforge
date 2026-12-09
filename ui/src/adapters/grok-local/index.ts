@@ -1,6 +1,6 @@
 import type { UIAdapterModule } from "../types";
-import { createGrokStdoutParser, parseGrokStdoutLine } from "@crewforge/adapter-grok-local/ui";
-import { buildGrokLocalConfig } from "@crewforge/adapter-grok-local/ui";
+import { createGrokStdoutParser, parseGrokStdoutLine } from "@corpforge/adapter-grok-local/ui";
+import { buildGrokLocalConfig } from "@corpforge/adapter-grok-local/ui";
 import { GrokLocalConfigFields } from "./config-fields";
 
 export const grokLocalUIAdapter: UIAdapterModule = {

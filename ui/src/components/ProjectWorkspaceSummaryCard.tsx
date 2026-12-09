@@ -1,5 +1,5 @@
 import { Link } from "@/lib/router";
-import type { ExecutionWorkspace } from "@crewforge/shared";
+import type { ExecutionWorkspace } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 import { CopyText } from "./CopyText";
 import { IssuesQuicklook } from "./IssuesQuicklook";

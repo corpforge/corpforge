@@ -4,8 +4,8 @@ import { DELIVERY_QUEUES } from "./delivery-work-notifications.js";
 import type { ConnectionManagementContext } from "./connection-management.js";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { adapterAuthSessions, environmentLeases } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { adapterAuthSessions, environmentLeases } from "@corpforge/db";
 import type {
   AdapterAuthSessionFailure,
   AdapterAuthSessionInternalStatus,
@@ -15,8 +15,8 @@ import type {
   AgentAdapterType,
   Environment,
   EnvironmentLease,
-} from "@crewforge/shared";
-import { toPublicAdapterAuthSessionStatus } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { toPublicAdapterAuthSessionStatus } from "@corpforge/shared";
 import {
   CODEX_DEVICE_LOGIN_COMMAND as DEFAULT_CODEX_LOGIN_COMMAND,
   parseDeviceLoginPrompt,
@@ -24,16 +24,16 @@ import {
   type DeviceLoginOutcome as RunnerDeviceLoginOutcome,
   type DeviceLoginPrompt,
   type SandboxLoginDriver,
-} from "@crewforge/adapter-codex-local/server";
+} from "@corpforge/adapter-codex-local/server";
 import {
   GROK_DEVICE_LOGIN_COMMAND as DEFAULT_GROK_LOGIN_COMMAND,
   parseGrokDeviceLoginPrompt,
-} from "@crewforge/adapter-grok-local/server";
-import type { AdapterLoginPrompt } from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-grok-local/server";
+import type { AdapterLoginPrompt } from "@corpforge/adapter-utils";
 import {
   createLoginPtyTransport,
   type LoginPtySessionOpener,
-} from "@crewforge/adapter-utils/login-pty-transport";
+} from "@corpforge/adapter-utils/login-pty-transport";
 import type { EnvironmentRuntimeService } from "./environment-runtime.js";
 import { buildLoginLeaseAcquireArgs, loginLeaseBoundsDeadline } from "./adapter-login-lease.js";
 import { environmentService } from "./environments.js";
@@ -217,7 +217,7 @@ export type LoginSessionActivityRecorder = (event: LoginSessionActivityEvent) =>
 export interface StartDeviceLoginInput {
   agentId?: string;
   managementContext?: ConnectionManagementContext;
-  aiConnection?: import("@crewforge/shared").AiConnectionLoginIntent;
+  aiConnection?: import("@corpforge/shared").AiConnectionLoginIntent;
   companyId: string;
   environmentId: string;
   adapterType: AgentAdapterType;
@@ -272,7 +272,7 @@ export class AdapterAuthSessionConflictError extends Error {
 // ---------------------------------------------------------------------------
 
 export interface AdapterAuthSessionRow {
-  aiConnection?: import("@crewforge/shared").AiConnectionLoginIntent;
+  aiConnection?: import("@corpforge/shared").AiConnectionLoginIntent;
   id: string;
   /** The public, CSPRNG session identifier. The API returns and looks up this
    *  value. It never equals the internal primary-key `id`, so a caller cannot
@@ -297,7 +297,7 @@ export interface AdapterAuthSessionRow {
 }
 
 export interface InsertAdapterAuthSessionInput {
-  aiConnection?: import("@crewforge/shared").AiConnectionLoginIntent;
+  aiConnection?: import("@corpforge/shared").AiConnectionLoginIntent;
   id: string;
   /** The public, CSPRNG session identifier. The service builds it and returns it
    *  to the client; the store persists it in `public_session_id`. */
@@ -400,7 +400,7 @@ export function adapterLoginPromotionLockKey(
   startedByUserId: string,
   adapterType: AgentAdapterType,
 ): string {
-  return `crewforge:adapter-login-promotion:${companyId}:${startedByUserId}:${adapterType}`;
+  return `corpforge:adapter-login-promotion:${companyId}:${startedByUserId}:${adapterType}`;
 }
 
 /**
@@ -1450,7 +1450,7 @@ function buildFailure(
 /** The fixed, session-specific Codex home template. The session identifier is
  *  server-generated, so no caller controls this path. */
 export function sessionLoginHomePath(sessionId: string): string {
-  return `/tmp/crewforge-adapter-login/${sessionId}`;
+  return `/tmp/corpforge-adapter-login/${sessionId}`;
 }
 
 /** The fixed, session-specific credential path. No caller controls it. */
@@ -1595,7 +1595,7 @@ export function createWorkerBoundLoginPtyOpener(
     const driverKey =
       readLeaseMetaString(metadata.driverKey) ?? readLeaseMetaString(metadata.provider) ?? readLeaseMetaString(metadata.driver);
     if (!binding.providerLeaseId || !pluginId || !driverKey) {
-      log("[crewforge] Device login: the lease carries no sandbox worker binding.");
+      log("[corpforge] Device login: the lease carries no sandbox worker binding.");
       throw new Error(CODEX_LOGIN_PTY_BIND_FAILED);
     }
     // Resolve the closed command key from the trusted adapter type. An unmapped
@@ -1604,7 +1604,7 @@ export function createWorkerBoundLoginPtyOpener(
     try {
       loginCommandKey = resolveLoginCommandKey(binding.adapterType);
     } catch {
-      log("[crewforge] Device login: the adapter type has no login command key.");
+      log("[corpforge] Device login: the adapter type has no login command key.");
       throw new Error(CODEX_LOGIN_PTY_BIND_FAILED);
     }
     // Validate the server-controlled session home shape before the worker RPC.

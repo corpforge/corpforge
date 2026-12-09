@@ -45,20 +45,20 @@ export function normalizeProviderFamily(key: string | undefined): string {
  * The common prefix for every sandbox-startup span attribute. One prefix keeps
  * the attribute namespace closed and easy to find in the OpenTelemetry backend.
  */
-export const SANDBOX_STARTUP_SPAN_ATTR_PREFIX = "crewforge.sandbox.startup.";
+export const SANDBOX_STARTUP_SPAN_ATTR_PREFIX = "corpforge.sandbox.startup.";
 
 export const EXECUTION_PREPARATION_SPAN_ATTRS = {
-  runId: "crewforge.task.run.run_id",
-  fileCount: "crewforge.execution.fileCount",
-  bytes: "crewforge.execution.bytes",
-  repositoryCacheOutcome: "crewforge.execution.repositoryCache.outcome",
-  repositoryCacheReferenceSupplied: "crewforge.execution.repositoryCache.reference_supplied",
+  runId: "corpforge.task.run.run_id",
+  fileCount: "corpforge.execution.fileCount",
+  bytes: "corpforge.execution.bytes",
+  repositoryCacheOutcome: "corpforge.execution.repositoryCache.outcome",
+  repositoryCacheReferenceSupplied: "corpforge.execution.repositoryCache.reference_supplied",
 } as const;
 
 /**
  * The closed attribute-name contract for every sandbox-startup span. This is
  * the single source of truth for the harness span attributes. Each name uses
- * the `crewforge.sandbox.startup.` prefix and a type suffix:
+ * the `corpforge.sandbox.startup.` prefix and a type suffix:
  *
  * - `*.wall_ms` — one wall-clock time in float milliseconds.
  * - `*.count` — a count.
@@ -722,7 +722,7 @@ export interface SandboxRootSpanContext {
 /**
  * Assemble every root-span (`sandbox.startup`) attribute in one place. This is
  * the single producer-side boundary for the root span: it sets only the closed
- * `crewforge.sandbox.startup.` allowlist. It records the wall, work, and diff
+ * `corpforge.sandbox.startup.` allowlist. It records the wall, work, and diff
  * times, and the bounded context. A raw id, an image reference, or a region
  * never rides the span un-bounded, and an absent value sets no attribute.
  */

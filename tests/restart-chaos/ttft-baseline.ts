@@ -216,7 +216,7 @@ function report(runs: BaselineRun[], faults: BaselineFault[]): string {
   lines.push("", "| Pre-turn step | n | p50 | p95 | Adapters |", "|---|---|---|---|---|");
   for (const step of rankPreTurnSteps(runs).slice(0, 25)) lines.push(`| \`${step.step}\` | ${step.n} | ${ms(step.p50)} | ${ms(step.p95)} | ${step.adapters.join(", ")} |`);
   const samples = recoverySamples(runs, faults);
-  lines.push("", "| Adapter | Fault | Disposition | n | Recovery p50 | Recovery p95 | Crewforge share p50 / p95 | No provider event |", "|---|---|---|---|---|---|---|---|");
+  lines.push("", "| Adapter | Fault | Disposition | n | Recovery p50 | Recovery p95 | CorpForge share p50 / p95 | No provider event |", "|---|---|---|---|---|---|---|---|");
   const groups = new Map<string, typeof samples>();
   for (const sample of samples) {
     const key = `${sample.adapter}|${sample.kind}|${sample.disposition}`;
@@ -249,7 +249,7 @@ async function main() {
     "midturn-fault": { type: "string" },
     // verify phase: fault the control plane while a newly hired agent runs harness verification.
     "verify-fault": { type: "string" },
-    // A real repository (for example a fresh clone of crewforge) as the project's
+    // A real repository (for example a fresh clone of corpforge) as the project's
     // primary workspace; every task then runs in its isolated git worktree.
     "workspace-repo": { type: "string" },
     // local (default) or daytona; daytona needs --daytona-image (the signed Runner image).

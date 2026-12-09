@@ -10,8 +10,8 @@ export function prepareMaintenanceRuntime() {
     const command = javascript ? process.execPath : script ?? "pnpm";
     const prefix = javascript ? [script!] : [];
     for (const args of [
-      ["--filter", "@crewforge/plugin-sdk", "ensure-build-deps"],
-      ["--filter", "@crewforge/crewforge-runner", "build:typescript"],
+      ["--filter", "@corpforge/plugin-sdk", "ensure-build-deps"],
+      ["--filter", "@corpforge/corpforge-runner", "build:typescript"],
     ]) await promisify(execFile)(command, [...prefix, ...args], {
       cwd: fileURLToPath(new URL("../../../../..", import.meta.url)), env: process.env,
       timeout: 90_000, maxBuffer: 8 * 1024 * 1024,

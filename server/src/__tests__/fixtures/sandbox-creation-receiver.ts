@@ -1,4 +1,4 @@
-import { createDb } from "@crewforge/db";
+import { createDb } from "@corpforge/db";
 import { environmentRuntimeService } from "../../services/environment-runtime.js";
 import { environmentService } from "../../services/environments.js";
 import type { PluginWorkerManager } from "../../services/plugin-worker-manager.js";

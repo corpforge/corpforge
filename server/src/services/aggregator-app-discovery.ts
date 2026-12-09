@@ -1,6 +1,6 @@
-import type { ComposioAppAccount } from "@crewforge/shared";
-import { aggregatorManagementUrl } from "@crewforge/shared/aggregator-apps";
-import { resolveAggregatorApp } from "@crewforge/shared/aggregator-app-catalog";
+import type { ComposioAppAccount } from "@corpforge/shared";
+import { aggregatorManagementUrl } from "@corpforge/shared/aggregator-apps";
+import { resolveAggregatorApp } from "@corpforge/shared/aggregator-app-catalog";
 
 export class AggregatorDiscoveryUnavailableError extends Error {}
 

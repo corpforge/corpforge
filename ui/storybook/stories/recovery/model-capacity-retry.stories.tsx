@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { IssueScheduledRetryCard } from "@/components/IssueScheduledRetryCard";
 
 const meta = {
-  parameters: { crewforge: {
+  parameters: { corpforge: {
       "capabilities": [
         "recovery/bounded-continuation"
       ],

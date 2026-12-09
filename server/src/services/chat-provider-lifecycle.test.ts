@@ -160,15 +160,15 @@ describe("chat provider lifecycle normalization", () => {
           {
             id: 101,
             name: "enabled",
-            full_name: "crewforge/enabled",
-            html_url: "https://github.com/crewforge/enabled",
+            full_name: "corpforge/enabled",
+            html_url: "https://github.com/corpforge/enabled",
           },
         ],
         repositories_removed: [
           {
             id: 202,
             name: "removed",
-            full_name: "crewforge/removed",
+            full_name: "corpforge/removed",
           },
         ],
       },
@@ -227,7 +227,7 @@ describe("chat provider lifecycle normalization", () => {
         isGroup: true,
       },
       channelData: {
-        team: { id: "team-1", name: "Crewforge Test" },
+        team: { id: "team-1", name: "CorpForge Test" },
         channel: { id: "channel-1", name: "Bots" },
       },
     };

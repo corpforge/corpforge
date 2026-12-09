@@ -25,15 +25,15 @@ export const REGENERABLE_WORKSPACE_DIR_NAMES: ReadonlySet<string> = new Set([
   ".vite",
 ]);
 
-// Compaction never descends into these directories. `.crewforge` holds the
-// worktree's own Crewforge instance data, which is not regenerable.
-const PROTECTED_WORKSPACE_DIR_NAMES: ReadonlySet<string> = new Set([".git", ".crewforge"]);
+// Compaction never descends into these directories. `.corpforge` holds the
+// worktree's own CorpForge instance data, which is not regenerable.
+const PROTECTED_WORKSPACE_DIR_NAMES: ReadonlySet<string> = new Set([".git", ".corpforge"]);
 
 // Moved directories wait here before deletion. The trash sits beside the
 // worktree so the move is a same-filesystem rename, which is atomic and fast.
 // A branch name cannot start with ".", so the name never collides with a
 // worktree directory.
-export const WORKSPACE_COMPACTION_TRASH_DIR = ".crewforge-compaction-trash";
+export const WORKSPACE_COMPACTION_TRASH_DIR = ".corpforge-compaction-trash";
 
 const MAX_WALK_DEPTH = 12;
 

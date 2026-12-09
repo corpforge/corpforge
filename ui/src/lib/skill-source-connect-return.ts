@@ -1,4 +1,4 @@
-const key = (companyId: string) => `crewforge.skill-source-connect-return:${companyId}`;
+const key = (companyId: string) => `corpforge.skill-source-connect-return:${companyId}`;
 const lifetime = 30 * 60 * 1000;
 
 /** Tab-local intent survives the full-page OAuth round trip without a redirect URL. */

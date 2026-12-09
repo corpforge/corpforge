@@ -107,5 +107,5 @@ con veredictos cerrados sin integrar.
 - Si una decisión técnica depende de algo que no sabes (volumen de usuarios, dónde se ejecutará,
   datos que se guardan, restricciones del board), **pregunta** al PM o al board antes de decidir.
   No hay límite de preguntas; lo que supongas, déjalo escrito en el ADR.
-- Publica cada ADR y `ARQUITECTURA.md` como **documentos de la tarea** en Crewforge y mantenlos
+- Publica cada ADR y `ARQUITECTURA.md` como **documentos de la tarea** en CorpForge y mantenlos
   iguales a los del repositorio.

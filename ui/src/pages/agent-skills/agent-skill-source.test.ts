@@ -18,7 +18,7 @@ describe("buildAgentSkillSourceMeta", () => {
   it("does not surface long filesystem labels for local skills", () => {
     expect(source({
       sourceBadge: "local",
-      sourceLabel: "/Users/dev/work/crewforge/skills/private-review",
+      sourceLabel: "/Users/dev/work/corpforge/skills/private-review",
       sourceLocator: null,
       sourceType: "local_path",
     })).toBe("Local folder");
@@ -27,16 +27,16 @@ describe("buildAgentSkillSourceMeta", () => {
   it("keeps human-readable project scan labels for local skills", () => {
     expect(source({
       sourceBadge: "local",
-      sourceLabel: "Crewforge App / Engineering workspace",
+      sourceLabel: "CorpForge App / Engineering workspace",
       sourceLocator: null,
       sourceType: "local_path",
-    })).toBe("Crewforge App / Engineering workspace");
+    })).toBe("CorpForge App / Engineering workspace");
   });
 
   it("does not surface long filesystem labels for catalog skills", () => {
     expect(source({
       sourceBadge: "catalog",
-      sourceLabel: "/srv/crewforge/home/.crewforge/instances/default/skills/company-id/__catalog__/briefs-discover-cards--68f7e3ad47",
+      sourceLabel: "/srv/corpforge/home/.corpforge/instances/default/skills/company-id/__catalog__/briefs-discover-cards--68f7e3ad47",
       sourceLocator: null,
       sourceType: "catalog",
     })).toBe("Catalog");

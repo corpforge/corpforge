@@ -10,10 +10,10 @@
       "pending": "fd59c0183ce64c44696f79604516f4d51ca5662b",
       "treatmentHead": "ca458baddc6461fb6c888984246e329e2bb4bdfe",
       "sourceSha256": {
-        "profiles/projection": "dff2085aca2f7a3f0cf5fa8bada4fd90cc9fdde8d95fa7dd115f4738539c4871",
+        "profiles/projection": "028f6a20b4a01e1ea245678361081cb7d144287afef75e89707e93c9a3aecf5e",
         "profiles/service": "d56f83ec975bf4d2955cb9a31e9b4ebeb4f3872f28d930436bd37b6004ce1824",
-        "profiles/resolution": "27ac24a3b55c1055a073036a196049af161020a3cbbbbbee6d6b8eaeb958b9d3",
-        "catalog/attention": "d679367551ef0c2b23ca02a49cd7a374f798d3b2011b626968a0d39ed5c64439"
+        "profiles/resolution": "074a1dfbc417b1830931a8977f2ee79bccfb7eb40bdcc720cd254d3aaaa5db8c",
+        "catalog/attention": "fef56babccb0e234e1583f82063c0bfc52c14b6ff9c775ce612bc5b730aabcab"
       },
       "forcedGc": true,
       "fixture": {

@@ -1,4 +1,4 @@
-import type { AgentRunner, AgentRunnerChoice, Environment, EnvironmentProbeResult } from "@crewforge/shared";
+import type { AgentRunner, AgentRunnerChoice, Environment, EnvironmentProbeResult } from "@corpforge/shared";
 import type { AdapterInfo } from "../api/adapters";
 
 export function needsClaudeSetupQualification(input: {
@@ -37,7 +37,7 @@ export async function qualifyRunnerEnvironment(input: {
   const validate = (adapters: AdapterInfo[]) => {
     const harness = adapters.find(adapter => adapter.type === input.adapterType);
     const runner = harness?.defaultRunner;
-    if (!harness || (runner !== "crewforge" && runner !== "legacy") || !harness.supportedRunners?.includes(runner)) {
+    if (!harness || (runner !== "corpforge" && runner !== "legacy") || !harness.supportedRunners?.includes(runner)) {
       throw new Error("Could not confirm runner availability for this environment. Retry setup.");
     }
     return { runner, harness };
@@ -45,8 +45,8 @@ export async function qualifyRunnerEnvironment(input: {
   let adapters = await input.readAdapters();
   if (!input.isCurrent()) return undefined;
   const selected = validate(adapters);
-  const native = adapters.find(adapter => adapter.type === "crewforge_runner");
-  if (selected.runner === "crewforge" || selected.harness.disabled || selected.harness.overriddenBuiltin
+  const native = adapters.find(adapter => adapter.type === "corpforge_runner");
+  if (selected.runner === "corpforge" || selected.harness.disabled || selected.harness.overriddenBuiltin
     || !native || native.disabled || native.overriddenBuiltin) return { runner: selected.runner, adapters };
   const probe = await input.probeEnvironment();
   if (!input.isCurrent()) return undefined;

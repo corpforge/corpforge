@@ -1,4 +1,4 @@
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 
 export const taskListViews = [
   { value: "inbox", label: "Mine" },
@@ -21,7 +21,7 @@ export function matchesTaskListView(view: TaskListView, issue: ViewIssue, unread
 }
 
 export function taskListViewStorageKey(scope: string, userId: string): string {
-  return `crewforge:task-list-view:v1:${encodeURIComponent(scope)}:${encodeURIComponent(userId)}`;
+  return `corpforge:task-list-view:v1:${encodeURIComponent(scope)}:${encodeURIComponent(userId)}`;
 }
 
 type ViewStorage = Pick<Storage, "getItem" | "setItem">;

@@ -1,5 +1,5 @@
-import { agents, issues, type Db } from "@crewforge/db";
-import { extractAgentMentionIds, isUuidLike, type AgentInteractionPermissionKey } from "@crewforge/shared";
+import { agents, issues, type Db } from "@corpforge/db";
+import { extractAgentMentionIds, isUuidLike, type AgentInteractionPermissionKey } from "@corpforge/shared";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { forbidden, notFound } from "../errors.js";
 import { currentPluginInteractionOrigin } from "./plugin-interaction-context.js";

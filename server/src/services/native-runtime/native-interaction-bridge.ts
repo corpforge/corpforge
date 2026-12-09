@@ -1,7 +1,7 @@
 import { notifyNativeFinalizationWork } from "../native-finalization-notifications.js";
 import { notifyUnsafeWorkspaceExportRecovery } from "../unsafe-workspace-export-notifications.js";
-import type { Db } from "@crewforge/db";
-import type { NativeInteractionResponseEnvelope } from "../../vendor/crewforge-runner/index.js";
+import type { Db } from "@corpforge/db";
+import type { NativeInteractionResponseEnvelope } from "../../vendor/corpforge-runner/index.js";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   agents,
@@ -14,8 +14,8 @@ import {
   nativeRunResults,
   statusDecisions,
   workAssessments,
-} from "@crewforge/db";
-import { getAgentWorkEligibility } from "@crewforge/shared";
+} from "@corpforge/db";
+import { getAgentWorkEligibility } from "@corpforge/shared";
 import { issueThreadInteractionService } from "../issue-thread-interactions.js";
 import { commitNativeStatusDecision } from "./status-decision-committer.js";
 import { nativeSha256 } from "./canonical.js";

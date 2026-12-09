@@ -11,7 +11,7 @@ it.each(["backup instance restore snapshot", "database backups list restore"])("
   expect(description).toContain("agent credentials receive 403");
   expect(description).toContain("The web UI has no control that creates or restores a backup");
   expect(description).toContain("Backup retention section of the company-prefixed /company/settings page");
-  expect(description).toContain("crewforge db:backup");
+  expect(description).toContain("corpforge db:backup");
   expect(description).toContain("separate, empty PostgreSQL database, never over the live one");
 });
 

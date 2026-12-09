@@ -14,21 +14,21 @@ import {
   nativeRunFinalizations,
   nativeRunResults,
   workspaceOperations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   CONTROL_PLANE_CONFORMANCE_OPEN,
   CONTROL_PLANE_CONFORMANCE_RESULT,
   CONTROL_PLANE_CONFORMANCE_TERMINAL,
-} from "../vendor/crewforge-runner/testing.js";
+} from "../vendor/corpforge-runner/testing.js";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { reconcileNativeFinalizations } from "../services/native-runtime/native-finalization-reconciler.js";
 import { finalizeNativeRun, NATIVE_FINALIZATION_AUTOMATIC_BACKOFF_MS } from "../services/native-runtime/native-run-finalizer.js";
 import { refinalizeSavedNativeResult } from "../services/native-runtime/exhausted-finalization-retry.js";
-import { CrewforgeControlPlanePort } from "../services/native-runtime/crewforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { taskInterruptionPresentation } from "../services/task-interruption-presentation.js";
 import { requestTaskRetry } from "../services/task-retry.js";
 
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_NATIVE_FINALIZATION_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_NATIVE_FINALIZATION_TEST_DATABASE_URL");
 
 // A provider-succeeded native run whose accepted result could not be applied
 // to its task used to rest in review with a board recovery card and no Retry.
@@ -42,7 +42,7 @@ describe("Retry after native finalization runs out of retries", () => {
   let seq = 0;
 
   beforeAll(async () => {
-    if (!external) temporary = await startEmbeddedPostgresTestDatabase("crewforge-native-exhausted-retry-");
+    if (!external) temporary = await startEmbeddedPostgresTestDatabase("corpforge-native-exhausted-retry-");
     db = createDb(external ?? temporary.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Exhausted finalization", issuePrefix: "NEF" });
     await db.insert(agents).values({ id: agentId, companyId, name: "Finalizing agent", adapterType: "codex_local", status: "running" });
@@ -61,7 +61,7 @@ describe("Retry after native finalization runs out of retries", () => {
       assigneeAgentId: agentId, workMode: "standard" });
     await db.insert(completionContracts).values({
       id: contractId, companyId, issueId, revision: 1,
-      schemaVersion: "crewforge.completion-contract.v1", policyVersion: "phase6-v1", risk: "standard",
+      schemaVersion: "corpforge.completion-contract.v1", policyVersion: "phase6-v1", risk: "standard",
       completionAuthority: "server_arbiter", incompleteCriteriaPolicy: "preserve_non_terminal",
       contractJson: { revision: "phase6-v1", objective: "Finalize the saved result",
         criteria: [{ id: "objective", requirement: "The saved result is applied" }] },
@@ -73,7 +73,7 @@ describe("Retry after native finalization runs out of retries", () => {
       runnerInstanceId: contractId, completionContractId: contractId,
       completionContractSha256: `exhausted-contract-${seq}`, contextSnapshot: { issueId },
     });
-    const port = new CrewforgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId, issueId, runId, agentId, sessionId: runId, completionContractId: contractId,
       completionContractSha256: `exhausted-contract-${seq}`, sourceInstanceId: contractId,
       controlPlaneSourceInstanceId: `exhausted-control-${seq}`,

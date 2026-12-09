@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "packageName": "@crewforge/teams-catalog",
+  "packageName": "@corpforge/teams-catalog",
   "packageVersion": "0.1.0",
-  "generatedAt": "2026-12-07T21:27:56.414Z",
+  "generatedAt": "2026-12-08T16:34:52.243Z",
   "teams": [
     {
-      "id": "crewforge:bundled:company-defaults:core-exec-team",
-      "key": "crewforge/bundled/company-defaults/core-exec-team",
+      "id": "corpforge:bundled:company-defaults:core-exec-team",
+      "key": "corpforge/bundled/company-defaults/core-exec-team",
       "kind": "bundled",
       "category": "company-defaults",
       "slug": "core-exec-team",
       "name": "Core Exec Team",
-      "description": "Default leadership and engineering team for bootstrapping a Crewforge company with a CEO, CTO, QA Engineer, starter project, and a recurring CEO heartbeat review task.",
+      "description": "Default leadership and engineering team for bootstrapping a CorpForge company with a CEO, CTO, QA Engineer, starter project, and a recurring CEO heartbeat review task.",
       "path": "catalog/bundled/company-defaults/core-exec-team",
       "entrypoint": "TEAM.md",
       "schema": "agentcompanies/v1",
@@ -55,8 +55,8 @@
             "cto"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:software-development:github-pr-workflow",
-          "catalogSkillKey": "crewforge/bundled/software-development/github-pr-workflow"
+          "catalogSkillId": "corpforge:bundled:software-development:github-pr-workflow",
+          "catalogSkillKey": "corpforge/bundled/software-development/github-pr-workflow"
         },
         {
           "type": "catalog",
@@ -65,8 +65,8 @@
             "ceo"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:crewforge-operations:issue-triage",
-          "catalogSkillKey": "crewforge/bundled/crewforge-operations/issue-triage"
+          "catalogSkillId": "corpforge:bundled:corpforge-operations:issue-triage",
+          "catalogSkillKey": "corpforge/bundled/corpforge-operations/issue-triage"
         },
         {
           "type": "catalog",
@@ -75,8 +75,8 @@
             "qa"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:quality:qa-acceptance",
-          "catalogSkillKey": "crewforge/bundled/quality/qa-acceptance"
+          "catalogSkillId": "corpforge:bundled:quality:qa-acceptance",
+          "catalogSkillKey": "corpforge/bundled/quality/qa-acceptance"
         },
         {
           "type": "catalog",
@@ -86,8 +86,8 @@
             "cto"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:crewforge-operations:task-planning",
-          "catalogSkillKey": "crewforge/bundled/crewforge-operations/task-planning"
+          "catalogSkillId": "corpforge:bundled:corpforge-operations:task-planning",
+          "catalogSkillKey": "corpforge/bundled/corpforge-operations/task-planning"
         }
       ],
       "envInputs": [],
@@ -97,13 +97,13 @@
           "path": "TEAM.md",
           "kind": "team",
           "sizeBytes": 2004,
-          "sha256": "60613b839d045af6a0ddf7ced8893423f11210a43f698727bc16747f3943ecbd"
+          "sha256": "d34d462af04296a007b61806146cb00920cacab58c33effbcb21e0ff5040fc37"
         },
         {
           "path": "agents/ceo/AGENTS.md",
           "kind": "agent",
           "sizeBytes": 263,
-          "sha256": "ba6ee7b723ccbacf500bd2fb5fbc7bad821e7ae63eed06a673233e1efc5eda3f"
+          "sha256": "9edad2106c9d080392c9f704e0db98d69fb15dfe73e3c7db4a5098499e68db53"
         },
         {
           "path": "agents/cto/AGENTS.md",
@@ -132,11 +132,11 @@
       ],
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
-      "contentHash": "sha256:c49ca2d1b9c3609e311520feded637b1c9cfece522ab3e47f41d801da6bd3813"
+      "contentHash": "sha256:4ef809482010d3b4c4d44dfb494c2ce68f9a2df5bc1df46b7da87c2c19b5d812"
     },
     {
-      "id": "crewforge:bundled:product:product-design",
-      "key": "crewforge/bundled/product/product-design",
+      "id": "corpforge:bundled:product:product-design",
+      "key": "corpforge/bundled/product/product-design",
       "kind": "bundled",
       "category": "product",
       "slug": "product-design",
@@ -182,8 +182,8 @@
             "ux-designer"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:optional:product:design-critique",
-          "catalogSkillKey": "crewforge/optional/product/design-critique"
+          "catalogSkillId": "corpforge:optional:product:design-critique",
+          "catalogSkillKey": "corpforge/optional/product/design-critique"
         },
         {
           "type": "catalog",
@@ -192,8 +192,8 @@
             "ux-designer"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:crewforge-operations:task-planning",
-          "catalogSkillKey": "crewforge/bundled/crewforge-operations/task-planning"
+          "catalogSkillId": "corpforge:bundled:corpforge-operations:task-planning",
+          "catalogSkillKey": "corpforge/bundled/corpforge-operations/task-planning"
         },
         {
           "type": "catalog",
@@ -202,8 +202,8 @@
             "ux-designer"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:product:wireframe",
-          "catalogSkillKey": "crewforge/bundled/product/wireframe"
+          "catalogSkillId": "corpforge:bundled:product:wireframe",
+          "catalogSkillKey": "corpforge/bundled/product/wireframe"
         }
       ],
       "envInputs": [],
@@ -213,7 +213,7 @@
           "path": "TEAM.md",
           "kind": "team",
           "sizeBytes": 2016,
-          "sha256": "cd3e41f4689b3730f904f25fee9a05f282cabd3aef482115fdcb23efa748b773"
+          "sha256": "9627e26a4f24bbc55512b2e5f40cb1812885fb7fd9e21927ba174fa39522d9ca"
         },
         {
           "path": "agents/ux-designer/AGENTS.md",
@@ -236,11 +236,11 @@
       ],
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
-      "contentHash": "sha256:d8af3c6bf907806cf9886be1bd94c11a2973bd1fe36aabd8fa729a45a90e6e04"
+      "contentHash": "sha256:7f41a217f8b4658d75ffd2fba8b6a60547806c7c042f0b9260f2965906c3edb7"
     },
     {
-      "id": "crewforge:bundled:software-development:product-engineering",
-      "key": "crewforge/bundled/software-development/product-engineering",
+      "id": "corpforge:bundled:software-development:product-engineering",
+      "key": "corpforge/bundled/software-development/product-engineering",
       "kind": "bundled",
       "category": "software-development",
       "slug": "product-engineering",
@@ -290,8 +290,8 @@
             "senior-coder"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:docs:doc-maintenance",
-          "catalogSkillKey": "crewforge/bundled/docs/doc-maintenance"
+          "catalogSkillId": "corpforge:bundled:docs:doc-maintenance",
+          "catalogSkillKey": "corpforge/bundled/docs/doc-maintenance"
         },
         {
           "type": "catalog",
@@ -301,8 +301,8 @@
             "senior-coder"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:software-development:github-pr-workflow",
-          "catalogSkillKey": "crewforge/bundled/software-development/github-pr-workflow"
+          "catalogSkillId": "corpforge:bundled:software-development:github-pr-workflow",
+          "catalogSkillKey": "corpforge/bundled/software-development/github-pr-workflow"
         },
         {
           "type": "catalog",
@@ -311,8 +311,8 @@
             "qa"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:quality:qa-acceptance",
-          "catalogSkillKey": "crewforge/bundled/quality/qa-acceptance"
+          "catalogSkillId": "corpforge:bundled:quality:qa-acceptance",
+          "catalogSkillKey": "corpforge/bundled/quality/qa-acceptance"
         },
         {
           "type": "catalog",
@@ -321,8 +321,8 @@
             "cto"
           ],
           "resolved": true,
-          "catalogSkillId": "crewforge:bundled:crewforge-operations:task-planning",
-          "catalogSkillKey": "crewforge/bundled/crewforge-operations/task-planning"
+          "catalogSkillId": "corpforge:bundled:corpforge-operations:task-planning",
+          "catalogSkillKey": "corpforge/bundled/corpforge-operations/task-planning"
         }
       ],
       "envInputs": [],
@@ -332,13 +332,13 @@
           "path": "TEAM.md",
           "kind": "team",
           "sizeBytes": 2560,
-          "sha256": "0d1a60396ec6337f199d9cb0877f146e0143d187cf4f97410bb6de96ae7faa20"
+          "sha256": "361f5f4b1a2cbf1e9f699bb1880cf6e5997c855338b0970cc9a140b9b78c4436"
         },
         {
-          "path": ".crewforge.yaml",
+          "path": ".corpforge.yaml",
           "kind": "extension",
           "sizeBytes": 81,
-          "sha256": "62d6faad28484dab83721755e3abcd54ce399a226f70664069eb9e63cb3af46d"
+          "sha256": "1e03ef32a7adc0af5a44c9982c70ef696758e762acd795c84007ac7eb89ab400"
         },
         {
           "path": "agents/cto/AGENTS.md",
@@ -373,11 +373,11 @@
       ],
       "trustLevel": "assets",
       "compatibility": "compatible",
-      "contentHash": "sha256:409eaf0576419a6915566bdf894510758daf8873b40646dbf0747d6ed4fe140f"
+      "contentHash": "sha256:aee1d5c2497f1c36938816ef6d6a7325dc206640afed255bf6428d2741edecf9"
     },
     {
-      "id": "crewforge:optional:communications:speko-company-phone-agent",
-      "key": "crewforge/optional/communications/speko-company-phone-agent",
+      "id": "corpforge:optional:communications:speko-company-phone-agent",
+      "key": "corpforge/optional/communications/speko-company-phone-agent",
       "kind": "optional",
       "category": "communications",
       "slug": "speko-company-phone-agent",
@@ -422,34 +422,34 @@
           "path": "TEAM.md",
           "kind": "team",
           "sizeBytes": 1095,
-          "sha256": "72471e9f89d5b7be08d4ec4515539b1c50793d3aff4a1169a88cc8d2d34a7117"
+          "sha256": "ebdac05b984123635091f114703a49cd10a82cd9d7dd78364feb001accd83fee"
         },
         {
           "path": "agents/speko-company-phone-agent/AGENTS.md",
           "kind": "agent",
           "sizeBytes": 3202,
-          "sha256": "d5f242d0c216f469a2be49a77e747b258be215fb2799ee09b0bbdf951e75ca9a"
+          "sha256": "17128fea367ea23fa4a00252e035351d73d2b1627d4022c2359a00c50b5bf7c8"
         },
         {
           "path": "LICENSE",
           "kind": "other",
           "sizeBytes": 1069,
-          "sha256": "eb1a147c7950a1a80e9b05714d371c73f3992f28020d5f131955cad50595a057"
+          "sha256": "da31f1d5d2a6bc3a100d0d44cc9f03dadd9ca24d5c74e8433788fc5776494bb3"
         },
         {
           "path": "README.md",
           "kind": "readme",
-          "sizeBytes": 1411,
-          "sha256": "0de80ca531f7d622c2227dfccb9acdfca3af811dddec4156e4ed5f078bd94c96"
+          "sizeBytes": 1413,
+          "sha256": "c54138e21ca103628e045ce8b94c930218501e8535e5108ca9c4f3654b309a93"
         }
       ],
       "trustLevel": "assets",
       "compatibility": "compatible",
-      "contentHash": "sha256:9cff1859817c10f7a499704084cfa870010d26ff2591344118dd1b2685429394"
+      "contentHash": "sha256:3d3492c59057bd15582b2c12e66d4de15cae0f722f96d871bec951780fd05ffa"
     },
     {
-      "id": "crewforge:optional:content:content-machine",
-      "key": "crewforge/optional/content/content-machine",
+      "id": "corpforge:optional:content:content-machine",
+      "key": "corpforge/optional/content/content-machine",
       "kind": "optional",
       "category": "content",
       "slug": "content-machine",
@@ -504,7 +504,7 @@
           "path": "TEAM.md",
           "kind": "team",
           "sizeBytes": 1030,
-          "sha256": "fe036a348f96e73d098e47b874794683deff5cf7c915f7d727ef72faaf774c15"
+          "sha256": "d194f24c1570522a185501356eb9bc6fdc5d6482cfbbe75c305dda30273db1e4"
         },
         {
           "path": "agents/content-lead/AGENTS.md",
@@ -533,7 +533,7 @@
       ],
       "trustLevel": "markdown_only",
       "compatibility": "compatible",
-      "contentHash": "sha256:6b9e8cd0250c041e86f0b4539ff077d79a785f428b9f580111ac347de1aa4583"
+      "contentHash": "sha256:a8ca290bc36b82b2bf5c21b5bbb720649e62a868b0acdff35d9c6f39ba5d37e8"
     }
   ]
 }

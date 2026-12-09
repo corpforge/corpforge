@@ -30,7 +30,7 @@ const mockAccessService = vi.hoisted(() => ({
 const mockLogActivity = vi.hoisted(() => vi.fn(async () => undefined));
 
 function registerRouteMocks() {
-  vi.doMock("@crewforge/shared/telemetry", () => ({
+  vi.doMock("@corpforge/shared/telemetry", () => ({
     trackAgentTaskCompleted: vi.fn(),
     trackErrorHandlerCrash: vi.fn(),
   }));
@@ -199,17 +199,17 @@ function parseBinaryResponse(res: Stream, callback: (error: Error | null, body?:
 
 describe("MAX_ATTACHMENT_BYTES", () => {
   it("reads the deployment-level attachment cap from the environment", async () => {
-    const previous = process.env.CREWFORGE_ATTACHMENT_MAX_BYTES;
-    process.env.CREWFORGE_ATTACHMENT_MAX_BYTES = "5";
+    const previous = process.env.CORPFORGE_ATTACHMENT_MAX_BYTES;
+    process.env.CORPFORGE_ATTACHMENT_MAX_BYTES = "5";
     vi.resetModules();
     try {
       const { MAX_ATTACHMENT_BYTES } = await import("../attachment-types.js");
       expect(MAX_ATTACHMENT_BYTES).toBe(5);
     } finally {
       if (previous === undefined) {
-        delete process.env.CREWFORGE_ATTACHMENT_MAX_BYTES;
+        delete process.env.CORPFORGE_ATTACHMENT_MAX_BYTES;
       } else {
-        process.env.CREWFORGE_ATTACHMENT_MAX_BYTES = previous;
+        process.env.CORPFORGE_ATTACHMENT_MAX_BYTES = previous;
       }
       vi.resetModules();
     }
@@ -219,7 +219,7 @@ describe("MAX_ATTACHMENT_BYTES", () => {
 describe("issue attachment routes", () => {
   beforeAll(() => {
     vi.resetModules();
-    vi.doUnmock("@crewforge/shared/telemetry");
+    vi.doUnmock("@corpforge/shared/telemetry");
     vi.doUnmock("../telemetry.js");
     vi.doUnmock("../services/issues.js");
     vi.doUnmock("../services/index.js");
@@ -725,7 +725,7 @@ describe("issue attachment routes", () => {
     expect(storage.getObject).not.toHaveBeenCalled();
   });
 
-  it("canonicalizes crewforge artifact metadata before creating a work product", async () => {
+  it("canonicalizes corpforge artifact metadata before creating a work product", async () => {
     const storage = createStorageService();
     const issue = {
       id: "11111111-1111-4111-8111-111111111111",
@@ -745,7 +745,7 @@ describe("issue attachment routes", () => {
       issueId: issue.id,
       companyId: issue.companyId,
       type: "artifact",
-      provider: "crewforge",
+      provider: "corpforge",
       title: "Clip",
       metadata: null,
     });
@@ -755,7 +755,7 @@ describe("issue attachment routes", () => {
       .post(`/api/issues/${issue.id}/work-products`)
       .send({
         type: "artifact",
-        provider: "crewforge",
+        provider: "corpforge",
         title: "Clip",
         metadata: {
           attachmentId: "22222222-2222-4222-8222-222222222222",
@@ -774,7 +774,7 @@ describe("issue attachment routes", () => {
       issue.companyId,
       expect.objectContaining({
         type: "artifact",
-        provider: "crewforge",
+        provider: "corpforge",
         metadata: {
           attachmentId: "22222222-2222-4222-8222-222222222222",
           contentType: "video/mp4",
@@ -789,7 +789,7 @@ describe("issue attachment routes", () => {
     );
   });
 
-  it("rejects crewforge artifact metadata that references another issue's attachment", async () => {
+  it("rejects corpforge artifact metadata that references another issue's attachment", async () => {
     const storage = createStorageService();
     const issue = {
       id: "11111111-1111-4111-8111-111111111111",
@@ -809,7 +809,7 @@ describe("issue attachment routes", () => {
       .post(`/api/issues/${issue.id}/work-products`)
       .send({
         type: "artifact",
-        provider: "crewforge",
+        provider: "corpforge",
         title: "Clip",
         metadata: {
           attachmentId: "22222222-2222-4222-8222-222222222222",
@@ -821,7 +821,7 @@ describe("issue attachment routes", () => {
     expect(mockWorkProductService.createForIssue).not.toHaveBeenCalled();
   });
 
-  it("canonicalizes crewforge artifact metadata on work product updates", async () => {
+  it("canonicalizes corpforge artifact metadata on work product updates", async () => {
     const storage = createStorageService();
     const issue = {
       id: "11111111-1111-4111-8111-111111111111",
@@ -834,7 +834,7 @@ describe("issue attachment routes", () => {
       issueId: issue.id,
       companyId: issue.companyId,
       type: "artifact",
-      provider: "crewforge",
+      provider: "corpforge",
       title: "Clip",
       metadata: null,
     });
@@ -850,7 +850,7 @@ describe("issue attachment routes", () => {
       issueId: issue.id,
       companyId: issue.companyId,
       type: "artifact",
-      provider: "crewforge",
+      provider: "corpforge",
       title: "Clip",
       metadata: null,
     });

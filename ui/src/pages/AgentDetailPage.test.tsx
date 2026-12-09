@@ -58,17 +58,17 @@ it.each(["plugin:test.plugin:insights", "overview"])("updates headings on entry 
     params.tab = initialTab;
     act(() => { root.render(view()); });
     if (initialTab === "overview") {
-      expect(document.title).toBe("Overview • Test company • Crewforge");
+      expect(document.title).toBe("Overview • Test company • CorpForge");
       params.tab = "plugin:test.plugin:insights";
       act(() => { root.render(view()); });
     }
-    expect(document.title).toBe("Insights • Agent • Agents • Test company • Crewforge");
+    expect(document.title).toBe("Insights • Agent • Agents • Test company • CorpForge");
     params.tab = "plugin:test.plugin:notes";
     act(() => { root.render(view()); });
-    expect(document.title).toBe("Notes • Agent • Agents • Test company • Crewforge");
+    expect(document.title).toBe("Notes • Agent • Agents • Test company • CorpForge");
     params.tab = "plugin:removed:notes";
     act(() => { root.render(view()); });
-    expect(document.title).toBe("Plugin view • Agent • Agents • Test company • Crewforge");
+    expect(document.title).toBe("Plugin view • Agent • Agents • Test company • CorpForge");
   } finally {
     act(() => { root.unmount(); });
     params.tab = "plugin:test.plugin:insights";

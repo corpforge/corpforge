@@ -42,7 +42,7 @@ describe("plugin Runner selected credentials", () => {
 
 it("transfers only broker authority even when the provider owns its AI account", async () => {
   const result = await preparePluginRunnerCredentials({provider:"codex",home:"/must/not/read",environment:{
-    CREWFORGE_GITHUB_BROKER_URL:"https://core.example.test",CREWFORGE_GITHUB_BROKER_TOKEN:"runtime-capability",
-    GH_TOKEN:"ambient-secret",CREWFORGE_API_KEY:"unrelated-key",HOME:"/controller/private"}});
+    CORPFORGE_GITHUB_BROKER_URL:"https://core.example.test",CORPFORGE_GITHUB_BROKER_TOKEN:"runtime-capability",
+    GH_TOKEN:"ambient-secret",CORPFORGE_API_KEY:"unrelated-key",HOME:"/controller/private"}});
   expect(result).toEqual({githubBroker:{url:"https://core.example.test",token:"runtime-capability"}});
 });

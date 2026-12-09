@@ -10,12 +10,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { agentWakeupRequests, agents, chatActions, chatConversations, chatEndpointResources, chatEndpoints, chatExternalPrincipals, chatIdentityLinks,
   chatGitHubReviews, companies, completionContracts, createDb, environmentLeases, environments, executionWorkspaceSnapshots, executionWorkspaces, heartbeatRuns,
   issueRecoveryActions, issues, nativeRunFinalizations, nativeRunResults, runIdentityContexts,
-  statusDecisionEffects, statusDecisions, toolConnections, workspaceOperations } from "@crewforge/db";
-import { defaultGitHubReviewPolicy, readRemoteWorkspaceAuthority, type EnvironmentLease } from "@crewforge/shared";
-import type { AdapterSandboxExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+  statusDecisionEffects, statusDecisions, toolConnections, workspaceOperations } from "@corpforge/db";
+import { defaultGitHubReviewPolicy, readRemoteWorkspaceAuthority, type EnvironmentLease } from "@corpforge/shared";
+import type { AdapterSandboxExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 import { seedBoundChatAuthorization } from "../../__tests__/helpers/bound-chat-authorization.js";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
-import { CONTROL_PLANE_CONFORMANCE_RESULT, CONTROL_PLANE_CONFORMANCE_TERMINAL } from "../../vendor/crewforge-runner/testing.js";
+import { CONTROL_PLANE_CONFORMANCE_RESULT, CONTROL_PLANE_CONFORMANCE_TERMINAL } from "../../vendor/corpforge-runner/testing.js";
 import { classifyEnvironmentCapabilities, environmentRuntimeService } from "../environment-runtime.js";
 import { issueService } from "../issues.js";
 import { remoteTerminationReceipt } from "../remote-execution-termination.js";
@@ -27,7 +27,7 @@ import { readPublishedGitHubReviewCompletionContinuation, resolveExternalChatRes
 import { finalizeNativeRun } from "./native-run-finalizer.js";
 import { recordNativeWorkspaceFinalizationFailure } from "./native-workspace-finalizer.js";
 import { prepareNativeWorkspaceSync } from "./native-workspace-sync.js";
-import { CrewforgeControlPlanePort } from "./crewforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { readPreservedNativeResultFinalization } from "./preserved-native-result-finalization.js";
 import { pendingNativeRecoveryNotices, resolveCommittedNativeRecoveryNotices } from "./native-recovery-notices.js";
 import { reconcileNativeFinalizations } from "./native-finalization-reconciler.js";
@@ -90,7 +90,7 @@ describe("preserved native response wait", () => {
     await db.update(issues).set({ identifier: `${prefix}-1` }).where(eq(issues.id, f.issueId));
     await db.update(issues).set({ identifier: `${prefix}-2` }).where(eq(issues.id, f.otherIssueId));
     const context = { ...f.context, source: "chat:github", issueId: f.issueId,
-      wakeCommentId: f.commentId, crewforgeWake: { checkedOutByHarness: true,
+      wakeCommentId: f.commentId, corpforgeWake: { checkedOutByHarness: true,
         externalChatProvider: "github", issue: { id: f.issueId }, commentIds: [f.commentId] } };
     await db.update(chatEndpoints).set({ provider: "github",
       ...(scenario === "saved_retry" ? { externalExecutionPolicy: "agent" as const } : {}) }).where(eq(chatEndpoints.id, f.endpointId));
@@ -101,7 +101,7 @@ describe("preserved native response wait", () => {
       .where(eq(chatConversations.id, f.conversationId));
     const contractId = randomUUID(), sourceInstanceId = randomUUID(), identityId = randomUUID();
     await db.insert(completionContracts).values({ id: contractId, companyId: f.companyId, issueId: f.issueId,
-      revision: 1, schemaVersion: "crewforge.completion-contract.v1", policyVersion: "preserved-wait-test",
+      revision: 1, schemaVersion: "corpforge.completion-contract.v1", policyVersion: "preserved-wait-test",
       risk: "standard", completionAuthority: "server_arbiter", incompleteCriteriaPolicy: "preserve_non_terminal",
       contractJson: { revision: CONTROL_PLANE_CONFORMANCE_RESULT.completionClaim.contractRevision,
         objective: "Review the requested change", criteria: [{ id: "objective", requirement: "Review the change" }] },
@@ -134,7 +134,7 @@ describe("preserved native response wait", () => {
     expect(await resolveExternalChatResponseWaitAuthorization({ db, binding: f.binding })).toBe("authorized");
     const binding = { ...f.binding, sessionId: f.runId, completionContractId: contractId,
       completionContractSha256: contractId, sourceInstanceId, controlPlaneSourceInstanceId: "preserved-wait-test" };
-    await new CrewforgeControlPlanePort(db, binding).completeRun({
+    await new CorpforgeControlPlanePort(db, binding).completeRun({
       result: { ...CONTROL_PLANE_CONFORMANCE_RESULT, reportedWorkDisposition: "yielded", continuation: continuation! },
       terminal: { ...CONTROL_PLANE_CONFORMANCE_TERMINAL, reportedWorkDisposition: "yielded" },
       callerResultId: `${f.runId}:result` });
@@ -254,7 +254,7 @@ describe("preserved native response wait", () => {
     }
     if (scenario === "saved_chat_retry") {
       retryRequestId = randomUUID();
-      const payload = { issueId: f.issueId, taskRetry: { schema: "crewforge.task-retry.v1", generationId: retryRequestId,
+      const payload = { issueId: f.issueId, taskRetry: { schema: "corpforge.task-retry.v1", generationId: retryRequestId,
         sourceRunId: f.runId, actorId: f.userId, actorSource: "local_implicit", strategy: "evaluate" } };
       expect(readTaskRetryIntent(payload)?.sourceRunId).toBe(f.runId);
       await db.insert(agentWakeupRequests).values({ id: retryRequestId, companyId: f.companyId, agentId: f.agentId,
@@ -280,14 +280,14 @@ describe("preserved native response wait", () => {
     if (scenario === "stop") {
       const [current] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
       await db.update(heartbeatRuns).set({ resultJson: { ...current.resultJson,
-        nativeCancellation: { schema: "crewforge.native-cancellation.v1", companyId: f.companyId,
+        nativeCancellation: { schema: "corpforge.native-cancellation.v1", companyId: f.companyId,
           issueId: f.issueId, runId: f.runId, scope: "run", dispatchState: "requested" } } }).where(eq(heartbeatRuns.id, f.runId));
     }
     if (scenario === "cancelled_run") await db.update(heartbeatRuns).set({ status: "cancelled" }).where(eq(heartbeatRuns.id, f.runId));
     if (scenario === "cancelled_task") await issueService(db).update(f.issueId, { status: "cancelled" });
     if (scenario === "owner_changed") {
       const peerId = randomUUID();
-      await db.insert(agents).values({ id: peerId, companyId: f.companyId, name: "New owner", adapterType: "crewforge_runner" });
+      await db.insert(agents).values({ id: peerId, companyId: f.companyId, name: "New owner", adapterType: "corpforge_runner" });
       await db.update(issues).set({ assigneeAgentId: peerId }).where(eq(issues.id, f.issueId));
     }
     if (scenario === "newer_cancelled" || scenario === "newer_active") {
@@ -459,7 +459,7 @@ describe("preserved native response wait", () => {
       expect(await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.companyId, f.companyId))).toHaveLength(0);
     }, 60_000);
 
-  it.each(["crewforge.native-workspace-sync/v1", "crewforge.native-workspace-sync/v2"])(
+  it.each(["corpforge.native-workspace-sync/v1", "corpforge.native-workspace-sync/v2"])(
     "recognizes the existing finalized export receipt schema %s", async schema => {
       const f = await recovered("export_retry_defer");
       const [run] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
@@ -583,7 +583,7 @@ describe("preserved native response wait", () => {
       agentId: f.agentId, runtimeMode: "native", status: "running", nativePhase: "observed" });
     const [workspace] = await db.insert(executionWorkspaces).values({ companyId: f.companyId, sourceIssueId: f.issueId,
       mode: "task", strategyType: "isolated", name: "Retained generations", metadata: { remoteWorkspace: {
-        schema: "crewforge.remote-workspace.v1", epoch: 2, snapshotId: currentSnapshotId,
+        schema: "corpforge.remote-workspace.v1", epoch: 2, snapshotId: currentSnapshotId,
         source: { kind: "empty" }, location, writerRunId: newerId, dirty: true } } }).returning();
     expect(readRemoteWorkspaceAuthority(workspace.metadata)?.writerRunId).toBe(newerId);
     const [oldSave, newSave] = await db.insert(workspaceOperations).values([
@@ -603,7 +603,7 @@ describe("preserved native response wait", () => {
       storage: "remote_workspace", snapshotId, generation: 2, epoch: 1, sha256: "a".repeat(64) } })
       .where(eq(workspaceOperations.id, operationId));
     await db.update(heartbeatRuns).set({ runnerProfileJson: { remoteWorkspace: {
-      schema: "crewforge.remote-workspace-run.v1", workspaceId: workspace.id, ...location,
+      schema: "corpforge.remote-workspace-run.v1", workspaceId: workspace.id, ...location,
       epoch: 1, state: "saved", snapshotId } } }).where(eq(heartbeatRuns.id, f.runId));
     await db.update(issues).set({ status: "in_progress", executionRunId: newerId }).where(eq(issues.id, f.issueId));
     const [beforeIssue] = await db.select().from(issues).where(eq(issues.id, f.issueId));

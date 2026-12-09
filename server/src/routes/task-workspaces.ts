@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import { issues, type Db } from "@crewforge/db";
+import { issues, type Db } from "@corpforge/db";
 import { Router, type Request } from "express";
-import { prepareWorkspaceRepositorySchema, selectTaskWorkspaceSchema } from "@crewforge/shared";
+import { prepareWorkspaceRepositorySchema, selectTaskWorkspaceSchema } from "@corpforge/shared";
 import { accessService } from "../services/access.js";
 import { executionWorkspaceService } from "../services/execution-workspaces.js";
 import { issueReadSqlCondition } from "../services/authorization.js";

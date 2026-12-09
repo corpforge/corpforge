@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { issues, type Db } from "@crewforge/db";
-import { MAX_AGENT_TASK_HIERARCHY_DEPTH, type IssueParentAdjustment } from "@crewforge/shared";
+import { issues, type Db } from "@corpforge/db";
+import { MAX_AGENT_TASK_HIERARCHY_DEPTH, type IssueParentAdjustment } from "@corpforge/shared";
 
 /**
  * `flatten` (the default) applies the agent hierarchy limit: a new parent edge

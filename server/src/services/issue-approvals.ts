@@ -1,7 +1,7 @@
 import { writeApprovalChange } from "./approval-work-notifications.js";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { approvals, issueApprovals, issues } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { approvals, issueApprovals, issues } from "@corpforge/db";
 import { notFound, unprocessable } from "../errors.js";
 import { redactEventPayload } from "../redaction.js";
 

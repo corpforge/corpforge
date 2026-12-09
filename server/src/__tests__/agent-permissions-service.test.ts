@@ -3,7 +3,7 @@ import {
   LOW_TRUST_REVIEW_PRESET,
   agentPermissionsSchema,
   updateAgentPermissionsSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   defaultAgentPermissions,
   normalizeAgentPermissions,

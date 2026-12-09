@@ -21,7 +21,7 @@ const meta = {
   parameters: {
     layout: "fullscreen",
     initialEntries: ["/PAP/skills/studio/skill-gap"],
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "skills/testing"
       ],

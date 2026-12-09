@@ -1,5 +1,5 @@
-import type { LinkPreviewResult, LinkPreviewTarget } from "@crewforge/shared";
-import { recognizeLinkPreview } from "@crewforge/shared";
+import type { LinkPreviewResult, LinkPreviewTarget } from "@corpforge/shared";
+import { recognizeLinkPreview } from "@corpforge/shared";
 
 export interface LinkPreviewScope { companyId: string; userId: string | null }
 export interface LinkPreviewProvider {

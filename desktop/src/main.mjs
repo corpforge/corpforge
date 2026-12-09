@@ -13,8 +13,8 @@ const desktopDir = path.join(srcDir, "..");
 const LOG_TAIL_CHARS = 6000;
 const LOG_ROTATE_BYTES = 5 * 1024 * 1024;
 
-app.setName("Crewforge Desktop");
-if (process.platform === "win32") app.setAppUserModelId("ai.crewforge.desktop");
+app.setName("CorpForge Desktop");
+if (process.platform === "win32") app.setAppUserModelId("ai.corpforge.desktop");
 
 const config = resolveDesktopConfig({
   env: process.env,
@@ -87,7 +87,7 @@ function noUiPage() {
   return {
     title: "El servidor encontrado no muestra la interfaz",
     detail:
-      `Hay un servidor de Crewforge en ${serverUrl}, pero funciona solo como API: no tiene la interfaz compilada ` +
+      `Hay un servidor de CorpForge en ${serverUrl}, pero funciona solo como API: no tiene la interfaz compilada ` +
       "ni el middleware de Vite. La app se ha conectado a él y no lo detendrá al salir. " +
       'Opciones: detén ese servidor y usa "Reiniciar servidor" en el icono de la bandeja para que la app arranque el ' +
       'suyo; arráncalo de nuevo con la interfaz (por ejemplo, con "pnpm dev"); o usa "Abrir la API en el navegador".',
@@ -118,7 +118,7 @@ function createWindow() {
     minWidth: 720,
     minHeight: 480,
     show: false,
-    title: "Crewforge",
+    title: "CorpForge",
     icon: config.iconPath ?? undefined,
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -144,7 +144,7 @@ function createWindow() {
     if (!trayHintShown && tray && process.platform === "win32") {
       trayHintShown = true;
       tray.displayBalloon({
-        title: "Crewforge sigue en marcha",
+        title: "CorpForge sigue en marcha",
         content: "Los agentes continúan trabajando. Usa el icono de la bandeja para abrir o salir.",
       });
     }
@@ -172,7 +172,7 @@ function noticeUpdateReady(version) {
   if (updateNoticeVersion === version || !tray || process.platform !== "win32") return;
   updateNoticeVersion = version;
   tray.displayBalloon({
-    title: `Crewforge ${version} está listo`,
+    title: `CorpForge ${version} está listo`,
     content: 'Elige "Reiniciar para actualizar" en el icono de la bandeja, o se instalará al salir.',
   });
 }
@@ -207,7 +207,7 @@ async function startUpdater() {
 function buildTrayMenu() {
   const loginItem = app.getLoginItemSettings(loginItemOptions());
   return Menu.buildFromTemplate([
-    { label: "Abrir Crewforge", click: showWindow },
+    { label: "Abrir CorpForge", click: showWindow },
     {
       label: serverUi || serverUrl === null ? "Abrir en el navegador" : "Abrir la API en el navegador",
       enabled: serverUrl !== null,
@@ -241,8 +241,8 @@ function refreshTray() {
   tray.setContextMenu(buildTrayMenu());
   tray.setToolTip(
     serverUrl
-      ? `Crewforge — ${serverUrl}${serverOwned ? "" : " (servidor externo)"}${serverUi ? "" : " (sin interfaz)"}`
-      : "Crewforge — sin servidor",
+      ? `CorpForge — ${serverUrl}${serverOwned ? "" : " (servidor externo)"}${serverUi ? "" : " (sin interfaz)"}`
+      : "CorpForge — sin servidor",
   );
 }
 
@@ -261,7 +261,7 @@ async function startServer() {
   serverUi = false;
   refreshTray();
   showStatus({
-    title: "Iniciando Crewforge…",
+    title: "Iniciando CorpForge…",
     detail: "Arrancando el servidor local. La primera vez puede tardar un par de minutos.",
     busy: true,
   });
@@ -276,7 +276,7 @@ async function startServer() {
       serverUi = false;
       refreshTray();
       showStatus({
-        title: "El servidor de Crewforge se ha detenido",
+        title: "El servidor de CorpForge se ha detenido",
         detail: `Salió de forma inesperada (código ${formatExitCode(code)}, señal ${signal ?? "ninguna"}). Usa "Reiniciar servidor" en el icono de la bandeja.`,
         log: logTail,
       });
@@ -298,7 +298,7 @@ async function startServer() {
     appendLog(`[desktop] server start failed: ${error?.message ?? error}\n`);
     refreshTray();
     showStatus({
-      title: "No se pudo iniciar Crewforge",
+      title: "No se pudo iniciar CorpForge",
       detail: error?.message ?? String(error),
       log: logTail,
     });
@@ -328,7 +328,7 @@ function startApp({ hidden }) {
     // running agents and the embedded database are closed cleanly.
     event.preventDefault();
     showStatus({
-      title: "Cerrando Crewforge…",
+      title: "Cerrando CorpForge…",
       detail: "Deteniendo el servidor de forma ordenada.",
       busy: true,
     });

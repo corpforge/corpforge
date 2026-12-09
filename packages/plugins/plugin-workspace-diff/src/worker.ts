@@ -1,4 +1,4 @@
-import { definePlugin, runWorker, type PluginContext } from "@crewforge/plugin-sdk";
+import { definePlugin, runWorker, type PluginContext } from "@corpforge/plugin-sdk";
 import { workspaceDiffQuerySchema } from "./contracts.js";
 import { workspaceDiffService } from "./workspace-diff.js";
 

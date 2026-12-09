@@ -1,6 +1,6 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
-import { setAgentAvatarSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { setAgentAvatarSchema } from "@corpforge/shared";
 import { z } from "zod";
 import type { StorageService } from "../storage/types.js";
 import { forbidden } from "../errors.js";

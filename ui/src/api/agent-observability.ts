@@ -1,4 +1,4 @@
-import type { AgentObservabilitySettingsResponse, AgentObservabilityTestReceipt, UpdateAgentObservabilityRequest } from "@crewforge/shared";
+import type { AgentObservabilitySettingsResponse, AgentObservabilityTestReceipt, UpdateAgentObservabilityRequest } from "@corpforge/shared";
 import { api } from "./client";
 
 const path = (companyId: string) => `/companies/${companyId}/observability`;

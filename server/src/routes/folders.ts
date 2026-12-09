@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   createFolderSchema,
   ensureMySkillFolderSchema,
@@ -7,7 +7,7 @@ import {
   moveFolderItemSchema,
   moveFolderSchema,
   updateFolderSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { validate } from "../middleware/validate.js";
 import { badRequest, forbidden } from "../errors.js";
 import { folderService, logActivity } from "../services/index.js";

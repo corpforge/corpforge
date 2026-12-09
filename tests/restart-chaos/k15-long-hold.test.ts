@@ -11,7 +11,7 @@ import type { OracleArtifacts } from "./types.js";
 import { T1_CLOCK_SLACK_MS, T1_TICKS, parseT1Report, t1Command, t1Marker, withT1CrossingCheck, workloadDefinitions } from "./workloads.js";
 import { planMatrixTasks } from "./journey-matrix.js";
 
-const IMAGE = `ghcr.io/crewforge/crewforge-daytona-runner@sha256:${"c".repeat(64)}`;
+const IMAGE = `ghcr.io/corpforge/corpforge-daytona-runner@sha256:${"c".repeat(64)}`;
 const COMPANY = "11111111-1111-4111-8111-111111111111";
 const ENVIRONMENT = "22222222-2222-4222-8222-222222222222";
 
@@ -127,7 +127,7 @@ describe("Daytona Runner log capture", () => {
 
   it("captures this wave's started sandboxes only, redacts secrets, and records failures instead of throwing", async () => {
     const outDir = await mkdtemp(path.join(os.tmpdir(), "runner-logs-"));
-    const labels = { "crewforge-company-id": COMPANY, "crewforge-environment-id": ENVIRONMENT };
+    const labels = { "corpforge-company-id": COMPANY, "corpforge-environment-id": ENVIRONMENT };
     const executeCommand = vi.fn(async () => ({ exitCode: 0, result: "== runnerd.stderr.log\nruntime token sk-live-secret exited signal=9\n" }));
     const get = vi.fn(async (id: string) => {
       if (id === "broken") throw new Error("toolbox unavailable");
@@ -138,7 +138,7 @@ describe("Daytona Runner log capture", () => {
         yield { id: "live", state: "started", labels };
         yield { id: "stopped", state: "stopped", labels };
         yield { id: "broken", state: "started", labels };
-        yield { id: "other-wave", state: "started", labels: { ...labels, "crewforge-environment-id": "33333333-3333-4333-8333-333333333333" } };
+        yield { id: "other-wave", state: "started", labels: { ...labels, "corpforge-environment-id": "33333333-3333-4333-8333-333333333333" } };
       },
       get,
     };
@@ -160,7 +160,7 @@ describe("Daytona Runner log capture", () => {
 
   it("stops at one deadline for the whole capture, so the outage it runs in does not grow", async () => {
     const outDir = await mkdtemp(path.join(os.tmpdir(), "runner-logs-"));
-    const labels = { "crewforge-company-id": COMPANY, "crewforge-environment-id": ENVIRONMENT };
+    const labels = { "corpforge-company-id": COMPANY, "corpforge-environment-id": ENVIRONMENT };
     const hung = { async *list() { yield { id: "slow", state: "started", labels }; },
       get: () => new Promise<never>(() => { /* a Daytona API that never answers */ }) };
     const started = Date.now();
@@ -175,7 +175,7 @@ describe("Daytona Runner log capture", () => {
 
   it("keeps a sandbox id to one path segment and lists only files it wrote", async () => {
     const outDir = await mkdtemp(path.join(os.tmpdir(), "runner-logs-"));
-    const labels = { "crewforge-company-id": COMPANY, "crewforge-environment-id": ENVIRONMENT };
+    const labels = { "corpforge-company-id": COMPANY, "corpforge-environment-id": ENVIRONMENT };
     const client = { async *list() { yield { id: "../escape", state: "started", labels }; },
       get: async () => ({ process: { executeCommand: async () => ({ exitCode: 0, result: "ok" }) } }) };
     const capture = await captureWaveRunnerLogs({ apiKey: "unused", companyId: COMPANY, environmentId: ENVIRONMENT, outDir,
@@ -187,7 +187,7 @@ describe("Daytona Runner log capture", () => {
 
   it("never writes evidence that arrives after the deadline", async () => {
     const outDir = await mkdtemp(path.join(os.tmpdir(), "runner-logs-"));
-    const labels = { "crewforge-company-id": COMPANY, "crewforge-environment-id": ENVIRONMENT };
+    const labels = { "corpforge-company-id": COMPANY, "corpforge-environment-id": ENVIRONMENT };
     const executeCommand = vi.fn(async () => ({ exitCode: 0, result: "late evidence" }));
     let release: (() => void) | undefined;
     const late = { async *list() { yield { id: "late", state: "started", labels }; yield { id: "unreached", state: "started", labels }; },
@@ -206,7 +206,7 @@ describe("Daytona Runner log capture", () => {
 
   it("drops a probe result that arrives after the deadline, and records an unusable label instead of throwing", async () => {
     const outDir = await mkdtemp(path.join(os.tmpdir(), "runner-logs-"));
-    const labels = { "crewforge-company-id": COMPANY, "crewforge-environment-id": ENVIRONMENT };
+    const labels = { "corpforge-company-id": COMPANY, "corpforge-environment-id": ENVIRONMENT };
     let release: ((value: { exitCode: number; result: string }) => void) | undefined;
     const client = { async *list() { yield { id: "slow-probe", state: "started", labels }; },
       get: async () => ({ process: { executeCommand: () => new Promise<{ exitCode: number; result: string }>(resolve => { release = resolve; }) } }) };

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

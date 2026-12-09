@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { agentRuntimeSettingsHarness, type UpdateAgent } from "@crewforge/shared";
+import { agentRuntimeSettingsHarness, type UpdateAgent } from "@corpforge/shared";
 import type { AgentConfigurationRecord } from "../lib/agent-records.js";
 import { conflict, unprocessable } from "../errors.js";
 

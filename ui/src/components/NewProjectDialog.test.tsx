@@ -3,7 +3,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PROJECT_COLORS } from "@crewforge/shared";
+import { PROJECT_COLORS } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectsApi } from "../api/projects";
 import { queryKeys } from "../lib/queryKeys";
@@ -75,7 +75,7 @@ describe("new project colors", () => {
 });
 
 const groups = [
-  { storageProviderPluginId: null, environments: [{ id: "sandbox", name: "Crewforge Sandbox" }, { id: "ssh", name: "Build host" }] },
+  { storageProviderPluginId: null, environments: [{ id: "sandbox", name: "CorpForge Sandbox" }, { id: "ssh", name: "Build host" }] },
   { storageProviderPluginId: "computer-plugin", environments: [{ id: "computer", name: "Agent computers" }] },
 ];
 
@@ -100,7 +100,7 @@ describe("project environment selection", () => {
     await renderForm();
     const select = container.querySelector<HTMLSelectElement>("select")!;
     expect(select.options).toHaveLength(2);
-    expect(select.options[0].textContent).toBe("Crewforge Sandbox, Build host");
+    expect(select.options[0].textContent).toBe("CorpForge Sandbox, Build host");
     expect(select.value).toBe("sandbox");
     act(() => container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     await settle();

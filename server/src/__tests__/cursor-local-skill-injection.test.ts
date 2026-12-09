@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ensureCursorSkillsInjected } from "@crewforge/adapter-cursor-local/server";
+import { ensureCursorSkillsInjected } from "@corpforge/adapter-cursor-local/server";
 
 async function makeTempDir(prefix: string): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
@@ -20,14 +20,14 @@ describe("cursor local adapter skill injection", () => {
     cleanupDirs.clear();
   });
 
-  it("links missing Crewforge skills into Cursor skills home", async () => {
-    const skillsDir = await makeTempDir("crewforge-cursor-skills-src-");
-    const skillsHome = await makeTempDir("crewforge-cursor-skills-home-");
+  it("links missing CorpForge skills into Cursor skills home", async () => {
+    const skillsDir = await makeTempDir("corpforge-cursor-skills-src-");
+    const skillsHome = await makeTempDir("corpforge-cursor-skills-home-");
     cleanupDirs.add(skillsDir);
     cleanupDirs.add(skillsHome);
 
-    await createSkillDir(skillsDir, "crewforge");
-    await createSkillDir(skillsDir, "crewforge-create-agent");
+    await createSkillDir(skillsDir, "corpforge");
+    await createSkillDir(skillsDir, "corpforge-create-agent");
     await fs.writeFile(path.join(skillsDir, "README.txt"), "ignore", "utf8");
 
     const logs: string[] = [];
@@ -38,28 +38,28 @@ describe("cursor local adapter skill injection", () => {
       { skillsDir, skillsHome },
     );
 
-    const injectedA = path.join(skillsHome, "crewforge");
-    const injectedB = path.join(skillsHome, "crewforge-create-agent");
+    const injectedA = path.join(skillsHome, "corpforge");
+    const injectedB = path.join(skillsHome, "corpforge-create-agent");
     expect((await fs.lstat(injectedA)).isSymbolicLink()).toBe(true);
     expect((await fs.lstat(injectedB)).isSymbolicLink()).toBe(true);
-    expect(await fs.realpath(injectedA)).toBe(await fs.realpath(path.join(skillsDir, "crewforge")));
+    expect(await fs.realpath(injectedA)).toBe(await fs.realpath(path.join(skillsDir, "corpforge")));
     expect(await fs.realpath(injectedB)).toBe(
-      await fs.realpath(path.join(skillsDir, "crewforge-create-agent")),
+      await fs.realpath(path.join(skillsDir, "corpforge-create-agent")),
     );
-    expect(logs.some((line) => line.includes('Injected Cursor skill "crewforge"'))).toBe(true);
-    expect(logs.some((line) => line.includes('Injected Cursor skill "crewforge-create-agent"'))).toBe(true);
+    expect(logs.some((line) => line.includes('Injected Cursor skill "corpforge"'))).toBe(true);
+    expect(logs.some((line) => line.includes('Injected Cursor skill "corpforge-create-agent"'))).toBe(true);
   });
 
   it("preserves existing targets and only links missing skills", async () => {
-    const skillsDir = await makeTempDir("crewforge-cursor-preserve-src-");
-    const skillsHome = await makeTempDir("crewforge-cursor-preserve-home-");
+    const skillsDir = await makeTempDir("corpforge-cursor-preserve-src-");
+    const skillsHome = await makeTempDir("corpforge-cursor-preserve-home-");
     cleanupDirs.add(skillsDir);
     cleanupDirs.add(skillsHome);
 
-    await createSkillDir(skillsDir, "crewforge");
-    await createSkillDir(skillsDir, "crewforge-create-agent");
+    await createSkillDir(skillsDir, "corpforge");
+    await createSkillDir(skillsDir, "corpforge-create-agent");
 
-    const existingTarget = path.join(skillsHome, "crewforge");
+    const existingTarget = path.join(skillsHome, "corpforge");
     await fs.mkdir(existingTarget, { recursive: true });
     await fs.writeFile(path.join(existingTarget, "keep.txt"), "keep", "utf8");
 
@@ -67,12 +67,12 @@ describe("cursor local adapter skill injection", () => {
 
     expect((await fs.lstat(existingTarget)).isDirectory()).toBe(true);
     expect(await fs.readFile(path.join(existingTarget, "keep.txt"), "utf8")).toBe("keep");
-    expect((await fs.lstat(path.join(skillsHome, "crewforge-create-agent"))).isSymbolicLink()).toBe(true);
+    expect((await fs.lstat(path.join(skillsHome, "corpforge-create-agent"))).isSymbolicLink()).toBe(true);
   });
 
   it("logs per-skill link failures and continues without throwing", async () => {
-    const skillsDir = await makeTempDir("crewforge-cursor-fail-src-");
-    const skillsHome = await makeTempDir("crewforge-cursor-fail-home-");
+    const skillsDir = await makeTempDir("corpforge-cursor-fail-src-");
+    const skillsHome = await makeTempDir("corpforge-cursor-fail-home-");
     cleanupDirs.add(skillsDir);
     cleanupDirs.add(skillsHome);
 

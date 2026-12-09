@@ -3,13 +3,13 @@ import { slackFormEnrollmentActionId, slackFormEnrollmentCompatibleActionIds } f
 import { acceptSlackFormRetirementLocally, transferSlackFormRetirement } from "./form-retirement-work.js";
 import { reconcileSlackFormNormalAck } from "./form-ack-work.js";
 import { HttpError } from "../../../errors.js";
-import { createCrewforgeCloudConnector, crewforgeCloudConnectorConfigFromEnv, CrewforgeCloudConnectorError } from "../../crewforge-cloud-connector.js";
+import { createCorpforgeCloudConnector, corpforgeCloudConnectorConfigFromEnv, CorpforgeCloudConnectorError } from "../../corpforge-cloud-connector.js";
 import { isDeepStrictEqual } from "node:util";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { chatActions, chatEndpoints, chatPublications, issueThreadInteractions, toolConnections, type Db } from "@crewforge/db";
+import { chatActions, chatEndpoints, chatPublications, issueThreadInteractions, toolConnections, type Db } from "@corpforge/db";
 import { notifyDeliveryWork, DELIVERY_QUEUES } from "../../delivery-work-notifications.js";
 import { resolveChatQuestionFormOpen, type ResolvedChatQuestionFormOpen } from "../../chat-question-forms.js";
-import type { IssueThreadInteraction } from "@crewforge/shared";
+import type { IssueThreadInteraction } from "@corpforge/shared";
 import { chatInteractionForm } from "../../chat-interaction-forms.js";
 import { SlackCloudReceiptError } from "./cloud-event.js";
 import { slackFormSetupRecord, parseSlackFormBinding, parseSlackFormPublicEnrollment, projectSlackIssuedFormGrant,
@@ -207,7 +207,7 @@ export async function reconcilePendingSlackFormWork(db: Db, input: { identity: S
   } catch (error) {
     const credentialAttention = error instanceof HttpError && [400, 401, 403, 404, 422].includes(error.status);
     const permanent = credentialAttention || error instanceof SlackCloudReceiptError && error.disposition !== "retry"
-      || error instanceof CrewforgeCloudConnectorError && ([400, 401, 403, 404].includes(error.status ?? 0)
+      || error instanceof CorpforgeCloudConnectorError && ([400, 401, 403, 404].includes(error.status ?? 0)
         || error.status === 409 && ["SLACK_FORM_CUSTODY_MISSING", "SLACK_FORM_INSTANCE_CHANGED", "SLACK_FORM_SUBJECT_CHANGED", "SLACK_FORM_ENROLLMENT_CHANGED", "SLACK_FORM_CREDENTIAL_CHANGED", "SLACK_FORM_RETIREMENT_CHANGED", "SLACK_FORM_RETIREMENT_PROOF_MISSING", "SLACK_FORM_CUSTODY_CHANGED", "SLACK_FORM_CANONICAL_FACT_CHANGED", "SLACK_FORM_CANONICAL_FACT_BUDGET_CHANGED"].includes(error.brokerReason ?? ""));
     const code = credentialAttention ? "form_bot_credential_unavailable" : error instanceof SlackCloudReceiptError ? error.code : permanent ? "form_owner_authority_unavailable" : "form_owner_broker_unavailable";
     try {
@@ -217,7 +217,7 @@ export async function reconcilePendingSlackFormWork(db: Db, input: { identity: S
         await notifyDeliveryWork(tx, DELIVERY_QUEUES.connectionEvents);
         const attempts = typeof current.result?.attempts === "number" ? Math.min(current.result.attempts + 1, 1000000) : 1;
         await tx.update(chatActions).set({ status: permanent ? "attention" : current.status, result: { ...current.result, attempts, failureCode: code,
-          failureReason: error instanceof CrewforgeCloudConnectorError ? error.brokerReason ?? null : null,
+          failureReason: error instanceof CorpforgeCloudConnectorError ? error.brokerReason ?? null : null,
           nextAttemptAt: permanent ? null : new Date(Date.now() + Math.min(300000, 5000 * 2 ** Math.min(attempts - 1, 6))).toISOString() }, updatedAt: new Date() }).where(eq(chatActions.id, current.id));
       });
     } catch (writeError) { throw new AggregateError([error, writeError], "Slack form owner failure and durable retry failure"); }
@@ -255,12 +255,12 @@ export async function stageSlackFormPublication(tx: Tx, publicationId: string, i
 
 
 export function createSlackFormConnectorAccess() {
-  let cached: { config: NonNullable<ReturnType<typeof crewforgeCloudConnectorConfigFromEnv>>; connector: ReturnType<typeof createCrewforgeCloudConnector> } | undefined;
+  let cached: { config: NonNullable<ReturnType<typeof corpforgeCloudConnectorConfigFromEnv>>; connector: ReturnType<typeof createCorpforgeCloudConnector> } | undefined;
   const connector = () => {
-    let config: ReturnType<typeof crewforgeCloudConnectorConfigFromEnv>;
-    try { config = crewforgeCloudConnectorConfigFromEnv(); } catch { return null; }
+    let config: ReturnType<typeof corpforgeCloudConnectorConfigFromEnv>;
+    try { config = corpforgeCloudConnectorConfigFromEnv(); } catch { return null; }
     if (!config) { cached = undefined; return null; }
-    if (!cached || !isDeepStrictEqual(cached.config, config)) cached = { config, connector: createCrewforgeCloudConnector({ config }) };
+    if (!cached || !isDeepStrictEqual(cached.config, config)) cached = { config, connector: createCorpforgeCloudConnector({ config }) };
     return cached.connector;
   };
   const protocol: SlackFormProtocol = async input => {

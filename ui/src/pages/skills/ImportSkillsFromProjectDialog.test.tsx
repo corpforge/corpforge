@@ -4,7 +4,7 @@ import type {
   CompanySkillProjectScanCandidate,
   Project,
   ProjectWorkspace,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { describe, expect, it } from "vitest";
 import {
   defaultSelection,

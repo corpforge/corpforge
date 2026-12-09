@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { Db } from "@crewforge/db";
-import { emailSendSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { emailSendSchema } from "@corpforge/shared";
 import { emailChannelService } from "../email-channels.js";
 import { forbidden, notFound } from "../../errors.js";
 

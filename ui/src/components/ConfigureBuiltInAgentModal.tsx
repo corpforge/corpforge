@@ -1,6 +1,6 @@
 import { describeError } from "@/api/errors";
 import { useMemo, useState } from "react";
-import { agentHarnessType } from "@crewforge/shared";
+import { agentHarnessType } from "@corpforge/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {

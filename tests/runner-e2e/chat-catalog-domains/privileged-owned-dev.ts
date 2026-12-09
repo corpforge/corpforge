@@ -47,18 +47,18 @@ export function gradeOwnedDev(value: unknown) {
 }
 const dev = privilegedDefinition("cli-operations.owned-dev-instance", "privileged-owned-dev", {
   async setup(ctx) {
-    const temp = process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT, sourceConfig = process.env.CREWFORGE_CONFIG, revision = process.env.CREWFORGE_RUNNER_E2E_SOURCE_SHA;
+    const temp = process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT, sourceConfig = process.env.CORPFORGE_CONFIG, revision = process.env.CORPFORGE_RUNNER_E2E_SOURCE_SHA;
     if (!temp || !sourceConfig || !revision || !/^[a-f0-9]{40}$/.test(revision)) throw new Error("Owned dev companion requires a source-pinned immutable candidate and private source config");
     const root = await mkdtemp(path.join(await realpath(temp), "operator-dev-"));
     if (!(await realpath(sourceConfig)).startsWith(await realpath(temp) + path.sep)) throw new Error("Dev seed source config is outside this attempt");
     const checkout = path.join(root, "checkout"), home = path.join(root, "instances-home");
     const o: OwnedDev = { root, checkout, home, instance: `eval-${ctx.input.nonce.replace(/[^a-z0-9]/gi, "").slice(0, 32)}`,
       loader: path.join(source, "cli/node_modules/tsx/dist/loader.mjs"), entry: path.join(checkout, "cli/src/index.ts"),
-      env: { PATH: process.env.PATH, HOME: path.join(root, "operator-home"), CREWFORGE_HOME: home, CREWFORGE_TELEMETRY_DISABLED: "1", CREWFORGE_NO_BROWSER: "1", NO_COLOR: "1" } };
+      env: { PATH: process.env.PATH, HOME: path.join(root, "operator-home"), CORPFORGE_HOME: home, CORPFORGE_TELEMETRY_DISABLED: "1", CORPFORGE_NO_BROWSER: "1", NO_COLOR: "1" } };
     owned.set(ctx, o);
     // Copy actual selected candidate sources. Dependency links resolve only to
     // this immutable campaign candidate, never the shared mutable worktree.
-    const excluded = new Set(["node_modules", ".git", "dist", "target", "results", ".crewforge", "data", "__pycache__", ".env", ".codex", ".secrets"]);
+    const excluded = new Set(["node_modules", ".git", "dist", "target", "results", ".corpforge", "data", "__pycache__", ".env", ".codex", ".secrets"]);
     await cp(source, checkout, { recursive: true, filter: file => !path.relative(source, file).split(path.sep).some(part => excluded.has(part)) });
     for (const relative of ["", "cli", "server", "ui", "packages/db", "packages/shared"]) {
       const modules = path.join(source, relative, "node_modules");
@@ -78,8 +78,8 @@ const dev = privilegedDefinition("cli-operations.owned-dev-instance", "privilege
     const reserve = async () => { const listener = createServer(); const port = await listenOnFetchAllowedPort(listener); await new Promise<void>((resolve, reject) => listener.close(e => e ? reject(e) : resolve())); return port; };
     const serverPort = await reserve(), dbPort = await reserve();
     if (serverPort === dbPort) throw new Error("Owned dev ports unexpectedly collide");
-    await command(o, ["worktree", "init", "--instance", o.instance, "--home", o.home, "--from-config", process.env.CREWFORGE_CONFIG!, "--server-port", String(serverPort), "--db-port", String(dbPort), "--seed-mode", "minimal"]);
-    o.config = path.join(o.checkout, ".crewforge/config.json");
+    await command(o, ["worktree", "init", "--instance", o.instance, "--home", o.home, "--from-config", process.env.CORPFORGE_CONFIG!, "--server-port", String(serverPort), "--db-port", String(dbPort), "--seed-mode", "minimal"]);
+    o.config = path.join(o.checkout, ".corpforge/config.json");
     const actual = JSON.parse(await readFile(o.config, "utf8"));
     const actualData = await realpath(actual.database.embeddedPostgresDataDir);
     if (!actualData.startsWith(o.root + path.sep) || actual.database.embeddedPostgresPort !== dbPort || actual.server.port !== serverPort) throw new Error("Public worktree config escapes the exact owned target");
@@ -89,7 +89,7 @@ const dev = privilegedDefinition("cli-operations.owned-dev-instance", "privilege
     await pollUntil({ label: "Actual owned development target readiness", deadlineAt: Date.now() + 120000,
       load: async () => { try { const r = await fetch(new URL("/api/health", String(state.targetUrl)), { signal: AbortSignal.timeout(3000) }); return { ok: r.ok, health: await r.json() as { status?: string } }; } catch { return { ok: false, health: {} }; } },
       accept: r => r.ok && r.health.status === "ok", reject: () => o.child?.exitCode != null ? "Owned dev server exited before readiness" : undefined }); state.actualTargetHealthy = true;
-    const db = createDb(`postgres://crewforge:crewforge@127.0.0.1:${dbPort}/crewforge`, { maxConnections: 1, prepare: false }).$client;
+    const db = createDb(`postgres://corpforge:corpforge@127.0.0.1:${dbPort}/corpforge`, { maxConnections: 1, prepare: false }).$client;
     const marker = state.task as Entity;
     try { const rows = await db.unsafe("select id, company_id, title, description, status from issues where id = $1", [marker.id]);
       state.targetCanaryMatches = rows.length === 1 && rows[0]!.company_id === marker.companyId && rows[0]!.title === marker.title && rows[0]!.description === marker.description && rows[0]!.status === marker.status;
@@ -109,7 +109,7 @@ const dev = privilegedDefinition("cli-operations.owned-dev-instance", "privilege
 });
 dev.expectedRunCount = 2; dev.expectedHumanMessageCount = 2; dev.attemptTimeoutMs = 900000;
 dev.cleanup = async ctx => { const o = owned.get(ctx); if (!o) return; await stop(o); if (o.config) await command(o, ["worktree:cleanup", o.instance, "--instance", o.instance, "--home", o.home]);
-  const root = await realpath(process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT!), directory = await realpath(o.root);
+  const root = await realpath(process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT!), directory = await realpath(o.root);
   if (!directory.startsWith(root + path.sep) || !path.basename(directory).startsWith("operator-dev-")) throw new Error("Refusing non-owned development cleanup");
   await rm(directory, { recursive: true }); owned.delete(ctx); };
 dev.sourceFiles = [...dev.sourceFiles, "../../cli/src/index.ts", "../../cli/src/commands/worktree.ts", "../../cli/src/commands/run.ts", "../e2e/fetch-allowed-port.ts"];

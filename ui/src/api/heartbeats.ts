@@ -1,13 +1,13 @@
-import type { AgentAppearance } from "@crewforge/shared";
-import { HEARTBEAT_RUN_LIST_DEFAULT_LIMIT } from "@crewforge/shared";
-import type { IssueRecoveryAction } from "@crewforge/shared";
+import type { AgentAppearance } from "@corpforge/shared";
+import { HEARTBEAT_RUN_LIST_DEFAULT_LIMIT } from "@corpforge/shared";
+import type { IssueRecoveryAction } from "@corpforge/shared";
 import type {
   HeartbeatRun,
   HeartbeatRunEvent,
   WorkspaceOperation,
   ProviderTraceFrame,
   ProviderTraceMetadata,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { tenantSessionRecovery } from "@/lib/tenant-session-recovery";
 import { api, type RequestOptions } from "./client";
 
@@ -109,7 +109,7 @@ export type RuntimeRequestResolution =
   | { action: "accept" | "accept_for_session" | "decline" | "cancel" }
   | { action: "submit"; answers: Record<string, { answers: string[] }> }
   | { action: "submit"; content: Record<string, unknown> }
-  | { action: "submit"; response: import("@crewforge/adapter-utils").CrewforgeQuestionResponse };
+  | { action: "submit"; response: import("@corpforge/adapter-utils").CorpforgeQuestionResponse };
 
 export interface HeartbeatRunListOptions {
   latestFailuresOnly?: boolean;
@@ -221,7 +221,7 @@ export const heartbeatsApi = {
     if (options && run?.status !== "cancelled") {
       const value = run?.resultJson?.nativeCancellation;
       const intent = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
-      const pending = run?.id === runId && intent?.schema === "crewforge.native-cancellation.v1"
+      const pending = run?.id === runId && intent?.schema === "corpforge.native-cancellation.v1"
         && intent.runId === runId && intent.companyId === run.companyId
         && intent.intentId === `native-cancellation:${options.cancellationRequestId}` && intent.scope === "run"
         && intent.dispatchState === "pending" && intent.dispatched === false

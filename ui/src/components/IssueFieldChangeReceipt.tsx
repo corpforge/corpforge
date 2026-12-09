@@ -1,5 +1,5 @@
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import type { ActivityEvent } from "@crewforge/shared";
+import type { ActivityEvent } from "@corpforge/shared";
 import {
   issueAuthorizationReasonLabel,
   readIssueChangeReceipt,

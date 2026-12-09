@@ -1,6 +1,6 @@
 export {};
 
-import type { AgentApiKeyScope } from "@crewforge/shared";
+import type { AgentApiKeyScope } from "@corpforge/shared";
 
 declare global {
   namespace Express {

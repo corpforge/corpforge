@@ -1,21 +1,21 @@
 # Sandbox Runtime Requirements
 
 This document states the sandbox environment as a contract. The sandbox owner
-must meet this contract. The Crewforge runtime does not build the environment at
+must meet this contract. The CorpForge runtime does not build the environment at
 exec time. The environment is a requirement, not a build step.
 
 This document states requirements. It does not state build steps.
 
 ## Security boundary
 
-Crewforge runs agent work inside a sandbox. Crewforge protects the host from
+CorpForge runs agent work inside a sandbox. CorpForge protects the host from
 the code in that sandbox. This section states the rule for that protection. It
 does not state the implementation.
 
-A sandbox is an untrusted execution environment. Crewforge assumes that a
+A sandbox is an untrusted execution environment. CorpForge assumes that a
 sandbox process can read or change all accessible data.
 
-Crewforge does not protect sandbox files, processes, credentials, or code from
+CorpForge does not protect sandbox files, processes, credentials, or code from
 other code in the same sandbox.
 
 This section covers sandbox providers. It does not cover a local run on the
@@ -23,16 +23,16 @@ host. A local run has a different boundary.
 
 ### What the boundary protects
 
-Crewforge protects two authorities across the boundary:
+CorpForge protects two authorities across the boundary:
 
 - The authority to write host files
-- The authority to call the Crewforge API
+- The authority to call the CorpForge API
 
 Sandbox code holds each authority through one surface only:
 
-1. **Outbound workspace synchronization.** Crewforge copies sandbox files to
-   host paths that the Crewforge orchestrator selects.
-2. **The Crewforge HTTP bridge.** Sandbox code calls the Crewforge API through
+1. **Outbound workspace synchronization.** CorpForge copies sandbox files to
+   host paths that the CorpForge orchestrator selects.
+2. **The CorpForge HTTP bridge.** Sandbox code calls the CorpForge API through
    the bridge.
 
 A boundary control limits one of these two authorities. A control that only
@@ -64,11 +64,11 @@ A transfer and sandbox code must have the same read authority over sandbox
 files. More transfer authority can turn a sandbox symbolic link into a way to
 read a protected file.
 
-This repository does not enforce these provider rules today, and Crewforge
+This repository does not enforce these provider rules today, and CorpForge
 cannot verify them for an externally supplied sandbox.
 
 The provider and the operator set the policy for general internet access.
-Crewforge does not enforce this policy inside the sandbox.
+CorpForge does not enforce this policy inside the sandbox.
 
 ### How to apply this rule
 
@@ -99,14 +99,14 @@ A change creates a new boundary surface in either of these conditions:
 
 - The change lets sandbox code write host files outside workspace
   synchronization.
-- The change lets sandbox code call the Crewforge API outside the HTTP bridge.
+- The change lets sandbox code call the CorpForge API outside the HTTP bridge.
 
 The developer must update this contract before the change is released. A
 reviewer must examine the change against this contract.
 
 ### Where a boundary control must run
 
-Crewforge or the provider must enforce each boundary control outside the
+CorpForge or the provider must enforce each boundary control outside the
 sandbox. Sandbox code can change a control that runs inside the sandbox. A
 control inside the sandbox can give an early error message, but it gives no
 protection at the boundary.
@@ -148,9 +148,9 @@ boundary controls:
 - Use atomic replacement for each single-file mapping.
 - Move file data with bounded memory.
 
-### Surface 2: Crewforge HTTP bridge
+### Surface 2: CorpForge HTTP bridge
 
-Sandbox code must call the Crewforge API only through the HTTP bridge.
+Sandbox code must call the CorpForge API only through the HTTP bridge.
 
 These boundary controls limit the API authority of sandbox code. The bridge
 must:
@@ -173,9 +173,9 @@ All other HTTP bridge requirements apply to both transports.
 
 ### What is not a boundary surface
 
-Crewforge sends commands from the host to the sandbox. Command execution can
+CorpForge sends commands from the host to the sandbox. Command execution can
 return output to the host. This output does not give sandbox code authority to
-write host files or call the Crewforge API.
+write host files or call the CorpForge API.
 
 The host records this output as run logs and reads it as agent protocol
 messages. Neither use gives sandbox code one of the two authorities above.
@@ -211,14 +211,14 @@ agent CLIs. The owner must also supply these:
 
 ## Detection contract
 
-Crewforge probes each CLI before launch. Crewforge uses the same detection
+CorpForge probes each CLI before launch. CorpForge uses the same detection
 pattern that the runtime Dockerfiles use:
 
 ```bash
 command -v <cmd> || exit 1
 ```
 
-Crewforge probes each CLI with `command -v <cmd>`. Crewforge fails loudly when
+CorpForge probes each CLI with `command -v <cmd>`. CorpForge fails loudly when
 the CLI is absent and no install command is configured for the CLI.
 
 ## Optional CLI installation
@@ -240,9 +240,9 @@ install the CLI. The owner must supply the CLI on the PATH.
 
 ## Firm rule
 
-- The Crewforge runtime never modifies the login profile. The runtime never
+- The CorpForge runtime never modifies the login profile. The runtime never
   writes a profile file. The runtime never writes an rc file.
-- The Crewforge runtime never sources `nvm` on the exec path.
+- The CorpForge runtime never sources `nvm` on the exec path.
 - The sandbox owner supplies a ready PATH. The PATH must resolve `node` and each
   used agent CLI without any action from the runtime, except for a configured
   install command.

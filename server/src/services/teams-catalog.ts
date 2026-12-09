@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { companies, type Db } from "@crewforge/db";
+import { companies, type Db } from "@corpforge/db";
 import { eq } from "drizzle-orm";
 import type {
   CatalogManifest,
@@ -21,9 +21,9 @@ import type {
   CompanyPortabilityPreview,
   CompanyPortabilityPreviewResult,
   CompanyPortabilitySource,
-} from "@crewforge/shared";
-import { normalizeAgentUrlKey } from "@crewforge/shared";
-import { parseFrontmatterMarkdown } from "@crewforge/shared/frontmatter";
+} from "@corpforge/shared";
+import { normalizeAgentUrlKey } from "@corpforge/shared";
+import { parseFrontmatterMarkdown } from "@corpforge/shared/frontmatter";
 import { conflict, forbidden, HttpError, notFound, unprocessable } from "../errors.js";
 import { agentService } from "./agents.js";
 import { companyPortabilityService } from "./company-portability.js";
@@ -145,7 +145,7 @@ let cachedCatalogManifest: {
 } | null = null;
 
 function buildCatalogPackageRootCandidates() {
-  const configuredRoot = process.env.CREWFORGE_TEAMS_CATALOG_DIR?.trim();
+  const configuredRoot = process.env.CORPFORGE_TEAMS_CATALOG_DIR?.trim();
   const candidates = [
     ...(configuredRoot ? [path.resolve(configuredRoot)] : []),
     path.resolve(process.cwd(), "packages/teams-catalog"),
@@ -167,7 +167,7 @@ async function statCatalogManifest() {
     }
   }
   throw new Error(
-    `Teams catalog manifest not found. Checked: ${catalogPackageRootCandidates.map((root) => path.join(root, "generated/catalog.json")).join(", ")}. Run pnpm --filter @crewforge/teams-catalog build:manifest.`,
+    `Teams catalog manifest not found. Checked: ${catalogPackageRootCandidates.map((root) => path.join(root, "generated/catalog.json")).join(", ")}. Run pnpm --filter @corpforge/teams-catalog build:manifest.`,
   );
 }
 
@@ -241,7 +241,7 @@ interface CatalogTeamProvenance {
 }
 
 /**
- * Extract `metadata.crewforge.catalogTeam` provenance written by the team
+ * Extract `metadata.corpforge.catalogTeam` provenance written by the team
  * importer (see `renderCatalogProvenanceYaml`). Returns null when the agent was
  * not installed from a catalog team.
  */
@@ -249,8 +249,8 @@ export function readCatalogTeamProvenance(
   metadata: Record<string, unknown> | null | undefined,
 ): CatalogTeamProvenance | null {
   if (!isPlainRecord(metadata)) return null;
-  const crewforge = isPlainRecord(metadata.crewforge) ? metadata.crewforge : null;
-  const catalogTeam = crewforge && isPlainRecord(crewforge.catalogTeam) ? crewforge.catalogTeam : null;
+  const corpforge = isPlainRecord(metadata.corpforge) ? metadata.corpforge : null;
+  const catalogTeam = corpforge && isPlainRecord(corpforge.catalogTeam) ? corpforge.catalogTeam : null;
   if (!catalogTeam) return null;
   const catalogId = readNonEmptyString(catalogTeam.catalogId);
   if (!catalogId) return null;
@@ -468,7 +468,7 @@ async function renderCatalogProvenanceYaml(team: CatalogTeam, targetManager: Cat
         }
       : {}),
     metadata: {
-      crewforge: {
+      corpforge: {
         catalogTeam: {
           catalogId: provenance.catalogId,
           catalogKey: provenance.catalogKey,
@@ -484,7 +484,7 @@ async function renderCatalogProvenanceYaml(team: CatalogTeam, targetManager: Cat
   });
 
   const extension: Record<string, unknown> = {
-    schema: "crewforge/v1",
+    schema: "corpforge/v1",
     agents: Object.fromEntries(agentSlugs.map((slug) => [
       slug,
       renderEntity(slug, {
@@ -687,7 +687,7 @@ async function readCatalogTeamSourceFiles(team: CatalogTeam): Promise<Record<str
 const FALLBACK_SAFE_CATALOG_ADAPTER_TYPE = "claude_local";
 
 function defaultSafeCatalogAdapterType() {
-  return process.env.CREWFORGE_TEAMS_CATALOG_DEFAULT_ADAPTER_TYPE?.trim() || FALLBACK_SAFE_CATALOG_ADAPTER_TYPE;
+  return process.env.CORPFORGE_TEAMS_CATALOG_DEFAULT_ADAPTER_TYPE?.trim() || FALLBACK_SAFE_CATALOG_ADAPTER_TYPE;
 }
 
 /**
@@ -795,11 +795,11 @@ export function teamsCatalogService(db: Db) {
     const targetManager = await resolveTargetManagerReference(companyId, options);
     const files = await readCatalogTeamSourceFiles(team);
     const existingExtension =
-      typeof files[".crewforge.yaml"] === "string"
-        ? parseYamlDocument(files[".crewforge.yaml"])
+      typeof files[".corpforge.yaml"] === "string"
+        ? parseYamlDocument(files[".corpforge.yaml"])
         : {};
     const generatedExtension = parseYamlDocument(await renderCatalogProvenanceYaml(team, targetManager));
-    files[".crewforge.yaml"] = renderYamlFile(mergePlainRecords(existingExtension, generatedExtension));
+    files[".corpforge.yaml"] = renderYamlFile(mergePlainRecords(existingExtension, generatedExtension));
     rewriteAgentCatalogSkillRefs(team, files);
 
     return {
@@ -939,7 +939,7 @@ export function teamsCatalogService(db: Db) {
       ...importPreview.warnings,
       ...(defaultedAdapterSlugs.length > 0
         ? [
-            `Catalog agents without explicit overrides (${defaultedAdapterSlugs.join(", ")}) default to ${defaultAdapterType}. Pass adapterOverrides or CREWFORGE_TEAMS_CATALOG_DEFAULT_ADAPTER_TYPE to use a different supported adapter.`,
+            `Catalog agents without explicit overrides (${defaultedAdapterSlugs.join(", ")}) default to ${defaultAdapterType}. Pass adapterOverrides or CORPFORGE_TEAMS_CATALOG_DEFAULT_ADAPTER_TYPE to use a different supported adapter.`,
           ]
         : []),
     ];

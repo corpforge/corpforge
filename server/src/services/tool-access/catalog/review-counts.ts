@@ -1,6 +1,6 @@
 import { and, count, eq, isNotNull, sql } from "drizzle-orm";
-import { toolActionRequests, toolCatalogEntries, toolConnections, toolInvocations, type Db } from "@crewforge/db";
-import type { ToolConnectionReviewCounts } from "@crewforge/shared";
+import { toolActionRequests, toolCatalogEntries, toolConnections, toolInvocations, type Db } from "@corpforge/db";
+import type { ToolConnectionReviewCounts } from "@corpforge/shared";
 
 /** Counts for one already-authorized connection. Independent aggregates avoid catalog/request fanout. */
 export async function getToolConnectionReviewCounts(

@@ -16,14 +16,14 @@ function evalOtlpEndpoint(config: EvalBraintrustConfig) {
   return config.endpointBaseUrl ?? "https://api.braintrust.dev/otel";
 }
 export function evalBraintrustConfig(env: NodeJS.ProcessEnv): EvalBraintrustConfig | undefined {
-  const projectId = env.CREWFORGE_E2E_BRAINTRUST_PROJECT_ID;
+  const projectId = env.CORPFORGE_E2E_BRAINTRUST_PROJECT_ID;
   if (!projectId) return undefined;
   if (!uuid.test(projectId) || !env.BRAINTRUST_API_KEY?.trim() || /[\r\n]/.test(env.BRAINTRUST_API_KEY)) {
     throw new Error("Eval Braintrust export requires an explicit project UUID and API key");
   }
   const config = { projectId, apiKey: env.BRAINTRUST_API_KEY.trim(),
-    ...(env.CREWFORGE_E2E_REMOTE_GATEWAY_ORIGIN ? { remoteOrigin: env.CREWFORGE_E2E_REMOTE_GATEWAY_ORIGIN } : {}),
-    ...(env.CREWFORGE_E2E_OTLP_RELAY_URL ? { endpointBaseUrl: env.CREWFORGE_E2E_OTLP_RELAY_URL } : {}) };
+    ...(env.CORPFORGE_E2E_REMOTE_GATEWAY_ORIGIN ? { remoteOrigin: env.CORPFORGE_E2E_REMOTE_GATEWAY_ORIGIN } : {}),
+    ...(env.CORPFORGE_E2E_OTLP_RELAY_URL ? { endpointBaseUrl: env.CORPFORGE_E2E_OTLP_RELAY_URL } : {}) };
   evalOtlpEndpoint(config);
   return config;
 }
@@ -127,23 +127,23 @@ export class EvalAttemptTrace {
       ProtobufTraceSerializer: { serializeRequest(spans: unknown[]): Uint8Array | undefined; deserializeResponse(bytes: Uint8Array): unknown };
     };
     const attributes: Attributes = {
-      "crewforge.eval.campaign_id": this.identity.campaignId, "crewforge.eval.attempt_id": this.identity.attemptId,
-      "crewforge.eval.execution_id": this.identity.executionId, "crewforge.eval.provider": this.identity.provider,
-      "crewforge.eval.model": this.identity.model, "crewforge.eval.environment": this.identity.environment,
-      "crewforge.eval.outcome_stage": input.outcomeStage ?? "worker", "crewforge.eval.outcome": input.failed ? "failed" : "passed",
-      ...(input.failureClass ? { "crewforge.eval.failure_class": input.failureClass } : {}),
-      "crewforge.eval.cleanup": input.cleanup, "crewforge.eval.run_ids": input.runIds,
-      "crewforge.eval.feedback.complaints": input.complaints, "crewforge.eval.feedback.suggestions": input.suggestions,
+      "corpforge.eval.campaign_id": this.identity.campaignId, "corpforge.eval.attempt_id": this.identity.attemptId,
+      "corpforge.eval.execution_id": this.identity.executionId, "corpforge.eval.provider": this.identity.provider,
+      "corpforge.eval.model": this.identity.model, "corpforge.eval.environment": this.identity.environment,
+      "corpforge.eval.outcome_stage": input.outcomeStage ?? "worker", "corpforge.eval.outcome": input.failed ? "failed" : "passed",
+      ...(input.failureClass ? { "corpforge.eval.failure_class": input.failureClass } : {}),
+      "corpforge.eval.cleanup": input.cleanup, "corpforge.eval.run_ids": input.runIds,
+      "corpforge.eval.feedback.complaints": input.complaints, "corpforge.eval.feedback.suggestions": input.suggestions,
       ...(this.provenance ? {
-        "crewforge.eval.suite_id": this.provenance.suiteId, "crewforge.eval.suite_definition_hash": this.provenance.suiteDefinitionHash,
-        "crewforge.eval.profile_id": this.provenance.profileId, "crewforge.eval.case_id": this.provenance.caseId,
-        "crewforge.eval.source_revision": this.provenance.sourceRevision ?? "unknown",
-        "crewforge.eval.grader": "tests/runner-e2e/runner.spec.ts",
+        "corpforge.eval.suite_id": this.provenance.suiteId, "corpforge.eval.suite_definition_hash": this.provenance.suiteDefinitionHash,
+        "corpforge.eval.profile_id": this.provenance.profileId, "corpforge.eval.case_id": this.provenance.caseId,
+        "corpforge.eval.source_revision": this.provenance.sourceRevision ?? "unknown",
+        "corpforge.eval.grader": "tests/runner-e2e/runner.spec.ts",
       } : {}),
-      ...(this.receipt.companyId ? { "crewforge.company.id": this.receipt.companyId } : {}),
+      ...(this.receipt.companyId ? { "corpforge.company.id": this.receipt.companyId } : {}),
     };
-    const resource = resourceFromAttributes({ "service.name": "crewforge-evals" });
-    const instrumentationScope = { name: "crewforge.eval-operations", version: "1" };
+    const resource = resourceFromAttributes({ "service.name": "corpforge-evals" });
+    const instrumentationScope = { name: "corpforge.eval-operations", version: "1" };
     const rootContext = { traceId: this.receipt.traceId, spanId: this.receipt.spanId, traceFlags: 1 };
     const span = (name: string, spanId: string, start: number, end: number, failed: boolean, parent = false) => ({
       name, kind: 0, spanContext: () => ({ ...rootContext, spanId }), ...(parent ? { parentSpanContext: rootContext } : {}),
@@ -153,8 +153,8 @@ export class EvalAttemptTrace {
     });
     try {
       const body = serializer.serializeRequest([
-        span("crewforge.eval.attempt", this.receipt.spanId, this.startedAt, endedAt, input.failed),
-        ...this.phases.map(phase => span(`crewforge.eval.${phase.name}`, phase.spanId, phase.start, phase.end!, phase.failed ?? false, true)),
+        span("corpforge.eval.attempt", this.receipt.spanId, this.startedAt, endedAt, input.failed),
+        ...this.phases.map(phase => span(`corpforge.eval.${phase.name}`, phase.spanId, phase.start, phase.end!, phase.failed ?? false, true)),
       ]);
       if (!body) throw new Error("serialization");
       const response = await transport(`${this.endpointBaseUrl}/v1/traces`, {

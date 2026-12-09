@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ToolConnection } from "@crewforge/shared";
-import { aggregatorManagementUrl } from "@crewforge/shared/aggregator-apps";
+import type { ToolConnection } from "@corpforge/shared";
+import { aggregatorManagementUrl } from "@corpforge/shared/aggregator-apps";
 import { describeError } from "@/api/errors";
 import { toolsApi } from "@/api/tools";
 import { useAccountIdentity } from "@/api/companies-query";

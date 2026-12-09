@@ -13,8 +13,8 @@ import { Dashboard } from "@/pages/Dashboard";
 import { NewAgent } from "@/pages/NewAgent";
 import { AgentBasicsDialog } from "@/components/new-agent/AgentBasicsDialog";
 import { queryKeys } from "@/lib/queryKeys";
-import { resolveAgentAppearance } from "@crewforge/shared";
-import { storybookAgents, storybookIssues, storybookActivityEvents, storybookLiveRuns, storybookDashboardSummary } from "../../fixtures/crewforgeData";
+import { resolveAgentAppearance } from "@corpforge/shared";
+import { storybookAgents, storybookIssues, storybookActivityEvents, storybookLiveRuns, storybookDashboardSummary } from "../../fixtures/corpforgeData";
 
 const companyId = "company-storybook";
 const agents = storybookAgents.map(agent => {
@@ -111,7 +111,7 @@ function PersonaPage({ path, meet = false }: { path: string; meet?: boolean }) {
 }
 const meta = { id: "agents-personas-full-pages",
   title: "Agents and reusable capabilities/Hiring, configuration, and organization/Agents/Personas/Full pages", parameters: { layout: "fullscreen", a11y: { test: "off" },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "agents/organization",
         "navigation-preferences/profile"

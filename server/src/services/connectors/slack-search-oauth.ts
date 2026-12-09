@@ -1,4 +1,4 @@
-import { slackSearchConfigSchema } from "@crewforge/shared";
+import { slackSearchConfigSchema } from "@corpforge/shared";
 import { SLACK_NATIVE_SEARCH_LIMITATION } from "./slack-native-search.js";
 import { syncConnectionCredentialBindings } from "../connection-credential-bindings.js";
 import { randomBytes } from "node:crypto";
@@ -12,7 +12,7 @@ import {
   toolConnections,
   toolOauthStates,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { z } from "zod";
 import {
   badRequest,
@@ -127,7 +127,7 @@ export function slackSearchOAuthService(
         and(
           eq(chatIdentityLinks.companyId, companyId),
           eq(chatIdentityLinks.endpointId, endpointId),
-          eq(chatIdentityLinks.crewforgeUserId, userId),
+          eq(chatIdentityLinks.corpforgeUserId, userId),
           eq(chatIdentityLinks.status, "linked"),
           eq(
             chatExternalPrincipals.providerAccountId,
@@ -553,7 +553,7 @@ export function slackSearchOAuthService(
         typeof user.access_token !== "string"
       )
         throw forbidden(
-          "Authorize the same Slack user and workspace that you linked in Crewforge",
+          "Authorize the same Slack user and workspace that you linked in CorpForge",
         );
       const scopes = String(user.scope ?? "").split(",");
       if (

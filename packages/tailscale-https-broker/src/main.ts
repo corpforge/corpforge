@@ -3,11 +3,11 @@
  * Broker host entrypoint. Wires the tested BrokerCore to the live Tailscale
  * CLI, /proc listener-ownership check, file registry, file audit sink, and the
  * unix-socket transport. Runs as a dedicated, Tailscale-operator service
- * account — NOT as the Crewforge app/agent account.
+ * account — NOT as the CorpForge app/agent account.
  *
  * Usage:
- *   crewforge-tailscale-https-broker            # run the broker
- *   crewforge-tailscale-https-broker --doctor   # read-only preflight, no mutation
+ *   corpforge-tailscale-https-broker            # run the broker
+ *   corpforge-tailscale-https-broker --doctor   # read-only preflight, no mutation
  */
 import { FileAuditSink } from "./audit.js";
 import { BrokerCore } from "./broker-core.js";

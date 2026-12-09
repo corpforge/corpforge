@@ -1,5 +1,5 @@
-import type { Db } from "@crewforge/db";
-import { MUSE_RESOURCE_PATH } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { MUSE_RESOURCE_PATH } from "@corpforge/shared";
 import { createPublicMcpOAuth } from "./public-mcp/oauth.js";
 import { musePublicOrigin } from "./muse-setup.js";
 /** Dedicated Muse mode reuses only OAuth lifecycle; it exposes no MCP executor. */

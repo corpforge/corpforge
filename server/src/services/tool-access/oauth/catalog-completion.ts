@@ -1,10 +1,10 @@
 import { connectionActorUserId } from "../actor.js";
 import type { ActorInfo } from "../types.js";
-import { isRemoteMcpConnectorMethod, isSuggestedAskFirstAction } from "@crewforge/shared";
+import { isRemoteMcpConnectorMethod, isSuggestedAskFirstAction } from "@corpforge/shared";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { issueThreadInteractions, toolConnectionInstalls, toolConnections } from "@crewforge/db";
-import type { ConnectToolAppResult, FinishToolApp, ToolCatalogEntry } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { issueThreadInteractions, toolConnectionInstalls, toolConnections } from "@corpforge/db";
+import type { ConnectToolAppResult, FinishToolApp, ToolCatalogEntry } from "@corpforge/shared";
 
 import type { FinishConnectionSetup } from "../catalog/contracts.js";
 function asRecord(value: unknown): Record<string, unknown> {

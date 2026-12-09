@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
-import { toolProfileBindings, toolProfileEntries, toolProfiles, type Db } from "@crewforge/db";
-import type { ToolProfileConfiguration } from "@crewforge/shared";
+import { toolProfileBindings, toolProfileEntries, toolProfiles, type Db } from "@corpforge/db";
+import type { ToolProfileConfiguration } from "@corpforge/shared";
 import { toProfile, toProfileBinding, toProfileEntry } from "./projection.js";
 
 type ProfileRow = typeof toolProfiles.$inferSelect;

@@ -1,0 +1,23 @@
+[Unit]
+Description=CorpForge AI Agent Orchestrator
+Requires=corpforge-db.service
+After=corpforge-db.service
+
+[Container]
+Image=corpforge-local
+ContainerName=corpforge
+Pod=corpforge.pod
+Volume=%h/.local/share/corpforge:/corpforge:Z
+Environment=HOST=0.0.0.0
+Environment=CORPFORGE_HOME=/corpforge
+Environment=CORPFORGE_DEPLOYMENT_MODE=authenticated
+Environment=CORPFORGE_DEPLOYMENT_EXPOSURE=private
+Environment=CORPFORGE_PUBLIC_URL=http://localhost:3100
+EnvironmentFile=%h/.config/containers/systemd/corpforge.env
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

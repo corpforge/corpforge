@@ -1,4 +1,4 @@
-import type { ToolProfileWithDetails } from "@crewforge/shared";
+import type { ToolProfileWithDetails } from "@corpforge/shared";
 import type { TemplateKey } from "./profile-model";
 
 /**

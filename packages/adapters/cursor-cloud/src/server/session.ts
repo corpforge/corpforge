@@ -1,4 +1,4 @@
-import type { AdapterSessionCodec } from "@crewforge/adapter-utils";
+import type { AdapterSessionCodec } from "@corpforge/adapter-utils";
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;

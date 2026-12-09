@@ -1,6 +1,6 @@
 import { createDatabaseBackupOwner } from "../../services/database-backup-owner.js";
 const run = createDatabaseBackupOwner({
-  connectionString: process.env.CREWFORGE_BACKUP_WORKER_DATABASE_URL!, backupDir: process.env.CREWFORGE_BACKUP_WORKER_DIRECTORY!,
+  connectionString: process.env.CORPFORGE_BACKUP_WORKER_DATABASE_URL!, backupDir: process.env.CORPFORGE_BACKUP_WORKER_DIRECTORY!,
   getRetention: async () => ({ dailyDays: 14, weeklyWeeks: 4, monthlyMonths: 6 }),
   logger: { info() {}, warn() {}, error() {} },
 });

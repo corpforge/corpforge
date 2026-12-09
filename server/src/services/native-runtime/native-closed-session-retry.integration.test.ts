@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, companies, companyMemberships, completionContracts, createDb, heartbeatRuns, issues, nativeRunFinalizations } from "@crewforge/db";
-import type { NativeExecutionInputV1 } from "@crewforge/crewforge-runner";
+import { agents, companies, companyMemberships, completionContracts, createDb, heartbeatRuns, issues, nativeRunFinalizations } from "@corpforge/db";
+import type { NativeExecutionInputV1 } from "@corpforge/corpforge-runner";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 
 const provider = vi.hoisted(() => ({ execute: vi.fn() }));
-vi.mock("../../vendor/crewforge-runner/index.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../vendor/crewforge-runner/index.js")>()),
+vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../vendor/corpforge-runner/index.js")>()),
   executeNativeSession: provider.execute,
 }));
 
-import { executeCrewforgeNativeSession, NATIVE_PROVIDER_SESSION_CLOSED } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession, NATIVE_PROVIDER_SESSION_CLOSED } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { heartbeatService } from "../heartbeat.js";
@@ -33,7 +33,7 @@ describe("native turn start refused on a closed provider session", () => {
     temporary = await startEmbeddedPostgresTestDatabase("native-closed-session-");
     db = createDb(temporary.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Closed session", issuePrefix: "NCS" });
-    await db.insert(agents).values({ id: agentId, companyId, name: "Claude agent", status: "active", adapterType: "crewforge_runner",
+    await db.insert(agents).values({ id: agentId, companyId, name: "Claude agent", status: "active", adapterType: "corpforge_runner",
       adapterConfig: { provider: "acpx", agent: "claude", model: "claude-test" } });
     await db.insert(companyMemberships).values({ companyId, principalType: "user", principalId: "board-user", status: "active", membershipRole: "member" });
   });
@@ -59,13 +59,13 @@ describe("native turn start refused on a closed provider session", () => {
     const [contract] = await db.select().from(completionContracts).where(eq(completionContracts.issueId, issueId));
     await db.insert(nativeRunFinalizations).values({ runId, companyId, issueId, phase: "observed" });
     const execution: NativeExecutionInputV1 = {
-      schema: "crewforge.native-execution-input.v1",
+      schema: "corpforge.native-execution-input.v1",
       binding: { companyId, runId, issueId, agentId, executionWorkspaceId: runId },
       provider: { kind: "opencode", model: "openrouter/test-model" },
       task: { identifier: issueId, title: issue.title, description: null, prompt: "Write the brief.", workMode: "standard" },
       workspace: { cwd: "/tmp", repoUrl: null, repoRef: null, branchName: null },
       session: { normalizedSessionId: native.normalizedSessionId, driverKind: "opencode_server", protocolVersion: 1, lifecyclePolicy: { mode: "per_turn", idleTimeoutMs: null } },
-      completionContract: { id: contract.id, sha256: contract.canonicalSha256, schemaVersion: "crewforge.completion-contract.v1",
+      completionContract: { id: contract.id, sha256: contract.canonicalSha256, schemaVersion: "corpforge.completion-contract.v1",
         contract: buildNativeCompletionContract(issue, { revision: contract.revision }) },
       interactionResponses: [], credentialBindings: [],
     };
@@ -73,7 +73,7 @@ describe("native turn start refused on a closed provider session", () => {
     await db.update(heartbeatRuns).set({ runnerProfileJson: { nativeExecutionInput: execution,
       sessionCheckpoint: { backendKind: "mock", providerSessionId: "claude-session" } } }).where(eq(heartbeatRuns.id, runId));
     provider.execute.mockReset().mockRejectedValue(failure);
-    await executeCrewforgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, backend: {
+    await executeCorpforgeNativeSession({ db, execution, runnerInstanceId: native.runnerInstanceId, backend: {
       descriptor: async () => { throw new Error("Unexpected provider call"); },
       openSession: async () => { throw new Error("Unexpected provider call"); },
     } }).catch(() => undefined);

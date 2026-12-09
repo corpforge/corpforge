@@ -1,8 +1,8 @@
 import { expect, it, vi } from "vitest";
 import { searchRunnerApi } from "../services/native-runtime/runner-api-catalog.js";
 import { executeRunnerApi, validateRunnerApiCall } from "../services/native-runtime/runner-api-client.js";
-import { startOpenCodeMcpBridge } from "../../../packages/crewforge-runner/src/drivers/opencode/mcp-bridge.js";
-import { searchApiAction } from "../../../packages/crewforge-runner/src/protocol-actions/search-api.js";
+import { startOpenCodeMcpBridge } from "../../../packages/corpforge-runner/src/drivers/opencode/mcp-bridge.js";
+import { searchApiAction } from "../../../packages/corpforge-runner/src/protocol-actions/search-api.js";
 
 const operationId = "POST /api/companies/{companyId}/skills/import";
 const context = { companyId: "company-a", issueId: "issue-a", runId: "run-a", workMode: "standard" };
@@ -15,7 +15,7 @@ it("surfaces existing source import on the first discovery page and delivers its
     handler: async call => { calls++; return { type: "inputText", text: JSON.stringify(searchRunnerApi(call.arguments)) }; },
   });
   const body = JSON.stringify({ jsonrpc: "2.0", id: "source-import-discovery", method: "tools/call",
-    params: { name: "crewforge_search_api", arguments: { query: "import skill from source SKILL.md", limit: 10 } } });
+    params: { name: "corpforge_search_api", arguments: { query: "import skill from source SKILL.md", limit: 10 } } });
   try {
     const denied = await fetch(bridge.url, { method: "POST", headers: { Authorization: "Bearer wrong-synthetic-bridge-token", "Content-Type": "application/json" }, body });
     expect(denied.status).toBe(401); expect(calls).toBe(0);
@@ -64,12 +64,12 @@ it("keeps foreign-company and read-only-mode import calls denied before dispatch
 it("preserves the actual agent credential and source-policy denial returned by the route", async () => {
   const request = vi.fn<typeof fetch>(async () => Response.json({ error: "Skill import policy denied" }, { status: 403 }));
   const result = await executeRunnerApi({ operationId, body: { source: "/owned-company-workspace/example-skill" } }, context,
-    { apiUrl: "https://crewforge.test", token: "synthetic-agent-only", fetch: request,
+    { apiUrl: "https://corpforge.test", token: "synthetic-agent-only", fetch: request,
       readFile: async () => { throw new Error("No file read required"); },
       saveResponse: async () => { throw new Error("No capture required"); } });
   expect(result).toMatchObject({ ok: false, status: 403, data: { error: "Skill import policy denied" } });
   expect(request).toHaveBeenCalledOnce();
   const headers = new Headers(request.mock.calls[0]![1]?.headers);
   expect(headers.get("Authorization")).toBe("Bearer synthetic-agent-only");
-  expect(headers.get("X-Crewforge-Run-Id")).toBe(context.runId);
+  expect(headers.get("X-Corpforge-Run-Id")).toBe(context.runId);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { JsonSchema } from "@crewforge/shared";
+import type { JsonSchema } from "@corpforge/shared";
 import { validateInstanceConfig } from "../services/plugin-config-validator.js";
 
 const SECRET_ID = "11111111-1111-4111-8111-111111111111";

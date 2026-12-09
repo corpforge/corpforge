@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import { aggregatorAppSetupTask, aggregatorSetupAgent } from "./aggregator-app-setup";
 
 function agent(id: string, overrides: Partial<Agent> = {}): Agent {

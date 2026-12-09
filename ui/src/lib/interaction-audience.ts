@@ -26,7 +26,7 @@ import {
   type IssueThreadInteractionEffectiveResolverPolicySource,
   type IssueThreadInteractionResolverPolicy,
   type IssueThreadInteractionResolverPolicyProvenance,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type { IssueThreadInteraction } from "./issue-thread-interactions";
 
 /**

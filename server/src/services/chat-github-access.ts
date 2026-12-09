@@ -6,7 +6,7 @@ import {
   chatIdentityLinks,
   companyMemberships,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 type Database = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -53,7 +53,7 @@ export async function githubChatPrincipalAccess(
     (p) => p.githubUserId === principal.externalId,
   );
   const [link] = await db
-    .select({ status: chatIdentityLinks.status, crewforgeUserId: chatIdentityLinks.crewforgeUserId })
+    .select({ status: chatIdentityLinks.status, corpforgeUserId: chatIdentityLinks.corpforgeUserId })
     .from(chatIdentityLinks)
     .where(
       and(
@@ -78,16 +78,16 @@ export async function githubChatPrincipalAccess(
       .for("share");
     return !!membership && membership.membershipRole !== "viewer";
   };
-  if (link?.status === "linked" && link.crewforgeUserId) {
+  if (link?.status === "linked" && link.corpforgeUserId) {
     const allowed =
-      (await activeMember(link.crewforgeUserId)) &&
+      (await activeMember(link.corpforgeUserId)) &&
       (config.memberAccess === "all_linked" ||
-        (person?.kind === "member" && person.userId === link.crewforgeUserId));
+        (person?.kind === "member" && person.userId === link.corpforgeUserId));
     return {
       ...denied,
       allowed,
       linkedDenied: !allowed,
-      userId: allowed ? link.crewforgeUserId : null,
+      userId: allowed ? link.corpforgeUserId : null,
     };
   }
   // Revocation is not an invitation to fall back to a guest identity.

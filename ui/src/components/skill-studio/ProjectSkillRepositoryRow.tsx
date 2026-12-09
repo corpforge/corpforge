@@ -1,4 +1,4 @@
-import type { ProjectSkillRepository } from '@crewforge/shared';
+import type { ProjectSkillRepository } from '@corpforge/shared';
 import { GithubIcon } from '@/components/icons/github-icon';
 import { Button } from '@/components/ui/button';
 import { LoaderCircle } from 'lucide-react';

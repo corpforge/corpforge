@@ -7,10 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WikiPage, WikiRouteSidebar } from "../src/ui/index.js";
 
 const COMPANY_ID = "11111111-1111-4111-8111-111111111111";
-const EXPANDED_STORAGE_KEY = `crewforge.plugin-llm-wiki:route-sidebar-expanded:v2:${COMPANY_ID}`;
+const EXPANDED_STORAGE_KEY = `corpforge.plugin-llm-wiki:route-sidebar-expanded:v2:${COMPANY_ID}`;
 
 type BridgeGlobal = typeof globalThis & {
-  __crewforgePluginBridge__?: {
+  __corpforgePluginBridge__?: {
     sdkUi?: Record<string, unknown>;
   };
 };
@@ -109,7 +109,7 @@ describe("WikiRouteSidebar", () => {
     pluginDataCalls = [];
     pluginActionCalls = [];
     spacesRefreshCount = 0;
-    (globalThis as BridgeGlobal).__crewforgePluginBridge__ = {
+    (globalThis as BridgeGlobal).__corpforgePluginBridge__ = {
       sdkUi: {
         usePluginData: (key: string, params?: Record<string, unknown>) => {
           pluginDataCalls.push({ key, params });
@@ -242,7 +242,7 @@ describe("WikiRouteSidebar", () => {
     });
     container.remove();
     window.localStorage.clear();
-    delete (globalThis as BridgeGlobal).__crewforgePluginBridge__;
+    delete (globalThis as BridgeGlobal).__corpforgePluginBridge__;
   });
 
   it("defaults wiki categories open so local files are visible", () => {
@@ -419,14 +419,14 @@ describe("WikiRouteSidebar", () => {
 
     expect(navigatedTo).toEqual({
       to: "/wiki/page/wiki/concepts/sidebar-navigation.md",
-      options: { state: { crewforgeWikiSidebarTreePath: "wiki/concepts/sidebar-navigation.md" } },
+      options: { state: { corpforgeWikiSidebarTreePath: "wiki/concepts/sidebar-navigation.md" } },
     });
     // The default space stays the active space, so its tree is rendered in the
     // sidebar; non-default spaces only render their tree once activated.
     expect(tree().dataset.selectedFile).toBe("wiki/concepts/sidebar-navigation.md");
 
     hostLocation = {
-      pathname: "/PAP/wiki/page/wiki/entities/crewforge.md",
+      pathname: "/PAP/wiki/page/wiki/entities/corpforge.md",
       search: "",
       hash: "",
     };
@@ -482,7 +482,7 @@ describe("WikiPage", () => {
       hash: "",
     };
     navigatedTo = null;
-    (globalThis as BridgeGlobal).__crewforgePluginBridge__ = {
+    (globalThis as BridgeGlobal).__corpforgePluginBridge__ = {
       sdkUi: {
         usePluginData: (key: string) => {
           if (key === "overview") {
@@ -653,10 +653,10 @@ describe("WikiPage", () => {
     });
     container.remove();
     consoleError.mockRestore();
-    delete (globalThis as BridgeGlobal).__crewforgePluginBridge__;
+    delete (globalThis as BridgeGlobal).__corpforgePluginBridge__;
   });
 
-  it("renders structured Crewforge source refs as text", () => {
+  it("renders structured CorpForge source refs as text", () => {
     act(() => {
       root.render(createElement(WikiPage, {
         context: { companyId: COMPANY_ID, companyPrefix: "PAP" },

@@ -9,12 +9,12 @@ import {
   issues,
   nativeRunFinalizations,
   nativeRunResults,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
 } from "../../__tests__/helpers/embedded-postgres.js";
-import { parseNativeExecutionInput } from "../../vendor/crewforge-runner/index.js";
+import { parseNativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 import { ensureNativeCompletionContract } from "./completion-contracts.js";
 import { rebindContinuationContract } from "./continuation-contract.js";
 const support = await getEmbeddedPostgresTestSupport();
@@ -51,7 +51,7 @@ const support = await getEmbeddedPostgresTestSupport();
           companyId,
           name: "Executor",
           role: "engineer",
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
         });
       const [task] = await db
         .insert(issues)
@@ -84,7 +84,7 @@ const support = await getEmbeddedPostgresTestSupport();
         contract: value.contract,
       });
       const oldInput = parseNativeExecutionInput({
-        schema: "crewforge.native-execution-input.v1",
+        schema: "corpforge.native-execution-input.v1",
         binding: {
           companyId,
           issueId,

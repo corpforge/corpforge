@@ -6,7 +6,7 @@ import {
   heartbeatRuns,
   runIdentityContexts,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { forbidden } from "../errors.js";
 import {
   authorizationService,

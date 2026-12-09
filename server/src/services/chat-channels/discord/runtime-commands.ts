@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import type { EndpointRow, RuntimeContext } from "../runtime-types.js";
 import { readRegisteredDiscordCommandRegistration } from "../../chat-discord-command-registration-store.js";
 

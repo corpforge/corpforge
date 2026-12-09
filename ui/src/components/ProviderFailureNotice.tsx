@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ProviderFailure } from "@crewforge/shared";
+import type { ProviderFailure } from "@corpforge/shared";
 import { InlineBanner } from "./InlineBanner";
 
 const labels: Record<ProviderFailure["category"], string> = {

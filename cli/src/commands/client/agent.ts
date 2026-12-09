@@ -16,11 +16,11 @@ import {
   type Agent,
   type AgentWakeupResponse,
   type Issue,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   removeMaintainerOnlySkillSymlinks,
-  resolveCrewforgeSkillsDir,
-} from "@crewforge/adapter-utils/server-utils";
+  resolveCorpforgeSkillsDir,
+} from "@corpforge/adapter-utils/server-utils";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -61,7 +61,7 @@ interface AgentWakeOptions extends BaseClientOptions {
 }
 
 interface AgentJsonPayloadOptions extends BaseClientOptions {
-  runner?: "auto" | "crewforge" | "legacy";
+  runner?: "auto" | "corpforge" | "legacy";
   companyId?: string;
   payloadJson: string;
 }
@@ -219,10 +219,10 @@ function buildAgentEnvExports(input: {
 }): string {
   const escaped = (value: string) => value.replace(/'/g, "'\"'\"'");
   return [
-    `export CREWFORGE_API_URL='${escaped(input.apiBase)}'`,
-    `export CREWFORGE_COMPANY_ID='${escaped(input.companyId)}'`,
-    `export CREWFORGE_AGENT_ID='${escaped(input.agentId)}'`,
-    `export CREWFORGE_API_KEY='${escaped(input.apiKey)}'`,
+    `export CORPFORGE_API_URL='${escaped(input.apiBase)}'`,
+    `export CORPFORGE_COMPANY_ID='${escaped(input.companyId)}'`,
+    `export CORPFORGE_AGENT_ID='${escaped(input.agentId)}'`,
+    `export CORPFORGE_API_KEY='${escaped(input.apiKey)}'`,
   ].join("\n");
 }
 
@@ -354,7 +354,7 @@ export function registerAgentCommands(program: Command): void {
       .description("Create an agent from a JSON payload")
       .option("-C, --company-id <id>", "Company ID")
       .requiredOption("--payload-json <json>", "CreateAgent JSON payload")
-      .option("--runner <runner>", "Runner: auto (default), crewforge, or legacy")
+      .option("--runner <runner>", "Runner: auto (default), corpforge, or legacy")
       .action(async (opts: AgentJsonPayloadOptions) => {
         try {
           const ctx = resolveCommandContext(opts, { requireCompany: true });
@@ -374,7 +374,7 @@ export function registerAgentCommands(program: Command): void {
       .description("Create an agent hire request")
       .option("-C, --company-id <id>", "Company ID")
       .requiredOption("--payload-json <json>", "CreateAgentHire JSON payload")
-      .option("--runner <runner>", "Runner: auto (default), crewforge, or legacy")
+      .option("--runner <runner>", "Runner: auto (default), corpforge, or legacy")
       .action(async (opts: AgentJsonPayloadOptions) => {
         try {
           const ctx = resolveCommandContext(opts, { requireCompany: true });
@@ -832,14 +832,14 @@ export function registerAgentCommands(program: Command): void {
     agent
       .command("local-cli")
       .description(
-        "Create an agent API key, install local Crewforge skills for Codex/Claude, and print shell exports",
+        "Create an agent API key, install local CorpForge skills for Codex/Claude, and print shell exports",
       )
       .argument("<agentRef>", "Agent ID or shortname/url-key")
       .requiredOption("-C, --company-id <id>", "Company ID")
       .option("--key-name <name>", "API key label", "local-cli")
       .option(
         "--no-install-skills",
-        "Skip installing Crewforge skills into ~/.codex/skills, ~/.claude/skills, and ~/.kimi-code/skills",
+        "Skip installing CorpForge skills into ~/.codex/skills, ~/.claude/skills, and ~/.kimi-code/skills",
       )
       .action(async (agentRef: string, opts: AgentLocalCliOptions) => {
         try {
@@ -861,10 +861,10 @@ export function registerAgentCommands(program: Command): void {
 
           const installSummaries: SkillsInstallSummary[] = [];
           if (opts.installSkills !== false) {
-            const skillsDir = await resolveCrewforgeSkillsDir(__moduleDir, [path.resolve(process.cwd(), "skills")]);
+            const skillsDir = await resolveCorpforgeSkillsDir(__moduleDir, [path.resolve(process.cwd(), "skills")]);
             if (!skillsDir) {
               throw new Error(
-                "Could not locate local Crewforge skills directory. Expected ./skills in the repo checkout.",
+                "Could not locate local CorpForge skills directory. Expected ./skills in the repo checkout.",
               );
             }
 

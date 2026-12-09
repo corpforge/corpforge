@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { IssueWorkMode } from "@crewforge/shared";
+import type { IssueWorkMode } from "@corpforge/shared";
 import { Check, ClipboardList, MessageCircleQuestion, Lock, Paperclip, Plus, Target, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMobileEntityPickerViewportStyle } from "@/hooks/useMobileEntityPickerViewportStyle";

@@ -1,7 +1,7 @@
 import type { ToolAccessMutationDb } from "../types.js";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { connectionGrants, toolConnections } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { connectionGrants, toolConnections } from "@corpforge/db";
 import { RAILWAY_SSH_SECRET_PATH } from "../../railway-ssh.js";
 import { isRailwayConnection } from "../../railway.js";
 

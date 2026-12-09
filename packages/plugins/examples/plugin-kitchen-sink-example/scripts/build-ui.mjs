@@ -18,7 +18,7 @@ await esbuild.build({
     "react",
     "react-dom",
     "react/jsx-runtime",
-    "@crewforge/plugin-sdk/ui",
+    "@corpforge/plugin-sdk/ui",
   ],
   logLevel: "info",
 });

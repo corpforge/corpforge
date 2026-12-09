@@ -1,9 +1,9 @@
-import { createProviderStoppedBoundary } from "@crewforge/adapter-utils/provider-stopped-boundary";
+import { createProviderStoppedBoundary } from "@corpforge/adapter-utils/provider-stopped-boundary";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AdapterExecutionContext, AdapterExecutionResult } from "@crewforge/adapter-utils";
+import type { AdapterExecutionContext, AdapterExecutionResult } from "@corpforge/adapter-utils";
 import {
   adapterExecutionTargetIsRemote,
   adapterExecutionTargetRemoteCwd,
@@ -11,7 +11,7 @@ import {
   adapterExecutionTargetSessionIdentity,
   adapterExecutionTargetSessionMatches,
   adapterExecutionTargetUsesManagedHome,
-  adapterExecutionTargetUsesCrewforgeBridge,
+  adapterExecutionTargetUsesCorpforgeBridge,
   describeAdapterExecutionTarget,
   ensureAdapterExecutionTargetCommandResolvable,
   ensureAdapterExecutionTargetRuntimeCommandInstalled,
@@ -20,33 +20,33 @@ import {
   resolveAdapterExecutionTargetTimeoutSec,
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
-  startAdapterExecutionTargetCrewforgeBridge,
-} from "@crewforge/adapter-utils/execution-target";
+  startAdapterExecutionTargetCorpforgeBridge,
+} from "@corpforge/adapter-utils/execution-target";
 import {
   asNumber,
   asString,
   asStringArray,
-  buildCrewforgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   buildInvocationEnvForLogs,
   ensureAbsoluteDirectory,
   joinPromptSections,
   ensurePathInEnv,
-  refreshCrewforgeWorkspaceEnvForExecution,
-  isCrewforgeSkillSourceMissing,
-  readCrewforgeRuntimeSkillEntries,
-  readCrewforgeIssueWorkModeFromContext,
-  resolveLegacyCrewforgeDesiredSkillNames,
+  refreshCorpforgeWorkspaceEnvForExecution,
+  isCorpforgeSkillSourceMissing,
+  readCorpforgeRuntimeSkillEntries,
+  readCorpforgeIssueWorkModeFromContext,
+  resolveLegacyCorpforgeDesiredSkillNames,
   parseObject,
   renderTemplate,
   hydrateFreshSessionHandoff,
-  selectCrewforgePromptSections,
+  selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
-  isCrewforgeRecoveryWakePayload,
-  DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
-  DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE,
-  CREWFORGE_API_BODY_RULE,
-} from "@crewforge/adapter-utils/server-utils";
+  isCorpforgeRecoveryWakePayload,
+  DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
+  DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE,
+  CORPFORGE_API_BODY_RULE,
+} from "@corpforge/adapter-utils/server-utils";
 import {
   SANDBOX_INSTALL_COMMAND,
   modelSupportsEffort,
@@ -146,14 +146,14 @@ function buildKimiRuntimeEnv(env: Record<string, string>): Record<string, string
   );
 }
 
-function renderCrewforgeEnvNote(env: Record<string, string>): string {
-  const crewforgeKeys = Object.keys(env)
-    .filter((key) => key.startsWith("CREWFORGE_"))
+function renderCorpforgeEnvNote(env: Record<string, string>): string {
+  const corpforgeKeys = Object.keys(env)
+    .filter((key) => key.startsWith("CORPFORGE_"))
     .sort();
-  if (crewforgeKeys.length === 0) return "";
+  if (corpforgeKeys.length === 0) return "";
   return [
-    "Crewforge runtime note:",
-    `The following CREWFORGE_* environment variables are available in this run: ${crewforgeKeys.join(", ")}`,
+    "CorpForge runtime note:",
+    `The following CORPFORGE_* environment variables are available in this run: ${corpforgeKeys.join(", ")}`,
     "Do not assume these variables are missing without checking your shell environment.",
     "",
     "",
@@ -161,12 +161,12 @@ function renderCrewforgeEnvNote(env: Record<string, string>): string {
 }
 
 function renderApiAccessNote(env: Record<string, string>): string {
-  if (!hasNonEmptyEnvValue(env, "CREWFORGE_API_URL") || !hasNonEmptyEnvValue(env, "CREWFORGE_API_KEY")) return "";
+  if (!hasNonEmptyEnvValue(env, "CORPFORGE_API_URL") || !hasNonEmptyEnvValue(env, "CORPFORGE_API_KEY")) return "";
   return [
-    "Crewforge API access note:",
-    "Use shell commands with curl to make Crewforge API requests when needed.",
-    "Include X-Crewforge-Run-Id on mutating requests.",
-    CREWFORGE_API_BODY_RULE,
+    "CorpForge API access note:",
+    "Use shell commands with curl to make CorpForge API requests when needed.",
+    "Include X-Corpforge-Run-Id on mutating requests.",
+    CORPFORGE_API_BODY_RULE,
     "",
     "",
   ].join("\n");
@@ -175,14 +175,14 @@ function renderApiAccessNote(env: Record<string, string>): string {
 async function buildKimiSkillsDir(
   config: Record<string, unknown>,
 ): Promise<string> {
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-kimi-skills-"));
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-kimi-skills-"));
   const target = path.join(tmp, "skills");
   await fs.mkdir(target, { recursive: true });
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredNames = new Set(resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries));
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredNames = new Set(resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries));
   for (const entry of availableEntries) {
     if (!desiredNames.has(entry.key)) continue;
-    if (isCrewforgeSkillSourceMissing(entry)) continue;
+    if (isCorpforgeSkillSourceMissing(entry)) continue;
     await fs.symlink(entry.source, path.join(target, entry.runtimeName));
   }
   return target;
@@ -217,21 +217,21 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const promptTemplate = asString(
     config.promptTemplate,
     context.conversationMode === true
-      ? DEFAULT_CREWFORGE_CONVERSATION_PROMPT_TEMPLATE
-      : DEFAULT_CREWFORGE_AGENT_PROMPT_TEMPLATE,
+      ? DEFAULT_CORPFORGE_CONVERSATION_PROMPT_TEMPLATE
+      : DEFAULT_CORPFORGE_AGENT_PROMPT_TEMPLATE,
   );
   const command = asString(config.command, "kimi");
   const model = asString(config.model, "").trim();
 
-  const workspaceContext = parseObject(context.crewforgeWorkspace);
+  const workspaceContext = parseObject(context.corpforgeWorkspace);
   const workspaceCwd = asString(workspaceContext.cwd, "");
   const workspaceSource = asString(workspaceContext.source, "");
   const workspaceId = asString(workspaceContext.workspaceId, "");
   const workspaceRepoUrl = asString(workspaceContext.repoUrl, "");
   const workspaceRepoRef = asString(workspaceContext.repoRef, "");
   const agentHome = asString(workspaceContext.agentHome, "");
-  const workspaceHints = Array.isArray(context.crewforgeWorkspaces)
-    ? context.crewforgeWorkspaces.filter(
+  const workspaceHints = Array.isArray(context.corpforgeWorkspaces)
+    ? context.corpforgeWorkspaces.filter(
       (value): value is Record<string, unknown> => typeof value === "object" && value !== null,
     )
     : [];
@@ -241,17 +241,17 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const cwd = effectiveWorkspaceCwd || configuredCwd || process.cwd();
   let effectiveExecutionCwd = adapterExecutionTargetRemoteCwd(executionTarget, cwd);
   await ensureAbsoluteDirectory(cwd, { createIfMissing: true });
-  const kimiSkillEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredKimiSkillNames = resolveLegacyCrewforgeDesiredSkillNames(config, kimiSkillEntries);
+  const kimiSkillEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredKimiSkillNames = resolveLegacyCorpforgeDesiredSkillNames(config, kimiSkillEntries);
   const envConfig = parseObject(config.env);
 
   const hasExplicitApiKey =
-    typeof envConfig.CREWFORGE_API_KEY === "string" && envConfig.CREWFORGE_API_KEY.trim().length > 0;
+    typeof envConfig.CORPFORGE_API_KEY === "string" && envConfig.CORPFORGE_API_KEY.trim().length > 0;
   const env: Record<string, string> = {
-    ...buildCrewforgeEnv(agent, ctx.agentIdentity),
+    ...buildCorpforgeEnv(agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
   };
-  env.CREWFORGE_RUN_ID = runId;
+  env.CORPFORGE_RUN_ID = runId;
   const wakeTaskId =
     (typeof context.taskId === "string" && context.taskId.trim().length > 0 && context.taskId.trim()) ||
     (typeof context.issueId === "string" && context.issueId.trim().length > 0 && context.issueId.trim()) ||
@@ -275,15 +275,15 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-  const issueWorkMode = readCrewforgeIssueWorkModeFromContext(context);
-  if (wakeTaskId) env.CREWFORGE_TASK_ID = wakeTaskId;
-  if (issueWorkMode) env.CREWFORGE_ISSUE_WORK_MODE = issueWorkMode;
-  if (wakeReason) env.CREWFORGE_WAKE_REASON = wakeReason;
-  if (wakeCommentId) env.CREWFORGE_WAKE_COMMENT_ID = wakeCommentId;
-  if (approvalId) env.CREWFORGE_APPROVAL_ID = approvalId;
-  if (approvalStatus) env.CREWFORGE_APPROVAL_STATUS = approvalStatus;
-  if (linkedIssueIds.length > 0) env.CREWFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
-  refreshCrewforgeWorkspaceEnvForExecution({
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(context);
+  if (wakeTaskId) env.CORPFORGE_TASK_ID = wakeTaskId;
+  if (issueWorkMode) env.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
+  if (wakeReason) env.CORPFORGE_WAKE_REASON = wakeReason;
+  if (wakeCommentId) env.CORPFORGE_WAKE_COMMENT_ID = wakeCommentId;
+  if (approvalId) env.CORPFORGE_APPROVAL_ID = approvalId;
+  if (approvalStatus) env.CORPFORGE_APPROVAL_STATUS = approvalStatus;
+  if (linkedIssueIds.length > 0) env.CORPFORGE_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
+  refreshCorpforgeWorkspaceEnvForExecution({
     env,
     envConfig,
     workspaceCwd: effectiveWorkspaceCwd,
@@ -297,7 +297,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     executionCwd: effectiveExecutionCwd,
   });
   if (!hasExplicitApiKey && authToken) {
-    env.CREWFORGE_API_KEY = authToken;
+    env.CORPFORGE_API_KEY = authToken;
   }
   // Forward configured thinking effort as KIMI_MODEL_THINKING_EFFORT. Kimi has
   // no per-invocation effort flag; this env var is an operational override that
@@ -340,14 +340,14 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   let localSkillsDir: string | null = null;
   let remoteSkillsDir: string | null = null;
   let remoteRuntimeRootDir: string | null = null;
-  let crewforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCrewforgeBridge>> = null;
+  let corpforgeBridge: Awaited<ReturnType<typeof startAdapterExecutionTargetCorpforgeBridge>> = null;
 
   if (executionTargetIsRemote) {
     try {
       localSkillsDir = await buildKimiSkillsDir(config);
       await onLog(
         "stdout",
-        `[crewforge] Syncing workspace and Kimi runtime assets to ${describeAdapterExecutionTarget(executionTarget)}.\n`,
+        `[corpforge] Syncing workspace and Kimi runtime assets to ${describeAdapterExecutionTarget(executionTarget)}.\n`,
       );
       const preparedExecutionTargetRuntime = await prepareAdapterExecutionTargetRuntime({
         runId,
@@ -368,7 +368,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       restoreRemoteWorkspace = () =>
         preparedExecutionTargetRuntime.restoreWorkspace((line) => onLog("stdout", line));
       effectiveExecutionCwd = preparedExecutionTargetRuntime.workspaceRemoteDir ?? effectiveExecutionCwd;
-      refreshCrewforgeWorkspaceEnvForExecution({
+      refreshCorpforgeWorkspaceEnvForExecution({
         env,
         envConfig,
         workspaceCwd: effectiveWorkspaceCwd,
@@ -394,7 +394,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       // from its isolated per-run location instead of copying it over the
       // shared $KIMI_CODE_HOME/skills home. Overwriting the shared home would
       // delete Kimi skills installed by the operator or other agents that
-      // Crewforge does not own.
+      // CorpForge does not own.
       if (desiredKimiSkillNames.length > 0 && preparedExecutionTargetRuntime.assetDirs.skills) {
         remoteSkillsDir = preparedExecutionTargetRuntime.assetDirs.skills;
       }
@@ -407,18 +407,18 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     }
   }
   const runtimeExecutionTarget = overrideAdapterExecutionTargetRemoteCwd(executionTarget, effectiveExecutionCwd);
-  if (executionTargetIsRemote && adapterExecutionTargetUsesCrewforgeBridge(executionTarget)) {
-    crewforgeBridge = await startAdapterExecutionTargetCrewforgeBridge({
+  if (executionTargetIsRemote && adapterExecutionTargetUsesCorpforgeBridge(executionTarget)) {
+    corpforgeBridge = await startAdapterExecutionTargetCorpforgeBridge({
       runId,
       target: runtimeExecutionTarget,
       runtimeRootDir: remoteRuntimeRootDir,
       adapterKey: "kimi",
       timeoutSec,
-      hostApiToken: env.CREWFORGE_API_KEY,
+      hostApiToken: env.CORPFORGE_API_KEY,
       onLog,
     });
-    if (crewforgeBridge) {
-      Object.assign(env, crewforgeBridge.env);
+    if (corpforgeBridge) {
+      Object.assign(env, corpforgeBridge.env);
     }
   }
 
@@ -431,7 +431,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     localSkillsDir = await buildKimiSkillsDir(config);
     await onLog(
       "stderr",
-      `[crewforge] Prepared ${desiredKimiSkillNames.length} Kimi skill(s) for --skills-dir delivery.\n`,
+      `[corpforge] Prepared ${desiredKimiSkillNames.length} Kimi skill(s) for --skills-dir delivery.\n`,
     );
   }
 
@@ -447,12 +447,12 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   if (executionTargetIsRemote && runtimeSessionId && !canResumeSession) {
     await onLog(
       "stdout",
-      `[crewforge] Kimi session "${runtimeSessionId}" does not match the current remote execution identity and will not be resumed in "${effectiveExecutionCwd}". Starting a fresh remote session.\n`,
+      `[corpforge] Kimi session "${runtimeSessionId}" does not match the current remote execution identity and will not be resumed in "${effectiveExecutionCwd}". Starting a fresh remote session.\n`,
     );
   } else if (runtimeSessionId && !canResumeSession) {
     await onLog(
       "stdout",
-      `[crewforge] Kimi session "${runtimeSessionId}" was saved for cwd "${runtimeSessionCwd}" and will not be resumed in "${effectiveExecutionCwd}".\n`,
+      `[corpforge] Kimi session "${runtimeSessionId}" was saved for cwd "${runtimeSessionCwd}" and will not be resumed in "${effectiveExecutionCwd}".\n`,
     );
   }
 
@@ -472,7 +472,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       const reason = err instanceof Error ? err.message : String(err);
       await onLog(
         "stdout",
-        `[crewforge] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
+        `[corpforge] Warning: could not read agent instructions file "${instructionsFilePath}": ${reason}\n`,
       );
     }
   }
@@ -514,8 +514,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     run: { id: runId, source: "on_demand" },
     context,
   };
-  const sessionHandoffNote = asString(context.crewforgeSessionHandoffMarkdown, "").trim();
-  const crewforgeEnvNote = renderCrewforgeEnvNote(env);
+  const sessionHandoffNote = asString(context.corpforgeSessionHandoffMarkdown, "").trim();
+  const corpforgeEnvNote = renderCorpforgeEnvNote(env);
   const apiAccessNote = renderApiAccessNote(env);
 
   const buildArgs = (resumeSessionId: string | null, prompt: string) => {
@@ -529,7 +529,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     if (!executionTargetIsRemote && instructionsFilePath) {
       args.push("--add-dir", path.dirname(instructionsFilePath));
     }
-    // Load desired Crewforge skills from the dedicated per-run directory
+    // Load desired CorpForge skills from the dedicated per-run directory
     // (local snapshot, or the synced remote snapshot) instead of the shared
     // skills home. Only passed when skills are desired so unconfigured agents
     // keep Kimi's default skill discovery.
@@ -544,7 +544,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
 
   const runAttempt = async (resumeSessionId: string | null) => {
     await hydrateFreshSessionHandoff(ctx, { resumedSession: Boolean(resumeSessionId) });
-    const attemptSections = selectCrewforgePromptSections(context, {
+    const attemptSections = selectCorpforgePromptSections(context, {
       resumedSession: Boolean(resumeSessionId),
       includeCommunicationGuidance: false,
     });
@@ -553,7 +553,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       : "";
     const attemptWakePrompt = attemptSections.wakePrompt;
     const attemptRenderedPrompt = Boolean(resumeSessionId) && attemptWakePrompt.length > 0
-      || isCrewforgeRecoveryWakePayload(context.crewforgeWake)
+      || isCorpforgeRecoveryWakePayload(context.corpforgeWake)
       ? ""
       : renderTemplate(promptTemplate, templateData);
     const attemptBasePrompt = joinPromptSections([
@@ -562,7 +562,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       attemptWakePrompt,
       attemptSections.taskContextNote,
       sessionHandoffNote,
-      crewforgeEnvNote,
+      corpforgeEnvNote,
       apiAccessNote,
       attemptRenderedPrompt,
     ]);
@@ -577,7 +577,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       wakePromptChars: attemptWakePrompt.length,
       taskContextChars: attemptSections.taskContextNote.length,
       sessionHandoffChars: sessionHandoffNote.length,
-      runtimeNoteChars: crewforgeEnvNote.length + apiAccessNote.length,
+      runtimeNoteChars: corpforgeEnvNote.length + apiAccessNote.length,
       heartbeatPromptChars: attemptRenderedPrompt.length,
     };
     const args = buildArgs(resumeSessionId, prompt);
@@ -614,8 +614,8 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       onSpawn,
       onRuntimeProgress: ctx.onRuntimeProgress,
       onLog: eventForwarder.log,
-      runLogTail: crewforgeBridge?.runLogTail,
-      settleRunDisposition: crewforgeBridge?.settleRunDisposition,
+      runLogTail: corpforgeBridge?.runLogTail,
+      settleRunDisposition: corpforgeBridge?.settleRunDisposition,
     });
     await eventForwarder.flush();
     return {
@@ -753,7 +753,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     ) {
       await onLog(
         "stdout",
-        `[crewforge] Kimi resume session "${sessionId}" is unavailable; retrying with a fresh session.\n`,
+        `[corpforge] Kimi resume session "${sessionId}" is unavailable; retrying with a fresh session.\n`,
       );
       const retry = await runAttempt(null);
       return toResult(retry, true, true);
@@ -765,7 +765,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
       await providerStop.collectBeforeRestore();
     } finally {
       await Promise.all([
-        crewforgeBridge?.stop(),
+        corpforgeBridge?.stop(),
         restoreRemoteWorkspace?.(),
         localSkillsDir ? fs.rm(path.dirname(localSkillsDir), { recursive: true, force: true }).catch(() => undefined) : Promise.resolve(),
       ]);

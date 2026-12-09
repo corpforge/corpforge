@@ -1,4 +1,4 @@
-import type { ToolProfileBindingTargetType } from "@crewforge/shared";
+import type { ToolProfileBindingTargetType } from "@corpforge/shared";
 
 type BindingLike = {
   profileId: string;

@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { environmentLeases, heartbeatRuns, issueRecoveryActions, issues, nativeRunFinalizations, type Db } from "@crewforge/db";
-import type { RemoteWorkspaceAuthority } from "@crewforge/shared";
+import { environmentLeases, heartbeatRuns, issueRecoveryActions, issues, nativeRunFinalizations, type Db } from "@corpforge/db";
+import type { RemoteWorkspaceAuthority } from "@corpforge/shared";
 import { hasRecoveredCleanupStopReceipt, hasRemoteTerminationReceipt } from "./remote-execution-termination.js";
 import { canonicalExecutionUuid } from "./execution-identity.js";
 import { REMOTE_WORKSPACE_PREPARATION_TIMEOUT_CODE } from "./remote-workspace-transport.js";
@@ -82,7 +82,7 @@ export async function readRemoteWorkspaceWriterHold(tx: Db, input: {
   if (unusedReservation) return { kind: "free" };
   // An ended writer still holds the workspace until its save and sandbox
   // release settle, within the same bounded cutoff as a live writer. While
-  // Crewforge is still saving the writer's retained files, that save's last
+  // CorpForge is still saving the writer's retained files, that save's last
   // progress is the writer's activity, so a waiter keeps waiting instead of
   // failing setup. The save's own retry budget bounds it; a completed or
   // board-handed-off save no longer extends the cutoff.
@@ -92,7 +92,7 @@ export async function readRemoteWorkspaceWriterHold(tx: Db, input: {
       .from(issueRecoveryActions).where(and(
         eq(issueRecoveryActions.companyId, companyId), eq(issueRecoveryActions.sourceIssueId, writerIssue.id),
         sql`${issueRecoveryActions.evidence}->>'runId' = ${authority.writerRunId}`,
-        sql`${issueRecoveryActions.evidence}->'workspaceRestoreRecovery'->>'schema' = 'crewforge.workspace-restore-recovery.v1'`,
+        sql`${issueRecoveryActions.evidence}->'workspaceRestoreRecovery'->>'schema' = 'corpforge.workspace-restore-recovery.v1'`,
         sql`coalesce(${issueRecoveryActions.evidence}#>>'{systemRecovery,state}', 'scheduled') in ('scheduled', 'running', 'awaiting_evidence')`,
         sql`${issueRecoveryActions.evidence}#>>'{workspaceRecovery,status}' is distinct from 'recovered'`));
     const saving = save?.progressedAt ? new Date(save.progressedAt) : null;

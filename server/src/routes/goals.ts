@@ -1,7 +1,7 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
-import { createGoalSchema, updateGoalSchema } from "@crewforge/shared";
-import { trackGoalCreated } from "@crewforge/shared/telemetry";
+import type { Db } from "@corpforge/db";
+import { createGoalSchema, updateGoalSchema } from "@corpforge/shared";
+import { trackGoalCreated } from "@corpforge/shared/telemetry";
 import { validate } from "../middleware/validate.js";
 import { goalService, logActivity } from "../services/index.js";
 import { assertCompanyAccess, getAccessibleResource, getActorInfo } from "./authz.js";

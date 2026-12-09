@@ -1,4 +1,4 @@
-import type { IssueChangeReceiptEntry } from "@crewforge/shared";
+import type { IssueChangeReceiptEntry } from "@corpforge/shared";
 import { formatReviewPolicyValue } from "./review-policy";
 
 /**

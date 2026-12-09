@@ -35,7 +35,7 @@ export async function readGitHubPrivateKeyFile(
     value = await file.text();
   } catch {
     throw new Error(
-      "Crewforge couldn't read that file. Choose the .pem file again or paste the private key.",
+      "CorpForge couldn't read that file. Choose the .pem file again or paste the private key.",
     );
   }
   if (!value.trim()) {

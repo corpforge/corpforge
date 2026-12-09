@@ -1,6 +1,6 @@
 export interface BuildCiliumNetworkPolicyInput {
   namespace: string;
-  crewforgeServerNamespace: string;
+  corpforgeServerNamespace: string;
   egressAllowFqdns: string[];
   egressAllowCidrs: string[];
   name?: string;
@@ -9,10 +9,10 @@ export interface BuildCiliumNetworkPolicyInput {
   ownerReferences?: Record<string, unknown>[];
 }
 
-// Design note: no ingress rules are defined here. Crewforge-server does NOT
+// Design note: no ingress rules are defined here. Corpforge-server does NOT
 // push to agent pods — agents make outbound (egress) callbacks to
-// crewforge-server on port 3100. If server→agent push is ever needed, add a
-// targeted ingress rule scoped to the crewforge-server endpoint selector.
+// corpforge-server on port 3100. If server→agent push is ever needed, add a
+// targeted ingress rule scoped to the corpforge-server endpoint selector.
 export function buildCiliumNetworkPolicyManifest(input: BuildCiliumNetworkPolicyInput): Record<string, unknown> {
   const egress: Record<string, unknown>[] = [];
 
@@ -42,8 +42,8 @@ export function buildCiliumNetworkPolicyManifest(input: BuildCiliumNetworkPolicy
     toEndpoints: [
       {
         matchLabels: {
-          "k8s:io.kubernetes.pod.namespace": input.crewforgeServerNamespace,
-          app: "crewforge-server",
+          "k8s:io.kubernetes.pod.namespace": input.corpforgeServerNamespace,
+          app: "corpforge-server",
         },
       },
     ],
@@ -60,13 +60,13 @@ export function buildCiliumNetworkPolicyManifest(input: BuildCiliumNetworkPolicy
     apiVersion: "cilium.io/v2",
     kind: "CiliumNetworkPolicy",
     metadata: {
-      name: input.name ?? "crewforge-egress-fqdn",
+      name: input.name ?? "corpforge-egress-fqdn",
       namespace: input.namespace,
-      labels: { "crewforge.io/managed-by": "crewforge-k8s-plugin" },
+      labels: { "corpforge.io/managed-by": "corpforge-k8s-plugin" },
       ...(input.ownerReferences ? { ownerReferences: input.ownerReferences } : {}),
     },
     spec: {
-      endpointSelector: { matchLabels: input.endpointSelector ?? { "crewforge.io/role": "agent" } },
+      endpointSelector: { matchLabels: input.endpointSelector ?? { "corpforge.io/role": "agent" } },
       egress,
     },
   };

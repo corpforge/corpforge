@@ -14,7 +14,7 @@ import {
   issueDocuments,
   issueThreadInteractions,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { synchronizeCompletedProviderPlan } from "../services/native-runtime/native-session-executor.js";
 import { documentService } from "../services/documents.js";
 import {
@@ -22,7 +22,7 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_PLAN_PROPOSAL_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_PLAN_PROPOSAL_TEST_DATABASE_URL");
 const embeddedPostgresSupport = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -33,7 +33,7 @@ describeEmbeddedPostgres("harness-proposed plan synchronization", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("crewforge-plan-proposal-sync-");
+    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("corpforge-plan-proposal-sync-");
     db = createDb(external ?? tempDb!.connectionString, { maxConnections: 6 });
   }, 20_000);
 
@@ -61,7 +61,7 @@ describeEmbeddedPostgres("harness-proposed plan synchronization", () => {
     const issueId = randomUUID();
     const agentId = randomUUID();
     const runId = randomUUID();
-    await db.insert(companies).values({ id: companyId, name: "Crewforge", issuePrefix: "PPS", requireBoardApprovalForNewAgents: false });
+    await db.insert(companies).values({ id: companyId, name: "CorpForge", issuePrefix: "PPS", requireBoardApprovalForNewAgents: false });
     await db.insert(goals).values({ id: goalId, companyId, title: "Ship", level: "task", status: "active" });
     await db.insert(agents).values({
       id: agentId, companyId, name: "Claude", role: "engineer", status: "active",
@@ -82,7 +82,7 @@ describeEmbeddedPostgres("harness-proposed plan synchronization", () => {
       turnId: "turn-1",
       eventType: "plan.proposed",
       payload: {
-        schema: "crewforge.plan.proposed.v1",
+        schema: "corpforge.plan.proposed.v1",
         proposalId: "toolu_plan",
         status,
         markdown,
@@ -140,7 +140,7 @@ describeEmbeddedPostgres("harness-proposed plan synchronization", () => {
       event: {
         sourceEventId: "checklist-1",
         eventType: "plan.updated",
-        payload: { schema: "crewforge.plan.updated.v1", planId: "turn-1", revision: 1, complete: true, steps: [{ stepId: "s1", body: "Inspect", status: "completed" }] },
+        payload: { schema: "corpforge.plan.updated.v1", planId: "turn-1", revision: 1, complete: true, steps: [{ stepId: "s1", body: "Inspect", status: "completed" }] },
       },
     });
     expect(checklist).toMatchObject({ status: "synchronized", documentRevision: 1 });
@@ -192,7 +192,7 @@ describeEmbeddedPostgres("harness-proposed plan synchronization", () => {
       event: {
         sourceEventId: "checklist-1",
         eventType: "plan.updated",
-        payload: { schema: "crewforge.plan.updated.v1", planId: "turn-1", revision: 1, complete: true, steps: [{ stepId: "s1", body: "Done", status: "completed" }] },
+        payload: { schema: "corpforge.plan.updated.v1", planId: "turn-1", revision: 1, complete: true, steps: [{ stepId: "s1", body: "Done", status: "completed" }] },
       },
     })).toBeNull();
     expect(await documentService(db).getIssueDocumentByKey(issueId, "plan")).toBeNull();

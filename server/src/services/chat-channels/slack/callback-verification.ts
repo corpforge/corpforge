@@ -1,10 +1,10 @@
-import { isProvisionedSlackSetup } from "@crewforge/shared";
+import { isProvisionedSlackSetup } from "@corpforge/shared";
 import type { EndpointRow, DbOrTransaction, SlackCallbackSurface, InternalSetupState } from "../runtime-types.js";
 
 import { notifyChatVerificationWork } from "../../chat-work-notifications.js";
 
 import { slackChatRegistrationService } from "../../chat-slack-registration.js";
-import { chatSlackRegistrations } from "@crewforge/db";
+import { chatSlackRegistrations } from "@corpforge/db";
 
 import { runtimeCanonicalOrigin } from "../../cloud-runtime-identity.js";
 
@@ -18,15 +18,15 @@ import {
   eq,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatEndpoints,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ToolCredentialSecretRef,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   logActivity,
@@ -226,9 +226,9 @@ type SlackCallbackInspection = {
 function slackCallbackObservationUrl(request: Request): string | null {
   const directUrl = canonicalCallbackUrl(request.url);
   if (!directUrl || !runtimeCanonicalOrigin()) return directUrl;
-  const hasCloudEvidence = request.headers.has("x-crewforge-cloud-forwarded-host");
-  const host = request.headers.get(hasCloudEvidence ? "x-crewforge-cloud-forwarded-host" : "x-forwarded-host")?.trim();
-  const protocol = request.headers.get(hasCloudEvidence ? "x-crewforge-cloud-forwarded-proto" : "x-forwarded-proto")?.trim();
+  const hasCloudEvidence = request.headers.has("x-corpforge-cloud-forwarded-host");
+  const host = request.headers.get(hasCloudEvidence ? "x-corpforge-cloud-forwarded-host" : "x-forwarded-host")?.trim();
+  const protocol = request.headers.get(hasCloudEvidence ? "x-corpforge-cloud-forwarded-proto" : "x-forwarded-proto")?.trim();
   if (!host || /[\s/@\\?#,]/.test(host) || (protocol !== "https" && protocol !== "http")) return directUrl;
   try {
     const origin = new URL(`${protocol}://${host}`);

@@ -1,7 +1,7 @@
-import type { AgentInstructionCommitReceipt } from "@crewforge/shared";
+import type { AgentInstructionCommitReceipt } from "@corpforge/shared";
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
-import { agents, companies, type Db } from "@crewforge/db";
+import { agents, companies, type Db } from "@corpforge/db";
 import { badRequest, notFound } from "../../errors.js";
 import { agentInstructionRevisionService } from "../agent-instruction-revisions.js";
 import { agentInstructionWorkingCopyService } from "../agent-instruction-working-copies.js";

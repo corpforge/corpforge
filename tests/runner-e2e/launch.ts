@@ -68,8 +68,8 @@ import { readEvalOperationsReport } from "./operations-report.js";
 import {
   applyEvalGatewayEnvironment,
   buildRunnerE2EProcessEnvironment,
-  resolveCrewforgeRemoteRunnerBinaryForHarness,
-  resolveCrewforgeRunnerBinaryForHarness,
+  resolveCorpforgeRemoteRunnerBinaryForHarness,
+  resolveCorpforgeRunnerBinaryForHarness,
 } from "./harness-env.js";
 import { assertRunnerDatabaseIsolation } from "./instance-isolation.js";
 import {
@@ -173,7 +173,7 @@ async function terminateProcessGroup(pid: number) {
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   return processGroupIsAlive(pid)
-    ? `Crewforge/Playwright process group ${pid} survived SIGKILL`
+    ? `CorpForge/Playwright process group ${pid} survived SIGKILL`
     : null;
 }
 
@@ -264,7 +264,7 @@ async function prepareProviderPath(
   const toolBin = path.join(temporaryRoot, "provider-bin");
   await mkdir(toolBin, { recursive: true });
   const runnerRequire = createRequire(
-    path.join(repositoryRoot, "packages/crewforge-runner/package.json"),
+    path.join(repositoryRoot, "packages/corpforge-runner/package.json"),
   );
   const codexAcpPackage = runnerRequire.resolve(
     "@agentclientprotocol/codex-acp/package.json",
@@ -288,7 +288,7 @@ async function prepareProviderPath(
   );
   const packageBin = path.join(
     repositoryRoot,
-    "packages/crewforge-runner/node_modules/.bin",
+    "packages/corpforge-runner/node_modules/.bin",
   );
   return [toolBin, packageBin, inheritedPath]
     .filter(Boolean)
@@ -433,7 +433,7 @@ function syntheticResult(
 ): RunnerE2EResult {
   const finishedAtMs = Date.now();
   return {
-    schema: "crewforge.runner-e2e.result/v2",
+    schema: "corpforge.runner-e2e.result/v2",
     executionId: execution.id,
     suiteId: execution.suite.id,
     suiteDefinitionHash: execution.suiteDefinitionHash,
@@ -475,9 +475,9 @@ async function runAttempt(input: {
   operations?: EvalOperations;
 }): Promise<RunnerE2EResult[]> {
   const { executions, attempt, campaignId, options } = input;
-  const accountingCampaignId = input.operations?.manifest.limits.campaignId ?? process.env.CREWFORGE_E2E_ACCOUNTING_CAMPAIGN_ID ?? campaignId;
+  const accountingCampaignId = input.operations?.manifest.limits.campaignId ?? process.env.CORPFORGE_E2E_ACCOUNTING_CAMPAIGN_ID ?? campaignId;
   const accountingAttemptId = randomBytes(16).toString("hex");
-  const traceConfig = evalBraintrustConfig({ ...process.env, CREWFORGE_E2E_OTLP_RELAY_URL: undefined });
+  const traceConfig = evalBraintrustConfig({ ...process.env, CORPFORGE_E2E_OTLP_RELAY_URL: undefined });
   const execution = executions[0];
   if (!execution) throw new Error("A runner E2E cell must contain a task case");
   if (
@@ -527,23 +527,23 @@ async function runAttempt(input: {
   let gateway: Awaited<ReturnType<EvalOperations["start"]>> | undefined;
   const rawCleanupResults: Array<{ cleanup: string; synthetic: boolean; status: string }> = [];
   try {
-    const crewforgeHome = path.join(temporaryRoot, "crewforge-home");
+    const corpforgeHome = path.join(temporaryRoot, "corpforge-home");
     const workspace = path.join(temporaryRoot, "workspace");
     const instanceId = `runner-e2e-${randomBytes(8).toString("hex")}`;
     const configPath = path.join(
-      crewforgeHome,
+      corpforgeHome,
       "instances",
       instanceId,
       "config.json",
     );
     const port = await reserveRunnerE2EServerPort();
-    if (process.env.CREWFORGE_RUNNER_E2E_POSTGRES_ADMIN_URL) {
+    if (process.env.CORPFORGE_RUNNER_E2E_POSTGRES_ADMIN_URL) {
       externalDatabase = await createExternalControllerDatabase({
-        adminUrl: process.env.CREWFORGE_RUNNER_E2E_POSTGRES_ADMIN_URL, temporaryRoot, configPath, serverPort: port,
+        adminUrl: process.env.CORPFORGE_RUNNER_E2E_POSTGRES_ADMIN_URL, temporaryRoot, configPath, serverPort: port,
       });
     }
     await Promise.all([
-      mkdir(crewforgeHome, { recursive: true, mode: 0o700 }),
+      mkdir(corpforgeHome, { recursive: true, mode: 0o700 }),
       mkdir(workspace, { recursive: true }),
       mkdir(privateDir, { recursive: true }),
     ]);
@@ -566,12 +566,12 @@ async function runAttempt(input: {
     const betterAuthSecret = secret(48);
     gateway = await input.operations?.start(execution, accountingAttemptId, attempt);
     const credentialSources = {
-      CREWFORGE_E2E_GATEWAY_TOKEN: gateway?.token,
-      CREWFORGE_E2E_OTLP_RELAY_TOKEN: gateway?.observability?.token,
+      CORPFORGE_E2E_GATEWAY_TOKEN: gateway?.token,
+      CORPFORGE_E2E_OTLP_RELAY_TOKEN: gateway?.observability?.token,
       ...Object.fromEntries([...CREDENTIAL_NAMES, ...EVAL_OBSERVABILITY_SECRET_NAMES].map((name) => [name, process.env[name]])),
-      CREWFORGE_AGENT_JWT_SECRET: agentJwtSecret,
-      CREWFORGE_DECISION_SIGNING_SECRET: decisionSigningSecret,
-      CREWFORGE_TOOL_ACTION_SIGNING_SECRET: toolActionSigningSecret,
+      CORPFORGE_AGENT_JWT_SECRET: agentJwtSecret,
+      CORPFORGE_DECISION_SIGNING_SECRET: decisionSigningSecret,
+      CORPFORGE_TOOL_ACTION_SIGNING_SECRET: toolActionSigningSecret,
       BETTER_AUTH_SECRET: betterAuthSecret,
     };
     const credentials = normalizedSecrets(Object.values(credentialSources));
@@ -587,14 +587,14 @@ async function runAttempt(input: {
     if (manualPrivateHandoff) for (const credential of credentials) manualEvidenceSecrets.add(credential);
     if (installedCli) await writeFile(path.join(privateDir, "installed-cli-admission.json"), `${JSON.stringify(installedCli, null, 2)}\n`, { mode: 0o600 });
     if (installedPlugin) await writeFile(path.join(privateDir, "installed-daytona-plugin-admission.json"), `${JSON.stringify(installedPlugin, null, 2)}\n`, { mode: 0o600 });
-    const runnerBinary = installedCli ? undefined : resolveCrewforgeRunnerBinaryForHarness(
+    const runnerBinary = installedCli ? undefined : resolveCorpforgeRunnerBinaryForHarness(
       executions,
       repositoryRoot,
     );
     const agentFilesystemSandbox = agentFilesystemSandboxConfig({
       platform: process.platform, env: process.env, executions, repositoryRoot, temporaryRoot, privateDir,
       evidenceRoot: manualPrivateHandoff?.root, installedRelease: Boolean(installedCli),
-      instanceRoot: path.join(crewforgeHome, "instances", instanceId),
+      instanceRoot: path.join(corpforgeHome, "instances", instanceId),
     });
     // Playwright's default cache holds compiled graders in the shared /tmp.
     if (sandboxedAgents) await rm(defaultPlaywrightCacheDirectory(), { recursive: true, force: true });
@@ -606,29 +606,29 @@ async function runAttempt(input: {
       [DOCKER_DATABASE_ENV]: dockerDatabase?.filename,
       [PRIVATE_DIAGNOSTICS_ENV]: diagnosticRegistry,
       PATH: providerPath,
-      CREWFORGE_RUNNER_E2E_EXECUTION_IDS: JSON.stringify(
+      CORPFORGE_RUNNER_E2E_EXECUTION_IDS: JSON.stringify(
         executions.map((candidate) => candidate.id),
       ),
-      CREWFORGE_RUNNER_E2E_ATTEMPT: String(attempt),
-      CREWFORGE_E2E_ACCOUNTING_CAMPAIGN_ID: accountingCampaignId,
-      CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID: accountingAttemptId,
-      CREWFORGE_RUNNER_E2E_INSTALLED_STARTUP_ONLY: options.installedStartupOnly ? "1" : undefined,
-      CREWFORGE_RUNNER_E2E_PUBLIC_MCP: executions.some(candidate => candidate.task.flow === "public_mcp" || candidate.suite.id === "chat-features" && findChatCatalogCase(candidate.task.id)?.authentication === "human-session") ? "1" : "0",
-      CREWFORGE_RUNNER_E2E_PORT: String(port),
-      CREWFORGE_RUNNER_E2E_TEMP_ROOT: temporaryRoot,
-      CREWFORGE_RUNNER_E2E_PRIVATE_DIR: privateDir,
+      CORPFORGE_RUNNER_E2E_ATTEMPT: String(attempt),
+      CORPFORGE_E2E_ACCOUNTING_CAMPAIGN_ID: accountingCampaignId,
+      CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID: accountingAttemptId,
+      CORPFORGE_RUNNER_E2E_INSTALLED_STARTUP_ONLY: options.installedStartupOnly ? "1" : undefined,
+      CORPFORGE_RUNNER_E2E_PUBLIC_MCP: executions.some(candidate => candidate.task.flow === "public_mcp" || candidate.suite.id === "chat-features" && findChatCatalogCase(candidate.task.id)?.authentication === "human-session") ? "1" : "0",
+      CORPFORGE_RUNNER_E2E_PORT: String(port),
+      CORPFORGE_RUNNER_E2E_TEMP_ROOT: temporaryRoot,
+      CORPFORGE_RUNNER_E2E_PRIVATE_DIR: privateDir,
       [AGENT_FILESYSTEM_SANDBOX_ENV]: agentFilesystemSandbox ? JSON.stringify(agentFilesystemSandbox) : undefined,
       PWTEST_CACHE_DIR: playwrightCacheDirectory(temporaryRoot),
-      CREWFORGE_RUNNER_E2E_WORKSPACE: workspace,
-      CREWFORGE_RUNNER_E2E_SERVER_LOG: path.join(temporaryRoot, "artifacts-private", "server.log"),
-      CREWFORGE_RUNNER_BINARY: runnerBinary,
-      CREWFORGE_RUNNER_REMOTE_BINARY_PATH:
-        installedCli ? undefined : resolveCrewforgeRemoteRunnerBinaryForHarness(executions, runnerBinary),
+      CORPFORGE_RUNNER_E2E_WORKSPACE: workspace,
+      CORPFORGE_RUNNER_E2E_SERVER_LOG: path.join(temporaryRoot, "artifacts-private", "server.log"),
+      CORPFORGE_RUNNER_BINARY: runnerBinary,
+      CORPFORGE_RUNNER_REMOTE_BINARY_PATH:
+        installedCli ? undefined : resolveCorpforgeRemoteRunnerBinaryForHarness(executions, runnerBinary),
       // Vite's optimized dependency cache embeds revision query strings. A
       // private per-attempt cache prevents an earlier cell or local rebuild
       // from producing `504 Outdated Optimize Dep` during browser bootstrap.
-      CREWFORGE_VITE_CACHE_DIR: path.join(temporaryRoot, "vite-cache"),
-      CREWFORGE_RUNNER_E2E_TEST_TIMEOUT_MS: String(
+      CORPFORGE_VITE_CACHE_DIR: path.join(temporaryRoot, "vite-cache"),
+      CORPFORGE_RUNNER_E2E_TEST_TIMEOUT_MS: String(
         Math.max(
           ...executions.map(
             (candidate) =>
@@ -636,12 +636,12 @@ async function runAttempt(input: {
           ),
         ),
       ),
-      CREWFORGE_HOME: crewforgeHome,
-      CREWFORGE_INSTANCE_ID: instanceId,
-      CREWFORGE_CONFIG: configPath,
-      CREWFORGE_AGENT_JWT_SECRET: agentJwtSecret,
-      CREWFORGE_DECISION_SIGNING_SECRET: decisionSigningSecret,
-      CREWFORGE_TOOL_ACTION_SIGNING_SECRET: toolActionSigningSecret,
+      CORPFORGE_HOME: corpforgeHome,
+      CORPFORGE_INSTANCE_ID: instanceId,
+      CORPFORGE_CONFIG: configPath,
+      CORPFORGE_AGENT_JWT_SECRET: agentJwtSecret,
+      CORPFORGE_DECISION_SIGNING_SECRET: decisionSigningSecret,
+      CORPFORGE_TOOL_ACTION_SIGNING_SECRET: toolActionSigningSecret,
       BETTER_AUTH_SECRET: betterAuthSecret,
     };
     if (gateway) {
@@ -762,7 +762,7 @@ async function runAttempt(input: {
       try {
         const expectedEphemeralCredentials = new Set<string>();
         for (const [label, directory] of [
-          ["Crewforge home", crewforgeHome],
+          ["CorpForge home", corpforgeHome],
           ["workspace", workspace],
         ] as const) {
           while (true) {
@@ -770,20 +770,20 @@ async function runAttempt(input: {
             // fixtures with fake `sk-*` strings. Reject exact campaign credentials.
             const leak = await findSecretLeakInPersistedState(directory, credentials, productDeliveredCredentials, {
               includeShapes: false,
-              ...(label === "Crewforge home" ? { productStateRoot: crewforgeHome } : {}),
+              ...(label === "CorpForge home" ? { productStateRoot: corpforgeHome } : {}),
               sources: credentialSources,
-              ...(label === "Crewforge home" ? { privateCodexRuntimeIdentityRoot: crewforgeHome,
+              ...(label === "CorpForge home" ? { privateCodexRuntimeIdentityRoot: corpforgeHome,
                 ...(dockerDatabase ? { privateDockerDatabaseConfig: { temporaryRoot, configPath, receiptPath: dockerDatabase.filename } } : {}),
               } : {}),
               ignoreFile: (file) => expectedEphemeralCredentials.has(file),
               allowDisappearedFile: (file) =>
-                label === "Crewforge home" &&
-                isEphemeralPostgresScanFile(crewforgeHome, file),
+                label === "CorpForge home" &&
+                isEphemeralPostgresScanFile(corpforgeHome, file),
             });
             if (!leak) break;
             const isManagedCodexRuntimeAuth =
-              label === "Crewforge home" &&
-              isEphemeralCodexRuntimeAuthFile(crewforgeHome, leak.file);
+              label === "CorpForge home" &&
+              isEphemeralCodexRuntimeAuthFile(corpforgeHome, leak.file);
             if (isManagedCodexRuntimeAuth) {
               const metadata = await lstat(leak.file);
               if (metadata.isFile() && (metadata.mode & 0o777) === 0o600) {
@@ -1044,7 +1044,7 @@ async function runAttempt(input: {
       await keepInstance(temporaryRoot, { owner: "runner-e2e-launch", reason: "recovery_state" });
       cleanupError = new Error(`Preserving private recovery state after unconfirmed cleanup: ${temporaryRoot}`);
     } else if (shouldKeepFailedDiagnostics({
-      enabled: process.env.CREWFORGE_RUNNER_E2E_KEEP_FAILED_PRIVATE === "1",
+      enabled: process.env.CORPFORGE_RUNNER_E2E_KEEP_FAILED_PRIVATE === "1",
       expectedResults: executions.length,
       results: publishedResults,
     })) {
@@ -1053,7 +1053,7 @@ async function runAttempt(input: {
       await keepInstance(temporaryRoot, { owner: "runner-e2e-launch", reason: "keep" });
       console.warn(`Retained private failed-case diagnostics: ${temporaryRoot}`);
     } else if (
-      temporaryRoot.startsWith(`${temporaryParent}${path.sep}crewforge-runner-e2e-`)
+      temporaryRoot.startsWith(`${temporaryParent}${path.sep}corpforge-runner-e2e-`)
     ) {
       for (let cleanupAttempt = 1; cleanupAttempt <= 3; cleanupAttempt += 1) {
         try {
@@ -1222,7 +1222,7 @@ async function main() {
   if (options.installedStartupOnly) {
     assertInstalledStartupOnly(process.env, executions, options);
     assertRunnerE2EPrerequisites(executions);
-    const campaignId = cleanId(process.env.CREWFORGE_E2E_CAMPAIGN_ID ?? `installed-startup-${Date.now()}`);
+    const campaignId = cleanId(process.env.CORPFORGE_E2E_CAMPAIGN_ID ?? `installed-startup-${Date.now()}`);
     await runAttempt({ executions, attempt: 1, campaignId, options });
     console.log(`PASS installed launch chain (no provider qualification) -> ${path.join(resultsRoot, campaignId, "installed-startup-only")}`);
     return;
@@ -1243,7 +1243,7 @@ async function main() {
     return;
   }
 
-  if (process.env.CREWFORGE_E2E_OPERATIONS_MANIFEST && executions.some(execution => execution.task.flow === "provider_connection")) throw new Error("Provider connection campaign has no budgeted routing qualification");
+  if (process.env.CORPFORGE_E2E_OPERATIONS_MANIFEST && executions.some(execution => execution.task.flow === "provider_connection")) throw new Error("Provider connection campaign has no budgeted routing qualification");
   if (executions.some(execution => execution.task.flow === "antigravity_agent_journey")) {
     if (options.connectionConfig || options.githubReviewConfig || options.provisionGitHubRepository) throw new Error("Use --antigravity-journey-config for the Antigravity journey.");
     const { runAntigravityJourneyCampaign } = await import("./antigravity-journey-launch.js");
@@ -1272,7 +1272,7 @@ async function main() {
   assertNativeCompletionSelection(executions);
   assertNativeInstructionSelection(executions);
   const campaignId = cleanId(
-    process.env.CREWFORGE_E2E_CAMPAIGN_ID ??
+    process.env.CORPFORGE_E2E_CAMPAIGN_ID ??
       `local-${new Date().toISOString().replace(/[:.]/g, "-")}`,
   );
   await loadLocalEnvironment(process.env);
@@ -1297,7 +1297,7 @@ async function main() {
   }
 
   assertRemoteNativeEvidencePrerequisites(executions, process.env);
-  const missingCredentials = process.env.CREWFORGE_E2E_OPERATIONS_MANIFEST ? [] : [
+  const missingCredentials = process.env.CORPFORGE_E2E_OPERATIONS_MANIFEST ? [] : [
     ...new Set(
       executions.flatMap((execution) => chatLaunchCredentialNames(execution, execution.suite.id === "chat-features" ? findChatCatalogCase(execution.task.id) : undefined)),
     ),
@@ -1309,10 +1309,10 @@ async function main() {
   }
   if (
     executions.some((execution) => execution.environment.id === "daytona") &&
-    !isImmutableDaytonaImage(process.env.CREWFORGE_E2E_DAYTONA_IMAGE)
+    !isImmutableDaytonaImage(process.env.CORPFORGE_E2E_DAYTONA_IMAGE)
   ) {
     throw new Error(
-      "CREWFORGE_E2E_DAYTONA_IMAGE must be an immutable image@sha256 digest for Daytona cells",
+      "CORPFORGE_E2E_DAYTONA_IMAGE must be an immutable image@sha256 digest for Daytona cells",
     );
   }
 
@@ -1341,8 +1341,8 @@ async function main() {
     `Running ${executions.length} isolated execution(s) with max parallelism ${requestedParallelism}`,
   );
   const attempts: RunnerE2EResult[] = [];
-  const operations = process.env.CREWFORGE_E2E_OPERATIONS_MANIFEST
-    ? await openEvalOperations(process.env.CREWFORGE_E2E_OPERATIONS_MANIFEST, executions, options.maxAutomaticRetries, process.env) : undefined;
+  const operations = process.env.CORPFORGE_E2E_OPERATIONS_MANIFEST
+    ? await openEvalOperations(process.env.CORPFORGE_E2E_OPERATIONS_MANIFEST, executions, options.maxAutomaticRetries, process.env) : undefined;
   let finalResults: RunnerE2EResult[] = [];
   let campaignFailed = false;
   try {

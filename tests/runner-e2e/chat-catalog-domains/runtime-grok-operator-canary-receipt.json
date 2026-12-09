@@ -18,10 +18,10 @@
   "privateValueCount": 4,
   "findings": [],
   "sourceSha256": {
-    "runtime-grok-operator.ts": "5f4b11ebfbab37403d37847bd5e6b12d5544452b34e9ecaef6338ebb8ed98a06",
-    "runtime-grok-operator-worker.ts": "64c25834e43c014e3334962d3055984afc0ec0968fbae5bbbfdc83bafb238375",
+    "runtime-grok-operator.ts": "389b9165a089baa60cd3d64acd0d1c3bde208e9fb1ca94d923fdd304523cfd3a",
+    "runtime-grok-operator-worker.ts": "f907de57a38e7971d9882dd47b623657eaad0c6133ce2b925bbd45fab66aca55",
     "runtime-grok-operator-contract.ts": "6ab17ae769398340d6310bef769b40588dc48ca6584a8899403632b960f3b6dc",
-    "runtime-grok-operator-privacy.spec.ts": "fe697efd89ccb29bf4dfecade7028ba975f37c9ba42ad43e4799f02bfd46f595"
+    "runtime-grok-operator-privacy.spec.ts": "6598396ec4ff6d2c36340b65a1895133c05503ba230fe3cde8f0090200ab1ff6"
   },
   "configSha256": "a3ecb8c311f3c2f550b95e511c9245e2187e6fd06338445da51002e381a5f889"
 }

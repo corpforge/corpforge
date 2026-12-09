@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { and, eq } from "drizzle-orm";
-import { heartbeatRuns, nativeRunFinalizations, nativeRunResults, type Db } from "@crewforge/db";
+import { heartbeatRuns, nativeRunFinalizations, nativeRunResults, type Db } from "@corpforge/db";
 import {
   inspectDurablePrpCheckpointHeader,
   inspectStagedRunAttachmentHeader,
@@ -9,7 +9,7 @@ import {
   type NativeExecutionInput,
   type PersistedNativeSession,
   type StagedRunAttachment,
-} from "../../vendor/crewforge-runner/index.js";
+} from "../../vendor/corpforge-runner/index.js";
 import { loadNativeRunnerCheckpointHeader } from "./native-runner-checkpoint.js";
 import { rebindNativeSessionCheckpoint } from "./native-session-resume.js";
 

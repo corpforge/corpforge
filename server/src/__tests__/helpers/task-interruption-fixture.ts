@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { agents, companies, issues, type Db } from "@crewforge/db";
+import { agents, companies, issues, type Db } from "@corpforge/db";
 import type { taskInterruptionPresentations } from "../../services/task-interruption-presentation.js";
 
 export type InterruptionReader = typeof taskInterruptionPresentations;

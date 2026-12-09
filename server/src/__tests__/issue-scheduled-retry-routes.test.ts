@@ -28,7 +28,7 @@ import {
   issueRelations,
   issueTreeHolds,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -38,7 +38,7 @@ import { issueRoutes } from "../routes/issues.js";
 import { runningProcesses } from "../adapters/index.js";
 import { heartbeatService } from "../services/heartbeat.js";
 
-const externalTestDatabaseUrl = resolveExternalTestDatabaseUrl("CREWFORGE_RETRY_CANCELLATION_TEST_DATABASE_URL");
+const externalTestDatabaseUrl = resolveExternalTestDatabaseUrl("CORPFORGE_RETRY_CANCELLATION_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalTestDatabaseUrl ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -60,7 +60,7 @@ describeEmbeddedPostgres("issue scheduled retry routes", () => {
       db = createDb(externalTestDatabaseUrl);
     }
     else {
-      tempDb = await startEmbeddedPostgresTestDatabase("crewforge-issue-scheduled-retry-routes-");
+      tempDb = await startEmbeddedPostgresTestDatabase("corpforge-issue-scheduled-retry-routes-");
       db = createDb(tempDb.connectionString);
     }
   }, 20_000);
@@ -135,7 +135,7 @@ describeEmbeddedPostgres("issue scheduled retry routes", () => {
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix,
       requireBoardApprovalForNewAgents: false,
     });
@@ -447,7 +447,7 @@ describeEmbeddedPostgres("issue scheduled retry routes", () => {
     it("observes a real worktree activation without polling disabled settings", async () => {
       const f = await seedIssueWithRetry({ agentStatus: "paused" });
       await writeIntent(f);
-      const runtimeEnv = { CREWFORGE_IN_WORKTREE: "true", CREWFORGE_INSTANCE_ID: "sleep39-activation" };
+      const runtimeEnv = { CORPFORGE_IN_WORKTREE: "true", CORPFORGE_INSTANCE_ID: "sleep39-activation" };
       const settings = instanceSettingsService(db, { runtimeEnv });
       await settings.updateExperimental({ enableWorktreeRunExecution: false });
       const service = heartbeatService(db, { runtimeEnv });
@@ -903,7 +903,7 @@ describeEmbeddedPostgres("issue scheduled retry routes", () => {
     const issueId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: "NONE",
       requireBoardApprovalForNewAgents: false,
     });

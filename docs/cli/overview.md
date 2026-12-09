@@ -3,12 +3,12 @@ title: CLI Overview
 summary: CLI installation and setup
 ---
 
-The Crewforge CLI handles instance setup, diagnostics, and control-plane operations.
+The CorpForge CLI handles instance setup, diagnostics, and control-plane operations.
 
 ## Usage
 
 ```sh
-pnpm crewforge --help
+pnpm corpforge --help
 ```
 
 ## Global Options
@@ -17,7 +17,7 @@ All commands support:
 
 | Flag | Description |
 |------|-------------|
-| `--data-dir <path>` | Local Crewforge data root (isolates from `~/.crewforge`) |
+| `--data-dir <path>` | Local CorpForge data root (isolates from `~/.corpforge`) |
 | `--api-base <url>` | API base URL |
 | `--api-key <token>` | API authentication token |
 | `--context <path>` | Context file path |
@@ -29,7 +29,7 @@ Company-scoped commands also accept `--company-id <id>`.
 For clean local instances, pass `--data-dir` on the command you run:
 
 ```sh
-npx crewforge run --data-dir ./tmp/crewforge-dev
+npx corpforge run --data-dir ./tmp/corpforge-dev
 ```
 
 ## Context Profiles
@@ -38,36 +38,36 @@ Store defaults to avoid repeating flags:
 
 ```sh
 # Set defaults
-npx crewforge context set --api-base http://localhost:3100 --company-id <id>
+npx corpforge context set --api-base http://localhost:3100 --company-id <id>
 
 # View current context
-pnpm crewforge context show
+pnpm corpforge context show
 
 # List profiles
-pnpm crewforge context list
+pnpm corpforge context list
 
 # Switch profile
-npx crewforge context use default
+npx corpforge context use default
 ```
 
 To avoid storing secrets in context, use an env var:
 
 ```sh
-npx crewforge context set --api-key-env-var-name CREWFORGE_API_KEY
-export CREWFORGE_API_KEY=...
+npx corpforge context set --api-key-env-var-name CORPFORGE_API_KEY
+export CORPFORGE_API_KEY=...
 ```
 
-Secret operations are available under `crewforge secrets`:
+Secret operations are available under `corpforge secrets`:
 
 ```sh
-npx crewforge secrets declarations --company-id <company-id> --kind secret
-npx crewforge secrets create --company-id <company-id> --name anthropic-api-key --value-env ANTHROPIC_API_KEY
-npx crewforge secrets link --company-id <company-id> --name prod-stripe-key --provider aws_secrets_manager --external-ref <provider-ref>
-npx crewforge secrets doctor --company-id <company-id>
-npx crewforge secrets migrate-inline-env --company-id <company-id> --apply
+npx corpforge secrets declarations --company-id <company-id> --kind secret
+npx corpforge secrets create --company-id <company-id> --name anthropic-api-key --value-env ANTHROPIC_API_KEY
+npx corpforge secrets link --company-id <company-id> --name prod-stripe-key --provider aws_secrets_manager --external-ref <provider-ref>
+npx corpforge secrets doctor --company-id <company-id>
+npx corpforge secrets migrate-inline-env --company-id <company-id> --apply
 ```
 
-Context is stored at `~/.crewforge/context.json`.
+Context is stored at `~/.corpforge/context.json`.
 
 ## Command Categories
 

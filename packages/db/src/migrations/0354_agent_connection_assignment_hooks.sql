@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION crewforge_record_agent_runtime(p_company uuid, p_agent uuid) RETURNS bigint
+CREATE OR REPLACE FUNCTION corpforge_record_agent_runtime(p_company uuid, p_agent uuid) RETURNS bigint
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE revision bigint;
 BEGIN
@@ -12,32 +12,32 @@ BEGIN
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_invalidate_company_agent_runtimes(p_company uuid) RETURNS void
+CREATE OR REPLACE FUNCTION corpforge_invalidate_company_agent_runtimes(p_company uuid) RETURNS void
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE candidate uuid;
 BEGIN
   FOR candidate IN SELECT id FROM agents WHERE company_id = p_company
     AND status NOT IN ('pending_approval', 'terminated') ORDER BY id FOR NO KEY UPDATE LOOP
-    PERFORM crewforge_record_agent_runtime(p_company, candidate);
+    PERFORM corpforge_record_agent_runtime(p_company, candidate);
   END LOOP;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_invalidate_skill_source_runtimes(p_company uuid, sources uuid[]) RETURNS void
+CREATE OR REPLACE FUNCTION corpforge_invalidate_skill_source_runtimes(p_company uuid, sources uuid[]) RETURNS void
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE candidate uuid;
 BEGIN
   FOR candidate IN SELECT a.id FROM agents a WHERE a.company_id = p_company
     AND a.status NOT IN ('pending_approval', 'terminated') AND EXISTS (
       SELECT 1 FROM company_skills s WHERE s.company_id = p_company AND s.access_source_id = ANY(sources)
-        AND crewforge_agent_selects_runtime_skill(a.adapter_config, a.adapter_type, s.key, s.slug))
+        AND corpforge_agent_selects_runtime_skill(a.adapter_config, a.adapter_type, s.key, s.slug))
     ORDER BY a.id FOR NO KEY UPDATE LOOP
-    PERFORM crewforge_record_agent_runtime(p_company, candidate);
+    PERFORM corpforge_record_agent_runtime(p_company, candidate);
   END LOOP;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_skill_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_skill_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE previous jsonb; current jsonb; keys text[]; company uuid; candidate uuid;
 BEGIN
@@ -54,49 +54,49 @@ BEGIN
   SELECT array_agg(DISTINCT lower(reference)) INTO keys FROM (
     SELECT row->>'key' AS reference FROM unnest(ARRAY[previous, current]) row
     UNION ALL SELECT regexp_replace(row->>'key', '.*/', '') FROM unnest(ARRAY[previous, current]) row
-    UNION ALL SELECT CASE WHEN row->>'key' LIKE 'enrik-0/crewforge/%' THEN row->>'slug'
+    UNION ALL SELECT CASE WHEN row->>'key' LIKE 'corpforge/corpforge/%' THEN row->>'slug'
       ELSE (row->>'slug') || '--' || left(encode(sha256(convert_to(row->>'key', 'UTF8')), 'hex'), 10) END
       FROM unnest(ARRAY[previous, current]) row
   ) refs WHERE reference IS NOT NULL;
   FOR candidate IN SELECT a.id FROM agents a WHERE a.company_id = company
     AND a.status NOT IN ('pending_approval', 'terminated') AND (
-      (a.adapter_type <> 'crewforge_runner' AND keys && ARRAY['enrik-0/crewforge/crewforge', 'enrik-0/crewforge/complain', 'enrik-0/crewforge/suggestion-box']) OR
-      EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.adapter_config#>'{crewforgeSkillSync,desiredSkills}') = 'array'
-        THEN a.adapter_config#>'{crewforgeSkillSync,desiredSkills}' ELSE '[]'::jsonb END) choice
+      (a.adapter_type <> 'corpforge_runner' AND keys && ARRAY['corpforge/corpforge/corpforge', 'corpforge/corpforge/complain', 'corpforge/corpforge/suggestion-box']) OR
+      EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.adapter_config#>'{corpforgeSkillSync,desiredSkills}') = 'array'
+        THEN a.adapter_config#>'{corpforgeSkillSync,desiredSkills}' ELSE '[]'::jsonb END) choice
         WHERE lower(trim(CASE WHEN jsonb_typeof(choice) = 'string' THEN choice#>>'{}' ELSE choice->>'key' END)) = ANY(keys)))
     ORDER BY a.id FOR NO KEY UPDATE LOOP
-    PERFORM crewforge_record_agent_runtime(company, candidate);
+    PERFORM corpforge_record_agent_runtime(company, candidate);
   END LOOP;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_invalidate_connector_agent(p_company uuid, p_agent uuid) RETURNS void
+CREATE OR REPLACE FUNCTION corpforge_invalidate_connector_agent(p_company uuid, p_agent uuid) RETURNS void
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
-DECLARE setting text := 'crewforge.runtime_agent_' || replace(p_agent::text, '-', '_'); xid text := pg_current_xact_id()::text;
+DECLARE setting text := 'corpforge.runtime_agent_' || replace(p_agent::text, '-', '_'); xid text := pg_current_xact_id()::text;
 BEGIN
-  IF current_setting('crewforge.runtime_' || replace(p_company::text, '-', '_'), true) IS NOT DISTINCT FROM xid
+  IF current_setting('corpforge.runtime_' || replace(p_company::text, '-', '_'), true) IS NOT DISTINCT FROM xid
     OR current_setting(setting, true) IS NOT DISTINCT FROM xid THEN RETURN; END IF;
-  PERFORM crewforge_record_agent_runtime(p_company, p_agent);
+  PERFORM corpforge_record_agent_runtime(p_company, p_agent);
   PERFORM set_config(setting, xid, true);
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_invalidate_connector_company(p_company uuid) RETURNS void
+CREATE OR REPLACE FUNCTION corpforge_invalidate_connector_company(p_company uuid) RETURNS void
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
-DECLARE setting text := 'crewforge.runtime_' || replace(p_company::text, '-', '_'); xid text := pg_current_xact_id()::text; candidate uuid;
+DECLARE setting text := 'corpforge.runtime_' || replace(p_company::text, '-', '_'); xid text := pg_current_xact_id()::text; candidate uuid;
 BEGIN
   IF current_setting(setting, true) IS NOT DISTINCT FROM xid THEN RETURN; END IF;
   FOR candidate IN SELECT id FROM agents WHERE company_id = p_company
     AND status NOT IN ('pending_approval', 'terminated') ORDER BY id FOR NO KEY UPDATE LOOP
-    PERFORM crewforge_invalidate_connector_agent(p_company, candidate);
+    PERFORM corpforge_invalidate_connector_agent(p_company, candidate);
   END LOOP;
   PERFORM set_config(setting, xid, true);
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_connector_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_connector_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE company uuid; query text; old_projection text; new_projection text; target record; candidate uuid;
 BEGIN
@@ -121,10 +121,10 @@ BEGIN
       WHERE target_type IN (''agent'', ''company'')
       ORDER BY company_id, target_type DESC, target_id' LOOP
       IF target.target_type = 'company' AND target.target_id = target.company_id::text THEN
-        PERFORM crewforge_invalidate_connector_company(target.company_id);
+        PERFORM corpforge_invalidate_connector_company(target.company_id);
       ELSIF target.target_type = 'agent' AND target.target_id ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN
         SELECT id INTO candidate FROM agents WHERE company_id = target.company_id AND id = target.target_id::uuid;
-        IF FOUND THEN PERFORM crewforge_invalidate_connector_agent(target.company_id, candidate); END IF;
+        IF FOUND THEN PERFORM corpforge_invalidate_connector_agent(target.company_id, candidate); END IF;
       END IF;
     END LOOP;
     RETURN NULL;
@@ -139,7 +139,7 @@ BEGIN
       SELECT new_company AS company_id FROM changed WHERE new_company IS NOT NULL ORDER BY company_id', TG_ARGV[0], TG_ARGV[0], old_projection, new_projection);
   END IF;
   FOR company IN EXECUTE query LOOP
-    PERFORM crewforge_invalidate_connector_company(company);
+    PERFORM corpforge_invalidate_connector_company(company);
   END LOOP;
   RETURN NULL;
 END;
@@ -154,17 +154,17 @@ BEGIN
       WHEN 'tool_connection_installs' THEN '''id'', ''company_id'', ''connection_id'', ''target_type'', ''target_id'''
       WHEN 'tool_profiles' THEN '''id'', ''company_id'', ''status'''
       ELSE '''id'', ''company_id'', ''profile_id'', ''target_type'', ''target_id''' END;
-    EXECUTE format('DROP TRIGGER IF EXISTS crewforge_connector_runtime_insert ON %I', relation);
-    EXECUTE format('DROP TRIGGER IF EXISTS crewforge_connector_runtime_update ON %I', relation);
-    EXECUTE format('DROP TRIGGER IF EXISTS crewforge_connector_runtime_delete ON %I', relation);
-    EXECUTE format('CREATE TRIGGER crewforge_connector_runtime_insert AFTER INSERT ON %I REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION crewforge_connector_runtime_changed(%s)', relation, arguments);
-    EXECUTE format('CREATE TRIGGER crewforge_connector_runtime_update AFTER UPDATE ON %I REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION crewforge_connector_runtime_changed(%s)', relation, arguments);
-    EXECUTE format('CREATE TRIGGER crewforge_connector_runtime_delete AFTER DELETE ON %I REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION crewforge_connector_runtime_changed(%s)', relation, arguments);
+    EXECUTE format('DROP TRIGGER IF EXISTS corpforge_connector_runtime_insert ON %I', relation);
+    EXECUTE format('DROP TRIGGER IF EXISTS corpforge_connector_runtime_update ON %I', relation);
+    EXECUTE format('DROP TRIGGER IF EXISTS corpforge_connector_runtime_delete ON %I', relation);
+    EXECUTE format('CREATE TRIGGER corpforge_connector_runtime_insert AFTER INSERT ON %I REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION corpforge_connector_runtime_changed(%s)', relation, arguments);
+    EXECUTE format('CREATE TRIGGER corpforge_connector_runtime_update AFTER UPDATE ON %I REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION corpforge_connector_runtime_changed(%s)', relation, arguments);
+    EXECUTE format('CREATE TRIGGER corpforge_connector_runtime_delete AFTER DELETE ON %I REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION corpforge_connector_runtime_changed(%s)', relation, arguments);
   END LOOP;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_connector_flags_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_connector_flags_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE company uuid; previous jsonb := coalesce(to_jsonb(OLD)->'experimental', '{}'::jsonb);
   current jsonb := coalesce(to_jsonb(NEW)->'experimental', '{}'::jsonb);
@@ -172,13 +172,13 @@ BEGIN
   IF jsonb_build_array(coalesce(previous->'enablePublicMcp', 'false'::jsonb), coalesce(previous->'enableChatConnectors', 'false'::jsonb))
     IS DISTINCT FROM jsonb_build_array(coalesce(current->'enablePublicMcp', 'false'::jsonb), coalesce(current->'enableChatConnectors', 'false'::jsonb)) THEN
     FOR company IN SELECT DISTINCT company_id FROM agents ORDER BY company_id LOOP
-      PERFORM crewforge_invalidate_connector_company(company);
+      PERFORM corpforge_invalidate_connector_company(company);
     END LOOP;
   END IF;
   RETURN NULL;
 END;
 $$;
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_connector_flags_runtime_changed ON instance_settings;
-CREATE TRIGGER crewforge_connector_flags_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON instance_settings
-  FOR EACH ROW EXECUTE FUNCTION crewforge_connector_flags_runtime_changed();
+DROP TRIGGER IF EXISTS corpforge_connector_flags_runtime_changed ON instance_settings;
+CREATE TRIGGER corpforge_connector_flags_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON instance_settings
+  FOR EACH ROW EXECUTE FUNCTION corpforge_connector_flags_runtime_changed();

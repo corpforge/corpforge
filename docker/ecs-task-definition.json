@@ -1,15 +1,15 @@
 {
-  "family": "crewforge-server",
+  "family": "corpforge-server",
   "networkMode": "awsvpc",
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "2048",
   "memory": "4096",
-  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/crewforge-ecs-execution",
-  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/crewforge-ecs-task",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/corpforge-ecs-execution",
+  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/corpforge-ecs-task",
   "containerDefinitions": [
     {
-      "name": "crewforge-server",
-      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/crewforge-server:latest",
+      "name": "corpforge-server",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/corpforge-server:latest",
       "essential": true,
       "portMappings": [
         {
@@ -22,41 +22,41 @@
         { "name": "HOST", "value": "0.0.0.0" },
         { "name": "PORT", "value": "3100" },
         { "name": "SERVE_UI", "value": "true" },
-        { "name": "CREWFORGE_HOME", "value": "/crewforge" },
-        { "name": "CREWFORGE_INSTANCE_ID", "value": "default" },
-        { "name": "CREWFORGE_CONFIG", "value": "/crewforge/instances/default/config.json" },
-        { "name": "CREWFORGE_DEPLOYMENT_MODE", "value": "authenticated" },
-        { "name": "CREWFORGE_DEPLOYMENT_EXPOSURE", "value": "public" },
-        { "name": "CREWFORGE_PUBLIC_URL", "value": "https://<DOMAIN>" },
-        { "name": "CREWFORGE_MIGRATION_AUTO_APPLY", "value": "true" },
+        { "name": "CORPFORGE_HOME", "value": "/corpforge" },
+        { "name": "CORPFORGE_INSTANCE_ID", "value": "default" },
+        { "name": "CORPFORGE_CONFIG", "value": "/corpforge/instances/default/config.json" },
+        { "name": "CORPFORGE_DEPLOYMENT_MODE", "value": "authenticated" },
+        { "name": "CORPFORGE_DEPLOYMENT_EXPOSURE", "value": "public" },
+        { "name": "CORPFORGE_PUBLIC_URL", "value": "https://<DOMAIN>" },
+        { "name": "CORPFORGE_MIGRATION_AUTO_APPLY", "value": "true" },
         { "name": "HEARTBEAT_SCHEDULER_ENABLED", "value": "true" }
       ],
       "secrets": [
         {
           "name": "DATABASE_URL",
-          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:crewforge/database-url"
+          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:corpforge/database-url"
         },
         {
           "name": "BETTER_AUTH_SECRET",
-          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:crewforge/better-auth-secret"
+          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:corpforge/better-auth-secret"
         },
         {
           "name": "ANTHROPIC_API_KEY",
-          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:crewforge/anthropic-api-key"
+          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:corpforge/anthropic-api-key"
         },
         {
           "name": "OPENAI_API_KEY",
-          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:crewforge/openai-api-key"
+          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:corpforge/openai-api-key"
         },
         {
           "name": "GITHUB_TOKEN",
-          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:crewforge/github-token"
+          "valueFrom": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:corpforge/github-token"
         }
       ],
       "mountPoints": [
         {
-          "sourceVolume": "crewforge-data",
-          "containerPath": "/crewforge",
+          "sourceVolume": "corpforge-data",
+          "containerPath": "/corpforge",
           "readOnly": false
         }
       ],
@@ -70,7 +70,7 @@
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
-          "awslogs-group": "/ecs/crewforge",
+          "awslogs-group": "/ecs/corpforge",
           "awslogs-region": "<REGION>",
           "awslogs-stream-prefix": "server"
         }
@@ -79,7 +79,7 @@
   ],
   "volumes": [
     {
-      "name": "crewforge-data",
+      "name": "corpforge-data",
       "efsVolumeConfiguration": {
         "fileSystemId": "<EFS_ID>",
         "rootDirectory": "/",

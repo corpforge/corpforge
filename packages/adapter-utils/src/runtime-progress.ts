@@ -93,9 +93,9 @@ export function createRuntimeProgressReporter(
   const now = options.now ?? Date.now;
   // "sandbox" is the transport key, not product vocabulary: progress lines are
   // user-visible run status, and the product refers to the run's machine as an
-  // environment ("Crewforge Sandbox" on managed deployments).
+  // environment ("CorpForge Sandbox" on managed deployments).
   const targetDisplay = options.target === "sandbox" ? "environment" : options.target;
-  const prefix = `[crewforge] ${options.phase}${options.label ? ` ${options.label}` : ""} ${options.direction} ${targetDisplay}`;
+  const prefix = `[corpforge] ${options.phase}${options.label ? ` ${options.label}` : ""} ${options.direction} ${targetDisplay}`;
 
   let lastEmitAt: number | null = null;
   let lastStep = -1;

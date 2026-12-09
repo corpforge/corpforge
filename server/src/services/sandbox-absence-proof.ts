@@ -16,11 +16,11 @@ const cleanupBindingSchema = z.object({
 export type SandboxAbsenceBinding = z.infer<typeof bindingSchema>;
 export type SandboxCleanupAbsenceBinding = z.infer<typeof cleanupBindingSchema>;
 export type SandboxCleanupAbsenceProof = SandboxCleanupAbsenceBinding & {
-  v: 1; iss: "crewforge-cloud"; aud: "crewforge-sandbox-cleanup-absence/v1"; sub: string;
+  v: 1; iss: "corpforge-cloud"; aud: "corpforge-sandbox-cleanup-absence/v1"; sub: string;
   absent: true; iat: number; exp: number;
 };
 export type SandboxAbsenceProof = SandboxAbsenceBinding & {
-  v: 1; iss: "crewforge-cloud"; aud: "crewforge-sandbox-absence/v1"; sub: string;
+  v: 1; iss: "corpforge-cloud"; aud: "corpforge-sandbox-absence/v1"; sub: string;
   absent: true; iat: number; exp: number;
 };
 
@@ -43,12 +43,12 @@ function verifyReceipt(receipt: string, binding: Record<string, unknown>, purpos
     const parts = receipt.split(".");
     if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/.test(part))) return null;
     const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    if (header.alg !== "EdDSA" || header.typ !== `crewforge-${purpose}+jwt` || typeof header.kid !== "string") return null;
+    if (header.alg !== "EdDSA" || header.typ !== `corpforge-${purpose}+jwt` || typeof header.kid !== "string") return null;
     if (!verify(null, Buffer.from(`${parts[0]}.${parts[1]}`, "ascii"), cloudRuntimePublicKeyForKid(env, header.kid), Buffer.from(parts[2], "base64url"))) return null;
     const proof = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
     const seconds = Math.floor(now.getTime() / 1000);
-    if (proof.v !== 1 || proof.iss !== "crewforge-cloud" || proof.aud !== `crewforge-${purpose}/v1`
-      || !env.CREWFORGE_CLOUD_STACK_ID || proof.sub !== env.CREWFORGE_CLOUD_STACK_ID || proof.absent !== true
+    if (proof.v !== 1 || proof.iss !== "corpforge-cloud" || proof.aud !== `corpforge-${purpose}/v1`
+      || !env.CORPFORGE_CLOUD_STACK_ID || proof.sub !== env.CORPFORGE_CLOUD_STACK_ID || proof.absent !== true
       || Object.keys(binding).some(key => proof[key] !== binding[key])
       || !Number.isInteger(proof.iat) || !Number.isInteger(proof.exp) || proof.iat > seconds + 30
       || proof.exp <= seconds || proof.exp <= proof.iat || proof.exp - proof.iat > 60) return null;
@@ -86,16 +86,16 @@ async function requestReceipt(binding: Record<string, unknown>, options: {
 }): Promise<string | null> {
   const env = options.env ?? process.env;
   const context = getCloudStackContext(env);
-  const secret = env.CREWFORGE_AUTH_SECRET ?? env.BETTER_AUTH_SECRET;
+  const secret = env.CORPFORGE_AUTH_SECRET ?? env.BETTER_AUTH_SECRET;
   if (!context?.stackId || !context.primaryHost || !context.cloudOrigin || !secret?.trim()) return null;
   try {
     const origin = new URL(context.cloudOrigin);
     const host = new URL(`https://${context.primaryHost}`);
     if (origin.protocol !== "https:" || origin.username || origin.password || host.hostname !== context.primaryHost.toLowerCase()) return null;
-    const capability = createHmac("sha256", secret).update(`crewforge-cloud-sandbox-absence-v1\n${host.hostname}`).digest("hex");
+    const capability = createHmac("sha256", secret).update(`corpforge-cloud-sandbox-absence-v1\n${host.hostname}`).digest("hex");
     const response = await (options.fetchImpl ?? fetch)(`${origin.origin}/v1/tenant/sandbox-absence`, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(10_000),
-      headers: { authorization: `Bearer ${capability}`, "x-crewforge-cloud-tenant-host": host.hostname, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${capability}`, "x-corpforge-cloud-tenant-host": host.hostname, "content-type": "application/json" },
       body: JSON.stringify(binding),
     });
     if (!response.ok) return null;

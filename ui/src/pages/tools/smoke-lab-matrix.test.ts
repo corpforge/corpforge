@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SmokeRun, SmokeRunStep } from "@crewforge/shared";
+import type { SmokeRun, SmokeRunStep } from "@corpforge/shared";
 import {
   buildSmokeMatrix,
   cellKey,

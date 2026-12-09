@@ -1,18 +1,18 @@
 import type { ComponentType } from "react";
-import type { CreateConfigValues } from "@crewforge/adapter-utils";
+import type { CreateConfigValues } from "@corpforge/adapter-utils";
 
 // Re-export shared types so local consumers don't need to change imports
-export type { TranscriptEntry, StdoutLineParser, CreateConfigValues } from "@crewforge/adapter-utils";
+export type { TranscriptEntry, StdoutLineParser, CreateConfigValues } from "@corpforge/adapter-utils";
 
 export interface StatefulStdoutParser {
-  parseLine: (line: string, ts: string) => import("@crewforge/adapter-utils").TranscriptEntry[];
+  parseLine: (line: string, ts: string) => import("@corpforge/adapter-utils").TranscriptEntry[];
   reset: () => void;
 }
 
 export type StdoutParserFactory = () => StatefulStdoutParser;
 
 export interface TranscriptParserSource {
-  parseStdoutLine: (line: string, ts: string) => import("@crewforge/adapter-utils").TranscriptEntry[];
+  parseStdoutLine: (line: string, ts: string) => import("@corpforge/adapter-utils").TranscriptEntry[];
   createStdoutParser?: StdoutParserFactory;
 }
 

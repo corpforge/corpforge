@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { heartbeatRuns, issueComments, issues, type Db } from "@crewforge/db";
-import { extractUserMentionIds, type LiveEvent } from "@crewforge/shared";
+import { heartbeatRuns, issueComments, issues, type Db } from "@corpforge/db";
+import { extractUserMentionIds, type LiveEvent } from "@corpforge/shared";
 import { touchedByUserCondition } from "../services/issue-participation.js";
 
 const TASK_ACTIONS = new Set(["issue.created", "issue.updated", "issue.comment_added"]);

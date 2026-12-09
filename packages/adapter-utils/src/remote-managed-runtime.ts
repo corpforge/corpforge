@@ -127,13 +127,13 @@ export async function prepareRemoteManagedRuntime(input: {
   const workspaceRemoteDir = syncWorkspace
     ? path.posix.join(
         baseWorkspaceRemoteDir,
-        ".crewforge-runtime",
+        ".corpforge-runtime",
         "runs",
         input.runId,
         "workspace",
       )
     : baseWorkspaceRemoteDir;
-  const runtimeRootDir = path.posix.join(workspaceRemoteDir, ".crewforge-runtime", input.adapterKey);
+  const runtimeRootDir = path.posix.join(workspaceRemoteDir, ".corpforge-runtime", input.adapterKey);
 
   const preparedWorkspace = syncWorkspace
     ? await prepareWorkspaceForSshExecution({
@@ -151,10 +151,10 @@ export async function prepareRemoteManagedRuntime(input: {
         exclude: preparedWorkspace.gitBacked
           ? [
               ...GIT_ARCHIVE_EXCLUDES,
-              ".crewforge-runtime",
+              ".corpforge-runtime",
               ...(projectRepositories.length > 0 ? [PROJECT_REPOSITORIES_DIR] : preparedWorkspace.excludedPaths ?? []),
             ]
-          : [".crewforge-runtime", ...(preparedWorkspace.excludedPaths ?? []), ...(input.workspaceFileMode === "all" ? input.workspaceExclude ?? [] : [])],
+          : [".corpforge-runtime", ...(preparedWorkspace.excludedPaths ?? []), ...(input.workspaceFileMode === "all" ? input.workspaceExclude ?? [] : [])],
       })
     : null;
   const repositoryBaselines: Array<{ path: string; baselineSnapshot: DirectorySnapshot }> = [];
@@ -162,7 +162,7 @@ export async function prepareRemoteManagedRuntime(input: {
     repositoryBaselines.push({
       path: repository,
       baselineSnapshot: await captureDirectorySnapshot(path.join(input.workspaceLocalDir, repository), {
-        exclude: [...GIT_ARCHIVE_EXCLUDES, ".crewforge-runtime"],
+        exclude: [...GIT_ARCHIVE_EXCLUDES, ".corpforge-runtime"],
       }),
     });
   }
@@ -238,7 +238,7 @@ export async function prepareRemoteManagedRuntime(input: {
       additionalSourceDirs[projectId] = remoteDir;
     } catch (error) {
       console.warn(
-        `[crewforge] Failed to stage referenced project ${projectId}; skipping it. ${String(error)}`,
+        `[corpforge] Failed to stage referenced project ${projectId}; skipping it. ${String(error)}`,
       );
     }
   }

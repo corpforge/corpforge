@@ -1,5 +1,5 @@
 import { notifyAttentionRetentionWork } from "./retention-work-notifications.js";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 
 type DecisionWorkScope = { companyId: string; sourceId?: string };

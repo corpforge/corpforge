@@ -26,7 +26,7 @@ const read = tool(
 const command = tool(
   "command",
   "exec_command",
-  "pnpm --filter @crewforge/ui typecheck",
+  "pnpm --filter @corpforge/ui typecheck",
   "completed",
   "Typecheck passed.",
 );
@@ -167,7 +167,7 @@ const scenarios: Array<{
       tool(
         "mcp",
         "mcp__github__get_pull_request",
-        "enrik-0/crewforge #13255",
+        "corpforge/corpforge #13255",
       ),
     ],
   },

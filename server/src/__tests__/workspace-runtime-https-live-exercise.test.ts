@@ -11,12 +11,12 @@
  * It is skipped unless BOTH hold, because it mutates host-level Tailscale serve
  * state and must never run in CI:
  *
- *   - `CREWFORGE_LIVE_BROKER_EXERCISE=1`
- *   - the broker socket exists (`CREWFORGE_TAILSCALE_BROKER_SOCKET` or the default)
+ *   - `CORPFORGE_LIVE_BROKER_EXERCISE=1`
+ *   - the broker socket exists (`CORPFORGE_TAILSCALE_BROKER_SOCKET` or the default)
  *
  * Run it on a broker-provisioned host with:
  *
- *   CREWFORGE_LIVE_BROKER_EXERCISE=1 pnpm --filter @crewforge/server exec \
+ *   CORPFORGE_LIVE_BROKER_EXERCISE=1 pnpm --filter @corpforge/server exec \
  *     vitest run src/__tests__/workspace-runtime-https-live-exercise.test.ts
  *
  * The caller must be the broker's configured service UID/GID and its listeners
@@ -35,7 +35,7 @@ import {
   projects,
   workspaceRuntimeServices,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -48,8 +48,8 @@ import {
   type RealizedExecutionWorkspace,
 } from "../services/workspace-runtime.ts";
 
-const DEFAULT_BROKER_SOCKET = "/run/crewforge-tailscale-broker/broker.sock";
-const brokerSocketPath = process.env.CREWFORGE_TAILSCALE_BROKER_SOCKET ?? DEFAULT_BROKER_SOCKET;
+const DEFAULT_BROKER_SOCKET = "/run/corpforge-tailscale-broker/broker.sock";
+const brokerSocketPath = process.env.CORPFORGE_TAILSCALE_BROKER_SOCKET ?? DEFAULT_BROKER_SOCKET;
 
 async function brokerSocketPresent() {
   try {
@@ -59,7 +59,7 @@ async function brokerSocketPresent() {
   }
 }
 
-const optedIn = process.env.CREWFORGE_LIVE_BROKER_EXERCISE === "1";
+const optedIn = process.env.CORPFORGE_LIVE_BROKER_EXERCISE === "1";
 const embeddedPostgresSupport = await getEmbeddedPostgresTestSupport();
 const live = optedIn && embeddedPostgresSupport.supported && (await brokerSocketPresent());
 
@@ -86,12 +86,12 @@ if (optedIn && !live) {
 
   it("upgrades a pre-existing HTTP workspace in place to a browser-trusted HTTPS URL", async () => {
     const workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "pap17158-live-"));
-    const crewforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "pap17158-live-home-"));
-    const previousHome = process.env.CREWFORGE_HOME;
-    const previousInstance = process.env.CREWFORGE_INSTANCE_ID;
-    const previousMode = process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS;
-    process.env.CREWFORGE_HOME = crewforgeHome;
-    process.env.CREWFORGE_INSTANCE_ID = `pap17158-live-${randomUUID()}`;
+    const corpforgeHome = await fs.mkdtemp(path.join(os.tmpdir(), "pap17158-live-home-"));
+    const previousHome = process.env.CORPFORGE_HOME;
+    const previousInstance = process.env.CORPFORGE_INSTANCE_ID;
+    const previousMode = process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS;
+    process.env.CORPFORGE_HOME = corpforgeHome;
+    process.env.CORPFORGE_INSTANCE_ID = `pap17158-live-${randomUUID()}`;
 
     // An ephemeral legacy port rather than the real template's 45439, so this
     // never contends with the live workspace runtime on the same host.
@@ -120,7 +120,7 @@ if (optedIn && !live) {
     const workspaceRuntime = {
       services: [
         {
-          name: "crewforge-dev",
+          name: "corpforge-dev",
           command,
           port: legacyPort,
           // Pre-feature block: backend URL only, no exposure declaration.
@@ -140,7 +140,7 @@ if (optedIn && !live) {
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `L${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -166,10 +166,10 @@ if (optedIn && !live) {
     const evidence: Record<string, unknown> = {};
     try {
       // ---- Before: the workspace as it exists today, plain HTTP. ----
-      process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS = "off";
+      process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS = "off";
       const before = await startRuntimeServicesForWorkspaceControl({
         db,
-        actor: { id: null, name: "Crewforge", companyId },
+        actor: { id: null, name: "CorpForge", companyId },
         issue: null,
         workspace: {
           baseCwd: workspaceRoot,
@@ -200,7 +200,7 @@ if (optedIn && !live) {
 
       // ---- Deploy: production exposure deps, automatic default on. ----
       await resetRuntimeServicesForTests(); // restores the real broker client
-      delete process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS;
+      delete process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS;
 
       const result = await reconcilePersistedRuntimeServicesOnStartup(db);
       evidence.reconcile = result;
@@ -246,14 +246,14 @@ if (optedIn && !live) {
         projectWorkspaceId,
       }).catch((error) => console.error("[PAP-17158] teardown failed", error));
       await resetRuntimeServicesForTests();
-      await fs.rm(crewforgeHome, { recursive: true, force: true });
+      await fs.rm(corpforgeHome, { recursive: true, force: true });
       await fs.rm(workspaceRoot, { recursive: true, force: true });
-      if (previousHome === undefined) delete process.env.CREWFORGE_HOME;
-      else process.env.CREWFORGE_HOME = previousHome;
-      if (previousInstance === undefined) delete process.env.CREWFORGE_INSTANCE_ID;
-      else process.env.CREWFORGE_INSTANCE_ID = previousInstance;
-      if (previousMode === undefined) delete process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS;
-      else process.env.CREWFORGE_MANAGED_RUNTIME_HTTPS = previousMode;
+      if (previousHome === undefined) delete process.env.CORPFORGE_HOME;
+      else process.env.CORPFORGE_HOME = previousHome;
+      if (previousInstance === undefined) delete process.env.CORPFORGE_INSTANCE_ID;
+      else process.env.CORPFORGE_INSTANCE_ID = previousInstance;
+      if (previousMode === undefined) delete process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS;
+      else process.env.CORPFORGE_MANAGED_RUNTIME_HTTPS = previousMode;
     }
   }, 180_000);
 });

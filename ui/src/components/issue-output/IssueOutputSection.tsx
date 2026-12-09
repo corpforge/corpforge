@@ -1,5 +1,5 @@
 import { Play } from "lucide-react";
-import type { IssueWorkProduct } from "@crewforge/shared";
+import type { IssueWorkProduct } from "@corpforge/shared";
 import {
   formatBytes,
   getIssueOutputs,

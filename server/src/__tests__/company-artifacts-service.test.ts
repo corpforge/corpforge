@@ -17,8 +17,8 @@ import {
   issues,
   issueWorkProducts,
   projects,
-} from "@crewforge/db";
-import { ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY } from "@crewforge/shared";
+} from "@corpforge/db";
+import { ISSUE_CONTINUATION_SUMMARY_DOCUMENT_KEY } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -61,7 +61,7 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-company-artifacts-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-company-artifacts-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -99,7 +99,7 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
     const workProductAttachmentId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
     await db.insert(companies).values([
-      { id: companyId, name: "Crewforge", issuePrefix: "PAP", requireBoardApprovalForNewAgents: false },
+      { id: companyId, name: "CorpForge", issuePrefix: "PAP", requireBoardApprovalForNewAgents: false },
       { id: otherCompanyId, name: "OtherCo", issuePrefix: "OTH", requireBoardApprovalForNewAgents: false },
     ]);
     await db.insert(agents).values([
@@ -328,7 +328,7 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
       projectId,
       issueId,
       type: "artifact",
-      provider: "crewforge",
+      provider: "corpforge",
       title: "Primary Cut",
       status: "ready_for_review",
       summary: "Main render for review",
@@ -406,8 +406,8 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
   });
 
   it("lists only artifacts on tasks the caller can read", async () => {
-    const previousMode = process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-    process.env.CREWFORGE_ISSUE_PRIVACY_MODE = "enforce";
+    const previousMode = process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+    process.env.CORPFORGE_ISSUE_PRIVACY_MODE = "enforce";
     try {
       const { companyId, issueId } = await seedArtifacts();
       await db.update(issues).set({ visibility: "private", privacyRootIssueId: sql`${issues.id}`, responsibleUserId: "owner-user" })
@@ -436,8 +436,8 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
       }
       expect((await list("owner-user", `groupBy=task&groupIssueId=${issueId}`)).body.selectedGroup).toMatchObject({ issue: { id: issueId } });
     } finally {
-      if (previousMode === undefined) delete process.env.CREWFORGE_ISSUE_PRIVACY_MODE;
-      else process.env.CREWFORGE_ISSUE_PRIVACY_MODE = previousMode;
+      if (previousMode === undefined) delete process.env.CORPFORGE_ISSUE_PRIVACY_MODE;
+      else process.env.CORPFORGE_ISSUE_PRIVACY_MODE = previousMode;
     }
   });
 
@@ -591,7 +591,7 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
       projectId,
       issueId,
       type: "artifact" as const,
-      provider: "crewforge",
+      provider: "corpforge",
       title: `Filler Video ${index + 1}`,
       status: "ready_for_review" as const,
       summary: "Filler artifact to push the attachment-backed work product past the fetch window",
@@ -607,7 +607,7 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
         projectId,
         issueId,
         type: "artifact",
-        provider: "crewforge",
+        provider: "corpforge",
         title: "Late Render",
         status: "ready_for_review",
         summary: "Attachment-backed work product outside the limited fetch window",
@@ -641,7 +641,7 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
       companyId,
       issueId,
       type: "artifact",
-      provider: "crewforge",
+      provider: "corpforge",
       title: "Forged Run Artifact",
       status: "ready_for_review",
       summary: "Historically malformed run attribution",
@@ -707,7 +707,7 @@ describeEmbeddedPostgres("companyArtifactsService", () => {
       companyId,
       issueId: otherIssueId,
       type: "artifact",
-      provider: "crewforge",
+      provider: "corpforge",
       title: "Forged Link Work Product",
       status: "ready_for_review",
       summary: "This row is company-owned but points at a foreign issue.",

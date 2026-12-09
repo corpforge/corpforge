@@ -1,4 +1,4 @@
-import type { ChatProvider } from "@crewforge/shared";
+import type { ChatProvider } from "@corpforge/shared";
 
 type ProviderLinkInput = {
   provider: ChatProvider;

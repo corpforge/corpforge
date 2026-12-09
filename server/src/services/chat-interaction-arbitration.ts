@@ -1,11 +1,11 @@
 import { and, eq, exists, inArray, or, sql } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   chatPublications,
   heartbeatRuns,
   issueThreadInteractions,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 type ChatInteractionArbitrationDb = Pick<Db, "select">;
 

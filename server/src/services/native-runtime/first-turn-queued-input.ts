@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agentWakeupRequests, heartbeatRunEvents, heartbeatRuns, issueAttachments, issueComments, issues } from "@crewforge/db";
-import type { SourceTrustMetadata } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agentWakeupRequests, heartbeatRunEvents, heartbeatRuns, issueAttachments, issueComments, issues } from "@corpforge/db";
+import type { SourceTrustMetadata } from "@corpforge/shared";
 
 import { queuedCommentIdsFromWakePayload } from "../issue-queued-comment-queue.js";
 import { deliveredQueuedCommentIds } from "../queued-comment-delivery.js";
@@ -27,10 +27,10 @@ import { PROVIDER_TURN_ACCEPTED_EVENT_TYPES } from "./provider-attempt-outcome.j
  * before the turn was accepted repeats the same claim from the receipt.
  */
 export const FIRST_TURN_QUEUED_INPUT_KEY = "firstTurnQueuedInput";
-export const FIRST_TURN_QUEUED_INPUT_SCHEMA = "crewforge.first-turn-queued-input.v1";
+export const FIRST_TURN_QUEUED_INPUT_SCHEMA = "corpforge.first-turn-queued-input.v1";
 
 const DEFERRED_WAKE_STATUS = "deferred_issue_execution";
-const DEFERRED_WAKE_CONTEXT_KEY = "_crewforgeWakeContext";
+const DEFERRED_WAKE_CONTEXT_KEY = "_corpforgeWakeContext";
 const COMMENT_WAKE_REASONS = new Set(["issue_commented", "issue_reopened_via_comment", "issue_comment_mentioned"]);
 const MAX_COMMENT_CHARS = 16_000;
 const MAX_TOTAL_CHARS = 48_000;
@@ -241,7 +241,7 @@ export async function runAcceptsFirstTurnQueuedInput(
 ): Promise<boolean> {
   if (run.status !== "running") return false;
   const preparingNative = run.runtimeMode === "legacy" && !run.runtimeModeResolvedAt &&
-    record(record(run.runnerProfileJson).adapterDispatch).adapterType === "crewforge_runner";
+    record(record(run.runnerProfileJson).adapterDispatch).adapterType === "corpforge_runner";
   if (run.runtimeMode !== "native" && !preparingNative) return false;
   if (readFirstTurnQueuedInputReceipt(run)) return false;
   const [accepted] = await tx.select({ id: heartbeatRunEvents.id }).from(heartbeatRunEvents).where(and(

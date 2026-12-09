@@ -1,6 +1,6 @@
-import { DEFAULT_CODEX_LOCAL_MODEL } from "@crewforge/adapter-codex-local";
-import { claudeLocalReasoningEffortsForModel, DEFAULT_CLAUDE_LOCAL_MODEL } from "@crewforge/adapter-claude-local";
-import { grokLocalReasoningEffortsForModel } from "@crewforge/adapter-grok-local";
+import { DEFAULT_CODEX_LOCAL_MODEL } from "@corpforge/adapter-codex-local";
+import { claudeLocalReasoningEffortsForModel, DEFAULT_CLAUDE_LOCAL_MODEL } from "@corpforge/adapter-claude-local";
+import { grokLocalReasoningEffortsForModel } from "@corpforge/adapter-grok-local";
 import { codexReasoningEffortOptions } from "./codex-reasoning-effort";
 import { PROVIDER_ENV_KEYS } from "./provider-credential";
 

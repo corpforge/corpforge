@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { aiConnectionMetadataSchema } from "@crewforge/shared";
+import { aiConnectionMetadataSchema } from "@corpforge/shared";
 import { and, eq } from "drizzle-orm";
-import { companySecrets, connectionGrants, toolConnections, type Db } from "@crewforge/db";
+import { companySecrets, connectionGrants, toolConnections, type Db } from "@corpforge/db";
 import { mkdtemp, writeFile, rm, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decideCodexAuthMerge, readSubscriptionAccountId, withAccountHomeSecretMutationLock } from "@crewforge/adapter-codex-local/server";
-import { decideGrokAuthMerge, parseGrokAuthPayload, hasUsableGrokAuthValue } from "@crewforge/adapter-grok-local/server";
-import { WORKSPACE_RESTORE_LOCK_TIMEOUT_CODE } from "@crewforge/adapter-utils/workspace-restore-merge";
+import { decideCodexAuthMerge, readSubscriptionAccountId, withAccountHomeSecretMutationLock } from "@corpforge/adapter-codex-local/server";
+import { decideGrokAuthMerge, parseGrokAuthPayload, hasUsableGrokAuthValue } from "@corpforge/adapter-grok-local/server";
+import { WORKSPACE_RESTORE_LOCK_TIMEOUT_CODE } from "@corpforge/adapter-utils/workspace-restore-merge";
 import { aiConnectionService } from "./ai-connections.js";
 import { secretService } from "./secrets.js";
 
@@ -26,7 +26,7 @@ export async function syncManagedAiCredentials(
   fetchCredential: () => Promise<string | null>,
 ) {
   managedAiCredentialWritebackBindingSchema.parse(binding);
-  const home = await mkdtemp(join(await realpath(tmpdir()), "crewforge-ai-credential-"));
+  const home = await mkdtemp(join(await realpath(tmpdir()), "corpforge-ai-credential-"));
   try {
     // Revocation or an explicit account replacement intentionally discards an old refresh.
     const account = async (database: Db) => {

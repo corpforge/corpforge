@@ -1,5 +1,5 @@
-import type { Db } from "@crewforge/db";
-import { heartbeatRuns } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { heartbeatRuns } from "@corpforge/db";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 const MAX_CANDIDATES_PER_POOL = 1_000;

@@ -1,5 +1,5 @@
 import type { IssueThreadInteraction } from "@/lib/issue-thread-interactions";
-import type { IssueDocument } from "@crewforge/shared";
+import type { IssueDocument } from "@corpforge/shared";
 
 export function isOutdatedPlanConfirmation(
   interaction: IssueThreadInteraction,

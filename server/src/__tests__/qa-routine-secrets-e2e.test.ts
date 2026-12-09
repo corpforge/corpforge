@@ -32,7 +32,7 @@ import {
   routineRuns,
   routines,
   secretAccessEvents,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -50,13 +50,13 @@ if (!support.supported) {
 describeEmbedded("PAP-9522 QA: routine secrets end-to-end", () => {
   let db!: ReturnType<typeof createDb>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
-  const secretsTmpDir = path.join(os.tmpdir(), `crewforge-qa-routine-secrets-${randomUUID()}`);
-  const previousKeyFile = process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
+  const secretsTmpDir = path.join(os.tmpdir(), `corpforge-qa-routine-secrets-${randomUUID()}`);
+  const previousKeyFile = process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
 
   beforeAll(async () => {
     mkdirSync(secretsTmpDir, { recursive: true });
-    process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = path.join(secretsTmpDir, "master.key");
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-qa-routine-secrets-");
+    process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = path.join(secretsTmpDir, "master.key");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-qa-routine-secrets-");
     db = createDb(tempDb.connectionString);
   }, 30_000);
 
@@ -77,8 +77,8 @@ describeEmbedded("PAP-9522 QA: routine secrets end-to-end", () => {
 
   afterAll(async () => {
     await tempDb?.cleanup();
-    if (previousKeyFile === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
-    else process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = previousKeyFile;
+    if (previousKeyFile === undefined) delete process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
+    else process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = previousKeyFile;
     rmSync(secretsTmpDir, { recursive: true, force: true });
   });
 

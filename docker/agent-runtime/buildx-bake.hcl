@@ -3,7 +3,7 @@ group "default" {
 }
 
 variable "VERSION" { default = "dev" }
-variable "REGISTRY" { default = "ghcr.io/crewforge" }
+variable "REGISTRY" { default = "ghcr.io/corpforge" }
 
 target "base" {
   context = "."
@@ -21,7 +21,7 @@ target "claude" {
     BASE_TAG = "${VERSION}"
   }
   contexts = {
-    "crewforge/agent-runtime-base:${VERSION}" = "target:base"
+    "corpforge/agent-runtime-base:${VERSION}" = "target:base"
   }
 }
 
@@ -34,7 +34,7 @@ target "codex" {
     BASE_TAG = "${VERSION}"
   }
   contexts = {
-    "crewforge/agent-runtime-base:${VERSION}" = "target:base"
+    "corpforge/agent-runtime-base:${VERSION}" = "target:base"
   }
 }
 
@@ -47,7 +47,7 @@ target "gemini" {
     BASE_TAG = "${VERSION}"
   }
   contexts = {
-    "crewforge/agent-runtime-base:${VERSION}" = "target:base"
+    "corpforge/agent-runtime-base:${VERSION}" = "target:base"
   }
 }
 
@@ -60,7 +60,7 @@ target "opencode" {
     BASE_TAG = "${VERSION}"
   }
   contexts = {
-    "crewforge/agent-runtime-base:${VERSION}" = "target:base"
+    "corpforge/agent-runtime-base:${VERSION}" = "target:base"
   }
 }
 
@@ -73,7 +73,7 @@ target "pi" {
     BASE_TAG = "${VERSION}"
   }
   contexts = {
-    "crewforge/agent-runtime-base:${VERSION}" = "target:base"
+    "corpforge/agent-runtime-base:${VERSION}" = "target:base"
   }
 }
 
@@ -86,6 +86,6 @@ target "hermes" {
     BASE_TAG = "${VERSION}"
   }
   contexts = {
-    "crewforge/agent-runtime-base:${VERSION}" = "target:base"
+    "corpforge/agent-runtime-base:${VERSION}" = "target:base"
   }
 }

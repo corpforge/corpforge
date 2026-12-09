@@ -21,7 +21,7 @@ import {
   isArtifactReviewDocumentKey,
   type Issue,
   type IssueDocument,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   Globe,
   AppWindow,

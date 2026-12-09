@@ -1,12 +1,12 @@
-import { getAppDefinitionForApplicationKey, isConnectorFeatureEnabled } from "@crewforge/shared";
-import { isMemoryConnectorId } from "@crewforge/shared";
+import { getAppDefinitionForApplicationKey, isConnectorFeatureEnabled } from "@corpforge/shared";
+import { isMemoryConnectorId } from "@corpforge/shared";
 import { instanceSettingsService } from "../../instance-settings.js";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { toolApplications, toolConnections } from "@crewforge/db";
-import { getConnectableAppDefinition } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { toolApplications, toolConnections } from "@corpforge/db";
+import { getConnectableAppDefinition } from "@corpforge/shared";
 import { forbidden, unprocessable } from "../../../errors.js";
-import { isRetiredComposioConnection, RETIRED_COMPOSIO_MESSAGE } from "@crewforge/shared";
+import { isRetiredComposioConnection, RETIRED_COMPOSIO_MESSAGE } from "@corpforge/shared";
 
 export function assertSupportedConnection(connection: typeof toolConnections.$inferSelect) {
   if (isRetiredComposioConnection(connection)) {

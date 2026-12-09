@@ -89,7 +89,7 @@ describe("auth routes", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       session: {
-        id: "crewforge:session:user-1",
+        id: "corpforge:session:user-1",
         userId: "user-1",
       },
       user: baseUser,
@@ -282,7 +282,7 @@ describe("auth routes", () => {
     });
   });
 
-  it("accepts Crewforge asset paths for avatars", async () => {
+  it("accepts CorpForge asset paths for avatars", async () => {
     const app = await createApp(
       {
         type: "board",

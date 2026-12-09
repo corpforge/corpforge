@@ -5,16 +5,16 @@ import { notifyUnsafeWorkspaceExportRecovery } from "./unsafe-workspace-export-n
 import { writeExecutionControl } from "./execution-control-notifications.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 import { and, desc, eq, inArray, isNull, isNotNull, or, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { heartbeatRuns, issueRecoveryActions, nativeRunFinalizations, workspaceOperations } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { heartbeatRuns, issueRecoveryActions, nativeRunFinalizations, workspaceOperations } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 import type {
   IssueRecoveryAction,
   IssueRecoveryActionKind,
   IssueRecoveryActionOwnerType,
   IssueRecoveryActionOutcome,
   IssueRecoveryActionStatus,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import { isNativeWorkspaceFinalizationOperationActive } from "./workspace-operations.js";
 import { exhaustedSystemRecoveryAction, readSystemRecovery } from "./system-recovery-state.js";

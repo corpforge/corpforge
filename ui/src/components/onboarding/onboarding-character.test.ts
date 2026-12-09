@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { appearanceForPalette } from "@crewforge/shared";
-import { CAP_V1_COLORS } from "@crewforge/shared/cliplab/palette-tokens";
-import { CREWFORGE_CHARACTER } from "@crewforge/shared/cliplab/character";
+import { appearanceForPalette } from "@corpforge/shared";
+import { CAP_V1_COLORS } from "@corpforge/shared/cliplab/palette-tokens";
+import { CORPFORGE_CHARACTER } from "@corpforge/shared/cliplab/character";
 import exported from "@/assets/cliplab/onboarding.character.json";
 import { colorOnboardingDefinition, resolveOnboardingSequences, sequenceDuration, sequenceLeadIn } from "./onboarding-character";
 
-const definition = CREWFORGE_CHARACTER;
+const definition = CORPFORGE_CHARACTER;
 
 describe("onboarding character export", () => {
   it("is the same export the shared engine renders everywhere", () => {
-    expect(JSON.parse(JSON.stringify(CREWFORGE_CHARACTER))).toEqual(exported);
+    expect(JSON.parse(JSON.stringify(CORPFORGE_CHARACTER))).toEqual(exported);
   });
 
   it("carries the three sequences the arc plays, with the wake as its one-shot", () => {

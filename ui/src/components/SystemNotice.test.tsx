@@ -34,7 +34,7 @@ describe("SystemNotice", () => {
     const node = render(
       <SystemNotice
         tone="warning"
-        body="Crewforge needs a disposition before this issue can continue."
+        body="CorpForge needs a disposition before this issue can continue."
       />,
     );
 
@@ -42,7 +42,7 @@ describe("SystemNotice", () => {
     expect(status.length).toBe(1);
     expect(status[0]?.getAttribute("aria-label")).toBe("System warning");
     expect(node.textContent).toContain(
-      "Crewforge needs a disposition before this issue can continue.",
+      "CorpForge needs a disposition before this issue can continue.",
     );
   });
 

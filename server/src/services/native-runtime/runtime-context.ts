@@ -12,24 +12,24 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
-import { companySkillVersions, heartbeatRuns, type Db } from "@crewforge/db";
-import type { CrewforgeSkillEntry } from "@crewforge/adapter-utils/server-utils";
-import { isToolConnectionAttentionHealth } from "@crewforge/shared";
+import { companySkillVersions, heartbeatRuns, type Db } from "@corpforge/db";
+import type { CorpforgeSkillEntry } from "@corpforge/adapter-utils/server-utils";
+import { isToolConnectionAttentionHealth } from "@corpforge/shared";
 import {
-  CREWFORGE_OPERATIONAL_SKILL_KEY,
-  resolveCrewforgeDesiredSkillNames,
-} from "@crewforge/adapter-utils/server-utils";
+  CORPFORGE_OPERATIONAL_SKILL_KEY,
+  resolveCorpforgeDesiredSkillNames,
+} from "@corpforge/adapter-utils/server-utils";
 import {
   NATIVE_RUNTIME_ASSET_SCHEMA,
-  CREWFORGE_EXECUTION_PROMPT,
-  CREWFORGE_EXECUTION_PROMPT_REVISION,
+  CORPFORGE_EXECUTION_PROMPT,
+  CORPFORGE_EXECUTION_PROMPT_REVISION,
   canonicalNativeRuntimeContextDigest,
   nativeRuntimePromptDigest,
   parseNativeRuntimeContext,
   type NativeRuntimeAssetReference,
   type NativeRuntimeContextSnapshot,
-} from "../../vendor/crewforge-runner/index.js";
-import { resolveCrewforgeInstanceRoot } from "../../home-paths.js";
+} from "../../vendor/corpforge-runner/index.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { agentInstructionsService, agentInstructionsBundleMode } from "../agent-instructions.js";
 import { agentInstructionRevisionService } from "../agent-instruction-revisions.js";
 import { toolAccessService } from "../tool-access.js";
@@ -101,12 +101,12 @@ export async function materializeAsset(files: AssetFile[]): Promise<NativeRuntim
     const totalBytes = manifestFiles.reduce((sum, file) => sum + file.size, 0);
     if (!manifestFiles.length || manifestFiles.length > MAX_ASSET_FILES || totalBytes > MAX_ASSET_BYTES) throw new Error("runtime context bundle is empty or exceeds its bound");
     const assetDigest = sha256(JSON.stringify(manifestFiles));
-    const manifestText = `${JSON.stringify({ schema: "crewforge.runtime-asset-manifest.v1", digest: assetDigest, fileCount: manifestFiles.length, totalBytes, files: manifestFiles })}\n`;
+    const manifestText = `${JSON.stringify({ schema: "corpforge.runtime-asset-manifest.v1", digest: assetDigest, fileCount: manifestFiles.length, totalBytes, files: manifestFiles })}\n`;
     const manifestDigest = sha256(manifestText);
     return { sorted, manifestFiles, totalBytes, assetDigest, manifestText, manifestDigest };
   });
   return withRuntimeAssetUse(assetDigest, async function publishOrReuse(locked): Promise<NativeRuntimeAssetReference> {
-    const assetsRoot = path.join(resolveCrewforgeInstanceRoot(), "runtime-context-assets");
+    const assetsRoot = path.join(resolveCorpforgeInstanceRoot(), "runtime-context-assets");
     const rootPath = path.join(assetsRoot, "bundles", assetDigest);
     const manifestPath = path.join(assetsRoot, "manifests", `${assetDigest}.json`);
     const existing = await measureRunPhase("runtime_context.asset_cache", () => fs.readFile(manifestPath, "utf8").catch(() => null));
@@ -245,9 +245,9 @@ export async function rehydratePinnedSkillAssets(
   return { ...context, skills };
 }
 
-export async function materializeSelectedSkills(runtimeConfig: Record<string, unknown>, entries: CrewforgeSkillEntry[], omitLegacy: boolean) {
-  const desiredKeys = resolveCrewforgeDesiredSkillNames(runtimeConfig, entries).filter(
-    (key) => !omitLegacy || key !== CREWFORGE_OPERATIONAL_SKILL_KEY,
+export async function materializeSelectedSkills(runtimeConfig: Record<string, unknown>, entries: CorpforgeSkillEntry[], omitLegacy: boolean) {
+  const desiredKeys = resolveCorpforgeDesiredSkillNames(runtimeConfig, entries).filter(
+    (key) => !omitLegacy || key !== CORPFORGE_OPERATIONAL_SKILL_KEY,
   );
   const byKey = new Map(entries.map((entry) => [entry.key, entry]));
   return Promise.all(desiredKeys.sort().map(async (key) => {
@@ -318,21 +318,21 @@ export async function resolveNativeRuntimeMcpSnapshot(input: { db: Db; agent: Pi
   return { assignmentSetId: `sha256:${assignmentDigest}`, digest: assignmentDigest, bindingId: assignment.connections.length ? `native-mcp:${input.runId}` : null };
 }
 
-export async function buildNativeRuntimeContext(input: { db: Db; agent: RuntimeAgent; runId: string; runtimeConfig: Record<string, unknown>; runtimeSkillEntries: CrewforgeSkillEntry[]; instructionWorkingCopy?: { rootPath: string; entryPath: string; kind?: "agent_files" } }): Promise<NativeRuntimeContextSnapshot> {
+export async function buildNativeRuntimeContext(input: { db: Db; agent: RuntimeAgent; runId: string; runtimeConfig: Record<string, unknown>; runtimeSkillEntries: CorpforgeSkillEntry[]; instructionWorkingCopy?: { rootPath: string; entryPath: string; kind?: "agent_files" } }): Promise<NativeRuntimeContextSnapshot> {
   const preconfigured = input.runtimeConfig.homeMode === "preconfigured";
   const emptyMcpDigest = sha256("preconfigured");
   const [instructions, skills, mcp] = await Promise.all([
     measureRunPhase("runtime_context.instructions", () => materializeInstructionBundle(input.db, input.agent, input.instructionWorkingCopy?.kind === "agent_files")),
-    measureRunPhase("runtime_context.skills", () => preconfigured ? [] : materializeSelectedSkills(input.runtimeConfig, input.runtimeSkillEntries, input.agent.adapterType === "crewforge_runner")),
+    measureRunPhase("runtime_context.skills", () => preconfigured ? [] : materializeSelectedSkills(input.runtimeConfig, input.runtimeSkillEntries, input.agent.adapterType === "corpforge_runner")),
     measureRunPhase("runtime_context.mcp", () => preconfigured ? { assignmentSetId: `sha256:${emptyMcpDigest}`, digest: emptyMcpDigest, bindingId: null } : resolveNativeRuntimeMcpSnapshot({ db: input.db, agent: input.agent, runId: input.runId })),
   ]);
   const snapshot = {
-    prompt: { revision: CREWFORGE_EXECUTION_PROMPT_REVISION, text: CREWFORGE_EXECUTION_PROMPT, digest: nativeRuntimePromptDigest() },
+    prompt: { revision: CORPFORGE_EXECUTION_PROMPT_REVISION, text: CORPFORGE_EXECUTION_PROMPT, digest: nativeRuntimePromptDigest() },
     instructions: { ...instructions, ...(input.instructionWorkingCopy ? { workingCopy: input.instructionWorkingCopy } : {}) },
     skills,
     mcp,
-    ...(input.runtimeConfig.crewforgeConnectionInstructions ? {
-      connectionInstructions: input.runtimeConfig.crewforgeConnectionInstructions as { text: string; digest: string },
+    ...(input.runtimeConfig.corpforgeConnectionInstructions ? {
+      connectionInstructions: input.runtimeConfig.corpforgeConnectionInstructions as { text: string; digest: string },
     } : {}),
   };
   return parseNativeRuntimeContext({ ...snapshot, aggregateDigest: canonicalNativeRuntimeContextDigest(snapshot) });

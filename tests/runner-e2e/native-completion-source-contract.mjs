@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 export const NATIVE_COMPLETION_SOURCE_CONTRACT = {
-  "schema": "crewforge.native-completion-source-contract.v1",
+  "schema": "corpforge.native-completion-source-contract.v1",
   "baseSha": "59c07ede72dc08b8aba149a01cc11e0b7a204621",
   "archiveSha": "9138f570c341c251a5727c32d6615ce238bc8e03",
   "shallowParentAnchors": {
@@ -13,44 +13,44 @@ export const NATIVE_COMPLETION_SOURCE_CONTRACT = {
   },
   "variants": {
     "candidate": {
-      "packages/crewforge-runner/src/contracts/completion-result.ts": "bd4bb79d2be5c4ee3765df67dfb4da98ef95bc532cac872be40cb41a6bff6cda",
-      "packages/crewforge-runner/src/drivers/codex/codex-driver-values.ts": "aff3b3d2d626fbaf504a7e46adb27cb8127d0afbc62a8ed58111938f1293de7d",
-      "packages/crewforge-runner/src/drivers/runner-tool-bridge.ts": "4cca0d7837e0f5a1f709abb0ba3982227288a01abd16a08107337416fde4a9e2",
-      "packages/crewforge-runner/src/drivers/opencode/mcp-bridge.ts": "ec1cd94c17be22d0556d4586fa6407b28e2309ed7c2437d95a32beeb0755cc4f",
+      "packages/corpforge-runner/src/contracts/completion-result.ts": "bd4bb79d2be5c4ee3765df67dfb4da98ef95bc532cac872be40cb41a6bff6cda",
+      "packages/corpforge-runner/src/drivers/codex/codex-driver-values.ts": "aff3b3d2d626fbaf504a7e46adb27cb8127d0afbc62a8ed58111938f1293de7d",
+      "packages/corpforge-runner/src/drivers/runner-tool-bridge.ts": "4cca0d7837e0f5a1f709abb0ba3982227288a01abd16a08107337416fde4a9e2",
+      "packages/corpforge-runner/src/drivers/opencode/mcp-bridge.ts": "ec1cd94c17be22d0556d4586fa6407b28e2309ed7c2437d95a32beeb0755cc4f",
       "server/src/services/native-runtime/native-session-resume.ts": "5b27465e1a328412770fc27c4bc637e88b62022adc6a67709bb74187eadc465b",
-      "packages/crewforge-runner/src/contracts/completion-result.test.ts": "42bd18105505da7fd7963311bf862002df7158f8c0cf2a81b927dff4c47ac500",
-      "packages/crewforge-runner/src/drivers/codex/codex-app-server-driver.lifecycle.test.ts": "2b15425514d8e3316baec48b8ce118394acf67d97b76cbab2a99916fc4e8e1d2",
-      "packages/crewforge-runner/src/drivers/runner-tool-bridge.test.ts": "097d4973ac4ca200e82af31aece0f9d5531e1756ffe739d4422bd8f65d479232",
-      "packages/crewforge-runner/src/drivers/opencode/mcp-bridge.test.ts": "533dd12ea00c61e012f5d596e03080fa1aaf63375ad7602c0de4e0a6c8370400",
-      "packages/crewforge-runner/src/live/runnerd-codex-transport.test.ts": "8546181e5b3a63a194ee9ea0fc99c2bd97562f0c105fffde298fa6d74b22e83b",
+      "packages/corpforge-runner/src/contracts/completion-result.test.ts": "42bd18105505da7fd7963311bf862002df7158f8c0cf2a81b927dff4c47ac500",
+      "packages/corpforge-runner/src/drivers/codex/codex-app-server-driver.lifecycle.test.ts": "2b15425514d8e3316baec48b8ce118394acf67d97b76cbab2a99916fc4e8e1d2",
+      "packages/corpforge-runner/src/drivers/runner-tool-bridge.test.ts": "097d4973ac4ca200e82af31aece0f9d5531e1756ffe739d4422bd8f65d479232",
+      "packages/corpforge-runner/src/drivers/opencode/mcp-bridge.test.ts": "533dd12ea00c61e012f5d596e03080fa1aaf63375ad7602c0de4e0a6c8370400",
+      "packages/corpforge-runner/src/live/runnerd-codex-transport.test.ts": "8546181e5b3a63a194ee9ea0fc99c2bd97562f0c105fffde298fa6d74b22e83b",
       "server/src/services/native-runtime/native-session-resume.test.ts": "57b498d76bc89801edc81d700cd87660a16074ae8bb8a43aa566205cc377d7b4"
     },
     "historical": {
-      "packages/crewforge-runner/src/contracts/completion-result.ts": "00a684f9aea87f68eabf0974681c52461bc308631a1252a89c4ed087d7158b28",
-      "packages/crewforge-runner/src/drivers/codex/codex-driver-values.ts": "87929dd81b6fdc44fb46e5b14ac775ca7244354587028b3bd356a617dcf31907",
-      "packages/crewforge-runner/src/drivers/runner-tool-bridge.ts": "966696d39eb9554e5f40bd1d89d31efc426c3c01d2ce883b3b6e968db8480088",
-      "packages/crewforge-runner/src/drivers/opencode/mcp-bridge.ts": "7080ae2896fe7a81fdf1a1c4f7fcd1773611cbd3336896b5f9e861c5b0aa0ed4",
+      "packages/corpforge-runner/src/contracts/completion-result.ts": "00a684f9aea87f68eabf0974681c52461bc308631a1252a89c4ed087d7158b28",
+      "packages/corpforge-runner/src/drivers/codex/codex-driver-values.ts": "87929dd81b6fdc44fb46e5b14ac775ca7244354587028b3bd356a617dcf31907",
+      "packages/corpforge-runner/src/drivers/runner-tool-bridge.ts": "966696d39eb9554e5f40bd1d89d31efc426c3c01d2ce883b3b6e968db8480088",
+      "packages/corpforge-runner/src/drivers/opencode/mcp-bridge.ts": "7080ae2896fe7a81fdf1a1c4f7fcd1773611cbd3336896b5f9e861c5b0aa0ed4",
       "server/src/services/native-runtime/native-session-resume.ts": "72b4f2e19c01a83ccd52e21102d2c5422265eec84b589ea75a7cffe40d1d0b8d",
-      "packages/crewforge-runner/src/contracts/completion-result.test.ts": "7c615dc36ad07b7659c3605f94fec89ae592727ce078a62fa45eb1bb549f26d5",
-      "packages/crewforge-runner/src/drivers/codex/codex-app-server-driver.lifecycle.test.ts": "0b7e8b7a552d6a3d74d761e0e68b720ed02d621ded41a1c2076ca3fda0f96d0c",
-      "packages/crewforge-runner/src/drivers/runner-tool-bridge.test.ts": "1ce59108e0cfef78fa71f0da9b46af70fd7bf3887d4a662556afc072d2351653",
-      "packages/crewforge-runner/src/drivers/opencode/mcp-bridge.test.ts": "bb1b0447cca30f3a2984e9e832949108c43cefa35d765440d07ee8098be4ef0c",
-      "packages/crewforge-runner/src/live/runnerd-codex-transport.test.ts": "624bbac680e1dfc87fff9fab71501e8208e0bdbc6aefcb45a008b8e6c9030a27",
+      "packages/corpforge-runner/src/contracts/completion-result.test.ts": "7c615dc36ad07b7659c3605f94fec89ae592727ce078a62fa45eb1bb549f26d5",
+      "packages/corpforge-runner/src/drivers/codex/codex-app-server-driver.lifecycle.test.ts": "0b7e8b7a552d6a3d74d761e0e68b720ed02d621ded41a1c2076ca3fda0f96d0c",
+      "packages/corpforge-runner/src/drivers/runner-tool-bridge.test.ts": "1ce59108e0cfef78fa71f0da9b46af70fd7bf3887d4a662556afc072d2351653",
+      "packages/corpforge-runner/src/drivers/opencode/mcp-bridge.test.ts": "bb1b0447cca30f3a2984e9e832949108c43cefa35d765440d07ee8098be4ef0c",
+      "packages/corpforge-runner/src/live/runnerd-codex-transport.test.ts": "624bbac680e1dfc87fff9fab71501e8208e0bdbc6aefcb45a008b8e6c9030a27",
       "server/src/services/native-runtime/native-session-resume.test.ts": "ddd60db81cdb8d17a2b31ea934779687708b927f877f3fb6d0c249ceb805be62"
     }
   },
   "fixedContext": {
-    "server/src/onboarding-assets/default/AGENTS.md": "90ba88051bb778108cc718811be0e3e111a9da8f81d6c606e34ba36a422de034",
+    "server/src/onboarding-assets/default/AGENTS.md": "a1b51d4f0b1bb06885132c5fa3fc042f60785cbb9aec37260a7eacd755885e19",
     "packages/adapter-utils/src/server-utils.ts": "916e879f70a90d31c89bc1486d5f84807c4ecafeab62961f67d84d1ebec7a173",
-    "skills/crewforge/SKILL.md": "19b4e17bc6588b087efce63673c3f2839ac09dba9c072f56b8e90924a66856de",
+    "skills/corpforge/SKILL.md": "19b4e17bc6588b087efce63673c3f2839ac09dba9c072f56b8e90924a66856de",
     "server/src/services/onboarding-first-task-assets.ts": "c7fd1db7ed97850bd67e48a4d8c1470c8ff801f895f4f665b84690978f19b47e",
     "server/src/services/default-agent-instructions.ts": "8bd3b59f900c132db5ed89b96524f35ba7c8dafb9d58db1dac888430f08c4d63",
-    "packages/crewforge-runner/src/contracts/runtime-context.ts": "a17e30a69f3cb38fba00c37e1a06753d723651a004e6050c9e77ae202a61264b",
-    "packages/crewforge-runner/src/backends/runtime-context.ts": "e7c46e81cc9c93f9a4f805b5091ef08c59ea70c62f208cfda70d6edeed363898",
+    "packages/corpforge-runner/src/contracts/runtime-context.ts": "a17e30a69f3cb38fba00c37e1a06753d723651a004e6050c9e77ae202a61264b",
+    "packages/corpforge-runner/src/backends/runtime-context.ts": "e7c46e81cc9c93f9a4f805b5091ef08c59ea70c62f208cfda70d6edeed363898",
     "server/src/services/native-runtime/native-execution-input.ts": "e346bf3f163dfc5374c3c90fb515c1db6847bbab69fb59a49d73227478cef70d",
     "server/src/services/native-runtime/completion-contracts.ts": "b1f4f7a9b04fea902c23313adb296e67f202ee5878424f85a7d0cebcb775ab69",
     "server/src/services/native-runtime/runtime-context.ts": "13f71f749ad6a3a0612e3e268fdc2bc58ee26f70399dd120b1341abf00d1847b",
-    "packages/crewforge-runner/src/drivers/codex/codex-app-server-driver-impl.ts": "1a3b80e9b155a1e7e1f72313ad41bb0a397d6d42cb6aedf23704c1cf9121c0b8"
+    "packages/corpforge-runner/src/drivers/codex/codex-app-server-driver-impl.ts": "1a3b80e9b155a1e7e1f72313ad41bb0a397d6d42cb6aedf23704c1cf9121c0b8"
   }
 };
 export const NATIVE_COMPLETION_FIXTURE_FILES = [
@@ -91,33 +91,33 @@ export const NATIVE_COMPLETION_FIXTURE_FILES = [
   "tests/runner-e2e/vitest.config.ts"
 ];
 export const NATIVE_COMPLETION_MANIFEST_FILES = [
-  "packages/crewforge-runner/scripts/generate-capability-contract.mjs",
-  "packages/crewforge-runner/scripts/check-capability-inventory.mjs",
-  "packages/crewforge-runner/scripts/lib/capability-inventory.mjs",
-  "packages/crewforge-runner/spec/capability/source-contract.json",
-  "packages/crewforge-runner/spec/capability/capabilities.yaml",
-  "packages/crewforge-runner/spec/capability/eval-traceability.yaml",
-  "packages/crewforge-runner/spec/capability/mcp-tool-map.yaml",
-  "packages/crewforge-runner/spec/capability/inventory.schema.json",
-  "packages/crewforge-runner/src/generated/capability-contract.ts",
-  "packages/crewforge-runner/docs/capability-contract.md",
+  "packages/corpforge-runner/scripts/generate-capability-contract.mjs",
+  "packages/corpforge-runner/scripts/check-capability-inventory.mjs",
+  "packages/corpforge-runner/scripts/lib/capability-inventory.mjs",
+  "packages/corpforge-runner/spec/capability/source-contract.json",
+  "packages/corpforge-runner/spec/capability/capabilities.yaml",
+  "packages/corpforge-runner/spec/capability/eval-traceability.yaml",
+  "packages/corpforge-runner/spec/capability/mcp-tool-map.yaml",
+  "packages/corpforge-runner/spec/capability/inventory.schema.json",
+  "packages/corpforge-runner/src/generated/capability-contract.ts",
+  "packages/corpforge-runner/docs/capability-contract.md",
   ...["capabilities.yaml", "mcp-tool-map.yaml", "eval-traceability.yaml", "capability-contract.md", "downstream-handoff.md"]
-    .map(file => `packages/crewforge-runner/generated/capability/${file}`),
+    .map(file => `packages/corpforge-runner/generated/capability/${file}`),
 ];
 export const NATIVE_COMPLETION_SOURCE_FILES = [...new Set([
   ...Object.keys(NATIVE_COMPLETION_SOURCE_CONTRACT.variants.candidate),
   ...Object.keys(NATIVE_COMPLETION_SOURCE_CONTRACT.fixedContext),
   ...NATIVE_COMPLETION_FIXTURE_FILES, ...NATIVE_COMPLETION_MANIFEST_FILES,
   "scripts/ensure-plugin-build-deps.mjs",
-  "packages/crewforge-runner/scripts/build-verified-provider-entrypoints.mjs",
-  "packages/crewforge-runner/src/live/runnerd-codex-transport.ts",
-  "packages/crewforge-runner/src/drivers/acpx/qualified-profiles.ts",
-  "packages/crewforge-runner/src/drivers/opencode/opencode-server-driver.ts",
+  "packages/corpforge-runner/scripts/build-verified-provider-entrypoints.mjs",
+  "packages/corpforge-runner/src/live/runnerd-codex-transport.ts",
+  "packages/corpforge-runner/src/drivers/acpx/qualified-profiles.ts",
+  "packages/corpforge-runner/src/drivers/opencode/opencode-server-driver.ts",
   "packages/adapters/codex-local/src/index.ts", "packages/adapters/claude-local/src/index.ts",
-  "packages/crewforge-runner/package.json", "tsconfig.base.json",
-  "packages/crewforge-runner/runner/crates/runner-core/src/provider_events.rs",
-  "packages/crewforge-runner/runner/Cargo.toml", "packages/crewforge-runner/runner/Cargo.lock",
-  "packages/crewforge-runner/runner/crates/runner-core/Cargo.toml",
+  "packages/corpforge-runner/package.json", "tsconfig.base.json",
+  "packages/corpforge-runner/runner/crates/runner-core/src/provider_events.rs",
+  "packages/corpforge-runner/runner/Cargo.toml", "packages/corpforge-runner/runner/Cargo.lock",
+  "packages/corpforge-runner/runner/crates/runner-core/Cargo.toml",
 ])].sort();
 
 export const nativeSourceSha256 = bytes => createHash("sha256").update(bytes).digest("hex");

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { isOpenCodeUnknownSessionError, parseOpenCodeJsonl } from "@crewforge/adapter-opencode-local/server";
-import { parseOpenCodeStdoutLine } from "@crewforge/adapter-opencode-local/ui";
-import { printOpenCodeStreamEvent } from "@crewforge/adapter-opencode-local/cli";
+import { isOpenCodeUnknownSessionError, parseOpenCodeJsonl } from "@corpforge/adapter-opencode-local/server";
+import { parseOpenCodeStdoutLine } from "@corpforge/adapter-opencode-local/ui";
+import { printOpenCodeStreamEvent } from "@corpforge/adapter-opencode-local/cli";
 
 describe("opencode_local parser", () => {
   it("extracts session, summary, usage, cost, and terminal error message", () => {

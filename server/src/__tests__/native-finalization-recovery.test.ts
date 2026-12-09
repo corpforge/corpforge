@@ -16,21 +16,21 @@ import {
   statusDecisions,
   workAssessments,
   workspaceOperations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   CONTROL_PLANE_CONFORMANCE_OPEN,
   CONTROL_PLANE_CONFORMANCE_RESULT,
   CONTROL_PLANE_CONFORMANCE_TERMINAL,
-} from "../vendor/crewforge-runner/testing.js";
+} from "../vendor/corpforge-runner/testing.js";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import {
   reconcileNativeFinalizations,
   reconcileRetainedNativeSessionCleanups,
 } from "../services/native-runtime/native-finalization-reconciler.js";
-import { CrewforgeControlPlanePort } from "../services/native-runtime/crewforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../services/native-runtime/corpforge-control-plane-port.js";
 import { assertRetainedNativeSourceArchiveSettled, reconcileRetainedNativeSessionCleanup } from "../services/native-runtime/native-session-executor.js";
 
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_NATIVE_FINALIZATION_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_NATIVE_FINALIZATION_TEST_DATABASE_URL");
 
 describe("P6-16/P6-25/P6-28 native finalization recovery", () => {
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
@@ -45,7 +45,7 @@ describe("P6-16/P6-25/P6-28 native finalization recovery", () => {
   const staleRunId = "72000000-0000-4000-8000-000000000015";
 
   beforeAll(async () => {
-    if (!external) temporary = await startEmbeddedPostgresTestDatabase("crewforge-native-recovery-");
+    if (!external) temporary = await startEmbeddedPostgresTestDatabase("corpforge-native-recovery-");
     db = createDb(external ?? temporary.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Native recovery", issuePrefix: "NRC" });
     await db.insert(agents).values({
@@ -68,7 +68,7 @@ describe("P6-16/P6-25/P6-28 native finalization recovery", () => {
       companyId,
       issueId,
       revision: 1,
-      schemaVersion: "crewforge.completion-contract.v1",
+      schemaVersion: "corpforge.completion-contract.v1",
       policyVersion: "phase6-v1",
       risk: "standard",
       completionAuthority: "server_arbiter",
@@ -96,7 +96,7 @@ describe("P6-16/P6-25/P6-28 native finalization recovery", () => {
       completionContractSha256: "native-recovery-contract",
       contextSnapshot: { issueId },
     });
-    const port = new CrewforgeControlPlanePort(db, {
+    const port = new CorpforgeControlPlanePort(db, {
       companyId,
       issueId,
       runId,
@@ -146,7 +146,7 @@ describe("P6-16/P6-25/P6-28 native finalization recovery", () => {
       companyId,
       issueId: staleIssueId,
       revision: 1,
-      schemaVersion: "crewforge.completion-contract.v1",
+      schemaVersion: "corpforge.completion-contract.v1",
       policyVersion: "phase6-v1",
       risk: "standard",
       completionAuthority: "server_arbiter",
@@ -174,7 +174,7 @@ describe("P6-16/P6-25/P6-28 native finalization recovery", () => {
       completionContractSha256: "stale-finalizer-contract",
       contextSnapshot: { issueId: staleIssueId },
     });
-    const stalePort = new CrewforgeControlPlanePort(db, {
+    const stalePort = new CorpforgeControlPlanePort(db, {
       companyId,
       issueId: staleIssueId,
       runId: staleRunId,
@@ -361,7 +361,7 @@ describe("retained native cleanup discovery", () => {
 
   beforeAll(async () => {
     if (!external) temporary = await startEmbeddedPostgresTestDatabase(
-      "crewforge-native-cleanup-sweep-",
+      "corpforge-native-cleanup-sweep-",
     );
     db = createDb(external ?? temporary.connectionString);
     await db
@@ -418,7 +418,7 @@ describe("retained native cleanup discovery", () => {
       companyId: owner.companyId,
       issueId,
       revision: options.revision ?? 1,
-      schemaVersion: "crewforge.completion-contract.v1",
+      schemaVersion: "corpforge.completion-contract.v1",
       policyVersion: "phase6-v3",
       risk: "standard",
       completionAuthority: "server_arbiter",

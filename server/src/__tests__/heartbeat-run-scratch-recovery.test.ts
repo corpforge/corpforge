@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { agents, companies, createDb, heartbeatRunEvents, heartbeatRuns } from "@crewforge/db";
+import { agents, companies, createDb, heartbeatRunEvents, heartbeatRuns } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 
 vi.mock("../telemetry.ts", () => ({ getTelemetryClient: () => ({ track: vi.fn() }) }));
@@ -35,10 +35,10 @@ describeEmbeddedPostgres("heartbeat recovery sweeps orphaned run scratch", () =>
   let scratchRoot = "";
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-run-scratch-recovery-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-run-scratch-recovery-");
     db = createDb(tempDb.connectionString);
     originalTmpdir = process.env.TMPDIR;
-    scratchRoot = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-scratch-root-"));
+    scratchRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-scratch-root-"));
     process.env.TMPDIR = scratchRoot;
   }, 20_000);
 
@@ -64,7 +64,7 @@ describeEmbeddedPostgres("heartbeat recovery sweeps orphaned run scratch", () =>
     const runId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -91,7 +91,7 @@ describeEmbeddedPostgres("heartbeat recovery sweeps orphaned run scratch", () =>
   }
 
   async function leaveScratch(run: { companyId: string; agentId: string; runId: string }, runIdInMarker = run.runId) {
-    const dir = await fs.mkdtemp(path.join(scratchRoot, `crewforge-run-x-${run.runId.slice(0, 12)}-`));
+    const dir = await fs.mkdtemp(path.join(scratchRoot, `corpforge-run-x-${run.runId.slice(0, 12)}-`));
     await fs.writeFile(
       path.join(dir, HEARTBEAT_RUN_SCRATCH_MARKER),
       JSON.stringify({
@@ -116,7 +116,7 @@ describeEmbeddedPostgres("heartbeat recovery sweeps orphaned run scratch", () =>
     const queuedDir = await leaveScratch(queued);
     const malformedDir = await leaveScratch(terminal, "not-a-uuid");
     const unknownRunDir = await leaveScratch(terminal, randomUUID());
-    const unmarkedDir = await fs.mkdtemp(path.join(scratchRoot, "crewforge-run-x-unmarked-"));
+    const unmarkedDir = await fs.mkdtemp(path.join(scratchRoot, "corpforge-run-x-unmarked-"));
 
     await heartbeatService(db).reapOrphanedRuns();
 

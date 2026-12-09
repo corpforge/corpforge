@@ -4,12 +4,12 @@ import path from "node:path";
 import { promises as fs } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { companies, companySkills, createDb, folders } from "@crewforge/db";
+import { companies, companySkills, createDb, folders } from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
-import type { CatalogSkill, CatalogSkillFile, CompanySkill } from "@crewforge/shared";
+import type { CatalogSkill, CatalogSkillFile, CompanySkill } from "@corpforge/shared";
 
 function sha256(value: string | Buffer) {
   return createHash("sha256").update(value).digest("hex");
@@ -36,8 +36,8 @@ const sampleFiles: CatalogSkillFile[] = [
 ];
 
 const sampleCatalogSkill: CatalogSkill = {
-  id: "crewforge:bundled:software-development:review",
-  key: "crewforge/bundled/software-development/review",
+  id: "corpforge:bundled:software-development:review",
+  key: "corpforge/bundled/software-development/review",
   kind: "bundled",
   category: "software-development",
   slug: "review",
@@ -57,7 +57,7 @@ const sampleCatalogSkill: CatalogSkill = {
 
 const mockCatalogService = vi.hoisted(() => ({
   getCatalogPackageMetadata: vi.fn(() => ({
-    packageName: "@crewforge/skills-catalog",
+    packageName: "@corpforge/skills-catalog",
     packageVersion: "0.3.1",
   })),
   getCatalogSkillOrThrow: vi.fn(),
@@ -81,7 +81,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
   let db!: ReturnType<typeof createDb>;
   let svc!: Awaited<ReturnType<typeof createService>>;
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
-  let oldCrewforgeHome: string | undefined;
+  let oldCorpforgeHome: string | undefined;
   const cleanupDirs = new Set<string>();
 
   async function createService() {
@@ -93,7 +93,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
     const companyId = randomUUID();
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix: `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
       requireBoardApprovalForNewAgents: false,
     });
@@ -101,16 +101,16 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
   }
 
   beforeAll(async () => {
-    oldCrewforgeHome = process.env.CREWFORGE_HOME;
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-company-skills-catalog-");
+    oldCorpforgeHome = process.env.CORPFORGE_HOME;
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-company-skills-catalog-");
     db = createDb(tempDb.connectionString);
     svc = await createService();
-  }, process.env.CREWFORGE_TEST_POSTGRES_ADMIN_URL ? 90_000 : 20_000);
+  }, process.env.CORPFORGE_TEST_POSTGRES_ADMIN_URL ? 90_000 : 20_000);
 
   beforeEach(async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-catalog-home-"));
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-catalog-home-"));
     cleanupDirs.add(home);
-    process.env.CREWFORGE_HOME = home;
+    process.env.CORPFORGE_HOME = home;
     mockCatalogService.getCatalogSkillOrThrow.mockReturnValue(sampleCatalogSkill);
     mockCatalogService.resolveCatalogSkillReference.mockReturnValue({
       skill: sampleCatalogSkill,
@@ -140,8 +140,8 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
   });
 
   afterAll(async () => {
-    if (oldCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-    else process.env.CREWFORGE_HOME = oldCrewforgeHome;
+    if (oldCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+    else process.env.CORPFORGE_HOME = oldCorpforgeHome;
     await tempDb?.cleanup();
   });
 
@@ -168,7 +168,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
         catalogKey: sampleCatalogSkill.key,
         catalogKind: "bundled",
         catalogCategory: "software-development",
-        packageName: "@crewforge/skills-catalog",
+        packageName: "@corpforge/skills-catalog",
         originHash: sampleCatalogSkill.contentHash,
         installedHash: sampleCatalogSkill.contentHash,
         auditVerdict: "pass",
@@ -181,7 +181,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
     expect(listed.find((skill) => skill.id === result.skill.id)).toMatchObject({
       catalogKind: "bundled",
       originHash: sampleCatalogSkill.contentHash,
-      packageName: "@crewforge/skills-catalog",
+      packageName: "@corpforge/skills-catalog",
       packageVersion: "0.3.1",
     });
     const folder = await db
@@ -196,7 +196,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
     });
   });
 
-  it("repairs an existing unfiled Crewforge catalog skill during inventory refresh", async () => {
+  it("repairs an existing unfiled CorpForge catalog skill during inventory refresh", async () => {
     const companyId = await createCompany();
     const installed = await svc.installFromCatalog(companyId, { catalogSkillId: sampleCatalogSkill.id });
     await db
@@ -300,13 +300,13 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
   it("restores portable catalog provenance when importing packaged skills", async () => {
     const companyId = await createCompany();
     const importedFiles = {
-      "skills/crewforge/bundled/software-development/review/SKILL.md": [
+      "skills/corpforge/bundled/software-development/review/SKILL.md": [
         "---",
         `key: "${sampleCatalogSkill.key}"`,
         'slug: "review"',
         'name: "review"',
         "metadata:",
-        "  crewforge:",
+        "  corpforge:",
         `    skillKey: "${sampleCatalogSkill.key}"`,
         '    slug: "review"',
         "    catalog:",
@@ -317,7 +317,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
         `      catalogKey: "${sampleCatalogSkill.key}"`,
         '      catalogKind: "bundled"',
         '      catalogPath: "catalog/bundled/software-development/review"',
-        '      packageName: "@crewforge/skills-catalog"',
+        '      packageName: "@corpforge/skills-catalog"',
         '      packageVersion: "0.3.1"',
         `      installedHash: "${sampleCatalogSkill.contentHash}"`,
         '      userModifiedAt: "2026-05-01T00:00:00.000Z"',
@@ -332,7 +332,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
         "# Review",
         "",
       ].join("\n"),
-      "skills/crewforge/bundled/software-development/review/references/checklist.md": sampleReferenceMarkdown,
+      "skills/corpforge/bundled/software-development/review/references/checklist.md": sampleReferenceMarkdown,
     };
 
     const [result] = await svc.importPackageFiles(companyId, importedFiles, { onConflict: "replace" });
@@ -352,7 +352,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
         catalogKey: sampleCatalogSkill.key,
         catalogKind: "bundled",
         catalogPath: "catalog/bundled/software-development/review",
-        packageName: "@crewforge/skills-catalog",
+        packageName: "@corpforge/skills-catalog",
         packageVersion: "0.3.1",
         installedHash: sampleCatalogSkill.contentHash,
         userModifiedAt: "2026-05-01T00:00:00.000Z",
@@ -558,7 +558,7 @@ describeEmbeddedPostgres("companySkillService.installFromCatalog", () => {
 
   it("rejects duplicate slug conflicts", async () => {
     const companyId = await createCompany();
-    const skillDir = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-existing-skill-"));
+    const skillDir = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-existing-skill-"));
     cleanupDirs.add(skillDir);
     await fs.writeFile(path.join(skillDir, "SKILL.md"), "# Existing\n", "utf8");
     await db.insert(companySkills).values({

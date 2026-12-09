@@ -18,7 +18,7 @@ import type {
   WorkTimelineEvent,
   WorkTimelineResult,
   WorkTimelineSpan,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export interface LayoutOptions {
   /** px per minute along the x axis (set by the zoom level). */

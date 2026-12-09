@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { definePlugin, runWorker, type PluginApiRequestInput } from "@crewforge/plugin-sdk";
+import { definePlugin, runWorker, type PluginApiRequestInput } from "@corpforge/plugin-sdk";
 
 type SmokeInput = {
   companyId: string;

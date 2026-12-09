@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Agent, AgentSkillSnapshot, CompanySkillListItem } from "@crewforge/shared";
+import type { Agent, AgentSkillSnapshot, CompanySkillListItem } from "@corpforge/shared";
 import { AgentSkillsTab } from "@/pages/agent-skills/AgentSkillsTab";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -61,8 +61,8 @@ function libSkill(key: string, name: string, description: string): CompanySkillL
 }
 
 const library: CompanySkillListItem[] = [
-  libSkill("crewforge", "Crewforge", "Coordination skill: heartbeats, checkout, comments, and routine API patterns."),
-  libSkill("design-guide", "Design guide", "Crewforge UI design system reference: tokens, typography, status colors."),
+  libSkill("corpforge", "CorpForge", "Coordination skill: heartbeats, checkout, comments, and routine API patterns."),
+  libSkill("design-guide", "Design guide", "CorpForge UI design system reference: tokens, typography, status colors."),
 ];
 
 function buildAgent(agentId: string, desiredSkills: string[]): Agent {
@@ -82,7 +82,7 @@ function buildAgent(agentId: string, desiredSkills: string[]): Agent {
       agent: "claude",
       mode: "persistent",
       permissionMode: "approve-all",
-      crewforgeSkillSync: { desiredSkills },
+      corpforgeSkillSync: { desiredSkills },
     },
     runtimeConfig: {},
     budgetMonthlyCents: 100_000,
@@ -103,19 +103,19 @@ function staleSnapshot(): AgentSkillSnapshot {
     adapterType: "acpx_local",
     supported: true,
     mode: "ephemeral",
-    desiredSkills: ["crewforge", "legacy-retired-skill"],
+    desiredSkills: ["corpforge", "legacy-retired-skill"],
     warnings: [],
     entries: [
       {
-        key: "crewforge",
-        runtimeName: "crewforge",
+        key: "corpforge",
+        runtimeName: "corpforge",
         desired: true,
         managed: true,
         state: "configured",
         origin: "company_managed",
-        originLabel: "Managed by Crewforge",
+        originLabel: "Managed by CorpForge",
         readOnly: false,
-        sourcePath: "skills/crewforge",
+        sourcePath: "skills/corpforge",
         targetPath: null,
         detail: "Will be mounted into the next ACPX Claude session.",
       },
@@ -130,19 +130,19 @@ function detectedSnapshot(): AgentSkillSnapshot {
     adapterType: "acpx_local",
     supported: true,
     mode: "ephemeral",
-    desiredSkills: ["crewforge"],
+    desiredSkills: ["corpforge"],
     warnings: [],
     entries: [
       {
-        key: "crewforge",
-        runtimeName: "crewforge",
+        key: "corpforge",
+        runtimeName: "corpforge",
         desired: true,
         managed: true,
         state: "configured",
         origin: "company_managed",
-        originLabel: "Managed by Crewforge",
+        originLabel: "Managed by CorpForge",
         readOnly: false,
-        sourcePath: "skills/crewforge",
+        sourcePath: "skills/corpforge",
         targetPath: null,
         detail: "Will be mounted into the next ACPX Claude session.",
       },
@@ -158,7 +158,7 @@ function detectedSnapshot(): AgentSkillSnapshot {
         readOnly: true,
         sourcePath: null,
         targetPath: null,
-        detail: "Detected in the adapter's skills directory; managed outside Crewforge.",
+        detail: "Detected in the adapter's skills directory; managed outside CorpForge.",
       },
     ] as AgentSkillSnapshot["entries"],
   };
@@ -195,7 +195,7 @@ const meta: Meta = {
   id: "qa-agent-skills-edge-states",
   title: "Agents and reusable capabilities/Skills and Skill Studio/QA / Agent skills edge states",
   parameters: { layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "skills/policy"
       ],
@@ -213,7 +213,7 @@ export const StaleWarning: StoryObj = {
       title="Stale desired-skill warning"
       subtitle="An enabled skill key that no longer exists in the company library renders as a compact, removable warning row."
     >
-      <EdgeState agent={buildAgent("agent-stale", ["crewforge", "legacy-retired-skill"])} snapshot={staleSnapshot()} />
+      <EdgeState agent={buildAgent("agent-stale", ["corpforge", "legacy-retired-skill"])} snapshot={staleSnapshot()} />
     </StoryFrame>
   ),
 };
@@ -223,9 +223,9 @@ export const DetectedAdapter: StoryObj = {
   render: () => (
     <StoryFrame
       title="Detected on adapter (read-only)"
-      subtitle="A user-installed skill outside Crewforge's management shows in a collapsed, read-only section with a lock icon."
+      subtitle="A user-installed skill outside CorpForge's management shows in a collapsed, read-only section with a lock icon."
     >
-      <EdgeState agent={buildAgent("agent-detected", ["crewforge"])} snapshot={detectedSnapshot()} />
+      <EdgeState agent={buildAgent("agent-detected", ["corpforge"])} snapshot={detectedSnapshot()} />
     </StoryFrame>
   ),
 };

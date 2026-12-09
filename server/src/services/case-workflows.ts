@@ -1,5 +1,5 @@
-import type { Db } from "@crewforge/db";
-import type { CaseWorkflowTransition } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import type { CaseWorkflowTransition } from "@corpforge/shared";
 import { documentService } from "./documents.js";
 import { getWorkflow, getWorkflowMetadata } from "./workflows.js";
 import { persistActivity, type ActivityPublication } from "./activity-log.js";

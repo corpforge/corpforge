@@ -2,13 +2,13 @@ import { DEFAULT_JSON_BODY_LIMIT_BYTES } from "../http/body-limits.js";
 import { parseIdleCapabilities, type IdleCapabilities } from "./idle-incoming-wake-capability.js";
 import { createHash, createPublicKey, timingSafeEqual, verify, type JsonWebKey } from "node:crypto";
 import { eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { instanceSettings } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { instanceSettings } from "@corpforge/db";
 
-export const CLOUD_RUNTIME_IDENTITY_HEADER = "x-crewforge-cloud-runtime-identity";
-export const CLOUD_RUNTIME_IDENTITY_AUDIENCE = "crewforge-runtime-identity/v1";
-export const CLOUD_RUNTIME_IDENTITY_ISSUER = "crewforge-cloud";
-export const CLOUD_RUNTIME_IDENTITY_JWS_TYPE = "crewforge-cloud-runtime-identity+jwt";
+export const CLOUD_RUNTIME_IDENTITY_HEADER = "x-corpforge-cloud-runtime-identity";
+export const CLOUD_RUNTIME_IDENTITY_AUDIENCE = "corpforge-runtime-identity/v1";
+export const CLOUD_RUNTIME_IDENTITY_ISSUER = "corpforge-cloud";
+export const CLOUD_RUNTIME_IDENTITY_JWS_TYPE = "corpforge-cloud-runtime-identity+jwt";
 
 const SINGLETON_KEY = "cloud-runtime-identity/v1";
 const MAX_ASSERTION_LIFETIME_SECONDS = 10 * 60;
@@ -79,9 +79,9 @@ function exactHttpsOrigin(value: unknown): string | null {
 }
 
 function configuredStartupOrigin(env: NodeJS.ProcessEnv): string | null {
-  const candidate = nonEmpty(env.CREWFORGE_PUBLIC_URL)
-    ?? nonEmpty(env.CREWFORGE_AUTH_PUBLIC_BASE_URL)
-    ?? nonEmpty(env.CREWFORGE_API_URL);
+  const candidate = nonEmpty(env.CORPFORGE_PUBLIC_URL)
+    ?? nonEmpty(env.CORPFORGE_AUTH_PUBLIC_BASE_URL)
+    ?? nonEmpty(env.CORPFORGE_API_URL);
   return candidate ? exactHttpsOrigin(candidate) : null;
 }
 
@@ -136,30 +136,30 @@ async function readPersistedIdentity(db: RuntimeIdentityDb): Promise<PersistedRu
 
 function applyCompatibilityEnvironment(identity: CloudRuntimeIdentitySnapshot, env: NodeJS.ProcessEnv) {
   const hostname = new URL(identity.canonicalOrigin).hostname;
-  env.CREWFORGE_PUBLIC_URL = identity.canonicalOrigin;
-  env.CREWFORGE_AUTH_PUBLIC_BASE_URL = identity.canonicalOrigin;
-  env.CREWFORGE_API_URL = identity.canonicalOrigin;
-  env.CREWFORGE_PRIMARY_HOST = hostname;
-  env.CREWFORGE_STACK_SLUG = identity.stackSlug;
+  env.CORPFORGE_PUBLIC_URL = identity.canonicalOrigin;
+  env.CORPFORGE_AUTH_PUBLIC_BASE_URL = identity.canonicalOrigin;
+  env.CORPFORGE_API_URL = identity.canonicalOrigin;
+  env.CORPFORGE_PRIMARY_HOST = hostname;
+  env.CORPFORGE_STACK_SLUG = identity.stackSlug;
 
   const existingCandidates = (() => {
     try {
-      const parsed = JSON.parse(env.CREWFORGE_RUNTIME_API_CANDIDATES_JSON ?? "[]");
+      const parsed = JSON.parse(env.CORPFORGE_RUNTIME_API_CANDIDATES_JSON ?? "[]");
       return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
     } catch {
       return [];
     }
   })();
-  env.CREWFORGE_RUNTIME_API_CANDIDATES_JSON = JSON.stringify([
+  env.CORPFORGE_RUNTIME_API_CANDIDATES_JSON = JSON.stringify([
     identity.canonicalOrigin,
     ...existingCandidates.filter((candidate) => candidate !== identity.canonicalOrigin),
   ]);
 }
 
 function assertPersistedIdentityMatchesStack(row: PersistedRuntimeIdentity, env: NodeJS.ProcessEnv) {
-  const configuredStackId = nonEmpty(env.CREWFORGE_CLOUD_STACK_ID);
+  const configuredStackId = nonEmpty(env.CORPFORGE_CLOUD_STACK_ID);
   if (!configuredStackId || configuredStackId !== row.stackId) {
-    throw new Error("Persisted Cloud runtime identity does not match CREWFORGE_CLOUD_STACK_ID");
+    throw new Error("Persisted Cloud runtime identity does not match CORPFORGE_CLOUD_STACK_ID");
   }
   if (!exactHttpsOrigin(row.previousOrigin) || !exactHttpsOrigin(row.canonicalOrigin)) {
     throw new Error("Persisted Cloud runtime identity contains an invalid origin");
@@ -179,7 +179,7 @@ export async function initializeCloudRuntimeIdentity(
   // the singleton table on that path; besides keeping the feature inert, this
   // preserves lightweight startup/test database seams that intentionally do
   // not construct a database client.
-  if (!nonEmpty(env.CREWFORGE_CLOUD_STACK_ID)) {
+  if (!nonEmpty(env.CORPFORGE_CLOUD_STACK_ID)) {
     initialized = true;
     currentIdentity = null;
     return null;
@@ -203,9 +203,9 @@ export function getCloudRuntimeIdentity(): CloudRuntimeIdentitySnapshot | null {
 /** The live canonical origin, falling back to startup configuration off Cloud. */
 export function runtimePublicOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
   if (env === process.env && currentIdentity) return currentIdentity.canonicalOrigin;
-  const candidate = nonEmpty(env.CREWFORGE_PUBLIC_URL)
-    ?? nonEmpty(env.CREWFORGE_AUTH_PUBLIC_BASE_URL)
-    ?? nonEmpty(env.CREWFORGE_API_URL);
+  const candidate = nonEmpty(env.CORPFORGE_PUBLIC_URL)
+    ?? nonEmpty(env.CORPFORGE_AUTH_PUBLIC_BASE_URL)
+    ?? nonEmpty(env.CORPFORGE_API_URL);
   if (!candidate) return null;
   try {
     return new URL(candidate).origin;
@@ -234,18 +234,18 @@ function decodeJsonPart(part: string, label: string): Record<string, unknown> {
 }
 
 export function cloudRuntimePublicKeyForKid(env: NodeJS.ProcessEnv, kid: string) {
-  const raw = nonEmpty(env.CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS);
-  if (!raw) throw new Error("CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS is not configured");
+  const raw = nonEmpty(env.CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS);
+  if (!raw) throw new Error("CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS is not configured");
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error("CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS is invalid");
+    throw new Error("CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS is invalid");
   }
   const keys = parsed && typeof parsed === "object" && !Array.isArray(parsed)
     ? (parsed as { keys?: unknown }).keys
     : undefined;
-  if (!Array.isArray(keys)) throw new Error("CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS is invalid");
+  if (!Array.isArray(keys)) throw new Error("CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS is invalid");
   const matches = keys.filter((candidate): candidate is JsonWebKey & { kid: string } => {
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return false;
     const key = candidate as JsonWebKey & { kid?: unknown };
@@ -323,7 +323,7 @@ export function verifyCloudRuntimeIdentityAssertion(input: {
 }): RuntimeIdentityClaims {
   const env = input.env ?? process.env;
   const claims = verifyClaims({ compactJws: input.compactJws, env, now: input.now ?? new Date() });
-  const configuredStackId = nonEmpty(env.CREWFORGE_CLOUD_STACK_ID);
+  const configuredStackId = nonEmpty(env.CORPFORGE_CLOUD_STACK_ID);
   if (!configuredStackId || claims.sub !== configuredStackId) {
     throw new Error("Cloud runtime identity stack does not match this instance");
   }
@@ -444,9 +444,9 @@ export function resetCloudRuntimeIdentityForTests() {
 // action so a "read status" token cannot start or stop a drain.
 // ---------------------------------------------------------------------------
 
-export const CLOUD_CONTROL_HEADER = "x-crewforge-cloud-control";
-export const CLOUD_CONTROL_AUDIENCE = "crewforge-cloud-control/v1";
-export const CLOUD_CONTROL_JWS_TYPE = "crewforge-cloud-control+jwt";
+export const CLOUD_CONTROL_HEADER = "x-corpforge-cloud-control";
+export const CLOUD_CONTROL_AUDIENCE = "corpforge-cloud-control/v1";
+export const CLOUD_CONTROL_JWS_TYPE = "corpforge-cloud-control+jwt";
 export const CLOUD_CONTROL_ACTIONS = [
   "ephemeral-enrollment:prepare",
   "task-drain:read",
@@ -506,7 +506,7 @@ export type CloudControlClaims = {
 /**
  * Verify a Cloud control assertion for one exact action on this instance.
  * Signed with the same key set as the runtime identity assertion
- * (CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS) but under its own JWS type and
+ * (CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS) but under its own JWS type and
  * audience. Instances without a Cloud stack identity reject every assertion —
  * the feature is inert when self-hosted.
  */
@@ -541,7 +541,7 @@ export function verifyCloudControlAssertion(input: {
   }
 
   const payload = decodeJsonPart(encodedPayload, "payload");
-  const configuredStackId = nonEmpty(env.CREWFORGE_CLOUD_STACK_ID);
+  const configuredStackId = nonEmpty(env.CORPFORGE_CLOUD_STACK_ID);
   const nowSeconds = Math.floor(now.getTime() / 1000);
   if (
     payload.v !== 1
@@ -619,14 +619,14 @@ export function verifyCloudConnectorReceipt<T extends { binding: { instanceId: s
   const [headerPart, payloadPart, signaturePart] = input.compactJws.split(".");
   const header = decodeJsonPart(headerPart, "connector receipt header");
   if (Object.keys(header).sort().join() !== "alg,kid,typ" || header.alg !== "EdDSA"
-    || header.typ !== "crewforge-connector-ack-receipt+jwt" || typeof header.kid !== "string" || !header.kid)
+    || header.typ !== "corpforge-connector-ack-receipt+jwt" || typeof header.kid !== "string" || !header.kid)
     throw new Error("Invalid connector ACK receipt header");
   const key = cloudRuntimePublicKeyForKid(env, header.kid);
   if (!verify(null, Buffer.from(`${headerPart}.${payloadPart}`, "ascii"), key, Buffer.from(signaturePart, "base64url")))
     throw new Error("Invalid connector ACK receipt signature");
   const claims = decodeJsonPart(payloadPart, "connector receipt claims");
   if (Object.keys(claims).sort().join() !== "aud,iss,receipt,sub,v" || claims.v !== 1 || claims.iss !== CLOUD_RUNTIME_IDENTITY_ISSUER
-    || claims.aud !== "crewforge-connector-ack-receipt/v1" || claims.sub !== nonEmpty(env.CREWFORGE_CLOUD_STACK_ID))
+    || claims.aud !== "corpforge-connector-ack-receipt/v1" || claims.sub !== nonEmpty(env.CORPFORGE_CLOUD_STACK_ID))
     throw new Error("Invalid connector ACK receipt claims");
   const receipt = parseReceipt(claims.receipt);
   if (receipt.binding.instanceId !== claims.sub) throw new Error("Connector ACK receipt instance changed");

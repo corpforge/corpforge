@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "rows": [
+    {
+      "id": "mcp:corpforgeMe",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeMe",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L290:corpforgeme",
+      "primaryDisposition": "control_plane_owned",
+      "semanticOperation": "injected_actor_context",
+      "expectedMockState": "runtime_decision_record"
+    },
+    {
+      "id": "mcp:corpforgeInboxLite",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeInboxLite",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L296:corpforgeinboxlite",
+      "primaryDisposition": "control_plane_owned",
+      "semanticOperation": "runner_work_selection",
+      "expectedMockState": "runtime_decision_record"
+    },
+    {
+      "id": "mcp:corpforgeListAgents",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListAgents",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L302:corpforgelistagents",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "list_agents",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListSkills",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListSkills",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L308:corpforgelistskills",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "list_company_skills",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetAgent",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetAgent",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L314:corpforgegetagent",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "get_agent",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListIssues",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListIssues",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L323:corpforgelistissues",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "search_tasks",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetIssue",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetIssue",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L338:corpforgegetissue",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "get_task_context",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetHeartbeatContext",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetHeartbeatContext",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L344:corpforgegetheartbeatcontext",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "get_task_context",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListComments",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListComments",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L353:corpforgelistcomments",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "get_task_history",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetComment",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetComment",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L366:corpforgegetcomment",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "get_task_history",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListIssueApprovals",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListIssueApprovals",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L373:corpforgelistissueapprovals",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "get_task_context",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListDocuments",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListDocuments",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L379:corpforgelistdocuments",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "list_documents",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetDocument",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetDocument",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L385:corpforgegetdocument",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "read_document",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListDocumentRevisions",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListDocumentRevisions",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L392:corpforgelistdocumentrevisions",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "list_document_revisions",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListProjects",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListProjects",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L402:corpforgelistprojects",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "list_projects",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetProject",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetProject",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L408:corpforgegetproject",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "get_project",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetIssueWorkspaceRuntime",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetIssueWorkspaceRuntime",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L417:corpforgegetissueworkspaceruntime",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "get_workspace_runtime",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeControlIssueWorkspaceServices",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeControlIssueWorkspaceServices",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L423:corpforgecontrolissueworkspaceservices",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "control_workspace_service",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeWaitForIssueWorkspaceService",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeWaitForIssueWorkspaceService",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L440:corpforgewaitforissueworkspaceservice",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "wait_for_workspace_service",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListGoals",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListGoals",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L466:corpforgelistgoals",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "list_goals",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetGoal",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetGoal",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L472:corpforgegetgoal",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "get_goal",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListApprovals",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListApprovals",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L478:corpforgelistapprovals",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "list_approvals",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeCreateApproval",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeCreateApproval",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L487:corpforgecreateapproval",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "request_approval",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetApproval",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetApproval",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L496:corpforgegetapproval",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "get_approval",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeGetApprovalIssues",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeGetApprovalIssues",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L502:corpforgegetapprovalissues",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "get_approval_context",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeListApprovalComments",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeListApprovalComments",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L508:corpforgelistapprovalcomments",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "get_approval_context",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeCreateIssue",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeCreateIssue",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L514:corpforgecreateissue",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "create_task",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeUpdateIssue",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeUpdateIssue",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L521:corpforgeupdateissue",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "semantic_task_disposition",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeCheckoutIssue",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeCheckoutIssue",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L528:corpforgecheckoutissue",
+      "primaryDisposition": "control_plane_owned",
+      "semanticOperation": "atomic_checkout",
+      "expectedMockState": "runtime_decision_record"
+    },
+    {
+      "id": "mcp:corpforgeReleaseIssue",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeReleaseIssue",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L540:corpforgereleaseissue",
+      "primaryDisposition": "control_plane_owned",
+      "semanticOperation": "runtime_release",
+      "expectedMockState": "runtime_decision_record"
+    },
+    {
+      "id": "mcp:corpforgeAddComment",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeAddComment",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L546:corpforgeaddcomment",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "report_progress",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeSuggestTasks",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeSuggestTasks",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L553:corpforgesuggesttasks",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "request_human_input",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeAskUserQuestions",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeAskUserQuestions",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L565:corpforgeaskuserquestions",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "request_human_input",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeRequestConfirmation",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeRequestConfirmation",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L577:corpforgerequestconfirmation",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "request_human_input",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeRequestCheckboxConfirmation",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeRequestCheckboxConfirmation",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L589:corpforgerequestcheckboxconfirmation",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "request_human_input",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeUpsertIssueDocument",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeUpsertIssueDocument",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L601:corpforgeupsertissuedocument",
+      "primaryDisposition": "always_agent_tool",
+      "semanticOperation": "write_document",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeRestoreIssueDocumentRevision",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeRestoreIssueDocumentRevision",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L612:corpforgerestoreissuedocumentrevision",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "restore_document_revision",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeLinkIssueApproval",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeLinkIssueApproval",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L627:corpforgelinkissueapproval",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "link_approval",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeUnlinkIssueApproval",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeUnlinkIssueApproval",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L636:corpforgeunlinkissueapproval",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "unlink_approval",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeApprovalDecision",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeApprovalDecision",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L646:corpforgeapprovaldecision",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "decide_approval",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeAddApprovalComment",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeAddApprovalComment",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L668:corpforgeaddapprovalcomment",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "comment_on_approval",
+      "expectedMockState": "operation_result"
+    },
+    {
+      "id": "mcp:corpforgeApiRequest",
+      "kind": "legacy_mcp_tool",
+      "name": "corpforgeApiRequest",
+      "sourceAnchor": "packages/mcp-server/src/tools.ts#L677:corpforgeapirequest",
+      "primaryDisposition": "optional_agent_tool",
+      "semanticOperation": "test_only_api_escape_hatch",
+      "expectedMockState": "operation_result"
+    }
+  ]
+}

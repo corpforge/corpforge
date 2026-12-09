@@ -63,7 +63,7 @@ function fixture(ownerPresent = true) {
       resource: body.canonicalVerifiedResource,
       purpose: "agent",
       agentId: null,
-      scopes: ["crewforge:agent"],
+      scopes: ["corpforge:agent"],
       revokedAt: null,
       revocationRevision: 0,
       revocationIndexReceipt: null,
@@ -148,9 +148,9 @@ function fixture(ownerPresent = true) {
 }
 beforeEach(() => {
   resetCloudControlReplayFenceForTests();
-  vi.stubEnv("CREWFORGE_CLOUD_STACK_ID", "stack");
+  vi.stubEnv("CORPFORGE_CLOUD_STACK_ID", "stack");
   vi.stubEnv(
-    "CREWFORGE_CLOUD_RUNTIME_IDENTITY_JWKS",
+    "CORPFORGE_CLOUD_RUNTIME_IDENTITY_JWKS",
     JSON.stringify({
       keys: [
         {
@@ -215,7 +215,7 @@ describe("Dot private principal HTTP+real crypto UNIT; controlled OAuth/identity
   });
   it("keeps the closed request tuple digest stable", () => {
     expect(dotPrincipalControlDigest(body)).toBe(
-      "81bce813f32aeffa7b7ffaab09145ec1278dfa68fb23309d5fda4c83a50ade7f",
+      "09a60772ba39ef3b5f66a4b48204f365790e3e7daa6be0fcb90b3bc72682ddf6",
     );
   });
   it("returns minimal unpaired projection once, with unchanged none actor and no bearer echo", async () => {

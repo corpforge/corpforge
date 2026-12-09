@@ -1,16 +1,16 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const PLUGIN_ID = "crewforge.e2b-sandbox-provider";
+const PLUGIN_ID = "corpforge.e2b-sandbox-provider";
 const PLUGIN_VERSION = "0.1.0";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: PLUGIN_VERSION,
   displayName: "E2B Sandbox Provider",
   description:
-    "First-party sandbox provider plugin that provisions E2B cloud sandboxes as Crewforge execution environments.",
-  author: "Crewforge",
+    "First-party sandbox provider plugin that provisions E2B cloud sandboxes as CorpForge execution environments.",
+  author: "CorpForge",
   categories: ["automation"],
   capabilities: ["environment.drivers.register"],
   entrypoints: {
@@ -35,7 +35,7 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "string",
             format: "secret-ref",
             description:
-              "Environment-specific E2B API key. Paste a key or an existing Crewforge secret reference; saved environments store pasted values as company secrets. Falls back to E2B_API_KEY if omitted.",
+              "Environment-specific E2B API key. Paste a key or an existing CorpForge secret reference; saved environments store pasted values as company secrets. Falls back to E2B_API_KEY if omitted.",
           },
           timeoutMs: {
             type: "number",

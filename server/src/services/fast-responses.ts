@@ -35,7 +35,7 @@ import {
   issues,
   chatPublications,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   aiConnectionCatalogSlug,
   aiConnectionMetadataSchema,
@@ -48,7 +48,7 @@ import {
   type FastResponseHistoryEntry,
   type UpdateFastResponse,
   type FastResponseTestResult,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { aiConnectionService } from "./ai-connections.js";
 import { instanceSettingsService } from "./instance-settings.js";
 import { isAutomaticRecoverySuppressedByPauseHold } from "./recovery/pause-hold-guard.js";
@@ -665,7 +665,7 @@ export function fastResponseService(
           publications,
           {
             actorType: request.responsibleUserId ? "user" : "system",
-            actorId: request.responsibleUserId ?? "crewforge-fast-response",
+            actorId: request.responsibleUserId ?? "corpforge-fast-response",
           },
         );
         const finishedAt = new Date();
@@ -822,7 +822,7 @@ export function fastResponseService(
         {
           responsibleUserId: request.responsibleUserId,
           actorType: request.responsibleUserId ? "user" : "system",
-          actorId: request.responsibleUserId ?? "crewforge-fast-response",
+          actorId: request.responsibleUserId ?? "corpforge-fast-response",
           issueId: request.issueId,
         },
       );
@@ -1063,7 +1063,7 @@ export function fastResponseService(
             {
               companyId: request.companyId,
               actorType: "system",
-              actorId: "crewforge-fast-response",
+              actorId: "corpforge-fast-response",
               action: "issue.comment_added",
               entityType: "issue",
               entityId: request.issueId!,

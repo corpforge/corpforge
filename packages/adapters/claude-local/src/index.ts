@@ -1,6 +1,6 @@
 export const DEFAULT_CLAUDE_LOCAL_MODEL = "claude-opus-5-5";
 
-/** Resolve Crewforge's default without replacing an explicit provider model. */
+/** Resolve CorpForge's default without replacing an explicit provider model. */
 export function resolveClaudeModel(
   model: unknown,
   env: Record<string, unknown> = {},
@@ -68,8 +68,8 @@ Core fields:
 - chrome (boolean, optional): pass --chrome when running Claude
 - promptTemplate (string, optional): run prompt template
 - maxTurnsPerRun (number, optional): max turns for one run
-- dangerouslySkipPermissions (boolean, optional, default true): allow non-interactive Claude runs to proceed without approval prompts. Local and remote targets receive --dangerously-skip-permissions for all built-in and connected tools. Managed sandbox targets also identify themselves to Claude so root container launches support bypass. Non-sandbox root processes must run Claude as a non-root user; Crewforge does not silently downgrade the requested mode.
-- isolatePersonalConfig (boolean, optional, default false; CLI engine only, not the ACP engine): do not load the operator's personal Claude setup. Runs pass --setting-sources project,local (no user plugins, skills, hooks or settings) and a strict, empty MCP config unless Crewforge supplies its own, so agents cannot reach personal MCP servers such as browser control or mail. Credentials are unaffected.
+- dangerouslySkipPermissions (boolean, optional, default true): allow non-interactive Claude runs to proceed without approval prompts. Local and remote targets receive --dangerously-skip-permissions for all built-in and connected tools. Managed sandbox targets also identify themselves to Claude so root container launches support bypass. Non-sandbox root processes must run Claude as a non-root user; CorpForge does not silently downgrade the requested mode.
+- isolatePersonalConfig (boolean, optional, default false; CLI engine only, not the ACP engine): do not load the operator's personal Claude setup. Runs pass --setting-sources project,local (no user plugins, skills, hooks or settings) and a strict, empty MCP config unless CorpForge supplies its own, so agents cannot reach personal MCP servers such as browser control or mail. Credentials are unaffected.
 - command (string, optional): defaults to "claude"
 - extraArgs (string[], optional): additional CLI args
 - env (object, optional): KEY=VALUE environment variables
@@ -78,13 +78,13 @@ Core fields:
 - filesystemScope (string, optional): set to "workspace" to confine local CLI filesystem access with Bubblewrap. Off by default. The workspace and Claude config remain writable; other host paths are hidden.
 - filesystemExtraPaths (array, optional): additional absolute host paths exposed inside the workspace sandbox. String entries are read-only; object entries use { path: "/absolute/path", access: "ro" | "rw" }.
 - filesystemSandboxCommand (string, optional): Bubblewrap executable name or absolute path; defaults to "bwrap". Linux only.
-- networkScope (string, optional): "deny" blocks all network egress; "allowlist" permits only networkAllowlist targets through Crewforge's HTTP(S) proxy. Off by default.
+- networkScope (string, optional): "deny" blocks all network egress; "allowlist" permits only networkAllowlist targets through CorpForge's HTTP(S) proxy. Off by default.
 - networkAllowlist (string[], optional): exact hostnames, hostname:port entries, or origin URLs. Include the configured Claude provider origin, such as "api.anthropic.com", Bedrock/Vertex endpoints, or a custom gateway.
 
 ACP fields (only when engine="acp"):
 - agentCommand (string, optional): override for the Claude ACP server command; defaults to the package-local claude-agent-acp binary
 - mode (string, optional, default "persistent"): ACP session mode ("persistent" or "oneshot")
-- stateDir (string, optional): ACP session state directory; defaults to Crewforge-managed company/agent scoped storage
+- stateDir (string, optional): ACP session state directory; defaults to Corpforge-managed company/agent scoped storage
 - nonInteractivePermissions (string, optional, default "deny"): fallback when the ACP agent asks for input outside an interactive session
 - warmHandleIdleMs (number, optional, default 0): keep the ACP process warm for this many ms after a successful run
 - stalledToolTimeoutSec (number, optional, default 1800): end the turn as failed ("acpx_tool_stalled") when a pending tool call gets no ACP update for this many seconds; 0 disables it. The default stays at least 15 minutes above MCP_TOOL_TIMEOUT and BASH_MAX_TIMEOUT_MS
@@ -98,8 +98,8 @@ Notes:
 - Claude Sonnet 5.5 uses model ID \`claude-sonnet-5-5\` and requires Claude Code v2.1.284 or later.
 - filesystemScope and networkScope are spawn-level confinement and are orthogonal to Claude permission flags. Both require Bubblewrap on the host and explicit engine="cli"; default or explicit ACP is rejected because ACP confinement is not yet supported. networkScope="allowlist" injects HTTP_PROXY/HTTPS_PROXY for the CLI while its private network namespace blocks direct sockets, so every required provider/API hostname must be listed explicitly.
 - The Claude ACP lane requires Node >=24.11.0 and @agentclientprotocol/claude-agent-acp to be installed with this adapter package. Missing prerequisites fail both default and explicit ACP runs with an actionable setup error; the adapter never switches engines automatically.
-- For ACP runs, model selection is passed through ANTHROPIC_MODEL at ACP server startup; Crewforge-managed Claude permissions and ephemeral skill materialization are handled by the shared ACP engine.
+- For ACP runs, model selection is passed through ANTHROPIC_MODEL at ACP server startup; Corpforge-managed Claude permissions and ephemeral skill materialization are handled by the shared ACP engine.
 - Local ACP runs use the installed Claude Code: CLAUDE_CODE_EXECUTABLE (agent env or server env), else "command" (default "claude") on PATH. Without one they use the executable built into the Claude Agent SDK.
-- Without ANTHROPIC_API_KEY, the model picker shows the models that the installed Claude Code reports, cached for one day (Refresh queries again; run "claude update" to get new models). If it reports none, the picker uses the public models.dev catalog (CREWFORGE_CLAUDE_MODELS_CATALOG_URL overrides its URL), then the built-in list, and retries after five minutes. CREWFORGE_ADAPTER_MODELS still replaces the whole list.
-- When Crewforge realizes a workspace/runtime for a run, it injects CREWFORGE_WORKSPACE_* and CREWFORGE_RUNTIME_* env vars for agent-side tooling.
+- Without ANTHROPIC_API_KEY, the model picker shows the models that the installed Claude Code reports, cached for one day (Refresh queries again; run "claude update" to get new models). If it reports none, the picker uses the public models.dev catalog (CORPFORGE_CLAUDE_MODELS_CATALOG_URL overrides its URL), then the built-in list, and retries after five minutes. CORPFORGE_ADAPTER_MODELS still replaces the whole list.
+- When CorpForge realizes a workspace/runtime for a run, it injects CORPFORGE_WORKSPACE_* and CORPFORGE_RUNTIME_* env vars for agent-side tooling.
 `;

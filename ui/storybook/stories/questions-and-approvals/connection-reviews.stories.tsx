@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { RequestConfirmationInteraction } from "@crewforge/shared";
+import type { RequestConfirmationInteraction } from "@corpforge/shared";
 import { TaskChatThread } from "@/components/TaskChatThread";
 import { IssueThreadInteractionCard } from "@/components/IssueThreadInteractionCard";
 import {
@@ -16,8 +16,8 @@ import { expect, within, userEvent } from "storybook/test";
 import { toolsApi } from "@/api/tools";
 import { issuesApi } from "@/api/issues";
 import { ReviewQueueCard } from "@/pages/apps/ReviewQueueCard";
-import type { ToolActionRequestListItem } from "@crewforge/shared";
-import { storybookAgentMap } from "../../fixtures/crewforgeData";
+import type { ToolActionRequestListItem } from "@corpforge/shared";
+import { storybookAgentMap } from "../../fixtures/corpforgeData";
 
 const readRequest: RequestConfirmationInteraction = {
   ...pendingToolActionWriteInteraction,
@@ -47,7 +47,7 @@ const meta = {
   id: "chat-comments-connection-reviews",
   title: "Tasks and conversations/Questions and approvals/Chat & Comments/Connection Reviews",
   parameters: { layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "questions-and-approvals/tool-review",
         "connection-setup/task-request"
@@ -304,7 +304,7 @@ export const Executing: Story = {
   render: () => <TaskScreen initial={[runningToolActionInteraction]} />,
 };
 export const ApprovedWaitingForConnection: Story = {
-  parameters: { crewforge: { capabilities: ["questions-and-approvals/tool-review", "connection-setup/task-request"],
+  parameters: { corpforge: { capabilities: ["questions-and-approvals/tool-review", "connection-setup/task-request"],
     implementation: "production", boundary: "fixtures",
     notes: "Saved approval awaiting app sign-in. Uses the production task thread and repair link; OAuth repair and provider execution are verified separately by the server integration fixture." } },
   render: () => <TaskScreen initial={[{

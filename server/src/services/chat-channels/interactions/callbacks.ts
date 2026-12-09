@@ -30,7 +30,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
@@ -43,13 +43,13 @@ import {
   chatPublications,
   issues,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatAdapterCapabilities,
   ChatProvider,
   SafeChatPublicationPayload,
   IssueThreadInteraction,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   readTelegramCallbackProvenance,
@@ -213,8 +213,8 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
             authorizationMode: "safe_notice",
             threadId: event.event.threadId,
             userId: event.event.user.userId,
-            text: "This action is no longer available. Open the linked Crewforge task or ask an operator to link this account.",
-            fallbackText: "This Crewforge action is no longer available.",
+            text: "This action is no longer available. Open the linked CorpForge task or ask an operator to link this account.",
+            fallbackText: "This CorpForge action is no longer available.",
             settleDelivery: false,
           } as const)
         : null;
@@ -256,7 +256,7 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
             },
             state: "filtered",
             attempts: 1,
-            redactedError: "External action denied by Crewforge authorization",
+            redactedError: "External action denied by CorpForge authorization",
             processedAt,
             updatedAt: processedAt,
           })
@@ -354,8 +354,8 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
             authorizationMode: "safe_notice",
             threadId: event.event.threadId,
             userId: event.event.user.userId,
-            text: "Crewforge could not open this form. Try the action again or open the linked Crewforge task.",
-            fallbackText: "Crewforge could not open this form.",
+            text: "CorpForge could not open this form. Try the action again or open the linked CorpForge task.",
+            fallbackText: "CorpForge could not open this form.",
             settleDelivery: false,
           } as const)
         : null;
@@ -542,7 +542,7 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
           },
           state: "filtered",
           attempts: 1,
-          redactedError: "External chat modal submission denied by Crewforge",
+          redactedError: "External chat modal submission denied by CorpForge",
           processedAt,
           updatedAt: processedAt,
         })
@@ -570,7 +570,7 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
       ["active"],
     );
     if (!record) {
-      throw forbidden("This chat action is not a current Crewforge question");
+      throw forbidden("This chat action is not a current CorpForge question");
     }
     const deny = async (safelyKnown?: {
       conversationId?: string | null;
@@ -591,7 +591,7 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
         // adapter can withhold that misleading acknowledgement. The runtime,
         // not raw JSON or discord.js methods, supplies the ingress context.
         throw Object.assign(
-          new Error("Discord Gateway action was not admitted by Crewforge"),
+          new Error("Discord Gateway action was not admitted by CorpForge"),
           { code: "chat_discord_gateway_action_rejected" },
         );
       }
@@ -610,7 +610,7 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
     );
     // Executable external actions are deliberately stricter than ordinary
     // sponsored-guest messages. They require a current endpoint-scoped link to
-    // an active non-viewer Crewforge member, and never run as a guest sponsor.
+    // an active non-viewer CorpForge member, and never run as a guest sponsor.
     if (
       principal.linkedDenied ||
       !principal.userId ||
@@ -690,7 +690,7 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
     // The opaque provider action is the immutable link to the original
     // publication. Resolve the conversation from that token, then verify the
     // provider's thread independently; never trust a callback message id to
-    // select a Crewforge task.
+    // select a CorpForge task.
     const conversation = await db
       .select()
       .from(chatConversations)
@@ -1089,7 +1089,7 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
         );
 
         // A provider modal open can take seconds and can outlive Slack's
-        // trigger. The final Crewforge authorization snapshot above commits
+        // trigger. The final CorpForge authorization snapshot above commits
         // before transport starts so provider latency never holds endpoint,
         // destination, identity-link, or membership row locks.
         const modal = correction
@@ -1449,7 +1449,7 @@ export function createChatInteractionCallbacks(db: Db, options: InteractionCallb
     runtimeContext: RuntimeContext,
   ): Promise<ModalResponse> {
     const denialError = () =>
-      forbidden("This chat form is not a current Crewforge question");
+      forbidden("This chat form is not a current CorpForge question");
     const record = await runtimeCallbackRecord(
       event.endpointId,
       runtimeContext,

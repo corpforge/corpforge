@@ -147,7 +147,7 @@ failure until explicitly released: a single transient read failure can recover
 on the first per-entry check, so it did not represent an outage through drain.
 The assertion that files survive a persistent outage remains unchanged.
 
-PR: [#17835](https://github.com/enrik-0/crewforge/pull/17835).
+PR: [#17835](https://github.com/corpforge/corpforge/pull/17835).
 Remote acceptance and workspace checks remain tracked in that PR; these repairs
 do not resolve other stack findings.
 
@@ -204,7 +204,7 @@ This includes quiet absent and retained spool states without SQL or directory
 scans, strict saved deadlines, resume/apply races, nested commit/rollback, restart
 reconstruction, failed writes, permission and database errors, root/symlink
 boundaries, shutdown joining, and first/concurrent writes during drain. Storage
-is isolated with a task-owned CREWFORGE_HOME and temporary spool roots. Three
+is isolated with a task-owned CORPFORGE_HOME and temporary spool roots. Three
 fresh PostgreSQL 17 databases use all 412 journal entries through tag/index
 0413_tired_kronos. No source adaptation, assertion, or timeout changes were needed.
 All eight test-file hashes remain exact.

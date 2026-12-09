@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { AgentPermissions, TrustPreset } from "@crewforge/shared";
+import type { AgentPermissions, TrustPreset } from "@corpforge/shared";
 import { Check, Lock, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, CollapsibleSection } from "./agent-config-primitives";
@@ -205,11 +205,11 @@ export function TrustPresetSection({
                 Want to set more than one containment boundary?{" "}
                 <a
                   className="underline underline-offset-2 hover:text-foreground"
-                  href="https://crewforge.ing/ee"
+                  href="https://corpforge.ing/ee"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Get Crewforge EE.
+                  Get CorpForge EE.
                 </a>
               </p>}
               <CollapsibleSection
@@ -286,7 +286,7 @@ export function TrustPresetSection({
     <div>
       <h3 className="mb-3 text-sm font-medium">Trust</h3>
       <div className="rounded-lg border border-border p-4 space-y-3">
-        <Field label="Trust preset" hint="Choose how broadly this agent can read and act on Crewforge work objects.">
+        <Field label="Trust preset" hint="Choose how broadly this agent can read and act on CorpForge work objects.">
           <select
             className={inputClass}
             value={preset}

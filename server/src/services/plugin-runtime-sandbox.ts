@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import type { PluginCapabilityValidator } from "./plugin-capability-validator.js";
 
 export class PluginSandboxError extends Error {
@@ -54,7 +54,7 @@ const DEFAULT_GLOBALS: Record<string, unknown> = {
 };
 
 export function createCapabilityScopedInvoker(
-  manifest: CrewforgePluginManifestV1,
+  manifest: CorpforgePluginManifestV1,
   validator: PluginCapabilityValidator,
 ): CapabilityScopedInvoker {
   return {
@@ -144,15 +144,15 @@ export async function loadPluginModuleInSandbox(
     // `(fn)(exports, module, ...)` in the script text, the timeout also covers
     // the actual module body execution — preventing infinite loops from hanging.
     const sandboxArgs = {
-      __crewforge_exports: module.exports,
-      __crewforge_module: module,
-      __crewforge_require: requireInSandbox,
-      __crewforge_filename: realPath,
-      __crewforge_dirname: path.dirname(realPath),
+      __corpforge_exports: module.exports,
+      __corpforge_module: module,
+      __corpforge_require: requireInSandbox,
+      __corpforge_filename: realPath,
+      __corpforge_dirname: path.dirname(realPath),
     };
     // Temporarily inject args into the context, run, then remove to avoid pollution.
     Object.assign(context, sandboxArgs);
-    const wrapped = `(function (exports, module, require, __filename, __dirname) {\n${code}\n})(__crewforge_exports, __crewforge_module, __crewforge_require, __crewforge_filename, __crewforge_dirname)`;
+    const wrapped = `(function (exports, module, require, __filename, __dirname) {\n${code}\n})(__corpforge_exports, __corpforge_module, __corpforge_require, __corpforge_filename, __corpforge_dirname)`;
     const script = new vm.Script(wrapped, { filename: realPath });
     try {
       script.runInContext(context, { timeout: timeoutMs });

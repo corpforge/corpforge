@@ -1,4 +1,4 @@
-import type { FinanceByBiller } from "@crewforge/shared";
+import type { FinanceByBiller } from "@corpforge/shared";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCents, providerDisplayName } from "@/lib/utils";
 

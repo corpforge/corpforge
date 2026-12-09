@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
-import { toolConnections, toolInvocations, type Db } from "@crewforge/db";
-import { getConnectableAppDefinition } from "@crewforge/shared";
+import { toolConnections, toolInvocations, type Db } from "@corpforge/db";
+import { getConnectableAppDefinition } from "@corpforge/shared";
 import {
   trackConnectionCreated,
   trackConnectionUpdated,
   trackConnectionInvoked,
-} from "@crewforge/shared/telemetry";
+} from "@corpforge/shared/telemetry";
 import { logger } from "../middleware/logger.js";
 import { getTelemetryClient } from "../telemetry.js";
 

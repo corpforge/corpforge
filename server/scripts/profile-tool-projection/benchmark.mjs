@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Session } from 'node:inspector';
-import { createDb } from '@crewforge/db';
+import { createDb } from '@corpforge/db';
 import { startEmbeddedPostgresTestDatabase } from '../../dist/__tests__/helpers/embedded-postgres.js';
 import { createProfileProjectionFixture } from '../../dist/__tests__/helpers/tool-profile-projection-fixture.js';
 const option = (name, fallback) => { const index = process.argv.indexOf(name); return index < 0 ? fallback : process.argv[index + 1] ?? fallback; };
-const output = path.resolve(option('--output-dir', '/tmp/crewforge-tool-projection'));
+const output = path.resolve(option('--output-dir', '/tmp/corpforge-tool-projection'));
 const repeats = Number(option('--repeat', '5'));
 assert.ok(Number.isInteger(repeats) && repeats > 0, '--repeat must be a positive integer');
 assert.equal(typeof global.gc, 'function', 'Run Node with --expose-gc');
@@ -21,7 +21,7 @@ for (const label of ['baseline', 'pending', 'combined']) {
     attentionFactory: (await import(new URL(`../../dist/services/tool-access/catalog/${a}`, import.meta.url))).createToolAppAttention,
   };
 }
-const database = await startEmbeddedPostgresTestDatabase('crewforge-hotpaths-owned-');
+const database = await startEmbeddedPostgresTestDatabase('corpforge-hotpaths-owned-');
 const db = createDb(database.connectionString, { maxConnections: 1 });
 let queries = 0, rows = 0;
 const measuredDb = new Proxy(db, { get(target, key) {

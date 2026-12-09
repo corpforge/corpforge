@@ -5,7 +5,7 @@ import { act } from "react";
 import type { AnchorHTMLAttributes } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { IssueBlockerStalledWakeContext } from "@crewforge/shared";
+import type { IssueBlockerStalledWakeContext } from "@corpforge/shared";
 import { StalledDependencyNotice } from "./StalledDependencyNotice";
 import { ApiError } from "../api/client";
 

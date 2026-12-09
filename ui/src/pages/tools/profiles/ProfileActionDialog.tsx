@@ -1,5 +1,5 @@
 import { AlertTriangle } from "lucide-react";
-import type { ToolProfileWithDetails } from "@crewforge/shared";
+import type { ToolProfileWithDetails } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

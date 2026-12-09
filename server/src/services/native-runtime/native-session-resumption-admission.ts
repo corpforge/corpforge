@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
-import { agents, heartbeatRuns, issues, nativeRunFinalizations, type Db } from "@crewforge/db";
+import { agents, heartbeatRuns, issues, nativeRunFinalizations, type Db } from "@corpforge/db";
 import { evaluateAgentInvokabilityFromDb } from "../agent-invokability.js";
 import { issueService } from "../issues.js";
 import { isAutomaticRecoverySuppressedByPauseHold } from "../recovery/pause-hold-guard.js";

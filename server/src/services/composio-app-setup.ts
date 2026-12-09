@@ -1,4 +1,4 @@
-import type { ComposioAppAccount, ComposioAppSetupResult } from "@crewforge/shared";
+import type { ComposioAppAccount, ComposioAppSetupResult } from "@corpforge/shared";
 import { extractRemoteMcpPending } from "./remote-mcp-pending.js";
 import { unprocessable } from "../errors.js";
 

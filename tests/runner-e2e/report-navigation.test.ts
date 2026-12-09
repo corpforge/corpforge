@@ -44,8 +44,8 @@ describe("evaluation report navigation", () => {
     history.campaigns = [{campaignId:"campaign-a",publicUrl:"/custom/reports/campaigns/campaign-a/"} as typeof history.campaigns[number]];
     expect(reportHistoryHref(history,"campaign-a")).toBe("/custom/reports/");
     expect(reportHistoryHref(undefined,"campaign-a")).toBe("https://d1p6rlowie26tp.cloudfront.net/runner-e2e/");
-    history.campaigns[0]!.publicUrl = "https://pages.crewforge.ing/standalone-report/";
+    history.campaigns[0]!.publicUrl = "https://pages.corpforge.ing/standalone-report/";
     expect(reportHistoryHref(history,"campaign-a")).toBe("https://d1p6rlowie26tp.cloudfront.net/runner-e2e/");
-    expect(page).toContain('class="brand-lockup report-brand" href="https://pages.crewforge.ing/evals/"');
+    expect(page).toContain('class="brand-lockup report-brand" href="https://pages.corpforge.ing/evals/"');
   });
 });

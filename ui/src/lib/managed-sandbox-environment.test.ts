@@ -7,8 +7,8 @@ import {
 
 describe("managed sandbox environment helpers", () => {
   it("identifies platform-managed rows by the provisioner marker", () => {
-    expect(isPlatformManagedEnvironment({ metadata: { managedByCrewforge: true } })).toBe(true);
-    expect(isPlatformManagedEnvironment({ metadata: { managedByCrewforge: false } })).toBe(false);
+    expect(isPlatformManagedEnvironment({ metadata: { managedByCorpforge: true } })).toBe(true);
+    expect(isPlatformManagedEnvironment({ metadata: { managedByCorpforge: false } })).toBe(false);
     expect(isPlatformManagedEnvironment({ metadata: { source: "manual" } })).toBe(false);
     expect(isPlatformManagedEnvironment({ metadata: null })).toBe(false);
     expect(isPlatformManagedEnvironment(null)).toBe(false);
@@ -17,11 +17,11 @@ describe("managed sandbox environment helpers", () => {
   it("labels platform-managed rows by name alone and keeps the driver suffix elsewhere", () => {
     expect(
       environmentDisplayLabel({
-        name: "Crewforge Sandbox",
+        name: "CorpForge Sandbox",
         driver: "sandbox",
-        metadata: { managedByCrewforge: true },
+        metadata: { managedByCorpforge: true },
       }),
-    ).toBe("Crewforge Sandbox");
+    ).toBe("CorpForge Sandbox");
     expect(
       environmentDisplayLabel({ name: "E2B", driver: "sandbox", metadata: null }),
     ).toBe("E2B · sandbox");

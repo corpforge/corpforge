@@ -1,4 +1,4 @@
-import type { PrimaryAgentPreference, UpdatePrimaryAgent } from "@crewforge/shared";
+import type { PrimaryAgentPreference, UpdatePrimaryAgent } from "@corpforge/shared";
 import { api } from "./client";
 
 export const primaryAgentApi = {

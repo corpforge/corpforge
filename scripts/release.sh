@@ -266,7 +266,7 @@ set_cleanup_trap
 
 # The release flow already prepares ui/dist before packaging. Reuse that output
 # so server prepack does not rebuild the UI a second time during preview/publish.
-export CREWFORGE_RELEASE_REUSE_UI_DIST=1
+export CORPFORGE_RELEASE_REUSE_UI_DIST=1
 
 if [ "$skip_verify" = false ]; then
   release_info ""
@@ -284,16 +284,16 @@ release_info ""
 release_info "==> Step 2/7: Building workspace artifacts..."
 cd "$REPO_ROOT"
 pnpm build
-if [ -n "${CREWFORGE_RELEASE_RUNNER_ARTIFACTS_DIR:-}" ]; then
+if [ -n "${CORPFORGE_RELEASE_RUNNER_ARTIFACTS_DIR:-}" ]; then
   pack_args=()
-  if [ -n "${CREWFORGE_RELEASE_PROVIDER_PACK_ARTIFACTS_DIR:-}" ]; then
-    pack_args=("$CREWFORGE_RELEASE_PROVIDER_PACK_ARTIFACTS_DIR")
+  if [ -n "${CORPFORGE_RELEASE_PROVIDER_PACK_ARTIFACTS_DIR:-}" ]; then
+    pack_args=("$CORPFORGE_RELEASE_PROVIDER_PACK_ARTIFACTS_DIR")
   fi
-  node "$REPO_ROOT/packages/crewforge-runner/scripts/stage-release-runner-binaries.mjs" \
-    assemble-daemons "$CREWFORGE_RELEASE_RUNNER_ARTIFACTS_DIR" "$(git rev-parse HEAD)" "${pack_args[@]}"
-  cp -R "$REPO_ROOT/packages/crewforge-runner/dist/bin/." "$REPO_ROOT/server/dist/vendor/crewforge-runner/bin/"
-  if [ -d "$REPO_ROOT/packages/crewforge-runner/dist/remote-provider-packs" ]; then
-    cp -R "$REPO_ROOT/packages/crewforge-runner/dist/remote-provider-packs" "$REPO_ROOT/server/dist/vendor/crewforge-runner/"
+  node "$REPO_ROOT/packages/corpforge-runner/scripts/stage-release-runner-binaries.mjs" \
+    assemble-daemons "$CORPFORGE_RELEASE_RUNNER_ARTIFACTS_DIR" "$(git rev-parse HEAD)" "${pack_args[@]}"
+  cp -R "$REPO_ROOT/packages/corpforge-runner/dist/bin/." "$REPO_ROOT/server/dist/vendor/corpforge-runner/bin/"
+  if [ -d "$REPO_ROOT/packages/corpforge-runner/dist/remote-provider-packs" ]; then
+    cp -R "$REPO_ROOT/packages/corpforge-runner/dist/remote-provider-packs" "$REPO_ROOT/server/dist/vendor/corpforge-runner/"
   fi
 elif [ "$dry_run" = false ]; then
   release_fail "Public releases require the four hosted runner daemon artifacts; use the supported Release workflow."
@@ -332,7 +332,7 @@ if [ "$dry_run" = true ]; then
   # never touches npm), so run them concurrently in batches. Serial previews
   # took ~78s of every PR Canary Dry Run job (run 35036001734, 2026-09-15).
   # The real publish path below stays strictly serial.
-  preview_logs_dir="$(mktemp -d "${TMPDIR:-/tmp}/crewforge-release-previews.XXXXXX")"
+  preview_logs_dir="$(mktemp -d "${TMPDIR:-/tmp}/corpforge-release-previews.XXXXXX")"
   preview_batch_size=8
   preview_pids=()
   preview_dirs=()
@@ -363,7 +363,7 @@ if [ "$dry_run" = true ]; then
       cd "$REPO_ROOT/$pkg_dir"
       publish_tool="$(package_publish_tool)"
       if [ "$publish_tool" = "npm" ]; then
-        publish_dir="$(mktemp -d "${TMPDIR:-/tmp}/crewforge-release-package.XXXXXX")"
+        publish_dir="$(mktemp -d "${TMPDIR:-/tmp}/corpforge-release-package.XXXXXX")"
         node "$REPO_ROOT/scripts/prepare-bundled-package.mjs" "$REPO_ROOT/$pkg_dir" "$publish_dir"
         cd "$publish_dir"
         run_bundled_npm_pack pack --pack-destination "$publish_dir" 2>&1 | tail -3
@@ -398,7 +398,7 @@ else
     cd "$REPO_ROOT/$pkg_dir"
     publish_tool="$(package_publish_tool)"
     if [ "$publish_tool" = "npm" ]; then
-      publish_dir="$(mktemp -d "${TMPDIR:-/tmp}/crewforge-release-package.XXXXXX")"
+      publish_dir="$(mktemp -d "${TMPDIR:-/tmp}/corpforge-release-package.XXXXXX")"
       node "$REPO_ROOT/scripts/prepare-bundled-package.mjs" "$REPO_ROOT/$pkg_dir" "$publish_dir"
       cd "$publish_dir"
     fi
@@ -462,9 +462,9 @@ else
     release_fail "publish completed, but npm dist-tags or registry metadata never converged for ${TARGET_PUBLISH_VERSION}"
   fi
 
-  release_info "  Installing crewforge@$DIST_TAG into a clean prefix..."
-  if ! verify_npm_installable "crewforge@$DIST_TAG" "$TARGET_PUBLISH_VERSION"; then
-    release_fail "crewforge@$DIST_TAG did not install cleanly at expected version ${TARGET_PUBLISH_VERSION}"
+  release_info "  Installing corpforge@$DIST_TAG into a clean prefix..."
+  if ! verify_npm_installable "corpforge@$DIST_TAG" "$TARGET_PUBLISH_VERSION"; then
+    release_fail "corpforge@$DIST_TAG did not install cleanly at expected version ${TARGET_PUBLISH_VERSION}"
   fi
   release_info "    ✓ Clean-prefix install resolved ${TARGET_PUBLISH_VERSION}"
 fi
@@ -485,7 +485,7 @@ else
   case "$channel" in
     canary|nightly|beta)
       release_info "Published $channel ${TARGET_PUBLISH_VERSION}."
-      release_info "Install with: npx crewforge@$channel onboard"
+      release_info "Install with: npx corpforge@$channel onboard"
       release_info "Next step: git push ${PUBLISH_REMOTE} refs/tags/${tag_name}"
       ;;
     *)

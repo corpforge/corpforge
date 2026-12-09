@@ -1,4 +1,4 @@
-import type { TaskBrowser } from "@crewforge/shared";
+import type { TaskBrowser } from "@corpforge/shared";
 import { Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 

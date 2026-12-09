@@ -26,7 +26,7 @@ const meta = {
   parameters: {
     layout: "padded",
     initialEntries: ["/PAP/plugins/plugin-gap/settings"],
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "plugins/configuration"
       ],

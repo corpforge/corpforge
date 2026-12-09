@@ -1,4 +1,4 @@
-import type { ExecutionWorkspace, Issue, Project } from "@crewforge/shared";
+import type { ExecutionWorkspace, Issue, Project } from "@corpforge/shared";
 
 type ProjectWorkspaceLike = Pick<Project, "workspaces" | "primaryWorkspace">;
 

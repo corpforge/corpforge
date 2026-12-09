@@ -1,6 +1,6 @@
 .git
 .github
-.crewforge
+.corpforge
 .pnpm-store
 node_modules
 **/node_modules
@@ -8,53 +8,53 @@ coverage
 data
 tmp
 *.log
-packages/crewforge-runner/dist
-packages/crewforge-runner/runner/target
-packages/crewforge-runner/devtools
-packages/crewforge-runner/docs
-packages/crewforge-runner/examples
-packages/crewforge-runner/test
-packages/crewforge-runner/test-fixtures
-packages/crewforge-runner/test-support
-packages/crewforge-runner/**/*.md
-packages/crewforge-runner/**/*.spec.ts
-packages/crewforge-runner/**/*.spec.tsx
-packages/crewforge-runner/**/*.test.cjs
-packages/crewforge-runner/**/*.test.cts
-packages/crewforge-runner/**/*.test.js
-packages/crewforge-runner/**/*.test.jsx
-packages/crewforge-runner/**/*.test.mjs
-packages/crewforge-runner/**/*.test.mts
-packages/crewforge-runner/**/*.test.ts
-packages/crewforge-runner/**/*.test.tsx
-packages/crewforge-runner/runner/crates/*/tests
-packages/crewforge-runner/scripts/*-smoke.mjs
+packages/corpforge-runner/dist
+packages/corpforge-runner/runner/target
+packages/corpforge-runner/devtools
+packages/corpforge-runner/docs
+packages/corpforge-runner/examples
+packages/corpforge-runner/test
+packages/corpforge-runner/test-fixtures
+packages/corpforge-runner/test-support
+packages/corpforge-runner/**/*.md
+packages/corpforge-runner/**/*.spec.ts
+packages/corpforge-runner/**/*.spec.tsx
+packages/corpforge-runner/**/*.test.cjs
+packages/corpforge-runner/**/*.test.cts
+packages/corpforge-runner/**/*.test.js
+packages/corpforge-runner/**/*.test.jsx
+packages/corpforge-runner/**/*.test.mjs
+packages/corpforge-runner/**/*.test.mts
+packages/corpforge-runner/**/*.test.ts
+packages/corpforge-runner/**/*.test.tsx
+packages/corpforge-runner/runner/crates/*/tests
+packages/corpforge-runner/scripts/*-smoke.mjs
 # The provider-pack builder imports this helper during image builds.
-!packages/crewforge-runner/scripts/kimi-provider-pack-smoke.mjs
+!packages/corpforge-runner/scripts/kimi-provider-pack-smoke.mjs
 # Exceptions (last match wins): the image build re-runs the runner's
 # generated-file drift checks, so their committed outputs and inputs must
 # survive the slimming above. 2026-09-04: the *.md rule stripped the
 # committed capability contract out of the context and every image build
 # on master failed its drift check — .github/docker-context-checks.Dockerfile
 # now guards this in PR CI.
-!packages/crewforge-runner/generated/**
-!packages/crewforge-runner/docs/capability-contract.md
+!packages/corpforge-runner/generated/**
+!packages/corpforge-runner/docs/capability-contract.md
 # check:runner-workflow-traceability access()es every regression test the
 # stress-traceability spec names — those are src/**/*.test.ts files, so
 # they must survive the *.test.ts rule above.
-!packages/crewforge-runner/src/**/*.test.ts
-!packages/crewforge-runner/src/**/*.test.tsx
+!packages/corpforge-runner/src/**/*.test.ts
+!packages/corpforge-runner/src/**/*.test.tsx
 
 packages/grok-acp/bin
 
 # Images build their pinned Copilot assets instead of copying host binaries.
-/packages/crewforge-runner/provider-assets/
+/packages/corpforge-runner/provider-assets/
 /server/provider-assets/
 
-!packages/crewforge-runner/test/fixtures/kimi-profile-v*-identity.json
+!packages/corpforge-runner/test/fixtures/kimi-profile-v*-identity.json
 
-!packages/crewforge-runner/test/fixtures/grok-profile-v*-identity.json
+!packages/corpforge-runner/test/fixtures/grok-profile-v*-identity.json
 
-!packages/crewforge-runner/test/fixtures/copilot-profile-v*-identity.json
+!packages/corpforge-runner/test/fixtures/copilot-profile-v*-identity.json
 
-!packages/crewforge-runner/test-fixtures/pi-acp/profile-v34-identity.json
+!packages/corpforge-runner/test-fixtures/pi-acp/profile-v34-identity.json

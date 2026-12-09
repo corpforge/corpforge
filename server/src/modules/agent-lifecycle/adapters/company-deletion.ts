@@ -1,4 +1,4 @@
-import { agents } from "@crewforge/db";
+import { agents } from "@corpforge/db";
 import { and, eq, inArray } from "drizzle-orm";
 import type { CompanyDeletionParticipant } from "../../../lib/company-deletion.js";
 import { AgentLifecycleConflict, assertAgentPurgeAllowed } from "../domain/policy.js";

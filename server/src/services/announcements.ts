@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { announcementDismissals, announcementPublications, type Db } from "@crewforge/db";
+import { announcementDismissals, announcementPublications, type Db } from "@corpforge/db";
 import { persistActivity, publishActivity } from "./activity-log.js";
 import { logger } from "../middleware/logger.js";
 

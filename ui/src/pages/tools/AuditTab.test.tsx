@@ -134,7 +134,7 @@ describe("AuditTab", () => {
     expect(container.textContent).toContain("Send Email");
     expect(container.textContent).toContain("Gmail");
     expect(container.textContent).toContain("Blocked");
-    expect(container.textContent).not.toContain("Recorded by Crewforge — entries can't be edited.");
+    expect(container.textContent).not.toContain("Recorded by CorpForge — entries can't be edited.");
     expect(listActivityMock).toHaveBeenCalledWith("company-1", expect.objectContaining({ window: "all" }));
     // Vocabulary gate: no raw tool ID or ops terms in the sentence list.
     expect(container.textContent).not.toContain("mail:send_email");
@@ -202,7 +202,7 @@ describe("AuditTab", () => {
               httpMethod: "POST",
               endpoint: "https://mcp.zapier.com/api/mcp",
               mcpMethod: "tools/call",
-              requestId: "crewforge-tool-request-1",
+              requestId: "corpforge-tool-request-1",
               dispatched: true,
             },
             response: {
@@ -277,7 +277,7 @@ describe("AuditTab", () => {
     expect(container.textContent).toContain("Send Email");
 
     listActivityMock.mockRejectedValue(
-      new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }),
+      new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }),
     );
     await act(async () => {
       await client.invalidateQueries();
@@ -286,7 +286,7 @@ describe("AuditTab", () => {
 
     expect(container.textContent).toContain("Send Email");
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
   });
 
   it("shows readable copy and a Retry button for a real error", async () => {

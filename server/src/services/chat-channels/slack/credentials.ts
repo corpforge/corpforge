@@ -1,4 +1,4 @@
-import { SLACK_CHAT_BOT_SCOPES } from "@crewforge/shared";
+import { SLACK_CHAT_BOT_SCOPES } from "@corpforge/shared";
 
 import {
   unprocessable,

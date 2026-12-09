@@ -3,7 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
-      "@crewforge/shared": ["../../../shared/dist/index.d.ts"]
+      "@corpforge/shared": ["../../../shared/dist/index.d.ts"]
     },
     "types": ["node"],
     "typeRoots": ["../../../../server/node_modules/@types"]

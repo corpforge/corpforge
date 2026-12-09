@@ -2,7 +2,7 @@
  * JSON-file-backed store for external adapter registrations.
  *
  * Stores metadata about externally installed adapter packages at
- * ~/.crewforge/adapter-plugins.json. This is the source of truth for which
+ * ~/.corpforge/adapter-plugins.json. This is the source of truth for which
  * external adapters should be loaded at startup.
  *
  * Both the plugin store and the settings store are cached in memory after
@@ -14,7 +14,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { resolveCrewforgeHomeDir } from "../home-paths.js";
+import { resolveCorpforgeHomeDir } from "../home-paths.js";
 import { isCloudManagedInstance } from "./cloud-instance.js";
 import { assertExternalAdapterCodeAllowed } from "./adapter-code-policy.js";
 
@@ -23,7 +23,7 @@ import { assertExternalAdapterCodeAllowed } from "./adapter-code-policy.js";
 // ---------------------------------------------------------------------------
 
 export interface AdapterPluginRecord {
-  /** npm package name (e.g., "droid-crewforge-adapter") */
+  /** npm package name (e.g., "droid-corpforge-adapter") */
   packageName: string;
   /** Absolute local filesystem path (for locally linked adapters) */
   localPath?: string;
@@ -46,11 +46,11 @@ interface AdapterSettings {
 // ---------------------------------------------------------------------------
 
 function adapterPluginPaths(homeOverride?: string) {
-  const crewforgeDir = resolveCrewforgeHomeDir(homeOverride);
+  const corpforgeDir = resolveCorpforgeHomeDir(homeOverride);
   return {
-    adapterPluginsDir: path.join(crewforgeDir, "adapter-plugins"),
-    adapterPluginsStorePath: path.join(crewforgeDir, "adapter-plugins.json"),
-    adapterSettingsPath: path.join(crewforgeDir, "adapter-settings.json"),
+    adapterPluginsDir: path.join(corpforgeDir, "adapter-plugins"),
+    adapterPluginsStorePath: path.join(corpforgeDir, "adapter-plugins.json"),
+    adapterSettingsPath: path.join(corpforgeDir, "adapter-settings.json"),
   };
 }
 
@@ -71,10 +71,10 @@ function ensureDirs(): string {
   const pkgJsonPath = path.join(adapterPluginsDir, "package.json");
   if (!fs.existsSync(pkgJsonPath)) {
     fs.writeFileSync(pkgJsonPath, JSON.stringify({
-      name: "crewforge-adapter-plugins",
+      name: "corpforge-adapter-plugins",
       version: "0.0.0",
       private: true,
-      description: "Managed directory for Crewforge external adapter plugins. Do not edit manually.",
+      description: "Managed directory for CorpForge external adapter plugins. Do not edit manually.",
     }, null, 2) + "\n");
   }
   return adapterPluginsDir;

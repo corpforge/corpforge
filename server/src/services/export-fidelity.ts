@@ -4,8 +4,8 @@ import {
   buildExportFidelityWarnings,
   type ExportFidelityCounts,
   type ExportFidelityReport,
-} from "@crewforge/shared/portability-fidelity";
-import type { Db } from "@crewforge/db";
+} from "@corpforge/shared/portability-fidelity";
+import type { Db } from "@corpforge/db";
 import {
   activityLog,
   approvals,
@@ -17,7 +17,7 @@ import {
   issueWorkProducts,
   issues,
   labels,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 export async function collectExportFidelityCounts(db: Db, companyId: string): Promise<ExportFidelityCounts> {
   const [

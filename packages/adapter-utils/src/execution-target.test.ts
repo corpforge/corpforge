@@ -21,13 +21,13 @@ function sshExecutionTarget(): AdapterSshExecutionTarget {
   return {
     kind: "remote",
     transport: "ssh",
-    remoteCwd: "/srv/crewforge/workspace",
+    remoteCwd: "/srv/corpforge/workspace",
     spec: {
       host: "ssh.example.test",
       port: 22,
       username: "ssh-user",
-      remoteCwd: "/srv/crewforge/workspace",
-      remoteWorkspacePath: "/srv/crewforge/workspace",
+      remoteCwd: "/srv/corpforge/workspace",
+      remoteWorkspacePath: "/srv/corpforge/workspace",
       privateKey: null,
       knownHosts: null,
       strictHostKeyChecking: true,
@@ -224,13 +224,13 @@ describe("runAdapterExecutionTargetShellCommand", () => {
     expect(adapterExecutionTargetUsesManagedHome({
       kind: "remote",
       transport: "ssh",
-      remoteCwd: "/srv/crewforge/workspace",
+      remoteCwd: "/srv/corpforge/workspace",
       spec: {
         host: "ssh.example.test",
         port: 22,
         username: "ssh-user",
-        remoteCwd: "/srv/crewforge/workspace",
-        remoteWorkspacePath: "/srv/crewforge/workspace",
+        remoteCwd: "/srv/corpforge/workspace",
+        remoteWorkspacePath: "/srv/corpforge/workspace",
         privateKey: null,
         knownHosts: null,
         strictHostKeyChecking: true,
@@ -386,13 +386,13 @@ describe("resolveAdapterExecutionTargetCwd", () => {
 
   it("falls back to the remote cwd when no adapter cwd is configured", () => {
     expect(resolveAdapterExecutionTargetCwd(sshTarget, "", "/Users/host/repo/server")).toBe(
-      "/srv/crewforge/workspace",
+      "/srv/corpforge/workspace",
     );
     expect(resolveAdapterExecutionTargetCwd(sshTarget, "   ", "/Users/host/repo/server")).toBe(
-      "/srv/crewforge/workspace",
+      "/srv/corpforge/workspace",
     );
     expect(resolveAdapterExecutionTargetCwd(sshTarget, null, "/Users/host/repo/server")).toBe(
-      "/srv/crewforge/workspace",
+      "/srv/corpforge/workspace",
     );
   });
 
@@ -400,10 +400,10 @@ describe("resolveAdapterExecutionTargetCwd", () => {
     expect(
       resolveAdapterExecutionTargetCwd(
         sshTarget,
-        "/srv/crewforge/custom-agent-dir",
+        "/srv/corpforge/custom-agent-dir",
         "/Users/host/repo/server",
       ),
-    ).toBe("/srv/crewforge/custom-agent-dir");
+    ).toBe("/srv/corpforge/custom-agent-dir");
   });
 
   it("keeps the local fallback cwd for local targets", () => {
@@ -422,8 +422,8 @@ describe("GitHub launcher lifecycle", () => {
       const a = await prepareGitHubOperationLaunchers({ ...first, cwd: "/tmp", env: {} });
       const b = await prepareGitHubOperationLaunchers({ ...second, cwd: "/tmp", env: {} });
       await cleanupGitHubOperationLaunchers(first);
-      await expect(access(a.CREWFORGE_GITHUB_LAUNCHER_DIR)).rejects.toMatchObject({ code: "ENOENT" });
-      expect(await readFile(`${b.CREWFORGE_GITHUB_LAUNCHER_DIR}/git`, "utf8")).toContain("CREWFORGE_GITHUB_BROKER_URL");
+      await expect(access(a.CORPFORGE_GITHUB_LAUNCHER_DIR)).rejects.toMatchObject({ code: "ENOENT" });
+      expect(await readFile(`${b.CORPFORGE_GITHUB_LAUNCHER_DIR}/git`, "utf8")).toContain("CORPFORGE_GITHUB_BROKER_URL");
       await cleanupGitHubOperationLaunchers(first); // teardown replay is harmless
     } finally {
       await cleanupGitHubOperationLaunchers(first);
@@ -438,7 +438,7 @@ describe("GitHub launcher lifecycle", () => {
       providerKey: "e2b", remoteCwd: "/remote/workspace", runner };
     await cleanupGitHubOperationLaunchers({ runId: "finished-run", target });
     expect(runner.execute).toHaveBeenCalledWith({ command: "sh",
-      args: ["-c", "rm -rf -- '/remote/workspace/.crewforge-runtime/crewforge-runner/github/finished-run'"],
+      args: ["-c", "rm -rf -- '/remote/workspace/.corpforge-runtime/corpforge-runner/github/finished-run'"],
       cwd: "/remote/workspace", timeoutMs: 5_000 });
     await expect(cleanupGitHubOperationLaunchers({ runId: "../other", target })).rejects.toThrow("Invalid GitHub launcher run ID");
     expect(runner.execute).toHaveBeenCalledTimes(1);

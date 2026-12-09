@@ -1,7 +1,7 @@
 import { notifyAttentionRetentionWork } from "./retention-work-notifications.js";
 import { and, eq, inArray } from "drizzle-orm";
-import { agents, projects, type Db } from "@crewforge/db";
-import { trustAuthorizationPolicySchema, type AgentProjectAccess } from "@crewforge/shared";
+import { agents, projects, type Db } from "@corpforge/db";
+import { trustAuthorizationPolicySchema, type AgentProjectAccess } from "@corpforge/shared";
 import { conflict, forbidden, notFound } from "../errors.js";
 import { normalizeAgentPermissions } from "../lib/agent-permissions.js";
 import { accessService } from "./access.js";

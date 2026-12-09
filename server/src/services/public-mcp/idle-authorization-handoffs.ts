@@ -1,13 +1,13 @@
 import { and, asc, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { mcpOauthRequests, mcpOauthDeviceRequests, type Db } from "@crewforge/db";
+import { mcpOauthRequests, mcpOauthDeviceRequests, type Db } from "@corpforge/db";
 import type { IdleDeadlineSnapshot } from "../idle-deadline-types.js";
 import type { IdleMcpInspectionBudget } from "./idle-wake-proof.js";
 
 export function pendingMcpCodePredicate(now: number) {
-  return and(sql`${mcpOauthRequests.resource} ~ '/mcp/(crewforge|runner)$'`,isNotNull(mcpOauthRequests.codeHash),isNull(mcpOauthRequests.consumedAt),gt(mcpOauthRequests.expiresAt,new Date(now)));
+  return and(sql`${mcpOauthRequests.resource} ~ '/mcp/(corpforge|runner)$'`,isNotNull(mcpOauthRequests.codeHash),isNull(mcpOauthRequests.consumedAt),gt(mcpOauthRequests.expiresAt,new Date(now)));
 }
 export function pendingMcpDevicePredicate(now: number) {
-  return and(sql`${mcpOauthDeviceRequests.resource} ~ '/mcp/(crewforge|runner)$'`,gt(mcpOauthDeviceRequests.expiresAt,new Date(now)),
+  return and(sql`${mcpOauthDeviceRequests.resource} ~ '/mcp/(corpforge|runner)$'`,gt(mcpOauthDeviceRequests.expiresAt,new Date(now)),
     or(sql`${mcpOauthDeviceRequests.status} NOT IN ('pending','denied','consumed')`,and(sql`${mcpOauthDeviceRequests.status} = 'pending'`,isNotNull(mcpOauthDeviceRequests.grantId))));
 }
 export async function readIdleMcpAuthorizationHandoffs(tx: Pick<Db,"select">,input: {now:number;budget:IdleMcpInspectionBudget}): Promise<IdleDeadlineSnapshot> {

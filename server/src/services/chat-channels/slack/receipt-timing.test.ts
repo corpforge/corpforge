@@ -22,11 +22,11 @@ describe("Slack receipt timing", () => {
     const finish = beginSlackReceiptTiming(input);
     finish("confirmed");
     expect(tracer.startSpan).toHaveBeenCalledWith("chat.slack.receipt", {
-      attributes: { "crewforge.chat.receipt.operation": "add", "crewforge.chat.receipt.queue_ms": 100 },
+      attributes: { "corpforge.chat.receipt.operation": "add", "corpforge.chat.receipt.queue_ms": 100 },
     });
     expect(span.setAttribute.mock.calls).toEqual([
-      ["crewforge.chat.receipt.outcome", "confirmed"],
-      ["crewforge.chat.receipt.delivery_age_ms", 250],
+      ["corpforge.chat.receipt.outcome", "confirmed"],
+      ["corpforge.chat.receipt.delivery_age_ms", 250],
     ]);
     expect(span.end).toHaveBeenCalledOnce();
   });

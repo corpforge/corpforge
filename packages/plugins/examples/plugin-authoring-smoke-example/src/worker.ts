@@ -1,4 +1,4 @@
-import { definePlugin, runWorker } from "@crewforge/plugin-sdk";
+import { definePlugin, runWorker } from "@corpforge/plugin-sdk";
 
 const plugin = definePlugin({
   async setup(ctx) {

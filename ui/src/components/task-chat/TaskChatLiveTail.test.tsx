@@ -202,7 +202,7 @@ describe("TaskChatLiveTail", () => {
 
   it("bounds long tool targets and wraps the full value only when expanded", () => {
     const longPath =
-      "/Users/dotta/crewforge/instances/default/companies/company-id/codex/home/skills/crewforge/references/API-reference.md";
+      "/Users/dotta/corpforge/instances/default/companies/company-id/codex/home/skills/corpforge/references/API-reference.md";
     const items = parse([
       {
         kind: "tool_call",

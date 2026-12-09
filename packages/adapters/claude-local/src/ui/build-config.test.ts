@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CreateConfigValues } from "@crewforge/adapter-utils";
+import type { CreateConfigValues } from "@corpforge/adapter-utils";
 import { buildClaudeLocalConfig } from "./build-config.js";
 
 function makeValues(overrides: Partial<CreateConfigValues> = {}): CreateConfigValues {
@@ -40,16 +40,16 @@ describe("buildClaudeLocalConfig", () => {
   it.each([undefined, "legacy"] as const)("retains the default turn cap when Auto has resolved to %s", resolvedRunner => {
     expect(buildClaudeLocalConfig(makeValues({ runner: "auto", resolvedRunner })).maxTurnsPerRun).toBe(1000);
   });
-  it.each(["auto", "crewforge"] as const)("omits the Legacy default only for native %s", runner => {
-    const config = buildClaudeLocalConfig(makeValues({ runner, resolvedRunner: "crewforge" }));
+  it.each(["auto", "corpforge"] as const)("omits the Legacy default only for native %s", runner => {
+    const config = buildClaudeLocalConfig(makeValues({ runner, resolvedRunner: "corpforge" }));
     expect(config).not.toHaveProperty("maxTurnsPerRun");
-    expect(buildClaudeLocalConfig(makeValues({ runner, resolvedRunner: "crewforge", maxTurnsPerRun: 3 })).maxTurnsPerRun).toBe(3);
+    expect(buildClaudeLocalConfig(makeValues({ runner, resolvedRunner: "corpforge", maxTurnsPerRun: 3 })).maxTurnsPerRun).toBe(3);
   });
   it("retains an explicit Legacy cap over a stale native form resolution", () => {
-    expect(buildClaudeLocalConfig(makeValues({ runner: "legacy", resolvedRunner: "crewforge" })).maxTurnsPerRun).toBe(1000);
+    expect(buildClaudeLocalConfig(makeValues({ runner: "legacy", resolvedRunner: "corpforge" })).maxTurnsPerRun).toBe(1000);
   });
   it.each(["approve-all", "approve-reads", "deny-all"])("carries the selected native %s permission to creation", acpxPermissionMode => {
-    expect(buildClaudeLocalConfig(makeValues({ resolvedRunner: "crewforge", adapterSchemaValues: { acpxPermissionMode } })).acpxPermissionMode).toBe(acpxPermissionMode);
+    expect(buildClaudeLocalConfig(makeValues({ resolvedRunner: "corpforge", adapterSchemaValues: { acpxPermissionMode } })).acpxPermissionMode).toBe(acpxPermissionMode);
   });
   it("omits engine for the auto default so runtime fallback remains available", () => {
     const config = buildClaudeLocalConfig(makeValues({ claudeEngine: "auto" }));

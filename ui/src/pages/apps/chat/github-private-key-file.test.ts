@@ -43,7 +43,7 @@ describe("readGitHubPrivateKeyFile", () => {
         },
       }),
     ).rejects.toThrow(
-      "Crewforge couldn't read that file. Choose the .pem file again or paste the private key.",
+      "CorpForge couldn't read that file. Choose the .pem file again or paste the private key.",
     );
   });
 

@@ -11,8 +11,8 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@crewforge\/crewforge-runner$/,
-        replacement: resolve(root, "packages/crewforge-runner/src/index.ts"),
+        find: /^@corpforge\/corpforge-runner$/,
+        replacement: resolve(root, "packages/corpforge-runner/src/index.ts"),
       },
     ],
   },

@@ -8,7 +8,7 @@ import {
   type Sandbox,
   type SandboxCreateParams,
 } from "modal";
-import { definePlugin } from "@crewforge/plugin-sdk";
+import { definePlugin } from "@corpforge/plugin-sdk";
 import type {
   PluginEnvironmentAcquireLeaseParams,
   PluginEnvironmentDestroyLeaseParams,
@@ -23,9 +23,9 @@ import type {
   PluginEnvironmentResumeLeaseParams,
   PluginEnvironmentValidateConfigParams,
   PluginEnvironmentValidationResult,
-} from "@crewforge/plugin-sdk";
+} from "@corpforge/plugin-sdk";
 
-const DEFAULT_WORKDIR = "/workspace/crewforge";
+const DEFAULT_WORKDIR = "/workspace/corpforge";
 const DEFAULT_SANDBOX_TIMEOUT_MS = 3_600_000;
 const DEFAULT_EXEC_TIMEOUT_MS = 300_000;
 const MAX_SANDBOX_TIMEOUT_MS = 86_400_000;
@@ -94,7 +94,7 @@ function resolveAuth(config: ModalDriverConfig): { tokenId: string; tokenSecret:
   // The plugin worker runs in a child process that does not inherit host env
   // vars (see PluginWorkerManager.spawnProcess), so MODAL_TOKEN_ID /
   // MODAL_TOKEN_SECRET cannot be read here. Credentials must come from the
-  // environment config, which Crewforge stores as company secrets.
+  // environment config, which CorpForge stores as company secrets.
   const tokenId = config.tokenId ?? "";
   const tokenSecret = config.tokenSecret ?? "";
   if (!tokenId && !tokenSecret) return null;
@@ -153,11 +153,11 @@ function buildSandboxTags(input: {
   reuseLease: boolean;
 }): Record<string, string> {
   return {
-    "crewforge-provider": "modal",
-    "crewforge-company-id": input.companyId,
-    "crewforge-environment-id": input.environmentId,
-    "crewforge-reuse-lease": input.reuseLease ? "true" : "false",
-    ...(input.runId ? { "crewforge-run-id": input.runId } : {}),
+    "corpforge-provider": "modal",
+    "corpforge-company-id": input.companyId,
+    "corpforge-environment-id": input.environmentId,
+    "corpforge-reuse-lease": input.reuseLease ? "true" : "false",
+    ...(input.runId ? { "corpforge-run-id": input.runId } : {}),
   };
 }
 
@@ -319,7 +319,7 @@ async function getSandboxOrNull(
 function warnIfUnsupportedNode(logger: { warn: (msg: string) => void } | undefined): void {
   const major = Number.parseInt(process.versions.node.split(".")[0] ?? "0", 10);
   if (Number.isFinite(major) && major < 24) {
-    const message = `Modal sandbox provider is running on Node ${process.versions.node}; Crewforge requires Node 24+. Upgrade the host runtime before using this plugin.`;
+    const message = `Modal sandbox provider is running on Node ${process.versions.node}; CorpForge requires Node 24+. Upgrade the host runtime before using this plugin.`;
     logger?.warn(message);
   }
 }
@@ -403,9 +403,9 @@ const plugin = definePlugin({
       const sandbox = await createSandboxFor(client, app, config, tags);
       try {
         await ensureRemoteWorkspace(sandbox, config.workdir);
-        const proc = await sandbox.exec(["sh", "-lc", "printf crewforge-probe"]);
+        const proc = await sandbox.exec(["sh", "-lc", "printf corpforge-probe"]);
         const { stdout, exitCode } = await readProcessStreams(proc);
-        if (exitCode !== 0 || stdout.trim() !== "crewforge-probe") {
+        if (exitCode !== 0 || stdout.trim() !== "corpforge-probe") {
           return {
             ok: false,
             summary: `Modal sandbox probe failed: exit ${exitCode}, stdout=${JSON.stringify(stdout)}`,
@@ -611,7 +611,7 @@ const plugin = definePlugin({
         };
       }
       const stdinPath = params.stdin != null
-        ? `/tmp/crewforge-stdin-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+        ? `/tmp/corpforge-stdin-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
         : null;
       try {
         if (stdinPath && params.stdin != null) {

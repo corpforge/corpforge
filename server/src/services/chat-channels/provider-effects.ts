@@ -33,7 +33,7 @@ import {
   teamsConversationId,
 } from "../chat-control-chronology.js";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
@@ -42,10 +42,10 @@ import {
   chatEndpointResources,
   chatEndpoints,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatProvider,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   parseTelegramCallbackReceipt,
@@ -231,7 +231,7 @@ export function createProviderEffects(db: Db, options: ProviderEffectsOptions) {
     return {
       kind: "delivery_unknown" as const,
       reason:
-        "Provider effect completed, but Crewforge could not confirm its durable result",
+        "Provider effect completed, but CorpForge could not confirm its durable result",
     };
   }
 

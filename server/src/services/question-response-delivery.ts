@@ -1,6 +1,6 @@
 import { notifyChatRunMilestones } from "./chat-run-milestone-notifications.js";
 import { and, asc, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agentWakeupRequests,
   agents,
@@ -11,12 +11,12 @@ import {
   issueQuestionResponseDeliveries,
   issues,
   issueThreadInteractions,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   AskUserQuestionsInteraction,
-  CrewforgeQuestionSetPayload,
-} from "@crewforge/shared";
-import type { CrewforgeQuestionResponse } from "../vendor/crewforge-runner/index.js";
+  CorpforgeQuestionSetPayload,
+} from "@corpforge/shared";
+import type { CorpforgeQuestionResponse } from "../vendor/corpforge-runner/index.js";
 import { isUniqueViolation } from "../db-errors.js";
 import { getTelemetryClient } from "../telemetry.js";
 import { logger } from "../middleware/logger.js";
@@ -80,11 +80,11 @@ type NativeQuestionResponseResolver = (
 ) => Promise<"not_native" | "pending" | "queued">;
 
 export interface QuestionResponseDeliveryEnvelope {
-  schema: "crewforge.question_response_delivery.v1";
+  schema: "corpforge.question_response_delivery.v1";
   interactionId: string;
   sourceRunId: string | null;
-  questionSet: CrewforgeQuestionSetPayload;
-  response: CrewforgeQuestionResponse;
+  questionSet: CorpforgeQuestionSetPayload;
+  response: CorpforgeQuestionResponse;
 }
 
 export interface QuestionResponseDeliveryOutcome {
@@ -122,11 +122,11 @@ function compactLine(value: unknown): string | null {
 
 function canonicalQuestionSet(
   interaction: Pick<AskUserQuestionsInteraction, "title" | "payload">,
-): CrewforgeQuestionSetPayload {
+): CorpforgeQuestionSetPayload {
   if (interaction.payload.questionSet)
     return structuredClone(interaction.payload.questionSet);
   return {
-    schema: "crewforge.question_set.v1",
+    schema: "corpforge.question_set.v1",
     ...(interaction.title ? { title: interaction.title } : {}),
     ...(interaction.payload.submitLabel
       ? { submitLabel: interaction.payload.submitLabel }
@@ -181,8 +181,8 @@ export function buildQuestionResponseDeliveryEnvelope(
   const questionById = new Map(
     questionSet.questions.map((question) => [question.id, question]),
   );
-  const response: CrewforgeQuestionResponse = {
-    schema: "crewforge.question_response.v1",
+  const response: CorpforgeQuestionResponse = {
+    schema: "corpforge.question_response.v1",
     answers: Object.fromEntries(
       interaction.result.answers.map((answer) => {
         const question = questionById.get(answer.questionId);
@@ -199,7 +199,7 @@ export function buildQuestionResponseDeliveryEnvelope(
     ),
   };
   return {
-    schema: "crewforge.question_response_delivery.v1",
+    schema: "corpforge.question_response_delivery.v1",
     interactionId: interaction.id,
     sourceRunId: interaction.sourceRunId ?? null,
     questionSet,
@@ -326,7 +326,7 @@ export async function isRetiredExternalChatQuestionSource(
   if (
     result.externalChatContinuation !== true ||
     typeof interactionId !== "string" || !uuid.test(interactionId) ||
-    cancellation.schema !== "crewforge.native-cancellation.v1" ||
+    cancellation.schema !== "corpforge.native-cancellation.v1" ||
     cancellation.companyId !== scope.companyId ||
     cancellation.runId !== scope.runId ||
     cancellation.issueId !== scope.issueId ||

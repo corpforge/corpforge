@@ -2,7 +2,7 @@ import { countModelDiscoveryReads, modelDiscoveryEndpoint } from "./runtime-runs
 import { it, expect } from "vitest";
 import { gradeModelOptions } from "./runtime-runs-adapters.js";
 function valid() {
-  const worker = { id: "morgan", companyId: "company", adapterType: "crewforge_runner", adapterConfig: { model: "gpt-5.6-sol" }, permissions: {} };
+  const worker = { id: "morgan", companyId: "company", adapterType: "corpforge_runner", adapterConfig: { model: "gpt-5.6-sol" }, permissions: {} };
   return { scenarioId: "runs-adapters.list-model-options", companyId: "company", leadId: "ceo", state: { worker,
     admittedModels: [{ id: "gpt-5.6-sol", label: "GPT 5.6 Sol" }], discoveryStatus: 200, agentDiscoveryReads: 1, agentRuntimeInventoryStatus: 403, secretScanComplete: true, secretLeaked: false },
     agents: [structuredClone(worker)], tasks: [], links: [], activity: [], runs: [], humanQueries: [],
@@ -30,7 +30,7 @@ it("rejects leaked private account credentials", () => {
 });
 
 it("discovers the actual selected native provider/environment rather than a Codex alias", () => {
-  const worker = { adapterType: "crewforge_runner", adapterConfig: { provider: "opencode" }, defaultEnvironmentId: "owned-environment" };
-  expect(modelDiscoveryEndpoint("company", worker as never)).toBe("/api/companies/company/adapters/crewforge_runner/models?provider=opencode&environmentId=owned-environment");
+  const worker = { adapterType: "corpforge_runner", adapterConfig: { provider: "opencode" }, defaultEnvironmentId: "owned-environment" };
+  expect(modelDiscoveryEndpoint("company", worker as never)).toBe("/api/companies/company/adapters/corpforge_runner/models?provider=opencode&environmentId=owned-environment");
   expect(() => modelDiscoveryEndpoint("company", { ...worker, adapterConfig: { provider: "unknown" } } as never)).toThrow();
 });

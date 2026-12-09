@@ -1,6 +1,6 @@
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useState, type ReactElement } from "react";
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import {
   Popover,
   PopoverContent,

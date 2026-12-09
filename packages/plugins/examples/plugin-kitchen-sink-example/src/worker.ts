@@ -7,7 +7,7 @@ import {
   PLUGIN_STATE_SCOPE_KINDS,
   definePlugin,
   runWorker,
-  type CrewforgePlugin,
+  type CorpforgePlugin,
   type EnvSecretRefBinding,
   type PluginContext,
   type PluginEntityQuery,
@@ -21,8 +21,8 @@ import {
   type ScopeKey,
   type ToolResult,
   type ToolRunContext,
-} from "@crewforge/plugin-sdk";
-import type { Goal, Issue } from "@crewforge/shared";
+} from "@corpforge/plugin-sdk";
+import type { Goal, Issue } from "@corpforge/shared";
 import {
   DEFAULT_CONFIG,
   JOB_KEYS,
@@ -855,7 +855,7 @@ async function registerToolHandlers(ctx: PluginContext): Promise<void> {
     TOOL_NAMES.companySummary,
     {
       displayName: "Kitchen Sink Company Summary",
-      description: "Summarizes current company counts from the Crewforge APIs.",
+      description: "Summarizes current company counts from the CorpForge APIs.",
       parametersSchema: { type: "object", properties: {} },
     },
     async (_params, runCtx): Promise<ToolResult> => {
@@ -959,7 +959,7 @@ async function registerJobs(ctx: PluginContext): Promise<void> {
   });
 }
 
-const plugin: CrewforgePlugin = definePlugin({
+const plugin: CorpforgePlugin = definePlugin({
   async setup(ctx) {
     currentContext = ctx;
     runtimeLaunchers.set(RUNTIME_LAUNCHER.id, RUNTIME_LAUNCHER);

@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { eq, sql } from "drizzle-orm";
-import { createDb, heartbeatRuns } from "@crewforge/db";
+import { createDb, heartbeatRuns } from "@corpforge/db";
 import {
   S3Client,
   CreateBucketCommand,
@@ -19,19 +19,19 @@ import {
 import {
   DurablePrpControlPlane,
   decodeDurablePrpCheckpoint,
-} from "../src/vendor/crewforge-runner/index.js";
+} from "../src/vendor/corpforge-runner/index.js";
 import { createS3StorageProvider } from "../src/storage/s3-provider.js";
 import { createObjectRunLogStore } from "../src/services/object-run-log-store.js";
 import { createObjectByteJournal } from "../src/services/object-byte-journal.js";
 import { createHeartbeatRunOutput } from "../src/services/heartbeat/run-output.js";
 import { createAgentIdentityRedactor } from "../src/services/agent-identity-redaction.js";
 import { appendHeartbeatRunEvent } from "../src/services/heartbeat-run-events.js";
-import { CrewforgeControlPlanePort } from "../src/services/native-runtime/crewforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "../src/services/native-runtime/corpforge-control-plane-port.js";
 import { formatNativeRunLogEvent } from "../src/services/native-runtime/native-run-log-export.js";
 import { createNativeRunLogTestTables } from "../src/__tests__/helpers/native-run-log-database.js";
 
-const endpoint = process.env.CREWFORGE_LOG_TEST_S3_ENDPOINT;
-const databaseUrl = process.env.CREWFORGE_RUN_EVIDENCE_MIGRATION_DATABASE_URL;
+const endpoint = process.env.CORPFORGE_LOG_TEST_S3_ENDPOINT;
+const databaseUrl = process.env.CORPFORGE_RUN_EVIDENCE_MIGRATION_DATABASE_URL;
 if (
   !endpoint ||
   !databaseUrl ||
@@ -158,7 +158,7 @@ if (childMode) {
   const record = async (event: Parameters<typeof formatNativeRunLogEvent>[0], cursor: number) => {
     await handlers.onPersistedNativeLog!(cursor, formatNativeRunLogEvent(event));
   };
-  const persistence = new CrewforgeControlPlanePort(
+  const persistence = new CorpforgeControlPlanePort(
     db,
     {
       ...config,
@@ -232,7 +232,7 @@ if (childMode) {
       ],
       {
         cwd: process.cwd(),
-        env: { ...process.env, CREWFORGE_HOME: home },
+        env: { ...process.env, CORPFORGE_HOME: home },
         stdio: ["ignore", "ignore", "pipe", "ipc"],
       },
     );
@@ -293,7 +293,7 @@ if (childMode) {
     const homeA = path.join(root, "web-a"),
       a = await controller(homeA);
     const runner = spawn(
-      path.resolve("packages/crewforge-runner/runner/target/debug/examples/recovery-fixture"),
+      path.resolve("packages/corpforge-runner/runner/target/debug/examples/recovery-fixture"),
       [
         "--fixture-script",
         scriptFile,
@@ -325,7 +325,7 @@ if (childMode) {
         "60000",
       ],
       {
-        env: { ...process.env, CREWFORGE_RUNNER_BOOTSTRAP_TICKET: a.ready.ticket },
+        env: { ...process.env, CORPFORGE_RUNNER_BOOTSTRAP_TICKET: a.ready.ticket },
         stdio: ["ignore", "ignore", "pipe"],
       },
     );
@@ -403,7 +403,7 @@ if (childMode) {
     process.stdout.write(
       `${JSON.stringify({
         result: "passed",
-        source: "real Rust recovery fixture and CrewforgeControlPlanePort",
+        source: "real Rust recovery fixture and CorpforgeControlPlanePort",
         acknowledgedBeforeKill: 32,
         objectSourceCursorBeforeKill: before.sourceCursor,
         controllerLoss: "SIGKILL",

@@ -14,7 +14,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Agent } from "@crewforge/shared";
+import type { Agent } from "@corpforge/shared";
 import { CommentSubmissionUnknownError } from "../lib/comment-submit-result";
 import { loadDraft, saveDraft, saveDraftSubmission, loadDraftSubmission, preserveDraftInTab, settleDraftSubmission } from "../lib/composer-draft";
 import { queryKeys } from "../lib/queryKeys";
@@ -234,8 +234,8 @@ vi.mock("./IssueLinkQuicklook", () => ({
   ),
 }));
 
-vi.mock("../hooks/useCrewforgeIssueRuntime", () => ({
-  useCrewforgeIssueRuntime: () => ({}),
+vi.mock("../hooks/useCorpforgeIssueRuntime", () => ({
+  useCorpforgeIssueRuntime: () => ({}),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -546,7 +546,7 @@ describe("IssueChatThread", () => {
     expect(markdownBodyRenderMock).toHaveBeenCalledWith(
       expect.objectContaining({
         children: "1. **Readable** markdown on blue",
-        className: expect.stringContaining("crewforge-markdown-on-accent"),
+        className: expect.stringContaining("corpforge-markdown-on-accent"),
       }),
     );
 
@@ -2704,7 +2704,7 @@ describe("IssueChatThread", () => {
     });
   });
 
-  it("renders the transcript directly from stable Crewforge messages", () => {
+  it("renders the transcript directly from stable CorpForge messages", () => {
     const root = createRoot(container);
 
     act(() => {

@@ -1,4 +1,4 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 const DEBOUNCE_MS = 5_000;
 const MAX_COMPLETED_USERS = 1_000;

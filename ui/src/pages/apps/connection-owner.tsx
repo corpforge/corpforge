@@ -1,5 +1,5 @@
-import type { McpConnection, ToolConnection } from "@crewforge/shared";
-import { humanizeConnectionDisplayName } from "@crewforge/shared";
+import type { McpConnection, ToolConnection } from "@corpforge/shared";
+import { humanizeConnectionDisplayName } from "@corpforge/shared";
 import { Identity } from "@/components/Identity";
 import type { CompanyUserProfile } from "@/lib/company-members";
 

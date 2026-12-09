@@ -7,7 +7,7 @@ import {
   chatMessageLinks,
   heartbeatRuns,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   parseGitHubReceiptIdentity,
   type GitHubReceiptIdentity,

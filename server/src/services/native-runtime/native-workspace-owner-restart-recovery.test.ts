@@ -23,7 +23,7 @@ import { and, eq } from "drizzle-orm";
 import {
   activityLog, agentWakeupRequests, agents, companies, completionContracts, createDb, heartbeatRuns,
   issueRecoveryActions, issues, nativeRunFinalizations, nativeRunResults,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 // RC-47: a control-plane restart kills the controller mid-copyback, before the
 // completed-copyback barrier exists. The dead controller can never confirm its
@@ -38,14 +38,14 @@ describe("native workspace owner recovery after a restart", () => {
   const agentId = randomUUID();
 
   beforeAll(async () => {
-    workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-native-owner-restart-"));
+    workspaceRoot = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-native-owner-restart-"));
     priorLogRoot = process.env.WORKSPACE_OPERATION_LOG_BASE_PATH;
     process.env.WORKSPACE_OPERATION_LOG_BASE_PATH = path.join(workspaceRoot, "operation-logs");
-    const external = resolveExternalTestDatabaseUrl("CREWFORGE_NATIVE_WORKSPACE_FINALIZER_TEST_DATABASE_URL");
-    if (!external) temporary = await startEmbeddedPostgresTestDatabase("crewforge-native-owner-restart-");
+    const external = resolveExternalTestDatabaseUrl("CORPFORGE_NATIVE_WORKSPACE_FINALIZER_TEST_DATABASE_URL");
+    if (!external) temporary = await startEmbeddedPostgresTestDatabase("corpforge-native-owner-restart-");
     db = createDb(external ?? temporary!.connectionString, { maxConnections: 6 });
     await db.insert(companies).values({ id: companyId, name: "Native owner restart", issuePrefix: "NOR" });
-    await db.insert(agents).values({ id: agentId, companyId, name: "Native owner agent", adapterType: "crewforge_runner", status: "running" });
+    await db.insert(agents).values({ id: agentId, companyId, name: "Native owner agent", adapterType: "corpforge_runner", status: "running" });
   }, 30_000);
 
   afterAll(async () => {
@@ -62,7 +62,7 @@ describe("native workspace owner recovery after a restart", () => {
     await db.insert(issues).values({ id: issueId, companyId, title: "Accepted yield, abandoned copyback",
       status: "in_progress", workMode: "standard", assigneeAgentId: agentId });
     await db.insert(completionContracts).values({ id: contractId, companyId, issueId, revision: 1,
-      schemaVersion: "crewforge.completion-contract.v1", policyVersion: "native-owner-restart-test-v1", risk: "standard",
+      schemaVersion: "corpforge.completion-contract.v1", policyVersion: "native-owner-restart-test-v1", risk: "standard",
       completionAuthority: "server_arbiter", incompleteCriteriaPolicy: "preserve_non_terminal",
       contractJson: { objective: "copyback" }, canonicalSha256: `contract-${contractId}`,
       createdByActorType: "system", createdByActorId: "test" });
@@ -290,7 +290,7 @@ describe("native workspace owner recovery after a restart", () => {
     function currentDeployment(overrides: Partial<Record<string, string>> = {}) {
       const env = { RAILWAY_PROJECT_ID: worker.projectId, RAILWAY_ENVIRONMENT_ID: worker.environmentId,
         RAILWAY_SERVICE_ID: worker.serviceId, RAILWAY_DEPLOYMENT_ID: randomUUID(),
-        RAILWAY_VOLUME_ID: randomUUID(), RAILWAY_VOLUME_MOUNT_PATH: "/crewforge", ...overrides };
+        RAILWAY_VOLUME_ID: randomUUID(), RAILWAY_VOLUME_MOUNT_PATH: "/corpforge", ...overrides };
       for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value ?? "");
     }
     afterEach(() => vi.unstubAllEnvs());

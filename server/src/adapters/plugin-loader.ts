@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { ServerAdapterModule } from "./types.js";
-import { validateAdapterLoginCapability } from "@crewforge/adapter-utils";
+import { validateAdapterLoginCapability } from "@corpforge/adapter-utils";
 import { logger } from "../middleware/logger.js";
 import { isCloudManagedInstance } from "../services/cloud-instance.js";
 import { assertExternalAdapterCodeAllowed } from "../services/adapter-code-policy.js";
@@ -98,7 +98,7 @@ function extractUiParserSource(
     return undefined;
   }
 
-  const contractVersion = pkg.crewforge?.adapterUiParser;
+  const contractVersion = pkg.corpforge?.adapterUiParser;
   if (contractVersion) {
     const major = contractVersion.split(".")[0];
     if (major !== SUPPORTED_PARSER_CONTRACT) {
@@ -111,7 +111,7 @@ function extractUiParserSource(
   } else {
     logger.info(
       { packageName },
-      "Adapter has ./ui-parser export but no crewforge.adapterUiParser version — loading anyway (future versions may require it)",
+      "Adapter has ./ui-parser export but no corpforge.adapterUiParser version — loading anyway (future versions may require it)",
     );
   }
 

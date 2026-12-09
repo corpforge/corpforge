@@ -3,7 +3,7 @@ import type {
   ToolProfileDefaultAction,
   ToolProfileEntry,
   ToolRiskLevel,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type { ToolProfileEntryInput } from "@/api/tools";
 
 /**

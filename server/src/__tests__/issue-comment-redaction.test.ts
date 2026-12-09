@@ -21,11 +21,11 @@ import {
   issueComments,
   issueReferenceMentions,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   companySearchQuerySchema,
   LOW_TRUST_REVIEW_PRESET,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -33,12 +33,12 @@ import {
 import { errorHandler } from "../middleware/index.js";
 import { issueRoutes } from "../routes/issues.js";
 import { companySearchService } from "../services/company-search.js";
-import { buildCrewforgeWakePayload } from "../services/heartbeat.js";
+import { buildCorpforgeWakePayload } from "../services/heartbeat.js";
 import { issueReferenceService } from "../services/issue-references.js";
 import { issueService } from "../services/issues.js";
 import type { StorageService } from "../storage/types.js";
 
-const externalTestDatabaseUrl = process.env.CREWFORGE_TEST_DATABASE_URL;
+const externalTestDatabaseUrl = process.env.CORPFORGE_TEST_DATABASE_URL;
 const embeddedPostgresSupport = externalTestDatabaseUrl
   ? { supported: true }
   : await getEmbeddedPostgresTestSupport();
@@ -63,7 +63,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
       db = createDb(externalTestDatabaseUrl);
     } else {
       tempDb = await startEmbeddedPostgresTestDatabase(
-        "crewforge-comment-redaction-",
+        "corpforge-comment-redaction-",
       );
       db = createDb(tempDb.connectionString);
     }
@@ -204,7 +204,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
       "secret metadata",
     );
 
-    const wakePayload = await buildCrewforgeWakePayload({
+    const wakePayload = await buildCorpforgeWakePayload({
       db,
       companyId,
       contextSnapshot: {
@@ -259,7 +259,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
       ])
       .returning();
 
-    const wakePayload = await buildCrewforgeWakePayload({
+    const wakePayload = await buildCorpforgeWakePayload({
       db,
       companyId,
       contextSnapshot: {
@@ -414,7 +414,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
       });
     }
 
-    const wakePayload = await buildCrewforgeWakePayload({
+    const wakePayload = await buildCorpforgeWakePayload({
       db,
       companyId,
       contextSnapshot: {
@@ -457,7 +457,7 @@ describeEmbeddedPostgres("deleted issue comment redaction", () => {
     expect(JSON.stringify(wakePayload)).not.toContain("other-company.txt");
     expect(JSON.stringify(wakePayload)).not.toContain("quarantined.txt");
 
-    const lowTrustWakePayload = await buildCrewforgeWakePayload({
+    const lowTrustWakePayload = await buildCorpforgeWakePayload({
       db,
       companyId,
       contextSnapshot: {

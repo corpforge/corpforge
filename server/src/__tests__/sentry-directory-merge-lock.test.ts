@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { withDirectoryMergeLock } from "@crewforge/adapter-utils/workspace-restore-merge";
+import { withDirectoryMergeLock } from "@corpforge/adapter-utils/workspace-restore-merge";
 
 // `@sentry/node` is an optional peer and is not installed for this suite.
 // Mock it and the exact-version gate so the opt-in capture path runs.
@@ -44,10 +44,10 @@ describe("Sentry directory-merge lock timeout context", () => {
     const { captureException, sentryReady } = await importFreshSentry();
     await sentryReady;
 
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-sentry-lock-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-sentry-lock-"));
     cleanupDirs.push(rootDir);
-    vi.stubEnv("CREWFORGE_HOME", path.join(rootDir, "home"));
-    vi.stubEnv("CREWFORGE_INSTANCE_ID", "test-instance");
+    vi.stubEnv("CORPFORGE_HOME", path.join(rootDir, "home"));
+    vi.stubEnv("CORPFORGE_INSTANCE_ID", "test-instance");
     const targetDir = path.join(rootDir, "target");
     await mkdir(targetDir);
     let timeout: unknown;

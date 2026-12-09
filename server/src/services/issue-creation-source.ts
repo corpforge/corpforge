@@ -1,12 +1,12 @@
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { activityLog, agents, heartbeatRuns, issues } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { activityLog, agents, heartbeatRuns, issues } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 
 type IssueRow = typeof issues.$inferSelect;
 type HeartbeatRunRow = typeof heartbeatRuns.$inferSelect;
 type CreationSourceRun = Pick<HeartbeatRunRow, "id" | "companyId" | "agentId" | "scopeKind" | "nativeIssueId" | "issueId"> & {
-  contextSnapshot: { issueId: unknown; taskId: unknown; taskKey: unknown; crewforgeIssue: { id: unknown } } | null;
+  contextSnapshot: { issueId: unknown; taskId: unknown; taskKey: unknown; corpforgeIssue: { id: unknown } } | null;
 };
 
 /** The task that created another task, and the run that did so when one did. */
@@ -35,15 +35,15 @@ export function runBoundIssueReference(run: Pick<HeartbeatRunRow, "nativeIssueId
   const context = run.contextSnapshot && typeof run.contextSnapshot === "object"
     ? (run.contextSnapshot as Record<string, unknown>)
     : null;
-  const crewforgeIssue = context?.crewforgeIssue && typeof context.crewforgeIssue === "object"
-    ? (context.crewforgeIssue as Record<string, unknown>)
+  const corpforgeIssue = context?.corpforgeIssue && typeof context.corpforgeIssue === "object"
+    ? (context.corpforgeIssue as Record<string, unknown>)
     : null;
   return (
     run.nativeIssueId ??
     run.issueId ??
     readNonEmptyString(context?.issueId) ??
     readNonEmptyString(context?.taskId) ??
-    readNonEmptyString(crewforgeIssue?.id) ??
+    readNonEmptyString(corpforgeIssue?.id) ??
     readNonEmptyString(context?.taskKey)
   );
 }
@@ -127,7 +127,7 @@ async function loadIssueCreationRun(
           'issueId', ${heartbeatRuns.contextSnapshot}->'issueId',
           'taskId', ${heartbeatRuns.contextSnapshot}->'taskId',
           'taskKey', ${heartbeatRuns.contextSnapshot}->'taskKey',
-          'crewforgeIssue', jsonb_build_object('id', ${heartbeatRuns.contextSnapshot}->'crewforgeIssue'->'id')
+          'corpforgeIssue', jsonb_build_object('id', ${heartbeatRuns.contextSnapshot}->'corpforgeIssue'->'id')
         ) end`,
     })
     .from(heartbeatRuns)

@@ -6,8 +6,8 @@ usage() {
 Usage: review-checkout-pr <owner/repo|github-url> <pr-number> [checkout-dir]
 
 Examples:
-  review-checkout-pr enrik-0/crewforge 432
-  review-checkout-pr https://github.com/enrik-0/crewforge.git 432
+  review-checkout-pr corpforge/corpforge 432
+  review-checkout-pr https://github.com/corpforge/corpforge.git 432
 EOF
 }
 

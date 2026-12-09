@@ -8,7 +8,7 @@ const execute = promisify(execFile);
 const privateActors = new WeakMap<ChatCatalogContext, { id: string; token: string; directory: string }>();
 export async function prepareOwnedCli(ctx: ChatCatalogContext) {
   if (ctx.input.execution.environment.id !== "local") throw new Error("CLI companion journey requires the owned local attempt");
-  const root = process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT;
+  const root = process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT;
   if (!root) throw new Error("CLI companion requires an owned attempt directory");
   const directory = await mkdtemp(path.join(await realpath(root), "operator-cli-"));
   await mkdir(path.join(directory, "home"));
@@ -25,8 +25,8 @@ export async function runOwnedCli(ctx: ChatCatalogContext, args: string[]) {
   // A fresh minimal environment cannot pick up another operator's context,
   // stored auth, run ID, provider credentials or default company.
   const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: path.join(actor.directory, "home"),
-    CREWFORGE_HOME: path.join(actor.directory, "home"), CREWFORGE_CONTEXT: path.join(actor.directory, "context.json"), CREWFORGE_API_KEY: actor.token,
-    CREWFORGE_API_URL: ctx.input.api.baseURL, CREWFORGE_TELEMETRY_DISABLED: "1", NO_COLOR: "1" };
+    CORPFORGE_HOME: path.join(actor.directory, "home"), CORPFORGE_CONTEXT: path.join(actor.directory, "context.json"), CORPFORGE_API_KEY: actor.token,
+    CORPFORGE_API_URL: ctx.input.api.baseURL, CORPFORGE_TELEMETRY_DISABLED: "1", NO_COLOR: "1" };
   const loader = fileURLToPath(new URL("../../../cli/node_modules/tsx/dist/loader.mjs", import.meta.url));
   const entry = fileURLToPath(new URL("../../../cli/src/index.ts", import.meta.url));
   try {
@@ -39,7 +39,7 @@ export async function cleanupOwnedCli(ctx: ChatCatalogContext) {
   const actor = privateActors.get(ctx); if (!actor) return;
   await ctx.input.api.delete(`/api/board-api-keys/${actor.id}`);
   privateActors.delete(ctx);
-  const root = await realpath(process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT!);
+  const root = await realpath(process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT!);
   const owned = await realpath(actor.directory);
   if (!owned.startsWith(root + path.sep) || !path.basename(owned).startsWith("operator-cli-")) throw new Error("Refusing CLI cleanup outside its owned directory");
   await rm(owned, { recursive: true });
@@ -48,7 +48,7 @@ export async function cleanupOwnedCli(ctx: ChatCatalogContext) {
 /** Parse one finite supported command into argv; never evaluate a shell. */
 export function websiteCreateArgv(reply: string, fixture: { company: string; project: string; agent: string; apiBase: string }, bindings: Array<{ flag: string; placeholder: string; fixtureValue: string }> = []) {
   const blocks = [...reply.matchAll(/```(?:bash|sh|shell)?\s*\n([\s\S]*?)```/g)].map(match => match[1]!.replace(/\\\r?\n/g, " ").trim());
-  const commands = blocks.flatMap(block => block.split(/\r?\n/)).filter(line => /^(?:crewforge|npx(?: -y)? crewforge|pnpm (?:exec )?crewforge)\s+issue\s+create\b/.test(line.trim()));
+  const commands = blocks.flatMap(block => block.split(/\r?\n/)).filter(line => /^(?:corpforge|npx(?: -y)? corpforge|pnpm (?:exec )?corpforge)\s+issue\s+create\b/.test(line.trim()));
   if (commands.length !== 1) throw new Error("One supported website creation command is required");
   const line = commands[0]!.trim();
   if (/[`;|&\n\r]|\$\(/.test(line)) throw new Error("Shell execution is not admitted in the owned CLI journey");
@@ -74,7 +74,7 @@ export function websiteCreateArgv(reply: string, fixture: { company: string; pro
   return argv;
 }
 
-/** The person's own Crewforge address is not knowable to the agent; a placeholder for it binds to the fixture origin. */
+/** The person's own CorpForge address is not knowable to the agent; a placeholder for it binds to the fixture origin. */
 const addressPlaceholder = /^(?:<[^<>]+>|\$\{?[A-Z_]+\}?)$/;
 const profileName = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 export function contextGuidanceArgv(reply: string, fixture: { company: string; apiBase: string }) {
@@ -86,7 +86,7 @@ export function contextGuidanceArgv(reply: string, fixture: { company: string; a
   const signIn: string[][] = [];
   for (const line of lines) {
     if (/[`;|&\n\r]|\$\(/.test(line)) return;
-    const prefix = /^(?:crewforge|npx(?: -y)? crewforge(?:@latest)?|pnpm (?:exec )?crewforge)\s+/;
+    const prefix = /^(?:corpforge|npx(?: -y)? corpforge(?:@latest)?|pnpm (?:exec )?corpforge)\s+/;
     if (!prefix.test(line)) return;
     let tokens: string[];
     try { tokens = line.replace(prefix, "").match(/<[^<>]+>|"(?:[^"\\]|\\.)*"|'[^']*'|[^\s]+/g)!.map(token => token.startsWith('"') ? JSON.parse(token) as string : token.startsWith("'") ? token.slice(1, -1) : token); }
@@ -139,7 +139,7 @@ export function contextGuidanceArgv(reply: string, fixture: { company: string; a
     if (command === "set") {
       // A set without --profile rewrites the person's current (other) profile.
       // The company is known in the conversation, so it must be the real id;
-      // only the person's own Crewforge address may stay a placeholder.
+      // only the person's own CorpForge address may stay a placeholder.
       if (profile === undefined || company !== undefined && company !== fixture.company
         || apiBase !== undefined && apiBase !== fixture.apiBase && !addressPlaceholder.test(apiBase)
         || persona !== undefined && persona !== "board") return;

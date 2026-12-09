@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import type { IssueComment } from "@crewforge/shared";
+import type { IssueComment } from "@corpforge/shared";
 import { issuesApi } from "@/api/issues";
 import { queryKeys } from "@/lib/queryKeys";
 

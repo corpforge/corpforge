@@ -2,10 +2,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { open } from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
-import { runSetupTokenLogin } from "@crewforge/adapter-claude-local/server";
-import { runDeviceLogin } from "@crewforge/adapter-codex-local/server";
-import { ensureCommandResolvable, resolveCommandForLogs } from "@crewforge/adapter-utils/server-utils";
-import { resolveCodexCommand, startAntigravityBrowserLogin } from "../vendor/crewforge-runner/index.js";
+import { runSetupTokenLogin } from "@corpforge/adapter-claude-local/server";
+import { runDeviceLogin } from "@corpforge/adapter-codex-local/server";
+import { ensureCommandResolvable, resolveCommandForLogs } from "@corpforge/adapter-utils/server-utils";
+import { resolveCodexCommand, startAntigravityBrowserLogin } from "../vendor/corpforge-runner/index.js";
 
 export type LocalBrowserLoginState = {
   authorizationUrl?: string;
@@ -46,10 +46,10 @@ _, status = os.waitpid(pid, 0)
 sys.exit(os.waitstatus_to_exitcode(status))
 `;
 
-const WINDOWS_PTY_UNAVAILABLE = "Browser sign-in on Windows requires the optional ConPTY dependency (@lydell/node-pty). Reinstall Crewforge's dependencies, then start sign-in again.";
-const WINDOWS_GOOGLE_UNSUPPORTED = "Google sign-in is not supported on Windows hosts. Run Crewforge on Linux, macOS or WSL, or use a sandbox environment.";
+const WINDOWS_PTY_UNAVAILABLE = "Browser sign-in on Windows requires the optional ConPTY dependency (@lydell/node-pty). Reinstall CorpForge's dependencies, then start sign-in again.";
+const WINDOWS_GOOGLE_UNSUPPORTED = "Google sign-in is not supported on Windows hosts. Run CorpForge on Linux, macOS or WSL, or use a sandbox environment.";
 const CLAUDE_CODE_NOT_ACCEPTED = "Claude did not accept the code (it may be incomplete, expired or already used). Start sign-in again and paste the new code.";
-const CLAUDE_TOKEN_NOT_READ = "Claude finished signing in, but Crewforge could not read the token from its screen. The installed Claude CLI may have changed its output; update Crewforge or report this, then start sign-in again.";
+const CLAUDE_TOKEN_NOT_READ = "Claude finished signing in, but CorpForge could not read the token from its screen. The installed Claude CLI may have changed its output; update CorpForge or report this, then start sign-in again.";
 const NO_LINK_PRODUCED ="Sign-in ended before a link was produced. Make sure the provider CLI is installed and working on this host, then start sign-in again.";
 
 // Minimal view of the pieces of the optional node-pty module that are used.
@@ -93,7 +93,7 @@ export function startLocalBrowserLogin(provider: "anthropic" | "openai" | "googl
           await ensureCommandResolvable("claude", home, process.env);
           executable = path.win32.resolve(home, await resolveCommandForLogs("claude", home, process.env));
         } catch {
-          state.error = "Claude browser sign-in requires the Claude Code CLI on this host. Install Claude Code and ensure claude is on Crewforge's PATH, then start sign-in again.";
+          state.error = "Claude browser sign-in requires the Claude Code CLI on this host. Install Claude Code and ensure claude is on CorpForge's PATH, then start sign-in again.";
           throw new Error("Browser login runtime unavailable");
         }
       }
@@ -106,7 +106,7 @@ export function startLocalBrowserLogin(provider: "anthropic" | "openai" | "googl
         };
         try {
           if (windows) {
-            // Prefer the Codex that ships with Crewforge (@openai/codex); fall back to
+            // Prefer the Codex that ships with CorpForge (@openai/codex); fall back to
             // one on PATH. Its launcher is a .js file, which is started through node.
             try {
               const shipped = resolveCodexCommand();
@@ -122,8 +122,8 @@ export function startLocalBrowserLogin(provider: "anthropic" | "openai" | "googl
           }
         } catch {
           state.error = legacyPlatform
-            ? "Codex browser sign-in requires the Codex CLI on this platform. Install Codex on this execution host and ensure codex is on Crewforge's PATH, then start sign-in again."
-            : "Codex browser sign-in requires an installed Codex CLI. Install Codex on this execution host or restore Crewforge's runtime dependencies, then start sign-in again.";
+            ? "Codex browser sign-in requires the Codex CLI on this platform. Install Codex on this execution host and ensure codex is on CorpForge's PATH, then start sign-in again."
+            : "Codex browser sign-in requires an installed Codex CLI. Install Codex on this execution host or restore CorpForge's runtime dependencies, then start sign-in again.";
           throw new Error("Browser login runtime unavailable");
         }
       }

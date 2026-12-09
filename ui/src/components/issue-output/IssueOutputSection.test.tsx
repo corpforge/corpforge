@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { IssueWorkProduct } from "@crewforge/shared";
+import type { IssueWorkProduct } from "@corpforge/shared";
 import { IssueOutputSection } from "./IssueOutputSection";
 
 function makeWorkProduct(overrides: Partial<IssueWorkProduct> & { id: string }): IssueWorkProduct {
@@ -11,7 +11,7 @@ function makeWorkProduct(overrides: Partial<IssueWorkProduct> & { id: string }):
     executionWorkspaceId: null,
     runtimeServiceId: null,
     type: "artifact",
-    provider: "crewforge",
+    provider: "corpforge",
     externalId: null,
     title: "output",
     url: null,

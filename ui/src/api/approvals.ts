@@ -1,4 +1,4 @@
-import type { Approval, ApprovalComment, Issue } from "@crewforge/shared";
+import type { Approval, ApprovalComment, Issue } from "@corpforge/shared";
 import { api, type RequestOptions } from "./client";
 
 export const approvalsApi = {

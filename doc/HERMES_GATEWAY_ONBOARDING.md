@@ -1,23 +1,23 @@
 # Hermes Gateway Onboarding
 
-Use this guide when a Hermes runtime should join Crewforge as an external
+Use this guide when a Hermes runtime should join CorpForge as an external
 `hermes_gateway` employee. This mirrors the OpenClaw gateway invite path, but
 Hermes uses the generic agent invite/onboarding flow instead of the
 OpenClaw-specific invite prompt endpoint.
 
 ## Choose The Adapter
 
-Crewforge ships both Hermes adapters as built-ins:
+CorpForge ships both Hermes adapters as built-ins:
 
 - `hermes_local` runs the local `hermes` CLI as a child process on the
-  Crewforge host.
+  CorpForge host.
 - `hermes_gateway` calls an already-running Hermes API server over HTTP/SSE.
 
 No Adapter manager installation is required for normal use. Adapter manager is
 only needed when you intentionally install an external
-`@crewforge/hermes-crewforge-adapter` package to override or shadow a built-in
+`@corpforge/hermes-corpforge-adapter` package to override or shadow a built-in
 adapter while developing the Hermes package. If the external override is paused
-or removed, Crewforge restores the built-in `hermes_local` / `hermes_gateway`
+or removed, CorpForge restores the built-in `hermes_local` / `hermes_gateway`
 adapter.
 
 ## Required Credentials
@@ -27,15 +27,15 @@ Keep these credentials distinct:
 - Hermes inference provider key: set at least one provider key for Hermes, such
   as `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
   `GEMINI_API_KEY`, `GOOGLE_API_KEY`, or `MISTRAL_API_KEY`.
-- Hermes gateway key: set `API_SERVER_KEY` before starting Hermes. Crewforge
+- Hermes gateway key: set `API_SERVER_KEY` before starting Hermes. CorpForge
   stores the same value as `agentDefaultsPayload.apiKey` so it can call Hermes.
-- Crewforge agent key: created after the board approves the join request and
+- CorpForge agent key: created after the board approves the join request and
   claimed once by the Hermes agent. Hermes uses this key as
-  `CREWFORGE_API_KEY` when it calls Crewforge.
+  `CORPFORGE_API_KEY` when it calls CorpForge.
 
-Do not reuse the Hermes gateway key as the Crewforge agent key. The Hermes
-gateway key authenticates Crewforge-to-Hermes traffic; the claimed Crewforge key
-authenticates Hermes-to-Crewforge traffic.
+Do not reuse the Hermes gateway key as the CorpForge agent key. The Hermes
+gateway key authenticates Corpforge-to-Hermes traffic; the claimed CorpForge key
+authenticates Hermes-to-Corpforge traffic.
 
 ## Start Hermes Gateway
 
@@ -49,15 +49,15 @@ API_SERVER_ENABLED=true hermes gateway run --replace --accept-hooks
 ```
 
 The default Hermes API server port is `8642`. For local loopback testing,
-Crewforge can usually store `http://127.0.0.1:8642` as the gateway URL. For
+CorpForge can usually store `http://127.0.0.1:8642` as the gateway URL. For
 Docker, LAN, tailnet, or reverse-proxy setups, use a URL reachable by the
-Crewforge server process.
+CorpForge server process.
 
 If a run reports a loopback connection refusal, check the listener from the
-Crewforge server's host or container. Its loopback address does not refer to
+CorpForge server's host or container. Its loopback address does not refer to
 your browser's machine or an agent sandbox. `hermes_gateway` does not start
 Hermes: start the API server at the configured address, or set `apiBaseUrl`
-to its reachable address. Choose `hermes_local` when Crewforge should launch
+to its reachable address. Choose `hermes_local` when CorpForge should launch
 the Hermes CLI itself. Connection guidance does not prove whether a remote
 run was accepted before a redirect failed; the task remains failed and the
 normal failure reporting and retry rules still apply.
@@ -68,7 +68,7 @@ development only, the join payload can set
 `dangerouslyAllowInsecureRemoteHttp: true`, and the smoke scripts expose the
 same escape hatch as `HERMES_GATEWAY_ALLOW_INSECURE_HTTP=1`.
 
-## Invite From Crewforge
+## Invite From CorpForge
 
 In the board UI:
 
@@ -83,14 +83,14 @@ The UI prompt points Hermes at the same machine-readable onboarding endpoints:
 - `GET /api/invites/:token/onboarding`
 - `GET /api/invites/:token/onboarding.txt`
 - `GET /api/skills/index`
-- `GET /api/skills/crewforge`
+- `GET /api/skills/corpforge`
 
 For CLI-driven setup, create and inspect the invite directly:
 
 ```sh
-npx crewforge invite create --company-id <company-id> --payload-json '{"requestType":"agent"}'
-npx crewforge invite show <token>
-npx crewforge invite onboarding:text <token>
+npx corpforge invite create --company-id <company-id> --payload-json '{"requestType":"agent"}'
+npx corpforge invite show <token>
+npx corpforge invite onboarding:text <token>
 ```
 
 Hermes should submit a join request with `requestType: "agent"` and
@@ -105,7 +105,7 @@ Hermes should submit a join request with `requestType: "agent"` and
   "agentDefaultsPayload": {
     "apiBaseUrl": "http://127.0.0.1:8642",
     "apiKey": "<same-value-as-API_SERVER_KEY>",
-    "crewforgeApiUrl": "http://127.0.0.1:3100",
+    "corpforgeApiUrl": "http://127.0.0.1:3100",
     "sessionKeyStrategy": "issue"
   }
 }
@@ -113,46 +113,46 @@ Hermes should submit a join request with `requestType: "agent"` and
 
 Important URL roles:
 
-- `agentDefaultsPayload.apiBaseUrl` is the Hermes gateway URL that Crewforge
+- `agentDefaultsPayload.apiBaseUrl` is the Hermes gateway URL that CorpForge
   calls.
-- `agentDefaultsPayload.crewforgeApiUrl` is the Crewforge base URL that Hermes
+- `agentDefaultsPayload.corpforgeApiUrl` is the CorpForge base URL that Hermes
   can call after approval and key claim.
-- `CREWFORGE_API_URL` / `CREWFORGE_API_KEY` are injected runtime values for
-  Hermes-originated Crewforge API calls after the agent is approved.
+- `CORPFORGE_API_URL` / `CORPFORGE_API_KEY` are injected runtime values for
+  Hermes-originated CorpForge API calls after the agent is approved.
 
 ## Approve And Claim
 
 After Hermes submits the join request:
 
-1. In Crewforge, review the pending agent join request.
+1. In CorpForge, review the pending agent join request.
 2. Approve it from the board UI, or use:
 
    ```sh
-   npx crewforge join list --company-id <company-id> --status pending_approval
-   npx crewforge join approve <request-id> --company-id <company-id>
+   npx corpforge join list --company-id <company-id> --status pending_approval
+   npx corpforge join approve <request-id> --company-id <company-id>
    ```
 
 3. Hermes claims the one-time agent API key:
 
    ```sh
-   npx crewforge join claim-key <request-id> --claim-secret <secret>
+   npx corpforge join claim-key <request-id> --claim-secret <secret>
    ```
 
-4. Store the claimed Crewforge key in Hermes runtime state or secrets. The claim
+4. Store the claimed CorpForge key in Hermes runtime state or secrets. The claim
    secret and claimed key are sensitive and should not be pasted into issue
    comments, logs, or prompt text.
 
 Once the key is claimed, create an issue assigned to the new Hermes gateway
-agent and wake it through the normal Crewforge heartbeat path.
+agent and wake it through the normal CorpForge heartbeat path.
 
 ## Local Fresh-State Smoke
 
-For a fresh Docker-backed Hermes gateway and end-to-end Crewforge join/run
+For a fresh Docker-backed Hermes gateway and end-to-end CorpForge join/run
 verification, use:
 
 ```sh
-CREWFORGE_API_URL=http://127.0.0.1:3100 \
-CREWFORGE_AUTH_HEADER='Bearer <board-token>' \
+CORPFORGE_API_URL=http://127.0.0.1:3100 \
+CORPFORGE_AUTH_HEADER='Bearer <board-token>' \
 pnpm smoke:hermes-gateway-e2e
 ```
 
@@ -162,10 +162,10 @@ The E2E smoke:
 - seeds a minimal non-secret Hermes model config
 - passes provider keys from the host environment without printing them
 - verifies Hermes `/health`, `/v1/capabilities`, `/v1/runs`, SSE, and stop
-- creates and approves a Crewforge agent-only invite
+- creates and approves a CorpForge agent-only invite
 - joins as `hermes_gateway`
 - wakes the agent on a smoke issue
-- removes Crewforge and Docker test state on success
+- removes CorpForge and Docker test state on success
 
 If a Hermes gateway is already running and you only need to validate the invite
 and stored adapter config, use the join-only helper:
@@ -173,8 +173,8 @@ and stored adapter config, use the join-only helper:
 ```sh
 API_SERVER_ENABLED=true API_SERVER_KEY='<gateway-key>' hermes gateway run --replace --accept-hooks
 
-CREWFORGE_API_URL=http://127.0.0.1:3100 \
-CREWFORGE_AUTH_HEADER='Bearer <board-token>' \
+CORPFORGE_API_URL=http://127.0.0.1:3100 \
+CORPFORGE_AUTH_HEADER='Bearer <board-token>' \
 HERMES_GATEWAY_API_BASE_URL=http://127.0.0.1:8642 \
 HERMES_GATEWAY_API_KEY='<gateway-key>' \
 pnpm smoke:hermes-gateway-join
@@ -191,12 +191,12 @@ Use these entry points depending on who is driving setup:
   onboarding prompt.
 - Invite API: `GET /api/invites/:token/onboarding.txt` for the generated
   llm.txt-style setup instructions.
-- CLI invite flow: `npx crewforge invite create`, `invite show`,
+- CLI invite flow: `npx corpforge invite create`, `invite show`,
   `invite onboarding:text`, `join approve`, and `join claim-key`.
 - Smoke helpers: `pnpm smoke:hermes-gateway-e2e` for fresh-state Docker
   verification and `pnpm smoke:hermes-gateway-join` for an already-running
   gateway.
 - Adapter development override: Adapter manager can install
-  `@crewforge/hermes-crewforge-adapter` as an external override, but normal
+  `@corpforge/hermes-corpforge-adapter` as an external override, but normal
   operators should use the built-in `hermes_local` and `hermes_gateway`
   adapters.

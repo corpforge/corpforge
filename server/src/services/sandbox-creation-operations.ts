@@ -2,13 +2,13 @@ import { collectSecretRefPaths, isUuidSecretRef, parseSecretRefBindingObject, re
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, lte, or, sql } from "drizzle-orm";
 import { currentControllerProcess } from "./controller-process-identity.js";
-import { companies, environments, heartbeatRuns, sandboxCreationOperations, type Db } from "@crewforge/db";
-import { readEnvironmentCreationCleanupError, type PluginEnvironmentLease, type PluginEnvironmentLeaseObservation } from "@crewforge/plugin-sdk";
+import { companies, environments, heartbeatRuns, sandboxCreationOperations, type Db } from "@corpforge/db";
+import { readEnvironmentCreationCleanupError, type PluginEnvironmentLease, type PluginEnvironmentLeaseObservation } from "@corpforge/plugin-sdk";
 import { assertEnvironmentCompanyBinding, environmentService } from "./environments.js";
 import { ENVIRONMENT_CLEANUP_RETRY_MS, recoverableSandboxCreationCondition } from "./environment-cleanup-state.js";
 import { logger } from "../middleware/logger.js";
 import { notifyEnvironmentCleanup, writeEnvironmentCleanup } from "./environment-cleanup-notifications.js";
-import { crashPoint } from "@crewforge/shared/crash-points";
+import { crashPoint } from "@corpforge/shared/crash-points";
 
 export type SandboxCreationOperation = typeof sandboxCreationOperations.$inferSelect;
 
@@ -232,7 +232,7 @@ export async function recoverSandboxCreations(db: Db,
       }
       if (existingCompany && recoverablePluginCreation(candidate)) throw new Error("Plugin allocation creation identity is not available yet");
       const cleanup = observation?.creationCleanup ? readEnvironmentCreationCleanupError({ data: {
-        schema: "crewforge/environment-creation-cleanup/v1", cleanup: observation.creationCleanup,
+        schema: "corpforge/environment-creation-cleanup/v1", cleanup: observation.creationCleanup,
       } }) : null;
       if (cleanup && (cleanup.companyId !== candidate.companyId || cleanup.environmentId !== candidate.originalEnvironmentId ||
         cleanup.runId !== candidate.runId || cleanup.attemptId !== candidate.id || cleanup.providerLeaseId !== observation!.providerLeaseId)) {

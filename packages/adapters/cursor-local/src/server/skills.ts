@@ -5,14 +5,14 @@ import { fileURLToPath } from "node:url";
 import type {
   AdapterSkillContext,
   AdapterSkillSnapshot,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   buildPersistentSkillSnapshot,
-  ensureCrewforgeSkillSymlink,
-  readCrewforgeRuntimeSkillEntries,
+  ensureCorpforgeSkillSymlink,
+  readCorpforgeRuntimeSkillEntries,
   readInstalledSkillTargets,
-  resolveLegacyCrewforgeDesiredSkillNames,
-} from "@crewforge/adapter-utils/server-utils";
+  resolveLegacyCorpforgeDesiredSkillNames,
+} from "@corpforge/adapter-utils/server-utils";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,8 +31,8 @@ export function resolveCursorSkillsHome(config: Record<string, unknown>) {
 }
 
 async function buildCursorSkillSnapshot(config: Record<string, unknown>): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   const skillsHome = resolveCursorSkillsHome(config);
   const installed = await readInstalledSkillTargets(skillsHome);
   return buildPersistentSkillSnapshot({
@@ -44,7 +44,7 @@ async function buildCursorSkillSnapshot(config: Record<string, unknown>): Promis
     locationLabel: "~/.cursor/skills",
     missingDetail: "Configured but not currently linked into the Cursor skills home.",
     externalConflictDetail: "Skill name is occupied by an external installation.",
-    externalDetail: "Installed outside Crewforge management.",
+    externalDetail: "Installed outside CorpForge management.",
   });
 }
 
@@ -56,9 +56,9 @@ export async function syncCursorSkills(
   ctx: AdapterSkillContext,
   desiredSkills: string[],
 ): Promise<AdapterSkillSnapshot> {
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(ctx.config, __moduleDir);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(ctx.config, __moduleDir);
   const desiredSet = new Set([
-    ...resolveLegacyCrewforgeDesiredSkillNames({}, availableEntries),
+    ...resolveLegacyCorpforgeDesiredSkillNames({}, availableEntries),
     ...desiredSkills,
   ]);
   const skillsHome = resolveCursorSkillsHome(ctx.config);
@@ -69,7 +69,7 @@ export async function syncCursorSkills(
   for (const available of availableEntries) {
     if (!desiredSet.has(available.key)) continue;
     const target = path.join(skillsHome, available.runtimeName);
-    await ensureCrewforgeSkillSymlink(available.source, target);
+    await ensureCorpforgeSkillSymlink(available.source, target);
   }
 
   for (const [name, installedEntry] of installed.entries()) {
@@ -87,5 +87,5 @@ export function resolveCursorDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string }>,
 ) {
-  return resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
 }

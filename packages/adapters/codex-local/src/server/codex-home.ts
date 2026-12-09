@@ -1,18 +1,18 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { AdapterExecutionContext } from "@crewforge/adapter-utils";
-import type { SandboxManagedRuntimeAssetProvision } from "@crewforge/adapter-utils/sandbox-managed-runtime";
-import { shellQuote } from "@crewforge/adapter-utils/ssh";
+import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
+import type { SandboxManagedRuntimeAssetProvision } from "@corpforge/adapter-utils/sandbox-managed-runtime";
+import { shellQuote } from "@corpforge/adapter-utils/ssh";
 import { buildCodexAuthInboundProvision, CODEX_AUTH_MERGE_EXTRACT_SCRIPT_NAME } from "./codex-auth-merge-scripts.js";
-import { resolveCrewforgeInstanceRootForAdapter } from "@crewforge/adapter-utils/server-utils";
+import { resolveCorpforgeInstanceRootForAdapter } from "@corpforge/adapter-utils/server-utils";
 import { isCodexAuthCachePath, readSubscriptionAccountId } from "./codex-auth-cache.js";
 
 const TRUTHY_ENV_RE = /^(1|true|yes|on)$/i;
 const COPIED_SHARED_FILES = ["config.json", "config.toml", "instructions.md"] as const;
 const SYMLINKED_SHARED_FILES = ["auth.json"] as const;
-const MANAGED_MCP_BLOCK_START = "# BEGIN CREWFORGE MANAGED MCP";
-const MANAGED_MCP_BLOCK_END = "# END CREWFORGE MANAGED MCP";
+const MANAGED_MCP_BLOCK_START = "# BEGIN CORPFORGE MANAGED MCP";
+const MANAGED_MCP_BLOCK_END = "# END CORPFORGE MANAGED MCP";
 
 /**
  * The allowlist of managed `CODEX_HOME` entries that the codex-local adapter
@@ -50,7 +50,7 @@ asset_tar=$2
 runtime_root=$3
 mkdir -p "$home"
 chmod 700 "$home"
-incoming=$(mktemp -d "$home/.crewforge-home-refresh.XXXXXX")
+incoming=$(mktemp -d "$home/.corpforge-home-refresh.XXXXXX")
 trap 'rm -rf -- "$incoming"' EXIT
 trap 'exit 1' HUP INT TERM
 ${prepare}
@@ -163,16 +163,16 @@ export function resolveSharedCodexHomeDir(
 }
 
 function isWorktreeMode(env: NodeJS.ProcessEnv): boolean {
-  return TRUTHY_ENV_RE.test(env.CREWFORGE_IN_WORKTREE ?? "");
+  return TRUTHY_ENV_RE.test(env.CORPFORGE_IN_WORKTREE ?? "");
 }
 
 export function resolveManagedCodexHomeDir(
   env: NodeJS.ProcessEnv,
   companyId?: string,
 ): string {
-  const instanceRoot = resolveCrewforgeInstanceRootForAdapter({
-    homeDir: nonEmpty(env.CREWFORGE_HOME) ?? undefined,
-    instanceId: nonEmpty(env.CREWFORGE_INSTANCE_ID) ?? undefined,
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
+    homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
+    instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
   });
   return companyId
@@ -181,11 +181,11 @@ export function resolveManagedCodexHomeDir(
 }
 
 /**
- * True when `homePath` lives under the Crewforge-managed company tree
+ * True when `homePath` lives under the Corpforge-managed company tree
  * (`<instanceRoot>/companies/<companyId>/...`). This covers both the shared
  * company `codex-home` and the per-agent `agents/<agentId>/codex-home` set by
  * the server-side isolation guard. A path outside that tree is a genuine
- * external/user-supplied override that Crewforge must not seed or overwrite.
+ * external/user-supplied override that CorpForge must not seed or overwrite.
  */
 export function isManagedCodexHomePath(
   env: NodeJS.ProcessEnv,
@@ -193,9 +193,9 @@ export function isManagedCodexHomePath(
   homePath: string,
 ): boolean {
   if (!companyId) return false;
-  const instanceRoot = resolveCrewforgeInstanceRootForAdapter({
-    homeDir: nonEmpty(env.CREWFORGE_HOME) ?? undefined,
-    instanceId: nonEmpty(env.CREWFORGE_INSTANCE_ID) ?? undefined,
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
+    homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
+    instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
   });
   const companyRoot = path.resolve(instanceRoot, "companies", companyId);
@@ -266,15 +266,15 @@ export async function ensureSymlink(target: string, source: string): Promise<voi
   }
 
   if (!existing.isSymbolicLink()) {
-    // A previous Crewforge version copied this file into the managed home
+    // A previous CorpForge version copied this file into the managed home
     // instead of symlinking it. Codex refresh tokens rotate and are
     // single-use, so a stale copy fails with refresh_token_reused on the next
     // run (#5028). Replace the regular file with a symlink so the CLI follows
     // the live source. Safe to delete: target is always under the
-    // Crewforge-managed company home, never the user's real ~/.codex.
+    // Corpforge-managed company home, never the user's real ~/.codex.
     // Directories are left alone — `fs.unlink` would throw EISDIR on Unix
     // (and behave inconsistently on Windows). A directory at this path is not
-    // a Crewforge-written stale copy and warrants operator inspection rather
+    // a Corpforge-written stale copy and warrants operator inspection rather
     // than silent removal.
     if (existing.isDirectory()) return;
     await fs.unlink(target);
@@ -334,21 +334,21 @@ function buildManagedMcpBlock(input: {
   const usedNames = new Set<string>();
   const lines = [
     MANAGED_MCP_BLOCK_START,
-    "# Written by Crewforge for governed MCP gateway access. Do not edit this block by hand.",
+    "# Written by CorpForge for governed MCP gateway access. Do not edit this block by hand.",
   ];
   input.gateways.forEach((gateway, index) => {
     const baseName = sanitizeMcpServerName(gateway.name, `gateway-${index + 1}`);
     const directOverlap = input.existingNames.has(gateway.name) || input.existingNames.has(baseName);
-    let managedName = directOverlap ? `crewforge-${baseName}` : baseName;
+    let managedName = directOverlap ? `corpforge-${baseName}` : baseName;
     let suffix = 2;
     while (usedNames.has(managedName) || input.existingNames.has(managedName)) {
-      managedName = `crewforge-${baseName}-${suffix}`;
+      managedName = `corpforge-${baseName}-${suffix}`;
       suffix += 1;
     }
     usedNames.add(managedName);
     if (directOverlap) {
       warnings.push(
-        `Found unmanaged Codex MCP server "${gateway.name}" overlapping a Crewforge-governed gateway; leaving the direct entry in place and adding managed gateway "${managedName}". Crewforge cannot enforce policies for that direct entry.`,
+        `Found unmanaged Codex MCP server "${gateway.name}" overlapping a Corpforge-governed gateway; leaving the direct entry in place and adding managed gateway "${managedName}". CorpForge cannot enforce policies for that direct entry.`,
       );
     }
     const url = new URL(gateway.endpointPath, input.apiBaseUrl).toString();
@@ -498,7 +498,7 @@ async function stageContainedSubtree(
  * leaving `0644` documents and `0755` scripts group/other-readable in the staged
  * asset; here skill files retain only their executable flag, with owner-only access.
  *
- * `sourceDir`'s *direct* children are the Crewforge-injected skill symlinks that
+ * `sourceDir`'s *direct* children are the Corpforge-injected skill symlinks that
  * intentionally point into a shared skill store *outside* `CODEX_HOME/skills/`,
  * so each child is allowed to resolve anywhere — and when it resolves to a
  * directory it becomes the containment root for its own subtree. Everything
@@ -621,11 +621,11 @@ export async function stageCodexHomeForSync(
 ): Promise<string> {
   const runIdPart = nonEmpty(options.runId ?? undefined);
   const stagedHome = await fs.mkdtemp(
-    path.join(os.tmpdir(), `crewforge-codex-home-sync-${runIdPart ? `${runIdPart}-` : ""}`),
+    path.join(os.tmpdir(), `corpforge-codex-home-sync-${runIdPart ? `${runIdPart}-` : ""}`),
   );
   try {
     for (const filename of options.additionalFiles ?? []) {
-      if (!/^crewforge-observability-[A-Za-z0-9_-]+\.config\.toml$/.test(filename)) throw new Error("Invalid managed observability profile");
+      if (!/^corpforge-observability-[A-Za-z0-9_-]+\.config\.toml$/.test(filename)) throw new Error("Invalid managed observability profile");
       const source = path.join(effectiveCodexHome, filename);
       const stat = await fs.lstat(source);
       if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || (typeof process.getuid === "function" && stat.uid !== process.getuid()) || (stat.mode & 0o077) !== 0) throw new Error("Managed observability profile must be an owned private regular file");
@@ -644,7 +644,7 @@ export async function stageCodexHomeForSync(
 }
 
 /**
- * Seeds auth/config into an explicit Crewforge-managed `targetHome`. Symlinks
+ * Seeds auth/config into an explicit Corpforge-managed `targetHome`. Symlinks
  * `auth.json` from the shared source home (so ChatGPT-subscription credentials
  * stay live and single-use refresh tokens are not copied), copies the static
  * shared config files, and — when an API key is supplied — writes an API-key
@@ -758,14 +758,14 @@ export async function seedManagedCodexHome(
           // the same-identity symlink heal this call could not decide.
           await onLog(
             "stdout",
-            `[crewforge] Keeping the existing subscription auth.json in Codex home "${targetHome}" (shared source read failed: ${sourceReadErrorCode}); the next seed with a readable source reconciles it.\n`,
+            `[corpforge] Keeping the existing subscription auth.json in Codex home "${targetHome}" (shared source read failed: ${sourceReadErrorCode}); the next seed with a readable source reconciles it.\n`,
           );
         }
       }
       if (keepPromotedAuth) {
         await onLog(
           "stdout",
-          `[crewforge] Keeping the promoted subscription auth.json in Codex home "${targetHome}".\n`,
+          `[corpforge] Keeping the promoted subscription auth.json in Codex home "${targetHome}".\n`,
         );
       } else {
         await fs.rm(authPath, { force: true });
@@ -792,7 +792,7 @@ export async function seedManagedCodexHome(
 
     await onLog(
       "stdout",
-      `[crewforge] Using ${isWorktreeMode(env) ? "worktree-isolated" : "Crewforge-managed"} Codex home "${targetHome}" (seeded from "${sourceHome}").\n`,
+      `[corpforge] Using ${isWorktreeMode(env) ? "worktree-isolated" : "Corpforge-managed"} Codex home "${targetHome}" (seeded from "${sourceHome}").\n`,
     );
   }
 
@@ -804,13 +804,13 @@ export async function seedManagedCodexHome(
       // configured OPENAI_API_KEY; the binding wins for this home.
       await onLog(
         "stdout",
-        `[crewforge] Refusing to write an API-key auth.json into credential-store entry "${targetHome}"; the bound account's stored login stays authoritative.\n`,
+        `[corpforge] Refusing to write an API-key auth.json into credential-store entry "${targetHome}"; the bound account's stored login stays authoritative.\n`,
       );
     } else {
       await writeApiKeyAuthJson(targetHome, apiKey);
       await onLog(
         "stdout",
-        `[crewforge] Wrote API-key auth.json into Codex home "${targetHome}" from configured OPENAI_API_KEY.\n`,
+        `[corpforge] Wrote API-key auth.json into Codex home "${targetHome}" from configured OPENAI_API_KEY.\n`,
       );
     }
   }
@@ -922,7 +922,7 @@ export interface CodexCredentialReadinessInput {
 }
 
 export interface CodexCredentialReadiness {
-  /** True when Crewforge owns the effective home and is responsible for its auth. */
+  /** True when CorpForge owns the effective home and is responsible for its auth. */
   managed: boolean;
   authMode: CodexCredentialAuthMode;
   /** True when a run launched now would be able to authenticate. */
@@ -940,7 +940,7 @@ export interface CodexCredentialReadiness {
  * of dispatching a run that is guaranteed to fail with "no Codex credentials".
  *
  * - An external/user-supplied `CODEX_HOME` override manages its own auth, so it
- *   is always treated as ready (Crewforge must not seed or inspect it).
+ *   is always treated as ready (CorpForge must not seed or inspect it).
  * - A non-empty resolved `OPENAI_API_KEY` means API-key auth, always ready.
  * - Otherwise (subscription mode) the run needs a usable `auth.json`. Because a
  *   managed home symlinks `auth.json` from the shared source home at seed time,
@@ -962,7 +962,7 @@ export async function evaluateCodexCredentialReadiness(
   const effectiveHome = configuredCodexHome ?? resolveManagedCodexHomeDir(env, input.companyId);
 
   if (!effectiveHomeIsManaged) {
-    // Genuine external override: Crewforge never seeds or inspects it.
+    // Genuine external override: CorpForge never seeds or inspects it.
     return {
       managed: false,
       authMode: configuredApiKey ? "api" : "subscription",

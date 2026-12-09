@@ -1,5 +1,5 @@
 import { useAuthorizationWindow } from "@/hooks/useAuthorizationWindow";
-import { isRetiredComposioConnection, RETIRED_COMPOSIO_MESSAGE } from "@crewforge/shared";
+import { isRetiredComposioConnection, RETIRED_COMPOSIO_MESSAGE } from "@corpforge/shared";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AppWindow, Cloud, Loader2, ShieldAlert, ShieldCheck, ShieldQuestion, Trash2 } from "lucide-react";
@@ -7,11 +7,11 @@ import type {
   ToolApplication,
   ToolConnection,
   ToolProfileWithDetails,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   humanizeConnectionDisplayName,
   isToolConnectionAttentionHealth as isAttentionHealthStatus,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { useNavigate } from "@/lib/router";
 import { useCompany } from "@/context/CompanyContext";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";
@@ -178,7 +178,7 @@ export function Connections() {
     },
     onError: (error) => {
       authorization.cancel();
-      pushToast({ title: "Couldn’t reach Crewforge Cloud", body: describeError(error).body, tone: "error" });
+      pushToast({ title: "Couldn’t reach CorpForge Cloud", body: describeError(error).body, tone: "error" });
     },
   });
 
@@ -600,7 +600,7 @@ function CloudConnectorEnrollmentBanner({
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
         <ShieldCheck className="h-5 w-5 text-primary" />
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-foreground">Crewforge-managed sign-in is ready</div>
+          <div className="text-sm font-semibold text-foreground">Corpforge-managed sign-in is ready</div>
           <div className="truncate text-xs text-muted-foreground">
             Provider authorization uses {status.brokerBaseUrl}; credentials stay in this instance.
           </div>
@@ -612,7 +612,7 @@ function CloudConnectorEnrollmentBanner({
     return (
       <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
         <Cloud className="h-5 w-5 text-muted-foreground" />
-        <div className="text-sm text-muted-foreground">Crewforge Cloud enrollment status is unavailable.</div>
+        <div className="text-sm text-muted-foreground">CorpForge Cloud enrollment status is unavailable.</div>
       </div>
     );
   }
@@ -621,7 +621,7 @@ function CloudConnectorEnrollmentBanner({
       <Cloud className="h-5 w-5 text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold text-foreground">
-          {status?.status === "pending" ? "Finish Crewforge Cloud enrollment" : "Enable Crewforge-managed sign-in"}
+          {status?.status === "pending" ? "Finish CorpForge Cloud enrollment" : "Enable Corpforge-managed sign-in"}
         </div>
         <div className="text-xs text-muted-foreground">
           Confirm this server’s exact address before Cloud can return encrypted Google credentials to it.

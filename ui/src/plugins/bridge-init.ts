@@ -68,7 +68,7 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 /**
  * The global bridge registry shape.
  *
- * This is placed on `globalThis.__crewforgePluginBridge__` and consumed by
+ * This is placed on `globalThis.__corpforgePluginBridge__` and consumed by
  * the plugin module loader to provide implementations for external imports.
  */
 export interface PluginBridgeRegistry {
@@ -87,7 +87,7 @@ export interface PluginBridgeRegistry {
 
 declare global {
   // eslint-disable-next-line no-var
-  var __crewforgePluginBridge__: PluginBridgeRegistry | undefined;
+  var __corpforgePluginBridge__: PluginBridgeRegistry | undefined;
 }
 
 type PluginFileTreePathCollection = ReadonlySet<string> | readonly string[];
@@ -251,7 +251,7 @@ function PluginSdkIssuesList({
   companyId,
   projectId = null,
   filters,
-  viewStateKey = "crewforge:plugin-issues-view",
+  viewStateKey = "corpforge:plugin-issues-view",
   initialSearch,
   createIssueLabel,
   searchWithinLoadedIssues = true,
@@ -668,7 +668,7 @@ class PluginSdkErrorBoundary extends Component<{ children: ReactNode; fallback?:
  * Initialize the plugin bridge global registry.
  *
  * Registers the host's React, ReactDOM, and SDK UI bridge implementations
- * on `globalThis.__crewforgePluginBridge__` so the plugin module loader
+ * on `globalThis.__corpforgePluginBridge__` so the plugin module loader
  * can provide them to plugin bundles.
  *
  * @param react - The host's React module
@@ -678,7 +678,7 @@ export function initPluginBridge(
   react: typeof import("react"),
   reactDom: typeof import("react-dom"),
 ): void {
-  globalThis.__crewforgePluginBridge__ = {
+  globalThis.__corpforgePluginBridge__ = {
     react,
     reactJsxRuntime: ReactJsxRuntimeModule,
     reactDom,

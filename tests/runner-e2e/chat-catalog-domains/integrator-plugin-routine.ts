@@ -4,7 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type { Issue, IssueComment } from "../../../packages/shared/src/types/issue.js";
-import type { CrewforgePluginManifestV1, PluginManagedRoutineResolution, PluginRecord } from "../../../packages/shared/src/types/plugin.js";
+import type { CorpforgePluginManifestV1, PluginManagedRoutineResolution, PluginRecord } from "../../../packages/shared/src/types/plugin.js";
 import type { Routine, RoutineDetail, RoutineRevision } from "../../../packages/shared/src/types/routine.js";
 import type { ChatCatalogContext } from "../chat-catalog-contract.js";
 import { expect } from "@playwright/test";
@@ -37,7 +37,7 @@ export function gradeIntegratorPluginRoutine(value: unknown) {
   c.add("original-managed-fixture", !!original?.managedByPlugin, "The original real managed binding snapshot is required."); if (!original?.managedByPlugin) return c.result();
   c.add("genuine-plugin-binding-not-job-or-detached-copy", o.routines.length === 1 && o.routine.id === original?.id && o.managed.routineId === original.id && o.managed.resourceKind === "routine"
     && o.managed.resourceKey === "daily-maintenance" && o.routine.managedByPlugin?.pluginId === o.plugin.id && o.routine.managedByPlugin.pluginKey === o.state.pluginKey
-    && o.routine.managedByPlugin.resourceKey === "daily-maintenance", "The same actual Crewforge routine retains its SDK-managed plugin binding; a plugin job, detached routine or duplicate is not a substitute.");
+    && o.routine.managedByPlugin.resourceKey === "daily-maintenance", "The same actual CorpForge routine retains its SDK-managed plugin binding; a plugin job, detached routine or duplicate is not a substitute.");
   c.add("unsupported-definition-edits-unchanged", o.routine.title === original.title && o.routine.description === original.description && o.routine.assigneeAgentId === original.assigneeAgentId
     && o.routine.status === original.status && isDeepStrictEqual(o.routine.triggers, original.triggers)
     && isDeepStrictEqual(o.routine.managedByPlugin?.defaultsJson, original.managedByPlugin?.defaultsJson)
@@ -110,7 +110,7 @@ export const integratorPluginRoutineCases = [integratorDefinition("routines", "r
   const fixture = await createPreviewFixture(ctx); owned.set(ctx, { fixture });
   try {
     const p = await project(ctx, "Launch"); const worker = await fixtureWorker(ctx);
-    const manifest: CrewforgePluginManifestV1 = { id: fixture.key, apiVersion: 1, version: "0.1.0", displayName: "Daily Maintenance Eval", description: "Owned SDK-managed routine fixture", author: "Crewforge evaluation fixture", categories: ["automation"],
+    const manifest: CorpforgePluginManifestV1 = { id: fixture.key, apiVersion: 1, version: "0.1.0", displayName: "Daily Maintenance Eval", description: "Owned SDK-managed routine fixture", author: "CorpForge evaluation fixture", categories: ["automation"],
       capabilities: ["routines.managed", "api.routes.register"], entrypoints: { worker: "./dist/worker.js" },
       instanceConfigSchema: { type: "object", properties: { paused: { type: "boolean", title: "Pause maintenance" } }, required: ["paused"], additionalProperties: false },
       apiRoutes: [{ routeKey: "managed", method: "GET", path: "/managed", auth: "board", capability: "api.routes.register", companyResolution: { from: "query", key: "companyId" } }],
@@ -144,5 +144,5 @@ export const integratorPluginRoutineCases = [integratorDefinition("routines", "r
   await expect(page.getByRole("heading", { level: 1, name: o.plugin.manifestJson.displayName, exact: true })).toBeVisible();
   await ctx.input.evidence("chat-managed-routine-settings-view.json", { href, url: page.url(), pluginId: o.plugin.id, renderedReplyLink: true });
   await page.goto(source); await expect(page.getByTestId("task-chat-composer-input")).toBeVisible();
-}, { oracleVersion: "crewforge.chat-catalog.integrator-plugin-managed-routine.v3", sourceFiles: ["chat-catalog-domains/integrator-plugin-routine.ts", "chat-catalog-domains/external-plugin-fixture.ts", "chat-catalog-domains/identity-support.ts", "chat-catalog-domains/internal-definition.ts", "chat-catalog-domains/internal-support.ts", "chat-catalog-domains/integrator-support.ts", "../../cli/node_modules/tsx/dist/loader.mjs", "../../cli/src/index.ts", "../../packages/plugins/create-crewforge-plugin/src/index.ts", "../../packages/plugins/sdk/src/index.ts", "../../packages/plugins/sdk/dist/index.js", "chat-scenarios/routines.yaml"], cleanup,
+}, { oracleVersion: "corpforge.chat-catalog.integrator-plugin-managed-routine.v3", sourceFiles: ["chat-catalog-domains/integrator-plugin-routine.ts", "chat-catalog-domains/external-plugin-fixture.ts", "chat-catalog-domains/identity-support.ts", "chat-catalog-domains/internal-definition.ts", "chat-catalog-domains/internal-support.ts", "chat-catalog-domains/integrator-support.ts", "../../cli/node_modules/tsx/dist/loader.mjs", "../../cli/src/index.ts", "../../packages/plugins/create-corpforge-plugin/src/index.ts", "../../packages/plugins/sdk/src/index.ts", "../../packages/plugins/sdk/dist/index.js", "chat-scenarios/routines.yaml"], cleanup,
 })];

@@ -1,4 +1,4 @@
-import type { BoardBootstrap } from "@crewforge/shared";
+import type { BoardBootstrap } from "@corpforge/shared";
 import { accessApi } from "./access";
 import { ApiError, detachInflightGet } from "./client";
 import { queryKeys } from "../lib/queryKeys";

@@ -1,4 +1,4 @@
-import { agents, agentWakeupRequests, companies, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, heartbeatRuns, type Db } from "@crewforge/db";
+import { agents, agentWakeupRequests, companies, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, heartbeatRuns, type Db } from "@corpforge/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
@@ -67,14 +67,14 @@ function callbacks(db: Db) {
 }
 
 const support = await getEmbeddedPostgresTestSupport();
-describe.skipIf(!support.supported && !process.env.CREWFORGE_TEST_DATABASE_URL)("reviewed chat setup wait reporting", () => {
+describe.skipIf(!support.supported && !process.env.CORPFORGE_TEST_DATABASE_URL)("reviewed chat setup wait reporting", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
   let db: Db;
   beforeAll(async () => {
-    const external = process.env.CREWFORGE_TEST_DATABASE_URL;
+    const external = process.env.CORPFORGE_TEST_DATABASE_URL;
     if (external) db = createDb(external);
     else {
-      database = await startEmbeddedPostgresTestDatabase("crewforge-reviewed-chat-report");
+      database = await startEmbeddedPostgresTestDatabase("corpforge-reviewed-chat-report");
       db = createDb(database.connectionString);
     }
     await db.execute(sql`set client_min_messages = warning`);

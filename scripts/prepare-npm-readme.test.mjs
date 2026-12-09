@@ -5,9 +5,9 @@ import test from "node:test";
 import { prepareNpmReadme } from "./prepare-npm-readme.mjs";
 
 const assetBase =
-  "https://raw.githubusercontent.com/enrik-0/crewforge/master/doc/assets/";
+  "https://raw.githubusercontent.com/corpforge/corpforge/master/doc/assets/";
 const releaseAssetBase =
-  "https://raw.githubusercontent.com/enrik-0/crewforge/abc123/doc/assets/";
+  "https://raw.githubusercontent.com/corpforge/corpforge/abc123/doc/assets/";
 
 test("rewrites repository-relative image sources for npm", () => {
   const readme = [

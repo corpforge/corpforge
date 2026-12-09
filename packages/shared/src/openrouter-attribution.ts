@@ -1,8 +1,8 @@
 /** Public product identity only: never include company, user, run, or credential data. */
 export const OPENROUTER_ATTRIBUTION_HEADERS = Object.freeze({
-  "HTTP-Referer": "https://crewforge.ing",
-  "X-Title": "Crewforge",
-  "X-OpenRouter-Title": "Crewforge",
+  "HTTP-Referer": "https://corpforge.ing",
+  "X-Title": "CorpForge",
+  "X-OpenRouter-Title": "CorpForge",
   "X-OpenRouter-Categories": "cloud-agent,programming-app",
 });
 

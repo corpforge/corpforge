@@ -322,18 +322,18 @@ async function main() {
     return value;
   };
   const expected = JSON.parse(
-    required("CREWFORGE_RUNNER_E2E_EXPECTED_IDS"),
+    required("CORPFORGE_RUNNER_E2E_EXPECTED_IDS"),
   ) as unknown;
   if (
     !Array.isArray(expected) ||
     expected.some((value) => typeof value !== "string")
   ) {
     throw new Error(
-      "CREWFORGE_RUNNER_E2E_EXPECTED_IDS must be a JSON string array",
+      "CORPFORGE_RUNNER_E2E_EXPECTED_IDS must be a JSON string array",
     );
   }
   const jobs = JSON.parse(
-    await readFile(required("CREWFORGE_RUNNER_E2E_JOBS_JSON"), "utf8"),
+    await readFile(required("CORPFORGE_RUNNER_E2E_JOBS_JSON"), "utf8"),
   ) as WorkflowJobsResponse;
   if (!jobs || !Array.isArray(jobs.jobs) || !Array.isArray(jobs.attempts)) {
     throw new Error("workflow jobs JSON must contain jobs and attempts arrays");
@@ -342,14 +342,14 @@ async function main() {
   const serverUrl = required("GITHUB_SERVER_URL");
   const repository = required("GITHUB_REPOSITORY");
   const selections = await selectRerunArtifacts({
-    artifactRoot: required("CREWFORGE_RUNNER_E2E_ARTIFACT_ROOT"),
-    selectedRoot: required("CREWFORGE_RUNNER_E2E_SELECTED_ROOT"),
+    artifactRoot: required("CORPFORGE_RUNNER_E2E_ARTIFACT_ROOT"),
+    selectedRoot: required("CORPFORGE_RUNNER_E2E_SELECTED_ROOT"),
     jobs,
     expectedExecutionIds: expected,
     workflowRunId: runId,
     workflowRunAttempt: Number(required("GITHUB_RUN_ATTEMPT")),
-    sourceSha: required("CREWFORGE_RUNNER_E2E_SOURCE_SHA"),
-    sourceRef: required("CREWFORGE_RUNNER_E2E_SOURCE_REF"),
+    sourceSha: required("CORPFORGE_RUNNER_E2E_SOURCE_SHA"),
+    sourceRef: required("CORPFORGE_RUNNER_E2E_SOURCE_REF"),
     workflowRunUrl: `${serverUrl}/${repository}/actions/runs/${runId}`,
   });
   console.log(

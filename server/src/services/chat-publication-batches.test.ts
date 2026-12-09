@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChatPublicationSummary } from "@crewforge/shared";
+import type { ChatPublicationSummary } from "@corpforge/shared";
 import {
   chatFileTransferResolutionActions,
   projectChatFileTransfer,

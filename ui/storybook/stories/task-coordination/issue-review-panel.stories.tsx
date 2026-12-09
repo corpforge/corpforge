@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { AttentionItem } from "@crewforge/shared";
+import type { AttentionItem } from "@corpforge/shared";
 import { AttentionQueueRow } from "@/components/AttentionQueueRow";
 
 // Stalled review actions remain available where decisions are handled. The
@@ -100,7 +100,7 @@ const meta = {
           "Stalled reviews remain actionable in the Decisions queue after removing decision summaries from the issue header.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "task-coordination/signoff"
       ],

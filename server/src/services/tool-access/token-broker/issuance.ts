@@ -1,7 +1,7 @@
 import type { ToolAccessMutationDb } from "../types.js";
-import type { Db } from "@crewforge/db";
-import { connectionTokenIssuances } from "@crewforge/db";
-import type { ConnectionTokenIssuanceOutcome, ConnectionTokenIssuancePath } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { connectionTokenIssuances } from "@corpforge/db";
+import type { ConnectionTokenIssuanceOutcome, ConnectionTokenIssuancePath } from "@corpforge/shared";
 import { logActivity } from "../../activity-log.js";
 
 import type { ToolAccessAudit } from "../audit.js";

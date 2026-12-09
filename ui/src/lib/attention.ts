@@ -8,7 +8,7 @@ import type {
   AttentionSeverity,
   AttentionSourceKind,
   AttentionWorkspaceRef,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export type AttentionListOptions = AttentionFeedQuery;
 
@@ -571,10 +571,10 @@ export interface AttentionFilterOptions {
   hasNoWorkspace: boolean;
 }
 
-export const ATTENTION_GROUP_BY_KEY = "crewforge:attention:group-by";
-export const ATTENTION_SORT_KEY = "crewforge:attention:sort";
-export const ATTENTION_FILTERS_KEY_PREFIX = "crewforge:attention:filters";
-export const ATTENTION_COLLAPSED_GROUPS_KEY_PREFIX = "crewforge:attention:collapsed-groups";
+export const ATTENTION_GROUP_BY_KEY = "corpforge:attention:group-by";
+export const ATTENTION_SORT_KEY = "corpforge:attention:sort";
+export const ATTENTION_FILTERS_KEY_PREFIX = "corpforge:attention:filters";
+export const ATTENTION_COLLAPSED_GROUPS_KEY_PREFIX = "corpforge:attention:collapsed-groups";
 
 function isAttentionGroupBy(value: unknown): value is AttentionGroupBy {
   return value === "none" || value === "date" || value === "type" || value === "project" || value === "severity";

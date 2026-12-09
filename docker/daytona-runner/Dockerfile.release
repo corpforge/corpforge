@@ -3,14 +3,14 @@ ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 ARG SOURCE_REVISION
 USER root
-RUN rm -rf /opt/crewforge-runner/provider-pack
-ADD --chown=0:0 provider-pack.tar.gz /opt/crewforge-runner/provider-pack/
-COPY --chmod=0755 crewforge-runnerd /usr/local/bin/crewforge-runnerd
-RUN chmod -R a+rX /opt/crewforge-runner/provider-pack
+RUN rm -rf /opt/corpforge-runner/provider-pack
+ADD --chown=0:0 provider-pack.tar.gz /opt/corpforge-runner/provider-pack/
+COPY --chmod=0755 corpforge-runnerd /usr/local/bin/corpforge-runnerd
+RUN chmod -R a+rX /opt/corpforge-runner/provider-pack
 USER daytona
-RUN test -r /opt/crewforge-runner/provider-pack/provider-pack.json \
+RUN test -r /opt/corpforge-runner/provider-pack/provider-pack.json \
     && test "$(claude --version)" = "2.1.286 (Claude Code)" \
     && test "$(codex --version)" = "codex-cli 0.160.0" \
     && test "$(acpx --version)" = "0.13.1"
-LABEL io.crewforge.runner.content-id="release-${SOURCE_REVISION}" \
+LABEL io.corpforge.runner.content-id="release-${SOURCE_REVISION}" \
       org.opencontainers.image.revision="${SOURCE_REVISION}"

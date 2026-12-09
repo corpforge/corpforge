@@ -27,7 +27,7 @@ function SidebarContent({ scenario }: SidebarPreviewProps) {
   return <>
     <DesignPageShell
       title="Sidebar"
-      sidebarStorageKey={`crewforge.design-proposal.sidebar-review.${scenario}.width`}
+      sidebarStorageKey={`corpforge.design-proposal.sidebar-review.${scenario}.width`}
       sidebar={<DesignSidebar recentTasks={tasks} onNewTask={() => openNewIssue()} />}
     >
       <div className="max-w-xl space-y-4 text-sm text-muted-foreground">

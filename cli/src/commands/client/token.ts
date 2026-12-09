@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import { createAgentKeySchema, createBoardApiKeySchema, type Agent } from "@crewforge/shared";
+import { createAgentKeySchema, createBoardApiKeySchema, type Agent } from "@corpforge/shared";
 import {
   addCommonClientOptions,
   apiPath,
@@ -59,7 +59,7 @@ interface BoardKeyRow {
 }
 
 export function registerTokenCommands(program: Command): void {
-  const token = program.command("token").description("Manage Crewforge API tokens");
+  const token = program.command("token").description("Manage CorpForge API tokens");
   const agent = token.command("agent").description("Manage agent API keys");
 
   addCommonClientOptions(

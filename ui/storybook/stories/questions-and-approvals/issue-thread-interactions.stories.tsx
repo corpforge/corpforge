@@ -80,7 +80,7 @@ import type {
   RequestItemVerdictValue,
   SuggestTasksInteraction,
 } from "@/lib/issue-thread-interactions";
-import { storybookAgentMap } from "../../fixtures/crewforgeData";
+import { storybookAgentMap } from "../../fixtures/corpforgeData";
 
 const boardUserLabels = new Map<string, string>([
   [issueThreadInteractionFixtureMeta.currentUserId, "Riley Board"],
@@ -89,8 +89,8 @@ const boardUserLabels = new Map<string, string>([
 
 function StoryFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="crewforge-story">
-      <main className="crewforge-story__inner space-y-6">{children}</main>
+    <div className="corpforge-story">
+      <main className="corpforge-story__inner space-y-6">{children}</main>
     </div>
   );
 }
@@ -105,10 +105,10 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="crewforge-story__frame overflow-hidden">
+    <section className="corpforge-story__frame overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
-          <div className="crewforge-story__label">{eyebrow}</div>
+          <div className="corpforge-story__label">{eyebrow}</div>
           <h2 className="mt-1 text-xl font-semibold">{title}</h2>
         </div>
       </div>
@@ -442,7 +442,7 @@ const meta = {
           "Interaction cards for `suggest_tasks`, `ask_user_questions`, `request_confirmation`, and `request_checkbox_confirmation`, shown both in isolation and inside the real `IssueChatThread` feed.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "questions-and-approvals/questions",
         "questions-and-approvals/confirmations",
@@ -788,7 +788,7 @@ export const ConnectionIntentStates: Story = {
           </ScenarioCard>
           <ScenarioCard
             title="Other viewer"
-            description="Other viewers see who Crewforge is waiting for and receive no connection controls."
+            description="Other viewers see who CorpForge is waiting for and receive no connection controls."
           >
             <IssueThreadInteractionCard
               interaction={pendingConnectionIntentInteraction}
@@ -1534,8 +1534,8 @@ export const ItemVerdictsManyItems: Story = {
 export const ReviewSurface: Story = {
   render: () => (
     <StoryFrame>
-      <section className="crewforge-story__frame p-6">
-        <div className="crewforge-story__label">Thread interactions</div>
+      <section className="corpforge-story__frame p-6">
+        <div className="corpforge-story__label">Thread interactions</div>
         <div className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           This review surface pressure-tests the thread interaction kinds
           directly inside the issue chat surface. The card language leans closer

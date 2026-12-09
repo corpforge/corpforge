@@ -16,19 +16,19 @@ try {
   let adminUrl = testPostgresAdminUrl();
   if (adminUrl) await checkTestPostgresAdmin(adminUrl);
   else {
-    server = await startEmbeddedPostgresTestDatabase("crewforge-test-command-");
+    server = await startEmbeddedPostgresTestDatabase("corpforge-test-command-");
     const url = new URL(server.connectionString);
     url.pathname = "/postgres";
     adminUrl = url.toString();
-    if (env.CREWFORGE_TEST_POSTGRES_TEMPLATE !== "0") {
-      const template = `crewforge_test_template_${computeEmbeddedPostgresTemplateKey()}`;
+    if (env.CORPFORGE_TEST_POSTGRES_TEMPLATE !== "0") {
+      const template = `corpforge_test_template_${computeEmbeddedPostgresTemplateKey()}`;
       const admin = createDb(adminUrl, { maxConnections: 1 });
-      try { await admin.$client.unsafe(`CREATE DATABASE "${template}" TEMPLATE "crewforge"`); }
+      try { await admin.$client.unsafe(`CREATE DATABASE "${template}" TEMPLATE "corpforge"`); }
       finally { await admin.$client.end({ timeout: 1 }); }
-      env.CREWFORGE_TEST_POSTGRES_TEMPLATE = template;
+      env.CORPFORGE_TEST_POSTGRES_TEMPLATE = template;
     }
   }
-  env.CREWFORGE_TEST_POSTGRES_ADMIN_URL = adminUrl;
+  env.CORPFORGE_TEST_POSTGRES_ADMIN_URL = adminUrl;
   console.log("[test:postgres] Each suite gets a disposable database on one test PostgreSQL server");
   const child = startTestProcessTree(command, args, env);
   const removeShutdownTask = beforeTestPostgresShutdown({

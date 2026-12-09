@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { aiRoutingModel, type AiConnectionBinding, type AiProviderRouting } from "@crewforge/shared";
+import { aiRoutingModel, type AiConnectionBinding, type AiProviderRouting } from "@corpforge/shared";
 import { aiConnectionsApi } from "@/api/ai-connections";
 import { agentsApi } from "@/api/agents";
 import { useQueryView } from "@/components/QueryView";

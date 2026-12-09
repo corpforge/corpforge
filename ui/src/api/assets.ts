@@ -1,4 +1,4 @@
-import { sanitizeAssetNamespace, type AssetImage } from "@crewforge/shared";
+import { sanitizeAssetNamespace, type AssetImage } from "@corpforge/shared";
 import { api } from "./client";
 
 export const assetsApi = {

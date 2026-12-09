@@ -22,7 +22,7 @@ describe("bridge sandbox helpers", () => {
   });
 
   it("builds the workspace sentinel path", () => {
-    expect(buildSentinelPath("/workspace/crewforge/")).toBe("/workspace/crewforge/.crewforge-lease.json");
+    expect(buildSentinelPath("/workspace/corpforge/")).toBe("/workspace/corpforge/.corpforge-lease.json");
   });
 
   it("detects timeout-shaped errors", () => {

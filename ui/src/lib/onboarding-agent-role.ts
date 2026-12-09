@@ -1,4 +1,4 @@
-import { AGENT_ROLE_LABELS, type AgentRole } from "@crewforge/shared";
+import { AGENT_ROLE_LABELS, type AgentRole } from "@corpforge/shared";
 
 /**
  * The name the wizard offers before the customer picks a role. It is a job

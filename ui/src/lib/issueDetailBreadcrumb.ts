@@ -1,4 +1,4 @@
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import { TASK_VIEW_PARAM, normalizeTaskViewKey, taskView } from "./task-views";
 
 type IssueDetailSource = "issues" | "inbox";
@@ -43,7 +43,7 @@ type IssueDetailLocationState = {
 
 const ISSUE_DETAIL_SOURCE_QUERY_PARAM = "from";
 const ISSUE_DETAIL_BREADCRUMB_HREF_QUERY_PARAM = "fromHref";
-const ISSUE_DETAIL_STORAGE_KEY_PREFIX = "crewforge:issue-detail-breadcrumb:";
+const ISSUE_DETAIL_STORAGE_KEY_PREFIX = "corpforge:issue-detail-breadcrumb:";
 
 function isIssueDetailBreadcrumb(value: unknown): value is IssueDetailBreadcrumb {
   if (typeof value !== "object" || value === null) return false;

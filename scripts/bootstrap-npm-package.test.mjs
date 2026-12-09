@@ -11,46 +11,46 @@ import {
 } from "./bootstrap-npm-package.mjs";
 
 test("parseArgs recognizes the publish flag", () => {
-  assert.deepEqual(parseArgs(["@crewforge/adapter-kimi-local", "--publish"]), {
+  assert.deepEqual(parseArgs(["@corpforge/adapter-kimi-local", "--publish"]), {
     help: false,
-    packageName: "@crewforge/adapter-kimi-local",
+    packageName: "@corpforge/adapter-kimi-local",
     publish: true,
   });
 });
 
 test("parseArgs defaults to a dry run", () => {
-  assert.deepEqual(parseArgs(["@crewforge/adapter-kimi-local"]), {
+  assert.deepEqual(parseArgs(["@corpforge/adapter-kimi-local"]), {
     help: false,
-    packageName: "@crewforge/adapter-kimi-local",
+    packageName: "@corpforge/adapter-kimi-local",
     publish: false,
   });
 });
 
 test("parseArgs rejects a second package name", () => {
-  assert.throws(() => parseArgs(["@crewforge/a", "@crewforge/b"]), /exactly one package name/);
+  assert.throws(() => parseArgs(["@corpforge/a", "@corpforge/b"]), /exactly one package name/);
 });
 
 test("parseArgs rejects unknown options", () => {
-  assert.throws(() => parseArgs(["@crewforge/a", "--skip-build"]), /unknown option/);
-  assert.throws(() => parseArgs(["@crewforge/a", "--otp", "123456"]), /unknown option/);
+  assert.throws(() => parseArgs(["@corpforge/a", "--skip-build"]), /unknown option/);
+  assert.throws(() => parseArgs(["@corpforge/a", "--otp", "123456"]), /unknown option/);
 });
 
-test("validatePackageName accepts @crewforge scoped names", () => {
-  validatePackageName("@crewforge/adapter-kimi-local");
-  validatePackageName("@crewforge/plugin-workspace-diff");
+test("validatePackageName accepts @corpforge scoped names", () => {
+  validatePackageName("@corpforge/adapter-kimi-local");
+  validatePackageName("@corpforge/plugin-workspace-diff");
 });
 
-test("validatePackageName rejects names outside the @crewforge scope", () => {
-  assert.throws(() => validatePackageName("left-pad"), /@crewforge scope/);
-  assert.throws(() => validatePackageName("@evil/adapter-kimi-local"), /@crewforge scope/);
-  assert.throws(() => validatePackageName("@crewforge/UPPER"), /@crewforge scope/);
+test("validatePackageName rejects names outside the @corpforge scope", () => {
+  assert.throws(() => validatePackageName("left-pad"), /@corpforge scope/);
+  assert.throws(() => validatePackageName("@evil/adapter-kimi-local"), /@corpforge scope/);
+  assert.throws(() => validatePackageName("@corpforge/UPPER"), /@corpforge scope/);
 });
 
 test("buildPlaceholderFiles produces a publishable manifest at the placeholder version", () => {
-  const files = buildPlaceholderFiles("@crewforge/adapter-kimi-local");
+  const files = buildPlaceholderFiles("@corpforge/adapter-kimi-local");
   const manifest = JSON.parse(files["package.json"]);
 
-  assert.equal(manifest.name, "@crewforge/adapter-kimi-local");
+  assert.equal(manifest.name, "@corpforge/adapter-kimi-local");
   assert.equal(manifest.version, PLACEHOLDER_VERSION);
   assert.equal(manifest.publishConfig.access, "public");
   assert.deepEqual(manifest.files, ["index.js"]);
@@ -58,18 +58,18 @@ test("buildPlaceholderFiles produces a publishable manifest at the placeholder v
 });
 
 test("buildPlaceholderFiles entry point throws with a pointer to the repo", () => {
-  const files = buildPlaceholderFiles("@crewforge/adapter-kimi-local");
+  const files = buildPlaceholderFiles("@corpforge/adapter-kimi-local");
 
   assert.match(files["index.js"], /^throw new Error\(/);
   assert.match(files["index.js"], /placeholder/);
-  assert.match(files["index.js"], /github\.com\/crewforge\/crewforge/);
+  assert.match(files["index.js"], /github\.com\/corpforge\/corpforge/);
   // The entry point must be valid JS: evaluating it should throw our message,
   // not a SyntaxError.
   assert.throws(() => new Function(files["index.js"])(), /placeholder that reserves/);
 });
 
 test("buildPlaceholderFiles README explains the placeholder", () => {
-  const files = buildPlaceholderFiles("@crewforge/adapter-kimi-local");
+  const files = buildPlaceholderFiles("@corpforge/adapter-kimi-local");
   assert.match(files["README.md"], /placeholder publish/);
   assert.match(files["README.md"], /release-bootstrap CI gate/);
 });
@@ -86,7 +86,7 @@ test("waitForPackageVisible requires consecutive sightings before reporting succ
   const states = [{ exists: false }, { exists: true }, { exists: false }, { exists: true }, { exists: true }];
   let sleeps = 0;
 
-  const visible = await waitForPackageVisible("@crewforge/x", {
+  const visible = await waitForPackageVisible("@corpforge/x", {
     attempts: 10,
     consecutive: 2,
     inspect: () => states.shift() ?? { exists: true },
@@ -101,7 +101,7 @@ test("waitForPackageVisible requires consecutive sightings before reporting succ
 });
 
 test("waitForPackageVisible times out when the package never appears", async () => {
-  const visible = await waitForPackageVisible("@crewforge/x", {
+  const visible = await waitForPackageVisible("@corpforge/x", {
     attempts: 3,
     consecutive: 2,
     inspect: () => ({ exists: false }),
@@ -113,7 +113,7 @@ test("waitForPackageVisible times out when the package never appears", async () 
 
 test("waitForPackageVisible treats registry errors as misses and keeps polling", async () => {
   let calls = 0;
-  const visible = await waitForPackageVisible("@crewforge/x", {
+  const visible = await waitForPackageVisible("@corpforge/x", {
     attempts: 6,
     consecutive: 2,
     inspect: () => {

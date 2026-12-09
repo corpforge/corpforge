@@ -1,4 +1,4 @@
-import type { ChatProvider, ToolConnectionTransport } from "@crewforge/shared";
+import type { ChatProvider, ToolConnectionTransport } from "@corpforge/shared";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "../../delivery-work-notifications.js";
 import { leasedChatProvider } from "./receiver-policy.js";
 

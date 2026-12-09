@@ -24,7 +24,7 @@ function createBackupService(overrides: Partial<InstanceDatabaseBackupService> =
   return {
     runManualBackup: vi.fn().mockResolvedValue({
       trigger: "manual",
-      backupFile: "/tmp/crewforge-20260416.sql.gz",
+      backupFile: "/tmp/corpforge-20260416.sql.gz",
       sizeBytes: 1234,
       prunedCount: 2,
       backupDir: "/tmp",
@@ -60,7 +60,7 @@ describe("instance database backup routes", () => {
     expect(service.runManualBackup).toHaveBeenCalledTimes(1);
     expect(res.body).toEqual({
       trigger: "manual",
-      backupFile: "/tmp/crewforge-20260416.sql.gz",
+      backupFile: "/tmp/corpforge-20260416.sql.gz",
       sizeBytes: 1234,
       prunedCount: 2,
       backupDir: "/tmp",
@@ -149,10 +149,10 @@ describe("instance database backup routes", () => {
 
   describe("cloud-managed floor", () => {
     beforeEach(() => {
-      process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-server-token";
+      process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN = "test-server-token";
     });
     afterEach(() => {
-      delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
+      delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
     });
 
     it("floors the manual trigger off for every instance admin on a cloud-managed instance", async () => {

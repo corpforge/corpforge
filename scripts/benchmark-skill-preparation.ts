@@ -1,4 +1,4 @@
-/** Isolated, repeatable preparation benchmark. Run with pnpm --filter @crewforge/server exec tsx ../scripts/benchmark-skill-preparation.ts. */
+/** Isolated, repeatable preparation benchmark. Run with pnpm --filter @corpforge/server exec tsx ../scripts/benchmark-skill-preparation.ts. */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
@@ -11,9 +11,9 @@ import { removeRuntimeSkillCache } from "../server/src/services/runtime-skill-ca
 import { companySkillService } from "../server/src/services/company-skills.js";
 
 const child = process.argv.includes("--warm-child");
-const home = child ? process.env.CREWFORGE_HOME! : await fs.mkdtemp(path.join(os.tmpdir(), "skill-preparation-benchmark-"));
-process.env.CREWFORGE_HOME = home;
-process.env.CREWFORGE_INSTANCE_ID = "default";
+const home = child ? process.env.CORPFORGE_HOME! : await fs.mkdtemp(path.join(os.tmpdir(), "skill-preparation-benchmark-"));
+process.env.CORPFORGE_HOME = home;
+process.env.CORPFORGE_INSTANCE_ID = "default";
 const database = child ? null : await startEmbeddedPostgresTestDatabase("skill-preparation-benchmark-");
 const db = createDb(database?.connectionString ?? process.env.SKILL_BENCH_DATABASE_URL!);
 const companyId = child ? process.env.SKILL_BENCH_COMPANY_ID! : randomUUID();

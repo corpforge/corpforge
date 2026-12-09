@@ -2,19 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { runChildProcess } from "@crewforge/adapter-utils/server-utils";
-import { execute } from "@crewforge/adapter-cursor-local/server";
+import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
+import { execute } from "@corpforge/adapter-cursor-local/server";
 
 // These fixtures verify command discovery, environment and real CLI execution.
 // Callback bridge startup/teardown has its own execution-target coverage; starting
 // that server here adds unrelated process and polling work to command assertions.
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
-    startAdapterExecutionTargetCrewforgeBridge: async () => null,
+    startAdapterExecutionTargetCorpforgeBridge: async () => null,
   };
 });
 
@@ -22,12 +22,12 @@ async function writeFakeCursorCommand(commandPath: string): Promise<void> {
   const script = `#!/usr/bin/env node
 const fs = require("node:fs");
 
-const capturePath = process.env.CREWFORGE_TEST_CAPTURE_PATH;
+const capturePath = process.env.CORPFORGE_TEST_CAPTURE_PATH;
 const payload = {
   argv: process.argv.slice(2),
   prompt: fs.readFileSync(0, "utf8"),
-  crewforgeEnvKeys: Object.keys(process.env)
-    .filter((key) => key.startsWith("CREWFORGE_"))
+  corpforgeEnvKeys: Object.keys(process.env)
+    .filter((key) => key.startsWith("CORPFORGE_"))
     .sort(),
 };
 if (capturePath) {
@@ -124,7 +124,7 @@ function createLocalSandboxRunner() {
 type CapturePayload = {
   argv: string[];
   prompt: string;
-  crewforgeEnvKeys: string[];
+  corpforgeEnvKeys: string[];
 };
 
 async function createSkillDir(root: string, name: string) {
@@ -135,8 +135,8 @@ async function createSkillDir(root: string, name: string) {
 }
 
 describe("cursor execute", () => {
-  it("injects crewforge env vars and prompt note by default", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-cursor-execute-"));
+  it("injects corpforge env vars and prompt note by default", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-execute-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "agent");
     const capturePath = path.join(root, "capture.json");
@@ -168,9 +168,9 @@ describe("cursor execute", () => {
           cwd: workspace,
           model: "auto",
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -184,22 +184,22 @@ describe("cursor execute", () => {
       expect(result.errorMessage).toBeNull();
 
       const capture = JSON.parse(await fs.readFile(capturePath, "utf8")) as CapturePayload;
-      expect(capture.argv).not.toContain("Follow the crewforge heartbeat.");
+      expect(capture.argv).not.toContain("Follow the corpforge heartbeat.");
       expect(capture.argv).not.toContain("--mode");
       expect(capture.argv).not.toContain("ask");
-      expect(capture.crewforgeEnvKeys).toEqual(
+      expect(capture.corpforgeEnvKeys).toEqual(
         expect.arrayContaining([
-          "CREWFORGE_AGENT_ID",
-          "CREWFORGE_API_KEY",
-          "CREWFORGE_API_URL",
-          "CREWFORGE_COMPANY_ID",
-          "CREWFORGE_RUN_ID",
+          "CORPFORGE_AGENT_ID",
+          "CORPFORGE_API_KEY",
+          "CORPFORGE_API_URL",
+          "CORPFORGE_COMPANY_ID",
+          "CORPFORGE_RUN_ID",
         ]),
       );
-      expect(capture.prompt).toContain("Crewforge runtime note:");
-      expect(capture.prompt).toContain("CREWFORGE_API_KEY");
-      expect(invocationPrompt).toContain("Crewforge runtime note:");
-      expect(invocationPrompt).toContain("CREWFORGE_API_URL");
+      expect(capture.prompt).toContain("CorpForge runtime note:");
+      expect(capture.prompt).toContain("CORPFORGE_API_KEY");
+      expect(invocationPrompt).toContain("CorpForge runtime note:");
+      expect(invocationPrompt).toContain("CORPFORGE_API_URL");
     } finally {
       if (previousHome === undefined) {
         delete process.env.HOME;
@@ -211,7 +211,7 @@ describe("cursor execute", () => {
   });
 
   it("passes --mode when explicitly configured", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-cursor-execute-mode-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-execute-mode-"));
     const workspace = path.join(root, "workspace");
     const commandPath = path.join(root, "agent");
     const capturePath = path.join(root, "capture.json");
@@ -243,9 +243,9 @@ describe("cursor execute", () => {
           model: "auto",
           mode: "ask",
           env: {
-            CREWFORGE_TEST_CAPTURE_PATH: capturePath,
+            CORPFORGE_TEST_CAPTURE_PATH: capturePath,
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -269,7 +269,7 @@ describe("cursor execute", () => {
   });
 
   it("injects company-library runtime skills into the Cursor skills home before execution", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-cursor-execute-runtime-skill-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-execute-runtime-skill-"));
     const processHome = path.join(root, "process-home");
     const configuredHome = path.join(root, "configured-home");
     const workspace = path.join(root, "workspace");
@@ -278,7 +278,7 @@ describe("cursor execute", () => {
     await fs.mkdir(workspace, { recursive: true });
     await writeFakeCursorCommand(commandPath);
 
-    const crewforgeDir = await createSkillDir(runtimeSkillsRoot, "crewforge");
+    const corpforgeDir = await createSkillDir(runtimeSkillsRoot, "corpforge");
     const asciiHeartDir = await createSkillDir(runtimeSkillsRoot, "ascii-heart");
 
     const previousHome = process.env.HOME;
@@ -305,20 +305,20 @@ describe("cursor execute", () => {
           cwd: workspace,
           model: "auto",
           env: { HOME: configuredHome },
-          crewforgeRuntimeSkills: [
+          corpforgeRuntimeSkills: [
             {
-              name: "crewforge",
-              source: crewforgeDir,
+              name: "corpforge",
+              source: corpforgeDir,
             },
             {
               name: "ascii-heart",
               source: asciiHeartDir,
             },
           ],
-          crewforgeSkillSync: {
+          corpforgeSkillSync: {
             desiredSkills: ["ascii-heart"],
           },
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -345,7 +345,7 @@ describe("cursor execute", () => {
   });
 
   it("prefers ~/.local/bin/cursor-agent for remote sandbox execution when using the default command", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-cursor-sandbox-execute-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-sandbox-execute-"));
     const homeDir = path.join(root, "home");
     const workspace = path.join(root, "workspace");
     const remoteWorkspace = path.join(root, "remote-workspace");
@@ -384,7 +384,7 @@ describe("cursor execute", () => {
         config: {
           command: "agent",
           cwd: workspace,
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",
@@ -400,7 +400,7 @@ describe("cursor execute", () => {
       };
       expect(capture.command).toBe(cursorAgentPath);
       expect(capture.path.split(":")[0]).toBe(path.join(homeDir, ".local", "bin"));
-      expect(capture.prompt).toContain("Follow the crewforge heartbeat.");
+      expect(capture.prompt).toContain("Follow the corpforge heartbeat.");
     } finally {
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
@@ -409,7 +409,7 @@ describe("cursor execute", () => {
   });
 
   it("keeps explicit command overrides for remote sandbox execution", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-cursor-sandbox-explicit-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-sandbox-explicit-"));
     const homeDir = path.join(root, "home");
     const workspace = path.join(root, "workspace");
     const remoteWorkspace = path.join(root, "remote-workspace");
@@ -450,7 +450,7 @@ describe("cursor execute", () => {
         config: {
           command: customCommandPath,
           cwd: workspace,
-          promptTemplate: "Follow the crewforge heartbeat.",
+          promptTemplate: "Follow the corpforge heartbeat.",
         },
         context: {},
         authToken: "run-jwt-token",

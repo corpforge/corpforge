@@ -1,6 +1,6 @@
 import { Router } from "express";
-import type { Db } from "@crewforge/db";
-import type { AttentionSortMode } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import type { AttentionSortMode } from "@corpforge/shared";
 import { attentionService } from "../services/attention.js";
 import { decisionHistoryService } from "../services/decision-history.js";
 import { z } from "zod";

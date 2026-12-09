@@ -26,7 +26,7 @@ export function shouldTrackDevServerPath(relativePath) {
   if (nodeDiagnosticReportPattern.test(basename)) {
     return false;
   }
-  if (segments.includes(".crewforge")) {
+  if (segments.includes(".corpforge")) {
     return false;
   }
   if (ignoredTestConfigBasenames.has(basename)) {

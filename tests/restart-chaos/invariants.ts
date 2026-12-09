@@ -71,11 +71,11 @@ export function summarizeViolations(violations: readonly Pick<EvidencedViolation
  * directories from the environment when listed. Point them at the wave's
  * instance, not the operator's, for the duration of the check.
  */
-async function withWaveInstance<T>(instance: { crewforgeHome: string; instanceId: string }, run: () => Promise<T>): Promise<T> {
-  const keys = ["CREWFORGE_HOME", "CREWFORGE_INSTANCE_ID", "SANDBOX_ORPHAN_CLEANUP_SPOOL_DIR"] as const;
+async function withWaveInstance<T>(instance: { corpforgeHome: string; instanceId: string }, run: () => Promise<T>): Promise<T> {
+  const keys = ["CORPFORGE_HOME", "CORPFORGE_INSTANCE_ID", "SANDBOX_ORPHAN_CLEANUP_SPOOL_DIR"] as const;
   const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
-  process.env.CREWFORGE_HOME = instance.crewforgeHome;
-  process.env.CREWFORGE_INSTANCE_ID = instance.instanceId;
+  process.env.CORPFORGE_HOME = instance.corpforgeHome;
+  process.env.CORPFORGE_INSTANCE_ID = instance.instanceId;
   delete process.env.SANDBOX_ORPHAN_CLEANUP_SPOOL_DIR;
   try { return await run(); } finally {
     for (const key of keys) {
@@ -138,7 +138,7 @@ async function withEvidence(db: Db, violations: EvidencedViolation[]): Promise<E
 }
 
 export async function checkPlanInvariants(input: {
-  connectionString: string; companyId: string | null; crewforgeHome: string; instanceId: string; now?: Date;
+  connectionString: string; companyId: string | null; corpforgeHome: string; instanceId: string; now?: Date;
 }): Promise<InvariantCheck> {
   const db = createDb(input.connectionString);
   const errors: string[] = [];

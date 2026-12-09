@@ -16,7 +16,7 @@ import {
   type DiscordAdapterConfig,
 } from "@chat-adapter/discord";
 import type { SlackAdapterConfig } from "@chat-adapter/slack";
-import { CrewforgeSlackAdapter } from "./chat-channels/slack/adapter.js";
+import { CorpforgeSlackAdapter } from "./chat-channels/slack/adapter.js";
 import { verifySlackSignature } from "@chat-adapter/slack/webhook";
 import { slackCloudAcceptedAt } from "./chat-channels/slack/cloud-event.js";
 import {
@@ -119,7 +119,7 @@ import {
   type GitHubAttachmentCommentRequest,
 } from "./chat-github-attachments.js";
 import {
-  createCrewforgeChatSdkState,
+  createCorpforgeChatSdkState,
   type ChatSdkStatePersistence,
 } from "./chat-sdk-state.js";
 
@@ -135,7 +135,7 @@ const DISCORD_GATEWAY_SESSION_MS = 24 * 60 * 60_000;
 const DISCORD_GATEWAY_RESTART_MAX_DELAY_MS = 60_000;
 const DISCORD_GATEWAY_HEALTHY_SESSION_MS = 60_000;
 
-/** Public Crewforge provider ids. The Teams SDK name remains an internal detail. */
+/** Public CorpForge provider ids. The Teams SDK name remains an internal detail. */
 export type ChatSdkProvider =
   "slack" | "github" | "discord" | "microsoft-teams" | "telegram" | "imessage-photon";
 type ChatSdkAdapterKey = "slack" | "github" | "discord" | "teams" | "telegram" | "imessage-photon";
@@ -387,7 +387,7 @@ function microsoftTeamsTenantIds(raw: unknown): string[] {
   );
 }
 
-/** Chat SDK-normalized inbound message plus Crewforge endpoint identity. */
+/** Chat SDK-normalized inbound message plus CorpForge endpoint identity. */
 export interface ChatSdkMessageCallbackEvent {
   context?: MessageContext;
   endpointId: string;
@@ -463,7 +463,7 @@ export interface DiscordGatewayCallbackEvent extends ChatSdkCallbackEvent<Discor
 }
 
 /**
- * Provider-neutral callbacks consumed by the Crewforge control-plane service.
+ * Provider-neutral callbacks consumed by the CorpForge control-plane service.
  * All provider events have already passed the installed adapter's verifier and
  * normalization. Raw provider payloads remain available only through the
  * Chat SDK event escape hatches; callers must never publish them directly.
@@ -560,7 +560,7 @@ const OFFICIAL_TEAMS_CONNECTOR_HOST_SUFFIXES = [
   // Signed Teams activity can carry regional Microsoft-owned Bot Framework
   // service URLs, so the egress trust boundary recognizes these exact domain
   // families. Host acceptance is defensive routing validation, not a claim
-  // that Crewforge's commercial-cloud-only credential flow supports every
+  // that CorpForge's commercial-cloud-only credential flow supports every
   // Microsoft cloud represented by a first-party hostname.
   "botframework.com",
   "smba.trafficmanager.net",
@@ -628,10 +628,10 @@ export interface SlackFileUploadAcceptedReceipt {
 }
 
 interface SlackAdapterInternals {
-  crewforgeFileUploadReceiptContext?: AsyncLocalStorage<
+  corpforgeFileUploadReceiptContext?: AsyncLocalStorage<
     (receipt: SlackFileUploadAcceptedReceipt) => Promise<void>
   >;
-  crewforgeResolveFileUploadReceipt?: (
+  corpforgeResolveFileUploadReceipt?: (
     fileIds: string[],
     threadId: string,
   ) => Promise<string | null>;
@@ -639,7 +639,7 @@ interface SlackAdapterInternals {
 
 interface DiscordAdapterInternals {
   ensureRootThread?: unknown;
-  crewforgeCompatibilityRevision?: unknown;
+  corpforgeCompatibilityRevision?: unknown;
   startGatewayListener?: unknown;
 }
 
@@ -738,9 +738,9 @@ function installDiscordNativeCommands(
   const snowflake = (value: unknown): value is string =>
     typeof value === "string" && /^[1-9][0-9]{16,19}$/.test(value);
   const denied =
-    "This command is not available here. Open the Crewforge task or ask an operator to check your chat access.";
+    "This command is not available here. Open the CorpForge task or ask an operator to check your chat access.";
   const unconfirmed =
-    "This command could not be confirmed. Check the Crewforge task before trying again.";
+    "This command could not be confirmed. Check the CorpForge task before trying again.";
   discord.handleGatewayInteraction = async (interaction) => {
     if (!interaction.isChatInputCommand()) return await original(interaction);
     const startedAt = Date.now();
@@ -787,7 +787,7 @@ function installDiscordNativeCommands(
       interaction.type === 2 &&
       interaction.commandType === 1 &&
       interaction.applicationId === applicationId &&
-      interaction.commandName === "crewforge" &&
+      interaction.commandName === "corpforge" &&
       snowflake(interaction.commandId) &&
       snowflake(interaction.user?.id) &&
       !interaction.user.bot &&
@@ -821,7 +821,7 @@ function installDiscordNativeCommands(
         data: {
           id: interaction.commandId,
           type: 1,
-          name: "crewforge",
+          name: "corpforge",
           options: [{ type: 1, name: option.name }],
         },
       };
@@ -832,7 +832,7 @@ function installDiscordNativeCommands(
         try {
           await dispatchContext.run(dispatch, () =>
             sdk.handleSlashCommandEvent({
-              command: `/crewforge ${option.name}`,
+              command: `/corpforge ${option.name}`,
               text: "",
               adapter,
               raw,
@@ -882,9 +882,9 @@ function installDiscordNativeCommands(
 
 function assertDiscordAdapterCompatibility(adapter: Adapter, chat: Chat): void {
   const discord = adapter as unknown as DiscordAdapterInternals;
-  if (discord.crewforgeCompatibilityRevision !== "crewforge-discord-v6") {
+  if (discord.corpforgeCompatibilityRevision !== "corpforge-discord-v6") {
     throw new DiscordAdapterCompatibilityError(
-      "Crewforge patch revision crewforge-discord-v6 is unavailable",
+      "CorpForge patch revision corpforge-discord-v6 is unavailable",
     );
   }
   if (typeof discord.startGatewayListener !== "function") {
@@ -942,12 +942,12 @@ interface TeamsAdapterInternals {
   getIncomingUser?: (...args: unknown[]) => Promise<unknown>;
   getUser?: (...args: unknown[]) => Promise<unknown>;
   openDM?: (userId: string) => Promise<unknown>;
-  crewforgeRecordAcceptedActivity?: (activity: unknown) => Promise<void>;
-  crewforgeRecordThreadServiceUrl?: (
+  corpforgeRecordAcceptedActivity?: (activity: unknown) => Promise<void>;
+  corpforgeRecordThreadServiceUrl?: (
     threadId: string,
     serviceUrl: unknown,
   ) => Promise<void>;
-  crewforgeSendFileCard?: (
+  corpforgeSendFileCard?: (
     threadId: string,
     kind: "consent" | "file_info",
     card: unknown,
@@ -1071,15 +1071,15 @@ export function scopeMicrosoftTeamsEgress(
     : null;
 
   // The pinned Teams adapter caches activity/user metadata and may query the
-  // members or Graph APIs before Chat dispatches to Crewforge's reach and
+  // members or Graph APIs before Chat dispatches to CorpForge's reach and
   // tenant checks. Keep authenticated but unadmitted events observationally
   // inert. Accepted activities explicitly persist the minimum routing context
-  // through crewforgeRecordAcceptedActivity below.
+  // through corpforgeRecordAcceptedActivity below.
   teams.cacheUserContext = () => {};
   teams.getIncomingUser = async () => null;
   teams.getUser = async () => null;
 
-  teams.crewforgeRecordAcceptedActivity = async (activityValue: unknown) => {
+  teams.corpforgeRecordAcceptedActivity = async (activityValue: unknown) => {
     if (!isRecord(activityValue)) return;
     const from = isRecord(activityValue.from) ? activityValue.from : null;
     const conversation = isRecord(activityValue.conversation)
@@ -1243,7 +1243,7 @@ export function scopeMicrosoftTeamsEgress(
         "file-consent App hooks are unavailable",
       );
     }
-    teams.crewforgeSendFileCard = async (threadId, kind, input) => {
+    teams.corpforgeSendFileCard = async (threadId, kind, input) => {
       const card =
         kind === "consent"
           ? parseTeamsFileConsentCard(input)
@@ -1299,7 +1299,7 @@ export function scopeMicrosoftTeamsEgress(
     };
   }
 
-  teams.crewforgeRecordThreadServiceUrl = async (
+  teams.corpforgeRecordThreadServiceUrl = async (
     threadId: string,
     serviceUrlValue: unknown,
   ) => {
@@ -1342,7 +1342,7 @@ export function scopeMicrosoftTeamsEgress(
     return await withServiceUrl(serviceUrl, async () => {
       const threadId = await Reflect.apply(originalOpenDM, teams, [userId]);
       if (typeof threadId === "string") {
-        await teams.crewforgeRecordThreadServiceUrl!(threadId, serviceUrl);
+        await teams.corpforgeRecordThreadServiceUrl!(threadId, serviceUrl);
       }
       return threadId;
     });
@@ -1374,7 +1374,7 @@ function createProviderAdapter(
         mode: "webhook",
         nativeStreaming: true,
         userName: config.userName,
-        // Crewforge's durable publication outbox owns retry timing and
+        // CorpForge's durable publication outbox owns retry timing and
         // ambiguous-delivery handling. Slack's default client can otherwise
         // retry for roughly 30 minutes, well beyond the 60-second streaming
         // lease, allowing another worker to quarantine an in-flight send.
@@ -1384,10 +1384,10 @@ function createProviderAdapter(
           timeout: SLACK_WEB_API_TIMEOUT_MS,
         },
       };
-      const adapter = new CrewforgeSlackAdapter(adapterConfig);
+      const adapter = new CorpforgeSlackAdapter(adapterConfig);
       (
         adapter as unknown as SlackAdapterInternals
-      ).crewforgeFileUploadReceiptContext = new AsyncLocalStorage<
+      ).corpforgeFileUploadReceiptContext = new AsyncLocalStorage<
         (receipt: SlackFileUploadAcceptedReceipt) => Promise<void>
       >();
       return adapter;
@@ -1405,7 +1405,7 @@ function createProviderAdapter(
       } as GitHubAdapterConfig;
       const adapter = createGitHubAdapter(adapterConfig);
       // Octokit otherwise delegates to fetch without a deadline. A hung token
-      // exchange or API request could outlive Crewforge's publication lease
+      // exchange or API request could outlive CorpForge's publication lease
       // and make another worker quarantine a still-running send as ambiguous.
       // Wrap every request with a fresh deadline instead of creating one at
       // adapter construction time, which would expire for the whole runtime.
@@ -1439,7 +1439,7 @@ function createProviderAdapter(
         apiUrl: config.credentials.apiUrl,
         applicationId: config.credentials.applicationId,
         botToken: config.credentials.botToken,
-        // Crewforge receives Discord messages and interactions over its
+        // CorpForge receives Discord messages and interactions over its
         // authenticated Gateway session. Keep the unused public HTTP
         // interaction surface closed instead of making setup collect a key it
         // does not need.
@@ -1774,14 +1774,14 @@ async function telegramWebhookUpdateId(
 
 /**
  * Chat SDK's message and provider-level retry markers are written before the
- * application callback runs. That ordering is unsafe for Crewforge: if the
+ * application callback runs. That ordering is unsafe for CorpForge: if the
  * `chat_deliveries` insert fails, a provider retry can be discarded by the SDK
- * even though Crewforge never durably accepted it. Crewforge's delivery ledger
+ * even though CorpForge never durably accepted it. CorpForge's delivery ledger
  * is the authoritative dedupe boundary, so these early SDK markers are
  * deliberately bypassed while subscriptions and all other adapter state stay
  * durable.
  */
-function crewforgeAuthoritativeIngressState(
+function corpforgeAuthoritativeIngressState(
   state: StateAdapter,
   recordFailure: (error: unknown) => void,
 ): StateAdapter {
@@ -1937,7 +1937,7 @@ function registerCallbacks(
       if (!acceptsProviderScope(event.raw)) {
         if (transport === "discord_gateway") {
           // Resolving would tell the Gateway adapter to acknowledge a click
-          // that never reached Crewforge's scoped action authorization.
+          // that never reached CorpForge's scoped action authorization.
           throw Object.assign(
             new Error("Discord Gateway action is outside the configured guild"),
             { code: "chat_discord_gateway_action_rejected" },
@@ -2013,7 +2013,7 @@ function registerCallbacks(
   }
 }
 
-/** One isolated Chat instance and provider adapter for one Crewforge endpoint. */
+/** One isolated Chat instance and provider adapter for one CorpForge endpoint. */
 export class ChatSdkEndpointRuntime {
   readonly companyId: string;
   readonly endpointId: string;
@@ -2182,13 +2182,13 @@ export class ChatSdkEndpointRuntime {
         processUpdate(update, webhookOptions);
       };
     }
-    const durableState = createCrewforgeChatSdkState({
+    const durableState = createCorpforgeChatSdkState({
       companyId: options.companyId,
       endpointId: options.endpointId,
       persistence: options.persistence,
       maxValueBytes: options.maxStateValueBytes,
     });
-    const state = crewforgeAuthoritativeIngressState(durableState, (error) => {
+    const state = corpforgeAuthoritativeIngressState(durableState, (error) => {
       const attempt = this.webhookIngress.getStore();
       if (attempt && attempt.callbackError === undefined) {
         attempt.callbackError = error;
@@ -2196,7 +2196,7 @@ export class ChatSdkEndpointRuntime {
     });
     this.chat = new Chat({
       adapters: { [this.sdkAdapterKey]: this.adapter },
-      // Crewforge acknowledges only after its own durable ledger write and
+      // CorpForge acknowledges only after its own durable ledger write and
       // drains that ledger under database leases. An SDK-side queue can accept
       // a webhook before the application callback has run, so it must not sit
       // in front of the authoritative receipt boundary.
@@ -2420,7 +2420,7 @@ export class ChatSdkEndpointRuntime {
       responseDeadlineAt ?? Number.POSITIVE_INFINITY,
     );
     const retryableTimeout = () =>
-      new Response("Crewforge could not durably accept the event in time", {
+      new Response("CorpForge could not durably accept the event in time", {
         status: 503,
         headers: {
           "content-type": "text/plain; charset=utf-8",
@@ -2481,7 +2481,7 @@ export class ChatSdkEndpointRuntime {
           return retryableTimeout();
       }
       if (response.ok && attempt.callbackError !== undefined) {
-        return new Response("Crewforge could not durably accept the event", {
+        return new Response("CorpForge could not durably accept the event", {
           status: 503,
           headers: {
             "content-type": "text/plain; charset=utf-8",
@@ -2503,7 +2503,7 @@ export class ChatSdkEndpointRuntime {
     control: TelegramDraftControl,
   ): Promise<{ id: string } | TelegramDraftStopped> {
     const adapter = this.adapter as unknown as {
-      crewforgeDraftStopVersion?: number;
+      corpforgeDraftStopVersion?: number;
       stream(
         threadId: string,
         stream: AsyncIterable<string>,
@@ -2513,12 +2513,12 @@ export class ChatSdkEndpointRuntime {
     if (
       this.provider !== "telegram" ||
       !telegramPrivateDraftDestination(threadId) ||
-      adapter.crewforgeDraftStopVersion !== 1
+      adapter.corpforgeDraftStopVersion !== 1
     ) {
       throw new Error("Telegram durable draft transport is unavailable");
     }
     return adapter.stream(threadId, textStream, {
-      crewforgeDraftControl: control,
+      corpforgeDraftControl: control,
     });
   }
 
@@ -2542,14 +2542,14 @@ export class ChatSdkEndpointRuntime {
     }
     const slack = this.adapter as unknown as SlackAdapterInternals;
     if (
-      !slack.crewforgeFileUploadReceiptContext ||
-      typeof slack.crewforgeResolveFileUploadReceipt !== "function"
+      !slack.corpforgeFileUploadReceiptContext ||
+      typeof slack.corpforgeResolveFileUploadReceipt !== "function"
     ) {
       throw new SlackAdapterCompatibilityError(
         "file publication receipt capture is unavailable",
       );
     }
-    return await slack.crewforgeFileUploadReceiptContext.run(
+    return await slack.corpforgeFileUploadReceiptContext.run(
       onUploadAccepted,
       async () => await this.chat.thread(threadId).post(message),
     );
@@ -2566,12 +2566,12 @@ export class ChatSdkEndpointRuntime {
       );
     }
     const slack = this.adapter as unknown as SlackAdapterInternals;
-    if (typeof slack.crewforgeResolveFileUploadReceipt !== "function") {
+    if (typeof slack.corpforgeResolveFileUploadReceipt !== "function") {
       throw new SlackAdapterCompatibilityError(
         "file publication receipt lookup is unavailable",
       );
     }
-    return await slack.crewforgeResolveFileUploadReceipt.call(
+    return await slack.corpforgeResolveFileUploadReceipt.call(
       this.adapter,
       fileIds,
       threadId,
@@ -2592,7 +2592,7 @@ export class ChatSdkEndpointRuntime {
   ): Promise<void> {
     if (this.provider !== "microsoft-teams") return;
     const teams = this.adapter as unknown as TeamsAdapterInternals;
-    const recorder = teams.crewforgeRecordThreadServiceUrl;
+    const recorder = teams.corpforgeRecordThreadServiceUrl;
     if (typeof recorder !== "function") {
       throw new TeamsAdapterCompatibilityError(
         "durable route recorder is unavailable",
@@ -2600,7 +2600,7 @@ export class ChatSdkEndpointRuntime {
     }
     await recorder.call(this.adapter, threadId, serviceUrl);
     if (raw !== undefined) {
-      const acceptedActivityRecorder = teams.crewforgeRecordAcceptedActivity;
+      const acceptedActivityRecorder = teams.corpforgeRecordAcceptedActivity;
       if (typeof acceptedActivityRecorder !== "function") {
         throw new TeamsAdapterCompatibilityError(
           "durable accepted-activity recorder is unavailable",
@@ -2632,13 +2632,13 @@ export class ChatSdkEndpointRuntime {
     const teams = this.adapter as unknown as TeamsAdapterInternals;
     if (
       !this.teamsFileConsentEnabled ||
-      typeof teams.crewforgeSendFileCard !== "function"
+      typeof teams.corpforgeSendFileCard !== "function"
     ) {
       throw new TeamsAdapterCompatibilityError(
         "file-consent runtime is not enabled",
       );
     }
-    return await teams.crewforgeSendFileCard(threadId, kind, card);
+    return await teams.corpforgeSendFileCard(threadId, kind, card);
   }
 
   channel(channelId: string): Channel {
@@ -2694,7 +2694,7 @@ export class ChatSdkEndpointRuntime {
   /**
    * Reuse the pinned provider parser when a Telegram slash command also
    * carries media in its caption. The Chat SDK exposes slash-command fields
-   * separately from the parsed Message, so without this bridge Crewforge
+   * separately from the parsed Message, so without this bridge CorpForge
    * would silently discard a captioned document/photo/audio/video.
    */
   parseTelegramCommandMessage(raw: unknown): Message | null {
@@ -3183,7 +3183,7 @@ export class ChatSdkEndpointNotRegisteredError extends Error {
   }
 }
 
-/** Process-local lifecycle registry; durable state remains in Crewforge persistence. */
+/** Process-local lifecycle registry; durable state remains in CorpForge persistence. */
 export class ChatSdkRuntime {
   private readonly endpoints = new Map<string, ChatSdkEndpointRuntime>();
   private readonly retiringEndpoints = new Map<

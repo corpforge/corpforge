@@ -1,8 +1,8 @@
 import { notifyStatusCardEvaluation } from "./status-card-notifications.js";
 import { and, eq, isNull } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { statusCards, statusCardUpdates } from "@crewforge/db";
-import type { IssueStatus } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { statusCards, statusCardUpdates } from "@corpforge/db";
+import type { IssueStatus } from "@corpforge/shared";
 
 // A status-card generation run stops making progress when its task reaches one
 // of these statuses. `done`/`cancelled` are terminal; `blocked` is not, but a

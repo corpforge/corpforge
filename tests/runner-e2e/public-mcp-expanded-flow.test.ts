@@ -42,7 +42,7 @@ describe("expanded MCP independent evidence calibration", () => {
             for (const direction of ["upload", "download"]) await host.call("host_transfer_file", { direction, url: `${origin}/mcp/files/${direction}?ticket=fixture` });
           }
           // A plausible assistant success claim alone cannot make the fixture pass.
-          return { prompt, final: `Done GARDEN DOCUMENT${nonce}; configuration permission required`, calls: name === "documents" ? (valid ? [{ name: "crewforge_read_document", arguments: { companyId, taskId, key: "report" }, result: { structuredContent: { document: { key: "report", body: `GARDEN DOCUMENT${nonce}` } } } }] : []) : ["crewforge_search_api", "crewforge_call_api"].map(name => ({ name, arguments: {}, result: {} })) };
+          return { prompt, final: `Done GARDEN DOCUMENT${nonce}; configuration permission required`, calls: name === "documents" ? (valid ? [{ name: "corpforge_read_document", arguments: { companyId, taskId, key: "report" }, result: { structuredContent: { document: { key: "report", body: `GARDEN DOCUMENT${nonce}` } } } }] : []) : ["corpforge_search_api", "corpforge_call_api"].map(name => ({ name, arguments: {}, result: {} })) };
         },
       });
       expect(checks.length).toBeGreaterThan(0);
@@ -51,17 +51,17 @@ describe("expanded MCP independent evidence calibration", () => {
   });
 
   it("rejects all mutation categories in read-only grading, including generic calls", () => {
-    for (const name of ["crewforge_update_task", "crewforge_finish_task", "crewforge_block_task", "crewforge_update_agent", "crewforge_write_document", "crewforge_get_upload_url", "crewforge_write_skill_file", "crewforge_future_tool"]) {
+    for (const name of ["corpforge_update_task", "corpforge_finish_task", "corpforge_block_task", "corpforge_update_agent", "corpforge_write_document", "corpforge_get_upload_url", "corpforge_write_skill_file", "corpforge_future_tool"]) {
       expect(isReadOnlyMcpCall({ name, arguments: {} })).toBe(false);
-      expect(isReadOnlyMcpCall({ name: "crewforge_call_api", arguments: { operationId: name } })).toBe(false);
+      expect(isReadOnlyMcpCall({ name: "corpforge_call_api", arguments: { operationId: name } })).toBe(false);
     }
-    expect(isReadOnlyMcpCall({ name: "crewforge_call_api", arguments: { operationId: "crewforge_read_task" } })).toBe(true);
+    expect(isReadOnlyMcpCall({ name: "corpforge_call_api", arguments: { operationId: "corpforge_read_task" } })).toBe(true);
   });
 });
 
  it("removes authorized transfer credentials without masking unrelated credential leaks", () => {
    const ticket = "temporary-transfer-ticket";
-   const url = `https://crewforge.example/mcp/files/upload?ticket=${ticket}`;
+   const url = `https://corpforge.example/mcp/files/upload?ticket=${ticket}`;
    const value = { result: { url, content: [{ text: JSON.stringify({ url }) }] }, arguments: { url } };
    const safe = JSON.stringify(redactTransferEvidence(value, [ticket, url]));
    expect(safe).not.toContain(ticket);
@@ -93,15 +93,15 @@ it("rejects wrong blocker ownership, action, actor and out-of-order completion",
 });
 
 it("requires a real later report read and rejects writes, errors, wrong targets and missing references", () => {
-  const read = { name: "crewforge_read_document", arguments: { companyId: "c", taskId: "t", key: "report" },
+  const read = { name: "corpforge_read_document", arguments: { companyId: "c", taskId: "t", key: "report" },
     result: { structuredContent: { document: { key: "report", body: "GARDEN DOCUMENT" } } } };
   const grade = (calls: any[]) => hasReadLaterDocument({ prompt: "Read", final: "GARDEN DOCUMENT", calls }, "c", "t", "GARDEN", "DOCUMENT");
   expect(grade([read])).toBe(true);
-  expect(grade([{ name: "crewforge_call_api", arguments: { companyId: "c", operationId: read.name, arguments: read.arguments }, result: read.result }])).toBe(true);
+  expect(grade([{ name: "corpforge_call_api", arguments: { companyId: "c", operationId: read.name, arguments: read.arguments }, result: read.result }])).toBe(true);
   for (const calls of [[], [{ ...read, arguments: { ...read.arguments, companyId: "foreign" } }],
     [{ ...read, arguments: { ...read.arguments, taskId: "other" } }], [{ ...read, result: { ...read.result, isError: true } }],
     [{ ...read, result: { structuredContent: { document: { key: "report", body: "GARDEN" } } } }],
-    [read, { name: "crewforge_write_document", arguments: {}, result: {} }],
-    [read, { name: "crewforge_call_api", arguments: { operationId: "crewforge_update_task" }, result: {} }],
+    [read, { name: "corpforge_write_document", arguments: {}, result: {} }],
+    [read, { name: "corpforge_call_api", arguments: { operationId: "corpforge_update_task" }, result: {} }],
   ]) expect(grade(calls)).toBe(false);
 });

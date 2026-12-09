@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { AdapterExecutionResult } from "@crewforge/adapter-utils";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterExecutionResult } from "@corpforge/adapter-utils";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 
 // A shared handle so each test can set the stub Claude hello-probe output the
 // sandbox runner returns.
@@ -32,9 +32,9 @@ const { runAdapterExecutionTargetProcess, probeResult } = vi.hoisted(() => {
   };
 });
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
@@ -53,7 +53,7 @@ const sandboxTarget: AdapterExecutionTarget = {
   kind: "remote",
   transport: "sandbox",
   providerKey: "daytona",
-  remoteCwd: "/home/daytona/crewforge-workspace",
+  remoteCwd: "/home/daytona/corpforge-workspace",
   runner: {
     execute: async () => ({
       exitCode: 0,
@@ -68,7 +68,7 @@ const sandboxTarget: AdapterExecutionTarget = {
 };
 
 const initLine =
-  '{"type":"system","subtype":"init","cwd":"/home/daytona/crewforge-workspace","session_id":"abc","tools":["Bash","Read"]}';
+  '{"type":"system","subtype":"init","cwd":"/home/daytona/corpforge-workspace","session_id":"abc","tools":["Bash","Read"]}';
 
 const loginRequiredStdout = [
   initLine,
@@ -397,7 +397,7 @@ describe("Claude ACP hello probe on local and SSH targets", () => {
   const sshTarget: AdapterExecutionTarget = {
     kind: "remote",
     transport: "ssh",
-    remoteCwd: "/home/user/crewforge-workspace",
+    remoteCwd: "/home/user/corpforge-workspace",
     spec: { host: "example.com", port: 22, username: "user" },
   } as unknown as AdapterExecutionTarget;
 
@@ -423,7 +423,7 @@ describe("Claude ACP hello probe on local and SSH targets", () => {
   let savedEnv: Record<string, string | undefined> = {};
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-acp-localprobe-"));
+    tempDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-acp-localprobe-"));
     claudePath = path.join(tempDir, "claude");
     await writeFile(claudePath, "#!/bin/sh\nexit 0\n");
     await chmod(claudePath, 0o755);

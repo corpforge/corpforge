@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { WebSocketServer } from "ws";
-import { FAST_RESPONSE_AGENT_GUIDANCE } from "@crewforge/shared";
+import { FAST_RESPONSE_AGENT_GUIDANCE } from "@corpforge/shared";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   agents,
@@ -30,7 +30,7 @@ import {
   nativeRunFinalizations,
   toolApplications,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { runningProcesses } from "../adapters/index.js";
 import { heartbeatService } from "../services/heartbeat.ts";
 import { issueThreadInteractionService } from "../services/issue-thread-interactions.js";
@@ -207,7 +207,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
   ): typeof companies.$inferInsert {
     return {
       id: rowId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix,
       requireBoardApprovalForNewAgents: false,
       defaultResponsibleUserId: "responsible-user",
@@ -295,7 +295,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
 
   beforeAll(async () => {
     const started = await startEmbeddedPostgresTestDatabase(
-      "crewforge-heartbeat-comment-wake-",
+      "corpforge-heartbeat-comment-wake-",
     );
     db = createDb(started.connectionString);
     tempDb = started;
@@ -338,7 +338,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       .then((rows) => rows[0] ?? null);
     const context = run?.contextSnapshot;
     const wake = context && typeof context === "object" && !Array.isArray(context)
-      ? (context as Record<string, unknown>).crewforgeWake
+      ? (context as Record<string, unknown>).corpforgeWake
       : null;
     if (!wake || typeof wake !== "object" || Array.isArray(wake)) {
       throw new Error("Gateway payload omitted JSON without a structured wake context");
@@ -434,7 +434,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       approvalStatus: "approved",
     });
     expect(
-      (deferred?.payload as Record<string, unknown>)._crewforgeWakeContext,
+      (deferred?.payload as Record<string, unknown>)._corpforgeWakeContext,
     ).toMatchObject({
       issueId,
       taskId: issueId,
@@ -542,7 +542,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       }),
     });
     expect(
-      (deferred?.payload as Record<string, unknown>)._crewforgeWakeContext,
+      (deferred?.payload as Record<string, unknown>)._corpforgeWakeContext,
     ).toMatchObject({
       issueId,
       taskId: issueId,
@@ -658,7 +658,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
 
       const deferredContext = (
         deferredWake?.payload as Record<string, unknown> | null
-      )?._crewforgeWakeContext as Record<string, unknown> | undefined;
+      )?._corpforgeWakeContext as Record<string, unknown> | undefined;
       expect(deferredContext?.wakeCommentIds).toEqual([
         comment2.id,
         comment3.id,
@@ -699,7 +699,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
         .then((rows) => rows[0]);
       const promotedTaskMarkdown = String(
         (promotedRun.contextSnapshot as Record<string, unknown> | null)
-          ?.crewforgeTaskMarkdown ?? "",
+          ?.corpforgeTaskMarkdown ?? "",
       );
       expect(promotedTaskMarkdown).toContain(
         "Pending wake comments (oldest to newest):",
@@ -709,7 +709,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       );
       expect(promotedTaskMarkdown).not.toContain("First comment");
 
-      expect(secondPayload.crewforge).toBeUndefined();
+      expect(secondPayload.corpforge).toBeUndefined();
       const secondWake = await readGatewayWakePayload(secondPayload);
       expect(secondWake).toMatchObject({
         commentIds: [comment2.id, comment3.id],
@@ -1083,7 +1083,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       });
 
       const secondPayload = gateway.getAgentPayloads()[1] ?? {};
-      expect(secondPayload.crewforge).toBeUndefined();
+      expect(secondPayload.corpforge).toBeUndefined();
       const secondWake = await readGatewayWakePayload(secondPayload);
       expect(secondWake).toMatchObject({
         reason: "issue_commented",
@@ -1308,7 +1308,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       else expect(issueAfterPromotion?.completedAt).not.toBeNull();
 
       const secondPayload = gateway.getAgentPayloads()[1] ?? {};
-      expect(secondPayload.crewforge).toBeUndefined();
+      expect(secondPayload.corpforge).toBeUndefined();
       const secondWake = await readGatewayWakePayload(secondPayload);
       expect(secondWake).toMatchObject({
         reason: wakeReason,
@@ -1630,7 +1630,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
           companyId,
           endpointId,
           principalId,
-          crewforgeUserId: userId,
+          corpforgeUserId: userId,
           status: "linked",
         });
         await grantFixtureWorkspaceAccess(companyId, ["responsible-user", userId]);
@@ -1672,12 +1672,12 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
             issueId,
             taskId: issueId,
             source: "chat:slack",
-            crewforgeTaskCommunicationGuidance: "FORGED caller preference",
+            corpforgeTaskCommunicationGuidance: "FORGED caller preference",
             commentId: sourceComment.id,
             wakeCommentId: sourceComment.id,
             wakeCommentIds: [sourceComment.id],
-            crewforgeHarnessCheckedOut: true,
-            crewforgeWake: {
+            corpforgeHarnessCheckedOut: true,
+            corpforgeWake: {
               externalChatProvider: "slack",
               checkedOutByHarness: true,
               issue: { id: issueId, workMode: "standard" },
@@ -1885,7 +1885,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
             }),
           });
           expect(deniedRun?.contextSnapshot).not.toHaveProperty(
-            "crewforgeExternalChatQuestionResponse",
+            "corpforgeExternalChatQuestionResponse",
           );
           expect(gateway.getAgentPayloads()).toHaveLength(0);
           return;
@@ -1905,10 +1905,10 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
             externalChatContinuation: true,
             wakeCommentId: sourceComment.id,
             wakeCommentIds: [sourceComment.id],
-            crewforgeExternalChatExecutionBound: true,
-            crewforgeTaskCommunicationGuidance: `## Communication in Slack\nFrozen connection preference.\n\n${FAST_RESPONSE_AGENT_GUIDANCE}`,
-            crewforgeExternalChatQuestionResponse: expect.objectContaining({
-              schema: "crewforge.external_chat_question_response.v1",
+            corpforgeExternalChatExecutionBound: true,
+            corpforgeTaskCommunicationGuidance: `## Communication in Slack\nFrozen connection preference.\n\n${FAST_RESPONSE_AGENT_GUIDANCE}`,
+            corpforgeExternalChatQuestionResponse: expect.objectContaining({
+              schema: "corpforge.external_chat_question_response.v1",
               interactionId: answered.id,
               sourceRunId,
               sourceCommentId: sourceComment.id,
@@ -1927,7 +1927,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
           "Preserve the original request's exact-output constraints literally.",
         );
         expect(String(gateway.getAgentPayloads()[0]?.message ?? "")).toContain(
-          "Do not narrate Crewforge workflow, checkout, status, or completion bookkeeping.",
+          "Do not narrate CorpForge workflow, checkout, status, or completion bookkeeping.",
         );
         const continuationWake = await readGatewayWakePayload(
           gateway.getAgentPayloads()[0] ?? {},
@@ -2135,7 +2135,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       });
 
       const secondPayload = gateway.getAgentPayloads()[1] ?? {};
-      expect(secondPayload.crewforge).toBeUndefined();
+      expect(secondPayload.corpforge).toBeUndefined();
       const secondWake = await readGatewayWakePayload(secondPayload);
       expect(secondWake).toMatchObject({
         reason: "issue_commented",
@@ -2614,9 +2614,9 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       expect(firstRun).not.toBeNull();
       await waitFor(() => gateway.getAgentPayloads().length === 1);
       const firstPayload = gateway.getAgentPayloads()[0] ?? {};
-      expect(firstPayload.crewforge).toBeUndefined();
+      expect(firstPayload.corpforge).toBeUndefined();
       expect(String(firstPayload.message ?? "")).toContain(
-        "## Crewforge Wake Payload",
+        "## CorpForge Wake Payload",
       );
       expect(String(firstPayload.message ?? "")).toContain(
         "Do not switch to another issue until you have handled this wake.",
@@ -3109,7 +3109,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
     const runId = randomUUID();
     const issuePrefix = `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
     // Pin scheduling suppression off with the runtimeEnv test seam. Do not rely
-    // on the ambient CREWFORGE_IN_WORKTREE value: startNextQueuedRunForAgent
+    // on the ambient CORPFORGE_IN_WORKTREE value: startNextQueuedRunForAgent
     // no-ops under suppression and would leave the promoted wake at "queued".
     const heartbeat = heartbeatService(db, { runtimeEnv: {} });
 
@@ -3241,14 +3241,14 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
     await db.insert(companies).values([
       {
         id: companyId,
-        name: "Crewforge",
+        name: "CorpForge",
         issuePrefix,
         requireBoardApprovalForNewAgents: false,
         defaultResponsibleUserId: "responsible-user",
       },
       {
         id: otherCompanyId,
-        name: "Other Crewforge",
+        name: "Other CorpForge",
         issuePrefix: otherIssuePrefix,
         requireBoardApprovalForNewAgents: false,
       },
@@ -3340,7 +3340,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
     const runId = randomUUID();
     const issuePrefix = `T${companyId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
     // Pin scheduling suppression off with the runtimeEnv test seam. Do not rely
-    // on the ambient CREWFORGE_IN_WORKTREE value: startNextQueuedRunForAgent
+    // on the ambient CORPFORGE_IN_WORKTREE value: startNextQueuedRunForAgent
     // no-ops under suppression and would leave the promoted wake at "queued".
     const heartbeat = heartbeatService(db, { runtimeEnv: {} });
 
@@ -3430,7 +3430,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
       payload: {
         issueId,
         commentId: holdComment.id,
-        _crewforgeWakeContext: {
+        _corpforgeWakeContext: {
           wakeReason: "issue_commented",
           source: "issue.comment",
           wakeCommentIds: [holdComment.id],
@@ -3488,7 +3488,7 @@ describeEmbeddedPostgres("heartbeat comment wake batching", () => {
 
     await db.insert(companies).values({
       id: companyId,
-      name: "Crewforge",
+      name: "CorpForge",
       issuePrefix,
       requireBoardApprovalForNewAgents: false,
       // No defaultResponsibleUserId: the company default must not resolve this wake.

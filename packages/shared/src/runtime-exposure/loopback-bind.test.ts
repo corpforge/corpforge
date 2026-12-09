@@ -4,7 +4,7 @@ import {
   RUNTIME_EXPOSURE_BIND_HOST,
   commandSelectsBindMode,
   forceLoopbackBindInCommand,
-  isCrewforgeDevRunnerCommand,
+  isCorpforgeDevRunnerCommand,
   rewriteUrlHostToLoopback,
 } from "./loopback-bind.js";
 
@@ -38,7 +38,7 @@ describe("forceLoopbackBindInCommand", () => {
   });
 
   it("keeps the legacy lan aliases so dev-service detection still matches", () => {
-    // `isCrewforgeDevRuntimeService` matches `--tailscale-auth` as a substring;
+    // `isCorpforgeDevRuntimeService` matches `--tailscale-auth` as a substring;
     // an explicit `--bind` already beats the alias in every dev-runner version.
     expect(forceLoopbackBindInCommand("pnpm dev:once --tailscale-auth")).toBe(
       "pnpm dev:once --tailscale-auth --bind loopback",
@@ -87,33 +87,33 @@ describe("commandSelectsBindMode", () => {
   });
 });
 
-describe("isCrewforgeDevRunnerCommand", () => {
+describe("isCorpforgeDevRunnerCommand", () => {
   it("matches the real managed dev commands", () => {
-    expect(isCrewforgeDevRunnerCommand("pnpm dev --bind lan")).toBe(true);
-    expect(isCrewforgeDevRunnerCommand("pnpm dev")).toBe(true);
-    expect(isCrewforgeDevRunnerCommand("pnpm dev:once --tailscale-auth")).toBe(true);
-    expect(isCrewforgeDevRunnerCommand("pnpm dev:watch")).toBe(true);
-    expect(isCrewforgeDevRunnerCommand("npm run dev --bind lan")).toBe(true);
-    expect(isCrewforgeDevRunnerCommand("yarn dev")).toBe(true);
-    expect(isCrewforgeDevRunnerCommand("node /tmp/x/dev-runner.mjs --bind lan")).toBe(true);
-    expect(isCrewforgeDevRunnerCommand("tsx ../scripts/dev-runner.ts watch")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("pnpm dev --bind lan")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("pnpm dev")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("pnpm dev:once --tailscale-auth")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("pnpm dev:watch")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("npm run dev --bind lan")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("yarn dev")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("node /tmp/x/dev-runner.mjs --bind lan")).toBe(true);
+    expect(isCorpforgeDevRunnerCommand("tsx ../scripts/dev-runner.ts watch")).toBe(true);
   });
 
   it("does not match unrelated commands that merely use --bind", () => {
-    expect(isCrewforgeDevRunnerCommand('python3 -m http.server "$PORT" --bind 127.0.0.1')).toBe(false);
-    expect(isCrewforgeDevRunnerCommand("node -e 'listen()'")).toBe(false);
-    expect(isCrewforgeDevRunnerCommand("pnpm build")).toBe(false);
-    expect(isCrewforgeDevRunnerCommand("pnpm develop")).toBe(false);
-    expect(isCrewforgeDevRunnerCommand("./my-dev-runnerish --bind lan")).toBe(false);
+    expect(isCorpforgeDevRunnerCommand('python3 -m http.server "$PORT" --bind 127.0.0.1')).toBe(false);
+    expect(isCorpforgeDevRunnerCommand("node -e 'listen()'")).toBe(false);
+    expect(isCorpforgeDevRunnerCommand("pnpm build")).toBe(false);
+    expect(isCorpforgeDevRunnerCommand("pnpm develop")).toBe(false);
+    expect(isCorpforgeDevRunnerCommand("./my-dev-runnerish --bind lan")).toBe(false);
   });
 });
 
 describe("rewriteUrlHostToLoopback", () => {
   it("redirects a MagicDNS probe target to loopback, keeping port and path", () => {
-    expect(rewriteUrlHostToLoopback("http://crewforge-dev:42003/api/health")).toBe(
+    expect(rewriteUrlHostToLoopback("http://corpforge-dev:42003/api/health")).toBe(
       "http://127.0.0.1:42003/api/health",
     );
-    expect(rewriteUrlHostToLoopback("http://crewforge-dev:42003")).toBe("http://127.0.0.1:42003/");
+    expect(rewriteUrlHostToLoopback("http://corpforge-dev:42003")).toBe("http://127.0.0.1:42003/");
   });
 
   it("leaves an already-loopback target alone", () => {

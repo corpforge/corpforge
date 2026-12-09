@@ -11,9 +11,9 @@ import {
   formatEmbeddedPostgresError,
   prepareEmbeddedPostgresNativeRuntime,
   routines,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { eq, inArray } from "drizzle-orm";
-import { loadCrewforgeEnvFile } from "../config/env.js";
+import { loadCorpforgeEnvFile } from "../config/env.js";
 import { readConfig, resolveConfigPath } from "../config/store.js";
 
 type RoutinesDisableAllOptions = {
@@ -133,8 +133,8 @@ async function ensureEmbeddedPostgres(dataDir: string, preferredPort: number): P
   const logBuffer = createEmbeddedPostgresLogBuffer();
   const instance = new EmbeddedPostgres({
     databaseDir: dataDir,
-    user: "crewforge",
-    password: "crewforge",
+    user: "corpforge",
+    password: "corpforge",
     port,
     persistent: true,
     initdbFlags: ["--encoding=UTF8", "--locale=C", "--lc-messages=C"],
@@ -195,9 +195,9 @@ async function openConfiguredDb(configPath: string): Promise<{
         config.database.embeddedPostgresDataDir,
         config.database.embeddedPostgresPort,
       );
-      const adminConnectionString = `postgres://crewforge:crewforge@127.0.0.1:${embeddedHandle.port}/postgres`;
-      await ensurePostgresDatabase(adminConnectionString, "crewforge");
-      const connectionString = `postgres://crewforge:crewforge@127.0.0.1:${embeddedHandle.port}/crewforge`;
+      const adminConnectionString = `postgres://corpforge:corpforge@127.0.0.1:${embeddedHandle.port}/postgres`;
+      await ensurePostgresDatabase(adminConnectionString, "corpforge");
+      const connectionString = `postgres://corpforge:corpforge@127.0.0.1:${embeddedHandle.port}/corpforge`;
       await applyPendingMigrations(connectionString);
       const db = createDb(connectionString) as ClosableDb;
       return {
@@ -236,13 +236,13 @@ export async function disableAllRoutinesInConfig(
   options: Pick<RoutinesDisableAllOptions, "config" | "companyId">,
 ): Promise<DisableAllRoutinesResult> {
   const configPath = resolveConfigPath(options.config);
-  loadCrewforgeEnvFile(configPath);
+  loadCorpforgeEnvFile(configPath);
   const companyId =
     nonEmpty(options.companyId)
-    ?? nonEmpty(process.env.CREWFORGE_COMPANY_ID)
+    ?? nonEmpty(process.env.CORPFORGE_COMPANY_ID)
     ?? null;
   if (!companyId) {
-    throw new Error("Company ID is required. Pass --company-id or set CREWFORGE_COMPANY_ID.");
+    throw new Error("Company ID is required. Pass --company-id or set CORPFORGE_COMPANY_ID.");
   }
 
   const config = readConfig(configPath);
@@ -258,9 +258,9 @@ export async function disableAllRoutinesInConfig(
         config.database.embeddedPostgresDataDir,
         config.database.embeddedPostgresPort,
       );
-      const adminConnectionString = `postgres://crewforge:crewforge@127.0.0.1:${embeddedHandle.port}/postgres`;
-      await ensurePostgresDatabase(adminConnectionString, "crewforge");
-      const connectionString = `postgres://crewforge:crewforge@127.0.0.1:${embeddedHandle.port}/crewforge`;
+      const adminConnectionString = `postgres://corpforge:corpforge@127.0.0.1:${embeddedHandle.port}/postgres`;
+      await ensurePostgresDatabase(adminConnectionString, "corpforge");
+      const connectionString = `postgres://corpforge:corpforge@127.0.0.1:${embeddedHandle.port}/corpforge`;
       await applyPendingMigrations(connectionString);
       db = createDb(connectionString) as ClosableDb;
     } else {
@@ -339,7 +339,7 @@ export function registerRoutineCommands(program: Command): void {
     .command("disable-all")
     .description("Pause all non-archived routines in the configured local instance for one company")
     .option("-c, --config <path>", "Path to config file")
-    .option("-d, --data-dir <path>", "Crewforge data directory root (isolates state from ~/.crewforge)")
+    .option("-d, --data-dir <path>", "CorpForge data directory root (isolates state from ~/.corpforge)")
     .option("-C, --company-id <id>", "Company ID")
     .option("--json", "Output raw JSON")
     .action(async (opts: RoutinesDisableAllOptions) => {

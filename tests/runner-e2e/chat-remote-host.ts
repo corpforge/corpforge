@@ -7,11 +7,11 @@ import { reviewedChatProfile } from "./chat-runtime-profile.js";
 import { chatCatalogScenarios } from "./chat-catalog-inventory.js";
 import type { MatrixExecution } from "./types.js";
 
-const workflow = "enrik-0/crewforge/.github/workflows/runner-full-stack-e2e.yml@refs/heads/master";
-const testOpsWorkflow = "enrik-0/crewforge/.github/workflows/chat-completion-testops.yml@refs/heads/master";
+const workflow = "corpforge/corpforge/.github/workflows/runner-full-stack-e2e.yml@refs/heads/master";
+const testOpsWorkflow = "corpforge/corpforge/.github/workflows/chat-completion-testops.yml@refs/heads/master";
 const testOpsPilotIds = new Set(["projects.project-work", "projects.project-defaults", "instance-operations.restart-service"]
   .map(scenario => `chat-features.runner-opencode.local.${scenario}`));
-const catalogTestOpsWorkflow = "enrik-0/crewforge/.github/workflows/chat-catalog-testops.yml@refs/heads/master";
+const catalogTestOpsWorkflow = "corpforge/corpforge/.github/workflows/chat-catalog-testops.yml@refs/heads/master";
 const catalogTestOpsIds = new Set(chatCatalogScenarios.map(row => {
   const task = row.id === "tasks.create-backlog" ? "create-backlog" : row.id === "tasks.delegate-announcement" ? "delegate-announcement" : row.id;
   return `chat-features.runner-opencode.local.${task}`;
@@ -33,7 +33,7 @@ export function selectsRemoteChat(executions: readonly Selection[]) {
 export async function prepareChatRemoteHost(input: { executions: readonly Selection[]; env: Environment; repositoryRoot: string; outputDirectory: string; dependencies?: Partial<RemoteHostDependencies> }) {
   if (!selectsRemoteChat(input.executions)) return undefined;
   const deps = { ...defaults, ...input.dependencies }, env = input.env;
-  const receipt: Record<string, unknown> = { schema: "crewforge.chat-remote-host/v1", status: "blocked", scope: "before-evaluation", evaluationAdmitted: false,
+  const receipt: Record<string, unknown> = { schema: "corpforge.chat-remote-host/v1", status: "blocked", scope: "before-evaluation", evaluationAdmitted: false,
     allocationSpotOnlyClaimed: false, hostPolicy: "aws-fleet-spot-or-on-demand", databaseLane: "embedded-postgres", automaticRetries: 0, maximumParallel: 2,
     executionIds: input.executions.map(e => e.id) };
   const filename = path.join(input.outputDirectory, "chat-remote-host.json");
@@ -41,17 +41,17 @@ export async function prepareChatRemoteHost(input: { executions: readonly Select
   const persist = () => writeFile(filename, `${JSON.stringify(receipt, null, 2)}\n`, { mode: 0o600 });
   let reason = "trusted-github-linux-source-required";
   try {
-    const testOpsPilot = (env.GITHUB_WORKFLOW_REF === testOpsWorkflow || env.GITHUB_WORKFLOW_REF === catalogTestOpsWorkflow) && env.CREWFORGE_CHAT_COMPLETION_TESTOPS === "v1"
+    const testOpsPilot = (env.GITHUB_WORKFLOW_REF === testOpsWorkflow || env.GITHUB_WORKFLOW_REF === catalogTestOpsWorkflow) && env.CORPFORGE_CHAT_COMPLETION_TESTOPS === "v1"
       && env.GITHUB_RUN_ATTEMPT === "1" && /^[1-9][0-9]{0,15}$/.test(env.ALLURE_JOB_RUN_ID ?? "")
       && Number.isSafeInteger(Number(env.ALLURE_JOB_RUN_ID))
       && input.executions.every(execution => (env.GITHUB_WORKFLOW_REF === testOpsWorkflow ? testOpsPilotIds : catalogTestOpsIds).has(execution.id)
         && execution.id === `chat-features.runner-opencode.local.${execution.task.id}`);
-    if (env.GITHUB_ACTIONS !== "true" || env.GITHUB_REPOSITORY !== "enrik-0/crewforge" || env.GITHUB_REF !== "refs/heads/master"
+    if (env.GITHUB_ACTIONS !== "true" || env.GITHUB_REPOSITORY !== "corpforge/corpforge" || env.GITHUB_REF !== "refs/heads/master"
       || env.GITHUB_WORKFLOW_REF !== workflow && !testOpsPilot
       || !/^\d+$/.test(env.GITHUB_RUN_ID ?? "") || !/^\d+$/.test(env.GITHUB_RUN_ATTEMPT ?? "") || deps.platform !== "linux" || deps.arch !== "x64") throw new Error(reason);
     if (input.executions.some(e => (e.suite.id !== "chat-features" && (e.suite.id !== CHAT_SETUP_HEALTH_SUITE || e.id !== CHAT_SETUP_HEALTH_ID)) || e.profile.id !== "runner-opencode" || !reviewedChatProfile(e.profile) || e.environment.id !== "local" || e.task.automaticRetryPolicy !== "single_attempt")) throw new Error(reason);
     const source = await deps.sourceRevision(input.repositoryRoot);
-    if (!/^[a-f0-9]{40}$/.test(source) || env.CREWFORGE_RUNNER_E2E_SOURCE_SHA !== source) throw new Error(reason);
+    if (!/^[a-f0-9]{40}$/.test(source) || env.CORPFORGE_RUNNER_E2E_SOURCE_SHA !== source) throw new Error(reason);
     Object.assign(receipt, { workflowRef: env.GITHUB_WORKFLOW_REF, workflowRunId: env.GITHUB_RUN_ID, workflowAttempt: Number(env.GITHUB_RUN_ATTEMPT), sourceRevision: source });
     if (testOpsPilot) Object.assign(receipt, { testOps: { admission: "v1", allureJobRunId: env.ALLURE_JOB_RUN_ID } });
     reason = "aws-instance-identity-unavailable";

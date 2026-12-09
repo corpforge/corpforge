@@ -1,7 +1,7 @@
 ---
 name: doc-maintenance
 description: Keep project docs aligned with recent code and feature changes — detect drift, update affected pages, and add release-relevant notes without rewriting unchanged sections.
-key: crewforge/bundled/docs/doc-maintenance
+key: corpforge/bundled/docs/doc-maintenance
 recommendedForRoles:
   - engineer
   - product

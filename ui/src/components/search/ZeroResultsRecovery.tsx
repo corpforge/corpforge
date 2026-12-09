@@ -1,5 +1,5 @@
 import { FilterX, RotateCcw } from "lucide-react";
-import type { CompanySearchZeroResults } from "@crewforge/shared";
+import type { CompanySearchZeroResults } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 import {
   clearFilterDimension,

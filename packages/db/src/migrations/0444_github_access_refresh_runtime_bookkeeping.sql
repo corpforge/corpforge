@@ -4,7 +4,7 @@
 -- provider bookkeeping, like webhook health and refresh leases, so they must
 -- not advance every agent's runtime revision. Repository, installation, and
 -- credential changes still do.
-CREATE OR REPLACE FUNCTION crewforge_connector_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_connector_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE company uuid; query text; target record; binding record; candidate uuid;
   old_projection text := '(to_jsonb(o) - $1)'; new_projection text := '(to_jsonb(n) - $1)';
@@ -24,7 +24,7 @@ BEGIN
       FROM targets WHERE target IS NOT NULL ORDER BY company_id, agent_id';
     END IF;
     FOR binding IN EXECUTE query USING ignored LOOP
-      PERFORM crewforge_invalidate_connector_agent(binding.company_id, binding.agent_id);
+      PERFORM corpforge_invalidate_connector_agent(binding.company_id, binding.agent_id);
     END LOOP;
     RETURN NULL;
   END IF;
@@ -41,8 +41,8 @@ BEGIN
     FOR binding IN EXECUTE query USING ignored LOOP
       IF binding.target_type = 'agent' THEN
         SELECT id INTO candidate FROM agents WHERE company_id = binding.company_id AND id::text = binding.target_id;
-        IF FOUND THEN PERFORM crewforge_record_agent_runtime(binding.company_id, candidate); END IF;
-      ELSE PERFORM crewforge_invalidate_connector_company(binding.company_id);
+        IF FOUND THEN PERFORM corpforge_record_agent_runtime(binding.company_id, candidate); END IF;
+      ELSE PERFORM corpforge_invalidate_connector_company(binding.company_id);
       END IF;
     END LOOP;
     RETURN NULL;
@@ -74,7 +74,7 @@ BEGIN
       ELSE
         query := 'SELECT (row_data->>''company_id'')::uuid AS company_id, t.target_type, t.target_id
           FROM (' || query || ') changed CROSS JOIN LATERAL
-          crewforge_connector_policy_targets((row_data->>''company_id'')::uuid, row_data->''selectors'') t';
+          corpforge_connector_policy_targets((row_data->>''company_id'')::uuid, row_data->''selectors'') t';
       END IF;
     ELSIF TG_OP = 'INSERT' THEN query := 'SELECT company_id, target_type, target_id FROM new_rows';
     ELSIF TG_OP = 'DELETE' THEN query := 'SELECT company_id, target_type, target_id FROM old_rows';
@@ -90,10 +90,10 @@ BEGIN
       WHERE target_type IN (''agent'', ''company'')
       ORDER BY company_id, target_type DESC, target_id' USING ignored LOOP
       IF target.target_type = 'company' AND target.target_id = target.company_id::text THEN
-        PERFORM crewforge_invalidate_connector_company(target.company_id);
+        PERFORM corpforge_invalidate_connector_company(target.company_id);
       ELSIF target.target_type = 'agent' AND target.target_id ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN
         SELECT id INTO candidate FROM agents WHERE company_id = target.company_id AND id = target.target_id::uuid;
-        IF FOUND THEN PERFORM crewforge_invalidate_connector_agent(target.company_id, candidate); END IF;
+        IF FOUND THEN PERFORM corpforge_invalidate_connector_agent(target.company_id, candidate); END IF;
       END IF;
     END LOOP;
     RETURN NULL;
@@ -107,7 +107,7 @@ BEGIN
     SELECT new_company AS company_id FROM changed WHERE new_company IS NOT NULL ORDER BY company_id', TG_ARGV[0], TG_ARGV[0], old_projection, new_projection);
   END IF;
   FOR company IN EXECUTE query USING ignored LOOP
-    PERFORM crewforge_invalidate_connector_company(company);
+    PERFORM corpforge_invalidate_connector_company(company);
   END LOOP;
   RETURN NULL;
 END;

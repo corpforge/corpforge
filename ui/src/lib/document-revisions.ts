@@ -1,4 +1,4 @@
-import type { DocumentRevision, IssueDocument } from "@crewforge/shared";
+import type { DocumentRevision, IssueDocument } from "@corpforge/shared";
 
 type DocumentRevisionState = {
   currentRevision: DocumentRevision;

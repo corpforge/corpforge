@@ -7,7 +7,7 @@
  * that the complete service result and the complete positional SQL rows are
  * equal before timing anything.
  *
- *   pnpm --filter @crewforge/server exec tsx ../scripts/benchmark-comment-wake-check.ts --baseline-ref=<commit>
+ *   pnpm --filter @corpforge/server exec tsx ../scripts/benchmark-comment-wake-check.ts --baseline-ref=<commit>
  *
  * Options: --fixture=<name> (repeatable), --samples=<n>.
  */
@@ -130,7 +130,7 @@ async function seed(db: Db, fixture: typeof fixtures[number], now: Date) {
       from bench_issues i cross join generate_series(1, 8) k where i.company_id = $1::uuid`, [company, now.toISOString()]);
     await run(`insert into agent_wakeup_requests (company_id, agent_id, source, status, payload, created_at, updated_at)
       select c.company_id, i.agent_id, 'automation', case when i.n % 6 = 2 then 'coalesced' else 'completed' end,
-        case when i.n % 6 = 5 then jsonb_build_object('issueId', c.issue_id::text, '_crewforgeWakeContext', jsonb_build_object('wakeCommentIds', jsonb_build_array(c.id::text)))
+        case when i.n % 6 = 5 then jsonb_build_object('issueId', c.issue_id::text, '_corpforgeWakeContext', jsonb_build_object('wakeCommentIds', jsonb_build_array(c.id::text)))
           else jsonb_build_object('issueId', c.issue_id::text, 'commentId', c.id::text) end, c.created_at, c.created_at
       from issue_comments c join bench_issues i on i.id = c.issue_id
       where c.company_id = $1::uuid and (i.n % 6 in (0, 1, 5) or (i.n % 6 = 2 and i.n % $3::int <> 2)

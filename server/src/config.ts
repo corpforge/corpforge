@@ -2,13 +2,13 @@ import { validateManagedCloudBootstrapPrerequisites, validateManagedCloudPrerequ
 import { readConfigFile, resolveDeploymentMode } from "./config-file.js";
 import { isCloudManagedInstance } from "./services/cloud-instance.js";
 import { StartupRefusalError } from "./startup-refusals.js";
-import type { CrewforgeConfig } from "@crewforge/shared";
+import type { CorpforgeConfig } from "@corpforge/shared";
 import { parseChatWebhookPublicBaseUrl } from "./chat-webhook-public-url.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
-import { resolveCrewforgeEnvPath } from "./paths.js";
+import { resolveCorpforgeEnvPath } from "./paths.js";
 import { maybeRepairLegacyWorktreeConfigAndEnvFiles } from "./worktree-config.js";
 import { shouldLoadWorkingDirectoryEnv } from "./env-file-policy.js";
 import { applyEmptyWorktreeSigningSecrets } from "./dev-runner-worktree.js";
@@ -26,7 +26,7 @@ import {
   inferBindModeFromHost,
   resolveRuntimeBind,
   validateConfiguredBindMode,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   resolveDefaultBackupDir,
   resolveDefaultEmbeddedPostgresDir,
@@ -36,38 +36,38 @@ import {
 import { loadStorageConfig, type StorageConfig } from "./storage/config.js";
 
 if (!isCloudManagedInstance()) {
-  const CREWFORGE_ENV_FILE_PATH = resolveCrewforgeEnvPath();
-  if (existsSync(CREWFORGE_ENV_FILE_PATH)) {
-    loadDotenv({ path: CREWFORGE_ENV_FILE_PATH, override: false, quiet: true });
+  const CORPFORGE_ENV_FILE_PATH = resolveCorpforgeEnvPath();
+  if (existsSync(CORPFORGE_ENV_FILE_PATH)) {
+    loadDotenv({ path: CORPFORGE_ENV_FILE_PATH, override: false, quiet: true });
   }
 
   const CWD_ENV_PATH = resolve(process.cwd(), ".env");
   const cwdEnvExists = existsSync(CWD_ENV_PATH);
-  const isSameFile = cwdEnvExists && existsSync(CREWFORGE_ENV_FILE_PATH)
-    ? realpathSync(CWD_ENV_PATH) === realpathSync(CREWFORGE_ENV_FILE_PATH)
-    : CWD_ENV_PATH === CREWFORGE_ENV_FILE_PATH;
+  const isSameFile = cwdEnvExists && existsSync(CORPFORGE_ENV_FILE_PATH)
+    ? realpathSync(CWD_ENV_PATH) === realpathSync(CORPFORGE_ENV_FILE_PATH)
+    : CWD_ENV_PATH === CORPFORGE_ENV_FILE_PATH;
   if (shouldLoadWorkingDirectoryEnv({
     cwdEnvExists,
-    isCrewforgeEnvFile: isSameFile,
+    isCorpforgeEnvFile: isSameFile,
   })) {
     loadDotenv({ path: CWD_ENV_PATH, override: false, quiet: true });
   }
 
-  if (basename(dirname(CREWFORGE_ENV_FILE_PATH)) === ".crewforge") {
-    applyEmptyWorktreeSigningSecrets(dirname(dirname(CREWFORGE_ENV_FILE_PATH)));
+  if (basename(dirname(CORPFORGE_ENV_FILE_PATH)) === ".corpforge") {
+    applyEmptyWorktreeSigningSecrets(dirname(dirname(CORPFORGE_ENV_FILE_PATH)));
   }
   maybeRepairLegacyWorktreeConfigAndEnvFiles();
 
   const agentJwtSecret = ensureLocalTrustedAgentJwtSecret({
     env: process.env,
-    envFilePath: CREWFORGE_ENV_FILE_PATH,
+    envFilePath: CORPFORGE_ENV_FILE_PATH,
     deploymentMode: resolveDeploymentMode(),
   });
   if (agentJwtSecret.status === "created") {
-    process.stderr.write(`[crewforge] Created CREWFORGE_AGENT_JWT_SECRET in ${agentJwtSecret.envFilePath}\n`);
+    process.stderr.write(`[corpforge] Created CORPFORGE_AGENT_JWT_SECRET in ${agentJwtSecret.envFilePath}\n`);
   } else if (agentJwtSecret.status === "unsaved") {
     process.stderr.write(
-      `[crewforge] Could not save CREWFORGE_AGENT_JWT_SECRET to ${agentJwtSecret.envFilePath} ` +
+      `[corpforge] Could not save CORPFORGE_AGENT_JWT_SECRET to ${agentJwtSecret.envFilePath} ` +
         `(${agentJwtSecret.error instanceof Error ? agentJwtSecret.error.message : String(agentJwtSecret.error)}); ` +
         "agent runs use a secret for this process only\n",
     );
@@ -142,7 +142,7 @@ export interface Config extends StorageConfig {
 }
 
 function detectTailnetBindHost(): string | undefined {
-  const explicit = process.env.CREWFORGE_TAILNET_BIND_HOST?.trim();
+  const explicit = process.env.CORPFORGE_TAILNET_BIND_HOST?.trim();
   if (explicit) return explicit;
 
   try {
@@ -160,7 +160,7 @@ function detectTailnetBindHost(): string | undefined {
   }
 }
 
-export function loadConfig(override?: CrewforgeConfig | null): Config {
+export function loadConfig(override?: CorpforgeConfig | null): Config {
   const configFile = override === undefined ? readConfigFile({ includeProvenance: true })
     : override ? { config: override, explicitStorageS3Bucket: true } : null;
   const fileConfig = configFile?.config ?? null;
@@ -174,7 +174,7 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
   const fileDatabaseBackup = fileConfig?.database.backup;
   const fileSecrets = fileConfig?.secrets;
 
-  const providerFromEnvRaw = process.env.CREWFORGE_SECRETS_PROVIDER;
+  const providerFromEnvRaw = process.env.CORPFORGE_SECRETS_PROVIDER;
   const providerFromEnv =
     providerFromEnvRaw && SECRET_PROVIDERS.includes(providerFromEnvRaw as SecretProvider)
       ? (providerFromEnvRaw as SecretProvider)
@@ -184,26 +184,26 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
 
   const storage = loadStorageConfig(fileConfig);
   validateManagedCloudPrerequisites({ ...storage,
-    storageS3Bucket: process.env.CREWFORGE_STORAGE_S3_BUCKET
+    storageS3Bucket: process.env.CORPFORGE_STORAGE_S3_BUCKET
       ?? (configFile?.explicitStorageS3Bucket ? fileConfig?.storage.s3.bucket : undefined),
     databaseUrl: process.env.DATABASE_URL ?? fileDbUrl,
   }, process.env);
   const feedbackExportBackendUrl =
-    process.env.CREWFORGE_FEEDBACK_EXPORT_BACKEND_URL?.trim() ||
-    process.env.CREWFORGE_TELEMETRY_BACKEND_URL?.trim() ||
+    process.env.CORPFORGE_FEEDBACK_EXPORT_BACKEND_URL?.trim() ||
+    process.env.CORPFORGE_TELEMETRY_BACKEND_URL?.trim() ||
     undefined;
   const feedbackExportBackendToken =
-    process.env.CREWFORGE_FEEDBACK_EXPORT_BACKEND_TOKEN?.trim() ||
-    process.env.CREWFORGE_TELEMETRY_BACKEND_TOKEN?.trim() ||
+    process.env.CORPFORGE_FEEDBACK_EXPORT_BACKEND_TOKEN?.trim() ||
+    process.env.CORPFORGE_TELEMETRY_BACKEND_TOKEN?.trim() ||
     undefined;
 
   const deploymentMode = resolveDeploymentMode(fileConfig);
-  const strictModeFromEnv = process.env.CREWFORGE_SECRETS_STRICT_MODE;
+  const strictModeFromEnv = process.env.CORPFORGE_SECRETS_STRICT_MODE;
   const secretsStrictMode =
     strictModeFromEnv !== undefined
       ? strictModeFromEnv === "true"
       : (fileSecrets?.strictMode ?? deploymentMode === "authenticated");
-  const deploymentExposureFromEnvRaw = process.env.CREWFORGE_DEPLOYMENT_EXPOSURE;
+  const deploymentExposureFromEnvRaw = process.env.CORPFORGE_DEPLOYMENT_EXPOSURE;
   const deploymentExposureFromEnv =
     deploymentExposureFromEnvRaw &&
     DEPLOYMENT_EXPOSURES.includes(deploymentExposureFromEnvRaw as DeploymentExposure)
@@ -213,7 +213,7 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
     deploymentMode === "local_trusted"
       ? "private"
       : (deploymentExposureFromEnv ?? fileConfig?.server.exposure ?? "private");
-  const bindFromEnvRaw = process.env.CREWFORGE_BIND;
+  const bindFromEnvRaw = process.env.CORPFORGE_BIND;
   const bindFromEnv =
     bindFromEnvRaw && BIND_MODES.includes(bindFromEnvRaw as BindMode)
       ? (bindFromEnvRaw as BindMode)
@@ -224,22 +224,22 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
     bindFromEnv ??
     fileConfig?.server.bind ??
     inferBindModeFromHost(configuredHost, { tailnetBindHost });
-  const customBindHost = process.env.CREWFORGE_BIND_HOST ?? fileConfig?.server.customBindHost;
-  const authBaseUrlModeFromEnvRaw = process.env.CREWFORGE_AUTH_BASE_URL_MODE;
+  const customBindHost = process.env.CORPFORGE_BIND_HOST ?? fileConfig?.server.customBindHost;
+  const authBaseUrlModeFromEnvRaw = process.env.CORPFORGE_AUTH_BASE_URL_MODE;
   const authBaseUrlModeFromEnv =
     authBaseUrlModeFromEnvRaw &&
     AUTH_BASE_URL_MODES.includes(authBaseUrlModeFromEnvRaw as AuthBaseUrlMode)
       ? (authBaseUrlModeFromEnvRaw as AuthBaseUrlMode)
       : null;
-  const publicUrlFromEnv = process.env.CREWFORGE_PUBLIC_URL;
+  const publicUrlFromEnv = process.env.CORPFORGE_PUBLIC_URL;
   const configuredAuthPublicBaseUrlRaw = [
-    process.env.CREWFORGE_AUTH_PUBLIC_BASE_URL,
+    process.env.CORPFORGE_AUTH_PUBLIC_BASE_URL,
     process.env.BETTER_AUTH_URL,
     process.env.BETTER_AUTH_BASE_URL,
     publicUrlFromEnv,
     fileConfig?.auth?.publicBaseUrl,
   ].find((value): value is string => typeof value === "string" && value.trim().length > 0);
-  const managedRuntimePublicUrl = process.env.CREWFORGE_MANAGED_RUNTIME_PUBLIC_URL?.trim() || undefined;
+  const managedRuntimePublicUrl = process.env.CORPFORGE_MANAGED_RUNTIME_PUBLIC_URL?.trim() || undefined;
   const authPublicBaseUrlRaw = configuredAuthPublicBaseUrlRaw ?? managedRuntimePublicUrl;
   const authPublicBaseUrl = authPublicBaseUrlRaw?.trim() || undefined;
   const authBaseUrlMode: AuthBaseUrlMode =
@@ -247,12 +247,12 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
     (configuredAuthPublicBaseUrlRaw === undefined && managedRuntimePublicUrl
       ? "explicit"
       : fileConfig?.auth?.baseUrlMode ?? (authPublicBaseUrl ? "explicit" : "auto"));
-  const disableSignUpFromEnv = process.env.CREWFORGE_AUTH_DISABLE_SIGN_UP;
+  const disableSignUpFromEnv = process.env.CORPFORGE_AUTH_DISABLE_SIGN_UP;
   const authDisableSignUp: boolean =
     disableSignUpFromEnv !== undefined
       ? disableSignUpFromEnv === "true"
       : (fileConfig?.auth?.disableSignUp ?? false);
-  const allowedHostnamesFromEnvRaw = process.env.CREWFORGE_ALLOWED_HOSTNAMES;
+  const allowedHostnamesFromEnvRaw = process.env.CORPFORGE_ALLOWED_HOSTNAMES;
   const allowedHostnamesFromEnv = allowedHostnamesFromEnvRaw
     ? allowedHostnamesFromEnvRaw
       .split(",")
@@ -278,29 +278,29 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
         .filter(Boolean),
     ),
   );
-  const companyDeletionEnvRaw = process.env.CREWFORGE_ENABLE_COMPANY_DELETION;
+  const companyDeletionEnvRaw = process.env.CORPFORGE_ENABLE_COMPANY_DELETION;
   const companyDeletionEnabled =
     companyDeletionEnvRaw !== undefined
       ? companyDeletionEnvRaw === "true"
       : deploymentMode === "local_trusted";
   const databaseBackupEnabled =
-    process.env.CREWFORGE_DB_BACKUP_ENABLED !== undefined
-      ? process.env.CREWFORGE_DB_BACKUP_ENABLED === "true"
+    process.env.CORPFORGE_DB_BACKUP_ENABLED !== undefined
+      ? process.env.CORPFORGE_DB_BACKUP_ENABLED === "true"
       : (fileDatabaseBackup?.enabled ?? true);
   const databaseBackupIntervalMinutes = Math.max(
     1,
-    Number(process.env.CREWFORGE_DB_BACKUP_INTERVAL_MINUTES) ||
+    Number(process.env.CORPFORGE_DB_BACKUP_INTERVAL_MINUTES) ||
       fileDatabaseBackup?.intervalMinutes ||
       60,
   );
   const databaseBackupRetentionDays = Math.max(
     1,
-    Number(process.env.CREWFORGE_DB_BACKUP_RETENTION_DAYS) ||
+    Number(process.env.CORPFORGE_DB_BACKUP_RETENTION_DAYS) ||
       fileDatabaseBackup?.retentionDays ||
       7,
   );
   const databaseBackupDir = resolveHomeAwarePath(
-    process.env.CREWFORGE_DB_BACKUP_DIR ??
+    process.env.CORPFORGE_DB_BACKUP_DIR ??
       fileDatabaseBackup?.dir ??
       resolveDefaultBackupDir(),
   );
@@ -308,12 +308,12 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
   // becomes terminal before it archives the workspace. A person can reopen the
   // work inside this window. A value of 0 disables the cooldown and restores
   // immediate reaping. A negative or non-numeric value falls back to the
-  // default. The day granularity obeys the CREWFORGE_DB_BACKUP_RETENTION_DAYS
+  // default. The day granularity obeys the CORPFORGE_DB_BACKUP_RETENTION_DAYS
   // precedent above. The default is 1 day: regenerable files are compacted
   // after a few hours anyway, so a longer hold only keeps source checkouts of
   // delivered work, and a recurring task produces one workspace per run.
   const workspaceReaperCooldownDaysEnv =
-    process.env.CREWFORGE_WORKSPACE_REAPER_COOLDOWN_DAYS?.trim();
+    process.env.CORPFORGE_WORKSPACE_REAPER_COOLDOWN_DAYS?.trim();
   const workspaceReaperCooldownDaysRaw = Number(workspaceReaperCooldownDaysEnv);
   const workspaceReaperCooldownDays =
     workspaceReaperCooldownDaysEnv
@@ -327,12 +327,12 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
   // source file stay; a resumed task regenerates the files when its workspace
   // is provisioned again. 0 compacts on the next sweep. A negative, empty, or
   // non-numeric value falls back to the default of 1 hour.
-  // CREWFORGE_WORKSPACE_COMPACTION_ENABLED=false turns compaction off.
+  // CORPFORGE_WORKSPACE_COMPACTION_ENABLED=false turns compaction off.
   const workspaceCompactionDelayHoursEnv =
-    process.env.CREWFORGE_WORKSPACE_COMPACTION_DELAY_HOURS?.trim();
+    process.env.CORPFORGE_WORKSPACE_COMPACTION_DELAY_HOURS?.trim();
   const workspaceCompactionDelayHoursRaw = Number(workspaceCompactionDelayHoursEnv);
   const workspaceCompactionDelayHours =
-    process.env.CREWFORGE_WORKSPACE_COMPACTION_ENABLED?.trim().toLowerCase() === "false"
+    process.env.CORPFORGE_WORKSPACE_COMPACTION_ENABLED?.trim().toLowerCase() === "false"
       ? null
       : workspaceCompactionDelayHoursEnv
           && Number.isFinite(workspaceCompactionDelayHoursRaw)
@@ -350,15 +350,15 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
     const value = Number(raw);
     return raw && Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
   };
-  const skillVersionRetentionKeepNewest = nonNegativeIntegerEnv("CREWFORGE_SKILL_VERSION_RETENTION_KEEP", 0);
-  const skillVersionRetentionGraceMinutes = nonNegativeIntegerEnv("CREWFORGE_SKILL_VERSION_RETENTION_GRACE_MINUTES", 60);
-  const nativeHarnessBackupExpirationDays = Math.max(1, nonNegativeIntegerEnv("CREWFORGE_NATIVE_HARNESS_BACKUP_EXPIRATION_DAYS", 7));
-  const nativeRunnerEvidenceRetentionDays = Math.max(1, nonNegativeIntegerEnv("CREWFORGE_NATIVE_RUNNER_EVIDENCE_RETENTION_DAYS", 7));
-  const nativeWorkspaceSyncRetentionDays = Math.max(1, nonNegativeIntegerEnv("CREWFORGE_NATIVE_WORKSPACE_SYNC_RETENTION_DAYS", 7));
-  const gitRestorePointRetentionDays = Math.max(1, nonNegativeIntegerEnv("CREWFORGE_GIT_RESTORE_POINT_RETENTION_DAYS", 90));
-  const gitRestorePointTerminalDelayDays = nonNegativeIntegerEnv("CREWFORGE_GIT_RESTORE_POINT_TERMINAL_DELAY_DAYS", 3);
-  const gitRestorePointIdleDays = nonNegativeIntegerEnv("CREWFORGE_GIT_RESTORE_POINT_IDLE_DAYS", 7);
-  const taskDirectoryOrphanGraceDays = Math.max(1, nonNegativeIntegerEnv("CREWFORGE_TASK_DIRECTORY_ORPHAN_GRACE_DAYS", 7));
+  const skillVersionRetentionKeepNewest = nonNegativeIntegerEnv("CORPFORGE_SKILL_VERSION_RETENTION_KEEP", 0);
+  const skillVersionRetentionGraceMinutes = nonNegativeIntegerEnv("CORPFORGE_SKILL_VERSION_RETENTION_GRACE_MINUTES", 60);
+  const nativeHarnessBackupExpirationDays = Math.max(1, nonNegativeIntegerEnv("CORPFORGE_NATIVE_HARNESS_BACKUP_EXPIRATION_DAYS", 7));
+  const nativeRunnerEvidenceRetentionDays = Math.max(1, nonNegativeIntegerEnv("CORPFORGE_NATIVE_RUNNER_EVIDENCE_RETENTION_DAYS", 7));
+  const nativeWorkspaceSyncRetentionDays = Math.max(1, nonNegativeIntegerEnv("CORPFORGE_NATIVE_WORKSPACE_SYNC_RETENTION_DAYS", 7));
+  const gitRestorePointRetentionDays = Math.max(1, nonNegativeIntegerEnv("CORPFORGE_GIT_RESTORE_POINT_RETENTION_DAYS", 90));
+  const gitRestorePointTerminalDelayDays = nonNegativeIntegerEnv("CORPFORGE_GIT_RESTORE_POINT_TERMINAL_DELAY_DAYS", 3);
+  const gitRestorePointIdleDays = nonNegativeIntegerEnv("CORPFORGE_GIT_RESTORE_POINT_IDLE_DAYS", 7);
+  const taskDirectoryOrphanGraceDays = Math.max(1, nonNegativeIntegerEnv("CORPFORGE_TASK_DIRECTORY_ORPHAN_GRACE_DAYS", 7));
   const bindValidationErrors = validateConfiguredBindMode({
     deploymentMode,
     deploymentExposure,
@@ -390,7 +390,7 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
     authBaseUrlMode,
     authPublicBaseUrl,
     chatWebhookPublicBaseUrl: parseChatWebhookPublicBaseUrl(
-      process.env.CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL,
+      process.env.CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL,
     ),
     authDisableSignUp,
     databaseMode: fileDatabaseMode,
@@ -404,43 +404,43 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
     databaseBackupIntervalMinutes,
     databaseBackupRetentionDays,
     databaseBackupDir,
-    gitCacheExpirationEnabled: process.env.CREWFORGE_GIT_CACHE_EXPIRATION_ENABLED === "true",
-    gitBaseExpirationEnabled: process.env.CREWFORGE_GIT_BASE_EXPIRATION_ENABLED === "true",
-    gitCacheExpirationDryRun: process.env.CREWFORGE_GIT_CACHE_EXPIRATION_DRY_RUN !== "false",
-    isolatedSourceRehomeEnabled: process.env.CREWFORGE_ISOLATED_SOURCE_REHOME_ENABLED === "true",
-    isolatedSourceRehomeDryRun: process.env.CREWFORGE_ISOLATED_SOURCE_REHOME_DRY_RUN === "true",
-    nestedCloneMigrationEnabled: process.env.CREWFORGE_NESTED_CLONE_MIGRATION_ENABLED === "true",
-    nestedCloneMigrationDryRun: process.env.CREWFORGE_NESTED_CLONE_MIGRATION_DRY_RUN === "true",
+    gitCacheExpirationEnabled: process.env.CORPFORGE_GIT_CACHE_EXPIRATION_ENABLED === "true",
+    gitBaseExpirationEnabled: process.env.CORPFORGE_GIT_BASE_EXPIRATION_ENABLED === "true",
+    gitCacheExpirationDryRun: process.env.CORPFORGE_GIT_CACHE_EXPIRATION_DRY_RUN !== "false",
+    isolatedSourceRehomeEnabled: process.env.CORPFORGE_ISOLATED_SOURCE_REHOME_ENABLED === "true",
+    isolatedSourceRehomeDryRun: process.env.CORPFORGE_ISOLATED_SOURCE_REHOME_DRY_RUN === "true",
+    nestedCloneMigrationEnabled: process.env.CORPFORGE_NESTED_CLONE_MIGRATION_ENABLED === "true",
+    nestedCloneMigrationDryRun: process.env.CORPFORGE_NESTED_CLONE_MIGRATION_DRY_RUN === "true",
     workspaceReaperCooldownDays,
     workspaceCompactionDelayHours,
-    skillVersionRetentionEnabled: process.env.CREWFORGE_SKILL_VERSION_RETENTION_ENABLED !== "false",
-    skillVersionRetentionDryRun: process.env.CREWFORGE_SKILL_VERSION_RETENTION_DRY_RUN === "true",
+    skillVersionRetentionEnabled: process.env.CORPFORGE_SKILL_VERSION_RETENTION_ENABLED !== "false",
+    skillVersionRetentionDryRun: process.env.CORPFORGE_SKILL_VERSION_RETENTION_DRY_RUN === "true",
     skillVersionRetentionKeepNewest,
     skillVersionRetentionGraceMinutes,
-    nativeHarnessBackupExpirationEnabled: process.env.CREWFORGE_NATIVE_HARNESS_BACKUP_EXPIRATION_ENABLED !== "false",
-    nativeHarnessBackupExpirationDryRun: process.env.CREWFORGE_NATIVE_HARNESS_BACKUP_EXPIRATION_DRY_RUN === "true",
+    nativeHarnessBackupExpirationEnabled: process.env.CORPFORGE_NATIVE_HARNESS_BACKUP_EXPIRATION_ENABLED !== "false",
+    nativeHarnessBackupExpirationDryRun: process.env.CORPFORGE_NATIVE_HARNESS_BACKUP_EXPIRATION_DRY_RUN === "true",
     nativeHarnessBackupExpirationDays,
     nativeRunnerEvidenceRetentionDays,
-    nativeWorkspaceSyncRetentionEnabled: process.env.CREWFORGE_NATIVE_WORKSPACE_SYNC_RETENTION_ENABLED !== "false",
-    nativeWorkspaceSyncRetentionDryRun: process.env.CREWFORGE_NATIVE_WORKSPACE_SYNC_RETENTION_DRY_RUN === "true",
+    nativeWorkspaceSyncRetentionEnabled: process.env.CORPFORGE_NATIVE_WORKSPACE_SYNC_RETENTION_ENABLED !== "false",
+    nativeWorkspaceSyncRetentionDryRun: process.env.CORPFORGE_NATIVE_WORKSPACE_SYNC_RETENTION_DRY_RUN === "true",
     nativeWorkspaceSyncRetentionDays,
     gitRestorePointRetentionDays,
-    gitRestorePointsEnabled: process.env.CREWFORGE_GIT_RESTORE_POINTS_ENABLED === "true",
+    gitRestorePointsEnabled: process.env.CORPFORGE_GIT_RESTORE_POINTS_ENABLED === "true",
     gitRestorePointTerminalDelayDays,
     gitRestorePointIdleDays,
-    taskDirectoryRetentionEnabled: process.env.CREWFORGE_TASK_DIRECTORY_RETENTION_ENABLED === "true",
-    taskDirectoryRetentionDryRun: process.env.CREWFORGE_TASK_DIRECTORY_RETENTION_DRY_RUN !== "false",
+    taskDirectoryRetentionEnabled: process.env.CORPFORGE_TASK_DIRECTORY_RETENTION_ENABLED === "true",
+    taskDirectoryRetentionDryRun: process.env.CORPFORGE_TASK_DIRECTORY_RETENTION_DRY_RUN !== "false",
     taskDirectoryOrphanGraceDays,
     serveUi:
       process.env.SERVE_UI !== undefined
         ? process.env.SERVE_UI === "true"
         : fileConfig?.server.serveUi ?? true,
-    uiDevMiddleware: process.env.CREWFORGE_UI_DEV_MIDDLEWARE === "true",
+    uiDevMiddleware: process.env.CORPFORGE_UI_DEV_MIDDLEWARE === "true",
     secretsProvider,
     secretsStrictMode,
     secretsMasterKeyFilePath:
       resolveHomeAwarePath(
-        process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE ??
+        process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE ??
           fileSecrets?.localEncrypted.keyFilePath ??
           resolveDefaultSecretsKeyFilePath(),
       ),
@@ -451,8 +451,8 @@ export function loadConfig(override?: CrewforgeConfig | null): Config {
     heartbeatSchedulerIntervalMs: Math.max(10000, Number(process.env.HEARTBEAT_SCHEDULER_INTERVAL_MS) || 30000),
     companyDeletionEnabled,
     telemetryEnabled: fileConfig?.telemetry?.enabled ?? true,
-    announcementsEnabled: process.env.CREWFORGE_ANNOUNCEMENTS_ENABLED !== "false",
-    announcementsFeedUrl: process.env.CREWFORGE_ANNOUNCEMENTS_FEED_URL?.trim() || "https://pages.crewforge.ing/announcements/v1/current.json",
+    announcementsEnabled: process.env.CORPFORGE_ANNOUNCEMENTS_ENABLED !== "false",
+    announcementsFeedUrl: process.env.CORPFORGE_ANNOUNCEMENTS_FEED_URL?.trim() || "https://pages.corpforge.ing/announcements/v1/current.json",
   };
 }
 

@@ -50,7 +50,7 @@ interface ApiClientOptions {
   recoverAuth?: (input: RecoverAuthInput) => Promise<string | null>;
 }
 
-export class CrewforgeApiClient {
+export class CorpforgeApiClient {
   readonly apiBase: string;
   apiKey?: string;
   readonly runId?: string;
@@ -128,7 +128,7 @@ export class CrewforgeApiClient {
     }
 
     if (this.runId) {
-      headers["x-crewforge-run-id"] = this.runId;
+      headers["x-corpforge-run-id"] = this.runId;
     }
 
     let response: Response;
@@ -221,7 +221,7 @@ function buildConnectionErrorMessage(input: {
 }): string {
   const healthUrl = buildHealthCheckUrl(input.url);
   const lines = [
-    "Could not reach the Crewforge API.",
+    "Could not reach the CorpForge API.",
     "",
     `Request: ${input.method} ${input.url}`,
   ];
@@ -230,12 +230,12 @@ function buildConnectionErrorMessage(input: {
   }
   lines.push(
     "",
-    "This usually means the Crewforge server is not running, the configured URL is wrong, or the request is being blocked before it reaches Crewforge.",
+    "This usually means the CorpForge server is not running, the configured URL is wrong, or the request is being blocked before it reaches CorpForge.",
     "",
     "Try:",
-    "- Start Crewforge with `pnpm dev` (from a source checkout) or `npx crewforge run`.",
+    "- Start CorpForge with `pnpm dev` (from a source checkout) or `npx corpforge run`.",
     `- Verify the server is reachable with \`curl ${healthUrl}\`.`,
-    `- If Crewforge is running elsewhere, pass \`--api-base ${input.apiBase.replace(/\/+$/, "")}\` or set \`CREWFORGE_API_URL\`.`,
+    `- If CorpForge is running elsewhere, pass \`--api-base ${input.apiBase.replace(/\/+$/, "")}\` or set \`CORPFORGE_API_URL\`.`,
   );
   return lines.join("\n");
 }

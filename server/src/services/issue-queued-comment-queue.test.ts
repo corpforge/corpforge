@@ -19,11 +19,11 @@ describe("decideQueuedCommentQueueSteering", () => {
       state: "queued",
       queueRunRuntimeMode: "native",
       activeRun: null,
-      assignedAgentAdapterType: "crewforge_runner",
+      assignedAgentAdapterType: "corpforge_runner",
       queuedCommentCount: 1,
     });
 
-    expect(decision).toEqual({ protocol: "crewforge_runner_v1", kind: "temporarily_unavailable" });
+    expect(decision).toEqual({ protocol: "corpforge_runner_v1", kind: "temporarily_unavailable" });
   });
 
   it("answers temporarily_unavailable when the queue holds no live comments", () => {
@@ -31,11 +31,11 @@ describe("decideQueuedCommentQueueSteering", () => {
       state: "deferred",
       queueRunRuntimeMode: null,
       activeRun: { id: "run-1", runtimeMode: "native" },
-      assignedAgentAdapterType: "crewforge_runner",
+      assignedAgentAdapterType: "corpforge_runner",
       queuedCommentCount: 0,
     });
 
-    expect(decision).toEqual({ protocol: "crewforge_runner_v1", kind: "temporarily_unavailable" });
+    expect(decision).toEqual({ protocol: "corpforge_runner_v1", kind: "temporarily_unavailable" });
   });
 
   it("tells the caller it may probe a running deferred turn on the native protocol", () => {
@@ -43,17 +43,17 @@ describe("decideQueuedCommentQueueSteering", () => {
       state: "deferred",
       queueRunRuntimeMode: null,
       activeRun: { id: "run-1", runtimeMode: "native" },
-      assignedAgentAdapterType: "crewforge_runner",
+      assignedAgentAdapterType: "corpforge_runner",
       queuedCommentCount: 1,
     });
 
-    expect(decision).toEqual({ protocol: "crewforge_runner_v1", kind: "probe", steeringRunId: "run-1" });
+    expect(decision).toEqual({ protocol: "corpforge_runner_v1", kind: "probe", steeringRunId: "run-1" });
   });
 
   // Acceptance-criterion fact pattern: a deferred queue whose active run
   // has not resolved a runtime mode yet, for an agent on the
-  // `crewforge_runner` adapter. The protocol resolves to
-  // `crewforge_runner_v1` through the adapter-type fallback, and the
+  // `corpforge_runner` adapter. The protocol resolves to
+  // `corpforge_runner_v1` through the adapter-type fallback, and the
   // decision hands the run to the caller to probe live — it never answers
   // the flat "unsupported" value a duplicated, unshared rule can drift to.
   it("resolves the protocol through the adapter-type fallback and asks the caller to probe", () => {
@@ -61,26 +61,26 @@ describe("decideQueuedCommentQueueSteering", () => {
       state: "deferred",
       queueRunRuntimeMode: null,
       activeRun: { id: "run-1", runtimeMode: null },
-      assignedAgentAdapterType: "crewforge_runner",
+      assignedAgentAdapterType: "corpforge_runner",
       queuedCommentCount: 1,
     });
 
-    expect(decision).toEqual({ protocol: "crewforge_runner_v1", kind: "probe", steeringRunId: "run-1" });
+    expect(decision).toEqual({ protocol: "corpforge_runner_v1", kind: "probe", steeringRunId: "run-1" });
   });
 
-  it("keeps a preparing Crewforge Runner on the steering protocol until runtime selection finishes", () => {
+  it("keeps a preparing CorpForge Runner on the steering protocol until runtime selection finishes", () => {
     expect(decideQueuedCommentQueueSteering({ state: "deferred", queueRunRuntimeMode: null,
       activeRun: { id: "preparing-run", runtimeMode: "legacy", runtimeModeResolvedAt: null,
-        runnerProfileJson: { adapterDispatch: { adapterType: "crewforge_runner" } } },
-      assignedAgentAdapterType: "crewforge_runner", queuedCommentCount: 1,
-    })).toEqual({ protocol: "crewforge_runner_v1", kind: "temporarily_unavailable" });
+        runnerProfileJson: { adapterDispatch: { adapterType: "corpforge_runner" } } },
+      assignedAgentAdapterType: "corpforge_runner", queuedCommentCount: 1,
+    })).toEqual({ protocol: "corpforge_runner_v1", kind: "temporarily_unavailable" });
   });
 
   it("preserves the historical adapter when mutable agent settings change", () => {
     expect(decideQueuedCommentQueueSteering({ state: "deferred", queueRunRuntimeMode: null,
       activeRun: { id: "legacy-run", runtimeMode: "legacy", runtimeModeResolvedAt: null,
         runnerProfileJson: { adapterDispatch: { adapterType: "codex_local" } } },
-      assignedAgentAdapterType: "crewforge_runner", queuedCommentCount: 1,
+      assignedAgentAdapterType: "corpforge_runner", queuedCommentCount: 1,
     })).toEqual({ protocol: "legacy", kind: "unsupported" });
   });
 });
@@ -137,13 +137,13 @@ describe("withQueuedCommentIdsInRunContext", () => {
     const result = withQueuedCommentIdsInRunContext({
       issueId: "issue-1",
       preserved: "keep",
-      crewforgeWake: { comments: [{ id: "comment-1" }] },
-      crewforgeWakeComment: { id: "comment-1" },
-      crewforgeTaskMarkdown: "historical",
-      crewforgeTaskMarkdownCompact: "historical compact",
-      crewforgeTaskMarkdownAssignment: "assignment",
-      crewforgeTaskMarkdownAssignmentCompact: "assignment compact",
-      crewforgeTurnContext: { version: 1, events: { owner: "wake_prompt" } },
+      corpforgeWake: { comments: [{ id: "comment-1" }] },
+      corpforgeWakeComment: { id: "comment-1" },
+      corpforgeTaskMarkdown: "historical",
+      corpforgeTaskMarkdownCompact: "historical compact",
+      corpforgeTaskMarkdownAssignment: "assignment",
+      corpforgeTaskMarkdownAssignmentCompact: "assignment compact",
+      corpforgeTurnContext: { version: 1, events: { owner: "wake_prompt" } },
     }, ["comment-2"], ["source-wake"]);
 
     expect(result).toMatchObject({
@@ -154,13 +154,13 @@ describe("withQueuedCommentIdsInRunContext", () => {
       wakeCommentId: "comment-2",
       commentId: "comment-2",
     });
-    expect(result).not.toHaveProperty("crewforgeWake");
-    expect(result).not.toHaveProperty("crewforgeWakeComment");
-    expect(result).not.toHaveProperty("crewforgeTaskMarkdown");
-    expect(result).not.toHaveProperty("crewforgeTaskMarkdownCompact");
-    expect(result).not.toHaveProperty("crewforgeTaskMarkdownAssignment");
-    expect(result).not.toHaveProperty("crewforgeTaskMarkdownAssignmentCompact");
-    expect(result).not.toHaveProperty("crewforgeTurnContext");
+    expect(result).not.toHaveProperty("corpforgeWake");
+    expect(result).not.toHaveProperty("corpforgeWakeComment");
+    expect(result).not.toHaveProperty("corpforgeTaskMarkdown");
+    expect(result).not.toHaveProperty("corpforgeTaskMarkdownCompact");
+    expect(result).not.toHaveProperty("corpforgeTaskMarkdownAssignment");
+    expect(result).not.toHaveProperty("corpforgeTaskMarkdownAssignmentCompact");
+    expect(result).not.toHaveProperty("corpforgeTurnContext");
     expect(withQueuedCommentIdsInRunContext(result, ["comment-3"]).queuedCommentSourceWakeIds).toEqual(["source-wake"]);
   });
 });

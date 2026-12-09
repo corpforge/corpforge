@@ -18,7 +18,7 @@ import {
   inArray,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
@@ -27,7 +27,7 @@ import {
   chatPublications,
   heartbeatRuns,
   issueComments,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   authorizeNativeChatReviewPresentation,

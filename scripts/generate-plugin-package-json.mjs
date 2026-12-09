@@ -19,7 +19,7 @@ const sdkPackageJson = JSON.parse(readFileSync(sdkPackageJsonPath, "utf8"));
 const publishConfig = packageJson.publishConfig ?? {};
 const dependencies = {
   ...(packageJson.dependencies ?? {}),
-  "@crewforge/plugin-sdk": sdkPackageJson.version,
+  "@corpforge/plugin-sdk": sdkPackageJson.version,
 };
 
 const publishPackageJson = {
@@ -36,7 +36,7 @@ const publishPackageJson = {
   types: publishConfig.types,
   publishConfig,
   files: packageJson.files,
-  crewforgePlugin: packageJson.crewforgePlugin,
+  corpforgePlugin: packageJson.corpforgePlugin,
   keywords: packageJson.keywords,
   dependencies,
 };

@@ -29,7 +29,7 @@ import {
   externalThreadIdentityCondition,
 } from "../chat-control-chronology.js";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatConversations,
@@ -37,11 +37,11 @@ import {
   chatEndpointResources,
   chatMessageLinks,
   chatPublications,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatEventKind,
   ChatProvider,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import { logger } from "../../middleware/logger.js";
 

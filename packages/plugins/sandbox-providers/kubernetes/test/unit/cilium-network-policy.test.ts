@@ -7,8 +7,8 @@ const buildCiliumNetworkPolicyManifest = (input: BuildCiliumNetworkPolicyInput) 
 
 describe("buildCiliumNetworkPolicyManifest", () => {
   const baseInput = {
-    namespace: "crewforge-acme",
-    crewforgeServerNamespace: "crewforge",
+    namespace: "corpforge-acme",
+    corpforgeServerNamespace: "corpforge",
     egressAllowFqdns: ["api.anthropic.com"],
     egressAllowCidrs: [] as string[],
   };
@@ -21,7 +21,7 @@ describe("buildCiliumNetworkPolicyManifest", () => {
 
   it("targets agent pods by role label", () => {
     const cnp = buildCiliumNetworkPolicyManifest(baseInput);
-    expect(cnp.spec.endpointSelector.matchLabels["crewforge.io/role"]).toBe("agent");
+    expect(cnp.spec.endpointSelector.matchLabels["corpforge.io/role"]).toBe("agent");
   });
 
   it("includes an FQDN allow rule for each adapter FQDN", () => {
@@ -45,10 +45,10 @@ describe("buildCiliumNetworkPolicyManifest", () => {
     expect(dnsRule).toBeDefined();
   });
 
-  it("includes a rule for crewforge-server callback", () => {
+  it("includes a rule for corpforge-server callback", () => {
     const cnp = buildCiliumNetworkPolicyManifest(baseInput);
     const cb = cnp.spec.egress.find((e: { toEndpoints?: { matchLabels: Record<string, string> }[] }) =>
-      e.toEndpoints?.some((ep) => ep.matchLabels.app === "crewforge-server"),
+      e.toEndpoints?.some((ep) => ep.matchLabels.app === "corpforge-server"),
     );
     expect(cb).toBeDefined();
   });
@@ -66,7 +66,7 @@ describe("buildCiliumNetworkPolicyManifest", () => {
     const cnp = buildCiliumNetworkPolicyManifest({
       ...baseInput,
       name: "pc-run-egress",
-      endpointSelector: { "crewforge.io/run-id": "run-123" },
+      endpointSelector: { "corpforge.io/run-id": "run-123" },
       includeBaseRules: false,
       ownerReferences: [{ apiVersion: "batch/v1", kind: "Job", name: "pc-run", uid: "uid-1" }],
       egressAllowFqdns: ["github.com", "pypi.org"],
@@ -74,7 +74,7 @@ describe("buildCiliumNetworkPolicyManifest", () => {
 
     expect(cnp.metadata.name).toBe("pc-run-egress");
     expect(cnp.metadata.ownerReferences).toHaveLength(1);
-    expect(cnp.spec.endpointSelector.matchLabels).toEqual({ "crewforge.io/run-id": "run-123" });
+    expect(cnp.spec.endpointSelector.matchLabels).toEqual({ "corpforge.io/run-id": "run-123" });
     expect(cnp.spec.egress).toHaveLength(1);
   });
 });

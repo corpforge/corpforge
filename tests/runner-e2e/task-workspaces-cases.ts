@@ -21,16 +21,16 @@ export function taskWorkspaceProfile(profile: RunnerProfileFixture): RunnerProfi
 export function taskWorkspacePrompt(nonce: string, turn: 1 | 2 | 3, native: boolean) {
   const files = taskWorkspaceFiles(nonce);
   const inspect = native ? "Use get_workspace to inspect your admitted task workspace."
-    : "GET /api/issues/$CREWFORGE_TASK_ID/workspace through the authenticated public API to inspect your task workspace.";
-  const api = native ? "Use the real Crewforge semantic tools."
-    : 'Use the injected CREWFORGE_API_URL, CREWFORGE_API_KEY and CREWFORGE_RUN_ID for the public API. Normalize API_ORIGIN="${CREWFORGE_API_URL%/}"; API_ORIGIN="${API_ORIGIN%/api}". Include Authorization: Bearer and X-Crewforge-Run-Id on API requests. Never print credentials.';
+    : "GET /api/issues/$CORPFORGE_TASK_ID/workspace through the authenticated public API to inspect your task workspace.";
+  const api = native ? "Use the real CorpForge semantic tools."
+    : 'Use the injected CORPFORGE_API_URL, CORPFORGE_API_KEY and CORPFORGE_RUN_ID for the public API. Normalize API_ORIGIN="${CORPFORGE_API_URL%/}"; API_ORIGIN="${API_ORIGIN%/api}". Include Authorization: Bearer and X-Corpforge-Run-Id on API requests. Never print credentials.';
   const content = turn === 1 ? [
     "This is the first of three separately requested steps. Do only this step now; a later user message will request the next step.",
     inspect,
     `In the current task directory write ${files.note} with exactly ${JSON.stringify(files.noteBytes(1))}. Keep task files outside AGENT_HOME.`,
     "Stage a repository for the NEXT normal admission; do not clone it yourself, create a project, switch roots, wait for a new run, or wake this task.",
     native ? `Call prepare_repository twice with exactly {repository:{kind:"url",url:"${TASK_REPOSITORY_URL}"},requestKey:"repository-${nonce}"}. Both calls must report the same preparation receipt and next_normal_admission.`
-      : `POST /api/issues/$CREWFORGE_TASK_ID/workspace/repositories twice with the same JSON {"repository":{"kind":"url","url":"${TASK_REPOSITORY_URL}"},"requestKey":"repository-${nonce}"}. Both replies must return the same operationId and next_normal_admission.`,
+      : `POST /api/issues/$CORPFORGE_TASK_ID/workspace/repositories twice with the same JSON {"repository":{"kind":"url","url":"${TASK_REPOSITORY_URL}"},"requestKey":"repository-${nonce}"}. Both replies must return the same operationId and next_normal_admission.`,
     "Inspect the workspace again. Its identity/root must be unchanged and the repository should still be pending. The repository need not exist yet. The objective of this step is staged preparation, not a completed clone.",
   ] : turn === 2 ? [
     "Continue this same task after the controller restart. Do only step two now.", inspect,
@@ -47,9 +47,9 @@ export function taskWorkspacePrompt(nonce: string, turn: 1 | 2 | 3, native: bool
     `Register ${files.proof} as a downloadable artifact work product with exact title ${files.proof}.`,
   ];
   return [...content, "The quoted \\n escapes denote actual LF bytes. Include the final LF when writing each exact string; verify byte counts before finishing.", api,
-    turn < 3 ? "Save a short Crewforge task document describing this completed step as its durable work product. Then complete this step and mark the task Done; do not wait for the next user message."
+    turn < 3 ? "Save a short CorpForge task document describing this completed step as its durable work product. Then complete this step and mark the task Done; do not wait for the next user message."
       : "Validate the written and downloaded-proof source bytes before completing the task.",
-    native ? "Use crewforge_finish with reportedWorkDisposition done, the current completion contract revision, satisfied objective criterion, real evidence references, and no remaining work for THIS requested step."
+    native ? "Use corpforge_finish with reportedWorkDisposition done, the current completion contract revision, satisfied objective criterion, real evidence references, and no remaining work for THIS requested step."
       : "Complete through the normal public task API after saving the work product.",
     `Use TASK-WORKSPACE-${turn}-${nonce} as the completion summary and final response. Do not do unrelated work.`,
   ].join("\n");

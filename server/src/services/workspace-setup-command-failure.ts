@@ -1,4 +1,4 @@
-import type { TaskInterruptionPresentation } from "@crewforge/shared";
+import type { TaskInterruptionPresentation } from "@corpforge/shared";
 import { redactSensitiveText } from "../redaction.js";
 
 /**

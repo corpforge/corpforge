@@ -211,7 +211,7 @@ export function gradeSlackRepair(value: unknown) {
       t.wizardUi.tracingEnabled === false &&
       t.wizardUi.videoEnabled === false &&
       t.wizardUi.apiStepRecorder === false &&
-      t.wizardUi.crewforgeUserId === o.state.currentHumanId &&
+      t.wizardUi.corpforgeUserId === o.state.currentHumanId &&
       t.principalUserId === o.state.currentHumanId &&
       !!t.connectAt &&
       e.status === "active" &&
@@ -847,7 +847,7 @@ export const slackRepairExternalCases = [
             reply: local.reply,
             messages: local.messages ?? [],
             connectAt: local.connectAt,
-            principalUserId: principal.crewforgeUserId,
+            principalUserId: principal.corpforgeUserId,
             failedProviderCapture: state.failedSignedProviderDelivery === true,
           },
         } satisfies Observation;

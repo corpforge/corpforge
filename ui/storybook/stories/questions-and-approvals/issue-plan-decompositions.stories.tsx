@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useQueryClient } from "@tanstack/react-query";
-import type { AcceptedPlanDecompositionSummary } from "@crewforge/shared";
+import type { AcceptedPlanDecompositionSummary } from "@corpforge/shared";
 import { IssuePlanDecompositionsSection } from "@/components/IssuePlanDecompositionsSection";
 import { queryKeys } from "@/lib/queryKeys";
-import { storybookAgentMap } from "../../fixtures/crewforgeData";
+import { storybookAgentMap } from "../../fixtures/corpforgeData";
 
 const issueId = "issue-plan-decomposition-story";
 const issueIdentifier = "PAP-6831";
@@ -67,8 +67,8 @@ function HydratedSection({
   if (!ready) return null;
 
   return (
-    <div className="crewforge-story">
-      <main className="crewforge-story__inner">
+    <div className="corpforge-story">
+      <main className="corpforge-story__inner">
         <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-background/95 p-6 shadow-sm">
           <IssuePlanDecompositionsSection
             issueId={issueId}
@@ -90,7 +90,7 @@ const meta = {
   },
   parameters: {
     layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "questions-and-approvals/plan-review",
         "task-coordination/delegation"

@@ -1,6 +1,6 @@
 import { lt, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { pluginLogs } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { pluginLogs } from "@corpforge/db";
 import { logger } from "../middleware/logger.js";
 
 /** Default retention period: 7 days. */

@@ -46,7 +46,7 @@ and continuation qualification before a deletion recommendation can be shipped.
 - Product E2E TypeScript compilation: pass.
 - Product E2E support: 1,286 Vitest tests and 128 Node checks pass.
 - Catalog discovery: twelve explicit local Codex cells; excluded from `--all`.
-- Archived source hashes: conversion `0b4e71fe05071c55e8f868d425b3b6ea9d1d1506cb29e5d57311ead349952edc`; planning `e46d6fed2c93c890321728157418074f7d3cc1fbafed623be729ece4c1fb56a3`. Both match the named base Git blobs exactly.
+- Archived source hashes: conversion `bf456a5b22562a0b25151967d9052369870cae0aefae803878d37bce4b7d3bd3`; planning `39a0fabf9011e92fd5e22184a7a9a76434cbfbcdad7ca385ba4de1fecbb99fe4`. Both match the named base Git blobs exactly.
 - Generated capability inventory and catalog are synchronized.
 - No provider call has started. Live outcomes remain unqualified.
 
@@ -66,7 +66,7 @@ Initial local DB checks were skipped until the dependency's missing library
 symlinks were restored with its supplied postinstall script; skipped checks were
 not counted as passes.
 
-The next setup campaign, [37401094799](https://github.com/enrik-0/crewforge/actions/runs/37401094799),
+The next setup campaign, [37401094799](https://github.com/corpforge/corpforge/actions/runs/37401094799),
 measured source `370e51d110836b942e5f90567d2bbe260bcc0f3a` using trusted workflow
 revision `0e0b63e5a551388ac4601ed982b3e8f1c772f123` (workflow blob
 `0600886144d3e22ea2e4a38329a79177882f3948`). It remains an original FAIL,

@@ -24,7 +24,7 @@ describe("applyManagedEnvironments", () => {
     });
     await expect(
       applyManagedEnvironments(noDb, config, {
-        env: { CREWFORGE_EXECUTION_MODE: "kubernetes" },
+        env: { CORPFORGE_EXECUTION_MODE: "kubernetes" },
       }),
     ).rejects.toThrow(/mutually exclusive/);
   });

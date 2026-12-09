@@ -1,5 +1,5 @@
-import type { PrpEvent, PrpTerminalState } from "../../vendor/crewforge-runner/index.js";
-import { readProviderFailure, type ProviderFailure } from "@crewforge/shared";
+import type { PrpEvent, PrpTerminalState } from "../../vendor/corpforge-runner/index.js";
+import { readProviderFailure, type ProviderFailure } from "@corpforge/shared";
 
 // Shared by every provider whose selected model is rejected, so it names no specific connection.
 export const NATIVE_MODEL_REJECTION_MESSAGE =

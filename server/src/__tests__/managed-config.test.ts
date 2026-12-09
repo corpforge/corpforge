@@ -36,14 +36,14 @@ describe("plugins.workerEnv", () => {
 
   it.each([
     "ANTHROPIC_API_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "BETTER_AUTH_SECRET", "DATABASE_MIGRATION_URL", "DATABASE_URL", "DB_PASSWORD",
-    "GH_TOKEN", "GITHUB_TOKEN", "LD_PRELOAD", "NODE_OPTIONS", "CREWFORGE_AGENT_JWT_SECRET", "CREWFORGE_AUTH_SECRET", "CREWFORGE_BACKUP_WORKER_DATABASE_URL",
-    "CREWFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", "CREWFORGE_CLOUD_TENANT_SERVER_TOKEN", "CREWFORGE_DECISION_SIGNING_SECRET", "CREWFORGE_MANAGED_CONFIG",
-    "CREWFORGE_SECRETS_MASTER_KEY", "CREWFORGE_SECRETS_MASTER_KEY_FILE", "CREWFORGE_TEST_POSTGRES_ADMIN_URL", "PATH", "SENTRY_DSN",
+    "GH_TOKEN", "GITHUB_TOKEN", "LD_PRELOAD", "NODE_OPTIONS", "CORPFORGE_AGENT_JWT_SECRET", "CORPFORGE_AUTH_SECRET", "CORPFORGE_BACKUP_WORKER_DATABASE_URL",
+    "CORPFORGE_CLOUD_CONNECTOR_SIGN_PRIVATE_KEY", "CORPFORGE_CLOUD_TENANT_SERVER_TOKEN", "CORPFORGE_DECISION_SIGNING_SECRET", "CORPFORGE_MANAGED_CONFIG",
+    "CORPFORGE_SECRETS_MASTER_KEY", "CORPFORGE_SECRETS_MASTER_KEY_FILE", "CORPFORGE_TEST_POSTGRES_ADMIN_URL", "PATH", "SENTRY_DSN",
   ])("refuses to start with a grant of %s", (name) => {
     expect(() => parseManagedConfigEnv(envWith(validDoc(plugins({ daytona: [name] }))))).toThrow(`must not grant host credential or loader variable "${name}"`);
   });
 
-  it.each(["CREWFORGE_CLOUD_API_ORIGIN", "CREWFORGE_PRIMARY_HOST", "PROVIDER_CAPABILITY", "MONKEY_ORIGIN"])("accepts a grant of %s", (name) => {
+  it.each(["CORPFORGE_CLOUD_API_ORIGIN", "CORPFORGE_PRIMARY_HOST", "PROVIDER_CAPABILITY", "MONKEY_ORIGIN"])("accepts a grant of %s", (name) => {
     expect(parseManagedConfigEnv(envWith(validDoc(plugins({ daytona: [name] }))))?.plugins.workerEnv).toEqual({ daytona: [name] });
   });
 
@@ -169,7 +169,7 @@ describe("parseManagedConfigEnv", () => {
 
   it("throws on invalid JSON", () => {
     expect(() => parseManagedConfigEnv(envWith("{not json"))).toThrow(
-      /CREWFORGE_MANAGED_CONFIG is not valid JSON/,
+      /CORPFORGE_MANAGED_CONFIG is not valid JSON/,
     );
   });
 

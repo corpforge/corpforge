@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { companySecrets, companySecretVersions, type Db } from "@crewforge/db";
-import type { SandboxEnvironmentConfig } from "@crewforge/shared";
+import { companySecrets, companySecretVersions, type Db } from "@corpforge/db";
+import type { SandboxEnvironmentConfig } from "@corpforge/shared";
 import { collectSecretRefPaths, isUuidSecretRef, parseSecretRefBindingObject, readConfigValueAtPath, writeConfigValueAtPath } from "./json-schema-secret-refs.js";
 import { secretService } from "./secrets.js";
 

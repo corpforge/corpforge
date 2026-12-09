@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { skillSourceSettingsSchema } from '@crewforge/shared';
+import { skillSourceSettingsSchema } from '@corpforge/shared';
 import { listSkillSourceBranches } from '../services/skill-source-branches.js';
 
 const source = { fullName: 'acme/skills', repositoryId: '42' };

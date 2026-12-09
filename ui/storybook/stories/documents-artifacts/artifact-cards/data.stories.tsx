@@ -13,7 +13,7 @@ const meta = {
   title: "Tasks and conversations/Documents, attachments, and work products/Explorations/Artifact cards/Data",
   component: DataCard,
   decorators,
-  parameters: { ...parameters, crewforge: {
+  parameters: { ...parameters, corpforge: {
       "capabilities": [
         "documents-artifacts/work-products"
       ],

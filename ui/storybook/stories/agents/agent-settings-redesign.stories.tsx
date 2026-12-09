@@ -13,7 +13,7 @@ const meta = {
           "Design review of the full agent settings. Uses the existing navigation and functional tab components with isolated, mutable Storybook fixtures. No production data is changed.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "agents/lifecycle",
         "agents/instructions"
@@ -47,7 +47,7 @@ const meta = {
         "codex_local",
         "opencode_local",
         "pi_local",
-        "crewforge_runner",
+        "corpforge_runner",
       ],
     },
     testOutcome: { control: "select", options: ["pass", "fail"] },
@@ -62,7 +62,7 @@ export const Overview: Story = { args: { initialTab: "overview" } };
 export const Instructions: Story = { args: { initialTab: "instructions" } };
 export const Advanced: Story = {
   args: { initialTab: "advanced" },
-  parameters: { crewforge: {
+  parameters: { corpforge: {
     capabilities: ["agents/instructions"], status: "current", implementation: "mixed", boundary: "fixtures",
     notes: "Production YAML editor inside the settings preview shell. Mutable fixtures simulate saves and revision conflicts; server authorization and secret restoration require integration verification.",
   } },
@@ -83,8 +83,8 @@ export const PiRuntime: Story = {
   args: { initialTab: "runtime", adapterType: "pi_local" },
 };
 export const RunnerRuntime: Story = {
-  name: "Codex · Existing Crewforge Runner",
-  args: { initialTab: "runtime", adapterType: "crewforge_runner" },
+  name: "Codex · Existing CorpForge Runner",
+  args: { initialTab: "runtime", adapterType: "corpforge_runner" },
 };
 export const CodexLegacyLight: Story = { ...CodexRuntime, globals: { theme: "light" } };
 export const CodexNativeLight: Story = { ...RunnerRuntime, globals: { theme: "light" } };

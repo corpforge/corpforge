@@ -2,15 +2,15 @@ import { constants as fsConstants } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash, type Hash } from "node:crypto";
-import type { AdapterExecutionContext } from "@crewforge/adapter-utils";
+import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
 import {
-  ensureCrewforgeSkillSymlink,
-  linkCrewforgeSkillWithFallback,
-  resolveCrewforgeInstanceRootForAdapter,
-  type CrewforgeSkillEntry,
-} from "@crewforge/adapter-utils/server-utils";
+  ensureCorpforgeSkillSymlink,
+  linkCorpforgeSkillWithFallback,
+  resolveCorpforgeInstanceRootForAdapter,
+  type CorpforgeSkillEntry,
+} from "@corpforge/adapter-utils/server-utils";
 
-type SkillEntry = CrewforgeSkillEntry;
+type SkillEntry = CorpforgeSkillEntry;
 
 export interface ClaudePromptBundle {
   bundleKey: string;
@@ -27,9 +27,9 @@ function resolveManagedClaudePromptCacheRoot(
   env: NodeJS.ProcessEnv,
   companyId: string,
 ): string {
-  const instanceRoot = resolveCrewforgeInstanceRootForAdapter({
-    homeDir: nonEmpty(env.CREWFORGE_HOME) ?? undefined,
-    instanceId: nonEmpty(env.CREWFORGE_INSTANCE_ID) ?? undefined,
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
+    homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
+    instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
   });
   return path.resolve(
@@ -91,7 +91,7 @@ async function buildClaudePromptBundleKey(input: {
   instructionsContents: string | null;
 }): Promise<string> {
   const hash = createHash("sha256");
-  hash.update("crewforge-claude-prompt-bundle:v1\n");
+  hash.update("corpforge-claude-prompt-bundle:v1\n");
   if (input.instructionsContents) {
     hash.update("instructions\n");
     hash.update(input.instructionsContents);
@@ -152,13 +152,13 @@ export async function prepareClaudePromptBundle(input: {
     try {
       // Windows without Developer Mode/elevation denies symlinks (EPERM). Fall back to a
       // junction or a copy instead of silently running without the skill, and say so in the log.
-      await ensureCrewforgeSkillSymlink(entry.source, target, async (linkSource, linkTarget) => {
-        await linkCrewforgeSkillWithFallback(linkSource, linkTarget, {
+      await ensureCorpforgeSkillSymlink(entry.source, target, async (linkSource, linkTarget) => {
+        await linkCorpforgeSkillWithFallback(linkSource, linkTarget, {
           onFallback: async ({ mode, error }) => {
             const code = (error as { code?: unknown } | null)?.code;
             await onLog(
               "stderr",
-              `[crewforge] Skill "${entry.key}" could not be symlinked${typeof code === "string" ? ` (${code})` : ""}; made available as a ${mode} instead.\n`,
+              `[corpforge] Skill "${entry.key}" could not be symlinked${typeof code === "string" ? ` (${code})` : ""}; made available as a ${mode} instead.\n`,
             );
           },
         });
@@ -166,7 +166,7 @@ export async function prepareClaudePromptBundle(input: {
     } catch (err) {
       await onLog(
         "stderr",
-        `[crewforge] Failed to materialize Claude skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
+        `[corpforge] Failed to materialize Claude skill "${entry.key}" into ${skillsHome}: ${err instanceof Error ? err.message : String(err)}\n`,
       );
     }
   }

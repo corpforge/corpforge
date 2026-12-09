@@ -1,5 +1,5 @@
-import { toolActionRequests, toolCallEvents, toolInvocations } from "@crewforge/db";
-import type { ToolActionRequest, ToolCallEvent, ToolInvocation } from "@crewforge/shared";
+import { toolActionRequests, toolCallEvents, toolInvocations } from "@corpforge/db";
+import type { ToolActionRequest, ToolCallEvent, ToolInvocation } from "@corpforge/shared";
 
 export function toToolInvocation(
   row: typeof toolInvocations.$inferSelect,

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { agents, companies, createDb, heartbeatRunEvents, heartbeatRuns, issues } from "@crewforge/db";
+import { agents, companies, createDb, heartbeatRunEvents, heartbeatRuns, issues } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { PROCESS_IDENTITY_RECORDED } from "../native-local-process-stop.js";
 import { persistHeartbeatRunProcessMetadata, retryTransientRunWrite } from "./run-lifecycle.js";
@@ -20,7 +20,7 @@ describe.skipIf(!support.supported)("spawn process identity persistence", () => 
   let other: ReturnType<typeof createDb>;
 
   beforeAll(async () => {
-    temporary = await startEmbeddedPostgresTestDatabase("crewforge-process-identity-");
+    temporary = await startEmbeddedPostgresTestDatabase("corpforge-process-identity-");
     db = createDb(temporary.connectionString);
     other = createDb(temporary.connectionString);
     await db.insert(companies).values({ id: companyId, name: "Identity", issuePrefix: "PID" });

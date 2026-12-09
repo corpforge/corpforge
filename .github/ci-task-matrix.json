@@ -145,7 +145,7 @@
       "task": "ci:sandbox-providers"
     }
   ],
-  "verify_crewforge_runner": [
+  "verify_corpforge_runner": [
     {
       "lane_label": "static checks",
       "command": "check:static",

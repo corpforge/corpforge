@@ -1,4 +1,4 @@
-import type { SidebarBadges } from "@crewforge/shared";
+import type { SidebarBadges } from "@corpforge/shared";
 import { api } from "./client";
 
 export const sidebarBadgesApi = {

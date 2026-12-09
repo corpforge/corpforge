@@ -26,7 +26,7 @@ const digest = (value: unknown): value is string => typeof value === "string" &&
 const uuid = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
 const object = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
 export function mcpRevocationAuthorityId(grantId: string, keyId: string): string {
-  const hex = createHash("sha256").update(JSON.stringify(["crewforge-mcp-revoke-authority-v1", grantId, keyId])).digest("hex");
+  const hex = createHash("sha256").update(JSON.stringify(["corpforge-mcp-revoke-authority-v1", grantId, keyId])).digest("hex");
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-a${hex.slice(17,20)}-${hex.slice(20,32)}`;
 }
 export function mcpRevocationKeyId(key: string): string {
@@ -39,7 +39,7 @@ export function mcpRevocationFingerprint(key: string, tokenHash: string, clientI
   mcpRevocationKeyId(key);
   if (!digest(tokenHash)) throw new Error("Invalid MCP revocation token hash");
   return createHmac("sha256", Buffer.from(key, "base64url"))
-    .update(JSON.stringify(["crewforge-dot-revoke-index-v1", tokenHash, clientId, resource])).digest("hex");
+    .update(JSON.stringify(["corpforge-dot-revoke-index-v1", tokenHash, clientId, resource])).digest("hex");
 }
 export function parseMcpRevocationIndexReceipt(value: unknown): McpRevocationIndexReceipt {
   if (!object(value) || Object.keys(value).sort().join() !== "authorityId,generation,keyId,revision,version"
@@ -54,7 +54,7 @@ export function parseMcpRevocationIndexRequest(value: unknown): McpRevocationInd
     || typeof value.resource !== "string" || value.resource.length > 2048
     || !digest(value.keyId) || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0) throw new Error("Invalid MCP revocation identity");
   const url = new URL(value.resource);
-  if (url.protocol !== "https:" || !["/mcp/runner", "/mcp/crewforge"].includes(url.pathname) || url.search || url.hash || url.username || url.password) throw new Error("Invalid MCP revocation resource");
+  if (url.protocol !== "https:" || !["/mcp/runner", "/mcp/corpforge"].includes(url.pathname) || url.search || url.hash || url.username || url.password) throw new Error("Invalid MCP revocation resource");
   const common = ["authorityId", "companyId", "operatorId", "clientId", "resource", "keyId", "revision", "operation"];
   const fields = value.operation === "begin" ? ["key"] : value.operation === "append" ? ["entries"] : value.operation === "complete" ? [] : undefined;
   if (!fields || Object.keys(value).some(key => ![...common, ...fields].includes(key))) throw new Error("Unknown MCP revocation operation");

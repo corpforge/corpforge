@@ -1,4 +1,4 @@
-import { runWorker } from "@crewforge/plugin-sdk";
+import { runWorker } from "@corpforge/plugin-sdk";
 import plugin from "./plugin.js";
 
 export default plugin;

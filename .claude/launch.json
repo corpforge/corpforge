@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "crewforge",
+      "name": "corpforge",
       "port": 3121,
       "url": "http://localhost:3121"
     },
@@ -11,7 +11,7 @@
       "runtimeExecutable": "/bin/sh",
       "runtimeArgs": [
         "-c",
-        "CREWFORGE_STORYBOOK_API_URL=http://localhost:3121 pnpm --filter @crewforge/ui exec storybook dev -p 6016 -c storybook/.storybook --no-open --ci"
+        "CORPFORGE_STORYBOOK_API_URL=http://localhost:3121 pnpm --filter @corpforge/ui exec storybook dev -p 6016 -c storybook/.storybook --no-open --ci"
       ],
       "port": 6016
     },
@@ -20,7 +20,7 @@
       "runtimeExecutable": "/bin/sh",
       "runtimeArgs": [
         "-c",
-        "cd /Users/tonio/Projects/crewforge-cloud/.worktrees/deploy-stack-master/web && npx vite --port 4173 --strictPort"
+        "cd /Users/tonio/Projects/corpforge-cloud/.worktrees/deploy-stack-master/web && npx vite --port 4173 --strictPort"
       ],
       "port": 4173
     },

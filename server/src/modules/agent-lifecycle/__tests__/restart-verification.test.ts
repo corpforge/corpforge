@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { agents, companies, createDb, type Db } from "@crewforge/db";
+import { agents, companies, createDb, type Db } from "@corpforge/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../../__tests__/helpers/embedded-postgres.js";
@@ -21,7 +21,7 @@ const support = await getEmbeddedPostgresTestSupport();
   let companyId: string;
   const workers: Array<{ stop(): Promise<void> }> = [];
   beforeAll(async () => {
-    database = await startEmbeddedPostgresTestDatabase("crewforge-restart-verification-");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-restart-verification-");
     db = createDb(database.connectionString, { maxConnections: 4 });
   }, 90_000);
   afterAll(async () => { await database?.cleanup(); });

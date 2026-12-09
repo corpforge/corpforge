@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { vi, type Mock } from "vitest";
 import { eq } from "drizzle-orm";
-import { agents, authUsers, companies, companyMemberships, createDb, executionWorkspaces, heartbeatRuns, issueAccessGrants, issues } from "@crewforge/db";
+import { agents, authUsers, companies, companyMemberships, createDb, executionWorkspaces, heartbeatRuns, issueAccessGrants, issues } from "@corpforge/db";
 import { executionWorkspaceRepositoryService } from "../../services/execution-workspace-repositories.js";
 import { startEmbeddedPostgresTestDatabase } from "./embedded-postgres.js";
 
@@ -15,10 +15,10 @@ export function createRepositoryTrustFixture(acquisition: { managedAuth: Mock; m
   let db: ReturnType<typeof createDb>;
   let root: string;
   async function setup() {
-    vi.stubEnv("CREWFORGE_ISSUE_PRIVACY_MODE", "enforce");
-    database = await startEmbeddedPostgresTestDatabase("crewforge-repository-trust-");
+    vi.stubEnv("CORPFORGE_ISSUE_PRIVACY_MODE", "enforce");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-repository-trust-");
     db = createDb(database.connectionString);
-    root = await mkdtemp(path.join(tmpdir(), "crewforge-repository-trust-"));
+    root = await mkdtemp(path.join(tmpdir(), "corpforge-repository-trust-"));
     return { db, root };
   }
   async function cleanup() {

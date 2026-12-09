@@ -1,12 +1,12 @@
-import { normalizeRunFailureCause } from "@crewforge/shared";
-import type { AdapterExecutionResult } from "@crewforge/adapter-utils";
-import { safeErrorCauseCode } from "../../vendor/crewforge-runner/index.js";
+import { normalizeRunFailureCause } from "@corpforge/shared";
+import type { AdapterExecutionResult } from "@corpforge/adapter-utils";
+import { safeErrorCauseCode } from "../../vendor/corpforge-runner/index.js";
 
 /**
  * Bounded diagnosis for runs that settle with a generic failure code
  * (`adapter_failed`, `setup_failed`). The code stays generic because callers
  * compare against it; `resultJson.failureCause` names what went wrong with a
- * closed-shape token (see `@crewforge/shared` run-failure-cause). It is
+ * closed-shape token (see `@corpforge/shared` run-failure-cause). It is
  * derived only from error codes, class names, provider HTTP status, process
  * exit facts and enum families, never from message text.
  */

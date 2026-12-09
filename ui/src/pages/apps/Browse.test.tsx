@@ -6,11 +6,11 @@ import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Browse } from "./Browse";
 import { ApiError } from "@/api/client";
-import { aiConnectionRouterAppDefinition, CONNECTABLE_APP_DEFINITIONS, getAppStoreDefinition } from "@crewforge/shared";
+import { aiConnectionRouterAppDefinition, CONNECTABLE_APP_DEFINITIONS, getAppStoreDefinition } from "@corpforge/shared";
 import { queryKeys } from "@/lib/queryKeys";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { AiManagedConnectionSummary } from "@crewforge/shared";
-import type { AggregatorAppCatalogEntry } from "@crewforge/shared/aggregator-app-catalog";
+import type { AiManagedConnectionSummary } from "@corpforge/shared";
+import type { AggregatorAppCatalogEntry } from "@corpforge/shared/aggregator-app-catalog";
 
 const aggregatorCatalogMock = vi.hoisted(() => [] as AggregatorAppCatalogEntry[]);
 // Counts identity normalizations made by the page (not by the catalog module itself), as a
@@ -31,8 +31,8 @@ function genericResponse(value: { apps?: any[]; sync?: Record<string, unknown> }
       appName: snapshot.appName ?? snapshot.toolkit })) };
 }
 vi.mock("@/api/agents", () => ({ agentsApi: { list: (companyId: string) => listAgentsMock(companyId) } }));
-vi.mock("@crewforge/shared/aggregator-app-catalog", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@crewforge/shared/aggregator-app-catalog")>();
+vi.mock("@corpforge/shared/aggregator-app-catalog", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@corpforge/shared/aggregator-app-catalog")>();
   return {
     ...actual,
     AGGREGATOR_APP_CATALOG: aggregatorCatalogMock,
@@ -112,7 +112,7 @@ vi.mock("@/lib/router", () => ({
 vi.mock("@/context/CompanyContext", () => ({
   useCompany: () => ({
     selectedCompanyId: "company-1",
-    selectedCompany: { id: "company-1", name: "Crewforge" },
+    selectedCompany: { id: "company-1", name: "CorpForge" },
   }),
 }));
 
@@ -229,7 +229,7 @@ describe("Connectors landing page", () => {
           tagline: "Search and draft email.",
           availability: {
             available: false,
-            reason: "Gmail is not available on this Crewforge instance yet.",
+            reason: "Gmail is not available on this CorpForge instance yet.",
           },
         }),
       ],
@@ -304,7 +304,7 @@ describe("Connectors landing page", () => {
     expect(chatSetupMock).not.toHaveBeenCalled();
   });
 
-  it("keeps assistant setup in the Crewforge catalog when filtering connection sources", async () => {
+  it("keeps assistant setup in the CorpForge catalog when filtering connection sources", async () => {
     await renderBrowse(false);
     const assistantButton = () => container.querySelector('[aria-label="Set up Assistant Connection (MCP)"]');
     expect(assistantButton()).not.toBeNull();
@@ -318,7 +318,7 @@ describe("Connectors landing page", () => {
     expect(container.textContent).not.toContain("No connectors match");
   });
 
-  const assistantGrant = { id: "grant", companyId: "company-1", companyName: "Crewforge", clientName: "Claude", scopes: ["crewforge:read"], createdAt: "2026-10-06T00:00:00Z", revokedAt: null };
+  const assistantGrant = { id: "grant", companyId: "company-1", companyName: "CorpForge", clientName: "Claude", scopes: ["corpforge:read"], createdAt: "2026-10-06T00:00:00Z", revokedAt: null };
 
   it("shows active assistant grants in Installed and removes them after revocation", async () => {
     assistantConnectionsMock.mockResolvedValue([assistantGrant]);
@@ -429,16 +429,16 @@ describe("Connectors landing page", () => {
     return document.querySelector<HTMLElement>('[role="menu"]')!;
   }
 
-  it("defaults to Crewforge with five chips, expands search to All, and retains explicit source scope", async () => {
+  it("defaults to CorpForge with five chips, expands search to All, and retains explicit source scope", async () => {
     aggregatorCatalogMock.push(indexedApp("Remote App", ["composio"]));
     await renderBrowse(false);
-    expect(container.querySelector('[aria-label="App filters"]')?.textContent).toBe("CrewforgeComposioArcadeInstalledAll");
+    expect(container.querySelector('[aria-label="App filters"]')?.textContent).toBe("CorpForgeComposioArcadeInstalledAll");
     expect(container.querySelector('[data-app-slug="remote-app"]')).toBeNull();
     await search("Remote App");
     expect(container.querySelector('[aria-checked="true"]')?.textContent).toBe("All");
     expect(container.querySelector('[data-app-slug="remote-app"]')).toBeTruthy();
     await search("");
-    expect(container.querySelector('[aria-checked="true"]')?.textContent).toBe("Crewforge");
+    expect(container.querySelector('[aria-checked="true"]')?.textContent).toBe("CorpForge");
     await clickButton("Arcade", container);
     await search("Remote App");
     expect(container.querySelector('[aria-checked="true"]')?.textContent).toBe("Arcade");
@@ -623,7 +623,7 @@ describe("Connectors landing page", () => {
     expect(circleback()?.textContent).toContain("Meeting notes");
     expect(circleback()?.querySelector('[title="Connected"]')).toBeTruthy();
 
-    listComposioAppsMock.mockRejectedValue(new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }));
+    listComposioAppsMock.mockRejectedValue(new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }));
     await act(async () => { await client.invalidateQueries({ queryKey: ["tools", "aggregator-apps"] }); });
     await flushReact();
 
@@ -632,7 +632,7 @@ describe("Connectors landing page", () => {
     expect(container.textContent).not.toContain("Last known account · Refresh to verify");
     expect(container.textContent).not.toContain("Couldn’t load Composio accounts");
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
   });
 
   it("reports a real aggregator account failure while keeping the last known accounts", async () => {
@@ -699,7 +699,7 @@ describe("Connectors landing page", () => {
     expect(container.querySelectorAll('[data-app-slug="hubspot"] button[aria-label*="third-party"]')).toHaveLength(2);
   });
 
-  // BUG-06: on Crewforge Cloud, Slack's built-in tool method needs a customer-created OAuth
+  // BUG-06: on CorpForge Cloud, Slack's built-in tool method needs a customer-created OAuth
   // app and, without the Chat connectors opt-in, there is no managed Slack path. Connect
   // must offer the aggregators' one-click sign-in instead of the "needs its own OAuth app" form.
   it("offers aggregator Slack sign-in on Cloud while the built-in Slack connector needs a customer OAuth app", async () => {
@@ -734,7 +734,7 @@ describe("Connectors landing page", () => {
     experimentalMock.mockResolvedValue({});
     aggregatorCatalogMock.push(indexedApp("Asana", ["composio", "arcade"]));
     const asana = getAppStoreDefinition("asana")!;
-    // The gallery removes a Crewforge Cloud method whose broker profile is not advertised.
+    // The gallery removes a CorpForge Cloud method whose broker profile is not advertised.
     const galleryAsana = { ...asana, methods: asana.methods.filter((method) => !method.oauthStrategy) };
     listGalleryMock.mockResolvedValue({ apps: [galleryAsana] });
     await renderBrowse(true, { cloud: true });
@@ -763,7 +763,7 @@ describe("Connectors landing page", () => {
   // identity work. A nested scan of the catalog per row needs tens of millions of calls
   // and stalls the tab.
   it("builds the full shipped catalog on a managed instance with work proportional to its size, and not again for a search or an unchanged refetch", async () => {
-    const { AGGREGATOR_APP_CATALOG: shippedCatalog } = await vi.importActual<typeof import("@crewforge/shared/aggregator-app-catalog")>("@crewforge/shared/aggregator-app-catalog");
+    const { AGGREGATOR_APP_CATALOG: shippedCatalog } = await vi.importActual<typeof import("@corpforge/shared/aggregator-app-catalog")>("@corpforge/shared/aggregator-app-catalog");
     aggregatorCatalogMock.push(...shippedCatalog);
     experimentalMock.mockResolvedValue({});
     listGalleryMock.mockResolvedValue({ apps: CONNECTABLE_APP_DEFINITIONS });
@@ -1160,45 +1160,45 @@ describe("Connectors landing page", () => {
   });
 
   it("hides cached Notebook catalog entries until explicitly enabled", async () => {
-    listGalleryMock.mockResolvedValue({ apps: ["crewforge-notebook", "notion"].map(getAppStoreDefinition) });
+    listGalleryMock.mockResolvedValue({ apps: ["corpforge-notebook", "notion"].map(getAppStoreDefinition) });
     const client = await renderBrowse();
-    expect(container.querySelector('[data-app-slug="crewforge-notebook"]')).toBeNull();
+    expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).toBeNull();
     expect(container.querySelector('[data-app-slug="notion"]')).not.toBeNull();
-    await act(() => { client.setQueryData(queryKeys.instance.experimentalSettings, { enableCrewforgeNotebook: true }); });
+    await act(() => { client.setQueryData(queryKeys.instance.experimentalSettings, { enableCorpforgeNotebook: true }); });
     await flushReact();
-    expect(container.querySelector('[data-app-slug="crewforge-notebook"]')).not.toBeNull();
-    await act(() => { client.setQueryData(queryKeys.instance.experimentalSettings, { enableCrewforgeNotebook: false }); });
+    expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).not.toBeNull();
+    await act(() => { client.setQueryData(queryKeys.instance.experimentalSettings, { enableCorpforgeNotebook: false }); });
     await flushReact();
-    expect(container.querySelector('[data-app-slug="crewforge-notebook"]')).toBeNull();
+    expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).toBeNull();
   });
 
   it("hides Notebook while settings load", async () => {
     experimentalMock.mockImplementation(() => new Promise(() => {}));
-    listGalleryMock.mockResolvedValue({ apps: [getAppStoreDefinition("crewforge-notebook")] });
+    listGalleryMock.mockResolvedValue({ apps: [getAppStoreDefinition("corpforge-notebook")] });
     await renderBrowse();
-    expect(container.querySelector('[data-app-slug="crewforge-notebook"]')).toBeNull();
+    expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).toBeNull();
   });
 
   it("hides Notebook when a settings refresh fails with a cached opt-in", async () => {
-    experimentalMock.mockResolvedValue({ enableCrewforgeNotebook: true });
-    listGalleryMock.mockResolvedValue({ apps: [getAppStoreDefinition("crewforge-notebook")] });
+    experimentalMock.mockResolvedValue({ enableCorpforgeNotebook: true });
+    listGalleryMock.mockResolvedValue({ apps: [getAppStoreDefinition("corpforge-notebook")] });
     const client = await renderBrowse();
-    expect(container.querySelector('[data-app-slug="crewforge-notebook"]')).not.toBeNull();
+    expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).not.toBeNull();
     experimentalMock.mockRejectedValue(new Error("Settings unavailable"));
     await act(async () => { await client.invalidateQueries({ queryKey: queryKeys.instance.experimentalSettings }); });
     await flushReact();
-    expect(client.getQueryData(queryKeys.instance.experimentalSettings)).toEqual({ enableCrewforgeNotebook: true });
-    expect(container.querySelector('[data-app-slug="crewforge-notebook"]')).toBeNull();
+    expect(client.getQueryData(queryKeys.instance.experimentalSettings)).toEqual({ enableCorpforgeNotebook: true });
+    expect(container.querySelector('[data-app-slug="corpforge-notebook"]')).toBeNull();
   });
 
   it("keeps Notebook removal available while hiding reconnect and new-account controls", async () => {
-    listGalleryMock.mockResolvedValue({ apps: [getAppStoreDefinition("crewforge-notebook")] });
-    listApplicationsMock.mockResolvedValue({ applications: [application({ id: "notebook-app", name: "Crewforge Notebook",
-      applicationKey: "app-gallery:crewforge-notebook:one", metadata: { sourceTemplateKey: "crewforge-notebook" } })] });
+    listGalleryMock.mockResolvedValue({ apps: [getAppStoreDefinition("corpforge-notebook")] });
+    listApplicationsMock.mockResolvedValue({ applications: [application({ id: "notebook-app", name: "CorpForge Notebook",
+      applicationKey: "app-gallery:corpforge-notebook:one", metadata: { sourceTemplateKey: "corpforge-notebook" } })] });
     listConnectionsMock.mockResolvedValue({ connections: [connection({ id: "saved-notebook", applicationId: "notebook-app",
-      name: "Notebook account", config: { sourceTemplateKey: "crewforge-notebook" }, healthStatus: "error", requiresReauthorization: true })] });
+      name: "Notebook account", config: { sourceTemplateKey: "corpforge-notebook" }, healthStatus: "error", requiresReauthorization: true })] });
     await renderBrowse();
-    const row = container.querySelector('[data-app-slug="crewforge-notebook"]')!;
+    const row = container.querySelector('[data-app-slug="corpforge-notebook"]')!;
     expect(row).not.toBeNull();
     expect([...row.querySelectorAll("button")].some(button => /^(Connect|Add connection|Reconnect|Finish setup)$/.test(button.textContent?.trim() ?? ""))).toBe(false);
     await act(() => { row.querySelector<HTMLButtonElement>('button[aria-label^="Manage "]')!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); });
@@ -1722,7 +1722,7 @@ describe("Connectors landing page", () => {
     await flushReact();
     expect(chatSetupMock).not.toHaveBeenCalled();
     expect(emailControlMock).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain("Existing Crewforge tasks and conversation history remain available.");
+    expect(document.body.textContent).toContain("Existing CorpForge tasks and conversation history remain available.");
     chatListMock.mockResolvedValue([]);
     await act(() => Array.from(document.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Remove connection")!.click());
     await flushReact();

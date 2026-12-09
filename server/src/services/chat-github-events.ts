@@ -9,14 +9,14 @@ import {
   chatIdentityLinks,
   companyMemberships,
   type Db,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   githubCommitSchema,
   githubIdSchema,
   type GitHubReviewEventContext,
   type GitHubIssueEventContext,
   type GitHubAutomaticEventContext,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   effectiveGitHubReviewPolicy,
   githubReviewSchedulingDecision,
@@ -44,7 +44,7 @@ export function githubBodyMentionsBot(body: string, username: string | null): bo
 /**
  * A thread subscription must not turn a request for another connected bot
  * into work for this bot. A leading mention explicitly selects a recipient,
- * including Apps outside Crewforge. Incidental human mentions still follow
+ * including Apps outside CorpForge. Incidental human mentions still follow
  * thread policy, and explicitly mentioning this bot always wins. */
 export async function githubMessageAddressesAnotherRecipient(
   db: Db | Parameters<Parameters<Db["transaction"]>[0]>[0],
@@ -255,7 +255,7 @@ export async function githubAutomaticAdmission(
     );
   const [link] = await db
     .select({
-      userId: chatIdentityLinks.crewforgeUserId,
+      userId: chatIdentityLinks.corpforgeUserId,
       status: chatIdentityLinks.status,
     })
     .from(chatExternalPrincipals)

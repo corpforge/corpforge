@@ -1,4 +1,4 @@
-import { normalizeAgentUrlKey } from "@crewforge/shared";
+import { normalizeAgentUrlKey } from "@corpforge/shared";
 import { readBuiltInAgentMarker } from "../lib/built-in-agent-metadata.js";
 
 interface ExportAgentCandidate {

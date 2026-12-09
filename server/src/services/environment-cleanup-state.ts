@@ -1,5 +1,5 @@
 import { and, eq, or, sql } from "drizzle-orm";
-import { environmentLeases, sandboxCreationOperations, type Db } from "@crewforge/db";
+import { environmentLeases, sandboxCreationOperations, type Db } from "@corpforge/db";
 import { hasDeferredEnvironmentCleanup } from "./environment-cleanup-notifications.js";
 
 export const ENVIRONMENT_CLEANUP_RETRY_MS = 5 * 60_000;

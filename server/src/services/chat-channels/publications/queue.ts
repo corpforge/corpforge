@@ -21,7 +21,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
@@ -29,7 +29,7 @@ import {
   chatEndpoints,
   chatPublications,
   chatTeamsFileTransfers,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import { logger } from "../../../middleware/logger.js";
 
@@ -201,7 +201,7 @@ export function createChatPublicationQueue(db: Db, options: PublicationQueueOpti
     const now = new Date();
     const staleBefore = new Date(now.getTime() - 60_000);
     // A process that disappears after the provider accepted a post but before
-    // Crewforge persisted its message id leaves an ambiguous delivery. Never
+    // CorpForge persisted its message id leaves an ambiguous delivery. Never
     // resend it automatically; an operator can explicitly replay after
     // checking the provider conversation.
     const quarantinedPublications = await db.transaction(async tx => {

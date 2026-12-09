@@ -1,4 +1,4 @@
-import { asBoolean, asString } from "@crewforge/adapter-utils/server-utils";
+import { asBoolean, asString } from "@corpforge/adapter-utils/server-utils";
 import {
   CODEX_LOCAL_FAST_MODE_SUPPORTED_MODELS,
   resolveCodexLocalCliPolicy,
@@ -80,7 +80,7 @@ export function buildCodexExecArgs(
     fastModeApplied,
     fastModeIgnoredReason:
       fastModeRequested && !fastModeApplied
-        ? `Configured fast mode is currently only supported on ${formatFastModeSupportedModels()}; Crewforge will ignore it for model ${model || "(default)"}.`
+        ? `Configured fast mode is currently only supported on ${formatFastModeSupportedModels()}; CorpForge will ignore it for model ${model || "(default)"}.`
         : null,
   };
 }

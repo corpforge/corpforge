@@ -42,15 +42,15 @@ describe("grok device-login credential promotion", () => {
   });
 
   async function makeInstanceRoot(): Promise<string> {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "crewforge-grok-promotion-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "corpforge-grok-promotion-"));
     cleanupDirs.push(dir);
     return dir;
   }
 
   function envFor(instanceHome: string): NodeJS.ProcessEnv {
     return {
-      CREWFORGE_HOME: instanceHome,
-      CREWFORGE_INSTANCE_ID: "default",
+      CORPFORGE_HOME: instanceHome,
+      CORPFORGE_INSTANCE_ID: "default",
     };
   }
 

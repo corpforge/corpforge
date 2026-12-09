@@ -285,7 +285,7 @@ export const providerChoiceExternalCases = [
     gradeProviderChoice,
     {
       authentication: "human-session",
-      oracleVersion: "crewforge.chat-catalog.provider-choice.structural.v2",
+      oracleVersion: "corpforge.chat-catalog.provider-choice.structural.v2",
       sourceFiles: [
         "chat-catalog-domains/external-provider-choice.ts",
         "run-observations.ts",

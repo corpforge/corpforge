@@ -16,25 +16,25 @@ import {
   nativeRunFinalizations,
   toolApplications,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ControlPlanePort,
   NativeExecutionInputV1,
   PrpEvent,
-} from "@crewforge/crewforge-runner";
+} from "@corpforge/corpforge-runner";
 import { startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 
 const provider = vi.hoisted(() => ({ execute: vi.fn() }));
-vi.mock("../../vendor/crewforge-runner/index.js", async (importOriginal) => ({
+vi.mock("../../vendor/corpforge-runner/index.js", async (importOriginal) => ({
   ...(await importOriginal<
-    typeof import("../../vendor/crewforge-runner/index.js")
+    typeof import("../../vendor/corpforge-runner/index.js")
   >()),
   executeNativeSession: provider.execute,
 }));
 
-import { executeCrewforgeNativeSession } from "./native-session-executor.js";
+import { executeCorpforgeNativeSession } from "./native-session-executor.js";
 import { buildNativeCompletionContract } from "./completion-contracts.js";
-import { CrewforgeControlPlanePort } from "./crewforge-control-plane-port.js";
+import { CorpforgeControlPlanePort } from "./corpforge-control-plane-port.js";
 import { prepareNativeHeartbeatRun } from "./prepare-native-run.js";
 import { PROVIDER_LIMIT_RESUME_KEY_PREFIX, registerProviderLimitResumeWork, requestProviderLimitResumeRetry } from "./provider-limit-resume.js";
 import { createDeliveryWorkCoordinator } from "../delivery-work-coordinator.js";
@@ -60,7 +60,7 @@ describe("native provider capacity failure persistence", () => {
       companyId,
       name: "Native capacity agent",
       status: "active",
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: { provider: "codex", model: "gpt-5.6-luna" },
     });
   });
@@ -142,7 +142,7 @@ describe("native provider capacity failure persistence", () => {
       .where(eq(heartbeatRuns.id, runId));
 
     const execution: NativeExecutionInputV1 = {
-      schema: "crewforge.native-execution-input.v1",
+      schema: "corpforge.native-execution-input.v1",
       binding: {
         companyId,
         runId,
@@ -173,14 +173,14 @@ describe("native provider capacity failure persistence", () => {
       completionContract: {
         id: contract.id,
         sha256: contract.canonicalSha256,
-        schemaVersion: "crewforge.completion-contract.v1",
+        schemaVersion: "corpforge.completion-contract.v1",
         contract: completionInput,
       },
       interactionResponses: [],
       credentialBindings: [],
     };
     const event: PrpEvent = {
-      schema: "crewforge.prp.event.v1",
+      schema: "corpforge.prp.event.v1",
       runId,
       normalizedSessionId: native.normalizedSessionId,
       turnId: native.turnId,
@@ -208,7 +208,7 @@ describe("native provider capacity failure persistence", () => {
     if (options.replayed) {
       // Model a controller crash after the event commit but before its
       // observational callback or failure coordinator could run.
-      const priorPort = new CrewforgeControlPlanePort(db, {
+      const priorPort = new CorpforgeControlPlanePort(db, {
         companyId,
         issueId,
         runId,
@@ -239,7 +239,7 @@ describe("native provider capacity failure persistence", () => {
         },
       );
     await expect(
-      executeCrewforgeNativeSession({
+      executeCorpforgeNativeSession({
         db,
         execution,
         runnerInstanceId: native.runnerInstanceId,
@@ -338,7 +338,7 @@ describe("native provider capacity failure persistence", () => {
         code: "RUNTIME",
         message: "ACP agent reported a terminal limit failure.",
         providerFailure: {
-          schema: "crewforge.provider-failure.v1",
+          schema: "corpforge.provider-failure.v1",
           provider: "anthropic",
           phase: "turn",
           category: "quota_exhausted",
@@ -360,7 +360,7 @@ describe("native provider capacity failure persistence", () => {
       evidence: expect.objectContaining({ providerLimitResetAt: resetAt.toISOString() }) });
     // The hold says when work resumes, not that its session state is ambiguous.
     expect(hold.nextAction).toBe(`The provider usage limit resets at ${resetAt.toISOString()}. `
-      + "Crewforge will retry this task then; Retry starts it sooner if usage capacity is already restored.");
+      + "CorpForge will retry this task then; Retry starts it sooner if usage capacity is already restored.");
 
     // A hold saved by the previous release names no reset and calls the state ambiguous.
     const { providerLimitResetAt: _reset, ...oldEvidence } = hold.evidence;
@@ -375,7 +375,7 @@ describe("native provider capacity failure persistence", () => {
     expect(await holdFor(issueId)).toMatchObject({ nextAction: hold.nextAction,
       evidence: expect.objectContaining({ providerLimitResetAt: resetAt.toISOString() }) });
 
-    // At the reset Crewforge asks for the same Retry the accountable user would.
+    // At the reset CorpForge asks for the same Retry the accountable user would.
     const afterReset = new Date(resetAt.getTime() + 1000);
     const outcome = await requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id }, afterReset);
     expect(outcome).toMatchObject({ requested: true });
@@ -439,7 +439,7 @@ describe("native provider capacity failure persistence", () => {
     const outcome = await requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id },
       new Date(resetAt.getTime() + 1000));
     expect(outcome).toEqual({ requested: false, reason: "no_accountable_user" });
-    expect((await holdFor(issueId)).nextAction).toBe("Crewforge did not retry this task after the provider usage limit "
+    expect((await holdFor(issueId)).nextAction).toBe("CorpForge did not retry this task after the provider usage limit "
       + "reset because no user is accountable for the run. Retry the task when usage capacity is available.");
   });
 
@@ -479,10 +479,10 @@ describe("native provider capacity failure persistence", () => {
     const unreadable = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: `user-${randomUUID()}` });
     await db.delete(heartbeatRunEvents).where(eq(heartbeatRunEvents.runId, unreadable.runId));
     const unreadableHold = await holdFor(unreadable.issueId);
-    expect(unreadableHold.nextAction).toContain("Crewforge will retry this task then");
+    expect(unreadableHold.nextAction).toContain("CorpForge will retry this task then");
     await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: unreadableHold.id }, afterReset))
       .resolves.toEqual({ requested: false, reason: "reset_unknown" });
-    expect((await holdFor(unreadable.issueId)).nextAction).toBe("Crewforge did not retry this task after the provider "
+    expect((await holdFor(unreadable.issueId)).nextAction).toBe("CorpForge did not retry this task after the provider "
       + "usage limit reset because the provider's reset could no longer be read. Retry the task when usage capacity is available.");
     // The hold's run no longer failed for the usage limit.
     const changed = await failTurn({ payload: weeklyLimit(resetAt), responsibleUserId: `user-${randomUUID()}` });
@@ -490,7 +490,7 @@ describe("native provider capacity failure persistence", () => {
     const changedHold = await holdFor(changed.issueId);
     await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: changedHold.id }, afterReset))
       .resolves.toEqual({ requested: false, reason: "source_run_mismatch" });
-    expect((await holdFor(changed.issueId)).nextAction).toBe("Crewforge did not retry this task after the provider "
+    expect((await holdFor(changed.issueId)).nextAction).toBe("CorpForge did not retry this task after the provider "
       + "usage limit reset because the failed run no longer matches this hold. Retry the task when usage capacity is available.");
   });
 
@@ -511,7 +511,7 @@ describe("native provider capacity failure persistence", () => {
     const [third] = await db.insert(agentWakeupRequests).values(earlierRetry(issueId)).returning();
     await expect(requestProviderLimitResumeRetry(db, { companyId, actionId: hold.id }, afterReset))
       .resolves.toEqual({ requested: false, reason: "automatic_retry_budget_used" });
-    expect((await holdFor(issueId)).nextAction).toBe("Crewforge did not retry this task after the provider usage limit "
+    expect((await holdFor(issueId)).nextAction).toBe("CorpForge did not retry this task after the provider usage limit "
       + "reset because three automatic Retries in a row did not restore usage. Retry the task when usage capacity is available.");
     expect(third.id).toBeTruthy();
 

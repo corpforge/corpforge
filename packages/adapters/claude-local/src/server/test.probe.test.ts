@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
 
 const {
   ensureAdapterExecutionTargetDirectory,
@@ -38,13 +38,13 @@ const {
       };
     }),
     describeAdapterExecutionTarget: vi.fn(() => "Daytona"),
-    resolveAdapterExecutionTargetCwd: vi.fn(() => "/home/daytona/crewforge-workspace"),
+    resolveAdapterExecutionTargetCwd: vi.fn(() => "/home/daytona/corpforge-workspace"),
   };
 });
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
@@ -63,7 +63,7 @@ const sandboxTarget: AdapterExecutionTarget = {
   kind: "remote",
   transport: "sandbox",
   providerKey: "daytona",
-  remoteCwd: "/home/daytona/crewforge-workspace",
+  remoteCwd: "/home/daytona/corpforge-workspace",
   runner: {
     execute: async () => ({
       exitCode: 0,
@@ -78,23 +78,23 @@ const sandboxTarget: AdapterExecutionTarget = {
 };
 
 const initLine =
-  '{"type":"system","subtype":"init","cwd":"/home/daytona/crewforge-workspace","session_id":"abc","tools":["Bash","Read"]}';
+  '{"type":"system","subtype":"init","cwd":"/home/daytona/corpforge-workspace","session_id":"abc","tools":["Bash","Read"]}';
 
-// The probe materializes a managed Claude config seed under CREWFORGE_HOME; keep it out of the
-// developer's real ~/.crewforge.
-let isolatedCrewforgeHome: string | null = null;
-let savedCrewforgeHome: string | undefined;
+// The probe materializes a managed Claude config seed under CORPFORGE_HOME; keep it out of the
+// developer's real ~/.corpforge.
+let isolatedCorpforgeHome: string | null = null;
+let savedCorpforgeHome: string | undefined;
 
 beforeAll(async () => {
-  savedCrewforgeHome = process.env.CREWFORGE_HOME;
-  isolatedCrewforgeHome = await mkdtemp(path.join(os.tmpdir(), "crewforge-probe-home-"));
-  process.env.CREWFORGE_HOME = isolatedCrewforgeHome;
+  savedCorpforgeHome = process.env.CORPFORGE_HOME;
+  isolatedCorpforgeHome = await mkdtemp(path.join(os.tmpdir(), "corpforge-probe-home-"));
+  process.env.CORPFORGE_HOME = isolatedCorpforgeHome;
 });
 
 afterAll(async () => {
-  if (savedCrewforgeHome === undefined) delete process.env.CREWFORGE_HOME;
-  else process.env.CREWFORGE_HOME = savedCrewforgeHome;
-  if (isolatedCrewforgeHome) await rm(isolatedCrewforgeHome, { recursive: true, force: true }).catch(() => undefined);
+  if (savedCorpforgeHome === undefined) delete process.env.CORPFORGE_HOME;
+  else process.env.CORPFORGE_HOME = savedCorpforgeHome;
+  if (isolatedCorpforgeHome) await rm(isolatedCorpforgeHome, { recursive: true, force: true }).catch(() => undefined);
 });
 
 afterEach(() => {
@@ -592,7 +592,7 @@ describe("claude CLI local hello probe hardening", () => {
   let savedEnv: Record<string, string | undefined> = {};
 
   beforeEach(async () => {
-    tempDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-cli-localprobe-"));
+    tempDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-cli-localprobe-"));
     // Windows resolves executables through PATHEXT, so the fake needs an extension.
     const isWindows = process.platform === "win32";
     claudePath = path.join(tempDir, isWindows ? "claude.cmd" : "claude");
@@ -607,7 +607,7 @@ describe("claude CLI local hello probe hardening", () => {
     }
     // The mocked cwd resolver returns a sandbox path; the local probe reads it
     // as the cwd, so no host directory is touched.
-    resolveAdapterExecutionTargetCwd.mockReturnValue("/home/daytona/crewforge-workspace");
+    resolveAdapterExecutionTargetCwd.mockReturnValue("/home/daytona/corpforge-workspace");
   });
 
   afterEach(async () => {
@@ -665,7 +665,7 @@ describe("claude CLI local hello probe hardening", () => {
     ["claude-opus-5-5", "2.1.280"],
     ["claude-sonnet-5-5", "2.1.284"],
   ])("warns without executing %s when runtime PATH selects a different executable", async (model, minimumVersion) => {
-    const runtimeDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-cli-runtime-path-"));
+    const runtimeDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-cli-runtime-path-"));
     const runtimeClaudePath = path.join(runtimeDir, "claude");
     await writeFile(runtimeClaudePath, "#!/bin/sh\nexit 0\n");
     await chmod(runtimeClaudePath, 0o755);
@@ -711,6 +711,6 @@ describe("claude CLI local hello probe hardening", () => {
 
     const targetCheck = result.checks.find((check) => check.code === "claude_environment_target");
     expect(targetCheck).toBeTruthy();
-    expect(targetCheck?.message).toContain("Crewforge host");
+    expect(targetCheck?.message).toContain("CorpForge host");
   });
 });

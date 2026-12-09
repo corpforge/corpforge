@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	defaultRuntimeCommandPath = "/run/crewforge/runtime-command.json"
+	defaultRuntimeCommandPath = "/run/corpforge/runtime-command.json"
 )
 
 func main() {

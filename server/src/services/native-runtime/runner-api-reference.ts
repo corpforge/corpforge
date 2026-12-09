@@ -199,7 +199,7 @@ export const runnerApiReference: Record<string, { section: string; description?:
           "payload": {
             "version": 1,
             "questionSet": {
-              "schema": "crewforge.question_set.v1",
+              "schema": "corpforge.question_set.v1",
               "questions": [
                 {
                   "id": "responsibility",
@@ -222,7 +222,7 @@ export const runnerApiReference: Record<string, { section: string; description?:
           "payload": {
             "version": 1,
             "questionSet": {
-              "schema": "crewforge.question_set.v1",
+              "schema": "corpforge.question_set.v1",
               "questions": [
                 {
                   "id": "responsibility",
@@ -517,16 +517,16 @@ export const runnerApiReference: Record<string, { section: string; description?:
       },
       {
         "body": {
-          "name": "Crewforge Mobile App",
+          "name": "CorpForge Mobile App",
           "description": "Ship iOS + Android client",
           "status": "planned",
           "goalIds": [
             "{goalId}"
           ],
           "workspace": {
-            "name": "crewforge-mobile",
-            "cwd": "/Users/me/crewforge-mobile",
-            "repoUrl": "https://github.com/acme/crewforge-mobile",
+            "name": "corpforge-mobile",
+            "cwd": "/Users/me/corpforge-mobile",
+            "repoUrl": "https://github.com/acme/corpforge-mobile",
             "repoRef": "main",
             "isPrimary": true
           }
@@ -534,7 +534,7 @@ export const runnerApiReference: Record<string, { section: string; description?:
       },
       {
         "body": {
-          "name": "Crewforge Mobile App",
+          "name": "CorpForge Mobile App",
           "description": "Ship iOS + Android client",
           "status": "planned"
         }
@@ -555,8 +555,8 @@ export const runnerApiReference: Record<string, { section: string; description?:
     "examples": [
       {
         "body": {
-          "cwd": "/Users/me/crewforge-mobile",
-          "repoUrl": "https://github.com/acme/crewforge-mobile",
+          "cwd": "/Users/me/corpforge-mobile",
+          "repoUrl": "https://github.com/acme/corpforge-mobile",
           "repoRef": "main",
           "isPrimary": true
         }
@@ -671,7 +671,7 @@ export const runnerApiReference: Record<string, { section: string; description?:
           "role": "researcher",
           "reportsTo": "{manager-agent-id}",
           "capabilities": "Market research, competitor analysis",
-          "adapterType": "crewforge_runner",
+          "adapterType": "corpforge_runner",
           "inheritRuntimeFrom": "caller",
           "instructionsBundle": {
             "entryFile": "AGENTS.md",
@@ -692,7 +692,7 @@ export const runnerApiReference: Record<string, { section: string; description?:
           "instructionsBundle": {
             "entryFile": "AGENTS.md",
             "files": {
-              "AGENTS.md": "# Marketing Analyst\nResearch markets and competitors. Report findings with sources to your manager. Follow the Crewforge operational skill.\n"
+              "AGENTS.md": "# Marketing Analyst\nResearch markets and competitors. Report findings with sources to your manager. Follow the CorpForge operational skill.\n"
             }
           },
           "runtimeConfig": {

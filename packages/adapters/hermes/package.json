@@ -1,21 +1,21 @@
 {
-  "name": "@crewforge/hermes-crewforge-adapter",
+  "name": "@corpforge/hermes-corpforge-adapter",
   "version": "0.3.1",
-  "description": "Crewforge adapters for Hermes Agent local CLI and Hermes Gateway HTTP/SSE runs",
+  "description": "CorpForge adapters for Hermes Agent local CLI and Hermes Gateway HTTP/SSE runs",
   "type": "module",
   "license": "MIT",
-  "author": "Crewforge",
+  "author": "CorpForge",
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/adapters/hermes"
   },
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
-  "homepage": "https://github.com/enrik-0/crewforge/tree/master/packages/adapters/hermes#readme",
+  "homepage": "https://github.com/corpforge/corpforge/tree/master/packages/adapters/hermes#readme",
   "keywords": [
-    "crewforge",
+    "corpforge",
     "hermes",
     "hermes-agent",
     "ai-agent",
@@ -34,7 +34,7 @@
     "./gateway/cli": "./src/gateway/cli/index.ts",
     "./gateway/ui-parser": "./gateway-ui-parser.cjs"
   },
-  "crewforge": {
+  "corpforge": {
     "adapterUiParser": "1.0.0"
   },
   "publishConfig": {
@@ -99,7 +99,7 @@
     "clean": "node ../../../scripts/fsx.mjs rm dist"
   },
   "dependencies": {
-    "@crewforge/adapter-utils": "workspace:*",
+    "@corpforge/adapter-utils": "workspace:*",
     "picocolors": "^1.1.1"
   },
   "devDependencies": {

@@ -1,7 +1,7 @@
-import { ADAPTER_AGNOSTIC_KEYS, type Agent } from "@crewforge/shared";
+import { ADAPTER_AGNOSTIC_KEYS, type Agent } from "@corpforge/shared";
 
 export interface AgentConfigOverlay {
-  runner?: import("@crewforge/shared").AgentRunnerChoice;
+  runner?: import("@corpforge/shared").AgentRunnerChoice;
   identity: Record<string, unknown>;
   adapterType?: string;
   adapterConfig: Record<string, unknown>;

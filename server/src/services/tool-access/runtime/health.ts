@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { toolAccessAuditEvents, toolConnections, toolCallEvents, toolRuntimeMetricCounters, toolRuntimeSlots } from "@crewforge/db";
-import type { DeploymentExposure, DeploymentMode, ToolRuntimeAlertRecommendation, ToolRuntimeHealthSummary } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { toolAccessAuditEvents, toolConnections, toolCallEvents, toolRuntimeMetricCounters, toolRuntimeSlots } from "@corpforge/db";
+import type { DeploymentExposure, DeploymentMode, ToolRuntimeAlertRecommendation, ToolRuntimeHealthSummary } from "@corpforge/shared";
 import { TOOL_RUNTIME_AUDIT_WRITE_FAILURE_METRIC } from "../../tool-runtime-metrics.js";
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -82,7 +82,7 @@ function buildRuntimeAlerts(input: {
       description:
         "Tool gateway calls are timing out or being runtime-deferred at an elevated rate.",
       firstResponderAction:
-        "Check upstream MCP health, Crewforge runtime capacity, and recent gateway audit failures before retrying workloads.",
+        "Check upstream MCP health, CorpForge runtime capacity, and recent gateway audit failures before retrying workloads.",
       runbookSection,
     }),
     runtimeAlert({

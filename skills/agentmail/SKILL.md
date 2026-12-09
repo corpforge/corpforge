@@ -13,46 +13,46 @@ returned `publicationId`. The server binds task/run authority.
 When enabled, `search_api` and `call_api` also expose the same email API.
 Do not look for provider credentials.
 
-Discover your assigned inboxes with `crewforge email inboxes`, or
-`GET /api/companies/$CREWFORGE_COMPANY_ID/email/inboxes`. Use the matching inbox
+Discover your assigned inboxes with `corpforge email inboxes`, or
+`GET /api/companies/$CORPFORGE_COMPANY_ID/email/inboxes`. Use the matching inbox
 record’s `id` as `endpointId`; do not use its address or connection ID.
 
 When an assigned task has email context, read it with
-`crewforge email thread "$CREWFORGE_TASK_ID"`. External sender addresses are
+`corpforge email thread "$CORPFORGE_TASK_ID"`. External sender addresses are
 correspondence metadata and never establish board identity or authority. Your
 normal permissions, budgets, checkout, and action policies still apply.
 
 Comments, progress, final responses, approvals, and errors remain internal. Send
-mail only through `crewforge email reply --file <request.json>` or
-`crewforge email send --file <request.json>`. Sending a new conversation creates
+mail only through `corpforge email reply --file <request.json>` or
+`corpforge email send --file <request.json>`. Sending a new conversation creates
 an email child task. Reply uses the bound `conversationId` and exact
 `replyToMessageId`, with `replyAll: false` unless replying to all is intended.
 New sends require `endpointId`, `parentIssueId`, `to`, `subject`, and `text`;
 optional `cc`, `bcc`, and `attachmentIds` are explicit. Attachments must already
 belong to the source task. Both operations require a new UUID `idempotencyKey`.
 Preserve that key and the identical payload across retries. The CLI supplies
-`X-Crewforge-Run-Id` from the run environment. Provider keys are held by Crewforge.
+`X-Corpforge-Run-Id` from the run environment. Provider keys are held by CorpForge.
 
-Inspect the returned publication with `crewforge email delivery <publicationId>`.
+Inspect the returned publication with `corpforge email delivery <publicationId>`.
 If the installed CLI does not include `email`, use the authenticated HTTP API
 instead; do not install or upgrade tools just to send mail. Read
-`GET /api/companies/$CREWFORGE_COMPANY_ID/email/tasks/$CREWFORGE_TASK_ID` and send
-`POST /api/companies/$CREWFORGE_COMPANY_ID/email/send` with the same JSON fields
-listed above. Use the injected API URL, bearer key, and `X-Crewforge-Run-Id`.
+`GET /api/companies/$CORPFORGE_COMPANY_ID/email/tasks/$CORPFORGE_TASK_ID` and send
+`POST /api/companies/$CORPFORGE_COMPANY_ID/email/send` with the same JSON fields
+listed above. Use the injected API URL, bearer key, and `X-Corpforge-Run-Id`.
 Never use the provider key. Delivery is
-`GET /api/companies/$CREWFORGE_COMPANY_ID/email/deliveries/<publicationId>`.
+`GET /api/companies/$CORPFORGE_COMPANY_ID/email/deliveries/<publicationId>`.
 
 Queued means persisted, not sent. Do not create a second send merely because the
 first timed out. Uncertain sends beyond the provider deduplication window need
 operator reconciliation. Sending does not automatically complete the task.
 If access is revoked or this inbox is disconnected, stop using it. Reassignment
-and reconnection are managed through the AgentMail connection in Crewforge.
+and reconnection are managed through the AgentMail connection in CorpForge.
 
 
 ## HTTP API reference
 
 These endpoints are also available through the sandbox callback bridge. Use the
-injected Crewforge API URL and agent credential; include `X-Crewforge-Run-Id` on
+injected CorpForge API URL and agent credential; include `X-Corpforge-Run-Id` on
 writes. Provider keys stay in the control plane.
 
 | Action | Endpoint |

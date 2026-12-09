@@ -1,4 +1,4 @@
-import type { heartbeatRuns, nativeRunFinalizations } from "@crewforge/db";
+import type { heartbeatRuns, nativeRunFinalizations } from "@corpforge/db";
 import type { LocalOwnerStamp } from "../owner-proof.js";
 
 /**

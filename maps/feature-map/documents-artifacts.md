@@ -57,7 +57,7 @@ Upload files** or drop files anywhere in that panel. On mobile, open
 
 Open `/artifacts` and its grouping, search, and media controls.
 
-## Driving it with Playwright and the Crewforge CLI
+## Driving it with Playwright and the CorpForge CLI
 
 Preconditions: follow the [baseline](./README.md#before-driving-a-journey). Use a task with a text document, a small attachment, and a generated work product. Use nonsensitive fixture files.
 

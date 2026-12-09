@@ -21,7 +21,7 @@ Probe a hypothetical change (the file need not actually be modified):
 
 ```sh
 node scripts/ci/vitest-impact-report.mjs \
-  --project @crewforge/ui --file ui/src/pages/Inbox.tsx \
+  --project @corpforge/ui --file ui/src/pages/Inbox.tsx \
   --output /tmp/inbox-impact.json
 ```
 
@@ -31,7 +31,7 @@ the event's base SHA, as the existing CI planner does:
 
 ```sh
 node scripts/ci/vitest-impact-report.mjs \
-  --project @crewforge/ui --project @crewforge/server \
+  --project @corpforge/ui --project @corpforge/server \
   --base BASE_SHA --output /tmp/pr-impact.json
 ```
 
@@ -82,7 +82,7 @@ There are concrete missing edges in this repository:
 - `ui/src/pages/apps/chat/chat-ui-contract.test.ts` reads `Inbox.tsx` through
   `readFileSync`. It is absent from the six-file selection even though changes
   to Inbox can break its assertions.
-- `server/src/__tests__/crewforge-skill-utils.test.ts` reads `docs/api/issues.md`
+- `server/src/__tests__/corpforge-skill-utils.test.ts` reads `docs/api/issues.md`
   through `fs.readFile`. Changing that document selects zero server tests.
 
 A deliberate negative control confirmed the first missing edge: temporarily

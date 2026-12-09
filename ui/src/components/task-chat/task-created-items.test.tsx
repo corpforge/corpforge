@@ -1,14 +1,14 @@
 // @vitest-environment node
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { Issue } from "@crewforge/shared";
+import type { Issue } from "@corpforge/shared";
 import { taskCreatedItems } from "./task-created-items";
 import { TaskChatTaskCreatedCard } from "./TaskChatTaskCreatedCard";
 
 vi.mock("@/lib/router", () => ({ Link: ({ to, children, ...props }: { to: string; children: React.ReactNode }) => <a href={to} {...props}>{children}</a> }));
 
 const created = (overrides: Partial<Issue>): Issue => ({
-  id: "child", companyId: "company", identifier: "ONB-1", title: "Crewforge onboarding", parentId: "parent",
+  id: "child", companyId: "company", identifier: "ONB-1", title: "CorpForge onboarding", parentId: "parent",
   createdByAgentId: "agent", createdAt: new Date("2026-11-05T12:00:00Z"), status: "todo", ...overrides,
 }) as Issue;
 

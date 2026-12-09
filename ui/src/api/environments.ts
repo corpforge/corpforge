@@ -11,7 +11,7 @@ import type {
   FinishEnvironmentCustomImageSetupSession,
   StartEnvironmentCustomImageSetupSession,
   CreateEnvironmentCustomImageTerminalSessionToken,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { api, type RequestOptions } from "./client";
 
 export interface EnvironmentCustomImageOverview {

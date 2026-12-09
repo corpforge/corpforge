@@ -1,15 +1,15 @@
-CREATE OR REPLACE FUNCTION crewforge_invalidate_company_agent_runtimes(p_company uuid) RETURNS void
+CREATE OR REPLACE FUNCTION corpforge_invalidate_company_agent_runtimes(p_company uuid) RETURNS void
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE candidate uuid;
 BEGIN
   FOR candidate IN SELECT id FROM agents WHERE company_id = p_company
     AND status NOT IN ('pending_approval', 'terminated') ORDER BY id FOR UPDATE LOOP
-    PERFORM crewforge_record_agent_runtime(p_company, candidate);
+    PERFORM corpforge_record_agent_runtime(p_company, candidate);
   END LOOP;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_company_agent_runtimes_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_company_agent_runtimes_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE column_name text; changed boolean := false;
 BEGIN
@@ -21,42 +21,42 @@ BEGIN
   END IF;
   IF TG_OP = 'UPDATE' AND (to_jsonb(OLD) - ARRAY['updated_at', 'created_at']) IS NOT DISTINCT FROM
     (to_jsonb(NEW) - ARRAY['updated_at', 'created_at']) THEN RETURN NEW; END IF;
-  IF TG_OP <> 'INSERT' THEN PERFORM crewforge_invalidate_company_agent_runtimes(OLD.company_id); END IF;
+  IF TG_OP <> 'INSERT' THEN PERFORM corpforge_invalidate_company_agent_runtimes(OLD.company_id); END IF;
   IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND NEW.company_id IS DISTINCT FROM OLD.company_id) THEN
-    PERFORM crewforge_invalidate_company_agent_runtimes(NEW.company_id);
+    PERFORM corpforge_invalidate_company_agent_runtimes(NEW.company_id);
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_agent_selects_runtime_skill(config jsonb, adapter text, skill_key text, skill_slug text) RETURNS boolean
+CREATE OR REPLACE FUNCTION corpforge_agent_selects_runtime_skill(config jsonb, adapter text, skill_key text, skill_slug text) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
-  SELECT (adapter <> 'crewforge_runner' AND skill_key IN
-    ('enrik-0/crewforge/crewforge', 'enrik-0/crewforge/complain', 'enrik-0/crewforge/suggestion-box')) OR
-    EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(config#>'{crewforgeSkillSync,desiredSkills}') = 'array'
-      THEN config#>'{crewforgeSkillSync,desiredSkills}' ELSE '[]'::jsonb END) choice
+  SELECT (adapter <> 'corpforge_runner' AND skill_key IN
+    ('corpforge/corpforge/corpforge', 'corpforge/corpforge/complain', 'corpforge/corpforge/suggestion-box')) OR
+    EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(config#>'{corpforgeSkillSync,desiredSkills}') = 'array'
+      THEN config#>'{corpforgeSkillSync,desiredSkills}' ELSE '[]'::jsonb END) choice
       WHERE lower(trim(CASE WHEN jsonb_typeof(choice) = 'string' THEN choice#>>'{}' ELSE choice->>'key' END)) = ANY(ARRAY[
         lower(skill_key), lower(regexp_replace(skill_key, '.*/', '')),
-        lower(CASE WHEN skill_key LIKE 'enrik-0/crewforge/%' THEN skill_slug
+        lower(CASE WHEN skill_key LIKE 'corpforge/corpforge/%' THEN skill_slug
           ELSE skill_slug || '--' || left(encode(sha256(convert_to(skill_key, 'UTF8')), 'hex'), 10) END)]));
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_invalidate_skill_source_runtimes(p_company uuid, sources uuid[]) RETURNS void
+CREATE OR REPLACE FUNCTION corpforge_invalidate_skill_source_runtimes(p_company uuid, sources uuid[]) RETURNS void
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE candidate uuid;
 BEGIN
   FOR candidate IN SELECT a.id FROM agents a WHERE a.company_id = p_company
     AND a.status NOT IN ('pending_approval', 'terminated') AND EXISTS (
       SELECT 1 FROM company_skills s WHERE s.company_id = p_company AND s.access_source_id = ANY(sources)
-        AND crewforge_agent_selects_runtime_skill(a.adapter_config, a.adapter_type, s.key, s.slug))
+        AND corpforge_agent_selects_runtime_skill(a.adapter_config, a.adapter_type, s.key, s.slug))
     ORDER BY a.id FOR UPDATE LOOP
-    PERFORM crewforge_record_agent_runtime(p_company, candidate);
+    PERFORM corpforge_record_agent_runtime(p_company, candidate);
   END LOOP;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_skill_access_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_skill_access_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE previous jsonb; current jsonb; column_name text; changed boolean := false; company uuid; sources uuid[];
 BEGIN
@@ -81,13 +81,13 @@ BEGIN
         THEN ARRAY[(previous->>'id')::uuid, (current->>'id')::uuid]
         ELSE ARRAY[(previous->>'project_id')::uuid, (current->>'project_id')::uuid] END);
   END IF;
-  PERFORM crewforge_invalidate_skill_source_runtimes(company, sources);
+  PERFORM corpforge_invalidate_skill_source_runtimes(company, sources);
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_skill_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_skill_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE previous jsonb; current jsonb; keys text[]; company uuid; candidate uuid;
 BEGIN
@@ -104,63 +104,63 @@ BEGIN
   SELECT array_agg(DISTINCT lower(reference)) INTO keys FROM (
     SELECT row->>'key' AS reference FROM unnest(ARRAY[previous, current]) row
     UNION ALL SELECT regexp_replace(row->>'key', '.*/', '') FROM unnest(ARRAY[previous, current]) row
-    UNION ALL SELECT CASE WHEN row->>'key' LIKE 'enrik-0/crewforge/%' THEN row->>'slug'
+    UNION ALL SELECT CASE WHEN row->>'key' LIKE 'corpforge/corpforge/%' THEN row->>'slug'
       ELSE (row->>'slug') || '--' || left(encode(sha256(convert_to(row->>'key', 'UTF8')), 'hex'), 10) END
       FROM unnest(ARRAY[previous, current]) row
   ) refs WHERE reference IS NOT NULL;
   FOR candidate IN SELECT a.id FROM agents a WHERE a.company_id = company
     AND a.status NOT IN ('pending_approval', 'terminated') AND (
-      (a.adapter_type <> 'crewforge_runner' AND keys && ARRAY['enrik-0/crewforge/crewforge', 'enrik-0/crewforge/complain', 'enrik-0/crewforge/suggestion-box']) OR
-      EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.adapter_config#>'{crewforgeSkillSync,desiredSkills}') = 'array'
-        THEN a.adapter_config#>'{crewforgeSkillSync,desiredSkills}' ELSE '[]'::jsonb END) choice
+      (a.adapter_type <> 'corpforge_runner' AND keys && ARRAY['corpforge/corpforge/corpforge', 'corpforge/corpforge/complain', 'corpforge/corpforge/suggestion-box']) OR
+      EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.adapter_config#>'{corpforgeSkillSync,desiredSkills}') = 'array'
+        THEN a.adapter_config#>'{corpforgeSkillSync,desiredSkills}' ELSE '[]'::jsonb END) choice
         WHERE lower(trim(CASE WHEN jsonb_typeof(choice) = 'string' THEN choice#>>'{}' ELSE choice->>'key' END)) = ANY(keys)))
     ORDER BY a.id FOR UPDATE LOOP
-    PERFORM crewforge_record_agent_runtime(company, candidate);
+    PERFORM corpforge_record_agent_runtime(company, candidate);
   END LOOP;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_skill_runtime_changed ON company_skills;
-CREATE CONSTRAINT TRIGGER crewforge_skill_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON company_skills
+DROP TRIGGER IF EXISTS corpforge_skill_runtime_changed ON company_skills;
+CREATE CONSTRAINT TRIGGER corpforge_skill_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON company_skills
   DEFERRABLE INITIALLY IMMEDIATE
-  FOR EACH ROW EXECUTE FUNCTION crewforge_skill_runtime_changed();
+  FOR EACH ROW EXECUTE FUNCTION corpforge_skill_runtime_changed();
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_skill_policy_runtime_changed ON company_skill_policies;
-CREATE TRIGGER crewforge_skill_policy_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON company_skill_policies
-  FOR EACH ROW EXECUTE FUNCTION crewforge_company_agent_runtimes_changed();
+DROP TRIGGER IF EXISTS corpforge_skill_policy_runtime_changed ON company_skill_policies;
+CREATE TRIGGER corpforge_skill_policy_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON company_skill_policies
+  FOR EACH ROW EXECUTE FUNCTION corpforge_company_agent_runtimes_changed();
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_skill_source_runtime_changed ON project_skill_sources;
-CREATE TRIGGER crewforge_skill_source_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON project_skill_sources
-  FOR EACH ROW EXECUTE FUNCTION crewforge_skill_access_runtime_changed('project_id', 'source_id', 'active');
+DROP TRIGGER IF EXISTS corpforge_skill_source_runtime_changed ON project_skill_sources;
+CREATE TRIGGER corpforge_skill_source_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON project_skill_sources
+  FOR EACH ROW EXECUTE FUNCTION corpforge_skill_access_runtime_changed('project_id', 'source_id', 'active');
 
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_skill_source_access_runtime_changed ON company_skill_sources;
-CREATE TRIGGER crewforge_skill_source_access_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON company_skill_sources
-  FOR EACH ROW EXECUTE FUNCTION crewforge_skill_access_runtime_changed('access_scope', 'removed_at');
+DROP TRIGGER IF EXISTS corpforge_skill_source_access_runtime_changed ON company_skill_sources;
+CREATE TRIGGER corpforge_skill_source_access_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON company_skill_sources
+  FOR EACH ROW EXECUTE FUNCTION corpforge_skill_access_runtime_changed('access_scope', 'removed_at');
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_project_access_runtime_changed ON project_access_members;
-CREATE TRIGGER crewforge_project_access_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON project_access_members
-  FOR EACH ROW EXECUTE FUNCTION crewforge_skill_access_runtime_changed();
+DROP TRIGGER IF EXISTS corpforge_project_access_runtime_changed ON project_access_members;
+CREATE TRIGGER corpforge_project_access_runtime_changed AFTER INSERT OR UPDATE OR DELETE ON project_access_members
+  FOR EACH ROW EXECUTE FUNCTION corpforge_skill_access_runtime_changed();
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_project_privacy_runtime_changed ON projects;
-CREATE TRIGGER crewforge_project_privacy_runtime_changed AFTER UPDATE ON projects
-  FOR EACH ROW EXECUTE FUNCTION crewforge_skill_access_runtime_changed('visibility', 'privacy_owner_user_id', 'personal_owner_user_id', 'execution_workspace_policy');
+DROP TRIGGER IF EXISTS corpforge_project_privacy_runtime_changed ON projects;
+CREATE TRIGGER corpforge_project_privacy_runtime_changed AFTER UPDATE ON projects
+  FOR EACH ROW EXECUTE FUNCTION corpforge_skill_access_runtime_changed('visibility', 'privacy_owner_user_id', 'personal_owner_user_id', 'execution_workspace_policy');
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION crewforge_skill_pins_runtime_changed() RETURNS trigger
+CREATE OR REPLACE FUNCTION corpforge_skill_pins_runtime_changed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE company uuid;
 BEGIN
   IF coalesce(OLD.experimental->'enableBetaSkills', 'false'::jsonb) IS DISTINCT FROM coalesce(NEW.experimental->'enableBetaSkills', 'false'::jsonb) THEN
     FOR company IN SELECT DISTINCT company_id FROM agents ORDER BY company_id LOOP
-      PERFORM crewforge_invalidate_company_agent_runtimes(company);
+      PERFORM corpforge_invalidate_company_agent_runtimes(company);
     END LOOP;
   END IF;
   RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
-DROP TRIGGER IF EXISTS crewforge_skill_pins_runtime_changed ON instance_settings;
-CREATE TRIGGER crewforge_skill_pins_runtime_changed AFTER UPDATE ON instance_settings
-  FOR EACH ROW EXECUTE FUNCTION crewforge_skill_pins_runtime_changed();
+DROP TRIGGER IF EXISTS corpforge_skill_pins_runtime_changed ON instance_settings;
+CREATE TRIGGER corpforge_skill_pins_runtime_changed AFTER UPDATE ON instance_settings
+  FOR EACH ROW EXECUTE FUNCTION corpforge_skill_pins_runtime_changed();

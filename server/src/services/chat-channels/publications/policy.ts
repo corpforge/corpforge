@@ -2,10 +2,10 @@ import type { LifecycleRuntimeFence } from "../runtime-types.js";
 
 import {
   chatPublications,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   SafeChatPublicationPayload,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
   function isExplicitOperatorPublication(
     publication: Pick<typeof chatPublications.$inferSelect, "idempotencyKey">,

@@ -3,8 +3,8 @@ import { Router, type Request, type Response } from "express";
 import multer from "multer";
 import createDOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
-import type { Db } from "@crewforge/db";
-import { ASSET_NAMESPACE_RULE, createAssetImageMetadataSchema } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { ASSET_NAMESPACE_RULE, createAssetImageMetadataSchema } from "@corpforge/shared";
 import type { StorageService } from "../storage/types.js";
 import { assetService, logActivity } from "../services/index.js";
 import {

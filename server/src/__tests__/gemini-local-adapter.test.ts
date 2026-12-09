@@ -3,9 +3,9 @@ import {
   isGeminiTurnLimitResult,
   isGeminiSessionUnrecoverableError,
   parseGeminiJsonl,
-} from "@crewforge/adapter-gemini-local/server";
-import { parseGeminiStdoutLine } from "@crewforge/adapter-gemini-local/ui";
-import { printGeminiStreamEvent } from "@crewforge/adapter-gemini-local/cli";
+} from "@corpforge/adapter-gemini-local/server";
+import { parseGeminiStdoutLine } from "@corpforge/adapter-gemini-local/ui";
+import { printGeminiStreamEvent } from "@corpforge/adapter-gemini-local/cli";
 
 describe("gemini_local parser", () => {
   it("extracts session, summary, usage, cost, and terminal error message from v0.38 stream-json output", () => {

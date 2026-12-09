@@ -33,7 +33,7 @@ test("stripAnsi keeps plain text, line breaks and non-ASCII characters", () => {
 test("statusPageUrl shows a coloured log as plain, escaped text", () => {
   const html = decode(
     statusPageUrl({
-      title: "El servidor de Crewforge se ha detenido",
+      title: "El servidor de CorpForge se ha detenido",
       log: `${ESC}[32mINFO${ESC}[39m: <started>\n${ESC}[90m[db]${ESC}[39m ready`,
     }),
   );

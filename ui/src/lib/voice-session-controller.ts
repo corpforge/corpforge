@@ -1,5 +1,5 @@
-import { VOICE_RESULT_NOTIFICATION, VOICE_REPEAT_NOTIFICATION } from "@crewforge/shared";
-export { VOICE_RESULT_NOTIFICATION, VOICE_REPEAT_NOTIFICATION } from "@crewforge/shared";
+import { VOICE_RESULT_NOTIFICATION, VOICE_REPEAT_NOTIFICATION } from "@corpforge/shared";
+export { VOICE_RESULT_NOTIFICATION, VOICE_REPEAT_NOTIFICATION } from "@corpforge/shared";
 import type { VoiceControlState } from "../components/voice/VoiceControls";
 import { updateVoiceTranscript, type VoiceTranscriptEntry, type VoiceTranscriptUpdate } from "./voice-transcript";
 

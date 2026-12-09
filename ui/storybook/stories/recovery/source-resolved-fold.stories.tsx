@@ -54,11 +54,11 @@ function DefaultPanel() {
 }
 
 const meta = {
-  id: "crewforge-source-resolved-fold",
-  title: "Projects and execution/Recovery/Crewforge/Source-resolved Fold",
+  id: "corpforge-source-resolved-fold",
+  title: "Projects and execution/Recovery/CorpForge/Source-resolved Fold",
   component: DefaultPanel,
   parameters: { layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "recovery/diagnosis",
         "recovery/source-action"

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   agents, agentWakeupRequests, assets, companies, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, heartbeatRuns, issueAttachments,
   issueComments, issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
 import { appendHeartbeatRunEvent } from "../heartbeat-run-events.js";
 import { undeliveredLegacyUserCommentIds } from "../explicit-native-continuation.js";
@@ -20,14 +20,14 @@ describe.skipIf(!support.supported)("first-turn queued input", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
   let db: ReturnType<typeof createDb>;
   beforeAll(async () => {
-    database = await startEmbeddedPostgresTestDatabase("crewforge-first-turn-queued-input-");
+    database = await startEmbeddedPostgresTestDatabase("corpforge-first-turn-queued-input-");
     db = createDb(database.connectionString);
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
   afterAll(async () => { await db?.$client.end(); await database?.cleanup(); });
 
   async function seed() {
     const [company] = await db.insert(companies).values({ name: "First turn", issuePrefix: `F${randomUUID().slice(0, 4)}` }).returning();
-    const [agent] = await db.insert(agents).values({ companyId: company!.id, name: "Codie", adapterType: "crewforge_runner" }).returning();
+    const [agent] = await db.insert(agents).values({ companyId: company!.id, name: "Codie", adapterType: "corpforge_runner" }).returning();
     const issueId = randomUUID();
     const runId = await startRun(company!.id, agent!.id, issueId);
     await db.insert(issues).values({ id: issueId, companyId: company!.id, title: "Fix the reports", status: "in_progress",
@@ -48,8 +48,8 @@ describe.skipIf(!support.supported)("first-turn queued input", () => {
       authorType: "user", authorUserId: USER, body }).returning();
     const [existing] = await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.status, "deferred_issue_execution"))
       .then(rows => rows.filter(row => row.companyId === f.companyId));
-    const ids = [...((existing?.payload?._crewforgeWakeContext as { wakeCommentIds?: string[] } | undefined)?.wakeCommentIds ?? []), comment!.id];
-    const payload = { issueId: f.issueId, commentId: comment!.id, _crewforgeWakeContext: { issueId: f.issueId, taskId: f.issueId,
+    const ids = [...((existing?.payload?._corpforgeWakeContext as { wakeCommentIds?: string[] } | undefined)?.wakeCommentIds ?? []), comment!.id];
+    const payload = { issueId: f.issueId, commentId: comment!.id, _corpforgeWakeContext: { issueId: f.issueId, taskId: f.issueId,
       wakeReason: "issue_commented", source: "issue.comment", wakeCommentId: comment!.id, wakeCommentIds: ids } };
     if (existing) await db.update(agentWakeupRequests).set({ payload }).where(eq(agentWakeupRequests.id, existing.id));
     else await db.insert(agentWakeupRequests).values({ companyId: f.companyId, agentId: f.agentId, source: "automation",
@@ -172,7 +172,7 @@ describe.skipIf(!support.supported)("first-turn queued input", () => {
     await db.insert(issueAttachments).values({ companyId: f.companyId, issueId: f.issueId, assetId: asset!.id,
       issueCommentId: withFile });
     const [wake] = await db.select().from(agentWakeupRequests).where(eq(agentWakeupRequests.companyId, f.companyId));
-    const queuedIds = (wake!.payload?._crewforgeWakeContext as { wakeCommentIds: string[] }).wakeCommentIds;
+    const queuedIds = (wake!.payload?._corpforgeWakeContext as { wakeCommentIds: string[] }).wakeCommentIds;
     // Interrupt keeps its meaning for this queue: the first turn cannot take all of it.
     expect(await firstTurnTakesAllQueuedComments(db, { companyId: f.companyId, issueId: f.issueId, responsibleUserId: USER,
       commentIds: queuedIds })).toBe(false);

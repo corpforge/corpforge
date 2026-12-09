@@ -1,4 +1,4 @@
-import { isAgentCreatedIssue, type ExternalObjectSummary, type Issue } from "@crewforge/shared";
+import { isAgentCreatedIssue, type ExternalObjectSummary, type Issue } from "@corpforge/shared";
 
 export type IssueFilterWorkspaceLookup = {
   mode?: string | null;

@@ -7,7 +7,7 @@ import type {
   IssueAttachment,
   IssueDocument,
   IssueWorkProduct,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   buildReRunRequest,
   buildCreateRunRequest,
@@ -121,7 +121,7 @@ function makeArtifactWorkProduct(
     executionWorkspaceId: null,
     runtimeServiceId: null,
     type: "artifact",
-    provider: "crewforge",
+    provider: "corpforge",
     externalId: null,
     title: overrides.title ?? `Artifact ${id}`,
     url: null,

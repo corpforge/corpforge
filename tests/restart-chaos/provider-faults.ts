@@ -2,7 +2,7 @@
  * Provider message faults (PV1 delay, PV2 drop, PV3 duplicate): the third fault
  * family, next to control-plane restarts (K*) and storage faults (ST*). The
  * provider stays alive; one chosen protocol message on the real path between the
- * Crewforge runner and the Codex app-server is late, missing or repeated.
+ * CorpForge runner and the Codex app-server is late, missing or repeated.
  *
  * Seam: `provider-shim/codex-resolve-hook.mjs` is loaded into the wave's server
  * through NODE_OPTIONS. It answers the server's lookup of
@@ -153,14 +153,14 @@ export function describeProviderFault(rule: ProviderFaultRule): string {
 
 /** The Codex executable product code would resolve for this checkout (mirrors codex-command.ts). */
 export function resolveRealCodex(repositoryRoot: string): { command: string; version: string; manifestPath: string } {
-  const runnerRequire = createRequire(path.join(repositoryRoot, "packages/crewforge-runner/package.json"));
+  const runnerRequire = createRequire(path.join(repositoryRoot, "packages/corpforge-runner/package.json"));
   let manifestPath: string;
   try {
     const bridge = runnerRequire.resolve("@agentclientprotocol/codex-acp/package.json");
     manifestPath = createRequire(bridge).resolve("@openai/codex/package.json");
   } catch {
     try {
-      const adapter = runnerRequire.resolve("@crewforge/adapter-codex-local/server");
+      const adapter = runnerRequire.resolve("@corpforge/adapter-codex-local/server");
       manifestPath = createRequire(createRequire(adapter).resolve("@agentclientprotocol/codex-acp/package.json")).resolve("@openai/codex/package.json");
     } catch {
       manifestPath = runnerRequire.resolve("@openai/codex/package.json");

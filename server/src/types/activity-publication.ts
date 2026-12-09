@@ -1,4 +1,4 @@
-import type { PluginEvent } from "@crewforge/plugin-sdk";
+import type { PluginEvent } from "@corpforge/plugin-sdk";
 
 export interface ActivityPublication {
   companyId: string;

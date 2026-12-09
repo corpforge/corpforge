@@ -107,7 +107,7 @@ export function ConnectModelPreview({
           <OnboardingHeading
             center
             title="Connect a model"
-            lede="Crewforge works with your existing subscription or API keys."
+            lede="CorpForge works with your existing subscription or API keys."
           />
         </div>
 

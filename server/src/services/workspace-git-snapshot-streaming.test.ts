@@ -4,9 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, expect, it } from "vitest";
-import { disposeGitWorkspaceSnapshot, readGitWorkspaceSnapshot, runLocalGit, setExpensiveWorkspaceGitExecutor, type GitWorkspaceSnapshot } from "@crewforge/adapter-utils/git-workspace-sync";
-import { isPathManifest, workspacePaths } from "@crewforge/adapter-utils/workspace-manifest";
-import { prepareSandboxManagedRuntime, type PreparedSandboxManagedRuntime, type SandboxManagedRuntimeClient } from "@crewforge/adapter-utils/sandbox-managed-runtime";
+import { disposeGitWorkspaceSnapshot, readGitWorkspaceSnapshot, runLocalGit, setExpensiveWorkspaceGitExecutor, type GitWorkspaceSnapshot } from "@corpforge/adapter-utils/git-workspace-sync";
+import { isPathManifest, workspacePaths } from "@corpforge/adapter-utils/workspace-manifest";
+import { prepareSandboxManagedRuntime, type PreparedSandboxManagedRuntime, type SandboxManagedRuntimeClient } from "@corpforge/adapter-utils/sandbox-managed-runtime";
 import { createWorkspaceGitOperationScheduler } from "./workspace-git-operation-scheduler.js";
 
 const exec = promisify(execFile);

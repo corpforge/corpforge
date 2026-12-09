@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import { activityLog, issueComments, issues, type Db } from "@crewforge/db";
-import type { IssueRelatedWorkSummary } from "@crewforge/shared";
+import { activityLog, issueComments, issues, type Db } from "@corpforge/db";
+import type { IssueRelatedWorkSummary } from "@corpforge/shared";
 import { notFound } from "../errors.js";
 import { logActivity, publishActivity, type ActivityPublication, type LogActivityInput } from "./activity-log.js";
 import type { issueReferenceService } from "./issue-references.js";

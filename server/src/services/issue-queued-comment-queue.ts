@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { IssueComment, IssueQueuedCommentQueue } from "@crewforge/shared";
+import type { IssueComment, IssueQueuedCommentQueue } from "@corpforge/shared";
 
-const QUEUE_CONTEXT_KEY = "_crewforgeWakeContext";
+const QUEUE_CONTEXT_KEY = "_corpforgeWakeContext";
 const QUEUE_IDS_KEY = "wakeCommentIds";
 
 function record(value: unknown): Record<string, unknown> {
@@ -101,28 +101,28 @@ export function withQueuedCommentIdsInRunContext(
 
   // These projections are generated immediately before dispatch. Any queue
   // mutation must force them to be rebuilt from the canonical comment ids.
-  delete context.crewforgeWake;
-  delete context.crewforgeWakeComment;
-  delete context.crewforgeTaskMarkdown;
-  delete context.crewforgeTaskMarkdownCompact;
-  delete context.crewforgeTaskMarkdownAssignment;
-  delete context.crewforgeTaskMarkdownAssignmentCompact;
-  delete context.crewforgeTurnContext;
+  delete context.corpforgeWake;
+  delete context.corpforgeWakeComment;
+  delete context.corpforgeTaskMarkdown;
+  delete context.corpforgeTaskMarkdownCompact;
+  delete context.corpforgeTaskMarkdownAssignment;
+  delete context.corpforgeTaskMarkdownAssignmentCompact;
+  delete context.corpforgeTurnContext;
   return context;
 }
 
-export type QueuedCommentQueueProtocol = "crewforge_runner_v1" | "legacy";
+export type QueuedCommentQueueProtocol = "corpforge_runner_v1" | "legacy";
 
 export type QueuedCommentQueueSteeringDecision =
   | { protocol: QueuedCommentQueueProtocol; kind: "unsupported" }
   | { protocol: QueuedCommentQueueProtocol; kind: "temporarily_unavailable" }
   /** Only the caller can probe the live runner. `steeringRunId` names the run to probe. */
-  | { protocol: "crewforge_runner_v1"; kind: "probe"; steeringRunId: string };
+  | { protocol: "corpforge_runner_v1"; kind: "probe"; steeringRunId: string };
 
 /**
  * Decides the queue protocol and the steering answer for one queued-comment
  * queue, from plain facts. This is the one place that resolves the
- * `crewforge_runner_v1`/`legacy` protocol and the steering answer; every
+ * `corpforge_runner_v1`/`legacy` protocol and the steering answer; every
  * caller that builds a queue response must call this function instead of
  * repeating the rule.
  *
@@ -146,7 +146,7 @@ export function decideQueuedCommentQueueSteering(facts: {
   // Use the run's immutable dispatch choice, never the agent's mutable settings.
   const preparingNative = facts.state === "deferred" && facts.activeRun?.runtimeMode === "legacy" &&
     facts.activeRun.runtimeModeResolvedAt === null &&
-    record(facts.activeRun.runnerProfileJson?.adapterDispatch).adapterType === "crewforge_runner";
+    record(facts.activeRun.runnerProfileJson?.adapterDispatch).adapterType === "corpforge_runner";
   const persistedRuntimeMode = preparingNative ? null :
     facts.state === "queued"
       ? facts.queueRunRuntimeMode
@@ -156,11 +156,11 @@ export function decideQueuedCommentQueueSteering(facts: {
 
   const protocol: QueuedCommentQueueProtocol =
     preparingNative || persistedRuntimeMode === "native"
-      || (persistedRuntimeMode === null && facts.assignedAgentAdapterType === "crewforge_runner")
-      ? "crewforge_runner_v1"
+      || (persistedRuntimeMode === null && facts.assignedAgentAdapterType === "corpforge_runner")
+      ? "corpforge_runner_v1"
       : "legacy";
 
-  if (protocol !== "crewforge_runner_v1") {
+  if (protocol !== "corpforge_runner_v1") {
     return { protocol, kind: "unsupported" };
   }
 

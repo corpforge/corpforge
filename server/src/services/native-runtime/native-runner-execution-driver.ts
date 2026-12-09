@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
-import { resolveCrewforgeRunnerTransport, type CrewforgeRunnerTransport } from "@crewforge/adapter-utils/runner-connectivity";
-import type { RunnerExecutionDriver } from "../../vendor/crewforge-runner/index.js";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
+import { resolveCorpforgeRunnerTransport, type CorpforgeRunnerTransport } from "@corpforge/adapter-utils/runner-connectivity";
+import type { RunnerExecutionDriver } from "../../vendor/corpforge-runner/index.js";
 import { registerRunnerPrpAuthority } from "../../realtime/runner-prp-ws.js";
 import { connectRunnerPrpIngress } from "../../realtime/runner-prp-outbound.js";
 import type { NativeRunTrace } from "./native-run-trace.js";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { nativeRunnerCheckpointRegistration } from "./native-runner-checkpoint.js";
-import { readEnvironmentRunnerIngressFailure, type PluginEnvironmentRunnerIngressFailure } from "@crewforge/plugin-sdk";
+import { readEnvironmentRunnerIngressFailure, type PluginEnvironmentRunnerIngressFailure } from "@corpforge/plugin-sdk";
 
 export class NativeRunnerIngressAcquisitionError extends Error {
   constructor(readonly failure: PluginEnvironmentRunnerIngressFailure) {
@@ -73,8 +73,8 @@ export function resolveRemoteRunnerTransportMode(input: {
 type RemotePreparation = Pick<NativeRunnerExecutionDriverInput,
   "target" | "runnerIngressAuthorized" | "runnerPublicUrl" | "runnerCaBundlePath" | "prepareRemote"> & { runId: string };
 
-async function resolveOutboundTransport(input: RemotePreparation): Promise<CrewforgeRunnerTransport> {
-  const transport = await resolveCrewforgeRunnerTransport({ target: input.target, runId: input.runId,
+async function resolveOutboundTransport(input: RemotePreparation): Promise<CorpforgeRunnerTransport> {
+  const transport = await resolveCorpforgeRunnerTransport({ target: input.target, runId: input.runId,
     localConnectUrl: "ws://127.0.0.1/unused", runnerPublicUrl: input.runnerPublicUrl,
     runnerCaBundlePath: input.runnerCaBundlePath, runnerIngressAuthorized: input.runnerIngressAuthorized === true });
   if (transport.mode === "direct_outbound" && transport.caBundlePath && !existsSync(transport.caBundlePath)) {
@@ -139,7 +139,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
             });
             await input.onLog?.(
               "stderr",
-              "[crewforge-runner] transport mode=local_loopback state=connecting\n",
+              "[corpforge-runner] transport mode=local_loopback state=connecting\n",
             );
             const registration = await measureNativeRunnerSpan(
               input.trace,
@@ -164,7 +164,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
             target: input.target,
             runnerIngressAuthorized: input.runnerIngressAuthorized === true,
           });
-          let transport: CrewforgeRunnerTransport;
+          let transport: CorpforgeRunnerTransport;
           if (requiredMode === "dial_wss") {
             // Validate eligibility before staging any artifact.
             transport = await measureNativeRunnerSpan(
@@ -190,7 +190,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
                 input.trace,
                 "runner.ingress.acquire",
                 () =>
-                  resolveCrewforgeRunnerTransport({
+                  resolveCorpforgeRunnerTransport({
                     target: input.target,
                     runId: attachmentIdentity?.runId ?? input.binding.runId,
                     localConnectUrl: "ws://127.0.0.1/unused",
@@ -216,14 +216,14 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
               mode: transport.mode,
               connectionOwner:
                 transport.mode === "provider_ingress"
-                  ? "crewforge"
+                  ? "corpforge"
                   : "runnerd",
             },
           });
 
           await input.onLog?.(
             "stderr",
-            `[crewforge-runner] transport mode=${transport.mode} state=connecting\n`,
+            `[corpforge-runner] transport mode=${transport.mode} state=connecting\n`,
           );
 
           if (transport.mode === "direct_outbound") {
@@ -289,7 +289,7 @@ export function createNativeRunnerExecutionDriver(input: NativeRunnerExecutionDr
                     onStateChange: (state, failureCode) => {
                       void input.onLog?.(
                         "stderr",
-                        `[crewforge-runner] transport mode=provider_ingress state=${state}${failureCode ? ` failure=${failureCode}` : ""}\n`,
+                        `[corpforge-runner] transport mode=provider_ingress state=${state}${failureCode ? ` failure=${failureCode}` : ""}\n`,
                       );
                     },
                   });

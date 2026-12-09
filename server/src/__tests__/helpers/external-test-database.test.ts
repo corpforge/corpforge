@@ -10,12 +10,12 @@ describe('external test database guard', () => {
     expect(resolveExternalTestDatabaseUrl('TEST_DB', url)).toBe(url);
   });
   it.each([
-    'postgres://user:synthetic@localhost/crewforge',
+    'postgres://user:synthetic@localhost/corpforge',
     'postgres://user:synthetic@localhost/',
-    'postgres://user:synthetic@localhost/skills_test?database=crewforge',
-    'postgres://user:synthetic@localhost/skills_test?dbname=crewforge',
+    'postgres://user:synthetic@localhost/skills_test?database=corpforge',
+    'postgres://user:synthetic@localhost/skills_test?dbname=corpforge',
     'postgres://user:synthetic@localhost/skills_test?options=-csearch_path=public',
-    'postgres://user:synthetic@localhost/skills_test%2Fcrewforge',
+    'postgres://user:synthetic@localhost/skills_test%2Fcorpforge',
     'https://localhost/skills_test',
     'not a URL',
   ])('rejects an unsafe target without exposing its URL', url => {

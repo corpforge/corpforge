@@ -4,7 +4,7 @@ import { notifyStatusCardIssueChange } from "./status-card-notifications.js";
 import { notifyIssueRecovery } from "./issue-recovery-notifications.js";
 import { createHash } from "node:crypto";
 import { and, asc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   agentWakeupRequests,
   agents,
@@ -18,8 +18,8 @@ import {
   issueThreadInteractions,
   issueWatchdogs,
   issueWorkProducts,
-} from "@crewforge/db";
-import type { IssueWatchdog, IssueWatchdogSummary } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { IssueWatchdog, IssueWatchdogSummary } from "@corpforge/shared";
 import { conflict, notFound } from "../errors.js";
 import { parseObject } from "../adapters/utils.js";
 import { logActivity } from "./activity-log.js";
@@ -611,7 +611,7 @@ function issueIdFromRunContext(contextSnapshot: unknown) {
 
 function issueIdFromWakePayload(payload: unknown) {
   const parsed = parseObject(payload);
-  const nested = parseObject(parsed._crewforgeWakeContext);
+  const nested = parseObject(parsed._corpforgeWakeContext);
   return readNonEmptyString(parsed.issueId) ??
     readNonEmptyString(parsed.taskId) ??
     readNonEmptyString(nested.issueId) ??
@@ -1060,8 +1060,8 @@ export function taskWatchdogService(db: Db, deps: TaskWatchdogServiceDeps = {}) 
           or(
             inArray(sql`${agentWakeupRequests.payload}->>'issueId'`, subtreeIssueIds),
             inArray(sql`${agentWakeupRequests.payload}->>'taskId'`, subtreeIssueIds),
-            inArray(sql`${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'issueId'`, subtreeIssueIds),
-            inArray(sql`${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'taskId'`, subtreeIssueIds),
+            inArray(sql`${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'issueId'`, subtreeIssueIds),
+            inArray(sql`${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'taskId'`, subtreeIssueIds),
           ),
         )),
       reader
@@ -1277,8 +1277,8 @@ export function taskWatchdogService(db: Db, deps: TaskWatchdogServiceDeps = {}) 
           inArray(agentWakeupRequests.status, [...TASK_WATCHDOG_WAKE_REQUEST_STATUSES]),
           sql`(${agentWakeupRequests.payload}->>'issueId' = ${issueId}
             OR ${agentWakeupRequests.payload}->>'taskId' = ${issueId}
-            OR ${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'issueId' = ${issueId}
-            OR ${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'taskId' = ${issueId})`,
+            OR ${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'issueId' = ${issueId}
+            OR ${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'taskId' = ${issueId})`,
         ))
         .limit(1)
         .then((rows) => rows[0] ?? null),

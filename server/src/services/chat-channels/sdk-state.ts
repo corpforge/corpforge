@@ -3,11 +3,11 @@ import {
   eq,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatSdkState,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import type {
   ChatSdkStateCompareAndSetInput,

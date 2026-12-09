@@ -1,4 +1,4 @@
-import type { IssueCommentPresentation } from "@crewforge/shared";
+import type { IssueCommentPresentation } from "@corpforge/shared";
 import type { SystemNoticeTone } from "../components/SystemNotice";
 
 /**

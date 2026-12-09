@@ -8,7 +8,7 @@ import type {
   RoutineRunSummary,
   RoutineTrigger,
   RoutineTriggerSecretMaterial,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { activityApi } from "./activity";
 import { api } from "./client";
 

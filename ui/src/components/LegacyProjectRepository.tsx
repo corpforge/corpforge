@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ProjectWorkspace } from "@crewforge/shared";
+import type { ProjectWorkspace } from "@corpforge/shared";
 import { Link } from "lucide-react";
 import { projectsApi } from "@/api/projects";
 import { describeError } from "@/api/errors";

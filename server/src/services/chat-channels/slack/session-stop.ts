@@ -18,7 +18,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   agentWakeupRequests,
@@ -30,13 +30,13 @@ import {
   chatExternalPrincipals,
   heartbeatRuns,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   SafeChatPublicationPayload,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   isUuidLike,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import { logger } from "../../../middleware/logger.js";
 
@@ -258,8 +258,8 @@ export function createSlackSessionStop(db: Db, options: SlackSessionStopOptions)
               or(
                 sql`${agentWakeupRequests.payload}->>'issueId' = ${issue.id}`,
                 sql`${agentWakeupRequests.payload}->>'taskId' = ${issue.id}`,
-                sql`${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'issueId' = ${issue.id}`,
-                sql`${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'taskId' = ${issue.id}`,
+                sql`${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'issueId' = ${issue.id}`,
+                sql`${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'taskId' = ${issue.id}`,
               ),
             ),
           )
@@ -573,8 +573,8 @@ export function createSlackSessionStop(db: Db, options: SlackSessionStopOptions)
               or(
                 sql`${agentWakeupRequests.payload}->>'issueId' = ${issue.id}`,
                 sql`${agentWakeupRequests.payload}->>'taskId' = ${issue.id}`,
-                sql`${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'issueId' = ${issue.id}`,
-                sql`${agentWakeupRequests.payload}->'_crewforgeWakeContext'->>'taskId' = ${issue.id}`,
+                sql`${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'issueId' = ${issue.id}`,
+                sql`${agentWakeupRequests.payload}->'_corpforgeWakeContext'->>'taskId' = ${issue.id}`,
               ),
             ),
           )
@@ -615,7 +615,7 @@ export function createSlackSessionStop(db: Db, options: SlackSessionStopOptions)
                 eq(agents.id, payload.assignedAgentId),
               ),
             )
-            .then((rows) => rows[0]?.name ?? "Crewforge agent");
+            .then((rows) => rows[0]?.name ?? "CorpForge agent");
           await stageAuthorizedTaskControlPublication(tx, {
             companyId: current.companyId,
             conversationId: conversation.id,

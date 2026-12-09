@@ -8,8 +8,8 @@ import {
   companies,
   companyMemberships,
   type Db,
-} from "@crewforge/db";
-import type { GitHubAppRegistrationInput } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { GitHubAppRegistrationInput } from "@corpforge/shared";
 import { badRequest, conflict, forbidden, notFound } from "../errors.js";
 import { githubBotRequest } from "./chat-github-client.js";
 import { logActivity } from "./activity-log.js";

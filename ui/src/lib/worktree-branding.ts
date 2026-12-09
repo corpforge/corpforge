@@ -53,36 +53,36 @@ function pickReadableTextColor(background: string): string {
 
 /**
  * True when the UI is served by an isolated git-worktree preview instance
- * (`CREWFORGE_IN_WORKTREE=true` on the server). Unlike {@link getWorktreeUiBranding}
+ * (`CORPFORGE_IN_WORKTREE=true` on the server). Unlike {@link getWorktreeUiBranding}
  * this only depends on the enabled flag, so it stays reliable even if the
  * worktree name/color branding is absent.
  */
 export function isWorktreeRuntime(): boolean {
-  return readMetaContent("crewforge-worktree-enabled") === "true";
+  return readMetaContent("corpforge-worktree-enabled") === "true";
 }
 
 /**
  * Runtime instance id of the worktree preview serving this UI, injected by the
- * server as a `<meta name="crewforge-instance-id">` tag. Returns null outside a
+ * server as a `<meta name="corpforge-instance-id">` tag. Returns null outside a
  * worktree or when the server did not surface the id. Used by the experimental
  * "Run tasks in this worktree" card to fail closed when a copied settings row
  * was armed in a different instance.
  */
 export function getWorktreeInstanceId(): string | null {
-  return readMetaContent("crewforge-instance-id");
+  return readMetaContent("corpforge-instance-id");
 }
 
 export function getWorktreeUiBranding(): WorktreeUiBranding | null {
-  if (readMetaContent("crewforge-worktree-enabled") !== "true") return null;
+  if (readMetaContent("corpforge-worktree-enabled") !== "true") return null;
 
-  const name = readMetaContent("crewforge-worktree-name");
-  const color = normalizeHexColor(readMetaContent("crewforge-worktree-color"));
+  const name = readMetaContent("corpforge-worktree-name");
+  const color = normalizeHexColor(readMetaContent("corpforge-worktree-color"));
   if (!name || !color) return null;
 
   return {
     enabled: true,
     name,
     color,
-    textColor: normalizeHexColor(readMetaContent("crewforge-worktree-text-color")) ?? pickReadableTextColor(color),
+    textColor: normalizeHexColor(readMetaContent("corpforge-worktree-text-color")) ?? pickReadableTextColor(color),
   };
 }

@@ -1,4 +1,4 @@
-import type { Environment, InstanceExecutionMode } from "@crewforge/shared";
+import type { Environment, InstanceExecutionMode } from "@corpforge/shared";
 
 /**
  * Provider key (== plugin driverKey) of the first-party Kubernetes sandbox

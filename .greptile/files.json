@@ -10,7 +10,7 @@
     },
     {
       "path": "rules/pull-request-review.mdc",
-      "description": "Existing Crewforge review guidance for PR descriptions, UI evidence, and growth of large source files."
+      "description": "Existing CorpForge review guidance for PR descriptions, UI evidence, and growth of large source files."
     },
     {
       "path": "rules/product-harness-responsibility.mdc",
@@ -34,8 +34,8 @@
         "server/src/**",
         "packages/adapter-utils/src/**",
         "packages/adapters/*/src/**",
-        "packages/crewforge-runner/src/**",
-        "packages/crewforge-runner/runner/**"
+        "packages/corpforge-runner/src/**",
+        "packages/corpforge-runner/runner/**"
       ]
     },
     {
@@ -75,24 +75,24 @@
         "packages/adapter-utils/src/**",
         "packages/adapters/*/src/**",
         "packages/plugins/*/src/**",
-        "packages/crewforge-runner/src/**",
-        "packages/crewforge-runner/runner/**"
+        "packages/corpforge-runner/src/**",
+        "packages/corpforge-runner/runner/**"
       ]
     },
     {
       "path": "rules/acpx-profile-identity.mdc",
       "description": "ACPX provider identity model: provider digests attest upstream releases, the pack contract digest covers Runner source and the shared ACPX layer, and profile versions change only for deliberate resets.",
       "scope": [
-        "packages/crewforge-runner/acpx-profiles.json",
-        "packages/crewforge-runner/cursor-contract.json",
-        "packages/crewforge-runner/cursor-distributions.json",
-        "packages/crewforge-runner/antigravity-distributions.json",
-        "packages/crewforge-runner/scripts/acpx-release-attestations.mjs",
-        "packages/crewforge-runner/scripts/generate-acpx-profiles.mjs",
-        "packages/crewforge-runner/scripts/contracts/**",
-        "packages/crewforge-runner/src/drivers/acpx/**",
-        "packages/crewforge-runner/src/providers/**",
-        "packages/crewforge-runner/protocol/**"
+        "packages/corpforge-runner/acpx-profiles.json",
+        "packages/corpforge-runner/cursor-contract.json",
+        "packages/corpforge-runner/cursor-distributions.json",
+        "packages/corpforge-runner/antigravity-distributions.json",
+        "packages/corpforge-runner/scripts/acpx-release-attestations.mjs",
+        "packages/corpforge-runner/scripts/generate-acpx-profiles.mjs",
+        "packages/corpforge-runner/scripts/contracts/**",
+        "packages/corpforge-runner/src/drivers/acpx/**",
+        "packages/corpforge-runner/src/providers/**",
+        "packages/corpforge-runner/protocol/**"
       ]
     },
     {
@@ -113,7 +113,7 @@
         "server/src/services/heartbeat/run-state.ts",
         "server/src/services/runner-revision-mismatch.ts",
         "server/src/services/sandbox-provider-runtime.ts",
-        "packages/crewforge-runner/**",
+        "packages/corpforge-runner/**",
         "packages/adapter-utils/src/acpx-engine/**",
         "docker/daytona-runner/**",
         "packages/db/src/schema/native_*.ts",

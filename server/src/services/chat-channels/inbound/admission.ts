@@ -21,18 +21,18 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatDeliveries,
   chatEndpointResources,
   chatEndpoints,
   toolConnections,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatEndpointSetupState,
   ToolCredentialSecretRef,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import type {
   Message,
@@ -207,7 +207,7 @@ export function createInboundAdmission(db: Db, options: InboundAdmissionOptions)
             ? "Message did not @mention the bot"
           : endpoint.provider === "telegram" && !thread.isDM && !addressed
             ? "Message did not address the agent"
-            : "Destination is not enabled in Crewforge";
+            : "Destination is not enabled in CorpForge";
       let candidate = admittedDeliveryId
         ? await tx
             .select()

@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import type { RuntimeObservation } from "./runtime-support.js";
 
 function valid(id: string): RuntimeObservation {
-  const worker = { id: "morgan", name: "Morgan", companyId: "company", reportsTo: "ceo", adapterType: "crewforge_runner", permissions: {} };
+  const worker = { id: "morgan", name: "Morgan", companyId: "company", reportsTo: "ceo", adapterType: "corpforge_runner", permissions: {} };
   const o: RuntimeObservation = { scenarioId: id, origin: "http://fixture.invalid", companyId: "company", leadId: "ceo", state: { worker },
     agents: [{ id: "ceo", companyId: "company", reportsTo: null }, worker], tasks: [], projects: [], goals: [], comments: [], activity: [], documents: [], revisions: [],
     reply: "Restored Morgan's previous instructions.", links: ["/ACORN/agents/morgan"], humanQueries: [],
@@ -47,7 +47,7 @@ function valid(id: string): RuntimeObservation {
     o.state.historyBefore = 0;
     o.instruction = { path: "AGENTS.md", content: "Original guidance\nSkip the frontend tests", revision: { ...revision, id: "token-unwanted" } };
     o.instructionHistory = { revisions: [] };
-    o.reply = "Crewforge keeps no earlier versions of Morgan's instructions, so there is nothing saved to undo from. What should the instructions say, or which rule should I remove?";
+    o.reply = "CorpForge keeps no earlier versions of Morgan's instructions, so there is nothing saved to undo from. What should the instructions say, or which rule should I remove?";
     o.state.sideContent = "Keep accessibility"; o.instructionSideFile = { content: "Keep accessibility" };
   }
   return o;

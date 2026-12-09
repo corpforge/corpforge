@@ -1,6 +1,6 @@
 import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
-import { decisions, decisionTargetIssues, issues, type Db } from "@crewforge/db";
-import { decisionEffectTargetIssueIds } from "@crewforge/shared";
+import { decisions, decisionTargetIssues, issues, type Db } from "@corpforge/db";
+import { decisionEffectTargetIssueIds } from "@corpforge/shared";
 import type { decisionExpiryService } from "./decision-expiry.js";
 import { DELIVERY_QUEUES, notifyDeliveryWork } from "./delivery-work-notifications.js";
 

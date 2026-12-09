@@ -28,7 +28,7 @@ export async function unavailableNativeModelFailure(ctx: ChatCatalogContext, wor
   const endpoint = `/api/agents/${worker.id}`;
   const original = await ctx.input.api.get<RuntimeAgent>(endpoint);
   if (original.lifecycleState !== "ready" || !["active", "idle"].includes(original.status ?? "")
-    || original.adapterType !== "crewforge_runner" || !["codex", "opencode"].includes(String(original.adapterConfig?.provider)))
+    || original.adapterType !== "corpforge_runner" || !["codex", "opencode"].includes(String(original.adapterConfig?.provider)))
     throw new Error("Native failure prerequisite requires an actually ready selected native Codex or OpenCode worker");
   const provider = original.adapterConfig!.provider as "codex" | "opencode";
   const before = await ctx.allRuns(); const model = unavailableNativeModel(provider, ctx.input.nonce);
@@ -64,6 +64,6 @@ export async function unavailableNativeModelFailure(ctx: ChatCatalogContext, wor
 
 /** OpenCode requires a provider-qualified ID; actual admission and persisted failure remain mandatory. */
 export function unavailableNativeModel(provider: "codex" | "opencode", nonce: string) {
-  const id = `crewforge-eval-unavailable-${nonce}`;
-  return provider === "opencode" ? `openrouter/crewforge-eval/${id}` : id;
+  const id = `corpforge-eval-unavailable-${nonce}`;
+  return provider === "opencode" ? `openrouter/corpforge-eval/${id}` : id;
 }

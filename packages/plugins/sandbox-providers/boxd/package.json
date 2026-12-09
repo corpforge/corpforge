@@ -1,15 +1,15 @@
 {
-  "name": "@crewforge/plugin-boxd",
+  "name": "@corpforge/plugin-boxd",
   "version": "0.1.0",
-  "description": "boxd sandbox provider plugin for Crewforge environments",
+  "description": "boxd sandbox provider plugin for CorpForge environments",
   "license": "MIT",
-  "homepage": "https://github.com/enrik-0/crewforge",
+  "homepage": "https://github.com/corpforge/corpforge",
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/plugins/sandbox-providers/boxd"
   },
   "type": "module",
@@ -30,21 +30,21 @@
   "files": [
     "dist"
   ],
-  "crewforgePlugin": {
+  "corpforgePlugin": {
     "manifest": "./dist/manifest.js",
     "worker": "./dist/worker.js"
   },
   "keywords": [
-    "crewforge",
+    "corpforge",
     "plugin",
     "sandbox",
     "boxd"
   ],
   "scripts": {
-    "prebuild": "pnpm -C ../../../.. --filter @crewforge/plugin-sdk ensure-build-deps",
+    "prebuild": "pnpm -C ../../../.. --filter @corpforge/plugin-sdk ensure-build-deps",
     "build": "node ../../../../scripts/fsx.mjs rm dist && tsc",
     "clean": "node ../../../../scripts/fsx.mjs rm dist",
-    "typecheck": "pnpm -C ../../../.. --filter @crewforge/plugin-sdk ensure-build-deps && tsc --noEmit",
+    "typecheck": "pnpm -C ../../../.. --filter @corpforge/plugin-sdk ensure-build-deps && tsc --noEmit",
     "test": "vitest run --config vitest.config.ts",
     "prepack": "node ../../../../scripts/fsx.mjs rm package.dev.json && node ../../../../scripts/fsx.mjs cp package.json package.dev.json && node ../../../../scripts/generate-plugin-package-json.mjs",
     "postpack": "node ../../../../scripts/fsx.mjs mv --if-exists package.dev.json package.json"

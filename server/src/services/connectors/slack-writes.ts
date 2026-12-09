@@ -11,8 +11,8 @@ import {
   issueAttachments,
   toolInvocations,
   type Db,
-} from "@crewforge/db";
-import { SLACK_TOOLS } from "@crewforge/shared";
+} from "@corpforge/db";
+import { SLACK_TOOLS } from "@corpforge/shared";
 import { conflict, forbidden, HttpError, unprocessable } from "../../errors.js";
 import { getStorageService } from "../../storage/index.js";
 import {

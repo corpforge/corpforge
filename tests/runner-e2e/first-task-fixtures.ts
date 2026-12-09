@@ -1,4 +1,4 @@
-import { normalizeCrewforgeOperationalSkillPreference } from "../../packages/adapter-utils/src/server-utils.js";
+import { normalizeCorpforgeOperationalSkillPreference } from "../../packages/adapter-utils/src/server-utils.js";
 import { isDeepStrictEqual } from "node:util";
 import type { RunnerApi } from "./api.js";
 import { deleteDaytonaEnvironment, installFixtureDaytonaProvider, type LiveFixtureValues } from "./live-fixtures.js";
@@ -34,7 +34,7 @@ export async function startFirstTaskWithRuntimeBound(input: {
       "id", "companyId", "adapterType", "adapterConfig", "runtimeConfig", "permissions", "defaultEnvironmentId", "budgetMonthlyCents", "metadata",
     ].map(key => [key, agent?.[key]]))) as Record<string, any>;
     const before = snapshot(input.agent);
-    if (!before.id || !before.companyId || before.adapterType !== "crewforge_runner" || before.adapterConfig?.provider !== "codex") {
+    if (!before.id || !before.companyId || before.adapterType !== "corpforge_runner" || before.adapterConfig?.provider !== "codex") {
       throw new Error("First-task runtime bound requires the wizard's original native Codex selection");
     }
     const agentPath = `/api/agents/${encodeURIComponent(before.id)}`;
@@ -182,9 +182,9 @@ export function firstTaskNativeRuntimePatch(
   if (agent.adapterConfig?.model == null) delete config.model;
   else config.model = agent.adapterConfig.model;
   return {
-    adapterType: "crewforge_runner",
-    adapterConfig: normalizeCrewforgeOperationalSkillPreference(
-      "crewforge_runner",
+    adapterType: "corpforge_runner",
+    adapterConfig: normalizeCorpforgeOperationalSkillPreference(
+      "corpforge_runner",
       config,
     ),
   };

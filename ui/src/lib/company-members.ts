@@ -1,7 +1,7 @@
 import type { CompanyMember, CompanyUserDirectoryEntry } from "@/api/access";
 import type { InlineEntityOption } from "@/components/InlineEntitySelector";
 import type { MentionOption } from "@/components/MarkdownEditor";
-import type { Agent, Issue, Project } from "@crewforge/shared";
+import type { Agent, Issue, Project } from "@corpforge/shared";
 
 export interface CompanyUserProfile {
   label: string;

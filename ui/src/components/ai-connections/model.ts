@@ -1,6 +1,6 @@
 /** Redacted presentation contracts shared with the production API. */
-import type { AiProvider, AiAuthMethod, AiManagedConnectionSummary, AiConnectionBinding } from "@crewforge/shared";
-export type { AiProvider, AiAuthMethod, AiConnectionBinding } from "@crewforge/shared";
+import type { AiProvider, AiAuthMethod, AiManagedConnectionSummary, AiConnectionBinding } from "@corpforge/shared";
+export type { AiProvider, AiAuthMethod, AiConnectionBinding } from "@corpforge/shared";
 export type AiConnectionStatus = AiManagedConnectionSummary["status"];
 
 export const AI_PROVIDERS: Record<

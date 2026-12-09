@@ -1,4 +1,4 @@
-import type { heartbeatRuns } from "@crewforge/db";
+import type { heartbeatRuns } from "@corpforge/db";
 import { buildHeartbeatRunIssueComment } from "./heartbeat-run-summary.js";
 
 export function buildHeartbeatRunStatusLiveEventPayload(

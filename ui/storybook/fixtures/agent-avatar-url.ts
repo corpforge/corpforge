@@ -1,11 +1,11 @@
-import { agentAvatarUrl as apiAvatarUrl } from "@crewforge/shared";
+import { agentAvatarUrl as apiAvatarUrl } from "@corpforge/shared";
 
 /** Resolve against iframe.html so CSS backgrounds also work under hosted branch prefixes. */
 export const agentAvatarUrl: typeof apiAvatarUrl = (...args) => {
   const url = new URL(apiAvatarUrl(...args), "https://storybook.invalid");
   if (args[0].customAvatarAssetId) return url.pathname;
   const preset = url.pathname.slice("/api/agent-avatars/".length).replace(/\.png$/, "");
-  const background = url.searchParams.get("background") === "crewforge-dark" ? "-crewforge-dark-v1" : "";
+  const background = url.searchParams.get("background") === "corpforge-dark" ? "-corpforge-dark-v1" : "";
   const path = `./agent-avatar-images/${preset}-${url.searchParams.get("size")}-${url.searchParams.get("scale")}${background}.png`;
   // The build-time asset packer needs relative file names. Browser consumers
   // need absolute URLs because CSS custom properties use the stylesheet base.

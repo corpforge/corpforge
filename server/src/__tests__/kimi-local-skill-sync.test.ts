@@ -5,14 +5,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   listKimiSkills,
   syncKimiSkills,
-} from "@crewforge/adapter-kimi-local/server";
+} from "@corpforge/adapter-kimi-local/server";
 
 async function makeTempDir(prefix: string): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
 }
 
 describe("kimi local skill sync", () => {
-  const crewforgeKey = "enrik-0/crewforge/crewforge";
+  const corpforgeKey = "corpforge/corpforge/corpforge";
   const cleanupDirs = new Set<string>();
 
   afterEach(async () => {
@@ -20,8 +20,8 @@ describe("kimi local skill sync", () => {
     cleanupDirs.clear();
   });
 
-  it("defaults and installs the operational Crewforge skill in the Kimi skills home", async () => {
-    const kimiCodeHome = await makeTempDir("crewforge-kimi-skill-sync-");
+  it("defaults and installs the operational CorpForge skill in the Kimi skills home", async () => {
+    const kimiCodeHome = await makeTempDir("corpforge-kimi-skill-sync-");
     cleanupDirs.add(kimiCodeHome);
 
     const ctx = {
@@ -38,11 +38,11 @@ describe("kimi local skill sync", () => {
     const before = await listKimiSkills(ctx);
     expect(before.adapterType).toBe("kimi_local");
     expect(before.mode).toBe("persistent");
-    expect(before.desiredSkills).toContain(crewforgeKey);
-    expect(before.entries.find((entry) => entry.key === crewforgeKey)?.state).toBe("missing");
+    expect(before.desiredSkills).toContain(corpforgeKey);
+    expect(before.entries.find((entry) => entry.key === corpforgeKey)?.state).toBe("missing");
 
-    const after = await syncKimiSkills(ctx, [crewforgeKey]);
-    expect(after.entries.find((entry) => entry.key === crewforgeKey)?.state).toBe("installed");
-    expect((await fs.lstat(path.join(kimiCodeHome, "skills", "crewforge"))).isSymbolicLink()).toBe(true);
+    const after = await syncKimiSkills(ctx, [corpforgeKey]);
+    expect(after.entries.find((entry) => entry.key === corpforgeKey)?.state).toBe("installed");
+    expect((await fs.lstat(path.join(kimiCodeHome, "skills", "corpforge"))).isSymbolicLink()).toBe(true);
   });
 });

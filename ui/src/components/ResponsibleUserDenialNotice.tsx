@@ -2,7 +2,7 @@ import { ShieldX, UserX } from "lucide-react";
 import {
   describeResponsibleUserDenial,
   type ResponsibleUserDenialCode,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { cn } from "../lib/utils";
 
 /**

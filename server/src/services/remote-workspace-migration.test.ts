@@ -9,8 +9,8 @@ import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
 import { activityLog, agents, environments, environmentLeases, heartbeatRuns, nativeRunFinalizations, nativeRunResults, completionContracts, applyPendingMigrations, closeRegisteredClients, companies, createDb, executionWorkspaceSnapshots,
-  executionWorkspaceRepositories, executionWorkspaceRuntimeLeases, executionWorkspaces, issueRecoveryActions, issues, projects, projectWorkspaces, workspaceOperations, workspaceRuntimeServices } from "@crewforge/db";
-import { readRemoteWorkspaceAuthority } from "@crewforge/shared";
+  executionWorkspaceRepositories, executionWorkspaceRuntimeLeases, executionWorkspaces, issueRecoveryActions, issues, projects, projectWorkspaces, workspaceOperations, workspaceRuntimeServices } from "@corpforge/db";
+import { readRemoteWorkspaceAuthority } from "@corpforge/shared";
 import { createLocalDiskStorageProvider } from "../storage/local-disk-provider.js";
 import { createStorageService } from "../storage/service.js";
 import type { StorageService } from "../storage/types.js";
@@ -23,7 +23,7 @@ import * as workspaceArchive from "./remote-workspace-snapshot-archive.js";
 import { captureTaskDirectorySnapshot, removeTaskDirectoryTree } from "./isolated-task-directory-snapshot.js";
 import { captureRestorePoint, sealRestorePoint } from "./git-restore-point.js";
 import type { TaskDirectoryRestorePointRef } from "./isolated-task-directory-retention.js";
-import { resolveManagedProjectWorkspaceDir, resolveCrewforgeInstanceRoot } from "../home-paths.js";
+import { resolveManagedProjectWorkspaceDir, resolveCorpforgeInstanceRoot } from "../home-paths.js";
 import { cleanupExecutionWorkspaceArtifacts } from "./workspace-runtime.js";
 import { workspaceOperationService } from "./workspace-operations.js";
 import { resumeNativeWorkspaceSync } from "./native-runtime/native-workspace-sync.js";
@@ -46,7 +46,7 @@ const git = async (cwd: string, ...args: string[]) => (await execute("git", ["-C
   GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: os.devNull, GIT_AUTHOR_NAME: "Migration", GIT_COMMITTER_NAME: "Migration",
   GIT_AUTHOR_EMAIL: "migration@example.test", GIT_COMMITTER_EMAIL: "migration@example.test" } })).stdout.trim();
 
-const url = process.env.CREWFORGE_TEST_DATABASE_URL;
+const url = process.env.CORPFORGE_TEST_DATABASE_URL;
 if (url && !/^remote_workspace_[a-z_]*test$/.test(new URL(url).pathname.slice(1))) throw new Error("Disposable remote_workspace_*test database required");
 const support = url ? { supported: true } : await getEmbeddedPostgresTestSupport();
 describe.skipIf(!support.supported)("remote workspace migration", () => {
@@ -58,7 +58,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     else { temporary = await startEmbeddedPostgresTestDatabase("workspace-migration-"); db = createDb(temporary.connectionString); }
   }, 90_000);
   afterAll(async () => { if (url) await closeRegisteredClients(url, { scope: "database" }); else await temporary?.cleanup(); });
-  beforeEach(async () => { vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "61".repeat(32));
+  beforeEach(async () => { vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "61".repeat(32));
     root = await fs.mkdtemp(path.join(os.tmpdir(), "pc-migration-test-")); storage = createStorageService(createLocalDiskStorageProvider(path.join(root, "objects"))); });
   afterEach(async () => {
     vi.restoreAllMocks();
@@ -82,13 +82,13 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   }
   async function workspace(id: string) { return (await db.select().from(executionWorkspaces).where(eq(executionWorkspaces.id, id)))[0]!; }
   it("keeps provider-owned Runner task paths out of offline workspace migration", async () => {
-    vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const companyId = randomUUID(), agentId = randomUUID(), environmentId = randomUUID();
     const owner = { agentId, environmentId, pluginKey: "fixture.task-storage", driverKey: "tasks" };
     await db.insert(companies).values({ id: companyId, name: "Provider-owned migration", issuePrefix: "PROV" });
     await db.insert(environments).values({ id: environmentId, name: `Provider ${environmentId}`, driver: "plugin",
       config: { pluginKey: owner.pluginKey, driverKey: owner.driverKey } });
-    await db.insert(agents).values({ id: agentId, companyId, name: "Provider Runner", adapterType: "crewforge_runner" });
+    await db.insert(agents).values({ id: agentId, companyId, name: "Provider Runner", adapterType: "corpforge_runner" });
     const [issue] = await db.insert(issues).values({ companyId, title: "Provider task" }).returning();
     const [retained] = await db.insert(executionWorkspaces).values({ companyId, sourceIssueId: issue.id,
       name: "Provider path", mode: "shared_workspace", strategyType: "project_primary", providerType: "adapter_managed",
@@ -104,8 +104,8 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   });
   async function queuedFixture() {
     const original = await seed();
-    vi.stubEnv("CREWFORGE_HOME", await fs.realpath(root));
-    const cwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", original.companyId, original.issueId);
+    vi.stubEnv("CORPFORGE_HOME", await fs.realpath(root));
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", original.companyId, original.issueId);
     await fs.mkdir(path.dirname(cwd), { recursive: true }); await fs.rename(original.cwd, cwd);
     await db.update(executionWorkspaces).set({ cwd, providerRef: cwd }).where(eq(executionWorkspaces.id, original.workspaceId));
     return { ...original, cwd };
@@ -219,7 +219,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   async function pendingRepository(f: Awaited<ReturnType<typeof seed>>) {
     const [repository] = await db.insert(executionWorkspaceRepositories).values({ companyId: f.companyId,
       executionWorkspaceId: f.workspaceId, requestedByIssueId: f.issueId, repositoryIdentity: "https://example.invalid/pending.git",
-      repoUrl: "https://example.invalid/pending.git", relativePath: ".crewforge-repositories/pending", requestedRef: "HEAD",
+      repoUrl: "https://example.invalid/pending.git", relativePath: ".corpforge-repositories/pending", requestedRef: "HEAD",
       requestKey: "preserve-pending", requestKeys: ["preserve-pending"] }).returning();
     return repository!;
   }
@@ -230,7 +230,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       .set({ state: "needs_repair", failureCode: "repository_preparation_failed", catalogRepositoryId: "unavailable-catalog",
         requestedRef: "preserved-requested-ref" }).where(eq(executionWorkspaceRepositories.id, pending.id));
     const [repository] = await db.select().from(executionWorkspaceRepositories).where(eq(executionWorkspaceRepositories.id, pending.id));
-    vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await migrateRemoteWorkspace({ db, storage, ...f, apply: true, writersStopped: mode === "offline" });
     const authority = readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)!;
     expect(authority.source).toEqual({ kind: "empty" });
@@ -246,7 +246,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   });
   it("rejects publication if a pending repository becomes ready during capture", async () => {
     const f = await seed(), repository = await pendingRepository(f);
-    vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const putFile = storage.putFile.bind(storage);
     vi.spyOn(storage, "putFile").mockImplementationOnce(async input => {
       const result = await putFile(input);
@@ -262,7 +262,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it.each(["online", "preparing", "needs_repair", "pinned", "branched", "failure", "directory", "symlink", "parent_symlink", "parent_file", "escaping_path"] as const)(
     "keeps an unresolved repository request blocked when %s", async state => {
       const f = await (state === "online" ? seed() : queuedFixture()), repository = await pendingRepository(f);
-      vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+      vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
       if (state === "preparing" || state === "needs_repair") await db.update(executionWorkspaceRepositories)
         .set({ state }).where(eq(executionWorkspaceRepositories.id, repository.id));
       if (state === "pinned") await db.update(executionWorkspaceRepositories).set({ pinnedCommit: "a".repeat(40) })
@@ -291,7 +291,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const f = await queuedFixture(), aliasId = randomUUID();
     await db.insert(executionWorkspaces).values({ ...await workspace(f.workspaceId), id: aliasId });
     await pendingRepository({ ...f, workspaceId: aliasId });
-    vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true }))
       .rejects.toThrow("repository_preparation_unresolved");
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).toBeNull();
@@ -299,7 +299,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   });
   async function nestedFixture() {
     const parent = await seed(), workspaceId = randomUUID();
-    const cwd = path.join(parent.cwd, ".crewforge", "worktrees", "child");
+    const cwd = path.join(parent.cwd, ".corpforge", "worktrees", "child");
     await fs.mkdir(cwd, { recursive: true }); await fs.writeFile(path.join(cwd, "child.txt"), "saved child edits\n");
     const [issue] = await db.insert(issues).values({ companyId: parent.companyId, title: "Nested task" }).returning();
     await db.insert(executionWorkspaces).values({ id: workspaceId, companyId: parent.companyId, sourceIssueId: issue!.id,
@@ -314,7 +314,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(await fs.readFile(path.join(child.cwd, "child.txt"), "utf8")).toBe("saved child edits\n");
   });
   it("imports nested task files before their parent and retains independently restorable copies", async () => {
-    const { parent, child } = await nestedFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const { parent, child } = await nestedFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await migrateRemoteWorkspace({ db, storage, ...child, apply: true, writersStopped: true });
     await migrateRemoteWorkspace({ db, storage, ...parent, apply: true, writersStopped: true });
     await fs.rm(parent.cwd, { recursive: true });
@@ -327,10 +327,10 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       expect(await fs.readFile(path.join(targetDir, name === "parent" ? "saved.txt" : "child.txt"), "utf8"))
         .toBe(name === "parent" ? "original saved work\n" : "saved child edits\n");
       if (name === "parent") {
-        expect(await fs.stat(path.join(targetDir, ".crewforge", "worktrees", "child")).catch(() => null)).toBeNull();
+        expect(await fs.stat(path.join(targetDir, ".corpforge", "worktrees", "child")).catch(() => null)).toBeNull();
         const [snapshot] = await db.select().from(executionWorkspaceSnapshots).where(eq(executionWorkspaceSnapshots.id, ref!.id));
         expect(snapshot.metadata?.importedWorkspaceChildren).toEqual([expect.objectContaining({ workspaceId: child.workspaceId,
-          relativePath: ".crewforge/worktrees/child" })]);
+          relativePath: ".corpforge/worktrees/child" })]);
       }
     }
   });
@@ -340,7 +340,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     await expect(migrateWorkspaceTrees(db, { storage, signal: new AbortController().signal, phase: () => {} })).rejects.toThrow("offline_maintenance_required");
   });
   it.each(["running", "queued"])("refuses offline archived imports while any execution is running or requeued (%s)", async status => {
-    const f = await seed(); await retainDirectory(f); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await seed(); await retainDirectory(f); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const [agent] = await db.insert(agents).values({ companyId: f.companyId, name: "Unrelated writer" }).returning();
     await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: agent!.id, status, startedAt: status === "queued" ? new Date() : null });
     await expect(migrateWorkspaceTrees(db, { storage, signal: new AbortController().signal, phase: () => {} }))
@@ -348,7 +348,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).toBeNull();
   });
   it.each(["startedAt", "runtimeModeResolvedAt", "processPid", "processStartedAt", "runnerInstanceId", "nativeSessionId", "nativePhase", "controllerLeaseExpiresAt", "executionStage", "checkpoint", "finalizer", "lease"])("keeps queued execution with %s as an offline blocker", async evidence => {
-    const f = await seed(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await seed(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const [agent] = await db.insert(agents).values({ companyId: f.companyId, name: "Retained execution" }).returning();
     const patch = evidence.endsWith("At") ? { [evidence]: new Date() }
       : evidence === "processPid" ? { processPid: 123 }
@@ -371,7 +371,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const [run] = await db.insert(heartbeatRuns).values({ companyId: f.companyId, agentId: agent!.id,
       issueId: f.issueId, status: "queued", contextSnapshot: { issueId: f.issueId, executionWorkspaceId: f.workspaceId } }).returning();
     await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true })).rejects.toThrow("active_execution");
-    vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await migrateRemoteWorkspace({ db, storage, ...f, apply: true, writersStopped: true });
     expect((await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, run!.id)))[0]).toEqual(run);
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).not.toBeNull();
@@ -382,7 +382,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const [action] = await db.insert(issueRecoveryActions).values({ companyId: f.companyId, sourceIssueId: f.issueId,
       kind, cause, fingerprint: randomUUID(), nextAction: "Keep the existing task warning", evidence: { latestRunStatus: "failed" } }).returning();
     await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true })).rejects.toThrow("workspace_recovery_unresolved");
-    vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await migrateRemoteWorkspace({ db, storage, ...f, apply: true, writersStopped: true });
     expect((await db.select().from(issueRecoveryActions).where(eq(issueRecoveryActions.id, action!.id)))[0]).toEqual(action);
     const authority = readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)!;
@@ -394,7 +394,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(await fs.readFile(path.join(targetDir, "saved.txt"), "utf8")).toBe("original saved work\n");
   });
   it.each(["workspaceRestoreRecovery", "workspaceRecovery", "historicalWorkspaceSource", "systemRecovery", "nativeFailureBlock", "export-cause", "unknown-kind", "workspace_validation", "active_run_watchdog"])("retains unresolved file or execution recovery as an offline blocker (%s)", async mode => {
-    const f = await seed(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await seed(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await db.insert(issueRecoveryActions).values({ companyId: f.companyId, sourceIssueId: f.issueId,
       kind: mode === "unknown-kind" ? "future_recovery" : ["workspace_validation", "active_run_watchdog"].includes(mode) ? mode : "configuration_validation",
       cause: mode === "export-cause" ? "native_workspace_sync_out_unrecoverable" : mode === "workspace_validation" ? "workspace_validation_failed"
@@ -405,12 +405,12 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).toBeNull();
   });
   it("rechecks a task warning that becomes file recovery during upload", async () => {
-    const f = await seed(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await seed(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const [action] = await db.insert(issueRecoveryActions).values({ companyId: f.companyId, sourceIssueId: f.issueId,
       kind: "configuration_validation", cause: "configuration_incomplete", fingerprint: randomUUID(), nextAction: "Repair configuration" }).returning();
     const put = storage.putFile.bind(storage);
     storage.putFile = async input => { const result = await put(input);
-      await db.update(issueRecoveryActions).set({ evidence: { historicalWorkspaceSource: { schema: "crewforge.historical-workspace-source.v1" } } })
+      await db.update(issueRecoveryActions).set({ evidence: { historicalWorkspaceSource: { schema: "corpforge.historical-workspace-source.v1" } } })
         .where(eq(issueRecoveryActions.id, action!.id)); return result; };
     await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true, writersStopped: true })).rejects.toThrow("workspace_recovery_unresolved");
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).toBeNull();
@@ -422,7 +422,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true })).rejects.toThrow("overlapping_workspace_requires_maintenance");
   });
   it.each(["current", "legacy"])("keeps the parent capture scope when children migrate between retries (%s)", async journal => {
-    const { parent, child } = await nestedFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const { parent, child } = await nestedFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const put = storage.putFile.bind(storage); let fail = true;
     storage.putFile = async input => { const saved = await put(input); if (fail) { fail = false; throw new Error("upload reply lost"); } return saved; };
     await expect(migrateRemoteWorkspace({ db, storage, ...parent, apply: true, writersStopped: true })).rejects.toThrow("upload reply lost");
@@ -438,12 +438,12 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const archivePath = path.join(root, "retried-parent.pcws"), targetDir = path.join(root, "retried-parent");
     await loadWorkspaceSnapshotArchive({ storage, reference: reference!, targetPath: archivePath });
     await restoreRemoteWorkspaceArchive({ archivePath, targetDir, expectedManifestDigest: reference!.manifestDigest });
-    expect(await fs.readFile(path.join(targetDir, ".crewforge/worktrees/child/child.txt"), "utf8")).toBe("saved child edits\n");
+    expect(await fs.readFile(path.join(targetDir, ".corpforge/worktrees/child/child.txt"), "utf8")).toBe("saved child edits\n");
   });
   async function failedCopybackFixture(existing?: Awaited<ReturnType<typeof seed>>) {
     const f = existing ?? await seed(), runId = randomUUID();
-    const [agent] = await db.insert(agents).values({ companyId: f.companyId, name: "Historical agent", adapterType: "crewforge_runner" }).returning();
-    const reference = { schema: "crewforge.native-workspace-sync/v3", state: "prepared", workspaceId: f.workspaceId,
+    const [agent] = await db.insert(agents).values({ companyId: f.companyId, name: "Historical agent", adapterType: "corpforge_runner" }).returning();
+    const reference = { schema: "corpforge.native-workspace-sync/v3", state: "prepared", workspaceId: f.workspaceId,
       leaseId: randomUUID(), providerLeaseId: randomUUID(), remoteCwd: "/workspaces/task",
       descriptorSha256: "12".repeat(32), baselineSha256: "34".repeat(32), finalHostSha256: null, resourceDisposition: "stop_and_retain" } as const;
     await db.insert(heartbeatRuns).values({ id: runId, companyId: f.companyId, agentId: agent!.id, nativeIssueId: f.issueId,
@@ -454,7 +454,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it("carries unresolved copyback forward during offline migration without declaring recovery complete", async () => {
     const f = await failedCopybackFixture();
     await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true })).rejects.toThrow("remote_copyback_unresolved");
-    vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await migrateRemoteWorkspace({ db, storage, ...f, apply: true, writersStopped: true });
     const row = await workspace(f.workspaceId);
     expect(readRemoteWorkspaceAuthority(row.metadata)?.snapshotId).toBeTruthy();
@@ -467,7 +467,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       .rejects.toThrow("native_workspace_sync_source_migrated");
   });
   it.each(["controller", "finalizer", "live-finalizer", "task", "descriptor"])("keeps unsafe legacy copyback blocked (%s)", async mode => {
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     if (mode === "controller") await db.update(heartbeatRuns).set({ controllerLeaseExpiresAt: new Date(Date.now() + 60_000) }).where(eq(heartbeatRuns.id, f.runId));
     if (mode === "finalizer") await db.update(nativeRunFinalizations).set({ leaseOwner: randomUUID() }).where(eq(nativeRunFinalizations.runId, f.runId));
     if (mode === "live-finalizer") await db.update(nativeRunFinalizations).set({ phase: "observed", leaseOwner: randomUUID(),
@@ -482,7 +482,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   });
   it.each(["retryable_failure", "observed", "no-descriptor"])("preserves an abandoned %s coordinator without replaying its old agent turn", async mode => {
     const phase = mode === "no-descriptor" ? "observed" : mode;
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const [oldRun] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
     const checkpoint = { providerSessionId: "original-provider-session", sequence: 17 };
     await db.update(heartbeatRuns).set({ runnerProfileJson: { ...(mode === "no-descriptor" ? {} : oldRun!.runnerProfileJson),
@@ -512,7 +512,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   });
   it.each(["prepared", "finalized", "missing-receipt", "failed-receipt"])("keeps accepted-result finalization independent of migrated file storage (%s)", async mode => {
     const state = mode === "prepared" ? "prepared" : "finalized";
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const contractId = randomUUID(), resultId = randomUUID();
     await db.insert(completionContracts).values({ id: contractId, companyId: f.companyId, issueId: f.issueId, revision: 1,
       schemaVersion: "v1", policyVersion: "v1", risk: "low", completionAuthority: "agent", incompleteCriteriaPolicy: "block",
@@ -542,7 +542,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect((await db.select().from(nativeRunFinalizations).where(eq(nativeRunFinalizations.runId, f.runId)))[0]).toEqual(before);
   });
   it("migrates historical records without borrowing another workspace's finalizer", async () => {
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const otherId = randomUUID(), cwd = path.join(root, "longer-historical-folder"); await fs.mkdir(cwd);
     await fs.writeFile(path.join(cwd, "history.txt"), "prior task files\n");
     await db.insert(executionWorkspaces).values({ id: otherId, companyId: f.companyId, sourceIssueId: f.issueId,
@@ -552,7 +552,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     for (const id of [f.workspaceId, otherId]) expect(readRemoteWorkspaceAuthority((await workspace(id)).metadata)?.snapshotId).toBeTruthy();
   });
   it("rejects a legacy descriptor changed while its local files are uploading", async () => {
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const put = storage.putFile.bind(storage);
     storage.putFile = async input => {
       const result = await put(input);
@@ -563,12 +563,12 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).toBeNull();
   });
   it("rejects a descriptor-free allocation changed during upload", async () => {
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await db.insert(environmentLeases).values({ id: f.reference.leaseId, companyId: f.companyId,
       issueId: f.issueId, heartbeatRunId: f.runId, provider: "daytona", providerLeaseId: f.reference.providerLeaseId,
       status: "released", metadata: { remoteCwd: f.reference.remoteCwd } });
     await db.update(heartbeatRuns).set({ runnerProfileJson: {}, resultJson: {
-      workspaceRestoreRecovery: { schema: "crewforge.workspace-restore-recovery.v1", leaseIds: [f.reference.leaseId] },
+      workspaceRestoreRecovery: { schema: "corpforge.workspace-restore-recovery.v1", leaseIds: [f.reference.leaseId] },
     } }).where(eq(heartbeatRuns.id, f.runId));
     await db.update(nativeRunFinalizations).set({ phase: "observed" }).where(eq(nativeRunFinalizations.runId, f.runId));
     const put = storage.putFile.bind(storage);
@@ -582,7 +582,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).toBeNull();
   });
   it("does not release a coordinator whose expired owner changed during upload", async () => {
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await db.update(nativeRunFinalizations).set({ phase: "observed", leaseOwner: "journaled-owner",
       leaseExpiresAt: new Date(Date.now() - 60_000) }).where(eq(nativeRunFinalizations.runId, f.runId));
     const put = storage.putFile.bind(storage);
@@ -598,7 +598,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).toBeNull();
   });
   it("preserves a child task's recovery reference to its ancestor's workspace", async () => {
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const [parent] = await db.insert(issues).values({ companyId: f.companyId, title: "Parent task" }).returning();
     await db.update(issues).set({ parentId: parent!.id }).where(eq(issues.id, f.issueId));
     await db.update(executionWorkspaces).set({ sourceIssueId: parent!.id }).where(eq(executionWorkspaces.id, f.workspaceId));
@@ -609,7 +609,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       .rejects.toThrow("native_workspace_sync_source_migrated");
   });
   it("fails closed if the durable legacy migration receipt changes", async () => {
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await migrateRemoteWorkspace({ db, storage, ...f, apply: true, writersStopped: true });
     const row = await workspace(f.workspaceId);
     await db.update(executionWorkspaces).set({ metadata: { ...row.metadata, legacyWorkspaceRecoveryMigration: { operationId: randomUUID() } } }).where(eq(executionWorkspaces.id, f.workspaceId));
@@ -622,7 +622,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true })).rejects.toThrow("overlapping_workspace_requires_maintenance");
   });
   it.each(["cleanup_failed", "adapter_managed"])("blocks enrollment instead of abandoning unsupported local files (%s)", async kind => {
-    const f = await seed(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await seed(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await db.update(executionWorkspaces).set(kind === "cleanup_failed" ? { status: kind } : { providerType: kind })
       .where(eq(executionWorkspaces.id, f.workspaceId));
     await expect(migrateWorkspaceTrees(db, { storage, signal: new AbortController().signal, phase: () => {} }))
@@ -631,7 +631,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(await fs.readFile(path.join(f.cwd, "saved.txt"), "utf8")).toBe("original saved work\n");
   });
   it.each(["changed", "corrupt", "late-change", "abort"])("trusts committed nested references while retaining cancellation (%s)", async mode => {
-    const { parent, child } = await nestedFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const { parent, child } = await nestedFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await migrateRemoteWorkspace({ db, storage, ...child, apply: true, writersStopped: true });
     const authority = readRemoteWorkspaceAuthority((await workspace(child.workspaceId)).metadata)!;
     const reference = await getWorkspaceSnapshot(db, { ...child, snapshotId: authority.snapshotId! });
@@ -667,7 +667,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     }
   });
   it("resumes an interrupted maintenance batch in leaf-first order without duplicating imports", async () => {
-    const { parent, child } = await nestedFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const { parent, child } = await nestedFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const seen: string[] = [], controller = new AbortController();
     await expect(migrateWorkspaceTrees(db, { storage, signal: controller.signal, phase: name => {
       seen.push(name); if (name === `workspace:${parent.workspaceId}`) controller.abort();
@@ -679,8 +679,8 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(readRemoteWorkspaceAuthority((await workspace(child.workspaceId)).metadata)).toEqual(childAuthority);
   });
   it("retains transitive committed nested references without recapturing changed child bytes", async () => {
-    const { parent, child } = await nestedFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
-    const id = randomUUID(), cwd = path.join(child.cwd, ".crewforge", "worktrees", "grandchild");
+    const { parent, child } = await nestedFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
+    const id = randomUUID(), cwd = path.join(child.cwd, ".corpforge", "worktrees", "grandchild");
     await fs.mkdir(cwd, { recursive: true }); await fs.writeFile(path.join(cwd, "deep.txt"), "deep work");
     const [issue] = await db.insert(issues).values({ companyId: parent.companyId, title: "Grandchild task" }).returning();
     await db.insert(executionWorkspaces).values({ id, companyId: parent.companyId, sourceIssueId: issue!.id,
@@ -701,12 +701,12 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   async function gitArchiveFixture(repoUrl = "https://example.invalid/repository.git", home = root) {
     const f = await seed(), projectId = randomUUID(), projectWorkspaceId = randomUUID(), branchName = "saved-task";
     await fs.mkdir(home, { recursive: true });
-    vi.stubEnv("CREWFORGE_HOME", await fs.realpath(home)); vi.stubEnv("CREWFORGE_INSTANCE_ID", "default");
+    vi.stubEnv("CORPFORGE_HOME", await fs.realpath(home)); vi.stubEnv("CORPFORGE_INSTANCE_ID", "default");
     const base = resolveManagedProjectWorkspaceDir({ companyId: f.companyId, projectId, repoName: "repository" });
     await fs.mkdir(base, { recursive: true }); await git(base, "init", "-q", "-b", "main");
     await fs.writeFile(path.join(base, "base.txt"), "base\n"); await git(base, "add", "."); await git(base, "commit", "-qm", "base");
     await git(base, "remote", "add", "origin", repoUrl); const upstream = await git(base, "rev-parse", "HEAD");
-    const cwd = path.join(base, ".crewforge", "worktrees", branchName);
+    const cwd = path.join(base, ".corpforge", "worktrees", branchName);
     await git(base, "worktree", "add", "-b", branchName, cwd);
     await fs.copyFile(path.join(f.cwd, "saved.txt"), path.join(cwd, "saved.txt")); await fs.rm(f.cwd, { recursive: true });
     await git(cwd, "add", "."); await git(cwd, "commit", "-qm", "saved task commit"); const commit = await git(cwd, "rev-parse", "HEAD");
@@ -731,12 +731,12 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       const objectKey = `${f.companyId}/git-restore-points/${f.workspaceId}/${generation}/${id}.pcrp`;
       await storage.putFile({ companyId: f.companyId, namespace: "git-restore-points", objectKey,
         originalFilename: "saved.pcrp", contentType: "application/octet-stream", body: sealed.ciphertext });
-      const restorePoint = { schema: "crewforge.git-restore-point.v1", id, generation, objectKey, byteSize: sealed.ciphertext.length,
+      const restorePoint = { schema: "corpforge.git-restore-point.v1", id, generation, objectKey, byteSize: sealed.ciphertext.length,
         sha256: sealed.sha256, key: sealed.key, head: captured.manifest.head, index: captured.manifest.index,
         worktree: captured.manifest.worktree, ignored: captured.manifest.ignored, modes: captured.manifest.modes, headOnRemote: false };
       const contents = await captureGitWorkspaceContents(f.cwd, { companyId: f.companyId, workspaceId: f.workspaceId }, []);
       await db.update(executionWorkspaces).set({ status: "archived", closedAt: new Date(), metadata: {
-        createdByRuntime: true, gitBranchOwnershipVersion: 1, gitCacheRestoration: { schema: "crewforge.git-cache-restoration.v2",
+        createdByRuntime: true, gitBranchOwnershipVersion: 1, gitCacheRestoration: { schema: "corpforge.git-cache-restoration.v2",
           companyId: f.companyId, workspaceId: f.workspaceId, sourceIssueId: f.issueId, repoUrl: f.repoUrl,
           commit: f.commit, branchName: f.branchName, sourceKind: "managed_project", projectId: f.projectId,
           sourcePath: f.base, worktreePath: f.cwd, gitBranchOwnershipVersion: 1, verifiedAt: new Date().toISOString(), restorePoint, contents },
@@ -778,7 +778,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     return { ...f, run, lease, hold, task, owner, history, cleanup, before: await workspace(f.workspaceId) };
   }
   async function archivedRepositoryFixture(layout: "absent" | "partial" | "symlink" = "absent", state: "pending" | "needs_repair" = "needs_repair") {
-    const relativePath = layout === "partial" ? "pending-repository" : layout === "symlink" ? "pending-parent/missing" : ".crewforge-repositories/pending";
+    const relativePath = layout === "partial" ? "pending-repository" : layout === "symlink" ? "pending-parent/missing" : ".corpforge-repositories/pending";
     const f = await archivedPreparedFixture("recipe", async f => {
       if (layout === "partial") { await fs.mkdir(path.join(f.cwd, relativePath)); await fs.writeFile(path.join(f.cwd, relativePath, "partial.txt"), "retained partial files\n"); }
       if (layout === "symlink") { await fs.mkdir(path.join(f.cwd, "saved-target")); await fs.writeFile(path.join(f.cwd, "saved-target", "keep.txt"), "saved target\n");
@@ -981,7 +981,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect((await db.select().from(environmentLeases).where(eq(environmentLeases.id, f.lease.id)))[0]).toEqual(f.lease);
     expect((await db.select().from(issueRecoveryActions).where(eq(issueRecoveryActions.id, f.hold.id)))[0]).toEqual(f.hold);
     const [run] = await db.select().from(heartbeatRuns).where(eq(heartbeatRuns.id, f.runId));
-    const marker = { schema: "crewforge.legacy-workspace-recovery-migration.v1", operationId: expect.any(String), workspaceId: f.workspaceId };
+    const marker = { schema: "corpforge.legacy-workspace-recovery-migration.v1", operationId: expect.any(String), workspaceId: f.workspaceId };
     expect(run).toEqual({ ...f.run, updatedAt: expect.any(Date), runnerProfileJson: { ...f.run.runnerProfileJson, legacyWorkspaceRecoveryMigration: marker } });
     await expect(readMigratedLegacyWorkspaceSource(db, { companyId: f.companyId, runId: f.runId,
       reference: f.reference })).resolves.toMatchObject({ runId: f.runId, reference: f.reference });
@@ -1069,7 +1069,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   });
   it.each(["valid", "foreign-cache", "wrong-origin", "missing-receipt", "revoked-receipt", "private-cache", "journaled-shared", "journaled-source-changed"])("recovers deleted isolated history only from an authorized receipt and project object cache (%s)", async state => {
     const f = await gitArchiveFixture(), privateBase = isolatedRemoteSourcePath(f.companyId, f.issueId);
-    const privateCwd = path.join(privateBase, ".crewforge", "worktrees", f.branchName);
+    const privateCwd = path.join(privateBase, ".corpforge", "worktrees", f.branchName);
     await fs.mkdir(path.dirname(privateBase), { recursive: true });
     await git(root, "clone", "--no-hardlinks", f.base, privateBase);
     await git(privateBase, "remote", "set-url", "origin", f.repoUrl);
@@ -1083,7 +1083,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const closedAt = new Date();
     await db.update(executionWorkspaces).set({ cwd: privateCwd, providerRef: privateCwd, status: "archived", closedAt,
       metadata: { createdByRuntime: true, gitBranchOwnershipVersion: 1, isolatedRemoteSource: {
-        schema: "crewforge.isolated-remote-source.v1", companyId: f.companyId, issueId: f.issueId, repoUrl: f.repoUrl } } })
+        schema: "corpforge.isolated-remote-source.v1", companyId: f.companyId, issueId: f.issueId, repoUrl: f.repoUrl } } })
       .where(eq(executionWorkspaces.id, f.workspaceId));
     if (state !== "missing-receipt") await db.insert(workspaceOperations).values({ companyId: f.companyId,
       executionWorkspaceId: f.workspaceId, phase: "worktree_cleanup", status: "succeeded",
@@ -1188,7 +1188,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     if (mode === "unowned") await db.update(executionWorkspaces).set({ metadata: { gitBranchOwnershipVersion: 1 } }).where(eq(executionWorkspaces.id, f.workspaceId));
     if (mode === "missing-branch") await git(f.base, "branch", "-D", f.branchName);
     const offline = mode === "active-offline";
-    if (offline) vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    if (offline) vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     const migrate = () => migrateRemoteWorkspace({ db, storage, ...f, apply: true, writersStopped: offline });
     if (!["valid", "active-offline", "user-owned-receipt", "user-owned-quoted-receipt"].includes(mode)) {
       await expect(migrate()).rejects.toThrow();
@@ -1236,8 +1236,8 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     await fs.writeFile(path.join(f.cwd, "saved.txt"), "staged edit\n"); await git(f.cwd, "add", "saved.txt");
     await fs.writeFile(path.join(f.cwd, "saved.txt"), "unstaged edit\n");
     if (state.startsWith("source-excludes")) {
-      await fs.appendFile(path.join(f.base, ".git", "info", "exclude"), "\n/.crewforge/recovered-runs/\n");
-      const recovered = path.join(f.cwd, ".crewforge", "recovered-runs", "saved");
+      await fs.appendFile(path.join(f.base, ".git", "info", "exclude"), "\n/.corpforge/recovered-runs/\n");
+      const recovered = path.join(f.cwd, ".corpforge", "recovered-runs", "saved");
       await fs.mkdir(recovered, { recursive: true });
       await fs.writeFile(path.join(recovered, "repair-receipt.json"), '{"preserved":true}\n');
       await fs.writeFile(path.join(recovered, "source-delta.bundle"), Buffer.from([0, 255, 17, 128]));
@@ -1250,7 +1250,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const objectKey = `${f.companyId}/git-restore-points/${f.workspaceId}/${generation}/${id}.pcrp`;
     await storage.putFile({ companyId: f.companyId, namespace: "git-restore-points", objectKey,
       originalFilename: "git.pcrp", contentType: "application/octet-stream", body: sealed.ciphertext });
-    const restorePoint = { schema: "crewforge.git-restore-point.v1", id, generation, objectKey, byteSize: sealed.ciphertext.length,
+    const restorePoint = { schema: "corpforge.git-restore-point.v1", id, generation, objectKey, byteSize: sealed.ciphertext.length,
       sha256: sealed.sha256, key: sealed.key, head: captured.manifest.head, index: captured.manifest.index,
       worktree: captured.manifest.worktree, ignored: captured.manifest.ignored, modes: captured.manifest.modes, headOnRemote: false };
     let contents;
@@ -1260,7 +1260,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       await fs.writeFile(path.join(sourceCwd, "nested.txt"), "nested source work\n");
       await git(sourceCwd, "add", "."); await git(sourceCwd, "commit", "-qm", "nested source");
       const source = { id: randomUUID(), repoUrl: pathToFileURL(sourceCwd).href, repoRef: "main", cwd: sourceCwd };
-      const name = managedProjectCheckoutName(source), nestedCwd = path.join(f.cwd, ".crewforge-repositories", name);
+      const name = managedProjectCheckoutName(source), nestedCwd = path.join(f.cwd, ".corpforge-repositories", name);
       let nestedPoint;
       if (state === "nested-linked") {
         const [base] = nestedRepositoryBaseCandidates({ companyId: f.companyId, projectId: f.projectId, repoUrl: source.repoUrl });
@@ -1275,7 +1275,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
         const objectKey = `${f.companyId}/git-restore-points/${f.workspaceId}/${generation}/checkouts/${name}/${id}.pcrp`;
         await storage.putFile({ companyId: f.companyId, namespace: "git-restore-points", objectKey,
           originalFilename: null, contentType: "application/octet-stream", body: sealed.ciphertext });
-        nestedPoint = { schema: "crewforge.git-restore-point.v1" as const, id, generation, objectKey, byteSize: sealed.ciphertext.length,
+        nestedPoint = { schema: "corpforge.git-restore-point.v1" as const, id, generation, objectKey, byteSize: sealed.ciphertext.length,
           sha256: sealed.sha256, key: sealed.key, head: captured.manifest.head, index: captured.manifest.index,
           worktree: captured.manifest.worktree, ignored: captured.manifest.ignored, modes: captured.manifest.modes, headOnRemote: true };
       } else { await git(f.cwd, "clone", source.repoUrl, nestedCwd); await git(nestedCwd, "checkout", "--detach"); }
@@ -1286,7 +1286,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       if (state !== "unapproved-nested") await db.insert(projectWorkspaces).values({ ...source, companyId: f.companyId, projectId: f.projectId, name: "Nested source" });
     }
     await db.update(executionWorkspaces).set({ status: "archived", closedAt: new Date(), metadata: {
-      createdByRuntime: true, gitBranchOwnershipVersion: 1, gitCacheRestoration: { schema: "crewforge.git-cache-restoration.v2", companyId: f.companyId,
+      createdByRuntime: true, gitBranchOwnershipVersion: 1, gitCacheRestoration: { schema: "corpforge.git-cache-restoration.v2", companyId: f.companyId,
         workspaceId: f.workspaceId, sourceIssueId: f.issueId, repoUrl: f.repoUrl, commit: f.commit, branchName: f.branchName,
         sourceKind: "managed_project", projectId: f.projectId, sourcePath: f.base, worktreePath: f.cwd,
         gitBranchOwnershipVersion: 1, verifiedAt: new Date().toISOString(), restorePoint, contents },
@@ -1434,24 +1434,24 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     }
     if (state === "nested-linked") {
       await fs.rm(contents!.checkouts[0]!.worktree!.base, { recursive: true });
-      const nested = path.join(targetDir, ".crewforge-repositories", contents!.checkouts[0]!.name);
+      const nested = path.join(targetDir, ".corpforge-repositories", contents!.checkouts[0]!.name);
       expect((await fs.lstat(path.join(nested, ".git"))).isDirectory()).toBe(true);
       expect(await fs.readFile(path.join(nested, "nested.txt"), "utf8")).toBe("nested unstaged edit\n");
       expect(await git(nested, "show", ":nested.txt")).toBe("nested staged edit");
     }
     if (state.startsWith("nested")) {
-      if (state !== "nested-linked") expect(await fs.readFile(path.join(targetDir, ".crewforge-repositories", contents!.checkouts[0]!.name, "nested.txt"), "utf8")).toBe("nested source work\n");
-      expect(JSON.parse(await fs.readFile(path.join(targetDir, ".crewforge-repositories", contents!.checkouts[0]!.name, ".claude/settings.local.json"), "utf8")))
+      if (state !== "nested-linked") expect(await fs.readFile(path.join(targetDir, ".corpforge-repositories", contents!.checkouts[0]!.name, "nested.txt"), "utf8")).toBe("nested source work\n");
+      expect(JSON.parse(await fs.readFile(path.join(targetDir, ".corpforge-repositories", contents!.checkouts[0]!.name, ".claude/settings.local.json"), "utf8")))
         .toEqual({ permissions: { allow: ["Read"] } });
     }
     expect(await git(targetDir, "show", ":saved.txt")).toBe("staged edit");
     expect(await fs.readFile(path.join(targetDir, "saved.txt"), "utf8")).toBe("unstaged edit\n");
     if (state === "source-excludes") {
-      const recovered = path.join(targetDir, ".crewforge", "recovered-runs", "saved");
+      const recovered = path.join(targetDir, ".corpforge", "recovered-runs", "saved");
       expect(await fs.readFile(path.join(recovered, "repair-receipt.json"), "utf8")).toBe('{"preserved":true}\n');
       expect(await fs.readFile(path.join(recovered, "source-delta.bundle"))).toEqual(Buffer.from([0, 255, 17, 128]));
-      expect(await git(targetDir, "check-ignore", ".crewforge/recovered-runs/saved/repair-receipt.json"))
-        .toBe(".crewforge/recovered-runs/saved/repair-receipt.json");
+      expect(await git(targetDir, "check-ignore", ".corpforge/recovered-runs/saved/repair-receipt.json"))
+        .toBe(".corpforge/recovered-runs/saved/repair-receipt.json");
     }
   });
   async function retainDirectory(f: Awaited<ReturnType<typeof seed>>) {
@@ -1460,11 +1460,11 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const objectKey = `${f.companyId}/git-restore-points/${f.workspaceId}/${generation}/task-directory/${id}.pcrp`;
     await storage.putFile({ companyId: f.companyId, namespace: "git-restore-points", objectKey,
       originalFilename: "retained.pcrp", contentType: "application/octet-stream", body: sealed.ciphertext });
-    const ref: TaskDirectoryRestorePointRef = { schema: "crewforge.task-directory-restore-point.v1", id, generation,
+    const ref: TaskDirectoryRestorePointRef = { schema: "corpforge.task-directory-restore-point.v1", id, generation,
       objectKey, sha256: sealed.sha256, byteSize: sealed.ciphertext.length, key: sealed.key,
       digest: captured.digest, files: captured.files, excluded: captured.excluded };
     await db.update(executionWorkspaces).set({ status: "archived", closedAt: new Date(), metadata: {
-      isolatedTaskDirectoryRetention: { schema: "crewforge.task-directory-retention.v1", generation, removed: true,
+      isolatedTaskDirectoryRetention: { schema: "corpforge.task-directory-retention.v1", generation, removed: true,
         trash: path.join(root, "removed-trash"), restorePoint: ref },
     } }).where(eq(executionWorkspaces.id, f.workspaceId));
     await fs.rm(f.cwd, { recursive: true });
@@ -1473,8 +1473,8 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it.each(["historical", "canonical"] as const)("imports an archived directory from its encrypted restore point after the old folder is gone (%s)", async location => {
     let f = await seed();
     if (location === "canonical") {
-      vi.stubEnv("CREWFORGE_HOME", await fs.realpath(root));
-      const cwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", f.companyId, f.issueId);
+      vi.stubEnv("CORPFORGE_HOME", await fs.realpath(root));
+      const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, f.issueId);
       await fs.mkdir(path.dirname(cwd), { recursive: true });
       await fs.rename(f.cwd, cwd);
       await db.update(executionWorkspaces).set({ cwd, providerRef: cwd }).where(eq(executionWorkspaces.id, f.workspaceId));
@@ -1664,8 +1664,8 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   });
   async function nestedGitWrapperFixture(relative = ".review/repository") {
     const original = await seed();
-    vi.stubEnv("CREWFORGE_HOME", await fs.realpath(root));
-    const cwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", original.companyId, original.issueId);
+    vi.stubEnv("CORPFORGE_HOME", await fs.realpath(root));
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", original.companyId, original.issueId);
     await fs.mkdir(path.dirname(cwd), { recursive: true }); await fs.rename(original.cwd, cwd);
     await db.update(executionWorkspaces).set({ cwd, providerRef: cwd }).where(eq(executionWorkspaces.id, original.workspaceId));
     const f = { ...original, cwd }, nested = path.join(cwd, relative);
@@ -1677,7 +1677,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     return { f, nested, head };
   }
   it.each(["fresh", "resume", "nested-runtime", "host-repository"])("imports a nested Git wrapper and retains its pending journal on resume (%s)", async mode => {
-    const relative = mode === "nested-runtime" ? ".review/.crewforge-runtime/repository" : ".review/repository";
+    const relative = mode === "nested-runtime" ? ".review/.corpforge-runtime/repository" : ".review/repository";
     const { f, head } = await nestedGitWrapperFixture(relative);
     let hostHead: string | undefined;
     if (mode === "host-repository") {
@@ -1726,7 +1726,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it.each(["linked", "alternate", "alternate-linked-wrapper"])("fences a nested Git wrapper's shared %s source before journal creation", async mode => {
     const { f, nested } = await nestedGitWrapperFixture();
     const [sourceIssue] = await db.insert(issues).values({ companyId: f.companyId, title: "Shared Git source" }).returning();
-    const source = path.join(resolveCrewforgeInstanceRoot(), "isolated-repository-sources", f.companyId, sourceIssue!.id, "checkout");
+    const source = path.join(resolveCorpforgeInstanceRoot(), "isolated-repository-sources", f.companyId, sourceIssue!.id, "checkout");
     await fs.mkdir(source, { recursive: true }); await fs.writeFile(path.join(source, "source.txt"), "shared source\n");
     await git(source, "init", "-q", "-b", "main"); await git(source, "add", "."); await git(source, "commit", "-qm", "shared source");
     const sourceWorkspaceId = randomUUID();
@@ -1740,7 +1740,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     if (mode === "alternate-linked-wrapper") {
       const [writer] = await db.insert(issues).values({ companyId: f.companyId, title: "Linked source writer" }).returning();
       writerIssueId = writer!.id;
-      const writerWorkspaceId = randomUUID(), writerCwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", f.companyId, writerIssueId);
+      const writerWorkspaceId = randomUUID(), writerCwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, writerIssueId);
       await fs.mkdir(writerCwd, { recursive: true }); await git(source, "worktree", "add", "--detach", path.join(writerCwd, "nested"));
       await db.insert(executionWorkspaces).values({ id: writerWorkspaceId, companyId: f.companyId, sourceIssueId: writerIssueId,
         name: "Linked writer wrapper", mode: "isolated_workspace", strategyType: "project_primary", providerType: "local_fs", cwd: writerCwd, providerRef: writerCwd });
@@ -1761,7 +1761,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
       await expect(migrateRemoteWorkspace({ db, storage, ...f, apply: true })).rejects.toThrow("workspace_source_busy");
       expect(await db.select().from(workspaceOperations)).toHaveLength(0);
       const [other] = await db.insert(issues).values({ companyId: f.companyId, title: "Unrelated workspace" }).returning();
-      const otherId = randomUUID(), otherCwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", f.companyId, other!.id);
+      const otherId = randomUUID(), otherCwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, other!.id);
       await fs.mkdir(otherCwd, { recursive: true }); await fs.writeFile(path.join(otherCwd, "other.txt"), "unrelated work\n");
       await db.insert(executionWorkspaces).values({ id: otherId, companyId: f.companyId, sourceIssueId: other!.id,
         name: "Unrelated workspace", mode: "isolated_workspace", strategyType: "project_primary", providerType: "local_fs", cwd: otherCwd, providerRef: otherCwd });
@@ -1797,7 +1797,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     const companyId = foreign ? randomUUID() : f.companyId, issueId = randomUUID(), workspaceId = randomUUID();
     if (foreign) await db.insert(companies).values({ id: companyId, name: "Foreign company", issuePrefix: "OTHER" });
     await db.insert(issues).values({ id: issueId, companyId, title: "Nested linked alias" });
-    const cwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", companyId, issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", companyId, issueId);
     await fs.mkdir(cwd, { recursive: true });
     await git(nested, "worktree", "add", "-b", "hidden-alias", path.join(cwd, "nested"));
     await db.insert(executionWorkspaces).values({ id: workspaceId, companyId, sourceIssueId: issueId,
@@ -1826,7 +1826,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   async function importedLinkedFixture() {
     const { f, nested } = await nestedGitWrapperFixture(), issueId = randomUUID(), workspaceId = randomUUID();
     await db.insert(issues).values({ id: issueId, companyId: f.companyId, title: "Imported linked workspace" });
-    const cwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId);
     await git(nested, "worktree", "add", "-b", "imported-linked", cwd);
     await db.insert(executionWorkspaces).values({ id: workspaceId, companyId: f.companyId, sourceIssueId: issueId,
       name: "Imported linked workspace", mode: "isolated_workspace", strategyType: "git_worktree", providerType: "git_worktree", cwd, providerRef: cwd });
@@ -1877,7 +1877,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it.each(["unregistered", "backlink", "pointer", "symlink-backlink"])("refuses a nested Git wrapper with an unproven linked %s", async mode => {
     const { f, nested } = await nestedGitWrapperFixture(), issueId = randomUUID();
     await db.insert(issues).values({ id: issueId, companyId: f.companyId, title: "Linked wrapper" });
-    const cwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId), alias = path.join(cwd, "nested");
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId), alias = path.join(cwd, "nested");
     await fs.mkdir(cwd, { recursive: true }); await git(nested, "worktree", "add", "-b", "linked-proof", alias);
     if (mode !== "unregistered") await db.insert(executionWorkspaces).values({ companyId: f.companyId, sourceIssueId: issueId,
       name: "Linked wrapper", mode: "isolated_workspace", strategyType: "project_primary", providerType: "local_fs", cwd, providerRef: cwd });
@@ -1893,7 +1893,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   it("revalidates the linked Git listing before publishing a nested wrapper", async () => {
     const { f, nested } = await nestedGitWrapperFixture(), issueId = randomUUID();
     await db.insert(issues).values({ id: issueId, companyId: f.companyId, title: "Linked wrapper" });
-    const cwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId);
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, issueId);
     await fs.mkdir(cwd, { recursive: true }); await git(nested, "worktree", "add", "--detach", path.join(cwd, "first"));
     await db.insert(executionWorkspaces).values({ companyId: f.companyId, sourceIssueId: issueId, name: "Linked wrapper",
       mode: "isolated_workspace", strategyType: "project_primary", providerType: "local_fs", cwd, providerRef: cwd });
@@ -1929,8 +1929,8 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
   });
   it("imports dirty unpushed Git work and restores it after the original folder disappears", async () => {
     let f = await seed();
-    vi.stubEnv("CREWFORGE_HOME", await fs.realpath(root));
-    const cwd = path.join(resolveCrewforgeInstanceRoot(), "isolated-workspaces", f.companyId, f.issueId);
+    vi.stubEnv("CORPFORGE_HOME", await fs.realpath(root));
+    const cwd = path.join(resolveCorpforgeInstanceRoot(), "isolated-workspaces", f.companyId, f.issueId);
     await fs.mkdir(path.dirname(cwd), { recursive: true }); await fs.rename(f.cwd, cwd);
     await db.update(executionWorkspaces).set({ cwd, providerRef: cwd }).where(eq(executionWorkspaces.id, f.workspaceId));
     f = { ...f, cwd };
@@ -1963,7 +1963,7 @@ describe.skipIf(!support.supported)("remote workspace migration", () => {
     expect(readRemoteWorkspaceAuthority((await workspace(f.workspaceId)).metadata)).toBeNull();
   });
   it.each(["parallel", "orphan", "stale-binding"])("keeps offline enrollment blocked on unresolved workspace semantics (%s)", async mode => {
-    const f = await failedCopybackFixture(); vi.stubEnv("CREWFORGE_EPHEMERAL_MIGRATION", "true");
+    const f = await failedCopybackFixture(); vi.stubEnv("CORPFORGE_EPHEMERAL_MIGRATION", "true");
     await db.update(nativeRunFinalizations).set({ phase: "committed" }).where(eq(nativeRunFinalizations.runId, f.runId));
     await db.update(heartbeatRuns).set({ runnerProfileJson: null }).where(eq(heartbeatRuns.id, f.runId));
     if (mode === "parallel") {

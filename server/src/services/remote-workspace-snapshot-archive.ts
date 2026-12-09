@@ -34,14 +34,14 @@ export async function workspaceArchive(input: {
    * afterwards; use this only for a disposable copy of a durably saved archive.
    */
   consumeArchive?: boolean;
-}): Promise<{ schema: "crewforge.remote-workspace-archive.v1"; manifestDigest: string; byteSize: number; sha256: string; entries: number }> {
+}): Promise<{ schema: "corpforge.remote-workspace-archive.v1"; manifestDigest: string; byteSize: number; sha256: string; entries: number }> {
   const fs = await import("node:fs/promises");
   const { createReadStream } = await import("node:fs");
   const path = await import("node:path");
   const os = await import("node:os");
   const crypto = await import("node:crypto");
   const child = await import("node:child_process");
-  const schema = "crewforge.remote-workspace-archive.v1" as const;
+  const schema = "corpforge.remote-workspace-archive.v1" as const;
   const magic = Buffer.from("PCWS1\n");
   const singlePass = input.singlePass === true;
   type Entry = { path: string; type: "directory" | "file" | "symlink"; mode?: number; size?: number; sha256?: string; target?: string };
@@ -69,7 +69,7 @@ export async function workspaceArchive(input: {
       env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: os.devNull, GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0",
         GIT_DIR: undefined, GIT_COMMON_DIR: undefined, GIT_WORK_TREE: undefined, GIT_INDEX_FILE: undefined,
         GIT_OBJECT_DIRECTORY: undefined, GIT_ALTERNATE_OBJECT_DIRECTORIES: undefined, GIT_CONFIG_PARAMETERS: undefined, GIT_CONFIG_COUNT: "0", GIT_TEMPLATE_DIR: undefined,
-        GIT_AUTHOR_NAME: "Crewforge", GIT_COMMITTER_NAME: "Crewforge", GIT_AUTHOR_EMAIL: "workspace@crewforge.invalid", GIT_COMMITTER_EMAIL: "workspace@crewforge.invalid",
+        GIT_AUTHOR_NAME: "CorpForge", GIT_COMMITTER_NAME: "CorpForge", GIT_AUTHOR_EMAIL: "workspace@corpforge.invalid", GIT_COMMITTER_EMAIL: "workspace@corpforge.invalid",
         GIT_AUTHOR_DATE: "@0 +0000", GIT_COMMITTER_DATE: "@0 +0000", GIT_NO_LAZY_FETCH: "1" },
     }, (error, stdout) => error ? reject(error) : resolve(stdout));
     if (stdin !== undefined) command.stdin?.end(stdin);
@@ -348,7 +348,7 @@ export async function workspaceArchive(input: {
   };
   const gitStatePath = async (repo: string, name: string) => (await git(repo, ["rev-parse", "--path-format=absolute", "--git-path", name])).trim();
   // The checks of `git fsck --full --no-dangling` without its single-threaded
-  // re-hash of every packed object, which took ~20 s for a Crewforge-sized
+  // re-hash of every packed object, which took ~20 s for a Corpforge-sized
   // history on every save. Connectivity proves every reachable object (refs,
   // index, saved Git state) is present; each loose object must hash to its
   // name; index-pack --verify hashes every packed object on several threads.
@@ -418,7 +418,7 @@ export async function workspaceArchive(input: {
     excludedPaths.add(relative);
   }
   const excluded = (next: string) => input.exclude?.some(item => next === item || next.startsWith(`${item}/`))
-    || next === ".crewforge-runtime" || next.startsWith(".crewforge-runtime/");
+    || next === ".corpforge-runtime" || next.startsWith(".corpforge-runtime/");
   const walk = async (root: string, skipGit = false) => {
     const entries: Entry[] = [];
     // One bound for the whole walk, including nested directories. Reserve each
@@ -604,7 +604,7 @@ export async function workspaceArchive(input: {
       const originals = new Map(before.map(entry => [entry.path, entry]));
       const entries = [...before, ...(await walk(tree)).filter(entry => !originals.has(entry.path))]
         .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-      const manifest = { schema, exclusionPolicy: "crewforge.remote-workspace-exclusions.v1", excluded: [...excludedPaths].sort(), entries };
+      const manifest = { schema, exclusionPolicy: "corpforge.remote-workspace-exclusions.v1", excluded: [...excludedPaths].sort(), entries };
       let body = Buffer.from(JSON.stringify(manifest));
       if (body.length > 64 * 1024 * 1024) fail("manifest_too_large");
       const length = Buffer.alloc(4); length.writeUInt32BE(body.length);
@@ -820,7 +820,7 @@ export async function readRemoteWorkspaceArchiveDirectories(archivePath: string,
       throw new Error("remote_workspace_archive_manifest_mismatch");
     }
     const manifest = JSON.parse(bytes.toString()) as { schema: string; entries: Array<{ type: string; path: string }> };
-    if (manifest.schema !== "crewforge.remote-workspace-archive.v1" || !Array.isArray(manifest.entries)) {
+    if (manifest.schema !== "corpforge.remote-workspace-archive.v1" || !Array.isArray(manifest.entries)) {
       throw new Error("remote_workspace_archive_manifest_mismatch");
     }
     return new Set(manifest.entries.filter(entry => entry.type === "directory").map(entry => entry.path));

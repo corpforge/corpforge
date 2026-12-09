@@ -1,5 +1,5 @@
-import type { AdapterEnvironmentTestResult } from "@crewforge/adapter-utils";
-import type { Db } from "@crewforge/db";
+import type { AdapterEnvironmentTestResult } from "@corpforge/adapter-utils";
+import type { Db } from "@corpforge/db";
 import { parseEnvironmentDriverConfig } from "./environment-config.js";
 
 /**

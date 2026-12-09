@@ -5,14 +5,14 @@ import type {
   AdapterSkillContext,
   AdapterSkillEntry,
   AdapterSkillSnapshot,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
-  ensureCrewforgeSkillSymlink,
-  isCrewforgeSkillSourceMissing,
+  ensureCorpforgeSkillSymlink,
+  isCorpforgeSkillSourceMissing,
   readInstalledSkillTargets,
-  readCrewforgeRuntimeSkillEntries,
-  resolveLegacyCrewforgeDesiredSkillNames,
-} from "@crewforge/adapter-utils/server-utils";
+  readCorpforgeRuntimeSkillEntries,
+  resolveLegacyCorpforgeDesiredSkillNames,
+} from "@corpforge/adapter-utils/server-utils";
 import { fileURLToPath } from "node:url";
 
 const __moduleDir = path.dirname(fileURLToPath(import.meta.url));
@@ -119,7 +119,7 @@ async function buildSkillEntry(
     origin: "user_installed",
     originLabel: "Hermes skill",
     locationLabel: `~/.hermes/skills/${categoryPath}`,
-    readOnly: true, // Hermes manages its own skills — Crewforge can't toggle them
+    readOnly: true, // Hermes manages its own skills — CorpForge can't toggle them
     sourcePath: skillMdPath,
     targetPath: null,
     detail: description,
@@ -134,22 +134,22 @@ async function buildHermesSkillSnapshot(config: Record<string, unknown>): Promis
   const home = resolveHermesHome(config);
   const hermesSkillsHome = path.join(home, "skills");
 
-  // 1. Scan Crewforge-managed skills (bundled with the adapter)
-  const crewforgeEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
-  const desiredSkills = resolveLegacyCrewforgeDesiredSkillNames(config, crewforgeEntries);
+  // 1. Scan Corpforge-managed skills (bundled with the adapter)
+  const corpforgeEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
+  const desiredSkills = resolveLegacyCorpforgeDesiredSkillNames(config, corpforgeEntries);
   const desiredSet = new Set(desiredSkills);
-  const availableByKey = new Map(crewforgeEntries.map((e) => [e.key, e]));
+  const availableByKey = new Map(corpforgeEntries.map((e) => [e.key, e]));
 
   // 2. Scan Hermes's own skills from ~/.hermes/skills/
   const hermesSkillEntries = await scanHermesSkills(hermesSkillsHome);
   const hermesKeys = new Set(hermesSkillEntries.map((e) => e.key));
 
-  // 3. Merge: Crewforge skills first (ephemeral), then Hermes skills
+  // 3. Merge: CorpForge skills first (ephemeral), then Hermes skills
   const entries: AdapterSkillEntry[] = [];
   const warnings: string[] = [];
 
-  // Crewforge-managed skills
-  for (const entry of crewforgeEntries) {
+  // Corpforge-managed skills
+  for (const entry of corpforgeEntries) {
     const desired = desiredSet.has(entry.key);
     entries.push({
       key: entry.key,
@@ -158,7 +158,7 @@ async function buildHermesSkillSnapshot(config: Record<string, unknown>): Promis
       managed: true,
       state: desired ? "configured" : "available",
       origin: "company_managed",
-      originLabel: "Managed by Crewforge",
+      originLabel: "Managed by CorpForge",
       readOnly: false,
       sourcePath: entry.source,
       targetPath: null,
@@ -170,7 +170,7 @@ async function buildHermesSkillSnapshot(config: Record<string, unknown>): Promis
 
   // Hermes-installed skills (read-only, always loaded)
   for (const entry of hermesSkillEntries) {
-    // Skip if Crewforge already manages a skill with the same key
+    // Skip if CorpForge already manages a skill with the same key
     if (availableByKey.has(entry.key)) continue;
     entries.push(entry);
   }
@@ -179,7 +179,7 @@ async function buildHermesSkillSnapshot(config: Record<string, unknown>): Promis
   for (const desiredSkill of desiredSkills) {
     if (availableByKey.has(desiredSkill) || hermesKeys.has(desiredSkill)) continue;
     warnings.push(
-      `Desired skill "${desiredSkill}" is not available in Crewforge or Hermes skills.`,
+      `Desired skill "${desiredSkill}" is not available in CorpForge or Hermes skills.`,
     );
     entries.push({
       key: desiredSkill,
@@ -193,7 +193,7 @@ async function buildHermesSkillSnapshot(config: Record<string, unknown>): Promis
       sourcePath: null,
       targetPath: null,
       detail:
-        "Cannot find this skill in Crewforge or ~/.hermes/skills/.",
+        "Cannot find this skill in CorpForge or ~/.hermes/skills/.",
     });
   }
 
@@ -213,17 +213,17 @@ export async function listHermesSkills(
   return buildHermesSkillSnapshot(ctx.config);
 }
 
-export async function reconcileHermesCrewforgeSkills(
+export async function reconcileHermesCorpforgeSkills(
   config: Record<string, unknown>,
   requestedDesiredSkills?: string[],
 ): Promise<string[]> {
-  const availableEntries = await readCrewforgeRuntimeSkillEntries(config, __moduleDir);
+  const availableEntries = await readCorpforgeRuntimeSkillEntries(config, __moduleDir);
   const desiredSkills = requestedDesiredSkills
     ? Array.from(new Set([
-        ...resolveLegacyCrewforgeDesiredSkillNames({}, availableEntries),
+        ...resolveLegacyCorpforgeDesiredSkillNames({}, availableEntries),
         ...requestedDesiredSkills,
       ]))
-    : resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+    : resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
   const desiredSet = new Set(desiredSkills);
   const skillsHome = path.join(resolveHermesHome(config), "skills");
   await fs.mkdir(skillsHome, { recursive: true });
@@ -231,9 +231,9 @@ export async function reconcileHermesCrewforgeSkills(
   const availableByRuntimeName = new Map(availableEntries.map((entry) => [entry.runtimeName, entry]));
 
   for (const entry of availableEntries) {
-    if (!desiredSet.has(entry.key) || isCrewforgeSkillSourceMissing(entry)) continue;
+    if (!desiredSet.has(entry.key) || isCorpforgeSkillSourceMissing(entry)) continue;
     const target = path.join(skillsHome, entry.runtimeName);
-    await ensureCrewforgeSkillSymlink(entry.source, target);
+    await ensureCorpforgeSkillSymlink(entry.source, target);
     const linkedSource = await fs.readlink(target).catch(() => null);
     const resolvedSource = linkedSource
       ? path.resolve(path.dirname(target), linkedSource)
@@ -259,7 +259,7 @@ export async function syncHermesSkills(
   ctx: AdapterSkillContext,
   desiredSkills: string[],
 ): Promise<AdapterSkillSnapshot> {
-  await reconcileHermesCrewforgeSkills(ctx.config, desiredSkills);
+  await reconcileHermesCorpforgeSkills(ctx.config, desiredSkills);
   return buildHermesSkillSnapshot(ctx.config);
 }
 
@@ -267,5 +267,5 @@ export function resolveHermesDesiredSkillNames(
   config: Record<string, unknown>,
   availableEntries: Array<{ key: string; runtimeName?: string | null }>,
 ): string[] {
-  return resolveLegacyCrewforgeDesiredSkillNames(config, availableEntries);
+  return resolveLegacyCorpforgeDesiredSkillNames(config, availableEntries);
 }

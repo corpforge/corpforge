@@ -1,4 +1,4 @@
-// Runs inside a plain Node process (not Electron) and owns the Crewforge
+// Runs inside a plain Node process (not Electron) and owns the CorpForge
 // server. The desktop shell talks to it over the child-process IPC channel:
 //
 //   host  -> shell   { type: "ready", listenPort, host, apiUrl }
@@ -10,7 +10,7 @@
 // triggers an orderly stop, so the server never outlives the shell.
 import { pathToFileURL } from "node:url";
 
-const entry = process.env.CREWFORGE_DESKTOP_SERVER_ENTRY;
+const entry = process.env.CORPFORGE_DESKTOP_SERVER_ENTRY;
 
 function send(message) {
   if (process.connected) process.send(message);
@@ -38,7 +38,7 @@ process.on("message", (message) => {
 process.on("disconnect", () => void stop());
 
 try {
-  if (!entry) throw new Error("CREWFORGE_DESKTOP_SERVER_ENTRY is not set");
+  if (!entry) throw new Error("CORPFORGE_DESKTOP_SERVER_ENTRY is not set");
   const serverModule = await import(pathToFileURL(entry).href);
   started = await serverModule.startServer();
   if (stopping) {

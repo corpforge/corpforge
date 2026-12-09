@@ -1,8 +1,8 @@
 import { legacySourceProcessSettled } from "./legacy-process-settlement.js";
 import { parseIssueExecutionState } from "../issue-execution-policy.js";
-import { agents, agentWakeupRequests, companies, heartbeatRuns, issues, type Db } from "@crewforge/db";
+import { agents, agentWakeupRequests, companies, heartbeatRuns, issues, type Db } from "@corpforge/db";
 import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
-import { issueExecutionPolicySchema } from "@crewforge/shared";
+import { issueExecutionPolicySchema } from "@corpforge/shared";
 import { alias } from "drizzle-orm/pg-core";
 import { DEFERRED_WAKE_CONTEXT_KEY } from "./queue.js";
 import { finishedIdleRun } from "../idle-work-proof.js";

@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import type { ActivityEvent } from "@crewforge/shared";
+import type { ActivityEvent } from "@corpforge/shared";
 import {
   addCommonClientOptions,
   apiPath,

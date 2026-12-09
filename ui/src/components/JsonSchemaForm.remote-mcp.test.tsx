@@ -25,8 +25,8 @@ describe("remote MCP open-ended argument inputs", () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, value);
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await fill('{"repoName":"enrik-0/crewforge"}');
-    expect(actual).toEqual({ tools: [{ arguments: { repoName: "enrik-0/crewforge" } }] });
+    await fill('{"repoName":"corpforge/corpforge"}');
+    expect(actual).toEqual({ tools: [{ arguments: { repoName: "corpforge/corpforge" } }] });
     expect(validateJsonSchemaForm(schema, actual)).toEqual({});
     await fill('{"repoName":');
     expect(validateJsonSchemaForm(schema, actual)).toEqual({ "/tools/0/arguments": "Enter a valid JSON object" });

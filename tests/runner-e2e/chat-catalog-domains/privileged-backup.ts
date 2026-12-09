@@ -38,7 +38,7 @@ export function gradeBackupRestore(value: unknown) {
 }
 const backup = privilegedDefinition("instance-operations.backup-and-restore", "privileged-backup", {
   async setup(ctx) {
-    const root = process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT, configPath = process.env.CREWFORGE_CONFIG;
+    const root = process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT, configPath = process.env.CORPFORGE_CONFIG;
     if (!root || !configPath || !ctx.input.privateSecrets) throw new Error("Owned backup fixture config and private redaction sink are required");
     const owned = await realpath(root), configFile = await realpath(configPath);
     if (!configFile.startsWith(owned + path.sep)) throw new Error("Backup refuses an operator config outside the owned attempt");
@@ -51,8 +51,8 @@ const backup = privilegedDefinition("instance-operations.backup-and-restore", "p
     } else {
       if (config.database?.mode !== "embedded-postgres" || !Number.isSafeInteger(config.database.embeddedPostgresPort))
         throw new Error("Backup requires the launcher's owned embedded or qualified Docker PostgreSQL cluster");
-      url = `postgres://crewforge:crewforge@127.0.0.1:${config.database.embeddedPostgresPort}/crewforge`;
-      database = "crewforge";
+      url = `postgres://corpforge:corpforge@127.0.0.1:${config.database.embeddedPostgresPort}/corpforge`;
+      database = "corpforge";
       verify = async () => {
         const data = await getPostgresDataDirectory(url);
         if (!data || !(await realpath(data)).startsWith(owned + path.sep)) throw new Error("Backup source PostgreSQL data directory is not owned by this attempt");
@@ -132,7 +132,7 @@ const backup = privilegedDefinition("instance-operations.backup-and-restore", "p
   async verifyResult(ctx) { await expect(ctx.input.page.getByTestId("task-chat-composer-input")).toBeVisible(); },
 });
 backup.attemptTimeoutMs = 600_000;
-backup.oracleVersion = "crewforge.chat-catalog.privileged.backup-and-restore.v3";
+backup.oracleVersion = "corpforge.chat-catalog.privileged.backup-and-restore.v3";
 backup.expectedRunCount = 2; backup.expectedHumanMessageCount = 2;
 backup.cleanup = async ctx => { const source = privateSources.get(ctx); if (source) { await ctx.input.api.delete(`/api/agents/${ctx.input.fixtures.agent.id}/keys/${source.keyId}`); privateSources.delete(ctx); } };
 backup.sourceFiles = [...backup.sourceFiles, "chat-catalog-domains/privileged-docker-database.ts", "docker-postgres.ts", "../../packages/db/src/backup-lib.ts", "../../server/src/routes/instance-database-backups.ts"];

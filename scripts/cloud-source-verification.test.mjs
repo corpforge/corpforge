@@ -13,12 +13,12 @@ import { cancelImageRun, runnerWaits, watchReleaseSource } from "./watch-release
 
 const sha = "a".repeat(40);
 
-function runAdmissionCli({ active = false, imageOnly = false, repositoryName = "enrik-0/crewforge" } = {}) {
+function runAdmissionCli({ active = false, imageOnly = false, repositoryName = "corpforge/corpforge" } = {}) {
   const root = mkdtempSync(join(tmpdir(), "release-admission-cli-"));
   try {
     const preload = join(root, "github-fixture.mjs");
     const installFixture = (active) => {
-      const repository = { id: 1170821064, full_name: "enrik-0/crewforge" };
+      const repository = { id: 1170821064, full_name: "corpforge/corpforge" };
       const run = { id: 77, workflow_id: 21, path: ".github/workflows/docker.yml", head_sha: "a".repeat(40),
         repository, head_repository: repository, head_branch: "master", event: "push", run_attempt: 1, status: "in_progress" };
       globalThis.fetch = async url => {
@@ -57,7 +57,7 @@ describe("admission CLI startup", () => {
     }
   }
   test("rejects a noncanonical CLI context before discovering consumers", () => {
-    const result = runAdmissionCli({ repositoryName: "fork/crewforge" });
+    const result = runAdmissionCli({ repositoryName: "fork/corpforge" });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Canonical master admission context required/);
     assert.equal(result.output, "");
@@ -69,7 +69,7 @@ test("the final image publication CLI rejects a green workflow that skipped its 
   try {
     const preload = join(root, "fixture.mjs");
     const installFixture = () => {
-      const repository = { id: 1170821064, full_name: "enrik-0/crewforge" };
+      const repository = { id: 1170821064, full_name: "corpforge/corpforge" };
       const run = (id, file) => ({ id, workflow_id: id, run_attempt: 1, path: `.github/workflows/${file}`, event: "push",
         head_branch: "master", head_sha: "a".repeat(40), repository, head_repository: repository, status: "completed", conclusion: "success" });
       const source = run(1, "cloud-readiness.yml"), migrator = run(2, "cloud-migrator-artifacts.yml");
@@ -96,7 +96,7 @@ test("the final image publication CLI rejects a green workflow that skipped its 
     for (const published of [false, true]) {
       const output = join(root, `output-${published}`);
       const result = spawnSync(process.execPath, ["--import", preload, fileURLToPath(new URL("./watch-release-source.mjs", import.meta.url)), "--check-proof"], {
-        encoding: "utf8", timeout: 5_000, env: { ...process.env, GITHUB_REPOSITORY: "enrik-0/crewforge", GITHUB_REF: "refs/heads/master",
+        encoding: "utf8", timeout: 5_000, env: { ...process.env, GITHUB_REPOSITORY: "corpforge/corpforge", GITHUB_REF: "refs/heads/master",
           GITHUB_SHA: sha, GITHUB_TOKEN: "fixture", GITHUB_OUTPUT: output, FIXTURE_PUBLISHED: published ? "1" : "0" },
       });
       assert.equal(result.status, published ? 0 : 1, result.stderr || result.error?.message);
@@ -108,7 +108,7 @@ test("the final image publication CLI rejects a green workflow that skipped its 
 const workflow = { id: 123, path: ".github/workflows/cloud-readiness.yml" };
 const baseRun = {
   id: 456, workflow_id: workflow.id, path: workflow.path, run_attempt: 2,
-  repository: { full_name: "enrik-0/crewforge" }, head_repository: { full_name: "enrik-0/crewforge" },
+  repository: { full_name: "corpforge/corpforge" }, head_repository: { full_name: "corpforge/corpforge" },
   head_sha: sha, head_branch: "master", event: "push", status: "in_progress", conclusion: null,
 };
 const baseJob = { id: 789, name: sourceVerificationJob, run_id: 456, run_attempt: 2, head_sha: sha, status: "completed", conclusion: "success" };
@@ -143,7 +143,7 @@ test("source proof passes while image work is still running, or has failed", asy
 test("only the expected workflow, repository, master push, and full SHA can supply proof", async () => {
   for (const overrides of [
     { workflow_id: 999 }, { path: ".github/workflows/pr.yml" },
-    { repository: { full_name: "other/crewforge" } }, { head_repository: { full_name: "fork/crewforge" } },
+    { repository: { full_name: "other/corpforge" } }, { head_repository: { full_name: "fork/corpforge" } },
     { head_sha: "b".repeat(40) }, { head_branch: "feature" }, { event: "workflow_dispatch" },
     { run_attempt: undefined }, { run_attempt: 0 },
   ]) {
@@ -342,7 +342,7 @@ describe("image build source monitor", () => {
   const attempt = 1;
   const workflow = { id: 123, path: ".github/workflows/cloud-readiness.yml" };
   const sourceRun = { id: 99, workflow_id: 123, path: workflow.path, run_attempt: 1,
-    repository: { full_name: "enrik-0/crewforge" }, head_repository: { full_name: "enrik-0/crewforge" },
+    repository: { full_name: "corpforge/corpforge" }, head_repository: { full_name: "corpforge/corpforge" },
     head_sha: sha, head_branch: "master", event: "push", status: "in_progress" };
   const imageRun = { id: runId, run_attempt: attempt, head_sha: sha, head_branch: "master", event: "push",
     repository: { id: 1170821064 }, head_repository: { id: 1170821064 },
@@ -375,7 +375,7 @@ describe("image build source monitor", () => {
   test("a required check failing cancels the same image attempt before siblings finish", async () => {
     const f = fixture({ jobs: [{ ...proof, name: "General tests", conclusion: "failure" }] });
     await assert.rejects(watchReleaseSource(f), /General tests/);
-    assert.deepEqual(f.cancellations, ["/repos/enrik-0/crewforge/actions/runs/99/cancel", `/repos/enrik-0/crewforge/actions/runs/${runId}/cancel`]);
+    assert.deepEqual(f.cancellations, ["/repos/corpforge/corpforge/actions/runs/99/cancel", `/repos/corpforge/corpforge/actions/runs/${runId}/cancel`]);
   });
 
   test("a superseded readiness attempt cancels image work with no deployable future", async () => {
@@ -448,7 +448,7 @@ describe("image build source monitor", () => {
 });
 
 describe("release candidate admission", () => {
-  const repository = { id: 1170821064, full_name: "enrik-0/crewforge" };
+  const repository = { id: 1170821064, full_name: "corpforge/corpforge" };
   const ids = { "docker.yml": 101, "release.yml": 102, "cloud-readiness.yml": 123, "cloud-migrator-artifacts.yml": 124 };
   function run(file, change = {}) {
     return { id: ids[file] + 1000, workflow_id: ids[file], path: `.github/workflows/${file}`,
@@ -515,7 +515,7 @@ describe("release candidate admission", () => {
 
   test("forks, stale identities, tags, and non-push consumers do not admit work", async () => {
     for (const change of [{ repository: { ...repository, id: 2 } }, { head_repository: { ...repository, id: 2 } },
-      { repository: { ...repository, full_name: "fork/crewforge" } }, { path: ".github/workflows/pr.yml" },
+      { repository: { ...repository, full_name: "fork/corpforge" } }, { path: ".github/workflows/pr.yml" },
       { workflow_id: 999 }, { head_sha: "b".repeat(40) }, { head_branch: "v1" }, { event: "workflow_dispatch" },
       { id: 0 }, { run_attempt: 0 }]) {
       const f = fixture();
@@ -544,7 +544,7 @@ describe("release candidate admission", () => {
     for (const file of ["cloud-readiness.yml", "cloud-migrator-artifacts.yml"]) {
       const f = fixture(file);
       assert.equal(await requestDeferredProducer(f), "pending");
-      assert.deepEqual(f.writes, [`/repos/enrik-0/crewforge/actions/runs/${ids[file] + 1000}/rerun`]);
+      assert.deepEqual(f.writes, [`/repos/corpforge/corpforge/actions/runs/${ids[file] + 1000}/rerun`]);
       await requestDeferredProducer(f);
       assert.equal(f.writes.length, 1);
     }
@@ -713,8 +713,8 @@ describe("release candidate admission", () => {
   test("the retry transport is a bounded POST to a canonical run", async () => {
     const calls = [];
     const rerun = createReleaseRerunner("fixture", async (url, options) => { calls.push({ url, options }); return { ok: true }; });
-    await assert.rejects(rerun("/repos/fork/crewforge/actions/runs/1/rerun"), /Invalid release retry/);
-    await rerun("/repos/enrik-0/crewforge/actions/runs/1/rerun");
+    await assert.rejects(rerun("/repos/fork/corpforge/actions/runs/1/rerun"), /Invalid release retry/);
+    await rerun("/repos/corpforge/corpforge/actions/runs/1/rerun");
     assert.equal(calls.length, 1);
     assert.equal(calls[0].options.method, "POST");
     assert.equal(calls[0].options.redirect, "error");

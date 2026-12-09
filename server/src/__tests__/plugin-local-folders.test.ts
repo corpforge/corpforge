@@ -23,7 +23,7 @@ describe("plugin local folders", () => {
   });
 
   async function makeRoot() {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-plugin-folder-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-plugin-folder-"));
     tempRoots.push(root);
     return root;
   }
@@ -216,7 +216,7 @@ describe("plugin local folders", () => {
 
     await expect(readPluginLocalFolderText(root, "nested/page.md")).resolves.toBe("updated");
     const leftovers = await fs.readdir(path.join(root, "nested"));
-    expect(leftovers.filter((name) => name.includes(".crewforge-"))).toEqual([]);
+    expect(leftovers.filter((name) => name.includes(".corpforge-"))).toEqual([]);
   });
 
   it("creates missing nested parent directories for atomic writes", async () => {

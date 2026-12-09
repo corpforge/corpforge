@@ -9,9 +9,9 @@
  * @see PLUGIN_SPEC.md §10 — Plugin Manifest
  * @see packages/shared/src/validators/plugin.ts — Zod schema definition
  */
-import { pluginManifestV1Schema } from "@crewforge/shared";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
-import { PLUGIN_API_VERSION } from "@crewforge/shared";
+import { pluginManifestV1Schema } from "@corpforge/shared";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
+import { PLUGIN_API_VERSION } from "@corpforge/shared";
 import { badRequest } from "../errors.js";
 
 // ---------------------------------------------------------------------------
@@ -34,7 +34,7 @@ const SUPPORTED_VERSIONS = [PLUGIN_API_VERSION] as const;
  */
 export interface ManifestParseSuccess {
   success: true;
-  manifest: CrewforgePluginManifestV1;
+  manifest: CorpforgePluginManifestV1;
 }
 
 /**
@@ -79,7 +79,7 @@ export interface PluginManifestValidator {
    *
    * @throws {HttpError} 400 Bad Request if the manifest is invalid.
    */
-  parseOrThrow(input: unknown): CrewforgePluginManifestV1;
+  parseOrThrow(input: unknown): CorpforgePluginManifestV1;
 
   /**
    * Return the list of plugin API versions supported by this host.
@@ -124,7 +124,7 @@ export function pluginManifestValidator(): PluginManifestValidator {
       if (result.success) {
         return {
           success: true,
-          manifest: result.data as CrewforgePluginManifestV1,
+          manifest: result.data as CorpforgePluginManifestV1,
         };
       }
 
@@ -151,7 +151,7 @@ export function pluginManifestValidator(): PluginManifestValidator {
       };
     },
 
-    parseOrThrow(input: unknown): CrewforgePluginManifestV1 {
+    parseOrThrow(input: unknown): CorpforgePluginManifestV1 {
       const result = this.parse(input);
 
       if (!result.success) {

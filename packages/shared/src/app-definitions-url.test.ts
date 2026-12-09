@@ -8,7 +8,7 @@ describe("tool app gallery URL matching", () => {
   it("matches pasted links against gallery URL patterns", () => {
     expect(getAppDefinitionForUrl("https://mcp.zapier.com/api/mcp")?.slug).toBe("zapier");
     expect(getAppDefinitionForUrl("https://api.githubcopilot.com/mcp/")?.slug).toBe("github");
-    expect(getAppDefinitionForUrl("https://github.com/enrik-0/crewforge/pull/1")?.slug).toBe("github");
+    expect(getAppDefinitionForUrl("https://github.com/corpforge/corpforge/pull/1")?.slug).toBe("github");
     expect(getAppDefinitionForUrl("https://docs.google.com/spreadsheets/d/sheet_123/edit")?.slug).toBe("google-sheets");
     expect(getAppDefinitionForUrl("https://gmailmcp.googleapis.com/mcp/v1")?.slug).toBe("gmail");
     expect(getAppDefinitionForUrl("https://workspace.google.com/")?.slug).toBe("google-workspace");
@@ -55,10 +55,10 @@ describe("tool app gallery URL matching", () => {
   });
 
   it("uses Notebook's canonical endpoint without per-instance configuration", () => {
-    const notebook = CONNECTABLE_APP_DEFINITIONS.find((app) => app.slug === "crewforge-notebook");
+    const notebook = CONNECTABLE_APP_DEFINITIONS.find((app) => app.slug === "corpforge-notebook");
     expect(notebook?.availability?.available).toBe(true);
-    expect(notebook?.methods[0]?.defaults?.serverUrl).toBe("https://notebook.crewforge.app/mcp");
-    expect(getAppDefinitionForUrl("https://notebook.crewforge.app/p/page-id")?.slug).toBe("crewforge-notebook");
+    expect(notebook?.methods[0]?.defaults?.serverUrl).toBe("https://notebook.corpforge.app/mcp");
+    expect(getAppDefinitionForUrl("https://notebook.corpforge.app/p/page-id")?.slug).toBe("corpforge-notebook");
   });
 
   it("offers region and custom model connections without claiming arbitrary URLs", () => {

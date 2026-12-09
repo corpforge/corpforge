@@ -7,7 +7,7 @@ import {
   createIssueSchema,
   runRoutineSchema,
   updateIssueSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { z } from "zod";
 import { errorHandler } from "../middleware/error-handler.js";
 import { validateIssueMutationBody } from "../middleware/validate.js";

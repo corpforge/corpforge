@@ -1,7 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { activityLog, heartbeatRuns } from "@crewforge/db";
-import { isUuidLike, issueWriteDenialResponse } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { activityLog, heartbeatRuns } from "@corpforge/db";
+import { isUuidLike, issueWriteDenialResponse } from "@corpforge/shared";
 import { forbidden } from "../errors.js";
 import { logger } from "../middleware/logger.js";
 

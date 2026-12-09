@@ -12,7 +12,7 @@ import type {
   SummarySlotDocument,
   SummarySlotIssueRef,
   SummarySlotRevision,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import { SummarySlotCard } from "@/components/SummarySlotCard";
 import type { BuiltInAgentState } from "@/api/builtInAgents";
@@ -329,7 +329,7 @@ const meta: Meta<typeof CardHarness> = {
   title: "Agents and reusable capabilities/Hiring, configuration, and organization/Summaries/SummarySlotCard",
   component: CardHarness,
   parameters: { layout: "padded",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "agents/built-in"
       ],

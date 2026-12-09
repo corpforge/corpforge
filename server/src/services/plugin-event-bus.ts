@@ -1,5 +1,5 @@
 /**
- * PluginEventBus — typed in-process event bus for the Crewforge plugin system.
+ * PluginEventBus — typed in-process event bus for the CorpForge plugin system.
  *
  * Responsibilities:
  * - Deliver core domain events to subscribing plugin workers (server-side).
@@ -20,8 +20,8 @@
  * @see PLUGIN_SPEC.md §16.2 — Plugin-to-Plugin Events
  */
 
-import type { PluginEventType } from "@crewforge/shared";
-import type { PluginEvent, EventFilter } from "@crewforge/plugin-sdk";
+import type { PluginEventType } from "@corpforge/shared";
+import type { PluginEvent, EventFilter } from "@corpforge/plugin-sdk";
 
 // ---------------------------------------------------------------------------
 // Internal types

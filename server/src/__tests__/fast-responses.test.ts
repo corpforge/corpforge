@@ -23,8 +23,8 @@ import {
   heartbeatRuns,
   issues,
   issueComments,
-} from "@crewforge/db";
-import { startEmbeddedPostgresTestDatabase } from "@crewforge/db/test-embedded-postgres";
+} from "@corpforge/db";
+import { startEmbeddedPostgresTestDatabase } from "@corpforge/db/test-embedded-postgres";
 import { aiConnectionService } from "../services/ai-connections.js";
 import {
   enqueueFastResponse,
@@ -48,14 +48,14 @@ let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | un
   home: string;
 beforeAll(async () => {
   home = await realpath(
-    await mkdtemp(path.join(os.tmpdir(), "crewforge-fast-response-")),
+    await mkdtemp(path.join(os.tmpdir(), "corpforge-fast-response-")),
   );
-  vi.stubEnv("CREWFORGE_HOME", home);
-  vi.stubEnv("CREWFORGE_INSTANCE_ID", "fast-response-fixture");
-  const external = process.env.CREWFORGE_TEST_DATABASE_URL;
+  vi.stubEnv("CORPFORGE_HOME", home);
+  vi.stubEnv("CORPFORGE_INSTANCE_ID", "fast-response-fixture");
+  const external = process.env.CORPFORGE_TEST_DATABASE_URL;
   if (external && !new URL(external).pathname.endsWith("_test")) throw new Error("Fast-response tests require a database ending in _test");
   database = external ? undefined : await startEmbeddedPostgresTestDatabase(
-    "crewforge-fast-response-db-",
+    "corpforge-fast-response-db-",
   );
   db = createDb(external ?? database!.connectionString);
 }, 90000);

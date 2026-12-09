@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { createWorkflowSchema, updateWorkflowSchema, listWorkflowsSchema, readWorkflowQuerySchema } from "@crewforge/shared";
-import type { Db } from "@crewforge/db";
+import { createWorkflowSchema, updateWorkflowSchema, listWorkflowsSchema, readWorkflowQuerySchema } from "@corpforge/shared";
+import type { Db } from "@corpforge/db";
 import { forbidden, badRequest } from "../../errors.js";
 import { requireCasesEnabled } from "../workflows.js";
 import { runnerApiCallSchema, type RunnerApiCall } from "./runner-api-client.js";

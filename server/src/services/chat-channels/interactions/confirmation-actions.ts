@@ -23,7 +23,7 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatActions,
@@ -33,7 +33,7 @@ import {
   chatPublications,
   issueThreadInteractions,
   issues,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   type ChatSdkCallbackEvent,
@@ -184,7 +184,7 @@ export function createChatConfirmationActions(db: Db, options: ChatConfirmationO
                 runtimeContext,
               });
             },
-            afterResolveInTransaction: async (tx: DbTransaction, resolved: import("@crewforge/shared").IssueThreadInteraction) => {
+            afterResolveInTransaction: async (tx: DbTransaction, resolved: import("@corpforge/shared").IssueThreadInteraction) => {
               await notifyChatConfirmationWork(tx, { companyId: action.companyId, issueId: conversation.issueId });
               const [owned] = await tx
                 .update(chatActions)
@@ -609,7 +609,7 @@ export function createChatConfirmationActions(db: Db, options: ChatConfirmationO
           .onConflictDoNothing();
       }
       // A provider callback can lose the pending -> terminal interaction race
-      // to the Crewforge UI. In that case this transaction only retires the
+      // to the CorpForge UI. In that case this transaction only retires the
       // now-redundant provider action and must not fabricate a second external
       // resolution event attributed to the board winner.
       if (resolvedByThisProviderAction) {

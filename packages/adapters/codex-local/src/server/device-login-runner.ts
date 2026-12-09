@@ -4,7 +4,7 @@ import {
   type LoginRunnerLifecycleOptions,
   type LoginRunnerOutcome,
   type LoginRunnerResult,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import { parseDeviceLoginPrompt, type DeviceLoginPrompt } from "./device-login-parse.js";
 
 // The device-login runner. It runs the Codex device-login command through an
@@ -138,7 +138,7 @@ export async function runDeviceLogin(
 
   try {
     if (signal?.aborted) {
-      log("[crewforge] Device login cancelled before start.");
+      log("[corpforge] Device login cancelled before start.");
       return { outcome: "cancelled", exitCode: null, promptSurfaced };
     }
 
@@ -146,17 +146,17 @@ export async function runDeviceLogin(
     const raced = await raceLoginRunnerExit(started, timeoutMs, signal);
 
     if (raced.kind === "timeout") {
-      log("[crewforge] Device login timed out; disposing the sandbox.");
+      log("[corpforge] Device login timed out; disposing the sandbox.");
       return { outcome: "timeout", exitCode: null, promptSurfaced };
     }
     if (raced.kind === "cancelled") {
-      log("[crewforge] Device login cancelled; disposing the sandbox.");
+      log("[corpforge] Device login cancelled; disposing the sandbox.");
       return { outcome: "cancelled", exitCode: null, promptSurfaced };
     }
 
     const exitCode = raced.exitCode;
     if (exitCode !== 0) {
-      log("[crewforge] Device login command ended with a non-zero exit code.");
+      log("[corpforge] Device login command ended with a non-zero exit code.");
       return { outcome: "failure", exitCode, promptSurfaced };
     }
 
@@ -164,7 +164,7 @@ export async function runDeviceLogin(
       const authBytes = await driver.readFile(authPath);
       await onCredential(authBytes);
     }
-    log("[crewforge] Device login command ended successfully.");
+    log("[corpforge] Device login command ended successfully.");
     return { outcome: "success", exitCode, promptSurfaced };
   } catch {
     // Convert any driver error to a fixed, non-secret error. The original error
@@ -176,7 +176,7 @@ export async function runDeviceLogin(
     try {
       await driver.dispose();
     } catch {
-      log("[crewforge] Device login: the sandbox dispose step errored.");
+      log("[corpforge] Device login: the sandbox dispose step errored.");
     }
   }
 }

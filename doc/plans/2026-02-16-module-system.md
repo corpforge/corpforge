@@ -1,10 +1,10 @@
-# Crewforge Module System
+# CorpForge Module System
 
 > Supersession note: the company-template/package-format direction in this document is no longer current. For the current markdown-first company import/export plan, see `doc/plans/2026-03-13-company-import-export-v2.md` and `docs/companies/companies-spec.md`.
 
 ## Overview
 
-Crewforge's module system lets you extend the control plane with new capabilities — revenue tracking, observability, notifications, dashboards — without forking core. Modules are self-contained packages that register routes, UI pages, database tables, and lifecycle hooks.
+CorpForge's module system lets you extend the control plane with new capabilities — revenue tracking, observability, notifications, dashboards — without forking core. Modules are self-contained packages that register routes, UI pages, database tables, and lifecycle hooks.
 
 Separately, **Company Templates** are code-free data packages (agent teams, org charts, goal hierarchies) that you can import to bootstrap a new company.
 
@@ -16,7 +16,7 @@ Both are discoverable through the **Company Store**.
 
 | Concept | What it is | Contains code? |
 |---------|-----------|----------------|
-| **Module** | A package that extends Crewforge's API, UI, and data model | Yes |
+| **Module** | A package that extends CorpForge's API, UI, and data model | Yes |
 | **Company Template** | A data snapshot — agents, projects, goals, org structure | No (JSON only) |
 | **Company Store** | Registry for browsing/installing modules and templates | — |
 | **Hook** | A named event in the core that modules can subscribe to | — |
@@ -31,7 +31,7 @@ Both are discoverable through the **Company Store**.
 ```
 modules/
   observability/
-    crewforge.module.json     # manifest (required)
+    corpforge.module.json     # manifest (required)
     src/
       index.ts                # entry point — exports register function
       routes.ts               # Express router
@@ -45,7 +45,7 @@ modules/
 
 Modules live in a top-level `modules/` directory. Each module is a pnpm workspace package.
 
-### Manifest (`crewforge.module.json`)
+### Manifest (`corpforge.module.json`)
 
 ```json
 {
@@ -53,7 +53,7 @@ Modules live in a top-level `modules/` directory. Each module is a pnpm workspac
   "name": "Observability",
   "description": "Token tracking, cost metrics, and agent performance instrumentation",
   "version": "0.1.0",
-  "author": "crewforge",
+  "author": "corpforge",
 
   "slot": "observability",
 
@@ -106,7 +106,7 @@ Modules live in a top-level `modules/` directory. Each module is a pnpm workspac
 
 Key fields:
 
-- **`id`**: Unique identifier, used as the npm package name suffix (`@crewforge/mod-observability`)
+- **`id`**: Unique identifier, used as the npm package name suffix (`@corpforge/mod-observability`)
 - **`slot`**: Optional exclusive category. If set, only one module with this slot can be active. Omit for modules that can coexist freely.
 - **`hooks`**: Which core events this module subscribes to. Declared upfront so the core knows what to emit.
 - **`routes.prefix`**: Mounted under `/api/modules/<prefix>`. The module owns this namespace.
@@ -120,7 +120,7 @@ Key fields:
 The module's `src/index.ts` exports a `register` function that receives the module API:
 
 ```typescript
-import type { ModuleAPI } from "@crewforge/core";
+import type { ModuleAPI } from "@corpforge/core";
 import { createRouter } from "./routes.js";
 import { onHeartbeat, onBudgetThreshold } from "./hooks.js";
 
@@ -238,7 +238,7 @@ This keeps the core fast and resilient. If you need pre-commit validation (e.g.,
 
 ```typescript
 // modules/observability/src/hooks.ts
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { tokenMetrics } from "./schema.js";
 
 export function createHeartbeatHandler(db: Db) {
@@ -315,7 +315,7 @@ Modules can reference core tables via foreign keys (e.g., `agent_id → agents.i
 On server startup:
 
 ```
-1. Scan modules/ directory for crewforge.module.json manifests
+1. Scan modules/ directory for corpforge.module.json manifests
 2. Validate each manifest (JSON Schema check on configSchema, required fields)
 3. Check slot conflicts (error if two active modules claim the same slot)
 4. Topological sort by dependencies (if module A requires module B)
@@ -333,7 +333,7 @@ On server startup:
 Module config lives in the server's environment or a config file:
 
 ```jsonc
-// crewforge.config.json (or env vars)
+// corpforge.config.json (or env vars)
 {
   "modules": {
     "enabled": ["observability", "revenue", "notifications"],
@@ -384,7 +384,7 @@ export const modulePages = [
   {
     path: "/observability",
     label: "Observability",
-    component: lazy(() => import("@crewforge/mod-observability/ui")),
+    component: lazy(() => import("@corpforge/mod-observability/ui")),
   },
 ];
 
@@ -393,7 +393,7 @@ export const dashboardWidgets = [
     id: "token-burn-rate",
     label: "Token Burn Rate",
     placement: "dashboard",
-    component: lazy(() => import("@crewforge/mod-observability/ui").then(m => ({ default: m.TokenBurnRateWidget }))),
+    component: lazy(() => import("@corpforge/mod-observability/ui").then(m => ({ default: m.TokenBurnRateWidget }))),
   },
 ];
 ```
@@ -439,7 +439,7 @@ A company template is a JSON file describing a full company structure:
   "name": "Startup in a Box",
   "description": "A 5-agent startup team with engineering, product, and ops",
   "version": "1.0.0",
-  "author": "crewforge",
+  "author": "corpforge",
 
   "agents": [
     {
@@ -569,7 +569,7 @@ The Company Store is a registry for discovering and installing modules and templ
       "id": "observability",
       "name": "Observability",
       "description": "Token tracking, cost metrics, and agent performance",
-      "repo": "github:crewforge/mod-observability",
+      "repo": "github:corpforge/mod-observability",
       "version": "0.1.0",
       "tags": ["metrics", "monitoring", "tokens"]
     }
@@ -579,7 +579,7 @@ The Company Store is a registry for discovering and installing modules and templ
       "id": "startup-in-a-box",
       "name": "Startup in a Box",
       "description": "5-agent startup team",
-      "url": "https://store.crewforge.ing/templates/startup-in-a-box.json",
+      "url": "https://store.corpforge.ing/templates/startup-in-a-box.json",
       "tags": ["startup", "team"]
     }
   ]
@@ -589,10 +589,10 @@ The Company Store is a registry for discovering and installing modules and templ
 ### CLI Commands
 
 ```bash
-pnpm crewforge store list                    # browse available modules and templates
-pnpm crewforge store install <module-id>     # install a module
-pnpm crewforge store import <template-id>    # import a company template
-pnpm crewforge store export                  # export current company as template
+pnpm corpforge store list                    # browse available modules and templates
+pnpm corpforge store install <module-id>     # install a module
+pnpm corpforge store import <template-id>    # import a company template
+pnpm corpforge store export                  # export current company as template
 ```
 
 ---
@@ -621,7 +621,7 @@ pnpm crewforge store export                  # export current company as templat
 |--------|-------------|-----------|
 | **Audit & Compliance** | Immutable audit trail, approval workflows, spend authorization | All write hooks |
 | **Agent Logs / Replay** | Full execution traces per agent, token-by-token replay | `agent:heartbeat` |
-| **Multi-tenant** | Separate companies/orgs within one Crewforge instance | `server:started` |
+| **Multi-tenant** | Separate companies/orgs within one CorpForge instance | `server:started` |
 
 ---
 
@@ -629,16 +629,16 @@ pnpm crewforge store export                  # export current company as templat
 
 ### Phase 1: Core infrastructure
 
-Add to `@crewforge/server`:
+Add to `@corpforge/server`:
 
 1. **HookBus** — Event emitter with `register()` and `emit()`, using `Promise.allSettled`
 2. **Module loader** — Scans `modules/`, validates manifests, calls `register(api)`
 3. **Module API object** — `registerRoutes()`, `on()`, `registerService()`, logger, core service access
-4. **Module config** — `crewforge.config.json` with per-module config, env var interpolation
+4. **Module config** — `corpforge.config.json` with per-module config, env var interpolation
 5. **Module migration runner** — Extends `db:migrate` to discover and run module migrations
 6. **Emit hooks from core services** — Add `hookBus.emit()` calls to existing CRUD operations
 
-Add to `@crewforge/ui`:
+Add to `@corpforge/ui`:
 
 7. **Module page loader** — Reads module manifests, generates lazy routes
 8. **Dashboard widget slots** — Render module-contributed widgets on the Dashboard page
@@ -646,7 +646,7 @@ Add to `@crewforge/ui`:
 
 Add new package:
 
-10. **`@crewforge/module-sdk`** — TypeScript types for `ModuleAPI`, `HookEvent`, `HookHandler`, manifest schema
+10. **`@corpforge/module-sdk`** — TypeScript types for `ModuleAPI`, `HookEvent`, `HookHandler`, manifest schema
 
 ### Phase 2: First module (observability)
 

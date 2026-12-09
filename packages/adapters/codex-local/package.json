@@ -1,14 +1,14 @@
 {
-  "name": "@crewforge/adapter-codex-local",
+  "name": "@corpforge/adapter-codex-local",
   "version": "0.3.1",
   "license": "MIT",
-  "homepage": "https://github.com/enrik-0/crewforge",
+  "homepage": "https://github.com/corpforge/corpforge",
   "bugs": {
-    "url": "https://github.com/enrik-0/crewforge/issues"
+    "url": "https://github.com/corpforge/corpforge/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/enrik-0/crewforge",
+    "url": "https://github.com/corpforge/corpforge",
     "directory": "packages/adapters/codex-local"
   },
   "type": "module",
@@ -53,8 +53,8 @@
   },
   "dependencies": {
     "@agentclientprotocol/codex-acp": "^1.6.2",
-    "@crewforge/adapter-utils": "workspace:*",
-    "@crewforge/shared": "workspace:*",
+    "@corpforge/adapter-utils": "workspace:*",
+    "@corpforge/shared": "workspace:*",
     "picocolors": "^1.1.1"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import type { WorkspaceOperation } from "@crewforge/shared";
+import type { WorkspaceOperation } from "@corpforge/shared";
 import { describe, expect, it } from "vitest";
 import { resolveRuntimeProvisionStatus } from "./ExecutionWorkspaceDetail";
 

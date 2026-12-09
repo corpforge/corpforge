@@ -51,8 +51,8 @@ async function createApp(actor: Record<string, unknown>) {
 
 function catalogTeam(overrides: Record<string, unknown> = {}) {
   return {
-    id: "crewforge:bundled:software-development:product-engineering",
-    key: "crewforge/bundled/software-development/product-engineering",
+    id: "corpforge:bundled:software-development:product-engineering",
+    key: "corpforge/bundled/software-development/product-engineering",
     kind: "bundled",
     category: "software-development",
     slug: "product-engineering",
@@ -96,7 +96,7 @@ describe("teams catalog routes", () => {
     mockCatalogModule.listCatalogTeams.mockReturnValue([catalogTeam()]);
     mockCatalogModule.getCatalogTeamOrThrow.mockReturnValue(catalogTeam());
     mockCatalogModule.readCatalogTeamFile.mockResolvedValue({
-      catalogTeamId: "crewforge:bundled:software-development:product-engineering",
+      catalogTeamId: "corpforge:bundled:software-development:product-engineering",
       path: "TEAM.md",
       kind: "team",
       content: "# Product Engineering",
@@ -116,8 +116,8 @@ describe("teams catalog routes", () => {
     });
     mockTeamsCatalogService.listInstalledCatalogTeams.mockResolvedValue([
       {
-        catalogId: "crewforge:bundled:software-development:product-engineering",
-        catalogKey: "crewforge/bundled/software-development/product-engineering",
+        catalogId: "corpforge:bundled:software-development:product-engineering",
+        catalogKey: "corpforge/bundled/software-development/product-engineering",
         present: true,
         currentContentHash: "sha256:catalog-team",
         installedOriginHashes: ["sha256:old"],
@@ -128,7 +128,7 @@ describe("teams catalog routes", () => {
     mockTeamsCatalogService.installCatalogTeam.mockResolvedValue({
       team: catalogTeam(),
       portabilityImport: {
-        company: { id: companyId, name: "Crewforge", action: "unchanged" },
+        company: { id: companyId, name: "CorpForge", action: "unchanged" },
         agents: [],
         projects: [],
         envInputs: [],
@@ -175,7 +175,7 @@ describe("teams catalog routes", () => {
     expect(mockTeamsCatalogService.listInstalledCatalogTeams).toHaveBeenCalledWith(companyId);
     expect(res.body).toEqual([
       expect.objectContaining({
-        catalogId: "crewforge:bundled:software-development:product-engineering",
+        catalogId: "corpforge:bundled:software-development:product-engineering",
         present: true,
         outOfDate: true,
         agentCount: 3,
@@ -233,7 +233,7 @@ describe("teams catalog routes", () => {
     });
 
     const res = await request(app)
-      .post(`/api/companies/${companyId}/teams/catalog/ref/preview?ref=crewforge%2Fbundled%2Fsoftware-development%2Fproduct-engineering`)
+      .post(`/api/companies/${companyId}/teams/catalog/ref/preview?ref=corpforge%2Fbundled%2Fsoftware-development%2Fproduct-engineering`)
       .send({
         targetManagerSlug: "engineering-lead",
         sourcePolicy: { allowExternalSources: true },
@@ -242,7 +242,7 @@ describe("teams catalog routes", () => {
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(mockTeamsCatalogService.previewCatalogTeamImport).toHaveBeenCalledWith(
       companyId,
-      "crewforge/bundled/software-development/product-engineering",
+      "corpforge/bundled/software-development/product-engineering",
       expect.objectContaining({
         targetManagerSlug: "engineering-lead",
         sourcePolicy: { allowExternalSources: true },

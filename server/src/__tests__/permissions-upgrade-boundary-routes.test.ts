@@ -17,17 +17,17 @@ import {
   issues,
   issueWorkProducts,
   principalPermissionGrants,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 
 vi.hoisted(() => {
-  process.env.CREWFORGE_HOME = "/tmp/crewforge-test-home";
-  process.env.CREWFORGE_INSTANCE_ID = "vitest";
-  process.env.CREWFORGE_LOG_DIR = "/tmp/crewforge-test-home/logs";
-  process.env.CREWFORGE_IN_WORKTREE = "false";
+  process.env.CORPFORGE_HOME = "/tmp/corpforge-test-home";
+  process.env.CORPFORGE_INSTANCE_ID = "vitest";
+  process.env.CORPFORGE_LOG_DIR = "/tmp/corpforge-test-home/logs";
+  process.env.CORPFORGE_IN_WORKTREE = "false";
 });
 
 vi.mock("../services/issue-assignment-wakeup.js", () => ({
@@ -53,8 +53,8 @@ function agentActor(companyId: string, agentId: string): Express.Request["actor"
 }
 
 async function createApp(db: Db, actor: Express.Request["actor"]) {
-  process.env.CREWFORGE_LOG_DIR = "/tmp/crewforge-test-home/logs";
-  process.env.CREWFORGE_IN_WORKTREE = "false";
+  process.env.CORPFORGE_LOG_DIR = "/tmp/corpforge-test-home/logs";
+  process.env.CORPFORGE_IN_WORKTREE = "false";
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
@@ -106,7 +106,7 @@ describeEmbeddedPostgres("permissions upgrade visibility and route boundaries", 
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-permissions-boundary-routes-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-permissions-boundary-routes-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 

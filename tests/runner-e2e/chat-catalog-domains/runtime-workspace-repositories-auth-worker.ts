@@ -129,7 +129,7 @@ async function main(): Promise<ReadOnlyGitHubGrant> {
       actualProviderConsent: true, actualInstallationSelection: installationSelected, genuineHumanSession: true, uiCompletionObserved: true, workerPausedBeforeConsent: true,
       isolatedPrivateBrowser: true, tracingEnabled: false, videoEnabled: false, testRunnerAttached: false };
   } catch {
-    // Cleanup only newly created Crewforge connection, never forge/retry the
+    // Cleanup only newly created CorpForge connection, never forge/retry the
     // human action or resume a worker after failed authority qualification.
     await Promise.allSettled([...pendingResponses]);
     if (createdConnectionId) {

@@ -1,5 +1,5 @@
 import { pgTable, uuid, text, integer, timestamp, index, jsonb } from "drizzle-orm/pg-core";
-import type { SourceTrustMetadata } from "@crewforge/shared";
+import type { SourceTrustMetadata } from "@corpforge/shared";
 import { companies } from "./companies.js";
 import { agents } from "./agents.js";
 

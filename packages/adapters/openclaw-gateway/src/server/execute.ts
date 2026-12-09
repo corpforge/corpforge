@@ -2,21 +2,21 @@ import type {
   AdapterExecutionContext,
   AdapterExecutionResult,
   AdapterRuntimeServiceReport,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 import {
   asNumber,
   asString,
-  buildCrewforgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   parseObject,
-  readCrewforgeIssueWorkModeFromContext,
+  readCorpforgeIssueWorkModeFromContext,
   hydrateFreshSessionHandoff,
-  selectCrewforgePromptSections,
+  selectCorpforgePromptSections,
   selectInitialCommunicationGuidance,
   joinPromptSections,
-  stringifyCrewforgeWakePayload,
-  crewforgeWakeCommentsArePromptOwned,
-} from "@crewforge/adapter-utils/server-utils";
+  stringifyCorpforgeWakePayload,
+  corpforgeWakeCommentsArePromptOwned,
+} from "@corpforge/adapter-utils/server-utils";
 import crypto, { randomUUID } from "node:crypto";
 import { WebSocket } from "ws";
 
@@ -95,7 +95,7 @@ const PROTOCOL_VERSION = 4;
 const DEFAULT_SCOPES = ["operator.admin"];
 const DEFAULT_CLIENT_ID = "gateway-client";
 const DEFAULT_CLIENT_MODE = "backend";
-const DEFAULT_CLIENT_VERSION = "crewforge";
+const DEFAULT_CLIENT_VERSION = "corpforge";
 const DEFAULT_ROLE = "operator";
 
 const SENSITIVE_LOG_KEY_PATTERN =
@@ -151,12 +151,12 @@ export function resolveSessionKey(input: {
   runId: string;
   issueId: string | null;
 }): string {
-  const fallback = input.configuredSessionKey ?? "crewforge";
+  const fallback = input.configuredSessionKey ?? "corpforge";
   if (input.strategy === "run") {
-    return prefixSessionKeyForAgent(`crewforge:run:${input.runId}`, input.agentId);
+    return prefixSessionKeyForAgent(`corpforge:run:${input.runId}`, input.agentId);
   }
   if (input.strategy === "issue" && input.issueId) {
-    return prefixSessionKeyForAgent(`crewforge:issue:${input.issueId}`, input.agentId);
+    return prefixSessionKeyForAgent(`corpforge:issue:${input.issueId}`, input.agentId);
   }
   return prefixSessionKeyForAgent(fallback, input.agentId);
 }
@@ -328,7 +328,7 @@ function buildWakePayload(ctx: AdapterExecutionContext): WakePayload {
   };
 }
 
-function resolveCrewforgeApiUrlOverride(value: unknown): string | null {
+function resolveCorpforgeApiUrlOverride(value: unknown): string | null {
   const raw = nonEmpty(value);
   if (!raw) return null;
   try {
@@ -340,74 +340,74 @@ function resolveCrewforgeApiUrlOverride(value: unknown): string | null {
   }
 }
 
-const DEFAULT_CLAIMED_API_KEY_PATH = "~/.openclaw/workspace/crewforge-claimed-api-key.json";
+const DEFAULT_CLAIMED_API_KEY_PATH = "~/.openclaw/workspace/corpforge-claimed-api-key.json";
 
 export function resolveClaimedApiKeyPath(value: unknown): string {
   return nonEmpty(value) ?? DEFAULT_CLAIMED_API_KEY_PATH;
 }
 
-function buildCrewforgeEnvForWake(ctx: AdapterExecutionContext, wakePayload: WakePayload): Record<string, string> {
-  const crewforgeApiUrlOverride = resolveCrewforgeApiUrlOverride(ctx.config.crewforgeApiUrl);
-  const crewforgeEnv: Record<string, string> = {
-    ...buildCrewforgeEnv(ctx.agent),
+function buildCorpforgeEnvForWake(ctx: AdapterExecutionContext, wakePayload: WakePayload): Record<string, string> {
+  const corpforgeApiUrlOverride = resolveCorpforgeApiUrlOverride(ctx.config.corpforgeApiUrl);
+  const corpforgeEnv: Record<string, string> = {
+    ...buildCorpforgeEnv(ctx.agent),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
-    CREWFORGE_RUN_ID: ctx.runId,
+    CORPFORGE_RUN_ID: ctx.runId,
   };
 
-  if (crewforgeApiUrlOverride) {
-    crewforgeEnv.CREWFORGE_API_URL = crewforgeApiUrlOverride;
+  if (corpforgeApiUrlOverride) {
+    corpforgeEnv.CORPFORGE_API_URL = corpforgeApiUrlOverride;
   }
-  if (wakePayload.taskId) crewforgeEnv.CREWFORGE_TASK_ID = wakePayload.taskId;
-  const issueWorkMode = readCrewforgeIssueWorkModeFromContext(ctx.context);
-  if (issueWorkMode) crewforgeEnv.CREWFORGE_ISSUE_WORK_MODE = issueWorkMode;
-  if (wakePayload.wakeReason) crewforgeEnv.CREWFORGE_WAKE_REASON = wakePayload.wakeReason;
-  if (wakePayload.wakeCommentId) crewforgeEnv.CREWFORGE_WAKE_COMMENT_ID = wakePayload.wakeCommentId;
-  if (wakePayload.approvalId) crewforgeEnv.CREWFORGE_APPROVAL_ID = wakePayload.approvalId;
-  if (wakePayload.approvalStatus) crewforgeEnv.CREWFORGE_APPROVAL_STATUS = wakePayload.approvalStatus;
+  if (wakePayload.taskId) corpforgeEnv.CORPFORGE_TASK_ID = wakePayload.taskId;
+  const issueWorkMode = readCorpforgeIssueWorkModeFromContext(ctx.context);
+  if (issueWorkMode) corpforgeEnv.CORPFORGE_ISSUE_WORK_MODE = issueWorkMode;
+  if (wakePayload.wakeReason) corpforgeEnv.CORPFORGE_WAKE_REASON = wakePayload.wakeReason;
+  if (wakePayload.wakeCommentId) corpforgeEnv.CORPFORGE_WAKE_COMMENT_ID = wakePayload.wakeCommentId;
+  if (wakePayload.approvalId) corpforgeEnv.CORPFORGE_APPROVAL_ID = wakePayload.approvalId;
+  if (wakePayload.approvalStatus) corpforgeEnv.CORPFORGE_APPROVAL_STATUS = wakePayload.approvalStatus;
   if (wakePayload.issueIds.length > 0) {
-    crewforgeEnv.CREWFORGE_LINKED_ISSUE_IDS = wakePayload.issueIds.join(",");
+    corpforgeEnv.CORPFORGE_LINKED_ISSUE_IDS = wakePayload.issueIds.join(",");
   }
 
-  return crewforgeEnv;
+  return corpforgeEnv;
 }
 
 function buildWakeText(
   payload: WakePayload,
-  crewforgeEnv: Record<string, string>,
+  corpforgeEnv: Record<string, string>,
   structuredWakePrompt: string,
   claimedApiKeyPath: string,
   conversationTaskMarkdown?: string,
 ): string {
   const orderedKeys = [
-    "CREWFORGE_RUN_ID",
-    "CREWFORGE_AGENT_ID",
-    "CREWFORGE_COMPANY_ID",
-    "CREWFORGE_API_URL",
-    "CREWFORGE_TASK_ID",
-    "CREWFORGE_WAKE_REASON",
-    "CREWFORGE_WAKE_COMMENT_ID",
-    "CREWFORGE_APPROVAL_ID",
-    "CREWFORGE_APPROVAL_STATUS",
-    "CREWFORGE_LINKED_ISSUE_IDS",
+    "CORPFORGE_RUN_ID",
+    "CORPFORGE_AGENT_ID",
+    "CORPFORGE_COMPANY_ID",
+    "CORPFORGE_API_URL",
+    "CORPFORGE_TASK_ID",
+    "CORPFORGE_WAKE_REASON",
+    "CORPFORGE_WAKE_COMMENT_ID",
+    "CORPFORGE_APPROVAL_ID",
+    "CORPFORGE_APPROVAL_STATUS",
+    "CORPFORGE_LINKED_ISSUE_IDS",
   ];
 
   const envLines: string[] = [];
   for (const key of orderedKeys) {
-    const value = crewforgeEnv[key];
+    const value = corpforgeEnv[key];
     if (!value) continue;
     envLines.push(`${key}=${value}`);
   }
 
   const issueIdHint = payload.taskId ?? payload.issueId ?? "";
-  const apiBaseHint = crewforgeEnv.CREWFORGE_API_URL ?? "<set CREWFORGE_API_URL>";
+  const apiBaseHint = corpforgeEnv.CORPFORGE_API_URL ?? "<set CORPFORGE_API_URL>";
 
   if (conversationTaskMarkdown !== undefined) {
     return [
-      "Crewforge conversation turn for a cloud adapter.",
+      "CorpForge conversation turn for a cloud adapter.",
       "Set these values in your run context:",
       ...envLines,
-      `Load CREWFORGE_API_KEY from ${claimedApiKeyPath} (the token saved after claim-api-key).`,
-      "Use Authorization: Bearer $CREWFORGE_API_KEY on every API call and X-Crewforge-Run-Id: $CREWFORGE_RUN_ID on every mutation.",
+      `Load CORPFORGE_API_KEY from ${claimedApiKeyPath} (the token saved after claim-api-key).`,
+      "Use Authorization: Bearer $CORPFORGE_API_KEY on every API call and X-Corpforge-Run-Id: $CORPFORGE_RUN_ID on every mutation.",
       "Follow the supplied chat mode directive. Keep this conversation available for the next message.",
       structuredWakePrompt,
       conversationTaskMarkdown,
@@ -415,15 +415,15 @@ function buildWakeText(
   }
 
   const lines = [
-    "Crewforge wake event for a cloud adapter.",
+    "CorpForge wake event for a cloud adapter.",
     "",
     "Run this procedure now. Do not guess undocumented endpoints and do not ask for additional heartbeat docs.",
     "",
     "Set these values in your run context:",
     ...envLines,
-    `CREWFORGE_API_KEY=<token from ${claimedApiKeyPath}>`,
+    `CORPFORGE_API_KEY=<token from ${claimedApiKeyPath}>`,
     "",
-    `Load CREWFORGE_API_KEY from ${claimedApiKeyPath} (the token you saved after claim-api-key).`,
+    `Load CORPFORGE_API_KEY from ${claimedApiKeyPath} (the token you saved after claim-api-key).`,
     "",
     `api_base=${apiBaseHint}`,
     `task_id=${payload.taskId ?? ""}`,
@@ -435,17 +435,17 @@ function buildWakeText(
     `linked_issue_ids=${payload.issueIds.join(",")}`,
     "",
     "HTTP rules:",
-    "- Use Authorization: Bearer $CREWFORGE_API_KEY on every API call.",
-    "- Use X-Crewforge-Run-Id: $CREWFORGE_RUN_ID on every mutating API call.",
+    "- Use Authorization: Bearer $CORPFORGE_API_KEY on every API call.",
+    "- Use X-Corpforge-Run-Id: $CORPFORGE_RUN_ID on every mutating API call.",
     "- Use only /api endpoints listed below.",
     "- Do NOT call guessed endpoints like /api/cloud-adapter/*, /api/cloud-adapters/*, /api/adapters/cloud/*, or /api/heartbeat.",
     "",
     "Workflow:",
     "1) GET /api/agents/me",
-    `2) Determine issueId: CREWFORGE_TASK_ID if present, otherwise issue_id (${issueIdHint}).`,
+    `2) Determine issueId: CORPFORGE_TASK_ID if present, otherwise issue_id (${issueIdHint}).`,
     '   Replace {issueId} in every endpoint below with that determined id. Never send the literal text "{issueId}" in a URL.',
     "3) If issueId exists:",
-    "   - POST /api/issues/{issueId}/checkout with {\"agentId\":\"$CREWFORGE_AGENT_ID\",\"expectedStatuses\":[\"todo\",\"backlog\",\"blocked\",\"in_review\"]}",
+    "   - POST /api/issues/{issueId}/checkout with {\"agentId\":\"$CORPFORGE_AGENT_ID\",\"expectedStatuses\":[\"todo\",\"backlog\",\"blocked\",\"in_review\"]}",
     "   - GET /api/issues/{issueId}",
     "   - GET /api/issues/{issueId}/comments",
     "   - Execute the issue instructions exactly. If the issue is actionable, take concrete action in this run; do not stop at a plan unless planning was requested.",
@@ -456,7 +456,7 @@ function buildWakeText(
     "   - If instructions require a comment, POST /api/issues/{issueId}/comments with {\"body\":\"...\"}.",
     "   - PATCH /api/issues/{issueId} with {\"status\":\"done\",\"comment\":\"what changed and why\"}.",
     "4) If issueId does not exist:",
-    "   - GET /api/companies/$CREWFORGE_COMPANY_ID/issues?assigneeAgentId=$CREWFORGE_AGENT_ID&status=todo,in_progress,in_review,blocked",
+    "   - GET /api/companies/$CORPFORGE_COMPANY_ID/issues?assigneeAgentId=$CORPFORGE_AGENT_ID&status=todo,in_progress,in_review,blocked",
     "   - Pick in_progress first, then in_review when you were woken by a comment, then todo, then blocked, then execute step 3.",
     "",
     "Useful endpoints for issue work:",
@@ -506,7 +506,7 @@ export function buildAgentParams(input: {
     idempotencyKey: input.runId,
   };
   delete agentParams.text;
-  delete agentParams.crewforge;
+  delete agentParams.corpforge;
 
   if (input.configuredAgentId && !nonEmpty(agentParams.agentId)) {
     agentParams.agentId = input.configuredAgentId;
@@ -765,7 +765,7 @@ class GatewayWsClient {
 
   close() {
     if (!this.ws) return;
-    this.ws.close(1000, "crewforge-complete");
+    this.ws.close(1000, "corpforge-complete");
     this.ws = null;
   }
 
@@ -1104,23 +1104,23 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const disableDeviceAuth = parseBoolean(ctx.config.disableDeviceAuth, false);
 
   const wakePayload = buildWakePayload(ctx);
-  const crewforgeEnv = buildCrewforgeEnvForWake(ctx, wakePayload);
+  const corpforgeEnv = buildCorpforgeEnvForWake(ctx, wakePayload);
   // No heartbeat prompt template is sent over the gateway, so the wake prompt
   // must carry the execution contract itself.
   await hydrateFreshSessionHandoff(ctx, { resumedSession: Boolean(ctx.runtime?.sessionId) });
-  const { taskContextNote, wakePrompt: structuredWakePrompt } = selectCrewforgePromptSections(ctx.context, {
+  const { taskContextNote, wakePrompt: structuredWakePrompt } = selectCorpforgePromptSections(ctx.context, {
     resumedSession: Boolean(ctx.runtime?.sessionId),
     includeExecutionContract: true,
     includeCommunicationGuidance: false,
   });
-  const structuredWakeJson = crewforgeWakeCommentsArePromptOwned(ctx.context)
+  const structuredWakeJson = corpforgeWakeCommentsArePromptOwned(ctx.context)
     ? null
-    : stringifyCrewforgeWakePayload(ctx.context.crewforgeWake, {
+    : stringifyCorpforgeWakePayload(ctx.context.corpforgeWake, {
         omitIssueDescription: Boolean(taskContextNote),
       });
   const wakeText = buildWakeText(
     wakePayload,
-    crewforgeEnv,
+    corpforgeEnv,
     structuredWakeJson
       ? joinWakePayloadSections(structuredWakePrompt, structuredWakeJson)
       : structuredWakePrompt,

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { executionWorkspaces, heartbeatRuns, issues, type Db } from "@crewforge/db";
-import { workspaceProviderOperationSchema } from "@crewforge/plugin-sdk";
+import { executionWorkspaces, heartbeatRuns, issues, type Db } from "@corpforge/db";
+import { workspaceProviderOperationSchema } from "@corpforge/plugin-sdk";
 import { logger } from "../middleware/logger.js";
 import { notifyTerminalWorkspaceWork } from "./terminal-workspace-work.js";
 

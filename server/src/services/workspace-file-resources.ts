@@ -3,9 +3,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Readable } from "node:stream";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { executionWorkspaces, issues, projects, projectWorkspaces } from "@crewforge/db";
-import { normalizeIssueIdentifier } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { executionWorkspaces, issues, projects, projectWorkspaces } from "@corpforge/db";
+import { normalizeIssueIdentifier } from "@corpforge/shared";
 import type {
   NormalizedWorkspaceFileAvailabilityQuery,
   ResolvedWorkspaceResource,
@@ -20,7 +20,7 @@ import type {
   WorkspaceFileSelector,
   WorkspaceFileWorkspaceKind,
   WorkspaceFileSource,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import type { RemoteWorkspaceFiles, RemoteWorkspaceFileAccess, RemoteWorkspaceFileEntry } from "./remote-workspace-files.js";
 import { HttpError, notFound, unprocessable } from "../errors.js";
 import {
@@ -50,7 +50,7 @@ export interface WorkspaceFileScanContext {
 
 const DENIED_SEGMENTS = new Set([
   ".git",
-  ".crewforge",
+  ".corpforge",
   "node_modules",
   ".pnpm-store",
   ".yarn",

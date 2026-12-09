@@ -186,7 +186,7 @@ function collectInternalDependencyProblemEntries(
 
   for (const [sectionName, deps] of sections) {
     for (const [dependencyName, dependencyVersion] of Object.entries(deps)) {
-      if (!dependencyName.startsWith("@crewforge/")) {
+      if (!dependencyName.startsWith("@corpforge/")) {
         continue;
       }
 
@@ -339,7 +339,7 @@ function collectInternalDependencyVersions(manifest) {
     ["peerDependencies", manifest.peerDependencies ?? {}],
   ]) {
     for (const [dependencyName, dependencyVersion] of Object.entries(deps)) {
-      if (!dependencyName.startsWith("@crewforge/")) {
+      if (!dependencyName.startsWith("@corpforge/")) {
         continue;
       }
 

@@ -24,26 +24,26 @@ const serverSrcDir = path.join(repoRoot, "server", "src");
 const serverTestsDir = path.join(repoRoot, "server", "src", "__tests__");
 const serverScriptsDir = path.join(repoRoot, "server", "scripts");
 const nonServerProjects = [
-  "@crewforge/shared",
-  "@crewforge/skills-catalog",
-  "@crewforge/db",
-  "@crewforge/adapter-utils",
-  "@crewforge/adapter-claude-local",
-  "@crewforge/adapter-codex-local",
-  "@crewforge/adapter-cursor-cloud",
-  "@crewforge/adapter-cursor-local",
-  "@crewforge/adapter-gemini-local",
-  "@crewforge/adapter-grok-local",
-  "@crewforge/hermes-crewforge-adapter",
-  "@crewforge/adapter-kimi-local",
-  "@crewforge/adapter-openclaw-gateway",
-  "@crewforge/adapter-opencode-local",
-  "@crewforge/adapter-pi-local",
-  "@crewforge/plugin-daytona",
-  "@crewforge/plugin-sdk",
-  "@crewforge/create-crewforge-plugin",
-  "@crewforge/ui",
-  "crewforge",
+  "@corpforge/shared",
+  "@corpforge/skills-catalog",
+  "@corpforge/db",
+  "@corpforge/adapter-utils",
+  "@corpforge/adapter-claude-local",
+  "@corpforge/adapter-codex-local",
+  "@corpforge/adapter-cursor-cloud",
+  "@corpforge/adapter-cursor-local",
+  "@corpforge/adapter-gemini-local",
+  "@corpforge/adapter-grok-local",
+  "@corpforge/hermes-corpforge-adapter",
+  "@corpforge/adapter-kimi-local",
+  "@corpforge/adapter-openclaw-gateway",
+  "@corpforge/adapter-opencode-local",
+  "@corpforge/adapter-pi-local",
+  "@corpforge/plugin-daytona",
+  "@corpforge/plugin-sdk",
+  "@corpforge/create-corpforge-plugin",
+  "@corpforge/ui",
+  "corpforge",
 ];
 const routeTestPattern = /[^/]*(?:route|routes|authz)[^/]*\.test\.ts$/;
 const additionalSerializedServerTests = new Set([
@@ -74,9 +74,9 @@ const additionalSerializedServerTests = new Set([
   "server/src/__tests__/routines-e2e.test.ts",
 ]);
 // Suite-specific external URLs can also name a shared mutable database.
-// Owned database factories use CREWFORGE_TEST_POSTGRES_ADMIN_URL instead.
+// Owned database factories use CORPFORGE_TEST_POSTGRES_ADMIN_URL instead.
 const hasSharedTestDatabase = Object.entries(process.env).some(([key, value]) =>
-  key.startsWith("CREWFORGE_") && key.endsWith("_TEST_DATABASE_URL") && value?.trim(),
+  key.startsWith("CORPFORGE_") && key.endsWith("_TEST_DATABASE_URL") && value?.trim(),
 );
 let invocationIndex = 0;
 const serializedModeName = "serialized";
@@ -111,10 +111,10 @@ const nativeRunnerSuites = [
   "server/src/services/native-runtime/plugin-runner-eviction.integration.test.ts",
 ];
 // In the PR workflow (pr.yml, the caller of pr-trusted.yml — reusable
-// workflows inherit the caller's GITHUB_WORKFLOW), the last Verify Crewforge
+// workflows inherit the caller's GITHUB_WORKFLOW), the last Verify CorpForge
 // Runner vitest shard runs the native-runner group instead, because those
 // lanes restore the shared release-runner-v2 Rust cache (see
-// packages/crewforge-runner/scripts/run-pr-vitest-lane.mjs). Every other
+// packages/corpforge-runner/scripts/run-pr-vitest-lane.mjs). Every other
 // caller of the same group keeps the suite in the server shards, so a renamed or
 // unknown workflow degrades to today's slower-but-covered behavior rather
 // than dropping the suite.
@@ -138,7 +138,7 @@ function excludedServerSuites(groupName) {
 const generalWorkspacesAGroupName = "general-workspaces-a";
 const generalWorkspacesBGroupName = "general-workspaces-b";
 const generalWorkspacesCGroupName = "general-workspaces-c";
-const generalWorkspacesAProjects = ["@crewforge/ui", "crewforge"];
+const generalWorkspacesAProjects = ["@corpforge/ui", "corpforge"];
 // The db project runs in its own lane. Its vitest invocation took 168-250s
 // of a 436-513s workspaces-b job (PR runs 38084171761, 38083084276 and
 // 38083020834, 2026-10-10), which made workspaces-b the slowest check once
@@ -148,7 +148,7 @@ const generalWorkspacesAProjects = ["@crewforge/ui", "crewforge"];
 // slow suites on one runner. Splitting by project is deterministic and
 // leaves the remaining projects at ~265-275s of vitest time, roughly level
 // with this lane.
-const generalWorkspacesCProjects = ["@crewforge/db"];
+const generalWorkspacesCProjects = ["@corpforge/db"];
 const generalWorkspacesBProjects = nonServerProjects.filter(
   (project) => !generalWorkspacesAProjects.includes(project) && !generalWorkspacesCProjects.includes(project),
 );
@@ -348,7 +348,7 @@ function parseCliOptions(argv) {
     mode === serializedModeName ||
     (mode === generalModeName &&
       ([...generalServerGroups, generalChatGroupName, generalWorkspacesAGroupName].includes(group)
-        || Boolean(process.env.CREWFORGE_CI_TEST_SELECTION)
+        || Boolean(process.env.CORPFORGE_CI_TEST_SELECTION)
           && [generalWorkspacesBGroupName, generalWorkspacesCGroupName].includes(group)));
   if (!shardAllowed && shardIndex !== null) {
     fail(
@@ -420,20 +420,20 @@ async function runVitest(args, label, testShard = null, exactFiles = false) {
   const env = {
     ...process.env,
     NODE_ENV: "test",
-    CREWFORGE_TEST_HOST_HOME: process.env.CREWFORGE_TEST_HOST_HOME
-      ?? (process.env.CREWFORGE_HOME?.trim() || path.join(os.homedir(), ".crewforge")),
-    CREWFORGE_HOME: path.join(testRoot, "h"),
-    // Config discovery otherwise prefers the checkout's .crewforge/config.json
-    // over CREWFORGE_HOME, importing preview scheduling policy into unit tests.
-    CREWFORGE_CONFIG: path.join(testRoot, "h", "config.json"),
-    CREWFORGE_INSTANCE_ID: `vt-${process.pid}-${invocationIndex}`,
+    CORPFORGE_TEST_HOST_HOME: process.env.CORPFORGE_TEST_HOST_HOME
+      ?? (process.env.CORPFORGE_HOME?.trim() || path.join(os.homedir(), ".corpforge")),
+    CORPFORGE_HOME: path.join(testRoot, "h"),
+    // Config discovery otherwise prefers the checkout's .corpforge/config.json
+    // over CORPFORGE_HOME, importing preview scheduling policy into unit tests.
+    CORPFORGE_CONFIG: path.join(testRoot, "h", "config.json"),
+    CORPFORGE_INSTANCE_ID: `vt-${process.pid}-${invocationIndex}`,
     TMPDIR: path.join(testRoot, "t"),
   };
   // The wrapper has already validated and consumed this shard's manifest.
   // Tests may launch independent runner fixtures with a different root/inventory.
-  delete env.CREWFORGE_CI_TEST_SELECTION;
-  delete env.CREWFORGE_CI_SELECTION_HASH;
-  mkdirSync(env.CREWFORGE_HOME, { recursive: true });
+  delete env.CORPFORGE_CI_TEST_SELECTION;
+  delete env.CORPFORGE_CI_SELECTION_HASH;
+  mkdirSync(env.CORPFORGE_HOME, { recursive: true });
   mkdirSync(env.TMPDIR, { recursive: true });
   if (testShard) {
     const file = path.resolve(repoRoot, chatSuite);
@@ -489,7 +489,7 @@ async function runVitest(args, label, testShard = null, exactFiles = false) {
 
 async function runGeneralSuites(routeTests, chatShards) {
   for (const shard of chatShards ?? []) {
-    await runVitest(["--project", "@crewforge/server", ...serializedServerVitestArgs, chatSuite],
+    await runVitest(["--project", "@corpforge/server", ...serializedServerVitestArgs, chatSuite],
       "chat integration test shard", shard);
   }
   for (const groupName of generalGroupNames) {
@@ -523,7 +523,7 @@ async function runGeneralGroup(routeTests, groupName, shardIndex = null, shardCo
     // Each invocation gets its own temporary home and embedded PostgreSQL.
     // Wait for both children even on failure so no sibling is abandoned.
     const results = await Promise.allSettled(chatShardWorkers(shardIndex, shardCount).map((shard) =>
-      runVitest(["--project", "@crewforge/server", ...serializedServerVitestArgs, chatSuite],
+      runVitest(["--project", "@corpforge/server", ...serializedServerVitestArgs, chatSuite],
         "chat integration test shard", shard),
     ));
     const failed = results.find((result) => result.status === "rejected");
@@ -532,7 +532,7 @@ async function runGeneralGroup(routeTests, groupName, shardIndex = null, shardCo
   }
   if (groupName === generalServerNativeRunnerGroupName) {
     await runVitest(
-      ["--project", "@crewforge/server",
+      ["--project", "@corpforge/server",
         // Each file owns its database, home, and processes. Keep cases serial,
         // but overlap long real lease windows in four isolated fork workers.
         ...(hasSharedTestDatabase ? serializedServerVitestArgs
@@ -562,7 +562,7 @@ async function runGeneralGroup(routeTests, groupName, shardIndex = null, shardCo
       await runVitest(
         [
           "--project",
-          "@crewforge/server",
+          "@corpforge/server",
           // Files have separate fork processes and isolated homes/configs.
           // Keep each file's cases serial; overlap three independent files.
           // An explicit shared test database cannot be isolated this way.
@@ -583,7 +583,7 @@ async function runGeneralGroup(routeTests, groupName, shardIndex = null, shardCo
     await runVitest(
       [
         "--project",
-        "@crewforge/server",
+        "@corpforge/server",
         ...serializedServerVitestArgs,
         ...excludeRouteArgs,
       ],
@@ -624,7 +624,7 @@ async function runSerializedSuites(routeTests, shardIndex, shardCount) {
     await runVitest(
       [
         "--project",
-        "@crewforge/server",
+        "@corpforge/server",
         ...shardTests.map((test) => test.repoPath),
         "--pool=forks",
         "--isolate",
@@ -663,16 +663,16 @@ const generalServerTestFiles = [
 
 const options = parseCliOptions(process.argv.slice(2));
 const selectionProjects = options.mode === serializedModeName || generalServerGroups.includes(options.group)
-  ? ["@crewforge/server"]
+  ? ["@corpforge/server"]
   : options.group === generalWorkspacesAGroupName ? generalWorkspacesAProjects
     : options.group === generalWorkspacesBGroupName ? generalWorkspacesBProjects
       : options.group === generalWorkspacesCGroupName ? generalWorkspacesCProjects : [];
-const selection = process.env.CREWFORGE_CI_TEST_SELECTION
+const selection = process.env.CORPFORGE_CI_TEST_SELECTION
   ? selectedShard(loadSelection(), options, selectionProjects) : null;
-if (selection?.["@crewforge/server"]) {
+if (selection?.["@corpforge/server"]) {
   const owned = new Set(options.mode === serializedModeName ? routeTests.map((test) => test.repoPath)
     : generalServerTestFiles.filter((file) => !excludedServerSuites(options.group).includes(file)));
-  for (const file of selection["@crewforge/server"]) {
+  for (const file of selection["@corpforge/server"]) {
     if (!owned.has(file)) fail(`Selected test belongs to another server lane: ${file}`);
   }
 }
@@ -742,7 +742,7 @@ if (options.dryRun) {
 try {
   if (selection) {
     for (const [project, files] of Object.entries(selection)) {
-      const serverArgs = project !== "@crewforge/server" ? []
+      const serverArgs = project !== "@corpforge/server" ? []
         : options.mode === serializedModeName || hasSharedTestDatabase
           ? ["--pool=forks", "--isolate", ...serializedServerVitestArgs]
           : ["--pool=forks", "--isolate", "--fileParallelism", "--maxWorkers=3"];

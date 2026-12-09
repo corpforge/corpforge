@@ -1,10 +1,10 @@
-import type { HeartbeatRunEvent } from "@crewforge/shared";
+import type { HeartbeatRunEvent } from "@corpforge/shared";
 import { describe, expect, it } from "vitest";
 
 import {
   localIntegrityBoundaryGolden as fixture,
   localIntegrityEventsFor,
-} from "../../../../packages/crewforge-runner/test-support/local-integrity-boundary-golden";
+} from "../../../../packages/corpforge-runner/test-support/local-integrity-boundary-golden";
 import { nativeRunEventsToTranscript } from "./native-run-events";
 
 function persistedEventsFor(
@@ -102,7 +102,7 @@ describe("canonical native event UI boundary corpus", () => {
           requestType: "input",
           status: "pending",
           questionSet: expect.objectContaining({
-            schema: "crewforge.question_set.v1",
+            schema: "corpforge.question_set.v1",
             questions: [expect.objectContaining({ id: "boundary-mode" })],
           }),
         }),
@@ -110,7 +110,7 @@ describe("canonical native event UI boundary corpus", () => {
       expect(transcript).toContainEqual(
         expect.objectContaining({
           kind: "result",
-          subtype: "crewforge_runner_usage",
+          subtype: "corpforge_runner_usage",
           inputTokens: 20,
           outputTokens: 6,
           cachedTokens: 2,

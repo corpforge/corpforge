@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { agents, companies, createDb, documents, heartbeatRuns, issueComments, issueThreadInteractions, issueWorkProducts, issues,
-  EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@crewforge/db";
-import { buildAgentMentionHref } from "@crewforge/shared";
+  EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@corpforge/db";
+import { buildAgentMentionHref } from "@corpforge/shared";
 import { startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { issueService } from "../services/issues.js";
 import { documentService } from "../services/documents.js";
@@ -11,7 +11,7 @@ import { workProductService } from "../services/work-products.js";
 import { buildHostServices } from "../services/plugin-host-services.js";
 import { withPluginInteractionOrigin } from "../services/plugin-interaction-context.js";
 import { issueThreadInteractionService } from "../services/issue-thread-interactions.js";
-import { CrewforgeRunnerToolAuthority } from "../services/native-runtime/crewforge-runner-tool-authority.js";
+import { CorpforgeRunnerToolAuthority } from "../services/native-runtime/corpforge-runner-tool-authority.js";
 
 describe("agent interaction mutation boundaries", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
@@ -121,13 +121,13 @@ describe("agent interaction mutation boundaries", () => {
   it("checks assignment restrictions on native create_task before saving tasks or enqueueing wakes", async () => {
     const f = await seed(), runId = randomUUID(), wakes = vi.fn();
     await db.update(issues).set({ assigneeAgentId: f.sender, status: "in_progress" }).where(eq(issues.id, f.issueId));
-    await db.update(agents).set({ adapterType: "crewforge_runner", status: "active" }).where(eq(agents.id, f.sender));
+    await db.update(agents).set({ adapterType: "corpforge_runner", status: "active" }).where(eq(agents.id, f.sender));
     await db.insert(heartbeatRuns).values({ id: runId, companyId: f.companyId, agentId: f.sender,
       status: "running", runtimeMode: "native", nativeIssueId: f.issueId,
       invocationSource: "assignment", triggerDetail: "system", contextSnapshot: { issueId: f.issueId } });
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, f.issueId));
     await restrict(f.recipient, { canReceiveAssignmentsFromAgents: false });
-    const authority = new CrewforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.sender,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.sender,
       issueId: f.issueId, runId, enqueueWakeup: wakes });
     await expect(authority.execute({ tool: "create_task", callId: randomUUID(), arguments: {
       idempotencyKey: "protected-recipient", title: "Delegated", assigneeActorId: f.recipient,
@@ -151,7 +151,7 @@ describe("agent interaction mutation boundaries", () => {
   it("rejects a native reassignment reason before stopping the currently running recipient", async () => {
     const f = await seed(), runId = randomUUID(), targetRunId = randomUUID(), stop = vi.fn(), wake = vi.fn();
     await db.update(issues).set({ assigneeAgentId: f.sender, status: "in_progress" }).where(eq(issues.id, f.issueId));
-    await db.update(agents).set({ adapterType: "crewforge_runner", status: "active" }).where(eq(agents.id, f.sender));
+    await db.update(agents).set({ adapterType: "corpforge_runner", status: "active" }).where(eq(agents.id, f.sender));
     const [target] = await db.insert(issues).values({ companyId: f.companyId, title: "Running peer task",
       status: "in_progress", assigneeAgentId: f.recipient }).returning();
     await db.insert(heartbeatRuns).values([
@@ -163,7 +163,7 @@ describe("agent interaction mutation boundaries", () => {
     await db.update(issues).set({ executionRunId: runId }).where(eq(issues.id, f.issueId));
     await db.update(issues).set({ executionRunId: targetRunId }).where(eq(issues.id, target.id));
     await restrict(f.recipient, { canReceiveCommentsFromAgents: false });
-    const authority = new CrewforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.sender,
+    const authority = new CorpforgeRunnerToolAuthority(db, { companyId: f.companyId, agentId: f.sender,
       issueId: f.issueId, runId, enqueueWakeup: wake, stopTaskForReassignment: stop });
     await expect(authority.execute({ tool: "reassign_task", callId: randomUUID(), arguments: {
       idempotencyKey: "protected-reason", taskId: target.id, assigneeActorId: f.sender,

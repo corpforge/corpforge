@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { environmentTaskErrorCodeData, JsonRpcCallError, PluginEnvironmentTaskError } from "@crewforge/plugin-sdk";
+import { environmentTaskErrorCodeData, JsonRpcCallError, PluginEnvironmentTaskError } from "@corpforge/plugin-sdk";
 import { probePluginRunnerEnvironment } from "./plugin-runner-probe.js";
 import { assertHarnessTestPassed } from "../agent-harness-verification.js";
 
 const probe = (runnerTask: () => Promise<unknown>) => probePluginRunnerEnvironment({
-  companyId: "fixture-company", adapterType: "crewforge_runner", config: { provider: "codex", model: "fixture-model" },
+  companyId: "fixture-company", adapterType: "corpforge_runner", config: { provider: "codex", model: "fixture-model" },
   executionTarget: { kind: "remote", transport: "sandbox", remoteCwd: ".", leaseId: "probe-lease",
     runnerTaskProbe: { runId: "probe-run", sessionId: "probe-session" }, runnerTask },
 } as Parameters<typeof probePluginRunnerEnvironment>[0]);

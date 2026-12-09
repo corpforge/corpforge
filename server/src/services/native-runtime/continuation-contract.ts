@@ -6,8 +6,8 @@ import {
   nativeRunFinalizations,
   nativeRunResults,
   type Db,
-} from "@crewforge/db";
-import type { NativeExecutionInput } from "../../vendor/crewforge-runner/index.js";
+} from "@corpforge/db";
+import type { NativeExecutionInput } from "../../vendor/corpforge-runner/index.js";
 
 /** Revise an uncompleted contract at a fenced dispatch boundary; retain its old revision for audit. */
 export async function rebindContinuationContract(

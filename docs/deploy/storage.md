@@ -3,7 +3,7 @@ title: Storage
 summary: Local disk vs S3-compatible storage
 ---
 
-Crewforge stores uploaded files (issue attachments, images) using a configurable storage provider.
+CorpForge stores uploaded files (issue attachments, images) using a configurable storage provider.
 New run logs and explicitly requested provider traces reuse the same settings.
 S3 instances store these under `run-logs/` and `provider-traces/` within the
 existing prefix. Local-disk instances keep them local.
@@ -13,7 +13,7 @@ existing prefix. Local-disk instances keep them local.
 Files are stored at:
 
 ```
-~/.crewforge/instances/default/data/storage
+~/.corpforge/instances/default/data/storage
 ```
 
 No configuration required. Suitable for local development and single-machine deployments.
@@ -25,7 +25,7 @@ For production or multi-node deployments, use S3-compatible object storage (AWS 
 Configure via CLI:
 
 ```sh
-pnpm crewforge configure --section storage
+pnpm corpforge configure --section storage
 ```
 
 ## Configuration
@@ -38,5 +38,5 @@ pnpm crewforge configure --section storage
 Storage configuration is stored in the instance config file:
 
 ```
-~/.crewforge/instances/default/config.json
+~/.corpforge/instances/default/config.json
 ```

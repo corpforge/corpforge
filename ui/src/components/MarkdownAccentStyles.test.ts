@@ -18,7 +18,7 @@ function cssBlock(selector: string): string {
 
 describe("accent markdown styles", () => {
   it("inherits the current message bubble foreground for prose text, links, and list counters", () => {
-    const block = cssBlock(".crewforge-markdown.crewforge-markdown-on-accent");
+    const block = cssBlock(".corpforge-markdown.corpforge-markdown-on-accent");
 
     expect(block).toContain("color: inherit");
     expect(block).toContain("--tw-prose-body: currentColor");
@@ -29,18 +29,18 @@ describe("accent markdown styles", () => {
   });
 
   it("keeps ordered-list markers and rendered link variants readable on accent bubbles", () => {
-    expect(cssBlock(".crewforge-markdown.crewforge-markdown-on-accent li::marker")).toContain(
+    expect(cssBlock(".corpforge-markdown.corpforge-markdown-on-accent li::marker")).toContain(
       "color: currentColor",
     );
-    expect(cssBlock(".crewforge-markdown.crewforge-markdown-on-accent :where(a, a:visited)")).toContain(
+    expect(cssBlock(".corpforge-markdown.corpforge-markdown-on-accent :where(a, a:visited)")).toContain(
       "color: currentColor",
     );
-    expect(cssBlock(".crewforge-markdown.crewforge-markdown-on-accent .crewforge-workspace-file-link")).toContain(
+    expect(cssBlock(".corpforge-markdown.corpforge-markdown-on-accent .corpforge-workspace-file-link")).toContain(
       "color: currentColor",
     );
     expect(
       cssBlock(
-        ".crewforge-markdown.crewforge-markdown-on-accent :where(a.crewforge-mention-chip, a.crewforge-project-mention-chip)",
+        ".corpforge-markdown.corpforge-markdown-on-accent :where(a.corpforge-mention-chip, a.corpforge-project-mention-chip)",
       ),
     ).toContain("color: currentColor !important");
   });

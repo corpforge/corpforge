@@ -1,4 +1,4 @@
-import type { ChatEndpointSetupState } from "@crewforge/shared";
+import type { ChatEndpointSetupState } from "@corpforge/shared";
 import type { ConnectionManagementContext } from "../../connection-management.js";
 import type { VerifiedProviderIdentity } from "../runtime-types.js";
 
@@ -10,7 +10,7 @@ import { createChatResourceReconciliation } from "../resource-reconciliation.js"
 
 import { chatCredentialMutationLease, type CredentialMutationLeaseGuard } from "../../chat-credential-mutation-lease.js";
 
-import { chatGitHubRegistrations } from "@crewforge/db";
+import { chatGitHubRegistrations } from "@corpforge/db";
 
 import { githubChatWizardService } from "../../chat-github-wizard.js";
 import { registerGitHubBotCloudIngress } from "../../chat-github-cloud-ingress.js";
@@ -26,19 +26,19 @@ import {
   sql,
 } from "drizzle-orm";
 
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 
 import {
   chatEndpointResources,
   chatEndpoints,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   ChatEndpoint,
   ChatProvider,
   ConfigureChatEndpointInput,
   ToolCredentialSecretRef,
   UpdateChatEndpointInput,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 import {
   HttpError,

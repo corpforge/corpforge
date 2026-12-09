@@ -19,6 +19,6 @@ export function parseChatWebhookPublicBaseUrl(
     // Never include an operator-supplied URL: it could contain credentials.
   }
   throw new Error(
-    "CREWFORGE_CHAT_WEBHOOK_PUBLIC_URL must be an HTTPS origin without credentials, a path, query, or fragment",
+    "CORPFORGE_CHAT_WEBHOOK_PUBLIC_URL must be an HTTPS origin without credentials, a path, query, or fragment",
   );
 }

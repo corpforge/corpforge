@@ -5,7 +5,7 @@ const ensureCommandMock = vi.hoisted(() => vi.fn(async () => {}));
 const maybeInstallMock = vi.hoisted(() => vi.fn(async () => null));
 const runProcessMock = vi.hoisted(() => vi.fn());
 
-vi.mock("@crewforge/adapter-utils/execution-target", () => ({
+vi.mock("@corpforge/adapter-utils/execution-target", () => ({
   describeAdapterExecutionTarget: () => "local",
   ensureAdapterExecutionTargetCommandResolvable: ensureCommandMock,
   ensureAdapterExecutionTargetDirectory: ensureDirectoryMock,

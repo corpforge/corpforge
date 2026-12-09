@@ -15,7 +15,7 @@ export interface ChatSdkStateScope {
   endpointId: string;
 }
 
-/** A versioned row returned by the Crewforge persistence implementation. */
+/** A versioned row returned by the CorpForge persistence implementation. */
 export interface ChatSdkStateRecord {
   expiresAt: Date | null;
   value: unknown;
@@ -59,7 +59,7 @@ interface StateEnvelope {
   value: unknown;
 }
 
-export interface CrewforgeChatSdkStateOptions extends ChatSdkStateScope {
+export interface CorpforgeChatSdkStateOptions extends ChatSdkStateScope {
   maxValueBytes?: number;
   now?: () => Date;
   persistence: ChatSdkStatePersistence;
@@ -111,18 +111,18 @@ function decodeEnvelope(
 }
 
 /**
- * Chat SDK StateAdapter backed by Crewforge's injected, company-scoped CAS
+ * Chat SDK StateAdapter backed by CorpForge's injected, company-scoped CAS
  * persistence. Instances are endpoint-scoped and never own or close the shared
  * database connection.
  */
-export class CrewforgeChatSdkStateAdapter implements StateAdapter {
+export class CorpforgeChatSdkStateAdapter implements StateAdapter {
   private readonly scope: ChatSdkStateScope;
   private readonly persistence: ChatSdkStatePersistence;
   private readonly now: () => Date;
   private readonly maxValueBytes: number;
   private connected = false;
 
-  constructor(options: CrewforgeChatSdkStateOptions) {
+  constructor(options: CorpforgeChatSdkStateOptions) {
     assertBoundedIdentifier(
       "companyId",
       options.companyId,
@@ -470,7 +470,7 @@ export class CrewforgeChatSdkStateAdapter implements StateAdapter {
   private ensureConnected(): void {
     if (!this.connected) {
       throw new Error(
-        "CrewforgeChatSdkStateAdapter is not connected. Call connect() first.",
+        "CorpforgeChatSdkStateAdapter is not connected. Call connect() first.",
       );
     }
   }
@@ -602,8 +602,8 @@ export class CrewforgeChatSdkStateAdapter implements StateAdapter {
   }
 }
 
-export function createCrewforgeChatSdkState(
-  options: CrewforgeChatSdkStateOptions,
-): CrewforgeChatSdkStateAdapter {
-  return new CrewforgeChatSdkStateAdapter(options);
+export function createCorpforgeChatSdkState(
+  options: CorpforgeChatSdkStateOptions,
+): CorpforgeChatSdkStateAdapter {
+  return new CorpforgeChatSdkStateAdapter(options);
 }

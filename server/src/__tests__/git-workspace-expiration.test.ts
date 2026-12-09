@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { companies, projects, projectWorkspaces, issues, executionWorkspaces, agents, heartbeatRuns, issueRecoveryActions, nativeRunFinalizations, workspaceRuntimeServices, executionWorkspaceRestorePoints, createDb, applyPendingMigrations, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@crewforge/db";
+import { companies, projects, projectWorkspaces, issues, executionWorkspaces, agents, heartbeatRuns, issueRecoveryActions, nativeRunFinalizations, workspaceRuntimeServices, executionWorkspaceRestorePoints, createDb, applyPendingMigrations, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS } from "@corpforge/db";
 import { markGitRestorePointExpired } from "../services/git-restore-point-storage.js";
 import { GIT_RESTORE_POINT_EXPIRED_WARNING } from "../services/execution-workspaces.js";
 import { getStorageService } from "../storage/index.js";
@@ -48,27 +48,27 @@ const gitEnv = { ...process.env, GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "
 const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, env: gitEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const exists = (target: string) => fs.lstat(target).then(() => true, () => false);
 
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_GIT_EXPIRATION_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_GIT_EXPIRATION_TEST_DATABASE_URL");
 const support = external ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = support.supported ? describe : describe.skip;
 describeEmbeddedPostgres("reconstructable Git expiration", () => {
   let db: ReturnType<typeof createDb>;
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
   let root: string;
-  const previousHome = process.env.CREWFORGE_HOME;
-  const previousInstance = process.env.CREWFORGE_INSTANCE_ID;
+  const previousHome = process.env.CORPFORGE_HOME;
+  const previousInstance = process.env.CORPFORGE_INSTANCE_ID;
   beforeAll(async () => {
     if (external) await applyPendingMigrations(external);
     else database = await startEmbeddedPostgresTestDatabase("git-cache-expiration-");
     db = createDb(external ?? database.connectionString);
-    root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-git-expiration-"));
-    process.env.CREWFORGE_HOME = path.join(root, "home");
-    process.env.CREWFORGE_INSTANCE_ID = "default";
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-git-expiration-"));
+    process.env.CORPFORGE_HOME = path.join(root, "home");
+    process.env.CORPFORGE_INSTANCE_ID = "default";
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
   afterEach(async () => { vi.restoreAllMocks(); await db.execute(sql`TRUNCATE TABLE companies CASCADE`); });
   afterAll(async () => {
-    if (previousHome === undefined) delete process.env.CREWFORGE_HOME; else process.env.CREWFORGE_HOME = previousHome;
-    if (previousInstance === undefined) delete process.env.CREWFORGE_INSTANCE_ID; else process.env.CREWFORGE_INSTANCE_ID = previousInstance;
+    if (previousHome === undefined) delete process.env.CORPFORGE_HOME; else process.env.CORPFORGE_HOME = previousHome;
+    if (previousInstance === undefined) delete process.env.CORPFORGE_INSTANCE_ID; else process.env.CORPFORGE_INSTANCE_ID = previousInstance;
     await db.$client.end({ timeout: 1 }); await database?.cleanup(); await fs.rm(root, { recursive: true, force: true });
   });
 
@@ -92,11 +92,11 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
       : await materializeIsolatedRemoteWorkspaceSource({ companyId, issueId, repoUrl, resolveGitAuth: async () => null });
     const base = { baseCwd, source: "task_session" as const, projectId: null, workspaceId: null, repoUrl, repoRef: "origin/main" };
     const workspace = await realizeExecutionWorkspace({ base, issue: { id: issueId, identifier: "GC-1", title: "Fixture" }, agent: { id: null, name: "Fixture", companyId },
-      config: { workspaceStrategy: { type: "git_worktree", branchTemplate: "fixture-task", worktreeParentDir: nested ? path.join(baseCwd, ".crewforge", "worktrees") : path.join(location, "worktrees"), baseRef: "origin/main" } }, skipHostProvision: true });
+      config: { workspaceStrategy: { type: "git_worktree", branchTemplate: "fixture-task", worktreeParentDir: nested ? path.join(baseCwd, ".corpforge", "worktrees") : path.join(location, "worktrees"), baseRef: "origin/main" } }, skipHostProvision: true });
     await db.insert(executionWorkspaces).values({ id: workspaceId, companyId, projectId, sourceIssueId: issueId, mode: "isolated_workspace", strategyType: "git_worktree", name: "Fixture", status: "active",
       providerType: "local_fs", cwd: workspace.cwd, providerRef: workspace.cwd, repoUrl, baseRef: "origin/main", branchName: workspace.branchName,
       metadata: { createdByRuntime: workspace.branchCreatedByRuntime, gitBranchOwnershipVersion: 1, baseRefSha: workspace.baseRefSha,
-        ...(managed ? {} : { isolatedRemoteSource: { schema: "crewforge.isolated-remote-source.v1", companyId, issueId, repoUrl } }) } });
+        ...(managed ? {} : { isolatedRemoteSource: { schema: "corpforge.isolated-remote-source.v1", companyId, issueId, repoUrl } }) } });
     await db.update(issues).set({ executionWorkspaceId: workspaceId }).where(eq(issues.id, issueId));
     const row = () => db.select().from(executionWorkspaces).where(eq(executionWorkspaces.id, workspaceId)).then(rows => rows[0]!);
     const expire = async (options: Partial<Parameters<typeof expireReconstructableGitWorkspace>[2]> = {}) =>
@@ -325,14 +325,14 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     }
 
     it("expires a workspace whose nested checkout has unsaved work and restores the checkout exactly", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       const unpushed = await unpushedNestedWork(f.nested.cwd);
       expect(await f.expire({ expireBase: false })).toMatchObject({ expired: false, skipReason: "dirty_or_untracked_files" });
       const result = await f.expire({ expireBase: false, restorePoint: restorePoint() });
       expect(result).toMatchObject({ expired: true, restorePoint: true, skipReason: null });
       const recipe = (await f.row()).metadata?.gitCacheRestoration as Record<string, any>;
-      expect(recipe.schema).toBe("crewforge.git-cache-restoration.v2");
+      expect(recipe.schema).toBe("corpforge.git-cache-restoration.v2");
       expect(recipe.restorePoint).toBeUndefined();
       expect(recipe.contents.checkouts[0].restorePoint).toMatchObject({ head: unpushed, headOnRemote: false });
       expect(await ledger(f.workspaceId)).toMatchObject([{ status: "active", checkoutName: recipe.contents.checkouts[0].name }]);
@@ -344,7 +344,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("reopens with a fresh workspace and a warning when a nested checkout's restore point expired", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await unpushedNestedWork(f.nested.cwd);
       expect(await f.expire({ expireBase: false, restorePoint: restorePoint() })).toMatchObject({ expired: true, restorePoint: true });
@@ -362,7 +362,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("expires and restores a nested checkout that only has an unpushed commit", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await fs.writeFile(path.join(f.nested.cwd, "nested.txt"), "nested B (unpushed)\n");
       git(f.nested.cwd, "commit", "-am", "Nested B unpushed");
@@ -376,7 +376,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("keeps a workspace whose nested checkout holds unpushed history only in another branch's reflog", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       const tree = git(f.nested.cwd, "rev-parse", "HEAD^{tree}");
       const orphan = execFileSync("git", ["commit-tree", tree, "-p", "HEAD", "-m", "Only in a reflog"],
@@ -391,7 +391,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("rolls back when new history appears after capture without changing files", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await unpushedNestedWork(f.nested.cwd);
       const result = await f.expire({ expireBase: false, restorePoint: restorePoint(), beforeDelete: async () => {
@@ -404,7 +404,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("rolls back when the main worktree gains history after capture without changing files", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await fs.writeFile(path.join(f.cwd, "draft.md"), "untracked main work\n");
       const result = await f.expire({ expireBase: false, restorePoint: restorePoint(), beforeDelete: async () => {
@@ -421,7 +421,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
       ["an oversized file", async (file: string) => { await fs.writeFile(file, "x".repeat(65 * 1024)); }],
       ["a symlink", async (file: string) => { await fs.symlink("/dev/zero", file); }],
     ])("keeps a workspace whose nested COMMIT_EDITMSG is %s without reading it unsafely", async (_name, plant) => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await unpushedNestedWork(f.nested.cwd);
       const file = path.join(f.nested.cwd, ".git", "COMMIT_EDITMSG");
@@ -449,7 +449,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     }
 
     it("saves a clean nested checkout's stale remote-tracking commits in its restore point", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       const feature = await staleRemoteTrackingRef(f);
       expect(await f.expire({ expireBase: false })).toMatchObject({ expired: false, skipReason: "unpushed_managed_checkout" });
@@ -463,7 +463,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("rolls back when a nested checkout's remote-tracking refs change after capture", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await staleRemoteTrackingRef(f);
       const result = await f.expire({ expireBase: false, restorePoint: restorePoint(), beforeDelete: async () => {
@@ -477,7 +477,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("rolls back when only a nested checkout's remote-tracking reflog changes after capture", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await staleRemoteTrackingRef(f);
       const result = await f.expire({ expireBase: false, restorePoint: restorePoint(), beforeDelete: async () => {
@@ -490,7 +490,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("counts distinct reflog commits, not repeated entries, against the tip budget", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await unpushedNestedWork(f.nested.cwd);
       const head = git(f.nested.cwd, "rev-parse", "HEAD");
@@ -502,7 +502,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("expires despite a stale pending restore point left by an earlier attempt", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await unpushedNestedWork(f.nested.cwd);
       const generation = Number((await f.row()).metadata?.lifecycleGeneration ?? 0) + 1;
@@ -520,7 +520,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("keeps a workspace whose nested checkout has unpushed work on another branch", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       git(f.nested.cwd, "checkout", "-q", "-b", "side");
       await fs.writeFile(path.join(f.nested.cwd, "side.txt"), "side branch work\n");
@@ -535,7 +535,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("keeps the workspace and drops every restore point when a nested checkout changes after capture", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await nestedFixture(false);
       await unpushedNestedWork(f.nested.cwd);
       const result = await f.expire({ expireBase: false, restorePoint: restorePoint(),
@@ -543,7 +543,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
       expect(result).toMatchObject({ expired: false, skipReason: "restore_point_contents_changed" });
       expect(await fs.readFile(path.join(f.nested.cwd, "draft.md"), "utf8")).toBe("changed after capture\n");
       const recipe = (await f.row()).metadata?.gitCacheRestoration as Record<string, any>;
-      expect(recipe.schema).toBe("crewforge.git-cache-restoration.v1");
+      expect(recipe.schema).toBe("corpforge.git-cache-restoration.v1");
       expect(recipe.contents.checkouts[0].restorePoint).toBeUndefined();
       expect(await ledger(f.workspaceId)).toMatchObject([{ status: "superseded" }]);
       vi.unstubAllEnvs();
@@ -608,7 +608,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     for (const location of locations) expect(await exists(path.join(location.root, location.relativePath))).toBe(false);
     expect(await f.reopen()).toMatchObject({ ok: true });
     const firstAdmin = path.dirname(path.join(locations[0]!.root, locations[0]!.relativePath));
-    expect((await fs.readdir(firstAdmin)).filter(name => name.startsWith(".crewforge-expiration-"))).toEqual([]);
+    expect((await fs.readdir(firstAdmin)).filter(name => name.startsWith(".corpforge-expiration-"))).toEqual([]);
 
     const g = await nestedFixture();
     const remaining = await crashWithExpirationLocks(g);
@@ -798,7 +798,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     expect(prepared).toEqual([f.nested]);
     expect(git(f.nested.cwd, "rev-parse", "HEAD")).toBe(f.nestedA);
     expect(await fs.readFile(f.nestedSettingsPath)).toEqual(f.settings);
-    expect(await exists(path.join(f.cwd, ".crewforge-runtime", "detached-repositories"))).toBe(false);
+    expect(await exists(path.join(f.cwd, ".corpforge-runtime", "detached-repositories"))).toBe(false);
     await db.update(executionWorkspaces).set({ metadata: { ...row.metadata, reopenPendingConsumption: false } })
       .where(eq(executionWorkspaces.id, f.workspaceId));
     expect(await f.expire()).toMatchObject({ expired: true });
@@ -1197,7 +1197,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
         expect(git(checkout, "rev-parse", "--path-format=absolute", "--git-common-dir")).toBe(path.join(base, ".git"));
         expect(git(checkout, "rev-parse", "HEAD")).toBe(f.nestedA);
         expect(git(checkout, "remote", "get-url", "origin")).toBe(pathToFileURL(f.nestedRemote).href);
-        expect(git(checkout, "symbolic-ref", "--short", "HEAD")).toMatch(/^crewforge\/[a-f0-9]{12}\/main$/);
+        expect(git(checkout, "symbolic-ref", "--short", "HEAD")).toMatch(/^corpforge\/[a-f0-9]{12}\/main$/);
         expect(git(checkout, "rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/main");
       }
       expect(git(f.nested.cwd, "symbolic-ref", "HEAD")).not.toBe(git(f.sibling.cwd, "symbolic-ref", "HEAD"));
@@ -1225,7 +1225,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
       const held = withNestedRepositoryBaseLock(f.sharedBase, () => new Promise<void>(resolve => { release = resolve; }));
       const pending = prepareProjectRepositoryWorkspaces({ ...f.preparation, cwd: waiting });
       await new Promise(resolve => setTimeout(resolve, 500));
-      expect(await exists(path.join(waiting, ".crewforge-repositories", path.basename(f.nested.cwd)))).toBe(false);
+      expect(await exists(path.join(waiting, ".corpforge-repositories", path.basename(f.nested.cwd)))).toBe(false);
       release();
       await held;
       const [late] = await pending;
@@ -1239,7 +1239,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
       await fs.mkdir(task);
       const [prepared] = await prepareProjectRepositoryWorkspaces({ ...f.preparation, cwd: task,
         workspaces: [{ ...f.preparation.workspaces[0]!, repoRef: "release-1.0" }] });
-      expect(git(prepared!.cwd, "symbolic-ref", "--short", "HEAD")).toMatch(/^crewforge\/[a-f0-9]{12}\/release-1\.0$/);
+      expect(git(prepared!.cwd, "symbolic-ref", "--short", "HEAD")).toMatch(/^corpforge\/[a-f0-9]{12}\/release-1\.0$/);
       expect(git(prepared!.cwd, "rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/release-1.0");
       git(prepared!.cwd, "pull", "-q");
       await expect(assertReproducibleManagedCheckout(prepared!.cwd, { repoUrl: pathToFileURL(f.nestedRemote).href,
@@ -1251,7 +1251,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
       git(f.nestedSource, "push", "-q", f.nestedRemote, "main:other");
       const original = git(f.nested.cwd, "symbolic-ref", "HEAD");
       await prepareProjectRepositoryWorkspaces({ ...f.preparation, workspaces: [{ ...f.preparation.workspaces[0]!, repoRef: "other" }] });
-      const detachedRoot = path.join(f.cwd, ".crewforge-runtime", "detached-repositories");
+      const detachedRoot = path.join(f.cwd, ".corpforge-runtime", "detached-repositories");
       const [retained] = await fs.readdir(detachedRoot);
       expect(git(path.join(detachedRoot, retained!), "symbolic-ref", "HEAD")).toBe(original);
       const [back] = await prepareProjectRepositoryWorkspaces(f.preparation);
@@ -1269,7 +1269,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
       await fs.mkdir(task);
       const [prepared] = await prepareProjectRepositoryWorkspaces({ ...f.preparation, cwd: task,
         workspaces: [{ ...f.preparation.workspaces[0]!, repoRef: null }] });
-      expect(git(prepared!.cwd, "symbolic-ref", "--short", "HEAD")).toMatch(/^crewforge\/[a-f0-9]{12}\/trunk$/);
+      expect(git(prepared!.cwd, "symbolic-ref", "--short", "HEAD")).toMatch(/^corpforge\/[a-f0-9]{12}\/trunk$/);
       expect(git(prepared!.cwd, "rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/trunk");
     });
 
@@ -1365,7 +1365,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("blocks unpushed nested work and saves it in a restore point", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await sharedFixture();
       const branch = git(f.nested.cwd, "symbolic-ref", "HEAD");
       await fs.writeFile(path.join(f.nested.cwd, "nested.txt"), "nested B (unpushed)\n");
@@ -1386,7 +1386,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("saves history kept only in the nested worktree's reflog and restores it there", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await sharedFixture();
       await fs.writeFile(path.join(f.nested.cwd, "nested.txt"), "rewritten away\n");
       git(f.nested.cwd, "commit", "-qam", "Only in the reflog");
@@ -1406,7 +1406,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
     });
 
     it("blocks on stashes, unowned checked-out branches, and unpushed owned branches", async () => {
-      vi.stubEnv("CREWFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
+      vi.stubEnv("CORPFORGE_SECRETS_MASTER_KEY", "31".repeat(32));
       const f = await sharedFixture();
       await fs.writeFile(path.join(f.nested.cwd, "nested.txt"), "stashed work\n");
       git(f.nested.cwd, "stash", "-q");
@@ -1496,7 +1496,7 @@ describeEmbeddedPostgres("reconstructable Git expiration", () => {
       const base = await real(f.sharedBase);
       const nestedLocks = locations.filter(location => location.checkout !== null);
       expect(nestedLocks.map(location => location.relativePath)).toEqual(expect.arrayContaining([
-        expect.stringMatching(/^\.git\/worktrees\/[^/]+\/index\.lock$/), expect.stringMatching(/^\.git\/refs\/heads\/crewforge\/[a-f0-9]{12}\/main\.lock$/)]));
+        expect.stringMatching(/^\.git\/worktrees\/[^/]+\/index\.lock$/), expect.stringMatching(/^\.git\/refs\/heads\/corpforge\/[a-f0-9]{12}\/main\.lock$/)]));
       for (const location of nestedLocks) {
         expect(await real(location.root)).toBe(base);
         expect(await exists(path.join(location.root, location.relativePath))).toBe(true);

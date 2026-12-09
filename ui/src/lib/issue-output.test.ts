@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { IssueWorkProduct } from "@crewforge/shared";
+import type { IssueWorkProduct } from "@corpforge/shared";
 import {
   formatBytes,
   formatDuration,
@@ -18,7 +18,7 @@ function makeWorkProduct(overrides: Partial<IssueWorkProduct> & { id: string }):
     executionWorkspaceId: null,
     runtimeServiceId: null,
     type: "artifact",
-    provider: "crewforge",
+    provider: "corpforge",
     externalId: null,
     title: overrides.title ?? "output.mp4",
     url: null,

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Crewforge",
-  "short_name": "Crewforge",
+  "name": "CorpForge",
+  "short_name": "CorpForge",
   "description": "AI-powered project management and agent coordination platform",
   "start_url": "/",
   "scope": "/",

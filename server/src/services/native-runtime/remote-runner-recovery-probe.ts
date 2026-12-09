@@ -1,4 +1,4 @@
-import type { CommandManagedRuntimeRunner } from "@crewforge/adapter-utils/command-managed-runtime";
+import type { CommandManagedRuntimeRunner } from "@corpforge/adapter-utils/command-managed-runtime";
 import {
   attachRemoteRunnerRecoveryDiagnostic,
   RemoteRunnerRecoveryError,

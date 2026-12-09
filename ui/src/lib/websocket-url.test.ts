@@ -5,10 +5,10 @@ describe("browserReachableHost", () => {
   it("keeps concrete browser hosts unchanged", () => {
     expect(browserReachableHost({
       protocol: "http:",
-      hostname: "crewforge-dev",
-      host: "crewforge-dev:46259",
+      hostname: "corpforge-dev",
+      host: "corpforge-dev:46259",
       port: "46259",
-    })).toBe("crewforge-dev:46259");
+    })).toBe("corpforge-dev:46259");
   });
 
   it("rewrites wildcard IPv4 bind hosts to localhost", () => {

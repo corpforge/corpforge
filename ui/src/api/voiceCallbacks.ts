@@ -1,4 +1,4 @@
-import type { VoiceCallbackPreference } from "@crewforge/shared";
+import type { VoiceCallbackPreference } from "@corpforge/shared";
 import { api } from "./client";
 const path = (companyId: string, endpointId: string) => `/companies/${encodeURIComponent(companyId)}/voice-callbacks/${encodeURIComponent(endpointId)}`;
 export const voiceCallbacksApi = {

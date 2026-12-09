@@ -1,20 +1,20 @@
 {
   "packages/adapter-utils/src/workspace-snapshot-thread.ts": {
-    "sourceSha256": "ac6f574b36378617b5405794a197c484841ae5040553e3bfb070517a49137a87",
+    "sourceSha256": "d5135406cf352ac7e7c622f5d79d5697a9eebbe0328d0780a43970aac00f3225",
     "resolution": "known-worker-and-pinned-tsx",
     "dependencies": [
       "packages/adapter-utils/src/workspace-snapshot-thread-worker.ts"
     ]
   },
   "tests/runner-e2e/public-mcp-client.ts": {
-    "sourceSha256": "7c11a8f46eb36c44d812b5cca3a878ecc5fb31f796bd594ffcb2307eb7dbc465",
+    "sourceSha256": "98d7fcecd556d3dac2d211490debadd84dedf17e996cc37769e03889720d1de7",
     "resolution": "pinned-external-mcp-sdk",
     "dependencies": [
       "server/package.json"
     ]
   },
   "tests/runner-e2e/remote-native-bootstrap.ts": {
-    "sourceSha256": "8bd80392a98403a834680efbbb1f079fe9a57a9ba843f661ac29ccecf481ed39",
+    "sourceSha256": "69b3e9fa9e1d79274befb3c4e470a0d19ff380645214d43d48e4165766a28cbe",
     "resolution": "pinned-external-daytona-sdk",
     "dependencies": [
       "packages/plugins/sandbox-providers/daytona/package.json"
@@ -31,7 +31,7 @@
     "dependencies": []
   },
   "tests/runner-e2e/github-review-launch.ts": {
-    "sourceSha256": "8d08ce7d38fac5a06c6108270cd311f247520d52d8a3b921b9b33a07fccfb1d5",
+    "sourceSha256": "fcc81053b331cef3bb1d037ebe0f2c021641af6d50858f8ab07fa5997a81cbca",
     "resolution": "inactive-github-review-dispatch",
     "dependencies": []
   }

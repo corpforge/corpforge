@@ -283,10 +283,10 @@ function sortRunsChronologically(runs: readonly RunRecord[]): RunRecord[] {
   );
 }
 
-async function restartIsolatedCrewforgeServer(input: {
+async function restartIsolatedCorpforgeServer(input: {
   api: RunnerApi;
   requestId: string;
-  kimiCandidateAdmission?: import("../../packages/crewforge-runner/src/drivers/acpx/candidate-admission.js").AcpxCandidateAdmission;
+  kimiCandidateAdmission?: import("../../packages/corpforge-runner/src/drivers/acpx/candidate-admission.js").AcpxCandidateAdmission;
   deadlineAt: number;
   preserveRunner?: RestartRunnerIdentity;
   discardControllerCache?: boolean;
@@ -354,7 +354,7 @@ async function restartIsolatedCrewforgeServer(input: {
 }
 
 const executionIds = (() => {
-  const encoded = process.env.CREWFORGE_RUNNER_E2E_EXECUTION_IDS;
+  const encoded = process.env.CORPFORGE_RUNNER_E2E_EXECUTION_IDS;
   if (encoded) {
     const parsed = JSON.parse(encoded) as unknown;
     if (
@@ -363,24 +363,24 @@ const executionIds = (() => {
       parsed.some((value) => typeof value !== "string")
     ) {
       throw new Error(
-        "CREWFORGE_RUNNER_E2E_EXECUTION_IDS must be a non-empty JSON string array",
+        "CORPFORGE_RUNNER_E2E_EXECUTION_IDS must be a non-empty JSON string array",
       );
     }
     return parsed;
   }
-  const single = process.env.CREWFORGE_RUNNER_E2E_EXECUTION_ID;
+  const single = process.env.CORPFORGE_RUNNER_E2E_EXECUTION_ID;
   if (!single)
-    throw new Error("CREWFORGE_RUNNER_E2E_EXECUTION_IDS is required");
+    throw new Error("CORPFORGE_RUNNER_E2E_EXECUTION_IDS is required");
   return [single];
 })();
 const executions = executionIds.map(runnerExecutionById);
 // Direct Playwright invocation must enforce the same admission boundary as
 // launch.ts before reading any provider credential from the environment.
 assertRunnerE2EPrerequisites(executions);
-const attempt = Number(process.env.CREWFORGE_RUNNER_E2E_ATTEMPT ?? "1");
-const temporaryRoot = process.env.CREWFORGE_RUNNER_E2E_TEMP_ROOT;
-const privateRoot = process.env.CREWFORGE_RUNNER_E2E_PRIVATE_DIR;
-const workspacePath = process.env.CREWFORGE_RUNNER_E2E_WORKSPACE;
+const attempt = Number(process.env.CORPFORGE_RUNNER_E2E_ATTEMPT ?? "1");
+const temporaryRoot = process.env.CORPFORGE_RUNNER_E2E_TEMP_ROOT;
+const privateRoot = process.env.CORPFORGE_RUNNER_E2E_PRIVATE_DIR;
+const workspacePath = process.env.CORPFORGE_RUNNER_E2E_WORKSPACE;
 if (!temporaryRoot || !privateRoot || !workspacePath)
   throw new Error("Runner E2E temporary/private/workspace paths are required");
 
@@ -629,12 +629,12 @@ for (const execution of executions) {
       verifyNativeInstructionPreflight(process.env[NATIVE_INSTRUCTION_PREFLIGHT_ENV]);
     }
     const credentials = credentialValues();
-    const secrets = trackedPrivateSecrets(normalizedSecrets([...Object.values(credentials), ...EVAL_OBSERVABILITY_SECRET_NAMES.map(name => process.env[name]), process.env.CREWFORGE_E2E_GATEWAY_TOKEN]), execution.id);
+    const secrets = trackedPrivateSecrets(normalizedSecrets([...Object.values(credentials), ...EVAL_OBSERVABILITY_SECRET_NAMES.map(name => process.env[name]), process.env.CORPFORGE_E2E_GATEWAY_TOKEN]), execution.id);
     const privateInputs = execution.suite.id === "chat-features" ? readChatPrivateInputs(execution.id, secrets) : undefined;
     const traceConfig = evalBraintrustConfig(process.env);
     const trace = traceConfig ? new EvalAttemptTrace(traceConfig, {
-      campaignId: process.env.CREWFORGE_E2E_ACCOUNTING_CAMPAIGN_ID ?? "",
-      attemptId: process.env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID ?? "",
+      campaignId: process.env.CORPFORGE_E2E_ACCOUNTING_CAMPAIGN_ID ?? "",
+      attemptId: process.env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID ?? "",
       executionId: execution.id, provider: execution.profile.provider, model: execution.profile.model, environment: execution.environment.id,
     }, {
       suiteId: execution.suite.id, suiteDefinitionHash: execution.suiteDefinitionHash,
@@ -644,7 +644,7 @@ for (const execution of executions) {
     const onCompanyCreated = async (id: string) => {
       const admission = kimiCandidateAdmissionForExecution(execution, id);
       if (admission) {
-        await restartIsolatedCrewforgeServer({ api, requestId: `kimi-startup-${nonce}`,
+        await restartIsolatedCorpforgeServer({ api, requestId: `kimi-startup-${nonce}`,
           kimiCandidateAdmission: admission, deadlineAt: startedAtMs + deadlineMs });
         if (execution.environment.id === "daytona") {
           await waitForFixtureDaytonaProvider(api, { companyId: id, deadlineAt: startedAtMs + deadlineMs });
@@ -960,12 +960,12 @@ for (const execution of executions) {
     try {
       trace?.phase("setup");
       await saveTrace();
-      if (execution.profile.provider === "cursor_cloud") await assertCursorCloudCallbackIngress(process.env.CREWFORGE_PUBLIC_URL!);
+      if (execution.profile.provider === "cursor_cloud") await assertCursorCloudCallbackIngress(process.env.CORPFORGE_PUBLIC_URL!);
       const catalogDescriptor = execution.suite.id === "chat-features" ? findChatCatalogCase(execution.task.id) : undefined;
       if (catalogDescriptor) {
         bindInvitationEnrollmentPrerequisite(api, {
           verifyRuntime: () => verifyInvitationSourceProof({ temporaryRoot, sourceRoot: path.resolve(import.meta.dirname, "../.."),
-            apiOrigin: api.baseURL, attemptId: process.env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID ?? "", executionId: execution.id,
+            apiOrigin: api.baseURL, attemptId: process.env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID ?? "", executionId: execution.id,
             health: () => api.get("/api/health") }),
           evidence: completionEvidence,
         });
@@ -1049,14 +1049,14 @@ for (const execution of executions) {
           sourceRevision: resolveRunnerE2ESource().sha, secrets }),
         retain: proof => writeSanitizedJson(snapshotsDir, "sdk-canary-pre-fixture.json", proof, secrets),
         fixtures: async () => execution.task.flow === "first_task"
-        ? await setupFirstTaskFixtures({ page, api, execution, nonce, credentials, daytonaImage: process.env.CREWFORGE_E2E_DAYTONA_IMAGE, deadlineAt: startedAtMs + deadlineMs, observe: value => { fixtures = value; }, onCompanyCreated })
+        ? await setupFirstTaskFixtures({ page, api, execution, nonce, credentials, daytonaImage: process.env.CORPFORGE_E2E_DAYTONA_IMAGE, deadlineAt: startedAtMs + deadlineMs, observe: value => { fixtures = value; }, onCompanyCreated })
         : await setupLiveFixtures({
         api,
         execution,
         executionNonce: nonce,
         workspacePath,
         credentials,
-        daytonaImage: process.env.CREWFORGE_E2E_DAYTONA_IMAGE,
+        daytonaImage: process.env.CORPFORGE_E2E_DAYTONA_IMAGE,
         cleanupDeadlineAt: kimiLifecycleTiming?.cleanupDeadlineAt,
         onCompanyCreated,
       }) });
@@ -1095,9 +1095,9 @@ for (const execution of executions) {
         ? createRemoteNativeBootstrap({
           api, daytona: await createRemoteFixtureClient(credentials.DAYTONA_API_KEY ?? ""),
           companyId: fixtures.company.id, environmentId: fixtures.environment.id, agentId: fixtures.agent.id,
-          image: process.env.CREWFORGE_E2E_DAYTONA_IMAGE ?? "",
-          nodeSha256: process.env.CREWFORGE_E2E_DAYTONA_NODE_SHA256 ?? "",
-          runnerdSha256: process.env.CREWFORGE_E2E_DAYTONA_RUNNERD_SHA256 ?? "",
+          image: process.env.CORPFORGE_E2E_DAYTONA_IMAGE ?? "",
+          nodeSha256: process.env.CORPFORGE_E2E_DAYTONA_NODE_SHA256 ?? "",
+          runnerdSha256: process.env.CORPFORGE_E2E_DAYTONA_RUNNERD_SHA256 ?? "",
           deadlineAt: kimiWorkDeadlineAt ?? startedAtMs + deadlineMs,
           requireCopilotTaskContext: execution.profile.qualificationCandidate === "copilot",
           evidence: (name, data) => writeSanitizedJson(snapshotsDir, name, data, secrets),
@@ -1199,7 +1199,7 @@ for (const execution of executions) {
       } else if (execution.task.flow === "finalization_recovery") {
         const journey = await runFinalizationRecoveryFlow({ page, api, fixtures, execution, nonce, temporaryRoot,
           deadlineAt: startedAtMs + deadlineMs - 30_000,
-          restart: binding => restartIsolatedCrewforgeServer({ api, requestId: `finalization-${nonce}`, deadlineAt: startedAtMs + deadlineMs, crashAfterResult: binding }),
+          restart: binding => restartIsolatedCorpforgeServer({ api, requestId: `finalization-${nonce}`, deadlineAt: startedAtMs + deadlineMs, crashAfterResult: binding }),
           observe: (currentIssue, currentRuns, checks) => {
             issue = currentIssue as IssueRecord; selectedRuns = currentRuns as RunRecord[];
             matcherResults = checks.map(check => ({ matcher: { kind: "json_path" as const, path: `finalizationRecovery.${check.id}`, expected: true }, passed: check.passed, detail: check.detail }));
@@ -1227,7 +1227,7 @@ for (const execution of executions) {
       } else if (execution.task.flow === "task_workspaces") {
         const journey = await runTaskWorkspacesFlow({ page, api, fixtures, execution, nonce, temporaryRoot,
           deadlineAt: startedAtMs + deadlineMs - 30_000,
-          restart: () => restartIsolatedCrewforgeServer({ api, requestId: `task-workspaces-${nonce}`, deadlineAt: startedAtMs + deadlineMs }),
+          restart: () => restartIsolatedCorpforgeServer({ api, requestId: `task-workspaces-${nonce}`, deadlineAt: startedAtMs + deadlineMs }),
           observe: (currentIssue, currentRuns, checks) => {
             issue = currentIssue as IssueRecord; selectedRuns = currentRuns as RunRecord[];
             matcherResults = checks.map(check => ({ matcher: { kind: "json_path" as const, path: `taskWorkspaces.${check.id}`, expected: true }, passed: check.passed, detail: check.detail }));
@@ -1267,7 +1267,7 @@ for (const execution of executions) {
       } else if (execution.task.flow === "continuation_accounting") {
         const accounting = await runAccountingFlow({
           page, api, fixtures, execution, nonce, deadlineAt: startedAtMs + deadlineMs - 60_000,
-          restart: () => restartIsolatedCrewforgeServer({ api, requestId: `accounting-${nonce}`, deadlineAt: startedAtMs + deadlineMs }),
+          restart: () => restartIsolatedCorpforgeServer({ api, requestId: `accounting-${nonce}`, deadlineAt: startedAtMs + deadlineMs }),
           observe: (currentIssue, currentRuns, checks) => {
             issue = currentIssue; selectedRuns = currentRuns;
             matcherResults = checks.map(check => ({ matcher: { kind: "json_path" as const, path: `accounting.${check.id}`, expected: true }, passed: check.passed, detail: check.detail }));
@@ -1343,7 +1343,7 @@ for (const execution of executions) {
       } else if (execution.task.flow === "pi_native") {
         const story = await runPiNativeFlow({
           page, api, fixtures, execution, nonce, workspacePath, deadlineAt: startedAtMs + deadlineMs,
-          restart: preserveRunner => restartIsolatedCrewforgeServer({ api, requestId: `pi-native-${nonce}`, deadlineAt: startedAtMs + deadlineMs, preserveRunner }),
+          restart: preserveRunner => restartIsolatedCorpforgeServer({ api, requestId: `pi-native-${nonce}`, deadlineAt: startedAtMs + deadlineMs, preserveRunner }),
           observe: (currentIssue, currentRuns) => { issue = currentIssue as IssueRecord; selectedRuns = currentRuns as RunRecord[]; },
           capture: captureScreenshot,
           evidence: (name, data) => writeSanitizedJson(snapshotsDir, name, data, secrets),
@@ -1354,7 +1354,7 @@ for (const execution of executions) {
       } else if (execution.task.flow === "instruction_persistence") {
         const story = await runInstructionPersistenceFlow({
           page, api, fixtures, execution, nonce, secrets, deadlineAt: startedAtMs + deadlineMs,
-          restart: () => restartIsolatedCrewforgeServer({ api, requestId: `instructions-${nonce}`, deadlineAt: startedAtMs + deadlineMs }),
+          restart: () => restartIsolatedCorpforgeServer({ api, requestId: `instructions-${nonce}`, deadlineAt: startedAtMs + deadlineMs }),
           observe: (currentIssue, currentRuns) => { issue = currentIssue as IssueRecord; selectedRuns = currentRuns as RunRecord[]; },
           capture: captureScreenshot,
           evidence: (name, data) => writeSanitizedJson(snapshotsDir, name, data, secrets),
@@ -1364,7 +1364,7 @@ for (const execution of executions) {
       } else if (execution.task.flow === "continuation") {
         const continuation = await runContinuationFlow({
           page, api, fixtures, execution, nonce, secrets, workspacePath, deadlineAt: startedAtMs + deadlineMs - 60_000,
-          restart: () => restartChatServer(page, () => restartIsolatedCrewforgeServer({ api, requestId: `continuation-${nonce}`, deadlineAt: startedAtMs + deadlineMs })),
+          restart: () => restartChatServer(page, () => restartIsolatedCorpforgeServer({ api, requestId: `continuation-${nonce}`, deadlineAt: startedAtMs + deadlineMs })),
           observe: (currentIssue, currentRuns, checks) => {
             issue = currentIssue; selectedRuns = currentRuns;
             matcherResults = checks.map(check => ({ matcher: { kind: "json_path" as const, path: `continuation.${check.id}`, expected: true }, passed: check.passed, detail: check.detail }));
@@ -1385,7 +1385,7 @@ for (const execution of executions) {
           restart: async (recoveryBinding, controllerDowntimeMs) => {
             let receipt: ControllerReplacementReceipt | undefined;
             restartIndex += 1;
-            await restartIsolatedCrewforgeServer({ api, requestId: `story-${nonce}-${restartIndex}`, deadlineAt: startedAtMs + deadlineMs,
+            await restartIsolatedCorpforgeServer({ api, requestId: `story-${nonce}-${restartIndex}`, deadlineAt: startedAtMs + deadlineMs,
               discardControllerCache: controllerOutage !== undefined || isRollingWebDeployment(execution),
               ...(isRollingWebDeployment(execution) ? { rollingDeployment: true as const } : {}),
               controllerOutage: controllerOutage && !recoveryBinding ? { ...controllerOutage, holdMs: 1000 } : controllerOutage,
@@ -1435,12 +1435,12 @@ for (const execution of executions) {
           privateSecrets: secrets, privateInputs,
           page, api, fixtures, execution, nonce, workspacePath,
           deadlineAt: startedAtMs + deadlineMs,
-          restart: () => restartChatServer(page, () => restartIsolatedCrewforgeServer({ api, requestId: `chat-${nonce}`, deadlineAt: startedAtMs + deadlineMs })),
+          restart: () => restartChatServer(page, () => restartIsolatedCorpforgeServer({ api, requestId: `chat-${nonce}`, deadlineAt: startedAtMs + deadlineMs })),
           retireFailedAttempt: async error => {
             catalogFailureCaptureAttempted = true;
             primaryError ??= error;
             try { await writeSanitizedJson(snapshotsDir, "failed-attempt-checkpoint.json", {
-              schema: "crewforge.runner-e2e.failed-attempt-checkpoint/v1", executionId: execution.id,
+              schema: "corpforge.runner-e2e.failed-attempt-checkpoint/v1", executionId: execution.id,
               qualification: "unqualified", featureOutcome: "unknown", phase: "before_owned_retirement",
             }, secrets); } finally { await cancelActiveRunsForCleanup(20_000); }
           },
@@ -1607,7 +1607,7 @@ for (const execution of executions) {
         await captureScreenshot("tool-review-pending", "Connection review awaiting a human", "tool-review-pending.png");
         await page.getByRole("button", { name: "Dismiss Approve tool action" }).click();
         if (execution.task.toolReviewDecision === "restart") {
-          await restartIsolatedCrewforgeServer({ api, requestId: `tool-review-${nonce}`, deadlineAt });
+          await restartIsolatedCorpforgeServer({ api, requestId: `tool-review-${nonce}`, deadlineAt });
           await page.reload();
         }
         // Open the review card on the document that will act on it: an
@@ -1711,12 +1711,12 @@ for (const execution of executions) {
         );
         if (execution.task.restartServerBeforeQuestionAnswer) {
           const restartRequestId = `question-wait-${nonce}`;
-          await restartIsolatedCrewforgeServer({
+          await restartIsolatedCorpforgeServer({
             api,
             requestId: restartRequestId,
             deadlineAt,
           });
-          const documentSentinel = `__crewforge_runner_restart_${nonce.replaceAll("-", "_")}`;
+          const documentSentinel = `__corpforge_runner_restart_${nonce.replaceAll("-", "_")}`;
           await page.evaluate(
             (key) => Reflect.set(window, key, true),
             documentSentinel,
@@ -2002,7 +2002,7 @@ for (const execution of executions) {
           }
           const journalEvidence = execution.suite.id === "daytona-journal-continuity" && completedTurn === 1
             ? await largeJournalEvidence({
-                stateRoot: path.join(process.env.CREWFORGE_HOME!, "instances", process.env.CREWFORGE_INSTANCE_ID!, "runtime", "crewforge-runner", "durable-sessions"),
+                stateRoot: path.join(process.env.CORPFORGE_HOME!, "instances", process.env.CORPFORGE_INSTANCE_ID!, "runtime", "corpforge-runner", "durable-sessions"),
                 runId: chronologicalRuns.at(-1)!.id,
                 minimumBytes: 2 * 1024 * 1024,
                 minimumCompletedStimulusCalls: 240,
@@ -2036,7 +2036,7 @@ for (const execution of executions) {
           })).toBeVisible({ timeout: reviewUiTimeout() });
           const turnReply = page.getByTestId("task-chat-thread")
             .getByTestId("task-chat-agent-bubble")
-            .filter({ hasText: `CREWFORGE_E2E_WARM_T${completedTurn}_${nonce}` }).last();
+            .filter({ hasText: `CORPFORGE_E2E_WARM_T${completedTurn}_${nonce}` }).last();
           await expect(turnReply).toBeVisible({ timeout: reviewUiTimeout() });
           const pendingReview = waitingState.interactions.find(isPendingWarmConfirmation)!;
           const reviewCard = page.getByTestId("task-chat-interaction")
@@ -2184,7 +2184,7 @@ for (const execution of executions) {
             ? Date.parse(candidate.finishedAt)
             : Number.NaN;
           const acquisition = record(
-            record(candidate.contextSnapshot).crewforgeEnvironment,
+            record(candidate.contextSnapshot).corpforgeEnvironment,
           ).sandboxLeaseAcquisition;
           const acquisitionOutcome = record(acquisition).outcome;
           return {
@@ -2422,15 +2422,15 @@ for (const execution of executions) {
       }
 
       const context = record(run.contextSnapshot);
-      const environmentContext = record(context.crewforgeEnvironment);
-      const workspaceContext = record(context.crewforgeWorkspace);
+      const environmentContext = record(context.corpforgeEnvironment);
+      const workspaceContext = record(context.corpforgeWorkspace);
       const environmentDriver =
         environmentContext.driver ?? persistedEnvironment.driver;
       const observedEnvironment =
         environmentDriver === "sandbox" ? "daytona" : environmentDriver;
       const observedRuntimeMode =
         run.runtimeMode ??
-        (persistedAgent.adapterType === "crewforge_runner"
+        (persistedAgent.adapterType === "corpforge_runner"
           ? "native"
           : "legacy");
       const matcherObservation = {
@@ -2580,7 +2580,7 @@ for (const execution of executions) {
       }
       if (execution.task.flow === "warm_three_turn") {
         const runEnvironmentContexts = selectedRuns.map((candidate) =>
-          record(record(candidate.contextSnapshot).crewforgeEnvironment),
+          record(record(candidate.contextSnapshot).corpforgeEnvironment),
         );
         const leaseIds = runEnvironmentContexts.map((entry) => entry.leaseId);
         const acquisitionOutcomes = runEnvironmentContexts.map(
@@ -2588,7 +2588,7 @@ for (const execution of executions) {
         );
         const projectWorkspaceIds = selectedRuns.map(
           (candidate) =>
-            record(record(candidate.contextSnapshot).crewforgeWorkspace)
+            record(record(candidate.contextSnapshot).corpforgeWorkspace)
               .workspaceId,
         );
         const executionWorkspaceIds = selectedRuns.map(
@@ -3220,7 +3220,7 @@ for (const execution of executions) {
                     run.contextSnapshot?.issueId as string | undefined])].filter((id): id is string => Boolean(id)))], secrets });
               } catch {
                 // Supplemental evidence must never prevent owned fixture cleanup.
-                taskChat = { schema: "crewforge.runner-e2e.task-chat/v1", capturedAt: new Date().toISOString(),
+                taskChat = { schema: "corpforge.runner-e2e.task-chat/v1", capturedAt: new Date().toISOString(),
                   status: "unavailable", threads: [], missing: ["capture"] };
               }
               await workerTiming.enter("feedback");
@@ -3336,11 +3336,11 @@ for (const execution of executions) {
         fallbackFinishedAt: new Date(finishedAtMs),
       }), fixtures ?? {});
       const resultWithoutBilling: RunnerE2EResult = {
-        schema: "crewforge.runner-e2e.result/v2",
-        ...(process.env.CREWFORGE_E2E_ACCOUNTING_CAMPAIGN_ID && process.env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID ? {
+        schema: "corpforge.runner-e2e.result/v2",
+        ...(process.env.CORPFORGE_E2E_ACCOUNTING_CAMPAIGN_ID && process.env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID ? {
           accountingIdentity: {
-            campaignId: process.env.CREWFORGE_E2E_ACCOUNTING_CAMPAIGN_ID,
-            attemptId: process.env.CREWFORGE_E2E_ACCOUNTING_ATTEMPT_ID,
+            campaignId: process.env.CORPFORGE_E2E_ACCOUNTING_CAMPAIGN_ID,
+            attemptId: process.env.CORPFORGE_E2E_ACCOUNTING_ATTEMPT_ID,
           },
         } : {}),
         executionId: execution.id,

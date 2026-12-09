@@ -1,4 +1,4 @@
-import { companySkillVersions, type Db } from "@crewforge/db";
+import { companySkillVersions, type Db } from "@corpforge/db";
 import { and, eq, getTableColumns, sql } from "drizzle-orm";
 
 type Version = typeof companySkillVersions.$inferSelect;

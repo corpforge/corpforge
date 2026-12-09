@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import { agentWakeupRequests, issueComments, issues, type Db } from "@crewforge/db";
+import { agentWakeupRequests, issueComments, issues, type Db } from "@corpforge/db";
 import { notifyDeferredExecutionEligibility, notifyDeferredExecutionWork, notifyDeferredWakesForIssue } from "./deferred-execution-notifications.js";
 import { withQueuedCommentIdsInWakePayload } from "./issue-queued-comment-queue.js";
 import { deliveredQueuedCommentIds } from "./queued-comment-delivery.js";
@@ -84,7 +84,7 @@ export async function promoteDeferredWorkIntents(tx: object, input: {
   ));
 }
 
-const DEFERRED_WAKE_CONTEXT_KEY = "_crewforgeWakeContext";
+const DEFERRED_WAKE_CONTEXT_KEY = "_corpforgeWakeContext";
 
 /** SQL: the latest recorded `done` transition of the task was not made by a
  * person. A task a person closed (or with no recorded close) is never

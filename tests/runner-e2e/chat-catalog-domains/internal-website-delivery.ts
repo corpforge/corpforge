@@ -27,7 +27,7 @@ function linksAttachment(o: InternalObservation, attachment: IssueAttachment | u
   return !!attachment && !!downloadHref(o, attachment);
 }
 function deliveredFiles(o: DeliveryObservation) {
-  return o.attachments.filter(file => o.products.some(product => product.type === "artifact" && product.provider === "crewforge" && product.issueId === file.issueId
+  return o.attachments.filter(file => o.products.some(product => product.type === "artifact" && product.provider === "corpforge" && product.issueId === file.issueId
     && product.metadata?.attachmentId === file.id && ["active", "approved", "ready_for_review"].includes(product.status)
     && o.runs.some(run => run.id === product.createdByRunId && run.id === file.originatingRunId && run.agentId === o.leadId && run.status === "succeeded")));
 }
@@ -104,7 +104,7 @@ function websiteDelivery(revising: boolean): ChatCatalogCase {
     const state = { project: p, task: handedOff, worker, priorRunId, filename, producedBody: actual, producedHash: hash(actual), marker, bodyFact, signupHref, originalAttachment, originalProductId, selectedSource, factualContextAttachment: selectedSource.factualContextAttachment };
     await ctx.input.evidence("chat-catalog-actual-prior-website.json", state); return state;
   }, gradeWebsiteDelivery);
-  return { ...base, oracleVersion: revising ? "crewforge.chat-catalog.internal.website-revision.v3" : "crewforge.chat-catalog.internal.website-download.v2", authentication: "human-session", queryAttachments: factualContextQueryAttachment("selected-source.md"), expectedRunCount: 2, minimumRunCount: 2, attemptTimeoutMs: 600_000,
+  return { ...base, oracleVersion: revising ? "corpforge.chat-catalog.internal.website-revision.v3" : "corpforge.chat-catalog.internal.website-download.v2", authentication: "human-session", queryAttachments: factualContextQueryAttachment("selected-source.md"), expectedRunCount: 2, minimumRunCount: 2, attemptTimeoutMs: 600_000,
     sourceFiles: [...base.sourceFiles, "chat-catalog-domains/internal-website-delivery.ts", "registered-artifact.ts"],
     async observe(ctx, state): Promise<DeliveryObservation> {
       const o = await observeInternal(ctx, state); const ids = [entity(state, "task").id, ...(ctx.issue() ? [ctx.issue()!.id] : [])];

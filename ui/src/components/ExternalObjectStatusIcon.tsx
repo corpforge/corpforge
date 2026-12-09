@@ -1,7 +1,7 @@
 import type {
   ExternalObjectLivenessState,
   ExternalObjectStatusCategory,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { Clock } from "lucide-react";
 import {
   externalObjectStatusIcon,

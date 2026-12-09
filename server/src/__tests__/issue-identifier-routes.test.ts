@@ -3,7 +3,7 @@ import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { companies, companyMemberships, createDb, issues } from "@crewforge/db";
+import { companies, companyMemberships, createDb, issues } from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -26,7 +26,7 @@ describeEmbeddedPostgres("issue identifier routes", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-issue-identifier-routes-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-issue-identifier-routes-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 

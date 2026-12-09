@@ -35,7 +35,7 @@ describe("safe native chat progress", () => {
     "semantic_tool.result",
     "provider.notice",
     "harness.diagnostic",
-    "crewforge.provider_startup.v1",
+    "corpforge.provider_startup.v1",
     "run.result.proposed",
     "run.terminal",
     "runtime_request.completed",

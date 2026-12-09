@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GitConnectionFailure } from "@crewforge/adapter-utils/connection-failure";
+import type { GitConnectionFailure } from "@corpforge/adapter-utils/connection-failure";
 import {
   classifyGitCloneFailure,
   GitConnectionFailureError,

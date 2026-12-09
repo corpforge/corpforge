@@ -118,12 +118,12 @@
     "files": {
       "doc/plans/2026-10-12-test-audit-r7-ui.md": "896b9928af85a4c7d588dfca93484980aadb238bd79d8142e671c62f0b191fa8",
       "doc/plans/2026-10-12-test-audit-r7-ui-controls.json": "8caca0b06eba056f62071d6254516ab1de52b73b10818e30f5be05f55f26e9e8",
-      "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md": "57e97fb170df26d23e9c7968c2be3463cd10721287b30d5d80f77514546d13e0",
+      "doc/plans/2026-10-12-test-audit-r7-ui-appdetail.md": "6765bbf4c312a72ba5d68c2719927c9d6051484393b244f381a3ddc8bd1a577f",
       "doc/plans/2026-10-12-test-audit-r7-ui-appdetail-controls.json": "4282f8c0b3d988e44a428c854b8d4aebbe9bc494cb8183d04d2f8de871b59c5b"
     }
   },
   "discardedAttempt": "Initial candidate clipped the suite-closing statement and failed to parse; regenerated from baseline before accepted full-file run. No result from that attempt counts as proof.",
-  "ciInclusion": "@crewforge/ui project in general-workspaces-a; complete file remains included; no routing changes",
+  "ciInclusion": "@corpforge/ui project in general-workspaces-a; complete file remains included; no routing changes",
   "combinedNetTestLinesRemoved": 386,
   "combinedRegisteredInvocationsRemoved": 4,
   "combinedCompleteFileBaselineCases": 333,

@@ -6,27 +6,27 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { and, eq } from "drizzle-orm";
 
-import type { AdapterExecutionResult } from "@crewforge/adapter-utils";
-import type { CommandManagedRuntimeRunner } from "@crewforge/adapter-utils/command-managed-runtime";
-import type { Db } from "@crewforge/db";
-import { agentSessionGoalActions, agentTaskSessions } from "@crewforge/db";
+import type { AdapterExecutionResult } from "@corpforge/adapter-utils";
+import type { CommandManagedRuntimeRunner } from "@corpforge/adapter-utils/command-managed-runtime";
+import type { Db } from "@corpforge/db";
+import { agentSessionGoalActions, agentTaskSessions } from "@corpforge/db";
 
-import { resolveCrewforgeInstanceRoot } from "../../home-paths.js";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { failRunnerGoalAction } from "../runner-goals.js";
 import {
   BUNDLED_REMOTE_RUNNER_IDENTITY_MISMATCH,
   bundledRemoteRunnerRelease,
-  createCrewforgeRunnerAuthorizedToolSet,
+  createCorpforgeRunnerAuthorizedToolSet,
   defaultCapabilityRunnerdBinary,
   defaultCapabilityRunnerdBinaryAsync,
   runnerBinaryTarget,
-  type CrewforgeSemanticToolDefinition,
-} from "../../vendor/crewforge-runner/index.js";
+  type CorpforgeSemanticToolDefinition,
+} from "../../vendor/corpforge-runner/index.js";
 import { runnerPrpCoordinator } from "./runner-prp-coordinator.js";
 import { binaryTargetFromHeader, cachedFileSha256 } from "./off-loop-file-work.js";
 
 const moduleDirectory = dirname(fileURLToPath(import.meta.url));
-const RUNNER_VERSION = "crewforge-runner-v1";
+const RUNNER_VERSION = "corpforge-runner-v1";
 
 interface NativeGoalControl {
   sessionId: string;
@@ -144,7 +144,7 @@ interface NativeRunnerPrepareInput {
   readonly model: string | null;
   readonly resumeProviderSessionId: string | null;
   readonly completionContract: { revision: string; criterionIds: string[] };
-  readonly semanticTools: readonly CrewforgeSemanticToolDefinition[];
+  readonly semanticTools: readonly CorpforgeSemanticToolDefinition[];
   readonly providerLaunch?: NativeRunnerProviderLaunch;
 }
 
@@ -168,30 +168,30 @@ export function buildNativeRunnerPreparePayload(
       approvalPolicy: "never",
     },
     completionContract: input.completionContract,
-    authorizedTools: createCrewforgeRunnerAuthorizedToolSet(input.semanticTools),
+    authorizedTools: createCorpforgeRunnerAuthorizedToolSet(input.semanticTools),
   };
 }
 
 function executableName(): string {
-  return process.platform === "win32" ? "crewforge-runnerd.exe" : "crewforge-runnerd";
+  return process.platform === "win32" ? "corpforge-runnerd.exe" : "corpforge-runnerd";
 }
 
-function controllerCrewforgeRunnerBinaryConfiguration(): string | undefined {
-  return process.env.CREWFORGE_RUNNER_BINARY;
+function controllerCorpforgeRunnerBinaryConfiguration(): string | undefined {
+  return process.env.CORPFORGE_RUNNER_BINARY;
 }
 
-export function assertCrewforgeRunnerBinaryConfiguration(
-  configuredPath = controllerCrewforgeRunnerBinaryConfiguration(),
+export function assertCorpforgeRunnerBinaryConfiguration(
+  configuredPath = controllerCorpforgeRunnerBinaryConfiguration(),
 ): void {
   if (configuredPath && !isAbsolute(configuredPath)) {
-    throw new Error("CREWFORGE_RUNNER_BINARY must be an absolute path");
+    throw new Error("CORPFORGE_RUNNER_BINARY must be an absolute path");
   }
 }
 
-export function resolveCrewforgeRunnerBinary(
-  configuredPath = controllerCrewforgeRunnerBinaryConfiguration(),
+export function resolveCorpforgeRunnerBinary(
+  configuredPath = controllerCorpforgeRunnerBinaryConfiguration(),
 ): string {
-  assertCrewforgeRunnerBinaryConfiguration(configuredPath);
+  assertCorpforgeRunnerBinaryConfiguration(configuredPath);
   if (configuredPath) {
     try {
       accessSync(configuredPath, constants.R_OK | (process.platform === "win32" ? 0 : constants.X_OK));
@@ -206,7 +206,7 @@ export function resolveCrewforgeRunnerBinary(
     defaultCapabilityRunnerdBinary(),
     resolve(
       moduleDirectory,
-      "../../../../packages/crewforge-runner/runner/target/release",
+      "../../../../packages/corpforge-runner/runner/target/release",
       executableName(),
     ),
   ].filter((candidate): candidate is string => Boolean(candidate));
@@ -219,15 +219,15 @@ export function resolveCrewforgeRunnerBinary(
     }
   }
   throw new Error(
-    "crewforge_runner_binary_missing: build @crewforge/crewforge-runner or set CREWFORGE_RUNNER_BINARY",
+    "corpforge_runner_binary_missing: build @corpforge/corpforge-runner or set CORPFORGE_RUNNER_BINARY",
   );
 }
 
-/** `resolveCrewforgeRunnerBinary` without blocking the event loop (run paths). */
-export async function resolveCrewforgeRunnerBinaryAsync(
-  configuredPath = controllerCrewforgeRunnerBinaryConfiguration(),
+/** `resolveCorpforgeRunnerBinary` without blocking the event loop (run paths). */
+export async function resolveCorpforgeRunnerBinaryAsync(
+  configuredPath = controllerCorpforgeRunnerBinaryConfiguration(),
 ): Promise<string> {
-  assertCrewforgeRunnerBinaryConfiguration(configuredPath);
+  assertCorpforgeRunnerBinaryConfiguration(configuredPath);
   if (configuredPath) {
     try {
       await access(configuredPath, constants.R_OK | (process.platform === "win32" ? 0 : constants.X_OK));
@@ -242,7 +242,7 @@ export async function resolveCrewforgeRunnerBinaryAsync(
     await defaultCapabilityRunnerdBinaryAsync(),
     resolve(
       moduleDirectory,
-      "../../../../packages/crewforge-runner/runner/target/release",
+      "../../../../packages/corpforge-runner/runner/target/release",
       executableName(),
     ),
   ].filter((candidate): candidate is string => Boolean(candidate));
@@ -255,11 +255,11 @@ export async function resolveCrewforgeRunnerBinaryAsync(
     }
   }
   throw new Error(
-    "crewforge_runner_binary_missing: build @crewforge/crewforge-runner or set CREWFORGE_RUNNER_BINARY",
+    "corpforge_runner_binary_missing: build @corpforge/corpforge-runner or set CORPFORGE_RUNNER_BINARY",
   );
 }
 
-export async function resolveRemoteCrewforgeRunnerBinary(input: {
+export async function resolveRemoteCorpforgeRunnerBinary(input: {
   runner: CommandManagedRuntimeRunner;
   remoteCwd: string;
   configuredPath?: string | null;
@@ -273,19 +273,19 @@ export async function resolveRemoteCrewforgeRunnerBinary(input: {
     throw new Error("runner_remote_artifact_platform_mismatch: could not identify a supported remote OS and architecture; check the selected execution environment and retry");
   }
   const configured = input.configuredPath?.trim();
-  if (configured && !isAbsolute(configured)) throw new Error("CREWFORGE_RUNNER_REMOTE_BINARY_PATH must be an absolute path");
+  if (configured && !isAbsolute(configured)) throw new Error("CORPFORGE_RUNNER_REMOTE_BINARY_PATH must be an absolute path");
   const controllerOverride = platform === process.platform && architecture === process.arch
-    ? process.env.CREWFORGE_RUNNER_BINARY : undefined;
+    ? process.env.CORPFORGE_RUNNER_BINARY : undefined;
   const binary = configured || (controllerOverride
-    ? await resolveCrewforgeRunnerBinaryAsync(controllerOverride)
+    ? await resolveCorpforgeRunnerBinaryAsync(controllerOverride)
     : await defaultCapabilityRunnerdBinaryAsync(platform, architecture));
   // The header names the target; reading the whole daemon here blocked the
   // event loop on every remote run.
   let target: string | null;
   try { target = await binaryTargetFromHeader(binary, runnerBinaryTarget); }
-  catch (cause) { throw new Error(`runner_remote_artifact_unavailable: install the Crewforge release containing the ${platform}-${architecture} daemon or configure CREWFORGE_RUNNER_REMOTE_BINARY_PATH`, { cause }); }
+  catch (cause) { throw new Error(`runner_remote_artifact_unavailable: install the CorpForge release containing the ${platform}-${architecture} daemon or configure CORPFORGE_RUNNER_REMOTE_BINARY_PATH`, { cause }); }
   if (target !== `${platform}-${architecture}`) {
-    throw new Error(`runner_remote_artifact_platform_mismatch: the selected daemon does not match ${platform}-${architecture}; install the matching Crewforge release or configure CREWFORGE_RUNNER_REMOTE_BINARY_PATH`);
+    throw new Error(`runner_remote_artifact_platform_mismatch: the selected daemon does not match ${platform}-${architecture}; install the matching CorpForge release or configure CORPFORGE_RUNNER_REMOTE_BINARY_PATH`);
   }
   return binary;
 }
@@ -421,11 +421,11 @@ export async function executeNativeCodexRunner(input: {
     startedAt: string;
   }) => Promise<void>;
 }): Promise<AdapterExecutionResult> {
-  const binary = input.runnerBinary ?? await resolveCrewforgeRunnerBinaryAsync();
+  const binary = input.runnerBinary ?? await resolveCorpforgeRunnerBinaryAsync();
   const runnerDigest = await cachedFileSha256(binary);
   const runtimeRoot = input.runtimeRoot
     ? resolve(input.runtimeRoot)
-    : resolve(resolveCrewforgeInstanceRoot(), "runtime", "crewforge-runner");
+    : resolve(resolveCorpforgeInstanceRoot(), "runtime", "corpforge-runner");
   const runnerStateDirectory = resolve(runtimeRoot, "runner", input.runId);
   const goalControl = await readNativeGoalControl({
     db: input.db,
@@ -506,7 +506,7 @@ export async function executeNativeCodexRunner(input: {
     env: {
       ...process.env,
       ...input.environment,
-      CREWFORGE_RUNNER_BOOTSTRAP_TICKET: prepared.bootstrapTicket,
+      CORPFORGE_RUNNER_BOOTSTRAP_TICKET: prepared.bootstrapTicket,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -519,7 +519,7 @@ export async function executeNativeCodexRunner(input: {
   });
 
   try {
-    if (!child.pid) throw new Error("crewforge_runner_process_not_started");
+    if (!child.pid) throw new Error("corpforge_runner_process_not_started");
     await input.onSpawn({
       pid: child.pid,
       processGroupId: process.platform === "win32" ? null : child.pid,
@@ -553,7 +553,7 @@ export async function executeNativeCodexRunner(input: {
         if (recovered) return recovered;
         if (recovered === null && goalControl && !shouldWaitForGoalCompletion) return null;
         throw new Error(
-          `crewforge_runner_process_exited: code=${code ?? "null"} signal=${signal ?? "null"}`,
+          `corpforge_runner_process_exited: code=${code ?? "null"} signal=${signal ?? "null"}`,
         );
       }),
     ]);
@@ -577,7 +577,7 @@ export async function executeNativeCodexRunner(input: {
       signal: null,
       timedOut: false,
       ...(succeeded ? {} : {
-        errorCode: "crewforge_runner_provider_failed",
+        errorCode: "corpforge_runner_provider_failed",
         errorMessage: completed?.result.summary,
       }),
       provider: "codex",
@@ -614,7 +614,7 @@ export async function executeNativeCodexRunner(input: {
           companyId: input.companyId,
           issueId: input.issueId,
           agentId: input.agentId,
-          adapterType: "crewforge_runner",
+          adapterType: "corpforge_runner",
         },
         goalControl.requestId,
         error instanceof Error ? error.message : "native_goal_control_failed",

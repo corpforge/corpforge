@@ -8,7 +8,7 @@ export type WorkspaceWorker = {
 };
 export type WorkspaceStopBinding = { runId: string; ownerToken: string; worker: WorkspaceWorker };
 export type WorkspaceWorkerStopProof = WorkspaceStopBinding & {
-  v: 1; iss: "crewforge-cloud"; aud: "crewforge-workspace-worker-stop/v1"; sub: string;
+  v: 1; iss: "corpforge-cloud"; aud: "corpforge-workspace-worker-stop/v1"; sub: string;
   stopped: true; iat: number; exp: number;
 };
 function validWorker(worker: unknown): worker is WorkspaceWorker {
@@ -20,7 +20,7 @@ function validWorker(worker: unknown): worker is WorkspaceWorker {
 export function isRetainedWorkspaceWorkerStopProof(value: unknown, runId: string): value is WorkspaceWorkerStopProof {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const proof = value as Record<string, unknown>;
-  return proof.v === 1 && proof.iss === "crewforge-cloud" && proof.aud === "crewforge-workspace-worker-stop/v1"
+  return proof.v === 1 && proof.iss === "corpforge-cloud" && proof.aud === "corpforge-workspace-worker-stop/v1"
     && proof.runId === runId && proof.stopped === true
     && typeof proof.sub === "string" && proof.sub.length > 0 && proof.sub.length <= 200
     && typeof proof.ownerToken === "string" && proof.ownerToken.length > 0 && proof.ownerToken.length <= 200
@@ -44,12 +44,12 @@ export function verifyWorkspaceWorkerStopReceipt(
     const parts = receipt.split(".");
     if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/.test(part))) return null;
     const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    if (header.alg !== "EdDSA" || header.typ !== "crewforge-workspace-worker-stop+jwt" || typeof header.kid !== "string") return null;
+    if (header.alg !== "EdDSA" || header.typ !== "corpforge-workspace-worker-stop+jwt" || typeof header.kid !== "string") return null;
     if (!verify(null, Buffer.from(`${parts[0]}.${parts[1]}`, "ascii"), cloudRuntimePublicKeyForKid(env, header.kid), Buffer.from(parts[2], "base64url"))) return null;
     const proof = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as WorkspaceWorkerStopProof;
     const seconds = Math.floor(now.getTime()/1000);
-    if (proof.v !== 1 || proof.iss !== "crewforge-cloud" || proof.aud !== "crewforge-workspace-worker-stop/v1"
-      || !env.CREWFORGE_CLOUD_STACK_ID || proof.sub !== env.CREWFORGE_CLOUD_STACK_ID || proof.stopped !== true
+    if (proof.v !== 1 || proof.iss !== "corpforge-cloud" || proof.aud !== "corpforge-workspace-worker-stop/v1"
+      || !env.CORPFORGE_CLOUD_STACK_ID || proof.sub !== env.CORPFORGE_CLOUD_STACK_ID || proof.stopped !== true
       || proof.runId !== binding.runId || proof.ownerToken !== binding.ownerToken
       || !Number.isInteger(proof.iat) || !Number.isInteger(proof.exp) || proof.iat > seconds+30
       || proof.exp <= seconds || proof.exp <= proof.iat || proof.exp-proof.iat > 60
@@ -64,7 +64,7 @@ export type WorkspaceWorkerStopCheck =
 
 export function workspaceWorkerStopProofSupported(worker: WorkspaceWorker | undefined, env: NodeJS.ProcessEnv = process.env): boolean {
   const context = getCloudStackContext(env);
-  if (!context?.stackId || !context.cloudOrigin || !env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN?.trim() || !validWorker(worker)) return false;
+  if (!context?.stackId || !context.cloudOrigin || !env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN?.trim() || !validWorker(worker)) return false;
   try {
     const origin = new URL(context.cloudOrigin);
     return origin.protocol === "https:" && !origin.username && !origin.password;
@@ -77,14 +77,14 @@ export async function requestWorkspaceWorkerStopProof(binding: WorkspaceStopBind
 } = {}): Promise<WorkspaceWorkerStopCheck> {
   const env = options.env ?? process.env;
   const context = getCloudStackContext(env);
-  const token = env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN?.trim();
+  const token = env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN?.trim();
   if (!workspaceWorkerStopProofSupported(binding.worker, env) || !context?.stackId || !context.cloudOrigin || !token) return { status: "unsupported" };
   let origin: URL;
   try { origin = new URL(context.cloudOrigin); } catch { return { status: "unsupported" }; }
   if (origin.protocol !== "https:" || origin.username || origin.password) return { status: "unsupported" };
   try {
     const response = await (options.fetchImpl ?? fetch)(`${origin.origin}/v1/tenant/workspace-worker-stop`, {
-      method: "POST", redirect: "error", headers: { authorization: `Bearer ${token}`, "x-crewforge-cloud-stack-id": context.stackId, "content-type": "application/json" },
+      method: "POST", redirect: "error", headers: { authorization: `Bearer ${token}`, "x-corpforge-cloud-stack-id": context.stackId, "content-type": "application/json" },
       body: JSON.stringify(binding), signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return { status: "pending" };

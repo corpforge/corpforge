@@ -15,7 +15,7 @@ import type {
   ToolMcpGatewayClientSnippet,
   ToolMcpGatewayTokenCreated,
   ToolMcpGatewayWithTokens,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { toolsApi } from "@/api/tools";
 import { SearchableSelect, type SearchableSelectGroup } from "@/components/SearchableSelect";
 import { Button } from "@/components/ui/button";
@@ -189,7 +189,7 @@ export function ConnectClientDialog({
                 </button>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs text-xs">
-                Give this MCP gateway configuration to your tool. It does not give it access to Crewforge or
+                Give this MCP gateway configuration to your tool. It does not give it access to CorpForge or
                 skills; it only gateways calls between the client and the tools exposed here.
               </TooltipContent>
             </Tooltip>

@@ -1,13 +1,13 @@
 # Docker Quickstart
 
-Run Crewforge in Docker without installing Node or pnpm locally.
+Run CorpForge in Docker without installing Node or pnpm locally.
 
 All commands below assume you are in the **project root** (the directory containing `package.json`), not inside `docker/`.
 
 ## Building the image
 
 ```sh
-docker build -t crewforge-local .
+docker build -t corpforge-local .
 ```
 
 The Dockerfile installs common agent tools (`git`, `gh`, `curl`, `wget`, `ripgrep`, `python3`) and the Claude, Codex, and OpenCode CLIs.
@@ -19,8 +19,8 @@ Build arguments:
 | `USER_UID` | `1000` | UID for the container `node` user (match your host UID to avoid permission issues on bind mounts) |
 | `USER_GID` | `1000` | GID for the container `node` group |
 | `CLI_TOOLS_CACHE_EPOCH` | empty | Refresh the CLI-install layer; CI supplies the current ISO week |
-| `CREWFORGE_BUILD_VERSION` | empty | Runtime version when Git metadata is unavailable |
-| `CREWFORGE_BUILD_COMMIT` | empty | Source commit written into the server build stamp and runtime environment |
+| `CORPFORGE_BUILD_VERSION` | empty | Runtime version when Git metadata is unavailable |
+| `CORPFORGE_BUILD_COMMIT` | empty | Source commit written into the server build stamp and runtime environment |
 
 Changing the build version or commit preserves the CLI-install cache. The
 tool layer refreshes when its weekly epoch, base image, installation command,
@@ -28,13 +28,13 @@ or earlier build inputs change. Local builds can set a new epoch explicitly
 to refresh tools without clearing the entire build cache.
 
 ```sh
-docker build -t crewforge-local \
+docker build -t corpforge-local \
   --build-arg USER_UID=$(id -u) --build-arg USER_GID=$(id -g) .
 ```
 
 The image starts the server from a runtime bundle, `server/dist-runtime/index.mjs`,
 with plain `node`. The build creates it from the server's `tsc` output with
-`pnpm --filter @crewforge/server build:runtime` (`server/scripts/bundle-runtime.mjs`),
+`pnpm --filter @corpforge/server build:runtime` (`server/scripts/bundle-runtime.mjs`),
 compiling in the workspace packages that otherwise load as TypeScript source.
 This avoids transpiling them through the tsx loader on every boot. To check a
 build boots, run `scripts/server-boot-smoke.sh node server/dist-runtime/index.mjs`;
@@ -44,20 +44,20 @@ PR CI runs the same check after `pnpm build`.
 
 The Docker workflow publishes the standard `production` target for Linux AMD64
 and ARM64. Canonical master pushes also publish
-`ghcr.io/enrik-0/crewforge:sha-<FULL_SHA>` and a GitHub/Sigstore attestation
+`ghcr.io/corpforge/corpforge:sha-<FULL_SHA>` and a GitHub/Sigstore attestation
 for its immutable multi-platform digest. Downstream services can compose their
 own images from this public base without rebuilding Core.
 
 Stamped standard images include the build-owned remote provider pack at
-`/opt/crewforge-runner/provider-pack` and set
-`CREWFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH` to that directory. Downstream
+`/opt/corpforge-runner/provider-pack` and set
+`CORPFORGE_RUNNER_REMOTE_PROVIDER_PACK_PATH` to that directory. Downstream
 compositions and the explicit `cloud` target inherit both. The pack is required
 on the controller for remote OpenCode and ACPX runs, even when the sandbox has
 preinstalled providers; setting the environment variable alone cannot repair an
 image that omits the pack. Rebuild and redeploy from a standard image containing
 the pack if runs fail with `runner_remote_provider_artifact_incompatible`.
 
-Local Docker builds must supply a full `CREWFORGE_BUILD_COMMIT` to include a
+Local Docker builds must supply a full `CORPFORGE_BUILD_COMMIT` to include a
 qualified pack. Unstamped builds remain usable for local adapters and skip pack
 generation. The pack stays root-owned and readable by remapped runtime UIDs.
 
@@ -80,15 +80,15 @@ image before rollout. Resolve immutable digests instead of deploying mutable tag
 ## One-liner (build + run)
 
 ```sh
-docker build -t crewforge-local . && \
-docker run --name crewforge \
+docker build -t corpforge-local . && \
+docker run --name corpforge \
   -p 3100:3100 \
   -e HOST=0.0.0.0 \
-  -e CREWFORGE_HOME=/crewforge \
+  -e CORPFORGE_HOME=/corpforge \
   -e BETTER_AUTH_SECRET=$(openssl rand -hex 32) \
-  -e CREWFORGE_TOOL_ACTION_SIGNING_SECRET=$(openssl rand -hex 32) \
-  -v "$(pwd)/data/docker-crewforge:/crewforge" \
-  crewforge-local
+  -e CORPFORGE_TOOL_ACTION_SIGNING_SECRET=$(openssl rand -hex 32) \
+  -v "$(pwd)/data/docker-corpforge:/corpforge" \
+  corpforge-local
 ```
 
 Open: `http://localhost:3100`
@@ -100,7 +100,7 @@ Data persistence:
 - local secrets key
 - local agent workspace data
 
-All persisted under your bind mount (`./data/docker-crewforge` in the example above).
+All persisted under your bind mount (`./data/docker-corpforge` in the example above).
 
 ## Docker Compose
 
@@ -111,7 +111,7 @@ and save them in `docker/.env`. Keep any existing deployment's values unchanged:
 
 ```dotenv
 BETTER_AUTH_SECRET=<session-signing-secret>
-CREWFORGE_TOOL_ACTION_SIGNING_SECRET=<tool-action-signing-secret>
+CORPFORGE_TOOL_ACTION_SIGNING_SECRET=<tool-action-signing-secret>
 ```
 
 Restrict this file to its owner (`chmod 600 docker/.env`) and keep it out of version
@@ -130,32 +130,32 @@ docker compose -f docker/docker-compose.quickstart.yml up --build
 Defaults:
 
 - host port: `3100`
-- persistent data dir: `./data/docker-crewforge`
+- persistent data dir: `./data/docker-corpforge`
 
 Optional overrides:
 
 ```sh
-CREWFORGE_PORT=3200 CREWFORGE_DATA_DIR=../data/pc \
+CORPFORGE_PORT=3200 CORPFORGE_DATA_DIR=../data/pc \
   docker compose -f docker/docker-compose.quickstart.yml up --build
 ```
 
-**Note:** `CREWFORGE_DATA_DIR` is resolved relative to the compose file (`docker/`), so `../data/pc` maps to `data/pc` in the project root.
+**Note:** `CORPFORGE_DATA_DIR` is resolved relative to the compose file (`docker/`), so `../data/pc` maps to `data/pc` in the project root.
 
-If you change host port or use a non-local domain, set `CREWFORGE_PUBLIC_URL` to the external URL you will use in browser/auth flows.
+If you change host port or use a non-local domain, set `CORPFORGE_PUBLIC_URL` to the external URL you will use in browser/auth flows.
 
 Pass `OPENAI_API_KEY` and/or `ANTHROPIC_API_KEY` to enable local adapter runs.
 
 ### Full stack (with PostgreSQL)
 
-Crewforge server + PostgreSQL 17. The database is health-checked before the server starts.
+CorpForge server + PostgreSQL 17. The database is health-checked before the server starts.
 
 ```sh
 docker compose -f docker/docker-compose.yml up --build
 ```
 
-PostgreSQL data persists in a named Docker volume (`pgdata`). Crewforge data persists in `crewforge-data`.
+PostgreSQL data persists in a named Docker volume (`pgdata`). CorpForge data persists in `corpforge-data`.
 
-Both Compose files pass `CREWFORGE_TOOL_ACTION_SIGNING_SECRET` to the server.
+Both Compose files pass `CORPFORGE_TOOL_ACTION_SIGNING_SECRET` to the server.
 When configured, keep it independent from `BETTER_AUTH_SECRET`. When unset,
 the server derives a separate signing key from its persisted secrets master key.
 Keep that key with database backups, and share the signing key or master key
@@ -173,18 +173,18 @@ docker compose -f docker/docker-compose.untrusted-review.yml run --rm --service-
 
 ## Authenticated Compose (Single Public URL)
 
-For authenticated deployments, set one canonical public URL and let Crewforge derive auth/callback defaults:
+For authenticated deployments, set one canonical public URL and let CorpForge derive auth/callback defaults:
 
 ```yaml
 services:
-  crewforge:
+  corpforge:
     environment:
-      CREWFORGE_DEPLOYMENT_MODE: authenticated
-      CREWFORGE_DEPLOYMENT_EXPOSURE: private
-      CREWFORGE_PUBLIC_URL: https://desk.koker.net
+      CORPFORGE_DEPLOYMENT_MODE: authenticated
+      CORPFORGE_DEPLOYMENT_EXPOSURE: private
+      CORPFORGE_PUBLIC_URL: https://desk.koker.net
 ```
 
-`CREWFORGE_PUBLIC_URL` is used as the primary source for:
+`CORPFORGE_PUBLIC_URL` is used as the primary source for:
 
 - auth public base URL
 - Better Auth base URL defaults
@@ -193,35 +193,35 @@ services:
 
 For fresh `authenticated/private` Docker or appliance-style installs, the first
 admin can now be claimed entirely from the browser after sign-in. Open the
-Crewforge URL, sign in or create an account, then choose `Claim this instance`
+CorpForge URL, sign in or create an account, then choose `Claim this instance`
 on the setup screen. This browser claim is disabled for `authenticated/public`;
 public deployments should run the high-entropy CLI invite fallback instead:
 
 ```sh
-pnpm crewforge auth bootstrap-ceo
+pnpm corpforge auth bootstrap-ceo
 ```
 
-Granular overrides remain available if needed (`CREWFORGE_AUTH_PUBLIC_BASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_TRUSTED_ORIGINS`, `CREWFORGE_ALLOWED_HOSTNAMES`).
+Granular overrides remain available if needed (`CORPFORGE_AUTH_PUBLIC_BASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_TRUSTED_ORIGINS`, `CORPFORGE_ALLOWED_HOSTNAMES`).
 
-Set `CREWFORGE_ALLOWED_HOSTNAMES` explicitly only when you need additional hostnames beyond the public URL host (for example Tailscale/LAN aliases or multiple private hostnames).
+Set `CORPFORGE_ALLOWED_HOSTNAMES` explicitly only when you need additional hostnames beyond the public URL host (for example Tailscale/LAN aliases or multiple private hostnames).
 
 ### Optional Vercel Connect credentials
 
 Vercel Connect's backend integration is retained for controlled testing and
 existing Vercel-backed connections, but its new-connection UI is currently
 withheld from **Apps → Browse**. Setting
-`CREWFORGE_VERCEL_CONNECT_ENABLED=true` does not expose a customer-facing setup
+`CORPFORGE_VERCEL_CONNECT_ENABLED=true` does not expose a customer-facing setup
 entry. Native provider setup screens remain unchanged. Vercel-hosted deployments use the
 workload OIDC token Vercel injects. Other hosted and self-hosted deployments
-can provide `CREWFORGE_VERCEL_CONNECT_ACCESS_TOKEN` as a deployment bootstrap
+can provide `CORPFORGE_VERCEL_CONNECT_ACCESS_TOKEN` as a deployment bootstrap
 secret only when that token type is accepted by the live Connect API:
 
 ```yaml
 services:
-  crewforge:
+  corpforge:
     environment:
-      CREWFORGE_VERCEL_CONNECT_ENABLED: "true"
-      CREWFORGE_VERCEL_CONNECT_ACCESS_TOKEN: ${CREWFORGE_VERCEL_CONNECT_ACCESS_TOKEN}
+      CORPFORGE_VERCEL_CONNECT_ENABLED: "true"
+      CORPFORGE_VERCEL_CONNECT_ACCESS_TOKEN: ${CORPFORGE_VERCEL_CONNECT_ACCESS_TOKEN}
 ```
 
 Do not save that access token in a company secret or connection config. It is
@@ -246,28 +246,28 @@ Codex subscription in your browser. You can also enter a provider API key there.
 You do not run a shell command or configure a CLI home.
 
 ```sh
-docker run --name crewforge \
+docker run --name corpforge \
   -p 3100:3100 \
   -e HOST=0.0.0.0 \
-  -e CREWFORGE_HOME=/crewforge \
-  -v "$(pwd)/data/docker-crewforge:/crewforge" \
-  crewforge-local
+  -e CORPFORGE_HOME=/corpforge \
+  -v "$(pwd)/data/docker-corpforge:/corpforge" \
+  corpforge-local
 ```
 
 Notes:
 
 - The image provides the CLI and Python prerequisites for local subscription sign-in.
-- Adapter environment checks in Crewforge surface missing authentication or CLI prerequisites.
+- Adapter environment checks in CorpForge surface missing authentication or CLI prerequisites.
 
 ## Podman Quadlet (systemd)
 
-The `docker/quadlet/` directory contains unit files to run Crewforge + PostgreSQL as systemd services via Podman Quadlet.
+The `docker/quadlet/` directory contains unit files to run CorpForge + PostgreSQL as systemd services via Podman Quadlet.
 
 | File | Purpose |
 |------|---------|
-| `docker/quadlet/crewforge.pod` | Pod definition — groups containers into a shared network namespace |
-| `docker/quadlet/crewforge.container` | Crewforge server — joins the pod, connects to Postgres at `127.0.0.1` |
-| `docker/quadlet/crewforge-db.container` | PostgreSQL 17 — joins the pod, health-checked |
+| `docker/quadlet/corpforge.pod` | Pod definition — groups containers into a shared network namespace |
+| `docker/quadlet/corpforge.container` | CorpForge server — joins the pod, connects to Postgres at `127.0.0.1` |
+| `docker/quadlet/corpforge-db.container` | PostgreSQL 17 — joins the pod, health-checked |
 
 ### Setup
 
@@ -288,13 +288,13 @@ The `docker/quadlet/` directory contains unit files to run Crewforge + PostgreSQ
 3. Create a secrets env file (keep out of version control):
 
    ```sh
-   cat > ~/.config/containers/systemd/crewforge.env <<EOL
+   cat > ~/.config/containers/systemd/corpforge.env <<EOL
    BETTER_AUTH_SECRET=$(openssl rand -hex 32)
-   CREWFORGE_TOOL_ACTION_SIGNING_SECRET=$(openssl rand -hex 32)
-   POSTGRES_USER=crewforge
-   POSTGRES_PASSWORD=crewforge
-   POSTGRES_DB=crewforge
-   DATABASE_URL=postgres://crewforge:crewforge@127.0.0.1:5432/crewforge
+   CORPFORGE_TOOL_ACTION_SIGNING_SECRET=$(openssl rand -hex 32)
+   POSTGRES_USER=corpforge
+   POSTGRES_PASSWORD=corpforge
+   POSTGRES_DB=corpforge
+   DATABASE_URL=postgres://corpforge:corpforge@127.0.0.1:5432/corpforge
    # OPENAI_API_KEY=sk-...
    # ANTHROPIC_API_KEY=sk-...
    EOL
@@ -303,34 +303,34 @@ The `docker/quadlet/` directory contains unit files to run Crewforge + PostgreSQ
 4. Create the data directory and start:
 
    ```sh
-   mkdir -p ~/.local/share/crewforge
+   mkdir -p ~/.local/share/corpforge
    systemctl --user daemon-reload
-   systemctl --user start crewforge-pod
+   systemctl --user start corpforge-pod
    ```
 
 ### Quadlet management
 
 ```sh
-journalctl --user -u crewforge -f        # App logs
-journalctl --user -u crewforge-db -f     # DB logs
-systemctl --user status crewforge-pod    # Pod status
-systemctl --user restart crewforge-pod   # Restart all
-systemctl --user stop crewforge-pod      # Stop all
+journalctl --user -u corpforge -f        # App logs
+journalctl --user -u corpforge-db -f     # DB logs
+systemctl --user status corpforge-pod    # Pod status
+systemctl --user restart corpforge-pod   # Restart all
+systemctl --user stop corpforge-pod      # Stop all
 ```
 
 ### Quadlet notes
 
-- **First boot**: Unlike Docker Compose's `condition: service_healthy`, Quadlet's `After=` only waits for the DB unit to *start*, not for PostgreSQL to be ready. On a cold first boot you may see one or two restart attempts in `journalctl --user -u crewforge` while PostgreSQL initialises — this is expected and resolves automatically via `Restart=on-failure`.
-- Containers in a pod share `localhost`, so Crewforge reaches Postgres at `127.0.0.1:5432`.
-- PostgreSQL data persists in the `crewforge-pgdata` named volume.
-- Crewforge data persists at `~/.local/share/crewforge`.
+- **First boot**: Unlike Docker Compose's `condition: service_healthy`, Quadlet's `After=` only waits for the DB unit to *start*, not for PostgreSQL to be ready. On a cold first boot you may see one or two restart attempts in `journalctl --user -u corpforge` while PostgreSQL initialises — this is expected and resolves automatically via `Restart=on-failure`.
+- Containers in a pod share `localhost`, so CorpForge reaches Postgres at `127.0.0.1:5432`.
+- PostgreSQL data persists in the `corpforge-pgdata` named volume.
+- CorpForge data persists at `~/.local/share/corpforge`.
 - For rootful quadlet deployment, remove `%h` prefixes and use absolute paths.
 
 ## Onboard Smoke Test (Ubuntu + npm only)
 
 Use this when you want to mimic a fresh machine that only has Ubuntu + npm and verify:
 
-- `npx crewforge onboard --yes` completes
+- `npx corpforge onboard --yes` completes
 - the server binds to `0.0.0.0:3100` so host access works
 - onboard/run banners and startup logs are visible in your terminal
 
@@ -345,9 +345,9 @@ Open: `http://localhost:3131` (default smoke host port)
 Useful overrides:
 
 ```sh
-HOST_PORT=3200 CREWFORGE_VERSION=latest ./scripts/docker-onboard-smoke.sh
-CREWFORGE_DEPLOYMENT_MODE=authenticated CREWFORGE_DEPLOYMENT_EXPOSURE=private ./scripts/docker-onboard-smoke.sh
-SMOKE_DETACH=true SMOKE_METADATA_FILE=/tmp/crewforge-smoke.env CREWFORGE_VERSION=latest ./scripts/docker-onboard-smoke.sh
+HOST_PORT=3200 CORPFORGE_VERSION=latest ./scripts/docker-onboard-smoke.sh
+CORPFORGE_DEPLOYMENT_MODE=authenticated CORPFORGE_DEPLOYMENT_EXPOSURE=private ./scripts/docker-onboard-smoke.sh
+SMOKE_DETACH=true SMOKE_METADATA_FILE=/tmp/corpforge-smoke.env CORPFORGE_VERSION=latest ./scripts/docker-onboard-smoke.sh
 ```
 
 Notes:
@@ -355,9 +355,9 @@ Notes:
 - Persistent data is mounted at `./data/docker-onboard-smoke` by default.
 - Container runtime user id defaults to your local `id -u` so the mounted data dir stays writable while avoiding root runtime.
 - Smoke script defaults to `authenticated/private` mode so `HOST=0.0.0.0` can be exposed to the host.
-- Smoke script defaults host port to `3131` to avoid conflicts with local Crewforge on `3100`.
-- Smoke script also defaults `CREWFORGE_PUBLIC_URL` to `http://localhost:<HOST_PORT>` so bootstrap invite URLs and auth callbacks use the reachable host port instead of the container's internal `3100`.
-- In authenticated mode, the smoke script defaults `SMOKE_AUTO_BOOTSTRAP=true` and drives the real bootstrap path automatically: it signs up a real user, runs `crewforge auth bootstrap-ceo` inside the container to mint a real bootstrap invite, accepts that invite over HTTP, and verifies board session access.
+- Smoke script defaults host port to `3131` to avoid conflicts with local CorpForge on `3100`.
+- Smoke script also defaults `CORPFORGE_PUBLIC_URL` to `http://localhost:<HOST_PORT>` so bootstrap invite URLs and auth callbacks use the reachable host port instead of the container's internal `3100`.
+- In authenticated mode, the smoke script defaults `SMOKE_AUTO_BOOTSTRAP=true` and drives the real bootstrap path automatically: it signs up a real user, runs `corpforge auth bootstrap-ceo` inside the container to mint a real bootstrap invite, accepts that invite over HTTP, and verifies board session access.
 - Run the script in the foreground to watch the onboarding flow; stop with `Ctrl+C` after validation.
 - Set `SMOKE_DETACH=true` to leave the container running for automation and optionally write shell-ready metadata to `SMOKE_METADATA_FILE`.
 - Set `SMOKE_CONTAINER_NAME` to fix the container's name up front. Automation that has to collect diagnostics when the script *fails* needs a name it already knows, rather than one it can only read back out of a successful run. Defaults to the image name.
@@ -367,9 +367,9 @@ Notes:
 ## General Notes
 
 - The `docker-entrypoint.sh` adjusts the container `node` user UID/GID at startup to match the values passed via `USER_UID`/`USER_GID`, avoiding permission issues on bind-mounted volumes.
-- Before it drops privileges, the entrypoint makes sure `CREWFORGE_HOME` is owned by the `node` user. Each boot checks only the home directory and its first three levels. The first boot (and any boot after a UID/GID change) also checks the full tree, and then writes `CREWFORGE_HOME/.crewforge-ownership-verified`. While that marker is current, later boots skip the full-tree walk, which can take minutes on homes with many files. A mismatch triggers a recursive `chown`. If files deep in the tree get the wrong owner (for example, after a restore as root), delete the marker and restart to force a full check. If a check fails (for example, with an I/O error), the entrypoint does not write the marker, so the next boot checks again.
+- Before it drops privileges, the entrypoint makes sure `CORPFORGE_HOME` is owned by the `node` user. Each boot checks only the home directory and its first three levels. The first boot (and any boot after a UID/GID change) also checks the full tree, and then writes `CORPFORGE_HOME/.corpforge-ownership-verified`. While that marker is current, later boots skip the full-tree walk, which can take minutes on homes with many files. A mismatch triggers a recursive `chown`. If files deep in the tree get the wrong owner (for example, after a restore as root), delete the marker and restart to force a full check. If a check fails (for example, with an I/O error), the entrypoint does not write the marker, so the next boot checks again.
 - The entrypoint writes timestamped lines when it starts, around the full ownership check or any repair (with the duration), and just before it starts the server, so you can measure the pre-start time from the container log.
-- Crewforge data persists via Docker volumes/bind mounts (compose) or at `~/.local/share/crewforge` (quadlet).
+- CorpForge data persists via Docker volumes/bind mounts (compose) or at `~/.local/share/corpforge` (quadlet).
 
 ## Native Runner build cache
 

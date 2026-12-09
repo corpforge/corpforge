@@ -3,24 +3,24 @@ import { hasMigratedLegacyWorkspaceSource } from "../legacy-workspace-recovery-m
 import { notifyCancelledWorkspacePreservation } from "../cancelled-workspace-preservation-notifications.js";
 import { notifyEnvironmentCleanup } from "../environment-cleanup-notifications.js";
 import { measureRunPhase } from "../execution-preparation-timing.js";
-import { emitStartupReuse, type StartupReuseReason } from "@crewforge/adapter-utils/startup-reuse";
-import type { AdapterRuntimeEvent } from "@crewforge/adapter-utils";
-import type { WorkspaceCheckpointMetrics } from "@crewforge/adapter-utils/workspace-checkpoint";
-import type { RuntimeSpanRunner } from "@crewforge/adapter-utils/acpx-engine/startup-timing";
+import { emitStartupReuse, type StartupReuseReason } from "@corpforge/adapter-utils/startup-reuse";
+import type { AdapterRuntimeEvent } from "@corpforge/adapter-utils";
+import type { WorkspaceCheckpointMetrics } from "@corpforge/adapter-utils/workspace-checkpoint";
+import type { RuntimeSpanRunner } from "@corpforge/adapter-utils/acpx-engine/startup-timing";
 import fs from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { environmentLeases, heartbeatRuns } from "@crewforge/db";
-import type { EnvironmentLease } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { environmentLeases, heartbeatRuns } from "@corpforge/db";
+import type { EnvironmentLease } from "@corpforge/shared";
 import {
   prepareAdapterExecutionTargetRuntime,
   type AdapterExecutionTarget,
   type PreparedAdapterExecutionTargetRuntime,
-} from "@crewforge/adapter-utils/execution-target";
-import { disposeGitWorkspaceSnapshot, type GitWorkspaceSnapshot } from "@crewforge/adapter-utils/git-workspace-sync";
+} from "@corpforge/adapter-utils/execution-target";
+import { disposeGitWorkspaceSnapshot, type GitWorkspaceSnapshot } from "@corpforge/adapter-utils/git-workspace-sync";
 import {
   directorySnapshotSha256,
   disposeDirectorySnapshot,
@@ -29,21 +29,21 @@ import {
   serializeDirectorySnapshot,
   type DirectorySnapshot,
   type SerializedDirectorySnapshot,
-} from "@crewforge/adapter-utils/workspace-restore-merge";
+} from "@corpforge/adapter-utils/workspace-restore-merge";
 import type {
   WorkspaceDurableSeedPaths,
   WorkspaceInboundMode,
-} from "@crewforge/adapter-utils/sandbox-managed-runtime";
-import { assertWorkspaceManifestDiskSpace, isPathManifest, manifestFileSha256, readManifestRecords, type PathManifest, type WorkspacePaths } from "@crewforge/adapter-utils/workspace-manifest";
-import { resolveCrewforgeInstanceRoot } from "../../home-paths.js";
+} from "@corpforge/adapter-utils/sandbox-managed-runtime";
+import { assertWorkspaceManifestDiskSpace, isPathManifest, manifestFileSha256, readManifestRecords, type PathManifest, type WorkspacePaths } from "@corpforge/adapter-utils/workspace-manifest";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import { parseObject } from "../../adapters/utils.js";
 import type { NativeRestartRecoveryClaim } from "./native-restart-recovery.js";
 
-const LEGACY_DESCRIPTOR_SCHEMA = "crewforge.native-workspace-sync/v1";
-const PREVIOUS_DESCRIPTOR_SCHEMA = "crewforge.native-workspace-sync/v2";
-const DESCRIPTOR_SCHEMA = "crewforge.native-workspace-sync/v3";
+const LEGACY_DESCRIPTOR_SCHEMA = "corpforge.native-workspace-sync/v1";
+const PREVIOUS_DESCRIPTOR_SCHEMA = "corpforge.native-workspace-sync/v2";
+const DESCRIPTOR_SCHEMA = "corpforge.native-workspace-sync/v3";
 type DescriptorSchema = typeof DESCRIPTOR_SCHEMA | typeof PREVIOUS_DESCRIPTOR_SCHEMA | typeof LEGACY_DESCRIPTOR_SCHEMA;
-const STAMP_SCHEMA = "crewforge.native-workspace-stamp/v1";
+const STAMP_SCHEMA = "corpforge.native-workspace-stamp/v1";
 const STATE_ROOT_NAME = "native-workspace-sync";
 const DESCRIPTOR_NAME = "descriptor";
 const WORKSPACE_SEED_NAME = "workspace-seed.tar";
@@ -155,7 +155,7 @@ function requireSafeSegment(value: string, label: string): string {
 }
 
 export function nativeWorkspaceSyncStateRoot(): string {
-  return path.join(resolveCrewforgeInstanceRoot(), STATE_ROOT_NAME);
+  return path.join(resolveCorpforgeInstanceRoot(), STATE_ROOT_NAME);
 }
 
 function descriptorDirectory(runId: string): string {
@@ -433,7 +433,7 @@ function parseGitSnapshot(
     const seen = new Set<string>();
     for (const raw of candidate.repositories) {
       const repo = parseObject(raw);
-      if (typeof repo.path !== "string" || !/^\.crewforge-repositories\/[a-zA-Z0-9_-]+$/.test(repo.path) || seen.has(repo.path)) return undefined;
+      if (typeof repo.path !== "string" || !/^\.corpforge-repositories\/[a-zA-Z0-9_-]+$/.test(repo.path) || seen.has(repo.path)) return undefined;
       const snapshot = parseGitSnapshot(repo.snapshot, true);
       if (!snapshot) return undefined;
       seen.add(repo.path);
@@ -692,8 +692,8 @@ async function writeRemoteStamp(input: {
   }
   const runtimeDir = path.posix.join(
     input.target.remoteCwd,
-    ".crewforge-runtime",
-    "crewforge-runner",
+    ".corpforge-runtime",
+    "corpforge-runner",
   );
   const stampPath = path.posix.join(runtimeDir, REMOTE_STAMP_NAME);
   const tempPath = `${stampPath}.tmp`;
@@ -725,8 +725,8 @@ async function remoteStampMatches(input: {
   if (!input.target.runner) return false;
   const stampPath = path.posix.join(
     input.target.remoteCwd,
-    ".crewforge-runtime",
-    "crewforge-runner",
+    ".corpforge-runtime",
+    "corpforge-runner",
     REMOTE_STAMP_NAME,
   );
   // File hashes do not detect empty commits or branch changes. A fresh host
@@ -827,7 +827,7 @@ async function prepareRuntime(input: {
   return measureRunPhase(phase[input.mode], () => prepareAdapterExecutionTargetRuntime({
     runId: input.runId,
     target: input.target,
-    adapterKey: "crewforge-runner",
+    adapterKey: "corpforge-runner",
     workspaceLocalDir: input.workspaceLocalDir,
     workspaceRemoteDir: input.target.remoteCwd,
     workspaceInboundMode: input.mode,
@@ -861,7 +861,7 @@ async function finalizePreparedRuntime(input: {
   return measureRunPhase("execution.workspace_commit", async () => {
     await input.assertOwnership?.();
     const finalSnapshot =
-      await import("@crewforge/adapter-utils/workspace-restore-merge").then(
+      await import("@corpforge/adapter-utils/workspace-restore-merge").then(
         ({ captureDirectorySnapshotOffThread: captureDirectorySnapshot }) =>
           captureDirectorySnapshot(input.descriptor.binding.localCwd, {
             exclude: input.runtime.workspaceSyncSnapshot?.baseline.exclude ?? [],
@@ -1013,7 +1013,7 @@ export async function prepareNativeWorkspaceSync(input: {
       acquisition,
       hasPriorStamp: priorStamp !== null,
     });
-    const seedCacheCompanyDirectory = path.join(resolveCrewforgeInstanceRoot(), STATE_ROOT_NAME, "generations", requireSafeSegment(input.companyId, "company_id"));
+    const seedCacheCompanyDirectory = path.join(resolveCorpforgeInstanceRoot(), STATE_ROOT_NAME, "generations", requireSafeSegment(input.companyId, "company_id"));
     const seedCacheDirectory = path.join(seedCacheCompanyDirectory, "shared-v1");
     runtime = await prepareRuntime({
       runId: input.runId,

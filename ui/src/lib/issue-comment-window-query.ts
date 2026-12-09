@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { IssueComment, IssueRecentComments } from "@crewforge/shared";
+import type { IssueComment, IssueRecentComments } from "@corpforge/shared";
 import { issuesApi } from "@/api/issues";
 import { readFromIssueChatBootstrap } from "./issue-chat-bootstrap";
 import { queryKeys } from "./queryKeys";

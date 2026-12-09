@@ -4,6 +4,6 @@ export {
   asStringArray,
   parseFrontmatterMarkdown,
   type MarkdownDoc,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
-export { isFrontmatterPlainRecord as isPlainRecord } from "@crewforge/shared";
+export { isFrontmatterPlainRecord as isPlainRecord } from "@corpforge/shared";

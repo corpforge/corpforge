@@ -25,7 +25,7 @@ function createTempDir(prefix: string): string {
 }
 
 async function createTempDatabase(): Promise<string> {
-  const db = await startEmbeddedPostgresTestDatabase("crewforge-db-backup-");
+  const db = await startEmbeddedPostgresTestDatabase("corpforge-db-backup-");
   cleanups.push(db.cleanup);
   return db.connectionString;
 }
@@ -54,7 +54,7 @@ if (!embeddedPostgresSupport.supported) {
 
 describe("createBufferedTextFileWriter", () => {
   it("preserves line boundaries across buffered flushes", async () => {
-    const tempDir = createTempDir("crewforge-buffered-writer-");
+    const tempDir = createTempDir("corpforge-buffered-writer-");
     const outputPath = path.join(tempDir, "backup.sql");
     const writer = createBufferedTextFileWriter(outputPath, 16);
     const lines = [
@@ -82,12 +82,12 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
     const backupDir = createTempDir("checkpoint-pg-dump-");
     const executable = path.join(backupDir, "pg-dump-fixture");
     fs.writeFileSync(executable, "#!/bin/sh\nprintf 'SELECT 1;\\n'\n", { mode: 0o700 });
-    const history = path.join(backupDir, "crewforge-history.sql.gz");
+    const history = path.join(backupDir, "corpforge-history.sql.gz");
     const historyBytes = gzipSync("SELECT 'history';");
     fs.writeFileSync(history, historyBytes);
     fs.utimesSync(history, new Date(0), new Date(0));
-    const previous = process.env.CREWFORGE_PG_DUMP_PATH;
-    process.env.CREWFORGE_PG_DUMP_PATH = executable;
+    const previous = process.env.CORPFORGE_PG_DUMP_PATH;
+    process.env.CORPFORGE_PG_DUMP_PATH = executable;
     const failure = new Error("fixture archive fsync failed");
     let verified = 0;
     try {
@@ -102,10 +102,10 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
       })).rejects.toBe(failure);
       expect(verified).toBe(1);
       expect(fs.readFileSync(history)).toEqual(historyBytes);
-      expect(fs.readdirSync(backupDir).filter(name => name.endsWith(".sql.gz"))).toEqual(["crewforge-history.sql.gz"]);
+      expect(fs.readdirSync(backupDir).filter(name => name.endsWith(".sql.gz"))).toEqual(["corpforge-history.sql.gz"]);
     } finally {
-      if (previous === undefined) delete process.env.CREWFORGE_PG_DUMP_PATH;
-      else process.env.CREWFORGE_PG_DUMP_PATH = previous;
+      if (previous === undefined) delete process.env.CORPFORGE_PG_DUMP_PATH;
+      else process.env.CORPFORGE_PG_DUMP_PATH = previous;
     }
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
 
@@ -141,13 +141,13 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
     "keeps the newest backup for each retained calendar month",
     async () => {
       const sourceConnectionString = await createTempDatabase();
-      const backupDir = createTempDir("crewforge-db-backup-retention-");
+      const backupDir = createTempDir("corpforge-db-backup-retention-");
       const realDateNow = Date.now;
       Date.now = () => Date.UTC(2026, 2, 31, 12, 0, 0);
 
-      const janNewest = path.join(backupDir, "crewforge-test-2026-01-28T12-00-00.sql.gz");
-      const janOlder = path.join(backupDir, "crewforge-test-2026-01-10T12-00-00.sql.gz");
-      const decOld = path.join(backupDir, "crewforge-test-2025-12-15T12-00-00.sql.gz");
+      const janNewest = path.join(backupDir, "corpforge-test-2026-01-28T12-00-00.sql.gz");
+      const janOlder = path.join(backupDir, "corpforge-test-2026-01-10T12-00-00.sql.gz");
+      const decOld = path.join(backupDir, "corpforge-test-2025-12-15T12-00-00.sql.gz");
 
       try {
         fs.writeFileSync(janNewest, "jan-newest");
@@ -162,7 +162,7 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
           connectionString: sourceConnectionString,
           backupDir,
           retention: { dailyDays: 7, weeklyWeeks: 4, monthlyMonths: 2 },
-          filenamePrefix: "crewforge-test",
+          filenamePrefix: "corpforge-test",
         });
 
         expect(result.prunedCount).toBe(2);
@@ -182,9 +182,9 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
       const sourceConnectionString = await createTempDatabase();
       const restoreConnectionString = await createSiblingDatabase(
         sourceConnectionString,
-        "crewforge_restore_target",
+        "corpforge_restore_target",
       );
-      const backupDir = createTempDir("crewforge-db-backup-output-");
+      const backupDir = createTempDir("corpforge-db-backup-output-");
       const sourceSql = postgres(sourceConnectionString, { max: 1, onnotice: () => {} });
       const restoreSql = postgres(restoreConnectionString, { max: 1, onnotice: () => {} });
 
@@ -243,11 +243,11 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
           connectionString: sourceConnectionString,
           backupDir,
           retention: { dailyDays: 7, weeklyWeeks: 4, monthlyMonths: 1 },
-          filenamePrefix: "crewforge-test",
+          filenamePrefix: "corpforge-test",
           backupEngine: "javascript",
         });
 
-        expect(result.backupFile).toMatch(/crewforge-test-.*\.sql\.gz$/);
+        expect(result.backupFile).toMatch(/corpforge-test-.*\.sql\.gz$/);
         expect(result.sizeBytes).toBeGreaterThan(0);
         expect(fs.existsSync(result.backupFile)).toBe(true);
 
@@ -316,9 +316,9 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
       const sourceConnectionString = await createTempDatabase();
       const restoreConnectionString = await createSiblingDatabase(
         sourceConnectionString,
-        "crewforge_full_logical_restore_target",
+        "corpforge_full_logical_restore_target",
       );
-      const backupDir = createTempDir("crewforge-db-full-logical-backup-");
+      const backupDir = createTempDir("corpforge-db-full-logical-backup-");
       const sourceSql = postgres(sourceConnectionString, { max: 1, onnotice: () => {} });
       const restoreSql = postgres(restoreConnectionString, { max: 1, onnotice: () => {} });
 
@@ -331,7 +331,7 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
             "created_at" bigint
           );
           INSERT INTO "drizzle"."__drizzle_migrations" ("hash", "created_at")
-          VALUES ('crewforge-migration-history', 1770000000000);
+          VALUES ('corpforge-migration-history', 1770000000000);
         `);
         await sourceSql.unsafe(`
           CREATE TABLE "public"."backup_parent_records" (
@@ -379,7 +379,7 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
           connectionString: sourceConnectionString,
           backupDir,
           retention: { dailyDays: 7, weeklyWeeks: 4, monthlyMonths: 1 },
-          filenamePrefix: "crewforge-full-logical-test",
+          filenamePrefix: "corpforge-full-logical-test",
           backupEngine: "javascript",
           excludeTables: ["plugin_rows"],
           nullifyColumns: {
@@ -395,9 +395,9 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
         const migrationRows = await restoreSql.unsafe<{ hash: string }[]>(`
           SELECT "hash"
           FROM "drizzle"."__drizzle_migrations"
-          WHERE "hash" = 'crewforge-migration-history'
+          WHERE "hash" = 'corpforge-migration-history'
         `);
-        expect(migrationRows).toEqual([{ hash: "crewforge-migration-history" }]);
+        expect(migrationRows).toEqual([{ hash: "corpforge-migration-history" }]);
 
         const pluginRows = await restoreSql.unsafe<{ note: string; status: string; parent_name: string }[]>(`
           SELECT r."note", r."status"::text AS "status", p."name" AS "parent_name"
@@ -444,9 +444,9 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
       const sourceConnectionString = await createTempDatabase();
       const restoreConnectionString = await createSiblingDatabase(
         sourceConnectionString,
-        "crewforge_composite_fk_restore_target",
+        "corpforge_composite_fk_restore_target",
       );
-      const backupDir = createTempDir("crewforge-db-composite-fk-backup-");
+      const backupDir = createTempDir("corpforge-db-composite-fk-backup-");
       const sourceSql = postgres(sourceConnectionString, { max: 1, onnotice: () => {} });
       const restoreSql = postgres(restoreConnectionString, { max: 1, onnotice: () => {} });
 
@@ -490,7 +490,7 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
           connectionString: sourceConnectionString,
           backupDir,
           retention: { dailyDays: 7, weeklyWeeks: 4, monthlyMonths: 1 },
-          filenamePrefix: "crewforge-composite-fk-test",
+          filenamePrefix: "corpforge-composite-fk-test",
           backupEngine: "javascript",
         });
 
@@ -545,15 +545,15 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
       const sourceConnectionString = await createTempDatabase();
       const restoreConnectionString = await createSiblingDatabase(
         sourceConnectionString,
-        "crewforge_copy_fk_restore_target",
+        "corpforge_copy_fk_restore_target",
       );
-      const backupDir = createTempDir("crewforge-db-copy-fk-backup-");
+      const backupDir = createTempDir("corpforge-db-copy-fk-backup-");
       const sourceSql = postgres(sourceConnectionString, { max: 1, onnotice: () => {} });
       const restoreSql = postgres(restoreConnectionString, { max: 1, onnotice: () => {} });
-      const originalPgDumpPath = process.env.CREWFORGE_PG_DUMP_PATH;
-      const originalPsqlPath = process.env.CREWFORGE_PSQL_PATH;
-      process.env.CREWFORGE_PG_DUMP_PATH = "/bin/false";
-      process.env.CREWFORGE_PSQL_PATH = "/bin/false";
+      const originalPgDumpPath = process.env.CORPFORGE_PG_DUMP_PATH;
+      const originalPsqlPath = process.env.CORPFORGE_PSQL_PATH;
+      process.env.CORPFORGE_PG_DUMP_PATH = "/bin/false";
+      process.env.CORPFORGE_PSQL_PATH = "/bin/false";
 
       try {
         await sourceSql.unsafe(`
@@ -580,7 +580,7 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
           connectionString: sourceConnectionString,
           backupDir,
           retention: { dailyDays: 7, weeklyWeeks: 4, monthlyMonths: 1 },
-          filenamePrefix: "crewforge-copy-fk-test",
+          filenamePrefix: "corpforge-copy-fk-test",
           backupEngine: "auto",
         });
 
@@ -604,14 +604,14 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
         expect(rows).toEqual([{ note: "child emitted before parent", name: "parent" }]);
       } finally {
         if (originalPgDumpPath === undefined) {
-          delete process.env.CREWFORGE_PG_DUMP_PATH;
+          delete process.env.CORPFORGE_PG_DUMP_PATH;
         } else {
-          process.env.CREWFORGE_PG_DUMP_PATH = originalPgDumpPath;
+          process.env.CORPFORGE_PG_DUMP_PATH = originalPgDumpPath;
         }
         if (originalPsqlPath === undefined) {
-          delete process.env.CREWFORGE_PSQL_PATH;
+          delete process.env.CORPFORGE_PSQL_PATH;
         } else {
-          process.env.CREWFORGE_PSQL_PATH = originalPsqlPath;
+          process.env.CORPFORGE_PSQL_PATH = originalPsqlPath;
         }
         await sourceSql.end();
         await restoreSql.end();
@@ -625,25 +625,25 @@ describeEmbeddedPostgres("runDatabaseBackup", () => {
     async () => {
       const restoreConnectionString = await createTempDatabase();
       const restoreSql = postgres(restoreConnectionString, { max: 1, onnotice: () => {} });
-      const backupDir = createTempDir("crewforge-db-restore-manual-");
+      const backupDir = createTempDir("corpforge-db-restore-manual-");
       const backupFile = path.join(backupDir, "manual.sql");
 
       try {
         await fs.promises.writeFile(
           backupFile,
           [
-            "-- Crewforge database backup",
+            "-- CorpForge database backup",
             "-- Created: 2026-04-06T00:00:00.000Z",
             "",
             "BEGIN;",
-            "-- crewforge statement breakpoint 69f6f3f1-42fd-46a6-bf17-d1d85f8f3900",
+            "-- corpforge statement breakpoint 69f6f3f1-42fd-46a6-bf17-d1d85f8f3900",
             "CREATE TABLE public.restore_stream_test (id integer primary key, payload text not null);",
-            "-- crewforge statement breakpoint 69f6f3f1-42fd-46a6-bf17-d1d85f8f3900",
+            "-- corpforge statement breakpoint 69f6f3f1-42fd-46a6-bf17-d1d85f8f3900",
             "INSERT INTO public.restore_stream_test (id, payload)",
             "VALUES (1, 'hello');",
-            "-- crewforge statement breakpoint 69f6f3f1-42fd-46a6-bf17-d1d85f8f3900",
+            "-- corpforge statement breakpoint 69f6f3f1-42fd-46a6-bf17-d1d85f8f3900",
             "COMMIT;",
-            "-- crewforge statement breakpoint 69f6f3f1-42fd-46a6-bf17-d1d85f8f3900",
+            "-- corpforge statement breakpoint 69f6f3f1-42fd-46a6-bf17-d1d85f8f3900",
           ].join("\n"),
           "utf8",
         );

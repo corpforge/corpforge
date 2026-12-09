@@ -1,5 +1,5 @@
 import { parseRemoteHttpEndpoint } from "../remote-http-endpoint-guard.js";
-import type { AppDefinition, ConnectionMethodDef, ToolConnectionTransport } from "@crewforge/shared";
+import type { AppDefinition, ConnectionMethodDef, ToolConnectionTransport } from "@corpforge/shared";
 import {
   credentialConfigPath,
   getAvailableConnectionMethod,
@@ -9,9 +9,9 @@ import {
   checkMcpRemoteHeaderName,
   checkMcpRemoteHeaderValue,
   mcpRemoteHeaderRejectionMessage,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { badRequest, unprocessable } from "../../errors.js";
-import { isCrewforgeCloudConnectorStrategy } from "../crewforge-cloud-connector.js";
+import { isCorpforgeCloudConnectorStrategy } from "../corpforge-cloud-connector.js";
 import { honchoManagedArguments } from "../honcho-connection.js";
 import { assertGoogleChatToolArgumentsSupported, googleChatToolInputSchema } from "../google-chat-tool-policy.js";
 import { gmailArchiveToolInputSchema } from "../gmail-archive-tool-policy.js";
@@ -31,8 +31,8 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 export function connectionMethodFor(app: AppDefinition, methodKey?: string | null) {
   const normalizedMethodKey =
-    app.slug === "gmail" && methodKey === "crewforge-id-oauth"
-      ? "crewforge-draft"
+    app.slug === "gmail" && methodKey === "corpforge-id-oauth"
+      ? "corpforge-draft"
       : methodKey;
   // Stored managed connections must remain recognizable for callback, refresh,
   // and revoke even though static definitions omit instance availability. New
@@ -43,7 +43,7 @@ export function connectionMethodFor(app: AppDefinition, methodKey?: string | nul
     (candidate) =>
       candidate.purpose !== "channel" && candidate.purpose !== "ai"
       && candidate.transport !== "chat_sdk" && candidate.transport !== "runtime_auth"
-      && (availableMethods.has(candidate) || isCrewforgeCloudConnectorStrategy(candidate.oauthStrategy)),
+      && (availableMethods.has(candidate) || isCorpforgeCloudConnectorStrategy(candidate.oauthStrategy)),
   );
   const method = normalizedMethodKey
     ? (toolMethods.find((candidate) => candidate.key === normalizedMethodKey) ??

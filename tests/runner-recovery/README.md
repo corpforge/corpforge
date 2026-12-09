@@ -1,6 +1,6 @@
 # Controlled runner recovery tests
 
-Run from the Crewforge repository after installing and building dependencies:
+Run from the CorpForge repository after installing and building dependencies:
 
 ```sh
 pnpm test:runner-recovery

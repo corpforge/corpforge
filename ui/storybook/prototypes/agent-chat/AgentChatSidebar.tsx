@@ -1,4 +1,4 @@
-import { storybookAgents } from "../../fixtures/crewforgeData";
+import { storybookAgents } from "../../fixtures/corpforgeData";
 
 export const chatAgents = [
   ...storybookAgents,

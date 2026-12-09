@@ -1,4 +1,4 @@
-import type { Issue, IssueComment } from "@crewforge/shared";
+import type { Issue, IssueComment } from "@corpforge/shared";
 
 /**
  * First-page size for the issue-detail comment feed. Single source of truth so

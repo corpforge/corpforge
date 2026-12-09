@@ -14,7 +14,7 @@ import {
   toolConnections,
   connectionGrants,
   agents,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   createAiConnectionSchema,
   aiConnectionLoginIntentSchema,
@@ -27,7 +27,7 @@ import {
   type AiConnectionBinding,
   type AiConnectionList,
   aiConnectionPoolConfigSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { assertBoard, assertBoardOrAgent, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { forbidden, notFound, unprocessable } from "../errors.js";
 import { accessService } from "../services/access.js";

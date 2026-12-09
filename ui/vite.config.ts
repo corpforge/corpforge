@@ -12,7 +12,7 @@ const apiProxy = createApiProxy();
 
 export default defineConfig(({ mode }) => ({
   define: {
-    __CREWFORGE_BUILD_COMMIT__: JSON.stringify(
+    __CORPFORGE_BUILD_COMMIT__: JSON.stringify(
       readBrowserBuildCommit(__dirname),
     ),
   },

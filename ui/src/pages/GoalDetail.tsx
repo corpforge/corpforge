@@ -20,7 +20,7 @@ import { cn, projectUrl } from "../lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, SlidersHorizontal } from "lucide-react";
-import type { Goal, Project } from "@crewforge/shared";
+import type { Goal, Project } from "@corpforge/shared";
 
 interface GoalPropertiesToggleButtonProps {
   panelVisible: boolean;

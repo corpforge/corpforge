@@ -5,10 +5,10 @@ import type { ActorInfo } from "../types.js";
 import { connectionMethodForConnection, projectedConnectionHeaders } from "../connection-methods.js";
 import { emitConnectionUpdated } from "../../connector-telemetry.js";
 import { and, eq, ne } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { connectionGrants, companyMemberships, toolApplications, toolConnections } from "@crewforge/db";
-import type { ConnectionGrantKind, ConnectToolAppResult } from "@crewforge/shared";
-import { getConnectableAppDefinition, recommendedDefaultsForApp } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { connectionGrants, companyMemberships, toolApplications, toolConnections } from "@corpforge/db";
+import type { ConnectionGrantKind, ConnectToolAppResult } from "@corpforge/shared";
+import { getConnectableAppDefinition, recommendedDefaultsForApp } from "@corpforge/shared";
 import { badRequest, forbidden, HttpError } from "../../../errors.js";
 import { deriveVercelConnectSubject, vercelGrantReference, vercelTokenRequest, VercelConnectClientError, type VercelConnectClient } from "../../vercel-connect.js";
 

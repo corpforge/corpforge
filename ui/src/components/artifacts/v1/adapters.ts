@@ -1,6 +1,6 @@
-import type { IssueAttachment, IssueDocument, IssueDocumentSummary, IssueWorkProduct } from "@crewforge/shared";
+import type { IssueAttachment, IssueDocument, IssueDocumentSummary, IssueWorkProduct } from "@corpforge/shared";
 import type { AttachmentRef } from "@/components/task-chat/task-chat-attachments";
-import { getAttachmentArtifactWorkProductMetadata } from "@crewforge/shared";
+import { getAttachmentArtifactWorkProductMetadata } from "@corpforge/shared";
 import { artifactUrl } from "@/lib/artifact-card-data";
 import { documentDisplayTitle, workProductHref } from "@/lib/issue-artifacts";
 import { attachmentDownloadPath, attachmentOpenPath } from "@/lib/issue-attachments";

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
-import type { RunnerIngressEndpoint } from "@crewforge/adapter-utils/runner-connectivity";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
+import type { RunnerIngressEndpoint } from "@corpforge/adapter-utils/runner-connectivity";
 import pino from "pino";
-import { environmentRunnerIngressErrorData, JsonRpcCallError, PluginEnvironmentRunnerIngressError } from "@crewforge/plugin-sdk";
+import { environmentRunnerIngressErrorData, JsonRpcCallError, PluginEnvironmentRunnerIngressError } from "@corpforge/plugin-sdk";
 import { NativeRunnerIngressAcquisitionError, prepareNativeRemoteRunner, createNativeRunnerExecutionDriver } from "./native-runner-execution-driver.js";
 
 const transport = vi.hoisted(() => ({
@@ -130,7 +130,7 @@ describe("shared Runner execution driver", () => {
     const prepare = vi.fn();
     const driver = createNativeRunnerExecutionDriver({
       target: ssh, binding, prepareRemote: prepare, runnerPublicUrl: "wss://core.example",
-      runnerCaBundlePath: "/nonexistent/crewforge-runner-test-ca.pem",
+      runnerCaBundlePath: "/nonexistent/corpforge-runner-test-ca.pem",
     });
     await expect(driver.controlPlaneRegistration!(authority)).rejects.toThrow("runner_direct_wss_failed");
     expect(prepare).not.toHaveBeenCalled();

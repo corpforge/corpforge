@@ -29,5 +29,5 @@ DO $$ BEGIN
   END IF;
 END $$;--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "tool_action_deliveries_pending_idx" ON "tool_action_deliveries" USING btree ("delivered_at","created_at");--> statement-breakpoint
--- crewforge:migration-safety-ignore large-create-index-not-concurrently: Transactional migrations require the unique delivery claim before writers start. This new key namespace has no rows, but index construction can briefly block wakeup writes.
+-- corpforge:migration-safety-ignore large-create-index-not-concurrently: Transactional migrations require the unique delivery claim before writers start. This new key namespace has no rows, but index construction can briefly block wakeup writes.
 CREATE UNIQUE INDEX IF NOT EXISTS "agent_wakeup_requests_tool_action_delivery_uq" ON "agent_wakeup_requests" USING btree ("company_id","idempotency_key") WHERE "agent_wakeup_requests"."idempotency_key" LIKE 'tool-action-response:%' AND "agent_wakeup_requests"."status" NOT IN ('skipped', 'failed', 'cancelled');

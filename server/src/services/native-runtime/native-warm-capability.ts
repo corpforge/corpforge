@@ -1,6 +1,6 @@
-import { resolveCrewforgeRunnerProviderProfile, type CrewforgeRunnerProviderProfile } from "./provider-profile.js";
+import { resolveCorpforgeRunnerProviderProfile, type CorpforgeRunnerProviderProfile } from "./provider-profile.js";
 
-type WarmProviderSelection = { backend: CrewforgeRunnerProviderProfile["backend"]; acpxAgent?: unknown };
+type WarmProviderSelection = { backend: CorpforgeRunnerProviderProfile["backend"]; acpxAgent?: unknown };
 
 /**
  * The harness an agent config selects, resolved exactly as the runtime resolves
@@ -9,7 +9,7 @@ type WarmProviderSelection = { backend: CrewforgeRunnerProviderProfile["backend"
  */
 export function resolveWarmProviderSelection(adapterConfig: unknown, companyId?: string): WarmProviderSelection | null {
   try {
-    const profile = resolveCrewforgeRunnerProviderProfile(adapterConfig, { companyId });
+    const profile = resolveCorpforgeRunnerProviderProfile(adapterConfig, { companyId });
     return { backend: profile.backend, acpxAgent: profile.provider === "acpx" ? profile.acpxAgent : undefined };
   } catch {
     return null;

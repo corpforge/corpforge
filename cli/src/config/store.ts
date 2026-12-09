@@ -2,13 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
-  mergeCrewforgeConfig,
-  crewforgeConfigSchema,
-  type CrewforgeConfig,
+  mergeCorpforgeConfig,
+  corpforgeConfigSchema,
+  type CorpforgeConfig,
 } from "./schema.js";
 import {
   resolveDefaultConfigPath,
-  resolveCrewforgeInstanceId,
+  resolveCorpforgeInstanceId,
 } from "./home.js";
 
 const DEFAULT_CONFIG_BASENAME = "config.json";
@@ -18,7 +18,7 @@ function findConfigFileFromAncestors(startDir: string): string | null {
   let currentDir = absoluteStartDir;
 
   while (true) {
-    const candidate = path.resolve(currentDir, ".crewforge", DEFAULT_CONFIG_BASENAME);
+    const candidate = path.resolve(currentDir, ".corpforge", DEFAULT_CONFIG_BASENAME);
     if (fs.existsSync(candidate)) {
       return candidate;
     }
@@ -33,8 +33,8 @@ function findConfigFileFromAncestors(startDir: string): string | null {
 
 export function resolveConfigPath(overridePath?: string): string {
   if (overridePath) return path.resolve(overridePath);
-  if (process.env.CREWFORGE_CONFIG) return path.resolve(process.env.CREWFORGE_CONFIG);
-  return findConfigFileFromAncestors(process.cwd()) ?? resolveDefaultConfigPath(resolveCrewforgeInstanceId());
+  if (process.env.CORPFORGE_CONFIG) return path.resolve(process.env.CORPFORGE_CONFIG);
+  return findConfigFileFromAncestors(process.cwd()) ?? resolveDefaultConfigPath(resolveCorpforgeInstanceId());
 }
 
 function parseJson(filePath: string): unknown {
@@ -88,19 +88,19 @@ function formatValidationError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-export function readConfig(configPath?: string): CrewforgeConfig | null {
+export function readConfig(configPath?: string): CorpforgeConfig | null {
   const filePath = resolveConfigPath(configPath);
   if (!fs.existsSync(filePath)) return null;
   const raw = parseJson(filePath);
   const migrated = migrateLegacyConfig(raw);
-  const parsed = crewforgeConfigSchema.safeParse(migrated);
+  const parsed = corpforgeConfigSchema.safeParse(migrated);
   if (!parsed.success) {
     throw new Error(`Invalid config at ${filePath}: ${formatValidationError(parsed.error)}`);
   }
   return parsed.data;
 }
 
-function effectiveConfig(config: CrewforgeConfig): Record<string, unknown> {
+function effectiveConfig(config: CorpforgeConfig): Record<string, unknown> {
   const meta = { ...config.$meta } as Record<string, unknown>;
   delete meta.updatedAt;
   delete meta.source;
@@ -184,7 +184,7 @@ export function backupInvalidConfig(configPath?: string): string {
 }
 
 export function writeConfig(
-  config: CrewforgeConfig,
+  config: CorpforgeConfig,
   configPath?: string,
   options: { invalidBackupPath?: string } = {},
 ): boolean {
@@ -192,11 +192,11 @@ export function writeConfig(
   const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
 
-  let nextConfig = crewforgeConfigSchema.parse(config);
+  let nextConfig = corpforgeConfigSchema.parse(config);
   if (fs.existsSync(filePath)) {
     try {
-      const source = crewforgeConfigSchema.parse(migrateLegacyConfig(parseJson(filePath)));
-      nextConfig = crewforgeConfigSchema.parse(mergeCrewforgeConfig(source, nextConfig));
+      const source = corpforgeConfigSchema.parse(migrateLegacyConfig(parseJson(filePath)));
+      nextConfig = corpforgeConfigSchema.parse(mergeCorpforgeConfig(source, nextConfig));
       if (isDeepStrictEqual(effectiveConfig(source), effectiveConfig(nextConfig))) {
         return false;
       }

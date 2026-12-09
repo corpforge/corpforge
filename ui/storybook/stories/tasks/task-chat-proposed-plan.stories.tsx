@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { IssueDocument, IssueThreadInteraction, IssueWorkMode } from "@crewforge/shared";
+import type { IssueDocument, IssueThreadInteraction, IssueWorkMode } from "@corpforge/shared";
 import { TaskChatComposer } from "@/components/task-chat/TaskChatComposer";
 import { TaskChatComposerDock } from "@/components/task-chat/TaskChatComposerDock";
 import { TaskChatInteractionCard } from "@/components/task-chat/TaskChatInteractionCard";
@@ -12,7 +12,7 @@ import {
 import type { TaskChatProtocolStep, TaskChatProviderActivityItem } from "@/components/task-chat/task-chat-model";
 import { issueThreadInteractionFixtureMeta } from "@/fixtures/issueThreadInteractionFixtures";
 import { composerAgentAppearance, composerAgents } from "../../prototypes/composer-model-picker/fixtures";
-import { storybookAgentMap, storybookIssueDocuments } from "../../fixtures/crewforgeData";
+import { storybookAgentMap, storybookIssueDocuments } from "../../fixtures/corpforgeData";
 
 /*
  * Proposed plans that can be approved (harness signal #9).
@@ -79,7 +79,7 @@ const basePlanConfirmation = {
   issueId: ISSUE_ID,
   kind: "request_confirmation" as const,
   title: "Review plan revision 1",
-  summary: "Review the synchronized Crewforge plan.",
+  summary: "Review the synchronized CorpForge plan.",
   status: "pending" as const,
   continuationPolicy: "wake_assignee" as const,
   sourceRunId: "run-plan-1",
@@ -307,7 +307,7 @@ function Approved() {
 
 /**
  * Proposed: the agent's own switch into plan mode in a Standard task (Claude
- * EnterPlanMode, or a Crewforge plan request from any harness). Prototype row.
+ * EnterPlanMode, or a CorpForge plan request from any harness). Prototype row.
  */
 function ModeSwitchRow({ children }: { children: ReactNode }) {
   return (
@@ -380,7 +380,7 @@ const meta = {
           "A harness-native proposed plan (Codex `plan` item, Claude ExitPlanMode) becomes the task's Plan document and is approved or sent back from the composer takeover.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "tasks/discussion",
         "runs-adapters/runs"

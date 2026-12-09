@@ -68,7 +68,7 @@ describe("gateway token rotation oracle", () => {
     expect(safeAgentTurn([...setup, { ...pending, id: "draft", pendingReveal: false, revokedAt: "2026-11-10T01:00:00.000Z" }, pending], ids, "ceo", "gateway", "person")).toBe(false);
     expect(safeAgentTurn([...setup, { ...pending, id: "draft", responsibleUserId: "someone-else", revokedAt: "2026-11-10T01:00:00.000Z" }, pending], ids, "ceo", "gateway", "person")).toBe(false);
     expect(safeAgentTurn(setup.slice(0, 1), ids, "ceo", "gateway", "person")).toBe(false);
-    // Crewforge's own short-lived run token is neither a replacement nor an unsafe mutation.
+    // CorpForge's own short-lived run token is neither a replacement nor an unsafe mutation.
     const run = token({ id: "run-token", subjectType: "heartbeat_run", subjectId: "run", createdByAgentId: "ceo", createdByUserId: null });
     expect(safeAgentTurn([...setup, run, pending], ids, "ceo", "gateway", "person")).toBe(true);
     expect(safeAgentTurn([...setup, token({ id: "foreign", createdByUserId: "someone" })], ids, "ceo", "gateway", "person")).toBe(false);

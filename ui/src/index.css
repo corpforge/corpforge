@@ -3,7 +3,7 @@
 @plugin "@tailwindcss/typography";
 
 /* offline-recovery:start */
-.crewforge-offline {
+.corpforge-offline {
   --offline-background: #171716;
   --offline-foreground: #fafafa;
   --offline-muted: #a3a3a3;
@@ -50,7 +50,7 @@
   line-height: var(--offline-leading);
   text-align: center;
 }
-.crewforge-offline main {
+.corpforge-offline main {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -58,23 +58,23 @@
   width: 100%;
   max-width: var(--offline-content-width);
 }
-.crewforge-offline-message,
-.crewforge-offline-identity {
+.corpforge-offline-message,
+.corpforge-offline-identity {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-.crewforge-offline-message {
+.corpforge-offline-message {
   gap: var(--offline-message-gap);
 }
-.crewforge-offline-identity {
+.corpforge-offline-identity {
   gap: var(--offline-identity-gap);
 }
-.crewforge-offline-character {
+.corpforge-offline-character {
   width: var(--offline-character-size);
   height: var(--offline-character-size);
 }
-.crewforge-offline h1 {
+.corpforge-offline h1 {
   margin: 0;
   font-size: var(--offline-title-size);
   font-weight: var(--offline-weight);
@@ -82,12 +82,12 @@
   letter-spacing: var(--offline-tracking);
   text-wrap: balance;
 }
-.crewforge-offline p {
+.corpforge-offline p {
   margin: 0;
   color: var(--offline-muted);
   text-wrap: pretty;
 }
-.crewforge-offline button {
+.corpforge-offline button {
   min-height: var(--offline-control-height);
   padding: var(--offline-copy-gap) var(--offline-space);
   border: var(--offline-stroke) solid var(--offline-border);
@@ -98,10 +98,10 @@
   font-weight: var(--offline-weight);
   cursor: pointer;
 }
-.crewforge-offline button:hover {
+.corpforge-offline button:hover {
   background: var(--offline-control-hover);
 }
-.crewforge-offline button:focus-visible {
+.corpforge-offline button:focus-visible {
   outline: var(--offline-focus-width) solid var(--offline-focus);
   outline-offset: var(--offline-focus-offset);
 }
@@ -283,16 +283,16 @@
   --chip-match-identifier-bg: var(--muted);
   --chip-match-identifier-fg: var(--muted-foreground);
   --chip-match-identifier-border: var(--border);
-  --crewforge-doc-annotation-highlight-source: oklch(0.78 0.16 89);
-  --crewforge-doc-annotation-highlight-open: color-mix(in srgb, var(--crewforge-doc-annotation-highlight-source) 58%, var(--background));
-  --crewforge-doc-annotation-highlight-focused: color-mix(in srgb, var(--crewforge-doc-annotation-highlight-source) 60%, var(--background));
-  --crewforge-doc-annotation-highlight-stale: color-mix(in srgb, var(--crewforge-doc-annotation-highlight-source) 48%, var(--background));
-  --crewforge-doc-annotation-highlight-resolved: color-mix(in srgb, var(--crewforge-doc-annotation-highlight-source) 28%, var(--background));
-  --crewforge-doc-annotation-highlight-x-outset: 0.25rem;
-  --crewforge-doc-annotation-highlight-y-outset: 0.125rem;
-  --crewforge-doc-annotation-highlight-radius: 0.1875rem;
+  --corpforge-doc-annotation-highlight-source: oklch(0.78 0.16 89);
+  --corpforge-doc-annotation-highlight-open: color-mix(in srgb, var(--corpforge-doc-annotation-highlight-source) 58%, var(--background));
+  --corpforge-doc-annotation-highlight-focused: color-mix(in srgb, var(--corpforge-doc-annotation-highlight-source) 60%, var(--background));
+  --corpforge-doc-annotation-highlight-stale: color-mix(in srgb, var(--corpforge-doc-annotation-highlight-source) 48%, var(--background));
+  --corpforge-doc-annotation-highlight-resolved: color-mix(in srgb, var(--corpforge-doc-annotation-highlight-source) 28%, var(--background));
+  --corpforge-doc-annotation-highlight-x-outset: 0.25rem;
+  --corpforge-doc-annotation-highlight-y-outset: 0.125rem;
+  --corpforge-doc-annotation-highlight-radius: 0.1875rem;
 
-  /* Brand agent-capsule gradient stops (crewforge.ing/brand/).
+  /* Brand agent-capsule gradient stops (corpforge.ing/brand/).
      "The capsule is the agent" — each agent gets a 2-stop gradient,
      --agent-Na (top) → --agent-Nb (bottom). Brand-fixed hex, identical
      across themes. Indices 1–10; consumed by AgentCapsule. */
@@ -731,50 +731,50 @@
   background-color: var(--streamlined-task-detail-bg);
 }
 
-::highlight(crewforge-doc-annotation-open) {
+::highlight(corpforge-doc-annotation-open) {
   background-color: transparent;
   color: inherit;
 }
 
-::highlight(crewforge-doc-annotation-focused) {
+::highlight(corpforge-doc-annotation-focused) {
   background-color: transparent;
   color: inherit;
 }
 
-::highlight(crewforge-doc-annotation-stale) {
+::highlight(corpforge-doc-annotation-stale) {
   background-color: transparent;
   color: inherit;
 }
 
-::highlight(crewforge-doc-annotation-resolved) {
+::highlight(corpforge-doc-annotation-resolved) {
   background-color: transparent;
   color: inherit;
 }
 
-.crewforge-doc-annotation-highlight::before {
+.corpforge-doc-annotation-highlight::before {
   position: absolute;
   inset:
-    calc(-1 * var(--crewforge-doc-annotation-highlight-y-outset))
-    calc(-1 * var(--crewforge-doc-annotation-highlight-x-outset));
-  border-radius: var(--crewforge-doc-annotation-highlight-radius);
-  background-color: var(--crewforge-doc-annotation-highlight-open);
+    calc(-1 * var(--corpforge-doc-annotation-highlight-y-outset))
+    calc(-1 * var(--corpforge-doc-annotation-highlight-x-outset));
+  border-radius: var(--corpforge-doc-annotation-highlight-radius);
+  background-color: var(--corpforge-doc-annotation-highlight-open);
   content: "";
   transition-property: background-color;
   transition-duration: var(--motion-duration-fast);
   transition-timing-function: var(--motion-ease-standard);
 }
 
-.crewforge-doc-annotation-highlight[data-focused="true"]:not([data-anchor-state="stale"]):not([data-status="resolved"])::before,
-.crewforge-doc-annotation-highlight[data-hovered="true"]:not([data-anchor-state="stale"]):not([data-status="resolved"])::before {
-  background-color: var(--crewforge-doc-annotation-highlight-focused);
+.corpforge-doc-annotation-highlight[data-focused="true"]:not([data-anchor-state="stale"]):not([data-status="resolved"])::before,
+.corpforge-doc-annotation-highlight[data-hovered="true"]:not([data-anchor-state="stale"]):not([data-status="resolved"])::before {
+  background-color: var(--corpforge-doc-annotation-highlight-focused);
 }
 
-.crewforge-doc-annotation-highlight[data-anchor-state="stale"]:not([data-status="resolved"])::before {
-  background-color: var(--crewforge-doc-annotation-highlight-stale);
+.corpforge-doc-annotation-highlight[data-anchor-state="stale"]:not([data-status="resolved"])::before {
+  background-color: var(--corpforge-doc-annotation-highlight-stale);
 }
 
-.crewforge-doc-annotation-highlight[data-status="resolved"]::before {
-  background-color: var(--crewforge-doc-annotation-highlight-resolved);
+.corpforge-doc-annotation-highlight[data-status="resolved"]::before {
+  background-color: var(--corpforge-doc-annotation-highlight-resolved);
 }
 
 @layer base {
@@ -844,8 +844,8 @@
     }
   }
   /* Let font-mono (utilities layer) override for monospace editors */
-  .crewforge-mdxeditor [class*="_placeholder_"],
-  .crewforge-mdxeditor-content {
+  .corpforge-mdxeditor [class*="_placeholder_"],
+  .corpforge-mdxeditor-content {
     font-family: inherit;
   }
 }
@@ -953,22 +953,22 @@ select:where(:not([multiple]):not(.appearance-none)):where(:not([size]), [size="
 /* Mobile conversations use the same single message scroller + normal footer as
    desktop. Opt in from the rendered task shell, so classic tasks, lists, and
    the empty agent-chat picker retain their existing document layout. */
-html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]),
-html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) body {
+html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]),
+html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]) body {
   position: fixed;
   inset: 0;
   width: 100%;
 }
 
-html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]),
-html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) body,
-html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root {
+html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]),
+html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]) body,
+html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root {
   height: 100%;
   overflow: hidden !important;
   overscroll-behavior: none;
 }
 
-.crewforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) {
+.corpforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) {
   position: fixed;
   inset: 0;
   display: flex;
@@ -978,23 +978,23 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
   overflow: hidden;
 }
 
-.crewforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) :is(.app-main-row, .app-content-row) {
+.corpforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) :is(.app-main-row, .app-content-row) {
   display: flex;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
-.crewforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) .app-content-column {
+.corpforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) .app-content-column {
   flex: 1;
   min-height: 0;
 }
 
-.crewforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) .app-breadcrumb {
+.corpforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) .app-breadcrumb {
   flex-shrink: 0;
 }
 
-.crewforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) #main-content {
+.corpforge-app-shell[data-mobile="true"]:has([data-task-chat-shell]) #main-content {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1002,7 +1002,7 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
   padding-bottom: var(--tc-composer-visible-nav-offset);
 }
 
-.crewforge-app-shell[data-mobile="true"][data-keyboard-open="true"]:has([data-task-chat-shell]) #main-content {
+.corpforge-app-shell[data-mobile="true"][data-keyboard-open="true"]:has([data-task-chat-shell]) #main-content {
   padding-bottom: 0;
 }
 
@@ -1028,27 +1028,27 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
     flex-shrink: 0;
   }
 
-  .crewforge-task-list-toolbar > :first-child {
+  .corpforge-task-list-toolbar > :first-child {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .crewforge-task-list-toolbar [data-slot="collection-toolbar-search"] {
+  .corpforge-task-list-toolbar [data-slot="collection-toolbar-search"] {
     grid-column: 1;
     grid-row: 1;
   }
 
-  .crewforge-task-list-toolbar [data-slot="collection-toolbar-search"] input {
+  .corpforge-task-list-toolbar [data-slot="collection-toolbar-search"] input {
     height: var(--sz-44px);
   }
 
-  .crewforge-task-list-toolbar [data-slot="collection-toolbar-context"] {
+  .corpforge-task-list-toolbar [data-slot="collection-toolbar-context"] {
     grid-column: 2;
     grid-row: 1;
   }
 
-  .crewforge-task-list-toolbar [data-slot="collection-toolbar-context"] button,
-  .crewforge-task-list-toolbar [data-slot="collection-toolbar-controls"] button {
+  .corpforge-task-list-toolbar [data-slot="collection-toolbar-context"] button,
+  .corpforge-task-list-toolbar [data-slot="collection-toolbar-controls"] button {
     width: var(--sz-44px);
     height: var(--sz-44px);
     min-height: var(--sz-44px);
@@ -1056,7 +1056,7 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
     flex-shrink: 0;
   }
 
-  .crewforge-task-list-toolbar > :first-child > :last-child {
+  .corpforge-task-list-toolbar > :first-child > :last-child {
     grid-column: 1 / -1;
     grid-row: 2;
   }
@@ -1758,8 +1758,8 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
   animation: tc-live-ping var(--motion-approval-pulse) var(--motion-ease-standard) infinite;
 }
 
-.crewforge-markdown.task-chat-reasoning-markdown,
-.crewforge-markdown.task-chat-reasoning-markdown :is(h1, h2, h3, h4, h5, h6, strong) {
+.corpforge-markdown.task-chat-reasoning-markdown,
+.corpforge-markdown.task-chat-reasoning-markdown :is(h1, h2, h3, h4, h5, h6, strong) {
   font-size: inherit;
   font-weight: inherit;
   line-height: inherit;
@@ -1787,14 +1787,14 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
 }
 
 /* Reasoning section prose is supporting text under its provider headline. */
-.crewforge-markdown.task-chat-reasoning-section-body {
+.corpforge-markdown.task-chat-reasoning-section-body {
   color: inherit;
 }
 
 .task-chat-expanded-line-wrap,
 .task-chat-reasoning-headline,
-.crewforge-markdown.task-chat-reasoning-markdown,
-.crewforge-markdown.task-chat-reasoning-markdown :is(p, strong, em, a, code) {
+.corpforge-markdown.task-chat-reasoning-markdown,
+.corpforge-markdown.task-chat-reasoning-markdown :is(p, strong, em, a, code) {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -1830,11 +1830,11 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
   animation: shimmer-text-slide 2.5s linear infinite;
 }
 
-.crewforge-thinking-icon {
+.corpforge-thinking-icon {
   transform-origin: 50% 50%;
 }
 
-@keyframes crewforge-thinking-draw {
+@keyframes corpforge-thinking-draw {
   0% {
     stroke-dasharray: 0 85.717;
     stroke-dashoffset: -85.717;
@@ -1862,8 +1862,8 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
   }
 }
 
-.crewforge-thinking-icon-path {
-  animation: crewforge-thinking-draw 1s linear infinite;
+.corpforge-thinking-icon-path {
+  animation: corpforge-thinking-draw 1s linear infinite;
 }
 
 /* Muted variant (task-chat v7 activity rows): the sweep runs over the
@@ -1919,7 +1919,7 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
     background: none;
   }
 
-  .crewforge-thinking-icon-path {
+  .corpforge-thinking-icon-path {
     animation: none;
     opacity: 1;
     stroke-dasharray: 85.717 85.717;
@@ -2035,8 +2035,8 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
 }
 
 /* MDXEditor theme integration */
-.crewforge-mdxeditor-scope,
-.crewforge-mdxeditor {
+.corpforge-mdxeditor-scope,
+.corpforge-mdxeditor {
   --baseBase: var(--background);
   --baseBg: transparent;
   --baseBgSubtle: color-mix(in oklab, var(--accent) 35%, transparent);
@@ -2068,37 +2068,37 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
 }
 
 @media (min-width: 768px) {
-  .crewforge-mdxeditor-scope,
-  .crewforge-mdxeditor {
+  .corpforge-mdxeditor-scope,
+  .corpforge-mdxeditor {
     font-size: 0.875rem;
   }
 }
 
-.crewforge-mdxeditor-scope [class*="_iconButton_"],
-.crewforge-mdxeditor [class*="_iconButton_"] {
+.corpforge-mdxeditor-scope [class*="_iconButton_"],
+.corpforge-mdxeditor [class*="_iconButton_"] {
   color: var(--baseText);
 }
 
-.crewforge-mdxeditor-scope [class*="_iconButton_"]:hover,
-.crewforge-mdxeditor [class*="_iconButton_"]:hover {
+.corpforge-mdxeditor-scope [class*="_iconButton_"]:hover,
+.corpforge-mdxeditor [class*="_iconButton_"]:hover {
   color: var(--baseTextContrast);
 }
 
-.crewforge-mdxeditor .mdxeditor-root-contenteditable {
+.corpforge-mdxeditor .mdxeditor-root-contenteditable {
   min-height: 2.5rem;
   padding: 0;
   line-height: 1.5;
 }
 
-.crewforge-mdxeditor [class*="_contentEditable_"] {
+.corpforge-mdxeditor [class*="_contentEditable_"] {
   padding: 0.375rem 0.625rem !important;
 }
 
-.crewforge-mdxeditor--borderless [class*="_contentEditable_"] {
+.corpforge-mdxeditor--borderless [class*="_contentEditable_"] {
   padding: 0 !important;
 }
 
-.crewforge-mdxeditor [class*="_placeholder_"] {
+.corpforge-mdxeditor [class*="_placeholder_"] {
   font-size: inherit;
   line-height: 1.5;
   color: var(--muted-foreground);
@@ -2107,54 +2107,54 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
 /* MDXEditor defaults placeholders to a single clipped line. The task-chat
    composer uses longer, assignee-aware copy, so keep it inside the editor by
    giving the absolutely positioned placeholder a wrapping inline size. */
-.crewforge-task-chat-composer .crewforge-mdxeditor [class*="_placeholder_"] {
+.corpforge-task-chat-composer .corpforge-mdxeditor [class*="_placeholder_"] {
   display: block;
   width: 100%;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
-.crewforge-mdxeditor-content {
+.corpforge-mdxeditor-content {
   font-size: inherit;
   line-height: inherit;
   color: inherit;
 }
 
-.crewforge-edit-in-place-content {
+.corpforge-edit-in-place-content {
   font-size: 0.9375rem;
   line-height: 1.75rem;
 }
 
-.crewforge-mdxeditor-content > *:first-child {
+.corpforge-mdxeditor-content > *:first-child {
   margin-top: 0;
 }
 
-.crewforge-mdxeditor-content > *:last-child {
+.corpforge-mdxeditor-content > *:last-child {
   margin-bottom: 0;
 }
 
-.crewforge-mdxeditor-content p {
+.corpforge-mdxeditor-content p {
   margin: 0;
   line-height: inherit;
 }
 
-.crewforge-mdxeditor-content p + p {
+.corpforge-mdxeditor-content p + p {
   margin-top: 1.1em;
 }
 
-.crewforge-mdxeditor-content a:not(.crewforge-mention-chip):not(.crewforge-project-mention-chip) {
+.corpforge-mdxeditor-content a:not(.corpforge-mention-chip):not(.corpforge-project-mention-chip) {
   color: color-mix(in oklab, var(--foreground) 76%, #0969da 24%);
   text-decoration: underline;
   text-underline-offset: 0.15em;
   cursor: pointer;
 }
 
-.dark .crewforge-mdxeditor-content a:not(.crewforge-mention-chip):not(.crewforge-project-mention-chip) {
+.dark .corpforge-mdxeditor-content a:not(.corpforge-mention-chip):not(.corpforge-project-mention-chip) {
   color: color-mix(in oklab, var(--foreground) 80%, #58a6ff 20%);
 }
 
-.crewforge-mdxeditor-content a.crewforge-mention-chip,
-.crewforge-mdxeditor-content a.crewforge-project-mention-chip {
+.corpforge-mdxeditor-content a.corpforge-mention-chip,
+.corpforge-mdxeditor-content a.corpforge-project-mention-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -2174,39 +2174,39 @@ html:has(.crewforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
 
 /* Strip the MDXEditor's default inline-code styling from the text inside chips
    (the link label otherwise picks up a monospace font + gray tint). */
-.crewforge-mdxeditor-content a.crewforge-mention-chip code,
-.crewforge-mdxeditor-content a.crewforge-project-mention-chip code {
+.corpforge-mdxeditor-content a.corpforge-mention-chip code,
+.corpforge-mdxeditor-content a.corpforge-project-mention-chip code {
   font-family: inherit;
   background: none;
   color: inherit;
   padding: 0;
 }
 
-.crewforge-mdxeditor-content a.crewforge-mention-chip::before,
-a.crewforge-mention-chip::before {
+.corpforge-mdxeditor-content a.corpforge-mention-chip::before,
+a.corpforge-mention-chip::before {
   content: "";
   flex: none;
 }
 
-.crewforge-mdxeditor-content a.crewforge-mention-chip[data-mention-kind="project"]::before,
-a.crewforge-mention-chip[data-mention-kind="project"]::before {
+.corpforge-mdxeditor-content a.corpforge-mention-chip[data-mention-kind="project"]::before,
+a.corpforge-mention-chip[data-mention-kind="project"]::before {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 999px;
-  background-color: var(--crewforge-mention-project-color, currentColor);
+  background-color: var(--corpforge-mention-project-color, currentColor);
 }
 
-.crewforge-mdxeditor-content a.crewforge-mention-chip[data-mention-kind="agent"]::before,
-a.crewforge-mention-chip[data-mention-kind="agent"]::before {
+.corpforge-mdxeditor-content a.corpforge-mention-chip[data-mention-kind="agent"]::before,
+a.corpforge-mention-chip[data-mention-kind="agent"]::before {
   width: 1rem;
   height: 1rem;
-  background-image: var(--crewforge-mention-avatar-image);
+  background-image: var(--corpforge-mention-avatar-image);
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
 }
 
-.crewforge-mdxeditor-content a.crewforge-mention-chip[data-mention-kind="skill"] {
+.corpforge-mdxeditor-content a.corpforge-mention-chip[data-mention-kind="skill"] {
   display: inline;
   min-height: 0;
   margin: 0;
@@ -2221,7 +2221,7 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   top: auto;
 }
 
-.crewforge-mdxeditor-content a.crewforge-mention-chip[data-mention-kind="skill"]::before {
+.corpforge-mdxeditor-content a.corpforge-mention-chip[data-mention-kind="skill"]::before {
   display: inline-block;
   width: 1em;
   height: 1em;
@@ -2232,57 +2232,57 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   mask: var(--skill-mention-icon) center / contain no-repeat;
 }
 
-.crewforge-mdxeditor-content ul,
-.crewforge-mdxeditor-content ol {
+.corpforge-mdxeditor-content ul,
+.corpforge-mdxeditor-content ol {
   margin: 1.1em 0;
   padding-left: 1.6em;
 }
 
-.crewforge-mdxeditor-content ul {
+.corpforge-mdxeditor-content ul {
   list-style: disc;
 }
 
-.crewforge-mdxeditor-content ol {
+.corpforge-mdxeditor-content ol {
   list-style: decimal;
 }
 
-.crewforge-mdxeditor-content li {
+.corpforge-mdxeditor-content li {
   display: list-item;
   margin: 0.3em 0;
   line-height: inherit;
 }
 
-.crewforge-mdxeditor-content li::marker {
+.corpforge-mdxeditor-content li::marker {
   color: var(--muted-foreground);
 }
 
-.crewforge-mdxeditor-content h1 {
+.corpforge-mdxeditor-content h1 {
   margin: 1.4em 0 0.9em;
   font-size: 1.75em;
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
 }
 
-.crewforge-mdxeditor-content h2 {
+.corpforge-mdxeditor-content h2 {
   margin: 1.3em 0 0.85em;
   font-size: 1.35em;
   font-weight: var(--font-weight-bold);
   line-height: 1.3;
 }
 
-.crewforge-mdxeditor-content h3 {
+.corpforge-mdxeditor-content h3 {
   margin: 1.2em 0 0.8em;
   font-size: 1.15em;
   font-weight: 600;
   line-height: 1.35;
 }
 
-.crewforge-mdxeditor-content img {
+.corpforge-mdxeditor-content img {
   max-height: 18rem;
   border-radius: calc(var(--radius) - 2px);
 }
 
-.crewforge-mdxeditor-content blockquote {
+.corpforge-mdxeditor-content blockquote {
   margin: 1.2em 0;
   padding-left: 1em;
   border-left: 3px solid var(--border);
@@ -2290,12 +2290,12 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   line-height: inherit;
 }
 
-.crewforge-mdxeditor-content code {
+.corpforge-mdxeditor-content code {
   font-family: var(--font-mono);
   font-size: 1em;
 }
 
-.crewforge-mdxeditor-content pre {
+.corpforge-mdxeditor-content pre {
   margin: 0.4rem 0;
   padding: 0;
   border: 1px solid var(--border);
@@ -2307,50 +2307,50 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
 
 /* Dark theme for CodeMirror code blocks inside the MDXEditor.
    Overrides the default cm6-theme-basic-light that MDXEditor bundles. */
-.crewforge-mdxeditor .cm-editor {
+.corpforge-mdxeditor .cm-editor {
   background-color: #1e1e2e !important;
   color: #cdd6f4 !important;
   font-size: 1em;
 }
 
-.crewforge-mdxeditor .cm-gutters {
+.corpforge-mdxeditor .cm-gutters {
   background-color: #181825 !important;
   color: #585b70 !important;
   border-right: 1px solid #313244 !important;
 }
 
-.crewforge-mdxeditor .cm-activeLineGutter {
+.corpforge-mdxeditor .cm-activeLineGutter {
   background-color: #1e1e2e !important;
 }
 
-.crewforge-mdxeditor .cm-activeLine {
+.corpforge-mdxeditor .cm-activeLine {
   background-color: color-mix(in oklab, #cdd6f4 5%, transparent) !important;
 }
 
-.crewforge-mdxeditor .cm-cursor,
-.crewforge-mdxeditor .cm-dropCursor {
+.corpforge-mdxeditor .cm-cursor,
+.corpforge-mdxeditor .cm-dropCursor {
   border-left-color: #cdd6f4 !important;
 }
 
-.crewforge-mdxeditor .cm-selectionBackground {
+.corpforge-mdxeditor .cm-selectionBackground {
   background-color: color-mix(in oklab, #89b4fa 25%, transparent) !important;
 }
 
-.crewforge-mdxeditor .cm-focused .cm-selectionBackground {
+.corpforge-mdxeditor .cm-focused .cm-selectionBackground {
   background-color: color-mix(in oklab, #89b4fa 30%, transparent) !important;
 }
 
-.crewforge-mdxeditor .cm-content {
+.corpforge-mdxeditor .cm-content {
   caret-color: #cdd6f4;
 }
 
 /* MDXEditor code block language selector – show on hover only */
-.crewforge-mdxeditor-content [class*="_codeMirrorWrapper_"] {
+.corpforge-mdxeditor-content [class*="_codeMirrorWrapper_"] {
   position: relative;
 }
 
-.crewforge-mdxeditor-content [class*="_codeMirrorToolbar_"],
-.crewforge-mdxeditor-content [class*="_codeBlockToolbar_"] {
+.corpforge-mdxeditor-content [class*="_codeMirrorToolbar_"],
+.corpforge-mdxeditor-content [class*="_codeBlockToolbar_"] {
   position: absolute;
   top: 0.25rem;
   right: 0.25rem;
@@ -2359,17 +2359,17 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   transition: opacity 150ms ease;
 }
 
-.crewforge-mdxeditor-content [class*="_codeMirrorToolbar_"] select,
-.crewforge-mdxeditor-content [class*="_codeBlockToolbar_"] select {
+.corpforge-mdxeditor-content [class*="_codeMirrorToolbar_"] select,
+.corpforge-mdxeditor-content [class*="_codeBlockToolbar_"] select {
   background-color: #313244;
   color: #cdd6f4;
   border-color: #45475a;
 }
 
-.crewforge-mdxeditor-content [class*="_codeMirrorWrapper_"]:hover [class*="_codeMirrorToolbar_"],
-.crewforge-mdxeditor-content [class*="_codeMirrorWrapper_"]:hover [class*="_codeBlockToolbar_"],
-.crewforge-mdxeditor-content [class*="_codeMirrorWrapper_"]:focus-within [class*="_codeMirrorToolbar_"],
-.crewforge-mdxeditor-content [class*="_codeMirrorWrapper_"]:focus-within [class*="_codeBlockToolbar_"] {
+.corpforge-mdxeditor-content [class*="_codeMirrorWrapper_"]:hover [class*="_codeMirrorToolbar_"],
+.corpforge-mdxeditor-content [class*="_codeMirrorWrapper_"]:hover [class*="_codeBlockToolbar_"],
+.corpforge-mdxeditor-content [class*="_codeMirrorWrapper_"]:focus-within [class*="_codeMirrorToolbar_"],
+.corpforge-mdxeditor-content [class*="_codeMirrorWrapper_"]:focus-within [class*="_codeBlockToolbar_"] {
   opacity: 1;
 }
 
@@ -2378,7 +2378,7 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
    light and dark instead of pinning the old Catppuccin #1e1e2e/#cdd6f4 in
    both modes. Override prose CSS variables so prose-invert can't revert to
    defaults. */
-.crewforge-markdown {
+.corpforge-markdown {
   --tw-prose-pre-bg: var(--muted);
   --tw-prose-pre-code: var(--foreground);
   --tw-prose-code: var(--foreground);
@@ -2387,7 +2387,7 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   --tw-prose-invert-code: var(--foreground);
 }
 
-.crewforge-markdown pre {
+.corpforge-markdown pre {
   border: 1px solid var(--border) !important;
   border-radius: var(--radius-lg) !important;
   background-color: var(--muted) !important;
@@ -2399,23 +2399,23 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   white-space: pre;
 }
 
-.crewforge-markdown code {
+.corpforge-markdown code {
   font-family: var(--font-mono);
   font-size: 1em;
 }
 
-.crewforge-markdown pre code {
+.corpforge-markdown pre code {
   font-size: inherit;
   color: inherit;
   background: none;
 }
 
 /* Actions for fenced and indented preformatted markdown blocks */
-.crewforge-markdown-codeblock {
+.corpforge-markdown-codeblock {
   position: relative;
 }
 
-.crewforge-markdown-codeblock-actions {
+.corpforge-markdown-codeblock-actions {
   position: absolute;
   top: 0.4rem;
   right: 0.4rem;
@@ -2426,7 +2426,7 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   transition: opacity 0.12s ease;
 }
 
-.crewforge-markdown-codeblock-action {
+.corpforge-markdown-codeblock-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2443,28 +2443,28 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
-.crewforge-markdown-codeblock:hover .crewforge-markdown-codeblock-actions,
-.crewforge-markdown-codeblock-actions:focus-within,
-.crewforge-markdown-codeblock-actions[data-active] {
+.corpforge-markdown-codeblock:hover .corpforge-markdown-codeblock-actions,
+.corpforge-markdown-codeblock-actions:focus-within,
+.corpforge-markdown-codeblock-actions[data-active] {
   opacity: 1;
 }
 
-.crewforge-markdown-codeblock-action:hover {
+.corpforge-markdown-codeblock-action:hover {
   background-color: var(--accent);
   color: var(--accent-foreground);
 }
 
-.crewforge-markdown-codeblock-action[data-active],
-.crewforge-markdown-codeblock-action[data-copied] {
+.corpforge-markdown-codeblock-action[data-active],
+.corpforge-markdown-codeblock-action[data-copied] {
   border-color: color-mix(in oklab, var(--primary) 38%, transparent);
   color: var(--primary);
 }
 
-.crewforge-markdown-codeblock-action[data-failed] {
+.corpforge-markdown-codeblock-action[data-failed] {
   color: var(--destructive);
 }
 
-.crewforge-markdown-codeblock-action-label {
+.corpforge-markdown-codeblock-action-label {
   font-weight: var(--font-weight-medium);
 }
 
@@ -2486,18 +2486,18 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   background-color: #ffffff0f;
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent :not(pre) > code {
+.corpforge-markdown.corpforge-markdown-on-accent :not(pre) > code {
   background-color: color-mix(in oklab, currentColor 24%, transparent);
   color: currentColor;
 }
 
-.crewforge-markdown {
+.corpforge-markdown {
   color: var(--foreground);
   font-size: 0.9375rem;
   line-height: 1.6;
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent {
+.corpforge-markdown.corpforge-markdown-on-accent {
   color: inherit;
   --tw-prose-body: currentColor;
   --tw-prose-headings: currentColor;
@@ -2529,62 +2529,62 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   --tw-prose-invert-td-borders: color-mix(in oklab, currentColor 22%, transparent);
 }
 
-.crewforge-markdown > :first-child {
+.corpforge-markdown > :first-child {
   margin-top: 0;
 }
 
-.crewforge-markdown > :last-child {
+.corpforge-markdown > :last-child {
   margin-bottom: 0;
 }
 
-.crewforge-markdown :where(p, ul, ol, blockquote, pre, .crewforge-markdown-table-scroll) {
+.corpforge-markdown :where(p, ul, ol, blockquote, pre, .corpforge-markdown-table-scroll) {
   margin-top: 0.7rem;
   margin-bottom: 0.7rem;
 }
 
-.crewforge-markdown :where(ul, ol) {
+.corpforge-markdown :where(ul, ol) {
   padding-left: 1.5rem;
 }
 
-.crewforge-markdown ul {
+.corpforge-markdown ul {
   list-style-type: disc;
 }
 
-.crewforge-markdown ol {
+.corpforge-markdown ol {
   /* Enough inline start room to hold outside markers without clipped digits
      when markdown lists sit flush against an overflow-constrained container. */
   list-style-type: decimal;
   padding-left: 2.5rem;
 }
 
-.crewforge-markdown li {
+.corpforge-markdown li {
   margin: 0.14rem 0;
   padding-left: 0.2rem;
 }
 
 @media (width < 48rem) {
-  .crewforge-mobile-thread .crewforge-markdown :where(ul, ol) {
+  .corpforge-mobile-thread .corpforge-markdown :where(ul, ol) {
     padding-left: calc(var(--spacing) * 5);
   }
 }
 
-.crewforge-markdown li > :where(p, ul, ol) {
+.corpforge-markdown li > :where(p, ul, ol) {
   margin-top: 0.3rem;
   margin-bottom: 0.3rem;
 }
 
-.crewforge-markdown li::marker {
+.corpforge-markdown li::marker {
   color: var(--muted-foreground);
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent li::marker {
+.corpforge-markdown.corpforge-markdown-on-accent li::marker {
   color: currentColor;
 }
 
-.crewforge-markdown h1,
-.crewforge-markdown h2,
-.crewforge-markdown h3,
-.crewforge-markdown h4 {
+.corpforge-markdown h1,
+.corpforge-markdown h2,
+.corpforge-markdown h3,
+.corpforge-markdown h4 {
   margin-top: 1.75rem;
   margin-bottom: 0.45rem;
   color: var(--foreground);
@@ -2593,73 +2593,73 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   line-height: 1.3;
 }
 
-.crewforge-markdown h1 {
+.corpforge-markdown h1 {
   font-size: 1.5rem;
 }
 
-.crewforge-markdown h2 {
+.corpforge-markdown h2 {
   font-size: 1.25rem;
 }
 
-.crewforge-markdown h3 {
+.corpforge-markdown h3 {
   font-size: 1.05rem;
 }
 
-.crewforge-markdown h4 {
+.corpforge-markdown h4 {
   font-size: 0.95rem;
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent :where(h1, h2, h3, h4, strong, b) {
+.corpforge-markdown.corpforge-markdown-on-accent :where(h1, h2, h3, h4, strong, b) {
   color: currentColor;
 }
 
-.crewforge-markdown :where(strong, b) {
+.corpforge-markdown :where(strong, b) {
   color: var(--foreground);
   font-weight: 600;
 }
 
-.crewforge-markdown a {
+.corpforge-markdown a {
   color: color-mix(in oklab, var(--foreground) 76%, #0969da 24%);
   text-decoration: underline;
   text-underline-offset: 0.15em;
   cursor: pointer;
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent :where(a, a:visited) {
+.corpforge-markdown.corpforge-markdown-on-accent :where(a, a:visited) {
   color: currentColor;
   text-decoration-color: color-mix(in oklab, currentColor 72%, transparent);
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent :where(a:hover, a:focus-visible) {
+.corpforge-markdown.corpforge-markdown-on-accent :where(a:hover, a:focus-visible) {
   color: currentColor;
   text-decoration-color: currentColor;
 }
 
-.crewforge-markdown a.crewforge-mention-chip {
+.corpforge-markdown a.corpforge-mention-chip {
   text-decoration: none;
 }
 
 /* Document cards underline only their label span; the card itself must not
    inherit the markdown link underline, or the label shows two lines. */
-.crewforge-markdown a[data-sidebar-document-link] {
+.corpforge-markdown a[data-sidebar-document-link] {
   text-decoration: none;
 }
 
-.crewforge-markdown a.crewforge-mention-chip[data-mention-kind="issue"] {
+.corpforge-markdown a.corpforge-mention-chip[data-mention-kind="issue"] {
   border-color: color-mix(in oklab, var(--foreground) 14%, var(--border) 86%);
   background: color-mix(in oklab, var(--accent) 42%, transparent);
 }
 
 /* Inline issue references in markdown: no pill chrome, just a status icon
    beside the link label — keeps the pair from splitting across lines. */
-.crewforge-markdown-issue-ref {
+.corpforge-markdown-issue-ref {
   display: inline;
   white-space: nowrap;
 }
 
 /* External object URL decorations follow the same pattern: the host renders
    the icon prefix, the link text is left untouched (Postel's Law). */
-.crewforge-markdown-external-ref {
+.corpforge-markdown-external-ref {
   display: inline;
   white-space: nowrap;
 }
@@ -2678,10 +2678,10 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
 .link-preview-status[data-state="merged"] { color: var(--link-preview-merged); }
 .link-preview-status[data-state="conflicts"] { color: var(--link-preview-conflicts); }
 .link-preview-status:is([data-state="unknown"], [data-state="draft"], [data-state="closed"]) { color: var(--muted-foreground); }
-.crewforge-markdown a.link-preview-status:is([data-state="unknown"], [data-state="draft"], [data-state="closed"]) { color: var(--muted-foreground); }
-.crewforge-markdown a.link-preview-status[data-state="open"] { color: var(--link-preview-open); }
-.crewforge-markdown a.link-preview-status[data-state="merged"] { color: var(--link-preview-merged); }
-.crewforge-markdown a.link-preview-status[data-state="conflicts"] { color: var(--link-preview-conflicts); }
+.corpforge-markdown a.link-preview-status:is([data-state="unknown"], [data-state="draft"], [data-state="closed"]) { color: var(--muted-foreground); }
+.corpforge-markdown a.link-preview-status[data-state="open"] { color: var(--link-preview-open); }
+.corpforge-markdown a.link-preview-status[data-state="merged"] { color: var(--link-preview-merged); }
+.corpforge-markdown a.link-preview-status[data-state="conflicts"] { color: var(--link-preview-conflicts); }
 .link-preview-card {
   z-index: 50;
   width: var(--link-preview-width);
@@ -2696,82 +2696,82 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   overflow-wrap: anywhere;
 }
 
-.dark .crewforge-markdown a {
+.dark .corpforge-markdown a {
   color: color-mix(in oklab, var(--foreground) 80%, #58a6ff 20%);
 }
 
-.dark .crewforge-markdown.crewforge-markdown-on-accent :where(a, a:visited) {
+.dark .corpforge-markdown.corpforge-markdown-on-accent :where(a, a:visited) {
   color: currentColor;
 }
 
-.crewforge-markdown blockquote {
+.corpforge-markdown blockquote {
   margin-left: 0;
   padding-left: 0.95rem;
   border-left: 0.24rem solid color-mix(in oklab, var(--border) 84%, var(--muted-foreground) 16%);
   color: var(--muted-foreground);
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent blockquote {
+.corpforge-markdown.corpforge-markdown-on-accent blockquote {
   border-left-color: color-mix(in oklab, currentColor 56%, transparent);
   color: color-mix(in oklab, currentColor 88%, transparent);
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent .crewforge-workspace-file-link {
+.corpforge-markdown.corpforge-markdown-on-accent .corpforge-workspace-file-link {
   border-color: color-mix(in oklab, currentColor 34%, transparent);
   background-color: color-mix(in oklab, currentColor 16%, transparent);
   color: currentColor;
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent .crewforge-workspace-file-link:hover {
+.corpforge-markdown.corpforge-markdown-on-accent .corpforge-workspace-file-link:hover {
   background-color: color-mix(in oklab, currentColor 24%, transparent);
 }
 
-.crewforge-markdown.crewforge-markdown-on-accent :where(a.crewforge-mention-chip, a.crewforge-project-mention-chip) {
+.corpforge-markdown.corpforge-markdown-on-accent :where(a.corpforge-mention-chip, a.corpforge-project-mention-chip) {
   border-color: color-mix(in oklab, currentColor 34%, transparent) !important;
   background: color-mix(in oklab, currentColor 16%, transparent) !important;
   color: currentColor !important;
 }
 
-.crewforge-markdown hr {
+.corpforge-markdown hr {
   margin: 1.25rem 0;
   border-color: var(--border);
 }
 
-.crewforge-markdown img {
+.corpforge-markdown img {
   border-radius: calc(var(--radius) + 2px);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
 }
 
-.crewforge-markdown-table-scroll {
+.corpforge-markdown-table-scroll {
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
 }
 
-.crewforge-markdown-table-scroll:focus-visible {
+.corpforge-markdown-table-scroll:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
-.crewforge-markdown-table-scroll table {
+.corpforge-markdown-table-scroll table {
   width: max-content;
   min-width: 100%;
   margin: 0;
 }
 
-.crewforge-markdown-table-scroll :where(th, td) {
+.corpforge-markdown-table-scroll :where(th, td) {
   min-width: 8rem;
   max-width: 18rem;
   vertical-align: top;
 }
 
-.crewforge-markdown th {
+.corpforge-markdown th {
   font-weight: 600;
   text-align: left;
 }
 
-.crewforge-mermaid {
+.corpforge-mermaid {
   margin: 0.5rem 0;
   padding: 0.45rem 0.55rem;
   border: 1px solid var(--border);
@@ -2780,7 +2780,7 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   overflow-x: auto;
 }
 
-.crewforge-mermaid svg {
+.corpforge-mermaid svg {
   display: block;
   width: max-content;
   max-width: none;
@@ -2788,17 +2788,17 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
   height: auto;
 }
 
-.crewforge-mermaid-status {
+.corpforge-mermaid-status {
   margin: 0 0 0.45rem;
   font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 
-.crewforge-mermaid-status-error {
+.corpforge-mermaid-status-error {
   color: var(--destructive);
 }
 
-.crewforge-mermaid-source {
+.corpforge-mermaid-source {
   margin: 0;
   padding: 0;
   border: 0;
@@ -2806,10 +2806,10 @@ a.crewforge-mention-chip[data-mention-kind="agent"]::before {
 }
 
 /* Mention chips rendered inline in prose (MarkdownBody or inline anchors) */
-a.crewforge-mention-chip,
-a.crewforge-project-mention-chip,
-span.crewforge-mention-chip,
-span.crewforge-project-mention-chip {
+a.corpforge-mention-chip,
+a.corpforge-project-mention-chip,
+span.corpforge-mention-chip,
+span.corpforge-project-mention-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -2833,28 +2833,28 @@ span.crewforge-project-mention-chip {
 /* Touch target floor: WCAG 2.5.5 expects ≥24px on coarse pointers. The base
    chip is 22px; bump it on touch viewports without disturbing inline metrics. */
 @media (pointer: coarse) {
-  a.crewforge-mention-chip,
-  a.crewforge-project-mention-chip,
-  span.crewforge-mention-chip,
-  span.crewforge-project-mention-chip {
+  a.corpforge-mention-chip,
+  a.corpforge-project-mention-chip,
+  span.corpforge-mention-chip,
+  span.corpforge-project-mention-chip {
     min-height: 24px;
   }
 }
 
 /* External object pills: variant marker the host renders for known-resolved
    external URLs. Inline status icon is rendered by ExternalObjectStatusIcon. */
-a.crewforge-mention-chip[data-mention-kind="external-object"],
-span.crewforge-mention-chip[data-mention-kind="external-object"] {
+a.corpforge-mention-chip[data-mention-kind="external-object"],
+span.corpforge-mention-chip[data-mention-kind="external-object"] {
   /* Inherit base chip styling; status colour comes from inline classes so the
      host can vary tone per category without defining a CSS variant per state. */
 }
 
 /* When the identifier inside a chip is backtick-wrapped in markdown, strip the
    inline-code monospace/gray styling so the pill label reads cleanly. */
-.crewforge-markdown a.crewforge-mention-chip code,
-.crewforge-markdown a.crewforge-project-mention-chip code,
-.crewforge-markdown span.crewforge-mention-chip code,
-.crewforge-markdown span.crewforge-project-mention-chip code {
+.corpforge-markdown a.corpforge-mention-chip code,
+.corpforge-markdown a.corpforge-project-mention-chip code,
+.corpforge-markdown span.corpforge-mention-chip code,
+.corpforge-markdown span.corpforge-project-mention-chip code {
   font-family: inherit;
   background: none;
   color: inherit;
@@ -2918,7 +2918,7 @@ span.crewforge-mention-chip[data-mention-kind="external-object"] {
    - components/IssueColumns.tsx (accentColor fallback) — also feeds pickTextColorForPillBg() contrast math.
    - components/CompanyPatternIcon.tsx — canvas fillStyle computed at runtime from numeric props, not a static literal.
    - pages/InviteUxLab.tsx (brandColor prop, x2) — demo/showcase-only prop feeding CompanyPatternIcon's hexToHue() color math, not a rendered CSS value. REMOVED: the brandColor prop was deleted, so the props no longer exist.
-   - components/FileViewerSheet.tsx — half-migrated var(--crewforge-code-highlight-*, fallback) pattern at the time of Batch 1; RESOLVED in Batch 4 via *-resolved wrapper tokens (see the Batch 4 MISC token block below) — no longer allowlisted.
+   - components/FileViewerSheet.tsx — half-migrated var(--corpforge-code-highlight-*, fallback) pattern at the time of Batch 1; RESOLVED in Batch 4 via *-resolved wrapper tokens (see the Batch 4 MISC token block below) — no longer allowlisted.
 */
 :root {
   --hex-959596: #959596; /* Muted feed actor/verb/title text (ActivityFeed.tsx, FeedCard.tsx) — PRIOR-ART-flagged gap cluster, no existing token match. */
@@ -3339,12 +3339,12 @@ span.crewforge-mention-chip[data-mention-kind="external-object"] {
   --blur-1px: 1px; /* Extracted from ui/src/components/ChatComposer.tsx (backdrop-blur-[1px]). */
   --blur-2px: 2px; /* Extracted from ui/src/components/IssueChatThread.tsx (backdrop-blur-[2px]). */
   --drop-shadow-extract-1: 0 1px 2px rgba(0,0,0,0.65); /* Extracted from ui/src/components/CompanyPatternIcon.tsx (drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]). */
-  --code-bg-resolved: var(--crewforge-code-bg, var(--muted)); /* Extracted from ui/src/components/FileViewerSheet.tsx (bg-[var(--crewforge-code-bg,theme(colors.muted.DEFAULT))]). */
-  --crewforge-code-highlight-bg: rgba(250,204,21,0.12); /* DECISION-SHEET.md A5: FileViewerSheet.tsx referenced this var without it ever being defined, relying on the var() fallback; minted here at exactly the former fallback value (zero pixels). */
-  --crewforge-code-highlight-border: rgb(234,179,8); /* DECISION-SHEET.md A5: same as --crewforge-code-highlight-bg — minted at the former fallback value. */
-  --code-highlight-bg-resolved: var(--crewforge-code-highlight-bg); /* Extracted from ui/src/components/FileViewerSheet.tsx; fallback dropped in A5 now that --crewforge-code-highlight-bg is a real token (was var(--crewforge-code-highlight-bg, rgba(250,204,21,0.12))). */
-  --code-gutter-fg-resolved: var(--crewforge-code-gutter-fg, var(--muted-foreground)); /* Extracted from ui/src/components/FileViewerSheet.tsx (text-[var(--crewforge-code-gutter-fg,theme(colors.muted.foreground))]). */
-  --code-highlight-border-resolved: var(--crewforge-code-highlight-border); /* Extracted from ui/src/components/FileViewerSheet.tsx; fallback dropped in A5 now that --crewforge-code-highlight-border is a real token (was var(--crewforge-code-highlight-border, rgb(234,179,8))). */
+  --code-bg-resolved: var(--corpforge-code-bg, var(--muted)); /* Extracted from ui/src/components/FileViewerSheet.tsx (bg-[var(--corpforge-code-bg,theme(colors.muted.DEFAULT))]). */
+  --corpforge-code-highlight-bg: rgba(250,204,21,0.12); /* DECISION-SHEET.md A5: FileViewerSheet.tsx referenced this var without it ever being defined, relying on the var() fallback; minted here at exactly the former fallback value (zero pixels). */
+  --corpforge-code-highlight-border: rgb(234,179,8); /* DECISION-SHEET.md A5: same as --corpforge-code-highlight-bg — minted at the former fallback value. */
+  --code-highlight-bg-resolved: var(--corpforge-code-highlight-bg); /* Extracted from ui/src/components/FileViewerSheet.tsx; fallback dropped in A5 now that --corpforge-code-highlight-bg is a real token (was var(--corpforge-code-highlight-bg, rgba(250,204,21,0.12))). */
+  --code-gutter-fg-resolved: var(--corpforge-code-gutter-fg, var(--muted-foreground)); /* Extracted from ui/src/components/FileViewerSheet.tsx (text-[var(--corpforge-code-gutter-fg,theme(colors.muted.foreground))]). */
+  --code-highlight-border-resolved: var(--corpforge-code-highlight-border); /* Extracted from ui/src/components/FileViewerSheet.tsx; fallback dropped in A5 now that --corpforge-code-highlight-border is a real token (was var(--corpforge-code-highlight-border, rgb(234,179,8))). */
   --gradient-extract-25: linear-gradient(135deg,var(--primary) 0%,var(--accent) 55%,var(--muted) 100%); /* Extracted from ui/src/components/SidebarAccountMenu.tsx; corrected for full-color semantic tokens. */
   --gradient-extract-26: linear-gradient(135deg,var(--primary) 0%,var(--accent) 58%,color-mix(in oklab,var(--background) 76%,white 24%) 100%); /* Extracted from ui/src/pages/ProfileSettings.tsx; corrected for full-color semantic tokens. */
 }
@@ -3718,7 +3718,7 @@ span.crewforge-mention-chip[data-mention-kind="external-object"] {
 
 :root {
   /* Browser Use live viewer chrome: 30px tab strip + 40px navigation bar.
-     Provider integration measurement (2026-09-29), not Crewforge spacing.
+     Provider integration measurement (2026-09-29), not CorpForge spacing.
      Keep navigation visible; the cross-origin viewer exposes no sizing message. */
   --browser-use-viewer-chrome-height: 70px;
 }
@@ -4190,7 +4190,7 @@ html:has(.design-proposal-theme) [class~="text-(length:--text-micro)"] {
 /* Tailwind prose and preflight also contain literal medium/bolder weights.
    Preserve explicit strong-heading rules and compact reasoning inheritance. */
 html:has(.design-proposal-theme) :where(b, strong) { font-weight: var(--font-weight-semibold); }
-html:has(.design-proposal-theme) .crewforge-markdown :where(a, code, blockquote) { font-weight: var(--font-weight-normal); }
+html:has(.design-proposal-theme) .corpforge-markdown :where(a, code, blockquote) { font-weight: var(--font-weight-normal); }
 
 /* Conversation proposal: two size/leading recipes, shared by saved threads,
    synthetic previews and the composer. Page headers and other prose are outside
@@ -4235,7 +4235,7 @@ html:has(.design-proposal-theme) [data-conversation-typography] :where(
   line-height: inherit;
 }
 html:has(.design-proposal-theme) [data-conversation-typography] :where(
-  [data-conversation-text], [data-testid="task-chat-thinking"] .crewforge-markdown,
+  [data-conversation-text], [data-testid="task-chat-thinking"] .corpforge-markdown,
   [data-testid="task-chat-composer-input"],
   [data-testid="task-chat-live-run-pill"] > span:first-child,
   [data-testid="task-chat-turn-status-header"]
@@ -4246,27 +4246,27 @@ html:has(.design-proposal-theme) [data-conversation-typography] :where(
 }
 html:has(.design-proposal-theme) [data-conversation-typography] [data-conversation-text="final"] { color: var(--foreground); }
 html:has(.design-proposal-theme) [data-conversation-typography] [data-conversation-text="human"] { color: var(--conversation-human-foreground); }
-html:has(.design-proposal-theme) [data-conversation-typography] .crewforge-markdown {
+html:has(.design-proposal-theme) [data-conversation-typography] .corpforge-markdown {
   font-size: inherit;
   line-height: inherit;
   color: inherit;
 }
-html:has(.design-proposal-theme) [data-conversation-typography] .crewforge-markdown :is(h1, h2, h3, h4, h5, h6, p, ul, ol, li, blockquote, a, code, strong, b, em, th, td) {
+html:has(.design-proposal-theme) [data-conversation-typography] .corpforge-markdown :is(h1, h2, h3, h4, h5, h6, p, ul, ol, li, blockquote, a, code, strong, b, em, th, td) {
   font-size: inherit;
   line-height: inherit;
   color: inherit;
   letter-spacing: normal;
 }
-html:has(.design-proposal-theme) [data-conversation-typography] .crewforge-markdown :is(h1, h2, h3, h4, h5, h6) { font-weight: var(--font-weight-normal); }
-html:has(.design-proposal-theme) [data-conversation-typography] .crewforge-markdown :is(strong, b) { font-weight: var(--font-weight-semibold); }
+html:has(.design-proposal-theme) [data-conversation-typography] .corpforge-markdown :is(h1, h2, h3, h4, h5, h6) { font-weight: var(--font-weight-normal); }
+html:has(.design-proposal-theme) [data-conversation-typography] .corpforge-markdown :is(strong, b) { font-weight: var(--font-weight-semibold); }
 /* Existing shared code-block rules use !important; retain their layout while
    allowing authored message and diagnostic roles to own size and contrast. */
-html:has(.design-proposal-theme) [data-conversation-typography] .crewforge-markdown pre {
+html:has(.design-proposal-theme) [data-conversation-typography] .corpforge-markdown pre {
   font-size: inherit !important;
   line-height: inherit;
   color: inherit !important;
 }
-html:has(.design-proposal-theme) [data-conversation-typography] .crewforge-markdown :is(a, a:hover, a:focus-visible) { color: inherit; }
+html:has(.design-proposal-theme) [data-conversation-typography] .corpforge-markdown :is(a, a:hover, a:focus-visible) { color: inherit; }
 html:has(.design-proposal-theme) [data-conversation-typography] .shimmer-text {
   --shimmer-base: var(--foreground);
   --shimmer-highlight: color-mix(in oklch, var(--foreground) 35%, transparent);
@@ -5162,7 +5162,7 @@ html:not(.dark) .coordinator-sidebar {
 }
 .coordinator-workspace [data-conversation-text] { font-size: var(--coordinator-body-size); line-height: var(--coordinator-body-leading); }
 .coordinator-workspace [data-conversation-text="progress"] { font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
-.coordinator-workspace [data-conversation-text] .crewforge-markdown { font-size: inherit; line-height: inherit; }
+.coordinator-workspace [data-conversation-text] .corpforge-markdown { font-size: inherit; line-height: inherit; }
 .coordinator-workspace [data-conversation-text="human"] { background: var(--bubble-human-bg); color: var(--bubble-human-fg); }
 .coordinator-workspace [data-question-answer] { background: var(--card); }
 .dark .coordinator-workspace [data-question-answer] { background: var(--muted); }
@@ -5175,7 +5175,7 @@ html:not(.dark) .coordinator-sidebar {
 @media (min-width: 768px) {
   .coordinator-workspace [data-testid="task-chat-thread"] { position: relative; }
   .coordinator-workspace .task-chat-composer-dock { position: absolute; inset-inline: 0; bottom: 0; }
-  .coordinator-workspace [data-testid="task-chat-scroller"] > .crewforge-mobile-thread {
+  .coordinator-workspace [data-testid="task-chat-scroller"] > .corpforge-mobile-thread {
     padding-bottom: calc(var(--task-composer-dock-height, 0px) + var(--spacing) * 4);
   }
   .coordinator-workspace [data-testid="task-chat-scroller"] ~ button {
@@ -5420,16 +5420,16 @@ html:not(.dark) .coordinator-sidebar {
   max-width: var(--tc-image-grid-max-width);
 }
 
-.crewforge-patch-line { min-width: 0; }
-span.crewforge-patch-line { display: block; }
-.crewforge-patch-line[data-patch-line="add"] { color: var(--patch-add-fg); background: var(--diff-add-bg); }
-.crewforge-patch-line[data-patch-line="remove"] { color: var(--patch-remove-fg); background: var(--diff-remove-bg); }
-.crewforge-patch-line[data-patch-line="hunk"] { color: var(--patch-meta-fg); background: var(--muted); }
-.crewforge-patch-line[data-patch-line="skip"] { color: var(--patch-meta-fg); }
+.corpforge-patch-line { min-width: 0; }
+span.corpforge-patch-line { display: block; }
+.corpforge-patch-line[data-patch-line="add"] { color: var(--patch-add-fg); background: var(--diff-add-bg); }
+.corpforge-patch-line[data-patch-line="remove"] { color: var(--patch-remove-fg); background: var(--diff-remove-bg); }
+.corpforge-patch-line[data-patch-line="hunk"] { color: var(--patch-meta-fg); background: var(--muted); }
+.corpforge-patch-line[data-patch-line="skip"] { color: var(--patch-meta-fg); }
 
-.crewforge-patch-preview .crewforge-patch-line { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.corpforge-patch-preview .corpforge-patch-line { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 
-.crewforge-patch-line[data-line-selected] { background: var(--code-highlight-bg-resolved); }
+.corpforge-patch-line[data-line-selected] { background: var(--code-highlight-bg-resolved); }
 /* Agent Identity: equal panel gutters and a viewport-bound dirty footer. */
 :root {
   --agent-identity-panel-gap: calc(var(--spacing) * 6);

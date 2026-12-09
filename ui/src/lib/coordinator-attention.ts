@@ -1,4 +1,4 @@
-import type { AttentionItem, DecisionHistoryItem } from "@crewforge/shared";
+import type { AttentionItem, DecisionHistoryItem } from "@corpforge/shared";
 import { queryKeys } from "./queryKeys";
 
 export const coordinatorAttentionQueryKey = (companyId: string) => [...queryKeys.attention(companyId), "coordinator", "pending"] as const;

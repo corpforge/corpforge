@@ -1,9 +1,9 @@
-import type { Issue, Project } from "@crewforge/shared";
+import type { Issue, Project } from "@corpforge/shared";
 import {
   createIssue,
   storybookAuthSession,
   storybookCompanies,
-} from "../../fixtures/crewforgeData";
+} from "../../fixtures/corpforgeData";
 
 export const projectHealthProjectIds = {
   onboarding: "project-health-trial-onboarding",

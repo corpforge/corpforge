@@ -1,4 +1,4 @@
-import type { AgentSkillEntry } from "@crewforge/shared";
+import type { AgentSkillEntry } from "@corpforge/shared";
 
 export interface AgentSkillDraftState {
   draft: string[];

@@ -1,16 +1,16 @@
-import type { CrewforgePluginManifestV1 } from "@crewforge/plugin-sdk";
+import type { CorpforgePluginManifestV1 } from "@corpforge/plugin-sdk";
 
-const PLUGIN_ID = "crewforge.exe-dev-sandbox-provider";
+const PLUGIN_ID = "corpforge.exe-dev-sandbox-provider";
 const PLUGIN_VERSION = "0.1.2";
 
-const manifest: CrewforgePluginManifestV1 = {
+const manifest: CorpforgePluginManifestV1 = {
   id: PLUGIN_ID,
   apiVersion: 1,
   version: PLUGIN_VERSION,
   displayName: "exe.dev Sandbox Provider",
   description:
-    "Sandbox provider plugin that provisions exe.dev VMs as Crewforge execution environments.",
-  author: "Crewforge",
+    "Sandbox provider plugin that provisions exe.dev VMs as CorpForge execution environments.",
+  author: "CorpForge",
   categories: ["automation"],
   capabilities: ["environment.drivers.register"],
   entrypoints: {
@@ -22,7 +22,7 @@ const manifest: CrewforgePluginManifestV1 = {
       kind: "sandbox_provider",
       displayName: "exe.dev VM",
       description:
-        "Provisions exe.dev VMs through the HTTPS API, then runs commands over direct SSH for long-lived Crewforge workloads.",
+        "Provisions exe.dev VMs through the HTTPS API, then runs commands over direct SSH for long-lived CorpForge workloads.",
       configSchema: {
         type: "object",
         properties: {
@@ -31,7 +31,7 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "string",
             format: "secret-ref",
             description:
-              "Paste your exe.dev API token, or pick a saved Crewforge secret. Create one at exe.dev → Settings → API tokens with `/exec` scope (`new`, `ls`, `rm`, plus `cp` if you use Source VM).",
+              "Paste your exe.dev API token, or pick a saved CorpForge secret. Create one at exe.dev → Settings → API tokens with `/exec` scope (`new`, `ls`, `rm`, plus `cp` if you use Source VM).",
           },
           sshPrivateKey: {
             type: "string",
@@ -45,58 +45,58 @@ const manifest: CrewforgePluginManifestV1 = {
             type: "string",
             description:
               "Login user on the VM. Leave blank to use the image default, usually `root`.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "SSH access",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "SSH access",
           },
           sshIdentityFile: {
             type: "string",
             description:
-              "Absolute path to a private key on the Crewforge host. Used only when SSH Private Key is empty.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "SSH access",
+              "Absolute path to a private key on the CorpForge host. Used only when SSH Private Key is empty.",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "SSH access",
           },
           sshPort: {
             type: "number",
             description: "SSH port for direct VM access.",
             default: 22,
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "SSH access",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "SSH access",
           },
           strictHostKeyChecking: {
             type: "string",
             description:
               "Host key policy passed to ssh via StrictHostKeyChecking. Typical values are `accept-new`, `yes`, or `no`.",
             default: "accept-new",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "SSH access",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "SSH access",
           },
           // ---- Advanced: VM resources ----
           image: {
             type: "string",
             description: "Optional container image to use when creating the VM.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM resources",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM resources",
           },
           cpu: {
             type: "number",
             description: "Optional CPU count passed to `exe.dev new --cpu`.",
             default: 4,
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM resources",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM resources",
           },
           memory: {
             type: "string",
             description: "Optional memory size such as `4GB`.",
             default: "4GB",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM resources",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM resources",
           },
           disk: {
             type: "string",
             description: "Optional disk size such as `20GB`.",
             default: "20GB",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM resources",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM resources",
           },
           // ---- Advanced: VM creation ----
           sourceVm: {
@@ -104,83 +104,83 @@ const manifest: CrewforgePluginManifestV1 = {
             title: "Source VM",
             description:
               "Name of an existing exe.dev VM to copy for each run with `exe.dev cp`, disk and config included. Leave blank to create a fresh VM with `exe.dev new`. Your API token must allow `cp`: tokens list their permitted commands, and one without `cp` fails with a 403. When set, leave image, command, env, integrations, tags, setup script, prompt, and comment empty: `cp` cannot apply them, and saving fails until they are cleared.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           command: {
             type: "string",
             description: "Optional container command passed to `exe.dev new --command`.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           env: {
             type: "object",
             description: "Optional environment variables applied at VM creation time.",
             additionalProperties: { type: "string" },
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           integrations: {
             type: "array",
             description: "Optional exe.dev integrations to attach during VM creation.",
             items: { type: "string" },
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           tags: {
             type: "array",
             description: "Optional tags to apply during VM creation.",
             items: { type: "string" },
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           setupScript: {
             type: "string",
             description: "Optional first-boot setup script passed to `exe.dev new --setup-script`.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           prompt: {
             type: "string",
             description: "Optional Shelley prompt passed to `exe.dev new --prompt`.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           comment: {
             type: "string",
             description: "Optional short note attached to created VMs.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           namePrefix: {
             type: "string",
             description: "Optional prefix used when generating VM names.",
-            default: "crewforge",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "VM creation",
+            default: "corpforge",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "VM creation",
           },
           // ---- Advanced: API + runtime ----
           apiUrl: {
             type: "string",
             description:
               "Optional exe.dev HTTPS API base URL or /exec endpoint. Defaults to https://exe.dev/exec.",
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "API + runtime",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "API + runtime",
           },
           timeoutMs: {
             type: "number",
             description: "Timeout for VM lifecycle and SSH operations in milliseconds.",
             default: 300000,
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "API + runtime",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "API + runtime",
           },
           reuseLease: {
             type: "boolean",
             description:
               "Whether to keep the VM alive between runs instead of deleting it on release.",
             default: false,
-            "x-crewforge-advanced": true,
-            "x-crewforge-group": "API + runtime",
+            "x-corpforge-advanced": true,
+            "x-corpforge-group": "API + runtime",
           },
         },
       },

@@ -1,5 +1,5 @@
-import type { AdapterExecutionTarget } from "@crewforge/adapter-utils/execution-target";
-import { runAdapterExecutionTargetProcess } from "@crewforge/adapter-utils/execution-target";
+import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
+import { runAdapterExecutionTargetProcess } from "@corpforge/adapter-utils/execution-target";
 import path from "node:path";
 
 const effortFlagSupportCache = new Map<string, Promise<boolean | null>>();
@@ -105,7 +105,7 @@ export async function readClaudeCommandVersion(input: {
   graceSec: number;
 }): Promise<string | null> {
   // Do not cache this probe: an operator may upgrade Claude Code while the
-  // Crewforge server is running, and the next Test/run should recover without
+  // CorpForge server is running, and the next Test/run should recover without
   // requiring a server restart.
   return probeClaudeCommandVersion(input).catch(() => null);
 }

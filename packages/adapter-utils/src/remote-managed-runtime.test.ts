@@ -33,7 +33,7 @@ describe("remote managed runtime", () => {
   const cleanupDirs: string[] = [];
 
   it("stages all files over SSH without Git or cache exclusions and restores the same baseline", async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "crewforge-ssh-plain-"));
+    const root = await mkdtemp(path.join(os.tmpdir(), "corpforge-ssh-plain-"));
     cleanupDirs.push(root);
     await mkdir(path.join(root, "node_modules"));
     await writeFile(path.join(root, ".gitignore"), "node_modules/\n");
@@ -50,7 +50,7 @@ describe("remote managed runtime", () => {
     await prepared.restoreWorkspace();
     expect(restoreWorkspaceFromSshExecution).toHaveBeenCalledWith(expect.objectContaining({
       restoreGitHistory: false, baselineSnapshot: expect.objectContaining({
-        exclude: [".crewforge-runtime", "explicitly-excluded"],
+        exclude: [".corpforge-runtime", "explicitly-excluded"],
         entries: expect.any(Map),
       }),
     }));
@@ -69,7 +69,7 @@ describe("remote managed runtime", () => {
   });
 
   it("restores runtime assets without restoring an in-place SSH workspace", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-remote-runtime-assets-only-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-remote-runtime-assets-only-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const homeDir = path.join(rootDir, "home");
@@ -108,7 +108,7 @@ describe("remote managed runtime", () => {
     expect(prepareWorkspaceForSshExecution).not.toHaveBeenCalled();
     expect(syncDirectoryToSsh).toHaveBeenCalledWith(expect.objectContaining({
       localDir: homeDir,
-      remoteDir: "/app/.crewforge-runtime/codex/home",
+      remoteDir: "/app/.corpforge-runtime/codex/home",
     }));
 
     await prepared.restoreWorkspace();
@@ -116,14 +116,14 @@ describe("remote managed runtime", () => {
     expect(restoreWorkspaceFromSshExecution).not.toHaveBeenCalled();
     expect(runSshCommand).toHaveBeenCalledWith(
       expect.anything(),
-      "base64 < '/app/.crewforge-runtime/codex/home/auth.json'",
+      "base64 < '/app/.corpforge-runtime/codex/home/auth.json'",
       { maxBuffer: 1024 * 1024 },
     );
     expect(restoredAuth).toBe('{"token":"remote"}\n');
   });
 
   it("stages each additional project into its own isolated SSH dir, isolating one failure", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-remote-runtime-additional-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-remote-runtime-additional-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const firstDir = path.join(rootDir, "referenced-first");
@@ -163,21 +163,21 @@ describe("remote managed runtime", () => {
     // Each healthy project staged into its OWN isolated dir under the runtime
     // root; the broken one is skipped, not fatal.
     expect(Object.keys(prepared.additionalSourceDirs).sort()).toEqual(["first", "second"]);
-    expect(prepared.additionalSourceDirs.first).toBe("/app/.crewforge-runtime/codex/project-first");
-    expect(prepared.additionalSourceDirs.second).toBe("/app/.crewforge-runtime/codex/project-second");
+    expect(prepared.additionalSourceDirs.first).toBe("/app/.corpforge-runtime/codex/project-first");
+    expect(prepared.additionalSourceDirs.second).toBe("/app/.corpforge-runtime/codex/project-second");
     expect(prepared.additionalSourceDirs.broken).toBeUndefined();
     expect(syncDirectoryToSsh).toHaveBeenCalledWith(expect.objectContaining({
       localDir: firstDir,
-      remoteDir: "/app/.crewforge-runtime/codex/project-first",
+      remoteDir: "/app/.corpforge-runtime/codex/project-first",
     }));
     expect(syncDirectoryToSsh).toHaveBeenCalledWith(expect.objectContaining({
       localDir: secondDir,
-      remoteDir: "/app/.crewforge-runtime/codex/project-second",
+      remoteDir: "/app/.corpforge-runtime/codex/project-second",
     }));
   });
 
   it("skips an additional project whose localPath is not absolute", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-remote-runtime-relative-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-remote-runtime-relative-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const healthyDir = path.join(rootDir, "referenced-healthy");
@@ -214,7 +214,7 @@ describe("remote managed runtime", () => {
   });
 
   it("passes a project's resolved Git-ignored paths to the SSH exclude list, escaped", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-remote-runtime-ignore-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-remote-runtime-ignore-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const projectDir = path.join(rootDir, "referenced-project");
@@ -257,7 +257,7 @@ describe("remote managed runtime", () => {
   });
 
   it("skips a project whose ignore resolution failed without ever calling syncDirectoryToSsh for it", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-remote-runtime-failed-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-remote-runtime-failed-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const healthyDir = path.join(rootDir, "referenced-healthy");
@@ -293,7 +293,7 @@ describe("remote managed runtime", () => {
   });
 
   it("never leaks a raw absolute path into the remote per-project staging warning", async () => {
-    const rootDir = await mkdtemp(path.join(os.tmpdir(), "crewforge-remote-runtime-redact-"));
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "corpforge-remote-runtime-redact-"));
     cleanupDirs.push(rootDir);
     const workspaceDir = path.join(rootDir, "workspace");
     const failedDir = path.join(rootDir, "referenced-failed");

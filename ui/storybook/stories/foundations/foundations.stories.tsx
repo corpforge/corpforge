@@ -51,9 +51,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="crewforge-story__frame overflow-hidden">
+    <section className="corpforge-story__frame overflow-hidden">
       <div className="border-b border-border px-5 py-4">
-        <div className="crewforge-story__label">{eyebrow}</div>
+        <div className="corpforge-story__label">{eyebrow}</div>
         <h2 className="mt-1 text-xl font-semibold">{title}</h2>
       </div>
       <div className="p-5">{children}</div>
@@ -66,13 +66,13 @@ function FoundationsMatrix() {
   const [boardApproval, setBoardApproval] = useState(true);
 
   return (
-    <div className="crewforge-story">
-      <main className="crewforge-story__inner space-y-6">
-        <section className="crewforge-story__frame p-6">
-          <div className="crewforge-story__label">Foundations</div>
+    <div className="corpforge-story">
+      <main className="corpforge-story__inner space-y-6">
+        <section className="corpforge-story__frame p-6">
+          <div className="corpforge-story__label">Foundations</div>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Primitives and interaction states</h1>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-            A dense pass over the base controls that Crewforge pages use for operational actions, filtering,
+            A dense pass over the base controls that CorpForge pages use for operational actions, filtering,
             approvals, and settings.
           </p>
         </section>
@@ -126,7 +126,7 @@ function FoundationsMatrix() {
           </div>
         </Section>
 
-        <Section eyebrow="Inputs" title="Form controls with real Crewforge copy">
+        <Section eyebrow="Inputs" title="Form controls with real CorpForge copy">
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-4">
               <div className="grid gap-2">
@@ -288,10 +288,10 @@ const meta = {
     docs: {
       description: {
         component:
-          "Foundation stories keep base shadcn/Radix primitives visible in every variant and key interaction state used by Crewforge.",
+          "Foundation stories keep base shadcn/Radix primitives visible in every variant and key interaction state used by CorpForge.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "developer-labs/design"
       ],

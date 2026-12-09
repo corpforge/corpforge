@@ -1,23 +1,23 @@
 sequenceDiagram
     participant User
-    participant Crewforge
+    participant CorpForge
     participant Vault
     participant Supabase
-    User->>Crewforge: Select Supabase method and agent access
+    User->>CorpForge: Select Supabase method and agent access
     alt Hosted MCP browser sign-in
-        Crewforge->>Supabase: Read protected resource and issuer metadata
-        Crewforge->>Supabase: Register instance OAuth client
-        Crewforge->>User: Open authorization URL
+        Corpforge->>Supabase: Read protected resource and issuer metadata
+        Corpforge->>Supabase: Register instance OAuth client
+        Corpforge->>User: Open authorization URL
         User->>Supabase: Choose organization and consent
-        Supabase->>Crewforge: Instance callback with authorization code
-        Crewforge->>Supabase: Exchange code with PKCE
+        Supabase->>CorpForge: Instance callback with authorization code
+        Corpforge->>Supabase: Exchange code with PKCE
     else Personal access token
-        User->>Crewforge: Enter token and optional or required project reference
+        User->>CorpForge: Enter token and optional or required project reference
     end
-    Crewforge->>Vault: Store selected grant credential
-    Crewforge->>Supabase: MCP discovery or native project probe
-    User->>Crewforge: Set action permissions
-    Crewforge->>Crewforge: Authorize agent run and selected grant
-    Crewforge->>Vault: Resolve selected invocation credential
-    Crewforge->>Supabase: Invoke permitted action
-    Crewforge->>Crewforge: Record bounded result and audit
+    Corpforge->>Vault: Store selected grant credential
+    Corpforge->>Supabase: MCP discovery or native project probe
+    User->>CorpForge: Set action permissions
+    Corpforge->>CorpForge: Authorize agent run and selected grant
+    Corpforge->>Vault: Resolve selected invocation credential
+    Corpforge->>Supabase: Invoke permitted action
+    Corpforge->>CorpForge: Record bounded result and audit

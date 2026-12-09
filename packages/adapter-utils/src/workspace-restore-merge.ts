@@ -473,8 +473,8 @@ function nonEmpty(value: string | undefined): string | null {
 /**
  * Resolves the private, instance-scoped root for every directory-merge lock:
  * `<instance root>/locks/directory-merge`. Every process that can mutate one
- * target directory must resolve to the same `CREWFORGE_HOME` and
- * `CREWFORGE_INSTANCE_ID`. That shared resolution is what keeps mutual
+ * target directory must resolve to the same `CORPFORGE_HOME` and
+ * `CORPFORGE_INSTANCE_ID`. That shared resolution is what keeps mutual
  * exclusion true for all five callers of `withDirectoryMergeLock`, including
  * the three Codex credential call sites that never touch a workspace.
  *
@@ -483,7 +483,7 @@ function nonEmpty(value: string | undefined): string | null {
  * so a read-only target parent (the workspace-restore bug) cannot block a
  * lock acquisition.
  *
- * The root reads `CREWFORGE_HOME` and `CREWFORGE_INSTANCE_ID` from `env`, so an
+ * The root reads `CORPFORGE_HOME` and `CORPFORGE_INSTANCE_ID` from `env`, so an
  * environment-parameterized caller (a Codex credential call site that builds
  * its own `env` object instead of reading `process.env`) resolves its lock
  * root under the same instance root as the directory it protects. This never
@@ -507,10 +507,10 @@ function nonEmpty(value: string | undefined): string | null {
  * would follow the symlink) before any caller treats it as the lock root.
  */
 async function resolveDirectoryMergeLockRoot(env: NodeJS.ProcessEnv = process.env): Promise<string> {
-  const { resolveCrewforgeInstanceRootForAdapter } = await import("./server-utils.js");
-  const instanceRoot = resolveCrewforgeInstanceRootForAdapter({
-    homeDir: nonEmpty(env.CREWFORGE_HOME) ?? undefined,
-    instanceId: nonEmpty(env.CREWFORGE_INSTANCE_ID) ?? undefined,
+  const { resolveCorpforgeInstanceRootForAdapter } = await import("./server-utils.js");
+  const instanceRoot = resolveCorpforgeInstanceRootForAdapter({
+    homeDir: nonEmpty(env.CORPFORGE_HOME) ?? undefined,
+    instanceId: nonEmpty(env.CORPFORGE_INSTANCE_ID) ?? undefined,
     env,
   });
   const lockRoot = path.join(instanceRoot, "locks", "directory-merge");
@@ -622,7 +622,7 @@ async function copySnapshotEntry(sourceDir: string, targetDir: string, relative:
   }
   // An interrupted restore must not leave a truncated current file. Keep the
   // incoming tree until its owner records success; exact retries deduplicate.
-  const temporary = path.join(path.dirname(targetPath), `.crewforge-merge-${randomUUID()}`);
+  const temporary = path.join(path.dirname(targetPath), `.corpforge-merge-${randomUUID()}`);
   try {
     await fs.copyFile(sourcePath, temporary, fsConstants.COPYFILE_FICLONE).catch(async () => {
       await fs.copyFile(sourcePath, temporary);
@@ -645,7 +645,7 @@ export async function captureDirectorySnapshot(
   const ignored = workspacePathMatcher(options.ignoredPaths);
   let writer: WorkspaceManifestWriter | null = null;
   try {
-    writer = options.diskBacked ? await createWorkspaceManifest("crewforge-workspace-baseline-") : null;
+    writer = options.diskBacked ? await createWorkspaceManifest("corpforge-workspace-baseline-") : null;
     const memory = new Map<string, SnapshotEntry>();
     for await (const [relative, entry] of walkDirectory(rootDir, exclude, ignored)) {
       if (writer) writer.add("baseline", relative, JSON.stringify(entry));
@@ -686,7 +686,7 @@ export async function captureDirectorySnapshotOffThread(
 export async function selectDirectorySnapshot(snapshot: DirectorySnapshot, options: {
   prefix?: string; omit?: string[]; exclude: string[]; ignoredPaths?: WorkspacePaths;
 }): Promise<DirectorySnapshot> {
-  const writer = await createWorkspaceManifest("crewforge-workspace-baseline-");
+  const writer = await createWorkspaceManifest("corpforge-workspace-baseline-");
   try {
     for (const [relative, entry] of snapshot.entries) {
       if (options.prefix && !relative.startsWith(options.prefix)) continue;

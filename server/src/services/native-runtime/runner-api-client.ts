@@ -105,7 +105,7 @@ function patchFieldHint(operation: RunnerApiOperation): string {
 
 export function runnerApiUrl(operation: RunnerApiOperation, input: RunnerApiCall, context: RunnerApiContext, apiUrl: string): URL {
   const origin = new URL(apiUrl);
-  if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password || origin.search || origin.hash) throw new Error("Invalid configured Crewforge API origin");
+  if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password || origin.search || origin.hash) throw new Error("Invalid configured CorpForge API origin");
   const params = { ...input.pathParams };
   if (operation.path.includes("{companyId}")) params.companyId ??= context.companyId;
   const names = [...operation.path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]);
@@ -155,18 +155,18 @@ export async function readBoundedResponse(response: Response, maxBytes = RUNNER_
 
 /**
  * Page position reported by capped list routes (for example
- * GET /api/companies/{companyId}/issues) through X-Crewforge-Has-More and its
+ * GET /api/companies/{companyId}/issues) through X-Corpforge-Has-More and its
  * sibling headers. Agents never see response headers, so surface it beside the
  * data; otherwise a capped page reads as the complete list.
  */
 export function runnerApiPagination(headers: Headers) {
-  const hasMoreHeader = headers.get("x-crewforge-has-more");
+  const hasMoreHeader = headers.get("x-corpforge-has-more");
   if (hasMoreHeader !== "true" && hasMoreHeader !== "false") return undefined;
   const hasMore = hasMoreHeader === "true";
-  const limit = Number(headers.get("x-crewforge-limit"));
-  const offsetHeader = headers.get("x-crewforge-next-offset");
+  const limit = Number(headers.get("x-corpforge-limit"));
+  const offsetHeader = headers.get("x-corpforge-next-offset");
   const nextOffset = offsetHeader !== null && /^\d+$/.test(offsetHeader) ? Number(offsetHeader) : null;
-  const nextAfterId = hasMore ? headers.get("x-crewforge-next-after-id") : null;
+  const nextAfterId = hasMore ? headers.get("x-corpforge-next-after-id") : null;
   const next = [
     ...(nextAfterId ? [`afterId=${nextAfterId}`] : []),
     ...(nextOffset !== null ? [`offset=${nextOffset}`] : []),
@@ -188,8 +188,8 @@ export async function executeRunnerApi(input: RunnerApiCall, context: RunnerApiC
   input = validated;
   const sensitiveResponse = runnerApiSensitiveResponse(operation.method, operation.path);
   const url = runnerApiUrl(operation, input, context, io.apiUrl);
-  if (!io.token) throw new Error("Crewforge run authentication is unavailable");
-  const headers = new Headers({ Authorization: `Bearer ${io.token}`, "X-Crewforge-Run-Id": context.runId });
+  if (!io.token) throw new Error("CorpForge run authentication is unavailable");
+  const headers = new Headers({ Authorization: `Bearer ${io.token}`, "X-Corpforge-Run-Id": context.runId });
   const textOffset = input.responseText?.offsetBytes ?? 0;
   const textLimit = input.responseText?.limitBytes
     ?? (input.responseText ? io.responseTextPageBytes : undefined) ?? RUNNER_API_INLINE_BYTES;

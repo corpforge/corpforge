@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { CREWFORGE_API_BODY_RULE } from "@crewforge/adapter-utils/server-utils";
+import { CORPFORGE_API_BODY_RULE } from "@corpforge/adapter-utils/server-utils";
 import { describe, expect, it } from "vitest";
 
 // Everything shipped to agents teaches them how to call the API. On Windows a
@@ -54,7 +54,7 @@ describe("shipped request body guidance", () => {
 
   it("never passes a request body to curl as an argument", () => {
     const files = SHIPPED.flatMap((directory) => shippedFiles(directory));
-    expect(files).toContain("skills/crewforge/SKILL.md");
+    expect(files).toContain("skills/corpforge/SKILL.md");
 
     const offenders = files.flatMap((file) =>
       inlineBodyCommands(fs.readFileSync(path.resolve(file), "utf8")).map((line) => `${file}: ${line.trim()}`),
@@ -66,8 +66,8 @@ describe("shipped request body guidance", () => {
   // Windows PowerShell 5.1 pipes text to native programs as ASCII: every accent
   // becomes "?", which is valid UTF-8, so the server can only reject the shapes it recognizes.
   it.each([
-    ["the adapter prompt rule", () => CREWFORGE_API_BODY_RULE],
-    ["the crewforge skill", () => fs.readFileSync("skills/crewforge/SKILL.md", "utf8")],
+    ["the adapter prompt rule", () => CORPFORGE_API_BODY_RULE],
+    ["the corpforge skill", () => fs.readFileSync("skills/corpforge/SKILL.md", "utf8")],
   ])("tells PowerShell agents how to send text in %s", (_name, read) => {
     const guidance = read();
 

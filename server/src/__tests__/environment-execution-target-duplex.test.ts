@@ -20,9 +20,9 @@ vi.mock("../services/plugin-environment-driver.js", async (importActual) => ({
   resolvePluginSandboxProviderDriverById: mockResolvePluginSandboxProviderDriverById,
 }));
 
-import type { EffectiveExecutionCapabilities } from "@crewforge/adapter-utils/execution-target";
-import { createSshCommandManagedRuntimeRunner } from "@crewforge/adapter-utils/ssh";
-import type { Environment, EnvironmentLease } from "@crewforge/shared";
+import type { EffectiveExecutionCapabilities } from "@corpforge/adapter-utils/execution-target";
+import { createSshCommandManagedRuntimeRunner } from "@corpforge/adapter-utils/ssh";
+import type { Environment, EnvironmentLease } from "@corpforge/shared";
 import { resolveEnvironmentExecutionTarget } from "../services/environment-execution-target.js";
 import {
   buildSandboxCapabilityNarrowing,

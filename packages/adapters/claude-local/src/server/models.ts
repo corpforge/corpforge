@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { AdapterModel } from "@crewforge/adapter-utils";
+import type { AdapterModel } from "@corpforge/adapter-utils";
 import { models as DIRECT_MODELS } from "../index.js";
 import { sortClaudeModels } from "./model-order.js";
 import { fetchClaudeCodeModels } from "./sdk-models.js";
@@ -114,7 +114,7 @@ async function fetchAnthropicModels(apiKey: string, baseUrl: string): Promise<Ad
     }
     return dedupeModels(models);
   } catch (error) {
-    console.warn("[crewforge] Claude model discovery failed", {
+    console.warn("[corpforge] Claude model discovery failed", {
       error: error instanceof Error ? error.message : String(error),
     });
     return [];
@@ -124,7 +124,7 @@ async function fetchAnthropicModels(apiKey: string, baseUrl: string): Promise<Ad
 }
 
 function resolveCatalogUrl(): string {
-  const url = process.env.CREWFORGE_CLAUDE_MODELS_CATALOG_URL?.trim();
+  const url = process.env.CORPFORGE_CLAUDE_MODELS_CATALOG_URL?.trim();
   return url && url.length > 0 ? url : PUBLIC_CATALOG_URL;
 }
 
@@ -151,7 +151,7 @@ async function fetchPublicCatalogModels(url: string): Promise<AdapterModel[]> {
     }
     return dedupeModels(models);
   } catch (error) {
-    console.warn("[crewforge] Claude public model catalog failed", {
+    console.warn("[corpforge] Claude public model catalog failed", {
       error: error instanceof Error ? error.message : String(error),
     });
     return [];

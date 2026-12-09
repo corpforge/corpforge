@@ -1,4 +1,4 @@
-import { assertCrewforgeRunnerBinaryConfiguration } from "../native-runtime/native-codex-runner.js";
+import { assertCorpforgeRunnerBinaryConfiguration } from "../native-runtime/native-codex-runner.js";
 import { readNativeWorkspaceMigration, migratedNativeExecutionCwd } from "../native-runtime/native-workspace-migration.js";
 import { resolveProviderApiPlacement } from "../native-runtime/provider-api-placement.js";
 import { readClaimedNativeStopRecovery } from "../native-runtime/native-cancellation-request.js";
@@ -8,7 +8,7 @@ import { measureRunTransaction } from "../execution-transaction-timing.js";
 import { measureRunPhase } from "../execution-preparation-timing.js";
 import {
   ConfigurationIncompleteFailure,
-  type buildCrewforgeWakePayload,
+  type buildCorpforgeWakePayload,
   type createHeartbeatRunPreparation,
 } from "./run-preparation.js";
 import { dotRunnerBroker } from "../dot-runner-broker.js";
@@ -28,15 +28,15 @@ import type { buildExecutionContinuation } from "../execution-continuation.js";
 import type { agentInstructionWorkingCopyService } from "../agent-instruction-working-copies.js";
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { agentHarnessType, CHAT_PROVIDERS } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { agentHarnessType, CHAT_PROVIDERS } from "@corpforge/shared";
 import {
   type agents,
   completionContracts,
   heartbeatRunEvents,
   heartbeatRuns,
   nativeRunFinalizations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import { getStartupTracer } from "../../instrumentation.js";
 import { documentService } from "../documents.js";
 import { managedAgentProfileService } from "../managed-agent-profiles.js";
@@ -64,15 +64,15 @@ import {
 import {
   assertAgentCoreProfileRecoveryBinding,
   assertManagedProfileRecoveryBinding,
-  projectCrewforgeRunnerTaskConfig,
-  resolveCrewforgeRunnerNativeProviderInput,
+  projectCorpforgeRunnerTaskConfig,
+  resolveCorpforgeRunnerNativeProviderInput,
 } from "../native-runtime/provider-profile.js";
 import { readRemoteCodexModelCliVersion } from "../native-runtime/codex-model-fallback.js";
 import {
   describeRunnerdNativeSessionBackend,
   parseNativeExecutionInput,
   type NativeExecutionInput,
-} from "../../vendor/crewforge-runner/index.js";
+} from "../../vendor/corpforge-runner/index.js";
 import { PROVIDER_TRACE_MAX_BYTES } from "../provider-trace-store.js";
 import type { AdapterRuntimeEvent } from "../../adapters/index.js";
 import { parseObject } from "../../adapters/utils.js";
@@ -84,7 +84,7 @@ import { CHAT_CONTROL_RECOVERY_ADMISSION_KEY } from "../chat-control-recovery-st
 import { NATIVE_PREPARATION_FENCING_VERSION } from "../native-runtime/native-active-runs.js";
 import type { issueService } from "../issues.js";
 import { buildPlanReviewContext } from "../plan-review-context.js";
-import { normalizeCrewforgeWakePayload, selectCrewforgeTaskMarkdown } from "@crewforge/adapter-utils/server-utils";
+import { normalizeCorpforgeWakePayload, selectCorpforgeTaskMarkdown } from "@corpforge/adapter-utils/server-utils";
 import type { ProviderResourceDisposition } from "../environment-runtime.js";
 import { stageNativeRuntimeSkillAssets, bindStagedNativeRuntimeSkillAssets } from "../native-runtime/runtime-skill-preservation.js";
 
@@ -111,7 +111,7 @@ export interface HeartbeatRuntimeSelectionInput {
     executionContinuation: Awaited<ReturnType<typeof buildExecutionContinuation>> | null;
     safeWakeComments: Parameters<typeof nativeCompletionRequestsWithSources>[0];
     safeWakeCommentContext: { id: string; body: string } | null;
-    crewforgeWakePayload: Awaited<ReturnType<typeof buildCrewforgeWakePayload>>;
+    corpforgeWakePayload: Awaited<ReturnType<typeof buildCorpforgeWakePayload>>;
     acceptedPlanContinuationWake: boolean;
   };
   session: {
@@ -222,7 +222,7 @@ export function resolveNativeSandboxLifecycle(input: {
   } | null;
 }): NativeSandboxLifecycle | null {
   if (
-    input.adapterType !== "crewforge_runner" ||
+    input.adapterType !== "corpforge_runner" ||
     input.target?.kind !== "remote" ||
     input.target.transport !== "sandbox"
   )
@@ -312,7 +312,7 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
   const { run, agent, nativeRuntimeResolution, issuesSvc, runtimeEnv, beforeNativeRuntimeSelection, onAdapterEvent,
     onNativeLifecycleSelected, onProviderResourceDisposition, onNativeOwnershipHeld, stopControllerLease } = input;
   const { issueRef, issueContext, context, executionContinuation, safeWakeComments, safeWakeCommentContext,
-    crewforgeWakePayload, acceptedPlanContinuationWake } = input.task;
+    corpforgeWakePayload, acceptedPlanContinuationWake } = input.task;
   const { persistedNativeExecutionInput, persistedRunnerProfile, taskSessionCredentialCompatible, taskSessionDecodedParams,
     taskSessionForRun, isFailedChatRunRetry, getFreshSessionHandoff } = input.session;
   const { persistedExecutionWorkspace, executionWorkspace, executionTarget, activeEnvironmentLease, isDotRun, projectRepositoryPaths } = input.workspace;
@@ -329,12 +329,12 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
     if (!issueRef) {
       throw new Error("native_runtime_ineligible: issue is required");
     }
-    if (run.runtimeMode !== "native" && agent.adapterType === "crewforge_runner"
+    if (run.runtimeMode !== "native" && agent.adapterType === "corpforge_runner"
       && executionTarget?.kind !== "remote"
       && nativeRuntimeResolution.profile.backend !== "cursor_cloud_api"
       && nativeRuntimeResolution.profile.backend !== "claude_managed_agents_api"
       && nativeRuntimeResolution.profile.backend !== "aws_agentcore_harness_api") {
-      assertCrewforgeRunnerBinaryConfiguration();
+      assertCorpforgeRunnerBinaryConfiguration();
     }
     const nativeExecutionWorkspaceId =
       persistedNativeExecutionInput?.provider.kind === "cursor_cloud"
@@ -386,14 +386,14 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
             : [],
         {
           requiredFullWakeCommentCount:
-            crewforgeWakePayload?.fallbackFetchNeeded === true &&
+            corpforgeWakePayload?.fallbackFetchNeeded === true &&
             CHAT_PROVIDERS.some(
               (provider) =>
                 provider ===
-                crewforgeWakePayload.externalChatProvider,
+                corpforgeWakePayload.externalChatProvider,
             ) &&
-            Array.isArray(crewforgeWakePayload.commentIds)
-              ? crewforgeWakePayload.commentIds.length
+            Array.isArray(corpforgeWakePayload.commentIds)
+              ? corpforgeWakePayload.commentIds.length
               : undefined,
         },
       );
@@ -766,27 +766,27 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
         || nativeRuntimeResolution.profile.backend === "opencode_server"
         || (nativeRuntimeResolution.profile.backend === "acpx_runtime"
           && parseObject(agent.adapterConfig).acpxAgent === "copilot")
-        ? projectCrewforgeRunnerTaskConfig(
+        ? projectCorpforgeRunnerTaskConfig(
             nativeRuntimeResolution.profile.backend,
             agent.adapterConfig,
             issueAssigneeOverrides?.adapterConfig,
             managedAiRuntime ? readNonEmptyString(resolvedConfig.model) ?? undefined : undefined,
           )
         : agent.adapterConfig;
-      const requestedNativeProvider = resolveCrewforgeRunnerNativeProviderInput({
+      const requestedNativeProvider = resolveCorpforgeRunnerNativeProviderInput({
         companyId: agent.companyId,
         backend: nativeRuntimeResolution.profile.backend,
         adapterConfig: nativeProviderConfig, managedProfile, agentCoreProfile, dotBinding, museBinding,
       });
-      const codexCliVersion = agent.adapterType === "crewforge_runner" && requestedNativeProvider.provider === "codex"
+      const codexCliVersion = agent.adapterType === "corpforge_runner" && requestedNativeProvider.provider === "codex"
         ? await measureRunPhase("runtime_selection.codex_cli_version", () => readRemoteCodexModelCliVersion({
             model: requestedNativeProvider.model,
             target: executionTarget,
-            remoteCodexPath: runtimeEnv.CREWFORGE_RUNNER_REMOTE_CODEX_PATH,
-            remoteCodexNpmSpec: runtimeEnv.CREWFORGE_RUNNER_REMOTE_CODEX_NPM_SPEC,
+            remoteCodexPath: runtimeEnv.CORPFORGE_RUNNER_REMOTE_CODEX_PATH,
+            remoteCodexNpmSpec: runtimeEnv.CORPFORGE_RUNNER_REMOTE_CODEX_NPM_SPEC,
           })) : null;
       const nativeProvider = codexCliVersion
-        ? resolveCrewforgeRunnerNativeProviderInput({
+        ? resolveCorpforgeRunnerNativeProviderInput({
             companyId: agent.companyId,
             backend: nativeRuntimeResolution.profile.backend,
             adapterConfig: nativeProviderConfig, codexCliVersion, managedProfile, agentCoreProfile, dotBinding, museBinding,
@@ -808,7 +808,7 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
               issue: nativeReviewRequest ? { ...issueRef, title: `Review: ${issueRef.title}`, description: nativeReviewRequest } : issueRef,
               taskPrompt: [
                 nativeReviewRequest ?? readNonEmptyString(
-                  selectCrewforgeTaskMarkdown(context, {
+                  selectCorpforgeTaskMarkdown(context, {
                     resumedSession: false,
                     includeCommunicationGuidance: false,
                   }),
@@ -818,10 +818,10 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
                   ? `## Project repositories\nThe task workspace also contains these editable Git repositories:\n${projectRepositoryPaths.map((repo) => `- ${repo}`).join("\n")}`
                   : null,
               ].filter(Boolean).join("\n\n"),
-              initialCommunicationGuidance: nativeReviewRequest ? null : readNonEmptyString(context.crewforgeTaskCommunicationGuidance),
-              wakePayload: context.crewforgeWake,
-              caseContext: nativeReviewRequest ? null : context.crewforgeCase as CaseExecutionContext | undefined,
-              turnContext: context.crewforgeTurnContext,
+              initialCommunicationGuidance: nativeReviewRequest ? null : readNonEmptyString(context.corpforgeTaskCommunicationGuidance),
+              wakePayload: context.corpforgeWake,
+              caseContext: nativeReviewRequest ? null : context.corpforgeCase as CaseExecutionContext | undefined,
+              turnContext: context.corpforgeTurnContext,
               githubInstructionSkillKeys: runScopedMentionedSkillKeys,
               resumedSession,
               previousTurn: (() => {
@@ -829,13 +829,13 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
                 try {
                   const previousInput = parseNativeExecutionInput(parseObject(previousNativeRun.runnerProfileJson).nativeExecutionInput);
                   const previousTask = previousInput.task;
-                  const previousWake = normalizeCrewforgeWakePayload(parseObject(previousNativeRun.contextSnapshot).crewforgeWake);
+                  const previousWake = normalizeCorpforgeWakePayload(parseObject(previousNativeRun.contextSnapshot).corpforgeWake);
                   const githubReviewConfigurationKeys = previousWake?.githubReviewConfigurations.map((config) => config.key);
-                  if (crewforgeWakePayload?.externalChatProvider || previousWake?.externalChatProvider) {
+                  if (corpforgeWakePayload?.externalChatProvider || previousWake?.externalChatProvider) {
                     // External native inputs use a neutral task title. Compare
                     // the saved canonical brief so old provider text is not
                     // repeated as a change, while genuine edits still arrive.
-                    const savedIssue = parseObject(parseObject(previousNativeRun.contextSnapshot).crewforgeIssue);
+                    const savedIssue = parseObject(parseObject(previousNativeRun.contextSnapshot).corpforgeIssue);
                     if (savedIssue.id !== issueRef.id || typeof savedIssue.title !== "string" ||
                       (savedIssue.description !== null && typeof savedIssue.description !== "string")) return null;
                     return { runId: previousNativeRun.id, task: { title: savedIssue.title, description: savedIssue.description },
@@ -851,7 +851,7 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
               conversationMode: context.conversationMode === true,
               agentId: agent.id,
               workspace: {
-                // Projectless crewforge_runner tasks still have a resolved local cwd. Bind that
+                // Projectless corpforge_runner tasks still have a resolved local cwd. Bind that
                 // transient workspace to the run id so the native input remains durable and replayable
                 // without fabricating a project-scoped execution_workspaces row.
                 id: nativeExecutionWorkspaceId,
@@ -931,18 +931,18 @@ export async function selectHeartbeatRuntime(db: Db, input: HeartbeatRuntimeSele
         sandboxResource: nativeSandboxLifecycle.sandboxResource,
       });
       const selectedLifecycleSpan = getStartupTracer(
-        "crewforge.environment-lifecycle",
+        "corpforge.environment-lifecycle",
       ).startSpan("sandbox.lifecycle.selected", {
         attributes: {
-          "crewforge.native.span.provider": nativeExecution.provider.kind,
-          "crewforge.native.span.harness":
+          "corpforge.native.span.provider": nativeExecution.provider.kind,
+          "corpforge.native.span.harness":
             nativeExecution.session.driverKind,
-          "crewforge.native.span.lifecycle_mode":
+          "corpforge.native.span.lifecycle_mode":
             nativeExecution.session.lifecyclePolicy.mode,
-          "crewforge.native.span.sandbox_resource":
+          "corpforge.native.span.sandbox_resource":
             nativeSandboxLifecycle.sandboxResource,
-          "crewforge.native.span.outcome": "selected",
-          "crewforge.native.span.bytes_transferred": 0,
+          "corpforge.native.span.outcome": "selected",
+          "corpforge.native.span.bytes_transferred": 0,
         },
       });
       selectedLifecycleSpan.end();

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { createDb } from "@crewforge/db";
+import type { createDb } from "@corpforge/db";
 
 type Db = ReturnType<typeof createDb>;
 

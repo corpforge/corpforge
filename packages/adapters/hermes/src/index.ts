@@ -1,8 +1,8 @@
 /**
- * Hermes Agent adapter for Crewforge.
+ * Hermes Agent adapter for CorpForge.
  *
  * Runs Hermes Agent (https://github.com/NousResearch/hermes-agent)
- * as a managed employee in a Crewforge company. Hermes Agent is a
+ * as a managed employee in a CorpForge company. Hermes Agent is a
  * full-featured AI agent with 30+ native tools, persistent memory,
  * skills, session persistence, and MCP support.
  *
@@ -13,7 +13,7 @@ import type {
   AdapterRuntimeCommandSpec,
   AdapterSessionManagement,
   ServerAdapterModule,
-} from "@crewforge/adapter-utils";
+} from "@corpforge/adapter-utils";
 
 import { ADAPTER_TYPE, ADAPTER_LABEL } from "./shared/constants.js";
 import {
@@ -40,7 +40,7 @@ export {
 /**
  * Models available through Hermes Agent.
  *
- * Hermes supports any model via any provider. The Crewforge UI should
+ * Hermes supports any model via any provider. The CorpForge UI should
  * prefer detectModel() plus manual entry over curated placeholder models,
  * since Hermes availability depends on the user's local configuration.
  */
@@ -67,7 +67,7 @@ function getRuntimeCommandSpec(config: Record<string, unknown>): AdapterRuntimeC
 }
 
 /**
- * Documentation shown in the Crewforge UI when configuring a Hermes agent.
+ * Documentation shown in the CorpForge UI when configuring a Hermes agent.
  */
 export const agentConfigurationDoc = `# Hermes Agent Configuration
 
@@ -99,7 +99,7 @@ tools, persistent memory, session persistence, skills, and MCP support.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| cwd | string | (assigned task workspace) | Absolute working directory override; otherwise use Crewforge's resolved task workspace |
+| cwd | string | (assigned task workspace) | Absolute working directory override; otherwise use CorpForge's resolved task workspace |
 | persistSession | boolean | true | Resume sessions across heartbeats |
 | worktreeMode | boolean | false | Use git worktree for isolated changes |
 | checkpoints | boolean | false | Enable filesystem checkpoints |
@@ -114,7 +114,7 @@ tools, persistent memory, session persistence, skills, and MCP support.
 | env | object | {} | Extra environment variables |
 | promptTemplate | string | (default) | Custom prompt template with {{variable}} placeholders |
 
-Managed \`instructionsFilePath\` bundles and standard Crewforge API guidance use
+Managed \`instructionsFilePath\` bundles and standard CorpForge API guidance use
 Hermes's native \`HERMES_EPHEMERAL_SYSTEM_PROMPT\` overlay on every run, including
 resume and reset. They are applied at request time and are not appended to user
 history. The query keeps current runtime identity, wake/task content, and custom
@@ -122,34 +122,34 @@ templates. Use a Hermes CLI that supports this environment hook. An explicit
 overlay in \`env\` is preserved; the hook takes precedence over Hermes's configured
 profile personality/system prompt.
 
-## Hermes-Originated Crewforge Tasks
+## Hermes-Originated CorpForge Tasks
 
-This adapter package also ships a Hermes-facing Crewforge task bridge skill:
-\`crewforge-task-bridge\`. Use it when a user starts in Hermes and asks Hermes
-to create, comment on, update, or list Crewforge tasks.
+This adapter package also ships a Hermes-facing CorpForge task bridge skill:
+\`corpforge-task-bridge\`. Use it when a user starts in Hermes and asks Hermes
+to create, comment on, update, or list CorpForge tasks.
 
 Configure credentials through Hermes env/profile secrets, never in prompt text:
 
-- \`CREWFORGE_API_URL\` - Crewforge base URL, with or without \`/api\`
-- \`CREWFORGE_BRIDGE_API_KEY\` - Crewforge agent API key created with \`scope.kind = "task_bridge"\`
-- optional fallback \`CREWFORGE_API_KEY\` - must still be a task_bridge key, never a normal claimed agent key
-- optional \`CREWFORGE_COMPANY_ID\`, \`CREWFORGE_AGENT_ID\`, and \`CREWFORGE_RUN_ID\`
+- \`CORPFORGE_API_URL\` - CorpForge base URL, with or without \`/api\`
+- \`CORPFORGE_BRIDGE_API_KEY\` - CorpForge agent API key created with \`scope.kind = "task_bridge"\`
+- optional fallback \`CORPFORGE_API_KEY\` - must still be a task_bridge key, never a normal claimed agent key
+- optional \`CORPFORGE_COMPANY_ID\`, \`CORPFORGE_AGENT_ID\`, and \`CORPFORGE_RUN_ID\`
 
 The bridge is separate from adapter execution:
 
-- \`hermes_local\` means Crewforge shells out to local \`hermes chat\`.
-- \`hermes_gateway\` means Crewforge wakes remote Hermes through Hermes's API server.
-- \`crewforge-task-bridge\` means Hermes calls Crewforge's REST API to manage tasks.
+- \`hermes_local\` means CorpForge shells out to local \`hermes chat\`.
+- \`hermes_gateway\` means CorpForge wakes remote Hermes through Hermes's API server.
+- \`corpforge-task-bridge\` means Hermes calls CorpForge's REST API to manage tasks.
 
 Create task bridge keys with a parent issue or project boundary. Do not expose
-normal claimed Crewforge agent API keys to internet-facing Hermes chat/webhook
+normal claimed CorpForge agent API keys to internet-facing Hermes chat/webhook
 task-bridge surfaces.
 
 ## Available Template Variables
 
-- \`{{agentId}}\` — Crewforge agent ID
+- \`{{agentId}}\` — CorpForge agent ID
 - \`{{agentName}}\` — Agent display name
-- \`{{companyId}}\` — Crewforge company ID
+- \`{{companyId}}\` — CorpForge company ID
 - \`{{companyName}}\` — Company display name
 - \`{{runId}}\` — Current heartbeat run ID
 - \`{{taskId}}\` — Current task/issue ID (if assigned)
@@ -159,7 +159,7 @@ task-bridge surfaces.
 `;
 
 /**
- * External adapter plugin entrypoint expected by Crewforge's adapter manager.
+ * External adapter plugin entrypoint expected by CorpForge's adapter manager.
  */
 export function createServerAdapter(): ServerAdapterModule {
   return {

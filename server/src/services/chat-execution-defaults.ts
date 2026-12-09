@@ -1,5 +1,5 @@
-import { chatExecutionDefaultsSchema, type ChatExecutionDefaults } from "@crewforge/shared";
-import { type Db, projects } from "@crewforge/db";
+import { chatExecutionDefaultsSchema, type ChatExecutionDefaults } from "@corpforge/shared";
+import { type Db, projects } from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
 import { projectReadSqlCondition, type AuthorizationActor } from "./authorization.js";
 import { executionWorkspaceService } from "./execution-workspaces.js";

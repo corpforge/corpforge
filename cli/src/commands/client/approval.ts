@@ -6,7 +6,7 @@ import {
   resubmitApprovalSchema,
   type Approval,
   type ApprovalComment,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   addCommonClientOptions,
   apiPath,

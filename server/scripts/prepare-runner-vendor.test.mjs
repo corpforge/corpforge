@@ -13,7 +13,7 @@ import {
   buildInputsStampPath,
   readBuildInputsStamp,
   recordRunnerBuild,
-} from "../../packages/crewforge-runner/scripts/build-inputs.mjs";
+} from "../../packages/corpforge-runner/scripts/build-inputs.mjs";
 import {
   FORCE_REBUILD_VARIABLE,
   RUNNER_VENDOR_BUILD_COMMAND,
@@ -26,9 +26,9 @@ import {
 const execFileAsync = promisify(execFile);
 const prepareScript = fileURLToPath(new URL("./prepare-runner-vendor.mjs", import.meta.url));
 const recordScript = fileURLToPath(
-  new URL("../../packages/crewforge-runner/scripts/record-build-inputs.mjs", import.meta.url),
+  new URL("../../packages/corpforge-runner/scripts/record-build-inputs.mjs", import.meta.url),
 );
-const executable = process.platform === "win32" ? "crewforge-runnerd.exe" : "crewforge-runnerd";
+const executable = process.platform === "win32" ? "corpforge-runnerd.exe" : "corpforge-runnerd";
 
 const roots = [];
 
@@ -50,17 +50,17 @@ function makeRepo() {
     "pnpm-workspace.yaml": "packages:\n  - packages/*\n  - server\n",
     "tsconfig.base.json": "{}\n",
     "patches/acpx@0.13.1.patch": "--- a\n+++ b\n",
-    "server/package.json": '{"name":"@crewforge/server"}\n',
-    "packages/crewforge-runner/package.json": '{"name":"@crewforge/crewforge-runner"}\n',
-    "packages/crewforge-runner/src/index.ts": "export const one = 1;\n",
-    "packages/crewforge-runner/dist/index.js": "export const one = 1;\n",
-    "packages/crewforge-runner/dist/live/index.js": "export {};\n",
-    "packages/crewforge-runner/dist/testing.js": "export {};\n",
-    "packages/crewforge-runner/dist/cli/acpx-runtime-sidecar.cjs": "module.exports = {};\n",
-    [`packages/crewforge-runner/dist/bin/${executable}`]: "binary\n",
-    "packages/crewforge-eval-kernel/src/index.ts": "export const kernel = 1;\n",
+    "server/package.json": '{"name":"@corpforge/server"}\n',
+    "packages/corpforge-runner/package.json": '{"name":"@corpforge/corpforge-runner"}\n',
+    "packages/corpforge-runner/src/index.ts": "export const one = 1;\n",
+    "packages/corpforge-runner/dist/index.js": "export const one = 1;\n",
+    "packages/corpforge-runner/dist/live/index.js": "export {};\n",
+    "packages/corpforge-runner/dist/testing.js": "export {};\n",
+    "packages/corpforge-runner/dist/cli/acpx-runtime-sidecar.cjs": "module.exports = {};\n",
+    [`packages/corpforge-runner/dist/bin/${executable}`]: "binary\n",
+    "packages/corpforge-eval-kernel/src/index.ts": "export const kernel = 1;\n",
   });
-  const packageRoot = path.join(repoRoot, "packages", "crewforge-runner");
+  const packageRoot = path.join(repoRoot, "packages", "corpforge-runner");
   return { repoRoot, packageRoot };
 }
 
@@ -132,9 +132,9 @@ describe("resolvePnpmInvocation", () => {
 
 describe("prepareRunnerVendor", () => {
   it("still runs the Runner build the server build has always run", () => {
-    // The Dockerfile's standalone `pnpm --filter @crewforge/server build`
+    // The Dockerfile's standalone `pnpm --filter @corpforge/server build`
     // depends on this exact command producing a current vendored Runner.
-    expect(RUNNER_VENDOR_BUILD_COMMAND).toBe("pnpm --filter @crewforge/crewforge-runner build");
+    expect(RUNNER_VENDOR_BUILD_COMMAND).toBe("pnpm --filter @corpforge/corpforge-runner build");
   });
 
   it("skips the rebuild when the recorded build is current and reports the check time", () => {
@@ -233,7 +233,7 @@ describe("prepareRunnerVendor", () => {
     expect(readBuildInputsStamp(buildInputsStampPath(packageRoot))).toBeNull();
   });
 
-  it("rebuilds a current build when CREWFORGE_RUNNER_VENDOR_REBUILD=1", () => {
+  it("rebuilds a current build when CORPFORGE_RUNNER_VENDOR_REBUILD=1", () => {
     const { repoRoot, packageRoot } = makeRepo();
     recordCurrentBuild({ repoRoot, packageRoot });
     let runs = 0;
@@ -285,7 +285,7 @@ describe("prepareRunnerVendor", () => {
       const calls = () => readFileSync(argvLog, "utf8").split("\n").filter(Boolean);
 
       const first = await run();
-      expect(calls()).toEqual(["--filter @crewforge/crewforge-runner build"]);
+      expect(calls()).toEqual(["--filter @corpforge/corpforge-runner build"]);
       expect(first.stdout).toMatch(/action:rebuild,reason:no_stamp,/);
       expect(assessRunnerBuild({ repoRoot, packageRoot }).current).toBe(true);
 

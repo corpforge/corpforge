@@ -4,7 +4,7 @@ import {
   recommendedDefaultsForApp,
   suggestedAskFirstReasons,
   type ConnectToolAppResult,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 /**
  * Which of a fresh connection's actions start behind a human approval (PAP-659

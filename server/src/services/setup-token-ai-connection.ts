@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { adapterAuthSessions, type Db } from "@crewforge/db";
-import type { AgentAdapterType } from "@crewforge/shared";
+import { adapterAuthSessions, type Db } from "@corpforge/db";
+import type { AgentAdapterType } from "@corpforge/shared";
 import { forbidden } from "../errors.js";
 import { aiConnectionService } from "./ai-connections.js";
 import {

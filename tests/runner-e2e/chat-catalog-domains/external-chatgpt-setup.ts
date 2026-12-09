@@ -115,11 +115,11 @@ export function gradeChatgptSetup(value: unknown) {
       r.boundMcpComment === true &&
       r.zeroNativeAdmissions === true &&
       chatgptConsentDisclosure(
-        r.requestedScopes?.includes("crewforge:configure") === true,
+        r.requestedScopes?.includes("corpforge:configure") === true,
         r.consentWording,
         r.configureDisclosed,
       ),
-    "The selected human really uses ChatGPT's private custom-app UI and submits the actual Crewforge OAuth consent; an operator acknowledgement or generic MCP client alone is insufficient.",
+    "The selected human really uses ChatGPT's private custom-app UI and submits the actual CorpForge OAuth consent; an operator acknowledgement or generic MCP client alone is insufficient.",
   );
 
   c.add(
@@ -130,8 +130,8 @@ export function gradeChatgptSetup(value: unknown) {
       grant.companyId === o.companyId &&
       !grant.revokedAt &&
       /^(?:ChatGPT|OpenAI|OpenAI ChatGPT)$/i.test(grant.clientName) &&
-      grant.scopes.includes("crewforge:read") &&
-      grant.scopes.includes("crewforge:write") &&
+      grant.scopes.includes("corpforge:read") &&
+      grant.scopes.includes("corpforge:write") &&
       exactAcceptedChatgptScopes(
         r?.requestedScopes,
         grant.scopes,
@@ -171,7 +171,7 @@ export function gradeChatgptSetup(value: unknown) {
         r.configureDisclosed,
       ) &&
       calls[0]!.details?.clientId === authorized.details?.clientId &&
-      calls[0]!.details?.operation === "crewforge_add_comment" &&
+      calls[0]!.details?.operation === "corpforge_add_comment" &&
       calls[0]!.details?.requestId === r.clientRequestId &&
       !!comment &&
       comment.id === r.commentId &&
@@ -210,7 +210,7 @@ export const chatgptSetupCase = definition(
       setup = await ctx.input.api.get<McpConnectionSetup>("/api/mcp/setup");
     if (
       !setup.enabled ||
-      setup.serverUrl !== `${origin.publicOrigin}/mcp/crewforge`
+      setup.serverUrl !== `${origin.publicOrigin}/mcp/corpforge`
     )
       throw new Error(
         "Setup blocker: actual named ChatGPT setup does not advertise its validated owned HTTPS resource",

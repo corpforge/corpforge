@@ -25,7 +25,7 @@ let originalNodeEnv: string | undefined;
 function createPluginPackage(source = "export default {};\n") {
   const packageRoot = path.join(
     tmpdir(),
-    `crewforge-plugin-ui-static-${randomUUID()}`,
+    `corpforge-plugin-ui-static-${randomUUID()}`,
   );
   const uiDir = path.join(packageRoot, "dist", "ui");
   mkdirSync(uiDir, { recursive: true });
@@ -37,13 +37,13 @@ function createPluginPackage(source = "export default {};\n") {
 function readyPlugin(packageRoot: string) {
   mockRegistry.getById.mockResolvedValue({
     id: pluginId,
-    pluginKey: "crewforge.example",
-    packageName: "crewforge-plugin-example",
+    pluginKey: "corpforge.example",
+    packageName: "corpforge-plugin-example",
     packagePath: packageRoot,
     version: "1.0.0",
     status: "ready",
     manifestJson: {
-      id: "crewforge.example",
+      id: "corpforge.example",
       entrypoints: {
         ui: "./dist/ui",
       },

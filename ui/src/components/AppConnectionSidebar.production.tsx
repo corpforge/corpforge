@@ -1,7 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { humanizeConnectionDisplayName } from "@crewforge/shared";
-import type { ToolApplication, ToolConnection } from "@crewforge/shared";
+import { humanizeConnectionDisplayName } from "@corpforge/shared";
+import type { ToolApplication, ToolConnection } from "@corpforge/shared";
 import { Link } from "@/lib/router";
 import { toolsApi } from "@/api/tools";
 import { useCompany } from "@/context/CompanyContext";

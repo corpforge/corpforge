@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { Agent, CompanySecret, EnvBinding, Project, RoutineVariable } from "@crewforge/shared";
+import type { Agent, CompanySecret, EnvBinding, Project, RoutineVariable } from "@corpforge/shared";
 import { Code2, FileText, ListPlus, RotateCcw, Table2 } from "lucide-react";
 import { EnvironmentVariablesEditor } from "@/components/environment-variables-editor";
 import { ExecutionParticipantPicker } from "@/components/ExecutionParticipantPicker";
@@ -20,7 +20,7 @@ import { ScheduleEditor, describeSchedule } from "@/components/ScheduleEditor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { buildExecutionPolicy } from "@/lib/issue-execution-policy";
-import { createIssue, storybookAgents } from "../../fixtures/crewforgeData";
+import { createIssue, storybookAgents } from "../../fixtures/corpforgeData";
 
 function Section({
   eyebrow,
@@ -34,9 +34,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="crewforge-story__frame overflow-hidden">
+    <section className="corpforge-story__frame overflow-hidden">
       <div className="border-b border-border px-5 py-4">
-        <div className="crewforge-story__label">{eyebrow}</div>
+        <div className="corpforge-story__label">{eyebrow}</div>
         <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold">{title}</h2>
@@ -78,8 +78,8 @@ function StatePanel({
 
 function StoryShell({ children }: { children: ReactNode }) {
   return (
-    <div className="crewforge-story">
-      <main className="crewforge-story__inner space-y-6">{children}</main>
+    <div className="corpforge-story">
+      <main className="corpforge-story__inner space-y-6">{children}</main>
     </div>
   );
 }
@@ -103,7 +103,7 @@ Tooling: lean on [/react-perf-optimizer](skill://skill-react-perf?s=react-perf-o
 const shouldRun = issue.status === "in_progress" && issue.companyId === company.id;
 \`\`\`
 
-See [the implementation notes](https://github.com/enrik-0/crewforge).`;
+See [the implementation notes](https://github.com/corpforge/corpforge).`;
 
 const editorMentions: MentionOption[] = [
   { id: "agent-codex", name: "CodexCoder", kind: "agent", agentId: "agent-codex", agentIcon: "code" },
@@ -133,7 +133,7 @@ const adapterSchema: JsonSchemaNode = {
       type: "string",
       title: "API key",
       format: "secret-ref",
-      description: "Stored with the active Crewforge secret provider.",
+      description: "Stored with the active CorpForge secret provider.",
     },
     concurrency: {
       type: "integer",
@@ -181,7 +181,7 @@ const validAdapterValues = {
   concurrency: 2,
   dryRun: true,
   notes: "Use the project worktree and post a concise task update before handoff.",
-  allowedCommands: ["pnpm --filter @crewforge/ui typecheck", "pnpm build-storybook"],
+  allowedCommands: ["pnpm --filter @corpforge/ui typecheck", "pnpm build-storybook"],
   advanced: { timeoutSeconds: 900, requireApproval: false },
 };
 
@@ -209,7 +209,7 @@ const storybookSecrets: CompanySecret[] = [
 	    name: "OPENAI_API_KEY",
 	    provider: "local_encrypted",
 	    status: "active",
-	    managedMode: "crewforge_managed",
+	    managedMode: "corpforge_managed",
 	    externalRef: null,
 	    providerConfigId: null,
 	    providerMetadata: null,
@@ -233,7 +233,7 @@ const storybookSecrets: CompanySecret[] = [
 	    name: "GITHUB_TOKEN",
 	    provider: "local_encrypted",
 	    status: "active",
-	    managedMode: "crewforge_managed",
+	    managedMode: "corpforge_managed",
 	    externalRef: null,
 	    providerConfigId: null,
 	    providerMetadata: null,
@@ -259,7 +259,7 @@ const routineVariables: RoutineVariable[] = [
     name: "repo",
     label: "Repository",
     type: "text",
-    defaultValue: "enrik-0/crewforge",
+    defaultValue: "corpforge/corpforge",
     required: true,
     options: [],
   },
@@ -295,7 +295,7 @@ const storybookProject: Project = {
   urlKey: "board-ui",
   goalId: "goal-company",
   goalIds: ["goal-company"],
-  goals: [{ id: "goal-company", title: "We're building Crewforge" }],
+  goals: [{ id: "goal-company", title: "We're building CorpForge" }],
   name: "Board UI",
   description: "Control-plane interface, Storybook review surfaces, and operator workflows.",
   status: "in_progress",
@@ -309,13 +309,13 @@ const storybookProject: Project = {
   executionWorkspacePolicy: null,
   codebase: {
     workspaceId: "workspace-board-ui",
-    repoUrl: "https://github.com/enrik-0/crewforge",
+    repoUrl: "https://github.com/corpforge/corpforge",
     repoRef: "master",
     defaultRef: "master",
-    repoName: "crewforge",
-    localFolder: "/Users/dotta/crewforge",
-    managedFolder: "crewforge",
-    effectiveLocalFolder: "/Users/dotta/crewforge",
+    repoName: "corpforge",
+    localFolder: "/Users/dotta/corpforge",
+    managedFolder: "corpforge",
+    effectiveLocalFolder: "/Users/dotta/corpforge",
     origin: "local_folder",
   },
   workspaces: [],
@@ -638,11 +638,11 @@ function PickerGallery() {
 function FormsEditorsShowcase() {
   return (
     <StoryShell>
-      <section className="crewforge-story__frame p-6">
+      <section className="corpforge-story__frame p-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
-            <div className="crewforge-story__label">Forms and editors</div>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Crewforge form controls under realistic state</h1>
+            <div className="corpforge-story__label">Forms and editors</div>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight">CorpForge form controls under realistic state</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
               Dense control-plane forms need to hold empty, filled, validation, and disabled states without losing scan
               speed. These fixtures keep the components reviewable outside production routes.
@@ -718,10 +718,10 @@ const meta = {
     docs: {
       description: {
         component:
-          "Fixture-backed stories for Crewforge form controls, markdown editors, inline editors, schedule controls, runtime-variable dialogs, and selection pickers.",
+          "Fixture-backed stories for CorpForge form controls, markdown editors, inline editors, schedule controls, runtime-variable dialogs, and selection pickers.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "developer-labs/design"
       ],
@@ -749,7 +749,7 @@ export const RoutineRunVariablesDialogOpen: Story = {
 };
 
 const foldCurtainLongMarkdown = [
-  "# crewforge-bench",
+  "# corpforge-bench",
   "",
   "Ship criteria for the benchmark harness — these notes are intentionally lengthy so the fold-curtain clips them.",
   "",

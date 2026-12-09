@@ -159,11 +159,11 @@ describe("SidebarAccountMenu", () => {
     const commit = "8751e2de4626ff5e7355fe28b30509991cfff920";
 
     it.each([
-      ["crewforge.staging.crewforge.app", true],
-      ["another.staging.crewforge.app", true],
-      ["crewforge.crewforge.app", false],
+      ["corpforge.staging.corpforge.app", true],
+      ["another.staging.corpforge.app", true],
+      ["corpforge.corpforge.app", false],
       ["localhost", false],
-      ["crewforge.staging.crewforge.app.example.com", false],
+      ["corpforge.staging.corpforge.app.example.com", false],
     ])("shows the running SHA only on staging: %s", async (hostname, visible) => {
       vi.stubGlobal("location", new URL(`https://${hostname}`));
       mockHealthApi.get.mockResolvedValue({ status: "ok", commit });
@@ -185,7 +185,7 @@ describe("SidebarAccountMenu", () => {
       if (visible) {
         expect(label?.textContent).toBe("SHA 8751e2d");
         expect(label?.previousElementSibling?.textContent).toBe("jane@example.com");
-        expect(label?.getAttribute("href")).toBe(`https://github.com/enrik-0/crewforge/commit/${commit}`);
+        expect(label?.getAttribute("href")).toBe(`https://github.com/corpforge/corpforge/commit/${commit}`);
         expect(label?.getAttribute("aria-label")).toBe(`View commit ${commit} on GitHub`);
         expect(mockHealthApi.get).toHaveBeenCalledOnce();
       } else {
@@ -196,7 +196,7 @@ describe("SidebarAccountMenu", () => {
     });
 
     it("refreshes the running SHA each time the staging menu opens", async () => {
-      vi.stubGlobal("location", new URL("https://crewforge.staging.crewforge.app"));
+      vi.stubGlobal("location", new URL("https://corpforge.staging.corpforge.app"));
       const nextCommit = "3447609d2247e75e55d91493dda91a608364f672";
       mockHealthApi.get
         .mockResolvedValueOnce({ status: "ok", commit })
@@ -228,7 +228,7 @@ describe("SidebarAccountMenu", () => {
     });
 
     it("does not change the board health state when a menu refresh fails", async () => {
-      vi.stubGlobal("location", new URL("https://crewforge.staging.crewforge.app"));
+      vi.stubGlobal("location", new URL("https://corpforge.staging.corpforge.app"));
       mockHealthApi.get.mockRejectedValueOnce(new Error("Deploy in progress"));
       const queryClient = new QueryClient();
       const boardHealth = { status: "ok", commit };
@@ -254,7 +254,7 @@ describe("SidebarAccountMenu", () => {
     });
 
     it.each([null, undefined])("omits unavailable commit metadata (%s)", async (commit) => {
-      vi.stubGlobal("location", new URL("https://crewforge.staging.crewforge.app"));
+      vi.stubGlobal("location", new URL("https://corpforge.staging.corpforge.app"));
       mockHealthApi.get.mockResolvedValue({ status: "ok", commit });
       const queryClient = new QueryClient();
       const root = createRoot(container);
@@ -302,7 +302,7 @@ describe("SidebarAccountMenu", () => {
     const feedbackButton = container.querySelector<HTMLAnchorElement>(
       'a[aria-label="Share feedback"]',
     );
-    expect(feedbackButton?.getAttribute("href")).toBe("https://crewforge.ing/feedback");
+    expect(feedbackButton?.getAttribute("href")).toBe("https://corpforge.ing/feedback");
     expect(feedbackButton?.getAttribute("target")).toBe("_blank");
     expect(feedbackButton?.classList).toContain("text-muted-foreground/50");
     expect(feedbackButton?.classList).not.toContain("text-border");
@@ -341,7 +341,7 @@ describe("SidebarAccountMenu", () => {
     const feedbackButton = container.querySelector<HTMLAnchorElement>(
       'a[aria-label="Share feedback"]',
     );
-    expect(feedbackButton?.getAttribute("href")).toBe("https://crewforge.ing/feedback");
+    expect(feedbackButton?.getAttribute("href")).toBe("https://corpforge.ing/feedback");
     expect(feedbackButton?.getAttribute("target")).toBe("_blank");
     expect(feedbackButton?.classList).toContain("text-muted-foreground/50");
     expect(feedbackButton?.classList).not.toContain("text-border");
@@ -357,7 +357,7 @@ describe("SidebarAccountMenu", () => {
 
     const popover = document.body.querySelector('[data-slot="popover-content"]');
     expect(popover?.textContent).not.toContain("Feedback");
-    expect(popover?.querySelector('a[href="https://crewforge.ing/feedback"]')).toBeNull();
+    expect(popover?.querySelector('a[href="https://corpforge.ing/feedback"]')).toBeNull();
 
     await act(async () => root.unmount());
   });
@@ -402,7 +402,7 @@ describe("SidebarAccountMenu", () => {
 
     const popover = document.body.querySelector('[data-slot="popover-content"]');
     expect(popover?.textContent).not.toContain("Feedback");
-    expect(popover?.querySelector('a[href="https://crewforge.ing/feedback"]')).toBeNull();
+    expect(popover?.querySelector('a[href="https://corpforge.ing/feedback"]')).toBeNull();
 
     // Profile access moved off the action list: the header links to the
     // profile, and the separate view/edit rows are gone. Editing lives on the
@@ -441,7 +441,7 @@ describe("SidebarAccountMenu", () => {
 
     // The popover header stays down to name + email: no "Account" badge, no version line.
     expect(popover?.textContent).not.toContain("Account");
-    expect(popover?.textContent).not.toContain("Crewforge v");
+    expect(popover?.textContent).not.toContain("CorpForge v");
     expect(document.body.textContent).toContain("jane@example.com");
     expect(document.body.querySelector('[data-slot="popover-content"]')?.className)
       .toContain("w-(--profile-popover-width)");
@@ -483,7 +483,7 @@ describe("SidebarAccountMenu", () => {
       deploymentMode: "authenticated",
       cloud: {
         managed: true,
-        managedBy: "crewforge-cloud",
+        managedBy: "corpforge-cloud",
         stackSlug: "acme-labs",
         cloudBaseUrl: "https://cloud.example.test",
       },
@@ -549,7 +549,7 @@ describe("SidebarAccountMenu", () => {
       deploymentMode: "authenticated",
       cloud: {
         managed: true,
-        managedBy: "crewforge-cloud",
+        managedBy: "corpforge-cloud",
         stackSlug: "acme-labs",
         cloudBaseUrl: "https://cloud.example.test",
       },
@@ -594,7 +594,7 @@ describe("SidebarAccountMenu", () => {
       deploymentMode: "authenticated",
       cloud: {
         managed: true,
-        managedBy: "crewforge-cloud",
+        managedBy: "corpforge-cloud",
         stackSlug: null,
         cloudBaseUrl: "https://cloud.example.test",
       },

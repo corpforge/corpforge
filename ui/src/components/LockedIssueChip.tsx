@@ -1,5 +1,5 @@
 import { CircleHelp, Lock } from "lucide-react";
-import type { IssueLockedStub } from "@crewforge/shared";
+import type { IssueLockedStub } from "@corpforge/shared";
 import { cn } from "../lib/utils";
 
 /**

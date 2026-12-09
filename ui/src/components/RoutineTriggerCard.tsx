@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Clock3, RefreshCw, Save, Trash2, Webhook, Zap } from "lucide-react";
-import type { RoutineTrigger } from "@crewforge/shared";
+import type { RoutineTrigger } from "@corpforge/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

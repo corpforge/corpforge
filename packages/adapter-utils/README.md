@@ -1,6 +1,6 @@
-# @crewforge/adapter-utils
+# @corpforge/adapter-utils
 
-Shared utilities for Crewforge adapters: process spawning, environment
+Shared utilities for CorpForge adapters: process spawning, environment
 injection, sandbox/SSH transport, workspace sync, and the round-trip helpers
 that move code between the local execution-workspace cwd and wherever the
 agent actually runs.

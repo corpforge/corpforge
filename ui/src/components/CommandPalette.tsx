@@ -44,7 +44,7 @@ import {
 } from "../lib/search-query-parser";
 import { companyProjectsQuery } from "@/lib/company-projects-query";
 
-const SEARCH_ALL_VALUE = "__crewforge-search-all__";
+const SEARCH_ALL_VALUE = "__corpforge-search-all__";
 
 export function buildFullSearchPath(query: string, context: SearchQueryParserContext = {}) {
   return buildSearchPathFromQuery(query, context);
@@ -328,7 +328,7 @@ export function CommandPalette() {
             <CommandItem
               onSelect={() => {
                 setOpen(false);
-                window.dispatchEvent(new CustomEvent("crewforge:open-file-viewer"));
+                window.dispatchEvent(new CustomEvent("corpforge:open-file-viewer"));
               }}
             >
               <FileCode2 className="mr-2 h-4 w-4" />

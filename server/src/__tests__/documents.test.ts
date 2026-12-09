@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { documentService, extractLegacyPlanBody } from "../services/documents.js";
 
 describe("extractLegacyPlanBody", () => {

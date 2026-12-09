@@ -21,7 +21,7 @@ const baseProps = {
 };
 
 const meta: Meta<typeof ActionCard> = {
-  parameters: { crewforge: {
+  parameters: { corpforge: {
       "capabilities": [
         "app-permissions/test-action",
         "app-permissions/action-policy"

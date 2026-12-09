@@ -93,20 +93,20 @@ describe("Discord actor-scoped correction drafts", () => {
       input,
       now,
     );
-    expect(response.crewforgeDiscordCorrection.actionId).toMatch(
+    expect(response.corpforgeDiscordCorrection.actionId).toMatch(
       /^pcfr:[\w-]{43}$/,
     );
-    expect(response.crewforgeDiscordCorrection.message).toContain(
+    expect(response.corpforgeDiscordCorrection.message).toContain(
       "Release note: Too long",
     );
-    expect(response.crewforgeDiscordCorrection.message).toContain(
+    expect(response.corpforgeDiscordCorrection.message).toContain(
       "shortened to 12",
     );
-    expect(response.crewforgeDiscordCorrection.message).not.toContain(inputId);
+    expect(response.corpforgeDiscordCorrection.message).not.toContain(inputId);
     const draft = await loadDiscordQuestionFormCorrection(
       persistence,
       scope,
-      response.crewforgeDiscordCorrection.actionId,
+      response.corpforgeDiscordCorrection.actionId,
       owner,
       threadId,
       now,
@@ -122,8 +122,8 @@ describe("Discord actor-scoped correction drafts", () => {
       { ...input, values: { [inputId]: "New note" } },
       now,
     );
-    expect(retried.crewforgeDiscordCorrection.actionId).toBe(
-      response.crewforgeDiscordCorrection.actionId,
+    expect(retried.corpforgeDiscordCorrection.actionId).toBe(
+      response.corpforgeDiscordCorrection.actionId,
     );
     expect(rows.size).toBe(1);
     expect(JSON.stringify([...rows])).not.toContain("foreign");
@@ -161,7 +161,7 @@ describe("Discord actor-scoped correction drafts", () => {
         readScope,
         kind === "handle"
           ? `pcfr:${"X".repeat(43)}`
-          : response.crewforgeDiscordCorrection.actionId,
+          : response.corpforgeDiscordCorrection.actionId,
         readOwner,
         kind === "thread" ? "other" : threadId,
         now,
@@ -181,7 +181,7 @@ describe("Discord actor-scoped correction drafts", () => {
       await loadDiscordQuestionFormCorrection(
         persistence,
         scope,
-        response.crewforgeDiscordCorrection.actionId,
+        response.corpforgeDiscordCorrection.actionId,
         owner,
         threadId,
         new Date(input.parentExpiresAt),
@@ -213,7 +213,7 @@ describe("Discord actor-scoped correction drafts", () => {
     const draft = await loadDiscordQuestionFormCorrection(
       persistence,
       scope,
-      response.crewforgeDiscordCorrection.actionId,
+      response.corpforgeDiscordCorrection.actionId,
       owner,
       threadId,
       now,

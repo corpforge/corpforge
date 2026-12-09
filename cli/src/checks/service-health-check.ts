@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { CrewforgeConfig } from "../config/schema.js";
-import { resolveCrewforgeInstanceId } from "../config/home.js";
+import type { CorpforgeConfig } from "../config/schema.js";
+import { resolveCorpforgeInstanceId } from "../config/home.js";
 import { readInstallManifest, resolveInstallStorePaths } from "../install-store.js";
 import {
   detectServiceManager,
@@ -15,11 +15,11 @@ import type { CheckResult } from "./index.js";
 type HealthResult = { ok: boolean; version: string | null; error?: string };
 type ServiceCheckDependencies = {
   detect: (instanceId: string) => Promise<ServiceManagerDetection>;
-  probe: (config: CrewforgeConfig) => Promise<HealthResult>;
+  probe: (config: CorpforgeConfig) => Promise<HealthResult>;
   shimPresent: (executablePath: string) => Promise<boolean>;
 };
 
-async function probeHealth(config: CrewforgeConfig): Promise<HealthResult> {
+async function probeHealth(config: CorpforgeConfig): Promise<HealthResult> {
   try {
     const response = await fetch(buildLocalHealthUrl(config.server.host, config.server.port), {
       signal: AbortSignal.timeout(2_000),
@@ -41,10 +41,10 @@ async function probeHealth(config: CrewforgeConfig): Promise<HealthResult> {
 }
 
 export async function serviceHealthChecks(
-  config: CrewforgeConfig,
+  config: CorpforgeConfig,
   dependencies: Partial<ServiceCheckDependencies> = {},
 ): Promise<CheckResult[]> {
-  if (process.env.CREWFORGE_SERVICE_MANAGED === "1") return [];
+  if (process.env.CORPFORGE_SERVICE_MANAGED === "1") return [];
 
   const deps: ServiceCheckDependencies = {
     detect: (instanceId) => detectServiceManager({ instanceId }),
@@ -52,7 +52,7 @@ export async function serviceHealthChecks(
     shimPresent: (executablePath) => isExecutableFile(executablePath),
     ...dependencies,
   };
-  const instanceId = resolveCrewforgeInstanceId();
+  const instanceId = resolveCorpforgeInstanceId();
   const detection = await deps.detect(instanceId);
   if (!detection.supported) {
     return [{ name: "Background service", status: "pass", message: detection.reason }];
@@ -84,7 +84,7 @@ export async function serviceHealthChecks(
           name: "Service definition",
           status: "fail",
           message: `Missing or drifted definition at ${manager.definitionPath}`,
-          repairHint: "Run `crewforge service install` to regenerate the service definition",
+          repairHint: "Run `corpforge service install` to regenerate the service definition",
         },
   );
 
@@ -103,21 +103,21 @@ export async function serviceHealthChecks(
             message: `${status.serviceName} cannot start: no executable exists at ${serviceExecutable}`,
             repairHint:
               path.resolve(serviceExecutable) === path.resolve(resolveInstallStorePaths().shimPath)
-                ? "Run `crewforge install` to restore the managed payload and shim, then `crewforge service start`"
-                : `Restore the executable at ${serviceExecutable}, or unset CREWFORGE_SHIM_PATH and run \`crewforge install\` followed by \`crewforge service install\` to re-point the service at the managed shim`,
+                ? "Run `corpforge install` to restore the managed payload and shim, then `corpforge service start`"
+                : `Restore the executable at ${serviceExecutable}, or unset CORPFORGE_SHIM_PATH and run \`corpforge install\` followed by \`corpforge service install\` to re-point the service at the managed shim`,
           }
         : health.ok
           ? {
               name: "Service runtime",
               status: "fail",
-              message: `${status.serviceName} is inactive but the configured port is serving another Crewforge process`,
-              repairHint: "Run `crewforge service start`, or stop the conflicting foreground process first",
+              message: `${status.serviceName} is inactive but the configured port is serving another CorpForge process`,
+              repairHint: "Run `corpforge service start`, or stop the conflicting foreground process first",
             }
           : {
               name: "Service runtime",
               status: "fail",
               message: `${status.serviceName} is ${status.detail ?? "inactive"}`,
-              repairHint: "Run `crewforge service start`; inspect `crewforge service logs` if it does not stay up",
+              repairHint: "Run `corpforge service start`; inspect `corpforge service logs` if it does not stay up",
             },
   );
 
@@ -131,14 +131,14 @@ export async function serviceHealthChecks(
           name: "Service health",
           status: "fail",
           message: health.error ?? "Health endpoint did not report ok",
-          repairHint: "Inspect `crewforge service status` and `crewforge service logs`",
+          repairHint: "Inspect `corpforge service status` and `corpforge service logs`",
         }
       : expectedVersion && health.version !== expectedVersion
         ? {
             name: "Service version",
             status: "fail",
             message: `Running ${health.version ?? "unknown"}; managed install is ${expectedVersion}`,
-            repairHint: "Run `crewforge service restart --expected-version " + expectedVersion + "`",
+            repairHint: "Run `corpforge service restart --expected-version " + expectedVersion + "`",
           }
         : status.active
           ? {
@@ -158,7 +158,7 @@ export async function serviceHealthChecks(
       name: "Service linger",
       status: "warn",
       message: "Start-on-login is enabled but systemd user lingering is off",
-      repairHint: "Re-run `crewforge service install --enable-linger` if the service must survive logout",
+      repairHint: "Re-run `corpforge service install --enable-linger` if the service must survive logout",
     });
   }
 

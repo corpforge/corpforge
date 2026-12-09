@@ -1,7 +1,7 @@
 import type { UIAdapterModule } from "../types";
-import { parseKimiStdoutLine } from "@crewforge/adapter-kimi-local/ui";
+import { parseKimiStdoutLine } from "@corpforge/adapter-kimi-local/ui";
 import { KimiLocalConfigFields } from "./config-fields";
-import { buildKimiLocalConfig } from "@crewforge/adapter-kimi-local/ui";
+import { buildKimiLocalConfig } from "@corpforge/adapter-kimi-local/ui";
 
 export const kimiLocalUIAdapter: UIAdapterModule = {
   type: "kimi_local",

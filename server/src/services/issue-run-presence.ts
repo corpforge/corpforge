@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { agents as agentsTable, heartbeatRuns, type Db } from "@crewforge/db";
-import { agentAvatarUrl, resolveAgentAppearance } from "@crewforge/shared";
+import { agents as agentsTable, heartbeatRuns, type Db } from "@corpforge/db";
+import { agentAvatarUrl, resolveAgentAppearance } from "@corpforge/shared";
 import { executionProjectionForRun, executionProjectionsForRuns } from "./execution-projection.js";
 import type { heartbeatService } from "./heartbeat.js";
 import type { agentService } from "./agents.js";

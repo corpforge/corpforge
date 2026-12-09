@@ -4,11 +4,11 @@ import { flushSync } from "react-dom";
 import { MemoryRouter } from "react-router-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { INSTANCE_FEATURE_KEYS } from "@crewforge/shared";
+import { INSTANCE_FEATURE_KEYS } from "@corpforge/shared";
 import type {
   InstanceExperimentalSettings as InstanceExperimentalSettingsPayload,
   InstanceExperimentalSettingsWithManaged,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/client";
 import { InstanceExperimentalSettings } from "./InstanceExperimentalSettings";
@@ -63,8 +63,8 @@ const DECISIONS_TOGGLE_SELECTOR =
   'button[aria-label="Toggle decisions experimental setting"]';
 const SERVER_INFO_TOGGLE_SELECTOR =
   'button[aria-label="Toggle server info debug view experimental setting"]';
-const CREWFORGE_DEVELOPER_MODE_TOGGLE_SELECTOR =
-  'button[aria-label="Toggle Crewforge developer mode experimental setting"]';
+const CORPFORGE_DEVELOPER_MODE_TOGGLE_SELECTOR =
+  'button[aria-label="Toggle CorpForge developer mode experimental setting"]';
 const BUILT_IN_AGENTS_TOGGLE_SELECTOR =
   'button[aria-label="Toggle built-in agents experimental setting"]';
 const BETA_SKILLS_TOGGLE_SELECTOR =
@@ -73,8 +73,8 @@ const SUMMARIES_TOGGLE_SELECTOR =
   'button[aria-label="Toggle summaries experimental setting"]';
 const STATUS_CARDS_TOGGLE_SELECTOR =
   'button[aria-label="Toggle status cards experimental setting"]';
-const CREWFORGE_RUNNER_TOGGLE_SELECTOR =
-  'button[aria-label="Toggle Crewforge Runner experimental setting"]';
+const CORPFORGE_RUNNER_TOGGLE_SELECTOR =
+  'button[aria-label="Toggle CorpForge Runner experimental setting"]';
 
 function defaultExperimentalSettings(): InstanceExperimentalSettingsPayload {
   return {
@@ -97,7 +97,7 @@ function defaultExperimentalSettings(): InstanceExperimentalSettingsPayload {
     enableGitHubReviewBots: false,
     enableMemoryConnectors: false,
     enableGoogleWorkspaceConnector: false,
-    enableCrewforgeNotebook: false,
+    enableCorpforgeNotebook: false,
     enableCases: false,
     enableAgentChat: false,
     enableCombinedInboxTasks: false,
@@ -116,7 +116,7 @@ function defaultExperimentalSettings(): InstanceExperimentalSettingsPayload {
     enableFastResponses: false,
     enableGoalsSidebarLink: false,
     enableServerInfoDebugView: false,
-    enableCrewforgeDeveloperMode: false,
+    enableCorpforgeDeveloperMode: false,
     enableSimplifiedEnglishInteractions: false,
     enableFirstTaskPlanProposal: false,
     enableSmokeLab: false,
@@ -142,7 +142,7 @@ const ISOLATED_WORKSPACES_BY_DEFAULT_TOGGLE_SELECTOR =
   'button[aria-label="Toggle isolated workspaces by default experimental setting"]';
 
 function setWorktreeRuntimeMeta(enabled: boolean) {
-  const name = "crewforge-worktree-enabled";
+  const name = "corpforge-worktree-enabled";
   let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
   if (enabled) {
     if (!meta) {
@@ -157,7 +157,7 @@ function setWorktreeRuntimeMeta(enabled: boolean) {
 }
 
 function setWorktreeInstanceIdMeta(instanceId: string | null) {
-  const name = "crewforge-instance-id";
+  const name = "corpforge-instance-id";
   let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
   if (instanceId) {
     if (!meta) {
@@ -247,9 +247,9 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
     }
   });
 
-  it("defaults the Crewforge Google Workspace connector off and persists an explicit toggle in both directions", async () => {
+  it("defaults the CorpForge Google Workspace connector off and persists an explicit toggle in both directions", async () => {
     await renderPage();
-    const selector = 'button[aria-label="Toggle Crewforge Google Workspace connector experimental setting"]';
+    const selector = 'button[aria-label="Toggle CorpForge Google Workspace connector experimental setting"]';
     expect(container.querySelector(selector)?.getAttribute("aria-checked")).toBe("false");
     for (const enabled of [true, false]) {
       await act(() => container.querySelector<HTMLButtonElement>(selector)!.click());
@@ -409,13 +409,13 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
     )).toBeNull();
   });
 
-  it("keeps Crewforge Runner default-off and exposes an explicit opt-in", async () => {
+  it("keeps CorpForge Runner default-off and exposes an explicit opt-in", async () => {
     await renderPage();
 
-    expect(container.textContent).toContain("Crewforge Runner");
+    expect(container.textContent).toContain("CorpForge Runner");
     expect(container.textContent).toContain("First-run setup offers qualified GitHub Copilot");
     const toggle = container.querySelector<HTMLButtonElement>(
-      CREWFORGE_RUNNER_TOGGLE_SELECTOR,
+      CORPFORGE_RUNNER_TOGGLE_SELECTOR,
     );
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
 
@@ -722,7 +722,7 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
     await renderPage();
 
     expect(container.textContent).toContain("Built-in Agents");
-    expect(container.textContent).toContain("Show Crewforge-managed built-in agent surfaces");
+    expect(container.textContent).toContain("Show Corpforge-managed built-in agent surfaces");
 
     const toggle = container.querySelector<HTMLButtonElement>(BUILT_IN_AGENTS_TOGGLE_SELECTOR);
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
@@ -742,7 +742,7 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
     await renderPage();
 
     expect(container.textContent).toContain("Beta skills");
-    expect(container.textContent).toContain("pin beta releases of the Crewforge core skill");
+    expect(container.textContent).toContain("pin beta releases of the CorpForge core skill");
 
     const toggle = container.querySelector<HTMLButtonElement>(BETA_SKILLS_TOGGLE_SELECTOR);
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
@@ -848,14 +848,14 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
     expect(toggle?.getAttribute("aria-checked")).toBe("true");
   });
 
-  it("renders and patches Crewforge Developer Mode", async () => {
+  it("renders and patches CorpForge Developer Mode", async () => {
     await renderPage();
 
-    expect(container.textContent).toContain("Crewforge Developer Mode");
+    expect(container.textContent).toContain("CorpForge Developer Mode");
     expect(container.textContent).toContain("including Honeycomb trace queries on run pages");
 
     const toggle = container.querySelector<HTMLButtonElement>(
-      CREWFORGE_DEVELOPER_MODE_TOGGLE_SELECTOR,
+      CORPFORGE_DEVELOPER_MODE_TOGGLE_SELECTOR,
     );
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
 
@@ -865,7 +865,7 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
     await flushReact();
 
     expect(mockInstanceSettingsApi.updateExperimental).toHaveBeenCalledWith({
-      enableCrewforgeDeveloperMode: true,
+      enableCorpforgeDeveloperMode: true,
     });
     expect(toggle?.getAttribute("aria-checked")).toBe("true");
   });
@@ -873,7 +873,7 @@ describe("InstanceExperimentalSettings — Conference Room Chat card (PAP-11233)
 });
 
 describe("InstanceExperimentalSettings — cloud-managed keys", () => {
-  const MANAGED_BADGE_TEXT = "Managed by Crewforge Cloud";
+  const MANAGED_BADGE_TEXT = "Managed by CorpForge Cloud";
 
   let container: HTMLDivElement;
   let root: Root | null = null;
@@ -921,7 +921,7 @@ describe("InstanceExperimentalSettings — cloud-managed keys", () => {
       ...defaultExperimentalSettings(),
       enableBuiltInAgents: true,
       managedKeys: {
-        enableBuiltInAgents: { managed: true, managedBy: "crewforge-cloud" },
+        enableBuiltInAgents: { managed: true, managedBy: "corpforge-cloud" },
       },
     });
 
@@ -953,7 +953,7 @@ describe("InstanceExperimentalSettings — cloud-managed keys", () => {
       enableIsolatedWorkspaces: true,
       enableIsolatedWorkspacesByDefault: true,
       managedKeys: {
-        enableIsolatedWorkspacesByDefault: { managed: true, managedBy: "crewforge-cloud" },
+        enableIsolatedWorkspacesByDefault: { managed: true, managedBy: "corpforge-cloud" },
       },
     });
 
@@ -972,7 +972,7 @@ describe("InstanceExperimentalSettings — cloud-managed keys", () => {
   it("keeps a managed chat connectors setting locked", async () => {
     await renderPage({
       ...defaultExperimentalSettings(),
-      managedKeys: { enableChatConnectors: { managed: true, managedBy: "crewforge-cloud" } },
+      managedKeys: { enableChatConnectors: { managed: true, managedBy: "corpforge-cloud" } },
     });
     const toggle = container.querySelector<HTMLButtonElement>('button[aria-label="Toggle chat connectors experimental setting"]');
     expect(toggle?.disabled).toBe(true);
@@ -986,7 +986,7 @@ describe("InstanceExperimentalSettings — cloud-managed keys", () => {
     await renderPage({
       ...defaultExperimentalSettings(),
       managedKeys: {
-        enableSummaries: { managed: true, managedBy: "crewforge-cloud" },
+        enableSummaries: { managed: true, managedBy: "corpforge-cloud" },
       },
     });
 
@@ -1004,7 +1004,7 @@ describe("InstanceExperimentalSettings — cloud-managed keys", () => {
       enableSummaries: true,
       enableStatusCards: true,
       managedKeys: {
-        enableStatusCards: { managed: true, managedBy: "crewforge-cloud" },
+        enableStatusCards: { managed: true, managedBy: "corpforge-cloud" },
       },
     });
 
@@ -1080,7 +1080,7 @@ describe("InstanceExperimentalSettings — card ordering and headings (PAP-393)"
     );
     expect(headings).toEqual([
       "Experimental features",
-      "Crewforge Developer Mode",
+      "CorpForge Developer Mode",
       "Legacy",
     ]);
 
@@ -1178,7 +1178,7 @@ describe("InstanceExperimentalSettings — operator-hidden cards", () => {
     await renderPage(undefined, {
       ...defaultExperimentalSettings(),
       enableAiConnectionRouters: enabled,
-      ...(cloud ? { managedKeys: { enableAiConnectionRouters: { managed: true, managedBy: "crewforge-cloud" as const } } } : {}),
+      ...(cloud ? { managedKeys: { enableAiConnectionRouters: { managed: true, managedBy: "corpforge-cloud" as const } } } : {}),
     });
 
     expect(container.textContent).toContain("Experimental features");
@@ -1191,13 +1191,13 @@ describe("InstanceExperimentalSettings — operator-hidden cards", () => {
     { enabled: false, developerMode: false }, { enabled: true, developerMode: false },
     { enabled: false, developerMode: true }, { enabled: true, developerMode: true },
   ])("never offers a Notebook control with enabled=$enabled and developerMode=$developerMode", async ({ enabled, developerMode }) => {
-    await renderPage(undefined, { ...defaultExperimentalSettings(), enableCrewforgeNotebook: enabled,
-      enableCrewforgeDeveloperMode: developerMode,
-      managedKeys: { enableCrewforgeNotebook: { managed: true, managedBy: "crewforge-cloud" } },
+    await renderPage(undefined, { ...defaultExperimentalSettings(), enableCorpforgeNotebook: enabled,
+      enableCorpforgeDeveloperMode: developerMode,
+      managedKeys: { enableCorpforgeNotebook: { managed: true, managedBy: "corpforge-cloud" } },
     });
     expect(container.textContent).toContain("Experimental features");
-    expect(container.textContent).not.toContain("Crewforge Notebook");
-    expect(container.querySelector('button[aria-label="Toggle Crewforge Notebook experimental setting"]')).toBeNull();
+    expect(container.textContent).not.toContain("CorpForge Notebook");
+    expect(container.querySelector('button[aria-label="Toggle CorpForge Notebook experimental setting"]')).toBeNull();
     expect(mockInstanceSettingsApi.updateExperimental).not.toHaveBeenCalled();
   });
 
@@ -1224,9 +1224,9 @@ describe("InstanceExperimentalSettings — operator-hidden cards", () => {
         ...defaultExperimentalSettings(),
         enableIsolatedWorkspaces: true,
         enableIsolatedWorkspacesByDefault: true,
-        enableCrewforgeDeveloperMode: true,
+        enableCorpforgeDeveloperMode: true,
         managedKeys: {
-          enableIsolatedWorkspacesByDefault: { managed: true, managedBy: "crewforge-cloud" },
+          enableIsolatedWorkspacesByDefault: { managed: true, managedBy: "corpforge-cloud" },
         },
       },
     );
@@ -1244,9 +1244,9 @@ describe("InstanceExperimentalSettings — operator-hidden cards", () => {
   });
 
   it("retains a section when one of its controls is visible", async () => {
-    const visible = new Set(["enableCrewforgeDeveloperMode", "enableGoalsSidebarLink"]);
+    const visible = new Set(["enableCorpforgeDeveloperMode", "enableGoalsSidebarLink"]);
     await renderPage(INSTANCE_FEATURE_KEYS.filter((key) => !visible.has(key)).map((key) => `instance.experimental.${key}`));
-    expect(container.querySelector('[aria-labelledby="developer-mode-heading"] h3')?.textContent).toBe("Crewforge Developer Mode");
+    expect(container.querySelector('[aria-labelledby="developer-mode-heading"] h3')?.textContent).toBe("CorpForge Developer Mode");
     expect(container.querySelector('[aria-labelledby="legacy-heading"] h3')?.textContent).toBe("Goals Sidebar Link");
   });
 
@@ -1299,7 +1299,7 @@ describe("InstanceExperimentalSettings — read resilience", () => {
     expect(container.textContent).toContain("Enable Environments");
 
     mockInstanceSettingsApi.getExperimental.mockRejectedValue(
-      new ApiError("Crewforge is restarting.", 503, { error: "tenant_app_unavailable" }),
+      new ApiError("CorpForge is restarting.", 503, { error: "tenant_app_unavailable" }),
     );
     await queryClient.invalidateQueries({ queryKey: queryKeys.instance.experimentalSettings });
     await flushReact();
@@ -1308,7 +1308,7 @@ describe("InstanceExperimentalSettings — read resilience", () => {
     expect(queryClient.getQueryState(queryKeys.instance.experimentalSettings)?.status).toBe("error");
     expect(container.textContent).toContain("Enable Environments");
     expect(container.querySelector('[data-query-view="error"]')).toBeNull();
-    expect(container.textContent).not.toContain("Crewforge is restarting.");
+    expect(container.textContent).not.toContain("CorpForge is restarting.");
     expect(container.textContent).not.toContain("tenant_app_unavailable");
   });
 

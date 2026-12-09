@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { summarySlots } from "@crewforge/db";
-import type { IssueStatus } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { summarySlots } from "@corpforge/db";
+import type { IssueStatus } from "@corpforge/shared";
 
 const TERMINAL_ISSUE_STATUSES = new Set<IssueStatus>(["done", "cancelled"]);
 

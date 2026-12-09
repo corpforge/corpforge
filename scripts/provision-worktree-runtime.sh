@@ -2,14 +2,14 @@
 # Keep this script compatible with macOS's system Bash 3.2.
 set -euo pipefail
 
-base_cwd="${CREWFORGE_WORKSPACE_BASE_CWD:?CREWFORGE_WORKSPACE_BASE_CWD is required}"
-worktree_cwd="${CREWFORGE_WORKSPACE_CWD:?CREWFORGE_WORKSPACE_CWD is required}"
-crewforge_home="${CREWFORGE_HOME:-$HOME/.crewforge}"
-crewforge_instance_id="${CREWFORGE_INSTANCE_ID:-default}"
-crewforge_dir="$worktree_cwd/.crewforge"
-worktree_config_path="$crewforge_dir/config.json"
-seed_manifest_path="$crewforge_dir/seed-manifest.json"
-seed_empty_path="$crewforge_dir/seed-empty"
+base_cwd="${CORPFORGE_WORKSPACE_BASE_CWD:?CORPFORGE_WORKSPACE_BASE_CWD is required}"
+worktree_cwd="${CORPFORGE_WORKSPACE_CWD:?CORPFORGE_WORKSPACE_CWD is required}"
+corpforge_home="${CORPFORGE_HOME:-$HOME/.corpforge}"
+corpforge_instance_id="${CORPFORGE_INSTANCE_ID:-default}"
+corpforge_dir="$worktree_cwd/.corpforge"
+worktree_config_path="$corpforge_dir/config.json"
+seed_manifest_path="$corpforge_dir/seed-manifest.json"
+seed_empty_path="$corpforge_dir/seed-empty"
 
 if [[ ! -d "$base_cwd" ]]; then
   echo "Base workspace does not exist: $base_cwd" >&2
@@ -58,7 +58,7 @@ EOF
 fi
 
 if [[ ! -f "$worktree_config_path" ]]; then
-  initial_provision_script="$base_cwd/scripts/setup-crewforge-worktree.sh"
+  initial_provision_script="$base_cwd/scripts/setup-corpforge-worktree.sh"
   if [[ ! -f "$initial_provision_script" ]]; then
     echo "Worktree config does not exist and the built-in provision script is unavailable: $worktree_config_path" >&2
     exit 1
@@ -75,20 +75,20 @@ if [[ ! -f "$worktree_config_path" ]]; then
   exit 1
 fi
 
-# The CLI derives the source from CREWFORGE_WORKSPACE_BASE_CWD, which the control
+# The CLI derives the source from CORPFORGE_WORKSPACE_BASE_CWD, which the control
 # plane injects from the registered project-workspace row. A base workspace that is
 # a plain checkout carries no instance config of its own, so name the control plane's
 # own registered instance config explicitly. The seed manifest stays diagnostic
 # evidence only and must never choose the clone source.
-if [[ -L "$base_cwd/.crewforge" && ! -d "$base_cwd/.crewforge" ]]; then
-  echo "Registered base project workspace .crewforge is a broken symlink: $base_cwd/.crewforge" >&2
+if [[ -L "$base_cwd/.corpforge" && ! -d "$base_cwd/.corpforge" ]]; then
+  echo "Registered base project workspace .corpforge is a broken symlink: $base_cwd/.corpforge" >&2
   exit 1
 fi
 source_config_args=()
-if [[ ! -e "$base_cwd/.crewforge/config.json" && ! -L "$base_cwd/.crewforge/config.json" ]]; then
-  source_config_path="${CREWFORGE_CONFIG:-$crewforge_home/instances/$crewforge_instance_id/config.json}"
+if [[ ! -e "$base_cwd/.corpforge/config.json" && ! -L "$base_cwd/.corpforge/config.json" ]]; then
+  source_config_path="${CORPFORGE_CONFIG:-$corpforge_home/instances/$corpforge_instance_id/config.json}"
   # A human may invoke this after sourcing `worktree env`, which points
-  # CREWFORGE_CONFIG at the target. Naming the target as its own source is never
+  # CORPFORGE_CONFIG at the target. Naming the target as its own source is never
   # right, so leave the source to the CLI in that case.
   if [[ "$source_config_path" != "$worktree_config_path" ]]; then
     source_config_args=(--from-config "$source_config_path")
@@ -126,7 +126,7 @@ repair_base_workspace_install() {
   if command -v flock >/dev/null 2>&1 && [[ -d "$repair_lock_dir" ]]; then
     (
       cd "$base_cwd" || exit 1
-      exec 9>"$repair_lock_dir/crewforge-provision-repair.lock"
+      exec 9>"$repair_lock_dir/corpforge-provision-repair.lock"
       flock 9
       if base_cli_healthy; then
         echo "Base workspace CLI became healthy while waiting for the repair lock; skipping reinstall." >&2
@@ -155,18 +155,18 @@ run_ensure_seeded() {
     return
   fi
 
-  if command -v pnpm >/dev/null 2>&1 && pnpm crewforge --help >/dev/null 2>&1; then
+  if command -v pnpm >/dev/null 2>&1 && pnpm corpforge --help >/dev/null 2>&1; then
     (
       cd "$worktree_cwd" &&
-        pnpm crewforge worktree ensure-seeded --config "$worktree_config_path" ${source_config_args[@]+"${source_config_args[@]}"}
+        pnpm corpforge worktree ensure-seeded --config "$worktree_config_path" ${source_config_args[@]+"${source_config_args[@]}"}
     )
     return
   fi
 
-  if command -v crewforge >/dev/null 2>&1; then
+  if command -v corpforge >/dev/null 2>&1; then
     (
       cd "$worktree_cwd" &&
-        crewforge worktree ensure-seeded --config "$worktree_config_path" ${source_config_args[@]+"${source_config_args[@]}"}
+        corpforge worktree ensure-seeded --config "$worktree_config_path" ${source_config_args[@]+"${source_config_args[@]}"}
     )
     return
   fi
@@ -179,7 +179,7 @@ if run_ensure_seeded; then
 else
   exit_code=$?
   if [[ "$exit_code" -eq 127 ]]; then
-    echo "No usable crewforge CLI found; cannot seed the worktree database." >&2
+    echo "No usable corpforge CLI found; cannot seed the worktree database." >&2
   fi
   exit "$exit_code"
 fi

@@ -1,9 +1,9 @@
 import { freshWorkspaceSchema } from "./workspace-provider.js";
-import { workspaceProviderBindingSchema } from "@crewforge/shared";
+import { workspaceProviderBindingSchema } from "@corpforge/shared";
 import { pluginWorkspaceParamsSchema, parseWorkspaceProviderResult } from "./workspace-provider.js";
 import { environmentTaskOperationSchema, parseEnvironmentTaskResult, type PluginEnvironmentTaskParams } from "./environment-tasks.js";
-import type { AgentLifecycleRequest, AgentLifecycleResult } from "@crewforge/shared";
-import type { AiConnectionRouterRequest, AiConnectionRouterResult } from "@crewforge/shared";
+import type { AgentLifecycleRequest, AgentLifecycleResult } from "@corpforge/shared";
+import type { AiConnectionRouterRequest, AiConnectionRouterResult } from "@corpforge/shared";
 import { environmentCreationCleanupErrorData } from "./environment-creation-cleanup.js";
 import { environmentSyncErrorData, withEnvironmentSyncErrorCapture } from "./environment-sync-error.js";
 import { environmentRunnerIngressErrorData } from "./environment-runner-ingress-error.js";
@@ -59,13 +59,13 @@ import { fileURLToPath } from "node:url";
 
 import type {
   AskUserQuestionsInteraction,
-  CrewforgePluginManifestV1,
+  CorpforgePluginManifestV1,
   RequestCheckboxConfirmationInteraction,
   RequestConfirmationInteraction,
   SuggestTasksInteraction,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
-import type { CrewforgePlugin } from "./define-plugin.js";
+import type { CorpforgePlugin } from "./define-plugin.js";
 import type {
   PluginApiRequestInput,
   PluginHealthDiagnostics,
@@ -169,7 +169,7 @@ export interface WorkerRpcHostOptions {
    *
    * The worker entrypoint should import its plugin and pass it here.
    */
-  plugin: CrewforgePlugin;
+  plugin: CorpforgePlugin;
 
   /**
    * Input stream to read JSON-RPC messages from.
@@ -298,7 +298,7 @@ export interface RunWorkerOptions {
  * ```
  */
 export function runWorker(
-  plugin: CrewforgePlugin,
+  plugin: CorpforgePlugin,
   moduleUrl: string,
   options?: RunWorkerOptions,
 ): WorkerRpcHost | void {
@@ -328,7 +328,7 @@ export function runWorker(
  * ```ts
  * // worker-bootstrap.ts
  * import plugin from "./worker.js";
- * import { startWorkerRpcHost } from "@crewforge/plugin-sdk";
+ * import { startWorkerRpcHost } from "@corpforge/plugin-sdk";
  *
  * startWorkerRpcHost({ plugin });
  * ```
@@ -353,7 +353,7 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
   let initialized = false;
   const idleDrain = createPluginIdleDrain();
   const unsettledHostCalls = new Map<string | number, () => void>();
-  let manifest: CrewforgePluginManifestV1 | null = null;
+  let manifest: CorpforgePluginManifestV1 | null = null;
   let currentConfig: Record<string, unknown> = {};
   // The company whose config was last applied via configChanged. Used to fail
   // closed when a single-tenant plugin would be collapsed onto a second,
@@ -380,7 +380,7 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
     (params: Record<string, unknown>, context: PluginPerformActionContext) => Promise<unknown>
   >();
   const toolHandlers = new Map<string, {
-    declaration: Pick<import("@crewforge/shared").PluginToolDeclaration, "displayName" | "description" | "parametersSchema">;
+    declaration: Pick<import("@corpforge/shared").PluginToolDeclaration, "displayName" | "description" | "parametersSchema">;
     fn: (params: unknown, runCtx: ToolRunContext) => Promise<ToolResult>;
   }>();
 
@@ -472,7 +472,7 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
         const activeInvocation = invocationContextStorage.getStore();
         const request = {
           ...createRequest(method, params, id),
-          ...(activeInvocation ? { crewforgeInvocationId: activeInvocation.id } : {}),
+          ...(activeInvocation ? { corpforgeInvocationId: activeInvocation.id } : {}),
         };
         sendMessage(request);
       } catch (err) {
@@ -491,7 +491,7 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
       const activeInvocation = invocationContextStorage.getStore();
       sendMessage({
         ...createNotification(method, params),
-        ...(activeInvocation ? { crewforgeInvocationId: activeInvocation.id } : {}),
+        ...(activeInvocation ? { corpforgeInvocationId: activeInvocation.id } : {}),
       });
     } catch {
       // Swallow — the host may have closed stdin
@@ -1522,7 +1522,7 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
       tools: {
         register(
           name: string,
-          declaration: Pick<import("@crewforge/shared").PluginToolDeclaration, "displayName" | "description" | "parametersSchema">,
+          declaration: Pick<import("@corpforge/shared").PluginToolDeclaration, "displayName" | "description" | "parametersSchema">,
           fn: (params: unknown, runCtx: ToolRunContext) => Promise<ToolResult>,
         ): void {
           toolHandlers.set(name, { declaration, fn });
@@ -1642,8 +1642,8 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
         done = idleDrain.begin();
       }
       const invoke = () => withSpan("plugin.worker", () => dispatchMethod(method, params));
-      const result = request.crewforgeInvocation
-        ? await invocationContextStorage.run(request.crewforgeInvocation, invoke)
+      const result = request.corpforgeInvocation
+        ? await invocationContextStorage.run(request.corpforgeInvocation, invoke)
         : await invoke();
       sendMessage(createSuccessResponse(id, result ?? null));
     } catch (err) {
@@ -2428,7 +2428,7 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
       const runNotification = async (fn: () => void | Promise<void>) => {
         const done = idleDrain.begin();
         try {
-          await (notif.crewforgeInvocation ? invocationContextStorage.run(notif.crewforgeInvocation, fn) : fn());
+          await (notif.corpforgeInvocation ? invocationContextStorage.run(notif.corpforgeInvocation, fn) : fn());
         } finally { done(); }
       };
       if (notif.method === "releaseIdleSleep" && notif.params) {

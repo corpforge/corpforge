@@ -11,8 +11,8 @@ import {
   issueRelations,
   issues,
   projects,
-} from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET } from "@crewforge/shared";
+} from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -188,7 +188,7 @@ describeEmbeddedPostgres("issue blocker diagnostics route", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-issue-blocker-diagnostics-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-issue-blocker-diagnostics-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 

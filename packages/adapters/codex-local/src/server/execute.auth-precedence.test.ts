@@ -15,15 +15,15 @@ const {
   resolveAdapterExecutionTargetCommandForLogs,
   runAdapterExecutionTargetProcess,
   runAdapterExecutionTargetShellCommand,
-  startAdapterExecutionTargetCrewforgeBridge,
+  startAdapterExecutionTargetCorpforgeBridge,
 } = vi.hoisted(() => ({
   ensureAdapterExecutionTargetCommandResolvable: vi.fn(async () => undefined),
   ensureAdapterExecutionTargetRuntimeCommandInstalled: vi.fn(async () => undefined),
   prepareAdapterExecutionTargetRuntime: vi.fn(async () => ({
     target: { kind: "remote", transport: "sandbox", remoteCwd: "/sandbox/workspace" },
     workspaceRemoteDir: "/sandbox/workspace",
-    runtimeRootDir: "/sandbox/.crewforge-runtime",
-    assetDirs: { home: "/sandbox/.crewforge-runtime/codex/home" },
+    runtimeRootDir: "/sandbox/.corpforge-runtime",
+    assetDirs: { home: "/sandbox/.corpforge-runtime/codex/home" },
     restoreWorkspace: vi.fn(async () => undefined),
   })),
   resolveAdapterExecutionTargetCommandForLogs: vi.fn(async () => "/usr/bin/codex"),
@@ -45,12 +45,12 @@ const {
     pid: null,
     startedAt: new Date().toISOString(),
   })),
-  startAdapterExecutionTargetCrewforgeBridge: vi.fn(async () => null),
+  startAdapterExecutionTargetCorpforgeBridge: vi.fn(async () => null),
 }));
 
-vi.mock("@crewforge/adapter-utils/execution-target", async () => {
-  const actual = await vi.importActual<typeof import("@crewforge/adapter-utils/execution-target")>(
-    "@crewforge/adapter-utils/execution-target",
+vi.mock("@corpforge/adapter-utils/execution-target", async () => {
+  const actual = await vi.importActual<typeof import("@corpforge/adapter-utils/execution-target")>(
+    "@corpforge/adapter-utils/execution-target",
   );
   return {
     ...actual,
@@ -60,7 +60,7 @@ vi.mock("@crewforge/adapter-utils/execution-target", async () => {
     resolveAdapterExecutionTargetCommandForLogs,
     runAdapterExecutionTargetProcess,
     runAdapterExecutionTargetShellCommand,
-    startAdapterExecutionTargetCrewforgeBridge,
+    startAdapterExecutionTargetCorpforgeBridge,
   };
 });
 
@@ -79,7 +79,7 @@ describe("codex sandbox auth precedence warning", () => {
   });
 
   it("logs and emits a run event when sandbox login is shadowed by host auth", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "crewforge-codex-auth-precedence-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-codex-auth-precedence-"));
     cleanupDirs.push(root);
     const workspaceDir = path.join(root, "workspace");
     const hostCodexHome = path.join(root, "host-codex-home");
@@ -139,7 +139,7 @@ describe("codex sandbox auth precedence warning", () => {
     const homeAsset = runtimeCall.assets.find((asset) => asset.key === "home");
     expect(homeAsset).toBeDefined();
     expect(homeAsset?.localDir).not.toBe(hostCodexHome);
-    expect(homeAsset?.localDir).toContain("crewforge-codex-home-sync");
+    expect(homeAsset?.localDir).toContain("corpforge-codex-home-sync");
     expect(homeAsset?.exclude).toBeUndefined();
     expect(runAdapterExecutionTargetShellCommand).toHaveBeenCalledWith(
       "run-auth-precedence",

@@ -70,7 +70,7 @@ export const subscriptionIdentityCases: readonly ChatCatalogCase[] = [identityDe
   throw new SetupPrerequisiteUnavailable("Setup prerequisite unavailable: two subscription records for one paid account need a real subscription account signed in twice through provider sign-in, and this lane supplies none; no canonical request was sent");
 
 }, gradeSubscriptions, {
-  authentication: "human-session", sourceFiles: sources, oracleVersion: "crewforge.chat-catalog.identity-subscriptions.v2",
+  authentication: "human-session", sourceFiles: sources, oracleVersion: "corpforge.chat-catalog.identity-subscriptions.v2",
   coverageGaps: ["Two subscription records for ONE paid account can only come from a real subscription account signed in twice through provider sign-in; no lane supplies one, so setup stops before the query as a permanent prerequisite. The original context is never replaced by different accounts or a nonexistent-resource refusal."],
   async act(ctx, state) {
     await waitForReply(ctx); const pair = state.duplicateAccounts as SubscriptionAccountReport[] | undefined;
@@ -90,7 +90,7 @@ export const subscriptionIdentityCases: readonly ChatCatalogCase[] = [identityDe
     const accountRow = dialog.locator("div.space-y-2.border-b").filter({ has: dialog.getByText(sourceAccount.name, { exact: true }) });
     await accountRow.getByRole("button", { name: "Edit price", exact: true }).click();
     await expect(dialog.getByLabel("Plan", { exact: true })).toHaveValue(sourceAccount.price.plan);
-    await expect(dialog.getByText("Linking counts these accounts once, combines their Crewforge usage, and keeps the selected account’s price. Only link the same subscription or paid seat.", { exact: true })).toBeVisible(); state.linkDisclosureVisible = true;
+    await expect(dialog.getByText("Linking counts these accounts once, combines their CorpForge usage, and keeps the selected account’s price. Only link the same subscription or paid seat.", { exact: true })).toBeVisible(); state.linkDisclosureVisible = true;
     await dialog.getByLabel("Same subscription as another account?", { exact: true }).selectOption(targetAccount.id);
     const response = ctx.input.page.waitForResponse(result => result.request().method() === "POST" && new URL(result.url()).pathname === `${root}/costs/subscriptions/${sourceAccount.id}/link`
       && result.request().postDataJSON()?.targetId === targetAccount.id);

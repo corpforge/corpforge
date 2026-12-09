@@ -10,7 +10,7 @@ import {
   buildRoutineMentionHref,
   buildSkillMentionHref,
   buildUserMentionHref,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import { MarkdownBody } from "@/components/MarkdownBody";
 import { composerImageFiles } from "../../support/composerImageFiles";
 import { composerSkills as SKILLS } from "../../support/composerSkills";
@@ -27,7 +27,7 @@ import {
   storybookExecutionWorkspaces,
   storybookProjects,
   storybookIssues,
-} from "../../fixtures/crewforgeData";
+} from "../../fixtures/corpforgeData";
 
 const COMPANY_ID = "company-storybook";
 const NEW_TASK_AGENTS = [...storybookAgents, { ...storybookAgents[2]!, id: "agent-ceo", name: "CEO", role: "ceo" }].map((agent) =>
@@ -115,12 +115,12 @@ function NewTaskStory({
     }
     if (opened.current) return;
     opened.current = true;
-    localStorage.removeItem(`crewforge:issue-draft:${storybookAuthSession.user!.id}`);
-    localStorage.removeItem("crewforge:recent-assignees");
-    localStorage.removeItem(`crewforge:recent-assignees:${COMPANY_ID}`);
-    localStorage.removeItem("crewforge:recent-projects");
-    localStorage.removeItem(`crewforge:recent-projects:${COMPANY_ID}`);
-    localStorage.removeItem(`crewforge:composer-effort:${COMPANY_ID}`);
+    localStorage.removeItem(`corpforge:issue-draft:${storybookAuthSession.user!.id}`);
+    localStorage.removeItem("corpforge:recent-assignees");
+    localStorage.removeItem(`corpforge:recent-assignees:${COMPANY_ID}`);
+    localStorage.removeItem("corpforge:recent-projects");
+    localStorage.removeItem(`corpforge:recent-projects:${COMPANY_ID}`);
+    localStorage.removeItem(`corpforge:composer-effort:${COMPANY_ID}`);
     if (rememberedAssignee === "agent") trackRecentAssignee("agent-codex", COMPANY_ID);
     if (rememberedAssignee === "human") trackRecentAssigneeUser(storybookAuthSession.user.id, COMPANY_ID);
     if (rememberedProject) trackRecentProject("project-board-ui", COMPANY_ID);
@@ -209,7 +209,7 @@ const meta = {
           "The production new-task dialog renders TaskChatComposer. An inset bar shared with queued messages holds the colored project picker and, for projects with isolation enabled, Worktrees. Choose a new worktree or reuse a project worktree. The shared editor supports agent, person, project, and task mentions plus skill and routine slash-command chips. Agent mentions show the agent's current avatar. The editor, add menu, work modes, assignee/model/effort picker, and send button are shared with task chat. Creation is mocked locally; no agents run.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "tasks/create",
         "workspaces/binding"
@@ -502,7 +502,7 @@ export const RichChips: Story = {
       await waitFor(() => expect(composer.querySelector(`[data-mention-kind="${kind}"]`)).toBeVisible());
     }
     const agentChip = composer.querySelector('[data-mention-kind="agent"]')!;
-    await expect(agentChip).toHaveAttribute("style", expect.stringContaining("--crewforge-mention-avatar-image"));
+    await expect(agentChip).toHaveAttribute("style", expect.stringContaining("--corpforge-mention-avatar-image"));
     await expect(canvasElement.ownerDocument.defaultView!.getComputedStyle(agentChip, "::before").backgroundImage)
       .toContain(new URL("./agent-avatar-images/", canvasElement.ownerDocument.baseURI).href);
   },

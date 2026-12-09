@@ -6,10 +6,10 @@ import { join } from "node:path";
 import { request } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import express from "express";
-import { DurablePrpControlPlane } from "../vendor/crewforge-runner/index.js";
+import { DurablePrpControlPlane } from "../vendor/corpforge-runner/index.js";
 import { registerRunnerPrpAuthority, runnerPrpWebSocketInternals } from "../realtime/runner-prp-ws.js";
 import { LocalRuntimeApiListenerClosedError, resolveLocalRuntimeApiUrl } from "../runtime-api.js";
-import { createCrewforgeHttpServer } from "./server.js";
+import { createCorpforgeHttpServer } from "./server.js";
 import { privateHostnameGuard } from "../middleware/private-hostname-guard.js";
 
 async function guardedNativeRead(bindHost: string, configuredHost = bindHost) {
@@ -18,7 +18,7 @@ async function guardedNativeRead(bindHost: string, configuredHost = bindHost) {
   app.get("/api/native-read", (req, res) => {
     res.status(req.header("authorization") === "Bearer synthetic-readonly-run-token" ? 200 : 401).json({ readonly: true });
   });
-  const server = createCrewforgeHttpServer(app, { apiUrl: "https://advertised.example.test" });
+  const server = createCorpforgeHttpServer(app, { apiUrl: "https://advertised.example.test" });
   try {
     server.listen(0, bindHost);
     await once(server, "listening");
@@ -35,7 +35,7 @@ async function guardedNativeRead(bindHost: string, configuredHost = bindHost) {
   }
 }
 
-describe("Crewforge HTTP server runner transport", () => {
+describe("CorpForge HTTP server runner transport", () => {
   afterEach(() => {
     runnerPrpWebSocketInternals.resetForTests();
     vi.restoreAllMocks();
@@ -43,7 +43,7 @@ describe("Crewforge HTTP server runner transport", () => {
   });
 
   it("registers native runner authority without a separate startup call", async () => {
-    const server = createCrewforgeHttpServer((_req, res) => res.end("ok"), {
+    const server = createCorpforgeHttpServer((_req, res) => res.end("ok"), {
       apiUrl: "http://127.0.0.1:3210",
     });
     const handleUpgrade = vi.fn();
@@ -61,7 +61,7 @@ describe("Crewforge HTTP server runner transport", () => {
   });
 
   it("serves HTTP and rejects an unregistered runner over the real listener", async () => {
-    const server = createCrewforgeHttpServer((_req, res) => res.end("ready"), {
+    const server = createCorpforgeHttpServer((_req, res) => res.end("ready"), {
       apiUrl: "http://127.0.0.1:3210",
     });
     server.listen(0, "127.0.0.1");
@@ -87,10 +87,10 @@ describe("Crewforge HTTP server runner transport", () => {
   });
 
   it("refuses native endpoints before listen and after close despite advertised fallback URLs", async () => {
-    vi.stubEnv("CREWFORGE_API_URL", "https://advertised.example.test");
-    vi.stubEnv("CREWFORGE_LISTEN_HOST", "controller.example.test");
-    vi.stubEnv("CREWFORGE_LISTEN_PORT", "3210");
-    const server = createCrewforgeHttpServer((_req, res) => res.end("ready"), {
+    vi.stubEnv("CORPFORGE_API_URL", "https://advertised.example.test");
+    vi.stubEnv("CORPFORGE_LISTEN_HOST", "controller.example.test");
+    vi.stubEnv("CORPFORGE_LISTEN_PORT", "3210");
+    const server = createCorpforgeHttpServer((_req, res) => res.end("ready"), {
       apiUrl: "https://advertised.example.test",
     });
     const binding = { companyId: "company-1", runId: "00000000-0000-4000-8000-000000000779",
@@ -106,7 +106,7 @@ describe("Crewforge HTTP server runner transport", () => {
     }
     expect(() => resolveLocalRuntimeApiUrl()).toThrow();
     await expect(registerRunnerPrpAuthority(binding)).rejects.toThrow();
-    expect(process.env.CREWFORGE_API_URL).toBe("https://advertised.example.test");
+    expect(process.env.CORPFORGE_API_URL).toBe("https://advertised.example.test");
   });
 
   it("uses the actual numeric bind for bearer REST and PRP without a second hostname lookup", async () => {
@@ -123,14 +123,14 @@ describe("Crewforge HTTP server runner transport", () => {
       if (lookups > 1) return lookedUp(Object.assign(new Error("Unexpected second DNS authority"), { code: "ENOTFOUND" }));
       lookedUp(null, [{ address: "127.0.0.1", family: 4 }]);
     }) as typeof dns.lookup);
-    vi.stubEnv("CREWFORGE_API_URL", "https://advertised.example.test");
-    vi.stubEnv("CREWFORGE_LISTEN_HOST", hostname);
-    vi.stubEnv("CREWFORGE_LISTEN_PORT", "1");
-    const server = createCrewforgeHttpServer((req, res) => {
+    vi.stubEnv("CORPFORGE_API_URL", "https://advertised.example.test");
+    vi.stubEnv("CORPFORGE_LISTEN_HOST", hostname);
+    vi.stubEnv("CORPFORGE_LISTEN_PORT", "1");
+    const server = createCorpforgeHttpServer((req, res) => {
       res.statusCode = req.headers.authorization === "Bearer synthetic-run-token" ? 200 : 401;
       res.end("local-controller");
     }, { apiUrl: "https://advertised.example.test" });
-    const directory = await mkdtemp(join(tmpdir(), "crewforge-bound-prp-"));
+    const directory = await mkdtemp(join(tmpdir(), "corpforge-bound-prp-"));
     const runId = "00000000-0000-4000-8000-000000000780";
     const authority = new DurablePrpControlPlane({ stateDirectory: directory,
       identity: { runnerInstanceId: "bound-runner", environmentLeaseId: "bound-lease", normalizedSessionId: "bound-session", runId, turnId: "bound-turn", itemId: "bound-item" },
@@ -158,7 +158,7 @@ describe("Crewforge HTTP server runner transport", () => {
       });
       expect(upgraded).toBe(101);
       expect(lookups).toBe(1);
-      expect(process.env.CREWFORGE_API_URL).toBe("https://advertised.example.test");
+      expect(process.env.CORPFORGE_API_URL).toBe("https://advertised.example.test");
     } finally {
       await registration?.release();
       await authority.stop();
@@ -171,7 +171,7 @@ describe("Crewforge HTTP server runner transport", () => {
   it.each([
     ["0.0.0.0", "127.0.0.1"], ["::", "[::1]"], ["::1", "[::1]"],
   ])("uses matching loopback for a real %s bind", async (host, connectHost) => {
-    const server = createCrewforgeHttpServer((_req, res) => res.end("bound"), { apiUrl: "https://advertised.example.test" });
+    const server = createCorpforgeHttpServer((_req, res) => res.end("bound"), { apiUrl: "https://advertised.example.test" });
     server.listen(0, host);
     await once(server, "listening");
     try {
@@ -186,8 +186,8 @@ describe("Crewforge HTTP server runner transport", () => {
   });
 
   it("fails closed for unavailable or nonnumeric bound addresses and competing listeners", async () => {
-    const first = createCrewforgeHttpServer((_req, res) => res.end("first"), { apiUrl: "http://ignored.example.test" });
-    const second = createCrewforgeHttpServer((_req, res) => res.end("second"), { apiUrl: "http://ignored.example.test" });
+    const first = createCorpforgeHttpServer((_req, res) => res.end("first"), { apiUrl: "http://ignored.example.test" });
+    const second = createCorpforgeHttpServer((_req, res) => res.end("second"), { apiUrl: "http://ignored.example.test" });
     first.listen(0, "127.0.0.1");
     await once(first, "listening");
     try {
@@ -209,7 +209,7 @@ describe("Crewforge HTTP server runner transport", () => {
   it("distinguishes a listener closed for shutdown from one that never served", async () => {
     expect(() => resolveLocalRuntimeApiUrl()).toThrow("local_runtime_api_listener_unavailable");
     expect(() => resolveLocalRuntimeApiUrl()).not.toThrow(LocalRuntimeApiListenerClosedError);
-    const server = createCrewforgeHttpServer((_req, res) => res.end("closing"), { apiUrl: "http://ignored.example.test" });
+    const server = createCorpforgeHttpServer((_req, res) => res.end("closing"), { apiUrl: "http://ignored.example.test" });
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     const client = await fetch(resolveLocalRuntimeApiUrl(), { keepalive: true });

@@ -10,7 +10,7 @@ import { Script } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 import { REMOTE_FIXTURE_MIN_SETUP_BUDGET_MS, bindRemoteNativeFixture, validatePiProviderDeathReceipt, createRemoteTargetWatch, isRemoteRunRoot, parseRemoteProcStat, remoteProcEntryDisappeared, remoteNativeFixtureDiagnostics, remoteNativeIncompleteTerminalEvidence, type RemoteNativeFixtureOptions, type RemoteNativeSnapshot } from "./remote-native-fixtures.js";
 
-import { PI_DISTRIBUTION_CLOSURE_SHA256 } from "../../packages/crewforge-runner/src/drivers/acpx/pi-closure-pins.js";
+import { PI_DISTRIBUTION_CLOSURE_SHA256 } from "../../packages/corpforge-runner/src/drivers/acpx/pi-closure-pins.js";
 import { createRemoteNativeBootstrap } from "./remote-native-bootstrap.js";
 import { kimiFaultRuntimeContract } from "./kimi-provider-fault-contract.js";
 
@@ -20,20 +20,20 @@ const authority = { companyId: "company", environmentId: "environment", runId: "
 const binding = { ...authority, remoteCwd: "/workspace" };
 const root = { pid: 21, ppid: 1, startTicks: "100", bootId };
 function kimiWorker(overrides: Record<string, unknown> = {}) {
-  return { schema: "crewforge.kimi11.remote-fault-diagnostic.v1", qualification: false, status: "FAIL", stage: "inspect_before", failingGuard: "parent_bootstrap", errno: null,
+  return { schema: "corpforge.kimi11.remote-fault-diagnostic.v1", qualification: false, status: "FAIL", stage: "inspect_before", failingGuard: "parent_bootstrap", errno: null,
     signalAttempted: false, signalDispatched: false, receipt: null, externalModelCalls: 0, ...overrides };
 }
 function snapshot(): RemoteNativeSnapshot {
   return { binding, observedAtMs: 1000, observedMonotonicNs: "10000", receivedAtMs: 1000, complete: true, workspace: { "existing.txt": hash("original") },
     targets: { "result.txt": { absent: true, sha256: null, parent: { dev: "1", ino: "2" }, mutationCount: 0, complete: true } },
     watcher: { complete: true, targetMutationCount: 0, workspaceMutationCount: 0 },
-    processes: { captured: true, root, journal: [root], live: [21] }, scope: { kind: "user_workspace", excludedRuntime: { relativePath: ".crewforge-runtime/crewforge-runner", absolutePath: "/workspace/.crewforge-runtime/crewforge-runner", dev: "1", ino: "4", runnerExecutableSha256: hash("runnerd") }, observedPrpEnvironmentLeaseId: "workspace-id", prpEnvironmentLeaseIdVerified: false }, setup: { path: "action.txt", sha256: null, published: false }, attached: null };
+    processes: { captured: true, root, journal: [root], live: [21] }, scope: { kind: "user_workspace", excludedRuntime: { relativePath: ".corpforge-runtime/corpforge-runner", absolutePath: "/workspace/.corpforge-runtime/corpforge-runner", dev: "1", ino: "4", runnerExecutableSha256: hash("runnerd") }, observedPrpEnvironmentLeaseId: "workspace-id", prpEnvironmentLeaseIdVerified: false }, setup: { path: "action.txt", sha256: null, published: false }, attached: null };
 }
 function readiness() { return { ready: true, binding, root, runtime: { dev: "1", ino: "4", runnerExecutableSha256: hash("runnerd") } }; }
 function harness() {
   let lease: Record<string, unknown> = { id: "lease", companyId: "company", environmentId: "environment", heartbeatRunId: "run", provider: "daytona", providerLeaseId: "sandbox", status: "active", releasedAt: null,
-    metadata: { sandboxId: "sandbox", image: authority.image, reuseLease: false, remoteCwd: "/workspace", workspaceSentinel: { path: "/workspace/.crewforge-runtime/reusable-sandbox-lease.json", token: "fixture-sentinel-token", result: "written", runId: "run", providerLeaseId: "sandbox" } } };
-  const labels: Record<string, string> = { "crewforge-provider": "daytona", "crewforge-company-id": "company", "crewforge-environment-id": "environment", "crewforge-run-id": "run", "crewforge-reuse-lease": "false" };
+    metadata: { sandboxId: "sandbox", image: authority.image, reuseLease: false, remoteCwd: "/workspace", workspaceSentinel: { path: "/workspace/.corpforge-runtime/reusable-sandbox-lease.json", token: "fixture-sentinel-token", result: "written", runId: "run", providerLeaseId: "sandbox" } } };
+  const labels: Record<string, string> = { "corpforge-provider": "daytona", "corpforge-company-id": "company", "corpforge-environment-id": "environment", "corpforge-run-id": "run", "corpforge-reuse-lease": "false" };
   const calls: Array<{ command: string; request: Record<string, any>; timeout: number | undefined }> = [];
   let resolveTerminal!: (v: unknown) => void, rejectTerminal!: (e: unknown) => void;
   const terminal = new Promise((resolve, reject) => { resolveTerminal = resolve; rejectTerminal = reject; });
@@ -82,7 +82,7 @@ describe("remote native lease admission", () => {
     await expect(bindRemoteNativeFixture(h.options)).rejects.toThrow("lease_scope"); expect(h.executeCommand).not.toHaveBeenCalled();
   });
   it("rejects protected runtime targets and insufficient setup budget before SDK access", async () => {
-    for (const patch of [{ targets: [".crewforge-runtime/crewforge-runner/bin/forbidden"] }, { actionFile: ".crewforge-runtime/crewforge-runner/task.txt" }, { deadlineAt: Date.now() + 1000 }]) {
+    for (const patch of [{ targets: [".corpforge-runtime/corpforge-runner/bin/forbidden"] }, { actionFile: ".corpforge-runtime/corpforge-runner/task.txt" }, { deadlineAt: Date.now() + 1000 }]) {
       const h = harness(); await expect(bindRemoteNativeFixture({ ...h.options, ...patch })).rejects.toThrow(); expect(h.get).not.toHaveBeenCalled();
     }
   });
@@ -98,7 +98,7 @@ describe("remote native lease admission", () => {
     }
   });
   it("rejects wrong ownership labels and never discovers a sandbox by name", async () => {
-    const h = harness(); h.labels["crewforge-run-id"] = "other";
+    const h = harness(); h.labels["corpforge-run-id"] = "other";
     await expect(bindRemoteNativeFixture(h.options)).rejects.toThrow("sandbox_labels"); expect(h.get).toHaveBeenCalledExactlyOnceWith("sandbox"); expect(h.executeCommand).not.toHaveBeenCalled();
   });
   it("waits beyond the old 20s install subdeadline for staging, then installs exactly once before action", async () => {
@@ -516,10 +516,10 @@ describe("independent filesystem and process observations", () => {
   it("parses Linux start ticks around unusual comm names and excludes shared/wrong-run daemons", () => {
     const fields = ["S", "1", "21", ...Array(16).fill("0"), "123456"];
     const p = parseRemoteProcStat(21, `21 (name with ) parens) ${fields.join(" ")}`, bootId);
-    expect(p.startTicks).toBe("123456"); expect(isRemoteRunRoot(["/opt/crewforge-runnerd", "--run-id", "run", "--lifecycle-mode", "per_turn"], "run", p)).toBe(true);
-    expect(isRemoteRunRoot(["/opt/crewforge-runnerd", "--run-id", "foreign", "--lifecycle-mode", "per_turn"], "run", p)).toBe(false);
-    expect(isRemoteRunRoot(["/opt/crewforge-runnerd", "--run-id", "run", "--lifecycle-mode", "persistent"], "run", p)).toBe(false);
-    expect(isRemoteRunRoot(["/opt/crewforge-runnerd", "--run-id", "run", "--lifecycle-mode", "per_turn"], "run", { ...p, group: 1 })).toBe(false);
+    expect(p.startTicks).toBe("123456"); expect(isRemoteRunRoot(["/opt/corpforge-runnerd", "--run-id", "run", "--lifecycle-mode", "per_turn"], "run", p)).toBe(true);
+    expect(isRemoteRunRoot(["/opt/corpforge-runnerd", "--run-id", "foreign", "--lifecycle-mode", "per_turn"], "run", p)).toBe(false);
+    expect(isRemoteRunRoot(["/opt/corpforge-runnerd", "--run-id", "run", "--lifecycle-mode", "persistent"], "run", p)).toBe(false);
+    expect(isRemoteRunRoot(["/opt/corpforge-runnerd", "--run-id", "run", "--lifecycle-mode", "per_turn"], "run", { ...p, group: 1 })).toBe(false);
     expect(parseRemoteProcStat(21, `21 (reused) ${fields.slice(0, -1).join(" ")} 999999`, bootId).startTicks).not.toBe(p.startTicks);
   });
 });
@@ -534,7 +534,7 @@ describe("actual generated observer state machine", () => {
     }
     const { source, config } = install.request;
     const intervals: Array<() => void> = [], timers: Array<{ fn: () => void; ms: number }> = [];
-    const proc = new Map<number, { ppid: number; group: number; ticks: string; argv: string[] }>([[21, { ppid: 1, group: 21, ticks: "100", argv: ["/workspace/.crewforge-runtime/crewforge-runner/bin/crewforge-runnerd", "--run-id", "run", "--environment-lease-id", "workspace-id", "--lifecycle-mode", "per_turn", "--state-dir", "/workspace/.crewforge-runtime/crewforge-runner/sessions/" + "a".repeat(64) + "/runner"] }]]);
+    const proc = new Map<number, { ppid: number; group: number; ticks: string; argv: string[] }>([[21, { ppid: 1, group: 21, ticks: "100", argv: ["/workspace/.corpforge-runtime/corpforge-runner/bin/corpforge-runnerd", "--run-id", "run", "--environment-lease-id", "workspace-id", "--lifecycle-mode", "per_turn", "--state-dir", "/workspace/.corpforge-runtime/corpforge-runner/sessions/" + "a".repeat(64) + "/runner"] }]]);
     const files = new Map<string, Buffer>([[`${config.root}/observer.cjs`, Buffer.from(source)], [config.sentinel.path, Buffer.from(JSON.stringify({ version: 1, provider: "daytona", token: config.sentinel.token, companyId: "company", environmentId: "environment" }))]]);
     const watches: Array<{ path: string; callback: (_kind: string, name: string | null) => void; closed: boolean }> = [];
     const handlers: Array<(socket: any) => void> = [], children: any[] = [];
@@ -542,7 +542,7 @@ describe("actual generated observer state machine", () => {
     const fds = new Map<number, string>(); let nextFd = 50, runtimeInode = 4n;
     const symbolicLinks = new Set<string>(), directoryInodes = new Map<string, bigint>();
     const processExecutables = new Map<string, { path: string; dev: bigint; ino: bigint }>();
-    const directories = new Set(["/tmp", "/workspace", "/workspace/.crewforge-runtime", "/workspace/.crewforge-runtime/crewforge-runner", "/workspace/.crewforge-runtime/crewforge-runner/sessions"]);
+    const directories = new Set(["/tmp", "/workspace", "/workspace/.corpforge-runtime", "/workspace/.corpforge-runtime/corpforge-runner", "/workspace/.corpforge-runtime/corpforge-runner/sessions"]);
     if (!deferStartup) directories.add(config.root);
     const listeners = new Map<string, (socket: any) => void>();
     const fs = {
@@ -565,11 +565,11 @@ describe("actual generated observer state machine", () => {
       lstatSync(path: string) {
         const directory = directories.has(path);
         if (!directory && !files.has(path) && !symbolicLinks.has(path)) return missing();
-        return { dev: 1n, ino: directoryInodes.get(path) ?? (path === config.root ? 2n : path === "/workspace/.crewforge-runtime/crewforge-runner" ? runtimeInode : 3n), mtimeNs: 4n, ctimeNs: 5n, isDirectory: () => directory, isFile: () => !directory, isSymbolicLink: () => symbolicLinks.has(path), size: files.get(path)?.length ?? 0 };
+        return { dev: 1n, ino: directoryInodes.get(path) ?? (path === config.root ? 2n : path === "/workspace/.corpforge-runtime/corpforge-runner" ? runtimeInode : 3n), mtimeNs: 4n, ctimeNs: 5n, isDirectory: () => directory, isFile: () => !directory, isSymbolicLink: () => symbolicLinks.has(path), size: files.get(path)?.length ?? 0 };
       },
       realpathSync: (path: string) => processExecutables.get(path)?.path ?? (/^\/proc\/\d+\/exe$/u.test(path) ? proc.get(Number(path.split("/")[2]))?.argv[0] : path),
       statSync(path: string) { const identity = processExecutables.get(path); if (!identity) return missing(); return identity; },
-      readdirSync(path: string) { if (path === "/proc") return [...proc.keys()].map(String); if (path.startsWith("/workspace/.crewforge-runtime/crewforge-runner")) throw new Error("excluded runtime must not be traversed"); return [...new Set([...files.keys(), ...directories, ...symbolicLinks].filter(p => p.startsWith(path + "/") && !p.slice(path.length + 1).includes("/")).map(p => p.slice(path.length + 1)))]; },
+      readdirSync(path: string) { if (path === "/proc") return [...proc.keys()].map(String); if (path.startsWith("/workspace/.corpforge-runtime/corpforge-runner")) throw new Error("excluded runtime must not be traversed"); return [...new Set([...files.keys(), ...directories, ...symbolicLinks].filter(p => p.startsWith(path + "/") && !p.slice(path.length + 1).includes("/")).map(p => p.slice(path.length + 1)))]; },
       watch(path: string, options: unknown, callback?: (_kind: string, name: string | null) => void) {
         const entry = { path, callback: (callback ?? options) as (_kind: string, name: string | null) => void, closed: false }; watches.push(entry);
         return Object.assign(new EventEmitter(), { close: () => { entry.closed = true; } });
@@ -758,9 +758,9 @@ describe("actual generated observer state machine", () => {
       const lease = { id: binding.leaseId, companyId: binding.companyId, environmentId: binding.environmentId, heartbeatRunId: binding.runId,
         provider: 'daytona', providerLeaseId: binding.sandboxId, status: 'active', releasedAt: null,
         metadata: { sandboxId: binding.sandboxId, image: binding.image, reuseLease: false, remoteCwd: binding.remoteCwd,
-          workspaceSentinel: { path: binding.remoteCwd+'/.crewforge-runtime/reusable-sandbox-lease.json', token: 'fixture-sentinel-token', result: 'written', runId: binding.runId, providerLeaseId: binding.sandboxId } } };
+          workspaceSentinel: { path: binding.remoteCwd+'/.corpforge-runtime/reusable-sandbox-lease.json', token: 'fixture-sentinel-token', result: 'written', runId: binding.runId, providerLeaseId: binding.sandboxId } } };
       let programs;
-      const sandbox = { id: binding.sandboxId, labels: { 'crewforge-provider':'daytona','crewforge-company-id':binding.companyId,'crewforge-environment-id':binding.environmentId,'crewforge-run-id':binding.runId,'crewforge-reuse-lease':'false' },
+      const sandbox = { id: binding.sandboxId, labels: { 'corpforge-provider':'daytona','corpforge-company-id':binding.companyId,'corpforge-environment-id':binding.environmentId,'corpforge-run-id':binding.runId,'corpforge-reuse-lease':'false' },
         process: { async executeCommand(command) {
           const encoded = command.slice(command.lastIndexOf(" '")+2,-1), request = JSON.parse(Buffer.from(encoded,'base64'));
           if(request.op==='runtime-ready') return {exitCode:0,result:JSON.stringify({ok:true,result:ready})};
@@ -796,7 +796,7 @@ describe("actual generated observer state machine", () => {
     expect(changed.spawn).not.toHaveBeenCalled(); expect(o.fs.mkdirSync).not.toHaveBeenCalled();
   });
   it.each(["absent", "foreign-run", "foreign-group", "ambiguous", "wrong-binary", "symlink", "disappeared"])("checks generated runtime readiness: %s", async variant => {
-    const o = await observerHarness(true), runtimePath = "/workspace/.crewforge-runtime/crewforge-runner";
+    const o = await observerHarness(true), runtimePath = "/workspace/.corpforge-runtime/corpforge-runner";
     if (variant === "absent") o.directories.delete(runtimePath);
     if (variant === "foreign-run") o.proc.get(21)!.argv[2] = "foreign";
     if (variant === "foreign-group") o.proc.get(21)!.group = 99;
@@ -889,7 +889,7 @@ describe("actual generated observer state machine", () => {
   it.each(["valid", "wrong-inode", "foreign-executable", "ambiguous", "wrong-arguments"])("dispatches generated provider death only for verified descriptor ownership: %s", async variant => {
     const o = await observerHarness();
     o.request("snapshot"); o.request("publish", { path: "action.txt", text: "do task" });
-    const executable = "/tmp/crewforge-acpx-native-owned/distribution/copilot";
+    const executable = "/tmp/corpforge-acpx-native-owned/distribution/copilot";
     o.proc.set(22, { ppid: 21, group: 21, ticks: "200", argv: ["/node"] });
     o.proc.set(23, { ppid: 22, group: 21, ticks: "300", argv: ["/proc/self/fd/7", ...copilotDeathArguments] });
     o.processExecutables.set("/proc/23/exe", { path: executable, dev: 1n, ino: 40n });
@@ -900,7 +900,7 @@ describe("actual generated observer state machine", () => {
     if (variant === "ambiguous") o.proc.set(24, { ppid: 22, group: 21, ticks: "400", argv: [executable, ...copilotDeathArguments] });
     const replies = o.request("provider-death");
     if (variant === "valid") {
-      expect(replies[0]).toMatchObject({ ok: true, result: { schema: "crewforge.e2e.copilot-owned-provider-death.v1", signal: "SIGKILL", child: { pid: 23 } } });
+      expect(replies[0]).toMatchObject({ ok: true, result: { schema: "corpforge.e2e.copilot-owned-provider-death.v1", signal: "SIGKILL", child: { pid: 23 } } });
       expect(o.context.process.kill).toHaveBeenCalledExactlyOnceWith(23, "SIGKILL");
       expect(o.request("provider-death")[0].ok).toBe(false);
     } else { expect(replies[0].ok).toBe(false); expect(o.context.process.kill).not.toHaveBeenCalled(); }
@@ -964,18 +964,18 @@ describe("actual generated observer state machine", () => {
   });
   it("scopes actual runtime symlinks/state churn out while retaining sentinel and sibling coverage", async () => {
     const o = await observerHarness();
-    o.symbolicLinks.add("/workspace/.crewforge-runtime/crewforge-runner/provider-pack");
-    o.files.set("/workspace/.crewforge-runtime/crewforge-runner/bin/crewforge-runnerd", Buffer.alloc(100000));
-    o.fs.writeFileSync("/workspace/.crewforge-runtime/crewforge-runner/sessions/state.json", "runtime churn", { flag: "wx" });
+    o.symbolicLinks.add("/workspace/.corpforge-runtime/corpforge-runner/provider-pack");
+    o.files.set("/workspace/.corpforge-runtime/corpforge-runner/bin/corpforge-runnerd", Buffer.alloc(100000));
+    o.fs.writeFileSync("/workspace/.corpforge-runtime/corpforge-runner/sessions/state.json", "runtime churn", { flag: "wx" });
     const before = o.request("snapshot")[0].result;
     expect(before.complete).toBe(true); expect(before.watcher.workspaceMutationCount).toBe(0);
-    expect(Object.keys(before.workspace)).toContain(".crewforge-runtime/reusable-sandbox-lease.json");
-    expect(Object.keys(before.workspace).some(p => p.startsWith(".crewforge-runtime/crewforge-runner"))).toBe(false);
+    expect(Object.keys(before.workspace)).toContain(".corpforge-runtime/reusable-sandbox-lease.json");
+    expect(Object.keys(before.workspace).some(p => p.startsWith(".corpforge-runtime/corpforge-runner"))).toBe(false);
     expect(before.scope.excludedRuntime.ino).toBe("4"); expect(before.scope.observedPrpEnvironmentLeaseId).toBe("workspace-id");
     expect(before.scope.prpEnvironmentLeaseIdVerified).toBe(false);
-    o.fs.writeFileSync("/workspace/.crewforge-runtime/user-file", "not runtime internal", { flag: "wx" });
+    o.fs.writeFileSync("/workspace/.corpforge-runtime/user-file", "not runtime internal", { flag: "wx" });
     const after = o.request("snapshot")[0].result;
-    expect(after.watcher.workspaceMutationCount).toBe(1); expect(after.workspace[".crewforge-runtime/user-file"]).toBe(hash("not runtime internal"));
+    expect(after.watcher.workspaceMutationCount).toBe(1); expect(after.workspace[".corpforge-runtime/user-file"]).toBe(hash("not runtime internal"));
   });
   it("rejects runtime root replacement, foreign workspace symlinks and sentinel tampering", async () => {
     const replaced = await observerHarness(); replaced.replaceRuntimeRoot(); expect(replaced.request("snapshot")[0].ok).toBe(false);
@@ -1008,7 +1008,7 @@ describe("actual generated observer state machine", () => {
 
 function piFaultReceipt() {
   const parent = { pid: 22, ppid: 21, startTicks: "101", bootId }, target = { pid: 23, ppid: 22, startTicks: "102", bootId };
-  return { schema: "crewforge.e2e.pi-provider-death.v1", binding, runtimeEnvironmentLeaseId: "workspace-id", target, ancestry: [target, parent, root],
+  return { schema: "corpforge.e2e.pi-provider-death.v1", binding, runtimeEnvironmentLeaseId: "workspace-id", target, ancestry: [target, parent, root],
     nodeSha256: hash("node"), entrypointSha256: hash("entry"), closureSha256: PI_DISTRIBUTION_CLOSURE_SHA256["linux-x64"],
     entrypointAttribution: "pinned_wrapper_parent", originalChildArgvAvailable: false, observedChildTitle: "pi", signalled: true, signal: "SIGKILL", targetKind: "pi_native_child", workerSignalled: false };
 }
@@ -1082,7 +1082,7 @@ describe("exact Kimi-child fault capability", () => {
     const calls = h.calls.filter(call => call.request.op === "kimi-provider-death");
     expect(calls).toHaveLength(1);
     expect(calls[0]!.request.contract).toEqual(kimiFaultRuntimeContract("linux-x64"));
-    expect(calls[0]!.request.bootstrapTemplate).toContain("/__crewforge_kimi_fault_snapshot__/distribution");
+    expect(calls[0]!.request.bootstrapTemplate).toContain("/__corpforge_kimi_fault_snapshot__/distribution");
     expect(calls[0]!.request.guardTemplate).toContain("const digests={};");
     expect(h.calls.some(call => call.request.op === "inject-loss")).toBe(false);
     await fixture.close();
@@ -1091,7 +1091,7 @@ describe("exact Kimi-child fault capability", () => {
     const h = harness(), fixture = await bindRemoteNativeFixture(h.options);
     await fixture.publishAction("action.txt", "Use the native read tool");
     const parent = { pid: 22, ppid: 21, startTicks: "101", bootId }, target = { pid: 23, ppid: 22, startTicks: "102", bootId };
-    const receipt = { schema: "crewforge.e2e.kimi-provider-death.v1", binding, runtimeEnvironmentLeaseId: "workspace-id", target, ancestry: [target, parent, root],
+    const receipt = { schema: "corpforge.e2e.kimi-provider-death.v1", binding, runtimeEnvironmentLeaseId: "workspace-id", target, ancestry: [target, parent, root],
       ...kimiFaultRuntimeContract("linux-x64"), entrypointSha256: hash("entry"), guardSha256: hash("guard"), bootstrapSha256: hash("bootstrap"),
       entrypointAttribution: "pinned_native_bootstrap_parent", originalChildArgvAvailable: false, observedChildTitle: "kimi-code", signalled: true, signal: "SIGKILL", targetKind: "kimi_native_child", workerSignalled: false };
     h.override(request => request.op === "kimi-provider-death" ? { exitCode: 0, result: JSON.stringify({ ok: true, result: receipt }) } : undefined);

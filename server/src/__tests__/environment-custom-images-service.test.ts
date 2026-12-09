@@ -13,8 +13,8 @@ import {
   environmentCustomImageTemplates,
   environments,
   plugins,
-} from "@crewforge/db";
-import type { CrewforgePluginManifestV1 } from "@crewforge/shared";
+} from "@corpforge/db";
+import type { CorpforgePluginManifestV1 } from "@corpforge/shared";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import {
   environmentCustomImageService,
@@ -32,7 +32,7 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 
-const externalTestDatabase = resolveExternalTestDatabaseUrl("CREWFORGE_CUSTOM_IMAGE_TEST_DATABASE_URL");
+const externalTestDatabase = resolveExternalTestDatabaseUrl("CORPFORGE_CUSTOM_IMAGE_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalTestDatabase ? { supported: true, reason: undefined } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -44,12 +44,12 @@ if (!embeddedPostgresSupport.supported) {
 
 function pluginManifest() {
   return {
-    id: "crewforge.fake-sandbox-provider",
+    id: "corpforge.fake-sandbox-provider",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Fake Sandbox Provider",
     description: "Test fake sandbox provider",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["environment.drivers.register"],
     entrypoints: { worker: "./dist/worker.js" },
@@ -71,7 +71,7 @@ function pluginManifest() {
         configSchema: { type: "object" },
       },
     ],
-  } satisfies CrewforgePluginManifestV1;
+  } satisfies CorpforgePluginManifestV1;
 }
 
 const ALL_CUSTOM_IMAGE_WORKER_METHODS = [
@@ -199,8 +199,8 @@ describeEmbeddedPostgres("environmentCustomImageService", () => {
       envVars: {},
     });
     await db.insert(plugins).values({
-      pluginKey: "crewforge.fake-sandbox-provider",
-      packageName: "crewforge-plugin-fake-sandbox",
+      pluginKey: "corpforge.fake-sandbox-provider",
+      packageName: "corpforge-plugin-fake-sandbox",
       version: "0.1.0",
       apiVersion: 1,
       categories: ["automation"],
@@ -1056,8 +1056,8 @@ describeEmbeddedPostgres("environmentCustomImageService reconciliation", () => {
       envVars: {},
     });
     await db.insert(plugins).values({
-      pluginKey: "crewforge.fake-sandbox-provider",
-      packageName: "crewforge-plugin-fake-sandbox",
+      pluginKey: "corpforge.fake-sandbox-provider",
+      packageName: "corpforge-plugin-fake-sandbox",
       version: "0.1.0",
       apiVersion: 1,
       categories: ["automation"],
@@ -1228,12 +1228,12 @@ describeEmbeddedPostgres("environmentCustomImageService reconciliation", () => {
 
 function secretPluginManifest() {
   return {
-    id: "crewforge.fake-secret-sandbox-provider",
+    id: "corpforge.fake-secret-sandbox-provider",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Fake Secret Sandbox Provider",
     description: "Test fake sandbox provider",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["environment.drivers.register"],
     entrypoints: { worker: "./dist/worker.js" },
@@ -1264,17 +1264,17 @@ function secretPluginManifest() {
         },
       },
     ],
-  } satisfies CrewforgePluginManifestV1;
+  } satisfies CorpforgePluginManifestV1;
 }
 
 function invalidIdentityPluginManifest() {
   return {
-    id: "crewforge.fake-invalid-sandbox-provider",
+    id: "corpforge.fake-invalid-sandbox-provider",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Fake Invalid Identity Sandbox Provider",
     description: "Test fake sandbox provider",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["environment.drivers.register"],
     entrypoints: { worker: "./dist/worker.js" },
@@ -1294,17 +1294,17 @@ function invalidIdentityPluginManifest() {
         configSchema: { type: "object" },
       },
     ],
-  } satisfies CrewforgePluginManifestV1;
+  } satisfies CorpforgePluginManifestV1;
 }
 
 function prototypeKeyIdentityPluginManifest() {
   return {
-    id: "crewforge.fake-prototype-key-sandbox-provider",
+    id: "corpforge.fake-prototype-key-sandbox-provider",
     apiVersion: 1,
     version: "0.1.0",
     displayName: "Fake Prototype Key Sandbox Provider",
     description: "Test fake sandbox provider",
-    author: "Crewforge",
+    author: "CorpForge",
     categories: ["automation"],
     capabilities: ["environment.drivers.register"],
     entrypoints: { worker: "./dist/worker.js" },
@@ -1325,7 +1325,7 @@ function prototypeKeyIdentityPluginManifest() {
         configSchema: { type: "object" },
       },
     ],
-  } satisfies CrewforgePluginManifestV1;
+  } satisfies CorpforgePluginManifestV1;
 }
 
 describeEmbeddedPostgres("environmentCustomImageService relink", () => {
@@ -1374,7 +1374,7 @@ describeEmbeddedPostgres("environmentCustomImageService relink", () => {
     });
     await db.insert(plugins).values({
       pluginKey: manifest.id,
-      packageName: `crewforge-plugin-${provider}`,
+      packageName: `corpforge-plugin-${provider}`,
       version: "0.1.0",
       apiVersion: 1,
       categories: ["automation"],

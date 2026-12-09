@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { CorpforgeConfig } from "../config/schema.js";
 import type { CheckResult } from "./index.js";
 import { resolveRuntimeLikePath } from "./path-resolver.js";
 
@@ -31,7 +31,7 @@ function decodeMasterKey(raw: string): Buffer | null {
 
 function withStrictModeNote(
   base: Pick<CheckResult, "name" | "status" | "message" | "canRepair" | "repair" | "repairHint">,
-  config: CrewforgeConfig,
+  config: CorpforgeConfig,
 ): CheckResult {
   const strictModeDisabledInDeployedSetup =
     config.database.mode === "postgres" && config.secrets.strictMode === false;
@@ -48,7 +48,7 @@ function withStrictModeNote(
   };
 }
 
-export function secretsCheck(config: CrewforgeConfig, configPath?: string): CheckResult {
+export function secretsCheck(config: CorpforgeConfig, configPath?: string): CheckResult {
   const provider = config.secrets.provider;
   if (provider === "aws_secrets_manager") {
     return withStrictModeNote(awsSecretsManagerCheck(), config);
@@ -59,20 +59,20 @@ export function secretsCheck(config: CrewforgeConfig, configPath?: string): Chec
       status: "fail",
       message: `${provider} is configured, but this build only supports local_encrypted and aws_secrets_manager`,
       canRepair: false,
-      repairHint: "Run `crewforge configure --section secrets` and choose local_encrypted or aws_secrets_manager",
+      repairHint: "Run `corpforge configure --section secrets` and choose local_encrypted or aws_secrets_manager",
     };
   }
 
-  const envMasterKey = process.env.CREWFORGE_SECRETS_MASTER_KEY;
+  const envMasterKey = process.env.CORPFORGE_SECRETS_MASTER_KEY;
   if (envMasterKey && envMasterKey.trim().length > 0) {
     if (!decodeMasterKey(envMasterKey)) {
       return {
         name: "Secrets adapter",
         status: "fail",
         message:
-          "CREWFORGE_SECRETS_MASTER_KEY is invalid (expected 32-byte base64, 64-char hex, or raw 32-char string)",
+          "CORPFORGE_SECRETS_MASTER_KEY is invalid (expected 32-byte base64, 64-char hex, or raw 32-char string)",
         canRepair: false,
-        repairHint: "Set CREWFORGE_SECRETS_MASTER_KEY to a valid key or unset it to use a key file",
+        repairHint: "Set CORPFORGE_SECRETS_MASTER_KEY to a valid key or unset it to use a key file",
       };
     }
 
@@ -80,13 +80,13 @@ export function secretsCheck(config: CrewforgeConfig, configPath?: string): Chec
       {
         name: "Secrets adapter",
         status: "pass",
-        message: "Local encrypted provider configured via CREWFORGE_SECRETS_MASTER_KEY",
+        message: "Local encrypted provider configured via CORPFORGE_SECRETS_MASTER_KEY",
       },
       config,
     );
   }
 
-  const keyFileOverride = process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE;
+  const keyFileOverride = process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE;
   const configuredPath =
     keyFileOverride && keyFileOverride.trim().length > 0
       ? keyFileOverride.trim()
@@ -127,7 +127,7 @@ export function secretsCheck(config: CrewforgeConfig, configPath?: string): Chec
       status: "fail",
       message: `Could not read secrets key file: ${err instanceof Error ? err.message : String(err)}`,
       canRepair: false,
-      repairHint: "Check file permissions or set CREWFORGE_SECRETS_MASTER_KEY",
+      repairHint: "Check file permissions or set CORPFORGE_SECRETS_MASTER_KEY",
     };
   }
 
@@ -171,7 +171,7 @@ function awsSecretsManagerCheck(): CheckResult {
       message: `AWS Secrets Manager provider is missing non-secret config: ${missingConfig.join(", ")}`,
       canRepair: false,
       repairHint:
-        `Set ${missingConfig.join(", ")} in the Crewforge server runtime. ${AWS_CREDENTIAL_SOURCE_HINT}. Do not store AWS root credentials or long-lived IAM user keys in Crewforge secrets.`,
+        `Set ${missingConfig.join(", ")} in the CorpForge server runtime. ${AWS_CREDENTIAL_SOURCE_HINT}. Do not store AWS root credentials or long-lived IAM user keys in CorpForge secrets.`,
     };
   }
 
@@ -179,7 +179,7 @@ function awsSecretsManagerCheck(): CheckResult {
     process.env.AWS_ACCESS_KEY_ID?.trim() && process.env.AWS_SECRET_ACCESS_KEY?.trim();
   const credentialSource = detectedAwsCredentialSources().join(", ");
   const message =
-    `AWS Secrets Manager provider configured for deployment ${process.env.CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID}; ` +
+    `AWS Secrets Manager provider configured for deployment ${process.env.CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID}; ` +
     `runtime credentials source: ${credentialSource || "AWS SDK default credential chain"}`;
 
   if (staticEnvCredentials) {
@@ -189,7 +189,7 @@ function awsSecretsManagerCheck(): CheckResult {
       message,
       canRepair: false,
       repairHint:
-        "AWS static environment credentials are visible. Use only short-lived shell credentials locally; prefer IAM role/workload identity for hosted deployments and never store AWS access keys in Crewforge company secrets.",
+        "AWS static environment credentials are visible. Use only short-lived shell credentials locally; prefer IAM role/workload identity for hosted deployments and never store AWS access keys in CorpForge company secrets.",
     };
   }
 
@@ -204,18 +204,18 @@ function missingAwsSecretsManagerConfig(): string[] {
   const missing: string[] = [];
   if (
     !(
-      process.env.CREWFORGE_SECRETS_AWS_REGION?.trim() ||
+      process.env.CORPFORGE_SECRETS_AWS_REGION?.trim() ||
       process.env.AWS_REGION?.trim() ||
       process.env.AWS_DEFAULT_REGION?.trim()
     )
   ) {
-    missing.push("CREWFORGE_SECRETS_AWS_REGION or AWS_REGION/AWS_DEFAULT_REGION");
+    missing.push("CORPFORGE_SECRETS_AWS_REGION or AWS_REGION/AWS_DEFAULT_REGION");
   }
-  if (!process.env.CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID?.trim()) {
-    missing.push("CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID");
+  if (!process.env.CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID?.trim()) {
+    missing.push("CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID");
   }
-  if (!process.env.CREWFORGE_SECRETS_AWS_KMS_KEY_ID?.trim()) {
-    missing.push("CREWFORGE_SECRETS_AWS_KMS_KEY_ID");
+  if (!process.env.CORPFORGE_SECRETS_AWS_KMS_KEY_ID?.trim()) {
+    missing.push("CORPFORGE_SECRETS_AWS_KMS_KEY_ID");
   }
   return missing;
 }

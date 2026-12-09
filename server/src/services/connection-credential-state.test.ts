@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companySecrets, companySecretVersions, type Db } from "@crewforge/db";
+import { companySecrets, companySecretVersions, type Db } from "@corpforge/db";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { readConnectionGrantCredentialStates, type ConnectionGrantCredentialInput } from "./connection-credentials.js";

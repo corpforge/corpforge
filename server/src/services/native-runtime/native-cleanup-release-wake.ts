@@ -1,6 +1,6 @@
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import { notifyDeferredExecutionWork } from "../deferred-execution-notifications.js";
-import { onNativeSessionCleanupSettled } from "../../vendor/crewforge-runner/index.js";
+import { onNativeSessionCleanupSettled } from "../../vendor/corpforge-runner/index.js";
 
 /**
  * A retained native session close holds task input in the runner's process

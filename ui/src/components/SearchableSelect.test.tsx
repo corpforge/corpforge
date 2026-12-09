@@ -195,14 +195,14 @@ describe("SearchableSelect", () => {
           {
             key: "all:path-only",
             value: "path-only",
-            label: "Crewforge app",
-            searchText: "/srv/crewforge/mobile-checkout",
+            label: "CorpForge app",
+            searchText: "/srv/corpforge/mobile-checkout",
           },
           {
             key: "all:mobile",
             value: "mobile",
             label: "Mobile agent chat",
-            searchText: "/srv/crewforge/agent-chat",
+            searchText: "/srv/corpforge/agent-chat",
           },
         ],
       },
@@ -447,9 +447,9 @@ describe("SearchableSelect", () => {
     const onValueChange = vi.fn();
     const groups = buildWorkspaceSelectGroups([
       workspace({
-        id: "workspace-crewforge",
-        name: "Crewforge app",
-        cwd: "/srv/crewforge/home/enrik-0/crewforge/.crewforge/worktrees/PAP-11722-new-existing-workspace-selector",
+        id: "workspace-corpforge",
+        name: "CorpForge app",
+        cwd: "/srv/corpforge/home/corpforge/corpforge/.corpforge/worktrees/PAP-11722-new-existing-workspace-selector",
         branchName: "feature/reusable-workspaces",
         status: "running",
         lastUsedAt: "2026-06-24T10:00:00.000Z",
@@ -457,7 +457,7 @@ describe("SearchableSelect", () => {
       workspace({
         id: "workspace-marketing",
         name: "Marketing site",
-        cwd: "/srv/crewforge/home/marketing-site",
+        cwd: "/srv/corpforge/home/marketing-site",
         branchName: "landing-refresh",
         status: "idle",
         lastUsedAt: "2026-06-20T10:00:00.000Z",
@@ -496,21 +496,21 @@ describe("SearchableSelect", () => {
     setInputValue(input!, "cforge reusable");
     await flush();
 
-    expect(container.textContent).toContain("Crewforge app");
+    expect(container.textContent).toContain("CorpForge app");
     expect(container.textContent).not.toContain("Marketing site");
 
     const selectedOptionKey = () => (
       container.querySelector("[cmdk-item][aria-selected='true'] [data-option-key]")?.getAttribute("data-option-key")
     );
 
-    expect(selectedOptionKey()).toBe("recent:workspace-crewforge");
+    expect(selectedOptionKey()).toBe("recent:workspace-corpforge");
     keyDown(input!, "ArrowDown");
     await flush();
-    expect(selectedOptionKey()).toBe("all:workspace-crewforge");
+    expect(selectedOptionKey()).toBe("all:workspace-corpforge");
 
     keyDown(input!, "ArrowUp");
     await flush();
-    expect(selectedOptionKey()).toBe("recent:workspace-crewforge");
+    expect(selectedOptionKey()).toBe("recent:workspace-corpforge");
 
     keyDown(input!, "ArrowDown");
     await flush();
@@ -518,11 +518,11 @@ describe("SearchableSelect", () => {
     await flush();
 
     expect(onValueChange).toHaveBeenCalledWith(
-      "workspace-crewforge",
+      "workspace-corpforge",
       expect.objectContaining({
-        key: "all:workspace-crewforge",
-        value: "workspace-crewforge",
-        workspaceId: "workspace-crewforge",
+        key: "all:workspace-corpforge",
+        value: "workspace-corpforge",
+        workspaceId: "workspace-corpforge",
       }),
     );
     expect(container.querySelector("input[placeholder='Search workspaces...']")).toBeNull();

@@ -44,8 +44,8 @@ import {
   secretAccessEvents,
   userSecretDeclarations,
   userSecretDefinitions,
-} from "@crewforge/db";
-import { buildCrewforgeRuntimeMcpServers } from "../services/heartbeat.js";
+} from "@corpforge/db";
+import { buildCorpforgeRuntimeMcpServers } from "../services/heartbeat.js";
 import { resolveNativeRuntimeMcpSnapshot } from "../services/native-runtime/runtime-context.js";
 import type { PluginToolDispatcher } from "../services/plugin-tool-dispatcher.js";
 import { mcpGatewayProtocolRoutes, toolGatewayRoutes } from "../routes/tool-gateway.js";
@@ -66,7 +66,7 @@ import {
   startEmbeddedPostgresTestDatabase,
 } from "./helpers/embedded-postgres.js";
 
-const externalTestDatabase = resolveExternalTestDatabaseUrl("CREWFORGE_TOOL_GATEWAY_TEST_DATABASE_URL");
+const externalTestDatabase = resolveExternalTestDatabaseUrl("CORPFORGE_TOOL_GATEWAY_TEST_DATABASE_URL");
 const embeddedPostgresSupport = externalTestDatabase ? { supported: true } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 const testToolActionSigningSecret = "test-tool-action-signing-secret";
@@ -556,7 +556,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
 
   beforeAll(async () => {
     if (externalTestDatabase) { db = createDb(externalTestDatabase); return; }
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-tool-gateway-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-tool-gateway-");
     db = createDb(tempDb.connectionString);
   }, 90_000);
 
@@ -768,7 +768,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
       const session = await gateway.createSession({ companyId: company.id, agentId: agent.id, runId: run.id });
       const listed = (await gateway.listToolsForSession(session.token)).find((tool) => tool.name === toolName);
       expect((listed?.parametersSchema as { properties?: Record<string, { description?: string }> } | undefined)
-        ?.properties?.organization?.description).toMatch(/installed only on one organization; then Crewforge uses that organization/);
+        ?.properties?.organization?.description).toMatch(/installed only on one organization; then CorpForge uses that organization/);
 
       await gateway.executeTool({ sessionToken: session.token, tool: toolName, parameters: { name: "agent-site" } });
       await gateway.executeTool({ sessionToken: session.token, tool: toolName,
@@ -958,7 +958,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
       const app = createGatewayRouteApp(db, gateway);
       const publicEndpoint = created.endpointPath;
       const queryOnly = await request(app)
-        .post(`${publicEndpoint}?crewforge_capability=${encodeURIComponent(token.token)}`)
+        .post(`${publicEndpoint}?corpforge_capability=${encodeURIComponent(token.token)}`)
         .send({ jsonrpc: "2.0", id: "query-only", method: "tools/list" })
         .expect(401);
       expect(queryOnly.body.error).toBe("Bearer token is required");
@@ -1212,7 +1212,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
         .expect(200);
       expect(resources.body.result.resources).toHaveLength(1);
       expect(resources.body.result.resources[0]).toMatchObject({
-        uri: expect.stringMatching(new RegExp(`^crewforge-resource://${assigned.connection.id}/`)),
+        uri: expect.stringMatching(new RegExp(`^corpforge-resource://${assigned.connection.id}/`)),
         name: "Assigned context: Note one",
       });
       const resourceUri = resources.body.result.resources[0].uri as string;
@@ -1236,7 +1236,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
       const wrapper = await request(app)
         .post(`/api/tool-gateway/gateways/${created.id}/mcp`)
         .set("authorization", `Bearer ${token.token}`)
-        .send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "crewforge_get_prompt", arguments: { name: promptName } } })
+        .send({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "corpforge_get_prompt", arguments: { name: promptName } } })
         .expect(200);
       expect(wrapper.body.result.structuredContent).toMatchObject({ description: "Summary prompt" });
       expect(remote.requests.filter((entry) => entry.body?.method === "resources/read")[0]?.body?.params).toEqual({ uri: "notes://one" });
@@ -1302,7 +1302,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
     const first = await request(app)
       .post(`/mcp/gateways/${created.gatewayPublicId}`)
       .set("authorization", `Bearer ${badToken}`)
-      .set("x-crewforge-client-name", "Noisy client")
+      .set("x-corpforge-client-name", "Noisy client")
       .set("x-request-id", "auth-throttle-test")
       .send({ jsonrpc: "2.0", id: 1, method: "tools/list" })
       .expect(401);
@@ -1311,7 +1311,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
     const throttled = await request(app)
       .post(`/mcp/gateways/${created.gatewayPublicId}`)
       .set("authorization", `Bearer ${badToken}`)
-      .set("x-crewforge-client-name", "Noisy client")
+      .set("x-corpforge-client-name", "Noisy client")
       .set("x-request-id", "auth-throttle-test")
       .send({ jsonrpc: "2.0", id: 2, method: "tools/list" })
       .expect(429);
@@ -1414,7 +1414,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
     const throttled = await request(createGatewayRouteApp(db, serviceB))
       .post(`/mcp/gateways/${created.gatewayPublicId}`)
       .set("authorization", `Bearer ${badToken}`)
-      .set("x-crewforge-client-name", "Shared counter client")
+      .set("x-corpforge-client-name", "Shared counter client")
       .set("x-request-id", "auth-limiter-shared-test")
       .send({ jsonrpc: "2.0", id: 2, method: "tools/list" })
       .expect(429);
@@ -1515,7 +1515,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
         .expect(200);
       expect(initialized.body.result).toMatchObject({
         capabilities: { tools: {}, resources: {}, prompts: {} },
-        _meta: { "crewforge/mcp-app-ui": "unsupported" },
+        _meta: { "corpforge/mcp-app-ui": "unsupported" },
       });
       const setupLimited = await request(app)
         .post(endpoint)
@@ -1643,7 +1643,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
     await db.insert(agentWakeupRequests).values({ id: intentId, companyId: company.id, agentId: agent.id,
       runId: run.id, source: "on_demand", reason: "task_retry", status: "coalesced",
       requestedByActorType: "user", requestedByActorId: "board",
-      payload: { issueId: issue.id, taskRetry: { schema: "crewforge.task-retry.v1",
+      payload: { issueId: issue.id, taskRetry: { schema: "corpforge.task-retry.v1",
         generationId: intentId, sourceRunId: source.id, actorId: "board", strategy: "fresh_isolated_workspace" } } });
     const [uncertain] = await db.insert(toolInvocations).values({ companyId: company.id,
       issueId: issue.id, runId: source.id, agentId: agent.id, connectionId: remote.connection.id,
@@ -1918,7 +1918,7 @@ describeEmbeddedPostgres("tool gateway acceptance", () => {
 
   it("passes only approved env values to local stdio MCP processes", async () => {
     const previousDatabaseUrl = process.env.DATABASE_URL;
-    process.env.DATABASE_URL = "postgres://server-secret.example/crewforge";
+    process.env.DATABASE_URL = "postgres://server-secret.example/corpforge";
     try {
       const company = await createCompany(db);
       const agent = await createAgent(db, company.id);
@@ -2231,7 +2231,7 @@ rl.on("line", (line) => {
       key: definitionKey,
       name: `Personal Test token ${randomUUID()}`,
       provider: "local_encrypted",
-      managedMode: "crewforge_managed",
+      managedMode: "corpforge_managed",
     }).returning();
     const personalSecret = await secretService(db).createCurrentUserSecretValue(company.id, userId, {
       definitionId: definition.id,
@@ -2377,7 +2377,7 @@ rl.on("line", (line) => {
       const gateway = createTestToolGatewayService(db);
       const session = await gateway.createSession({ companyId: company.id, agentId: agent.id, runId: run.id });
       const tool = (await gateway.listToolsForSession(session.token)).find((entry) => entry.catalogEntryId === catalogEntry.id)!;
-      expect(`mcp__crewforge-assigned__${tool.name}`.length).toBeLessThanOrEqual(128);
+      expect(`mcp__corpforge-assigned__${tool.name}`.length).toBeLessThanOrEqual(128);
       expect((await gateway.listToolsForSession(session.token)).find((entry) => entry.catalogEntryId === catalogEntry.id)?.name).toBe(tool.name);
       await gateway.executeTool({ sessionToken: session.token, tool: tool.name, parameters: {} });
     } finally {
@@ -2660,8 +2660,8 @@ rl.on("line", (line) => {
   });
 
   it("starts with another user's personal app and requests authorization only when used", async () => {
-    const originalApiUrl = process.env.CREWFORGE_API_URL;
-    process.env.CREWFORGE_API_URL = "http://crewforge.example.test";
+    const originalApiUrl = process.env.CORPFORGE_API_URL;
+    process.env.CORPFORGE_API_URL = "http://corpforge.example.test";
     const company = await createCompany(db);
     const agent = await createAgent(db, company.id);
     const { issue, run } = await createIssueAndRun(db, company.id, agent.id);
@@ -2700,7 +2700,7 @@ rl.on("line", (line) => {
       });
       const snapshot = await resolveNativeRuntimeMcpSnapshot({ db, agent, runId: run.id });
       expect(snapshot.bindingId).toBe(`native-mcp:${run.id}`);
-      const runtime = await buildCrewforgeRuntimeMcpServers({ db, agent, runId: run.id, expectedAssignmentDigest: snapshot.digest });
+      const runtime = await buildCorpforgeRuntimeMcpServers({ db, agent, runId: run.id, expectedAssignmentDigest: snapshot.digest });
       expect(runtime).toHaveLength(1);
       // Startup and tool discovery never contact the provider or ask Carol to sign in.
       expect(fake.requests).toHaveLength(0);
@@ -2769,8 +2769,8 @@ rl.on("line", (line) => {
         eq(toolConnections.id, connection.id),
       )).resolves.toEqual([{ healthStatus: "ok" }]);
     } finally {
-      if (originalApiUrl === undefined) delete process.env.CREWFORGE_API_URL;
-      else process.env.CREWFORGE_API_URL = originalApiUrl;
+      if (originalApiUrl === undefined) delete process.env.CORPFORGE_API_URL;
+      else process.env.CORPFORGE_API_URL = originalApiUrl;
       await fake.close();
     }
   });
@@ -3044,9 +3044,9 @@ rl.on("line", (line) => {
       expect(fakeRequest.headers.authorization).toBe(`Bearer ${credentialValue}`);
       expect(fakeRequest.headers["x-client-request-id"]).toBe("caller-123");
       expect(fakeRequest.headers["x-static-mode"]).toBe("canary");
-      expect(fakeRequest.headers["x-crewforge-agent-id"]).toBe(agent.id);
-      expect(fakeRequest.headers["x-crewforge-issue-id"]).toBe(issue.id);
-      expect(fakeRequest.headers["x-crewforge-tool-gateway-token"]).toBeUndefined();
+      expect(fakeRequest.headers["x-corpforge-agent-id"]).toBe(agent.id);
+      expect(fakeRequest.headers["x-corpforge-issue-id"]).toBe(issue.id);
+      expect(fakeRequest.headers["x-corpforge-tool-gateway-token"]).toBeUndefined();
       expect(fakeRequest.headers["x-unlisted-header"]).toBeUndefined();
       return {
         body: {
@@ -3084,7 +3084,7 @@ rl.on("line", (line) => {
             headerPolicy: {
               allowManagedCredentialOverride: true,
               passthrough: {
-                allowedHeaders: ["x-client-request-id", "authorization", "x-crewforge-tool-gateway-token"],
+                allowedHeaders: ["x-client-request-id", "authorization", "x-corpforge-tool-gateway-token"],
                 allowManagedCredentialOverride: true,
               },
               staticHeaders: [{ name: "x-static-mode", value: "canary" }],
@@ -3107,7 +3107,7 @@ rl.on("line", (line) => {
         callerHeaders: {
           authorization: "Bearer caller-must-not-win",
           "x-client-request-id": "caller-123",
-          "x-crewforge-tool-gateway-token": "caller-session-token",
+          "x-corpforge-tool-gateway-token": "caller-session-token",
           "x-unlisted-header": "drop-me",
         },
       });
@@ -3122,14 +3122,14 @@ rl.on("line", (line) => {
           passthroughHeaderNames: ["x-client-request-id"],
           droppedPassthroughHeaderNames: expect.arrayContaining([
             "authorization",
-            "x-crewforge-tool-gateway-token",
+            "x-corpforge-tool-gateway-token",
             "x-unlisted-header",
           ]),
           staticHeaderNames: ["x-static-mode"],
-          metadataHeaderNames: ["x-crewforge-agent-id", "x-crewforge-issue-id"],
+          metadataHeaderNames: ["x-corpforge-agent-id", "x-corpforge-issue-id"],
           collisionRules: expect.arrayContaining([
             { header: "authorization", source: "caller", action: "kept_managed_credential" },
-            { header: "x-crewforge-tool-gateway-token", source: "caller", action: "dropped_sensitive_header" },
+            { header: "x-corpforge-tool-gateway-token", source: "caller", action: "dropped_sensitive_header" },
           ]),
         },
       });
@@ -3147,14 +3147,14 @@ rl.on("line", (line) => {
     }
   });
 
-  it("drops auth-bearing and Crewforge session headers from passthrough allowlists", async () => {
+  it("drops auth-bearing and CorpForge session headers from passthrough allowlists", async () => {
     const company = await createCompany(db);
     const agent = await createAgent(db, company.id);
     const { run } = await createIssueAndRun(db, company.id, agent.id);
     const fake = await startFakeRemoteMcpServer((fakeRequest) => {
       expect(fakeRequest.headers.authorization).toBeUndefined();
       expect(fakeRequest.headers["x-auth-token"]).toBeUndefined();
-      expect(fakeRequest.headers["x-crewforge-tool-gateway-token"]).toBeUndefined();
+      expect(fakeRequest.headers["x-corpforge-tool-gateway-token"]).toBeUndefined();
       expect(fakeRequest.headers["x-client-request-id"]).toBe("caller-456");
       return {
         body: {
@@ -3180,7 +3180,7 @@ rl.on("line", (line) => {
                   "authorization",
                   "x-auth-token",
                   "x-client-request-id",
-                  "x-crewforge-tool-gateway-token",
+                  "x-corpforge-tool-gateway-token",
                 ],
               },
             },
@@ -3202,7 +3202,7 @@ rl.on("line", (line) => {
           authorization: "Bearer caller-should-drop",
           "x-auth-token": "drop-auth-token",
           "x-client-request-id": "caller-456",
-          "x-crewforge-tool-gateway-token": "drop-gateway-token",
+          "x-corpforge-tool-gateway-token": "drop-gateway-token",
         },
       });
 
@@ -3217,12 +3217,12 @@ rl.on("line", (line) => {
           droppedPassthroughHeaderNames: expect.arrayContaining([
             "authorization",
             "x-auth-token",
-            "x-crewforge-tool-gateway-token",
+            "x-corpforge-tool-gateway-token",
           ]),
           collisionRules: expect.arrayContaining([
             { header: "authorization", source: "caller", action: "dropped_sensitive_header" },
             { header: "x-auth-token", source: "caller", action: "dropped_sensitive_header" },
-            { header: "x-crewforge-tool-gateway-token", source: "caller", action: "dropped_sensitive_header" },
+            { header: "x-corpforge-tool-gateway-token", source: "caller", action: "dropped_sensitive_header" },
           ]),
         },
       });
@@ -3476,7 +3476,7 @@ rl.on("line", (line) => {
         connectionConfig: {
           sourceTemplateKey: "shopify",
           connectionMethodKey: "ucp-commerce",
-          methodConfig: { storeDomain: "crewforge-demo.myshopify.com" },
+          methodConfig: { storeDomain: "corpforge-demo.myshopify.com" },
         },
       });
       const toolName = expectedConnectedToolName({
@@ -3589,7 +3589,7 @@ rl.on("line", (line) => {
         connectionConfig: {
           sourceTemplateKey: "shopify",
           connectionMethodKey: "ucp-commerce",
-          methodConfig: { storeDomain: "crewforge-demo.myshopify.com" },
+          methodConfig: { storeDomain: "corpforge-demo.myshopify.com" },
         },
       });
       const toolName = expectedConnectedToolName({
@@ -3848,7 +3848,7 @@ rl.on("line", (line) => {
         connectionConfig: {
           sourceTemplateKey: "shopify",
           connectionMethodKey: "ucp-commerce",
-          methodConfig: { storeDomain: "crewforge-demo.myshopify.com" },
+          methodConfig: { storeDomain: "corpforge-demo.myshopify.com" },
         },
       });
       await allowToolsForAgent(db, company.id, agent.id, [
@@ -4045,7 +4045,7 @@ rl.on("line", (line) => {
             httpMethod: "POST",
             endpoint: fake.url,
             mcpMethod: "tools/call",
-            requestId: expect.stringMatching(/^crewforge-tool-/),
+            requestId: expect.stringMatching(/^corpforge-tool-/),
             upstreamToolName: "kv_set",
             dispatched: true,
           },
@@ -5159,7 +5159,7 @@ rl.on("line", (line) => {
 
     const listWithHeaderToken = await request(app)
       .get("/api/tool-gateway/tools")
-      .set("x-crewforge-tool-gateway-token", session.token);
+      .set("x-corpforge-tool-gateway-token", session.token);
     expect(listWithHeaderToken.status).toBe(200);
   });
 
@@ -5184,7 +5184,7 @@ rl.on("line", (line) => {
 
     const beforeRevoke = await request(app)
       .get("/api/tool-gateway/tools")
-      .set("x-crewforge-tool-gateway-token", session.token);
+      .set("x-corpforge-tool-gateway-token", session.token);
     expect(beforeRevoke.status).toBe(200);
 
     const revoked = await request(app)
@@ -5199,7 +5199,7 @@ rl.on("line", (line) => {
 
     const afterRevoke = await request(app)
       .get("/api/tool-gateway/tools")
-      .set("x-crewforge-tool-gateway-token", session.token);
+      .set("x-corpforge-tool-gateway-token", session.token);
     expect(afterRevoke.status).toBe(401);
     expect(afterRevoke.body.reasonCode).toBe("session_revoked");
 
@@ -5264,7 +5264,7 @@ rl.on("line", (line) => {
 
     const stillActive = await request(app)
       .get("/api/tool-gateway/tools")
-      .set("x-crewforge-tool-gateway-token", session.token);
+      .set("x-corpforge-tool-gateway-token", session.token);
     expect(stillActive.status).toBe(200);
 
     const revokedRows = await db
@@ -5306,7 +5306,7 @@ rl.on("line", (line) => {
 
     const otherRunStillActive = await request(app)
       .get("/api/tool-gateway/tools")
-      .set("x-crewforge-tool-gateway-token", otherRunSession.token);
+      .set("x-corpforge-tool-gateway-token", otherRunSession.token);
     expect(otherRunStillActive.status).toBe(200);
 
     const ownRun = await request(app)
@@ -5316,7 +5316,7 @@ rl.on("line", (line) => {
 
     const ownRunDenied = await request(app)
       .get("/api/tool-gateway/tools")
-      .set("x-crewforge-tool-gateway-token", session.token);
+      .set("x-corpforge-tool-gateway-token", session.token);
     expect(ownRunDenied.status).toBe(401);
     expect(ownRunDenied.body.reasonCode).toBe("session_revoked");
   });
@@ -6008,7 +6008,7 @@ rl.on("line", (line) => {
     const [idleSlot] = await db.select().from(toolRuntimeSlots).where(eq(toolRuntimeSlots.companyId, company.id));
     expect(idleSlot).toMatchObject({
       status: "idle",
-      commandTemplateKey: "crewforge.slow-stateful-stdio",
+      commandTemplateKey: "corpforge.slow-stateful-stdio",
       healthStatus: "ok",
     });
     expect(idleSlot.metadata).toMatchObject({
@@ -6121,7 +6121,7 @@ rl.on("line", (line) => {
     }));
     const local = await createLocalStdioMcpTool(db, company.id, {
       applicationKey: "cognee", toolName: "recall",
-      connectionConfig: { templateId: "crewforge.cognee-cloud" }, credentialSecretRefs: refs,
+      connectionConfig: { templateId: "corpforge.cognee-cloud" }, credentialSecretRefs: refs,
     });
     await allowAllToolsForAgent(db, company.id, agent.id);
     const bridge = vi.spyOn(cogneeBridge, "callCogneeCloud")

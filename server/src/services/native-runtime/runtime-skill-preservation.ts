@@ -3,8 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, or, sql } from "drizzle-orm";
-import { heartbeatRuns, companySkillRepositorySnapshots as snapshots, type Db } from "@crewforge/db";
-import { resolveCrewforgeInstanceRoot } from "../../home-paths.js";
+import { heartbeatRuns, companySkillRepositorySnapshots as snapshots, type Db } from "@corpforge/db";
+import { resolveCorpforgeInstanceRoot } from "../../home-paths.js";
 import type { StorageService } from "../../storage/types.js";
 import { getStorageService } from "../../storage/index.js";
 import { skillPackageStore, withSkillPackageReadScope } from "../skill-package-store.js";
@@ -16,7 +16,7 @@ import { withRuntimeAssetUse } from "./runtime-asset-retention.js";
 import { admittedRuntimeSkills, hasUnversionedRuntimeSkillInputSql, readRuntimeSkillPreservation,
   RUNTIME_SKILL_PRESERVATION_KEY, RUNTIME_SKILL_PRESERVATION_SCHEMA, sameRuntimeSkill,
   type PreservedRuntimeSkill, type RuntimeSkillPreservation } from "./runtime-skill-preservation-reference.js";
-import type { NativeExecutionInput, NativeRuntimeAssetReference, NativeRuntimeContextSnapshot } from "../../vendor/crewforge-runner/index.js";
+import type { NativeExecutionInput, NativeRuntimeAssetReference, NativeRuntimeContextSnapshot } from "../../vendor/corpforge-runner/index.js";
 
 const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const retainedRuntimeSkillsSql = () => and(hasUnversionedRuntimeSkillInputSql(), or(skillRunNeedsFilesSql(),
@@ -26,7 +26,7 @@ type ManifestFile = { path: string; sha256: string; mode: number; size: number }
 function manifestFiles(asset: NativeRuntimeAssetReference, text: string): ManifestFile[] {
   if (Buffer.byteLength(text) > 4 * 1024 * 1024 || hash(text) !== asset.manifestDigest) throw new Error("runtime_skill_manifest_digest_mismatch");
   const manifest = JSON.parse(text);
-  if (manifest.schema !== "crewforge.runtime-asset-manifest.v1" || manifest.digest !== asset.digest
+  if (manifest.schema !== "corpforge.runtime-asset-manifest.v1" || manifest.digest !== asset.digest
     || manifest.fileCount !== asset.fileCount || manifest.totalBytes !== asset.totalBytes
     || !Array.isArray(manifest.files) || manifest.files.length !== asset.fileCount
     || manifest.files.length > 10_000 || asset.totalBytes > 64 * 1024 * 1024) throw new Error("runtime_skill_manifest_invalid");
@@ -42,7 +42,7 @@ function manifestFiles(asset: NativeRuntimeAssetReference, text: string): Manife
   return files;
 }
 async function readLocalManifest(asset: NativeRuntimeAssetReference) {
-  const root = path.join(resolveCrewforgeInstanceRoot(), "runtime-context-assets");
+  const root = path.join(resolveCorpforgeInstanceRoot(), "runtime-context-assets");
   const expected = path.join(root, "bundles", asset.digest);
   if (asset.rootPath !== expected) throw new Error("runtime_skill_source_path_mismatch");
   await ensureSkillCacheDirectory(expected);
@@ -236,7 +236,7 @@ export async function rehydratePreservedRuntimeSkill(db: Db, row: Parameters<typ
     || descriptor.contentHash !== asset.packageContentHash) throw new Error("runtime_skill_package_not_durable");
   // An intact disposable cache remains useful during a storage outage. Only
   // use the current host's canonical cache, never the old host's recorded path.
-  const local = { ...skill.bundle, rootPath: path.join(resolveCrewforgeInstanceRoot(), "runtime-context-assets", "bundles", skill.bundle.digest) };
+  const local = { ...skill.bundle, rootPath: path.join(resolveCorpforgeInstanceRoot(), "runtime-context-assets", "bundles", skill.bundle.digest) };
   const healthy = await withRuntimeAssetUse(local.digest, async () => {
     try {
       const { expected, entries } = await readLocalManifest(local);

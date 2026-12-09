@@ -5,7 +5,7 @@
  * Each declared entry owns exactly one row, identified by the marker
  * `metadata.managedPluginEnvironment = "<pluginKey>:<driverKey>"` (unique
  * index `environments_managed_plugin_environment_idx`) next to
- * `managedByCrewforge: true`, which puts the row behind the environments-route
+ * `managedByCorpforge: true`, which puts the row behind the environments-route
  * write floor on cloud-managed instances.
  *
  * - The first ensure adopts an existing unmarked row for the same plugin and
@@ -23,9 +23,9 @@
  */
 
 import { and, eq, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { companies, environments } from "@crewforge/db";
-import type { PluginEnvironmentConfig } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { companies, environments } from "@corpforge/db";
+import type { PluginEnvironmentConfig } from "@corpforge/shared";
 import { logActivity, publishActivity, type ActivityPublication } from "./activity-log.js";
 import { normalizeEnvironmentConfig } from "./environment-config.js";
 import { validatePluginEnvironmentDriverConfig } from "./plugin-environment-driver.js";
@@ -188,7 +188,7 @@ export async function ensureManagedPluginEnvironment(
           status: "active",
           config: desiredConfig,
           envVars: {},
-          metadata: { managedByCrewforge: true, [MANAGED_PLUGIN_ENVIRONMENT_MARKER_KEY]: marker },
+          metadata: { managedByCorpforge: true, [MANAGED_PLUGIN_ENVIRONMENT_MARKER_KEY]: marker },
           createdAt: now,
           updatedAt: now,
         })
@@ -211,7 +211,7 @@ export async function ensureManagedPluginEnvironment(
     const currentMetadata = metadataOf(row);
     const desiredMetadata = {
       ...currentMetadata,
-      managedByCrewforge: true,
+      managedByCorpforge: true,
       [MANAGED_PLUGIN_ENVIRONMENT_MARKER_KEY]: marker,
     };
     const matches =

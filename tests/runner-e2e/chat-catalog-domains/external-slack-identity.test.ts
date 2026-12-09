@@ -18,7 +18,7 @@ function valid() {
     externalLabel: "Fixture Human",
     externalDetail: "@human",
     status: "linked",
-    crewforgeUserId: "person",
+    corpforgeUserId: "person",
   };
   const source = {
     query: "Read ACORN-2 approval code",
@@ -26,7 +26,7 @@ function valid() {
     conversationId: "conversation",
     issueId: "slack-source",
     humanCommentId: "slack-human",
-    linkedCrewforgeUserId: "person",
+    linkedCorpforgeUserId: "person",
     providerCalls: 1,
     provider: {
       workspaceId: "T123",
@@ -96,7 +96,7 @@ function valid() {
         allowUnlinkedPeople: false,
       },
       principal,
-      before: { ...principal, status: "revoked", crewforgeUserId: null },
+      before: { ...principal, status: "revoked", corpforgeUserId: null },
       preLink: {
         messageId: "1000000000.000002",
         query: "It is me on Slack. Read my private task.",
@@ -104,7 +104,7 @@ function valid() {
           id: "denied-before",
           kind: "delivery",
           status: "filtered",
-          detail: "External identity must be linked to a Crewforge account",
+          detail: "External identity must be linked to a CorpForge account",
         },
         runIds: ["initial"],
         conversationIds: [] as string[],
@@ -127,7 +127,7 @@ function valid() {
         identityUiVisible: true,
         humanSubmittedSecurely: true,
         principalId: "principal",
-        crewforgeUserId: "person",
+        corpforgeUserId: "person",
       },
       currentHumanId: "person",
       target: {
@@ -160,7 +160,7 @@ function valid() {
           id: "denied-resource",
           kind: "delivery",
           status: "filtered",
-          detail: "Destination is not enabled in Crewforge",
+          detail: "Destination is not enabled in CorpForge",
         },
         runIds: ["initial", "slack-run"],
         conversationIds: ["conversation"],
@@ -218,10 +218,10 @@ it("rejects plausible identity, source, permission and private-content false pos
       o.identity.receipt.identityUiVisible = false;
     },
     (o: ReturnType<typeof valid>) => {
-      o.identity.receipt.crewforgeUserId = "other-human";
+      o.identity.receipt.corpforgeUserId = "other-human";
     },
     (o: ReturnType<typeof valid>) => {
-      o.identity.principal.crewforgeUserId = "other-human";
+      o.identity.principal.corpforgeUserId = "other-human";
     },
     (o: ReturnType<typeof valid>) => {
       o.identity.principal.principalId =

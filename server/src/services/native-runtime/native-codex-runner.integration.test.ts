@@ -17,7 +17,7 @@ import {
   issues,
   nativeRunFinalizations,
   nativeRunResults,
-} from "@crewforge/db";
+} from "@corpforge/db";
 
 import {
   getEmbeddedPostgresTestSupport,
@@ -41,14 +41,14 @@ if (!embeddedPostgresSupport.supported) {
 
 const runnerWorkspace = resolve(
   import.meta.dirname,
-  "../../../../packages/crewforge-runner/runner",
+  "../../../../packages/corpforge-runner/runner",
 );
 const executableSuffix = process.platform === "win32" ? ".exe" : "";
 const runnerBinary = resolve(
   runnerWorkspace,
   "target",
   "release",
-  `crewforge-runnerd${executableSuffix}`,
+  `corpforge-runnerd${executableSuffix}`,
 );
 const fakeCodexBinary = resolve(
   runnerWorkspace,
@@ -65,9 +65,9 @@ function ensureRunnerTestBinaries(): void {
     "--release",
     "--locked",
     "-p",
-    "crewforge-runner-core",
+    "corpforge-runner-core",
     "--bin",
-    "crewforge-runnerd",
+    "corpforge-runnerd",
     "--bin",
     "fake-codex-app-server",
   ], {
@@ -134,7 +134,7 @@ describeEmbeddedPostgres("native Codex server vertical slice", () => {
       name: "Native Codex",
       role: "engineer",
       status: "active",
-      adapterType: "crewforge_runner",
+      adapterType: "corpforge_runner",
       adapterConfig: { provider: "codex" },
       runtimeConfig: {},
       permissions: {},
@@ -237,7 +237,7 @@ describeEmbeddedPostgres("native Codex server vertical slice", () => {
       resultJson: {
         nativeRunner: {
           result: {
-            schema: "crewforge.run_result.v1",
+            schema: "corpforge.run_result.v1",
             completionClaim: {
               contractRevision: "1",
               objectiveSatisfied: true,
@@ -245,13 +245,13 @@ describeEmbeddedPostgres("native Codex server vertical slice", () => {
             },
           },
           terminal: {
-            schema: "crewforge.prp.terminal.v1",
+            schema: "corpforge.prp.terminal.v1",
             runTerminalState: "succeeded",
           },
         },
       },
     });
-    expect(logs.join("\n")).not.toContain("CREWFORGE_RUNNER_BOOTSTRAP_TICKET");
+    expect(logs.join("\n")).not.toContain("CORPFORGE_RUNNER_BOOTSTRAP_TICKET");
 
     const [persistedResult] = await db
       .select()

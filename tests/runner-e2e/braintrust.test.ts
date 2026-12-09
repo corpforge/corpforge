@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { afterEach, expect, it, vi } from "vitest";
 import { EvalAttemptTrace, evalBraintrustConfig, exportBraintrustAttemptParent, finalizeEvalAttemptTrace } from "./braintrust.js";
 import { RunnerApi } from "./api.js";
-import { buildCrewforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
+import { buildCorpforgeServerEnvironment, buildRunnerE2EProcessEnvironment } from "./harness-env.js";
 import { setupLiveFixtures } from "./live-fixtures.js";
 import { runnerMatrix } from "./catalog.js";
 import { buildProviderObservabilityLaunch } from "../../packages/adapter-utils/src/agent-observability.js";
@@ -18,19 +18,19 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 it("requires explicit export routing and keeps ingestion credentials out of server inheritance", () => {
   expect(evalBraintrustConfig({ BRAINTRUST_API_KEY: config.apiKey })).toBeUndefined();
-  expect(() => evalBraintrustConfig({ CREWFORGE_E2E_BRAINTRUST_PROJECT_ID: projectId })).toThrow("API key");
-  expect(() => evalBraintrustConfig({ CREWFORGE_E2E_BRAINTRUST_PROJECT_ID: "bad", BRAINTRUST_API_KEY: config.apiKey })).toThrow("UUID");
-  expect(buildCrewforgeServerEnvironment({ BRAINTRUST_API_KEY: config.apiKey, BRAINTRUST_OTHER_KEY: "private", KEEP: "yes" })).toEqual({ KEEP: "yes" });
+  expect(() => evalBraintrustConfig({ CORPFORGE_E2E_BRAINTRUST_PROJECT_ID: projectId })).toThrow("API key");
+  expect(() => evalBraintrustConfig({ CORPFORGE_E2E_BRAINTRUST_PROJECT_ID: "bad", BRAINTRUST_API_KEY: config.apiKey })).toThrow("UUID");
+  expect(buildCorpforgeServerEnvironment({ BRAINTRUST_API_KEY: config.apiKey, BRAINTRUST_OTHER_KEY: "private", KEEP: "yes" })).toEqual({ KEEP: "yes" });
 });
 
 it("accepts only explicit loopback relay destinations and strips inherited relay endpoints", async () => {
   const endpointBaseUrl = "http://127.0.0.1:43123/otel";
-  const env = { CREWFORGE_E2E_BRAINTRUST_PROJECT_ID: projectId, BRAINTRUST_API_KEY: "attempt-token", CREWFORGE_E2E_OTLP_RELAY_URL: endpointBaseUrl };
+  const env = { CORPFORGE_E2E_BRAINTRUST_PROJECT_ID: projectId, BRAINTRUST_API_KEY: "attempt-token", CORPFORGE_E2E_OTLP_RELAY_URL: endpointBaseUrl };
   expect(evalBraintrustConfig(env)).toEqual({ projectId, apiKey: "attempt-token", endpointBaseUrl });
-  expect(buildCrewforgeServerEnvironment(env).CREWFORGE_E2E_OTLP_RELAY_URL).toBeUndefined();
-  expect(buildRunnerE2EProcessEnvironment(env, []).CREWFORGE_E2E_OTLP_RELAY_URL).toBeUndefined();
+  expect(buildCorpforgeServerEnvironment(env).CORPFORGE_E2E_OTLP_RELAY_URL).toBeUndefined();
+  expect(buildRunnerE2EProcessEnvironment(env, []).CORPFORGE_E2E_OTLP_RELAY_URL).toBeUndefined();
   for (const invalid of ["https://foreign.invalid/otel", "http://127.0.0.1:43123/otel?key=secret", "http://localhost:43123/otel", "http://127.0.0.1:99999/otel"]) {
-    expect(() => evalBraintrustConfig({ ...env, CREWFORGE_E2E_OTLP_RELAY_URL: invalid })).toThrow();
+    expect(() => evalBraintrustConfig({ ...env, CORPFORGE_E2E_OTLP_RELAY_URL: invalid })).toThrow();
   }
   const trace = new EvalAttemptTrace(evalBraintrustConfig(env)!, identity);
   const putSensitive = vi.fn(async () => ({ settings: { enabled: true, credentialsConfigured: true, revision: projectId,
@@ -88,20 +88,20 @@ it("sends real protobuf with parented phases, exact project routing, and no dupl
   expect(captured).toMatchObject({ method: "POST", redirect: "error", headers: { authorization: `Bearer ${config.apiKey}`, "x-bt-parent": `project_id:${projectId}`, "content-type": "application/x-protobuf" } });
   const bytes = captured!.body as Buffer;
   expect(bytes.includes(config.apiKey)).toBe(false);
-  const decoded = root.lookupType("crewforge.test.otlp.ExportTraceServiceRequest").decode(bytes).toJSON();
+  const decoded = root.lookupType("corpforge.test.otlp.ExportTraceServiceRequest").decode(bytes).toJSON();
   const spans = decoded.resourceSpans[0].scopeSpans[0].spans;
-  expect(spans.map((span: { name: string }) => span.name)).toEqual(["crewforge.eval.attempt", "crewforge.eval.setup", "crewforge.eval.execution", "crewforge.eval.feedback", "crewforge.eval.cleanup"]);
+  expect(spans.map((span: { name: string }) => span.name)).toEqual(["corpforge.eval.attempt", "corpforge.eval.setup", "corpforge.eval.execution", "corpforge.eval.feedback", "corpforge.eval.cleanup"]);
   expect(spans[0].parentSpanId).toBeUndefined();
   for (const span of spans.slice(1)) {
     expect(span.traceId).toBe(spans[0].traceId);
     expect(span.parentSpanId).toBe(spans[0].spanId);
   }
-  expect(JSON.stringify(decoded)).toContain("crewforge.eval.attempt_id");
+  expect(JSON.stringify(decoded)).toContain("corpforge.eval.attempt_id");
   const attributes = Object.fromEntries(spans[0].attributes.map((attribute: { key: string; value: { stringValue: string } }) => [attribute.key, attribute.value.stringValue]));
   expect(attributes).toMatchObject({
-    "crewforge.eval.suite_id": provenance.suiteId, "crewforge.eval.suite_definition_hash": provenance.suiteDefinitionHash,
-    "crewforge.eval.profile_id": provenance.profileId, "crewforge.eval.case_id": provenance.caseId,
-    "crewforge.eval.source_revision": provenance.sourceRevision, "crewforge.eval.grader": "tests/runner-e2e/runner.spec.ts",
+    "corpforge.eval.suite_id": provenance.suiteId, "corpforge.eval.suite_definition_hash": provenance.suiteDefinitionHash,
+    "corpforge.eval.profile_id": provenance.profileId, "corpforge.eval.case_id": provenance.caseId,
+    "corpforge.eval.source_revision": provenance.sourceRevision, "corpforge.eval.grader": "tests/runner-e2e/runner.spec.ts",
   });
   expect(JSON.stringify(decoded)).not.toMatch(/gen_ai\.usage|cost_usd|private-ingestion/);
   expect(transport).toHaveBeenCalledTimes(1);
@@ -154,7 +154,7 @@ it.each([
 });
 
 it("never sends sensitive PUT bodies through Playwright and refuses redirects or foreign destinations", async () => {
-  vi.stubEnv("CREWFORGE_RUNNER_E2E_PORT", "43123");
+  vi.stubEnv("CORPFORGE_RUNNER_E2E_PORT", "43123");
   const playwright = { put: vi.fn() };
   const api = new RunnerApi(playwright as never);
   api.setBrowserSession("session=private");
@@ -181,16 +181,16 @@ it.each([
   }, async (_url, init) => { captured = init; return new Response(null, { status: 200 }); });
   expect(finalization).toMatchObject({ status: "accepted", outcome: "failed", verification: "unverified" });
   expect(original).toEqual(saved);
-  const decoded = root.lookupType("crewforge.test.otlp.ExportTraceServiceRequest").decode(captured!.body as Buffer).toJSON();
+  const decoded = root.lookupType("corpforge.test.otlp.ExportTraceServiceRequest").decode(captured!.body as Buffer).toJSON();
   const spans = decoded.resourceSpans[0].scopeSpans[0].spans;
-  expect(spans.map((span: { name: string }) => span.name)).toEqual(["crewforge.eval.attempt", "crewforge.eval.finalization"]);
+  expect(spans.map((span: { name: string }) => span.name)).toEqual(["corpforge.eval.attempt", "corpforge.eval.finalization"]);
   expect(Buffer.from(spans[0].traceId, "base64").toString("hex")).toBe(original.traceId);
   expect(Buffer.from(spans[0].spanId, "base64").toString("hex")).toBe(original.spanId);
   expect(spans[1].parentSpanId).toBe(spans[0].spanId);
   expect(spans.every((span: { status: { code: number } }) => span.status.code === 2)).toBe(true);
   const attributes = Object.fromEntries(spans[0].attributes.map((attribute: { key: string; value: { stringValue: string } }) => [attribute.key, attribute.value.stringValue]));
-  expect(attributes).toMatchObject({ "crewforge.eval.outcome_stage": "supervisor", "crewforge.eval.outcome": "failed",
-    "crewforge.eval.failure_class": outcome.failureClass, "crewforge.eval.source_revision": provenance.sourceRevision });
+  expect(attributes).toMatchObject({ "corpforge.eval.outcome_stage": "supervisor", "corpforge.eval.outcome": "failed",
+    "corpforge.eval.failure_class": outcome.failureClass, "corpforge.eval.source_revision": provenance.sourceRevision });
   expect(JSON.stringify(decoded)).not.toMatch(/private-ingestion|gen_ai\.usage|cost_usd/);
 });
 
@@ -215,9 +215,9 @@ it("retains finalization export failures without changing the recorded product r
 
 it("binds remote OTLP to the explicitly assigned eval gateway origin", () => {
   const origin = "https://synthetic-eval.trycloudflare.com";
-  const env = { CREWFORGE_E2E_BRAINTRUST_PROJECT_ID: projectId, BRAINTRUST_API_KEY: "synthetic-token",
-    CREWFORGE_E2E_REMOTE_GATEWAY_ORIGIN: origin, CREWFORGE_E2E_OTLP_RELAY_URL: `${origin}/otel` };
+  const env = { CORPFORGE_E2E_BRAINTRUST_PROJECT_ID: projectId, BRAINTRUST_API_KEY: "synthetic-token",
+    CORPFORGE_E2E_REMOTE_GATEWAY_ORIGIN: origin, CORPFORGE_E2E_OTLP_RELAY_URL: `${origin}/otel` };
   expect(evalBraintrustConfig(env)).toMatchObject({ remoteOrigin: origin, endpointBaseUrl: `${origin}/otel` });
-  expect(() => evalBraintrustConfig({ ...env, CREWFORGE_E2E_OTLP_RELAY_URL: "https://different-eval.trycloudflare.com/otel" })).toThrow();
-  expect(buildCrewforgeServerEnvironment(env).CREWFORGE_E2E_REMOTE_GATEWAY_ORIGIN).toBeUndefined();
+  expect(() => evalBraintrustConfig({ ...env, CORPFORGE_E2E_OTLP_RELAY_URL: "https://different-eval.trycloudflare.com/otel" })).toThrow();
+  expect(buildCorpforgeServerEnvironment(env).CORPFORGE_E2E_REMOTE_GATEWAY_ORIGIN).toBeUndefined();
 });

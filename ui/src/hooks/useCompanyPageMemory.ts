@@ -8,7 +8,7 @@ import {
   sanitizeRememberedPathForCompany,
 } from "../lib/company-page-memory";
 
-const STORAGE_KEY = "crewforge.companyPaths";
+const STORAGE_KEY = "corpforge.companyPaths";
 
 function getCompanyPaths(): Record<string, string> {
   try {

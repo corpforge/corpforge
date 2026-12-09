@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { agents, agentWakeupRequests, companies, createDb, heartbeatRuns, issueRecoveryActions, issues } from "@crewforge/db";
+import { agents, agentWakeupRequests, companies, createDb, heartbeatRuns, issueRecoveryActions, issues } from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "../../__tests__/helpers/embedded-postgres.js";
@@ -11,9 +11,9 @@ describe.skipIf(!support.supported)("reconciliation source PostgreSQL reads", ()
   let temporary: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
   let db: ReturnType<typeof createDb>;
   let companyId: string, agentId: string;
-  const launchKeys = ["executionContinuation", "crewforgeWake", "crewforgeWakeComment", "crewforgeTaskMarkdown",
-    "crewforgeTaskMarkdownCompact", "crewforgeTaskAssignment", "crewforgeTaskAssignmentCompact", "crewforgeWorkspace",
-    "crewforgeEnvironment", "crewforgeContinuationSummary"];
+  const launchKeys = ["executionContinuation", "corpforgeWake", "corpforgeWakeComment", "corpforgeTaskMarkdown",
+    "corpforgeTaskMarkdownCompact", "corpforgeTaskAssignment", "corpforgeTaskAssignmentCompact", "corpforgeWorkspace",
+    "corpforgeEnvironment", "corpforgeContinuationSummary"];
   beforeAll(async () => {
     temporary = await startEmbeddedPostgresTestDatabase("reconciliation-source-");
     db = createDb(temporary.connectionString);
@@ -90,7 +90,7 @@ describe.skipIf(!support.supported)("reconciliation source PostgreSQL reads", ()
   it("keeps full stored input and newer ownership when the projected source is terminalized", async () => {
     const issueId = randomUUID();
     await db.insert(issues).values({ id: issueId, companyId, title: "Recover the stopped source", status: "in_progress", assigneeAgentId: agentId });
-    const f = await fixture({ issueId, contextSnapshot: { issueId, crewforgeTaskMarkdown: randomBytes(128 * 1024).toString("base64"),
+    const f = await fixture({ issueId, contextSnapshot: { issueId, corpforgeTaskMarkdown: randomBytes(128 * 1024).toString("base64"),
       executionRetryAccounting: { version: 1, failureRetries: 2, maxTurnContinuations: 0 } } });
     const [successor] = await db.insert(heartbeatRuns).values({ companyId, agentId, issueId, status: "running" }).returning();
     await db.update(issues).set({ executionRunId: successor!.id, checkoutRunId: successor!.id }).where(eq(issues.id, issueId));

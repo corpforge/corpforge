@@ -85,7 +85,7 @@ describe("ApprovalPayloadRenderer", () => {
       );
     });
 
-    const bodies = container.querySelectorAll(".crewforge-markdown");
+    const bodies = container.querySelectorAll(".corpforge-markdown");
     expect(bodies.length).toBe(4);
 
     const summary = bodies[0];
@@ -131,7 +131,7 @@ describe("ApprovalPayloadRenderer", () => {
       );
     });
 
-    const bodies = container.querySelectorAll(".crewforge-markdown");
+    const bodies = container.querySelectorAll(".corpforge-markdown");
     expect(bodies.length).toBe(5);
     for (const body of bodies) {
       expect(body.querySelector("ul")).toBeNull();
@@ -174,7 +174,7 @@ describe("ApprovalPayloadRenderer", () => {
         );
       });
 
-      expect(container.querySelectorAll(".crewforge-markdown").length).toBe(2);
+      expect(container.querySelectorAll(".corpforge-markdown").length).toBe(2);
       expect(errors).toEqual([]);
     } finally {
       console.error = originalError;

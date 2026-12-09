@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import { activityLog, agentWakeupRequests, heartbeatRuns } from "@crewforge/db";
-import type { SuccessfulRunHandoffState } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import { activityLog, agentWakeupRequests, heartbeatRuns } from "@corpforge/db";
+import type { SuccessfulRunHandoffState } from "@corpforge/shared";
 import { logActivity } from "./activity-log.js";
 
 export const SUCCESSFUL_RUN_HANDOFF_LIVE_RUN_STATUSES = ["queued", "running", "scheduled_retry"] as const;
@@ -15,8 +15,8 @@ const heartbeatRunIssueId = sql<string>`coalesce(
 const wakeRequestIssueId = sql<string>`coalesce(
   ${agentWakeupRequests.payload} ->> 'issueId',
   ${agentWakeupRequests.payload} ->> 'taskId',
-  ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'issueId',
-  ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'taskId'
+  ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'issueId',
+  ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'taskId'
 )`;
 
 export async function hydrateSuccessfulRunHandoffLiveness(

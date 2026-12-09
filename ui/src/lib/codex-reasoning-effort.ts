@@ -1,7 +1,7 @@
 import {
   codexLocalReasoningEffortsForModel,
   type CodexLocalReasoningEffort,
-} from "@crewforge/adapter-codex-local";
+} from "@corpforge/adapter-codex-local";
 
 const CODEX_REASONING_EFFORT_LABELS: Record<CodexLocalReasoningEffort, string> = {
   minimal: "Minimal",

@@ -14,7 +14,7 @@ drain/resume, and shutdown. Startup reconstructs eligible deadlines from existin
 connection rows. No new table, polling listener, or private interval is added.
 
 Eligible rows are active and enabled, excluding `chat_sdk`, `runtime_auth`, and
-applications of type `crewforge_plugin`. Disabled experimental connectors have
+applications of type `corpforge_plugin`. Disabled experimental connectors have
 no deadline until the settings producer enables them. Application status and
 company status are not new filters: this migration preserves the old policy.
 
@@ -227,7 +227,7 @@ PostgreSQL database. Both complete files pass all 24 cases with no skips on owne
 source based on `d2068f59a30f6f33b4543a79b539016294cbfe15`.
 
 The failed CI job is
-[server shard 12](https://github.com/enrik-0/crewforge/actions/runs/40470614670/job/122077293740).
+[server shard 12](https://github.com/corpforge/corpforge/actions/runs/40470614670/job/122077293740).
 Fresh remote CI is still required on the follow-up head. Other review findings
 on health scheduling remain separate; this fixture correction does not resolve
 them or claim deployed sleep.

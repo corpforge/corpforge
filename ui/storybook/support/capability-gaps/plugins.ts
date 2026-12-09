@@ -7,7 +7,7 @@ export function installPluginFixtures(
   let plugin = {
     id: pluginId,
     pluginKey: "storybook.fixture",
-    packageName: "@crewforge/storybook-fixture",
+    packageName: "@corpforge/storybook-fixture",
     version: "1.0.0",
     status: "ready",
     categories: ["automation"],

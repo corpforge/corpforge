@@ -28,7 +28,7 @@ describe("apiServerTiming", () => {
     const response = await fetch(`${await serve(app)}/api/thing`);
 
     expect(response.status).toBe(200);
-    const match = /^crewforge_api;dur=(\d+(?:\.\d+)?)$/.exec(response.headers.get("server-timing") ?? "");
+    const match = /^corpforge_api;dur=(\d+(?:\.\d+)?)$/.exec(response.headers.get("server-timing") ?? "");
     expect(match).not.toBeNull();
     expect(Number(match![1])).toBeGreaterThanOrEqual(20);
   });
@@ -37,13 +37,13 @@ describe("apiServerTiming", () => {
     const app = express();
     app.use("/api", apiServerTiming());
     app.get("/api/issue", (_req, res) => {
-      res.setHeader("Server-Timing", "crewforge_issue;dur=3.0, issue_lookup;dur=1.0");
+      res.setHeader("Server-Timing", "corpforge_issue;dur=3.0, issue_lookup;dur=1.0");
       res.status(204).end();
     });
     const response = await fetch(`${await serve(app)}/api/issue`);
 
     expect(response.headers.get("server-timing")).toMatch(
-      /^crewforge_issue;dur=3\.0, issue_lookup;dur=1\.0, crewforge_api;dur=\d+(\.\d+)?$/,
+      /^corpforge_issue;dur=3\.0, issue_lookup;dur=1\.0, corpforge_api;dur=\d+(\.\d+)?$/,
     );
   });
 
@@ -57,6 +57,6 @@ describe("apiServerTiming", () => {
     const response = await fetch(`${await serve(app)}/api/raw`);
 
     expect(response.status).toBe(404);
-    expect(response.headers.get("server-timing")?.match(/crewforge_api/g)).toHaveLength(1);
+    expect(response.headers.get("server-timing")?.match(/corpforge_api/g)).toHaveLength(1);
   });
 });

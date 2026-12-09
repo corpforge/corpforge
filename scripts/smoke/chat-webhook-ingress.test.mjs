@@ -630,8 +630,8 @@ test("CLI child and real comparator ignore proxy/auth environments and redact ba
     https_proxy: proxyUrl,
     NO_PROXY: "",
     no_proxy: "",
-    CREWFORGE_AUTH_HEADER: `Bearer ${secret}`,
-    CREWFORGE_COOKIE: secret,
+    CORPFORGE_AUTH_HEADER: `Bearer ${secret}`,
+    CORPFORGE_COOKIE: secret,
     SLACK_BOT_TOKEN: secret,
   };
   for (const argv of [

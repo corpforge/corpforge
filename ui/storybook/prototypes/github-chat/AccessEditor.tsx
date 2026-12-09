@@ -113,7 +113,7 @@ export function AccessEditor({
         </p>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="allowed-members">Crewforge members</Label>
+        <Label htmlFor="allowed-members">CorpForge members</Label>
         <select
           id="allowed-members"
           className={selectClass}
@@ -142,7 +142,7 @@ export function AccessEditor({
             setMessage("");
           }}
         >
-          Add Crewforge member
+          Add CorpForge member
         </Button>
         <Button
           variant="outline"
@@ -175,8 +175,8 @@ export function AccessEditor({
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {person.kind === "member"
-                    ? "Crewforge member · uses their current permissions"
-                    : "Restricted guest · no Crewforge membership or personal credentials"}
+                    ? "CorpForge member · uses their current permissions"
+                    : "Restricted guest · no CorpForge membership or personal credentials"}
                 </p>
               </div>
               <Button
@@ -261,13 +261,13 @@ export function AccessEditor({
           <DialogHeader>
             <DialogTitle>
               {adding === "member"
-                ? "Add Crewforge member"
+                ? "Add CorpForge member"
                 : "Allow GitHub user"}
             </DialogTitle>
             <DialogDescription>
               {adding === "member"
-                ? "Choose an existing company member. They use their own Crewforge permissions and linked GitHub account."
-                : "Allow a specific GitHub account to mention this bot, without inviting them to Crewforge."}
+                ? "Choose an existing company member. They use their own CorpForge permissions and linked GitHub account."
+                : "Allow a specific GitHub account to mention this bot, without inviting them to CorpForge."}
             </DialogDescription>
           </DialogHeader>
           {adding === "member" ? (

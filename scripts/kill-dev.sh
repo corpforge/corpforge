@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Kill all local Crewforge dev server processes (across all worktrees).
+# Kill all local CorpForge dev server processes (across all worktrees).
 #
 # Usage:
-#   scripts/kill-dev.sh        # kill all crewforge dev processes
+#   scripts/kill-dev.sh        # kill all corpforge dev processes
 #   scripts/kill-dev.sh --dry  # preview what would be killed
 #
 
@@ -87,7 +87,7 @@ while IFS= read -r line; do
   pid=$(echo "$line" | awk '{print $2}')
   node_pids+=("$pid")
   node_lines+=("$line")
-done < <(ps aux | grep -E '/crewforge(-[^/]+)?/' | grep node | grep -v grep || true)
+done < <(ps aux | grep -E '/corpforge(-[^/]+)?/' | grep node | grep -v grep || true)
 
 # --- Agent browser processes (headless Chrome from ~/.agent-browser) ---
 while IFS= read -r line; do
@@ -99,16 +99,16 @@ done < <(ps aux | grep -E 'agent-browser/browsers/chrome-.*/Google Chrome for Te
 
 candidate_pidfiles=()
 candidate_pidfiles+=(
-  "$HOME"/.crewforge/instances/*/db/postmaster.pid
-  "$REPO_ROOT"/.crewforge/instances/*/db/postmaster.pid
-  "$REPO_ROOT"/.crewforge/runtime-services/instances/*/db/postmaster.pid
+  "$HOME"/.corpforge/instances/*/db/postmaster.pid
+  "$REPO_ROOT"/.corpforge/instances/*/db/postmaster.pid
+  "$REPO_ROOT"/.corpforge/runtime-services/instances/*/db/postmaster.pid
 )
 
-for sibling_root in "$REPO_PARENT"/crewforge*; do
+for sibling_root in "$REPO_PARENT"/corpforge*; do
   [[ -d "$sibling_root" ]] || continue
   candidate_pidfiles+=(
-    "$sibling_root"/.crewforge/instances/*/db/postmaster.pid
-    "$sibling_root"/.crewforge/runtime-services/instances/*/db/postmaster.pid
+    "$sibling_root"/.corpforge/instances/*/db/postmaster.pid
+    "$sibling_root"/.corpforge/runtime-services/instances/*/db/postmaster.pid
   )
 done
 
@@ -118,12 +118,12 @@ for pidfile in "${candidate_pidfiles[@]:-}"; do
 done
 
 if [[ ${#node_pids[@]} -eq 0 && ${#pg_pids[@]} -eq 0 && ${#browser_pids[@]} -eq 0 ]]; then
-  echo "No Crewforge dev processes found."
+  echo "No CorpForge dev processes found."
   exit 0
 fi
 
 if [[ ${#node_pids[@]} -gt 0 ]]; then
-  echo "Found ${#node_pids[@]} Crewforge dev node process(es):"
+  echo "Found ${#node_pids[@]} CorpForge dev node process(es):"
   echo ""
 
   for i in "${!node_pids[@]:-}"; do
@@ -176,7 +176,7 @@ if [[ "$DRY_RUN" == true ]]; then
 fi
 
 if [[ ${#node_pids[@]} -gt 0 ]]; then
-  echo "Sending SIGTERM to Crewforge node processes..."
+  echo "Sending SIGTERM to CorpForge node processes..."
   for pid in "${node_pids[@]}"; do
     kill -TERM "$pid" 2>/dev/null && echo "  signaled $pid" || echo "  $pid already gone"
   done

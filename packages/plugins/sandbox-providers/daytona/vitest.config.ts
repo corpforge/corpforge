@@ -9,7 +9,7 @@ export default defineConfig({
   root: repoRoot,
   resolve: {
     alias: {
-      "@crewforge/plugin-sdk": path.resolve(dirname, "../../sdk/src/index.ts"),
+      "@corpforge/plugin-sdk": path.resolve(dirname, "../../sdk/src/index.ts"),
     },
   },
   test: {

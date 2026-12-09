@@ -1,4 +1,4 @@
-import type { WorkspaceRuntimeControlTarget } from "@crewforge/shared";
+import type { WorkspaceRuntimeControlTarget } from "@corpforge/shared";
 
 export function sanitizeWorkspaceRuntimeControlTarget(
   target: WorkspaceRuntimeControlTarget = {},

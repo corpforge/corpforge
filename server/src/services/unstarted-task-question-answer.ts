@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { issueThreadInteractions, issues, type Db } from "@crewforge/db";
-import { isUuidLike } from "@crewforge/shared";
+import { issueThreadInteractions, issues, type Db } from "@corpforge/db";
+import { isUuidLike } from "@corpforge/shared";
 
 /**
  * A question that no run asked, such as the onboarding opening card, can be

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { buildDuplicateAgentPayload, duplicateAgentName } from "./duplicate-agent-payload";
-import type { AgentDetail } from "@crewforge/shared";
+import type { AgentDetail } from "@corpforge/shared";
 
 const baseAgent: AgentDetail = {
   id: "agent-1",

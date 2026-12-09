@@ -59,7 +59,7 @@ describe("time fault options", () => {
 describe("process freezing", () => {
   const table = parseProcessTable([
     "  100     1 node server-entry.ts",
-    "  200   100 crewforge-runnerd --serve",
+    "  200   100 corpforge-runnerd --serve",
     "  300   200 codex app-server",
     "  400   100 /opt/pg/bin/postgres -D data",
     "  500   400 postgres: checkpointer",
@@ -105,7 +105,7 @@ describe("aging", () => {
     ], 2 * HOUR, window);
     expect(statements.map(statement => statement.table)).toEqual(["agents", "heartbeat_runs"]);
     expect(statements[1]!.sql).toBe("update public.\"heartbeat_runs\" set \"created_at\" = \"created_at\" - interval '7200000 milliseconds', "
-      + "\"context_snapshot\" = pg_temp.crewforge_shift_json(\"context_snapshot\", 7200000, 1000, 2000) "
+      + "\"context_snapshot\" = pg_temp.corpforge_shift_json(\"context_snapshot\", 7200000, 1000, 2000) "
       + "where \"created_at\" is not null or \"context_snapshot\" is not null");
   });
 

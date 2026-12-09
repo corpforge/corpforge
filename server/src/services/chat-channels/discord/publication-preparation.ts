@@ -4,13 +4,13 @@ import {
   eq,
   sql,
 } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
 import {
   chatPublications,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import type {
   SafeChatPublicationPayload,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   discordMarkdownRequiresAttachment,
 } from "../../chat-discord.js";

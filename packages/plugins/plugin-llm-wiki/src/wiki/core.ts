@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { Agent, AgentSessionEvent, Issue, IssueComment, PluginContext, PluginEvent, PluginLocalFolderEntry, Project, ToolResult } from "@crewforge/plugin-sdk";
-import type { IssueDocument, PluginIssueOriginKind, PluginManagedRoutineResolution, PluginManagedSkillResolution } from "@crewforge/plugin-sdk/types";
+import type { Agent, AgentSessionEvent, Issue, IssueComment, PluginContext, PluginEvent, PluginLocalFolderEntry, Project, ToolResult } from "@corpforge/plugin-sdk";
+import type { IssueDocument, PluginIssueOriginKind, PluginManagedRoutineResolution, PluginManagedSkillResolution } from "@corpforge/plugin-sdk/types";
 import {
   DEFAULT_MAX_SOURCE_BYTES,
-  DEFAULT_MAX_CREWFORGE_CURSOR_WINDOW_CHARS,
-  DEFAULT_MAX_CREWFORGE_ISSUE_SOURCE_CHARS,
-  DEFAULT_MAX_CREWFORGE_ROUTINE_RUN_CHARS,
-  DEFAULT_CREWFORGE_COST_CENTS_PER_1K_CHARS,
+  DEFAULT_MAX_CORPFORGE_CURSOR_WINDOW_CHARS,
+  DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS,
+  DEFAULT_MAX_CORPFORGE_ROUTINE_RUN_CHARS,
+  DEFAULT_CORPFORGE_COST_CENTS_PER_1K_CHARS,
   PLUGIN_ID,
   WIKI_MAINTAINER_AGENT_KEY,
   WIKI_MANAGED_SKILL_KEYS,
@@ -29,17 +29,17 @@ const EVENT_INGESTION_STATE_NAMESPACE = "llm-wiki";
 const EVENT_INGESTION_STATE_KEY = "event-ingestion";
 const EVENT_INGESTION_DEDUP_NAMESPACE = "llm-wiki-event-ingestion";
 const MAX_EVENT_SOURCE_CHARS = 20000;
-const MAX_CREWFORGE_INGESTION_PROFILE_SOURCE_COUNT = 3;
-const MAX_CREWFORGE_DISTILLATION_FAN_OUT = 25;
-const MAX_CREWFORGE_PROFILE_SELECTED_PROJECTS = 25;
-const MAX_CREWFORGE_PROFILE_ROOT_ISSUES = 25;
+const MAX_CORPFORGE_INGESTION_PROFILE_SOURCE_COUNT = 3;
+const MAX_CORPFORGE_DISTILLATION_FAN_OUT = 25;
+const MAX_CORPFORGE_PROFILE_SELECTED_PROJECTS = 25;
+const MAX_CORPFORGE_PROFILE_ROOT_ISSUES = 25;
 const PROTECTED_WIKI_CONTROL_FILES = new Set(["AGENTS.md", "IDEA.md"]);
 export const PUBLIC_DISTILLATION_AUTO_APPLY_RESTRICTION =
   "Authenticated/public deployments always require manual review before wiki writes.";
 
 export type WikiEventIngestionSource = "issues" | "comments" | "documents";
-export type CrewforgeDistillationScope = "company" | "project" | "root_issue";
-export type CrewforgeDistillationWorkItemKind = "manual" | "retry" | "backfill" | "priority_override" | "review_patch";
+export type CorpforgeDistillationScope = "company" | "project" | "root_issue";
+export type CorpforgeDistillationWorkItemKind = "manual" | "retry" | "backfill" | "priority_override" | "review_patch";
 
 export type WikiEventIngestionSettings = {
   enabled: boolean;
@@ -52,16 +52,16 @@ export type WikiEventIngestionSettingsUpdate = Omit<Partial<WikiEventIngestionSe
   sources?: Partial<Record<WikiEventIngestionSource, boolean>>;
 };
 
-export type CrewforgeIngestionSourceScope =
+export type CorpforgeIngestionSourceScope =
   | { kind: "active_projects"; limit: number; statuses?: Array<"in_progress" | "todo" | "done"> }
   | { kind: "selected_projects"; projectIds: string[] }
   | { kind: "root_issues"; issueIds: string[] }
   | { kind: "company_all"; requiresBoardConfirmation: true };
 
-export type CrewforgeIngestionProfileV1 = {
+export type CorpforgeIngestionProfileV1 = {
   version: 1;
   enabled: boolean;
-  sourceScopes: CrewforgeIngestionSourceScope[];
+  sourceScopes: CorpforgeIngestionSourceScope[];
   sourceKinds: Record<WikiEventIngestionSource, boolean> & {
     attachments: "off" | "metadata_only";
     workProducts: "off" | "metadata_only";
@@ -80,18 +80,18 @@ export type CrewforgeIngestionProfileV1 = {
   };
 };
 
-export type CrewforgeIngestionProfileEffectiveState =
+export type CorpforgeIngestionProfileEffectiveState =
   | "enabled"
   | "disabled"
   | "policy_blocked"
   | "pending_approval"
   | "enabled_no_scopes";
 
-export type CrewforgeIngestionProfileRead = {
+export type CorpforgeIngestionProfileRead = {
   wikiId: string;
   space: Pick<WikiSpace, "id" | "slug" | "displayName" | "accessScope" | "status">;
-  profile: CrewforgeIngestionProfileV1;
-  effectiveState: CrewforgeIngestionProfileEffectiveState;
+  profile: CorpforgeIngestionProfileV1;
+  effectiveState: CorpforgeIngestionProfileEffectiveState;
   policyBlocks: string[];
   historicalPageCount: number;
   overlapCount: number;
@@ -104,7 +104,7 @@ export type DistillationAutoApplyRestriction = {
   deploymentExposure: "private" | "public" | null;
 };
 
-type CrewforgeIngestionPolicyPurpose =
+type CorpforgeIngestionPolicyPurpose =
   | "profile_read"
   | "profile_update"
   | "candidate_search"
@@ -112,11 +112,11 @@ type CrewforgeIngestionPolicyPurpose =
   | "execute"
   | "event_routing";
 
-type CrewforgeIngestionPolicyDecision =
+type CorpforgeIngestionPolicyDecision =
   | { allowed: true; space: WikiSpace }
   | { allowed: false; space: WikiSpace; reason: "restricted_space" | "archived_space" | "profile_disabled" | "profile_empty"; message: string };
 
-type CrewforgeIngestionCandidatesInput = SpaceInput & {
+type CorpforgeIngestionCandidatesInput = SpaceInput & {
   query?: string | null;
 };
 
@@ -290,7 +290,7 @@ type CaptureSourceInput = {
   metadata?: Record<string, unknown> | null;
 };
 
-type CrewforgeSourceBundleInput = {
+type CorpforgeSourceBundleInput = {
   companyId: string;
   wikiId?: string | null;
   spaceSlug?: string | null;
@@ -307,7 +307,7 @@ type CrewforgeSourceBundleInput = {
   operationIssueId?: string | null;
 };
 
-type CrewforgeSourceRef = {
+type CorpforgeSourceRef = {
   kind: "issue" | "comment" | "document";
   issueId: string;
   issueIdentifier: string | null;
@@ -322,9 +322,9 @@ type CrewforgeSourceRef = {
   redactionReasons?: string[];
 };
 
-type CrewforgeSourceBundle = {
+type CorpforgeSourceBundle = {
   markdown: string;
-  sourceRefs: CrewforgeSourceRef[];
+  sourceRefs: CorpforgeSourceRef[];
   sourceHash: string;
   sourceWindowStart: string | null;
   sourceWindowEnd: string | null;
@@ -332,9 +332,9 @@ type CrewforgeSourceBundle = {
   warnings: string[];
 };
 
-type CrewforgeDistillationRunInput = CrewforgeSourceBundleInput;
+type CorpforgeDistillationRunInput = CorpforgeSourceBundleInput;
 
-type CrewforgeDistillationOutcomeInput = {
+type CorpforgeDistillationOutcomeInput = {
   companyId: string;
   wikiId?: string | null;
   spaceSlug?: string | null;
@@ -348,11 +348,11 @@ type CrewforgeDistillationOutcomeInput = {
   retryCount?: number | null;
 };
 
-type CrewforgeDistillationWorkItemInput = {
+type CorpforgeDistillationWorkItemInput = {
   companyId: string;
   wikiId?: string | null;
   spaceSlug?: string | null;
-  kind: CrewforgeDistillationWorkItemKind;
+  kind: CorpforgeDistillationWorkItemKind;
   projectId?: string | null;
   rootIssueId?: string | null;
   requestedByIssueId?: string | null;
@@ -361,7 +361,7 @@ type CrewforgeDistillationWorkItemInput = {
   metadata?: Record<string, unknown> | null;
 };
 
-type CrewforgeProjectPageDistillationInput = CrewforgeSourceBundleInput & {
+type CorpforgeProjectPageDistillationInput = CorpforgeSourceBundleInput & {
   autoApply?: boolean;
   expectedProjectPageHash?: string | null;
   includeSupportingPages?: boolean;
@@ -395,21 +395,21 @@ type FileQueryAnswerInput = {
 
 type ToolParams = Record<string, unknown>;
 type WikiResourceKind = "agent" | "project";
-type CrewforgeDistillationPatchOperation =
+type CorpforgeDistillationPatchOperation =
   | "standup_update"
   | "project_page_distill"
   | "decision_distill"
   | "history_distill"
   | "index_refresh"
   | "log_append";
-type CrewforgeDistillationPatch = {
+type CorpforgeDistillationPatch = {
   pagePath: string;
-  operationType: CrewforgeDistillationPatchOperation;
+  operationType: CorpforgeDistillationPatchOperation;
   currentHash: string | null;
   proposedHash: string;
   proposedContents: string;
   sourceHash: string;
-  sourceRefs: CrewforgeSourceRef[];
+  sourceRefs: CorpforgeSourceRef[];
   cursorWindow: {
     start: string | null;
     end: string | null;
@@ -418,7 +418,7 @@ type CrewforgeDistillationPatch = {
   warnings: string[];
   humanReviewRequired: boolean;
 };
-type CrewforgeEventIngestResult =
+type CorpforgeEventIngestResult =
   | { status: "skipped"; reason: "disabled" | "source_disabled" | "unsupported_event" | "missing_issue" | "missing_comment" | "missing_document" | "plugin_operation" | "already_ingested" }
   | { status: "recorded"; sourceKind: WikiEventIngestionSource; sourceId: string; cursorId: string; issueId: string };
 
@@ -453,10 +453,10 @@ export function normalizeSpaceSlug(value: unknown): string {
   return normalized;
 }
 
-async function requireCrewforgeIngestionPolicy(
+async function requireCorpforgeIngestionPolicy(
   ctx: PluginContext,
   input: { companyId: string; wikiId: string; spaceSlug?: string | null },
-  purpose: CrewforgeIngestionPolicyPurpose,
+  purpose: CorpforgeIngestionPolicyPurpose,
   options: { requireEnabledProfile?: boolean } = {},
 ): Promise<WikiSpace> {
   const space = await resolveSpace(ctx, {
@@ -465,7 +465,7 @@ async function requireCrewforgeIngestionPolicy(
     spaceSlug: input.spaceSlug,
   });
   const profile = await profileForSpace(ctx, input.companyId, space);
-  const decision = evaluateCrewforgeProfilePolicy({
+  const decision = evaluateCorpforgeProfilePolicy({
     space,
     profile,
     purpose,
@@ -475,9 +475,9 @@ async function requireCrewforgeIngestionPolicy(
   return decision.space;
 }
 
-function assertCrewforgeSourceScopePayload(input: { projectId?: string | null; rootIssueId?: string | null }) {
+function assertCorpforgeSourceScopePayload(input: { projectId?: string | null; rootIssueId?: string | null }) {
   if (input.projectId && input.rootIssueId) {
-    throw new Error("Crewforge source scope must specify either projectId or rootIssueId, not both.");
+    throw new Error("CorpForge source scope must specify either projectId or rootIssueId, not both.");
   }
 }
 
@@ -487,7 +487,7 @@ function assertRequestedCharacterLimit(name: string, value: unknown, max: number
     throw new Error(`${name} must be a positive number.`);
   }
   if (Math.floor(value) > max) {
-    throw new Error(`${name} exceeds the hard Crewforge ingestion cap of ${max} characters.`);
+    throw new Error(`${name} exceeds the hard CorpForge ingestion cap of ${max} characters.`);
   }
 }
 
@@ -552,11 +552,11 @@ function normalizeBundleLimit(value: unknown, fallback: number): number {
 }
 
 function normalizeCostRate(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_CREWFORGE_COST_CENTS_PER_1K_CHARS;
+  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_CORPFORGE_COST_CENTS_PER_1K_CHARS;
   return Math.max(0, value);
 }
 
-type CrewforgeDistillationLimits = {
+type CorpforgeDistillationLimits = {
   maxCharacters: number;
   maxCharactersPerSource: number;
   maxRoutineRunCharacters: number;
@@ -585,7 +585,7 @@ const DISTILLATION_PRIVATE_KEY_BLOCK_TEST_RE =
 type DistillationSourceProtectionResult = {
   body: string;
   warning: string | null;
-  refPatch: Pick<CrewforgeSourceRef, "redactionStatus" | "redactionReasons">;
+  refPatch: Pick<CorpforgeSourceRef, "redactionStatus" | "redactionReasons">;
 };
 
 function redactDistillationSensitiveText(input: string): string {
@@ -626,7 +626,7 @@ function protectDistillationSourceBody(input: {
       "",
       `- Source ID: ${input.sourceId}`,
       `- Redaction reasons: ${reasons.join(", ")}`,
-      "- Review the original Crewforge source directly if a human needs the unredacted material.",
+      "- Review the original CorpForge source directly if a human needs the unredacted material.",
     ].join("\n"),
     warning: `Suppressed ${input.sourceKind} content for ${sourceTitleForIssue(input.issue)} / ${input.sourceId}: ${reasons.join(", ")}.`,
     refPatch: {
@@ -636,24 +636,24 @@ function protectDistillationSourceBody(input: {
   };
 }
 
-async function resolveCrewforgeDistillationLimits(
+async function resolveCorpforgeDistillationLimits(
   ctx: PluginContext,
-  input: Pick<CrewforgeSourceBundleInput, "companyId" | "maxCharacters" | "maxCharactersPerSource" | "routineRun">,
-): Promise<CrewforgeDistillationLimits> {
-  assertRequestedCharacterLimit("maxCharacters", input.maxCharacters, DEFAULT_MAX_CREWFORGE_CURSOR_WINDOW_CHARS);
-  assertRequestedCharacterLimit("maxCharactersPerSource", input.maxCharactersPerSource, DEFAULT_MAX_CREWFORGE_ISSUE_SOURCE_CHARS);
+  input: Pick<CorpforgeSourceBundleInput, "companyId" | "maxCharacters" | "maxCharactersPerSource" | "routineRun">,
+): Promise<CorpforgeDistillationLimits> {
+  assertRequestedCharacterLimit("maxCharacters", input.maxCharacters, DEFAULT_MAX_CORPFORGE_CURSOR_WINDOW_CHARS);
+  assertRequestedCharacterLimit("maxCharactersPerSource", input.maxCharactersPerSource, DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS);
   const config = await ctx.config.get(input.companyId) as Record<string, unknown>;
   const maxCharactersPerSource = Math.min(
-    normalizeBundleLimit(input.maxCharactersPerSource, DEFAULT_MAX_CREWFORGE_ISSUE_SOURCE_CHARS),
-    normalizeBundleLimit(config.maxCrewforgeIssueSourceCharacters, DEFAULT_MAX_CREWFORGE_ISSUE_SOURCE_CHARS),
+    normalizeBundleLimit(input.maxCharactersPerSource, DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS),
+    normalizeBundleLimit(config.maxCorpforgeIssueSourceCharacters, DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS),
   );
   const cursorWindowCap = normalizeBundleLimit(
-    config.maxCrewforgeCursorWindowCharacters,
-    DEFAULT_MAX_CREWFORGE_CURSOR_WINDOW_CHARS,
+    config.maxCorpforgeCursorWindowCharacters,
+    DEFAULT_MAX_CORPFORGE_CURSOR_WINDOW_CHARS,
   );
   const routineRunCap = normalizeBundleLimit(
-    config.maxCrewforgeRoutineRunCharacters,
-    DEFAULT_MAX_CREWFORGE_ROUTINE_RUN_CHARS,
+    config.maxCorpforgeRoutineRunCharacters,
+    DEFAULT_MAX_CORPFORGE_ROUTINE_RUN_CHARS,
   );
   const requestedMaxCharacters = normalizeBundleLimit(input.maxCharacters, cursorWindowCap);
   const hardCharacterCap = input.routineRun ? Math.min(cursorWindowCap, routineRunCap) : cursorWindowCap;
@@ -661,16 +661,16 @@ async function resolveCrewforgeDistillationLimits(
     maxCharacters: Math.min(requestedMaxCharacters, hardCharacterCap),
     maxCharactersPerSource,
     maxRoutineRunCharacters: routineRunCap,
-    costCentsPerThousandSourceCharacters: normalizeCostRate(config.crewforgeCostCentsPerThousandSourceCharacters),
+    costCentsPerThousandSourceCharacters: normalizeCostRate(config.corpforgeCostCentsPerThousandSourceCharacters),
   };
 }
 
-async function resolveCrewforgeDistillationLimitsForSpace(
+async function resolveCorpforgeDistillationLimitsForSpace(
   ctx: PluginContext,
-  input: Pick<CrewforgeSourceBundleInput, "companyId" | "maxCharacters" | "maxCharactersPerSource" | "routineRun"> & { space: WikiSpace },
-): Promise<CrewforgeDistillationLimits> {
+  input: Pick<CorpforgeSourceBundleInput, "companyId" | "maxCharacters" | "maxCharactersPerSource" | "routineRun"> & { space: WikiSpace },
+): Promise<CorpforgeDistillationLimits> {
   const [base, profile] = await Promise.all([
-    resolveCrewforgeDistillationLimits(ctx, input),
+    resolveCorpforgeDistillationLimits(ctx, input),
     profileForSpace(ctx, input.companyId, input.space),
   ]);
   return {
@@ -717,10 +717,10 @@ function normalizeEventIngestionSettings(value: unknown): WikiEventIngestionSett
   };
 }
 
-function defaultCrewforgeIngestionProfile(input: {
+function defaultCorpforgeIngestionProfile(input: {
   space: Pick<WikiSpace, "slug">;
   legacySettings?: WikiEventIngestionSettings | null;
-}): CrewforgeIngestionProfileV1 {
+}): CorpforgeIngestionProfileV1 {
   const legacy = input.space.slug === DEFAULT_SPACE_SLUG ? input.legacySettings : null;
   return {
     version: 1,
@@ -734,8 +734,8 @@ function defaultCrewforgeIngestionProfile(input: {
       workProducts: "off",
     },
     cursor: {
-      maxWindowCharacters: DEFAULT_MAX_CREWFORGE_CURSOR_WINDOW_CHARS,
-      maxCharactersPerSource: DEFAULT_MAX_CREWFORGE_ISSUE_SOURCE_CHARS,
+      maxWindowCharacters: DEFAULT_MAX_CORPFORGE_CURSOR_WINDOW_CHARS,
+      maxCharactersPerSource: DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS,
       minSourceAgeMinutes: 15,
       maxWindowsPerRun: 6,
       staleAfterHours: 72,
@@ -753,7 +753,7 @@ function stringArray(value: unknown): string[] {
   return [...new Set(value.map((item) => stringField(item)).filter((item): item is string => Boolean(item)))];
 }
 
-function normalizeCrewforgeIngestionSourceScope(value: unknown): CrewforgeIngestionSourceScope | null {
+function normalizeCorpforgeIngestionSourceScope(value: unknown): CorpforgeIngestionSourceScope | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   const kind = stringField(record.kind);
@@ -764,15 +764,15 @@ function normalizeCrewforgeIngestionSourceScope(value: unknown): CrewforgeIngest
       : undefined;
     return {
       kind,
-      limit: normalizeLimit(record.limit, 3, MAX_CREWFORGE_PROFILE_SELECTED_PROJECTS),
+      limit: normalizeLimit(record.limit, 3, MAX_CORPFORGE_PROFILE_SELECTED_PROJECTS),
       ...(statuses && statuses.length > 0 ? { statuses: [...new Set(statuses)] } : {}),
     };
   }
   if (kind === "selected_projects") {
-    return { kind, projectIds: stringArray(record.projectIds).slice(0, MAX_CREWFORGE_PROFILE_SELECTED_PROJECTS) };
+    return { kind, projectIds: stringArray(record.projectIds).slice(0, MAX_CORPFORGE_PROFILE_SELECTED_PROJECTS) };
   }
   if (kind === "root_issues") {
-    return { kind, issueIds: stringArray(record.issueIds).slice(0, MAX_CREWFORGE_PROFILE_ROOT_ISSUES) };
+    return { kind, issueIds: stringArray(record.issueIds).slice(0, MAX_CORPFORGE_PROFILE_ROOT_ISSUES) };
   }
   if (kind === "company_all") {
     return { kind, requiresBoardConfirmation: true };
@@ -780,11 +780,11 @@ function normalizeCrewforgeIngestionSourceScope(value: unknown): CrewforgeIngest
   return null;
 }
 
-function normalizeCrewforgeIngestionProfile(
+function normalizeCorpforgeIngestionProfile(
   value: unknown,
   input: { space: Pick<WikiSpace, "slug">; legacySettings?: WikiEventIngestionSettings | null },
-): CrewforgeIngestionProfileV1 {
-  const fallback = defaultCrewforgeIngestionProfile(input);
+): CorpforgeIngestionProfileV1 {
+  const fallback = defaultCorpforgeIngestionProfile(input);
   if (!value || typeof value !== "object" || Array.isArray(value)) return fallback;
   const record = value as Record<string, unknown>;
   const sourceKinds = record.sourceKinds && typeof record.sourceKinds === "object" && !Array.isArray(record.sourceKinds)
@@ -800,7 +800,7 @@ function normalizeCrewforgeIngestionProfile(
     version: 1,
     enabled: normalizeBoolean(record.enabled, fallback.enabled),
     sourceScopes: Array.isArray(record.sourceScopes)
-      ? record.sourceScopes.map(normalizeCrewforgeIngestionSourceScope).filter((scope): scope is CrewforgeIngestionSourceScope => Boolean(scope))
+      ? record.sourceScopes.map(normalizeCorpforgeIngestionSourceScope).filter((scope): scope is CorpforgeIngestionSourceScope => Boolean(scope))
       : fallback.sourceScopes,
     sourceKinds: {
       issues: normalizeBoolean(sourceKinds.issues, fallback.sourceKinds.issues),
@@ -810,8 +810,8 @@ function normalizeCrewforgeIngestionProfile(
       workProducts: sourceKinds.workProducts === "metadata_only" ? "metadata_only" : "off",
     },
     cursor: {
-      maxWindowCharacters: normalizeLimit(cursor.maxWindowCharacters, fallback.cursor.maxWindowCharacters, DEFAULT_MAX_CREWFORGE_CURSOR_WINDOW_CHARS),
-      maxCharactersPerSource: normalizeLimit(cursor.maxCharactersPerSource, fallback.cursor.maxCharactersPerSource, DEFAULT_MAX_CREWFORGE_ISSUE_SOURCE_CHARS),
+      maxWindowCharacters: normalizeLimit(cursor.maxWindowCharacters, fallback.cursor.maxWindowCharacters, DEFAULT_MAX_CORPFORGE_CURSOR_WINDOW_CHARS),
+      maxCharactersPerSource: normalizeLimit(cursor.maxCharactersPerSource, fallback.cursor.maxCharactersPerSource, DEFAULT_MAX_CORPFORGE_ISSUE_SOURCE_CHARS),
       minSourceAgeMinutes: normalizeLimit(cursor.minSourceAgeMinutes, fallback.cursor.minSourceAgeMinutes, 24 * 60),
       maxWindowsPerRun: normalizeLimit(cursor.maxWindowsPerRun, fallback.cursor.maxWindowsPerRun, 25),
       staleAfterHours: normalizeLimit(cursor.staleAfterHours, fallback.cursor.staleAfterHours, 24 * 30),
@@ -824,9 +824,9 @@ function normalizeCrewforgeIngestionProfile(
   };
 }
 
-async function profileForSpace(ctx: PluginContext, companyId: string, space: WikiSpace): Promise<CrewforgeIngestionProfileV1> {
+async function profileForSpace(ctx: PluginContext, companyId: string, space: WikiSpace): Promise<CorpforgeIngestionProfileV1> {
   const legacySettings = space.slug === DEFAULT_SPACE_SLUG ? await getEventIngestionSettings(ctx, companyId) : null;
-  return normalizeCrewforgeIngestionProfile(space.settings.crewforgeIngestion, { space, legacySettings });
+  return normalizeCorpforgeIngestionProfile(space.settings.corpforgeIngestion, { space, legacySettings });
 }
 
 function eventIngestionStateKey(companyId: string) {
@@ -851,19 +851,19 @@ export async function getEventIngestionSettings(ctx: PluginContext, companyId: s
   return normalizeEventIngestionSettings(await ctx.state.get(eventIngestionStateKey(companyId)));
 }
 
-function evaluateCrewforgeProfilePolicy(input: {
+function evaluateCorpforgeProfilePolicy(input: {
   space: WikiSpace;
-  profile?: CrewforgeIngestionProfileV1 | null;
-  purpose: CrewforgeIngestionPolicyPurpose;
+  profile?: CorpforgeIngestionProfileV1 | null;
+  purpose: CorpforgeIngestionPolicyPurpose;
   requireEnabledProfile?: boolean;
-}): CrewforgeIngestionPolicyDecision {
+}): CorpforgeIngestionPolicyDecision {
   const { space, profile, purpose } = input;
   if (space.status !== "active") {
     return {
       allowed: false,
       space,
       reason: "archived_space",
-      message: `Crewforge ingestion policy denied ${purpose}: space "${space.slug}" is ${space.status}.`,
+      message: `CorpForge ingestion policy denied ${purpose}: space "${space.slug}" is ${space.status}.`,
     };
   }
   if (space.accessScope !== "shared") {
@@ -871,7 +871,7 @@ function evaluateCrewforgeProfilePolicy(input: {
       allowed: false,
       space,
       reason: "restricted_space",
-      message: `Crewforge ingestion policy denied ${purpose}: ${space.accessScope} spaces cannot ingest Crewforge sources until host permissions are enforced.`,
+      message: `CorpForge ingestion policy denied ${purpose}: ${space.accessScope} spaces cannot ingest CorpForge sources until host permissions are enforced.`,
     };
   }
   if (input.requireEnabledProfile && space.slug !== DEFAULT_SPACE_SLUG && !profile?.enabled) {
@@ -879,7 +879,7 @@ function evaluateCrewforgeProfilePolicy(input: {
       allowed: false,
       space,
       reason: "profile_disabled",
-      message: `Crewforge ingestion policy denied ${purpose}: Crewforge ingestion is not enabled for space "${space.slug}".`,
+      message: `CorpForge ingestion policy denied ${purpose}: CorpForge ingestion is not enabled for space "${space.slug}".`,
     };
   }
   if (input.requireEnabledProfile && space.slug !== DEFAULT_SPACE_SLUG && profile?.enabled && profile.sourceScopes.length === 0) {
@@ -887,32 +887,32 @@ function evaluateCrewforgeProfilePolicy(input: {
       allowed: false,
       space,
       reason: "profile_empty",
-      message: `Crewforge ingestion policy denied ${purpose}: space "${space.slug}" has no source scopes configured.`,
+      message: `CorpForge ingestion policy denied ${purpose}: space "${space.slug}" has no source scopes configured.`,
     };
   }
   return { allowed: true, space };
 }
 
-export async function getCrewforgeIngestionProfile(
+export async function getCorpforgeIngestionProfile(
   ctx: PluginContext,
   input: { companyId: string; wikiId?: string | null; spaceSlug?: string | null },
-): Promise<CrewforgeIngestionProfileRead> {
+): Promise<CorpforgeIngestionProfileRead> {
   const wikiId = normalizeWikiId(input.wikiId);
   const space = await resolveSpace(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug });
   const profile = await profileForSpace(ctx, input.companyId, space);
-  const policy = evaluateCrewforgeProfilePolicy({ space, profile, purpose: "profile_read" });
-  const historicalPageCount = await countCrewforgeHistoricalPages(ctx, {
+  const policy = evaluateCorpforgeProfilePolicy({ space, profile, purpose: "profile_read" });
+  const historicalPageCount = await countCorpforgeHistoricalPages(ctx, {
     companyId: input.companyId,
     wikiId,
     spaceId: space.id,
   });
-  const overlapCount = await countCrewforgeProfileOverlaps(ctx, {
+  const overlapCount = await countCorpforgeProfileOverlaps(ctx, {
     companyId: input.companyId,
     wikiId,
     space,
     profile,
   });
-  const effectiveState: CrewforgeIngestionProfileEffectiveState = !policy.allowed
+  const effectiveState: CorpforgeIngestionProfileEffectiveState = !policy.allowed
     ? "policy_blocked"
     : profile.enabled && profile.sourceScopes.length === 0
       ? "enabled_no_scopes"
@@ -936,7 +936,7 @@ export async function getCrewforgeIngestionProfile(
   };
 }
 
-async function countCrewforgeHistoricalPages(ctx: PluginContext, input: { companyId: string; wikiId: string; spaceId: string }): Promise<number> {
+async function countCorpforgeHistoricalPages(ctx: PluginContext, input: { companyId: string; wikiId: string; spaceId: string }): Promise<number> {
   const rows = await ctx.db.query<{ count: string | number }>(
     `SELECT count(*)::text AS count
        FROM ${pageBindingTable(ctx)}
@@ -946,18 +946,18 @@ async function countCrewforgeHistoricalPages(ctx: PluginContext, input: { compan
   return Number(rows[0]?.count ?? 0) || 0;
 }
 
-function scopeIdentity(scope: CrewforgeIngestionSourceScope): string[] {
+function scopeIdentity(scope: CorpforgeIngestionSourceScope): string[] {
   if (scope.kind === "active_projects") return [`active_projects:${scope.limit}`];
   if (scope.kind === "selected_projects") return scope.projectIds.map((id) => `project:${id}`);
   if (scope.kind === "root_issues") return scope.issueIds.map((id) => `root_issue:${id}`);
   return ["company_all"];
 }
 
-async function countCrewforgeProfileOverlaps(ctx: PluginContext, input: {
+async function countCorpforgeProfileOverlaps(ctx: PluginContext, input: {
   companyId: string;
   wikiId: string;
   space: WikiSpace;
-  profile: CrewforgeIngestionProfileV1;
+  profile: CorpforgeIngestionProfileV1;
 }): Promise<number> {
   if (!input.profile.enabled || input.profile.sourceScopes.length === 0) return 0;
   const own = new Set(input.profile.sourceScopes.flatMap(scopeIdentity));
@@ -975,12 +975,12 @@ async function countCrewforgeProfileOverlaps(ctx: PluginContext, input: {
   return overlaps;
 }
 
-async function validateCrewforgeIngestionProfile(ctx: PluginContext, input: {
+async function validateCorpforgeIngestionProfile(ctx: PluginContext, input: {
   companyId: string;
   space: WikiSpace;
-  profile: CrewforgeIngestionProfileV1;
+  profile: CorpforgeIngestionProfileV1;
 }) {
-  const policy = evaluateCrewforgeProfilePolicy({
+  const policy = evaluateCorpforgeProfilePolicy({
     space: input.space,
     profile: input.profile,
     purpose: "profile_update",
@@ -988,18 +988,18 @@ async function validateCrewforgeIngestionProfile(ctx: PluginContext, input: {
   });
   if (!policy.allowed) throw new Error(policy.message);
   if (input.profile.enabled && input.profile.sourceScopes.length === 0) {
-    throw new Error("Crewforge ingestion profile must include at least one source scope before it can be enabled.");
+    throw new Error("CorpForge ingestion profile must include at least one source scope before it can be enabled.");
   }
-  if (input.profile.sourceScopes.length > MAX_CREWFORGE_INGESTION_PROFILE_SOURCE_COUNT) {
-    throw new Error(`Crewforge ingestion profile sources exceed the hard cap of ${MAX_CREWFORGE_INGESTION_PROFILE_SOURCE_COUNT}.`);
+  if (input.profile.sourceScopes.length > MAX_CORPFORGE_INGESTION_PROFILE_SOURCE_COUNT) {
+    throw new Error(`CorpForge ingestion profile sources exceed the hard cap of ${MAX_CORPFORGE_INGESTION_PROFILE_SOURCE_COUNT}.`);
   }
   for (const scope of input.profile.sourceScopes) {
     if (scope.kind === "company_all" && input.space.slug !== DEFAULT_SPACE_SLUG) {
       throw new Error("Everything in the company is only available on the default wiki space.");
     }
     if (scope.kind === "selected_projects") {
-      if (scope.projectIds.length > MAX_CREWFORGE_PROFILE_SELECTED_PROJECTS) {
-        throw new Error(`selected_projects exceeds the hard cap of ${MAX_CREWFORGE_PROFILE_SELECTED_PROJECTS}.`);
+      if (scope.projectIds.length > MAX_CORPFORGE_PROFILE_SELECTED_PROJECTS) {
+        throw new Error(`selected_projects exceeds the hard cap of ${MAX_CORPFORGE_PROFILE_SELECTED_PROJECTS}.`);
       }
       for (const projectId of scope.projectIds) {
         const project = await ctx.projects.get(projectId, input.companyId);
@@ -1007,8 +1007,8 @@ async function validateCrewforgeIngestionProfile(ctx: PluginContext, input: {
       }
     }
     if (scope.kind === "root_issues") {
-      if (scope.issueIds.length > MAX_CREWFORGE_PROFILE_ROOT_ISSUES) {
-        throw new Error(`root_issues exceeds the hard cap of ${MAX_CREWFORGE_PROFILE_ROOT_ISSUES}.`);
+      if (scope.issueIds.length > MAX_CORPFORGE_PROFILE_ROOT_ISSUES) {
+        throw new Error(`root_issues exceeds the hard cap of ${MAX_CORPFORGE_PROFILE_ROOT_ISSUES}.`);
       }
       for (const issueId of scope.issueIds) {
         const issue = await ctx.issues.get(issueId, input.companyId);
@@ -1018,22 +1018,22 @@ async function validateCrewforgeIngestionProfile(ctx: PluginContext, input: {
   }
 }
 
-export async function updateCrewforgeIngestionProfile(ctx: PluginContext, input: {
+export async function updateCorpforgeIngestionProfile(ctx: PluginContext, input: {
   companyId: string;
   wikiId?: string | null;
   spaceSlug?: string | null;
   profile: unknown;
-}): Promise<CrewforgeIngestionProfileRead> {
+}): Promise<CorpforgeIngestionProfileRead> {
   const wikiId = normalizeWikiId(input.wikiId);
   const space = await resolveSpace(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug });
   const current = await profileForSpace(ctx, input.companyId, space);
-  const profile = normalizeCrewforgeIngestionProfile(input.profile, { space, legacySettings: space.slug === DEFAULT_SPACE_SLUG ? await getEventIngestionSettings(ctx, input.companyId) : null });
-  await validateCrewforgeIngestionProfile(ctx, { companyId: input.companyId, space, profile });
+  const profile = normalizeCorpforgeIngestionProfile(input.profile, { space, legacySettings: space.slug === DEFAULT_SPACE_SLUG ? await getEventIngestionSettings(ctx, input.companyId) : null });
+  await validateCorpforgeIngestionProfile(ctx, { companyId: input.companyId, space, profile });
   await updateSpace(ctx, {
     companyId: input.companyId,
     wikiId,
     spaceSlug: space.slug,
-    settings: { crewforgeIngestion: profile },
+    settings: { corpforgeIngestion: profile },
   });
   if (space.slug === DEFAULT_SPACE_SLUG) {
     await ctx.state.set(eventIngestionStateKey(input.companyId), {
@@ -1049,11 +1049,11 @@ export async function updateCrewforgeIngestionProfile(ctx: PluginContext, input:
   }
   await ctx.activity.log({
     companyId: input.companyId,
-    message: `Updated Crewforge ingestion profile for ${space.displayName}`,
+    message: `Updated CorpForge ingestion profile for ${space.displayName}`,
     entityType: "llm_wiki_space",
     entityId: space.id,
     metadata: {
-      type: "plugin.llm_wiki.crewforge_ingestion_profile_updated",
+      type: "plugin.llm_wiki.corpforge_ingestion_profile_updated",
       wikiId,
       spaceSlug: space.slug,
       beforeEnabled: current.enabled,
@@ -1063,15 +1063,15 @@ export async function updateCrewforgeIngestionProfile(ctx: PluginContext, input:
       cursor: profile.cursor,
     },
   });
-  return getCrewforgeIngestionProfile(ctx, { companyId: input.companyId, wikiId, spaceSlug: space.slug });
+  return getCorpforgeIngestionProfile(ctx, { companyId: input.companyId, wikiId, spaceSlug: space.slug });
 }
 
-export async function listCrewforgeIngestionCandidates(ctx: PluginContext, input: CrewforgeIngestionCandidatesInput): Promise<{
+export async function listCorpforgeIngestionCandidates(ctx: PluginContext, input: CorpforgeIngestionCandidatesInput): Promise<{
   projects: Array<{ id: string; name: string; status: string; updatedAt: string | null }>;
   rootIssues: Array<{ id: string; identifier: string | null; title: string; status: string; projectId: string | null }>;
 }> {
   const wikiId = normalizeWikiId(input.wikiId);
-  await requireCrewforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "candidate_search");
+  await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "candidate_search");
   const query = stringField(input.query)?.toLowerCase() ?? "";
   const projects = (await ctx.projects.list({ companyId: input.companyId, limit: 200 }))
     .filter((project) => !project.archivedAt)
@@ -1105,14 +1105,14 @@ export async function listCrewforgeIngestionCandidates(ctx: PluginContext, input
     ctx: PluginContext,
   input: { companyId: string; settings: WikiEventIngestionSettingsUpdate },
   ): Promise<WikiEventIngestionSettings> {
-  await requireCrewforgeIngestionPolicy(ctx, {
+  await requireCorpforgeIngestionPolicy(ctx, {
     companyId: input.companyId,
     wikiId: normalizeWikiId(input.settings.wikiId),
     spaceSlug: DEFAULT_SPACE_SLUG,
   }, "profile_update");
   const sourceKeys = Object.keys(input.settings.sources ?? {});
-  if (sourceKeys.length > MAX_CREWFORGE_INGESTION_PROFILE_SOURCE_COUNT) {
-    throw new Error(`Crewforge ingestion profile sources exceed the hard cap of ${MAX_CREWFORGE_INGESTION_PROFILE_SOURCE_COUNT}.`);
+  if (sourceKeys.length > MAX_CORPFORGE_INGESTION_PROFILE_SOURCE_COUNT) {
+    throw new Error(`CorpForge ingestion profile sources exceed the hard cap of ${MAX_CORPFORGE_INGESTION_PROFILE_SOURCE_COUNT}.`);
   }
   assertRequestedCharacterLimit("maxCharacters", input.settings.maxCharacters, MAX_EVENT_SOURCE_CHARS);
   const current = await getEventIngestionSettings(ctx, input.companyId);
@@ -1126,9 +1126,9 @@ export async function listCrewforgeIngestionCandidates(ctx: PluginContext, input
   });
   await ctx.state.set(eventIngestionStateKey(input.companyId), next);
   const defaultSpace = await ensureDefaultSpace(ctx, { companyId: input.companyId, wikiId: next.wikiId });
-  const profile = normalizeCrewforgeIngestionProfile(
+  const profile = normalizeCorpforgeIngestionProfile(
     {
-      ...defaultCrewforgeIngestionProfile({ space: defaultSpace, legacySettings: next }),
+      ...defaultCorpforgeIngestionProfile({ space: defaultSpace, legacySettings: next }),
       enabled: next.enabled,
       sourceKinds: {
         issues: next.sources.issues,
@@ -1138,7 +1138,7 @@ export async function listCrewforgeIngestionCandidates(ctx: PluginContext, input
         workProducts: "off",
       },
       cursor: {
-        ...defaultCrewforgeIngestionProfile({ space: defaultSpace, legacySettings: next }).cursor,
+        ...defaultCorpforgeIngestionProfile({ space: defaultSpace, legacySettings: next }).cursor,
         maxCharactersPerSource: next.maxCharacters,
       },
     },
@@ -1148,7 +1148,7 @@ export async function listCrewforgeIngestionCandidates(ctx: PluginContext, input
     companyId: input.companyId,
     wikiId: next.wikiId,
     spaceSlug: DEFAULT_SPACE_SLUG,
-    settings: { crewforgeIngestion: profile },
+    settings: { corpforgeIngestion: profile },
   });
   return next;
 }
@@ -1171,7 +1171,7 @@ function assertWikiPath(path: string, options: { allowMetadata?: boolean } = {})
     trimmed !== "log.md" &&
     !trimmed.startsWith("raw/") &&
     !trimmed.startsWith("wiki/") &&
-    !(options.allowMetadata && trimmed.startsWith(".crewforge/"))
+    !(options.allowMetadata && trimmed.startsWith(".corpforge/"))
   ) {
     throw new Error(`Wiki path must stay inside AGENTS.md, IDEA.md, raw/, or wiki/: ${path}`);
   }
@@ -1216,23 +1216,23 @@ function bindingTable(ctx: PluginContext): string {
 }
 
 function distillationCursorTable(ctx: PluginContext): string {
-  return tableName(ctx.db.namespace, "crewforge_distillation_cursors");
+  return tableName(ctx.db.namespace, "corpforge_distillation_cursors");
 }
 
 function distillationRunTable(ctx: PluginContext): string {
-  return tableName(ctx.db.namespace, "crewforge_distillation_runs");
+  return tableName(ctx.db.namespace, "corpforge_distillation_runs");
 }
 
 function sourceSnapshotTable(ctx: PluginContext): string {
-  return tableName(ctx.db.namespace, "crewforge_source_snapshots");
+  return tableName(ctx.db.namespace, "corpforge_source_snapshots");
 }
 
 function distillationWorkItemTable(ctx: PluginContext): string {
-  return tableName(ctx.db.namespace, "crewforge_distillation_work_items");
+  return tableName(ctx.db.namespace, "corpforge_distillation_work_items");
 }
 
 function pageBindingTable(ctx: PluginContext): string {
-  return tableName(ctx.db.namespace, "crewforge_page_bindings");
+  return tableName(ctx.db.namespace, "corpforge_page_bindings");
 }
 
 function parseBindingMetadata(value: unknown): Record<string, unknown> {
@@ -2295,7 +2295,7 @@ function operationTitleWithSpace(title: string, space: WikiSpace): string {
 }
 
 function operationPromptWithSpaceContext(input: OperationSpaceContext): string {
-  const crewforgeDerived = input.operationType === "distill" || input.operationType === "backfill";
+  const corpforgeDerived = input.operationType === "distill" || input.operationType === "backfill";
   return [
     `Plugin operation: ${input.operationType}`,
     `Wiki ID: ${input.wikiId}`,
@@ -2306,8 +2306,8 @@ function operationPromptWithSpaceContext(input: OperationSpaceContext): string {
     "Space isolation requirement:",
     `- Pass wikiId \`${input.wikiId}\` and spaceSlug \`${input.space.slug}\` on every LLM Wiki tool call.`,
     "- Treat all paths in the prompt as relative to this space root.",
-    crewforgeDerived
-      ? "- Crewforge-derived distill/backfill operations are default-space-only in Phase 1. Stop and comment if asked to write Crewforge-derived pages into a non-default space."
+    corpforgeDerived
+      ? "- Corpforge-derived distill/backfill operations are default-space-only in Phase 1. Stop and comment if asked to write Corpforge-derived pages into a non-default space."
       : "- Manual ingest, query, lint, index, and file-as-page operations follow the named destination space. Do not cross into another space unless the operation explicitly asks for a multi-space sweep.",
     "",
     input.prompt ?? "Created by the LLM Wiki plugin.",
@@ -2331,7 +2331,7 @@ function operationMetadata(input: OperationSpaceContext) {
 export async function createOperationIssue(ctx: PluginContext, input: OperationInput) {
   const wikiId = normalizeWikiId(input.wikiId);
   const space = input.operationType === "distill" || input.operationType === "backfill"
-    ? await requireCrewforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "queue", { requireEnabledProfile: true })
+    ? await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "queue", { requireEnabledProfile: true })
     : await resolveSpace(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug });
   const managedAgent = await resolveWikiAgentResource(ctx, input.companyId, { reconcileMissing: true });
   const managedProject = await resolveWikiProjectResource(ctx, input.companyId, { reconcileMissing: true });
@@ -2387,14 +2387,14 @@ function isLlmWikiOperationIssue(issue: Issue): boolean {
   return typeof issue.originKind === "string" && issue.originKind.startsWith(OPERATION_ORIGIN_KIND);
 }
 
-function crewforgeDistillationScope(input: { projectId?: string | null; rootIssueId?: string | null }): CrewforgeDistillationScope {
+function corpforgeDistillationScope(input: { projectId?: string | null; rootIssueId?: string | null }): CorpforgeDistillationScope {
   if (input.rootIssueId) return "root_issue";
   if (input.projectId) return "project";
   return "company";
 }
 
-function crewforgeCursorScopeMetadata(input: { projectId?: string | null; rootIssueId?: string | null }) {
-  const sourceScope = crewforgeDistillationScope(input);
+function corpforgeCursorScopeMetadata(input: { projectId?: string | null; rootIssueId?: string | null }) {
+  const sourceScope = corpforgeDistillationScope(input);
   const projectId = sourceScope === "project" ? input.projectId ?? null : null;
   const rootIssueId = sourceScope === "root_issue" ? input.rootIssueId ?? null : null;
   return {
@@ -2405,7 +2405,7 @@ function crewforgeCursorScopeMetadata(input: { projectId?: string | null; rootIs
   };
 }
 
-async function upsertCrewforgeDistillationCursor(ctx: PluginContext, input: {
+async function upsertCorpforgeDistillationCursor(ctx: PluginContext, input: {
   companyId: string;
   wikiId: string;
   spaceId: string;
@@ -2415,18 +2415,18 @@ async function upsertCrewforgeDistillationCursor(ctx: PluginContext, input: {
   metadata?: Record<string, unknown>;
 }): Promise<string> {
   const cursorId = randomUUID();
-  const scope = crewforgeCursorScopeMetadata(input);
+  const scope = corpforgeCursorScopeMetadata(input);
   await ctx.db.execute(
-    `INSERT INTO ${distillationCursorTable(ctx)} AS crewforge_distillation_cursors
+    `INSERT INTO ${distillationCursorTable(ctx)} AS corpforge_distillation_cursors
        (id, company_id, wiki_id, space_id, source_scope, scope_key, project_id, root_issue_id, source_kind, last_observed_at, pending_event_count, metadata)
-     VALUES ($1, $2, $3, $11, $4, $5, $6, $7, 'crewforge_issue_history', $8::timestamptz, $9, $10::jsonb)
+     VALUES ($1, $2, $3, $11, $4, $5, $6, $7, 'corpforge_issue_history', $8::timestamptz, $9, $10::jsonb)
      ON CONFLICT (company_id, wiki_id, space_id, source_scope, scope_key, source_kind)
      DO UPDATE SET last_observed_at = GREATEST(
-                       COALESCE(crewforge_distillation_cursors.last_observed_at, EXCLUDED.last_observed_at),
-                       COALESCE(EXCLUDED.last_observed_at, crewforge_distillation_cursors.last_observed_at)
+                       COALESCE(corpforge_distillation_cursors.last_observed_at, EXCLUDED.last_observed_at),
+                       COALESCE(EXCLUDED.last_observed_at, corpforge_distillation_cursors.last_observed_at)
                      ),
-                   pending_event_count = crewforge_distillation_cursors.pending_event_count + EXCLUDED.pending_event_count,
-                   metadata = crewforge_distillation_cursors.metadata || EXCLUDED.metadata,
+                   pending_event_count = corpforge_distillation_cursors.pending_event_count + EXCLUDED.pending_event_count,
+                   metadata = corpforge_distillation_cursors.metadata || EXCLUDED.metadata,
                    updated_at = now()`,
     [
       cursorId,
@@ -2450,7 +2450,7 @@ async function upsertCrewforgeDistillationCursor(ctx: PluginContext, input: {
         AND space_id = $3
         AND source_scope = $4
         AND scope_key = $5
-        AND source_kind = 'crewforge_issue_history'
+        AND source_kind = 'corpforge_issue_history'
       LIMIT 1`,
     [input.companyId, input.wikiId, input.spaceId, scope.sourceScope, scope.scopeKey],
   );
@@ -2476,9 +2476,9 @@ export async function enableActiveProjectDistillation(ctx: PluginContext, input:
   limit?: number | null;
 }): Promise<EnableActiveProjectDistillationResult> {
   const wikiId = normalizeWikiId(input.wikiId);
-  const space = await requireCrewforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "candidate_search", { requireEnabledProfile: true });
-  if (typeof input.limit === "number" && Number.isFinite(input.limit) && Math.floor(input.limit) > MAX_CREWFORGE_DISTILLATION_FAN_OUT) {
-    throw new Error(`Crewforge ingestion fan-out exceeds the hard cap of ${MAX_CREWFORGE_DISTILLATION_FAN_OUT} enabled profiles.`);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "candidate_search", { requireEnabledProfile: true });
+  if (typeof input.limit === "number" && Number.isFinite(input.limit) && Math.floor(input.limit) > MAX_CORPFORGE_DISTILLATION_FAN_OUT) {
+    throw new Error(`CorpForge ingestion fan-out exceeds the hard cap of ${MAX_CORPFORGE_DISTILLATION_FAN_OUT} enabled profiles.`);
   }
   const limit = normalizeLimit(input.limit ?? 3, 3, 25);
   const projects = await ctx.projects.list({ companyId: input.companyId, limit: 200 });
@@ -2490,7 +2490,7 @@ export async function enableActiveProjectDistillation(ctx: PluginContext, input:
   const selectedProjects: EnableActiveProjectDistillationResult["selectedProjects"] = [];
   for (const project of activeProjects) {
     const observedAt = projectActivityTimestamp(project);
-    const cursorId = await upsertCrewforgeDistillationCursor(ctx, {
+    const cursorId = await upsertCorpforgeDistillationCursor(ctx, {
       companyId: input.companyId,
       wikiId,
       spaceId: space.id,
@@ -2537,8 +2537,8 @@ function appendBoundedSection(input: {
   lines: string[];
   title: string;
   body: string;
-  refs: CrewforgeSourceRef[];
-  ref: CrewforgeSourceRef;
+  refs: CorpforgeSourceRef[];
+  ref: CorpforgeSourceRef;
   remaining: { value: number };
   perSourceLimit: number;
   warnings: string[];
@@ -2566,11 +2566,11 @@ function issueSortKey(issue: Issue): string {
   return `${issue.identifier ?? ""}:${issue.title}:${issue.id}`;
 }
 
-function sourceRefUpdatedAt(ref: CrewforgeSourceRef): string | null {
+function sourceRefUpdatedAt(ref: CorpforgeSourceRef): string | null {
   return ref.updatedAt ?? ref.createdAt ?? null;
 }
 
-function issueInBackfillWindow(issue: Issue, input: Pick<CrewforgeSourceBundleInput, "backfillStartAt" | "backfillEndAt">): boolean {
+function issueInBackfillWindow(issue: Issue, input: Pick<CorpforgeSourceBundleInput, "backfillStartAt" | "backfillEndAt">): boolean {
   const issueUpdatedAt = isoString(issue.updatedAt);
   if (!issueUpdatedAt) return true;
   const startAt = isoString(input.backfillStartAt);
@@ -2580,7 +2580,7 @@ function issueInBackfillWindow(issue: Issue, input: Pick<CrewforgeSourceBundleIn
   return true;
 }
 
-async function listCrewforgeBundleIssues(ctx: PluginContext, input: CrewforgeSourceBundleInput): Promise<Issue[]> {
+async function listCorpforgeBundleIssues(ctx: PluginContext, input: CorpforgeSourceBundleInput): Promise<Issue[]> {
   const filterAndSort = (issues: Issue[]) =>
     issues
       .filter((issue) => !isLlmWikiOperationIssue(issue))
@@ -2606,21 +2606,21 @@ async function listCrewforgeBundleIssues(ctx: PluginContext, input: CrewforgeSou
   return filterAndSort(issues);
 }
 
-export async function assembleCrewforgeSourceBundle(ctx: PluginContext, input: CrewforgeSourceBundleInput): Promise<CrewforgeSourceBundle> {
+export async function assembleCorpforgeSourceBundle(ctx: PluginContext, input: CorpforgeSourceBundleInput): Promise<CorpforgeSourceBundle> {
   const wikiId = normalizeWikiId(input.wikiId);
-  assertCrewforgeSourceScopePayload(input);
-  const space = await requireCrewforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
-  const limits = await resolveCrewforgeDistillationLimitsForSpace(ctx, { ...input, space });
+  assertCorpforgeSourceScopePayload(input);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
+  const limits = await resolveCorpforgeDistillationLimitsForSpace(ctx, { ...input, space });
   const maxCharacters = limits.maxCharacters;
   const perSourceLimit = limits.maxCharactersPerSource;
   const includeComments = input.includeComments !== false;
   const includeDocuments = input.includeDocuments !== false;
-  const issues = await listCrewforgeBundleIssues(ctx, input);
-  const scope = crewforgeCursorScopeMetadata(input);
-  const sourceRefs: CrewforgeSourceRef[] = [];
+  const issues = await listCorpforgeBundleIssues(ctx, input);
+  const scope = corpforgeCursorScopeMetadata(input);
+  const sourceRefs: CorpforgeSourceRef[] = [];
   const warnings: string[] = [];
   const lines = [
-    `# Crewforge source bundle`,
+    `# CorpForge source bundle`,
     "",
     "## Bundle Metadata",
     "",
@@ -2763,13 +2763,13 @@ export async function assembleCrewforgeSourceBundle(ctx: PluginContext, input: C
   };
 }
 
-export async function createCrewforgeDistillationRun(ctx: PluginContext, input: CrewforgeDistillationRunInput) {
+export async function createCorpforgeDistillationRun(ctx: PluginContext, input: CorpforgeDistillationRunInput) {
   const wikiId = normalizeWikiId(input.wikiId);
-  assertCrewforgeSourceScopePayload(input);
-  const space = await requireCrewforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
-  const scope = crewforgeCursorScopeMetadata(input);
-  const limits = await resolveCrewforgeDistillationLimitsForSpace(ctx, { ...input, space });
-  const cursorId = await upsertCrewforgeDistillationCursor(ctx, {
+  assertCorpforgeSourceScopePayload(input);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
+  const scope = corpforgeCursorScopeMetadata(input);
+  const limits = await resolveCorpforgeDistillationLimitsForSpace(ctx, { ...input, space });
+  const cursorId = await upsertCorpforgeDistillationCursor(ctx, {
     companyId: input.companyId,
     wikiId,
     spaceId: space.id,
@@ -2777,7 +2777,7 @@ export async function createCrewforgeDistillationRun(ctx: PluginContext, input: 
     rootIssueId: scope.rootIssueId,
     metadata: { source: "source-bundle" },
   });
-  const bundle = await assembleCrewforgeSourceBundle(ctx, input);
+  const bundle = await assembleCorpforgeSourceBundle(ctx, input);
   const estimatedCostCents = estimateSourceCostCents(
     bundle.markdown.length,
     limits.costCentsPerThousandSourceCharacters,
@@ -2843,9 +2843,9 @@ export async function createCrewforgeDistillationRun(ctx: PluginContext, input: 
   return { status: "source_ready" as const, wikiId, spaceSlug: space.slug, cursorId, runId, snapshotId, bundle, estimatedCostCents };
 }
 
-export async function recordCrewforgeDistillationOutcome(ctx: PluginContext, input: CrewforgeDistillationOutcomeInput) {
+export async function recordCorpforgeDistillationOutcome(ctx: PluginContext, input: CorpforgeDistillationOutcomeInput) {
   const wikiId = normalizeWikiId(input.wikiId);
-  const space = await requireCrewforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
   const warnings = input.warning ? [input.warning] : [];
   await ctx.db.execute(
     `UPDATE ${distillationRunTable(ctx)}
@@ -2892,22 +2892,22 @@ export async function recordCrewforgeDistillationOutcome(ctx: PluginContext, inp
   };
 }
 
-export async function createCrewforgeDistillationWorkItem(ctx: PluginContext, input: CrewforgeDistillationWorkItemInput) {
+export async function createCorpforgeDistillationWorkItem(ctx: PluginContext, input: CorpforgeDistillationWorkItemInput) {
   const wikiId = normalizeWikiId(input.wikiId);
-  assertCrewforgeSourceScopePayload(input);
-  const space = await requireCrewforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "queue", { requireEnabledProfile: true });
+  assertCorpforgeSourceScopePayload(input);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "queue", { requireEnabledProfile: true });
   const itemId = randomUUID();
-  const scope = crewforgeCursorScopeMetadata(input);
+  const scope = corpforgeCursorScopeMetadata(input);
   if (input.kind === "backfill" && !scope.projectId && !scope.rootIssueId) {
     throw new Error("Backfill work items must target a projectId or rootIssueId; whole-company backfill is not allowed.");
   }
   await ctx.db.execute(
-    `INSERT INTO ${distillationWorkItemTable(ctx)} AS crewforge_distillation_work_items
+    `INSERT INTO ${distillationWorkItemTable(ctx)} AS corpforge_distillation_work_items
        (id, company_id, wiki_id, space_id, work_item_kind, status, priority, project_id, root_issue_id, requested_by_issue_id, idempotency_key, metadata)
      VALUES ($1, $2, $3, $11, $4, 'pending', $5, $6, $7, $8, $9, $10::jsonb)
      ON CONFLICT (company_id, wiki_id, space_id, idempotency_key)
      DO UPDATE SET priority = EXCLUDED.priority,
-                   metadata = crewforge_distillation_work_items.metadata || EXCLUDED.metadata,
+                   metadata = corpforge_distillation_work_items.metadata || EXCLUDED.metadata,
                    updated_at = now()`,
     [
       itemId,
@@ -2930,14 +2930,14 @@ export async function createCrewforgeDistillationWorkItem(ctx: PluginContext, in
   return { status: "pending", workItemId: itemId, wikiId, spaceSlug: space.slug, kind: input.kind, sourceScope: scope.sourceScope };
 }
 
-function sourceRefLabel(ref: CrewforgeSourceRef): string {
-  const issue = ref.issueIdentifier ? issueReference(ref.issueIdentifier) : (ref.title ?? "Crewforge source");
+function sourceRefLabel(ref: CorpforgeSourceRef): string {
+  const issue = ref.issueIdentifier ? issueReference(ref.issueIdentifier) : (ref.title ?? "CorpForge source");
   if (ref.kind === "document") return `${issue} document:${ref.documentKey ?? "unknown"}`;
   if (ref.kind === "comment") return `${issue} comment`;
   return issue;
 }
 
-function sourceRefMarkdown(ref: CrewforgeSourceRef): string {
+function sourceRefMarkdown(ref: CorpforgeSourceRef): string {
   const metadata = [
     ref.redactionStatus ? `redaction=${ref.redactionStatus}` : null,
     ref.redactionReasons?.length ? `redaction_reasons=${ref.redactionReasons.join("|")}` : null,
@@ -2945,7 +2945,7 @@ function sourceRefMarkdown(ref: CrewforgeSourceRef): string {
   return `- ${sourceRefLabel(ref)}${metadata ? ` (${metadata})` : ""}`;
 }
 
-function issueSourceRef(issue: Issue): CrewforgeSourceRef {
+function issueSourceRef(issue: Issue): CorpforgeSourceRef {
   return {
     kind: "issue",
     issueId: issue.id,
@@ -2957,7 +2957,7 @@ function issueSourceRef(issue: Issue): CrewforgeSourceRef {
 }
 
 function projectPageSlug(input: { project: Project | null; rootIssue: Issue | null }): string {
-  return slugify(input.project?.name ?? input.rootIssue?.title ?? "crewforge-project");
+  return slugify(input.project?.name ?? input.rootIssue?.title ?? "corpforge-project");
 }
 
 function issueDescription(issue: Issue): string {
@@ -3005,7 +3005,7 @@ function hasRiskSignal(value: string): boolean {
   return /\b(blocked|blocker|risk|warning|stale|conflict|failed|failure|regression)\b/i.test(value);
 }
 
-function hasDurableSignal(bundle: CrewforgeSourceBundle, issues: Issue[]): boolean {
+function hasDurableSignal(bundle: CorpforgeSourceBundle, issues: Issue[]): boolean {
   if (bundle.sourceRefs.some((ref) => ref.kind === "document" || ref.kind === "comment")) return true;
   if (issues.some((issue) => issue.status !== "todo" || issueDescription(issue).length > 0)) return true;
   return /\b(decision|approved|implemented|completed|blocked|risk|artifact|plan|handoff|merged|fixed)\b/i.test(bundle.markdown);
@@ -3015,12 +3015,12 @@ function standupPageContents(input: {
   project: Project | null;
   rootIssue: Issue | null;
   issues: Issue[];
-  bundle: CrewforgeSourceBundle;
+  bundle: CorpforgeSourceBundle;
   pagePath: string;
   durablePagePath: string;
 }): string {
   const currentAsOf = input.bundle.sourceWindowEnd ?? new Date().toISOString();
-  const title = input.project?.name ?? input.rootIssue?.title ?? "Crewforge Project";
+  const title = input.project?.name ?? input.rootIssue?.title ?? "CorpForge Project";
   const activeIssues = input.issues.filter((issue) => !["done", "cancelled"].includes(issue.status));
   const recentlyChanged = [...input.issues]
     .sort((a, b) => (isoString(b.updatedAt) ?? "").localeCompare(isoString(a.updatedAt) ?? ""))
@@ -3046,7 +3046,7 @@ function standupPageContents(input: {
     "## Executive Readout",
     "",
     lead
-      ? `The current center of gravity is **${issueConcept(lead)}** (${issueReferenceFor(lead)}). ${input.bundle.clipped ? "The source window was clipped, so treat this as a bounded readout rather than the full live state." : "This is a high-level readout of the meaningful Crewforge work in the current source window."}`
+      ? `The current center of gravity is **${issueConcept(lead)}** (${issueReferenceFor(lead)}). ${input.bundle.clipped ? "The source window was clipped, so treat this as a bounded readout rather than the full live state." : "This is a high-level readout of the meaningful CorpForge work in the current source window."}`
       : "No meaningful project movement was present in this source window.",
     "",
     "## What Changed",
@@ -3087,11 +3087,11 @@ function projectPageContents(input: {
   project: Project | null;
   rootIssue: Issue | null;
   issues: Issue[];
-  bundle: CrewforgeSourceBundle;
+  bundle: CorpforgeSourceBundle;
   pagePath: string;
 }): string {
   const currentAsOf = input.bundle.sourceWindowEnd ?? new Date().toISOString();
-  const title = input.project?.name ?? input.rootIssue?.title ?? "Crewforge Project";
+  const title = input.project?.name ?? input.rootIssue?.title ?? "CorpForge Project";
   const description = input.project?.description?.trim() || input.rootIssue?.description?.trim() || "";
   const activeIssues = input.issues.filter((issue) => !["done", "cancelled"].includes(issue.status));
   const recentIssues = [...input.issues]
@@ -3112,14 +3112,14 @@ function projectPageContents(input: {
     "",
     "## Overview",
     "",
-    description ? excerpt(description, 700) : `This page synthesizes Crewforge issue history into a stable project brief for ${title}.`,
+    description ? excerpt(description, 700) : `This page synthesizes CorpForge issue history into a stable project brief for ${title}.`,
     "",
     "## Current Direction",
     "",
     activeIssues.length
       ? `Work is currently organized around ${activeIssues.slice(0, 3).map((issue) => `**${issueConcept(issue)}** (${issueReferenceFor(issue)})`).join(", ")}. The useful project view is the concept being advanced, not the raw issue queue.`
       : "The current source window does not show active project work.",
-    input.bundle.clipped ? "\nThe source window was clipped, so verify Crewforge before treating this as complete state." : null,
+    input.bundle.clipped ? "\nThe source window was clipped, so verify CorpForge before treating this as complete state." : null,
     "",
     "## Workstreams",
     "",
@@ -3147,8 +3147,8 @@ function projectPageContents(input: {
   ].filter((line): line is string => line !== null).join("\n");
 }
 
-function decisionsPageContents(input: { project: Project | null; rootIssue: Issue | null; issues: Issue[]; bundle: CrewforgeSourceBundle }): string {
-  const title = input.project?.name ?? input.rootIssue?.title ?? "Crewforge Project";
+function decisionsPageContents(input: { project: Project | null; rootIssue: Issue | null; issues: Issue[]; bundle: CorpforgeSourceBundle }): string {
+  const title = input.project?.name ?? input.rootIssue?.title ?? "CorpForge Project";
   const decisionIssues = input.issues.filter((issue) => hasDecisionSignal(`${issue.title}\n${issueDescription(issue)}`));
   return [
     `# ${title} Decisions`,
@@ -3172,8 +3172,8 @@ function decisionsPageContents(input: { project: Project | null; rootIssue: Issu
   ].join("\n");
 }
 
-function historyPageContents(input: { project: Project | null; rootIssue: Issue | null; issues: Issue[]; bundle: CrewforgeSourceBundle }): string {
-  const title = input.project?.name ?? input.rootIssue?.title ?? "Crewforge Project";
+function historyPageContents(input: { project: Project | null; rootIssue: Issue | null; issues: Issue[]; bundle: CorpforgeSourceBundle }): string {
+  const title = input.project?.name ?? input.rootIssue?.title ?? "CorpForge Project";
   const timeline = [...input.issues]
     .sort((a, b) => (isoString(a.updatedAt) ?? "").localeCompare(isoString(b.updatedAt) ?? ""))
     .slice(-30);
@@ -3218,7 +3218,7 @@ function appendProjectLogContents(current: string | null, input: { standupPath: 
     ? input.warnings.map((warning) => `- warning: ${warning}`)
     : ["- warnings: none"];
   const entry = [
-    `## [${new Date().toISOString().slice(0, 10)}] crewforge-distill | ${input.status}`,
+    `## [${new Date().toISOString().slice(0, 10)}] corpforge-distill | ${input.status}`,
     `- standup: \`${input.standupPath}\``,
     `- page: \`${input.pagePath}\``,
     `- run: \`${input.runId}\``,
@@ -3230,14 +3230,14 @@ function appendProjectLogContents(current: string | null, input: { standupPath: 
 
 function patchForPage(input: {
   path: string;
-  operationType: CrewforgeDistillationPatchOperation;
+  operationType: CorpforgeDistillationPatchOperation;
   currentHash: string | null;
   contents: string;
-  bundle: CrewforgeSourceBundle;
+  bundle: CorpforgeSourceBundle;
   confidence: "high" | "medium" | "low";
   warnings: string[];
   humanReviewRequired: boolean;
-}): CrewforgeDistillationPatch {
+}): CorpforgeDistillationPatch {
   return {
     pagePath: input.path,
     operationType: input.operationType,
@@ -3283,13 +3283,13 @@ async function upsertPageBinding(ctx: PluginContext, input: {
   metadata?: Record<string, unknown>;
 }) {
   await ctx.db.execute(
-    `INSERT INTO ${pageBindingTable(ctx)} AS crewforge_page_bindings
+    `INSERT INTO ${pageBindingTable(ctx)} AS corpforge_page_bindings
        (id, company_id, wiki_id, space_id, project_id, root_issue_id, page_path, last_applied_source_hash, last_distillation_run_id, metadata)
      VALUES ($1, $2, $3, $10, $4, $5, $6, $7, $8, $9::jsonb)
      ON CONFLICT (company_id, wiki_id, space_id, page_path)
      DO UPDATE SET last_applied_source_hash = EXCLUDED.last_applied_source_hash,
                    last_distillation_run_id = EXCLUDED.last_distillation_run_id,
-                   metadata = crewforge_page_bindings.metadata || EXCLUDED.metadata,
+                   metadata = corpforge_page_bindings.metadata || EXCLUDED.metadata,
                    updated_at = now()`,
     [
       randomUUID(),
@@ -3316,8 +3316,8 @@ async function autoApplyEnabled(ctx: PluginContext, companyId: string, requested
 }
 
 export function getDistillationAutoApplyRestriction(): DistillationAutoApplyRestriction {
-  const rawMode = process.env.CREWFORGE_DEPLOYMENT_MODE;
-  const rawExposure = process.env.CREWFORGE_DEPLOYMENT_EXPOSURE;
+  const rawMode = process.env.CORPFORGE_DEPLOYMENT_MODE;
+  const rawExposure = process.env.CORPFORGE_DEPLOYMENT_EXPOSURE;
   const deploymentMode =
     rawMode === "local_trusted" || rawMode === "authenticated" ? rawMode : null;
   const deploymentExposure =
@@ -3331,28 +3331,28 @@ export function getDistillationAutoApplyRestriction(): DistillationAutoApplyRest
   };
 }
 
-export async function distillCrewforgeProjectPage(ctx: PluginContext, input: CrewforgeProjectPageDistillationInput) {
+export async function distillCorpforgeProjectPage(ctx: PluginContext, input: CorpforgeProjectPageDistillationInput) {
   if (!input.projectId && !input.rootIssueId) {
     throw new Error("projectId or rootIssueId is required");
   }
   const wikiId = normalizeWikiId(input.wikiId);
-  assertCrewforgeSourceScopePayload(input);
-  const space = await requireCrewforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
-  const scope = crewforgeCursorScopeMetadata(input);
-  const issues = await listCrewforgeBundleIssues(ctx, input);
+  assertCorpforgeSourceScopePayload(input);
+  const space = await requireCorpforgeIngestionPolicy(ctx, { companyId: input.companyId, wikiId, spaceSlug: input.spaceSlug }, "execute", { requireEnabledProfile: true });
+  const scope = corpforgeCursorScopeMetadata(input);
+  const issues = await listCorpforgeBundleIssues(ctx, input);
   const project = scope.projectId ? await ctx.projects.get(scope.projectId, input.companyId) : null;
   const rootIssue = scope.rootIssueId ? await ctx.issues.get(scope.rootIssueId, input.companyId) : null;
   const slug = projectPageSlug({ project, rootIssue });
   const projectDir = `wiki/projects/${slug}`;
   const standupPath = assertPagePath(`${projectDir}/standup.md`);
   const pagePath = assertPagePath(`${projectDir}/index.md`);
-  const run = await createCrewforgeDistillationRun(ctx, input);
+  const run = await createCorpforgeDistillationRun(ctx, input);
   const bundle = run.bundle;
   const current = await readCurrentWithHash(ctx, input.companyId, pagePath, space);
   assertExpectedHash(input.expectedProjectPageHash, current.hash, pagePath);
 
   if (!hasDurableSignal(bundle, issues)) {
-    await recordCrewforgeDistillationOutcome(ctx, {
+    await recordCorpforgeDistillationOutcome(ctx, {
       companyId: input.companyId,
       wikiId,
       spaceSlug: space.slug,
@@ -3361,7 +3361,7 @@ export async function distillCrewforgeProjectPage(ctx: PluginContext, input: Cre
       status: "succeeded",
       sourceHash: bundle.sourceHash,
       sourceWindowEnd: bundle.sourceWindowEnd,
-      warning: "Skipped low-signal Crewforge source window.",
+      warning: "Skipped low-signal CorpForge source window.",
     });
     return {
       status: "skipped",
@@ -3370,14 +3370,14 @@ export async function distillCrewforgeProjectPage(ctx: PluginContext, input: Cre
       runId: run.runId,
       cursorId: run.cursorId,
       sourceHash: bundle.sourceHash,
-      warnings: ["Skipped low-signal Crewforge source window."],
-      patches: [] as CrewforgeDistillationPatch[],
+      warnings: ["Skipped low-signal CorpForge source window."],
+      patches: [] as CorpforgeDistillationPatch[],
     };
   }
 
   const existingBinding = await readPageBinding(ctx, { companyId: input.companyId, wikiId, spaceId: space.id, pagePath });
   if (existingBinding?.last_applied_source_hash === bundle.sourceHash) {
-    await recordCrewforgeDistillationOutcome(ctx, {
+    await recordCorpforgeDistillationOutcome(ctx, {
       companyId: input.companyId,
       wikiId,
       spaceSlug: space.slug,
@@ -3386,7 +3386,7 @@ export async function distillCrewforgeProjectPage(ctx: PluginContext, input: Cre
       status: "succeeded",
       sourceHash: bundle.sourceHash,
       sourceWindowEnd: bundle.sourceWindowEnd,
-      warning: "Skipped unchanged Crewforge source hash.",
+      warning: "Skipped unchanged CorpForge source hash.",
     });
     return {
       status: "skipped",
@@ -3395,15 +3395,15 @@ export async function distillCrewforgeProjectPage(ctx: PluginContext, input: Cre
       runId: run.runId,
       cursorId: run.cursorId,
       sourceHash: bundle.sourceHash,
-      warnings: ["Skipped unchanged Crewforge source hash."],
-      patches: [] as CrewforgeDistillationPatch[],
+      warnings: ["Skipped unchanged CorpForge source hash."],
+      patches: [] as CorpforgeDistillationPatch[],
     };
   }
 
   const warnings = [...bundle.warnings];
   const confidence: "high" | "medium" | "low" = bundle.clipped ? "medium" : "high";
   const reviewRequired = bundle.clipped || warnings.length > 0;
-  const title = project?.name ?? rootIssue?.title ?? "Crewforge Project";
+  const title = project?.name ?? rootIssue?.title ?? "CorpForge Project";
   const standupCurrent = await readCurrentWithHash(ctx, input.companyId, standupPath, space);
   const standupContents = standupPageContents({ project, rootIssue, issues, bundle, pagePath: standupPath, durablePagePath: pagePath });
   const projectContents = projectPageContents({ project, rootIssue, issues, bundle, pagePath });
@@ -3422,7 +3422,7 @@ export async function distillCrewforgeProjectPage(ctx: PluginContext, input: Cre
     status: "proposed",
     warnings,
   });
-  const patches: CrewforgeDistillationPatch[] = [
+  const patches: CorpforgeDistillationPatch[] = [
     patchForPage({ path: standupPath, operationType: "standup_update", currentHash: standupCurrent.hash, contents: standupContents, bundle, confidence, warnings, humanReviewRequired: reviewRequired }),
     patchForPage({ path: pagePath, operationType: "project_page_distill", currentHash: current.hash, contents: projectContents, bundle, confidence, warnings, humanReviewRequired: reviewRequired }),
     patchForPage({ path: "wiki/index.md", operationType: "index_refresh", currentHash: indexCurrent.hash, contents: indexContents, bundle, confidence: "high", warnings: [], humanReviewRequired: false }),
@@ -3465,7 +3465,7 @@ export async function distillCrewforgeProjectPage(ctx: PluginContext, input: Cre
     const autoApplyWarning =
       autoApplyRestriction.autoApplyRestriction
       ?? "Auto-apply policy disabled; proposed patches require review.";
-    await recordCrewforgeDistillationOutcome(ctx, {
+    await recordCorpforgeDistillationOutcome(ctx, {
       companyId: input.companyId,
       wikiId,
       spaceSlug: space.slug,
@@ -3497,7 +3497,7 @@ export async function distillCrewforgeProjectPage(ctx: PluginContext, input: Cre
       path: patch.pagePath,
       contents: patch.proposedContents,
       expectedHash: patch.currentHash,
-      summary: `Crewforge distillation ${patch.operationType} from ${bundle.sourceHash}`,
+      summary: `CorpForge distillation ${patch.operationType} from ${bundle.sourceHash}`,
       sourceRefs: patch.sourceRefs,
     });
     await upsertPageBinding(ctx, {
@@ -3514,7 +3514,7 @@ export async function distillCrewforgeProjectPage(ctx: PluginContext, input: Cre
     });
     appliedPages.push(patch.pagePath);
   }
-  await recordCrewforgeDistillationOutcome(ctx, {
+  await recordCorpforgeDistillationOutcome(ctx, {
     companyId: input.companyId,
     wikiId,
     spaceSlug: space.slug,
@@ -3552,7 +3552,7 @@ function sourceTitleForIssue(issue: Issue): string {
   return issue.identifier ? `${issue.identifier} ${issue.title}` : issue.title;
 }
 
-function rawPathForCrewforgeEvent(input: {
+function rawPathForCorpforgeEvent(input: {
   sourceKind: WikiEventIngestionSource;
   issue: Issue;
   label: string;
@@ -3561,12 +3561,12 @@ function rawPathForCrewforgeEvent(input: {
 }): string {
   const identifier = input.issue.identifier ?? input.issue.id.slice(0, 8);
   const eventDate = input.event.occurredAt.slice(0, 10);
-  return assertRawPath(`raw/crewforge/${input.sourceKind}/${eventDate}-${slugify(identifier)}-${slugify(input.label)}-${contentHash(input.contents).slice(0, 8)}.md`);
+  return assertRawPath(`raw/corpforge/${input.sourceKind}/${eventDate}-${slugify(identifier)}-${slugify(input.label)}-${contentHash(input.contents).slice(0, 8)}.md`);
 }
 
 function formatIssueEventSource(issue: Issue, event: PluginEvent, maxCharacters: number): string {
   return truncateEventSource([
-    `# Crewforge issue: ${sourceTitleForIssue(issue)}`,
+    `# CorpForge issue: ${sourceTitleForIssue(issue)}`,
     "",
     "## Provenance",
     "",
@@ -3587,7 +3587,7 @@ function formatIssueEventSource(issue: Issue, event: PluginEvent, maxCharacters:
 
 function formatCommentEventSource(issue: Issue, comment: IssueComment, event: PluginEvent, maxCharacters: number): string {
   return truncateEventSource([
-    `# Crewforge comment on ${sourceTitleForIssue(issue)}`,
+    `# CorpForge comment on ${sourceTitleForIssue(issue)}`,
     "",
     "## Provenance",
     "",
@@ -3607,7 +3607,7 @@ function formatCommentEventSource(issue: Issue, comment: IssueComment, event: Pl
 
 function formatDocumentEventSource(issue: Issue, document: IssueDocument, event: PluginEvent, maxCharacters: number): string {
   return truncateEventSource([
-    `# Crewforge document: ${document.title ?? document.key}`,
+    `# CorpForge document: ${document.title ?? document.key}`,
     "",
     "## Provenance",
     "",
@@ -3628,7 +3628,7 @@ function formatDocumentEventSource(issue: Issue, document: IssueDocument, event:
   ].filter((line): line is string => line !== null).join("\n"), maxCharacters);
 }
 
-async function recordCrewforgeCursorObservation(ctx: PluginContext, input: {
+async function recordCorpforgeCursorObservation(ctx: PluginContext, input: {
   companyId: string;
   wikiId: string;
   space: WikiSpace;
@@ -3636,8 +3636,8 @@ async function recordCrewforgeCursorObservation(ctx: PluginContext, input: {
   sourceId: string;
   issue: Issue;
   event: PluginEvent;
-}): Promise<Extract<CrewforgeEventIngestResult, { status: "recorded" }>> {
-  const cursorId = await upsertCrewforgeDistillationCursor(ctx, {
+}): Promise<Extract<CorpforgeEventIngestResult, { status: "recorded" }>> {
+  const cursorId = await upsertCorpforgeDistillationCursor(ctx, {
     companyId: input.companyId,
     wikiId: input.wikiId,
     spaceId: input.space.id,
@@ -3669,10 +3669,10 @@ async function recordCrewforgeCursorObservation(ctx: PluginContext, input: {
   };
 }
 
-async function crewforgeProfileIncludesIssue(ctx: PluginContext, input: {
+async function corpforgeProfileIncludesIssue(ctx: PluginContext, input: {
   companyId: string;
   issue: Issue;
-  profile: CrewforgeIngestionProfileV1;
+  profile: CorpforgeIngestionProfileV1;
 }): Promise<boolean> {
   for (const scope of input.profile.sourceScopes) {
     if (scope.kind === "company_all") return true;
@@ -3697,31 +3697,31 @@ async function crewforgeProfileIncludesIssue(ctx: PluginContext, input: {
   return false;
 }
 
-async function routeCrewforgeCursorObservation(ctx: PluginContext, input: {
+async function routeCorpforgeCursorObservation(ctx: PluginContext, input: {
   companyId: string;
   sourceKind: WikiEventIngestionSource;
   sourceId: string;
   issue: Issue;
   event: PluginEvent;
-}): Promise<CrewforgeEventIngestResult> {
+}): Promise<CorpforgeEventIngestResult> {
   const { spaces } = await listSpaces(ctx, { companyId: input.companyId, wikiId: DEFAULT_WIKI_ID });
-  const recorded: Array<Extract<CrewforgeEventIngestResult, { status: "recorded" }>> = [];
+  const recorded: Array<Extract<CorpforgeEventIngestResult, { status: "recorded" }>> = [];
   let eligibleProfileCount = 0;
   for (const space of spaces) {
     const profile = await profileForSpace(ctx, input.companyId, space);
     if (!profile.enabled) continue;
-    const policy = evaluateCrewforgeProfilePolicy({ space, profile, purpose: "event_routing", requireEnabledProfile: true });
+    const policy = evaluateCorpforgeProfilePolicy({ space, profile, purpose: "event_routing", requireEnabledProfile: true });
     if (!policy.allowed) continue;
     if (!profile.sourceKinds[input.sourceKind]) continue;
-    if (!(await crewforgeProfileIncludesIssue(ctx, { companyId: input.companyId, issue: input.issue, profile }))) continue;
+    if (!(await corpforgeProfileIncludesIssue(ctx, { companyId: input.companyId, issue: input.issue, profile }))) continue;
     eligibleProfileCount += 1;
-    if (eligibleProfileCount > MAX_CREWFORGE_DISTILLATION_FAN_OUT) {
-      throw new Error(`Crewforge ingestion fan-out exceeds the hard cap of ${MAX_CREWFORGE_DISTILLATION_FAN_OUT} enabled profiles.`);
+    if (eligibleProfileCount > MAX_CORPFORGE_DISTILLATION_FAN_OUT) {
+      throw new Error(`CorpForge ingestion fan-out exceeds the hard cap of ${MAX_CORPFORGE_DISTILLATION_FAN_OUT} enabled profiles.`);
     }
     if (await ctx.state.get(eventIngestionDedupKey(input.companyId, space.wikiId, space.id, input.sourceKind, input.sourceId))) {
       continue;
     }
-    recorded.push(await recordCrewforgeCursorObservation(ctx, {
+    recorded.push(await recordCorpforgeCursorObservation(ctx, {
       ...input,
       wikiId: space.wikiId,
       space,
@@ -3730,7 +3730,7 @@ async function routeCrewforgeCursorObservation(ctx: PluginContext, input: {
   return recorded[0] ?? { status: "skipped", reason: "source_disabled" };
 }
 
-export async function handleCrewforgeEventIngestion(ctx: PluginContext, event: PluginEvent): Promise<CrewforgeEventIngestResult> {
+export async function handleCorpforgeEventIngestion(ctx: PluginContext, event: PluginEvent): Promise<CorpforgeEventIngestResult> {
   const companyId = event.companyId;
 
   const issueId = stringField(event.entityId);
@@ -3742,7 +3742,7 @@ export async function handleCrewforgeEventIngestion(ctx: PluginContext, event: P
   const payload = eventPayload(event);
   if (event.eventType === "issue.created" || event.eventType === "issue.updated") {
     const sourceId = `${event.eventType}:${issue.id}:${event.eventId}`;
-    return routeCrewforgeCursorObservation(ctx, {
+    return routeCorpforgeCursorObservation(ctx, {
       companyId,
       sourceKind: "issues",
       sourceId,
@@ -3755,7 +3755,7 @@ export async function handleCrewforgeEventIngestion(ctx: PluginContext, event: P
     const commentId = stringField(payload.commentId);
     if (!commentId) return { status: "skipped", reason: "missing_comment" };
     const sourceId = `comment:${commentId}`;
-    return routeCrewforgeCursorObservation(ctx, {
+    return routeCorpforgeCursorObservation(ctx, {
       companyId,
       sourceKind: "comments",
       sourceId,
@@ -3769,7 +3769,7 @@ export async function handleCrewforgeEventIngestion(ctx: PluginContext, event: P
     if (!documentKey) return { status: "skipped", reason: "missing_document" };
     const revision = stringField(payload.revisionId) ?? stringField(payload.latestRevisionId) ?? stringField(payload.revisionNumber) ?? event.eventId;
     const sourceId = `document:${issue.id}:${documentKey}:revision:${revision}`;
-    return routeCrewforgeCursorObservation(ctx, {
+    return routeCorpforgeCursorObservation(ctx, {
       companyId,
       sourceKind: "documents",
       sourceId,

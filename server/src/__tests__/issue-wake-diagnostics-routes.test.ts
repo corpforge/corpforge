@@ -13,8 +13,8 @@ import {
   issueRelations,
   issues,
   projects,
-} from "@crewforge/db";
-import { LOW_TRUST_REVIEW_PRESET } from "@crewforge/shared";
+} from "@corpforge/db";
+import { LOW_TRUST_REVIEW_PRESET } from "@corpforge/shared";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -190,7 +190,7 @@ describeEmbeddedPostgres("issue wake diagnostics route", () => {
   let tempDb: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | null = null;
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-issue-wake-diagnostics-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-issue-wake-diagnostics-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 

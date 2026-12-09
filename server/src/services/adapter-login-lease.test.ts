@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Environment } from "@crewforge/shared";
+import type { Environment } from "@corpforge/shared";
 import { buildLoginLeaseAcquireArgs } from "./adapter-login-lease.js";
 
 // A minimal environment stand-in. The helper copies the reference without a
@@ -8,14 +8,14 @@ const ENVIRONMENT = { id: "env-1", name: "Sandbox", driver: "sandbox" } as unkno
 
 describe("buildLoginLeaseAcquireArgs", () => {
   it("keeps plugin probes as ordinary Runner allocations", () => {
-    const args = buildLoginLeaseAcquireArgs({ metadata: { companyId: "co", environment: { ...ENVIRONMENT, driver: "plugin" }, adapterType: "crewforge_runner" } });
+    const args = buildLoginLeaseAcquireArgs({ metadata: { companyId: "co", environment: { ...ENVIRONMENT, driver: "plugin" }, adapterType: "corpforge_runner" } });
     expect(args.purpose).toBeUndefined();
     expect(args.loginCommandKey).toBeUndefined();
-    expect(args.adapterType).toBe("crewforge_runner");
+    expect(args.adapterType).toBe("corpforge_runner");
   });
   it("binds an explicit browser login to its command and Runner target", () => {
     const args = buildLoginLeaseAcquireArgs({ browserLogin: true, metadata: { companyId: "co", environment: { ...ENVIRONMENT, driver: "plugin" }, adapterType: "codex_local" }, targetAgentId: "computer" });
-    expect(args).toMatchObject({ purpose: "login", loginCommandKey: "codex", adapterType: "crewforge_runner", agentId: "computer" });
+    expect(args).toMatchObject({ purpose: "login", loginCommandKey: "codex", adapterType: "corpforge_runner", agentId: "computer" });
   });
   it("sets the fixed lease arguments that both login services share", () => {
     const args = buildLoginLeaseAcquireArgs({

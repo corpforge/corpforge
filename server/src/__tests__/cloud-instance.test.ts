@@ -10,17 +10,17 @@ describe("isCloudManagedInstance", () => {
   it("unifies both prior signals without weakening either restrictive floor", () => {
     const cases: CloudInstanceEnv[] = [
       {},
-      { CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token" },
-      { CREWFORGE_MANAGED_CONFIG: "" },
+      { CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token" },
+      { CORPFORGE_MANAGED_CONFIG: "" },
       {
-        CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token",
-        CREWFORGE_MANAGED_CONFIG: "managed-document",
+        CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token",
+        CORPFORGE_MANAGED_CONFIG: "managed-document",
       },
     ];
 
     for (const env of cases) {
-      const priorTokenFloor = Boolean(env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN?.trim());
-      const priorManagedConfigFloor = env.CREWFORGE_MANAGED_CONFIG !== undefined;
+      const priorTokenFloor = Boolean(env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN?.trim());
+      const priorManagedConfigFloor = env.CORPFORGE_MANAGED_CONFIG !== undefined;
       const canonicalFloor = isCloudManagedInstance(env);
 
       expect(canonicalFloor).toBe(priorTokenFloor || priorManagedConfigFloor);
@@ -30,29 +30,29 @@ describe("isCloudManagedInstance", () => {
   });
 
   it("does not treat a blank tenant token alone as a managed signal", () => {
-    expect(isCloudManagedInstance({ CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "   " })).toBe(false);
+    expect(isCloudManagedInstance({ CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "   " })).toBe(false);
   });
 });
 
 describe("isCloudStagingInstance", () => {
   it("requires both a managed instance and a provisioner-owned staging hostname", () => {
     expect(isCloudStagingInstance({
-      CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token",
-      CREWFORGE_PRIMARY_HOST: " team.staging.crewforge.app ",
+      CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token",
+      CORPFORGE_PRIMARY_HOST: " team.staging.corpforge.app ",
     })).toBe(true);
     expect(isCloudStagingInstance({
-      CREWFORGE_MANAGED_CONFIG: "managed-document",
-      CREWFORGE_PRIMARY_HOST: "team.staging.crewforge.app",
+      CORPFORGE_MANAGED_CONFIG: "managed-document",
+      CORPFORGE_PRIMARY_HOST: "team.staging.corpforge.app",
     })).toBe(true);
-    expect(isCloudStagingInstance({ CREWFORGE_PRIMARY_HOST: "team.staging.crewforge.app" })).toBe(false);
+    expect(isCloudStagingInstance({ CORPFORGE_PRIMARY_HOST: "team.staging.corpforge.app" })).toBe(false);
   });
 
-  it.each([undefined, "", "team.crewforge.app", "localhost", "staging.example.com", "team.staging.crewforge.app.evil.com"])(
+  it.each([undefined, "", "team.corpforge.app", "localhost", "staging.example.com", "team.staging.corpforge.app.evil.com"])(
     "keeps production restrictions with primary host %s",
     (primaryHost) => {
       expect(isCloudStagingInstance({
-        CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token",
-        CREWFORGE_PRIMARY_HOST: primaryHost,
+        CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token",
+        CORPFORGE_PRIMARY_HOST: primaryHost,
         NODE_ENV: "development",
       })).toBe(false);
     },
@@ -60,29 +60,29 @@ describe("isCloudStagingInstance", () => {
 });
 
 describe("getCloudStackContext", () => {
-  it("returns null outside Crewforge Cloud even when stray stack metadata exists", () => {
-    expect(getCloudStackContext({ CREWFORGE_STACK_SLUG: "stray-stack" })).toBeNull();
+  it("returns null outside CorpForge Cloud even when stray stack metadata exists", () => {
+    expect(getCloudStackContext({ CORPFORGE_STACK_SLUG: "stray-stack" })).toBeNull();
   });
 
   it("returns normalized provisioner metadata for cloud instances", () => {
     expect(getCloudStackContext({
-      CREWFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token",
-      CREWFORGE_CLOUD_STACK_ID: " stack-1 ",
-      CREWFORGE_STACK_SLUG: " acme ",
-      CREWFORGE_CLOUD_ACCOUNT_GROUP_ID: " account-group-1 ",
-      CREWFORGE_PRIMARY_HOST: " acme.crewforge.app ",
-      CREWFORGE_CLOUD_API_ORIGIN: " https://app.crewforge.app ",
+      CORPFORGE_CLOUD_TENANT_SERVER_TOKEN: "tenant-token",
+      CORPFORGE_CLOUD_STACK_ID: " stack-1 ",
+      CORPFORGE_STACK_SLUG: " acme ",
+      CORPFORGE_CLOUD_ACCOUNT_GROUP_ID: " account-group-1 ",
+      CORPFORGE_PRIMARY_HOST: " acme.corpforge.app ",
+      CORPFORGE_CLOUD_API_ORIGIN: " https://app.corpforge.app ",
     })).toEqual({
       stackId: "stack-1",
       stackSlug: "acme",
       accountGroupId: "account-group-1",
-      primaryHost: "acme.crewforge.app",
-      cloudOrigin: "https://app.crewforge.app",
+      primaryHost: "acme.corpforge.app",
+      cloudOrigin: "https://app.corpforge.app",
     });
   });
 
   it("represents missing managed metadata explicitly without failing health checks", () => {
-    expect(getCloudStackContext({ CREWFORGE_MANAGED_CONFIG: "managed-document" })).toEqual({
+    expect(getCloudStackContext({ CORPFORGE_MANAGED_CONFIG: "managed-document" })).toEqual({
       stackId: null,
       stackSlug: null,
       accountGroupId: null,

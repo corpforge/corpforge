@@ -1,4 +1,4 @@
-import { parseFrontmatterMarkdown, skillFrontmatterSchema } from "@crewforge/shared";
+import { parseFrontmatterMarkdown, skillFrontmatterSchema } from "@corpforge/shared";
 import { z } from "zod";
 
 /** A complete single-file skill. Identity and permissions come from the run. */

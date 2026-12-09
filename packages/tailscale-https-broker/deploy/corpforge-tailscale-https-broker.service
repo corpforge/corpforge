@@ -1,0 +1,26 @@
+[Unit]
+Description=CorpForge Tailscale HTTPS broker
+After=tailscaled.service
+Requires=tailscaled.service
+
+[Service]
+Type=simple
+User=corpforge-tsbroker
+Group=corpforge-tsbroker-sock
+EnvironmentFile=/etc/corpforge/tailscale-https-broker.env
+ExecStart=/usr/bin/node /opt/corpforge/packages/tailscale-https-broker/dist/main.js
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RuntimeDirectory=corpforge-tailscale-broker
+RuntimeDirectoryMode=0750
+StateDirectory=corpforge-tailscale-broker
+StateDirectoryMode=0700
+LogsDirectory=corpforge-tailscale-broker
+LogsDirectoryMode=0700
+ReadWritePaths=/run/corpforge-tailscale-broker /var/lib/corpforge-tailscale-broker /var/log/corpforge-tailscale-broker
+
+[Install]
+WantedBy=multi-user.target

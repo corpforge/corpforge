@@ -4,7 +4,7 @@ import {
   type PluginDetailTabProps,
   type PluginSettingsPageProps,
   type PluginWidgetProps,
-} from "@crewforge/plugin-sdk/ui";
+} from "@corpforge/plugin-sdk/ui";
 import type React from "react";
 
 type SurfaceStatus = {

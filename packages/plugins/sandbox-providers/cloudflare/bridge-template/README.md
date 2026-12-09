@@ -1,15 +1,15 @@
 # Cloudflare Sandbox Bridge Template
 
-This Worker is the operator-facing bridge used by `@crewforge/plugin-cloudflare-sandbox`.
+This Worker is the operator-facing bridge used by `@corpforge/plugin-cloudflare-sandbox`.
 
-It exposes a small authenticated JSON API under `/api/crewforge-sandbox/v1` and translates Crewforge lease and command requests into Cloudflare Sandbox SDK calls.
+It exposes a small authenticated JSON API under `/api/corpforge-sandbox/v1` and translates CorpForge lease and command requests into Cloudflare Sandbox SDK calls.
 
 ## What it does
 
 - health and probe
 - acquire, resume, release, and destroy leases
 - execute commands in a sandbox session
-- clean up timed-out sessions so Crewforge does not inherit wedged background processes
+- clean up timed-out sessions so CorpForge does not inherit wedged background processes
 
 ## Prerequisites
 
@@ -38,7 +38,7 @@ pnpm dev
 pnpm deploy
 ```
 
-After deploy, configure Crewforge with:
+After deploy, configure CorpForge with:
 
 - `bridgeBaseUrl`: your Worker URL
 - `bridgeAuthToken`: the same bearer token value stored in `BRIDGE_AUTH_TOKEN`

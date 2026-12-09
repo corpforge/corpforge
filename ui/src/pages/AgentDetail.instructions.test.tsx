@@ -4,7 +4,7 @@ import { act as reactAct, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Agent, AgentInstructionsBundle, AgentInstructionsFileDetail, AgentInstructionsFileSummary } from "@crewforge/shared";
+import type { Agent, AgentInstructionsBundle, AgentInstructionsFileDetail, AgentInstructionsFileSummary } from "@corpforge/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentFileRunNotice, PromptsTab } from "./AgentDetail";
 import { queryKeys } from "../lib/queryKeys";
@@ -206,10 +206,10 @@ function makeBundle(
     agentId: "agent-1",
     companyId: "company-1",
     mode: "managed",
-    rootPath: "/crewforge/agents/agent-1/instructions",
-    managedRootPath: "/crewforge/agents/agent-1/instructions",
+    rootPath: "/corpforge/agents/agent-1/instructions",
+    managedRootPath: "/corpforge/agents/agent-1/instructions",
     entryFile,
-    resolvedEntryPath: `/crewforge/agents/agent-1/instructions/${entryFile}`,
+    resolvedEntryPath: `/corpforge/agents/agent-1/instructions/${entryFile}`,
     editable: true,
     warnings: [],
     legacyPromptTemplateActive: false,

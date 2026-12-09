@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Goal, Project } from "@crewforge/shared";
+import type { Goal, Project } from "@corpforge/shared";
 import { Archive, Boxes, FolderGit2, GitBranch, Network, Play, RotateCcw, Square } from "lucide-react";
 import { GoalProperties } from "@/components/GoalProperties";
 import { GoalTree } from "@/components/GoalTree";
@@ -27,7 +27,7 @@ import {
   storybookIssues,
   storybookProjectWorkspaces,
   storybookProjects,
-} from "../../fixtures/crewforgeData";
+} from "../../fixtures/corpforgeData";
 
 const COMPANY_ID = "company-storybook";
 const boardProject = storybookProjects.find((project) => project.id === "project-board-ui") ?? storybookProjects[0]!;
@@ -54,9 +54,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="crewforge-story__frame overflow-hidden">
+    <section className="corpforge-story__frame overflow-hidden">
       <div className="border-b border-border px-5 py-4">
-        <div className="crewforge-story__label">{eyebrow}</div>
+        <div className="corpforge-story__label">{eyebrow}</div>
         <h2 className="mt-1 text-xl font-semibold">{title}</h2>
       </div>
       <div className="p-5">{children}</div>
@@ -256,7 +256,7 @@ function GoalPropertiesMatrix() {
         <div className="rounded-lg border border-border bg-background p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="crewforge-story__label">Goal detail composition</div>
+              <div className="corpforge-story__label">Goal detail composition</div>
               <h3 className="mt-2 text-xl font-semibold">{selectedGoal.title}</h3>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{selectedGoal.description}</p>
             </div>
@@ -299,7 +299,7 @@ function GoalTreeMatrix() {
         />
       </div>
       <div className="rounded-lg border border-border bg-background p-4">
-        <div className="crewforge-story__label">Selected goal</div>
+        <div className="corpforge-story__label">Selected goal</div>
         {selectedGoal ? (
           <div className="mt-3 space-y-3">
             <div>
@@ -413,10 +413,10 @@ function setWorktreeMeta(name: string, content: string) {
 }
 
 function WorktreeBannerMatrix() {
-  setWorktreeMeta("crewforge-worktree-enabled", "true");
-  setWorktreeMeta("crewforge-worktree-name", "PAP-1675-projects-goals-workspaces");
-  setWorktreeMeta("crewforge-worktree-color", "#0f766e");
-  setWorktreeMeta("crewforge-worktree-text-color", "#ecfeff");
+  setWorktreeMeta("corpforge-worktree-enabled", "true");
+  setWorktreeMeta("corpforge-worktree-name", "PAP-1675-projects-goals-workspaces");
+  setWorktreeMeta("corpforge-worktree-color", "#0f766e");
+  setWorktreeMeta("corpforge-worktree-text-color", "#ecfeff");
 
   return (
     <div className="space-y-4">
@@ -446,12 +446,12 @@ function WorktreeBannerMatrix() {
 function ProjectsGoalsWorkspacesStories() {
   return (
     <StorybookData>
-      <div className="crewforge-story">
-        <main className="crewforge-story__inner space-y-6">
-          <section className="crewforge-story__frame p-6">
+      <div className="corpforge-story">
+        <main className="corpforge-story__inner space-y-6">
+          <section className="corpforge-story__frame p-6">
             <div className="flex flex-wrap items-start justify-between gap-5">
               <div>
-                <div className="crewforge-story__label">Projects, goals, and workspaces</div>
+                <div className="corpforge-story__label">Projects, goals, and workspaces</div>
                 <h1 className="mt-2 text-3xl font-semibold tracking-tight">Hierarchical planning and runtime surfaces</h1>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
                   Fixture-backed project and goal stories cover editable project properties, local and remote workspace
@@ -507,7 +507,7 @@ const meta = {
           "Projects, goals, and workspaces stories cover project properties, workspace cards/lists, goal hierarchy panels, runtime controls, and worktree branding states.",
       },
     },
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "projects/lifecycle",
         "goals/hierarchy",

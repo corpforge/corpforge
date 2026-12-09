@@ -1,4 +1,4 @@
-# @crewforge/server
+# @corpforge/server
 
 ## Unreleased
 
@@ -12,16 +12,16 @@
 
 - Stable release preparation for 0.3.1
 - Updated dependencies
-  - @crewforge/adapter-utils@0.3.1
-  - @crewforge/adapter-claude-local@0.3.1
-  - @crewforge/adapter-codex-local@0.3.1
-  - @crewforge/adapter-cursor-local@0.3.1
-  - @crewforge/adapter-gemini-local@0.3.1
-  - @crewforge/adapter-openclaw-gateway@0.3.1
-  - @crewforge/adapter-opencode-local@0.3.1
-  - @crewforge/adapter-pi-local@0.3.1
-  - @crewforge/db@0.3.1
-  - @crewforge/shared@0.3.1
+  - @corpforge/adapter-utils@0.3.1
+  - @corpforge/adapter-claude-local@0.3.1
+  - @corpforge/adapter-codex-local@0.3.1
+  - @corpforge/adapter-cursor-local@0.3.1
+  - @corpforge/adapter-gemini-local@0.3.1
+  - @corpforge/adapter-openclaw-gateway@0.3.1
+  - @corpforge/adapter-opencode-local@0.3.1
+  - @corpforge/adapter-pi-local@0.3.1
+  - @corpforge/db@0.3.1
+  - @corpforge/shared@0.3.1
 
 ## 0.3.0
 
@@ -33,15 +33,15 @@
 
 - Updated dependencies [6077ae6]
 - Updated dependencies
-  - @crewforge/shared@0.3.0
-  - @crewforge/adapter-utils@0.3.0
-  - @crewforge/adapter-claude-local@0.3.0
-  - @crewforge/adapter-codex-local@0.3.0
-  - @crewforge/adapter-cursor-local@0.3.0
-  - @crewforge/adapter-openclaw-gateway@0.3.0
-  - @crewforge/adapter-opencode-local@0.3.0
-  - @crewforge/adapter-pi-local@0.3.0
-  - @crewforge/db@0.3.0
+  - @corpforge/shared@0.3.0
+  - @corpforge/adapter-utils@0.3.0
+  - @corpforge/adapter-claude-local@0.3.0
+  - @corpforge/adapter-codex-local@0.3.0
+  - @corpforge/adapter-cursor-local@0.3.0
+  - @corpforge/adapter-openclaw-gateway@0.3.0
+  - @corpforge/adapter-opencode-local@0.3.0
+  - @corpforge/adapter-pi-local@0.3.0
+  - @corpforge/db@0.3.0
 
 ## 0.2.7
 
@@ -49,12 +49,12 @@
 
 - Version bump (patch)
 - Updated dependencies
-  - @crewforge/shared@0.2.7
-  - @crewforge/adapter-utils@0.2.7
-  - @crewforge/db@0.2.7
-  - @crewforge/adapter-claude-local@0.2.7
-  - @crewforge/adapter-codex-local@0.2.7
-  - @crewforge/adapter-openclaw@0.2.7
+  - @corpforge/shared@0.2.7
+  - @corpforge/adapter-utils@0.2.7
+  - @corpforge/db@0.2.7
+  - @corpforge/adapter-claude-local@0.2.7
+  - @corpforge/adapter-codex-local@0.2.7
+  - @corpforge/adapter-openclaw@0.2.7
 
 ## 0.2.6
 
@@ -62,12 +62,12 @@
 
 - Version bump (patch)
 - Updated dependencies
-  - @crewforge/shared@0.2.6
-  - @crewforge/adapter-utils@0.2.6
-  - @crewforge/db@0.2.6
-  - @crewforge/adapter-claude-local@0.2.6
-  - @crewforge/adapter-codex-local@0.2.6
-  - @crewforge/adapter-openclaw@0.2.6
+  - @corpforge/shared@0.2.6
+  - @corpforge/adapter-utils@0.2.6
+  - @corpforge/db@0.2.6
+  - @corpforge/adapter-claude-local@0.2.6
+  - @corpforge/adapter-codex-local@0.2.6
+  - @corpforge/adapter-openclaw@0.2.6
 
 ## 0.2.5
 
@@ -75,12 +75,12 @@
 
 - Version bump (patch)
 - Updated dependencies
-  - @crewforge/shared@0.2.5
-  - @crewforge/adapter-utils@0.2.5
-  - @crewforge/db@0.2.5
-  - @crewforge/adapter-claude-local@0.2.5
-  - @crewforge/adapter-codex-local@0.2.5
-  - @crewforge/adapter-openclaw@0.2.5
+  - @corpforge/shared@0.2.5
+  - @corpforge/adapter-utils@0.2.5
+  - @corpforge/db@0.2.5
+  - @corpforge/adapter-claude-local@0.2.5
+  - @corpforge/adapter-codex-local@0.2.5
+  - @corpforge/adapter-openclaw@0.2.5
 
 ## 0.2.4
 
@@ -88,12 +88,12 @@
 
 - Version bump (patch)
 - Updated dependencies
-  - @crewforge/shared@0.2.4
-  - @crewforge/adapter-utils@0.2.4
-  - @crewforge/db@0.2.4
-  - @crewforge/adapter-claude-local@0.2.4
-  - @crewforge/adapter-codex-local@0.2.4
-  - @crewforge/adapter-openclaw@0.2.4
+  - @corpforge/shared@0.2.4
+  - @corpforge/adapter-utils@0.2.4
+  - @corpforge/db@0.2.4
+  - @corpforge/adapter-claude-local@0.2.4
+  - @corpforge/adapter-codex-local@0.2.4
+  - @corpforge/adapter-openclaw@0.2.4
 
 ## 0.2.3
 
@@ -101,12 +101,12 @@
 
 - Version bump (patch)
 - Updated dependencies
-  - @crewforge/shared@0.2.3
-  - @crewforge/adapter-utils@0.2.3
-  - @crewforge/db@0.2.3
-  - @crewforge/adapter-claude-local@0.2.3
-  - @crewforge/adapter-codex-local@0.2.3
-  - @crewforge/adapter-openclaw@0.2.3
+  - @corpforge/shared@0.2.3
+  - @corpforge/adapter-utils@0.2.3
+  - @corpforge/db@0.2.3
+  - @corpforge/adapter-claude-local@0.2.3
+  - @corpforge/adapter-codex-local@0.2.3
+  - @corpforge/adapter-openclaw@0.2.3
 
 ## 0.2.2
 
@@ -114,12 +114,12 @@
 
 - Version bump (patch)
 - Updated dependencies
-  - @crewforge/shared@0.2.2
-  - @crewforge/adapter-utils@0.2.2
-  - @crewforge/db@0.2.2
-  - @crewforge/adapter-claude-local@0.2.2
-  - @crewforge/adapter-codex-local@0.2.2
-  - @crewforge/adapter-openclaw@0.2.2
+  - @corpforge/shared@0.2.2
+  - @corpforge/adapter-utils@0.2.2
+  - @corpforge/db@0.2.2
+  - @corpforge/adapter-claude-local@0.2.2
+  - @corpforge/adapter-codex-local@0.2.2
+  - @corpforge/adapter-openclaw@0.2.2
 
 ## 0.2.1
 
@@ -127,9 +127,9 @@
 
 - Version bump (patch)
 - Updated dependencies
-  - @crewforge/shared@0.2.1
-  - @crewforge/adapter-utils@0.2.1
-  - @crewforge/db@0.2.1
-  - @crewforge/adapter-claude-local@0.2.1
-  - @crewforge/adapter-codex-local@0.2.1
-  - @crewforge/adapter-openclaw@0.2.1
+  - @corpforge/shared@0.2.1
+  - @corpforge/adapter-utils@0.2.1
+  - @corpforge/db@0.2.1
+  - @corpforge/adapter-claude-local@0.2.1
+  - @corpforge/adapter-codex-local@0.2.1
+  - @corpforge/adapter-openclaw@0.2.1

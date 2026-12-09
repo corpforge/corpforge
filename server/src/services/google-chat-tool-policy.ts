@@ -1,5 +1,5 @@
 import { badRequest } from "../errors.js";
-import { googleWorkspaceToolTarget } from "@crewforge/shared";
+import { googleWorkspaceToolTarget } from "@corpforge/shared";
 
 type Connection = { config: Record<string, unknown> };
 

@@ -4,4 +4,4 @@ export {
   label,
   models,
   type,
-} from "@crewforge/hermes-crewforge-adapter/gateway";
+} from "@corpforge/hermes-corpforge-adapter/gateway";

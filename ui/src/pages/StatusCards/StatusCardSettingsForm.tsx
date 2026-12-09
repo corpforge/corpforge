@@ -1,4 +1,4 @@
-import type { StatusCardRefreshPolicy } from "@crewforge/shared";
+import type { StatusCardRefreshPolicy } from "@corpforge/shared";
 import { ChevronDown } from "lucide-react";
 
 import { Checkbox } from "@/components/ui/checkbox";

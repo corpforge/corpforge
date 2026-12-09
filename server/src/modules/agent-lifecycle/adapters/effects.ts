@@ -1,6 +1,6 @@
 import type { LifecycleFailure } from "../application/ports.js";
-import type { Db } from "@crewforge/db";
-import type { budgetPolicies } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import type { budgetPolicies } from "@corpforge/db";
 import type { CreateAgentData, CreateAgentOptions, AgentConfigurationPatch, AgentConfigurationRecord, AgentHireRecord, UpdateAgentOptions } from "../../../lib/agent-records.js";
 import type { ActivityPublication } from "../../../types/activity-publication.js";
 

@@ -1,0 +1,35 @@
+{
+  "declaration": {
+    "schema": "corpforge.kimi-profile-identity.v1",
+    "agent": "kimi",
+    "agentProfileVersion": 6,
+    "agentServerPackage": "@moonshot-ai/kimi-code",
+    "agentServerVersion": "2.3.3",
+    "agentRuntimePackage": null,
+    "agentRuntimeVersion": null,
+    "requiresProviderPolicy": true,
+    "qualificationStatus": "pending",
+    "acpxVersion": "0.13.1",
+    "sources": {
+      "scripts/patch-kimi-runtime.mjs": "sha256:ff2864bcb275a1c3da2c38f67865910107814ca155fd6c57b2470bcd2fcda01d",
+      "scripts/kimi-instructions-runtime.mjs": "sha256:c135017a923ee1dd52cb3e4f26bb80ad0c9b4073ee0f12bba5826ef188ae9fb1",
+      "scripts/materialize-kimi-distribution.mjs": "sha256:fd6fa985e0894f8cb51a2155064fba433be15fa6929d684806b80007cfb2f9d5",
+      "scripts/provision-kimi.mjs": "sha256:52a8ba7bf6d0598d9ba25d108104c21adb18f09d7c4221c01b8f74cb5db7a3ce",
+      "scripts/kimi-distribution/package.json": "sha256:13511f26a31248e42063c49eeaf6235b7448df12049c1bf45c2170cc20767175",
+      "scripts/kimi-distribution/package-lock.json": "sha256:ff2cf7356dc031cac15d9f3339cf82bd1811399af59396e2d7629648c21298cf",
+      "src/drivers/acpx/kimi-closure-pins.ts": "sha256:72a6eb8ae1857326dea399de3c2ec8c95075957347eda75188afef5163bdad3c",
+      "src/drivers/acpx/kimi-config.ts": "sha256:24beaf0266a36fe3d83b6d74779b7e43e421707b312ebccd5a260ad74df413cf",
+      "src/drivers/acpx/kimi-installation.ts": "sha256:a853a35afc6c2091003ec458700924de66b14485fd73884163a7c3b179a66c85",
+      "src/drivers/acpx/kimi-instructions.ts": "sha256:47b1146330bb91694351a7acbf2ceb88493b56d4af57a802528553fb1633ef0a",
+      "src/drivers/acpx/instruction-admission.ts": "sha256:adf5301e86f2b652679f1b18d00659b9b7214d16539dbd12ef9041586ee97944",
+      "src/drivers/acpx/kimi-runtime-files.ts": "sha256:2f85c11db5a3337ebfbafedf30d47f13793039e9a837786d2473b7665b3ef5a0",
+      "src/configured-environment.ts": "sha256:b48a72c1af77c88af76b7df527fdb831c714738042c93906f4da7ae0728ef957",
+      "src/drivers/acpx/environment.ts": "sha256:b2ff442570f314332f6010334899d9b444dab0def9343ad8269f54503232385e",
+      "src/drivers/acpx/codex-runtime-adapter.ts": "sha256:601cbfe4e2811f771a3a59bf23fdbb05e33a04901af987f2ff96a8acf56374a3",
+      "src/drivers/acpx/runtime-host.ts": "sha256:7dfbf8d6e613900dcae06f0b5462dd916bd3d25cade2740c78ac0e27f7ac1157",
+      "src/drivers/acpx/runtime-sandbox.ts": "sha256:827f6beb5d36bde8bec3881b41cdaffe8571ce360af22617cfee509cd03a7984",
+      "src/cli/acpx-runtime-sidecar.ts": "sha256:488b2615829a389866954cb4a240ddd88f7067d7940fdeaa9f443104eb4bb95f"
+    }
+  },
+  "commandDigest": "sha256:0d8b02a74558ec3486870b473fb5b07f57b59460f2698113371c1ff65c5d73cf"
+}

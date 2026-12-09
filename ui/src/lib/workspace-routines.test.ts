@@ -1,4 +1,4 @@
-import type { RoutineListItem } from "@crewforge/shared";
+import type { RoutineListItem } from "@corpforge/shared";
 import { describe, expect, it } from "vitest";
 import {
   getWorkspaceSpecificRoutineVariableNames,

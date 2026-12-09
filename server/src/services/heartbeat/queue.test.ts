@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { contextCompactionService } from "../context-compaction.js";
 import { claimNativeSessionResumptions } from "../native-runtime/native-finalization-reconciler.js";
-import type { Db } from "@crewforge/db";
-import { authUsers, agents, agentWakeupRequests, budgetIncidents, budgetPolicies, caseHandoffs, cases, chatCompletionDeliveries, companies, companyMemberships, costEvents, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, environmentLeases, heartbeatRuns, issueComments, issueThreadInteractions, issues, nativeRunFinalizations } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { authUsers, agents, agentWakeupRequests, budgetIncidents, budgetPolicies, caseHandoffs, cases, chatCompletionDeliveries, companies, companyMemberships, costEvents, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, environmentLeases, heartbeatRuns, issueComments, issueThreadInteractions, issues, nativeRunFinalizations } from "@corpforge/db";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveExternalTestDatabaseUrl } from "../../__tests__/helpers/external-test-database.js";
@@ -102,21 +102,21 @@ describe("heartbeat queue module boundary", () => {
   it("uses the same policy limits for dispatch and execution", () => {
     const database = guardedDatabase();
     const queue = createHeartbeatQueue(database.db, callbacks(database.db));
-    const agent = { adapterType: "crewforge_runner", adapterConfig: { provider: "openai_dot" }, runtimeConfig: { heartbeat: { maxConcurrentRuns: 20, maxDailyRuns: 3.8 } } } as unknown as typeof agents.$inferSelect;
+    const agent = { adapterType: "corpforge_runner", adapterConfig: { provider: "openai_dot" }, runtimeConfig: { heartbeat: { maxConcurrentRuns: 20, maxDailyRuns: 3.8 } } } as unknown as typeof agents.$inferSelect;
     expect(queue.parseHeartbeatPolicy(agent)).toMatchObject({ maxConcurrentRuns: 1, maxDailyRuns: 3 });
     expect(queue.parseHeartbeatPolicy({ ...agent, adapterConfig: { provider: "codex" } })).toMatchObject({ maxConcurrentRuns: 20, maxDailyRuns: 3 });
     expect(database.access).not.toHaveBeenCalled();
   });
 });
 
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_QUEUE_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_QUEUE_TEST_DATABASE_URL");
 const support = external ? { supported: true, reason: undefined } : await getEmbeddedPostgresTestSupport();
 if (!support.supported) console.warn(`Skipping queue module database tests: ${support.reason}`);
 describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
   let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>> | undefined;
   let db: Db;
   beforeAll(async () => {
-    if (!external) database = await startEmbeddedPostgresTestDatabase("crewforge-heartbeat-queue-module");
+    if (!external) database = await startEmbeddedPostgresTestDatabase("corpforge-heartbeat-queue-module");
     db = createDb(external ?? database!.connectionString, { maxConnections: 4 });
   }, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS);
   afterAll(async () => {
@@ -132,7 +132,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
   ])("rejects direct taskless timer wakes for $provider before a run or request can be persisted", async adapterConfig => {
     const [company] = await db.insert(companies).values({ name: "Timer scope", issuePrefix: "TS" }).returning();
     const [agent] = await db.insert(agents).values({ companyId: company.id, name: "Ready for a task", status: "idle",
-      adapterType: "crewforge_runner", adapterConfig, runtimeConfig: { heartbeat: { enabled: true, intervalSec: 60 } } }).returning();
+      adapterType: "corpforge_runner", adapterConfig, runtimeConfig: { heartbeat: { enabled: true, intervalSec: 60 } } }).returning();
     const deps = callbacks(db);
     deps.getAgent.mockResolvedValue(agent);
     const queue = createHeartbeatQueue(db, deps);
@@ -148,7 +148,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
   it.each(["ordinary recovery", "mismatched compaction"] as const)(
     "does not admit %s after the conversation settles between precheck and admission", async cause => {
     const [user] = await db.insert(authUsers).values({
-      id: "queue-conversation-race-user", name: "Conversation owner", email: "queue-race@crewforge.test",
+      id: "queue-conversation-race-user", name: "Conversation owner", email: "queue-race@corpforge.test",
       createdAt: new Date(), updatedAt: new Date(),
     }).onConflictDoUpdate({ target: authUsers.id, set: { name: "Conversation owner" } }).returning();
     const [company] = await db.insert(companies).values({ name: "Conversation race", issuePrefix: "CR" }).returning();
@@ -215,7 +215,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
 
   async function waitingConversationFixture() {
     const [user] = await db.insert(authUsers).values({ id: "queue-conversation-owner", name: "Owner",
-      email: "queue-owner@crewforge.test", createdAt: new Date(), updatedAt: new Date() })
+      email: "queue-owner@corpforge.test", createdAt: new Date(), updatedAt: new Date() })
       .onConflictDoUpdate({ target: authUsers.id, set: { name: "Owner" } }).returning();
     const [company] = await db.insert(companies).values({ name: "Waiting conversation", issuePrefix: "WC" }).returning();
     const [agent] = await db.insert(agents).values({ companyId: company.id, name: "Chat agent", status: "idle", adapterType: "process" }).returning();
@@ -233,7 +233,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
 
   async function waitingCompactionFixture() {
     const f = await waitingConversationFixture();
-    const [agent] = await db.update(agents).set({ adapterType: "crewforge_runner", adapterConfig: { provider: "codex" } })
+    const [agent] = await db.update(agents).set({ adapterType: "corpforge_runner", adapterConfig: { provider: "codex" } })
       .where(eq(agents.id, f.agent.id)).returning();
     if (!agent) throw new Error("Missing compaction agent");
     f.deps.getAgent.mockResolvedValue(agent);
@@ -568,9 +568,9 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
     expect((await db.select().from(issues).where(eq(issues.id, f.issue.id)))[0].executionRunId).toBe(f.source.id);
   });
 
-  it.each((["process", "crewforge_runner"] as const).flatMap(adapterType => (["coalesced", "claimed-primary", "legacy-envelope", "delete-old", "delete-new", "stopped", "running", "system-primary", "foreign-primary", "same-named-agent", "mixed-author"] as const).map(scenario => ({ adapterType, scenario }))))("protects a queued comment batch across $adapterType/$scenario", async ({ adapterType, scenario }) => {
+  it.each((["process", "corpforge_runner"] as const).flatMap(adapterType => (["coalesced", "claimed-primary", "legacy-envelope", "delete-old", "delete-new", "stopped", "running", "system-primary", "foreign-primary", "same-named-agent", "mixed-author"] as const).map(scenario => ({ adapterType, scenario }))))("protects a queued comment batch across $adapterType/$scenario", async ({ adapterType, scenario }) => {
     const f = await fixture("queued");
-    let admissionAgent: typeof agents.$inferSelect = { ...f.agent, adapterType, adapterConfig: adapterType === "crewforge_runner" ? { provider: "codex" } : {} };
+    let admissionAgent: typeof agents.$inferSelect = { ...f.agent, adapterType, adapterConfig: adapterType === "corpforge_runner" ? { provider: "codex" } : {} };
     await db.update(agents).set({ adapterType, adapterConfig: admissionAgent.adapterConfig }).where(eq(agents.id, f.agent.id));
     if (scenario === "same-named-agent") [admissionAgent] = await db.insert(agents).values({ companyId: f.company.id,
       name: f.agent.name.toUpperCase(), role: "engineer", status: "idle", adapterType, adapterConfig: admissionAgent.adapterConfig,
@@ -655,7 +655,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
       requestedByActorId: originalPrimary.requestedByActorId, idempotencyKey: originalPrimary.idempotencyKey, requestedAt: originalPrimary.requestedAt });
     if (scenario === "legacy-envelope" || scenario === "claimed-primary") expect(updatedPrimary.payload).toEqual(originalPrimary.payload);
     else expect(updatedPrimary.payload).toMatchObject({ retainedSource: "original-source", commentId: oldComment.id,
-      _crewforgeWakeContext: { commentId: oldComment.id, wakeCommentId: oldComment.id, wakeCommentIds: [oldComment.id, newComment.id] } });
+      _corpforgeWakeContext: { commentId: oldComment.id, wakeCommentId: oldComment.id, wakeCommentIds: [oldComment.id, newComment.id] } });
     if (scenario === "claimed-primary") {
       deps.canStartNewExternalBotWork.mockResolvedValue(true);
       expect(await queue.claimQueuedRun(scanned)).toBeNull();
@@ -695,7 +695,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
     const [comment] = await db.insert(issueComments).values({ companyId: seeded.company.id, issueId: seeded.issue.id, body: "Saved feedback", authorAgentId: seeded.agent.id }).returning();
     const [pending] = await db.insert(agentWakeupRequests).values({ companyId: seeded.company.id, agentId: recipient.id,
       source: "automation", reason: "issue_execution_deferred", status: "deferred_issue_execution",
-      payload: { issueId: seeded.issue.id, _crewforgeWakeContext: { issueId: seeded.issue.id, wakeReason: "issue_comment_mentioned", wakeCommentIds: [comment.id] } },
+      payload: { issueId: seeded.issue.id, _corpforgeWakeContext: { issueId: seeded.issue.id, wakeReason: "issue_comment_mentioned", wakeCommentIds: [comment.id] } },
     }).returning();
     return { ...seeded, recipient, pending };
   }
@@ -707,7 +707,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
         body: `Additional saved feedback ${index}`, authorAgentId: seeded.agent.id }).returning();
       const [wake] = await db.insert(agentWakeupRequests).values({ companyId: seeded.company.id, agentId: seeded.recipient.id,
         source: "automation", reason: "issue_execution_deferred", status: "deferred_issue_execution",
-        payload: { issueId: seeded.issue.id, _crewforgeWakeContext: { issueId: seeded.issue.id,
+        payload: { issueId: seeded.issue.id, _corpforgeWakeContext: { issueId: seeded.issue.id,
           wakeReason: "issue_comment_mentioned", wakeCommentIds: [comment.id] } } }).returning();
       messages.push(wake);
     }
@@ -801,7 +801,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
       body: "Other task feedback", authorAgentId: seeded.agent.id }).returning();
     const [pending] = await db.insert(agentWakeupRequests).values({ companyId: seeded.company.id, agentId: seeded.recipient.id,
       source: "automation", reason: "issue_execution_deferred", status: "deferred_issue_execution",
-      payload: { issueId: issue.id, _crewforgeWakeContext: { issueId: issue.id, wakeReason: "issue_comment_mentioned", wakeCommentIds: [comment.id] } } }).returning();
+      payload: { issueId: issue.id, _corpforgeWakeContext: { issueId: issue.id, wakeReason: "issue_comment_mentioned", wakeCommentIds: [comment.id] } } }).returning();
     const secondMessages = await addStrandedMessages({ ...seeded, issue, run, pending });
     const deps = callbacks(db);
     await createHeartbeatQueue(db, deps).resumeQueuedRuns();
@@ -926,8 +926,8 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
 
   it("preserves a former owner's ordinary messages for the assignment handoff", async () => {
     const { pending } = await strandedMention();
-    const payload = { ...pending.payload, _crewforgeWakeContext: {
-      ...(pending.payload!._crewforgeWakeContext as Record<string, unknown>), wakeReason: "issue_commented",
+    const payload = { ...pending.payload, _corpforgeWakeContext: {
+      ...(pending.payload!._corpforgeWakeContext as Record<string, unknown>), wakeReason: "issue_commented",
     } };
     await db.update(agentWakeupRequests).set({ payload }).where(eq(agentWakeupRequests.id, pending.id));
     const deps = callbacks(db);
@@ -1001,7 +1001,7 @@ describe.skipIf(!support.supported)("heartbeat queue database wiring", () => {
     const { run, agent, issue, wake } = await fixture("queued");
     await db.update(heartbeatRuns).set({ responsibleUserId: "queue-test-user" }).where(eq(heartbeatRuns.id, run.id));
     const deps = { ...callbacks(db), canStartNewExternalBotWork: vi.fn(async () => false) };
-    deps.getAgent.mockResolvedValue({ ...agent, adapterType: "crewforge_runner", adapterConfig: { provider: "grok_bot" } });
+    deps.getAgent.mockResolvedValue({ ...agent, adapterType: "corpforge_runner", adapterConfig: { provider: "grok_bot" } });
     const queue = createHeartbeatQueue(db, deps);
     for (let attempt = 0; attempt < 3; attempt++) {
       if (path === "direct") expect(await queue.claimQueuedRun({ ...run, responsibleUserId: "queue-test-user" })).toBeNull();

@@ -31,7 +31,7 @@ import {
   projects,
   projectWorkspaces,
   workspaceOperations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -83,11 +83,11 @@ async function runGit(cwd: string, args: string[]) {
 }
 
 async function createGitRepo() {
-  const repoRoot = await mkdtemp(path.join(os.tmpdir(), "crewforge-accepted-plan-repo-"));
+  const repoRoot = await mkdtemp(path.join(os.tmpdir(), "corpforge-accepted-plan-repo-"));
   await runGit(repoRoot, ["init"]);
   await runGit(repoRoot, ["checkout", "-B", "master"]);
-  await runGit(repoRoot, ["config", "user.email", "crewforge-test@example.com"]);
-  await runGit(repoRoot, ["config", "user.name", "Crewforge Test"]);
+  await runGit(repoRoot, ["config", "user.email", "corpforge-test@example.com"]);
+  await runGit(repoRoot, ["config", "user.name", "CorpForge Test"]);
   await writeFile(path.join(repoRoot, "README.md"), "accepted plan workspace refresh\n");
   await runGit(repoRoot, ["add", "README.md"]);
   await runGit(repoRoot, ["commit", "-m", "initial"]);
@@ -96,7 +96,7 @@ async function createGitRepo() {
 
 async function createGitRepoWithOrigin() {
   const repoRoot = await createGitRepo();
-  const originRoot = await mkdtemp(path.join(os.tmpdir(), "crewforge-accepted-plan-origin-"));
+  const originRoot = await mkdtemp(path.join(os.tmpdir(), "corpforge-accepted-plan-origin-"));
   await runGit(originRoot, ["init", "--bare"]);
   await runGit(repoRoot, ["remote", "add", "origin", originRoot]);
   await runGit(repoRoot, ["push", "-u", "origin", "master"]);
@@ -121,7 +121,7 @@ describeEmbeddedPostgres("accepted plan workspace refresh", () => {
   }
 
   beforeAll(async () => {
-    tempDb = await startEmbeddedPostgresTestDatabase("crewforge-accepted-plan-workspace-");
+    tempDb = await startEmbeddedPostgresTestDatabase("corpforge-accepted-plan-workspace-");
     db = createDb(tempDb.connectionString);
   }, 20_000);
 
@@ -437,11 +437,11 @@ describeEmbeddedPostgres("accepted plan workspace refresh", () => {
     };
     expect(adapterInput.runtime.sessionId).toBeNull();
     expect(adapterInput.runtime.sessionParams).toBeNull();
-    expect(adapterInput.context.crewforgeWorkspace).toEqual(expect.objectContaining({
+    expect(adapterInput.context.corpforgeWorkspace).toEqual(expect.objectContaining({
       mode: "isolated_workspace",
       strategy: "git_worktree",
     }));
-    expect((adapterInput.context.crewforgeWorkspace as { cwd: string }).cwd).not.toBe(repoRoot);
+    expect((adapterInput.context.corpforgeWorkspace as { cwd: string }).cwd).not.toBe(repoRoot);
 
     const refreshedIssue = await db
       .select({
@@ -655,7 +655,7 @@ describeEmbeddedPostgres("accepted plan workspace refresh", () => {
       | null;
     adapterExecute.mockImplementationOnce(async (input) => {
       const context = (input as { context?: Record<string, unknown> }).context ?? {};
-      const workspace = context.crewforgeWorkspace as Record<string, unknown> | undefined;
+      const workspace = context.corpforgeWorkspace as Record<string, unknown> | undefined;
       const cwd = typeof workspace?.cwd === "string" ? workspace.cwd : null;
       const branchName = typeof workspace?.branchName === "string" ? workspace.branchName : null;
       const executionWorkspaceId =
@@ -862,8 +862,8 @@ describeEmbeddedPostgres("accepted plan workspace refresh", () => {
       otherActiveClaimIssueId: otherPlanningIssueId,
       otherActiveClaimIdentifier: "PAP-9302",
     }));
-    expect(adapterInput.context.crewforgeTaskMarkdown).toContain("Make the plan only.");
-    expect(adapterInput.context.crewforgeTaskMarkdown).not.toContain("Implement the accepted plan on this issue.");
+    expect(adapterInput.context.corpforgeTaskMarkdown).toContain("Make the plan only.");
+    expect(adapterInput.context.corpforgeTaskMarkdown).not.toContain("Implement the accepted plan on this issue.");
   }, 20_000);
 
   it("guards cross-issue accepted-plan retries even when the waking issue is standard work mode", async () => {
@@ -1024,8 +1024,8 @@ describeEmbeddedPostgres("accepted plan workspace refresh", () => {
       otherActiveClaimIssueId: otherPlanningIssueId,
       otherActiveClaimIdentifier: "PAP-9402",
     }));
-    expect(adapterInput.context.crewforgeTaskMarkdown).toContain("Issue: \"PAP-9401\"");
-    expect(adapterInput.context.crewforgeTaskMarkdown).not.toContain("Implement the accepted plan on this issue.");
+    expect(adapterInput.context.corpforgeTaskMarkdown).toContain("Issue: \"PAP-9401\"");
+    expect(adapterInput.context.corpforgeTaskMarkdown).not.toContain("Implement the accepted plan on this issue.");
   }, 20_000);
 
   it("preserves accepted-plan instructions but replaces a pre-identity session when the wake issue owns the in-flight claim", async () => {
@@ -1162,7 +1162,7 @@ describeEmbeddedPostgres("accepted plan workspace refresh", () => {
     // The old process predates identity injection and must be replaced.
     expect(adapterInput.runtime.sessionId).toBeNull();
     expect(adapterInput.context.acceptedPlanWakeRouting).toBeUndefined();
-    expect(adapterInput.context.crewforgeTaskMarkdown).toContain(
+    expect(adapterInput.context.corpforgeTaskMarkdown).toContain(
       "Implement the accepted plan on this issue.",
     );
   }, 20_000);

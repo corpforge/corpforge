@@ -50,8 +50,8 @@ import type {
   SecretStatus,
   UserSecretCoverageSummary,
   UserSecretDefinition,
-} from "@crewforge/shared";
-import { hidesCompanySection } from "@crewforge/shared";
+} from "@corpforge/shared";
+import { hidesCompanySection } from "@corpforge/shared";
 import { useCompany } from "../context/CompanyContext";
 import { useHiddenSettings } from "../hooks/useHiddenSettings";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
@@ -141,7 +141,7 @@ type ProvidedByFilter = "all" | SecretValueProvider;
 type SecretsTab = "secrets" | "my-secrets" | "vaults" | "proposals";
 type SecretsViewMode = "folders" | "flat";
 
-const SECRETS_VIEW_MODE_STORAGE_KEY = "crewforge.secrets.viewMode";
+const SECRETS_VIEW_MODE_STORAGE_KEY = "corpforge.secrets.viewMode";
 
 function readStoredViewMode(): SecretsViewMode | null {
   try {
@@ -345,16 +345,16 @@ function normalizeUserSecretKeyForPreview(input: string) {
 
 
 function modeLabel(managedMode: SecretManagedMode) {
-  return managedMode === "crewforge_managed" ? "Crewforge-managed" : "Linked external";
+  return managedMode === "corpforge_managed" ? "Corpforge-managed" : "Linked external";
 }
 
 function modeDescription(managedMode: SecretManagedMode, canWriteExternalValue = false) {
-  if (managedMode === "crewforge_managed") {
-    return "Crewforge owns create and rotation writes for this provider secret.";
+  if (managedMode === "corpforge_managed") {
+    return "CorpForge owns create and rotation writes for this provider secret.";
   }
   return canWriteExternalValue
-    ? "Crewforge resolves this provider reference and can write new values to it via Update value."
-    : "Crewforge resolves this provider reference but does not rotate the provider value.";
+    ? "CorpForge resolves this provider reference and can write new values to it via Update value."
+    : "CorpForge resolves this provider reference but does not rotate the provider value.";
 }
 
 function statusLabel(status: SecretStatus) {
@@ -473,7 +473,7 @@ export function getCreateProviderBlockReason(
 ) {
   if (!provider) return "Select a provider.";
   if (mode === "managed" && provider.supportsManagedValues === false) {
-    return `${provider.label} does not support Crewforge-managed secret values.`;
+    return `${provider.label} does not support Corpforge-managed secret values.`;
   }
   if (mode === "external" && provider.supportsExternalReferences === false) {
     return `${provider.label} does not support linked external references.`;
@@ -643,7 +643,7 @@ export function getAwsManagedPathPreview(input: {
 }) {
   if (input.provider?.id !== "aws_secrets_manager") return null;
   const healthEntry = healthEntryForProvider(input.health, "aws_secrets_manager");
-  const prefix = detailString(healthEntry?.details, "prefix") ?? "crewforge";
+  const prefix = detailString(healthEntry?.details, "prefix") ?? "corpforge";
   const deploymentId = detailString(healthEntry?.details, "deploymentId") ?? "{deploymentId}";
   const secretKey = normalizeSecretKeyForPreview(input.secretKeySource) || "{secretKey}";
   return `${prefix}/${deploymentId}/${input.companyId}/${secretKey}`;
@@ -1105,7 +1105,7 @@ export function Secrets() {
         name: createForm.name.trim(),
         provider: createForm.provider,
         providerConfigId: createForm.providerConfigId || null,
-        managedMode: createMode === "external" ? "external_reference" : "crewforge_managed",
+        managedMode: createMode === "external" ? "external_reference" : "corpforge_managed",
         description: createForm.description.trim() || null,
       };
       if (createForm.key.trim()) input.key = createForm.key.trim();
@@ -1330,7 +1330,7 @@ export function Secrets() {
     onSuccess: (removed) => {
       pushToast({
         title: "Provider vault removed",
-        body: `${removed.displayName} was removed from Crewforge only.`,
+        body: `${removed.displayName} was removed from CorpForge only.`,
         tone: "info",
       });
       setRemoveVaultConfirm(null);
@@ -2721,7 +2721,7 @@ export function Secrets() {
                   className="font-mono text-xs"
                 />
                 <p className="text-(length:--text-micro) text-muted-foreground mt-1">
-                  Existing provider secrets are resolve-only in Crewforge. Rotate the value in the provider,
+                  Existing provider secrets are resolve-only in CorpForge. Rotate the value in the provider,
                   then update this reference only if the path, ARN, or version changes.
                 </p>
               </div>
@@ -2887,8 +2887,8 @@ export function Secrets() {
                 </div>
                 {createMode === "managed" ? (
                   <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2 text-(length:--text-micro) text-emerald-700 dark:text-emerald-300">
-                    Crewforge-managed secrets are created in the selected provider and future rotations
-                    write a new provider version through Crewforge.
+                    Corpforge-managed secrets are created in the selected provider and future rotations
+                    write a new provider version through CorpForge.
                     {awsManagedPathPreview ? (
                       <div className="mt-1">
                         AWS managed path:{" "}
@@ -3081,8 +3081,8 @@ export function Secrets() {
               {selectedSecret?.managedMode !== "external_reference"
                 ? "Creates a new provider-backed version. Consumers pinned to latest pick up the new value on the next run."
                 : rotateMode === "reference"
-                  ? "Creates a new Crewforge metadata version that points at an existing provider secret. Crewforge does not write a new provider value."
-                  : "Writes a new version of the referenced provider secret. The new value becomes current for every consumer of that secret, in and outside Crewforge."}
+                  ? "Creates a new CorpForge metadata version that points at an existing provider secret. CorpForge does not write a new provider value."
+                  : "Writes a new version of the referenced provider secret. The new value becomes current for every consumer of that secret, in and outside CorpForge."}
             </DialogDescription>
           </DialogHeader>
           {selectedSecret && secretSupportsExternalValueWrite(selectedSecret) ? (
@@ -3132,7 +3132,7 @@ export function Secrets() {
                 className="font-mono text-xs"
               />
               <p className="mt-1 text-(length:--text-micro) text-muted-foreground">
-                Rotate the actual value in the provider before changing this Crewforge reference.
+                Rotate the actual value in the provider before changing this CorpForge reference.
               </p>
             </div>
           ) : (
@@ -3245,7 +3245,7 @@ export function Secrets() {
           <DialogHeader>
             <DialogTitle>Remove provider vault</DialogTitle>
             <DialogDescription>
-              Removes <strong>{removeVaultConfirm?.displayName}</strong> from Crewforge only.{" "}
+              Removes <strong>{removeVaultConfirm?.displayName}</strong> from CorpForge only.{" "}
               {removeVaultConfirm?.provider === "aws_secrets_manager"
                 ? "This does not delete the remote AWS Secrets Manager vault, secrets, or any AWS data."
                 : "This does not delete any remote provider data."}{" "}
@@ -3260,7 +3260,7 @@ export function Secrets() {
               disabled={removeVaultMutation.isPending}
             >
               {removeVaultMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-              Remove from Crewforge
+              Remove from CorpForge
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3282,7 +3282,7 @@ function SecretsHowToUse() {
           <span className="font-medium text-foreground">Secret</span>, and select the stored secret version.
         </p>
         <p>
-          Crewforge resolves the value server-side when the run starts and injects it as that env var. Project env
+          CorpForge resolves the value server-side when the run starts and injects it as that env var. Project env
           applies to every task in the project and overrides agent env on matching keys.
         </p>
       </div>
@@ -3792,8 +3792,8 @@ function ProviderVaultFields({
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="AWS region" value={form.region} onChange={(value) => setField("region", value)} placeholder="us-east-1" required />
         <TextField label="Namespace" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="production" />
-        <TextField label="Secret name prefix" value={form.secretNamePrefix} onChange={(value) => setField("secretNamePrefix", value)} placeholder="crewforge" />
-        <TextField label="KMS key id" value={form.kmsKeyId} onChange={(value) => setField("kmsKeyId", value)} placeholder="alias/crewforge-secrets" />
+        <TextField label="Secret name prefix" value={form.secretNamePrefix} onChange={(value) => setField("secretNamePrefix", value)} placeholder="corpforge" />
+        <TextField label="KMS key id" value={form.kmsKeyId} onChange={(value) => setField("kmsKeyId", value)} placeholder="alias/corpforge-secrets" />
         <TextField label="Owner tag" value={form.ownerTag} onChange={(value) => setField("ownerTag", value)} placeholder="platform" />
         <TextField label="Environment tag" value={form.environmentTag} onChange={(value) => setField("environmentTag", value)} placeholder="prod" />
       </div>
@@ -3803,10 +3803,10 @@ function ProviderVaultFields({
   if (form.provider === "gcp_secret_manager") {
     return (
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label="Project id" value={form.projectId} onChange={(value) => setField("projectId", value)} placeholder="crewforge-prod" />
+        <TextField label="Project id" value={form.projectId} onChange={(value) => setField("projectId", value)} placeholder="corpforge-prod" />
         <TextField label="Location" value={form.location} onChange={(value) => setField("location", value)} placeholder="global" />
         <TextField label="Namespace" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="production" />
-        <TextField label="Secret name prefix" value={form.secretNamePrefix} onChange={(value) => setField("secretNamePrefix", value)} placeholder="crewforge" />
+        <TextField label="Secret name prefix" value={form.secretNamePrefix} onChange={(value) => setField("secretNamePrefix", value)} placeholder="corpforge" />
       </div>
     );
   }
@@ -3816,7 +3816,7 @@ function ProviderVaultFields({
       <TextField label="Address" value={form.address} onChange={(value) => setField("address", value)} placeholder="https://vault.example.com" />
       <TextField label="Namespace" value={form.namespace} onChange={(value) => setField("namespace", value)} placeholder="admin" />
       <TextField label="Mount path" value={form.mountPath} onChange={(value) => setField("mountPath", value)} placeholder="secret" />
-      <TextField label="Secret path prefix" value={form.secretPathPrefix} onChange={(value) => setField("secretPathPrefix", value)} placeholder="crewforge/prod" />
+      <TextField label="Secret path prefix" value={form.secretPathPrefix} onChange={(value) => setField("secretPathPrefix", value)} placeholder="corpforge/prod" />
     </div>
   );
 }
@@ -3975,7 +3975,7 @@ function AwsProviderVaultDiscoveryError({
             <p className="mt-1 leading-relaxed text-destructive/85">
               {isAccessDenied
                 ? details?.actionableMessage ??
-                  "Discovery needs secretsmanager:ListSecrets in the selected region for the Crewforge server runtime/provider credential path."
+                  "Discovery needs secretsmanager:ListSecrets in the selected region for the CorpForge server runtime/provider credential path."
                 : message}
             </p>
           </div>
@@ -4688,7 +4688,7 @@ function SecretDetailsTab({
               providers.find((provider) => provider.id === secret.provider)?.supportsExternalValueWrites,
           ),
         )}{" "}
-        Crewforge never re-displays stored values.
+        CorpForge never re-displays stored values.
       </div>
     </dl>
   );

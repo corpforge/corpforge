@@ -1,4 +1,4 @@
-import type { DocumentRevision, IssueDocument } from "@crewforge/shared";
+import type { DocumentRevision, IssueDocument } from "@corpforge/shared";
 import { describe, expect, it } from "vitest";
 import { deriveDocumentRevisionState } from "./document-revisions";
 

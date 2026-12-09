@@ -1,13 +1,13 @@
 /**
- * `@crewforge/plugin-sdk` — Crewforge plugin worker-side SDK.
+ * `@corpforge/plugin-sdk` — CorpForge plugin worker-side SDK.
  *
  * This is the main entrypoint for plugin worker code.  For plugin UI bundles,
- * import from `@crewforge/plugin-sdk/ui` instead.
+ * import from `@corpforge/plugin-sdk/ui` instead.
  *
  * @example
  * ```ts
  * // Plugin worker entrypoint (dist/worker.ts)
- * import { definePlugin, runWorker, z } from "@crewforge/plugin-sdk";
+ * import { definePlugin, runWorker, z } from "@corpforge/plugin-sdk";
  *
  * const plugin = definePlugin({
  *   async setup(ctx) {
@@ -98,7 +98,7 @@ export {
 // Plugin definition and lifecycle types
 export type {
   PluginDefinition,
-  CrewforgePlugin,
+  CorpforgePlugin,
   PluginHealthDiagnostics,
   PluginConfigChangeContext,
   PluginConfigValidationResult,
@@ -347,11 +347,11 @@ export type {
   EnvSecretRefBinding,
 } from "./types.js";
 
-// Manifest and constant types re-exported from @crewforge/shared
+// Manifest and constant types re-exported from @corpforge/shared
 // Plugin authors import manifest types from here so they have a single
-// dependency (@crewforge/plugin-sdk) for all plugin authoring needs.
+// dependency (@corpforge/plugin-sdk) for all plugin authoring needs.
 export type {
-  CrewforgePluginManifestV1,
+  CorpforgePluginManifestV1,
   PluginJobDeclaration,
   PluginWebhookDeclaration,
   PluginToolDeclaration,
@@ -432,7 +432,7 @@ export type {
  *
  * @example
  * ```ts
- * import { z } from "@crewforge/plugin-sdk";
+ * import { z } from "@corpforge/plugin-sdk";
  *
  * const configSchema = z.object({
  *   apiKey: z.string().describe("Your API key"),
@@ -466,7 +466,7 @@ export {
   HUMAN_COMPANY_MEMBERSHIP_ROLE_LABELS,
   MEMBERSHIP_STATUSES,
   PRINCIPAL_TYPES,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export { PluginEnvironmentCreationCleanupError, environmentCreationCleanupErrorData, readEnvironmentCreationCleanupError, readEnvironmentAcquisitionDiagnostic, ENVIRONMENT_ACQUISITION_PROVIDER_STATES } from "./environment-creation-cleanup.js";
 export type { PluginEnvironmentCreationCleanup, PluginEnvironmentAcquisitionDiagnostic, PluginEnvironmentAcquisitionProviderState } from "./environment-creation-cleanup.js";
@@ -487,11 +487,11 @@ export type { PluginEnvironmentAcquireErrorDiagnostic } from "./environment-acqu
 export { environmentTaskErrorData, readEnvironmentTaskErrorDiagnostic } from "./environment-task-error.js";
 export type { PluginEnvironmentTaskErrorDiagnostic } from "./environment-task-error.js";
 
-export type { AiConnectionPool, AiConnectionPoolConfig, AiConnectionPoolMember, AiConnectionRouterRequest, AiConnectionRouterResult, AiConnectionRouterSelection } from "@crewforge/shared";
+export type { AiConnectionPool, AiConnectionPoolConfig, AiConnectionPoolMember, AiConnectionRouterRequest, AiConnectionRouterResult, AiConnectionRouterSelection } from "@corpforge/shared";
 
 export { MAX_ENVIRONMENT_TASK_FILE_BYTES, environmentRunnerLaunchRequirementsSchema, environmentTaskOperationSchema, environmentTaskResultSchema, environmentTaskCredentialSchema, parseEnvironmentTaskResult } from "./environment-tasks.js";
 export type { PluginEnvironmentTaskOperation, PluginEnvironmentTaskParams, PluginEnvironmentTaskResult, PluginEnvironmentTaskCredential, PluginEnvironmentTaskExecutionContext } from "./environment-tasks.js";
-export type { AgentLifecycleRequest, AgentLifecycleResult } from "@crewforge/shared";
+export type { AgentLifecycleRequest, AgentLifecycleResult } from "@corpforge/shared";
 
 export type { PluginEnvironmentRunnerLaunchRequirements, PluginEnvironmentPreparedLaunch } from "./environment-tasks.js";
 

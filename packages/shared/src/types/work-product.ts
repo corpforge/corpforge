@@ -8,7 +8,7 @@ export type IssueWorkProductType =
   | "document";
 
 export type IssueWorkProductProvider =
-  | "crewforge"
+  | "corpforge"
   | "github"
   | "vercel"
   | "s3"

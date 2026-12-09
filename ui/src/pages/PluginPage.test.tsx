@@ -29,7 +29,7 @@ vi.mock("@/context/BreadcrumbContext", () => ({
 
 vi.mock("@/context/CompanyContext", () => ({
   useCompany: () => ({
-    companies: [{ id: "company-1", name: "Crewforge", issuePrefix: "PAP" }],
+    companies: [{ id: "company-1", name: "CorpForge", issuePrefix: "PAP" }],
     selectedCompanyId: "company-1",
   }),
 }));
@@ -69,7 +69,7 @@ async function flushReact() {
 function pageContribution(overrides: Partial<{ slots: unknown[] }> = {}) {
   return {
     pluginId: "plugin-wiki",
-    pluginKey: "crewforge.plugin-llm-wiki",
+    pluginKey: "corpforge.plugin-llm-wiki",
     displayName: "LLM Wiki",
     version: "0.1.0",
     uiEntryFile: "ui.js",

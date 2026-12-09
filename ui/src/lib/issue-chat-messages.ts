@@ -1,4 +1,4 @@
-import type { ExecutionProjection } from "@crewforge/shared";
+import type { ExecutionProjection } from "@corpforge/shared";
 import type {
   ReasoningMessagePart,
   TextMessagePart,
@@ -8,7 +8,7 @@ import type {
   ThreadSystemMessage,
   ThreadUserMessage,
 } from "@assistant-ui/react";
-import type { Agent, IssueComment } from "@crewforge/shared";
+import type { Agent, IssueComment } from "@corpforge/shared";
 import type { ActiveRunForIssue, LiveRunForIssue } from "../api/heartbeats";
 import { formatAssigneeUserLabel } from "./assignees";
 import { isOperatorInterruptedRun } from "./interrupt-handoff";
@@ -544,10 +544,10 @@ function authorNameForComment(
 ) {
   const authorAgentId = effectiveCommentAuthorAgentId(comment);
   if (authorAgentId) {
-    return agentMap?.get(authorAgentId)?.name ?? (options?.isSystemNotice ? "Crewforge" : authorAgentId.slice(0, 8));
+    return agentMap?.get(authorAgentId)?.name ?? (options?.isSystemNotice ? "CorpForge" : authorAgentId.slice(0, 8));
   }
   const authorUserId = comment.authorUserId ?? null;
-  if (!authorUserId) return options?.isSystemNotice ? "Crewforge" : "You";
+  if (!authorUserId) return options?.isSystemNotice ? "CorpForge" : "You";
   const userLabel = userLabelMap?.get(authorUserId)?.trim();
   if (userLabel) return userLabel;
   return formatAssigneeUserLabel(authorUserId, currentUserId, userLabelMap) ?? "You";
@@ -947,7 +947,7 @@ export function buildAssistantPartsFromTranscript(entries: readonly IssueChatTra
       orderedParts.push({
         type: "tool-call",
         toolCallId,
-        toolName: "crewforge_provider_activity",
+        toolName: "corpforge_provider_activity",
         args,
         argsText: "",
         ...(entry.status === "running" ? {} : { result: { status: entry.status ?? "informational" } }),

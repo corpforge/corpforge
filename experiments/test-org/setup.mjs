@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Crea o sincroniza la compañía "test" (software + filial de vídeo) en una instancia local de Crewforge.
+// Crea o sincroniza la compañía "test" (software + filial de vídeo) en una instancia local de CorpForge.
 // Es idempotente: se puede ejecutar de nuevo y solo crea lo que falte y actualiza las instrucciones.
 // No asigna tareas: ningún agente se ejecuta hasta que alguien les dé trabajo.
 //
@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COMMON, ROLES, GOALS } from "./roles.mjs";
 
-const API = (process.env.CREWFORGE_API ?? "http://localhost:3100").replace(/\/$/, "") + "/api";
+const API = (process.env.CORPFORGE_API ?? "http://localhost:3100").replace(/\/$/, "") + "/api";
 const WORKSPACE = fileURLToPath(new URL("./workspace/", import.meta.url));
 const DATA = process.env.TEST_ORG_DATA ?? path.join(WORKSPACE, "data");
 const SOFTWARE_DIR = process.env.TEST_SOFTWARE_DIR ?? path.join(WORKSPACE, "product");
@@ -81,9 +81,9 @@ const company =
   }));
 console.log(existingCompany ? "Compañía (reutilizada):" : "Compañía creada:", company.id);
 
-// Los workspaces están dentro del árbol de Crewforge, así que hay que aislarlos de él:
-//  - cada uno es su propio repositorio git (si no, el git de un agente actuaría sobre Crewforge);
-//  - Claude Code no debe cargar las instrucciones de las carpetas superiores (el AGENTS.md de Crewforge).
+// Los workspaces están dentro del árbol de CorpForge, así que hay que aislarlos de él:
+//  - cada uno es su propio repositorio git (si no, el git de un agente actuaría sobre CorpForge);
+//  - Claude Code no debe cargar las instrucciones de las carpetas superiores (el AGENTS.md de CorpForge).
 function parentInstructionFiles(dir) {
   const files = [];
   for (let parent = path.dirname(path.resolve(dir)); parent !== path.dirname(parent); parent = path.dirname(parent)) {

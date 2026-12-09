@@ -7,7 +7,7 @@ import {
   lowTrustReviewPresetPolicySchema,
   trustAuthorizationPolicySchema,
   trustPresetSchema,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 type JsonRecord = Record<string, unknown>;
 

@@ -1,4 +1,4 @@
-import { SLACK_TOOLS } from "@crewforge/shared";
+import { SLACK_TOOLS } from "@corpforge/shared";
 import { forbidden, tooManyRequests, unprocessable } from "../../errors.js";
 
 const METHODS = new Set([

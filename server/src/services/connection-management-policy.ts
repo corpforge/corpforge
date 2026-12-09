@@ -1,4 +1,4 @@
-import type { PermissionKey } from "@crewforge/shared";
+import type { PermissionKey } from "@corpforge/shared";
 
 /** Domain actions use the ordinary grant evaluator, including its user ceiling. */
 export const CONNECTION_MANAGEMENT_PERMISSIONS = {

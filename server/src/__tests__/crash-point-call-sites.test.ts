@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CRASH_POINTS } from "@crewforge/shared/crash-points";
+import { CRASH_POINTS } from "@corpforge/shared/crash-points";
 import { OWNABLE_KINDS } from "../services/recovery/ownership-registry.js";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
-const SOURCE_ROOTS = ["server/src", "packages/crewforge-runner/src"];
+const SOURCE_ROOTS = ["server/src", "packages/corpforge-runner/src"];
 const CALL = /\bcrashPoint\(\s*"([^"]+)"\s*\)/g;
 
 function sourceFiles(directory: string): string[] {

@@ -47,7 +47,7 @@ describe("shouldReportStartupFailure", () => {
     expect(shouldReportStartupFailure(new Error("boom"), {})).toBe(true);
     expect(
       shouldReportStartupFailure(new Error("boom"), {
-        CREWFORGE_CLOUD_API_ORIGIN: "https://cloud.example.com",
+        CORPFORGE_CLOUD_API_ORIGIN: "https://cloud.example.com",
       }),
     ).toBe(true);
   });
@@ -59,19 +59,19 @@ describe("shouldReportStartupFailure", () => {
   it("suppresses supervised-transient refusals when a cloud supervisor owns the deployment", () => {
     expect(
       shouldReportStartupFailure(refusal, {
-        CREWFORGE_CLOUD_API_ORIGIN: "https://cloud.example.com",
+        CORPFORGE_CLOUD_API_ORIGIN: "https://cloud.example.com",
       }),
     ).toBe(false);
   });
 
   it("treats a blank cloud origin as unset", () => {
-    expect(shouldReportStartupFailure(refusal, { CREWFORGE_CLOUD_API_ORIGIN: "   " })).toBe(true);
+    expect(shouldReportStartupFailure(refusal, { CORPFORGE_CLOUD_API_ORIGIN: "   " })).toBe(true);
   });
 
   it("reports non-Error throwables unconditionally", () => {
     expect(
       shouldReportStartupFailure("string failure", {
-        CREWFORGE_CLOUD_API_ORIGIN: "https://cloud.example.com",
+        CORPFORGE_CLOUD_API_ORIGIN: "https://cloud.example.com",
       }),
     ).toBe(true);
   });

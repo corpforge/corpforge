@@ -1,4 +1,4 @@
-import type { AgentAppearance } from "@crewforge/shared";
+import type { AgentAppearance } from "@corpforge/shared";
 import {
   createContext,
   useCallback,

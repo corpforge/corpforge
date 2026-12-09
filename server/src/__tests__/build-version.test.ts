@@ -36,9 +36,9 @@ describe("readBuildVersion", () => {
     expect(
       readBuildVersion({
         environmentVersion: null,
-        buildVersionPath: "/app/.crewforge-build-version",
+        buildVersionPath: "/app/.corpforge-build-version",
         readTextFile: (path) => {
-          expect(path).toBe("/app/.crewforge-build-version");
+          expect(path).toBe("/app/.corpforge-build-version");
           return "v2026.722.0-15-g4c55f0d\n";
         },
       }),

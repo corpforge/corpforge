@@ -22,15 +22,15 @@ import { NativeDeliverableEvidenceError, validateNativeDeliverableEvidence } fro
 import { hasPublishedGitHubReview, readInheritedGitHubReviewWait } from "../chat-channels/github/review-wait.js";
 import { lockNativeGovernanceSources, pendingNativeGovernance } from "./native-governance.js";
 import { findSupersededExternalReviewRequests, supersedeExternalReviewRequestsInTransaction } from "./superseded-external-review-requests.js";
-import { normalizePrpResultSignals, type PrpStructuredRunResult } from "../../vendor/crewforge-runner/index.js";
+import { normalizePrpResultSignals, type PrpStructuredRunResult } from "../../vendor/corpforge-runner/index.js";
 import { readNativeMonitorDelivery, readNativePreservedMonitorWait, readNativeSupersededMonitorWait, type NativeSupersededMonitorWait, type NativeMonitorDelivery, type NativePreservedMonitorWait } from "./native-monitor-delivery.js";
 import { readNativePlanWait, type NativePlanWaitSource } from "./native-plan-wait.js";
 import { activeIssueInteractionCondition } from "../issue-question-context.js";
 import { isConversation } from "../agent-conversations.js";
 import { hasPendingNativeChildCompletion, type NativeChildCompletionRecipient } from "./native-child-completion-delivery.js";
 import { and, asc, desc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
-import type { Db } from "@crewforge/db";
-import type { CreateIssueThreadInteraction } from "@crewforge/shared";
+import type { Db } from "@corpforge/db";
+import type { CreateIssueThreadInteraction } from "@corpforge/shared";
 import {
   agentWakeupRequests,
   agents,
@@ -47,7 +47,7 @@ import {
   statusDecisions,
   workAssessments,
   workspaceOperations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   heldByAnotherRun,
   NATIVE_STATUS_ARBITER_POLICY_VERSION,
@@ -523,7 +523,7 @@ async function enqueueWake(input: {
         taskId: input.issueId,
         ...input.payload,
         ...originPayload,
-        _crewforgeWakeContext: {
+        _corpforgeWakeContext: {
           issueId: input.issueId,
           taskId: input.issueId,
           ...(input.contextSnapshot ?? {}),
@@ -1104,8 +1104,8 @@ async function materializeDecisionEffect(input: {
           sql`coalesce(
           ${agentWakeupRequests.payload} ->> 'issueId',
           ${agentWakeupRequests.payload} ->> 'taskId',
-          ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'issueId',
-          ${agentWakeupRequests.payload} -> '_crewforgeWakeContext' ->> 'taskId'
+          ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'issueId',
+          ${agentWakeupRequests.payload} -> '_corpforgeWakeContext' ->> 'taskId'
         ) = ${input.issue.id}`,
         ),
       );
@@ -2016,7 +2016,7 @@ export async function commitNativeStatusDecision(input: {
         const envelope = record(accepted?.resultJson), terminal = record(envelope.terminal);
         if (!accepted || accepted.completionContractId !== planWait.source.contractId || accepted.turnId !== planWait.source.turnId ||
           nativeSha256(envelope.result) !== nativeSha256(planWait.result) ||
-          terminal.schema !== "crewforge.prp.terminal.v1" || terminal.runTerminalState !== "succeeded" || terminal.turnTerminalState !== "completed" || terminal.reportedWorkDisposition !== "yielded") throw new NativeStatusRaceError();
+          terminal.schema !== "corpforge.prp.terminal.v1" || terminal.runTerminalState !== "succeeded" || terminal.turnTerminalState !== "completed" || terminal.reportedWorkDisposition !== "yielded") throw new NativeStatusRaceError();
         // completeRun hashes its full private binding, not the stored resultJson.
         // Preserve that accepted identity instead of inventing a new digest.
         planWaitResult = { resultId: accepted.id, resultSha256: accepted.canonicalSha256 };

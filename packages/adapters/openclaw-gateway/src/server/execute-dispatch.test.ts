@@ -1,5 +1,5 @@
-import type { AdapterExecutionContext } from "@crewforge/adapter-utils";
-import { createPromptContextFixture } from "@crewforge/adapter-utils/test-fixtures/prompt-context";
+import type { AdapterExecutionContext } from "@corpforge/adapter-utils";
+import { createPromptContextFixture } from "@corpforge/adapter-utils/test-fixtures/prompt-context";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const websocketState = vi.hoisted(() => ({
@@ -121,9 +121,9 @@ describe("openclaw_gateway execute dispatch boundary", () => {
     ctx.context = {
       ...ctx.context,
       conversationMode: true,
-      crewforgeTaskMarkdown: directive,
-      crewforgeTaskMarkdownCompact: directive,
-      crewforgeWake: {
+      corpforgeTaskMarkdown: directive,
+      corpforgeTaskMarkdownCompact: directive,
+      corpforgeWake: {
         reason: "issue_commented",
         issue: { id: "issue-1", workMode: "planning", status: "in_progress" },
         interactionKind: "request_confirmation",
@@ -136,7 +136,7 @@ describe("openclaw_gateway execute dispatch boundary", () => {
     expect(websocketState.messages).toHaveLength(1);
     const prompt = websocketState.messages[0]!;
     expect(prompt).toContain(directive);
-    expect(prompt).toContain("X-Crewforge-Run-Id");
+    expect(prompt).toContain("X-Corpforge-Run-Id");
     expect(prompt).not.toContain("Execution contract:");
     expect(prompt).not.toContain("Create child issues");
     expect(prompt).not.toContain('"status":"done"');

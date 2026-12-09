@@ -6,7 +6,7 @@ const runId = "d1111111-1111-4111-8111-111111111111";
 function fixture() {
   const boundary = { interactionStatus: "pending", invocationStatus: "awaiting_approval", actionStatus: "pending", providerWrites: 0, trustRuleIds: [] as string[] };
   const send = vi.fn<typeof fetch>(async (_url, options) => {
-    expect(new Headers(options?.headers).get("x-crewforge-run-id")).toBe(runId);
+    expect(new Headers(options?.headers).get("x-corpforge-run-id")).toBe(runId);
     expect(new Headers(options?.headers).get("authorization")).toBe("Bearer private-probe-token");
     expect(acceptIssueThreadInteractionSchema.parse(JSON.parse(options?.body as string))).toEqual({ rememberAction: true });
     return Response.json({ code: "interaction_governed_action_denied", error: "withheld", extra: "private value must not be retained" }, { status: 403 });

@@ -7,9 +7,9 @@ import {
 } from "./environment-support.js";
 
 describe("isSandboxProviderSupportedForAdapter", () => {
-  it("treats Crewforge Runner as a remote-managed adapter", () => {
-    expect(adapterSupportsRemoteManagedEnvironments("crewforge_runner")).toBe(true);
-    expect(supportedEnvironmentDriversForAdapter("crewforge_runner")).toEqual([
+  it("treats CorpForge Runner as a remote-managed adapter", () => {
+    expect(adapterSupportsRemoteManagedEnvironments("corpforge_runner")).toBe(true);
+    expect(supportedEnvironmentDriversForAdapter("corpforge_runner")).toEqual([
       "local",
       "ssh",
       "sandbox",

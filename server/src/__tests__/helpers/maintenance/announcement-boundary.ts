@@ -1,5 +1,5 @@
 import { mock } from 'node:test';
-import { DEFAULT_ANNOUNCEMENT_FEED_URL, announcementManifestSchema } from '@crewforge/shared';
+import { DEFAULT_ANNOUNCEMENT_FEED_URL, announcementManifestSchema } from '@corpforge/shared';
 
 /** Test-child transport seam: actual route/feed/cache, no DNS or HTTPS claim. */
 export async function installMaintenanceAnnouncementBoundary() {

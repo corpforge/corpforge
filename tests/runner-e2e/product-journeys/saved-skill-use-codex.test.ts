@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { canonicalProviderEventsFromCodex } from "../../../packages/crewforge-runner/src/provider-events.js";
-import { createPrpSemanticToolInputEnvelope, createPrpSemanticToolResultEnvelope, digestPrpSemanticContent } from "../../../packages/crewforge-runner/src/protocol/semantic-tool-receipts.js";
-import { validatePrpEvent } from "../../../packages/crewforge-runner/src/protocol/replay-contract.js";
+import { canonicalProviderEventsFromCodex } from "../../../packages/corpforge-runner/src/provider-events.js";
+import { createPrpSemanticToolInputEnvelope, createPrpSemanticToolResultEnvelope, digestPrpSemanticContent } from "../../../packages/corpforge-runner/src/protocol/semantic-tool-receipts.js";
+import { validatePrpEvent } from "../../../packages/corpforge-runner/src/protocol/replay-contract.js";
 import { redactEventPayload } from "../../../server/src/redaction.js";
 import { readAssignedSkill, RUNNER_BRIDGE_READ_OPERATIONS } from "../../../server/src/services/native-runtime/runner-bridge-tools.js";
 import { savedSkillFixture, savedSkillReadAssignment, savedSkillReadReceipts } from "./saved-skill-use-evidence.js";
@@ -22,7 +22,7 @@ function event(seq: number, eventType: string, payload: Row, itemId = correlatio
   return { ...binding, seq, eventType, protocolSchemaVersion: 1, sourceSeq: seq,
     sourceInstanceId: "runner-instance", sourceEventId: `event-${seq}`,
     payload: redactEventPayload({ prpEvent: {
-      schema: "crewforge.prp.event.v1", schemaVersion: 1, sourceKind: "runner", ...correlation, itemId,
+      schema: "corpforge.prp.event.v1", schemaVersion: 1, sourceKind: "runner", ...correlation, itemId,
       priority: 0, emittedAt: "2026-11-03T12:00:00.000Z",
       sourceSeq: seq, sourceInstanceId: "runner-instance", sourceEventId: `event-${seq}`,
       eventType, payload,
@@ -35,7 +35,7 @@ async function observedRead(text = fixture.markdown, rawInput?: Row) {
   try {
     const files = [{ path: "SKILL.md", sha256: hash(text), mode: 0o444, size: Buffer.byteLength(text) }];
     const digest = hash(JSON.stringify(files)), rootPath = path.join(directory, "bundles", digest);
-    const manifest = `${JSON.stringify({ schema: "crewforge.runtime-asset-manifest.v1", digest,
+    const manifest = `${JSON.stringify({ schema: "corpforge.runtime-asset-manifest.v1", digest,
       fileCount: 1, totalBytes: Buffer.byteLength(text), files })}\n`;
     await mkdir(rootPath, { recursive: true });
     await mkdir(path.join(directory, "manifests"));
@@ -106,7 +106,7 @@ describe("saved-skill Codex native authority", () => {
     const value = await observations();
     value.events = [value.events[0]!, value.events[3]!];
     for (const row of value.events) Object.assign(row.payload.prpEvent.payload,
-      { name: "crewforge_read_assigned_skill", readOnly: true, namespace: "crewforge",
+      { name: "corpforge_read_assigned_skill", readOnly: true, namespace: "corpforge",
         output: JSON.stringify({ type: "inputText", text: JSON.stringify(value.result) }), outputTruncated: false });
     const p = value.events[1]!.payload.prpEvent.payload; p.outputBytes = Buffer.byteLength(p.output);
     expect(read(value)).toEqual([]);
@@ -133,7 +133,7 @@ describe("saved-skill Codex native authority", () => {
     ["foreign turn", (v: any) => { semantic(v, 2).correlation.turnId = "foreign"; }],
     ["foreign item", (v: any) => { semantic(v, 2).correlation.itemId = "foreign"; }],
     ["foreign source", (v: any) => { v.events[2].sourceInstanceId = v.events[2].payload.prpEvent.sourceInstanceId = "foreign"; }],
-    ["foreign operation", (v: any) => { for (const i of [1, 2]) semantic(v, i).operationId = "crewforge_read_assigned_skill"; }],
+    ["foreign operation", (v: any) => { for (const i of [1, 2]) semantic(v, i).operationId = "corpforge_read_assigned_skill"; }],
     ["MCP carriers", (v: any) => { for (const i of [1, 2]) v.events[i].eventType = v.events[i].payload.prpEvent.eventType = i === 1 ? "mcp_app.tool_input" : "mcp_app.tool_result"; }],
     ["failed result", (v: any) => { semantic(v, 2).outcome = "failed"; }],
     ["wrong boundary", (v: any) => { semantic(v, 2).authorizationBoundary = "company"; }],

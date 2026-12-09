@@ -1,4 +1,4 @@
-import type { ToolCatalogEntry } from "@crewforge/shared";
+import type { ToolCatalogEntry } from "@corpforge/shared";
 
 export type ToolPermission = "allowed" | "ask_first" | "off";
 export type SetupStep = "access" | "connect" | "permissions" | "management" | "draft";

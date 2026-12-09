@@ -4,7 +4,7 @@ import type {
   InboxDismissal,
   Issue,
   JoinRequest,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 import {
   applyIssueFilters,
   defaultIssueFilterState,
@@ -16,15 +16,15 @@ import { formatAssigneeUserLabel } from "./assignees";
 
 export const RECENT_ISSUES_LIMIT = 100;
 export const ACTIONABLE_APPROVAL_STATUSES = new Set(["pending", "revision_requested"]);
-export const DISMISSED_KEY = "crewforge:inbox:dismissed";
-export const READ_ITEMS_KEY = "crewforge:inbox:read-items";
-export const INBOX_LAST_TAB_KEY = "crewforge:inbox:last-tab";
-export const INBOX_ISSUE_COLUMNS_KEY = "crewforge:inbox:issue-columns";
-export const INBOX_NESTING_KEY = "crewforge:inbox:nesting";
-export const INBOX_GROUP_BY_KEY = "crewforge:inbox:group-by";
-export const INBOX_FILTER_PREFERENCES_KEY_PREFIX = "crewforge:inbox:filters";
-export const INBOX_COLLAPSED_GROUPS_KEY_PREFIX = "crewforge:inbox:collapsed-groups";
-export const INBOX_COLLAPSED_PARENTS_KEY_PREFIX = "crewforge:inbox:collapsed-parents";
+export const DISMISSED_KEY = "corpforge:inbox:dismissed";
+export const READ_ITEMS_KEY = "corpforge:inbox:read-items";
+export const INBOX_LAST_TAB_KEY = "corpforge:inbox:last-tab";
+export const INBOX_ISSUE_COLUMNS_KEY = "corpforge:inbox:issue-columns";
+export const INBOX_NESTING_KEY = "corpforge:inbox:nesting";
+export const INBOX_GROUP_BY_KEY = "corpforge:inbox:group-by";
+export const INBOX_FILTER_PREFERENCES_KEY_PREFIX = "corpforge:inbox:filters";
+export const INBOX_COLLAPSED_GROUPS_KEY_PREFIX = "corpforge:inbox:collapsed-groups";
+export const INBOX_COLLAPSED_PARENTS_KEY_PREFIX = "corpforge:inbox:collapsed-parents";
 export type InboxTab = "mine" | "recent" | "unread" | "blocked" | "all";
 export type InboxCategoryFilter =
   | "everything"
@@ -724,7 +724,7 @@ export function getInboxKeyboardSelectionIndex(
     : Math.max(previousIndex - 1, 0);
 }
 
-export { latestFailedRunsByAgent as getLatestFailedRunsByAgent } from "@crewforge/shared";
+export { latestFailedRunsByAgent as getLatestFailedRunsByAgent } from "@corpforge/shared";
 
 export function normalizeTimestamp(value: string | Date | null | undefined): number {
   if (!value) return 0;

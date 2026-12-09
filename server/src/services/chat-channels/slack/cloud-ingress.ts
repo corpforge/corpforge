@@ -1,6 +1,6 @@
 import { receiveSlackCloudCallback } from "./cloud-callback.js";
-import type { Db } from "@crewforge/db";
-import { chatEndpoints, toolConnections } from "@crewforge/db";
+import type { Db } from "@corpforge/db";
+import { chatEndpoints, toolConnections } from "@corpforge/db";
 import { and, eq } from "drizzle-orm";
 import type { chatCredentialMutationLease } from "../../chat-credential-mutation-lease.js";
 import type { createChatCredentials } from "../credentials.js";

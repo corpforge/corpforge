@@ -3,25 +3,25 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 // The endpoint is a packaging input, never a model-callable destination.
-const endpoint = new URL(process.argv[2] || "http://localhost:3100/mcp/crewforge");
+const endpoint = new URL(process.argv[2] || "http://localhost:3100/mcp/corpforge");
 const local = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
-if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== "/mcp/crewforge"
+if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== "/mcp/corpforge"
   || (endpoint.protocol !== "https:" && !(local && endpoint.protocol === "http:"))) {
-  throw new Error("Supply a deployed HTTPS /mcp/crewforge URL, or HTTP loopback for development.");
+  throw new Error("Supply a deployed HTTPS /mcp/corpforge URL, or HTTP loopback for development.");
 }
 const root = path.dirname(fileURLToPath(import.meta.url));
-const identity = { name: "crewforge", version: "0.1.0", description: "Review your team, delegate work and retrieve durable results in Crewforge.", author: { name: "Crewforge", url: "https://crewforge.ing" }, homepage: "https://crewforge.ing", repository: "https://github.com/enrik-0/crewforge", license: "MIT" };
-const presentation = { displayName: "Crewforge", shortDescription: "Your persistent team behind your assistant.", longDescription: "Use your Crewforge team as yourself. Review tasks, delegate work to agents, add feedback and retrieve documents. Delegation can start autonomous work using your team's configured execution capacity and budget.", developerName: "Crewforge", category: "Productivity", capabilities: ["Read", "Write"], defaultPrompt: "Review my Crewforge team and show what needs my attention." };
+const identity = { name: "corpforge", version: "0.1.0", description: "Review your team, delegate work and retrieve durable results in CorpForge.", author: { name: "CorpForge", url: "https://corpforge.ing" }, homepage: "https://corpforge.ing", repository: "https://github.com/corpforge/corpforge", license: "MIT" };
+const presentation = { displayName: "CorpForge", shortDescription: "Your persistent team behind your assistant.", longDescription: "Use your CorpForge team as yourself. Review tasks, delegate work to agents, add feedback and retrieve documents. Delegation can start autonomous work using your team's configured execution capacity and budget.", developerName: "CorpForge", category: "Productivity", capabilities: ["Read", "Write"], defaultPrompt: "Review my CorpForge team and show what needs my attention." };
 const json = (file, data) => writeFile(file, JSON.stringify(data, null, 2) + "\n");
 for (const vendor of ["openai", "claude"]) {
-  const out = path.join(root, vendor, "crewforge");
+  const out = path.join(root, vendor, "corpforge");
   const manifestDir = vendor === "openai" ? ".codex-plugin" : ".claude-plugin";
   await mkdir(path.join(out, manifestDir), { recursive: true });
   await cp(path.join(root, "shared", "skills"), path.join(out, "skills"), { recursive: true });
-  await json(path.join(out, ".mcp.json"), { mcpServers: { crewforge: { type: "http", url: endpoint.href } } });
+  await json(path.join(out, ".mcp.json"), { mcpServers: { corpforge: { type: "http", url: endpoint.href } } });
   if (vendor === "openai") {
     await json(path.join(out, "plugin.json"), { $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", ...identity, extensions: { "com.openai": { interface: presentation } } });
-    await json(path.join(out, "mcp.json"), { $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json", mcpServers: { crewforge: { type: "streamable-http", url: endpoint.href } } });
+    await json(path.join(out, "mcp.json"), { $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json", mcpServers: { corpforge: { type: "streamable-http", url: endpoint.href } } });
     await json(path.join(out, manifestDir, "plugin.json"), { ...identity, skills: "./skills/", mcpServers: "./.mcp.json", interface: presentation });
   } else {
     await json(path.join(out, manifestDir, "plugin.json"), { ...identity, skills: "./skills/", mcpServers: "./.mcp.json" });

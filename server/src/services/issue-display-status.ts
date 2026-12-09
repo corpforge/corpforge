@@ -1,6 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
-import { issues, issueThreadInteractions } from "@crewforge/db";
-import { PROVIDER_QUOTA_MONITOR_SERVICE_NAME, type IssueDisplayStatus } from "@crewforge/shared";
+import { issues, issueThreadInteractions } from "@corpforge/db";
+import { PROVIDER_QUOTA_MONITOR_SERVICE_NAME, type IssueDisplayStatus } from "@corpforge/shared";
 import { activeIssueInteractionCondition } from "./issue-question-context.js";
 
 /** Read-only projection shared by task reads, search, filters and counts.

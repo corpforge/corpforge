@@ -10,7 +10,7 @@ import {
   createDb,
   instanceUserRoles,
   principalPermissionGrants,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
@@ -23,7 +23,7 @@ import { cloudActorHeaderSourceFromHeaders, resolveCloudTenantActor } from "../m
 // statement. This proxy delays every client-to-server write by a fixed amount
 // so the number of sequential round trips shows up as wall time.
 
-const external = resolveExternalTestDatabaseUrl("CREWFORGE_CLOUD_PROVISIONING_TEST_DATABASE_URL");
+const external = resolveExternalTestDatabaseUrl("CORPFORGE_CLOUD_PROVISIONING_TEST_DATABASE_URL");
 const embeddedPostgresSupport = external ? { supported: true, reason: undefined } : await getEmbeddedPostgresTestSupport();
 const describeEmbeddedPostgres = embeddedPostgresSupport.supported ? describe : describe.skip;
 
@@ -73,16 +73,16 @@ describeEmbeddedPostgres("cloud tenant actor round trips", () => {
   let proxy!: Awaited<ReturnType<typeof startDelayProxy>>;
 
   beforeAll(async () => {
-    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("crewforge-tenant-round-trips-");
+    if (!external) tempDb = await startEmbeddedPostgresTestDatabase("corpforge-tenant-round-trips-");
     const url = external ?? tempDb!.connectionString;
     directDb = createDb(url);
     proxy = await startDelayProxy(new URL(url), ROUND_TRIP_DELAY_MS);
     slowDb = createDb(proxy.url);
-    process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN = SERVER_TOKEN;
+    process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN = SERVER_TOKEN;
   }, 30_000);
 
   afterAll(async () => {
-    delete process.env.CREWFORGE_CLOUD_TENANT_SERVER_TOKEN;
+    delete process.env.CORPFORGE_CLOUD_TENANT_SERVER_TOKEN;
     await directDb?.delete(activityLog);
     await directDb?.delete(principalPermissionGrants);
     await directDb?.delete(companyMemberships);
@@ -97,12 +97,12 @@ describeEmbeddedPostgres("cloud tenant actor round trips", () => {
 
   it("resolves a synced tenant actor in about one database round trip", async () => {
     const headers = cloudActorHeaderSourceFromHeaders({
-      "x-crewforge-cloud-tenant-token": SERVER_TOKEN,
-      "x-crewforge-cloud-user-id": "user-round-trips",
-      "x-crewforge-cloud-user-email": "user-round-trips@example.com",
-      "x-crewforge-cloud-stack-id": "stack-round-trips",
+      "x-corpforge-cloud-tenant-token": SERVER_TOKEN,
+      "x-corpforge-cloud-user-id": "user-round-trips",
+      "x-corpforge-cloud-user-email": "user-round-trips@example.com",
+      "x-corpforge-cloud-stack-id": "stack-round-trips",
       // Owners also read the instance settings for owner elevation.
-      "x-crewforge-cloud-stack-role": "owner",
+      "x-corpforge-cloud-stack-role": "owner",
     });
 
     // First request provisions the tenant; its writes are debounced afterwards.

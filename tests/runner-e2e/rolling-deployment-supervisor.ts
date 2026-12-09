@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { crewforgeConfigSchema } from "../../packages/shared/src/config-schema.js";
+import { corpforgeConfigSchema } from "../../packages/shared/src/config-schema.js";
 import { createControllerRecoveryObserver } from "./controller-recovery-observer.js";
 import { rollController, validControllerRollingDeploymentReceipt } from "./controller-rolling-deployment.js";
 import { readRestartRequest } from "./server-restart-request.js";
@@ -19,20 +19,20 @@ export async function superviseRollingDeployment(input: {
   temporaryRoot: string; repositoryRoot: string; configPath: string; port: number;
   environment: NodeJS.ProcessEnv; executionIds: string[]; cancelled: () => boolean;
 }) {
-  const config = crewforgeConfigSchema.parse(JSON.parse(await readFile(input.configPath, "utf8")));
+  const config = corpforgeConfigSchema.parse(JSON.parse(await readFile(input.configPath, "utf8")));
   if (config.database.mode !== "postgres" || !config.database.connectionString) throw new Error("Rolling qualification requires independently owned Postgres");
-  if (input.environment.CREWFORGE_STORAGE_PROVIDER !== "s3") throw new Error("Rolling qualification requires disposable S3 storage");
+  if (input.environment.CORPFORGE_STORAGE_PROVIDER !== "s3") throw new Error("Rolling qualification requires disposable S3 storage");
   const databaseUrl = config.database.connectionString;
   const controls = runnerE2EServerControlPaths(input.temporaryRoot);
   const proxy = await startRollingDeploymentProxy(input.port);
   const servers: Server[] = [];
   const environment = { ...input.environment,
-    CREWFORGE_EPHEMERAL_SERVER: "true", CREWFORGE_DURABLE_AGENT_FILES: "true", CREWFORGE_SHARED_UI_ASSETS: "true",
-    CREWFORGE_DATABASE_LISTEN_URL: databaseUrl, CREWFORGE_SECRETS_MASTER_KEY: randomBytes(32).toString("base64"),
-    HEARTBEAT_SCHEDULER_ENABLED: "true", RUN_LOG_S3_BUCKET: input.environment.CREWFORGE_STORAGE_S3_BUCKET,
-    RUN_LOG_S3_ENDPOINT: input.environment.CREWFORGE_STORAGE_S3_ENDPOINT,
-    RUN_LOG_S3_REGION: input.environment.CREWFORGE_STORAGE_S3_REGION,
-    RUN_LOG_S3_FORCE_PATH_STYLE: input.environment.CREWFORGE_STORAGE_S3_FORCE_PATH_STYLE,
+    CORPFORGE_EPHEMERAL_SERVER: "true", CORPFORGE_DURABLE_AGENT_FILES: "true", CORPFORGE_SHARED_UI_ASSETS: "true",
+    CORPFORGE_DATABASE_LISTEN_URL: databaseUrl, CORPFORGE_SECRETS_MASTER_KEY: randomBytes(32).toString("base64"),
+    HEARTBEAT_SCHEDULER_ENABLED: "true", RUN_LOG_S3_BUCKET: input.environment.CORPFORGE_STORAGE_S3_BUCKET,
+    RUN_LOG_S3_ENDPOINT: input.environment.CORPFORGE_STORAGE_S3_ENDPOINT,
+    RUN_LOG_S3_REGION: input.environment.CORPFORGE_STORAGE_S3_REGION,
+    RUN_LOG_S3_FORCE_PATH_STYLE: input.environment.CORPFORGE_STORAGE_S3_FORCE_PATH_STYLE,
   };
   const start = async () => {
     const server = await startRollingDeploymentProcess({ root: input.temporaryRoot, name: `controller-${servers.length + 1}`,
@@ -53,8 +53,8 @@ export async function superviseRollingDeployment(input: {
   let current: Server | undefined, lastRequest: string | undefined, probeIssueId: string | undefined;
   // The read-only observer uses the production checkpoint loader in this
   // isolated supervisor process. Give it the same disposable key as A/B/C.
-  const previousMasterKey = process.env.CREWFORGE_SECRETS_MASTER_KEY;
-  process.env.CREWFORGE_SECRETS_MASTER_KEY = environment.CREWFORGE_SECRETS_MASTER_KEY;
+  const previousMasterKey = process.env.CORPFORGE_SECRETS_MASTER_KEY;
+  process.env.CORPFORGE_SECRETS_MASTER_KEY = environment.CORPFORGE_SECRETS_MASTER_KEY;
   try {
     // Keep the fixture's isolation evidence for its one generated stable secret.
     // It is outside A/B/C homes, like the independent database and object store;
@@ -62,7 +62,7 @@ export async function superviseRollingDeployment(input: {
     const keyPath = path.resolve(config.secrets.localEncrypted.keyFilePath);
     if (!keyPath.startsWith(`${path.resolve(input.temporaryRoot)}${path.sep}`)) throw new Error("Rolling fixture key escaped its owned root");
     await mkdir(path.dirname(keyPath), { recursive: true, mode: 0o700 });
-    await writeFile(keyPath, environment.CREWFORGE_SECRETS_MASTER_KEY, { mode: 0o600, flag: "wx" });
+    await writeFile(keyPath, environment.CORPFORGE_SECRETS_MASTER_KEY, { mode: 0o600, flag: "wx" });
     current = await start(); await current.waitForReady(); proxy.routeTo(current.origin);
     while (!input.cancelled()) {
       if (current.child.exitCode !== null || current.child.signalCode !== null) throw new Error("Serving rolling controller exited unexpectedly");
@@ -131,8 +131,8 @@ export async function superviseRollingDeployment(input: {
       try { await Promise.all(servers.map(server => server.stop())); }
       finally { await proxy.close(); }
     } finally {
-      if (previousMasterKey === undefined) delete process.env.CREWFORGE_SECRETS_MASTER_KEY;
-      else process.env.CREWFORGE_SECRETS_MASTER_KEY = previousMasterKey;
+      if (previousMasterKey === undefined) delete process.env.CORPFORGE_SECRETS_MASTER_KEY;
+      else process.env.CORPFORGE_SECRETS_MASTER_KEY = previousMasterKey;
     }
   }
 }

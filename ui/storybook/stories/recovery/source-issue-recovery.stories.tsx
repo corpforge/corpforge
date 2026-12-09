@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import type { IssueRecoveryAction, IssueRelationIssueSummary } from "@crewforge/shared";
+import type { IssueRecoveryAction, IssueRelationIssueSummary } from "@corpforge/shared";
 import { Eye, ExternalLink, OctagonAlert, RefreshCw, TriangleAlert } from "lucide-react";
 import { IssueRecoveryActionCard } from "@/components/IssueRecoveryActionCard";
 import { IssueRow } from "@/components/IssueRow";
 import { IssueBlockedNotice } from "@/components/IssueBlockedNotice";
-import { storybookAgentMap, storybookAgents, createIssue } from "../../fixtures/crewforgeData";
+import { storybookAgentMap, storybookAgents, createIssue } from "../../fixtures/corpforgeData";
 
 const claudeAgent = storybookAgents.find((agent) => agent.name.toLowerCase().startsWith("claude")) ?? storybookAgents[0]!;
 const codexAgent = storybookAgents.find((agent) => agent.name.toLowerCase().startsWith("codex")) ?? storybookAgents[0]!;
@@ -574,11 +574,11 @@ function InboxRowPanel() {
 }
 
 const meta = {
-  id: "crewforge-source-issue-recovery",
-  title: "Projects and execution/Recovery/Crewforge/Source Issue Recovery",
+  id: "corpforge-source-issue-recovery",
+  title: "Projects and execution/Recovery/CorpForge/Source Issue Recovery",
   component: AllStatesPanel,
   parameters: { layout: "fullscreen",
-    crewforge: {
+    corpforge: {
       "capabilities": [
         "recovery/diagnosis",
         "recovery/source-action"

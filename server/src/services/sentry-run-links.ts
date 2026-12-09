@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { companies, heartbeatRuns, issues, type Db } from "@crewforge/db";
+import { companies, heartbeatRuns, issues, type Db } from "@corpforge/db";
 import type { SentryRunLinkResolver } from "../sentry-links.js";
 import { readTaskCreationProvenance, unknownTaskCreationProvenance } from "./task-creation-provenance.js";
 

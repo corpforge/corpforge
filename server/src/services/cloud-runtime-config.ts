@@ -2,9 +2,9 @@ import { constants } from "node:fs";
 import { lstat, open } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { instanceSettings, type Db } from "@crewforge/db";
-import { crewforgeConfigSchema } from "@crewforge/shared";
-import { resolveCrewforgeConfigPathForInstance } from "@crewforge/shared/home-paths";
+import { instanceSettings, type Db } from "@corpforge/db";
+import { corpforgeConfigSchema } from "@corpforge/shared";
+import { resolveCorpforgeConfigPathForInstance } from "@corpforge/shared/home-paths";
 import { validateManagedCloudStoragePrerequisites } from "../managed-cloud-prerequisites.js";
 import { loadStorageConfig } from "../storage/config.js";
 import { isCloudManagedInstance, type CloudInstanceEnv } from "./cloud-instance.js";
@@ -57,9 +57,9 @@ export function cloudRuntimeConfigService(db: CloudRuntimeConfigDb) {
 }
 
 export function legacyCloudRuntimeConfigPath(env: CloudInstanceEnv = process.env): string {
-  return env.CREWFORGE_CONFIG
-    ? path.resolve(env.CREWFORGE_CONFIG)
-    : resolveCrewforgeConfigPathForInstance({ homeDir: env.CREWFORGE_HOME, instanceId: env.CREWFORGE_INSTANCE_ID });
+  return env.CORPFORGE_CONFIG
+    ? path.resolve(env.CORPFORGE_CONFIG)
+    : resolveCorpforgeConfigPathForInstance({ homeDir: env.CORPFORGE_HOME, instanceId: env.CORPFORGE_INSTANCE_ID });
 }
 
 export async function readLegacyCloudRuntimeConfig(env: CloudInstanceEnv = process.env): Promise<CloudRuntimeConfig | null> {
@@ -98,7 +98,7 @@ export async function readLegacyCloudRuntimeConfig(env: CloudInstanceEnv = proce
   if (typeof legacyStorage?.s3?.bucket !== "string" || !legacyStorage.s3.bucket.trim()) {
     throw new Error("Legacy Cloud runtime configuration requires an explicit nonblank storage.s3.bucket");
   }
-  const parsed = crewforgeConfigSchema.safeParse(raw);
+  const parsed = corpforgeConfigSchema.safeParse(raw);
   if (!parsed.success) throw new Error("Legacy Cloud runtime configuration is invalid");
   if (parsed.data.llm?.provider === "openai" && parsed.data.llm.apiKey?.trim() && !env.OPENAI_API_KEY?.trim()) {
     throw new Error("Move the legacy OpenAI API key to OPENAI_API_KEY before initializing Cloud runtime configuration");

@@ -4,8 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Agent, CompanySecret } from "@crewforge/shared";
-import type { CrewforgeConfig } from "../config/schema.js";
+import type { Agent, CompanySecret } from "@corpforge/shared";
+import type { CorpforgeConfig } from "../config/schema.js";
 import { secretsCheck } from "../checks/secrets-check.js";
 import {
   buildInlineMigrationSecretName,
@@ -57,7 +57,7 @@ function secret(partial: Partial<CompanySecret>): CompanySecret {
     name: "agent_agent-12_anthropic_api_key",
     provider: "local_encrypted",
     status: "active",
-    managedMode: "crewforge_managed",
+    managedMode: "corpforge_managed",
     externalRef: null,
     providerConfigId: null,
     providerMetadata: null,
@@ -74,7 +74,7 @@ function secret(partial: Partial<CompanySecret>): CompanySecret {
   };
 }
 
-function configWithSecretsProvider(provider: CrewforgeConfig["secrets"]["provider"]): CrewforgeConfig {
+function configWithSecretsProvider(provider: CorpforgeConfig["secrets"]["provider"]): CorpforgeConfig {
   return {
     $meta: {
       version: 1,
@@ -83,18 +83,18 @@ function configWithSecretsProvider(provider: CrewforgeConfig["secrets"]["provide
     },
     database: {
       mode: "embedded-postgres",
-      embeddedPostgresDataDir: "/tmp/crewforge/db",
+      embeddedPostgresDataDir: "/tmp/corpforge/db",
       embeddedPostgresPort: 55432,
       backup: {
         enabled: true,
         intervalMinutes: 60,
         retentionDays: 30,
-        dir: "/tmp/crewforge/backups",
+        dir: "/tmp/corpforge/backups",
       },
     },
     logging: {
       mode: "file",
-      logDir: "/tmp/crewforge/logs",
+      logDir: "/tmp/corpforge/logs",
     },
     server: {
       deploymentMode: "local_trusted",
@@ -114,10 +114,10 @@ function configWithSecretsProvider(provider: CrewforgeConfig["secrets"]["provide
     storage: {
       provider: "local_disk",
       localDisk: {
-        baseDir: "/tmp/crewforge/storage",
+        baseDir: "/tmp/corpforge/storage",
       },
       s3: {
-        bucket: "crewforge",
+        bucket: "corpforge",
         region: "us-east-1",
         prefix: "",
         forcePathStyle: false,
@@ -127,7 +127,7 @@ function configWithSecretsProvider(provider: CrewforgeConfig["secrets"]["provide
       provider,
       strictMode: true,
       localEncrypted: {
-        keyFilePath: "/tmp/crewforge/secrets/master.key",
+        keyFilePath: "/tmp/corpforge/secrets/master.key",
       },
     },
   };
@@ -138,11 +138,11 @@ describe("secrets CLI helpers", () => {
 
   beforeEach(() => {
     process.env = { ...originalEnv };
-    delete process.env.CREWFORGE_SECRETS_AWS_REGION;
+    delete process.env.CORPFORGE_SECRETS_AWS_REGION;
     delete process.env.AWS_REGION;
     delete process.env.AWS_DEFAULT_REGION;
-    delete process.env.CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID;
-    delete process.env.CREWFORGE_SECRETS_AWS_KMS_KEY_ID;
+    delete process.env.CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID;
+    delete process.env.CORPFORGE_SECRETS_AWS_KMS_KEY_ID;
     delete process.env.AWS_ACCESS_KEY_ID;
     delete process.env.AWS_SECRET_ACCESS_KEY;
     delete process.env.AWS_SESSION_TOKEN;
@@ -248,17 +248,17 @@ describe("secrets CLI helpers", () => {
     const result = secretsCheck(configWithSecretsProvider("aws_secrets_manager"));
 
     expect(result.status).toBe("fail");
-    expect(result.message).toContain("CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID");
+    expect(result.message).toContain("CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID");
     expect(result.repairHint).toContain("AWS SDK default credential chain");
     expect(result.repairHint).toContain("Do not store AWS root credentials");
   });
 
   it("passes AWS doctor checks when non-secret provider config is present", () => {
-    process.env.CREWFORGE_SECRETS_AWS_REGION = "us-east-1";
-    process.env.CREWFORGE_SECRETS_AWS_DEPLOYMENT_ID = "prod-us-1";
-    process.env.CREWFORGE_SECRETS_AWS_KMS_KEY_ID =
+    process.env.CORPFORGE_SECRETS_AWS_REGION = "us-east-1";
+    process.env.CORPFORGE_SECRETS_AWS_DEPLOYMENT_ID = "prod-us-1";
+    process.env.CORPFORGE_SECRETS_AWS_KMS_KEY_ID =
       "arn:aws:kms:us-east-1:123456789012:key/test";
-    process.env.AWS_PROFILE = "crewforge-prod";
+    process.env.AWS_PROFILE = "corpforge-prod";
 
     const result = secretsCheck(configWithSecretsProvider("aws_secrets_manager"));
 
@@ -272,11 +272,11 @@ describe("secrets CLI helpers", () => {
     let keyFilePath: string;
 
     beforeEach(() => {
-      delete process.env.CREWFORGE_SECRETS_MASTER_KEY;
-      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "crewforge-secrets-check-"));
+      delete process.env.CORPFORGE_SECRETS_MASTER_KEY;
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "corpforge-secrets-check-"));
       keyFilePath = path.join(tempDir, "master.key");
       fs.writeFileSync(keyFilePath, randomBytes(32).toString("base64"), "utf8");
-      process.env.CREWFORGE_SECRETS_MASTER_KEY_FILE = keyFilePath;
+      process.env.CORPFORGE_SECRETS_MASTER_KEY_FILE = keyFilePath;
     });
 
     afterEach(() => {
@@ -312,8 +312,8 @@ describe("secrets CLI helpers", () => {
 describe("secrets API parity commands", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    delete process.env.CREWFORGE_API_KEY;
-    delete process.env.CREWFORGE_API_URL;
+    delete process.env.CORPFORGE_API_KEY;
+    delete process.env.CORPFORGE_API_URL;
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
 

@@ -1136,7 +1136,7 @@ export interface IssueComment {
   updatedAt: Date;
 }
 
-export type IssueQueuedCommentProtocol = "crewforge_runner_v1" | "legacy";
+export type IssueQueuedCommentProtocol = "corpforge_runner_v1" | "legacy";
 export type IssueQueuedCommentQueueState = "deferred" | "queued";
 export type IssueQueuedCommentSteeringDisposition =
   | "available"
@@ -1370,17 +1370,17 @@ export interface AskUserQuestionsQuestion {
 /**
  * Provider-neutral presentation retained when a live harness question has to
  * fall back to the durable issue interaction lifecycle. This intentionally
- * mirrors `crewforge.question_set.v1` without making the shared package depend
+ * mirrors `corpforge.question_set.v1` without making the shared package depend
  * on a particular runner implementation.
  */
-export interface CrewforgeQuestionSetOption {
+export interface CorpforgeQuestionSetOption {
   id: string;
   label: string;
   description?: string;
   recommended?: boolean;
 }
 
-export interface CrewforgeQuestionSetQuestion {
+export interface CorpforgeQuestionSetQuestion {
   id: string;
   header?: string;
   prompt: string;
@@ -1389,7 +1389,7 @@ export interface CrewforgeQuestionSetQuestion {
   answerMode: "single_select" | "multi_select" | "text";
   /** Editable starting text, never an implicit or submitted answer. Text mode only. */
   initialText?: string;
-  options?: CrewforgeQuestionSetOption[];
+  options?: CorpforgeQuestionSetOption[];
   customAnswer?: {
     enabled: true;
     label?: string;
@@ -1405,12 +1405,12 @@ export interface CrewforgeQuestionSetQuestion {
   };
 }
 
-export interface CrewforgeQuestionSetPayload {
-  schema: "crewforge.question_set.v1";
+export interface CorpforgeQuestionSetPayload {
+  schema: "corpforge.question_set.v1";
   title?: string;
   description?: string;
   submitLabel?: string;
-  questions: CrewforgeQuestionSetQuestion[];
+  questions: CorpforgeQuestionSetQuestion[];
 }
 
 export interface AskUserQuestionsPayload {
@@ -1420,7 +1420,7 @@ export interface AskUserQuestionsPayload {
   supersedeOnUserComment?: boolean;
   questions: AskUserQuestionsQuestion[];
   /** Exact presentation for a recovered harness request. */
-  questionSet?: CrewforgeQuestionSetPayload;
+  questionSet?: CorpforgeQuestionSetPayload;
   /** Correlates a recovered interaction with the live runtime request it replaces. */
   runtimeRequestId?: string | null;
 }

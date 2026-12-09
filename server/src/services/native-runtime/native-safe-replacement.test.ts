@@ -5,7 +5,7 @@ import { buildExecutionContinuation } from "../execution-continuation.js";
 import { issueService } from "../issues.js";
 import { activityService } from "../activity.js";
 import { instanceSettingsService } from "../instance-settings.js";
-import { buildCrewforgeWakePayload, heartbeatService } from "../heartbeat.js";
+import { buildCorpforgeWakePayload, heartbeatService } from "../heartbeat.js";
 import { legacyExecutionNeedsReconciliation, terminalizeLegacyExecution } from "../legacy-execution-recovery.js";
 import { deliverExecutionStatuses } from "../execution-status-delivery.js";
 import { publishLiveEvent } from "../live-events.js";
@@ -42,14 +42,14 @@ import {
   documentRevisions,
   issues,
   nativeRunFinalizations,
-} from "@crewforge/db";
+} from "@corpforge/db";
 import {
   getEmbeddedPostgresTestSupport,
   startEmbeddedPostgresTestDatabase,
 } from "../../__tests__/helpers/embedded-postgres.js";
 import { invalidateNativeReplacementDiscovery, reconcileSafeNativeReplacements } from "./native-safe-replacement.js";
 import { reconcileAbandonedExecutionControl } from "../execution-control-reconciliation.js";
-const externalDatabaseUrl = process.env.CREWFORGE_TEST_DATABASE_URL;
+const externalDatabaseUrl = process.env.CORPFORGE_TEST_DATABASE_URL;
 const support = externalDatabaseUrl
   ? { supported: true }
   : await getEmbeddedPostgresTestSupport();
@@ -65,7 +65,7 @@ const support = externalDatabaseUrl
         return;
       }
       database = await startEmbeddedPostgresTestDatabase(
-        "crewforge-safe-replacement-",
+        "corpforge-safe-replacement-",
       );
       db = createDb(database.connectionString);
     }, 30_000);
@@ -93,7 +93,7 @@ const support = externalDatabaseUrl
         companyId,
         name: "Executor",
         role: "engineer",
-        adapterType: "crewforge_runner",
+        adapterType: "corpforge_runner",
       });
       await db.insert(issues).values({
         id: issueId,
@@ -112,13 +112,13 @@ const support = externalDatabaseUrl
         contextSnapshot: {
           issueId,
           preservedRecoveryContext: true,
-          crewforgeWake: { comments: [{ id: "stale-comment" }] },
-          crewforgeWakeComment: { id: "stale-comment" },
-          crewforgeTaskMarkdown: "stale historical task",
-          crewforgeTaskMarkdownCompact: "stale historical compact task",
-          crewforgeTaskMarkdownAssignment: "stale assignment task",
-          crewforgeTaskMarkdownAssignmentCompact: "stale assignment compact task",
-          crewforgeTurnContext: {
+          corpforgeWake: { comments: [{ id: "stale-comment" }] },
+          corpforgeWakeComment: { id: "stale-comment" },
+          corpforgeTaskMarkdown: "stale historical task",
+          corpforgeTaskMarkdownCompact: "stale historical compact task",
+          corpforgeTaskMarkdownAssignment: "stale assignment task",
+          corpforgeTaskMarkdownAssignmentCompact: "stale assignment compact task",
+          corpforgeTurnContext: {
             version: 1,
             assignment: { owner: "task_markdown" },
             events: { owner: "wake_prompt", comments: [{ id: "stale-comment" }] },
@@ -148,7 +148,7 @@ const support = externalDatabaseUrl
       async (mode) => {
         // The stopped-session verifier is the injected boundary here. These are
         // scheduler/database tests, not evidence that SIGKILL is a safe boundary.
-        const workspace = await mkdtemp(join(tmpdir(), "crewforge-recovery-work-"));
+        const workspace = await mkdtemp(join(tmpdir(), "corpforge-recovery-work-"));
         try {
           const file = join(workspace, "saved.txt");
           const saved = "Completed work from before the interruption.\n";
@@ -196,13 +196,13 @@ const support = externalDatabaseUrl
               preservedRecoveryContext: true,
             });
             for (const key of [
-              "crewforgeWake",
-              "crewforgeWakeComment",
-              "crewforgeTaskMarkdown",
-              "crewforgeTaskMarkdownCompact",
-              "crewforgeTaskMarkdownAssignment",
-              "crewforgeTaskMarkdownAssignmentCompact",
-              "crewforgeTurnContext",
+              "corpforgeWake",
+              "corpforgeWakeComment",
+              "corpforgeTaskMarkdown",
+              "corpforgeTaskMarkdownCompact",
+              "corpforgeTaskMarkdownAssignment",
+              "corpforgeTaskMarkdownAssignmentCompact",
+              "corpforgeTurnContext",
             ]) {
               expect(successors[0]!.contextSnapshot).not.toHaveProperty(key);
             }
@@ -227,7 +227,7 @@ const support = externalDatabaseUrl
     );
     it("wakes a completed replacement scan after actual local stop proof commits", async () => {
       const source = await seed(2);
-      const workspace = await mkdtemp(join(tmpdir(), "crewforge-late-stop-"));
+      const workspace = await mkdtemp(join(tmpdir(), "corpforge-late-stop-"));
       const child = spawn(process.execPath, ["-e", "process.exit(0)"], { detached: true, stdio: "ignore" });
       const pid = child.pid!;
       await new Promise<void>((resolve, reject) => { child.once("exit", () => resolve()); child.once("error", reject); });
@@ -265,7 +265,7 @@ const support = externalDatabaseUrl
     });
     it("wakes completed recovery when the real task becomes eligible", async () => {
       const source = await seed();
-      const workspace = await mkdtemp(join(tmpdir(), "crewforge-late-eligibility-"));
+      const workspace = await mkdtemp(join(tmpdir(), "corpforge-late-eligibility-"));
       await db.update(heartbeatRuns).set({ runnerProfileJson: { recoveryEventInventoryVersion: 1,
         nativeExecutionInput: { provider: { kind: "codex" }, workspace: { cwd: workspace } },
       } }).where(eq(heartbeatRuns.id, source.runId));
@@ -288,7 +288,7 @@ const support = externalDatabaseUrl
       } finally { unsubscribe(); await rm(workspace, { recursive: true, force: true }); }
     });
     it("advances past a failed full page and retries it after later work progresses", async () => {
-      const workspace = await mkdtemp(join(tmpdir(), "crewforge-failed-page-"));
+      const workspace = await mkdtemp(join(tmpdir(), "corpforge-failed-page-"));
       const sources: Awaited<ReturnType<typeof seed>>[] = [];
       for (let index = 0; index < 26; index++) {
         const source = await seed(); sources.push(source);
@@ -336,7 +336,7 @@ const support = externalDatabaseUrl
         run.id === source.runId && mode !== "unproven" ? { evidence: { completedTaskControlCallIds: ["completion"] }, retire } : null);
       await appendHeartbeatRunEvent(db, { companyId: source.companyId, runId: source.runId, agentId: source.agentId,
         eventType: "tool.execution.started", stream: "system",
-        payload: { name: "crewforge_finish", executionId: "completion", transport: "process" },
+        payload: { name: "corpforge_finish", executionId: "completion", transport: "process" },
       });
       for (let sweep = 0; sweep < 2; sweep++) {
         const decision = reconcileSafeNativeReplacements(db, new Date(), { verifyStoppedSession });
@@ -609,7 +609,7 @@ const support = externalDatabaseUrl
     it("does not turn an already reconciled continuation into a recovery assignment", async () => {
       const source = await seed();
       const [action] = await db.insert(issueRecoveryActions).values({ companyId: source.companyId, sourceIssueId: source.issueId, kind: "active_run_watchdog", status: "resolved", ownerType: "board", returnOwnerAgentId: source.agentId, cause: "native_event_replay_conflict", fingerprint: source.runId, nextAction: "Old recovery instruction", evidence: { executionReconciliation: { runId: source.runId } } }).returning();
-      const wake = await buildCrewforgeWakePayload({ db, companyId: source.companyId, contextSnapshot: { issueId: source.issueId, recoveryActionId: action.id, wakeReason: "issue_recovery_action_restored" } });
+      const wake = await buildCorpforgeWakePayload({ db, companyId: source.companyId, contextSnapshot: { issueId: source.issueId, recoveryActionId: action.id, wakeReason: "issue_recovery_action_restored" } });
       expect(wake?.recovery).toBeNull();
       expect(wake?.reason).toBe("issue_recovery_action_restored");
     });

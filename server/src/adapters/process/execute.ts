@@ -7,10 +7,10 @@ import {
   asNumber,
   asStringArray,
   parseObject,
-  buildCrewforgeEnv,
+  buildCorpforgeEnv,
   buildRuntimeToolsEnv,
   isForbiddenConfigEnvKey,
-  isCrewforgeRuntimeEnvKey,
+  isCorpforgeRuntimeEnvKey,
   buildInvocationEnvForLogs,
   ensurePathInEnv,
   resolveCommandForLogs,
@@ -44,23 +44,23 @@ async function executeProcess(ctx: AdapterExecutionContext): Promise<AdapterExec
   const cwd = asString(config.cwd, process.cwd());
   const envConfig = parseObject(config.env);
   const env: Record<string, string> = {
-    ...buildCrewforgeEnv(agent, ctx.agentIdentity),
+    ...buildCorpforgeEnv(agent, ctx.agentIdentity),
     ...buildRuntimeToolsEnv(ctx.runtimeTools),
   };
   for (const [k, v] of Object.entries(envConfig)) {
     if (typeof v !== "string") continue;
-    // Runtime CREWFORGE_* always wins over config, and CREWFORGE_API_KEY is
+    // Runtime CORPFORGE_* always wins over config, and CORPFORGE_API_KEY is
     // never accepted from config — the harness-minted run token is the only
-    // source. Other CREWFORGE_* keys Crewforge did not assign flow through.
+    // source. Other CORPFORGE_* keys CorpForge did not assign flow through.
     if (isForbiddenConfigEnvKey(k)) continue;
-    if (isCrewforgeRuntimeEnvKey(k) && k in env) continue;
+    if (isCorpforgeRuntimeEnvKey(k) && k in env) continue;
     env[k] = v;
   }
-  env.CREWFORGE_RUN_ID = runId;
-  if (authToken) env.CREWFORGE_API_KEY = authToken;
+  env.CORPFORGE_RUN_ID = runId;
+  if (authToken) env.CORPFORGE_API_KEY = authToken;
   // runtimeEnv is only used to resolve the command path and log HOME below;
   // the child env is built inside runChildProcess from
-  // sanitizeInheritedCrewforgeEnv(process.env) + env, so a CREWFORGE_API_KEY
+  // sanitizeInheritedCorpforgeEnv(process.env) + env, so a CORPFORGE_API_KEY
   // on the server process never reaches the child.
   const runtimeEnv = ensurePathInEnv({ ...process.env, ...env });
   const resolvedCommand = await resolveCommandForLogs(command, cwd, runtimeEnv);
@@ -86,14 +86,14 @@ async function executeProcess(ctx: AdapterExecutionContext): Promise<AdapterExec
   const instructions = parseObject(ctx.context.connectionInstructions);
   let instructionsDirectory: string | undefined;
   // Override configured/inherited paths even when the connection was removed.
-  env.CREWFORGE_CONNECTION_INSTRUCTIONS_FILE = "";
+  env.CORPFORGE_CONNECTION_INSTRUCTIONS_FILE = "";
   let proc: Awaited<ReturnType<typeof runChildProcess>>;
   try {
     if (typeof instructions.text === "string" && instructions.text) {
-      instructionsDirectory = await mkdtemp(join(tmpdir(), "crewforge-connection-instructions-"));
+      instructionsDirectory = await mkdtemp(join(tmpdir(), "corpforge-connection-instructions-"));
       const instructionsFile = join(instructionsDirectory, "instructions.json");
       await writeFile(instructionsFile, JSON.stringify(instructions), { mode: 0o600 });
-      env.CREWFORGE_CONNECTION_INSTRUCTIONS_FILE = instructionsFile;
+      env.CORPFORGE_CONNECTION_INSTRUCTIONS_FILE = instructionsFile;
     }
     proc = await runChildProcess(runId, command, args, {
       cwd, env, timeoutSec, graceSec, onLog, onSpawn: ctx.onSpawn,

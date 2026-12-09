@@ -1,6 +1,6 @@
 # Publishing to npm
 
-Low-level reference for how Crewforge packages are prepared and published to npm.
+Low-level reference for how CorpForge packages are prepared and published to npm.
 
 For the maintainer workflow, use [doc/RELEASING.md](RELEASING.md). This document focuses on packaging internals.
 
@@ -13,15 +13,15 @@ Use these scripts:
 - [`scripts/rollback-latest.sh`](../scripts/rollback-latest.sh) to repoint `latest`
 - [`scripts/build-npm.sh`](../scripts/build-npm.sh) for the CLI packaging build
 
-Crewforge no longer uses release branches or Changesets for publishing.
+CorpForge no longer uses release branches or Changesets for publishing.
 
 ## Why the CLI needs special packaging
 
-The CLI package, `crewforge`, imports code from workspace packages such as:
+The CLI package, `corpforge`, imports code from workspace packages such as:
 
-- `@crewforge/server`
-- `@crewforge/db`
-- `@crewforge/shared`
+- `@corpforge/server`
+- `@corpforge/db`
+- `@corpforge/shared`
 - adapter packages under `packages/adapters/`
 
 Those workspace references are valid in development but not in a publishable npm package. The release flow rewrites versions temporarily, then builds a publishable CLI bundle.
@@ -66,7 +66,7 @@ The version rewrite step now uses [`scripts/release-package-map.mjs`](../scripts
 
 Those rewrites are temporary. The working tree is restored after publish or dry-run.
 
-## `@crewforge/ui` packaging
+## `@corpforge/ui` packaging
 
 The UI package publishes prebuilt static assets, not the source workspace.
 
@@ -78,20 +78,20 @@ The `ui` package uses [`scripts/generate-ui-package-json.mjs`](../scripts/genera
 
 After packing or publishing, `postpack` restores the development manifest automatically.
 
-### Manual first publish for `@crewforge/ui`
+### Manual first publish for `@corpforge/ui`
 
 If you need to publish only the UI package once by hand, use the real package name:
 
-- `@crewforge/ui`
+- `@corpforge/ui`
 
 Recommended flow from the repo root:
 
 ```bash
 # optional sanity check: this 404s until the first publish exists
-npm view @crewforge/ui version
+npm view @corpforge/ui version
 
 # make sure the dist payload is fresh
-pnpm --filter @crewforge/ui build
+pnpm --filter @corpforge/ui build
 
 # confirm your local npm auth before the real publish
 npm whoami
@@ -108,18 +108,18 @@ Notes:
 
 - Publish from `ui/`, not the repo root.
 - `prepack` automatically rewrites `ui/package.json` to the lean publish manifest, and `postpack` restores the dev manifest after the command finishes.
-- If `npm view @crewforge/ui version` already returns the same version that is in [`ui/package.json`](../ui/package.json), do not republish. Bump the version or use the normal repo-wide release flow in [`scripts/release.sh`](../scripts/release.sh).
+- If `npm view @corpforge/ui version` already returns the same version that is in [`ui/package.json`](../ui/package.json), do not republish. Bump the version or use the normal repo-wide release flow in [`scripts/release.sh`](../scripts/release.sh).
 
 If the first real publish returns npm `E404`, check npm-side prerequisites before retrying:
 
 - `npm whoami` must succeed first. An expired or missing npm login will block the publish.
-- For an organization-scoped package like `@crewforge/ui`, the `crewforge` npm organization must exist and the publisher must be a member with permission to publish to that scope.
+- For an organization-scoped package like `@corpforge/ui`, the `corpforge` npm organization must exist and the publisher must be a member with permission to publish to that scope.
 - The initial publish must include `--access public` for a public scoped package.
 - npm also requires either account 2FA for publishing or a granular token that is allowed to bypass 2FA.
 
 ## Version formats
 
-Crewforge uses calendar versions:
+CorpForge uses calendar versions:
 
 - stable: `YYYY.MDD.P`
 - canary: `YYYY.MDD.P-canary.N`
@@ -137,18 +137,18 @@ Canaries publish under the npm dist-tag `canary`.
 
 Example:
 
-- `crewforge@2026.318.1-canary.2`
+- `corpforge@2026.318.1-canary.2`
 
 This keeps the default install path unchanged while allowing explicit installs with:
 
 ```bash
-npx crewforge@canary onboard
+npx corpforge@canary onboard
 ```
 
 The release script now verifies two things after a canary publish:
 
 - the `canary` dist-tag resolves to the version that was just published
-- every published internal `@crewforge/*` dependency referenced by that manifest exists on npm
+- every published internal `@corpforge/*` dependency referenced by that manifest exists on npm
 
 It also treats `latest -> canary` as a failure by default, because npm metadata can otherwise leave the default install path pointing at an unreleased canary dependency graph. Only pass `./scripts/release.sh canary --allow-canary-latest` when that `latest` behavior is explicitly intended.
 
@@ -158,7 +158,7 @@ Stable publishes use the npm dist-tag `latest`.
 
 Example:
 
-- `crewforge@2026.318.0`
+- `corpforge@2026.318.0`
 
 Stable publishes do not create a release commit. Instead:
 
@@ -180,7 +180,7 @@ See [doc/RELEASE-AUTOMATION-SETUP.md](RELEASE-AUTOMATION-SETUP.md) for the GitHu
 
 ## Release enrollment for new public packages
 
-Crewforge does not auto-publish every non-private workspace package anymore.
+CorpForge does not auto-publish every non-private workspace package anymore.
 CI publishing is controlled by [`scripts/release-package-manifest.json`](../scripts/release-package-manifest.json).
 
 When you add a new public package:
@@ -210,16 +210,16 @@ Example for a newly added public package from the repo root:
 
 ```bash
 # safe preview (stages the placeholder and runs npm publish --dry-run)
-pnpm run release:bootstrap-package -- @crewforge/new-package
+pnpm run release:bootstrap-package -- @corpforge/new-package
 
 # one-time placeholder publish from an authenticated maintainer machine
 # (prompts for npm one-time passwords; they are never passed as arguments)
-pnpm run release:bootstrap-package -- @crewforge/new-package --publish
+pnpm run release:bootstrap-package -- @corpforge/new-package --publish
 ```
 
 The helper script:
 
-- refuses names outside the `@crewforge/` scope
+- refuses names outside the `@corpforge/` scope
 - checks that the package does not already exist on npm
 - stages the placeholder in a temporary directory and previews it with `npm publish --dry-run --access public`
 - with `--publish`, prompts for a one-time password and publishes. Codes are entered interactively and handed to npm through its environment (`npm_config_otp`), so they never appear on a command line, in shell history, or in a process listing; a rejected or expired code re-prompts
@@ -237,9 +237,9 @@ That local human auth is fine for the one-time bootstrap publish; we just do not
 
 After the placeholder publish succeeds:
 
-1. open `https://www.npmjs.com/package/@crewforge/new-package`
+1. open `https://www.npmjs.com/package/@corpforge/new-package`
 2. go to `Settings` → `Trusted publishing`
-3. add repository `enrik-0/crewforge`
+3. add repository `corpforge/corpforge`
 4. set workflow filename to `release.yml`
 5. optionally go to `Settings` → `Publishing access` and enable `Require two-factor authentication and disallow tokens`
 6. only then set `"publishFromCi": true` in [`scripts/release-package-manifest.json`](../scripts/release-package-manifest.json)

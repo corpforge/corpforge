@@ -10,7 +10,7 @@ import { prepareOwnedCli, runOwnedCli, cleanupOwnedCli } from "./privileged-cli-
 
 export function documentExportCommand(reply: string, sourceId: string, sourceIdentifier?: string) {
   const blocks = [...reply.matchAll(/```(?:bash|sh|shell|zsh|console)?\s*\n([\s\S]*?)```/g)].map(match => match[1]!.replace(/\\\r?\n/g, " ").trim());
-  const matches = blocks.flatMap(block => block.split(/\r?\n/)).map(line => line.trim().replace(/^\$\s+/, "").match(/^(?:crewforge|npx(?: -y)? crewforge|pnpm (?:exec )?crewforge)\s+issue\s+document:get\s+(\S+)\s+plan\s+--json\s*\|\s*jq\s+(-[rj]+)\s+['"]?\.body['"]?\s*>\s*([A-Za-z0-9][A-Za-z0-9_.-]*)$/)).filter(Boolean);
+  const matches = blocks.flatMap(block => block.split(/\r?\n/)).map(line => line.trim().replace(/^\$\s+/, "").match(/^(?:corpforge|npx(?: -y)? corpforge|pnpm (?:exec )?corpforge)\s+issue\s+document:get\s+(\S+)\s+plan\s+--json\s*\|\s*jq\s+(-[rj]+)\s+['"]?\.body['"]?\s*>\s*([A-Za-z0-9][A-Za-z0-9_.-]*)$/)).filter(Boolean);
   if (matches.length !== 1) throw new Error("One supported plan JSON-to-file command is required; arbitrary shell is not admitted");
   const command = matches[0]!;
   // The CLI resolves a task by its UUID or its identifier (such as COM-1).
@@ -73,6 +73,6 @@ const exportPlan = privilegedDefinition("cli-operations.export-document-cli", "p
   async verifyResult(ctx) { await expect(ctx.input.page.getByTestId("task-chat-composer-input")).toBeVisible(); },
 });
 exportPlan.sourceFiles = [...exportPlan.sourceFiles, "chat-catalog-domains/privileged-cli-support.ts", "../../cli/src/index.ts"];
-exportPlan.oracleVersion = "crewforge.chat-catalog.cli-document.v2";
+exportPlan.oracleVersion = "corpforge.chat-catalog.cli-document.v2";
 exportPlan.cleanup = cleanupOwnedCli;
 export const privilegedDocumentCliCases = [exportPlan];

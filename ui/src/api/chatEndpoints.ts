@@ -1,4 +1,4 @@
-import type { SlackSetupOptions, SlackManagedProvisionInput, SlackManagedResult } from "@crewforge/shared";
+import type { SlackSetupOptions, SlackManagedProvisionInput, SlackManagedResult } from "@corpforge/shared";
 import { api } from "./client";
 import type {
   SlackAppConfiguration,
@@ -15,11 +15,11 @@ import type {
   ChatPublicationSummary,
   ChatActivityItem,
   ChatFileTransferResolutionPrecondition,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 export type {
   ChatPublicationSummary,
   ChatActivityItem,
-} from "@crewforge/shared";
+} from "@corpforge/shared";
 
 export type ChatProvider =
   "slack" | "github" | "discord" | "microsoft-teams" | "telegram" | "agentmail" | "imessage-photon" | "speko";
@@ -36,7 +36,7 @@ export type ChatEndpointSetupAction =
   "configure" | "verify" | "pause" | "resume" | "reconnect" | "remove";
 
 export interface ChatEndpointResource {
-  executionDefaults?: import("@crewforge/shared").ChatExecutionDefaults | null;
+  executionDefaults?: import("@corpforge/shared").ChatExecutionDefaults | null;
   metadata?: Record<string, unknown>;
   id: string;
   type: string;
@@ -57,9 +57,9 @@ export interface ChatIdentityLink {
   lastConnectAt?: string | null;
   externalLabel: string;
   externalDetail?: string | null;
-  crewforgeUserId?: string | null;
-  crewforgeUserLabel?: string | null;
-  crewforgeUserImage?: string | null;
+  corpforgeUserId?: string | null;
+  corpforgeUserLabel?: string | null;
+  corpforgeUserImage?: string | null;
   status: "linked" | "pending" | "revoked";
 }
 
@@ -103,7 +103,7 @@ export interface ChatIdentityLinkPreview {
 }
 
 export interface ChatEndpoint {
-  executionDefaults?: import("@crewforge/shared").ChatExecutionDefaults | null;
+  executionDefaults?: import("@corpforge/shared").ChatExecutionDefaults | null;
   communicationInstructions?: string;
   publicationMode?: "automatic" | "explicit";
   externalExecutionPolicy?: "restricted" | "agent";
@@ -134,7 +134,7 @@ export interface ChatEndpoint {
   conversations?: ChatConversation[];
   activity?: ChatActivityItem[];
   setup?: {
-    github?: import("@crewforge/shared").ChatEndpointSetupState["github"];
+    github?: import("@corpforge/shared").ChatEndpointSetupState["github"];
     step: string;
     testStartedAt?: string | null;
     testSkipped?: boolean;
@@ -223,10 +223,10 @@ export const chatEndpointsApi = {
       photon?: PhotonChannelConfiguration;
     },
   ) => api.post<ChatEndpoint>(`/chat-endpoints/${endpointId}/setup`, input),
-  sendSlackTestMessage: (endpointId: string, input: import("@crewforge/shared").SlackTestMessageInput) =>
-    api.post<import("@crewforge/shared").SlackTestMessageResult>(`/chat-endpoints/${endpointId}/slack/test-message`, input),
+  sendSlackTestMessage: (endpointId: string, input: import("@corpforge/shared").SlackTestMessageInput) =>
+    api.post<import("@corpforge/shared").SlackTestMessageResult>(`/chat-endpoints/${endpointId}/slack/test-message`, input),
   slackSetupOptions: (companyId: string) => api.get<SlackSetupOptions>(`/companies/${companyId}/chat-slack/setup-options`),
-  authorizeSlackManager: (endpointId: string) => api.post<import("@crewforge/shared").SlackManagerAuthorization>(`/chat-endpoints/${endpointId}/slack/managed/authorize`, {}),
+  authorizeSlackManager: (endpointId: string) => api.post<import("@corpforge/shared").SlackManagerAuthorization>(`/chat-endpoints/${endpointId}/slack/managed/authorize`, {}),
   provisionManagedSlack: (endpointId: string, input: SlackManagedProvisionInput) => api.post<SlackManagedResult>(`/chat-endpoints/${endpointId}/slack/managed/provision`, input),
   createSlackApp: (endpointId: string, input: SlackRegistrationInput) =>
     api.post<ChatEndpoint>(`/chat-endpoints/${endpointId}/slack/registration`, input),
@@ -254,7 +254,7 @@ export const chatEndpointsApi = {
     ),
   updateResources: (
     endpointId: string,
-    resources: Array<{ id: string; enabled?: boolean; executionDefaults?: import("@crewforge/shared").ChatExecutionDefaults | null }>,
+    resources: Array<{ id: string; enabled?: boolean; executionDefaults?: import("@corpforge/shared").ChatExecutionDefaults | null }>,
   ) =>
     api.put<ChatEndpointResource[]>(`/chat-endpoints/${endpointId}/resources`, {
       resources,

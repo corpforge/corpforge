@@ -151,7 +151,7 @@ function replayMasks(source: readonly string[] | undefined, added: readonly stri
 }
 
 export function planWave(waveId: string, options: WaveOptions, createdAt = new Date()): WavePlan {
-  return { schema: "crewforge.restart-chaos.wave-plan/v1", waveId, seed: options.seed,
+  return { schema: "corpforge.restart-chaos.wave-plan/v1", waveId, seed: options.seed,
     createdAt: createdAt.toISOString(), options, tasks: withProviderFaultRules(planTasks(options), options),
     ...(options.stormMinutes ? { storm: planStorm(options.seed, options.stormMinutes, options.faults, options.k4HoldMaxMs, options.k15HoldMs) } : {}) };
 }
@@ -314,7 +314,7 @@ export function taskFaultSchedule(task: TaskPlan): ScheduledFault[] {
  */
 export function replayWave(source: WavePlan, ref: ReplayRef, now = Date.now(),
   overrides: Partial<Pick<WaveOptions, "pollMs" | "budgetCents" | "masks">> = {}, observed: ScheduledFault[] = []): WavePlan {
-  if (source.schema !== "crewforge.restart-chaos.wave-plan/v1") throw new Error("Unsupported wave plan schema");
+  if (source.schema !== "corpforge.restart-chaos.wave-plan/v1") throw new Error("Unsupported wave plan schema");
   if (source.waveId !== ref.waveId) throw new Error(`Plan is for ${source.waveId}, not ${ref.waveId}`);
   const task = source.tasks.find(candidate => candidate.taskId === ref.taskId);
   if (!task) throw new Error(`Wave ${ref.waveId} has no task ${ref.taskId}`);
