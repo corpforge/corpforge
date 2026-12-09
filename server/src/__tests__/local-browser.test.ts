@@ -1,3 +1,5 @@
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { LiveEvent } from "@corpforge/shared";
 import { nativeProviderCatalogFor } from "../services/native-provider-catalogs.js";
@@ -7,7 +9,8 @@ import {
 import { executeLocalBrowserTool } from "../services/connectors/local-browser/client.js";
 import { LocalBrowserLaunchError, chromeEnvironment } from "../services/connectors/local-browser/launcher.js";
 import { isPlaywrightChromeCommandLine, reapOrphanedLocalBrowsers } from "../services/connectors/local-browser/orphans.js";
-import { createLocalBrowserSessions } from "../services/connectors/local-browser/sessions.js";
+import { localBrowserProfileFor, localBrowserProfileMode } from "../services/connectors/local-browser/profiles.js";
+import { PERSON_WINDOW_LIFETIME_MS, createLocalBrowserSessions } from "../services/connectors/local-browser/sessions.js";
 import type { LocalServiceRegistryRecord } from "../services/local-service-supervisor.js";
 import { fakeLauncher, fakeProcessRecord } from "./helpers/local-browser.js";
 
@@ -22,8 +25,14 @@ function harness(options: Parameters<typeof fakeLauncher>[0] = {}) {
     listener = next;
     return () => { listener = null; };
   });
+  const scheduled = new Map<string, { at: number; run: () => void }>();
+  const scheduler = {
+    schedule: (key: string, at: number, run: () => void) => { scheduled.set(key, { at, run }); },
+    cancel: (key: string) => { scheduled.delete(key); },
+  };
   const sessions = createLocalBrowserSessions({
     launcher, processRecord, subscribe, headless: () => true, screenshotRoot: () => "/tmp/local-browser-test",
+    scheduler, now: () => 1_000_000,
   });
   const runStatus = (runId: string, status: string) => listener?.({
     id: 1, companyId, type: "heartbeat.run.status", createdAt: new Date().toISOString(), payload: { runId, status },
@@ -33,7 +42,7 @@ function harness(options: Parameters<typeof fakeLauncher>[0] = {}) {
       binding: { companyId, agentId, runId: "run-1", issueId: "issue-1", ...binding },
       connection: { companyId }, toolName, parameters, deploymentExposure: "private", ...extra,
     } as Parameters<typeof executeLocalBrowserTool>[0], sessions);
-  return { sessions, launched, processRecord, subscribe, runStatus, call, hasListener: () => listener !== null };
+  return { sessions, launched, processRecord, subscribe, runStatus, call, scheduled, hasListener: () => listener !== null };
 }
 
 describe("Local Browser catalog", () => {
@@ -124,6 +133,75 @@ describe("Local Browser sessions", () => {
   });
 });
 
+describe("Local Browser saved profiles", () => {
+  const profileRoot = path.join(os.tmpdir(), "local-browser-profile-tests");
+  const connectionId = "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10";
+  const savedConnection = { id: connectionId, companyId, config: { methodConfig: { profile: "saved" } } };
+  const profile = localBrowserProfileFor(savedConnection, () => profileRoot)!;
+  const run = (runId: string) => ({ companyId, agentId, runId, issueId: null });
+
+  it("reads the profile choice from the connection and keeps fresh profiles by default", () => {
+    expect(localBrowserProfileMode(undefined)).toBe("fresh");
+    expect(localBrowserProfileMode({ methodConfig: { profile: "fresh" } })).toBe("fresh");
+    expect(localBrowserProfileMode({ methodConfig: { profile: "saved" } })).toBe("saved");
+    expect(localBrowserProfileFor({ ...savedConnection, config: {} }, () => profileRoot)).toBeNull();
+    expect(profile).toEqual({ key: connectionId, companyId, userDataDir: path.join(profileRoot, "local-browser", "profiles", connectionId) });
+    expect(() => localBrowserProfileFor({ ...savedConnection, id: "../escape" }, () => profileRoot)).toThrow("Invalid");
+  });
+
+  it("starts a run's browser on the saved profile and lets one run hold it at a time", async () => {
+    const h = harness();
+    await h.sessions.acquire(run("run-1"), 5_000, { profile });
+    expect(h.launched[0].input).toMatchObject({ userDataDir: profile.userDataDir, headless: true });
+    await expect(h.sessions.acquire(run("run-2"), 5_000, { profile })).rejects.toMatchObject({ code: "local_browser_profile_busy", status: 409 });
+    expect(h.sessions.profileState(connectionId)).toEqual({ state: "run" });
+
+    h.runStatus("run-1", "succeeded");
+    await vi.waitFor(() => expect(h.launched[0].closed).toBe(true));
+    expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
+    await h.sessions.acquire(run("run-2"), 5_000, { profile });
+    expect(h.launched).toHaveLength(2);
+  });
+
+  it("releases the profile when a saved-profile launch fails", async () => {
+    const h = harness({ failWith: new LocalBrowserLaunchError("busy", "local_browser_profile_in_use") });
+    await expect(h.sessions.acquire(run("run-1"), 5_000, { profile })).rejects.toMatchObject({ code: "local_browser_profile_in_use" });
+    expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
+  });
+
+  it("opens one visible window for a person, keeps agents out and closes it at its deadline", async () => {
+    const h = harness();
+    const window = await h.sessions.openForPerson(profile, "user-1", 5_000);
+    expect(h.launched[0].input).toMatchObject({ userDataDir: profile.userDataDir, headless: false });
+    expect(await h.sessions.openForPerson(profile, "user-1", 5_000)).toBe(window);
+    expect(h.launched).toHaveLength(1);
+    expect(h.sessions.profileState(connectionId)).toEqual({ state: "person", closesAt: new Date(1_000_000 + PERSON_WINDOW_LIFETIME_MS).toISOString() });
+    // A person's window does not depend on run events.
+    expect(h.hasListener()).toBe(false);
+    await expect(h.sessions.acquire(run("run-1"), 5_000, { profile })).rejects.toThrow("A person has the saved browser profile open");
+
+    expect(h.scheduled.get(`person:${connectionId}`)?.at).toBe(1_000_000 + PERSON_WINDOW_LIFETIME_MS);
+    h.scheduled.get(`person:${connectionId}`)!.run();
+    await vi.waitFor(() => expect(h.launched[0].closed).toBe(true));
+    expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
+    expect(h.processRecord.records.size).toBe(0);
+  });
+
+  it("cancels the deadline when the person closes the window", async () => {
+    const h = harness();
+    await h.sessions.openForPerson(profile, "user-1", 5_000);
+    h.launched[0].exitUnexpectedly();
+    expect(h.scheduled.size).toBe(0);
+    expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
+
+    await h.sessions.openForPerson(profile, "user-1", 5_000);
+    expect(await h.sessions.closeForPerson(connectionId)).toBe(true);
+    expect(h.launched[1].closed).toBe(true);
+    expect(h.scheduled.size).toBe(0);
+    expect(await h.sessions.closeForPerson(connectionId)).toBe(false);
+  });
+});
+
 describe("Local Browser actions", () => {
   it("drives the run's browser from navigation to close", async () => {
     const h = harness();
@@ -203,6 +281,8 @@ describe("Local Browser orphan cleanup", () => {
     expect(isPlaywrightChromeCommandLine("chrome.exe --remote-debugging-pipe --user-data-dir=C:\\Temp\\playwright_chromiumdev_profile-abc")).toBe(true);
     expect(isPlaywrightChromeCommandLine("chrome.exe --user-data-dir=C:\\Users\\me\\AppData\\Local\\Google\\Chrome")).toBe(false);
     expect(isPlaywrightChromeCommandLine("notepad.exe")).toBe(false);
+    expect(isPlaywrightChromeCommandLine("chrome.exe --remote-debugging-pipe --user-data-dir=C:\\Users\\me\\.corpforge\\instances\\default\\local-browser\\profiles\\0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10")).toBe(true);
+    expect(isPlaywrightChromeCommandLine("chrome.exe --user-data-dir=C:\\x\\local-browser\\profiles\\0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10")).toBe(false);
   });
 
   it("stops recorded browsers that still match, never a reused process id, and clears the records", async () => {

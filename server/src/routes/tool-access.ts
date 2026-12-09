@@ -62,6 +62,7 @@ import { filterConnectionManagementRows, filterConnectionManagementPolicies, con
 import { assertAgentConnectionInstallAccess, connectionManagementService } from "../services/connection-management.js";
 import { validate } from "../middleware/validate.js";
 import { getActorInfo, assertBoard, assertBoardOrAgent, assertCompanyAccess, assertInstanceAdmin, getAccessibleResource, hasCompanyAccess } from "./authz.js";
+import { closeLocalBrowserWindow, localBrowserWindowState, openLocalBrowserWindow } from "../services/connectors/local-browser/client.js";
 import { badRequest, forbidden, HttpError, notFound, unprocessable } from "../errors.js";
 import { accessService, logActivity, toolAccessPolicyService, toolAccessService, vercelConnectIntegrationStatus } from "../services/index.js";
 import { ToolGatewayHttpError, type ToolGatewayService } from "../services/tool-gateway.js";
@@ -1515,6 +1516,45 @@ function connectorEnrollmentPrincipal(req: Request): string {
       res.json(result);
     },
   );
+
+  // Local Browser saved profile: a person opens a visible Chrome window on the
+  // CorpForge host to sign in to sites that agents will then use.
+  const localBrowserWindowPath = "/companies/:companyId/tools/apps/:connectionId/local-browser-window";
+  router.get(localBrowserWindowPath, managementGuard("connections:read", `GET ${localBrowserWindowPath}`, { personal: true }), async (req, res) => {
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+    const connection = await svc.getConnection(req.params.connectionId as string, companyId);
+    res.json(localBrowserWindowState(connection));
+  });
+  router.post(localBrowserWindowPath, managementGuard("connections:configure", `POST ${localBrowserWindowPath}`, { personal: true }), async (req, res) => {
+    assertBoard(req);
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+    const connection = await svc.getConnection(req.params.connectionId as string, companyId);
+    await assertToolConnectionConfigureAccess(req, connection);
+    const actor = connectionRequestActor(req);
+    const result = await openLocalBrowserWindow({
+      connection, userId: actor.responsibleUserId ?? actor.actorId, deploymentExposure: options.deploymentExposure,
+    });
+    await logActivity(db, {
+      companyId, ...actor, action: "tool_app.local_browser_window_opened", entityType: "tool_connection", entityId: connection.id,
+      details: { window: result.window.state },
+    });
+    res.json(result);
+  });
+  router.delete(localBrowserWindowPath, managementGuard("connections:configure", `DELETE ${localBrowserWindowPath}`, { personal: true }), async (req, res) => {
+    assertBoard(req);
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+    const connection = await svc.getConnection(req.params.connectionId as string, companyId);
+    await assertToolConnectionConfigureAccess(req, connection);
+    const result = await closeLocalBrowserWindow({ connection, deploymentExposure: options.deploymentExposure });
+    await logActivity(db, {
+      companyId, ...connectionRequestActor(req), action: "tool_app.local_browser_window_closed", entityType: "tool_connection",
+      entityId: connection.id, details: { closed: result.closed },
+    });
+    res.json(result);
+  });
 
   router.post("/companies/:companyId/tools/apps/:connectionId/finish", managementGuard("connections:configure", "POST /companies/:companyId/tools/apps/:connectionId/finish", { personal: true }), validate(finishToolAppSchema), async (req, res) => {
     const companyId = req.params.companyId as string;

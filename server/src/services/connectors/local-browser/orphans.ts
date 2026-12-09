@@ -59,7 +59,11 @@ async function processCommandLine(pid: number): Promise<string | null> {
  * a throwaway Playwright profile. A reused process id never matches both.
  */
 export function isPlaywrightChromeCommandLine(commandLine: string): boolean {
-  return commandLine.includes("--remote-debugging-pipe") && commandLine.includes("playwright_chromiumdev_profile");
+  if (!commandLine.includes("--remote-debugging-pipe")) return false;
+  // Fresh profiles are Playwright temporary folders; saved profiles live in
+  // this instance's local-browser/profiles folder.
+  return commandLine.includes("playwright_chromiumdev_profile")
+    || /local-browser[\\/]profiles[\\/][0-9a-f-]{36}/i.test(commandLine);
 }
 
 /**

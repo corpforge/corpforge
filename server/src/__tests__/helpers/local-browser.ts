@@ -1,9 +1,11 @@
-import type { BrowserConsoleEntry, LaunchedLocalBrowser, LocalBrowserLauncher, LocalBrowserPage } from "../../services/connectors/local-browser/launcher.js";
+import type { BrowserConsoleEntry, LaunchedLocalBrowser, LocalBrowserLaunchInput, LocalBrowserLauncher, LocalBrowserPage } from "../../services/connectors/local-browser/launcher.js";
 
 /** An in-memory browser that records what tools asked it to do. Test-only. */
 export interface FakeBrowser extends LaunchedLocalBrowser {
   closed: boolean;
   actions: string[];
+  /** What the session asked the launcher for. */
+  input: LocalBrowserLaunchInput;
   emitConsole(entry: Omit<BrowserConsoleEntry, "at">): void;
   exitUnexpectedly(): void;
 }
@@ -11,7 +13,7 @@ export interface FakeBrowser extends LaunchedLocalBrowser {
 export function fakeLauncher(options: { pid?: number | null; failWith?: Error; delayMs?: number } = {}) {
   const launched: FakeBrowser[] = [];
   const launcher: LocalBrowserLauncher = {
-    async launch() {
+    async launch(input) {
       if (options.delayMs) await new Promise(resolve => setTimeout(resolve, options.delayMs));
       if (options.failWith) throw options.failWith;
       let currentUrl = "about:blank";
@@ -30,7 +32,7 @@ export function fakeLauncher(options: { pid?: number | null; failWith?: Error; d
       };
       const browser: FakeBrowser = {
         pid: options.pid === undefined ? 4242 + launched.length : options.pid,
-        page, actions, closed: false,
+        page, actions, closed: false, input,
         onConsole(listener) { consoleListener = listener; },
         onExit(listener) { exitListener = listener; },
         async close() { browser.closed = true; },

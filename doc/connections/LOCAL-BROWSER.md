@@ -5,17 +5,46 @@ window on the computer that runs CorpForge. It is meant for checking local apps
 (`localhost`) and other supervised browser work. It needs no account and no
 credential; the connection only records which agents may use it.
 
-This first slice gives each agent run a **fresh** browser. A persistent,
-per-company profile with saved logins and a "sign in and confirm" hand-off is
-planned as a follow-up.
+Each connection chooses a **browser profile**: a fresh one per run (default)
+or a saved one that keeps sign-ins between runs. A "sign in and confirm"
+hand-off in the middle of a run is planned as a follow-up.
 
 ## Connect
 
 1. In **Apps**, choose **Local Browser** and **Use Chrome on this computer**.
-2. Select the agents that may use it and review the action permissions.
-3. Google Chrome must be installed on the computer that runs CorpForge.
+2. Choose the **Browser profile** (`methodConfig.profile`):
+   - `fresh` (default): every run starts with no cookies or history.
+   - `saved`: runs reuse one Chrome profile kept at
+     `<instance>/local-browser/profiles/<connectionId>/`.
+3. Select the agents that may use it and review the action permissions.
+4. Google Chrome must be installed on the computer that runs CorpForge.
 
 The connection is refused on public deployments (`deploymentExposure: public`).
+
+## Saved profile and sign-in window
+
+With a saved profile, the app page shows **Browser profile** with an
+**Open sign-in window** button. It opens a visible Chrome window on the saved
+profile on the computer that runs CorpForge, so a person can sign in to the
+sites agents need. Closing that Chrome window, or **Close sign-in window**,
+releases the profile.
+
+- **One holder at a time.** Chrome cannot share a profile folder, so the saved
+  profile is held by either one agent run or one person. An agent call while a
+  person holds it, or opening the window while a run holds it, returns
+  `local_browser_profile_busy` (409). Chrome already using the folder from
+  outside CorpForge returns `local_browser_profile_in_use` (409).
+- **The window closes itself after 30 minutes** through the shared work
+  scheduler, so a forgotten window cannot block agents.
+- Routes (board only, company-scoped, mutations logged as
+  `tool_app.local_browser_window_opened` / `_closed`):
+  `GET|POST|DELETE /api/companies/:companyId/tools/apps/:connectionId/local-browser-window`.
+  `GET` needs `connections:read`; `POST` and `DELETE` need
+  `connections:configure`. A fresh-profile connection returns
+  `local_browser_profile_not_saved` (409) on `POST`.
+- No database table: the folder is derived from the connection id, and the
+  disk is the source of truth. Deleting the connection does not delete the
+  folder yet.
 
 ## Actions
 
@@ -37,9 +66,10 @@ native-provider budget.
 
 - **One browser per heartbeat run**, kept in the server process. Concurrent
   first calls share one launch. Another agent or company cannot use it.
-- **In-memory profile.** The browser uses a new context with no cookies or
-  history; nothing survives `browser_close`.
-- **Closes on events, never on a timer.** The browser closes when the agent
+- **Fresh profile.** The browser uses a new context with no cookies or
+  history; nothing survives `browser_close`. A saved profile keeps its folder
+  after the browser closes.
+- **A run's browser closes on events, never on a timer.** It closes when the agent
   calls `browser_close`, when the run's `heartbeat.run.status` live event reports
   `succeeded`, `failed`, `cancelled`, `timed_out` or `interrupted`, when Chrome
   exits, or when the server shuts down. The live-event listener exists only
@@ -48,8 +78,8 @@ native-provider budget.
   local service registry (`profileKind: local-browser`). At startup
   (`orphan_reaping`) CorpForge stops a recorded browser only if its command line
   still shows a Playwright-started Chrome (`--remote-debugging-pipe` and a
-  `playwright_chromiumdev_profile` folder), so a reused process id is never
-  killed. Records are removed once handled; a browser that cannot be stopped
+  `playwright_chromiumdev_profile` or `local-browser/profiles/<uuid>` folder),
+  so a reused process id is never killed. Records are removed once handled; a browser that cannot be stopped
   keeps its record for the next start.
 - **Headless.** The window is visible by default. Set
   `CORPFORGE_LOCAL_BROWSER_HEADLESS=true` to hide it.
@@ -78,12 +108,18 @@ The process id is read from Chrome itself over that pipe
 
 - `server/src/__tests__/local-browser.test.ts`: catalog identity and risk,
   sessions (one per run, ownership, run-end and exit cleanup, listener only while
-  open), actions and errors, orphan cleanup safety, Chrome environment.
+  open), actions and errors, orphan cleanup safety, Chrome environment, saved
+  profiles (one holder, person window deadline and manual close).
 - `server/src/__tests__/local-browser-connection.test.ts`: real database and
   gateway with a fake launcher: credential-free connection, tool delivery, a
-  governed call reaching the run's browser, closing on run end, refusing public
-  deployments.
+  governed call reaching the run's browser, repeated actions running again,
+  closing on run end, the saved profile chosen at setup shared with the sign-in
+  window, refusing public deployments.
 - `server/src/__tests__/local-browser-chrome.test.ts`: the installed Chrome,
   headless, against a local page: navigate, snapshot, type, click, screenshot,
-  console, close and process exit. Reported as skipped with the reason on a
-  machine without Chrome.
+  console, close and process exit; a single-page app rendering before the first
+  snapshot; a cookie surviving two runs on a saved profile and not on a fresh
+  one. Reported as skipped with the reason on a machine without Chrome.
+- `ui/src/pages/apps/app-detail/LocalBrowserProfilePanel.test.tsx`: the panel
+  for fresh and saved profiles, open and close, a run holding the profile,
+  server errors and read-only viewers.

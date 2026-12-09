@@ -3,12 +3,15 @@ import path from "node:path";
 import type { LiveEvent } from "@corpforge/shared";
 import { resolveCorpforgeInstanceRoot } from "../../../home-paths.js";
 import { subscribeAllCompanyLiveEvents } from "../../live-events.js";
+import { createWorkScheduler } from "../../work-scheduler.js";
 import type { BrowserConsoleEntry, LaunchedLocalBrowser, LocalBrowserLauncher } from "./launcher.js";
 import { localBrowserProcessRecord, type LocalBrowserProcessRecord } from "./orphans.js";
 
 /** Run statuses after which a run will never call a tool again. */
 const TERMINAL_RUN_STATUSES = new Set(["succeeded", "interrupted", "failed", "cancelled", "timed_out"]);
 const MAX_CONSOLE_ENTRIES = 200;
+/** A window opened for a person closes itself after this long. */
+export const PERSON_WINDOW_LIFETIME_MS = 30 * 60_000;
 
 export interface LocalBrowserOwner {
   companyId: string;
@@ -17,8 +20,23 @@ export interface LocalBrowserOwner {
   issueId: string | null;
 }
 
+/** A saved Chrome profile: sign-ins and cookies survive between runs. */
+export interface LocalBrowserProfile {
+  /** Stable identity of the profile, the connection id. */
+  key: string;
+  companyId: string;
+  userDataDir: string;
+}
+
+export type LocalBrowserHolder =
+  | { kind: "run"; owner: LocalBrowserOwner }
+  | { kind: "person"; companyId: string; userId: string; closesAt: number };
+
 export interface LocalBrowserSession {
-  owner: LocalBrowserOwner;
+  /** Run id for a run's browser; `person:<profile>` for a person's window. */
+  key: string;
+  holder: LocalBrowserHolder;
+  profileKey: string | null;
   browser: LaunchedLocalBrowser;
   console: BrowserConsoleEntry[];
   screenshotDirectory: string;
@@ -38,23 +56,34 @@ export interface LocalBrowserSessionsDeps {
   processRecord?: LocalBrowserProcessRecord;
   subscribe?: (listener: (event: LiveEvent) => void) => () => void;
   screenshotRoot?: () => string;
+  scheduler?: Pick<ReturnType<typeof createWorkScheduler>, "schedule" | "cancel">;
+  now?: () => number;
 }
 
+const personKey = (profileKey: string) => `person:${profileKey}`;
+
 /**
- * One browser per heartbeat run, kept in this server process.
+ * Browsers kept in this server process: one per heartbeat run, and at most one
+ * window per saved profile opened for a person.
  *
- * Lifecycle is event-driven: a browser starts on the run's first tool call and
+ * Lifecycle is event-driven. A run's browser starts on its first tool call and
  * stops when the agent closes it, when the run reaches a terminal status, or
- * when the browser exits. While no browser is open nothing is subscribed and
- * nothing is scheduled.
+ * when the browser exits. A person's window stops when they close it, when
+ * they ask to, or at its single scheduled deadline. A saved profile has one
+ * holder at a time, because Chrome cannot open the same profile twice. While
+ * no browser is open nothing is subscribed and nothing is scheduled.
  */
 export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   const sessions = new Map<string, LocalBrowserSession>();
   const launching = new Map<string, Promise<LocalBrowserSession>>();
+  /** Saved profile key → session key holding it (open or starting). */
+  const profileHolders = new Map<string, string>();
   const processRecord = deps.processRecord ?? localBrowserProcessRecord;
   const subscribe = deps.subscribe ?? subscribeAllCompanyLiveEvents;
   const screenshotRoot = deps.screenshotRoot ?? (() => path.join(resolveCorpforgeInstanceRoot(), "local-browser", "screenshots"));
   const headless = deps.headless ?? (() => process.env.CORPFORGE_LOCAL_BROWSER_HEADLESS === "true");
+  const scheduler = deps.scheduler ?? createWorkScheduler();
+  const now = deps.now ?? Date.now;
   const registryKeys = new Map<string, string>();
   let unsubscribe: (() => void) | null = null;
 
@@ -66,70 +95,112 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   }
 
   function updateSubscription() {
-    const active = sessions.size + launching.size > 0;
+    // Only run browsers end with a run; a person's window has its own deadline.
+    const active = [...sessions.keys(), ...launching.keys()].some(key => !key.startsWith("person:"));
     if (active && !unsubscribe) unsubscribe = subscribe(onLiveEvent);
     if (!active && unsubscribe) { unsubscribe(); unsubscribe = null; }
   }
 
   function assertSameOwner(session: LocalBrowserSession, owner: LocalBrowserOwner) {
-    if (session.owner.companyId !== owner.companyId || session.owner.agentId !== owner.agentId) {
+    const holder = session.holder;
+    if (holder.kind !== "run" || holder.owner.companyId !== owner.companyId || holder.owner.agentId !== owner.agentId) {
       throw new LocalBrowserSessionError("This browser belongs to another run.", 404, "local_browser_session_not_found");
     }
   }
 
-  async function launch(owner: LocalBrowserOwner, timeoutMs: number): Promise<LocalBrowserSession> {
-    const browser = await deps.launcher.launch({ headless: headless(), timeoutMs });
+  function claimProfile(profile: LocalBrowserProfile | null, key: string) {
+    if (!profile) return;
+    const holder = profileHolders.get(profile.key);
+    if (holder && holder !== key) {
+      throw holder.startsWith("person:")
+        ? new LocalBrowserSessionError(
+          "A person has the saved browser profile open. Continue other work and try again after they close the window.",
+          409, "local_browser_profile_busy")
+        : new LocalBrowserSessionError(
+          "Another run is using the saved browser profile. Continue other work and try again after it finishes.",
+          409, "local_browser_profile_busy");
+    }
+    profileHolders.set(profile.key, key);
+  }
+
+  function releaseProfile(profileKey: string | null, key: string) {
+    if (profileKey && profileHolders.get(profileKey) === key) profileHolders.delete(profileKey);
+  }
+
+  async function launch(key: string, holder: LocalBrowserHolder, profile: LocalBrowserProfile | null,
+    timeoutMs: number, forceHeaded: boolean): Promise<LocalBrowserSession> {
+    if (profile) await fs.mkdir(profile.userDataDir, { recursive: true });
+    const browser = await deps.launcher.launch({
+      headless: forceHeaded ? false : headless(), timeoutMs, ...(profile ? { userDataDir: profile.userDataDir } : {}),
+    });
     const session: LocalBrowserSession = {
-      owner, browser, console: [], screenshotCount: 0,
-      screenshotDirectory: path.join(screenshotRoot(), owner.runId),
+      key, holder, profileKey: profile?.key ?? null, browser, console: [], screenshotCount: 0,
+      screenshotDirectory: path.join(screenshotRoot(), holder.kind === "run" ? holder.owner.runId : key.replace(":", "-")),
     };
     browser.onConsole((entry) => {
       session.console.push(entry);
       if (session.console.length > MAX_CONSOLE_ENTRIES) session.console.splice(0, session.console.length - MAX_CONSOLE_ENTRIES);
     });
     browser.onExit(() => {
-      if (sessions.get(owner.runId) !== session) return;
-      sessions.delete(owner.runId);
-      void forgetProcess(owner.runId);
+      if (sessions.get(key) !== session) return;
+      sessions.delete(key);
+      releaseProfile(session.profileKey, key);
+      scheduler.cancel(key);
+      void forgetProcess(key);
       updateSubscription();
     });
     if (browser.pid) {
-      try { registryKeys.set(owner.runId, await processRecord.record({ runId: owner.runId, companyId: owner.companyId, pid: browser.pid })); }
+      const companyId = holder.kind === "run" ? holder.owner.companyId : holder.companyId;
+      const runId = holder.kind === "run" ? holder.owner.runId : key;
+      try { registryKeys.set(key, await processRecord.record({ runId, companyId, pid: browser.pid })); }
       catch { /* The browser still works; only crash recovery loses this record. */ }
     }
     return session;
   }
 
-  async function forgetProcess(runId: string) {
-    const key = registryKeys.get(runId);
-    if (!key) return;
-    registryKeys.delete(runId);
-    await processRecord.forget(key).catch(() => undefined);
+  async function start(key: string, holder: LocalBrowserHolder, profile: LocalBrowserProfile | null,
+    timeoutMs: number, forceHeaded: boolean): Promise<LocalBrowserSession> {
+    claimProfile(profile, key);
+    const started = launch(key, holder, profile, timeoutMs, forceHeaded);
+    launching.set(key, started);
+    updateSubscription();
+    try {
+      const session = await started;
+      if (launching.get(key) !== started) {
+        // The run ended, or the window was closed, while the browser was starting.
+        await session.browser.close().catch(() => undefined);
+        await forgetProcess(key);
+        throw new LocalBrowserSessionError("The run ended before its browser started.", 409, "local_browser_run_ended");
+      }
+      sessions.set(key, session);
+      return session;
+    } catch (error) {
+      releaseProfile(profile?.key ?? null, key);
+      throw error;
+    } finally {
+      if (launching.get(key) === started) launching.delete(key);
+      updateSubscription();
+    }
   }
 
-  /** Returns the run's browser, starting it on first use. */
-  async function acquire(owner: LocalBrowserOwner, timeoutMs: number): Promise<LocalBrowserSession> {
+  async function forgetProcess(key: string) {
+    const registryKey = registryKeys.get(key);
+    if (!registryKey) return;
+    registryKeys.delete(key);
+    await processRecord.forget(registryKey).catch(() => undefined);
+  }
+
+  /**
+   * Returns the run's browser, starting it on first use. With a saved profile
+   * the browser uses that profile, and fails while another holder has it.
+   */
+  async function acquire(owner: LocalBrowserOwner, timeoutMs: number,
+    options: { profile?: LocalBrowserProfile | null } = {}): Promise<LocalBrowserSession> {
     const existing = sessions.get(owner.runId);
     if (existing) { assertSameOwner(existing, owner); return existing; }
     const pending = launching.get(owner.runId);
     if (pending) { const session = await pending; assertSameOwner(session, owner); return session; }
-    const started = launch(owner, timeoutMs);
-    launching.set(owner.runId, started);
-    updateSubscription();
-    try {
-      const session = await started;
-      if (launching.get(owner.runId) !== started) {
-        // The run ended while the browser was starting.
-        await session.browser.close().catch(() => undefined);
-        await forgetProcess(owner.runId);
-        throw new LocalBrowserSessionError("The run ended before its browser started.", 409, "local_browser_run_ended");
-      }
-      sessions.set(owner.runId, session);
-      return session;
-    } finally {
-      if (launching.get(owner.runId) === started) launching.delete(owner.runId);
-      updateSubscription();
-    }
+    return start(owner.runId, { kind: "run", owner }, options.profile ?? null, timeoutMs, false);
   }
 
   /** Returns the run's open browser without starting one. */
@@ -139,16 +210,48 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     return session;
   }
 
-  /** Closes the run's browser. Closing an absent browser is not an error. */
-  async function release(runId: string): Promise<boolean> {
-    launching.delete(runId);
-    const session = sessions.get(runId);
-    sessions.delete(runId);
+  /** Closes a browser by its session key. Closing an absent browser is not an error. */
+  async function release(key: string): Promise<boolean> {
+    launching.delete(key);
+    const session = sessions.get(key);
+    sessions.delete(key);
+    scheduler.cancel(key);
+    if (session) releaseProfile(session.profileKey, key);
+    else for (const [profileKey, holder] of profileHolders) if (holder === key) profileHolders.delete(profileKey);
     updateSubscription();
     if (!session) return false;
     try { await session.browser.close(); }
-    finally { await forgetProcess(runId); }
+    finally { await forgetProcess(key); }
     return true;
+  }
+
+  /**
+   * Opens a visible window on a saved profile so a person can sign in to the
+   * sites agents will use. Opening it again returns the same window.
+   */
+  async function openForPerson(profile: LocalBrowserProfile, userId: string, timeoutMs: number) {
+    const key = personKey(profile.key);
+    const existing = sessions.get(key);
+    if (existing) return existing;
+    const pending = launching.get(key);
+    if (pending) return pending;
+    const closesAt = now() + PERSON_WINDOW_LIFETIME_MS;
+    const session = await start(key, { kind: "person", companyId: profile.companyId, userId, closesAt }, profile, timeoutMs, true);
+    scheduler.schedule(key, closesAt, () => { void release(key).catch(() => undefined); });
+    return session;
+  }
+
+  function profileState(profileKey: string): { state: "closed" } | { state: "person"; closesAt: string } | { state: "run" } {
+    const holder = profileHolders.get(profileKey);
+    if (!holder) return { state: "closed" };
+    if (!holder.startsWith("person:")) return { state: "run" };
+    const session = sessions.get(holder);
+    if (session?.holder.kind === "person") return { state: "person", closesAt: new Date(session.holder.closesAt).toISOString() };
+    return { state: "person", closesAt: new Date(now() + PERSON_WINDOW_LIFETIME_MS).toISOString() };
+  }
+
+  async function closeForPerson(profileKey: string): Promise<boolean> {
+    return release(personKey(profileKey));
   }
 
   async function nextScreenshotPath(session: LocalBrowserSession): Promise<string> {
@@ -158,11 +261,11 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   }
 
   async function closeAll(): Promise<void> {
-    await Promise.allSettled([...sessions.keys()].map(runId => release(runId)));
+    await Promise.allSettled([...new Set([...sessions.keys(), ...launching.keys()])].map(key => release(key)));
   }
 
   return {
-    acquire, current, release, closeAll, nextScreenshotPath,
+    acquire, current, release, closeAll, nextScreenshotPath, openForPerson, closeForPerson, profileState,
     /** Number of open or starting browsers; for tests and diagnostics. */
     size: () => sessions.size + launching.size,
   };

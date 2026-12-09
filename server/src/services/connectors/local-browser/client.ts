@@ -2,8 +2,9 @@ import type { DeploymentExposure } from "@corpforge/shared";
 import { loadConfig } from "../../../config.js";
 import { HttpError } from "../../../errors.js";
 import { nativeRestFailure as failure } from "../../native-rest-client.js";
-import { isLocalBrowserToolName, parseLocalBrowserArguments } from "./catalog.js";
+import { isLocalBrowserConnection, isLocalBrowserToolName, parseLocalBrowserArguments } from "./catalog.js";
 import { LocalBrowserLaunchError, playwrightChromeLauncher } from "./launcher.js";
+import { localBrowserProfileFor } from "./profiles.js";
 import {
   LocalBrowserSessionError, createLocalBrowserSessions, type LocalBrowserOwner, type LocalBrowserSession, type LocalBrowserSessions,
 } from "./sessions.js";
@@ -34,7 +35,8 @@ type Binding = { companyId: string; agentId: string | null; runId?: string | nul
 
 export interface LocalBrowserToolInput {
   binding: Binding;
-  connection: { companyId: string };
+  /** The gateway passes the whole connection row; only these fields are read. */
+  connection: { companyId: string; id?: string | null; config?: Record<string, unknown> | null };
   toolName: string;
   parameters: unknown;
   deadlineAt?: number;
@@ -96,7 +98,7 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
   try {
     switch (input.toolName) {
       case "browser_navigate": {
-        const session = await sessions.acquire(owner, remaining());
+        const session = await sessions.acquire(owner, remaining(), { profile: localBrowserProfileFor(input.connection) });
         await session.browser.page.navigate(String(args.url), remaining());
         return pageState(session, remaining());
       }
@@ -137,4 +139,51 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
   } catch (error) {
     throw actionFailure(error);
   }
+}
+
+type WindowConnection = { id: string; companyId: string; transport: string; config?: Record<string, unknown> };
+
+function savedProfileFor(connection: WindowConnection, deploymentExposure: DeploymentExposure | undefined) {
+  if ((deploymentExposure ?? configuredDeploymentExposure()) === "public") {
+    throw failure(403, "local_browser_public_deployment", "Local Browser is not available on a public deployment.");
+  }
+  if (!isLocalBrowserConnection(connection)) throw failure(404, "local_browser_connection_not_found", "Connection not found.");
+  const profile = localBrowserProfileFor(connection);
+  if (!profile) {
+    throw failure(409, "local_browser_profile_not_saved",
+      "This connection starts a fresh browser for each run. Choose a saved profile to keep sign-ins.");
+  }
+  return profile;
+}
+
+/** Whether the connection's saved profile is closed, open for a person, or in use by a run. */
+export function localBrowserWindowState(connection: WindowConnection, sessions: LocalBrowserSessions = localBrowserSessions()) {
+  const profile = isLocalBrowserConnection(connection) ? localBrowserProfileFor(connection) : null;
+  if (!profile) return { profile: "fresh" as const, window: { state: "closed" as const } };
+  return { profile: "saved" as const, window: sessions.profileState(profile.key) };
+}
+
+/**
+ * Opens a visible Chrome window on the connection's saved profile, on the
+ * computer that runs CorpForge, so a person can sign in to sites for agents.
+ */
+export async function openLocalBrowserWindow(input: {
+  connection: WindowConnection; userId: string; deploymentExposure?: DeploymentExposure;
+}, sessions: LocalBrowserSessions = localBrowserSessions()) {
+  const profile = savedProfileFor(input.connection, input.deploymentExposure);
+  try {
+    await sessions.openForPerson(profile, input.userId, 30_000);
+  } catch (error) {
+    throw actionFailure(error);
+  }
+  return localBrowserWindowState(input.connection, sessions);
+}
+
+/** Closes the person's window on the saved profile. Closing a closed window is not an error. */
+export async function closeLocalBrowserWindow(input: {
+  connection: WindowConnection; deploymentExposure?: DeploymentExposure;
+}, sessions: LocalBrowserSessions = localBrowserSessions()) {
+  const profile = savedProfileFor(input.connection, input.deploymentExposure);
+  const closed = await sessions.closeForPerson(profile.key);
+  return { closed, ...localBrowserWindowState(input.connection, sessions) };
 }

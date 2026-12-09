@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import express from "express";
+import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
-import { agents, applyPendingMigrations, companies, companyMemberships, connectionGrants, createDb, ensurePostgresDatabase,
+import { activityLog, agents, applyPendingMigrations, companies, companyMemberships, connectionGrants, createDb, ensurePostgresDatabase,
   heartbeatRuns, issueThreadInteractions, issues } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { fakeLauncher } from "./helpers/local-browser.js";
@@ -20,8 +22,11 @@ const { toolAccessService } = await import("../services/tool-access.js");
 const { createToolGatewayService } = await import("../services/tool-gateway.js");
 const { publishLiveEvent } = await import("../services/live-events.js");
 const { LOCAL_BROWSER_TOOLS } = await import("../services/connectors/local-browser/catalog.js");
-const { localBrowserSessions } = await import("../services/connectors/local-browser/client.js");
+const { localBrowserSessions, openLocalBrowserWindow, closeLocalBrowserWindow, localBrowserWindowState } = await import("../services/connectors/local-browser/client.js");
+const { localBrowserProfileDirectory } = await import("../services/connectors/local-browser/profiles.js");
 const { connectionIntentService } = await import("../services/connection-intents.js");
+const { toolAccessRoutes } = await import("../routes/tool-access.js");
+const { errorHandler } = await import("../middleware/error-handler.js");
 const { resolveNativeRuntimeMcpSnapshot } = await import("../services/native-runtime/runtime-context.js");
 const { buildCorpforgeRuntimeMcpServers } = await import("../services/heartbeat/run-preparation.js");
 const { createAssignedMcpTools } = await import("../services/native-runtime/assigned-mcp-tools.js");
@@ -42,12 +47,13 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
   }, 30000);
   afterAll(async () => { await localBrowserSessions().closeAll(); await db?.$client.end(); await temp?.cleanup(); });
 
-  async function fixture(options: { deploymentExposure?: "private" | "public" } = {}) {
+  async function fixture(options: { deploymentExposure?: "private" | "public"; profile?: "fresh" | "saved" } = {}) {
     fake.current = fakeLauncher();
     const [company] = await db.insert(companies).values({ name: "Local Browser fixture", issuePrefix: `L${randomUUID().slice(0, 6)}` }).returning();
     await db.insert(companyMemberships).values({ companyId: company.id, principalType: "user", principalId: actor.actorId, membershipRole: "admin", status: "active" });
     const service = toolAccessService(db);
-    const connected = await service.connectGalleryApp(company.id, { galleryKey: "local-browser", connectionMethodKey: "this-computer" }, actor);
+    const connected = await service.connectGalleryApp(company.id, { galleryKey: "local-browser", connectionMethodKey: "this-computer",
+      ...(options.profile ? { configValues: { profile: options.profile } } : {}) }, actor);
     const [agent] = await db.insert(agents).values({ companyId: company.id, name: "QA", role: "qa", adapterType: "process" }).returning();
     await service.finishGalleryAppConnection(company.id, connected.connectionId, { enabledCatalogEntryIds: connected.catalog.map(c => c.id),
       askFirstCatalogEntryIds: [], access: { agentIds: [agent.id] } }, actor);
@@ -135,6 +141,68 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
     expect(f.launched).toHaveLength(2);
     expect(f.launched[0].actions).toEqual([`navigate ${url}`, `navigate ${url}`]);
     expect(f.launched[1].actions).toEqual([`navigate ${url}`]);
+  }, 30000);
+
+  it("uses the saved profile chosen at setup and shares it with a person's sign-in window one holder at a time", async () => {
+    const f = await fixture({ profile: "saved" });
+    const connection = await toolAccessService(db).getConnection(f.connected.connectionId, f.company.id);
+    expect(connection.config).toMatchObject({ methodConfig: { profile: "saved" } });
+    expect(localBrowserWindowState(connection)).toEqual({ profile: "saved", window: { state: "closed" } });
+
+    await f.call("browser_navigate", { url: "http://localhost:5173/" });
+    expect(f.launched[0].input.userDataDir).toBe(localBrowserProfileDirectory(connection.id));
+    await expect(openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "private" }))
+      .rejects.toMatchObject({ status: 409 });
+
+    await f.call("browser_close", {});
+    expect(await openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "private" }))
+      .toMatchObject({ profile: "saved", window: { state: "person" } });
+    expect(f.launched[1].input).toMatchObject({ headless: false, userDataDir: f.launched[0].input.userDataDir });
+    await expect(f.call("browser_navigate", { url: "http://localhost:5173/" })).rejects.toThrow("A person has the saved browser profile open");
+    expect(await closeLocalBrowserWindow({ connection, deploymentExposure: "private" })).toMatchObject({ closed: true, window: { state: "closed" } });
+  }, 30000);
+
+  it("lets a company admin open and close the sign-in window over HTTP and refuses agents, other companies and public deployments", async () => {
+    const f = await fixture({ profile: "saved" });
+    const id = f.connected.connectionId;
+    const path = `/api/companies/${f.company.id}/tools/apps/${id}/local-browser-window`;
+    const admin: Express.Request["actor"] = { type: "board", userId: actor.actorId, source: "session", isInstanceAdmin: false,
+      companyIds: [f.company.id], memberships: [{ companyId: f.company.id, membershipRole: "admin", status: "active" }] };
+    const appFor = (who: Express.Request["actor"], deploymentExposure: "private" | "public" = "private") => {
+      const app = express();
+      app.use(express.json());
+      app.use((req, _res, next) => { req.actor = who; next(); });
+      app.use("/api", toolAccessRoutes(db, { deploymentExposure }));
+      app.use(errorHandler);
+      return app;
+    };
+
+    await request(appFor({ type: "agent", agentId: f.agent.id, companyId: f.company.id, source: "agent_key" })).post(path).send({}).expect(403);
+    await request(appFor({ ...admin, companyIds: [randomUUID()], memberships: [] })).post(path).send({}).expect(403);
+    await request(appFor(admin, "public")).post(path).send({}).expect(403);
+    expect(f.launched).toHaveLength(0);
+
+    const app = appFor(admin);
+    expect((await request(app).get(path).expect(200)).body).toEqual({ profile: "saved", window: { state: "closed" } });
+    expect((await request(app).post(path).send({}).expect(200)).body).toMatchObject({ profile: "saved", window: { state: "person" } });
+    expect(f.launched).toHaveLength(1);
+    expect((await request(app).delete(path).expect(200)).body).toMatchObject({ closed: true, window: { state: "closed" } });
+    const logged = await db.select({ action: activityLog.action }).from(activityLog)
+      .where(and(eq(activityLog.companyId, f.company.id), eq(activityLog.entityId, id)));
+    expect(logged.map(row => row.action)).toEqual(expect.arrayContaining([
+      "tool_app.local_browser_window_opened", "tool_app.local_browser_window_closed",
+    ]));
+  }, 30000);
+
+  it("keeps fresh-profile connections out of the sign-in window", async () => {
+    const f = await fixture();
+    const connection = await toolAccessService(db).getConnection(f.connected.connectionId, f.company.id);
+    expect(localBrowserWindowState(connection)).toEqual({ profile: "fresh", window: { state: "closed" } });
+    await expect(openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "private" }))
+      .rejects.toMatchObject({ status: 409 });
+    await expect(openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "public" }))
+      .rejects.toMatchObject({ status: 403 });
+    expect(f.launched).toHaveLength(0);
   }, 30000);
 
   it("refuses every action on a public deployment before starting a browser", async () => {

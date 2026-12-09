@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { executeLocalBrowserTool } from "../services/connectors/local-browser/client.js";
 import { LocalBrowserLaunchError, playwrightChromeLauncher } from "../services/connectors/local-browser/launcher.js";
+import { localBrowserProfileFor } from "../services/connectors/local-browser/profiles.js";
 import { createLocalBrowserSessions } from "../services/connectors/local-browser/sessions.js";
 import { isPidAlive } from "../services/local-service-supervisor.js";
 import { fakeProcessRecord } from "./helpers/local-browser.js";
@@ -33,6 +34,17 @@ let screenshotRoot = "";
 
 beforeAll(async () => {
   server = http.createServer((request, response) => {
+    if (request.url === "/sign-in") {
+      response.writeHead(200, { "Content-Type": "text/html", "Set-Cookie": "fixture_session=signed-in; Max-Age=3600; Path=/" });
+      response.end("<!doctype html><title>Signed in</title>");
+      return;
+    }
+    if (request.url === "/whoami") {
+      const signedIn = (request.headers.cookie ?? "").includes("fixture_session=signed-in");
+      response.writeHead(200, { "Content-Type": "text/html" });
+      response.end(`<!doctype html><title>${signedIn ? "Signed in" : "Signed out"}</title>`);
+      return;
+    }
     if (request.url === "/data") {
       setTimeout(() => { response.writeHead(200, { "Content-Type": "application/json" }); response.end(JSON.stringify({ heading: "Rendered dashboard" })); }, 400);
       return;
@@ -109,4 +121,34 @@ describe("Local Browser with real Chrome", () => {
       await sessions.closeAll();
     }
   }, 90_000);
+
+  it("keeps sign-ins in a saved profile between runs and forgets them in a fresh one", async (context) => {
+    if (chromeMissing) context.skip(chromeMissing);
+    const processRecord = fakeProcessRecord();
+    const sessions = createLocalBrowserSessions({
+      launcher: playwrightChromeLauncher(), headless: () => true, processRecord, screenshotRoot: () => screenshotRoot,
+      subscribe: () => () => undefined,
+    });
+    const profile = localBrowserProfileFor({
+      id: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId: "company-a", config: { methodConfig: { profile: "saved" } },
+    }, () => screenshotRoot)!;
+    const owner = (runId: string) => ({ companyId: "company-a", agentId: "agent-a", runId, issueId: null });
+    const titleAfter = async (runId: string, url: string, useProfile: boolean) => {
+      const session = await sessions.acquire(owner(runId), 30_000, { profile: useProfile ? profile : null });
+      await session.browser.page.navigate(url, 30_000);
+      return session.browser.page.title(5_000);
+    };
+    try {
+      expect(await titleAfter("run-sign-in", `${baseUrl}sign-in`, true)).toBe("Signed in");
+      expect(processRecord.records.size).toBe(1);
+      await sessions.release("run-sign-in");
+
+      expect(await titleAfter("run-later", `${baseUrl}whoami`, true)).toBe("Signed in");
+      await sessions.release("run-later");
+      expect(await titleAfter("run-fresh", `${baseUrl}whoami`, false)).toBe("Signed out");
+    } finally {
+      await sessions.closeAll();
+    }
+    expect(processRecord.records.size).toBe(0);
+  }, 120_000);
 });

@@ -3,8 +3,8 @@ import type { Browser, BrowserContext, ConsoleMessage, Page } from "playwright-c
 
 /**
  * The only module that knows Playwright. Sessions and tools use these narrow
- * types, so another backend (for example a persistent per-company profile, or
- * a browser inside a remote sandbox) can be added without touching them.
+ * types, so another backend (for example a browser inside a remote sandbox)
+ * can be added without touching them.
  */
 export interface BrowserConsoleEntry {
   at: string;
@@ -35,8 +35,15 @@ export interface LaunchedLocalBrowser {
   close(): Promise<void>;
 }
 
+export interface LocalBrowserLaunchInput {
+  headless: boolean;
+  timeoutMs: number;
+  /** A saved profile folder. Absent: an in-memory profile discarded on close. */
+  userDataDir?: string;
+}
+
 export interface LocalBrowserLauncher {
-  launch(input: { headless: boolean; timeoutMs: number }): Promise<LaunchedLocalBrowser>;
+  launch(input: LocalBrowserLaunchInput): Promise<LaunchedLocalBrowser>;
 }
 
 export class LocalBrowserLaunchError extends Error {
@@ -123,50 +130,87 @@ async function browserProcessId(browser: Browser): Promise<number | null> {
   }
 }
 
+function launchError(error: unknown): LocalBrowserLaunchError {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/executable doesn't exist|chromium distribution 'chrome' is not found|not found at/i.test(message)) {
+    return new LocalBrowserLaunchError(
+      "Google Chrome is not installed on the computer that runs CorpForge. Install Chrome and try again.",
+      "local_browser_chrome_missing", error);
+  }
+  if (/ProcessSingleton|profile (?:appears to be )?in use|user data directory is already in use/i.test(message)) {
+    return new LocalBrowserLaunchError(
+      "The saved browser profile is open in another Chrome window. Close that window and try again.",
+      "local_browser_profile_in_use", error);
+  }
+  return new LocalBrowserLaunchError("CorpForge could not start Google Chrome on this computer.", "local_browser_launch_failed", error);
+}
+
+function wrapLaunched(page: Page, closeTarget: { close(): Promise<void> },
+  onClosed: (listener: () => void) => void): Omit<LaunchedLocalBrowser, "pid"> {
+  let consoleListener: ((entry: BrowserConsoleEntry) => void) | null = null;
+  const emit = (entry: BrowserConsoleEntry) => consoleListener?.(entry);
+  page.on("console", (message: ConsoleMessage) => emit({
+    at: new Date().toISOString(), kind: "console", level: message.type(), text: message.text().slice(0, MAX_CONSOLE_TEXT),
+  }));
+  page.on("pageerror", (error: Error) => emit({
+    at: new Date().toISOString(), kind: "pageerror", level: "error", text: String(error.stack ?? error.message).slice(0, MAX_CONSOLE_TEXT),
+  }));
+  return {
+    page: wrapPage(page),
+    onConsole(listener) { consoleListener = listener; },
+    onExit: onClosed,
+    async close() { await closeTarget.close(); },
+  };
+}
+
 /**
- * Starts the Google Chrome installed on this computer with an in-memory
- * context: no profile folder, cookies or history survive `close()`.
+ * Starts the Google Chrome installed on this computer. Without a profile
+ * folder the context is in memory: no cookies or history survive `close()`.
+ * With one, Chrome keeps sign-ins and cookies in that folder between runs.
  */
 export function playwrightChromeLauncher(): LocalBrowserLauncher {
   return {
-    async launch({ headless, timeoutMs }) {
+    async launch({ headless, timeoutMs, userDataDir }) {
       const { chromium } = await import("playwright-core");
+      const viewport = { width: 1280, height: 800 };
+      if (userDataDir) {
+        let context: BrowserContext;
+        try {
+          context = await chromium.launchPersistentContext(userDataDir, {
+            channel: "chrome", headless, timeout: timeoutMs, env: chromeEnvironment(), viewport,
+          });
+        } catch (error) {
+          throw launchError(error);
+        }
+        const browser = context.browser();
+        let page: Page;
+        try {
+          page = context.pages()[0] ?? await context.newPage();
+        } catch {
+          await context.close().catch(() => undefined);
+          throw new LocalBrowserLaunchError("CorpForge could not open a page in Google Chrome.", "local_browser_launch_failed");
+        }
+        // Closing the last window ends a persistent context, so a person
+        // closing it releases the profile too.
+        const launched = wrapLaunched(page, context, listener => { context.once("close", () => listener()); });
+        return { ...launched, pid: browser ? await browserProcessId(browser) : null };
+      }
       let browser: Browser;
       try {
         browser = await chromium.launch({ channel: "chrome", headless, timeout: timeoutMs, env: chromeEnvironment() });
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (/executable doesn't exist|chromium distribution 'chrome' is not found|not found at/i.test(message)) {
-          throw new LocalBrowserLaunchError(
-            "Google Chrome is not installed on the computer that runs CorpForge. Install Chrome and try again.",
-            "local_browser_chrome_missing", error);
-        }
-        throw new LocalBrowserLaunchError("CorpForge could not start Google Chrome on this computer.", "local_browser_launch_failed", error);
+        throw launchError(error);
       }
-      let context: BrowserContext;
       let page: Page;
       try {
-        context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        const context = await browser.newContext({ viewport });
         page = await context.newPage();
       } catch {
         await browser.close().catch(() => undefined);
         throw new LocalBrowserLaunchError("CorpForge could not open a page in Google Chrome.", "local_browser_launch_failed");
       }
-      let consoleListener: ((entry: BrowserConsoleEntry) => void) | null = null;
-      const emit = (entry: BrowserConsoleEntry) => consoleListener?.(entry);
-      page.on("console", (message: ConsoleMessage) => emit({
-        at: new Date().toISOString(), kind: "console", level: message.type(), text: message.text().slice(0, MAX_CONSOLE_TEXT),
-      }));
-      page.on("pageerror", (error: Error) => emit({
-        at: new Date().toISOString(), kind: "pageerror", level: "error", text: String(error.stack ?? error.message).slice(0, MAX_CONSOLE_TEXT),
-      }));
-      return {
-        pid: await browserProcessId(browser),
-        page: wrapPage(page),
-        onConsole(listener) { consoleListener = listener; },
-        onExit(listener) { browser.once("disconnected", () => listener()); },
-        async close() { await browser.close(); },
-      };
+      const launched = wrapLaunched(page, browser, listener => { browser.once("disconnected", () => listener()); });
+      return { ...launched, pid: await browserProcessId(browser) };
     },
   };
 }
