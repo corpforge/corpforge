@@ -10,7 +10,6 @@ import { tenantSignInReturnPath } from "@/lib/cloudLinks";
 import { queryKeys } from "../lib/queryKeys";
 import { getRememberedInvitePath } from "../lib/invite-memory";
 import { Button } from "@/components/ui/button";
-import { AsciiArtAnimation } from "@/components/AsciiArtAnimation";
 import { CorpforgeLoading } from "@/components/AnimatedCorpforgeIcon";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CorpforgeLockup } from "../components/CorpforgeLockup";
@@ -127,7 +126,7 @@ export function AuthPage() {
       <div className="w-full md:w-1/2 flex flex-col overflow-y-auto">
         <div className="w-full max-w-md mx-auto my-auto px-8 py-12">
           <div className="mb-8">
-            <CorpforgeLockup className="h-5 w-auto" />
+            <CorpforgeLockup />
           </div>
 
           <h1 className="text-xl font-semibold">
@@ -239,9 +238,14 @@ export function AuthPage() {
         </div>
       </div>
 
-      {/* Right half — ASCII art animation (hidden on mobile) */}
-      <div className="hidden md:block w-1/2 overflow-hidden">
-        <AsciiArtAnimation />
+      {/* Right half — brand artwork on its night backdrop (hidden on mobile) */}
+      <div className="hidden md:flex w-1/2 items-center justify-center overflow-hidden brand-night-surface">
+        <img
+          src="/brand/corpforge-logo-full.webp"
+          alt="CorpForge — AI agent management system"
+          className="size-full max-w-3xl object-contain select-none"
+          draggable={false}
+        />
       </div>
     </div>
   );

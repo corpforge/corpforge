@@ -225,30 +225,40 @@
   --composer-effort-press-scale: 1.16;
   --composer-effort-halo: 0 0 0 calc(var(--spacing) * 1.5) color-mix(in oklab, var(--tc-mode-ask) 14%, transparent);
   --radius: 0.5rem;
+  /* Brand tier — CorpForge identity (crystal flame + neural core logo).
+     Theme-independent: the night backdrop the mark is drawn on, and the four
+     glow hues of the artwork. Semantic tokens below derive their accents from
+     the violet hue (293–298) and tint neutrals toward the night hue (285). */
+  --brand-night: oklch(0.17 0.055 288);
+  --brand-violet: oklch(0.66 0.2 300);
+  --brand-magenta: oklch(0.7 0.23 340);
+  --brand-cyan: oklch(0.83 0.13 205);
+  --brand-coral: oklch(0.72 0.16 25);
+  --brand-gradient: linear-gradient(90deg, var(--brand-magenta), var(--brand-violet) 50%, var(--brand-cyan));
   --background: oklch(1 0 0);
   --background-alt: var(--muted);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.16 0.02 285);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.16 0.02 285);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.16 0.02 285);
+  --primary: oklch(0.5 0.21 293);
   --primary-foreground: oklch(0.985 0 0);
   --collection-filter-active: var(--color-blue-600);
   --collection-filter-badge: var(--color-blue-600);
   --collection-filter-badge-foreground: var(--color-white);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
+  --secondary: oklch(0.97 0.006 290);
+  --secondary-foreground: oklch(0.21 0.03 288);
+  --muted: oklch(0.97 0.006 290);
   --muted-highlight: var(--muted);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --muted-foreground: oklch(0.54 0.02 285);
+  --accent: oklch(0.96 0.014 293);
+  --accent-foreground: oklch(0.21 0.03 288);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.92 0.008 290);
+  --input: oklch(0.92 0.008 290);
+  --ring: oklch(0.62 0.17 293);
   --focus-ring-stroke-width: 1px;
   --focus-ring-halo-width: 3px;
   --focus-ring-halo: color-mix(in srgb, var(--ring) 20%, transparent);
@@ -257,20 +267,20 @@
   --scrollbar-thumb-hover: oklch(0.6 0 0);
   --scrollbar-size: 8px;
   --scrollbar-radius: 999px;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
+  --chart-1: oklch(0.55 0.21 295);
+  --chart-2: oklch(0.6 0.12 205);
+  --chart-3: oklch(0.6 0.22 340);
+  --chart-4: oklch(0.62 0.16 25);
+  --chart-5: oklch(0.55 0.15 260);
+  --sidebar: oklch(0.985 0.004 290);
   --primary-sidebar-background: color-mix(in srgb, var(--border) 50%, var(--background));
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.16 0.02 285);
+  --sidebar-primary: oklch(0.5 0.21 293);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.88 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-accent: oklch(0.9 0.022 293);
+  --sidebar-accent-foreground: oklch(0.21 0.03 288);
+  --sidebar-border: oklch(0.92 0.008 290);
+  --sidebar-ring: oklch(0.62 0.17 293);
   --chip-match-title-bg: oklch(0.97 0.02 265);
   --chip-match-title-fg: oklch(0.4 0.13 265);
   --chip-match-title-border: oklch(0.85 0.05 265);
@@ -648,9 +658,13 @@
   --skill-mention-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2.97%2012.92A2%202%200%200%200%202%2014.63v3.24a2%202%200%200%200%20.97%201.71l3%201.8a2%202%200%200%200%202.06%200L12%2019v-5.5l-5-3-4.03%202.42Z%22%2F%3E%3Cpath%20d%3D%22m7%2016.5-4.74-2.85%22%2F%3E%3Cpath%20d%3D%22m7%2016.5%205-3%22%2F%3E%3Cpath%20d%3D%22M7%2016.5v5.17%22%2F%3E%3Cpath%20d%3D%22M12%2013.5V19l3.97%202.38a2%202%200%200%200%202.06%200l3-1.8a2%202%200%200%200%20.97-1.71v-3.24a2%202%200%200%200-.97-1.71L17%2010.5l-5%203Z%22%2F%3E%3Cpath%20d%3D%22m17%2016.5-5-3%22%2F%3E%3Cpath%20d%3D%22m17%2016.5%204.74-2.85%22%2F%3E%3Cpath%20d%3D%22M17%2016.5v5.17%22%2F%3E%3Cpath%20d%3D%22M7.97%204.42A2%202%200%200%200%207%206.13v4.37l5%203%205-3V6.13a2%202%200%200%200-.97-1.71l-3-1.8a2%202%200%200%200-2.06%200l-3%201.8Z%22%2F%3E%3Cpath%20d%3D%22M12%208%207.26%205.15%22%2F%3E%3Cpath%20d%3D%22m12%208%204.74-2.85%22%2F%3E%3Cpath%20d%3D%22M12%2013.5V8%22%2F%3E%3C%2Fsvg%3E");
 }
 
+/* Dark neutrals lean toward --brand-night (hue 285) so chrome sits on the same
+   backdrop as the logo; accents use the brand violet. Keep --background first:
+   CORPFORGE_DARK_AVATAR_BACKGROUND (packages/shared) mirrors it, and
+   server/src/__tests__/agent-avatars.test.ts checks that contract. */
 .dark {
-  --background: oklch(0.205 0 0);
-  --foreground: oklch(0.985 0 0);
+  --background: oklch(0.19 0.022 285);
+  --foreground: oklch(0.975 0.006 285);
   --artifact-shadow-sheet: drop-shadow(0 3.406px 10px rgba(26, 26, 26, 0.18));
   --artifact-shadow-print: 0 3.406px 20px rgba(26, 26, 26, 0.18);
   --artifact-tile-hover: #202020;
@@ -659,47 +673,47 @@
   --artifact-row: #262626;
   --artifact-row-hover: #2c2c2c;
   --side-panel-bg: var(--background);
-  --side-panel-fg: oklch(0.985 0 0);
+  --side-panel-fg: oklch(0.975 0.006 285);
   --streamlined-task-detail-bg: var(--background);
   --side-panel-streamlined-tab-hover-bg: var(--side-panel-tab-hover-bg);
   --side-panel-streamlined-tab-active-bg: color-mix(in oklab, color-mix(in oklab, var(--accent) 92%, var(--background)) 97%, var(--foreground) 3%);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --card: oklch(0.19 0.022 285);
+  --card-foreground: oklch(0.975 0.006 285);
+  --popover: oklch(0.19 0.022 285);
+  --popover-foreground: oklch(0.975 0.006 285);
+  --primary: oklch(0.78 0.13 298);
+  --primary-foreground: oklch(0.2 0.04 285);
   --collection-filter-active: var(--color-blue-400);
-  --bubble-agent: oklch(0.185 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-highlight: #333333; /* Paper: --dark-color-muted-highlight. */
-  --background-alt: oklch(0.145 0 0); /* Paper: --dark-color-background-alt. */
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --bubble-agent: oklch(0.175 0.022 285);
+  --secondary: oklch(0.255 0.024 285);
+  --secondary-foreground: oklch(0.975 0.006 285);
+  --muted: oklch(0.255 0.024 285);
+  --muted-highlight: oklch(0.305 0.028 285); /* Paper: --dark-color-muted-highlight, tinted to brand night. */
+  --background-alt: oklch(0.15 0.02 285); /* Paper: --dark-color-background-alt, tinted to brand night. */
+  --muted-foreground: oklch(0.72 0.022 285);
+  --accent: oklch(0.27 0.035 293);
+  --accent-foreground: oklch(0.975 0.006 285);
   --destructive: oklch(0.637 0.237 25.331); /* Gallery feedback round 1: user preferred master's original dark destructive red over the preset's softer 0.704 0.191 22.216. */
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --scrollbar-thumb: oklch(0.4 0 0);
-  --scrollbar-thumb-hover: oklch(0.5 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --ring: oklch(0.66 0.17 298);
+  --scrollbar-thumb: oklch(0.4 0.02 285);
+  --scrollbar-thumb-hover: oklch(0.5 0.024 285);
+  --chart-1: oklch(0.72 0.18 300);
+  --chart-2: oklch(0.83 0.13 205);
+  --chart-3: oklch(0.72 0.21 340);
+  --chart-4: oklch(0.74 0.15 25);
+  --chart-5: oklch(0.7 0.14 260);
+  --sidebar: oklch(0.19 0.022 285);
   --primary-sidebar-background: var(--muted);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-foreground: oklch(0.975 0.006 285);
+  --sidebar-primary: oklch(0.66 0.2 300);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.32 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.31 0.035 293);
+  --sidebar-accent-foreground: oklch(0.975 0.006 285);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.66 0.17 298);
   --chip-match-title-bg: oklch(0.27 0.04 265 / 0.5);
   --chip-match-title-fg: oklch(0.78 0.10 265);
   --chip-match-title-border: oklch(0.4 0.06 265);
@@ -1836,19 +1850,19 @@ html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
 
 @keyframes corpforge-thinking-draw {
   0% {
-    stroke-dasharray: 0 85.717;
-    stroke-dashoffset: -85.717;
+    stroke-dasharray: 0 100;
+    stroke-dashoffset: -100;
     opacity: 1;
     animation-timing-function: cubic-bezier(0.455, 0.03, 0.515, 0.955);
   }
   39.0625% {
-    stroke-dasharray: 85.717 85.717;
+    stroke-dasharray: 100 100;
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: cubic-bezier(0.55, 0.055, 0.675, 0.19);
   }
   78.125% {
-    stroke-dasharray: 0 85.717;
+    stroke-dasharray: 0 100;
     stroke-dashoffset: 0;
     opacity: 1;
   }
@@ -1856,7 +1870,7 @@ html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
     opacity: 0;
   }
   100% {
-    stroke-dasharray: 0 85.717;
+    stroke-dasharray: 0 100;
     stroke-dashoffset: 0;
     opacity: 0;
   }
@@ -1895,6 +1909,19 @@ html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
   animation: shimmer-text-slide 2.5s linear infinite;
 }
 
+/* Brand wordmark fill: the logo's magenta → violet → cyan glow on text. */
+@utility brand-gradient-text {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Brand panel surface: the night backdrop the logo artwork is drawn on. */
+@utility brand-night-surface {
+  background-color: var(--brand-night);
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -1922,7 +1949,7 @@ html:has(.corpforge-app-shell[data-mobile="true"] [data-task-chat-shell]) #root 
   .corpforge-thinking-icon-path {
     animation: none;
     opacity: 1;
-    stroke-dasharray: 85.717 85.717;
+    stroke-dasharray: 100 100;
     stroke-dashoffset: 0;
   }
 }
