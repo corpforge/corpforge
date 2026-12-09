@@ -62,7 +62,7 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
       expect(tool, name).toBeTruthy();
       return gateway.executeTool({ sessionToken: session.token, tool: tool!.name, parameters, idempotencyKey: randomUUID() });
     };
-    return { company, connected, agent, issue, run, gateway, tools, call, launched: fake.current.launched };
+    return { company, connected, agent, issue, run, gateway, sessionToken: session.token, tools, call, launched: fake.current.launched };
   }
 
   it("connects without a credential and gives the selected agent every reviewed tool", async () => {
@@ -118,6 +118,23 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
       gatewayPublicId: new URL(servers[0].url).pathname.split("/").at(-1)!, bearerToken: servers[0].token! });
     const found = await assigned.execute({ tool: "corpforge_search_assigned_tools", arguments: { query: "browser navigate" } }) as { tools: Array<{ name: string }> };
     expect(found.tools.map(tool => tool.name).join(" ")).toContain("browser_navigate");
+  }, 30000);
+
+  it("runs a repeated browser action again instead of replaying the earlier result", async () => {
+    const f = await fixture();
+    // MCP clients send no idempotency key; repeating a browser step is a new action.
+    const callWithoutKey = (name: string, parameters: unknown) => {
+      const tool = f.tools.find(t => t.upstreamToolName === name)!;
+      return f.gateway.executeTool({ sessionToken: f.sessionToken, tool: tool.name, parameters });
+    };
+    const url = "http://localhost:5173/";
+    expect(await callWithoutKey("browser_navigate", { url })).toMatchObject({ status: "completed" });
+    expect(await callWithoutKey("browser_navigate", { url })).toMatchObject({ status: "completed" });
+    await callWithoutKey("browser_close", {});
+    expect(await callWithoutKey("browser_navigate", { url })).toMatchObject({ status: "completed" });
+    expect(f.launched).toHaveLength(2);
+    expect(f.launched[0].actions).toEqual([`navigate ${url}`, `navigate ${url}`]);
+    expect(f.launched[1].actions).toEqual([`navigate ${url}`]);
   }, 30000);
 
   it("refuses every action on a public deployment before starting a browser", async () => {

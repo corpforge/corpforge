@@ -28,6 +28,10 @@ export type NativeProviderCatalog = {
   isCurrentEntry(entry: NativeCatalogEntry): boolean;
   probe(connection: ConnectionShape, headers: Record<string, string>, request: NativeRestRequest): Promise<unknown>;
   execute(input: NativeProviderExecuteInput): Promise<unknown>;
+  /** Writes change provider session state rather than an external record, so
+   * repeating one with the same arguments is a new action. The gateway then
+   * keeps governance but does not replay an earlier result for the same run. */
+  repeatableWrites?: boolean;
 };
 
 /** What the gateway hands a provider for one action. `deploymentExposure`
@@ -60,6 +64,8 @@ export const NATIVE_PROVIDER_CATALOGS: readonly NativeProviderCatalog[] = [
     // No hosted API to verify. Setup must not start a browser on the host.
     probe: async () => ({ available: true }),
     execute: (input) => executeLocalBrowserTool(input),
+    // Navigating to the same page again, or after closing the browser, is a new step.
+    repeatableWrites: true,
   },
 ];
 

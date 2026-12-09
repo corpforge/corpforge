@@ -10747,6 +10747,16 @@ export function createToolGatewayService(
           input = { ...input, idempotencyKey: key };
         }
       }
+      if (input.idempotencyKey == null && tool.risk !== "read" && tool.providerType === "provider_rest" && tool.connectionId) {
+        const [connection] = await db.select({ transport: toolConnections.transport, config: toolConnections.config })
+          .from(toolConnections)
+          .where(and(eq(toolConnections.id, tool.connectionId), eq(toolConnections.companyId, session.companyId)));
+        // A provider with repeatable writes gets one key per call instead of
+        // the per-run arguments key, so a repeated step runs again.
+        if (connection && nativeProviderCatalogFor(connection)?.repeatableWrites) {
+          input = { ...input, idempotencyKey: `repeatable:${randomUUID()}` };
+        }
+      }
       let virtualToolName: string | null = null;
       let requestedParameters: unknown = input.parameters ?? {};
 
