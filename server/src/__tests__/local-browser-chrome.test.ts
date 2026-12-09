@@ -21,13 +21,25 @@ const PAGE = `<!doctype html><html><head><title>Fixture login</title></head><bod
 <button onclick="document.querySelector('h1').textContent='Welcome ' + document.querySelector('input').value; console.error('fixture console error')">Continue</button>
 </body></html>`;
 
+// Renders its content only after a fetch completes, like a single-page app.
+const SPA_PAGE = `<!doctype html><html><head><title>Fixture app</title></head><body><div id="root"></div>
+<script>fetch('/data').then(r => r.json()).then(d => { document.getElementById('root').innerHTML = '<h1>' + d.heading + '</h1>'; });</script>
+</body></html>`;
+
 let server: http.Server;
 let baseUrl = "";
 let chromeMissing: string | null = null;
 let screenshotRoot = "";
 
 beforeAll(async () => {
-  server = http.createServer((_request, response) => { response.writeHead(200, { "Content-Type": "text/html" }); response.end(PAGE); });
+  server = http.createServer((request, response) => {
+    if (request.url === "/data") {
+      setTimeout(() => { response.writeHead(200, { "Content-Type": "application/json" }); response.end(JSON.stringify({ heading: "Rendered dashboard" })); }, 400);
+      return;
+    }
+    response.writeHead(200, { "Content-Type": "text/html" });
+    response.end(request.url === "/app" ? SPA_PAGE : PAGE);
+  });
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
   screenshotRoot = await fs.mkdtemp(path.join(os.tmpdir(), "local-browser-shots-"));
@@ -77,5 +89,24 @@ describe("Local Browser with real Chrome", () => {
     expect(await call("browser_close")).toEqual({ closed: true });
     expect(processRecord.records.size).toBe(0);
     await expect.poll(() => isPidAlive(pid), { timeout: 10_000 }).toBe(false);
+  }, 90_000);
+
+  it("lets a single-page app finish rendering before the first snapshot", async (context) => {
+    if (chromeMissing) context.skip(chromeMissing);
+    const sessions = createLocalBrowserSessions({
+      launcher: playwrightChromeLauncher(), headless: () => true, processRecord: fakeProcessRecord(), screenshotRoot: () => screenshotRoot,
+      subscribe: () => () => undefined,
+    });
+    const call = (toolName: string, parameters: unknown = {}) => executeLocalBrowserTool({
+      binding: { companyId: "company-a", agentId: "agent-a", runId: "run-spa", issueId: null },
+      connection: { companyId: "company-a" }, toolName, parameters, deploymentExposure: "private",
+      deadlineAt: Date.now() + 30_000,
+    }, sessions);
+    try {
+      await call("browser_navigate", { url: `${baseUrl}app` });
+      expect((await call("browser_snapshot") as { snapshot: string }).snapshot).toContain('heading "Rendered dashboard"');
+    } finally {
+      await sessions.closeAll();
+    }
   }, 90_000);
 });

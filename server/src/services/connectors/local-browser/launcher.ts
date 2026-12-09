@@ -47,10 +47,24 @@ export class LocalBrowserLaunchError extends Error {
 }
 
 const MAX_CONSOLE_TEXT = 2_000;
+const SETTLE_MS = 3_000;
+
+/** Single-page apps keep rendering after "load". Give the page a short,
+ * bounded chance to go quiet so the next snapshot shows the rendered view;
+ * a page that never goes quiet is still usable, so this never fails. */
+async function settle(page: Page, timeoutMs: number) {
+  const budget = Math.min(SETTLE_MS, Math.max(0, timeoutMs));
+  if (budget === 0) return;
+  await page.waitForLoadState("networkidle", { timeout: budget }).catch(() => undefined);
+}
 
 function wrapPage(page: Page): LocalBrowserPage {
   return {
-    async navigate(url, timeoutMs) { await page.goto(url, { waitUntil: "load", timeout: timeoutMs }); },
+    async navigate(url, timeoutMs) {
+      const startedAt = Date.now();
+      await page.goto(url, { waitUntil: "load", timeout: timeoutMs });
+      await settle(page, timeoutMs - (Date.now() - startedAt));
+    },
     url: () => page.url(),
     title: async (timeoutMs) => {
       const title = page.title();
@@ -58,7 +72,11 @@ function wrapPage(page: Page): LocalBrowserPage {
       return Promise.race([title, timer]);
     },
     accessibilitySnapshot: (timeoutMs) => page.locator("body").ariaSnapshot({ timeout: timeoutMs }),
-    async click(selector, timeoutMs) { await page.locator(selector).first().click({ timeout: timeoutMs }); },
+    async click(selector, timeoutMs) {
+      const startedAt = Date.now();
+      await page.locator(selector).first().click({ timeout: timeoutMs });
+      await settle(page, timeoutMs - (Date.now() - startedAt));
+    },
     async fill(selector, text, timeoutMs) { await page.locator(selector).first().fill(text, { timeout: timeoutMs }); },
     async pressEnter(selector, timeoutMs) { await page.locator(selector).first().press("Enter", { timeout: timeoutMs }); },
     async screenshot({ path, fullPage, timeoutMs }) { await page.screenshot({ path, fullPage, timeout: timeoutMs, type: "png" }); },
