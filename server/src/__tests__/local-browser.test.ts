@@ -166,6 +166,15 @@ describe("Local Browser saved profiles", () => {
     expect(h.launched).toHaveLength(2);
   });
 
+  it("tells the agent that sign-ins persist and how a person signs in", async () => {
+    const h = harness();
+    const result = await h.call("browser_navigate", { url: "http://localhost:3000/" }, {}, { connection: savedConnection }) as Record<string, unknown>;
+    expect(result).toMatchObject({ profile: "saved" });
+    expect(result.signIn).toContain("Open sign-in window");
+    expect(result.signIn).toContain("never ask for the password");
+    expect(h.launched[0].input.userDataDir).toMatch(/0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10$/);
+  });
+
   it("releases the profile when a saved-profile launch fails", async () => {
     const h = harness({ failWith: new LocalBrowserLaunchError("busy", "local_browser_profile_in_use") });
     await expect(h.sessions.acquire(run("run-1"), 5_000, { profile })).rejects.toMatchObject({ code: "local_browser_profile_in_use" });
@@ -209,7 +218,8 @@ describe("Local Browser actions", () => {
   it("drives the run's browser from navigation to close", async () => {
     const h = harness();
     expect(await h.call("browser_navigate", { url: "http://localhost:3000/login" }))
-      .toEqual({ url: "http://localhost:3000/login", title: "Title of http://localhost:3000/login" });
+      .toEqual({ url: "http://localhost:3000/login", title: "Title of http://localhost:3000/login", profile: "fresh",
+        signIn: expect.stringContaining("Sign-ins are lost when this run ends") });
     expect(await h.call("browser_snapshot")).toMatchObject({ snapshot: expect.stringContaining("button \"Sign in\""), truncated: false });
     await h.call("browser_type", { selector: "role=textbox[name=\"Email\"]", text: "qa@example.com", submit: true });
     await h.call("browser_click", { selector: "text=Continue" });

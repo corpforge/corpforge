@@ -52,7 +52,7 @@ const operations = [
   },
   {
     name: "browser_close", risk: "write",
-    description: "Close this run's browser and delete its temporary profile. The browser also closes when the run ends.",
+    description: "Close this run's browser. A fresh profile is deleted; a saved profile keeps its sign-ins and is released for other runs or a person. The browser also closes when the run ends.",
     schema: z.object({}).strict(),
   },
 ] as const;

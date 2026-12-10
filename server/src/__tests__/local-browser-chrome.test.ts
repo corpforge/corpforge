@@ -83,7 +83,7 @@ describe("Local Browser with real Chrome", () => {
       deadlineAt: Date.now() + 30_000,
     }, sessions);
 
-    expect(await call("browser_navigate", { url: baseUrl })).toEqual({ url: baseUrl, title: "Fixture login" });
+    expect(await call("browser_navigate", { url: baseUrl })).toMatchObject({ url: baseUrl, title: "Fixture login", profile: "fresh" });
     const snapshot = await call("browser_snapshot") as { snapshot: string };
     expect(snapshot.snapshot).toContain('heading "Sign in"');
     expect(snapshot.snapshot).toContain('button "Continue"');

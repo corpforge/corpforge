@@ -6,8 +6,7 @@ window on the computer that runs CorpForge. It is meant for checking local apps
 credential; the connection only records which agents may use it.
 
 Each connection chooses a **browser profile**: a fresh one per run (default)
-or a saved one that keeps sign-ins between runs. A "sign in and confirm"
-hand-off in the middle of a run is planned as a follow-up.
+or a saved one that keeps sign-ins between runs.
 
 ## Connect
 
@@ -46,11 +45,31 @@ releases the profile.
   disk is the source of truth. Deleting the connection does not delete the
   folder yet.
 
+### When an agent meets a sign-in
+
+No connector-specific wait exists; the agent uses the task's normal human-input
+path. Every `browser_navigate` result carries `profile` (`fresh` or `saved`) and
+a `signIn` note telling the agent never to ask for a password and how a person
+signs in for that profile mode. The expected sequence is:
+
+1. The agent finds a sign-in page it cannot pass, calls `browser_close`, saves
+   a `human_only` interaction with `continuationPolicy: "wake_assignee"` that
+   points the person to **Open sign-in window**, and leaves the task
+   `in_review`. Its run ends, which also releases the profile.
+2. The person opens the sign-in window, signs in, closes it and answers the
+   card.
+3. CorpForge wakes the agent; the new run's browser starts on the saved
+   profile, already signed in.
+
+Validated live on Windows with `claude_local` and `opencode_local` against a
+local sign-in page whose password only the person knew: both agents asked
+without guidance, and both finished the task after the answer.
+
 ## Actions
 
 | Action | Risk | Behavior |
 | --- | --- | --- |
-| `browser_navigate` | write | Opens an http(s) URL, starting the run's browser if needed. Returns URL and title. |
+| `browser_navigate` | write | Opens an http(s) URL, starting the run's browser if needed. Returns URL, title, `profile` and a `signIn` note. |
 | `browser_snapshot` | read | URL, title and the page's accessibility tree (roles and names), up to 60,000 characters. |
 | `browser_click` | write | Clicks the first element matching a Playwright selector. |
 | `browser_type` | write | Replaces an input's text; `submit` presses Enter. |

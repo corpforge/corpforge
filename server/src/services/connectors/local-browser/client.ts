@@ -70,6 +70,20 @@ async function pageState(session: LocalBrowserSession, timeoutMs: number) {
  * gateway has already checked the grant, policy and approvals; this checks the
  * run binding and drives that run's own browser.
  */
+/**
+ * Returned with each navigation so an agent that meets a sign-in page knows
+ * whether a person's sign-in would last and how that person signs in.
+ */
+const SIGN_IN_GUIDANCE = {
+  saved: "This connection keeps sign-ins in a saved Chrome profile on the computer that runs CorpForge. "
+    + "If a site needs a sign-in that only a person can do, never ask for the password. Call browser_close, then ask a person "
+    + "to open Apps > Local Browser > Open sign-in window, sign in and close that window, and wait for their answer before "
+    + "trying again. One run or one person uses the profile at a time.",
+  fresh: "This connection uses a fresh Chrome profile. Sign-ins are lost when this run ends. If a site needs a sign-in that "
+    + "only a person can do, never ask for the password. Ask a connection manager to reconnect Local Browser with a saved "
+    + "profile and sign in through Apps > Local Browser > Open sign-in window.",
+} as const;
+
 export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sessions: LocalBrowserSessions = localBrowserSessions()) {
   if ((input.deploymentExposure ?? configuredDeploymentExposure()) === "public") {
     throw failure(403, "local_browser_public_deployment", "Local Browser is not available on a public deployment.");
@@ -98,9 +112,11 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
   try {
     switch (input.toolName) {
       case "browser_navigate": {
-        const session = await sessions.acquire(owner, remaining(), { profile: localBrowserProfileFor(input.connection) });
+        const profile = localBrowserProfileFor(input.connection);
+        const session = await sessions.acquire(owner, remaining(), { profile });
         await session.browser.page.navigate(String(args.url), remaining());
-        return pageState(session, remaining());
+        const mode = profile ? "saved" : "fresh";
+        return { ...await pageState(session, remaining()), profile: mode, signIn: SIGN_IN_GUIDANCE[mode] };
       }
       case "browser_snapshot": {
         const session = open();
