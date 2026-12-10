@@ -793,6 +793,14 @@ to edit settings manually. Yield while waiting. Acceptance resumes the task with
 agent-scoped access; writes still require approval. A declined card is not consent
 and a connected gateway does not prove the underlying app is authorized.
 
+**Sign-ins you cannot pass.** When a site or app asks you to sign in and no
+connected tool gives you an authorized session, request a connection that can,
+such as Local Browser, or ask the person in a human-only card, then yield. Do not
+try to get past the sign-in another way: do not guess or forge cookies, tokens or
+endpoints; do not read browser profiles, cookie stores or credential files on the
+computer; and do not call board-only routes to connect an app yourself. A board
+denial is final.
+
 ## Incidental feedback
 
 The `complain` and `suggestion-box` skills are available alongside this skill.

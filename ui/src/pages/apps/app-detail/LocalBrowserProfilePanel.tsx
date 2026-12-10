@@ -66,6 +66,11 @@ export function LocalBrowserProfilePanel({
             Agents use a Chrome profile saved on the computer that runs CorpForge, so sign-ins and cookies stay between
             runs. Open the window, sign in to the sites agents need, then close it.
           </p>
+          <p className="text-sm text-muted-foreground">
+            Every agent with this connection uses these sign-ins, and agents that run on this computer can read the
+            profile folder. Keep accounts you do not want agents to use out of this profile. Removing the connection
+            deletes the profile.
+          </p>
           <p role="status" className="text-sm">{windowSummary(state.data.window)}</p>
           {failure ? (
             <p role="alert" className="text-sm text-destructive">

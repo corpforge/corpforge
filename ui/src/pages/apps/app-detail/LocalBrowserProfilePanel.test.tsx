@@ -42,6 +42,8 @@ describe("Local Browser profile panel", () => {
 
   it("opens the sign-in window and then offers to close it", async () => {
     await render({ profile: "saved", window: { state: "closed" } });
+    expect(container.textContent).toContain("agents that run on this computer can read the profile folder");
+    expect(container.textContent).toContain("Removing the connection deletes the profile.");
     api.open.mockResolvedValue({ profile: "saved", window: { state: "person", closesAt: "2026-12-10T10:30:00.000Z" } });
     await act(async () => button("Open sign-in window")!.click());
     expect(api.open).toHaveBeenCalledWith("company-1", "connection-1");
