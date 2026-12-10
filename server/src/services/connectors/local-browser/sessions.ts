@@ -112,13 +112,13 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     if (!profile) return;
     const holder = profileHolders.get(profile.key);
     if (holder && holder !== key) {
-      throw holder.startsWith("person:")
-        ? new LocalBrowserSessionError(
-          "A person has the saved browser profile open. Continue other work and try again after they close the window.",
-          409, "local_browser_profile_busy")
-        : new LocalBrowserSessionError(
-          "Another run is using the saved browser profile. Continue other work and try again after it finishes.",
-          409, "local_browser_profile_busy");
+      // Agents read this in a tool result; a person reads it in the Apps panel.
+      const message = holder.startsWith("person:")
+        ? "A person has the saved browser profile open. Continue other work and try again after they close the window."
+        : key.startsWith("person:")
+          ? "An agent run is using the saved browser profile. Open the sign-in window after the run finishes."
+          : "Another run is using the saved browser profile. Continue other work and try again after it finishes.";
+      throw new LocalBrowserSessionError(message, 409, "local_browser_profile_busy");
     }
     profileHolders.set(profile.key, key);
   }

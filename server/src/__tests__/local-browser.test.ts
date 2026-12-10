@@ -155,6 +155,9 @@ describe("Local Browser saved profiles", () => {
     expect(h.launched[0].input).toMatchObject({ userDataDir: profile.userDataDir, headless: true });
     await expect(h.sessions.acquire(run("run-2"), 5_000, { profile })).rejects.toMatchObject({ code: "local_browser_profile_busy", status: 409 });
     expect(h.sessions.profileState(connectionId)).toEqual({ state: "run" });
+    const personRefused = h.sessions.openForPerson(profile, "user-1", 5_000);
+    await expect(personRefused).rejects.toMatchObject({ code: "local_browser_profile_busy", status: 409 });
+    await expect(personRefused).rejects.toThrow("An agent run is using the saved browser profile. Open the sign-in window after the run finishes.");
 
     h.runStatus("run-1", "succeeded");
     await vi.waitFor(() => expect(h.launched[0].closed).toBe(true));
