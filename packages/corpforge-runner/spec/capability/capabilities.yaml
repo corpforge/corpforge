@@ -510,9 +510,9 @@
       ]
     },
     {
-      "id": "skill:skills/corpforge/SKILL.md:incidental-feedback:796",
+      "id": "skill:skills/corpforge/SKILL.md:incidental-feedback:805",
       "sourceKind": "skill_heading",
-      "sourceAnchor": "skills/corpforge/SKILL.md:796",
+      "sourceAnchor": "skills/corpforge/SKILL.md:805",
       "title": "Incidental feedback",
       "expectedSemantics": "Skill guidance headed “Incidental feedback”.",
       "primaryDisposition": "optional_agent_tool",
@@ -521,7 +521,7 @@
         "control_plane_invariant"
       ],
       "evidenceIds": [
-        "skill:skills/corpforge/SKILL.md:796"
+        "skill:skills/corpforge/SKILL.md:805"
       ]
     },
     {

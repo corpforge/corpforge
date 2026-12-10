@@ -74,7 +74,7 @@ The skill/reference inventory and eval cases are the only normative behavior sou
 | skill:skills/corpforge/SKILL.md:searching-issues:765 | optional_agent_tool | skills/corpforge/SKILL.md:765 |
 | skill:skills/corpforge/SKILL.md:full-reference:775 | optional_agent_tool | skills/corpforge/SKILL.md:775 |
 | skill:skills/corpforge/SKILL.md:conversational-confirmation-answers:779 | always_agent_tool | skills/corpforge/SKILL.md:779 |
-| skill:skills/corpforge/SKILL.md:incidental-feedback:796 | optional_agent_tool | skills/corpforge/SKILL.md:796 |
+| skill:skills/corpforge/SKILL.md:incidental-feedback:805 | optional_agent_tool | skills/corpforge/SKILL.md:805 |
 | skill:skills/corpforge/references/api-reference.md:corpforge-api-reference:1 | optional_agent_tool | skills/corpforge/references/api-reference.md:1 |
 | skill:skills/corpforge/references/api-reference.md:response-schemas:9 | optional_agent_tool | skills/corpforge/references/api-reference.md:9 |
 | skill:skills/corpforge/references/api-reference.md:agent-record-get-api-agents-me-or-get-api-agents-agentid:11 | optional_agent_tool | skills/corpforge/references/api-reference.md:11 |
