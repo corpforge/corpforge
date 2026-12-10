@@ -10,7 +10,31 @@ function windowSummary(state: LocalBrowserWindowState["window"]): string {
     return `The sign-in window is open on the computer that runs CorpForge. It closes by itself at ${closesAt}.`;
   }
   if (state.state === "run") return "An agent run is using the saved profile. You can open the window after the run finishes.";
-  return "The saved profile is closed.";
+  return "The sign-in window is closed.";
+}
+
+type SavedState = Extract<LocalBrowserWindowState, { profile: "saved" }>;
+
+function sharingSummary(state: SavedState): string {
+  if (state.sharing === "one") return "One run or person uses the saved profile at a time; the others wait and are woken when it is free.";
+  return "Runs use the saved sign-ins at the same time, each in its own browser.";
+}
+
+function ExclusiveSites({ sites }: { sites: SavedState["exclusiveSites"] }) {
+  if (!sites.listed.length && !sites.detected.length) return null;
+  return (
+    <div className="space-y-1 text-sm">
+      <p>One browser at a time uses these sites:</p>
+      <ul className="list-disc space-y-0.5 pl-5">
+        {sites.listed.map(site => <li key={`listed-${site}`}>{site}</li>)}
+        {sites.detected.map(site => (
+          <li key={`detected-${site}`}>
+            {site} <span className="text-muted-foreground">(changes its sign-in on each use)</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /**
@@ -71,6 +95,8 @@ export function LocalBrowserProfilePanel({
             profile folder. Keep accounts you do not want agents to use out of this profile. Removing the connection
             deletes the profile.
           </p>
+          <p className="text-sm">{sharingSummary(state.data)}</p>
+          <ExclusiveSites sites={state.data.exclusiveSites} />
           <p role="status" className="text-sm">{windowSummary(state.data.window)}</p>
           {failure ? (
             <p role="alert" className="text-sm text-destructive">

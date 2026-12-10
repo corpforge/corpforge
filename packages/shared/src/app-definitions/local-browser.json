@@ -44,7 +44,36 @@
               "label": "Saved profile (keeps sign-ins)"
             }
           ],
-          "helperMd": "A fresh profile forgets everything when the run ends. A saved profile keeps cookies and sign-ins on this computer between runs, so you can sign in once in the window CorpForge opens and agents reuse it. Only one run or person can use a saved profile at a time."
+          "helperMd": "A fresh profile forgets everything when the run ends. A saved profile keeps cookies and sign-ins on this computer between runs, so you can sign in once in the window CorpForge opens and agents reuse it."
+        },
+        {
+          "key": "sharing",
+          "label": "Runs on a saved profile",
+          "type": "select",
+          "defaultValue": "parallel",
+          "options": [
+            {
+              "value": "parallel",
+              "label": "In parallel"
+            },
+            {
+              "value": "one",
+              "label": "One at a time"
+            }
+          ],
+          "helperMd": "Saved profile only. In parallel, every run starts its own Chrome from the saved sign-ins, so tasks can use the browser at the same time. Sites that change their sign-in on each use become exclusive automatically. One at a time lets a single run use the saved profile; the others wait and are woken when it is free."
+        },
+        {
+          "key": "exclusiveSites",
+          "label": "Exclusive sites",
+          "type": "textarea",
+          "advanced": true,
+          "placeholder": "bank.example.com",
+          "helperMd": "Saved profile only. Sites that only one run may use at a time, one per line or separated by commas, for example a bank that signs you out when two browsers use the session. Subdomains are included.",
+          "validation": {
+            "pattern": "^[a-zA-Z0-9.\\-\\s,]*$",
+            "maxLength": 2000
+          }
         }
       ]
     }

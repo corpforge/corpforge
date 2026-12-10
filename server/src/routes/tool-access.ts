@@ -1524,7 +1524,7 @@ function connectorEnrollmentPrincipal(req: Request): string {
     const companyId = req.params.companyId as string;
     assertCompanyAccess(req, companyId);
     const connection = await svc.getConnection(req.params.connectionId as string, companyId);
-    res.json(localBrowserWindowState(connection));
+    res.json(await localBrowserWindowState(connection));
   });
   router.post(localBrowserWindowPath, managementGuard("connections:configure", `POST ${localBrowserWindowPath}`, { personal: true }), async (req, res) => {
     assertBoard(req);

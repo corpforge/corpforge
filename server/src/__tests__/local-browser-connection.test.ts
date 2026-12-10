@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import express from "express";
@@ -28,7 +28,7 @@ const { localBrowserSessions, openLocalBrowserWindow, closeLocalBrowserWindow, l
 const { localBrowserProfileDirectory } = await import("../services/connectors/local-browser/profiles.js");
 const { connectionIntentService } = await import("../services/connection-intents.js");
 const { toolAccessRoutes } = await import("../routes/tool-access.js");
-const { wakeAfterLocalBrowserHandover } = await import("../services/connectors/local-browser/handover-wake.js");
+const { wakeAfterLocalBrowserHandover, wakeWhenLocalBrowserFree } = await import("../services/connectors/local-browser/handover-wake.js");
 const { errorHandler } = await import("../middleware/error-handler.js");
 const { resolveNativeRuntimeMcpSnapshot } = await import("../services/native-runtime/runtime-context.js");
 const { buildCorpforgeRuntimeMcpServers } = await import("../services/heartbeat/run-preparation.js");
@@ -146,22 +146,27 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
     expect(f.launched[1].actions).toEqual([`navigate ${url}`]);
   }, 30000);
 
-  it("uses the saved profile chosen at setup and shares it with a person's sign-in window one holder at a time", async () => {
+  it("keeps the saved profile's sign-ins encrypted on disk and starts the sign-in window and runs from them", async () => {
     const f = await fixture({ profile: "saved" });
     const connection = await toolAccessService(db).getConnection(f.connected.connectionId, f.company.id);
     expect(connection.config).toMatchObject({ methodConfig: { profile: "saved" } });
-    expect(localBrowserWindowState(connection)).toEqual({ profile: "saved", window: { state: "closed" } });
+    expect(await localBrowserWindowState(connection)).toEqual({
+      profile: "saved", sharing: "parallel", exclusiveSites: { listed: [], detected: [] }, window: { state: "closed" },
+    });
 
     await f.call("browser_navigate", { url: "http://localhost:5173/" });
-    expect(f.launched[0].input.userDataDir).toBe(localBrowserProfileDirectory(connection.id));
-    await expect(openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "private" }))
-      .rejects.toMatchObject({ status: 409 });
-
+    f.launched[0].setCookie({ name: "sid", value: "secret-session-value", domain: "localhost" });
     await f.call("browser_close", {});
+    const file = await readFile(path.join(localBrowserProfileDirectory(connection.id), "corpforge-session.enc"), "utf8");
+    expect(file).not.toContain("secret-session-value");
+
     expect(await openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "private" }))
       .toMatchObject({ profile: "saved", window: { state: "person" } });
-    expect(f.launched[1].input).toMatchObject({ headless: false, userDataDir: f.launched[0].input.userDataDir });
-    await expect(f.call("browser_navigate", { url: "http://localhost:5173/" })).rejects.toThrow("A person has the saved browser profile open");
+    expect(f.launched[1].input).toMatchObject({ headless: false });
+    expect(f.launched[1].input.storageState?.cookies.map(cookie => cookie.value)).toEqual(["secret-session-value"]);
+    // Runs share the saved profile with the person's window.
+    await f.call("browser_navigate", { url: "http://localhost:5173/" });
+    expect(f.launched[2].input.storageState?.cookies.map(cookie => cookie.value)).toEqual(["secret-session-value"]);
     expect(await closeLocalBrowserWindow({ connection, deploymentExposure: "private" })).toMatchObject({ closed: true, window: { state: "closed" } });
   }, 30000);
 
@@ -199,7 +204,9 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
     expect(f.launched).toHaveLength(0);
 
     const app = appFor(admin);
-    expect((await request(app).get(path).expect(200)).body).toEqual({ profile: "saved", window: { state: "closed" } });
+    expect((await request(app).get(path).expect(200)).body).toEqual({
+      profile: "saved", sharing: "parallel", exclusiveSites: { listed: [], detected: [] }, window: { state: "closed" },
+    });
     expect((await request(app).post(path).send({}).expect(200)).body).toMatchObject({ profile: "saved", window: { state: "person" } });
     expect(f.launched).toHaveLength(1);
     expect((await request(app).delete(path).expect(200)).body).toMatchObject({ closed: true, window: { state: "closed" } });
@@ -213,7 +220,7 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
   it("keeps fresh-profile connections out of the sign-in window", async () => {
     const f = await fixture();
     const connection = await toolAccessService(db).getConnection(f.connected.connectionId, f.company.id);
-    expect(localBrowserWindowState(connection)).toEqual({ profile: "fresh", window: { state: "closed" } });
+    expect(await localBrowserWindowState(connection)).toEqual({ profile: "fresh", window: { state: "closed" } });
     await expect(openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "private" }))
       .rejects.toMatchObject({ status: 409 });
     await expect(openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "public" }))
@@ -243,6 +250,27 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
     await wakeAfterLocalBrowserHandover(db, { wakeup } as never, { owner, message: "Read it.", url: "", reason: "timed_out" });
     expect(wakeup).not.toHaveBeenCalled();
     expect(await db.select().from(issueComments).where(eq(issueComments.issueId, f.issue.id))).toHaveLength(1);
+  }, 30000);
+
+  it("comments and wakes an agent waiting for a busy site once it is free, and leaves a reassigned task alone", async () => {
+    const f = await fixture();
+    const wakeup = vi.fn(async () => null);
+    const owner = { companyId: f.company.id, agentId: f.agent.id, runId: f.run.id, issueId: f.issue.id };
+    await db.update(issues).set({ status: "in_progress" }).where(eq(issues.id, f.issue.id));
+    await wakeWhenLocalBrowserFree(db, { wakeup } as never, { owner, site: "bank.test" });
+
+    const comments = await db.select().from(issueComments).where(eq(issueComments.issueId, f.issue.id));
+    expect(comments).toHaveLength(1);
+    expect(comments[0].body).toContain("bank.test is free in the saved browser profile now");
+    expect(wakeup).toHaveBeenCalledWith(f.agent.id, expect.objectContaining({
+      idempotencyKey: `local-browser-free:${f.run.id}:bank.test`,
+      issueStateGuard: { statuses: ["todo", "in_progress", "in_review", "blocked"], assigneeAgentId: f.agent.id },
+    }));
+
+    wakeup.mockClear();
+    await db.update(issues).set({ assigneeAgentId: null }).where(eq(issues.id, f.issue.id));
+    await wakeWhenLocalBrowserFree(db, { wakeup } as never, { owner, site: null });
+    expect(wakeup).not.toHaveBeenCalled();
   }, 30000);
 
   it("refuses every action on a public deployment before starting a browser", async () => {

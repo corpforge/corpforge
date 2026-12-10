@@ -1,14 +1,15 @@
 import fs from "node:fs/promises";
-import type { DeploymentExposure } from "@corpforge/shared";
+import type { DeploymentExposure, LocalBrowserWindowState } from "@corpforge/shared";
 import { loadConfig } from "../../../config.js";
 import { HttpError } from "../../../errors.js";
 import { nativeRestFailure as failure } from "../../native-rest-client.js";
 import { isLocalBrowserConnection, isLocalBrowserToolName, parseLocalBrowserArguments } from "./catalog.js";
 import { LocalBrowserLaunchError, playwrightChromeLauncher } from "./launcher.js";
 import { localBrowserProfileDirectory, localBrowserProfileFor } from "./profiles.js";
+import { LocalBrowserSavedSessionError } from "./saved-session.js";
 import {
-  LocalBrowserSessionError, createLocalBrowserSessions, type LocalBrowserHandoverClosed, type LocalBrowserOwner, type LocalBrowserSession,
-  type LocalBrowserSessions,
+  LocalBrowserSessionError, createLocalBrowserSessions, type LocalBrowserHandoverClosed, type LocalBrowserOwner, type LocalBrowserProfileFree,
+  type LocalBrowserSession, type LocalBrowserSessions,
 } from "./sessions.js";
 
 const MAX_SNAPSHOT_CHARS = 60_000;
@@ -24,12 +25,19 @@ function configuredDeploymentExposure(): DeploymentExposure {
 
 let defaultSessions: LocalBrowserSessions | null = null;
 let handoverListener: ((closed: LocalBrowserHandoverClosed) => void) | null = null;
+let profileFreeListener: ((free: LocalBrowserProfileFree) => void) | null = null;
 export function localBrowserSessions(): LocalBrowserSessions {
   defaultSessions ??= createLocalBrowserSessions({
     launcher: playwrightChromeLauncher(),
     onHandoverClosed: (closed) => handoverListener?.(closed),
+    onProfileFree: (free) => profileFreeListener?.(free),
   });
   return defaultSessions;
+}
+
+/** Registers what happens when a busy saved profile or site is free for a waiting run; set once at server start. */
+export function onLocalBrowserProfileFree(listener: ((free: LocalBrowserProfileFree) => void) | null): void {
+  profileFreeListener = listener;
 }
 
 /** Registers what happens when a handed-over window closes; set once at server start. */
@@ -62,6 +70,7 @@ function actionFailure(error: unknown): Error {
   if (error instanceof HttpError) return error;
   if (error instanceof LocalBrowserSessionError) return failure(error.status, error.code, error.message);
   if (error instanceof LocalBrowserLaunchError) return failure(503, error.code, error.message);
+  if (error instanceof LocalBrowserSavedSessionError) return failure(409, error.code, error.message);
   const message = error instanceof Error ? error.message : String(error);
   if (error instanceof Error && error.name === "TimeoutError") {
     return failure(504, "local_browser_timeout", `The browser action timed out: ${firstLine(message)}`);
@@ -86,9 +95,10 @@ async function pageState(session: LocalBrowserSession, timeoutMs: number) {
  * whether a person's sign-in would last and how that person signs in.
  */
 const SIGN_IN_GUIDANCE = {
-  saved: "This connection keeps sign-ins in a saved Chrome profile on the computer that runs CorpForge. "
-    + "If a site needs a sign-in that only a person can do, never ask for the password: open the sign-in page and call "
-    + "browser_hand_over so the person signs in there and closes the window; you are woken afterwards, already signed in.",
+  saved: "This connection keeps sign-ins in a saved profile on the computer that runs CorpForge, and other runs may use it "
+    + "at the same time. If a site needs a sign-in that only a person can do, never ask for the password: open the sign-in "
+    + "page and call browser_hand_over so the person signs in there and closes the window; you are woken afterwards, "
+    + "already signed in.",
   fresh: "This connection uses a fresh Chrome profile, so sign-ins are lost when the browser closes. If a site needs a "
     + "sign-in that only a person can do, never ask for the password. Ask a connection manager to switch Local Browser to a "
     + "saved profile so a sign-in lasts; browser_hand_over can still give the person this window for one-off checks.",
@@ -124,7 +134,10 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
       case "browser_navigate": {
         const profile = localBrowserProfileFor(input.connection);
         const session = await sessions.acquire(owner, remaining(), { profile });
+        sessions.claimSite(owner, String(args.url));
         await session.browser.page.navigate(String(args.url), remaining());
+        // A redirect can land on an exclusive site too.
+        sessions.claimSite(owner, session.browser.page.url());
         const mode = profile ? "saved" : "fresh";
         return { ...await pageState(session, remaining()), profile: mode, signIn: SIGN_IN_GUIDANCE[mode] };
       }
@@ -140,12 +153,14 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
       case "browser_click": {
         const session = open();
         await session.browser.page.click(String(args.selector), remaining());
+        sessions.claimSite(owner, session.browser.page.url());
         return pageState(session, remaining());
       }
       case "browser_type": {
         const session = open();
         await session.browser.page.fill(String(args.selector), String(args.text), remaining());
         if (args.submit === true) await session.browser.page.pressEnter(String(args.selector), remaining());
+        sessions.claimSite(owner, session.browser.page.url());
         return pageState(session, remaining());
       }
       case "browser_screenshot": {
@@ -214,11 +229,19 @@ export async function removeLocalBrowserProfile(
   await fs.rm(directory(connection.id), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
-/** Whether the connection's saved profile is closed, open for a person, or in use by a run. */
-export function localBrowserWindowState(connection: WindowConnection, sessions: LocalBrowserSessions = localBrowserSessions()) {
+/**
+ * How the connection's saved profile is shared, which sites one browser uses
+ * at a time, and whether a person's window is open or a run holds it.
+ */
+export async function localBrowserWindowState(
+  connection: WindowConnection, sessions: LocalBrowserSessions = localBrowserSessions(),
+): Promise<LocalBrowserWindowState> {
   const profile = isLocalBrowserConnection(connection) ? localBrowserProfileFor(connection) : null;
-  if (!profile) return { profile: "fresh" as const, window: { state: "closed" as const } };
-  return { profile: "saved" as const, window: sessions.profileState(profile.key) };
+  if (!profile) return { profile: "fresh", window: { state: "closed" } };
+  return {
+    profile: "saved", sharing: profile.sharing, exclusiveSites: await sessions.exclusiveSites(profile),
+    window: sessions.profileState(profile.key),
+  };
 }
 
 /**
@@ -234,7 +257,7 @@ export async function openLocalBrowserWindow(input: {
   } catch (error) {
     throw actionFailure(error);
   }
-  return localBrowserWindowState(input.connection, sessions);
+  return await localBrowserWindowState(input.connection, sessions);
 }
 
 /** Closes the person's window on the saved profile. Closing a closed window is not an error. */
@@ -243,5 +266,5 @@ export async function closeLocalBrowserWindow(input: {
 }, sessions: LocalBrowserSessions = localBrowserSessions()) {
   const profile = savedProfileFor(input.connection, input.deploymentExposure);
   const closed = await sessions.closeForPerson(profile.key);
-  return { closed, ...localBrowserWindowState(input.connection, sessions) };
+  return { closed, ...await localBrowserWindowState(input.connection, sessions) };
 }
