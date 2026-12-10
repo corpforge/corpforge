@@ -1,10 +1,11 @@
+import fs from "node:fs/promises";
 import type { DeploymentExposure } from "@corpforge/shared";
 import { loadConfig } from "../../../config.js";
 import { HttpError } from "../../../errors.js";
 import { nativeRestFailure as failure } from "../../native-rest-client.js";
 import { isLocalBrowserConnection, isLocalBrowserToolName, parseLocalBrowserArguments } from "./catalog.js";
 import { LocalBrowserLaunchError, playwrightChromeLauncher } from "./launcher.js";
-import { localBrowserProfileFor } from "./profiles.js";
+import { localBrowserProfileDirectory, localBrowserProfileFor } from "./profiles.js";
 import {
   LocalBrowserSessionError, createLocalBrowserSessions, type LocalBrowserHandoverClosed, type LocalBrowserOwner, type LocalBrowserSession,
   type LocalBrowserSessions,
@@ -195,6 +196,22 @@ function savedProfileFor(connection: WindowConnection, deploymentExposure: Deplo
       "This connection starts a fresh browser for each run. Choose a saved profile to keep sign-ins.");
   }
   return profile;
+}
+
+/**
+ * Deletes a removed connection's saved profile: its sign-ins must not outlive
+ * the connection, where any agent on this computer could find them. Closes the
+ * browser that holds the profile first. Checks the folder, not the current
+ * mode, because a connection switched to a fresh profile keeps the old folder.
+ */
+export async function removeLocalBrowserProfile(
+  connection: { id: string },
+  sessions: LocalBrowserSessions = localBrowserSessions(),
+  directory: (connectionId: string) => string = localBrowserProfileDirectory,
+): Promise<void> {
+  await sessions.closeProfile(connection.id);
+  // Chrome can keep files locked for a moment after it exits on Windows.
+  await fs.rm(directory(connection.id), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
 /** Whether the connection's saved profile is closed, open for a person, or in use by a run. */

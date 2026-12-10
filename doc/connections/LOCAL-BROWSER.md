@@ -42,8 +42,19 @@ releases the profile.
   `connections:configure`. A fresh-profile connection returns
   `local_browser_profile_not_saved` (409) on `POST`.
 - No database table: the folder is derived from the connection id, and the
-  disk is the source of truth. Deleting the connection does not delete the
-  folder yet.
+  disk is the source of truth.
+- **Removing the connection deletes the folder.** After every access path is
+  closed, removal closes the browser that holds the profile (a run or a
+  person's window, without waking the agent) and deletes the folder with its
+  sign-ins. Removal goes through the native provider contract
+  (`onConnectionRemoved`); a failure is logged and does not stop the removal.
+- **Sign-ins on disk are not secret from local agents.** Chrome encrypts the
+  profile's cookies with the operating system user's key. Agents with a local
+  adapter run as the same user and can have shell access, so they can read the
+  folder even without a Local Browser connection. Keep sensitive accounts out of
+  a saved profile on a computer where you run agents you do not trust. The
+  `corpforge` skill tells agents never to read browser profiles or to get past
+  a sign-in another way.
 
 ## Handing the window to a person
 
@@ -147,13 +158,15 @@ The process id is read from Chrome itself over that pipe
 - `server/src/__tests__/local-browser.test.ts`: catalog identity and risk,
   sessions (one per run, ownership, run-end and exit cleanup, listener only while
   open), actions and errors, orphan cleanup safety, Chrome environment, saved
-  profiles (one holder, person window deadline and manual close), hand-over
-  (window outlives the run, reports its close once, refuses hidden browsers).
+  profiles (one holder, person window deadline and manual close, deleted with
+  the connection), hand-over (window outlives the run, reports its close once,
+  refuses hidden browsers, wakes no one when the connection is removed).
 - `server/src/__tests__/local-browser-connection.test.ts`: real database and
   gateway with a fake launcher: credential-free connection, tool delivery, a
   governed call reaching the run's browser, repeated actions running again,
   closing on run end, the saved profile chosen at setup shared with the sign-in
-  window, the comment and wake after a hand-over closes, refusing public
+  window, removing the connection closing the browser and deleting the saved
+  profile, the comment and wake after a hand-over closes, refusing public
   deployments.
 - `server/src/__tests__/local-browser-chrome.test.ts`: the installed Chrome,
   headless, against a local page: navigate, snapshot, type, click, screenshot,

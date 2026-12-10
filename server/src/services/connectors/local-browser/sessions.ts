@@ -81,7 +81,8 @@ const personKey = (profileKey: string) => `person:${profileKey}`;
 const handoverKey = (runId: string) => `handover:${runId}`;
 /** Session keys whose window belongs to a person rather than to a live run. */
 const isPersonHeld = (key: string) => key.startsWith("person:") || key.startsWith("handover:");
-type ReleaseReason = "closed" | "timed_out" | "shutdown";
+/** Why a browser closed. Only "closed" and "timed_out" wake the agent of a handed-over window. */
+type ReleaseReason = "closed" | "timed_out" | "shutdown" | "removed";
 
 /**
  * Browsers kept in this server process: one per heartbeat run, and at most one
@@ -236,7 +237,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   }
 
   function reportHandoverClosed(session: LocalBrowserSession, reason: ReleaseReason, url = safeUrl(session)) {
-    if (session.holder.kind !== "handover" || reason === "shutdown" || !deps.onHandoverClosed) return;
+    if (session.holder.kind !== "handover" || (reason !== "closed" && reason !== "timed_out") || !deps.onHandoverClosed) return;
     try {
       deps.onHandoverClosed({ owner: session.holder.owner, message: session.holder.message, url, reason });
     } catch { /* Reporting must never keep a window from closing. */ }
@@ -328,6 +329,15 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     return release(holder && isPersonHeld(holder) ? holder : personKey(profileKey), "closed");
   }
 
+  /**
+   * Closes whatever holds a saved profile, a run or a person, because its
+   * connection was removed. Nobody is woken: the connection is gone.
+   */
+  async function closeProfile(profileKey: string): Promise<boolean> {
+    const holder = profileHolders.get(profileKey);
+    return holder ? release(holder, "removed") : false;
+  }
+
   async function nextScreenshotPath(session: LocalBrowserSession): Promise<string> {
     await fs.mkdir(session.screenshotDirectory, { recursive: true });
     session.screenshotCount += 1;
@@ -339,7 +349,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   }
 
   return {
-    acquire, current, release, closeAll, nextScreenshotPath, openForPerson, closeForPerson, profileState, handOver,
+    acquire, current, release, closeAll, nextScreenshotPath, openForPerson, closeForPerson, closeProfile, profileState, handOver,
     /** Number of open or starting browsers; for tests and diagnostics. */
     size: () => sessions.size + launching.size,
   };

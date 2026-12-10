@@ -1,3 +1,4 @@
+import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +7,7 @@ import { nativeProviderCatalogFor } from "../services/native-provider-catalogs.j
 import {
   LOCAL_BROWSER_CONNECTION_URL, LOCAL_BROWSER_METHOD, LOCAL_BROWSER_SLUG, LOCAL_BROWSER_TOOLS, isLocalBrowserConnection, localBrowserRisk,
 } from "../services/connectors/local-browser/catalog.js";
-import { executeLocalBrowserTool } from "../services/connectors/local-browser/client.js";
+import { executeLocalBrowserTool, removeLocalBrowserProfile } from "../services/connectors/local-browser/client.js";
 import { LocalBrowserLaunchError, chromeEnvironment } from "../services/connectors/local-browser/launcher.js";
 import { isPlaywrightChromeCommandLine, reapOrphanedLocalBrowsers } from "../services/connectors/local-browser/orphans.js";
 import { localBrowserProfileFor, localBrowserProfileMode } from "../services/connectors/local-browser/profiles.js";
@@ -232,6 +233,18 @@ describe("Local Browser hand-over to a person", () => {
     expect(onHandoverClosed).toHaveBeenCalledWith(expect.objectContaining({ reason: "closed" }));
     expect(h.sessions.profileState(profile.key)).toEqual({ state: "closed" });
   });
+
+  it("closes a handed-over window without waking the agent when the connection is removed", async () => {
+    const { h, onHandoverClosed } = visible();
+    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests") };
+    await h.sessions.acquire(owner, 5_000, { profile });
+    await h.sessions.handOver(owner, "Sign in.");
+    expect(await h.sessions.closeProfile(profile.key)).toBe(true);
+    expect(h.launched[0].closed).toBe(true);
+    expect(onHandoverClosed).not.toHaveBeenCalled();
+    expect(h.scheduled.size).toBe(0);
+    expect(await h.sessions.closeProfile(profile.key)).toBe(false);
+  });
 });
 
 describe("Local Browser saved profiles", () => {
@@ -298,6 +311,32 @@ describe("Local Browser saved profiles", () => {
     await vi.waitFor(() => expect(h.launched[0].closed).toBe(true));
     expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
     expect(h.processRecord.records.size).toBe(0);
+  });
+
+  it("deletes the saved profile and its sign-ins when the connection is removed", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "local-browser-removal-"));
+    try {
+      const directory = (id: string) => path.join(root, id);
+      await mkdir(path.join(directory(connectionId), "Default", "Network"), { recursive: true });
+      await writeFile(path.join(directory(connectionId), "Default", "Network", "Cookies"), "session");
+      const h = harness();
+      await h.sessions.acquire(run("run-1"), 5_000, { profile });
+
+      await removeLocalBrowserProfile({ id: connectionId }, h.sessions, directory);
+      expect(h.launched[0].closed).toBe(true);
+      expect(h.sessions.profileState(connectionId)).toEqual({ state: "closed" });
+      await expect(stat(directory(connectionId))).rejects.toMatchObject({ code: "ENOENT" });
+      // A connection that never saved a profile has nothing to delete.
+      await expect(removeLocalBrowserProfile({ id: connectionId }, h.sessions, directory)).resolves.toBeUndefined();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("registers profile deletion for connection removal", () => {
+    const provider = nativeProviderCatalogFor({ transport: "rest_api",
+      config: { sourceTemplateKey: LOCAL_BROWSER_SLUG, connectionMethodKey: LOCAL_BROWSER_METHOD, url: LOCAL_BROWSER_CONNECTION_URL } });
+    expect(provider?.onConnectionRemoved).toBe(removeLocalBrowserProfile);
   });
 
   it("cancels the deadline when the person closes the window", async () => {

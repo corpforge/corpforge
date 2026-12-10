@@ -6,7 +6,7 @@ import { UNIKRAFT_DEFAULT_METRO, UNIKRAFT_TOOLS, executeUnikraftTool, isCurrentU
   isUnikraftToolName, unikraftClient, unikraftRisk } from "./connectors/unikraft/client.js";
 import { LOCAL_BROWSER_SLUG, LOCAL_BROWSER_TOOLS, isCurrentLocalBrowserEntry, isLocalBrowserConnection, isLocalBrowserToolName,
   localBrowserRisk } from "./connectors/local-browser/catalog.js";
-import { executeLocalBrowserTool } from "./connectors/local-browser/client.js";
+import { executeLocalBrowserTool, removeLocalBrowserProfile } from "./connectors/local-browser/client.js";
 import type { DeploymentExposure } from "@corpforge/shared";
 
 type ConnectionShape = { transport: string; config?: Record<string, unknown> };
@@ -32,6 +32,9 @@ export type NativeProviderCatalog = {
    * repeating one with the same arguments is a new action. The gateway then
    * keeps governance but does not replay an earlier result for the same run. */
   repeatableWrites?: boolean;
+  /** Deletes provider state kept on this computer after the connection is
+   * removed and every access path is closed. Removal logs a failure and goes on. */
+  onConnectionRemoved?(connection: { id: string; companyId: string }): Promise<void>;
 };
 
 /** What the gateway hands a provider for one action. `deploymentExposure`
@@ -66,6 +69,8 @@ export const NATIVE_PROVIDER_CATALOGS: readonly NativeProviderCatalog[] = [
     execute: (input) => executeLocalBrowserTool(input),
     // Navigating to the same page again, or after closing the browser, is a new step.
     repeatableWrites: true,
+    // The saved profile keeps sign-ins; they must go with the connection.
+    onConnectionRemoved: removeLocalBrowserProfile,
   },
 ];
 

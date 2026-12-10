@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { mkdir, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import express from "express";
 import request from "supertest";
@@ -161,6 +163,19 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
     expect(f.launched[1].input).toMatchObject({ headless: false, userDataDir: f.launched[0].input.userDataDir });
     await expect(f.call("browser_navigate", { url: "http://localhost:5173/" })).rejects.toThrow("A person has the saved browser profile open");
     expect(await closeLocalBrowserWindow({ connection, deploymentExposure: "private" })).toMatchObject({ closed: true, window: { state: "closed" } });
+  }, 30000);
+
+  it("deletes the saved profile and closes its browser when the connection is removed", async () => {
+    const f = await fixture({ profile: "saved" });
+    const directory = localBrowserProfileDirectory(f.connected.connectionId);
+    await mkdir(path.join(directory, "Default", "Network"), { recursive: true });
+    await writeFile(path.join(directory, "Default", "Network", "Cookies"), "session");
+    await f.call("browser_navigate", { url: "http://localhost:5173/" });
+    expect(f.launched[0].closed).toBe(false);
+
+    await toolAccessService(db).archiveConnection(f.connected.connectionId, f.company.id, actor);
+    expect(f.launched[0].closed).toBe(true);
+    await expect(stat(directory)).rejects.toMatchObject({ code: "ENOENT" });
   }, 30000);
 
   it("lets a company admin open and close the sign-in window over HTTP and refuses agents, other companies and public deployments", async () => {
