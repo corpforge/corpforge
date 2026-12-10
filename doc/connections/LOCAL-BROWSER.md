@@ -45,37 +45,56 @@ releases the profile.
   disk is the source of truth. Deleting the connection does not delete the
   folder yet.
 
+## Handing the window to a person
+
+`browser_hand_over` gives the run's open, visible window, on its current page,
+to the person: to sign in, to read a page or to check something. Agents must
+use it instead of opening the person's own browser with shell commands.
+
+- **The window outlives the run.** Its session key changes from the run id to
+  `handover:<runId>`, so the run-end event no longer closes it. On a saved
+  profile it holds the profile like a sign-in window.
+- **It closes once**: when the person closes Chrome, from **Close sign-in
+  window** in Apps, or after 30 minutes through the shared work scheduler.
+- **Closing wakes the agent only if it is still waiting.** CorpForge adds a
+  system comment to the task and wakes the assignee with an
+  `issueStateGuard` of `in_progress`/`in_review` for the same agent. A task
+  the agent already finished (it only left a page to read) is left alone.
+  Server shutdown closes the window without a comment or wake.
+- **Refusals.** No open browser: `local_browser_not_open`. A hidden browser
+  (`CORPFORGE_LOCAL_BROWSER_HEADLESS=true`): `local_browser_handover_hidden`.
+  No task on the run: `local_browser_task_required`. All 409.
+
 ### When an agent meets a sign-in
 
-No connector-specific wait exists; the agent uses the task's normal human-input
-path. Every `browser_navigate` result carries `profile` (`fresh` or `saved`) and
-a `signIn` note telling the agent never to ask for a password and how a person
-signs in for that profile mode. The expected sequence is:
+Every `browser_navigate` result carries `profile` (`fresh` or `saved`) and a
+`signIn` note. With a saved profile it tells the agent never to ask for a
+password and to hand the sign-in page over:
 
-1. The agent finds a sign-in page it cannot pass, calls `browser_close`, saves
-   a `human_only` interaction with `continuationPolicy: "wake_assignee"` that
-   points the person to **Open sign-in window**, and leaves the task
-   `in_review`. Its run ends, which also releases the profile.
-2. The person opens the sign-in window, signs in, closes it and answers the
-   card.
-3. CorpForge wakes the agent; the new run's browser starts on the saved
-   profile, already signed in.
+1. The agent opens the sign-in page and calls `browser_hand_over` with what to
+   do, then ends its turn with the task `in_review`.
+2. The person signs in in that window and closes it.
+3. CorpForge comments on the task and wakes the agent. Its new run's browser
+   starts on the saved profile, already signed in.
 
-Validated live on Windows with `claude_local` and `opencode_local` against a
-local sign-in page whose password only the person knew: both agents asked
-without guidance, and both finished the task after the answer.
+With a fresh profile a sign-in does not last, so the note asks for a saved
+profile instead. Before `browser_hand_over`, both `claude_local` and
+`opencode_local` already stopped and asked through a `human_only` card with
+`wake_assignee` without guidance; the sign-in window in Apps remains for
+signing in ahead of time.
 
 ## Actions
 
 | Action | Risk | Behavior |
 | --- | --- | --- |
-| `browser_navigate` | write | Opens an http(s) URL, starting the run's browser if needed. Returns URL, title, `profile` and a `signIn` note. |
+| `browser_navigate` | write | Opens an http(s) URL, starting the run's browser if needed. Returns URL, title, `profile` and a `signIn` note. Its description steers agents to web fetch or search for public pages. |
 | `browser_snapshot` | read | URL, title and the page's accessibility tree (roles and names), up to 60,000 characters. |
 | `browser_click` | write | Clicks the first element matching a Playwright selector. |
 | `browser_type` | write | Replaces an input's text; `submit` presses Enter. |
 | `browser_screenshot` | read | Saves a PNG under `<instance>/local-browser/screenshots/<runId>/` and returns its path. |
 | `browser_console` | read | The last 200 console messages and uncaught page errors. |
 | `browser_close` | write | Closes the run's browser. |
+| `browser_hand_over` | write | Gives the open, visible window on its current page to the person; see above. Needs a task. |
 
 There is no script evaluation, file upload or download, or access to the
 user's own Chrome profile. Each call is bounded by the gateway's 30-second
@@ -128,12 +147,14 @@ The process id is read from Chrome itself over that pipe
 - `server/src/__tests__/local-browser.test.ts`: catalog identity and risk,
   sessions (one per run, ownership, run-end and exit cleanup, listener only while
   open), actions and errors, orphan cleanup safety, Chrome environment, saved
-  profiles (one holder, person window deadline and manual close).
+  profiles (one holder, person window deadline and manual close), hand-over
+  (window outlives the run, reports its close once, refuses hidden browsers).
 - `server/src/__tests__/local-browser-connection.test.ts`: real database and
   gateway with a fake launcher: credential-free connection, tool delivery, a
   governed call reaching the run's browser, repeated actions running again,
   closing on run end, the saved profile chosen at setup shared with the sign-in
-  window, refusing public deployments.
+  window, the comment and wake after a hand-over closes, refusing public
+  deployments.
 - `server/src/__tests__/local-browser-chrome.test.ts`: the installed Chrome,
   headless, against a local page: navigate, snapshot, type, click, screenshot,
   console, close and process exit; a single-page app rendering before the first
