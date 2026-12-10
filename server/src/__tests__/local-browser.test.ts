@@ -10,14 +10,14 @@ import { executeLocalBrowserTool } from "../services/connectors/local-browser/cl
 import { LocalBrowserLaunchError, chromeEnvironment } from "../services/connectors/local-browser/launcher.js";
 import { isPlaywrightChromeCommandLine, reapOrphanedLocalBrowsers } from "../services/connectors/local-browser/orphans.js";
 import { localBrowserProfileFor, localBrowserProfileMode } from "../services/connectors/local-browser/profiles.js";
-import { PERSON_WINDOW_LIFETIME_MS, createLocalBrowserSessions } from "../services/connectors/local-browser/sessions.js";
+import { PERSON_WINDOW_LIFETIME_MS, createLocalBrowserSessions, type LocalBrowserSessionsDeps } from "../services/connectors/local-browser/sessions.js";
 import type { LocalServiceRegistryRecord } from "../services/local-service-supervisor.js";
 import { fakeLauncher, fakeProcessRecord } from "./helpers/local-browser.js";
 
 const companyId = "company-a";
 const agentId = "agent-a";
 
-function harness(options: Parameters<typeof fakeLauncher>[0] = {}) {
+function harness(options: Parameters<typeof fakeLauncher>[0] = {}, deps: Partial<LocalBrowserSessionsDeps> = {}) {
   const { launcher, launched } = fakeLauncher(options);
   const processRecord = fakeProcessRecord();
   let listener: ((event: LiveEvent) => void) | null = null;
@@ -32,7 +32,7 @@ function harness(options: Parameters<typeof fakeLauncher>[0] = {}) {
   };
   const sessions = createLocalBrowserSessions({
     launcher, processRecord, subscribe, headless: () => true, screenshotRoot: () => "/tmp/local-browser-test",
-    scheduler, now: () => 1_000_000,
+    scheduler, now: () => 1_000_000, ...deps,
   });
   const runStatus = (runId: string, status: string) => listener?.({
     id: 1, companyId, type: "heartbeat.run.status", createdAt: new Date().toISOString(), payload: { runId, status },
@@ -55,11 +55,18 @@ describe("Local Browser catalog", () => {
 
   it("offers reviewed tools without script evaluation and classifies their risk", () => {
     expect(LOCAL_BROWSER_TOOLS.map(tool => tool.name).sort()).toEqual([
-      "browser_click", "browser_close", "browser_console", "browser_navigate", "browser_screenshot", "browser_snapshot", "browser_type",
+      "browser_click", "browser_close", "browser_console", "browser_hand_over", "browser_navigate", "browser_screenshot", "browser_snapshot", "browser_type",
     ]);
     expect(localBrowserRisk("browser_snapshot")).toBe("read");
     expect(localBrowserRisk("browser_click")).toBe("write");
     expect(localBrowserRisk("browser_evaluate")).toBe("destructive");
+  });
+
+  it("tells agents when the browser is the right tool and that it is not the person's browser", () => {
+    const navigate = LOCAL_BROWSER_TOOLS.find(tool => tool.name === "browser_navigate")!.description;
+    expect(navigate).toContain("To read or search public web pages, use your web fetch or search tools instead");
+    expect(navigate).toContain("not the person's browser");
+    expect(navigate).toContain("cannot leave a page open for them");
   });
 });
 
@@ -133,6 +140,100 @@ describe("Local Browser sessions", () => {
   });
 });
 
+describe("Local Browser hand-over to a person", () => {
+  const owner = { companyId, agentId, runId: "run-1", issueId: "issue-1" };
+  const visible = (onHandoverClosed = vi.fn()) => ({ h: harness({}, { headless: () => false, onHandoverClosed }), onHandoverClosed });
+
+  it("hands the page over through the tool and tells the agent to end its turn", async () => {
+    const { h, onHandoverClosed } = visible();
+    await h.call("browser_navigate", { url: "https://www.example.com/news/1" });
+    const result = await h.call("browser_hand_over", { message: "Te dejo la noticia abierta." }) as Record<string, unknown>;
+    expect(result).toMatchObject({
+      url: "https://www.example.com/news/1", handedOver: true, closesAt: new Date(1_000_000 + PERSON_WINDOW_LIFETIME_MS).toISOString(),
+    });
+    expect(result.next).toContain("in_review");
+    await expect(h.call("browser_snapshot")).rejects.toMatchObject({ details: { code: "local_browser_not_open" } });
+    h.launched[0].exitUnexpectedly();
+    expect(onHandoverClosed).toHaveBeenCalledWith(expect.objectContaining({
+      owner: { companyId, agentId, runId: "run-1", issueId: "issue-1" }, message: "Te dejo la noticia abierta.", reason: "closed",
+    }));
+  });
+
+  it("needs a task to wake the agent on", async () => {
+    const { h } = visible();
+    await h.call("browser_navigate", { url: "https://www.example.com/" }, { issueId: null });
+    await expect(h.call("browser_hand_over", { message: "Sign in." }, { issueId: null }))
+      .rejects.toMatchObject({ status: 409, details: { code: "local_browser_task_required" } });
+    await expect(h.call("browser_hand_over", { message: "" })).rejects.toMatchObject({ details: { code: "local_browser_arguments_invalid" } });
+  });
+
+  it("keeps the window open after the run ends and reports when the person closes it", async () => {
+    const { h, onHandoverClosed } = visible();
+    const session = await h.sessions.acquire(owner, 5_000);
+    await session.browser.page.navigate("http://127.0.0.1:3998/login", 5_000);
+    const handed = await h.sessions.handOver(owner, "Sign in, then close the window.");
+    expect(handed).toEqual({ closesAt: 1_000_000 + PERSON_WINDOW_LIFETIME_MS });
+    expect(h.sessions.current(owner)).toBeNull();
+
+    h.runStatus("run-1", "succeeded");
+    await Promise.resolve();
+    expect(h.launched[0].closed).toBe(false);
+    expect(h.scheduled.get("handover:run-1")?.at).toBe(1_000_000 + PERSON_WINDOW_LIFETIME_MS);
+    expect(h.hasListener()).toBe(false);
+
+    h.launched[0].exitUnexpectedly();
+    expect(onHandoverClosed).toHaveBeenCalledWith({
+      owner, message: "Sign in, then close the window.", url: "http://127.0.0.1:3998/login", reason: "closed",
+    });
+    expect(h.scheduled.size).toBe(0);
+    expect(h.sessions.size()).toBe(0);
+    expect(h.processRecord.records.size).toBe(0);
+  });
+
+  it("closes a forgotten window at its deadline and says so", async () => {
+    const { h, onHandoverClosed } = visible();
+    await h.sessions.acquire(owner, 5_000);
+    await h.sessions.handOver(owner, "Read the article.");
+    h.scheduled.get("handover:run-1")!.run();
+    await vi.waitFor(() => expect(onHandoverClosed).toHaveBeenCalledTimes(1));
+    expect(h.launched[0].closed).toBe(true);
+    expect(onHandoverClosed).toHaveBeenCalledWith(expect.objectContaining({ reason: "timed_out" }));
+  });
+
+  it("refuses to hand over a hidden browser or one that is not open", async () => {
+    const h = harness();
+    await expect(h.sessions.handOver(owner, "Sign in.")).rejects.toMatchObject({ code: "local_browser_not_open", status: 409 });
+    await h.sessions.acquire(owner, 5_000);
+    await expect(h.sessions.handOver(owner, "Sign in.")).rejects.toMatchObject({ code: "local_browser_handover_hidden", status: 409 });
+    expect(h.sessions.current(owner)).not.toBeNull();
+  });
+
+  it("holds a saved profile for the person until the window closes, and a shutdown wakes no one", async () => {
+    const { h, onHandoverClosed } = visible();
+    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests") };
+    await h.sessions.acquire(owner, 5_000, { profile });
+    await h.sessions.handOver(owner, "Sign in.");
+    expect(h.sessions.profileState(profile.key)).toEqual({ state: "person", closesAt: new Date(1_000_000 + PERSON_WINDOW_LIFETIME_MS).toISOString() });
+    await expect(h.sessions.acquire({ ...owner, runId: "run-2" }, 5_000, { profile }))
+      .rejects.toThrow("A person has the saved browser profile open");
+
+    await h.sessions.closeAll();
+    expect(h.launched[0].closed).toBe(true);
+    expect(onHandoverClosed).not.toHaveBeenCalled();
+    expect(h.sessions.profileState(profile.key)).toEqual({ state: "closed" });
+  });
+
+  it("lets the Apps panel close a handed-over saved profile like the person would", async () => {
+    const { h, onHandoverClosed } = visible();
+    const profile = { key: "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10", companyId, userDataDir: path.join(os.tmpdir(), "local-browser-handover-tests") };
+    await h.sessions.acquire(owner, 5_000, { profile });
+    await h.sessions.handOver(owner, "Sign in.");
+    expect(await h.sessions.closeForPerson(profile.key)).toBe(true);
+    expect(onHandoverClosed).toHaveBeenCalledWith(expect.objectContaining({ reason: "closed" }));
+    expect(h.sessions.profileState(profile.key)).toEqual({ state: "closed" });
+  });
+});
+
 describe("Local Browser saved profiles", () => {
   const profileRoot = path.join(os.tmpdir(), "local-browser-profile-tests");
   const connectionId = "0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10";
@@ -170,7 +271,7 @@ describe("Local Browser saved profiles", () => {
     const h = harness();
     const result = await h.call("browser_navigate", { url: "http://localhost:3000/" }, {}, { connection: savedConnection }) as Record<string, unknown>;
     expect(result).toMatchObject({ profile: "saved" });
-    expect(result.signIn).toContain("Open sign-in window");
+    expect(result.signIn).toContain("browser_hand_over");
     expect(result.signIn).toContain("never ask for the password");
     expect(h.launched[0].input.userDataDir).toMatch(/0b8f4c7e-6f1e-4c55-9c39-2d2f0b1f9a10$/);
   });
@@ -219,7 +320,7 @@ describe("Local Browser actions", () => {
     const h = harness();
     expect(await h.call("browser_navigate", { url: "http://localhost:3000/login" }))
       .toEqual({ url: "http://localhost:3000/login", title: "Title of http://localhost:3000/login", profile: "fresh",
-        signIn: expect.stringContaining("Sign-ins are lost when this run ends") });
+        signIn: expect.stringContaining("sign-ins are lost when the browser closes") });
     expect(await h.call("browser_snapshot")).toMatchObject({ snapshot: expect.stringContaining("button \"Sign in\""), truncated: false });
     await h.call("browser_type", { selector: "role=textbox[name=\"Email\"]", text: "qa@example.com", submit: true });
     await h.call("browser_click", { selector: "text=Continue" });

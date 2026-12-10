@@ -22,7 +22,12 @@ const selector = z.string().min(1).max(2_048)
 const operations = [
   {
     name: "browser_navigate", risk: "write",
-    description: "Open a URL in this run's browser, starting the browser if needed. Waits for the page to load and returns its URL and title.",
+    description: "Open a URL in this run's Chrome on the computer that runs CorpForge, starting it if needed. Waits for the page to load "
+      + "and returns its URL, title and how sign-ins work here. Use it for pages that need a real browser: local apps you are "
+      + "testing, pages that need JavaScript, clicks, forms or a sign-in. To read or search public web pages, use your web fetch "
+      + "or search tools instead. This is not the person's browser and it closes when your run ends, so you cannot leave a page "
+      + "open for them this way: to give the person a page (to sign in, to read, to check something), call browser_hand_over. "
+      + "Never open the person's own browser with shell commands.",
     schema: z.object({ url: z.string().url().max(8_192).refine(value => /^https?:\/\//i.test(value), "Use an http or https URL.") }).strict(),
   },
   {
@@ -54,6 +59,18 @@ const operations = [
     name: "browser_close", risk: "write",
     description: "Close this run's browser. A fresh profile is deleted; a saved profile keeps its sign-ins and is released for other runs or a person. The browser also closes when the run ends.",
     schema: z.object({}).strict(),
+  },
+  {
+    name: "browser_hand_over", risk: "write",
+    description: "Give this run's open browser window, on its current page, to the person: to sign in, read or check something. "
+      + "The window stays open on the computer that runs CorpForge after your run ends. Then end your turn: if you need the "
+      + "person to act before you can continue, leave the task in_review with a comment saying what to do in the window; "
+      + "CorpForge comments and wakes you when they close it (or after 30 minutes). If they only need the page, you may finish "
+      + "the task. Never ask for passwords.",
+    schema: z.object({
+      message: z.string().trim().min(1).max(1_000)
+        .describe("What the person should do in the window, in their language, for example \"Inicia sesión y cierra la ventana\"."),
+    }).strict(),
   },
 ] as const;
 

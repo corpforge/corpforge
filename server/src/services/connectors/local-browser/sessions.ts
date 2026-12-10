@@ -30,13 +30,28 @@ export interface LocalBrowserProfile {
 
 export type LocalBrowserHolder =
   | { kind: "run"; owner: LocalBrowserOwner }
-  | { kind: "person"; companyId: string; userId: string; closesAt: number };
+  | { kind: "person"; companyId: string; userId: string; closesAt: number }
+  /** A run's window the agent handed to a person; it outlives the run. */
+  | { kind: "handover"; owner: LocalBrowserOwner; message: string; closesAt: number };
+
+/** Why a handed-over window closed, reported once to wake the agent. */
+export interface LocalBrowserHandoverClosed {
+  owner: LocalBrowserOwner;
+  message: string;
+  url: string;
+  reason: "closed" | "timed_out";
+}
 
 export interface LocalBrowserSession {
-  /** Run id for a run's browser; `person:<profile>` for a person's window. */
+  /**
+   * Run id for a run's browser, `handover:<runId>` once handed to a person,
+   * `person:<profile>` for a sign-in window.
+   */
   key: string;
   holder: LocalBrowserHolder;
   profileKey: string | null;
+  /** False when Chrome runs hidden, so no person could use the window. */
+  visible: boolean;
   browser: LaunchedLocalBrowser;
   console: BrowserConsoleEntry[];
   screenshotDirectory: string;
@@ -58,9 +73,15 @@ export interface LocalBrowserSessionsDeps {
   screenshotRoot?: () => string;
   scheduler?: Pick<ReturnType<typeof createWorkScheduler>, "schedule" | "cancel">;
   now?: () => number;
+  /** Called once when a handed-over window closes, unless the server is shutting down. */
+  onHandoverClosed?: (closed: LocalBrowserHandoverClosed) => void;
 }
 
 const personKey = (profileKey: string) => `person:${profileKey}`;
+const handoverKey = (runId: string) => `handover:${runId}`;
+/** Session keys whose window belongs to a person rather than to a live run. */
+const isPersonHeld = (key: string) => key.startsWith("person:") || key.startsWith("handover:");
+type ReleaseReason = "closed" | "timed_out" | "shutdown";
 
 /**
  * Browsers kept in this server process: one per heartbeat run, and at most one
@@ -96,7 +117,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
 
   function updateSubscription() {
     // Only run browsers end with a run; a person's window has its own deadline.
-    const active = [...sessions.keys(), ...launching.keys()].some(key => !key.startsWith("person:"));
+    const active = [...sessions.keys(), ...launching.keys()].some(key => !isPersonHeld(key));
     if (active && !unsubscribe) unsubscribe = subscribe(onLiveEvent);
     if (!active && unsubscribe) { unsubscribe(); unsubscribe = null; }
   }
@@ -113,7 +134,7 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     const holder = profileHolders.get(profile.key);
     if (holder && holder !== key) {
       // Agents read this in a tool result; a person reads it in the Apps panel.
-      const message = holder.startsWith("person:")
+      const message = isPersonHeld(holder)
         ? "A person has the saved browser profile open. Continue other work and try again after they close the window."
         : key.startsWith("person:")
           ? "An agent run is using the saved browser profile. Open the sign-in window after the run finishes."
@@ -130,11 +151,12 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   async function launch(key: string, holder: LocalBrowserHolder, profile: LocalBrowserProfile | null,
     timeoutMs: number, forceHeaded: boolean): Promise<LocalBrowserSession> {
     if (profile) await fs.mkdir(profile.userDataDir, { recursive: true });
+    const hidden = forceHeaded ? false : headless();
     const browser = await deps.launcher.launch({
-      headless: forceHeaded ? false : headless(), timeoutMs, ...(profile ? { userDataDir: profile.userDataDir } : {}),
+      headless: hidden, timeoutMs, ...(profile ? { userDataDir: profile.userDataDir } : {}),
     });
     const session: LocalBrowserSession = {
-      key, holder, profileKey: profile?.key ?? null, browser, console: [], screenshotCount: 0,
+      key, holder, profileKey: profile?.key ?? null, visible: !hidden, browser, console: [], screenshotCount: 0,
       screenshotDirectory: path.join(screenshotRoot(), holder.kind === "run" ? holder.owner.runId : key.replace(":", "-")),
     };
     browser.onConsole((entry) => {
@@ -142,16 +164,19 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
       if (session.console.length > MAX_CONSOLE_ENTRIES) session.console.splice(0, session.console.length - MAX_CONSOLE_ENTRIES);
     });
     browser.onExit(() => {
-      if (sessions.get(key) !== session) return;
-      sessions.delete(key);
-      releaseProfile(session.profileKey, key);
-      scheduler.cancel(key);
-      void forgetProcess(key);
+      // The key changes when a run hands its window to a person.
+      const current = session.key;
+      if (sessions.get(current) !== session) return;
+      sessions.delete(current);
+      releaseProfile(session.profileKey, current);
+      scheduler.cancel(current);
+      void forgetProcess(current);
       updateSubscription();
+      reportHandoverClosed(session, "closed");
     });
     if (browser.pid) {
-      const companyId = holder.kind === "run" ? holder.owner.companyId : holder.companyId;
-      const runId = holder.kind === "run" ? holder.owner.runId : key;
+      const companyId = holder.kind === "person" ? holder.companyId : holder.owner.companyId;
+      const runId = holder.kind === "person" ? key : holder.owner.runId;
       try { registryKeys.set(key, await processRecord.record({ runId, companyId, pid: browser.pid })); }
       catch { /* The browser still works; only crash recovery loses this record. */ }
     }
@@ -210,8 +235,22 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     return session;
   }
 
-  /** Closes a browser by its session key. Closing an absent browser is not an error. */
-  async function release(key: string): Promise<boolean> {
+  function reportHandoverClosed(session: LocalBrowserSession, reason: ReleaseReason, url = safeUrl(session)) {
+    if (session.holder.kind !== "handover" || reason === "shutdown" || !deps.onHandoverClosed) return;
+    try {
+      deps.onHandoverClosed({ owner: session.holder.owner, message: session.holder.message, url, reason });
+    } catch { /* Reporting must never keep a window from closing. */ }
+  }
+
+  function safeUrl(session: LocalBrowserSession): string {
+    try { return session.browser.page.url(); } catch { return ""; }
+  }
+
+  /**
+   * Closes a browser by its session key. Closing an absent browser is not an
+   * error. A handed-over window reports why it closed, except at shutdown.
+   */
+  async function release(key: string, reason: ReleaseReason = "closed"): Promise<boolean> {
     launching.delete(key);
     const session = sessions.get(key);
     sessions.delete(key);
@@ -220,9 +259,42 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     else for (const [profileKey, holder] of profileHolders) if (holder === key) profileHolders.delete(profileKey);
     updateSubscription();
     if (!session) return false;
+    const url = safeUrl(session);
     try { await session.browser.close(); }
-    finally { await forgetProcess(key); }
+    finally {
+      await forgetProcess(key);
+      reportHandoverClosed(session, reason, url);
+    }
     return true;
+  }
+
+  /**
+   * Hands the run's open, visible window to a person. It stays open after the
+   * run ends, holds a saved profile like a sign-in window, and closes when the
+   * person closes it or at its deadline; either reports once so the agent can
+   * be woken. The run can start a new browser afterwards.
+   */
+  async function handOver(owner: LocalBrowserOwner, message: string): Promise<{ closesAt: number }> {
+    const session = sessions.get(owner.runId);
+    if (!session) throw new LocalBrowserSessionError("No browser is open for this run. Call browser_navigate first.", 409, "local_browser_not_open");
+    assertSameOwner(session, owner);
+    if (!session.visible) {
+      throw new LocalBrowserSessionError(
+        "This browser runs hidden on the computer that runs CorpForge, so a person cannot use it. Tell the person what you need in the task instead.",
+        409, "local_browser_handover_hidden");
+    }
+    const key = handoverKey(owner.runId);
+    const closesAt = now() + PERSON_WINDOW_LIFETIME_MS;
+    sessions.delete(owner.runId);
+    session.key = key;
+    session.holder = { kind: "handover", owner, message, closesAt };
+    sessions.set(key, session);
+    if (session.profileKey) profileHolders.set(session.profileKey, key);
+    const registryKey = registryKeys.get(owner.runId);
+    if (registryKey) { registryKeys.delete(owner.runId); registryKeys.set(key, registryKey); }
+    scheduler.schedule(key, closesAt, () => { void release(key, "timed_out").catch(() => undefined); });
+    updateSubscription();
+    return { closesAt };
   }
 
   /**
@@ -237,21 +309,23 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
     if (pending) return pending;
     const closesAt = now() + PERSON_WINDOW_LIFETIME_MS;
     const session = await start(key, { kind: "person", companyId: profile.companyId, userId, closesAt }, profile, timeoutMs, true);
-    scheduler.schedule(key, closesAt, () => { void release(key).catch(() => undefined); });
+    scheduler.schedule(key, closesAt, () => { void release(key, "timed_out").catch(() => undefined); });
     return session;
   }
 
   function profileState(profileKey: string): { state: "closed" } | { state: "person"; closesAt: string } | { state: "run" } {
     const holder = profileHolders.get(profileKey);
     if (!holder) return { state: "closed" };
-    if (!holder.startsWith("person:")) return { state: "run" };
+    if (!isPersonHeld(holder)) return { state: "run" };
     const session = sessions.get(holder);
-    if (session?.holder.kind === "person") return { state: "person", closesAt: new Date(session.holder.closesAt).toISOString() };
+    if (session && session.holder.kind !== "run") return { state: "person", closesAt: new Date(session.holder.closesAt).toISOString() };
     return { state: "person", closesAt: new Date(now() + PERSON_WINDOW_LIFETIME_MS).toISOString() };
   }
 
+  /** Closes the person's window on a saved profile: a sign-in window or a handed-over one. */
   async function closeForPerson(profileKey: string): Promise<boolean> {
-    return release(personKey(profileKey));
+    const holder = profileHolders.get(profileKey);
+    return release(holder && isPersonHeld(holder) ? holder : personKey(profileKey), "closed");
   }
 
   async function nextScreenshotPath(session: LocalBrowserSession): Promise<string> {
@@ -261,11 +335,11 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
   }
 
   async function closeAll(): Promise<void> {
-    await Promise.allSettled([...new Set([...sessions.keys(), ...launching.keys()])].map(key => release(key)));
+    await Promise.allSettled([...new Set([...sessions.keys(), ...launching.keys()])].map(key => release(key, "shutdown")));
   }
 
   return {
-    acquire, current, release, closeAll, nextScreenshotPath, openForPerson, closeForPerson, profileState,
+    acquire, current, release, closeAll, nextScreenshotPath, openForPerson, closeForPerson, profileState, handOver,
     /** Number of open or starting browsers; for tests and diagnostics. */
     size: () => sessions.size + launching.size,
   };

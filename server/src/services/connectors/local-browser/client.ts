@@ -6,7 +6,8 @@ import { isLocalBrowserConnection, isLocalBrowserToolName, parseLocalBrowserArgu
 import { LocalBrowserLaunchError, playwrightChromeLauncher } from "./launcher.js";
 import { localBrowserProfileFor } from "./profiles.js";
 import {
-  LocalBrowserSessionError, createLocalBrowserSessions, type LocalBrowserOwner, type LocalBrowserSession, type LocalBrowserSessions,
+  LocalBrowserSessionError, createLocalBrowserSessions, type LocalBrowserHandoverClosed, type LocalBrowserOwner, type LocalBrowserSession,
+  type LocalBrowserSessions,
 } from "./sessions.js";
 
 const MAX_SNAPSHOT_CHARS = 60_000;
@@ -21,9 +22,18 @@ function configuredDeploymentExposure(): DeploymentExposure {
 }
 
 let defaultSessions: LocalBrowserSessions | null = null;
+let handoverListener: ((closed: LocalBrowserHandoverClosed) => void) | null = null;
 export function localBrowserSessions(): LocalBrowserSessions {
-  defaultSessions ??= createLocalBrowserSessions({ launcher: playwrightChromeLauncher() });
+  defaultSessions ??= createLocalBrowserSessions({
+    launcher: playwrightChromeLauncher(),
+    onHandoverClosed: (closed) => handoverListener?.(closed),
+  });
   return defaultSessions;
+}
+
+/** Registers what happens when a handed-over window closes; set once at server start. */
+export function onLocalBrowserHandoverClosed(listener: ((closed: LocalBrowserHandoverClosed) => void) | null): void {
+  handoverListener = listener;
 }
 
 /** Closes every open browser; called when the server shuts down. */
@@ -76,12 +86,11 @@ async function pageState(session: LocalBrowserSession, timeoutMs: number) {
  */
 const SIGN_IN_GUIDANCE = {
   saved: "This connection keeps sign-ins in a saved Chrome profile on the computer that runs CorpForge. "
-    + "If a site needs a sign-in that only a person can do, never ask for the password. Call browser_close, then ask a person "
-    + "to open Apps > Local Browser > Open sign-in window, sign in and close that window, and wait for their answer before "
-    + "trying again. One run or one person uses the profile at a time.",
-  fresh: "This connection uses a fresh Chrome profile. Sign-ins are lost when this run ends. If a site needs a sign-in that "
-    + "only a person can do, never ask for the password. Ask a connection manager to reconnect Local Browser with a saved "
-    + "profile and sign in through Apps > Local Browser > Open sign-in window.",
+    + "If a site needs a sign-in that only a person can do, never ask for the password: open the sign-in page and call "
+    + "browser_hand_over so the person signs in there and closes the window; you are woken afterwards, already signed in.",
+  fresh: "This connection uses a fresh Chrome profile, so sign-ins are lost when the browser closes. If a site needs a "
+    + "sign-in that only a person can do, never ask for the password. Ask a connection manager to switch Local Browser to a "
+    + "saved profile so a sign-in lasts; browser_hand_over can still give the person this window for one-off checks.",
 } as const;
 
 export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sessions: LocalBrowserSessions = localBrowserSessions()) {
@@ -151,6 +160,22 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
       case "browser_close":
         sessions.current(owner);
         return { closed: await sessions.release(owner.runId) };
+      case "browser_hand_over": {
+        if (!owner.issueId) {
+          throw failure(409, "local_browser_task_required", "Handing the browser to a person needs a task to wake you on. Use it from a task.");
+        }
+        const session = open();
+        const page = await pageState(session, remaining());
+        const { closesAt } = await sessions.handOver(owner, String(args.message));
+        return {
+          ...page,
+          handedOver: true,
+          closesAt: new Date(closesAt).toISOString(),
+          next: "The window is now the person's and stays open after your run. If you need them to act before you continue, "
+            + "end your turn now with the task in_review and a comment saying what to do in the window; CorpForge comments "
+            + "and wakes you when they close it. If they only need the page, you may finish the task. Do not wait in this run.",
+        };
+      }
     }
   } catch (error) {
     throw actionFailure(error);

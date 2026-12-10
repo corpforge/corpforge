@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
-import { activityLog, agents, applyPendingMigrations, companies, companyMemberships, connectionGrants, createDb, ensurePostgresDatabase,
+import { activityLog, agents, applyPendingMigrations, issueComments, companies, companyMemberships, connectionGrants, createDb, ensurePostgresDatabase,
   heartbeatRuns, issueThreadInteractions, issues } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { fakeLauncher } from "./helpers/local-browser.js";
@@ -26,6 +26,7 @@ const { localBrowserSessions, openLocalBrowserWindow, closeLocalBrowserWindow, l
 const { localBrowserProfileDirectory } = await import("../services/connectors/local-browser/profiles.js");
 const { connectionIntentService } = await import("../services/connection-intents.js");
 const { toolAccessRoutes } = await import("../routes/tool-access.js");
+const { wakeAfterLocalBrowserHandover } = await import("../services/connectors/local-browser/handover-wake.js");
 const { errorHandler } = await import("../middleware/error-handler.js");
 const { resolveNativeRuntimeMcpSnapshot } = await import("../services/native-runtime/runtime-context.js");
 const { buildCorpforgeRuntimeMcpServers } = await import("../services/heartbeat/run-preparation.js");
@@ -203,6 +204,30 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
     await expect(openLocalBrowserWindow({ connection, userId: actor.actorId, deploymentExposure: "public" }))
       .rejects.toMatchObject({ status: 403 });
     expect(f.launched).toHaveLength(0);
+  }, 30000);
+
+  it("comments and wakes the waiting agent when a handed-over window closes, and leaves a finished task alone", async () => {
+    const f = await fixture();
+    const wakeup = vi.fn(async () => null);
+    const owner = { companyId: f.company.id, agentId: f.agent.id, runId: f.run.id, issueId: f.issue.id };
+    await db.update(issues).set({ status: "in_review" }).where(eq(issues.id, f.issue.id));
+    await wakeAfterLocalBrowserHandover(db, { wakeup } as never, { owner, message: "Sign in.", url: "http://127.0.0.1:3998/login", reason: "closed" });
+
+    const comments = await db.select().from(issueComments).where(eq(issueComments.issueId, f.issue.id));
+    expect(comments).toHaveLength(1);
+    expect(comments[0]).toMatchObject({ authorType: "system" });
+    expect(comments[0].body).toContain("The person closed the browser window you handed over");
+    expect(wakeup).toHaveBeenCalledWith(f.agent.id, expect.objectContaining({
+      reason: "issue_commented",
+      payload: expect.objectContaining({ issueId: f.issue.id, commentId: comments[0].id }),
+      issueStateGuard: { statuses: ["in_progress", "in_review"], assigneeAgentId: f.agent.id },
+    }));
+
+    wakeup.mockClear();
+    await db.update(issues).set({ status: "done" }).where(eq(issues.id, f.issue.id));
+    await wakeAfterLocalBrowserHandover(db, { wakeup } as never, { owner, message: "Read it.", url: "", reason: "timed_out" });
+    expect(wakeup).not.toHaveBeenCalled();
+    expect(await db.select().from(issueComments).where(eq(issueComments.issueId, f.issue.id))).toHaveLength(1);
   }, 30000);
 
   it("refuses every action on a public deployment before starting a browser", async () => {

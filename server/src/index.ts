@@ -40,7 +40,8 @@ import { registerEnvironmentCleanupWork } from "./services/environment-cleanup-w
 import { loginCleanupSchedule } from "./services/login-cleanup-state.js";
 import { registerLoginCleanupWork } from "./services/login-cleanup-work.js";
 import { timeStartupRecovery } from "./startup-recovery-timing.js";
-import { closeLocalBrowsers } from "./services/connectors/local-browser/client.js";
+import { closeLocalBrowsers, onLocalBrowserHandoverClosed } from "./services/connectors/local-browser/client.js";
+import { wakeAfterLocalBrowserHandover } from "./services/connectors/local-browser/handover-wake.js";
 import { reapOrphanedLocalBrowsers } from "./services/connectors/local-browser/orphans.js";
 import { runtimeAssetRetention } from "./services/native-runtime/runtime-asset-retention.js";
 import { skillPackageWork } from "./services/skill-package-work.js";
@@ -942,6 +943,11 @@ async function startServerWithDatabaseTeardown(
     ? heartbeatService(db as any, { pluginWorkerManager })
     : null;
   const accountingHeartbeat = heartbeat ?? heartbeatService(db as any, { pluginWorkerManager });
+  // A browser window an agent handed to a person wakes that agent when it closes.
+  onLocalBrowserHandoverClosed((closed) => {
+    void wakeAfterLocalBrowserHandover(db as any, accountingHeartbeat, closed)
+      .catch(err => logger.warn({ err, runId: closed.owner.runId }, "failed to wake agent after a local browser hand-over closed"));
+  });
   const decisionServiceOptions = {
     wakeOriginAgent: createDecisionWakeOriginAgent(heartbeat?.wakeup ?? null),
   };
