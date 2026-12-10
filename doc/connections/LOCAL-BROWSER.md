@@ -50,9 +50,11 @@ panel also says how runs share the profile and lists its exclusive sites.
   run's browser sees one of its sign-in cookies (`httpOnly`) change value,
   because such a site may sign the person out when an older copy is used again.
   A person signing in again is not counted. The first rotation is only seen
-  after it happens, so list sensitive sites up front. Opening, clicking or
-  typing into a page on an exclusive site that another browser holds returns
-  `local_browser_site_busy` (409).
+  after it happens, so list sensitive sites up front. Opening a page on an
+  exclusive site that another browser holds returns `local_browser_site_busy`
+  (409) before the page is requested. When a redirect, a click or typing lands
+  on such a site, the site was already reached, and the call returns
+  `local_browser_site_busy_after_action` (409).
 - **One at a time** (`sharing: one`): one run or person holds the whole
   profile, as before; others get `local_browser_profile_busy` (409).
 - **Waiting is a wake, not a poll.** A busy reply tells the agent to continue
@@ -61,6 +63,15 @@ panel also says how runs share the profile and lists its exclusive sites.
   and wakes it once (`local_browser.profile_free`), while the agent still holds
   the task. Waiting runs live in the server process: a restart closes every
   browser and wakes the waiting agents at shutdown.
+- **Repeating a refused call.** The gateway keeps a fence in recovery runs: a
+  write that failed in an earlier run of the task has an uncertain outcome and
+  is not repeated. The connection declares `refusalCodes` in the native
+  provider contract: codes it returns only when it refused before Chrome or a
+  site was touched (busy, no browser open, invalid arguments, and similar). The
+  gateway records those codes on the invocation, and the fence lets a recovery
+  run repeat such a call. Every other failure, including
+  `local_browser_site_busy_after_action` and any error page a site returns,
+  keeps the fence.
 - **Upgrade.** A connection saved by an earlier release has a Chrome profile
   folder and no `corpforge-session.enc`. Its first browser reads that folder's
   sign-ins once, with Chrome hidden, and saves them; Chrome already using the

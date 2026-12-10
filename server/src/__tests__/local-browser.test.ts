@@ -7,7 +7,7 @@ import { nativeProviderCatalogFor } from "../services/native-provider-catalogs.j
 import {
   LOCAL_BROWSER_CONNECTION_URL, LOCAL_BROWSER_METHOD, LOCAL_BROWSER_SLUG, LOCAL_BROWSER_TOOLS, isLocalBrowserConnection, localBrowserRisk,
 } from "../services/connectors/local-browser/catalog.js";
-import { executeLocalBrowserTool, removeLocalBrowserProfile } from "../services/connectors/local-browser/client.js";
+import { executeLocalBrowserTool, LOCAL_BROWSER_REFUSAL_CODES, removeLocalBrowserProfile } from "../services/connectors/local-browser/client.js";
 import { LocalBrowserLaunchError, chromeEnvironment } from "../services/connectors/local-browser/launcher.js";
 import { isPlaywrightChromeCommandLine, reapOrphanedLocalBrowsers } from "../services/connectors/local-browser/orphans.js";
 import { localBrowserExclusiveSites, localBrowserProfileFor, localBrowserProfileMode, localBrowserSharing } from "../services/connectors/local-browser/profiles.js";
@@ -333,7 +333,10 @@ describe("Local Browser saved profiles", () => {
     await h.call("browser_navigate", { url: "https://news.test/" }, { runId: "run-2" }, { connection });
     await h.sessions.current(run("run-2", "issue-1"))!.browser.page.navigate("https://bank.test/after-click", 1_000);
     await expect(h.call("browser_click", { selector: "a" }, { runId: "run-2" }, { connection }))
-      .rejects.toMatchObject({ details: { code: "local_browser_site_busy" } });
+      .rejects.toMatchObject({ details: { code: "local_browser_site_busy_after_action" } });
+    // The click already reached the site, so this is not a refusal a recovery run may repeat.
+    expect(LOCAL_BROWSER_REFUSAL_CODES).toContain("local_browser_site_busy");
+    expect(LOCAL_BROWSER_REFUSAL_CODES).not.toContain("local_browser_site_busy_after_action");
     expect(await h.sessions.exclusiveSites(localBrowserProfileFor(connection, () => profileRoot)!))
       .toEqual({ listed: ["bank.test"], detected: [] });
   });

@@ -94,6 +94,29 @@ async function pageState(session: LocalBrowserSession, timeoutMs: number) {
  * Returned with each navigation so an agent that meets a sign-in page knows
  * whether a person's sign-in would last and how that person signs in.
  */
+/** Codes returned only when an action was refused before Chrome or a site was
+ * touched. A recovery run may repeat such a call; every other failure keeps the
+ * gateway's uncertain-outcome fence. */
+export const LOCAL_BROWSER_REFUSAL_CODES = [
+  "local_browser_site_busy", "local_browser_profile_busy", "local_browser_not_open",
+  "local_browser_arguments_invalid", "local_browser_run_required", "local_browser_task_required",
+  "local_browser_public_deployment", "local_browser_connection_not_found", "local_browser_tool_not_found",
+  "local_browser_session_unreadable",
+] as const;
+
+/** After a navigation, click or typing the page may already be on an exclusive
+ * site another browser holds. The site was reached, so this is not a refusal. */
+function claimSiteAfterAction(sessions: LocalBrowserSessions, owner: Parameters<LocalBrowserSessions["claimSite"]>[0], url: string) {
+  try {
+    sessions.claimSite(owner, url);
+  } catch (error) {
+    if (error instanceof LocalBrowserSessionError && error.code === "local_browser_site_busy") {
+      throw failure(error.status, "local_browser_site_busy_after_action", error.message);
+    }
+    throw error;
+  }
+}
+
 const SIGN_IN_GUIDANCE = {
   saved: "This connection keeps sign-ins in a saved profile on the computer that runs CorpForge, and other runs may use it "
     + "at the same time. If a site needs a sign-in that only a person can do, never ask for the password: open the sign-in "
@@ -137,7 +160,7 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
         sessions.claimSite(owner, String(args.url));
         await session.browser.page.navigate(String(args.url), remaining());
         // A redirect can land on an exclusive site too.
-        sessions.claimSite(owner, session.browser.page.url());
+        claimSiteAfterAction(sessions, owner, session.browser.page.url());
         const mode = profile ? "saved" : "fresh";
         return { ...await pageState(session, remaining()), profile: mode, signIn: SIGN_IN_GUIDANCE[mode] };
       }
@@ -153,14 +176,14 @@ export async function executeLocalBrowserTool(input: LocalBrowserToolInput, sess
       case "browser_click": {
         const session = open();
         await session.browser.page.click(String(args.selector), remaining());
-        sessions.claimSite(owner, session.browser.page.url());
+        claimSiteAfterAction(sessions, owner, session.browser.page.url());
         return pageState(session, remaining());
       }
       case "browser_type": {
         const session = open();
         await session.browser.page.fill(String(args.selector), String(args.text), remaining());
         if (args.submit === true) await session.browser.page.pressEnter(String(args.selector), remaining());
-        sessions.claimSite(owner, session.browser.page.url());
+        claimSiteAfterAction(sessions, owner, session.browser.page.url());
         return pageState(session, remaining());
       }
       case "browser_screenshot": {

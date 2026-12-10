@@ -6,7 +6,7 @@ import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { activityLog, agents, applyPendingMigrations, issueComments, companies, companyMemberships, connectionGrants, createDb, ensurePostgresDatabase,
-  heartbeatRuns, issueThreadInteractions, issues } from "@corpforge/db";
+  heartbeatRuns, issueThreadInteractions, issues, toolInvocations } from "@corpforge/db";
 import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
 import { fakeLauncher } from "./helpers/local-browser.js";
 
@@ -127,6 +127,15 @@ const actor = { actorType: "user" as const, actorId: "local-browser-reviewer" };
       gatewayPublicId: new URL(servers[0].url).pathname.split("/").at(-1)!, bearerToken: servers[0].token! });
     const found = await assigned.execute({ tool: "corpforge_search_assigned_tools", arguments: { query: "browser navigate" } }) as { tools: Array<{ name: string }> };
     expect(found.tools.map(tool => tool.name).join(" ")).toContain("browser_navigate");
+  }, 30000);
+
+  it("records a refusal before acting with the browser's own code, so a recovery run may repeat it", async () => {
+    const f = await fixture();
+    await expect(f.call("browser_click", { selector: "a" }))
+      .rejects.toMatchObject({ status: 409, reasonCode: "local_browser_not_open" });
+    const [row] = await db.select().from(toolInvocations).where(eq(toolInvocations.runId, f.run.id));
+    expect(row).toMatchObject({ status: "failed", errorCode: "local_browser_not_open" });
+    expect(f.launched).toHaveLength(0);
   }, 30000);
 
   it("runs a repeated browser action again instead of replaying the earlier result", async () => {
