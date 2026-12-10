@@ -7,7 +7,9 @@
     "developer"
   ],
   "featured": false,
-  "urlPatterns": [],
+  "urlPatterns": [
+    "https://local-browser.corpforge.invalid/*"
+  ],
   "methods": [
     {
       "key": "this-computer",
