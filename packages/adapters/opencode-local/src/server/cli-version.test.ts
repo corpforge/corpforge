@@ -1,6 +1,6 @@
 import * as serverUtils from "@corpforge/adapter-utils/server-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { detectOpenCodeCliVersion, resetOpenCodeCliVersionCacheForTests } from "./cli-version.js";
+import { detectOpenCodeCliVersion, parseOpenCodeCliVersion, resetOpenCodeCliVersionCacheForTests } from "./cli-version.js";
 
 const result = (overrides: Partial<serverUtils.RunProcessResult>): serverUtils.RunProcessResult => ({
   exitCode: 0,
@@ -40,5 +40,18 @@ describe("detectOpenCodeCliVersion cache", () => {
     await detectOpenCodeCliVersion(probe);
     await expect(detectOpenCodeCliVersion(probe)).resolves.toMatchObject({ major: 1 });
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("parseOpenCodeCliVersion", () => {
+  it("reads a version that a colour-forcing environment printed with ANSI codes", () => {
+    // `opencode --version` under FORCE_COLOR, as the CorpForge server spawns it.
+    const coloured = "\u001b[1mopencode\u001b[0m \u001b[2mv\u001b[0m\u001b[1m2.3.0\u001b[0m\n";
+
+    expect(parseOpenCodeCliVersion(coloured)).toEqual({ version: "2.3.0", major: 2, minor: 3, patch: 0 });
+  });
+
+  it.each(["opencode v2.3.0", "1.18.34", "opencode 1.18.34"])("reads %s", (output) => {
+    expect(parseOpenCodeCliVersion(output)).not.toBeNull();
   });
 });
