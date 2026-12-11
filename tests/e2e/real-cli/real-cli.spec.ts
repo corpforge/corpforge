@@ -168,6 +168,28 @@ async function runSummary(request: APIRequestContext, companyId: string) {
   );
 }
 
+/** The adapter's own environment checks, with every configured secret value removed. */
+async function environmentChecks(
+  request: APIRequestContext,
+  companyId: string,
+  adapterType: string,
+  adapterConfig: Record<string, unknown>,
+) {
+  const response = await request.post(`/api/companies/${companyId}/adapters/${adapterType}/test-environment`, {
+    data: { adapterConfig, runner: "legacy" },
+  });
+  let text = response.ok()
+    ? JSON.stringify(((await response.json()).checks ?? []).map((check: Record<string, unknown>) => ({
+      code: check.code, level: check.level, message: check.message, hint: check.hint, detail: check.detail,
+    })), null, 1)
+    : `${response.status()} ${await response.text()}`;
+  const env = (adapterConfig.env ?? {}) as Record<string, string>;
+  for (const value of Object.values(env)) {
+    if (typeof value === "string" && value.length >= 8) text = text.split(value).join("[redacted]");
+  }
+  return text;
+}
+
 for (const adapter of ADAPTERS) {
   test(`${adapter.key}: the real CLI verifies its agent and finishes an assigned task`, async ({ request }) => {
     test.skip(
@@ -208,7 +230,8 @@ for (const adapter of ADAPTERS) {
         (agent) => agent.lifecycleState === "ready",
         5 * 60_000,
         async (agent) =>
-          `Agent never became ready: state=${agent.lifecycleState} error=${agent.lifecycleError ?? "none"}`,
+          `Agent never became ready: state=${agent.lifecycleState} error=${agent.lifecycleError ?? "none"}\n` +
+          `Adapter checks: ${await environmentChecks(request, company.id, adapter.adapterType, { ...adapterConfig, cwd })}`,
       );
 
       const marker = `REAL-CLI-${randomUUID().slice(0, 8)}`;
