@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { AdapterExecutionTarget } from "@corpforge/adapter-utils/execution-target";
+import { asRemotePath, localRemoteCommand, localShellEnv } from "@corpforge/adapter-utils/test-support/local-shell";
 import { afterEach, describe, expect, it } from "vitest";
 import { prepareCompatibleClaudeCommand } from "./sandbox-cli-version.js";
 
@@ -15,13 +16,16 @@ afterEach(async () => {
 });
 
 async function fixture(version: string, installer = "success") {
-  const root = await mkdtemp(path.join(tmpdir(), "claude-version-fixture-"));
+  // The fixture stands in for a Linux sandbox, so its paths are POSIX paths.
+  const root = asRemotePath(await mkdtemp(path.join(tmpdir(), "claude-version-fixture-")));
   roots.push(root);
-  const versionFile = path.join(root, "version");
-  const receipt = path.join(root, "install-receipt");
+  const versionFile = path.posix.join(root, "version");
+  const receipt = path.posix.join(root, "install-receipt");
   await writeFile(versionFile, version);
-  await writeFile(path.join(root, "claude"), '#!/bin/sh\nif test -f "$0.version"; then cat "$0.version"; else cat "$VERSION_FILE"; fi\n', { mode: 0o700 });
-  await writeFile(path.join(root, "npm"), [
+  await writeFile(path.posix.join(root, "claude"), '#!/bin/sh\nif test -f "$0.version"; then cat "$0.version"; else cat "$VERSION_FILE"; fi\n', { mode: 0o700 });
+  // A local target starts `claude` without a shell, and Windows cannot start a `#!` script.
+  if (process.platform === "win32") await writeFile(path.posix.join(root, "claude.cmd"), '@type "%VERSION_FILE%"\r\n');
+  await writeFile(path.posix.join(root, "npm"), [
     "#!/bin/sh",
     'printf "%s\\n" "$*" > "$INSTALL_RECEIPT"',
     'test "$INSTALLER_RESULT" != fail || exit 1',
@@ -32,7 +36,7 @@ async function fixture(version: string, installer = "success") {
     'printf "%s\\n" "${5##*@}" > "$4/bin/claude.version"',
     'chmod 700 "$4/bin/claude"',
   ].join("\n"), { mode: 0o700 });
-  const env = { PATH: `${root}:${process.env.PATH}`, VERSION_FILE: versionFile, INSTALL_RECEIPT: receipt, INSTALLER_RESULT: installer, SOURCE_CLAUDE: path.join(root, "claude") };
+  const env = { PATH: `${root}${path.delimiter}${process.env.PATH}`, VERSION_FILE: versionFile, INSTALL_RECEIPT: receipt, INSTALLER_RESULT: installer, SOURCE_CLAUDE: path.posix.join(root, "claude") };
   const target: AdapterExecutionTarget = {
     kind: "remote", transport: "sandbox", providerKey: "fixture", remoteCwd: root,
     runner: {
@@ -43,8 +47,10 @@ async function fixture(version: string, installer = "success") {
           if (installer == "throw") throw new Error("registry-secret");
         }
         try {
-          const result = await runFile(input.command, input.args ?? [], {
-            cwd: input.cwd ?? root, env: { ...process.env, ...env, ...input.env }, timeout: input.timeoutMs,
+          // The sandbox starts `#!/bin/sh` scripts; on Windows the Git shell does.
+          const call = localRemoteCommand(input.command, input.args ?? []);
+          const result = await runFile(call.command, call.args, {
+            cwd: input.cwd ?? root, env: { ...process.env, ...localShellEnv, ...env, ...input.env }, timeout: input.timeoutMs,
           });
           return { ...result, exitCode: 0, signal: null, timedOut: false, pid: null, startedAt };
         } catch (error) {
@@ -61,9 +67,9 @@ async function fixture(version: string, installer = "success") {
 describe("managed sandbox Claude CLI compatibility", () => {
   it("updates an existing outdated CLI to the exact required version and verifies it", async () => {
     const { input, receipt } = await fixture("2.1.263");
-    expect(await prepareCompatibleClaudeCommand(input)).toMatchObject({ version: "2.1.280", command: path.join(input.cwd, ".corpforge-runtime/claude-cli/2.1.280/bin/claude"), check: { code: "claude_runtime_prepared", level: "info" } });
+    expect(await prepareCompatibleClaudeCommand(input)).toMatchObject({ version: "2.1.280", command: path.posix.join(input.cwd, ".corpforge-runtime/claude-cli/2.1.280/bin/claude"), check: { code: "claude_runtime_prepared", level: "info" } });
     expect(await readFile(path.join(input.cwd, "version"), "utf8")).toBe("2.1.263");
-    expect((await readFile(receipt, "utf8")).trim()).toBe(`install --global --prefix ${path.join(input.cwd, ".corpforge-runtime/claude-cli/2.1.280")} @anthropic-ai/claude-code@2.1.280`);
+    expect((await readFile(receipt, "utf8")).trim()).toBe(`install --global --prefix ${path.posix.join(input.cwd, ".corpforge-runtime/claude-cli/2.1.280")} @anthropic-ai/claude-code@2.1.280`);
   });
 
   it.each(["2.1.280", "2.1.286"])("keeps a compatible CLI %s without installing", async version => {
@@ -75,7 +81,7 @@ describe("managed sandbox Claude CLI compatibility", () => {
   it.each(["fail", "unchanged"])("preserves the failed version gate after an installer result of %s", async installer => {
     const { input, receipt } = await fixture("2.1.263", installer);
     expect(await prepareCompatibleClaudeCommand(input)).toMatchObject({ command: "claude", version: "2.1.263", check: { code: "claude_runtime_preparation_failed", level: "warn" } });
-    expect((await readFile(receipt, "utf8")).trim()).toBe(`install --global --prefix ${path.join(input.cwd, ".corpforge-runtime/claude-cli/2.1.280")} @anthropic-ai/claude-code@2.1.280`);
+    expect((await readFile(receipt, "utf8")).trim()).toBe(`install --global --prefix ${path.posix.join(input.cwd, ".corpforge-runtime/claude-cli/2.1.280")} @anthropic-ai/claude-code@2.1.280`);
   });
 
   it.each([
@@ -96,7 +102,7 @@ describe("managed sandbox Claude CLI compatibility", () => {
 
   it("does not replace a caller's custom command", async () => {
     const { input, receipt } = await fixture("2.1.263");
-    expect(await prepareCompatibleClaudeCommand({ ...input, command: path.join(input.cwd, "claude") })).toEqual({ command: path.join(input.cwd, "claude"), version: "2.1.263" });
+    expect(await prepareCompatibleClaudeCommand({ ...input, command: path.posix.join(input.cwd, "claude") })).toEqual({ command: path.posix.join(input.cwd, "claude"), version: "2.1.263" });
     await expect(readFile(receipt)).rejects.toMatchObject({ code: "ENOENT" });
   });
 

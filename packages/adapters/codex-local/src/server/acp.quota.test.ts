@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { withForeignAcpxRuntime } from "@corpforge/adapter-utils/test-support/acpx-runtime";
 import { afterEach, expect, it } from "vitest";
 import { classifyCodexTerminalSessionFailure, createCodexAcpExecutor } from "./acp.js";
 import type { AcpxEngineExecutorOptions } from "@corpforge/adapter-utils/acpx-engine/execute";
@@ -60,7 +61,7 @@ it.each([
 ])("waits for a typed Codex quota reset with ACPX %s in %s mode without exposing provider text", async (version, mode) => {
   const title = "You've hit your usage limit for GPT-5. Switch to another model now, or try again at 4:30 PM (America/Chicago).";
   const { result, logs } = await executeFailure(
-    title, "limit", mode, version === "0.13.1" ? runnerAcpx.createAcpRuntime : undefined,
+    title, "limit", mode, version === "0.13.1" ? withForeignAcpxRuntime(runnerAcpx.createAcpRuntime) : undefined,
   );
   expect(result).toMatchObject({
     exitCode: 1,

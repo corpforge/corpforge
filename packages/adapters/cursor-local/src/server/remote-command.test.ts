@@ -44,7 +44,10 @@ printf '%s\\n' ok
 }
 
 describe("prepareCursorSandboxCommand", () => {
-  it("prefers the Cursor installer bin directory when the default agent entrypoint is installed there", async () => {
+  // The fixture uses local directories as paths of the Linux sandbox and checks
+  // its ":"-separated PATH. A Windows path is not a POSIX path: its drive letter
+  // adds a ":". So this case runs only on a POSIX host.
+  it.skipIf(process.platform === "win32")("prefers the Cursor installer bin directory when the default agent entrypoint is installed there", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-remote-command-cursor-bin-"));
     const systemHomeDir = path.join(root, "system-home");
     const managedHomeDir = path.join(root, "managed-home");
@@ -90,7 +93,10 @@ describe("prepareCursorSandboxCommand", () => {
     }
   });
 
-  it("keeps probing the original sandbox home after managed HOME overrides", async () => {
+  // The fixture uses local directories as paths of the Linux sandbox and checks
+  // its ":"-separated PATH. A Windows path is not a POSIX path: its drive letter
+  // adds a ":". So this case runs only on a POSIX host.
+  it.skipIf(process.platform === "win32")("keeps probing the original sandbox home after managed HOME overrides", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-remote-command-"));
     const systemHomeDir = path.join(root, "system-home");
     const managedHomeDir = path.join(root, "managed-home");

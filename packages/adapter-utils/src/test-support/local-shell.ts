@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
 // Some tests stand in for a remote Linux host: they run the `sh` and `bash`
@@ -55,4 +56,31 @@ export function localShellCommand(command: string): string {
   if (command !== name && command !== `/bin/${name}`) return command;
   if (name !== "sh" && name !== "bash") return command;
   return process.platform === "win32" ? path.join(windowsGitBin(), `${name}.exe`) : `/bin/${name}`;
+}
+
+/**
+ * The command and arguments that start a command of the "remote" host on this
+ * machine. The remote host starts `#!/bin/sh` scripts and finds bare names on
+ * its PATH. Windows can do neither, so there the Git shell starts the command.
+ */
+export function localRemoteCommand(command: string, args: string[] = []): { command: string; args: string[] } {
+  if (process.platform !== "win32") return { command, args };
+  if (localShellCommand(command) !== command) {
+    const invocation = localShellInvocation({ command, args });
+    if (invocation.stdin === undefined) return { command: invocation.command, args: invocation.args };
+  }
+  return { command: localShellCommand("bash"), args: ["-c", 'exec "$0" "$@"', command, ...args] };
+}
+
+/**
+ * Write a fake command line tool from a `sh` script and return the command to
+ * start it. Windows cannot start a script by its `#!` line, so there the
+ * command is a .cmd file that runs the script with the Git shell.
+ */
+export async function writeShellScriptCommand(scriptPath: string, script: string): Promise<string> {
+  await writeFile(scriptPath, script, { mode: 0o755 });
+  if (process.platform !== "win32") return scriptPath;
+  const commandPath = `${scriptPath.replace(/\.sh$/, "")}.cmd`;
+  await writeFile(commandPath, `@"${localShellCommand("sh")}" "${scriptPath}" %*\r\n`);
+  return commandPath;
 }

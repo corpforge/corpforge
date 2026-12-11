@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAcpRuntime, createAgentRegistry, createRuntimeStore } from "acpx/runtime";
+import { resolveAgentRegistryOverride } from "./agent-command-argv.js";
 
 const runnerRuntimePath = createRequire(new URL("../../../corpforge-runner/package.json", import.meta.url)).resolve("acpx/runtime");
 const nativeRuntime = await import(runnerRuntimePath) as typeof import("acpx/runtime");
@@ -36,7 +37,12 @@ async function drive(api: (typeof runtimes)[number]["api"], input: {
   const runtime = api.createAcpRuntime({
     cwd: input.cwd,
     sessionStore: api.createRuntimeStore({ stateDir: path.join(input.root, "state") }),
-    agentRegistry: api.createAgentRegistry({ overrides: { custom: `${JSON.stringify(process.execPath.replaceAll("\\", "/"))} ${JSON.stringify(fixture.replaceAll("\\", "/"))}` } }),
+    // acpx 0.13 needs argv on Windows; 0.12 takes only a command string.
+    agentRegistry: api.createAgentRegistry({ overrides: { custom: resolveAgentRegistryOverride(
+      `${JSON.stringify(process.execPath.replaceAll("\\", "/"))} ${JSON.stringify(fixture.replaceAll("\\", "/"))}`,
+      process.platform,
+      api === nativeRuntime,
+    ) as string } }),
     permissionMode: input.permissionMode ?? "approve-all",
     nonInteractivePermissions: "deny",
     inheritProcessEnv: false,

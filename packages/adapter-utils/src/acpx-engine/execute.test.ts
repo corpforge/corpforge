@@ -60,10 +60,12 @@ import {
   SANDBOX_STARTUP_SPAN_ATTRS,
 } from "./startup-timing.js";
 import { localShellInvocation } from "../test-support/local-shell.js";
+import { DEFAULT_ACP_ENGINE_AGENT } from "./constants.js";
 
 
 const tempRoots: string[] = [];
 let defaultGeminiTestHome: string | undefined;
+let defaultClaudeTestCwd: string | undefined;
 
 async function makeTempRoot() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-acpx-skills-"));
@@ -73,6 +75,7 @@ async function makeTempRoot() {
 
 afterEach(async () => {
   defaultGeminiTestHome = undefined;
+  defaultClaudeTestCwd = undefined;
   // A remote run stages a process-session bridge whose detached event writer can
   // still be flushing a trailing event file into `.../process-sessions/<id>/events`
   // when the run's own best-effort `client.remove(sessionDir)` (which production
@@ -178,6 +181,10 @@ function buildRuntime(
   };
 }
 
+function readRepoClaudeSettings(): Promise<string | null> {
+  return fs.readFile(path.join(process.cwd(), ".claude", "settings.local.json"), "utf8").catch(() => null);
+}
+
 async function runExecutor(
   config: Record<string, unknown>,
   options: {
@@ -203,6 +210,14 @@ async function runExecutor(
     defaultGeminiTestHome ??= await makeTempRoot();
     config = { ...config, env: { ...configuredEnv, HOME: defaultGeminiTestHome } };
   }
+  // A Claude run writes .claude/settings.local.json into its cwd, which falls back
+  // to process.cwd(): the repository. Give a local run a private workspace, the
+  // same one across this test's runs so the session identity stays stable.
+  if ((config.agent ?? DEFAULT_ACP_ENGINE_AGENT) === "claude" && !options.executionTarget && !(typeof config.cwd === "string" && config.cwd.trim())) {
+    defaultClaudeTestCwd ??= await makeTempRoot();
+    config = { ...config, cwd: defaultClaudeTestCwd };
+  }
+  const repoSettingsBefore = await readRepoClaudeSettings();
   const runtimeOptions: Record<string, unknown>[] = [];
   const configOptions: Array<{ key: string; value: string }> = [];
   const sessionInputs: Record<string, unknown>[] = [];
@@ -259,6 +274,9 @@ async function runExecutor(
   } as never);
 
   expect(result.exitCode).toBe(options.expectedExitCode ?? 0);
+  // A Claude run writes workspace settings into its cwd. It must never touch the
+  // settings of the developer who runs the suite.
+  expect(await readRepoClaudeSettings()).toBe(repoSettingsBefore);
   return { logs, meta, events, receipts, runtimeOptions, configOptions, sessionInputs, turnInputs, result };
 }
 

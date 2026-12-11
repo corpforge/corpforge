@@ -237,7 +237,8 @@ describe("CodexRpcClient spawn failures", () => {
     try {
       const result = await fetchCodexRpcQuota();
       expect(result.windows[0].usedPercent).toBe(37);
-      expect(child.signalCode).toBe("SIGKILL");
+      // Windows cannot ignore SIGTERM: the first kill already ends the process.
+      expect(child.signalCode).toBe(process.platform === "win32" ? "SIGTERM" : "SIGKILL");
       expect(child.stdin.destroyed).toBe(true);
       expect(child.stdout.destroyed).toBe(true);
       expect(child.stderr.destroyed).toBe(true);

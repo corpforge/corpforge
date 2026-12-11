@@ -10,6 +10,7 @@ import {
   resolveCodexAuthCacheEntryPath,
 } from "./codex-auth-cache.js";
 import { resolveSharedCodexHomeDir } from "./codex-home.js";
+import { hasPosixModes } from "@corpforge/adapter-utils/test-support/posix-mode";
 
 // The copy-back module reuses the exact same direction-agnostic decision
 // predicate (`codex-auth-merge-decision.cjs`) that the inbound extract path
@@ -116,7 +117,7 @@ describe("copyBackCodexAuth", () => {
 
     expect(result.outcome).toBe("copied");
     expect(result.finalHostAuth).toBe(sandboxAuth);
-    expect(result.finalHostMode).toBe(0o600);
+    if (hasPosixModes) expect(result.finalHostMode).toBe(0o600);
     // Temp staging file must be gone once the swap completes.
     expect(result.leftoverEntries).toEqual([]);
     // Never leak token bytes in log output.
@@ -151,7 +152,7 @@ describe("copyBackCodexAuth", () => {
       const result = await runCopyBack({ sandboxAuth: entry.sandboxAuth, hostAuth: entry.hostAuth });
       expect(result.outcome, entry.name).toBe("kept-host");
       expect(result.finalHostAuth, entry.name).toBe(entry.hostAuth);
-      expect(result.finalHostMode, entry.name).toBe(0o600);
+      if (hasPosixModes) expect(result.finalHostMode, entry.name).toBe(0o600);
       expect(result.leftoverEntries, entry.name).toEqual([]);
     }
   });
@@ -198,7 +199,7 @@ describe("copyBackCodexAuth", () => {
       const result = await runCopyBack({ sandboxAuth: entry.sandboxAuth, hostAuth: entry.hostAuth });
       expect(result.outcome, entry.name).toBe("kept-host");
       expect(result.finalHostAuth, entry.name).toBe(entry.hostAuth);
-      expect(result.finalHostMode, entry.name).toBe(0o600);
+      if (hasPosixModes) expect(result.finalHostMode, entry.name).toBe(0o600);
       expect(result.leftoverEntries, entry.name).toEqual([]);
     }
   });
@@ -222,7 +223,8 @@ describe("copyBackCodexAuth", () => {
     expect(logs.join("\n")).not.toContain("sandbox-only");
   });
 
-  it("preserves the host file atomically when the install cannot be staged (no partial write, no leaked temp)", async () => {
+  // A read-only directory needs POSIX permission bits, which Windows does not have.
+  it.skipIf(process.platform === "win32")("preserves the host file atomically when the install cannot be staged (no partial write, no leaked temp)", async () => {
     // Make the host directory read-only so staging the same-filesystem temp fails
     // with EACCES. The host credential must be left byte-for-byte intact and no
     // partial/temp file may remain — the outbound write is all-or-nothing.
@@ -248,7 +250,7 @@ describe("copyBackCodexAuth", () => {
 
     const after = await stat(hostAuthPath);
     expect(await readFile(hostAuthPath, "utf8")).toBe(hostAuth);
-    expect(after.mode & 0o777).toBe(0o600);
+    if (hasPosixModes) expect(after.mode & 0o777).toBe(0o600);
     expect(after.mtimeMs).toBe(before.mtimeMs);
     expect((await readdir(hostDir)).filter((name) => name !== "auth.json")).toEqual([]);
   });
@@ -272,7 +274,7 @@ describe("copyBackCodexAuth", () => {
 
     expect(result.outcome).toBe("kept-host");
     expect(result.finalHostAuth).toBe(hostAuth);
-    expect(result.finalHostMode).toBe(0o600);
+    if (hasPosixModes) expect(result.finalHostMode).toBe(0o600);
     // No staging temp is ever created on the ENOENT path.
     expect(result.leftoverEntries).toEqual([]);
     expect(result.logs.join("\n")).toContain("no sandbox credential to copy back");
@@ -525,7 +527,8 @@ describe("copyBackCodexAuth identity-keyed cache write", () => {
     expect(combined).not.toContain("id-token");
   });
 
-  it("a read-only cache directory does not fail the copy-back: the successful host result is kept and no partial slot remains", async () => {
+  // A read-only directory needs POSIX permission bits, which Windows does not have.
+  it.skipIf(process.platform === "win32")("a read-only cache directory does not fail the copy-back: the successful host result is kept and no partial slot remains", async () => {
     const { env, sharedHomeAuthPath } = await makeEnv();
     const sandboxAuth = subscriptionAuth({ accountId: "acct-x", lastRefresh: NEWER, marker: "sandbox" });
     const hostAuth = subscriptionAuth({ accountId: "acct-x", lastRefresh: OLDER, marker: "host" });
@@ -566,7 +569,8 @@ describe("copyBackCodexAuth identity-keyed cache write", () => {
     expect(combined).not.toContain("acct-x");
   });
 
-  it("a rejecting cache-failure log does not override the successful host copy-back result", async () => {
+  // A read-only directory needs POSIX permission bits, which Windows does not have.
+  it.skipIf(process.platform === "win32")("a rejecting cache-failure log does not override the successful host copy-back result", async () => {
     const { env, sharedHomeAuthPath } = await makeEnv();
     const sandboxAuth = subscriptionAuth({ accountId: "acct-x", lastRefresh: NEWER, marker: "sandbox" });
     const hostAuth = subscriptionAuth({ accountId: "acct-x", lastRefresh: OLDER, marker: "host" });
