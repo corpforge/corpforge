@@ -153,6 +153,24 @@ Windows. The run fails with `sync operation source path is not a confined
 absolute path`. The tests of this path do not run on Windows. See
 [issue #81](https://github.com/corpforge/corpforge/issues/81).
 
+### Tests on Windows
+
+Tests that stand in for a POSIX host use the helpers in
+`packages/adapter-utils/src/test-support/`:
+
+- `local-shell.ts`: runs `sh` and `bash` with the shells of Git for Windows.
+  `writeShellScriptCommand` turns a fake command line tool written as a `sh`
+  script into a command that Windows can start. `localRemoteCommand` starts a
+  command of a fake remote host through the Git shell.
+- `posix-mode.ts`: `hasPosixModes` is false on Windows, which has no POSIX
+  permission bits. Check a mode such as `0o600` only when it is true.
+- `acpx-runtime.ts`: `withForeignAcpxRuntime` lets a test use the acpx 0.13
+  runtime of the runner with the agent registry of this package.
+
+A case that needs signals, `chmod` to deny access, or POSIX paths of a fake
+remote host uses `it.skipIf(process.platform === "win32")` and a comment that
+says why.
+
 ## Dependency Lockfile Policy
 
 GitHub Actions owns every managed pnpm lockfile:
