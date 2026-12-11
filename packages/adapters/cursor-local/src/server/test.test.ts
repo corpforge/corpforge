@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { runChildProcess } from "@corpforge/adapter-utils/server-utils";
 import { SANDBOX_INSTALL_COMMAND } from "../index.js";
 import { testEnvironment } from "./test.js";
+import { writeShellScriptCommand } from "@corpforge/adapter-utils/test-support/local-shell";
 
 function buildFakeAgentScript(): string {
   return `#!/bin/sh
@@ -72,15 +73,14 @@ function createSandboxRunner(options: { homeDir: string; installCommandPath: str
 describe("cursor testEnvironment", () => {
   it("shows the probe failure after an informational retrieval trace notice", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-probe-diagnostic-"));
-    const command = path.join(root, "agent");
-    await fs.writeFile(command, `#!/bin/sh
+    await writeShellScriptCommand(path.join(root, "agent"), `#!/bin/sh
 if [ "$1" = "--version" ]; then
   printf '%s\\n' 'Cursor Agent 1.2.3'
   exit 0
 fi
 printf '%s\\n' "cursor-retrieval: tracing to '/tmp/fixture.log'" 'Provider connection failed' >&2
 exit 7
-`, { mode: 0o755 });
+`);
     try {
       const result = await testEnvironment({
         companyId: "company-1", adapterType: "cursor",
@@ -94,7 +94,10 @@ exit 7
     }
   });
 
-  it("re-resolves the installed agent under ~/.cursor/bin and verifies --version before the hello probe", async () => {
+  // The fixture uses local directories as paths of the Linux sandbox and checks
+  // its ":"-separated PATH. A Windows path is not a POSIX path: its drive letter
+  // adds a ":". So this case runs only on a POSIX host.
+  it.skipIf(process.platform === "win32")("re-resolves the installed agent under ~/.cursor/bin and verifies --version before the hello probe", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "corpforge-cursor-envtest-"));
     const homeDir = path.join(root, "home");
     const workspace = path.join(root, "workspace");

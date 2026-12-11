@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, expect, it, vi } from "vitest";
 import { classifyClaudeTerminalSessionFailure, createClaudeAcpExecutor } from "./acp.js";
 import type { AcpxEngineExecutorOptions } from "@corpforge/adapter-utils/acpx-engine/execute";
+import { withForeignAcpxRuntime } from "@corpforge/adapter-utils/test-support/acpx-runtime";
 import { parseAcpxStdoutLine } from "@corpforge/adapter-utils/acpx-engine/ui";
 
 const repoRoot = fileURLToPath(new URL("../../../../..", import.meta.url));
@@ -65,7 +66,7 @@ it.each([
 ])("waits for a typed Claude quota reset with ACPX %s in %s mode with provider diagnostics", async (version, mode) => {
   const title = "You've hit your session limit · resets 4:30pm (America/Chicago)";
   const { result, logs } = await executeFailure(
-    title, "limit", mode, version === "0.13.1" ? runnerAcpx.createAcpRuntime : undefined,
+    title, "limit", mode, version === "0.13.1" ? withForeignAcpxRuntime(runnerAcpx.createAcpRuntime) : undefined,
   );
   expect(result).toMatchObject({
     exitCode: 1,
@@ -97,7 +98,7 @@ it.each([
   const title = "HTTP 529: overloaded_error";
   const details = `${"provider context\n".repeat(300)}request_id=req_service_123\nCredential echoed: ${secret}\nInherited credential: ${inheritedSecret}\n    at prompt (agent.js:42:7)`;
   const { result, logs } = await executeFailure(
-    title, "service", mode, version === "0.13.1" ? runnerAcpx.createAcpRuntime : undefined,
+    title, "service", mode, version === "0.13.1" ? withForeignAcpxRuntime(runnerAcpx.createAcpRuntime) : undefined,
     { PROVIDER_SETTING: secret }, details,
   );
   expect(result).toMatchObject({
@@ -138,7 +139,7 @@ it.each([
   // @agentclientprotocol/claude-agent-acp's quota_exhausted fallback title.
   const title = "The Claude account has no available quota.";
   const { result, logs } = await executeFailure(
-    title, "limit", mode, version === "0.13.1" ? runnerAcpx.createAcpRuntime : undefined,
+    title, "limit", mode, version === "0.13.1" ? withForeignAcpxRuntime(runnerAcpx.createAcpRuntime) : undefined,
   );
   expect(result).toMatchObject({
     exitCode: 1,

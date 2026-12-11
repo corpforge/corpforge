@@ -21,6 +21,7 @@ import {
   stageCodexHomeForSync,
   writeManagedCodexMcpConfig,
 } from "./codex-home.js";
+import { hasPosixModes } from "@corpforge/adapter-utils/test-support/posix-mode";
 
 describe("mergeManagedCodexMcpGateways", () => {
   it("keeps runtime gateways and appends non-overlapping context gateways", () => {
@@ -1051,7 +1052,7 @@ describe("evaluateCodexCredentialReadiness", () => {
         gateways: [],
       });
 
-      expect((await fs.stat(configPath)).mode & 0o777).toBe(0o600);
+      if (hasPosixModes) expect((await fs.stat(configPath)).mode & 0o777).toBe(0o600);
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }
@@ -1063,7 +1064,10 @@ describe("stageCodexHomeForSync", () => {
     vi.restoreAllMocks();
   });
 
-  it("stages only the invocation-owned private observability profile", async () => {
+  // The profile must be private by its POSIX permission bits, which Windows does
+  // not have. Sandbox sync is not supported with a Windows host:
+  // https://github.com/corpforge/corpforge/issues/81
+  it.skipIf(process.platform === "win32")("stages only the invocation-owned private observability profile", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "codex-otel-stage-"));
     let staged: string | undefined;
     try {
@@ -1075,8 +1079,8 @@ describe("stageCodexHomeForSync", () => {
       staged = await stageCodexHomeForSync(home, { runId: "run-1", additionalFiles: [own] });
       expect(await fs.readdir(staged)).toContain(own);
       expect(await fs.readdir(staged)).not.toContain(other);
-      expect((await fs.stat(path.join(staged, own))).mode & 0o777).toBe(0o600);
-      expect((await fs.stat(staged)).mode & 0o777).toBe(0o700);
+      if (hasPosixModes) expect((await fs.stat(path.join(staged, own))).mode & 0o777).toBe(0o600);
+      if (hasPosixModes) expect((await fs.stat(staged)).mode & 0o777).toBe(0o700);
       await expect(stageCodexHomeForSync(home, { additionalFiles: ["../escape.config.toml"] })).rejects.toThrow();
       await fs.chmod(path.join(home, own), 0o644);
       await expect(stageCodexHomeForSync(home, { additionalFiles: [own] })).rejects.toThrow("private regular file");
@@ -1137,9 +1141,7 @@ describe("stageCodexHomeForSync", () => {
       for (const name of ["selected", "ignored", "legacy"]) {
         await fs.writeFile(path.join(home, `${name}.config.toml`), `model = "${name}-model"\n`);
       }
-      const command = path.join(root, "fake-codex");
-      await fs.writeFile(command, `#!${process.execPath}
-const fs = require("node:fs"), path = require("node:path");
+      const script = `const fs = require("node:fs"), path = require("node:path");
 if (process.argv.includes("--version")) { console.log("codex-cli 0.160.0"); process.exit(0); }
 process.stdin.resume();
 process.stdin.on("end", () => {
@@ -1149,7 +1151,15 @@ process.stdin.on("end", () => {
   console.log(JSON.stringify({ type: "thread.started", thread_id: "fixture-session" }));
   console.log(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 1, output_tokens: 1 } }));
 });
-`, { mode: 0o700 });
+`;
+      // Windows runs a .cmd file, not a script with a "#!" line.
+      const command = path.join(root, process.platform === "win32" ? "fake-codex.cmd" : "fake-codex");
+      if (process.platform === "win32") {
+        await fs.writeFile(path.join(root, "fake-codex.js"), script);
+        await fs.writeFile(command, `@"${process.execPath}" "%~dp0fake-codex.js" %*\r\n`);
+      } else {
+        await fs.writeFile(command, `#!${process.execPath}\n${script}`, { mode: 0o700 });
+      }
       const result = await executeCodex({
         runId: randomUUID(), agent: { id: randomUUID(), companyId, adapterType: "codex_local", name: "Profile fixture", adapterConfig: {} },
         runtime: { sessionId: null, sessionParams: null, sessionDisplayId: null, taskKey: null }, context: {}, config: { engine: "cli", command, cwd: root, extraArgs, args,
@@ -1220,8 +1230,8 @@ process.stdin.on("end", () => {
       expect(await fs.readFile(path.join(remoteHome, "config.toml"), "utf8")).toContain('https://second.example.test/v1/logs');
       expect(await fs.readFile(path.join(remoteHome, "auth.json"), "utf8")).toBe(mergeAuth ? rotatedAuth : hostAuth);
       await expect(fs.access(path.join(remoteHome, "config.json"))).rejects.toThrow();
-      expect((await fs.stat(remoteHome)).mode & 0o777).toBe(0o700);
-      expect((await fs.stat(path.join(remoteHome, "config.toml"))).mode & 0o777).toBe(0o600);
+      if (hasPosixModes) expect((await fs.stat(remoteHome)).mode & 0o777).toBe(0o700);
+      if (hasPosixModes) expect((await fs.stat(path.join(remoteHome, "config.toml"))).mode & 0o777).toBe(0o600);
       // A corrupt upload must leave the prior conversation and config intact.
       const badTar = path.join(second.runtimeRootDir!, "bad-home-upload.tar");
       await fs.writeFile(badTar, "invalid archive");
@@ -1245,10 +1255,10 @@ process.stdin.on("end", () => {
       const { home, authBytes, skillBytes } = await buildFakeHome(root);
       staged = await stageCodexHomeForSync(home, { runId: "run-1" });
 
-      expect((await fs.stat(staged)).mode & 0o777).toBe(0o700);
+      if (hasPosixModes) expect((await fs.stat(staged)).mode & 0o777).toBe(0o700);
       for (const entry of ["auth.json", "config.toml", "config.json", "instructions.md"]) {
         const mode = (await fs.stat(path.join(staged, entry))).mode & 0o777;
-        expect(mode, `${entry} should be staged 0600`).toBe(0o600);
+        if (hasPosixModes) expect(mode, `${entry} should be staged 0600`).toBe(0o600);
       }
 
       const entries = (await fs.readdir(staged)).sort();
@@ -1294,7 +1304,7 @@ process.stdin.on("end", () => {
       );
       staged = await stageCodexHomeForSync(home, { runId: "run-toml-mode" });
       const mode = (await fs.stat(path.join(staged, "config.toml"))).mode & 0o777;
-      expect(mode).toBe(0o600);
+      if (hasPosixModes) expect(mode).toBe(0o600);
     } finally {
       if (staged) await fs.rm(staged, { recursive: true, force: true });
       await fs.rm(root, { recursive: true, force: true });
@@ -1406,7 +1416,7 @@ process.stdin.on("end", () => {
       staged = await stageCodexHomeForSync(home, { runId: "run-skill-mode" });
       for (const rel of ["my-skill/SKILL.md", "my-skill/run.sh"]) {
         const mode = (await fs.stat(path.join(staged, "skills", rel))).mode & 0o777;
-        expect(mode, `skills/${rel} mode`).toBe(rel.endsWith(".sh") ? 0o700 : 0o600);
+        if (hasPosixModes) expect(mode, `skills/${rel} mode`).toBe(rel.endsWith(".sh") ? 0o700 : 0o600);
       }
     } finally {
       if (staged) await fs.rm(staged, { recursive: true, force: true });
