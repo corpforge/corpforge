@@ -1,8 +1,15 @@
 name: E2E real CLIs
 
 # Comprueba que CorpForge lanza de verdad claude, codex y opencode y que cada
-# uno termina una tarea asignada (issue #63). Gasta cuota real, así que solo
-# corre a mano desde Actions.
+# uno termina una tarea asignada (issue #63).
+#
+# Cuándo corre:
+# - En cada PR a develop: solo opencode, que es gratis.
+# - Al poner la etiqueta `e2e-real-cli` a un PR: claude, codex y opencode, una
+#   vez. Los pushes siguientes vuelven a probar solo opencode; para repetir,
+#   quita y pon la etiqueta.
+# - A mano desde Actions (Run workflow): los adapters y el sistema que elijas.
+# claude y codex gastan cuota de una cuenta real y nunca corren de otra forma.
 #
 # Cuentas (secretos del repo; un adapter sin su cuenta se salta con un aviso):
 # - claude: CLAUDE_CODE_OAUTH_TOKEN, de `claude setup-token` (suscripción
@@ -11,6 +18,9 @@ name: E2E real CLIs
 #   con ChatGPT) u OPENAI_API_KEY.
 # - opencode: ninguna. Usa un modelo gratuito de OpenCode Zen.
 on:
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
       adapters:
@@ -34,19 +44,22 @@ on:
 permissions:
   contents: read
 
+# Un push nuevo cancela la prueba gratuita anterior, nunca una de pago.
 concurrency:
-  group: e2e-real-cli-${{ github.ref }}
-  cancel-in-progress: false
+  group: e2e-real-cli-${{ github.event.pull_request.number || github.ref }}-${{ (github.event_name == 'pull_request' && github.event.action != 'labeled') && 'free' || 'paid' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
 
 jobs:
   real-cli:
     name: real CLIs (${{ matrix.os }})
+    # Poner otra etiqueta no lanza nada.
+    if: github.event.action != 'labeled' || github.event.label.name == 'e2e-real-cli'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.os == 'both' && '["ubuntu-latest","windows-latest"]' || format('["{0}"]', inputs.os)) }}
+        os: ${{ fromJSON(inputs.os == 'both' && '["ubuntu-latest","windows-latest"]' || format('["{0}"]', inputs.os || 'ubuntu-latest')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -74,7 +87,8 @@ jobs:
         id: adapters
         shell: bash
         env:
-          REQUESTED: ${{ inputs.adapters }}
+          # A mano: lo elegido. Etiqueta e2e-real-cli: los tres. Resto de PRs: opencode.
+          REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.adapters || (github.event.action == 'labeled' && 'claude,codex,opencode' || 'opencode') }}
           HAS_CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
           HAS_CODEX_AUTH: ${{ secrets.CODEX_AUTH_JSON != '' || secrets.OPENAI_API_KEY != '' }}
         run: |

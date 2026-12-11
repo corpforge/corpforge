@@ -186,7 +186,7 @@ This fork runs only five workflows, all on free GitHub-hosted runners:
 | `desktop-release.yml` | pushes that change `desktop/`, `desktop-v*` tags, manual runs | builds and verifies the Windows desktop installer; publishes a GitHub release only from a `desktop-v*` tag |
 | `runner-windows.yml` | changes under `packages/corpforge-runner/` | `cargo test` for the Rust Runner on Windows x64 |
 | `e2e.yml` | pull requests to `develop`, manual runs | Playwright E2E for the web app; pull requests never call a provider, manual runs call one only with `skip_llm` cleared |
-| `e2e-real-cli.yml` | manual runs only | installs the real `claude`, `codex` and `opencode` CLIs and checks that each one verifies its agent and finishes an assigned task; see [Real-CLI E2E](#real-cli-e2e) |
+| `e2e-real-cli.yml` | pull requests to `develop` (OpenCode only), the `e2e-real-cli` label, manual runs | installs the real `claude`, `codex` and `opencode` CLIs and checks that each one verifies its agent and finishes an assigned task; see [Real-CLI E2E](#real-cli-e2e) |
 
 ### Real-CLI E2E
 
@@ -211,9 +211,19 @@ CORPFORGE_REAL_CLI_ADAPTERS=opencode pnpm test:e2e:real-cli
 
 A selected adapter whose CLI or account is missing fails; it is never skipped.
 
-In GitHub, run **E2E real CLIs** from the Actions tab. Choose the adapters and
-`ubuntu-latest`, `windows-latest` or both. The workflow reads these repository
-secrets and skips, with a warning, any adapter whose account is missing:
+In GitHub, the **E2E real CLIs** workflow runs in three ways. Claude and Codex
+spend a real account's quota, so they run only when a person asks:
+
+- Every pull request to `develop`, and every push to it, tests OpenCode only.
+  OpenCode uses a free model.
+- Adding the `e2e-real-cli` label to a pull request tests all three adapters
+  once. Later pushes test OpenCode only. To test all three again, remove the
+  label and add it again.
+- **Run workflow** in the Actions tab tests the adapters that you choose, on
+  `ubuntu-latest`, `windows-latest` or both.
+
+The workflow reads these repository secrets and skips, with a warning, any
+adapter whose account is missing:
 
 - `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token` on a machine signed in to
   the Claude subscription and store the printed token. It is tied to that
