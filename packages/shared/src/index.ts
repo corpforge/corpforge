@@ -1497,6 +1497,7 @@ export type {
   ToolUpstreamPending,
   ToolConnectionTestCallStatus,
   ToolConnectionTestCallStatusPhase,
+  LocalBrowserWindowState,
   ToolConnectionLifecycleEvent,
   ToolConnectionLifecycleEventType,
   ToolConnectionInstall,

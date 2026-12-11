@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "slug": "local-browser",
+  "name": "Local Browser",
+  "description": "Let agents open, read and use web pages in a Google Chrome window on the computer that runs CorpForge, for checking local apps and other browser work.",
+  "categories": [
+    "developer"
+  ],
+  "featured": false,
+  "urlPatterns": [
+    "https://local-browser.corpforge.invalid/*"
+  ],
+  "methods": [
+    {
+      "key": "this-computer",
+      "label": "Use Chrome on this computer",
+      "transport": "rest_api",
+      "auth": "none",
+      "ownershipModes": [
+        "customer"
+      ],
+      "whenToUse": "Let agents test web pages, including apps running on localhost, in a fresh Chrome window for each run.",
+      "defaults": {
+        "serverUrl": "https://local-browser.corpforge.invalid/"
+      },
+      "guidanceMd": "Agents get a new Chrome window for each run, with no saved logins, cookies or history. It opens on the computer that runs CorpForge, so it can reach apps on `localhost`, and it closes when the run ends. Google Chrome must be installed on that computer. Screenshots are saved there too. Not available on public deployments.",
+      "riskTier": "S3",
+      "warnings": [
+        "Agents can visit any website and type into pages from this computer's network, including local apps and internal sites it can reach. Select trusted agents and set action permissions before use."
+      ],
+      "tenantFields": [
+        {
+          "key": "profile",
+          "label": "Browser profile",
+          "type": "select",
+          "defaultValue": "fresh",
+          "options": [
+            {
+              "value": "fresh",
+              "label": "Fresh for each run"
+            },
+            {
+              "value": "saved",
+              "label": "Saved profile (keeps sign-ins)"
+            }
+          ],
+          "helperMd": "A fresh profile forgets everything when the run ends. A saved profile keeps cookies and sign-ins on this computer between runs, so you can sign in once in the window CorpForge opens and agents reuse it. Only one run or person can use a saved profile at a time."
+        }
+      ]
+    }
+  ],
+  "branding": {
+    "logoUrl": "/brands/apps/local-browser.svg"
+  }
+}

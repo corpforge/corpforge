@@ -12,6 +12,7 @@ import { removeSlackRegistration } from "../../chat-slack-registration-cleanup.j
 import { chatEndpoints } from "@corpforge/db";
 import { isBrowserUseConnection } from "../../browser-use-client.js";
 import { browserUseService } from "../../browser-use.js";
+import { nativeProviderCatalogFor } from "../../native-provider-catalogs.js";
 import { emitConnectionUpdated } from "../../connector-telemetry.js";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { Db } from "@corpforge/db";
@@ -593,6 +594,18 @@ async function removeConnection(
     // revoked above; retain cleanup authority until provider shutdown confirms.
     if (isBrowserUseConnection(connection)) {
       await browserUseService(db, options.remoteHttpRequest).stopBeforeCredentialRemoval(connection.companyId, connection.id);
+    }
+
+    // A native provider may keep state on this computer, such as a saved
+    // browser profile with sign-ins. Delete it with the connection. A failure
+    // must not leave the removal half done, so it is logged.
+    const nativeProvider = nativeProviderCatalogFor(connection);
+    if (nativeProvider?.onConnectionRemoved) {
+      try {
+        await nativeProvider.onConnectionRemoved(connection);
+      } catch (error) {
+        logger.warn({ err: error, connectionId: connection.id, provider: nativeProvider.slug }, "Could not delete local provider state of a removed connection");
+      }
     }
 
     // Only now, with every access path closed, revoke the credentials. Each

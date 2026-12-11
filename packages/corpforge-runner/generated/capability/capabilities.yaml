@@ -299,9 +299,9 @@
       "expectedMockState": "operation_result"
     },
     {
-      "id": "skill:skills/corpforge/SKILL.md:796",
+      "id": "skill:skills/corpforge/SKILL.md:805",
       "kind": "skill_heading",
-      "sourceAnchor": "skills/corpforge/SKILL.md#L796:incidental-feedback",
+      "sourceAnchor": "skills/corpforge/SKILL.md#L805:incidental-feedback",
       "heading": "Incidental feedback",
       "primaryDisposition": "optional_agent_tool",
       "semanticOperation": "scoped_discovery",

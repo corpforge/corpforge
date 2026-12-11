@@ -4,6 +4,10 @@ import { ONEPASSWORD_TOOLS, isOnePasswordConnection, isOnePasswordToolName, oneP
 import { callOnePassword, executeOnePasswordTool } from "./connectors/onepassword/client.js";
 import { UNIKRAFT_DEFAULT_METRO, UNIKRAFT_TOOLS, executeUnikraftTool, isCurrentUnikraftCatalogEntry, isUnikraftConnection,
   isUnikraftToolName, unikraftClient, unikraftRisk } from "./connectors/unikraft/client.js";
+import { LOCAL_BROWSER_SLUG, LOCAL_BROWSER_TOOLS, isCurrentLocalBrowserEntry, isLocalBrowserConnection, isLocalBrowserToolName,
+  localBrowserRisk } from "./connectors/local-browser/catalog.js";
+import { executeLocalBrowserTool, removeLocalBrowserProfile } from "./connectors/local-browser/client.js";
+import type { DeploymentExposure } from "@corpforge/shared";
 
 type ConnectionShape = { transport: string; config?: Record<string, unknown> };
 const methodConfig = (connection: ConnectionShape) => {
@@ -23,8 +27,20 @@ export type NativeProviderCatalog = {
   risk(name: string): "read" | "write" | "destructive";
   isCurrentEntry(entry: NativeCatalogEntry): boolean;
   probe(connection: ConnectionShape, headers: Record<string, string>, request: NativeRestRequest): Promise<unknown>;
-  execute(input: Parameters<typeof executeDaytonaTool>[0]): Promise<unknown>;
+  execute(input: NativeProviderExecuteInput): Promise<unknown>;
+  /** Writes change provider session state rather than an external record, so
+   * repeating one with the same arguments is a new action. The gateway then
+   * keeps governance but does not replay an earlier result for the same run. */
+  repeatableWrites?: boolean;
+  /** Deletes provider state kept on this computer after the connection is
+   * removed and every access path is closed. Removal logs a failure and goes on. */
+  onConnectionRemoved?(connection: { id: string; companyId: string }): Promise<void>;
 };
+
+/** What the gateway hands a provider for one action. `deploymentExposure`
+ * lets a provider that acts on the host refuse public deployments; providers
+ * that call a hosted API ignore it. */
+export type NativeProviderExecuteInput = Parameters<typeof executeDaytonaTool>[0] & { deploymentExposure?: DeploymentExposure };
 
 export const NATIVE_PROVIDER_CATALOGS: readonly NativeProviderCatalog[] = [
   {
@@ -44,6 +60,17 @@ export const NATIVE_PROVIDER_CATALOGS: readonly NativeProviderCatalog[] = [
     isConnection: isUnikraftConnection, isToolName: isUnikraftToolName, risk: unikraftRisk, isCurrentEntry: isCurrentUnikraftCatalogEntry,
     probe: (connection, headers, request) => unikraftClient(headers, request, methodConfig(connection).metro ?? UNIKRAFT_DEFAULT_METRO).probe(),
     execute: executeUnikraftTool,
+  },
+  {
+    slug: LOCAL_BROWSER_SLUG, name: "Local Browser", tools: LOCAL_BROWSER_TOOLS,
+    isConnection: isLocalBrowserConnection, isToolName: isLocalBrowserToolName, risk: localBrowserRisk, isCurrentEntry: isCurrentLocalBrowserEntry,
+    // No hosted API to verify. Setup must not start a browser on the host.
+    probe: async () => ({ available: true }),
+    execute: (input) => executeLocalBrowserTool(input),
+    // Navigating to the same page again, or after closing the browser, is a new step.
+    repeatableWrites: true,
+    // The saved profile keeps sign-ins; they must go with the connection.
+    onConnectionRemoved: removeLocalBrowserProfile,
   },
 ];
 

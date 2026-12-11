@@ -196,12 +196,17 @@ async function handleMcpGatewayProtocol(
       const contentText = typeof resultRecord?.content === "string"
         ? resultRecord.content
         : JSON.stringify(resultRecord?.data ?? result.result ?? null);
+      // MCP requires structuredContent to be an object; a replayed or
+      // text-only result has none, and null makes clients reject the call.
+      const structuredContent = resultRecord?.data;
       res.json({
         jsonrpc: "2.0",
         id,
         result: {
           content: [{ type: "text", text: contentText }],
-          structuredContent: resultRecord?.data ?? null,
+          ...(structuredContent && typeof structuredContent === "object" && !Array.isArray(structuredContent)
+            ? { structuredContent }
+            : {}),
           isError: false,
         },
       });

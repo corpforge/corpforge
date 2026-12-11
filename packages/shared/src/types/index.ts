@@ -643,6 +643,7 @@ export type {
   ToolUpstreamPending,
   ToolConnectionTestCallStatus,
   ToolConnectionTestCallStatusPhase,
+  LocalBrowserWindowState,
 } from "./tool-access.js";
 export { CONNECTION_RECOVERABLE_ERROR_CODES } from "./tool-access.js";
 export type {

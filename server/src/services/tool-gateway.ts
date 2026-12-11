@@ -6413,7 +6413,7 @@ export function createToolGatewayService(
         headers: await resolveCredentialHeaders(session, connection, grant),
         request: (url, init) => options.remoteHttpRequest ? options.remoteHttpRequest(url, init)
           : guardedRemoteHttpFetch(url, init, remoteHttpFetchOptions()),
-        toolName: entry.toolName, parameters, signal, deadlineAt });
+        toolName: entry.toolName, parameters, signal, deadlineAt, deploymentExposure: options.deploymentExposure });
       return { result: { content: JSON.stringify(data), data: { structuredContent: data, transport: "rest_api" } } };
     }
     if (isBrowserUseConnection(connection)) {
@@ -10745,6 +10745,16 @@ export function createToolGatewayService(
           const currentHash = toolRequestIdentityHash(args, options.toolActionSigningSecret);
           if (prior && (prior.toolName !== tool.name || prior.argumentsHash !== currentHash)) throw new ToolGatewayHttpError(409, "Idempotency key belongs to a different Slack operation", "slack_idempotency_conflict");
           input = { ...input, idempotencyKey: key };
+        }
+      }
+      if (input.idempotencyKey == null && tool.risk !== "read" && tool.providerType === "provider_rest" && tool.connectionId) {
+        const [connection] = await db.select({ transport: toolConnections.transport, config: toolConnections.config })
+          .from(toolConnections)
+          .where(and(eq(toolConnections.id, tool.connectionId), eq(toolConnections.companyId, session.companyId)));
+        // A provider with repeatable writes gets one key per call instead of
+        // the per-run arguments key, so a repeated step runs again.
+        if (connection && nativeProviderCatalogFor(connection)?.repeatableWrites) {
+          input = { ...input, idempotencyKey: `repeatable:${randomUUID()}` };
         }
       }
       let virtualToolName: string | null = null;

@@ -40,6 +40,9 @@ import { registerEnvironmentCleanupWork } from "./services/environment-cleanup-w
 import { loginCleanupSchedule } from "./services/login-cleanup-state.js";
 import { registerLoginCleanupWork } from "./services/login-cleanup-work.js";
 import { timeStartupRecovery } from "./startup-recovery-timing.js";
+import { closeLocalBrowsers, onLocalBrowserHandoverClosed } from "./services/connectors/local-browser/client.js";
+import { wakeAfterLocalBrowserHandover } from "./services/connectors/local-browser/handover-wake.js";
+import { reapOrphanedLocalBrowsers } from "./services/connectors/local-browser/orphans.js";
 import { runtimeAssetRetention } from "./services/native-runtime/runtime-asset-retention.js";
 import { skillPackageWork } from "./services/skill-package-work.js";
 import { skillSourceSyncService } from "./services/skill-source-sync.js";
@@ -940,6 +943,11 @@ async function startServerWithDatabaseTeardown(
     ? heartbeatService(db as any, { pluginWorkerManager })
     : null;
   const accountingHeartbeat = heartbeat ?? heartbeatService(db as any, { pluginWorkerManager });
+  // A browser window an agent handed to a person wakes that agent when it closes.
+  onLocalBrowserHandoverClosed((closed) => {
+    void wakeAfterLocalBrowserHandover(db as any, accountingHeartbeat, closed)
+      .catch(err => logger.warn({ err, runId: closed.owner.runId }, "failed to wake agent after a local browser hand-over closed"));
+  });
   const decisionServiceOptions = {
     wakeOriginAgent: createDecisionWakeOriginAgent(heartbeat?.wakeup ?? null),
   };
@@ -1536,6 +1544,11 @@ async function startServerWithDatabaseTeardown(
     ? registerGatewayCredentialExpiryWork(deliveryWork, app.locals.toolGateway,
       () => !isIdleTaskDrainActive() && !heartbeatSchedulerStopped && !isWarmStandby()).ready
     : app.locals.toolGateway.cleanupExpiredSessions()).catch((err: unknown) => logger.error({ err }, "startup gateway token cleanup failed"));
+  // Local Browser: stop Chrome windows a crashed server left behind, once, and
+  // close the open ones with the server. No timer or scan runs in between.
+  await timeStartupRecovery("orphan_reaping", () => reapOrphanedLocalBrowsers())
+    .catch((err: unknown) => logger.error({ err }, "startup local browser cleanup failed"));
+  server.on("close", () => { void closeLocalBrowsers(); });
   await timeStartupRecovery("delivery_workers", () => Promise.all([budgetEnforcementWorker, accountingWorker, fastResponseWorker, ...deliveryWorkers].map(worker => worker.ready)));
   await Promise.all([githubEventWorker.ready, githubContinuityWorker.ready]);
 

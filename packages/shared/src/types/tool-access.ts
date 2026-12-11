@@ -1758,3 +1758,15 @@ export interface ToolConnectionTestCallStatus {
   /** ISO timestamp the request was resolved (approved/denied/cancelled), when applicable. */
   resolvedAt?: string | null;
 }
+
+/**
+ * Local Browser connection: whether runs use a fresh Chrome profile or a saved
+ * one, and who currently holds the saved profile (a run, or a person signing
+ * in through a visible window that closes itself at `closesAt`).
+ */
+export type LocalBrowserWindowState =
+  | { profile: "fresh"; window: { state: "closed" } }
+  | {
+    profile: "saved";
+    window: { state: "closed" } | { state: "run" } | { state: "person"; closesAt: string };
+  };

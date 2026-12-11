@@ -12,6 +12,35 @@ function appWithGatewayError(error: ToolGatewayHttpError) {
   return app;
 }
 
+function appWithGatewayResult(result: unknown) {
+  const gateway = { executeTool: vi.fn(async () => result) } as unknown as ToolGatewayService;
+  const app = express();
+  app.use(express.json());
+  app.use(mcpGatewayProtocolRoutes(gateway));
+  return app;
+}
+
+describe("MCP gateway tools/call results", () => {
+  it("omits structuredContent when the result has no structured data, as MCP requires an object", async () => {
+    const response = await request(appWithGatewayResult({ invocationId: "inv", status: "replayed", tool: "browser_navigate", result: { content: "{\"url\":\"http://localhost/\"}" } }))
+      .post("/mcp/gateways/gw_test")
+      .set("authorization", "Bearer token")
+      .send({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "browser_navigate", arguments: { url: "http://localhost/" } } });
+
+    expect(response.status).toBe(200);
+    expect(response.body.result).toEqual({ content: [{ type: "text", text: "{\"url\":\"http://localhost/\"}" }], isError: false });
+  });
+
+  it("keeps structured data that is an object", async () => {
+    const response = await request(appWithGatewayResult({ status: "completed", result: { content: "{}", data: { structuredContent: { ok: true } } } }))
+      .post("/mcp/gateways/gw_test")
+      .set("authorization", "Bearer token")
+      .send({ jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "x", arguments: {} } });
+
+    expect(response.body.result.structuredContent).toEqual({ structuredContent: { ok: true } });
+  });
+});
+
 describe("MCP gateway tools/call errors", () => {
   it("returns arguments that do not match the tool schema as a tool result the agent can fix (#10)", async () => {
     const message = "The arguments for move_file do not match its input schema. Expected properties: oldPath (required).";
