@@ -178,7 +178,7 @@ are not on this list. They hold attested provider pins, so change them by hand
 
 ## Fork CI
 
-This fork runs only four workflows, all on free GitHub-hosted runners:
+This fork runs only five workflows, all on free GitHub-hosted runners:
 
 | Workflow | Runs on | What it checks |
 | --- | --- | --- |
@@ -186,6 +186,41 @@ This fork runs only four workflows, all on free GitHub-hosted runners:
 | `desktop-release.yml` | pushes that change `desktop/`, `desktop-v*` tags, manual runs | builds and verifies the Windows desktop installer; publishes a GitHub release only from a `desktop-v*` tag |
 | `runner-windows.yml` | changes under `packages/corpforge-runner/` | `cargo test` for the Rust Runner on Windows x64 |
 | `e2e.yml` | pull requests to `develop`, manual runs | Playwright E2E for the web app; pull requests never call a provider, manual runs call one only with `skip_llm` cleared |
+| `e2e-real-cli.yml` | manual runs only | installs the real `claude`, `codex` and `opencode` CLIs and checks that each one verifies its agent and finishes an assigned task; see [Real-CLI E2E](#real-cli-e2e) |
+
+### Real-CLI E2E
+
+The default E2E suite runs agents against fake CLIs. `tests/e2e/real-cli/`
+drives the installed `claude`, `codex` and `opencode` binaries with real
+accounts instead: for each adapter it creates a `runner: "legacy"` agent, waits
+until the adapter's hello probe marks it `ready`, assigns a small task and
+waits until the agent comments and moves the task to `done`. It spends real
+quota, so it is not part of `pnpm test:e2e`.
+
+Run it locally with the CLIs on `PATH`:
+
+```sh
+CORPFORGE_REAL_CLI_ADAPTERS=opencode pnpm test:e2e:real-cli
+```
+
+| Adapter | Account | Default model |
+| --- | --- | --- |
+| `claude` | Claude subscription only: `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, or `CORPFORGE_REAL_CLI_USE_LOCAL_LOGIN=1` to reuse this machine's `claude` login. The test refuses to run with `ANTHROPIC_API_KEY` set, because an API key outranks the subscription. | `claude-haiku-4-5` (`CORPFORGE_REAL_CLI_CLAUDE_MODEL`) |
+| `codex` | `~/.codex/auth.json` from `codex login` (ChatGPT account), or `OPENAI_API_KEY` | the adapter default (`CORPFORGE_REAL_CLI_CODEX_MODEL`) |
+| `opencode` | none: OpenCode Zen free models need no account | `opencode/big-pickle`, else the first `opencode/*-free` model that `opencode models` lists (`CORPFORGE_REAL_CLI_OPENCODE_MODEL`) |
+
+A selected adapter whose CLI or account is missing fails; it is never skipped.
+
+In GitHub, run **E2E real CLIs** from the Actions tab. Choose the adapters and
+`ubuntu-latest`, `windows-latest` or both. The workflow reads these repository
+secrets and skips, with a warning, any adapter whose account is missing:
+
+- `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token` on a machine signed in to
+  the Claude subscription and store the printed token. It is tied to that
+  person's subscription and uses its limits.
+- `CODEX_AUTH_JSON`: the contents of `~/.codex/auth.json` after `codex login`
+  with ChatGPT. Codex refreshes this file during runs, so a stale secret may
+  need replacing. `OPENAI_API_KEY` works instead.
 
 The upstream CI described in the sections below (trusted PR workflow, AWS
 runners, CI routing, lockfile refresh, release, cloud readiness, Storybook

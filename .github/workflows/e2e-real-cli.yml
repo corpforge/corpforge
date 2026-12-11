@@ -1,0 +1,131 @@
+name: E2E real CLIs
+
+# Comprueba que CorpForge lanza de verdad claude, codex y opencode y que cada
+# uno termina una tarea asignada (issue #63). Gasta cuota real, así que solo
+# corre a mano desde Actions.
+#
+# Cuentas (secretos del repo; un adapter sin su cuenta se salta con un aviso):
+# - claude: CLAUDE_CODE_OAUTH_TOKEN, de `claude setup-token` (suscripción
+#   Pro/Max). Nunca con ANTHROPIC_API_KEY.
+# - codex: CODEX_AUTH_JSON (contenido de ~/.codex/auth.json tras `codex login`
+#   con ChatGPT) u OPENAI_API_KEY.
+# - opencode: ninguna. Usa un modelo gratuito de OpenCode Zen.
+on:
+  workflow_dispatch:
+    inputs:
+      adapters:
+        description: "Adapters a probar, separados por comas"
+        type: string
+        default: "claude,codex,opencode"
+      os:
+        description: "Sistema del runner"
+        type: choice
+        default: ubuntu-latest
+        options: [ubuntu-latest, windows-latest, both]
+      claude_model:
+        description: "Modelo de Claude (vacío = claude-haiku-4-5)"
+        type: string
+        default: ""
+      opencode_model:
+        description: "Modelo de OpenCode (vacío = primer modelo gratuito de Zen)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-real-cli-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  real-cli:
+    name: real CLIs (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os == 'both' && '["ubuntu-latest","windows-latest"]' || format('["{0}"]', inputs.os)) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Install the real CLIs
+        shell: bash
+        run: |
+          npm install --global @anthropic-ai/claude-code@latest @openai/codex@latest opencode-ai@latest
+          claude --version
+          codex --version
+          opencode --version
+
+      - name: Choose adapters with an account
+        id: adapters
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.adapters }}
+          HAS_CLAUDE_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          HAS_CODEX_AUTH: ${{ secrets.CODEX_AUTH_JSON != '' || secrets.OPENAI_API_KEY != '' }}
+        run: |
+          selected=()
+          IFS=',' read -ra requested <<< "$REQUESTED"
+          for adapter in "${requested[@]}"; do
+            adapter="$(echo "$adapter" | xargs)"
+            case "$adapter" in
+              claude)
+                if [ "$HAS_CLAUDE_TOKEN" = "true" ]; then selected+=(claude)
+                else echo "::warning::claude skipped: add the CLAUDE_CODE_OAUTH_TOKEN secret (claude setup-token)."; fi ;;
+              codex)
+                if [ "$HAS_CODEX_AUTH" = "true" ]; then selected+=(codex)
+                else echo "::warning::codex skipped: add the CODEX_AUTH_JSON or OPENAI_API_KEY secret."; fi ;;
+              opencode) selected+=(opencode) ;;
+              "") ;;
+              *) echo "::error::Unknown adapter '$adapter' (use claude, codex, opencode)."; exit 1 ;;
+            esac
+          done
+          if [ ${#selected[@]} -eq 0 ]; then echo "::error::No adapter left to test."; exit 1; fi
+          list="$(IFS=,; echo "${selected[*]}")"
+          echo "Testing: $list"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+      - name: Sign Codex in with a ChatGPT account
+        if: contains(steps.adapters.outputs.list, 'codex')
+        shell: bash
+        env:
+          CODEX_AUTH_JSON: ${{ secrets.CODEX_AUTH_JSON }}
+        run: |
+          if [ -n "$CODEX_AUTH_JSON" ]; then
+            mkdir -p "$HOME/.codex"
+            printf '%s' "$CODEX_AUTH_JSON" > "$HOME/.codex/auth.json"
+            chmod 600 "$HOME/.codex/auth.json"
+          fi
+
+      - name: Run the real-CLI journeys
+        shell: bash
+        env:
+          CORPFORGE_REAL_CLI_ADAPTERS: ${{ steps.adapters.outputs.list }}
+          CORPFORGE_REAL_CLI_CLAUDE_MODEL: ${{ inputs.claude_model }}
+          CORPFORGE_REAL_CLI_OPENCODE_MODEL: ${{ inputs.opencode_model }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ contains(steps.adapters.outputs.list, 'claude') && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          OPENAI_API_KEY: ${{ contains(steps.adapters.outputs.list, 'codex') && secrets.CODEX_AUTH_JSON == '' && secrets.OPENAI_API_KEY || '' }}
+        run: pnpm run test:e2e:real-cli
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: real-cli-report-${{ matrix.os }}
+          path: |
+            tests/e2e/real-cli/playwright-report/
+            tests/e2e/real-cli/test-results/
+          retention-days: 14

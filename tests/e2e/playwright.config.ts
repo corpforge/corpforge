@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { defineConfig } from "@playwright/test";
 
 // Use a dedicated port so e2e tests always start their own server in local_trusted mode,
@@ -30,6 +31,12 @@ process.env.CORPFORGE_AGENT_JWT_SECRET = CORPFORGE_AGENT_JWT_SECRET;
 process.env.CORPFORGE_DECISION_SIGNING_SECRET = CORPFORGE_DECISION_SIGNING_SECRET;
 process.env.CORPFORGE_TOOL_ACTION_SIGNING_SECRET = CORPFORGE_TOOL_ACTION_SIGNING_SECRET;
 
+// --import needs a file URL: a Windows absolute path (D:\...) reads as a URL
+// scheme and the server never starts.
+function fixtureImport(name: string) {
+  return pathToFileURL(path.resolve(import.meta.dirname, "fixtures", name)).href;
+}
+
 export default defineConfig({
   testDir: ".",
   testMatch: "**/*.spec.ts",
@@ -37,7 +44,9 @@ export default defineConfig({
   // intentionally not part of the default local_trusted e2e run.
   // The execution recovery journey needs an authenticated Codex for the native
   // runner, which the default run does not provide.
-  testIgnore: ["in-feed-native/**", "multi-user.spec.ts", "multi-user-authenticated.spec.ts", "execution-recovery/recovery.spec.ts"],
+  // real-cli/** drives the installed claude/codex/opencode with real provider
+  // accounts; it has its own config and workflow (e2e-real-cli.yml).
+  testIgnore: ["in-feed-native/**", "real-cli/**","multi-user.spec.ts", "multi-user-authenticated.spec.ts", "execution-recovery/recovery.spec.ts"],
   timeout: 60_000,
   retries: 0,
   // All specs share one throwaway server, and several toggle instance-level
@@ -81,7 +90,7 @@ export default defineConfig({
       ...process.env,
       NODE_ENV: "test",
       CORPFORGE_UI_DEV_MIDDLEWARE: "false",
-      NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${path.resolve(import.meta.dirname, "fixtures/agent-chat-github.mjs")} --import=${path.resolve(import.meta.dirname, "fixtures/ai-connection-provider.mjs")}`,
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${fixtureImport("agent-chat-github.mjs")} --import=${fixtureImport("ai-connection-provider.mjs")}`,
       PORT: String(PORT),
       CORPFORGE_OPEN_ON_LISTEN: "false",
       CORPFORGE_API_URL: BASE_URL,
