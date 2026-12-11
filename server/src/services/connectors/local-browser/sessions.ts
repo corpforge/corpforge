@@ -309,8 +309,9 @@ export function createLocalBrowserSessions(deps: LocalBrowserSessionsDeps) {
       session.console.push(entry);
       if (session.console.length > MAX_CONSOLE_ENTRIES) session.console.splice(0, session.console.length - MAX_CONSOLE_ENTRIES);
     });
-    // A person can close their window at any moment, so their sign-ins are saved after each page load.
-    browser.onNavigated(() => { if (isPersonHeld(session.key) && sessions.get(session.key) === session) void saveChanges(session); });
+    // Every page load is saved, for runs too: a server that dies before the
+    // browser closes must not lose a sign-in the site has already rotated.
+    browser.onNavigated(() => { if (sessions.get(session.key) === session) void saveChanges(session); });
     browser.onLastTabClosing(async () => { if (sessions.get(session.key) === session) await saveChanges(session); });
     browser.onExit(() => {
       // The key changes when a run hands its window to a person.

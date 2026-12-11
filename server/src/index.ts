@@ -2185,6 +2185,16 @@ async function startServerWithDatabaseTeardown(
       });
     }
 
+    // Close Local Browser windows while the database is still open, so each
+    // browser saves its sign-ins and the runs waiting for one are woken.
+    await runBoundedShutdownStep({
+      step: "local_browser_close",
+      signal,
+      timeoutMs: 10_000,
+      run: closeLocalBrowsers,
+      log: logger,
+    });
+
     await workspaceRecoveryStop;
 
     const telemetryClient = getTelemetryClient();

@@ -38,9 +38,10 @@ panel also says how runs share the profile and lists its exclusive sites.
   connection id. Every browser (a run, the sign-in window, a handed-over
   window) is a new in-memory Chrome profile started from that file. Session
   storage and IndexedDB are not kept.
-- **Each browser writes back only what it changed** since it started: when it
-  closes, and for a person's window after each page load and when the person
-  closes the last tab. Writes to one profile run one after another, so a long
+- **Each browser writes back only what it changed** since its last save: after
+  each page load, when it closes, and for a person's window when the person
+  closes the last tab. A server that stops abruptly loses at most what changed
+  after the last page load. Writes to one profile run one after another, so a long
   run never undoes a newer sign-in from another browser, and two browsers that
   change different sites both keep their changes.
 - **Runs share it in parallel** (`sharing: parallel`, the default): any number
@@ -61,8 +62,11 @@ panel also says how runs share the profile and lists its exclusive sites.
   other work, use web fetch if it needs no sign-in, or end its turn. The run is
   recorded, and when the site or profile is free CorpForge comments on its task
   and wakes it once (`local_browser.profile_free`), while the agent still holds
-  the task. Waiting runs live in the server process: a restart closes every
-  browser and wakes the waiting agents at shutdown.
+  the task. Waiting runs live in the server process. An orderly shutdown
+  (`SIGINT` or `SIGTERM`) closes every browser while the database is still
+  open, so each one saves and the waiting agents are woken. A process that is
+  killed (a crash, or the dev watcher restarting on Windows) runs no shutdown
+  code: its waiting agents are not woken and continue on their own next run.
 - **Repeating a refused call.** The gateway keeps a fence in recovery runs: a
   write that failed in an earlier run of the task has an uncertain outcome and
   is not repeated. The connection declares `refusalCodes` in the native

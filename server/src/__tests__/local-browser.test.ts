@@ -304,6 +304,15 @@ describe("Local Browser saved profiles", () => {
     expect(h.saved.get(connectionId)?.rotatingSites).toEqual([]);
   });
 
+  it("saves a run's sign-ins after each page it loads, so a server that dies before the browser closes keeps them", async () => {
+    const h = savedHarness();
+    await h.call("browser_navigate", { url: "https://bank.test/" }, {}, { connection: savedConnection });
+    h.launched[0].setCookie({ name: "sid", value: "rotated", domain: "bank.test" });
+    await h.call("browser_navigate", { url: "https://bank.test/next" }, {}, { connection: savedConnection });
+    // No release: the process is gone before the browser could close.
+    await vi.waitFor(() => expect(cookie(h.saved, "sid")).toBe("rotated"));
+  });
+
   it("makes a site exclusive when a run sees its sign-in rotate, and wakes the run that waited for it", async () => {
     const h = savedHarness();
     await h.call("browser_navigate", { url: "https://bank.test/" }, {}, { connection: savedConnection });
