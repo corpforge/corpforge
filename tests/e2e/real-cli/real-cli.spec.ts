@@ -5,24 +5,26 @@ import os from "node:os";
 import path from "node:path";
 import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
 
-// Issue #63: prove that CorpForge launches the real `claude`, `codex` and
-// `opencode` CLIs and that each one finishes an assigned task. Nothing here is
+// Issue #63: prove that CorpForge launches the real `claude`, `codex`,
+// `kiro-cli` and `opencode` CLIs and that each one finishes an assigned task. Nothing here is
 // faked: the agent is verified with the adapter's own hello probe and the task
 // is closed by the model following the shipped `corpforge` skill.
 //
 // CORPFORGE_REAL_CLI_ADAPTERS selects adapters (comma list). The default is
-// opencode only: it uses a free model. Claude and Codex spend a real account's
-// quota, so they run only when the list names them.
+// opencode only: it uses a free model. Claude, Codex and Kiro spend a real
+// account's quota or credits, so they run only when the list names them.
 // A selected adapter fails, not skips, when its CLI or account is missing.
 
-type AdapterKey = "claude" | "codex" | "opencode";
+type AdapterKey = "claude" | "codex" | "kiro" | "opencode";
 
 type AdapterSpec = {
   key: AdapterKey;
   adapterType: string;
   command: string;
   /** Agent config for this adapter, or throws naming the missing account. */
-  adapterConfig(): Record<string, unknown>;
+  adapterConfig(binary: string): Record<string, unknown>;
+  /** Install locations the adapter itself checks when the CLI is not on PATH. */
+  fallbackPaths?: string[];
 };
 
 function nonEmpty(value: string | undefined): value is string {
@@ -123,6 +125,33 @@ const ADAPTERS: AdapterSpec[] = [
     },
   },
   {
+    key: "kiro",
+    adapterType: "kiro_local",
+    command: "kiro-cli",
+    fallbackPaths: process.platform === "win32" && process.env.LOCALAPPDATA
+      ? [path.join(process.env.LOCALAPPDATA, "Kiro-Cli", "kiro-cli.exe")]
+      : [],
+    adapterConfig(binary) {
+      // Kiro spends credits even on its free plan, so it is local and opt-in.
+      const env: Record<string, string> = {};
+      const apiKey = process.env.KIRO_API_KEY;
+      if (nonEmpty(apiKey)) {
+        env.KIRO_API_KEY = apiKey;
+      } else {
+        let loggedIn = false;
+        try {
+          execFileSync(binary, ["whoami"], { timeout: 30_000, stdio: "ignore" });
+          loggedIn = true;
+        } catch {
+          loggedIn = false;
+        }
+        if (!loggedIn) throw new Error("Kiro needs an account: run `kiro-cli login` or set KIRO_API_KEY.");
+      }
+      const model = process.env.CORPFORGE_REAL_CLI_KIRO_MODEL?.trim();
+      return { ...(model ? { model } : {}), env };
+    },
+  },
+  {
     key: "opencode",
     adapterType: "opencode_local",
     command: "opencode",
@@ -197,9 +226,9 @@ for (const adapter of ADAPTERS) {
       `${adapter.key} spends account quota and is off by default: set CORPFORGE_REAL_CLI_ADAPTERS=${adapter.key} to run it`,
     );
 
-    const binary = findOnPath(adapter.command);
+    const binary = findOnPath(adapter.command) ?? adapter.fallbackPaths?.find((candidate) => existsSync(candidate)) ?? null;
     if (!binary) throw new Error(`\`${adapter.command}\` is not on PATH. Install the real CLI first.`);
-    const adapterConfig = adapter.adapterConfig();
+    const adapterConfig = adapter.adapterConfig(binary);
     test.info().annotations.push({ type: "cli", description: binary });
     if (typeof adapterConfig.model === "string") {
       test.info().annotations.push({ type: "model", description: adapterConfig.model });

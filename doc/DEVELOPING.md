@@ -186,20 +186,21 @@ This fork runs only five workflows, all on free GitHub-hosted runners:
 | `desktop-release.yml` | pushes that change `desktop/`, `desktop-v*` tags, manual runs | builds and verifies the Windows desktop installer; publishes a GitHub release only from a `desktop-v*` tag |
 | `runner-windows.yml` | changes under `packages/corpforge-runner/` | `cargo test` for the Rust Runner on Windows x64 |
 | `e2e.yml` | pull requests to `develop`, manual runs | Playwright E2E for the web app; pull requests never call a provider, manual runs call one only with `skip_llm` cleared |
-| `e2e-real-cli.yml` | pull requests to `develop`, manual runs | installs the real `opencode` CLI and checks that it verifies its agent and finishes an assigned task with a free model; Claude and Codex are local only; see [Real-CLI E2E](#real-cli-e2e) |
+| `e2e-real-cli.yml` | pull requests to `develop`, manual runs | installs the real `opencode` CLI and checks that it verifies its agent and finishes an assigned task with a free model; Claude, Codex and Kiro are local only; see [Real-CLI E2E](#real-cli-e2e) |
 
 ### Real-CLI E2E
 
 The default E2E suite runs agents against fake CLIs. `tests/e2e/real-cli/`
-drives the installed `claude`, `codex` and `opencode` binaries with real
-accounts instead: for each adapter it creates a `runner: "legacy"` agent, waits
+drives the installed `claude`, `codex`, `kiro-cli` and `opencode` binaries with
+real accounts instead: for each adapter it creates a `runner: "legacy"` agent, waits
 until the adapter's hello probe marks it `ready`, assigns a small task and
 waits until the agent comments and moves the task to `done`. It spends real
 quota, so it is not part of `pnpm test:e2e`.
 
 Run it locally with the CLIs on `PATH`. By default it tests OpenCode only,
-because OpenCode uses a free model. Claude and Codex spend a real account's
-quota, so they run only when `CORPFORGE_REAL_CLI_ADAPTERS` names them:
+because OpenCode uses a free model. Claude, Codex and Kiro spend a real
+account's quota or credits, so they run only when `CORPFORGE_REAL_CLI_ADAPTERS`
+names them:
 
 ```sh
 pnpm test:e2e:real-cli                                         # OpenCode only
@@ -210,6 +211,7 @@ CORPFORGE_REAL_CLI_ADAPTERS=opencode,claude pnpm test:e2e:real-cli
 | --- | --- | --- |
 | `claude` | Claude subscription only: `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, or `CORPFORGE_REAL_CLI_USE_LOCAL_LOGIN=1` to reuse this machine's `claude` login. The test refuses to run with `ANTHROPIC_API_KEY` set, because an API key outranks the subscription. | `claude-haiku-4-5` (`CORPFORGE_REAL_CLI_CLAUDE_MODEL`) |
 | `codex` | `~/.codex/auth.json` from `codex login` (ChatGPT account), or `OPENAI_API_KEY` | the adapter default (`CORPFORGE_REAL_CLI_CODEX_MODEL`) |
+| `kiro` | `kiro-cli login` on this machine (checked with `kiro-cli whoami`), or `KIRO_API_KEY`. Kiro spends credits, even on its free plan. | the adapter default, `auto` (`CORPFORGE_REAL_CLI_KIRO_MODEL`) |
 | `opencode` | none: OpenCode Zen free models need no account | `opencode/big-pickle`, else the first `opencode/*-free` model that `opencode models` lists (`CORPFORGE_REAL_CLI_OPENCODE_MODEL`) |
 
 A selected adapter whose CLI or account is missing fails; it is never skipped.
@@ -217,8 +219,8 @@ A selected adapter whose CLI or account is missing fails; it is never skipped.
 In GitHub, the **E2E real CLIs** workflow tests only free CLIs, which today
 means OpenCode. It runs on every pull request to `develop` and from **Run
 workflow** in the Actions tab, on `ubuntu-latest`, `windows-latest` or both. It
-needs no secrets. Claude and Codex spend a real account's quota, so CI never
-runs them: run them locally when you need them.
+needs no secrets. Claude, Codex and Kiro spend a real account's quota or
+credits, so CI never runs them: run them locally when you need them.
 
 The upstream CI described in the sections below (trusted PR workflow, AWS
 runners, CI routing, lockfile refresh, release, cloud readiness, Storybook
